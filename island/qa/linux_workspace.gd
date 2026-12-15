@@ -12,7 +12,7 @@ func title_has(slot: int, match_text: String, seconds: float = 10.) -> bool:
 
 func exercise():
     output = OS.get_environment("PUFFIN_WORKSPACE_QA")
-    if not output.is_absolute_path() or OS.get_name() != "Linux" or not OS.is_debug_build():
+    if not output.is_absolute_path() or not preload("res://desktop/platform.gd").wayland() or not OS.is_debug_build():
         quit(2)
         return
     await boot(output.path_join("island"))
@@ -58,6 +58,25 @@ func exercise():
         check(await title_has(1, "Puffin input pb", 2.), "Typing reaches the real web page")
         await keyboard(KEY_ENTER)
         check(await title_has(1, "Puffin second", 3.), "Firefox navigates")
+        if preload("res://desktop/platform.gd").hosted():
+            # Exercise a full-size, changing client next to the real IDE and
+            # terminal. No browser profile, page content or input from the user.
+            await hit(desk.point_for(1,Vector2(size)*.5),MOUSE_BUTTON_WHEEL_DOWN)
+            check(await title_has(1,"Puffin scrolled",3.),"Wheel scrolls the real Firefox page")
+            await keyboard(KEY_S)
+            var moving := await title_has(1,"Puffin moving",2.)
+            check(moving,"Keyboard starts the scrolling test page")
+            if moving:
+                feeds.toggle_stats()
+                feeds.stats.hide()
+                await measure("firefox_scrolling")
+                var frames := 0
+                for surface in samples.back().monitors:
+                    if surface.monitor==2: frames = int(surface.presented)
+                check(frames>10,"New Firefox textures reach the focused window")
+                feeds.toggle_stats()
+                await keyboard(KEY_S)
+                check(await title_has(1,"Puffin stopped",2.),"Keyboard stops the scroll")
     await keyboard(KEY_ESCAPE)
     game.open("t3")
     await pause(.6)

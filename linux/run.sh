@@ -4,6 +4,11 @@
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo"
+host=0
+if [[ ${1:-} == --high-refresh ]]; then
+  host=1
+  shift
+fi
 if [[ ${1:-} == --mcp ]]; then
   export PUFFIN_MCP=1
   shift
@@ -12,6 +17,10 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export PUFFIN_PROJECT="$repo"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
+if (( host )); then
+  # Never replace the .so, game assets or rendering settings of a WSLg run.
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin-fast/puffin"
+fi
 game="$cache/island"
 godot="${GODOT:-godot}"
 profile="${PUFFIN_PROFILE:-release}"
@@ -54,7 +63,10 @@ opts=(--path "$game")
 renderer="${PUFFIN_RENDERER:-auto}"
 wslg=0
 unset PUFFIN_WSLG PUFFIN_DOZEN
-if [[ -e /dev/dxg && -d /mnt/wslg ]]; then
+if (( host )); then
+  source linux/presenter/launch.sh
+  build_presenter
+elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
   wslg=1
   export PUFFIN_WSLG=1
   icd="$cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
@@ -86,8 +98,12 @@ if [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 ]] ||
   fi
   touch "$cache/imported"
 fi
+if (( host )); then
+  /usr/bin/python3 -B linux/presenter/pack.py "$cache" "$godot"
+  opts=()
+fi
 if [[ ${1:-} == --prepare ]]; then exit 0; fi
-if [[ ${1:-} == --verify-island ]]; then
+if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   exec "$godot" "${opts[@]}" --display-driver wayland -- "$@"
 fi
 if [[ ${1:-} == --test-workspace ]]; then
@@ -103,12 +119,12 @@ if [[ ${1:-} == --test-workspace ]]; then
 import sys
 from pathlib import Path
 sys.path.insert(0, 'linux/compositor')
-from test_browser import PREFS, PAGE
+from test_browser import PREFS, PAGE, SCROLL_PAGE
 base = Path(sys.argv[1])
 profile = base / 'firefox'
 profile.mkdir()
 (base / 'page.html').write_text(PAGE)
-(base / 'second.html').write_text('<title>Puffin second</title>')
+(base / 'second.html').write_text(SCROLL_PAGE)
 (profile / 'user.js').write_text(PREFS + '\nuser_pref("browser.startup.page", 1);\nuser_pref("browser.startup.homepage", "' + (base / 'page.html').as_uri() + '");\n')
 PY
   export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
@@ -120,14 +136,37 @@ PY
   fi
   opts+=(--script res://qa/linux_workspace.gd)
 fi
-if [[ ${1:-} == --test-wayland ]]; then
+if [[ ${1:-} == --test-wayland || ${1:-} == --walk || ${1:-} == --test-link ]]; then
+  mode=$1
   shift
   export PUFFIN_WAYLAND_QA
   PUFFIN_WAYLAND_QA=$(mktemp -d "$cache/wayland-check.XXXXXX")
   echo "Test directory $PUFFIN_WAYLAND_QA"
   export PUFFIN_WINDOWS_REFERENCE="$repo/evidence/desktop/three-apps.png"
   export XDG_CONFIG_HOME="$PUFFIN_WAYLAND_QA/config"
-  mkdir -p "$XDG_CONFIG_HOME"
-  opts+=(--script res://qa/linux_desktop.gd)
+  export XDG_DATA_HOME="$PUFFIN_WAYLAND_QA/data"
+  mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
+  case "$mode" in
+    --test-wayland) opts+=(--script res://qa/linux_desktop.gd);;
+    --test-link) (( host )) || { echo "Use --high-refresh for the link test." >&2; exit 2; }
+      export PUFFIN_MCP=1
+      mkdir -m 700 "$PUFFIN_WAYLAND_QA/runtime"
+      opts+=(--headless --script res://qa/host_link.gd);;
+    --walk) opts+=(--script res://qa/high_refresh.gd);;
+  esac
 fi
-exec "$godot" "${opts[@]}" --display-driver wayland "$@" -- --desktop-lab
+user_args=(--desktop-lab)
+if [[ ${mode:-} == --walk ]]; then
+  while [[ ${1:-} == --walk-* ]]; do
+    case "$1" in
+      --walk-unlocked|--walk-ultra|--walk-long|--walk-exclusive) user_args+=("$1");;
+      *) echo "Unknown benchmark option $1." >&2; exit 2;;
+    esac
+    shift
+  done
+fi
+if (( host )); then
+  run_presenter "$@"
+  exit $?
+fi
+exec "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}"

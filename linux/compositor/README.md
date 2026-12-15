@@ -93,8 +93,11 @@ when using a custom output directory.
 
 ## Buffer and input ownership
 
-* `pb_poll` dispatches protocol traffic without blocking. A headless 60 Hz
-  output schedules frames. Clients producing no damage can stay idle.
+* `pb_poll` dispatches protocol traffic without blocking. A private output
+  schedules frames. Clients producing no damage can stay idle. The default
+  rate is 60 Hz. Set `PUFFIN_APP_HZ` to an integer from 30 to 240 to override
+  it. The [WSL development renderer](../../docs/HighRefresh.md) supplies the
+  host display rate. Client and transport limits can reduce actual updates.
 * GTK clients supply Wayland shared-memory buffers. Pixman composites the
   scene into an RGBA8 shared-memory swapchain. The host holds the submitted
   buffer until its successor is ready. `pb_frame` borrows the pixels, with a

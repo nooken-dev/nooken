@@ -1,71 +1,33 @@
 extends Node
 ## Private local input for the optional Puffin MCP server. Validate every
 ## operation here as well as in the stdio adapter. No native app data leaves.
-const PRIVATE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
 var game
-var inbox := ""
+var inbox
 var next_poll := 0
 var next_notice := 0
 const NOTICES := {"ready":"Work ready for review", "needs_input":"Waiting for your input", "failed":"Task failed"}
 
 func setup(controller) -> void:
     set_process(false)
-    if OS.get_name() != "Linux" or OS.get_environment("PUFFIN_MCP") != "1":
-        return
-    var runtime := OS.get_environment("XDG_RUNTIME_DIR")
-    if not runtime.is_absolute_path() or FileAccess.get_unix_permissions(runtime) != PRIVATE:
-        push_warning("Puffin MCP requires a private XDG runtime directory.")
-        return
-    var nonce := Crypto.new().generate_random_bytes(16).hex_encode()
-    var folder := runtime.path_join("puffin-mcp-%d-%s" % [OS.get_process_id(),nonce])
-    if DirAccess.make_dir_absolute(folder) != OK or FileAccess.set_unix_permissions(folder, PRIVATE) != OK:
-        push_warning("Cannot open a private Puffin MCP session.")
-        return
-    inbox = folder
+    if OS.get_environment("PUFFIN_MCP") != "1": return
+    var port = controller.db.native if preload("res://desktop/platform.gd").hosted() else preload("res://desktop/agent_inbox.gd").new()
+    if not port.open_inbox(): return
+    inbox = port
     game = controller
     set_process(true)
     print("Puffin MCP ready")
 
 func _exit_tree() -> void:
-    if inbox:
-        for name_ in DirAccess.get_files_at(inbox):
-            if _known(name_): DirAccess.remove_absolute(inbox.path_join(name_))
-        DirAccess.remove_absolute(inbox)
-
-func _known(file: String) -> bool:
-    return file.length() == 36 and file.left(32).is_valid_hex_number() and file.right(4) in [".req",".res",".tmp"]
+    if inbox: inbox.close_inbox()
 
 func _process(_dt: float) -> void:
     var now := Time.get_ticks_msec()
-    if now < next_poll or inbox.is_empty(): return
+    if now < next_poll or not inbox: return
     next_poll = now + 100
-    # Only process one command per interval, including failed commands.
-    # A stalled game must never replay old placement requests.
-    var dir := DirAccess.open(inbox)
-    if not dir: return
-    for file in dir.get_files():
-        if not _known(file) or dir.is_link(file): continue
-        if not file.ends_with(".req"):
-            if Time.get_unix_time_from_system() - FileAccess.get_modified_time(inbox.path_join(file)) > 15:
-                dir.remove(file)
-            continue
-        var f := FileAccess.open(inbox.path_join(file), FileAccess.READ)
-        if not f: continue
-        var body = JSON.parse_string(f.get_as_text()) if f.get_length() <= 2048 else null
-        f.close()
-        if dir.remove(file) != OK: continue
-        if not body is Dictionary: continue
-        var now_utc := Time.get_unix_time_from_system()
-        if not _number(body.get("expiry"), now_utc, now_utc + 5.): continue
-        var result := _call_tool(body.get("name"),body.get("arguments"))
-        var temp := Crypto.new().generate_random_bytes(16).hex_encode() + ".tmp"
-        var output := FileAccess.open(inbox.path_join(temp),FileAccess.WRITE)
-        if output:
-            output.store_string(JSON.stringify(result))
-            output.close()
-            dir.rename(temp, file.left(32) + ".res")
-        return
+    var body = inbox.take_request()
+    if body is Dictionary and body:
+        inbox.send_result(_call_tool(body.get("name"),body.get("arguments")))
 
 func _number(value, low: float, high: float) -> bool:
     return (value is int or value is float) and is_finite(value) and low <= value and value <= high

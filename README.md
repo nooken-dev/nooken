@@ -8,6 +8,8 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 ## Play on Linux
 
+**Windows development with WSL2** · Use [HighRefresh.cmd](HighRefresh.cmd) or `bash linux/run.sh --high-refresh` for native Windows presentation with real Linux apps. The [high-refresh guide](docs/HighRefresh.md) covers setup, the shared Linux save, limitations and measurements on a 160 Hz display.
+
 [Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **F8** to open real applications on movable screens. Start with **T3 Code** and **Firefox**. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent inspect the scene, move displays, place decorations and notify you.
 
 ## Play on Windows

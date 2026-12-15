@@ -6,6 +6,8 @@ The live bridge is optional and local to a Linux session. Start Puffin Bay from 
 PUFFIN_MCP=1 bash linux/run.sh
 ```
 
+The [WSL host renderer](../../docs/HighRefresh.md) accepts `bash linux/run.sh --high-refresh --mcp`. The private inbox and file permissions stay in the Linux service. The game validates the same four operations in either mode.
+
 In a Linux MCP client, use stdio with command `/usr/bin/python3` and one argument, the absolute path to `linux/mcp/server.py`. For this checkout the command line is
 
 ```sh

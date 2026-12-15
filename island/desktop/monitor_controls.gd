@@ -17,7 +17,7 @@ const LINUX_APPS := [
     ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
 ]
 var desk
-var nested := OS.get_name() == "Linux"
+var nested := preload("res://desktop/platform.gd").wayland()
 var _launch_name := ""
 var root: Control
 var _waiting := false

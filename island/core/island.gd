@@ -70,11 +70,11 @@ func _boot():
     if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
     var diagnostic:bool=qa_path.is_empty() and "--verify-island" in OS.get_cmdline_user_args()
     if diagnostic:
-        var temp=OS.get_environment("TEMP")
+        var temp=OS.get_environment("PUFFIN_WAYLAND_QA") if preload("res://desktop/platform.gd").hosted() else OS.get_environment("TEMP")
         if temp.is_empty():temp=OS.get_user_data_dir()
         qa_path=temp.path_join("PuffinBayChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
         print("Diagnostic profile ",qa_path)
-    var directory=OS.get_user_data_dir() if not qa_path else qa_path
+    var directory=preload("res://desktop/platform.gd").profile() if not qa_path else qa_path
     var problem:String=db.setup(directory)
     if problem:
         U.clear(startup)
@@ -90,7 +90,7 @@ func _boot():
         return
     catalog=db.catalog
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
-    set_vsync(db.settings.get("vsync",true))
+    set_vsync(db.vsync_enabled())
     add_child(sound)
     sound.setup()
     U.audio=weakref(sound)
@@ -148,7 +148,7 @@ func _boot():
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
         toast("Drag a screen to place it. Click to use it or press F8 for apps.", "computer")
-    if qa_path.is_empty() and OS.get_name()=="Linux" and OS.get_environment("PUFFIN_MCP")=="1":
+    if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland() and OS.get_environment("PUFFIN_MCP")=="1":
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)

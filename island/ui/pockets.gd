@@ -529,7 +529,8 @@ func _open_document(id:String):
     app.service.request("info",{"asset":entry.asset},func(meta):
         if meta.has("error"):app.toast(meta.error,"help")
         elif meta.filename==name:
-            var err=OS.shell_open(meta.path)
+            var path: String = db.native.host_path(meta.path) if preload("res://desktop/platform.gd").hosted() else meta.path
+            var err=OS.shell_open(path)
             if err!=OK:app.toast("Choose a corresponding default app in Windows.","help")
     )
 

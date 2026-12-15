@@ -6,13 +6,15 @@ The experiment turns the island into a spatial Linux workspace. The game owns th
 
 ## Play
 
-On the configured development PC, open PowerShell and run
+On a high-refresh Windows display, try [the optional host renderer](HighRefresh.md) with `bash linux/run.sh --high-refresh`. It runs the island scene in Windows Godot and keeps the compositor, applications, jobs and save ownership in WSL. The regular launch below runs the entire game on Linux.
+
+For the WSLg player on the configured development PC, open PowerShell and run
 
 ```powershell
 wsl.exe -d PuffinBay --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh --mcp
 ```
 
-On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. Both launch paths use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
+On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
 1. Press **F8** or click a blank monitor. Select a screen number and open **T3 Code**, **Firefox**, **Calculator**, **Mousepad**, **Terminal**, **Codex**, **OpenCode** or **Fishbowl**. The last choice is an animated GTK demonstration for testing updates.
 2. Use **Ctrl + T** for T3, **Ctrl + L** for Firefox or the phone for shortcuts. These shortcuts resume the app or find an empty monitor. Pin the browser and agent side by side. Use **Ctrl + F8** and **Ctrl + Shift + F8** to switch between running screens in the room.

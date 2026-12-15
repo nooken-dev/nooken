@@ -19,7 +19,7 @@ var clients:Dictionary={}
 var images:Dictionary={}
 var stats=Stats.new()
 var running:=false
-var nested := OS.get_name() == "Linux"
+var nested := preload("res://desktop/platform.gd").wayland()
 var _has_apps := false
 var next_update:=0
 var next_counter:=0
@@ -37,7 +37,7 @@ func _call(action:String,id:=-1,argument:="")->Dictionary:
     if not running:return {"error":"Monitors are closed."}
     var value=JSON.parse_string(native.desktop_command(host,action,id,argument))
     if value is Dictionary:return value
-    return {"error":"Could not connect to Windows."}
+    return {"error":"Could not reach the app."}
 
 func windows()->Array:
     var result:=_call("list")

@@ -78,6 +78,15 @@ impl Api {
 const GONE: &str = "Choose a live Wayland app first.";
 const LIMIT: usize = 10;
 
+/// Borrow a new compositor buffer only until the next poll. Both renderers
+/// can copy directly into their respective destination, exactly once.
+pub(crate) struct Commit<'a> {
+    pub width: i32,
+    pub height: i32,
+    pub sequence: u64,
+    pub rgba: &'a [u8],
+}
+
 struct Client {
     api: Rc<Api>,
     server: Server,
@@ -171,6 +180,7 @@ impl Client {
             .env_remove("VK_DRIVER_FILES")
             .env_remove("PUFFIN_DOZEN")
             .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
+            .env_remove("PUFFIN_SERVE")
             .env("GDK_BACKEND", "wayland")
             .env("GSK_RENDERER", "cairo")
             .env("GTK_CSD", "0")
@@ -263,11 +273,10 @@ impl Client {
         info
     }
 
-    fn update(&mut self) -> VarArray {
-        let start = Instant::now();
+    fn update(&mut self) -> Option<Commit<'_>> {
         self.poll();
         if self.closed || !self.mapped {
-            return VarArray::default();
+            return None;
         }
         let (mut w, mut h, mut serial) = (0, 0, 0);
         // SAFETY: the compositor lends one packed RGBA buffer of the reported
@@ -280,22 +289,17 @@ impl Client {
                 || !(1..=8192).contains(&h)
                 || w * h > 8192 * 4320
             {
-                return VarArray::default();
+                return None;
             }
-            let payload =
-                PackedByteArray::from(std::slice::from_raw_parts(pixels, (w * h * 4) as usize));
             self.size = (w, h);
             self.serial = serial;
             self.frames += 1;
-            // No presentation clock from the client. Don't report a fabricated
-            // capture latency for this path. The overlay skips this sentinel.
-            varray![
-                Vector2i::new(w, h),
-                &payload,
-                self.frames as i64,
-                -2_000_000i64,
-                start.elapsed().as_micros() as i64
-            ]
+            Some(Commit {
+                width: w,
+                height: h,
+                sequence: self.frames,
+                rgba: std::slice::from_raw_parts(pixels, (w * h * 4) as usize),
+            })
         }
     }
 
@@ -514,8 +518,24 @@ impl Desktop {
         Ok(json!({"active":self.active.unwrap_or(-1)}))
     }
 
+    pub(crate) fn changed(&mut self, slot: i64) -> Option<Commit<'_>> {
+        self.client(slot)?.update()
+    }
+
     pub(crate) fn frame(&mut self, slot: i64) -> VarArray {
-        self.client(slot).map(Client::update).unwrap_or_default()
+        let start = Instant::now();
+        let Some(commit) = self.changed(slot) else {
+            return VarArray::default();
+        };
+        let payload = PackedByteArray::from(commit.rgba);
+        // No presentation clock from the client. The overlay skips this sentinel.
+        varray![
+            Vector2i::new(commit.width, commit.height),
+            &payload,
+            commit.sequence as i64,
+            -2_000_000i64,
+            start.elapsed().as_micros() as i64
+        ]
     }
 
     pub(crate) fn pointer(&mut self, slot: i64, code: i32, x: i32, y: i32, _buttons: i32) -> bool {

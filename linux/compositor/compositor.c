@@ -87,12 +87,22 @@ static void listen_to(struct wl_signal *signal, struct wl_listener *listener,
     wl_signal_add(signal, listener);
 }
 
+// wlroots expresses the virtual output's rate in mHz. The development
+// presenter passes its actual monitor refresh, without changing the host.
+static int client_refresh(void) {
+    const char *value = getenv("PUFFIN_APP_HZ");
+    if (!value || !*value) return 60000;
+    char *end = NULL;
+    long hz = strtol(value, &end, 10);
+    return *end || hz < 30 || hz > 240 ? 60000 : (int)hz * 1000;
+}
+
 static bool set_mode(struct server *s, int width, int height) {
     if (!valid_size(width, height)) return false;
     struct wlr_output_state state;
     wlr_output_state_init(&state);
     wlr_output_state_set_enabled(&state, true);
-    wlr_output_state_set_custom_mode(&state, width, height, 60000);
+    wlr_output_state_set_custom_mode(&state, width, height, client_refresh());
     // DRM names channels most-significant first. ABGR maps to RGBA bytes on
     // little-endian hosts. Pixman writes directly to the final SHM swapchain.
     wlr_output_state_set_render_format(&state, DRM_FORMAT_ABGR8888);
