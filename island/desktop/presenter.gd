@@ -75,7 +75,7 @@ func start(job: String, body: String) -> String:
 
 func desktop_command(_game,action,slot,argument):
     var result := _text("desktop_command",[0,action,slot,argument])
-    if action in ["bind","release"]: link.reset_slot(slot)
+    if action in ["bind","release","suspend","resume"]: link.reset_slot(slot)
     return result
 
 func desktop_frame(slot): return link.surface(slot)

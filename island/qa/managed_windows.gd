@@ -1,0 +1,197 @@
+extends "res://qa/linux_workspace.gd"
+## Use actual game controls, native clients and the game viewport exclusively.
+## All screenshots here are of disposable test accounts and a local fixture.
+var space
+
+func tap_named(parent: Node, key: String) -> bool:
+    await pause(.12)
+    var target: Control = parent.find_child(key, true, false)
+    if not target or not target.is_visible_in_tree():
+        check(false, "Visible control " + key)
+        return false
+    await click(target)
+    await pause(.24)
+    return true
+
+func ready_slot(kind: String, computer: String) -> int:
+    var deadline := Time.get_ticks_msec() + 16000
+    while Time.get_ticks_msec() < deadline:
+        var slot: int = desk.selected
+        var info: Dictionary = feeds.info(slot)
+        if info.get("kind") == kind and info.get("computer") == computer and info.get("state") == "live" and feeds.active == slot and feeds.texture(slot):
+            await pause(.45)
+            return slot
+        await pause(.05)
+    check(false,"Focused " + kind + " belongs to " + computer)
+    return -1
+
+func exercise():
+    output = OS.get_environment("PUFFIN_WORKSPACE_QA").replace("\\","/")
+    if not OS.is_debug_build() or not preload("res://desktop/platform.gd").wayland() \
+            or not output.is_absolute_path() or not output.get_file().begins_with("workspace.") \
+            or not FileAccess.file_exists(output.path_join("firefox/user.js")) or DirAccess.dir_exists_absolute(output.path_join("island")):
+        quit(2)
+        return
+    await boot(output.path_join("island"))
+    desk = game.monitors
+    feeds = game.feeds
+    if "workspace" in desk: space = desk.workspace
+    check(space != null, "Window manager installed on Wayland")
+    if space: await run_desks()
+    for slot in feeds.clients: feeds.close_app(slot)
+    await pause(1.)
+    await done()
+
+func run_desks():
+    game.open("computer",{"id":"shore"})
+    await pause(.35)
+    await shot("computer")
+    if not await tap_named(game.ui, "DeskBrowser"): return
+    var web := await ready_slot("firefox","shore")
+    if web < 0: return
+    var original: String = feeds.info(web).token
+    check(await title_has(web,"Puffin ready"), "Computer opens its own Firefox")
+    if not await tap_named(space,"NewWindow"): return
+    await shot("new-window")
+    if not await tap_named(space,"NewEditor"): return
+    var edit := await ready_slot("editor","shore")
+    if edit < 0: return
+    check(web != edit and space.views[web].visible and space.views[edit].visible,"Opening a second app keeps Firefox visible")
+    if not await tap_named(space, "TileWindows"): return
+    await pause(.65)
+    var a = space.views[web]
+    var b = space.views[edit]
+    check(space.tiled and not a.bounds.intersects(b.bounds), "Tiled windows have no overlap")
+    check(absf(a.bounds.position.y - b.bounds.position.y) < .1 and a.bounds.size.y == b.bounds.size.y, "Tiles align along their top and bottom edges")
+    check(a.display_rect.size == Vector2(desk.screens[web].pixels),"Tiled Firefox paints at native pixel size")
+    await shot("tiles")
+    var left: Rect2 = a.bounds
+    var right: Rect2 = b.bounds
+    await drag((b.bounds.position+Vector2(112,20))/b.density,a.bounds.get_center()/a.density)
+    await pause(.45)
+    check(b.bounds == left and a.bounds == right, "Title drag swaps tiled windows without rebinding clients")
+    await drag((b.bounds.position+Vector2(112,20))/b.density,a.bounds.get_center()/a.density)
+    await pause(.45)
+    check(a.bounds == left and b.bounds == right, "Second title drag restores tile order")
+    var px: Vector2 = Vector2(desk.screens[web].pixels)*.5
+    await hit(desk.point_for(web,px))
+    await keyboard(KEY_W)
+    check(feeds.active == web and await title_has(web,"Puffin input w",3.), "First click focuses and types into the correct tile")
+    var before: Rect2 = a.bounds
+    var grip: Vector2 = Vector2((a.bounds.end.x + b.bounds.position.x) * .5, a.bounds.get_center().y) / a.density
+    await drag(grip,grip + Vector2(75,0))
+    await pause(.65)
+    check(a.bounds.size.x > before.size.x and not a.bounds.intersects(b.bounds), "Split handle resizes both clients")
+    check(db.prefs("settings").window_layouts.shore.tiled, "Per-computer layout mode is persisted")
+    await click(a._maximize)
+    await pause(.6)
+    check(a.visible and not b.visible and a.bounds.size.x > before.size.x,"Maximize isolates one tile")
+    await click(a._maximize)
+    await pause(.6)
+    check(b.visible and not a.bounds.intersects(b.bounds), "Restore keeps the layout")
+    await click(a._minimize)
+    await pause(.5)
+    check(feeds.active == edit and not a.visible and not desk.screens[web].visible and feeds.info(web).get("suspended",false), "Minimize frees screen space and moves focus to editor")
+    await click(b._minimize)
+    await pause(.3)
+    check(not desk.is_focused() and feeds.active == -1 and not desk.screens[edit].visible,"Minimizing the last app releases game controls")
+    await shot("shelf")
+    if not await tap_named(space, "Window"+str(web)): return
+    await pause(.75)
+    # Firefox fires onfocus on restore. The local fixture replaces its title
+    # then, so append to the field to prove the contents were preserved.
+    await keyboard(KEY_R)
+    check(feeds.active == web and feeds.info(web).token == original and await title_has(web,"Puffin input wr",2.),"Restore from island shelf keeps the same live tab")
+    if not await tap_named(space, "Window"+str(edit)): return
+    await pause(.45)
+    if not await tap_named(space, "FloatWindows"): return
+    await pause(.65)
+    check(not space.tiled and a.visible and b.visible,"Floating mode opens both")
+    var bar: Vector2 = (b.bounds.position + Vector2(92.,20.)) / b.density
+    await drag(bar,Vector2(1.,root.get_visible_rect().size.y*.5))
+    await pause(.6)
+    check(absf(b.bounds.position.x - space.room().position.x)<1. and b.bounds.size.x < space.room().size.x*.51, "Title drag snaps to the left half")
+    await shot("floating")
+    var original_size := root.size
+    root.size = Vector2i(1000,654)
+    await pause(.75)
+    check(space.room().encloses(b.bounds) and absf(b.bounds.size.x*2. + space.GAP - space.room().size.x) < 2., "Snapped window stays on its edge at minimum game size")
+    root.size = original_size
+    await pause(.7)
+    check(absf(b.bounds.size.x*2. + space.GAP - space.room().size.x)<2., "Snapped window grows back with game")
+    await keyboard(KEY_ESCAPE)
+    await pause(.2)
+    check(desk.screens[web].visible and desk.screens[edit].visible,"Island shows unminimized 3D windows")
+    game.open("computer",{"id":"cove"})
+    await pause(.25)
+    if not await tap_named(game.ui,"DeskBrowser"): return
+    var second := await ready_slot("firefox","cove")
+    if second < 0: return
+    check(second != web and feeds.info(second).token != original and await title_has(second,"Puffin ready"), "Two computers in the same project have independent Firefox sessions")
+    check(not a.visible and not b.visible and not space.find_child("Window"+str(web),true,false), "Other computer windows stay out of this workspace")
+    await keyboard(KEY_F8,true)
+    check(feeds.active == second,"Window cycling stays on this computer")
+    check(space.title("cove") != space.title("shore"),"Identical desk names are disambiguated")
+    if not await tap_named(space, "SwitchComputer"): return
+    await shot("switch")
+    var other: Button
+    for node in space.dock.menu.find_children("*","Button",true,false):
+        if node.get_meta("computer","") == "shore": other = node
+    check(is_instance_valid(other), "Computer switcher lists the other desk")
+    if other:
+        await click(other)
+        await pause(.4)
+        check(space.computer == "shore" and not space.views[second].visible, "One click on the switcher restores the other desktop")
+    await keyboard(KEY_ESCAPE)
+    game.open("computer",{"id":"shore"})
+    await pause(.25)
+    if not await tap_named(game.ui,"DeskBrowser"): return
+    await pause(.35)
+    check(feeds.active == web and feeds.info(web).token == original and b.visible and not space.tiled,"Returning to computer resumes exact browser and layout")
+    if not await tap_named(space, "Window"+str(edit)): return
+    check(feeds.active == edit, "Dock raises an occluded floating window")
+    if not await tap_named(space, "TileWindows"): return
+    await keyboard(KEY_F8)
+    await pause(.5)
+    check(desk.controls.available.size() == 2, "F8 only shows this computer's apps")
+    await shot("picker")
+    if not await tap_named(desk.controls.root,"LaunchCalculator"): return
+    var calc := await ready_slot("calculator","shore")
+    if calc < 0: return
+    check(calc != web and calc != edit and a.visible and b.visible, "F8 adds a third app without replacing either existing window")
+    var saved_size := root.size
+    var panel: Vector2i = DisplayServer.screen_get_size()
+    for resolution in [Vector2i(1000,654),Vector2i(2464,1000),saved_size]:
+        if resolution.x > panel.x or resolution.y > panel.y: continue
+        root.size = resolution
+        await pause(.85)
+        var frame: Rect2 = space.room()
+        var clean := true
+        for id in [web,edit,calc]:
+            var view = space.views[id]
+            clean = clean and view.visible and frame.encloses(view.bounds)
+            for other_id in [web,edit,calc]:
+                if id != other_id: clean = clean and not view.bounds.intersects(space.views[other_id].bounds)
+        check(clean and root.get_visible_rect().encloses(space.dock.bar.get_global_rect()), "Three independent clients fit above dock at " + str(root.size))
+        if root.size == resolution: await shot("three-"+str(resolution.x))
+    await click(space.views[calc]._close)
+    await pause(.8)
+    check(not space.views[calc].visible and a.visible and b.visible,"Closing a tile reflows both survivors")
+    if desk.selected != edit and not await tap_named(space,"Window"+str(edit)): return
+    await click(b._close)
+    await pause(1.)
+    check(feeds.active == web and not b.visible and feeds.info(web).token == original,"Closing one app leaves the other running")
+    if not await tap_named(space,"NewWindow"): return
+    if not await tap_named(space,"NewFirefox"): return
+    var extra := await ready_slot("firefox","shore")
+    if extra < 0: return
+    check(extra != web and feeds.info(extra).instance == 1 and feeds.info(extra).token != original and await title_has(extra,"Puffin ready"),"New Firefox opens side by side with its own profile")
+    await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
+    await keyboard(KEY_END)
+    await keyboard(KEY_K)
+    check(await title_has(web,"Puffin input wrk",2.) and await title_has(extra,"Puffin ready",2.),"Input in the first Firefox does not reach the second")
+    await keyboard(KEY_ESCAPE)
+    game.open("help",{"chapter":preload("res://options/guide.gd").CHAPTERS.size()-1})
+    await pause(.35)
+    await shot("help")
+    game.close_all()

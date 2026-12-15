@@ -18,6 +18,7 @@ int pb_poll(void *server); /* 0: starting, 1: mapped, -1: closed or failed */
 const unsigned char *pb_frame(void *server, int *width, int *height,
                               unsigned long long *serial);
 const char *pb_title(void *server); /* borrowed until next poll */
+int pb_take_minimize(void *server); /* consume the app's request once */
 void pb_resize(void *server, int width, int height);
 void pb_focus(void *server, int active);
 void pb_motion(void *server, double x, double y);

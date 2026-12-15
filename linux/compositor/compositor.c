@@ -45,7 +45,7 @@ struct window {
     struct wlr_xdg_toplevel *toplevel;
     struct wlr_scene_tree *tree;
     struct wl_listener map, unmap, commit, destroy;
-    struct wl_listener maximize, fullscreen;
+    struct wl_listener maximize, fullscreen, minimize;
     struct wl_list link;
 };
 
@@ -59,6 +59,7 @@ struct server {
     struct wlr_seat *seat;
     struct wlr_keyboard keyboard;
     bool have_keyboard, focused, mapped_once, painting, failed, destroying;
+    bool minimize_requested;
     struct wl_listener new_xdg, decorate, selection, frame, presented;
     struct wl_list windows;
     struct window *main, *top;
@@ -235,10 +236,20 @@ static void window_destroy(struct wl_listener *listener, void *data) {
     wl_list_remove(&win->unmap.link);
     wl_list_remove(&win->commit.link);
     wl_list_remove(&win->destroy.link);
+    wl_list_remove(&win->minimize.link);
     wl_list_remove(&win->maximize.link);
     wl_list_remove(&win->fullscreen.link);
     wl_list_remove(&win->link);
     free(win);
+}
+
+static void minimize(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct window *win = wl_container_of(listener, win, minimize);
+    // A monitor owns the main toplevel and its transient dialogs. Leave
+    // them mapped so a restore never has to relaunch the application.
+    if (win == win->server->main || win == win->server->top)
+        win->server->minimize_requested = true;
 }
 
 static void maximize(struct wl_listener *listener, void *data) {
@@ -285,6 +296,7 @@ static void new_xdg(struct wl_listener *listener, void *data) {
     listen_to(&xdg->surface->events.unmap, &win->unmap, window_unmap);
     listen_to(&xdg->surface->events.commit, &win->commit, window_commit);
     listen_to(&xdg->events.destroy, &win->destroy, window_destroy);
+    listen_to(&xdg->toplevel->events.request_minimize, &win->minimize, minimize);
     listen_to(&xdg->toplevel->events.request_maximize, &win->maximize, maximize);
     listen_to(&xdg->toplevel->events.request_fullscreen, &win->fullscreen, fullscreen);
     if (!s->main && !win->toplevel->parent)
@@ -439,6 +451,13 @@ const char *pb_title(void *server) {
     if (!s || !s->top) return "";
     const char *title = s->top->toplevel->title;
     return title ? title : "";
+}
+
+int pb_take_minimize(void *server) {
+    struct server *s = server;
+    if (!s || !s->minimize_requested) return 0;
+    s->minimize_requested = false;
+    return 1;
 }
 
 void pb_resize(void *server, int width, int height) {

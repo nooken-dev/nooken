@@ -1,6 +1,6 @@
 # Puffin Bay · GameOS
 
-Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a work corner. Its folder, browser tabs, editor, research board and Codex conversations follow the project. Photos, recordings, code and documents have their own places in the world.
+Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a work corner. On Linux each computer keeps its own app sessions, even when two desks share the same project. Photos, recordings, code and documents have their own places in the world.
 
 ![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](evidence/native/arrival.png)
 
@@ -11,6 +11,8 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 **Windows development with WSL2** · Use [HighRefresh.cmd](HighRefresh.cmd) or `bash linux/run.sh --high-refresh` for native Windows presentation with real Linux apps. The [high-refresh guide](docs/HighRefresh.md) covers setup, the shared Linux save, limitations and measurements on a 160 Hz display.
 
 [Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **F8** to open real applications on movable screens. Start with **T3 Code** and **Firefox**. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent inspect the scene, move displays, place decorations and notify you.
+
+**Working with several windows** · Select a computer on the island, open Firefox, then choose **+ New** to put another app alongside it. Switch between **Tiled** and **Floating** in the dock. Minimize with **−** and restore from the dock, which stays visible on the island. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
 ## Play on Windows
 

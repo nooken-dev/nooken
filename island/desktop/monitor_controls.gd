@@ -13,7 +13,7 @@ const APPS := [
 const LINUX_APPS := [
     ["t3", "T3 Code", "t3"], ["firefox", "Firefox", "desktop_browser"],
     ["codex", "Codex", "agent"], ["opencode", "OpenCode", "work"],
-    ["calculator", "Calculator", "grid"], ["editor", "Mousepad", "edit"],
+    ["calculator", "Calculator", "calculator"], ["editor", "Mousepad", "mousepad"],
     ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
 ]
 var desk
@@ -132,6 +132,7 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
         "closed": words = "Window closed. Choose another."
         "error": words = info.get("error", "Window unavailable.")
         _: words = "Choose an open window or launch an app."
+    if nested and info.get("suspended",false): words = "Minimized to dock"
     if _waiting:
         words = "Opening %s…" % _launch_name
     elif _message_time > 0.:
@@ -143,7 +144,8 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
         switcher.visible = state in ["live", "starting", "paused", "minimized"]
         in_place.visible = switcher.visible
         show_native.visible = switcher.visible
-        stop.visible = not info.is_empty()
+        stop.visible = not info.is_empty() and not info.get("suspended",false)
+        if nested: switcher.text = "Restore" if info.get("suspended",false) else "Flat"
 
 func picker(ids: Array[int], info: Dictionary) -> void:
     var body := U.sheet(root, U.PAPER, 32, 22, 20, 12)
@@ -158,7 +160,8 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var page := U.col(body, 12)
     var header := U.row(page, 11)
     U.texture(header, U.Art.icon("computer"), 55.)
-    U.stretch(U.txt(header, "Wayland screens" if nested else "Desktop screens", 30, U.DARK, 960))
+    var label: String = desk.workspace.title(desk.workspace.computer) if nested else "Desktop screens"
+    U.trim(U.txt(header,label,28,U.DARK,960))
     U.round_btn(header, "close", "Back to the island    Esc", desk.leave, 44, U.FOG)
     var tabs := U.row(page, 6)
     for id in ids:
@@ -178,7 +181,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     show_native = _platform_action(row, 36, U.FOG, U.PINE)
     in_place = U.round_btn(row, "collapse", "Use in the world", desk.focus_screen.bind(desk.selected, false), 36, U.FOG, U.PINE)
     switcher = U.button(row, "Flat", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", 40, 11, 15, 16)
-    stop = U.round_btn(row, "stop", "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
+    stop = U.round_btn(row, "minus" if nested else "stop", "Minimize to dock" if nested else "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
     var heading := U.row(page, 10)
     count = U.stretch(U.txt(heading, "Open windows", 21, U.INK, 940))
     U.round_btn(heading, "reload", "Refresh open windows", refresh.bind(true), 37, U.FOG, U.PINE).name = "RefreshWindows"
@@ -190,14 +193,14 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     scroll = U.scroll(page, 105.)
     list = U.stretch(U.col(scroll, 5))
     var launch := U.row(page, 8)
-    U.stretch(U.txt(launch, "Linux apps" if nested else "Launch on PC", 21, U.DARK, 940))
+    U.stretch(U.txt(launch, "New window" if nested else "Launch on PC", 21, U.DARK, 940))
     U.txt(launch, "Ctrl + F8   ·   Switch apps" if nested else "Calculator opens on this screen", 15, U.SOFT, 750)
     var grid := U.grid(page, 4, 7)
     for choice in (LINUX_APPS if nested else APPS):
         var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
-        tile.tooltip_text = ("Open %s here" if nested or choice[0] == "calculator" else "Launch %s on this PC") % choice[1]
+        tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
@@ -230,6 +233,8 @@ func _remove() -> void:
 func refresh(force := false) -> void:
     _refresh = .6 if _launched > 0. else 1.8
     var choices: Array = desk.feeds.windows()
+    if nested:
+        choices = choices.filter(func(item): return desk.workspace.belongs(item, desk.workspace.computer))
     if "last_problem" in desk.feeds and desk.feeds.last_problem:
         warning(desk.feeds.last_problem)
     if choices == available and not force:
@@ -325,12 +330,12 @@ func _rows(reset: bool) -> void:
         var names := U.stretch(U.col(row, -2))
         U.trim(U.txt(names, str(item.title) if item.title else exe, 17, U.INK, 880))
         var detail := "%s   ·   %d × %d" % [exe, item.width, item.height]
-        if item.get("minimized", false):
+        if item.get("minimized", false) or item.get("suspended",false):
             detail = exe + "   ·   Minimized"
         U.trim(U.txt(names, detail, 15, U.SOFT, 740))
         if owner_id >= 0 and not active:
-            button.disabled = true
-            button.tooltip_text = "Stop capture on screen %d before moving this window." % (owner_id + 1)
+            button.disabled = not nested
+            button.tooltip_text = ("Focus screen %d" if nested else "Stop capture on screen %d before moving this window.") % (owner_id + 1)
             U.badge(row, "Screen %d" % (owner_id + 1), U.FOG, U.SOFT, 14)
         else:
             if _is_new(item):
@@ -341,6 +346,9 @@ func _rows(reset: bool) -> void:
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
 
 func _launch(kind: String) -> void:
+    if nested:
+        desk.workspace.launch(kind,desk.workspace.computer,true,desk.selected)
+        return
     if _waiting:
         return
     var result: Dictionary = desk.feeds.launch(kind)
@@ -348,14 +356,6 @@ func _launch(kind: String) -> void:
         warning(result.error)
         return
     if result.get("token", ""):
-        if nested:
-            for id in desk.screens:
-                if desk.feeds.info(id).get("token", "") == result.token:
-                    if desk.screens[id].area == desk.app.db.area:
-                        desk.focus_screen(id)
-                    else:
-                        warning("This app is open on screen %d in another room." % (id + 1))
-                    return
         _bind(result.token)
         return
     if result.get("pending", false):
@@ -372,6 +372,9 @@ func _launch(kind: String) -> void:
     warning("Choose the window when it appears in the list.")
 
 func _bind(token: String) -> void:
+    if nested:
+        desk.workspace.attach(token,desk.selected)
+        return
     var current: Dictionary = desk.feeds.info(desk.selected)
     if current.get("token", "") == token and current.get("state", "") not in ["closed", "error"]:
         desk.focus_screen(desk.selected)
@@ -412,7 +415,7 @@ func focus_bar(info: Dictionary) -> void:
     U.round_btn(row, "full", "Open flat window", desk.focus_screen.bind(desk.selected), 42, U.GHOST, U.WHITE)
     U.round_btn(row, "move", "Arrange screens", desk.edit, 42, U.GHOST, U.WHITE)
     _platform_action(row, 42, U.GHOST, U.WHITE)
-    U.round_btn(row, "stop", "Stop capture and keep the app open", desk.stop, 42, U.GHOST, U.WHITE)
+    U.round_btn(row, "minus" if nested else "stop","Minimize to dock" if nested else "Stop capture and keep the app open",desk.stop,42,U.GHOST,U.WHITE)
     U.button(row, "Island    Esc", desk.leave, U.MINT, U.PINE, "island", 42, 14, 16, 17).name = "LeaveScreen"
     U.anchor(body, Control.PRESET_CENTER_BOTTOM, Vector2(1130, 64), Vector2(0, -13))
     tick(0., info, false)

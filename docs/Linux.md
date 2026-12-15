@@ -16,13 +16,32 @@ wsl.exe -d PuffinBay --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh
 
 On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
-1. Press **F8** or click a blank monitor. Select a screen number and open **T3 Code**, **Firefox**, **Calculator**, **Mousepad**, **Terminal**, **Codex**, **OpenCode** or **Fishbowl**. The last choice is an animated GTK demonstration for testing updates.
-2. Use **Ctrl + T** for T3, **Ctrl + L** for Firefox or the phone for shortcuts. These shortcuts resume the app or find an empty monitor. Pin the browser and agent side by side. Use **Ctrl + F8** and **Ctrl + Shift + F8** to switch between running screens in the room.
-3. Drag a screen to move it. Scroll during the drag to change its distance. Drag an edge to scale it. Right-drag to turn, add Shift to roll, or press Esc during placement to cancel. **F8 → Arrange screens** reframes the group.
-4. Click to work flat or point and press **Shift + E** to type directly on a 3D monitor. Flat view draws the actual client pixels one to one while they fit. Drag the title or outer edges to move or resize. Double-click the title to maximize or restore. **3D** or **Esc** takes you back to the island.
-5. **×** in the flat header detaches the app. Reconnect through **F8**. The close action in the picker requests a normal app quit. A save dialog may open. **Save work before quitting Puffin Bay.** Ending the game disconnects all hosted clients. Screen positions and bindings are session-only. Island props, work corners, app profiles and saved files persist.
+## Working with windows
 
-The native agent launchers use Xfce Terminal and open in the source checkout. They have the same file access as the signed-in Linux user. T3 Code opens its own Linux workspace. On first launch, complete its onboarding and open the Linux project. The game doesn't import Windows T3 conversations. Firefox owns a dedicated persistent profile and presents Mozilla's normal welcome flow. One profile instance of each is reused. No Windows authentication data ships in the game.
+Use a computer on the island and select **Firefox** or **T3 Code**. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+
+| To | Use |
+| --- | --- |
+| Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the computer name in the dock to switch between running workspaces. |
+| Use the personal workspace | Open an app from the phone. From the island, **Ctrl + L** opens Firefox and **Ctrl + T** opens T3 Code. These keep the original personal profiles. |
+| Open another window | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox and T3 get a separate profile for each additional window. Use tabs inside Firefox to share one profile. |
+| Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
+| Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this computer's apps. Add **Shift** to reverse. |
+| Tile windows | Choose **Tiled**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
+| Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
+| Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
+| Work in 3D | Press **Esc** or **3D** to return to the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group. |
+| Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Remove screen** in the picker detaches the display and leaves its app in that computer's **F8** list. |
+
+**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Screen placements, live bindings and open windows belong to this play session. Island objects, work corners, saved files, profile data, layout mode and split ratio survive a restart. Each app controls whether it reopens documents and tabs.
+
+### What a computer owns
+
+A computer's saved object ID determines its window group. Moving or renaming a computer, changing its screen number or sharing a work corner with another desk keeps its apps separate. The default mode is **Floating**. Two computers with the same name are numbered, and the switcher shows their locations.
+
+Firefox, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. A new Firefox or T3 profile may need onboarding and sign-in. The phone's first Firefox and T3 profiles remain at their original locations. T3 does not import Windows conversations. Terminal, Codex and OpenCode run separate processes in the source checkout with the same Linux user account, filesystem access and CLI configuration. These workspaces are organizational boundaries. They provide no OS account isolation.
+
+There are ten concurrent Linux client slots across the island, including minimized and detached clients. Close an app to free one. Use **+ New** for another independently managed window. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
 
 ## Build on Linux
 
@@ -89,10 +108,14 @@ cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib
 bash linux/run.sh --verify-island --measure
 bash linux/run.sh --test-wayland
 bash linux/run.sh --test-workspace
+bash linux/run.sh --test-profiles
+bash linux/run.sh --test-windows
 GODOT="$HOME/.local/bin/godot" python3 linux/mcp/test_server.py
 ```
 
 The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests exclude the Windows-only WebView2 and Workbench integrations.
+
+The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. Both use private test directories. The same suites run with `--high-refresh` before the test switch.
 
 The optional live check `bash linux/run.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
 

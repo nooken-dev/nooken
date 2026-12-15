@@ -34,6 +34,7 @@ def gtk_client():
 
     def scroll(_widget, _event):
         win.set_title("Scrolled")
+        win.iconify()
         return True
 
     button.add_events(Gdk.EventMask.SCROLL_MASK)
@@ -53,7 +54,7 @@ def bind(path):
     u64 = c.c_ulonglong
     for name, result, types in [
         ("create", args, (i, i)), ("destroy", None, (args,)),
-        ("poll", i, (args,)), ("title", c.c_char_p, (args,)),
+        ("poll", i, (args,)), ("take_minimize", i, (args,)), ("title", c.c_char_p, (args,)),
         ("socket", c.c_char_p, (args,)), ("frame", args, (args, pi, pi, c.POINTER(u64))),
         ("focus", None, (args, i)), ("key", None, (args, i, i)),
         ("button", None, (args, i, i)), ("motion", None, (args, f, f)),
@@ -139,6 +140,8 @@ def main():
             assert lib.pb_title(b) == b"Ready"
             lib.pb_scroll(a, 0., 15.)
             wait(lambda _: lib.pb_title(a) == b"Scrolled", "scroll")
+            wait(lambda _: lib.pb_take_minimize(a) == 1, "GTK requests minimize")
+            assert lib.pb_take_minimize(a) == 0 and lib.pb_take_minimize(b) == 0
             lib.pb_key(a, 42, 1)
             lib.pb_button(a, 272, 1)
             lib.pb_focus(a, 0)

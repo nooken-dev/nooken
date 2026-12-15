@@ -281,6 +281,29 @@ const CHAPTERS := [
         ]
     },
 ]
+const WORKSPACE := {
+    "name": "App windows", "badge": "desktop_browser", "icon": "computer", "title": "Work across several windows",
+    "tip": "Each computer keeps its own apps. The phone uses your Personal workspace. Click the computer name in the dock to switch.",
+    "action": ["Open apps", "linux_apps"],
+    "also": ["Firefox", "browser"],
+    "extra": ["T3 Code", "t3"],
+    "keys": [
+        ["New", "Add an app or a separate browser profile."],
+        ["Tiled", "Drag titles to swap. Drag a divider to resize."],
+        ["Floating", "Drag a title to an edge or corner to snap."],
+        ["Minimize", "Press − and restore from the dock."],
+        ["Close", "Press × to ask the app to quit. Save first."],
+        ["Ctrl + F8", "Cycle through this computer’s windows."],
+        ["Esc", "Return to the island. Drag screens to move them."],
+        ["F8", "Choose apps or arrange the 3D screens."],
+        ["F9", "Check game and app frame rates."]
+    ]
+}
+
+static func _topic(app, chapter: int) -> Dictionary:
+    var item: Dictionary = CHAPTERS[chapter]
+    return WORKSPACE if item.name == "PC apps" and app.feeds.nested else item
+
 const INDEX_SIZE := 8
 const TONES := [
     "d8f1dd", "ffedbc", "fce1cf", "d7eeef", "e7e4f8", "dbeee3", "fce2e4", "f6e6c8",
@@ -289,7 +312,7 @@ const TONES := [
 
 
 static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> void:
-    var info: Dictionary = CHAPTERS[chapter]
+    var info: Dictionary = _topic(app,chapter)
     # The existing options page supplies the title, Skipper and back button.
     # Keep every topic and every key visible together on the 1600×960 canvas.
     var sheet := body.get_parent() as PanelContainer
@@ -325,7 +348,7 @@ static func _column(app, parent: Control, column: int, chapter: int, change: Cal
     U.txt(heading, "Island life" if column == 0 else "At your desk", 18, U.PINE, 945)
     U.gap(nav, 0, 1)
     for i in range(column * INDEX_SIZE, INDEX_SIZE if column == 0 else CHAPTERS.size()):
-        var topic: Dictionary = CHAPTERS[i]
+        var topic: Dictionary = _topic(app,i)
         var active := chapter == i
         var art := Art.badge(app.ui, topic.badge)
         var button := U.button(nav, topic.name, change.bind(i), U.PINE if active else U.CLEAR,
@@ -366,7 +389,7 @@ static func _jump(app, row: Control, recipe: Array, id: String) -> void:
 
 
 static func _footer(app, body: Control, chapter: int, change: Callable) -> void:
-    var info: Dictionary = CHAPTERS[chapter]
+    var info: Dictionary = _topic(app,chapter)
     var footer := U.row(body, 11)
     U.round_btn(footer, "left", "Previous topic", change.bind(chapter - 1), 45, U.FOG).name = "GuidePrevious"
     var page := U.txt(footer, "%d / %d" % [chapter + 1, CHAPTERS.size()], 18, U.INK, 925, HORIZONTAL_ALIGNMENT_CENTER)
