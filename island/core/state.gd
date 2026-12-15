@@ -39,9 +39,12 @@ var undo_stack: Array = []
 var redo_stack: Array = []
 
 func setup(folder: String) -> String:
-    if not ClassDB.class_exists("IslandBridge"):
+    if preload("res://desktop/platform.gd").hosted():
+        native = load("res://desktop/presenter.gd").new()
+    elif ClassDB.class_exists("IslandBridge"):
+        native = ClassDB.instantiate("IslandBridge")
+    else:
         return "The Rust extension is missing. Run Setup to build the game."
-    native = ClassDB.instantiate("IslandBridge")
     root = folder
     var ready: Dictionary = JSON.parse_string(native.configure(folder))
     if ready.has("error"): return ready.error
@@ -87,6 +90,14 @@ func setup(folder: String) -> String:
     hand = settings.get("hand","")
     if not objects.has(hand) or objects[hand].holder!="bag": hand=""
     return ""
+
+# WSLg may need mailbox mode, while the Windows development view can
+# synchronize directly to its physical output. Remember each independently.
+func vsync_enabled() -> bool:
+    return settings.get("host_vsync" if preload("res://desktop/platform.gd").hosted() else "vsync",true)
+
+func store_vsync(value: bool) -> void:
+    settings["host_vsync" if preload("res://desktop/platform.gd").hosted() else "vsync"] = value
 
 func _setup_info() -> Dictionary:
     return JSON.parse_string(native.setup_info())

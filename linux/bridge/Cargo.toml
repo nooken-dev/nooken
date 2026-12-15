@@ -25,7 +25,7 @@ glam = "0.32"
 ignore = "0.4"
 regex = "1"
 libloading = "0.8"
-rustix = { version = "1", features = ["fs"] }
+rustix = { version = "1", features = ["fs", "event"] }
 zip = { version = "6", default-features = false, features = ["deflate"] }
 quick-xml = { version = "=0.38.4", default-features = false }
 

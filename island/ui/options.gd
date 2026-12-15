@@ -255,6 +255,7 @@ func _fullscreen() -> bool:
 func _flag(key: String) -> bool:
     if key == "fullscreen":
         return _fullscreen()
+    if key == "vsync": return db.vsync_enabled()
     return db.settings.get(key, key != "fps")
 
 
@@ -286,7 +287,8 @@ func _toggle(key: String) -> void:
         "fps":
             _fps.visible = value
             _timer = 0.
-    db.settings[key] = value
+    if key == "vsync": db.store_vsync(value)
+    else: db.settings[key] = value
     _paint_switch(key)
     db.remember()
 

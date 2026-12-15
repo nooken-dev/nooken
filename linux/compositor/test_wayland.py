@@ -3,6 +3,7 @@
 
 import ctypes as c
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -94,6 +95,22 @@ def main():
         os.environ["XDG_RUNTIME_DIR"] = runtime
         try:
             assert not lib.pb_create(0, 12)
+            if shutil.which("wayland-info"):
+                # A 160 Hz renderer should be able to advertise the matching
+                # mode to a real Wayland client. Reject malformed overrides.
+                for value, expected in [("160", "160.000"), ("240000", "60.000"), ("90x", "60.000")]:
+                    os.environ["PUFFIN_APP_HZ"] = value
+                    display = lib.pb_create(320, 200)
+                    assert display
+                    displays.append(display)
+                    env = dict(os.environ, WAYLAND_DISPLAY=lib.pb_socket(display).decode(), LC_ALL="C")
+                    env.pop("WAYLAND_SOCKET", None)
+                    with subprocess.Popen(["wayland-info"], env=env, stdout=subprocess.PIPE) as info:
+                        wait(lambda _: info.poll() is not None, "mode query")
+                        description = info.communicate()[0].decode()
+                        assert info.returncode == 0 and f"refresh: {expected} Hz" in description, value
+                    lib.pb_destroy(displays.pop())
+                del os.environ["PUFFIN_APP_HZ"]
             for _ in range(2):
                 server = lib.pb_create(320, 200)
                 assert server

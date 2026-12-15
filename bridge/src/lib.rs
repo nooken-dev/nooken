@@ -21,6 +21,9 @@ mod layout;
 mod media;
 mod model;
 mod plotter;
+#[cfg(target_os = "linux")]
+#[path = "../../linux/bridge/src/presenter.rs"]
+mod presenter;
 mod printer;
 #[cfg(windows)]
 mod reader;
@@ -90,6 +93,17 @@ struct IslandBridge {
 
 #[godot_api]
 impl IslandBridge {
+    #[cfg(target_os = "linux")]
+    #[func(gd_self)]
+    fn serve_presenter(this: Gd<Self>, inbox: Gd<RefCounted>) -> i32 {
+        match presenter::run(this, inbox) {
+            Ok(()) => 0,
+            Err(error) => {
+                godot_error!("WSL presenter failed: {error}");
+                1
+            }
+        }
+    }
     #[func]
     fn configure(&mut self, dir: GString) -> GString {
         if self.lock.is_some() {

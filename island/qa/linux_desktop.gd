@@ -119,14 +119,17 @@ func drag(at: Vector2, to: Vector2):
 
 func exercise():
     output = OS.get_environment("PUFFIN_WAYLAND_QA")
-    if not output.is_absolute_path() or OS.get_name() != "Linux" or not OS.is_debug_build():
+    if not output.is_absolute_path() or not preload("res://desktop/platform.gd").wayland() or not OS.is_debug_build():
         quit(2)
         return
     await boot(output.path_join("island"))
     desk = game.monitors
     feeds = game.feeds
     desk.prepare_screens()
-    check(DisplayServer.get_name().to_lower() == "wayland", "Native Wayland game display")
+    if preload("res://desktop/platform.gd").hosted():
+        check(DisplayServer.get_name()=="Windows" and feeds.nested, "Host renderer and private Linux app displays")
+    else:
+        check(DisplayServer.get_name().to_lower() == "wayland", "Native Wayland game display")
     check(feeds.windows().is_empty(), "No parent desktop apps in private displays")
     print("TEST DISPLAY ", DisplayServer.get_name(), " ", root.size, " ", RenderingServer.get_video_adapter_name())
     var ok := await open_app(0, "calculator")
@@ -194,6 +197,18 @@ func exercise():
     await pause(.6)
     check(str(feeds.info(2).title).contains("*"), "Typing changes Mousepad's native document")
     await shot("editor")
+    # Undo the test keystrokes while our disposable document still has
+    # focus so the client can quit cleanly without a save dialog.
+    var ctrl := InputEventKey.new()
+    ctrl.keycode = KEY_CTRL
+    ctrl.pressed = true
+    root.push_input(ctrl,true)
+    for i in 4:
+        await keyboard(KEY_Z,true)
+    ctrl.pressed = false
+    root.push_input(ctrl,true)
+    await pause(.4)
+    check(not str(feeds.info(2).title).contains("*"),"Undo reaches the Linux editor")
     await keyboard(KEY_ESCAPE)
     await pause(.3)
     await shot("world")
@@ -224,4 +239,6 @@ func exercise():
     check(feeds.info(0).get("state") == "closed", "Native close detected")
     feeds.toggle_stats()
     check(await open_app(0, "terminal"), "Launch isolated Xfce Terminal")
+    for id in feeds.clients: feeds.close_app(id)
+    await pause(.65)
     await done()

@@ -157,12 +157,14 @@ func _number(v,unit:String,places:=1)->String:
 
 func _refresh():
     var l:=latest
-    caption.text="%s     %s fps     ·     F9"%["Wayland" if OS.get_name()=="Linux" else "Windows",_number(l.game_fps,"",0)]
+    var hosted := preload("res://desktop/platform.gd").hosted()
+    var label := "WSL" if hosted else ("Wayland" if OS.get_name()=="Linux" else "Windows")
+    caption.text="%s     %s fps     ·     F9"%[label,_number(l.game_fps,"",0)]
     var resources_text:="CPU  %s      GPU  %s      VRAM  %s"%[
         _number(values.get("cpu_percent"),"%"),_number(values.get("gpu_percent"),"%"),
         _number(values.vram_bytes/1048576. if values.get("vram_bytes")!=null else null," MiB",0)]
-    if OS.get_name()=="Linux":
-        resources_text="Game "+resources_text.replace("GPU ","Device GPU ")
+    if hosted or OS.get_name()=="Linux":
+        resources_text=("Linux service " if hosted else "Game ")+resources_text.replace("GPU ","Device GPU ")
     detail.text="Frame  %s   ·   Capture work  %s\nTransfer  %s   ·   Delay ≈ %s\n%s\n%s   ·   %d skipped"%[
         _number(l.frame_ms.mean," ms"),_number(l.processing_ms.mean," ms",2),
         _number(l.transfer_ms.mean," ms",2),_number(l.latency_estimate_ms.mean," ms"),

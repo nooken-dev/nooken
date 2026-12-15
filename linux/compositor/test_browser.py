@@ -26,6 +26,29 @@ input.onkeydown = e => { if (e.key === "Enter") location.href = "second.html" };
 window.onscroll = () => document.title = "Puffin scrolled";
 </script>"""
 
+# The workspace test checks the wheel before starting a continuous,
+# controllable repaint workload on the real Firefox client.
+SCROLL_PAGE = """<!doctype html><title>Puffin second</title>
+<style>body { margin:0; height:500vh; background:repeating-linear-gradient(
+  #163544 0 60px, #337873 60px 100px, #edd99a 100px 120px); }</style>
+<script>
+let moving = false;
+addEventListener("scroll", () => {
+  if (document.title === "Puffin second") document.title = "Puffin scrolled";
+});
+function step(ms) {
+  if (!moving) return;
+  scrollTo(0, 1.7 * innerHeight * (1 + Math.sin(ms / 950)));
+  requestAnimationFrame(step);
+}
+addEventListener("keydown", event => {
+  if (event.code !== "KeyS" || event.repeat) return;
+  moving = !moving;
+  document.title = moving ? "Puffin moving" : "Puffin stopped";
+  if (moving) requestAnimationFrame(step);
+});
+</script>"""
+
 # Match Mozilla's automated test settings only in this throwaway profile.
 # No consent state or preferences in the player's profile are touched.
 PREFS = """
