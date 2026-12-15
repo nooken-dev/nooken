@@ -16,10 +16,12 @@ use std::{
 mod context;
 pub use context::models;
 
+#[cfg(windows)]
 fn local_apps() -> PathBuf {
     dirs::data_local_dir().unwrap_or_default().join("Programs")
 }
 
+#[cfg(windows)]
 fn known_app(candidates: &[&str]) -> Option<PathBuf> {
     candidates
         .iter()
@@ -27,6 +29,22 @@ fn known_app(candidates: &[&str]) -> Option<PathBuf> {
         .find(|p| p.is_absolute() && p.is_file())
 }
 
+#[cfg(target_os = "linux")]
+fn cli() -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+    // WSL may inherit Windows PATH entries. Never start a Windows CLI shim
+    // for a native Linux project.
+    let wsl = env::var_os("WSL_DISTRO_NAME").is_some();
+    env::split_paths(&env::var_os("PATH")?)
+        .filter(|p| p.is_absolute() && !(wsl && p.starts_with("/mnt")))
+        .map(|dir| dir.join("codex"))
+        .find(|path| {
+            path.metadata()
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        })
+}
+
+#[cfg(windows)]
 fn cli() -> Option<PathBuf> {
     known_app(&["Codex CLI/bin/codex.exe", "OpenAI/Codex/bin/codex.exe"]).or_else(|| {
         env::split_paths(&env::var_os("PATH")?)
@@ -35,17 +53,28 @@ fn cli() -> Option<PathBuf> {
             .find(|p| p.is_file())
     })
 }
+#[cfg(windows)]
 pub(crate) const T3_APPS: &[&str] = &[
     "t3code/T3 Code.exe",
     "t3code/T3 Code (Nightly).exe",
     "t3code/T3 Code (Beta).exe",
 ];
+#[cfg(windows)]
 fn t3() -> Option<PathBuf> {
     known_app(T3_APPS)
 }
+#[cfg(windows)]
 fn editor() -> Option<PathBuf> {
     known_app(&["Zed/Zed.exe", "Microsoft VS Code/Code.exe"])
 }
+#[cfg(target_os = "linux")]
+pub fn installed() -> Value {
+    // The legacy HWND desk is separate from the Wayland app picker.
+    json!({"codex":cli().is_some(),"t3":false,"chrome":false,"edge":false,
+           "wechat":false,"editor":null})
+}
+
+#[cfg(windows)]
 pub fn installed() -> Value {
     json!({"codex":cli().is_some(),"t3":crate::t3::installed("t3").is_some(),
            "chrome":crate::t3::installed("chrome").is_some(),"edge":crate::t3::installed("edge").is_some(),
@@ -53,6 +82,12 @@ pub fn installed() -> Value {
            "editor":editor().and_then(|p|p.file_stem()?.to_str().map(String::from))})
 }
 
+#[cfg(target_os = "linux")]
+pub fn launch(_: &str, _: &Path) -> Result<Value, String> {
+    Err("Use F8 to open Linux apps on an island screen.".into())
+}
+
+#[cfg(windows)]
 pub fn launch(app: &str, project: &Path) -> Result<Value, String> {
     let exe = match app {
         "t3" => t3().or_else(|| crate::t3::installed(app)),

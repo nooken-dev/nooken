@@ -26,7 +26,7 @@ var active_key:=""
 
 func setup(controller):
     app=controller;ui=app.ui;db=app.db
-    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) if OS.get_name()=="Windows" else 0
     app.pages.editor=show_editor
     app.tick.connect(_tick)
     app.screen_change.connect(_on_change)

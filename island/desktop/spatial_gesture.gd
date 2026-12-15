@@ -1,0 +1,241 @@
+extends CanvasLayer
+## Walking-view gestures never send a native click. A tap opens the app,
+## a drag changes its world pose, and both paths own the original release.
+const U = preload("res://ui/paint.gd")
+const SLOP := 5.
+const HANDLE := 12.
+const CORNERS := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
+const IDLE := Color("153e40f2")
+
+var desk
+var _id := -1
+var _button := MOUSE_BUTTON_NONE
+var _drag := false
+var _start := Vector2.ZERO
+var _last := Vector2.ZERO
+var _pose := Transform3D.IDENTITY
+var _grab := Vector3.ZERO
+var _pivot := Vector3.ZERO
+var _depth := 0.
+var _edge := Vector2.ZERO
+
+var _tip: PanelContainer
+var _caption: Label
+var _grips: Control
+var _points := PackedVector2Array()
+var _hot := Vector2.ZERO
+
+func setup(controller) -> void:
+    desk = controller
+    layer = 12
+    _grips = U.layer(self)
+    _grips.draw.connect(_draw_grips)
+    _tip = U.sheet(self, IDLE, 16, 13, 6, 3)
+    _tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var row := U.row(_tip, 8)
+    U.glyph(row, "move", 19., U.SUN)
+    _caption = U.txt(row, "", 15, U.WHITE, 850)
+    hide()
+
+func busy() -> bool:
+    return _id >= 0
+
+func cancel() -> void:
+    if busy() and desk.screens.has(_id):
+        desk.screens[_id].global_transform = _pose
+    _release()
+
+func clear() -> void:
+    cancel()
+
+func _release() -> void:
+    _id = -1
+    _button = MOUSE_BUTTON_NONE
+    _drag = false
+    hide()
+
+func handle(event: InputEvent, hit: Dictionary) -> bool:
+    if not busy():
+        if not hit or not event is InputEventMouseButton or not event.pressed:
+            return false
+        if event.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+            return false
+        _press(event, hit)
+        return true
+    if not desk.screens.has(_id) or not desk.screens[_id].visible:
+        cancel()
+        return true
+    if event is InputEventKey:
+        if event.pressed and event.keycode == KEY_ESCAPE:
+            cancel()
+        return true
+    if event is InputEventMouseMotion:
+        _motion(event)
+        return true
+    if not event is InputEventMouseButton:
+        return false
+    if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+        if _button == MOUSE_BUTTON_LEFT and _edge == Vector2.ZERO:
+            var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.
+            _depth = clampf(_depth * pow(1.09, direction * event.factor), .7, 60.)
+            _drag = true
+            _motion(event)
+    elif not event.pressed and event.button_index == _button:
+        # Include a final coalesced movement, but keep the displayed pose
+        # if the user releases a modifier before the mouse button.
+        if event.position != _last: _motion(event)
+        var id := _id
+        var tap := not _drag
+        var pick := _button == MOUSE_BUTTON_RIGHT
+        _release()
+        desk.selected = id
+        if tap:
+            if pick: desk.pick_window(id)
+            else: desk.focus_screen(id)
+    return true
+
+func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
+    desk.app.stage.footpath.cancel()
+    desk.app.stage.velocity = Vector2.ZERO
+    var camera := get_viewport().get_camera_3d()
+    _id = hit.id
+    _button = event.button_index
+    _start = event.position
+    _last = _start
+    var screen: Node3D = desk.screens[_id]
+    _pose = screen.global_transform
+    _grab = camera.project_ray_origin(_start) + camera.project_ray_normal(_start) * float(hit.distance)
+    _depth = -camera.to_local(_grab).z
+    _edge = Vector2.ZERO
+    if _button == MOUSE_BUTTON_LEFT:
+        _edge = _edge_at(_project(camera, screen), _start)
+        # The fixed point is on the opposite corner, or directly across
+        # the opposite edge at the same height/width as the mouse press.
+        var anchor := screen.to_local(_grab)
+        var extent := _extent(screen)
+        if _edge.x: anchor.x = -extent.x * _edge.x
+        if _edge.y: anchor.y = -extent.y * _edge.y
+        _pivot = _pose * anchor
+
+func _motion(event: InputEventMouse) -> void:
+    _last = event.position
+    if not _drag and event.position.distance_to(_start) < SLOP:
+        return
+    _drag = true
+    var screen: Node3D = desk.screens[_id]
+    var camera := get_viewport().get_camera_3d()
+    var at := event.position.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size)
+    var pose := _pose
+    var words := ""
+    if _button == MOUSE_BUTTON_RIGHT:
+        var motion := at - _start
+        var axes := camera.global_basis.orthonormalized()
+        if event.shift_pressed:
+            pose.basis = Basis((camera.global_position - pose.origin).normalized(), -.008 * motion.x) * _pose.basis
+        else:
+            pose.basis = Basis(axes.y, .008 * motion.x) * Basis(axes.x, .008 * motion.y) * _pose.basis
+        words = "Shift to roll    ·    Esc to cancel"
+    elif _edge != Vector2.ZERO:
+        var plane := Plane(_pose.basis.z.normalized(), _pose.origin)
+        var target = plane.intersects_ray(camera.project_ray_origin(at), camera.project_ray_normal(at))
+        if target == null: return
+        var arm := _grab - _pivot
+        var ratio := arm.dot(target - _pivot) / maxf(.000001, arm.length_squared())
+        var old := _pose.basis.x.length()
+        var scale := clampf(old * ratio, .18, 4.)
+        pose.basis = _pose.basis.scaled(Vector3.ONE * (scale / old))
+        pose.origin = _pivot + (_pose.origin - _pivot) * (scale / old)
+        words = "Size %d%%    ·    Esc to cancel" % roundi(scale * 100.)
+    else:
+        # Keep the exact point grabbed under the mouse at every depth.
+        pose.origin = camera.project_position(at, _depth) + (_pose.origin - _grab)
+        words = "Scroll for depth    ·    Esc to cancel"
+    # Do not let a screen disappear through the island floor or turn
+    # completely edge-on and become impossible to grab again.
+    var extent := _extent(screen)
+    var floor_height := .025
+    var stage = desk.app.stage
+    if stage.has_method("altitude"):
+        floor_height += stage.altitude(Vector2(pose.origin.x, pose.origin.z))
+    pose.origin.y = maxf(pose.origin.y, floor_height + absf(pose.basis.x.y) * extent.x + absf(pose.basis.y.y) * extent.y)
+    var to_eye := (camera.global_position - pose.origin).normalized()
+    var depth := -camera.to_local(pose.origin).z
+    var span := (camera.global_basis.inverse() * pose.basis)
+    var nearest := depth - absf(span.x.z) * extent.x - absf(span.y.z) * extent.y
+    if nearest > maxf(.25, camera.near) and pose.basis.z.normalized().dot(to_eye) > .08:
+        screen.global_transform = pose
+    _display(_project(camera, screen), _edge, words)
+
+func _extent(screen) -> Vector2:
+    return screen.aperture * .5 + Vector2.ONE * screen.RIM * .6
+
+func _project(camera: Camera3D, screen: Node3D) -> PackedVector2Array:
+    var extent := _extent(screen)
+    var points := PackedVector2Array()
+    for corner: Vector2 in CORNERS:
+        var world := screen.to_global(Vector3(corner.x * extent.x, corner.y * extent.y, 0.))
+        if camera.is_position_behind(world):return PackedVector2Array()
+        points.append(camera.unproject_position(world))
+    return points
+
+func _edge_at(points: PackedVector2Array, at: Vector2) -> Vector2:
+    if not points:return Vector2.ZERO
+    # The hit target stays easy to grab at any angle. Cap it for very
+    # small panels so there is always a draggable centre.
+    var nearest := HANDLE
+    var edge := Vector2.ZERO
+    for i in 4:
+        var start := points[i]
+        var end := points[(i + 1) % 4]
+        var opposite := points[(i + 2) % 4]
+        var width := start.distance_to(end)
+        var thickness := absf((end - start).normalized().cross(opposite - start))
+        var limit := minf(HANDLE, thickness * .22)
+        if at.distance_to(start) < minf(limit * 1.55, width * .34):
+            return CORNERS[i]
+        var distance := at.distance_to(Geometry2D.get_closest_point_to_segment(at, start, end))
+        if distance < limit and distance < nearest:
+            nearest = distance
+            edge = (CORNERS[i] + CORNERS[(i + 1) % 4]) * .5
+    return edge
+
+func hover(hit: Dictionary, point: Vector2) -> void:
+    if busy(): return
+    if not hit:
+        hide()
+        return
+    var screen: Node3D = desk.screens[hit.id]
+    var points := _project(get_viewport().get_camera_3d(), screen)
+    var edge := _edge_at(points, point)
+    var words := "Click to open    ·    Drag to move    ·    Right drag to turn"
+    if edge != Vector2.ZERO:
+        words = "Drag to resize"
+    _display(points, edge, words)
+
+func _display(points: PackedVector2Array, edge: Vector2, words: String) -> void:
+    if not points:
+        hide()
+        return
+    if _points != points or _hot != edge:
+        _points = points
+        _hot = edge
+        _grips.queue_redraw()
+    if _caption.text != words:
+        _caption.text = words
+        _tip.reset_size()
+    var box := Rect2(points[0], Vector2.ZERO)
+    for p in points: box = box.expand(p)
+    var size := get_viewport().get_visible_rect().size
+    var x := clampf(box.get_center().x - _tip.size.x * .5, 12., size.x - _tip.size.x - 12.)
+    var y := box.position.y - _tip.size.y - 14.
+    if y < 12.: y = box.end.y + 14.
+    _tip.visible = y >= 12. and y + _tip.size.y < size.y - 12.
+    _tip.position = Vector2(x, y).round()
+    show()
+
+func _draw_grips() -> void:
+    for i in _points.size():
+        var active := _hot.dot(CORNERS[i]) >= 1.
+        var radius := 6. if active else 4.5
+        _grips.draw_circle(_points[i], radius + 2., IDLE, true, -1., true)
+        _grips.draw_circle(_points[i], radius, U.SUN if active else U.PAPER, true, -1., true)

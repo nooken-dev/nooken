@@ -1,0 +1,676 @@
+//! Linux applications connect to a compositor owned by this game, never to
+//! the desktop's display. Each private display owns one top-level window.
+//! No connection to X11, a portal, a remote desktop or an external HWND.
+#[path = "telemetry.rs"]
+mod telemetry;
+use godot::prelude::*;
+use libloading::Library;
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ffi::{CStr, c_char, c_void},
+    path::PathBuf,
+    process::{Child, Command, Stdio},
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+type Server = *mut c_void;
+type Action = unsafe extern "C" fn(Server);
+type Pair = unsafe extern "C" fn(Server, i32, i32);
+type Motion = unsafe extern "C" fn(Server, f64, f64);
+type Label = unsafe extern "C" fn(Server) -> *const c_char;
+
+struct Api {
+    create: unsafe extern "C" fn(i32, i32) -> Server,
+    socket: Label,
+    title: Label,
+    poll: unsafe extern "C" fn(Server) -> i32,
+    frame: unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64) -> *const u8,
+    resize: Pair,
+    focus: unsafe extern "C" fn(Server, i32),
+    motion: Motion,
+    button: Pair,
+    scroll: Motion,
+    key: Pair,
+    close: Action,
+    destroy: Action,
+    _library: Library,
+}
+
+impl Api {
+    fn load() -> Result<Self, String> {
+        let path = std::env::var_os("PUFFIN_COMPOSITOR_LIBRARY")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .ok_or("Use the Puffin Bay Linux launcher to enable Wayland apps.")?;
+        // SAFETY: local library built with this application. Symbols match
+        // linux/compositor. The library outlives all displays via Rc<Api>.
+        unsafe {
+            let lib =
+                Library::new(path).map_err(|e| format!("Wayland library unavailable: {e}"))?;
+            macro_rules! sym {
+                ($name:literal) => {
+                    *lib.get(concat!("pb_", $name, "\0").as_bytes())
+                        .map_err(|e| e.to_string())?
+                };
+            }
+            Ok(Self {
+                create: sym!("create"),
+                socket: sym!("socket"),
+                title: sym!("title"),
+                poll: sym!("poll"),
+                frame: sym!("frame"),
+                resize: sym!("resize"),
+                focus: sym!("focus"),
+                motion: sym!("motion"),
+                button: sym!("button"),
+                scroll: sym!("scroll"),
+                key: sym!("key"),
+                close: sym!("close"),
+                destroy: sym!("destroy"),
+                _library: lib,
+            })
+        }
+    }
+}
+
+const GONE: &str = "Choose a live Wayland app first.";
+const LIMIT: usize = 10;
+
+struct Client {
+    api: Rc<Api>,
+    server: Server,
+    exe: &'static str,
+    kind: String,
+    child: Option<Child>,
+    created: Instant,
+    mapped: bool,
+    closed: bool,
+    error: Option<String>,
+    size: (i32, i32),
+    serial: u64,
+    frames: u64,
+    keys: BTreeSet<i32>,
+    buttons: BTreeSet<i32>,
+}
+
+fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32, i32), String> {
+    // Separate processes are essential. A single-instance app could otherwise
+    // ask an unrelated desktop session to open a new window over the island.
+    Ok(match kind {
+        "t3" => ("puffin-t3", &[], 1240, 810),
+        "firefox" => ("puffin-firefox", &[], 1220, 790),
+        "codex" => (
+            "xfce4-terminal",
+            &["--disable-server", "--hold", "--execute", "codex"],
+            960,
+            660,
+        ),
+        "opencode" => (
+            "xfce4-terminal",
+            &["--disable-server", "--hold", "--execute", "opencode"],
+            1040,
+            680,
+        ),
+        "calculator" => ("galculator", &[], 400, 520),
+        "editor" => ("mousepad", &["--disable-server"], 840, 560),
+        "terminal" => ("xfce4-terminal", &["--disable-server"], 820, 520),
+        "demo" => ("gtk3-demo", &[], 860, 600),
+        "animation" => ("gtk3-demo", &["--run=fishbowl"], 640, 480),
+        _ => return Err("Unknown Linux app.".into()),
+    })
+}
+
+impl Client {
+    fn launch(api: Rc<Api>, kind: &str) -> Result<Self, String> {
+        let (exe, args, w, h) = application(kind)?;
+        // SAFETY: arguments are fixed, and this object exclusively owns the
+        // returned server until Drop. All calls stay on Godot's main thread.
+        let server = unsafe { (api.create)(w, h) };
+        if server.is_null() {
+            return Err(
+                "Unable to start the private Wayland display. Check XDG_RUNTIME_DIR.".into(),
+            );
+        }
+        let mut client = Client {
+            api,
+            server,
+            exe,
+            kind: kind.to_owned(),
+            child: None,
+            created: Instant::now(),
+            mapped: false,
+            closed: false,
+            error: None,
+            size: (0, 0),
+            serial: 0,
+            frames: 0,
+            keys: BTreeSet::new(),
+            buttons: BTreeSet::new(),
+        };
+        let socket = client.string(client.api.socket);
+        if socket.is_empty() {
+            return Err("The Wayland display has no socket.".into());
+        }
+        let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
+        let binary = if matches!(kind, "firefox" | "t3") {
+            home.join(".local/bin").join(exe)
+        } else {
+            PathBuf::from("/usr/bin").join(exe)
+        };
+        let mut command = Command::new(&binary);
+        command
+            .args(args)
+            .env("WAYLAND_DISPLAY", socket)
+            .env_remove("WAYLAND_SOCKET")
+            .env_remove("DISPLAY")
+            .env_remove("GDK_DEBUG")
+            .env_remove("GALLIUM_DRIVER")
+            .env_remove("MESA_LOADER_DRIVER_OVERRIDE")
+            .env_remove("VK_DRIVER_FILES")
+            .env_remove("PUFFIN_DOZEN")
+            .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
+            .env("GDK_BACKEND", "wayland")
+            .env("GSK_RENDERER", "cairo")
+            .env("GTK_CSD", "0")
+            .env("LIBGL_ALWAYS_SOFTWARE", "1")
+            .env("NO_AT_BRIDGE", "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        let cwd = std::env::var_os("PUFFIN_PROJECT")
+            .map(PathBuf::from)
+            .filter(|p| {
+                p.is_absolute() && p.is_dir() && matches!(kind, "terminal" | "codex" | "opencode")
+            })
+            .unwrap_or(home);
+        command.current_dir(cwd);
+        // The graphical test uses a fresh T3 profile. Leave normal sessions,
+        // projects, messages and identities completely outside its display.
+        if kind == "t3"
+            && let Some(base) = std::env::var_os("PUFFIN_WORKSPACE_QA").map(PathBuf::from)
+        {
+            command
+                .env("HOME", base.join("t3-home"))
+                .env("XDG_CONFIG_HOME", base.join("config"))
+                .env("XDG_DATA_HOME", base.join("data"))
+                .env("XDG_CACHE_HOME", base.join("cache"))
+                .current_dir(base.join("t3-home"));
+        }
+        if !binary.is_file() {
+            return Err(format!("Install {exe} first. See docs/Linux.md."));
+        }
+        client.child = Some(
+            command
+                .spawn()
+                .map_err(|e| format!("Cannot start {exe}: {e}"))?,
+        );
+        Ok(client)
+    }
+
+    fn string(&self, get: Label) -> String {
+        // SAFETY: pb_title and pb_socket are borrowed strings valid until poll.
+        unsafe {
+            let ptr = get(self.server);
+            if ptr.is_null() {
+                String::new()
+            } else {
+                CStr::from_ptr(ptr).to_string_lossy().into_owned()
+            }
+        }
+    }
+
+    fn poll(&mut self) {
+        if self.closed {
+            return;
+        }
+        // SAFETY: only this thread owns and dispatches the live display.
+        let state = unsafe { (self.api.poll)(self.server) };
+        let exited = self
+            .child
+            .as_mut()
+            .is_some_and(|c| matches!(c.try_wait(), Ok(Some(_))));
+        if state < 0 || exited || (!self.mapped && self.created.elapsed() > Duration::from_secs(20))
+        {
+            self.closed = true;
+            if !self.mapped {
+                self.error = Some(format!("{} did not open a Wayland window.", self.exe));
+            }
+        } else if state > 0 {
+            self.mapped = true;
+        }
+    }
+
+    fn info(&self, token: &str) -> Value {
+        let name = self.string(self.api.title);
+        let state = if self.error.is_some() {
+            "error"
+        } else if self.closed {
+            "closed"
+        } else if self.frames > 0 {
+            "live"
+        } else {
+            "starting"
+        };
+        let mut info = json!({"token":token, "exe":self.exe, "kind":self.kind, "pid":self.child.as_ref().map(Child::id),
+            "title":if name.is_empty(){self.exe}else{&name}, "state":state,
+            "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
+            "resizable":true, "minimized":false, "frames":self.frames, "received":self.serial,
+            "dropped":self.serial.saturating_sub(self.frames)});
+        if let Some(reason) = &self.error {
+            info["error"] = json!(reason);
+        }
+        info
+    }
+
+    fn update(&mut self) -> VarArray {
+        let start = Instant::now();
+        self.poll();
+        if self.closed || !self.mapped {
+            return VarArray::default();
+        }
+        let (mut w, mut h, mut serial) = (0, 0, 0);
+        // SAFETY: the compositor lends one packed RGBA buffer of the reported
+        // size until its next dispatch. Copy it only once per new commit.
+        unsafe {
+            let pixels = (self.api.frame)(self.server, &mut w, &mut h, &mut serial);
+            if pixels.is_null()
+                || self.serial == serial
+                || !(1..=8192).contains(&w)
+                || !(1..=8192).contains(&h)
+                || w * h > 8192 * 4320
+            {
+                return VarArray::default();
+            }
+            let payload =
+                PackedByteArray::from(std::slice::from_raw_parts(pixels, (w * h * 4) as usize));
+            self.size = (w, h);
+            self.serial = serial;
+            self.frames += 1;
+            // No presentation clock from the client. Don't report a fabricated
+            // capture latency for this path. The overlay skips this sentinel.
+            varray![
+                Vector2i::new(w, h),
+                &payload,
+                self.frames as i64,
+                -2_000_000i64,
+                start.elapsed().as_micros() as i64
+            ]
+        }
+    }
+
+    fn focus(&mut self, active: bool) {
+        if self.closed {
+            return;
+        }
+        // SAFETY: these events are local to the owned display seat.
+        unsafe {
+            if !active {
+                for k in std::mem::take(&mut self.keys) {
+                    (self.api.key)(self.server, k, 0);
+                }
+                for b in std::mem::take(&mut self.buttons) {
+                    (self.api.button)(self.server, b, 0);
+                }
+            }
+            (self.api.focus)(self.server, i32::from(active));
+        }
+    }
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        // SAFETY: exactly one owner. Destroying the private display disconnects
+        // only the Linux client(s) launched into this game session.
+        unsafe {
+            (self.api.destroy)(self.server);
+        }
+        if let Some(mut child) = self.child.take()
+            && !matches!(child.try_wait(), Ok(Some(_)))
+        {
+            let _ = std::thread::Builder::new()
+                .name("Wayland client exit".into())
+                .spawn(move || {
+                    let _ = child.wait();
+                });
+        }
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Desktop {
+    telemetry: Option<telemetry::Counters>,
+    api: Option<Rc<Api>>,
+    clients: BTreeMap<String, Client>,
+    slots: BTreeMap<i64, String>,
+    active: Option<i64>,
+}
+
+impl Desktop {
+    fn client(&mut self, id: i64) -> Option<&mut Client> {
+        self.clients.get_mut(self.slots.get(&id)?)
+    }
+
+    fn input(&mut self, id: i64) -> Option<&mut Client> {
+        if self.active != Some(id) {
+            return None;
+        }
+        self.client(id).filter(|c| !c.closed && c.mapped)
+    }
+
+    fn blur(&mut self) {
+        if let Some(id) = self.active.take()
+            && let Some(c) = self.client(id)
+        {
+            c.focus(false);
+        }
+    }
+
+    fn pump_hidden(&mut self) {
+        self.clients.retain(|k, c| {
+            if self.slots.values().any(|token| k == token) {
+                return true;
+            }
+            c.poll();
+            !c.closed
+        });
+    }
+
+    pub(crate) fn command(
+        &mut self,
+        _game: i64,
+        action: &str,
+        slot: i64,
+        argument: &str,
+    ) -> Result<Value, String> {
+        match action {
+            "shutdown" => {
+                self.blur();
+                self.telemetry = None;
+                self.slots.clear();
+                self.clients.clear();
+            }
+            "blur" => self.blur(),
+            "launch" => {
+                self.pump_hidden();
+                // Reuse applications that own a persistent, single-instance profile.
+                if matches!(argument, "firefox" | "t3")
+                    && let Some((token, _)) = self
+                        .clients
+                        .iter()
+                        .find(|(_, c)| !c.closed && c.kind == argument)
+                {
+                    return Ok(json!({"token":token, "started":false}));
+                }
+                if self.clients.values().filter(|c| !c.closed).count() >= LIMIT {
+                    return Err("Close a Linux app before opening another.".into());
+                }
+                if self.api.is_none() {
+                    self.api = Some(Rc::new(Api::load()?));
+                }
+                let token = uuid::Uuid::new_v4().simple().to_string();
+                let client = Client::launch(self.api.as_ref().unwrap().clone(), argument)?;
+                self.clients.insert(token.clone(), client);
+                return Ok(json!({"started":true, "token":token}));
+            }
+            "pump" => {
+                self.pump_hidden();
+                return Ok(json!({"count":self.clients.values().filter(|c|!c.closed).count()}));
+            }
+            "list" => {
+                self.pump_hidden();
+                return Ok(
+                    json!({"windows":self.clients.iter().filter(|(_,c)|!c.closed).map(|(k,c)|c.info(k)).collect::<Vec<_>>()}),
+                );
+            }
+            "info" => {
+                if let Some(id) = self.active
+                    && self.client(id).is_none_or(|c| c.closed)
+                {
+                    self.active = None;
+                }
+                let monitors = self
+                    .slots
+                    .iter()
+                    .filter_map(|(slot, key)| {
+                        let mut v = self.clients.get(key)?.info(key);
+                        v["id"] = json!(slot);
+                        Some(v)
+                    })
+                    .collect::<Vec<_>>();
+                return Ok(json!({"monitors":monitors,"active":self.active.unwrap_or(-1)}));
+            }
+            "metrics" => {
+                return Ok(self
+                    .telemetry
+                    .get_or_insert_with(|| telemetry::Counters::start(argument))
+                    .read());
+            }
+            "end_metrics" => self.telemetry = None,
+            _ if !(0..LIMIT as i64).contains(&slot) => return Err("Choose a screen.".into()),
+            "bind" => {
+                if !self.clients.get(argument).is_some_and(|c| !c.closed) {
+                    return Err(GONE.into());
+                }
+                if self
+                    .slots
+                    .iter()
+                    .any(|(&id, key)| id != slot && key == argument)
+                {
+                    return Err("That app is already on another screen.".into());
+                }
+                if self.active == Some(slot) {
+                    self.blur();
+                }
+                // Rebinding a static client must republish its last commit.
+                if let Some(c) = self.clients.get_mut(argument) {
+                    c.serial = 0;
+                }
+                self.slots.insert(slot, argument.to_owned());
+                let mut v = self.clients[argument].info(argument);
+                v["id"] = json!(slot);
+                return Ok(v);
+            }
+            "focus" => {
+                self.blur();
+                let c = self
+                    .client(slot)
+                    .filter(|c| c.mapped && !c.closed)
+                    .ok_or(GONE)?;
+                c.focus(true);
+                self.active = Some(slot);
+            }
+            "resize" => {
+                let (w, h) = argument
+                    .split_once('x')
+                    .and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?)))
+                    .ok_or("Invalid dimensions.")?;
+                if !(64..=8192).contains(&w) || !(64..=8192).contains(&h) || w * h > 8192 * 4320 {
+                    return Err("Size out of range.".into());
+                }
+                let c = self.client(slot).filter(|c| !c.closed).ok_or(GONE)?;
+                // SAFETY: validated dimensions and an owned, live xdg surface.
+                unsafe {
+                    (c.api.resize)(c.server, w, h);
+                }
+                return Ok(json!({"requested":true,"width":w,"height":h}));
+            }
+            "close" => {
+                let c = self.client(slot).filter(|c| !c.closed).ok_or(GONE)?;
+                // SAFETY: request xdg_toplevel.close. The app can decline.
+                unsafe {
+                    (c.api.close)(c.server);
+                }
+            }
+            "release" => {
+                if self.active == Some(slot) {
+                    self.blur();
+                }
+                self.slots.remove(&slot);
+                self.pump_hidden();
+            }
+            _ => return Err("This action isn't available on Wayland.".into()),
+        }
+        Ok(json!({"active":self.active.unwrap_or(-1)}))
+    }
+
+    pub(crate) fn frame(&mut self, slot: i64) -> VarArray {
+        self.client(slot).map(Client::update).unwrap_or_default()
+    }
+
+    pub(crate) fn pointer(&mut self, slot: i64, code: i32, x: i32, y: i32, _buttons: i32) -> bool {
+        let Some(c) = self.input(slot) else {
+            return false;
+        };
+        // SAFETY: the compositor confines these events to its one mapped client.
+        unsafe {
+            (c.api.motion)(c.server, x as f64 + 0.5, y as f64 + 0.5);
+            match code {
+                0 => {}
+                4..=7 => {
+                    let (dx, dy) =
+                        [(0., -30.), (0., 30.), (-30., 0.), (30., 0.)][(code - 4) as usize];
+                    (c.api.scroll)(c.server, dx, dy);
+                }
+                _ => {
+                    let down = code > 0;
+                    let button = match code.unsigned_abs() {
+                        1 | 11 => 0x110,
+                        2 | 12 => 0x111,
+                        3 | 13 => 0x112,
+                        8 => 0x113,
+                        9 => 0x114,
+                        _ => return false,
+                    };
+                    if down {
+                        c.buttons.insert(button);
+                    } else {
+                        c.buttons.remove(&button);
+                    }
+                    (c.api.button)(c.server, button, i32::from(down));
+                }
+            }
+        }
+        true
+    }
+
+    pub(crate) fn key(
+        &mut self,
+        slot: i64,
+        key: i32,
+        _unicode: i32,
+        down: bool,
+        _mods: i32,
+        echo: bool,
+    ) -> bool {
+        let Some(c) = self.input(slot) else {
+            return false;
+        };
+        let Some(k) = evdev(key) else { return false };
+        if echo {
+            return true;
+        } // Wayland clients own keyboard repeat.
+        if down {
+            c.keys.insert(k);
+        } else {
+            c.keys.remove(&k);
+        }
+        // SAFETY: a supported evdev key is sent to the active local seat.
+        unsafe {
+            (c.api.key)(c.server, k, i32::from(down));
+        }
+        true
+    }
+    pub(crate) fn text(&mut self, _slot: i64, _text: &str) -> bool {
+        false
+    }
+}
+
+// The game already normalizes physical key events to these numeric codes on
+// all platforms. Translate once at the protocol boundary, including modifiers.
+fn evdev(key: i32) -> Option<i32> {
+    Some(match key {
+        65..=90 => [
+            30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47,
+            17, 45, 21, 44,
+        ][(key - 65) as usize],
+        48 => 11,
+        49..=57 => key - 47,
+        96..=105 => [82, 79, 80, 81, 75, 76, 77, 71, 72, 73][(key - 96) as usize],
+        112..=121 => key - 53,
+        122 => 87,
+        123 => 88,
+        8 => 14,
+        9 => 15,
+        13 => 28,
+        16 => 42,
+        17 => 29,
+        18 => 56,
+        20 => 58,
+        27 => 1,
+        32 => 57,
+        33 => 104,
+        34 => 109,
+        35 => 107,
+        36 => 102,
+        37 => 105,
+        38 => 103,
+        39 => 106,
+        40 => 108,
+        45 => 110,
+        46 => 111,
+        93 => 127,
+        106 => 55,
+        107 => 78,
+        109 => 74,
+        110 => 83,
+        111 => 98,
+        144 => 69,
+        186 => 39,
+        187 => 13,
+        188 => 51,
+        189 => 12,
+        190 => 52,
+        191 => 53,
+        192 => 41,
+        219 => 26,
+        220 => 43,
+        221 => 27,
+        222 => 40,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn keyboard_codes() {
+        for (key, value) in [
+            (65, 30),
+            (90, 44),
+            (16, 42),
+            (17, 29),
+            (37, 105),
+            (13, 28),
+            (187, 13),
+            (96, 82),
+        ] {
+            assert_eq!(evdev(key), Some(value));
+        }
+        assert_eq!(evdev(0), None);
+    }
+    #[test]
+    fn launch_allowlist() {
+        assert_eq!(application("calculator").unwrap().0, "galculator");
+        assert_eq!(application("t3").unwrap().0, "puffin-t3");
+        assert_eq!(application("firefox").unwrap().0, "puffin-firefox");
+        for kind in ["opencode", "codex"] {
+            let (bin, args, ..) = application(kind).unwrap();
+            assert_eq!(bin, "xfce4-terminal");
+            assert_eq!(args.last(), Some(&kind));
+        }
+        assert!(application("codex --help").is_err());
+        assert!(application("/bin/sh").is_err());
+    }
+}

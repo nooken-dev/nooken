@@ -6,3 +6,5 @@ reloadable = false
 [libraries]
 windows.debug.x86_64 = "res://bin/gameos_bridge.dll"
 windows.release.x86_64 = "res://bin/gameos_bridge.release.dll"
+linux.debug.x86_64 = "res://bin/libgameos_bridge.so"
+linux.release.x86_64 = "res://bin/libgameos_bridge.so"

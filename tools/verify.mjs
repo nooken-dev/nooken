@@ -53,7 +53,7 @@ async function execute(name, file, args, cap=120000) {
 
 
 const website=new Set(['compare_test','reader_test','resume_test','web_test','workflow_test'])
-const headless=new Set(['people_test','seed_test','services_test','layout_window_test','desktop_geometry_test'])
+const headless=new Set(['people_test','seed_test','services_test','layout_window_test','desktop_geometry_test','spatial_gesture_test'])
 const skip=new Set(['t3_test','apps_test','codex_test','tabs_test','pip_test','download_test','upload_test','chat_dock_test','island_view_test','site_test','transfer_test','link_test','jump_test','profiles_test','integrity_test','web_photo_test','mix_test','window_media_test'])
 const clear=flags.has('--compact')?'1000x654':'1600x960'
 const single=Array.from(flags).filter(s=>!s.startsWith('--'))
@@ -96,4 +96,3 @@ if(failed.length || flags.has('--keep-profiles')){
     if(dirname(here)!==realpathSync(report) || basename(here)!==basename(profiles) || !/^profiles-[a-zA-Z0-9]{6}$/.test(basename(here)))throw Error('Unexpected test profile directory')
     await rm(here,{recursive:true,maxRetries:12,retryDelay:150})
 }
-

@@ -66,7 +66,7 @@ func setup(controller):
     app=controller
     db=app.db
     ui=app.ui
-    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) if OS.get_name()=="Windows" else 0
     app.pages["t3"]=show_desk
     app.screen_change.connect(_change)
     set_process(false)

@@ -1,19 +1,26 @@
 //! Replace single files atomically on the same drive. User documents are never
 //! deleted when a piece of furniture is moved or an editor action is undone.
 use serde_json::{Value, json};
-use std::os::windows::ffi::OsStrExt;
+#[cfg(windows)]
+use std::os::windows::{ffi::OsStrExt, fs::OpenOptionsExt};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
-    os::windows::fs::OpenOptionsExt,
     path::Path,
 };
 use uuid::Uuid;
+#[cfg(windows)]
 use windows::{
     Win32::Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW},
     core::PCWSTR,
 };
 
+#[cfg(target_os = "linux")]
+pub fn replace(src: &Path, dst: &Path) -> Result<(), String> {
+    fs::rename(src, dst).map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
 pub fn replace(src: &Path, dst: &Path) -> Result<(), String> {
     let from: Vec<u16> = src.as_os_str().encode_wide().chain([0]).collect();
     let to: Vec<u16> = dst.as_os_str().encode_wide().chain([0]).collect();
@@ -39,16 +46,29 @@ pub const CHANGED: &str = "This file changed on disk. Compare the latest version
 // MoveFileExW needs the target closed. This narrows, but cannot eliminate,
 // a race with a different application concurrently publishing its own file.
 pub fn document(path: &Path, data: &[u8], reviewed: Option<&[u8]>) -> Result<(), String> {
+    #[cfg(windows)]
     use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
     staged(path, data, |tmp| {
         let Some(expected) = reviewed else {
             return publish_new(tmp, path);
         };
-        let file = OpenOptions::new()
-            .read(true)
-            .share_mode((FILE_SHARE_READ | FILE_SHARE_DELETE).0)
-            .open(path)
-            .map_err(|e| e.to_string())?;
+        let mut options = OpenOptions::new();
+        #[cfg(windows)]
+        options.share_mode((FILE_SHARE_READ | FILE_SHARE_DELETE).0);
+        let file = options.read(true).open(path).map_err(|e| e.to_string())?;
+        // Unix renames replace the old inode. Retain executable bits on a
+        // project script and do not publish a private document as 0644.
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = file
+                .metadata()
+                .map_err(|e| e.to_string())?
+                .permissions()
+                .mode();
+            fs::set_permissions(tmp, fs::Permissions::from_mode(mode & 0o777))
+                .map_err(|e| e.to_string())?;
+        }
         let mut current = Vec::with_capacity(expected.len());
         (&file)
             .take(expected.len() as u64 + 1)
@@ -68,7 +88,18 @@ fn staged(
     publish: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<(), String> {
     let tmp = path.with_extension(format!("{}.temp", Uuid::new_v4()));
+    #[cfg(windows)]
     let mut file = File::create_new(&tmp).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "linux")]
+    let mut file = {
+        use std::os::unix::fs::OpenOptionsExt;
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&tmp)
+            .map_err(|e| e.to_string())?
+    };
     let write = (|| {
         file.write_all(data)
             .and_then(|_| file.sync_all())
@@ -145,6 +176,13 @@ pub fn prefs(root: &Path, key: &str, body: &str) -> Result<Value, String> {
     Ok(json!({"ok":true}))
 }
 
+#[cfg(target_os = "linux")]
+pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    renameat_with(CWD, src, CWD, dst, RenameFlags::NOREPLACE).map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
 pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
     use windows::Win32::Storage::FileSystem::MoveFileW;
     let from: Vec<u16> = src.as_os_str().encode_wide().chain([0]).collect();
@@ -170,12 +208,29 @@ mod tests {
             );
             assert_eq!(fs::read(&file).unwrap(), changed);
         }
-        let editor = OpenOptions::new().write(true).open(&file).unwrap();
-        assert!(document(&file, b"pending", Some(b"")).is_err());
-        drop(editor);
+        #[cfg(windows)]
+        {
+            let _editor = OpenOptions::new().write(true).open(&file).unwrap();
+            assert!(document(&file, b"pending", Some(b"")).is_err());
+        }
         document(&file, b"saved", Some(b"")).unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"saved");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn checked_save_preserves_owner_only_script_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("launch.sh");
+        document(&script, b"original", None).unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+        document(&script, b"edited", Some(b"original")).unwrap();
+        assert_eq!(
+            fs::metadata(&script).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
     }
 
     #[test]

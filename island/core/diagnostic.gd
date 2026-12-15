@@ -119,14 +119,14 @@ func run(game):
             if app.mode=="web_photo":app.back()
             media._eject()
         app.close_all()
-    if app.modules.has("editor"):
+    if OS.get_name()=="Windows" and app.modules.has("editor"):
         app.use("gift_code")
         await get_tree().create_timer(1.45).timeout
         var editor=app.modules.editor
         verify(editor.showing and editor.state.get("visible",false),"Native workbench")
         app.close_all()
         await check_source()
-    if app.modules.has("browser"):
+    if OS.get_name()=="Windows" and app.modules.has("browser"):
         app.open("browser")
         await get_tree().create_timer(.2).timeout
         var browser=app.modules.browser
@@ -288,7 +288,7 @@ func _compiled():
     }
 
 func measure():
-    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+    app.set_vsync(false)
     var stage=app.stage
     var previous=app.force_input
     var quality=app.db.settings.get("quality",2)

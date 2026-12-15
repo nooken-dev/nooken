@@ -10,10 +10,19 @@ const APPS := [
     ["chrome", "Chrome", "desktop_browser"], ["edge", "Edge", "browser"],
     ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
 ]
+const LINUX_APPS := [
+    ["t3", "T3 Code", "t3"], ["firefox", "Firefox", "desktop_browser"],
+    ["codex", "Codex", "agent"], ["opencode", "OpenCode", "work"],
+    ["calculator", "Calculator", "grid"], ["editor", "Mousepad", "edit"],
+    ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
+]
 var desk
+var nested := OS.get_name() == "Linux"
+var _launch_name := ""
 var root: Control
-var tip: PanelContainer
-var tip_text: Label
+var _waiting := false
+var in_place: Button
+var show_native: Button
 var search: LineEdit
 var list: VBoxContainer
 var scroll: ScrollContainer
@@ -37,15 +46,11 @@ func setup(owner_node) -> void:
     layer = 16
     root = U.layer(self)
     root.theme = U.theme()
-    tip = U.sheet(self, DOCK, 21, 15, 8, 4)
-    tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var row := U.row(tip, 10)
-    U.key(row, "E")
-    tip_text = U.txt(row, "", 18, U.WHITE, 850)
-    tip.hide()
 
 func clear() -> void:
-    tip.hide()
+    if _waiting:
+        _waiting = false
+        desk.feeds.cancel_launch()
     U.clear(root)
     search = null
     status = null
@@ -77,22 +82,22 @@ func accepts(event: InputEventMouse) -> bool:
             return true
     return false
 
-func hint(hit: Dictionary, point: Vector2) -> void:
-    tip.visible = not hit.is_empty()
-    if hit:
-        var action := "Use screen" if desk.screens[hit.id].pixels != Vector2i.ZERO else "Set up screen"
-        var words := "%s %d" % [action, hit.id + 1]
-        if tip_text.text != words:
-            tip_text.text = words
-            tip.reset_size()
-        tip.position = (point + Vector2(13, -61)).clamp(Vector2.ONE * 12., root.size - tip.size - Vector2.ONE * 12.).round()
-
 func warning(text: String) -> void:
+    if desk.flat.visible:
+        desk.flat.warn(text)
     _message = text
     _message_time = 4.
 
 func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
-    if is_instance_valid(search):
+    if _waiting:
+        var reply: Dictionary = desk.feeds.launch_status()
+        if not reply.get("pending", false):
+            _waiting = false
+            if reply.get("token", ""):
+                _bind(reply.token)
+                return
+            warning(reply.get("error", "Choose the window when it appears."))
+    if is_instance_valid(search) and not _waiting:
         _refresh -= dt
         var was_new := _launched > 0.
         _launched -= dt
@@ -127,13 +132,17 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
         "closed": words = "Window closed. Choose another."
         "error": words = info.get("error", "Window unavailable.")
         _: words = "Choose an open window or launch an app."
-    if _message_time > 0.:
+    if _waiting:
+        words = "Opening %s…" % _launch_name
+    elif _message_time > 0.:
         words = _message
     status.text = words
     status.tooltip_text = words
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     if switcher:
         switcher.visible = state in ["live", "starting", "paused", "minimized"]
+        in_place.visible = switcher.visible
+        show_native.visible = switcher.visible
         stop.visible = not info.is_empty()
 
 func picker(ids: Array[int], info: Dictionary) -> void:
@@ -149,7 +158,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var page := U.col(body, 12)
     var header := U.row(page, 11)
     U.texture(header, U.Art.icon("computer"), 55.)
-    U.stretch(U.txt(header, "Desktop screens", 30, U.DARK, 960))
+    U.stretch(U.txt(header, "Wayland screens" if nested else "Desktop screens", 30, U.DARK, 960))
     U.round_btn(header, "close", "Back to the island    Esc", desk.leave, 44, U.FOG)
     var tabs := U.row(page, 6)
     for id in ids:
@@ -166,7 +175,9 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     title = U.trim(U.txt(names, "", 20, U.INK, 920))
     status = U.trim(U.txt(names, "", 16, U.SOFT, 760))
     names.mouse_filter = Control.MOUSE_FILTER_PASS
-    switcher = U.button(row, "Use", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", 40, 11, 15, 16)
+    show_native = _platform_action(row, 36, U.FOG, U.PINE)
+    in_place = U.round_btn(row, "collapse", "Use in the world", desk.focus_screen.bind(desk.selected, false), 36, U.FOG, U.PINE)
+    switcher = U.button(row, "Flat", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", 40, 11, 15, 16)
     stop = U.round_btn(row, "stop", "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
     var heading := U.row(page, 10)
     count = U.stretch(U.txt(heading, "Open windows", 21, U.INK, 940))
@@ -179,14 +190,14 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     scroll = U.scroll(page, 105.)
     list = U.stretch(U.col(scroll, 5))
     var launch := U.row(page, 8)
-    U.stretch(U.txt(launch, "Launch on PC", 21, U.DARK, 940))
-    U.txt(launch, "Then choose the window above", 15, U.SOFT, 750)
+    U.stretch(U.txt(launch, "Linux apps" if nested else "Launch on PC", 21, U.DARK, 940))
+    U.txt(launch, "Ctrl + F8   ·   Switch apps" if nested else "Calculator opens on this screen", 15, U.SOFT, 750)
     var grid := U.grid(page, 4, 7)
-    for choice in APPS:
+    for choice in (LINUX_APPS if nested else APPS):
         var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
-        tile.tooltip_text = "Launch %s on this PC" % choice[1]
+        tile.tooltip_text = ("Open %s here" if nested or choice[0] == "calculator" else "Launch %s on this PC") % choice[1]
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
@@ -286,7 +297,7 @@ func _rows(reset: bool) -> void:
     var matches := _filtered()
     count.text = "Open windows   ·   %d" % matches.size()
     if not matches:
-        var empty := "No matches. Try a different title or app." if search.text else "No available windows. Launch an app below."
+        var empty := "No matches. Try a different title or app." if search.text else "Open an app below to use it on this screen."
         U.wrap(U.txt(list, empty, 17, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER))
     var bindings := {}
     for id in desk.screens:
@@ -306,8 +317,8 @@ func _rows(reset: bool) -> void:
         U.fill(row, 10.)
         var exe := str(item.exe).get_file()
         var key := "laptop"
-        for choice in APPS:
-            if str(choice[0]) in exe.to_lower() or (choice[0] == "calculator" and "calc" in exe.to_lower()):
+        for choice in (LINUX_APPS if nested else APPS):
+            if choice[0] == item.get("kind", "") or str(choice[0]) in exe.to_lower() or (choice[0] == "calculator" and "calc" in exe.to_lower()):
                 key = choice[2]
                 break
         U.texture(row, _icon(key), 30.)
@@ -330,9 +341,27 @@ func _rows(reset: bool) -> void:
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
 
 func _launch(kind: String) -> void:
+    if _waiting:
+        return
     var result: Dictionary = desk.feeds.launch(kind)
     if result.has("error"):
         warning(result.error)
+        return
+    if result.get("token", ""):
+        if nested:
+            for id in desk.screens:
+                if desk.feeds.info(id).get("token", "") == result.token:
+                    if desk.screens[id].area == desk.app.db.area:
+                        desk.focus_screen(id)
+                    else:
+                        warning("This app is open on screen %d in another room." % (id + 1))
+                    return
+        _bind(result.token)
+        return
+    if result.get("pending", false):
+        _launch_name = kind.capitalize()
+        _waiting = true
+        search.clear()
         return
     _launch_ids.clear()
     for item in available:
@@ -352,7 +381,19 @@ func _bind(token: String) -> void:
         warning(result.error)
         refresh()
 
+func _platform_action(row: Control, size: int, bg: Color, fg: Color) -> Button:
+    if nested:
+        return U.round_btn(row, "close", "Ask this Linux app to quit", _show, size, bg, fg)
+    return U.round_btn(row, "launch", "Show on Windows desktop", _show, size, bg, fg)
+
 func _show() -> void:
+    if nested:
+        var reply: Dictionary = desk.feeds.close_app(desk.selected)
+        if reply.has("error"):
+            warning(reply.error)
+        else:
+            desk.focus_screen(desk.selected)
+        return
     var reply: Dictionary = desk.feeds.show_on_desktop(desk.selected)
     if reply.has("error"):
         warning(reply.error)
@@ -367,12 +408,10 @@ func focus_bar(info: Dictionary) -> void:
     var names := U.stretch(U.col(row, -2))
     title = U.trim(U.txt(names, "", 18, U.WHITE, 870))
     status = U.trim(U.txt(names, "", 15, U.MINT, 740))
-    U.button(row, "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", 41, 13, 15, 17).tooltip_text = "Select a different window    F8"
-    var icon := "collapse" if desk.close_up else "full"
-    var action := "Use from the walking view" if desk.close_up else "Move closer"
-    U.round_btn(row, icon, action, desk.focus_screen.bind(desk.selected, not desk.close_up), 42, U.GHOST, U.WHITE)
+    U.button(row, "Apps" if nested else "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", 41, 13, 15, 17).tooltip_text = "Select a different window    F8"
+    U.round_btn(row, "full", "Open flat window", desk.focus_screen.bind(desk.selected), 42, U.GHOST, U.WHITE)
     U.round_btn(row, "move", "Arrange screens", desk.edit, 42, U.GHOST, U.WHITE)
-    U.round_btn(row, "launch", "Show on Windows desktop", _show, 42, U.GHOST, U.WHITE)
+    _platform_action(row, 42, U.GHOST, U.WHITE)
     U.round_btn(row, "stop", "Stop capture and keep the app open", desk.stop, 42, U.GHOST, U.WHITE)
     U.button(row, "Island    Esc", desk.leave, U.MINT, U.PINE, "island", 42, 14, 16, 17).name = "LeaveScreen"
     U.anchor(body, Control.PRESET_CENTER_BOTTOM, Vector2(1130, 64), Vector2(0, -13))

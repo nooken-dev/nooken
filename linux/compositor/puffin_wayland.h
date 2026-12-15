@@ -1,0 +1,33 @@
+#ifndef PUFFIN_WAYLAND_H
+#define PUFFIN_WAYLAND_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Main thread only. A monitor owns its socket, scene, output and input seat.
+ * Set WAYLAND_DISPLAY to pb_socket() only for children launched on this monitor.
+ * The absolute socket name is borrowed until pb_destroy(). */
+void *pb_create(int width, int height);
+const char *pb_socket(void *server);
+int pb_poll(void *server); /* 0: starting, 1: mapped, -1: closed or failed */
+
+/* Packed RGBA8 at the client's actual size. No new frame if serial is
+ * unchanged. The returned pointer is valid until pb_poll() or pb_destroy().
+ * NULL means that no committed frame is available. */
+const unsigned char *pb_frame(void *server, int *width, int *height,
+                              unsigned long long *serial);
+const char *pb_title(void *server); /* borrowed until next poll */
+void pb_resize(void *server, int width, int height);
+void pb_focus(void *server, int active);
+void pb_motion(void *server, double x, double y);
+void pb_button(void *server, int linux_btn_code, int down);
+void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
+void pb_key(void *server, int evdev_code, int down);
+void pb_close(void *server); /* polite close request, keep polling for dialogs */
+void pb_destroy(void *server);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

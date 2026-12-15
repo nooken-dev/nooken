@@ -1,0 +1,227 @@
+extends "res://qa/ui_test.gd"
+## Real client integration, separate island and GTK profile, no desktop input.
+var desk
+var feeds
+var output: String
+var samples: Array = []
+var comparison: Dictionary = {}
+
+func compare_windows(image: Image):
+    var path := OS.get_environment("PUFFIN_WINDOWS_REFERENCE")
+    if image.get_size() != Vector2i(1600, 960) or not FileAccess.file_exists(path):
+        return
+    var reference := Image.load_from_file(path)
+    if not reference or reference.get_size() != image.get_size():
+        check(false, "Windows reference loads at the same resolution")
+        return
+    # Sample the roof, trees, ground, TV, character and desk. The monitors
+    # use different OS applications and are intentionally excluded.
+    var error := Vector3.ZERO
+    var count := 0
+    for area in [Rect2i(190,694,445,114), Rect2i(150,98,435,53), Rect2i(1040,40,165,101),
+                 Rect2i(705,683,335,130), Rect2i(1450,488,94,310), Rect2i(305,532,119,132),
+                 Rect2i(776,546,56,97), Rect2i(924,439,118,85)]:
+        for y in range(area.position.y, area.end.y):
+            for x in range(area.position.x, area.end.x):
+                var diff := reference.get_pixel(x,y) - image.get_pixel(x,y)
+                error += Vector3(diff.r, diff.g, diff.b).abs() * 255.
+        count += area.get_area()
+    var mean := error / count
+    comparison = {"pixels":count, "mean_absolute_rgb_8bit":[mean.x,mean.y,mean.z]}
+    print("WINDOWS ", comparison)
+    check(mean[mean.max_axis_index()] < 9., "Scene colors close to Windows High")
+
+func pause(seconds: float):
+    await create_timer(seconds).timeout
+
+func shot(label: String):
+    await RenderingServer.frame_post_draw
+    var path := output.path_join(label + ".png")
+    var image := root.get_texture().get_image()
+    check(image.save_png(path) == OK, "Render " + label)
+    if label == "calculator":
+        # An incomplete small-texture upload on Dozen can hide every panel
+        # while clicks keep working. Sample an empty part of the title bar.
+        var at: Vector2i = Vector2i(desk.flat.bounds.get_center().x, desk.flat.bounds.position.y + 5.)
+        var actual := image.get_pixelv(at)
+        var ink: Color = desk.flat.INK
+        check(absf(actual.r-ink.r)+absf(actual.g-ink.g)+absf(actual.b-ink.b) < .06, "Opaque game window decorations")
+    if label == "world" and OS.get_environment("PUFFIN_DOZEN") == "1":
+        # In the fixed QA scene this patch is bare grass. Incorrect AO layer
+        # selection darkens every other column on every other row.
+        var means := [0., 0., 0., 0.]
+        var origin := Vector2i(Vector2(image.get_size()) * Vector2(.65, .73))
+        for y in 40:
+            for x in 60:
+                means[x%2 + 2*(y%2)] += image.get_pixelv(origin + Vector2i(x, y)).g / 600.
+        var spread: float = (means.max() - means.min()) * 255.
+        print("AO parity spread ", spread)
+        check(spread < 5., "Smooth ambient occlusion across adjacent pixels")
+        compare_windows(image)
+        comparison["ao_parity_spread"] = spread
+
+func open_app(slot: int, kind: String) -> bool:
+    desk.pick_window(slot)
+    await pause(.35)
+    var tile: Button = desk.controls.root.find_child("Launch" + kind.capitalize(), true, false)
+    if not tile: return false
+    await click(tile)
+    var deadline := Time.get_ticks_msec() + 20000
+    while Time.get_ticks_msec() < deadline:
+        var info: Dictionary = feeds.info(slot)
+        if desk.flat.id == slot and info.get("state") == "live" and feeds.active == slot and feeds.texture(slot):
+            print("WAYLAND ", kind, " ", info.exe, " ", info.width, "x", info.height, " ", info.path)
+            await pause(.45)
+            return true
+        if info.get("state") in ["error", "closed"]: break
+        await pause(.04)
+    printerr("Cannot launch ", kind, " ", desk.controls._message, " ", feeds.info(slot).get("state"), " ", feeds.info(slot).get("error",""))
+    return false
+
+func measure(label: String):
+    await pause(.6)
+    feeds.refresh()
+    feeds.stats.begin_measurement(feeds.clients)
+    var until := Time.get_ticks_msec() + 5000
+    while Time.get_ticks_msec() < until:
+        await process_frame
+    feeds.refresh()
+    var results: Dictionary = feeds.stats.finish_measurement(feeds.clients)
+    results.case_name = label
+    results.vsync = DisplayServer.window_get_vsync_mode()
+    samples.append(results)
+    print("MEASURE ",label," fps=",results.game_fps," p95=",results.frame_ms.p95," processing=",results.processing_ms.mean," app updates=",results.presented)
+    var report := FileAccess.open(output.path_join("metrics.json"), FileAccess.WRITE)
+    report.store_string(JSON.stringify({
+        "driver": DisplayServer.get_name(), "renderer": RenderingServer.get_video_adapter_name(),
+        "method": RenderingServer.get_current_rendering_method(), "quality": game.stage.light.quality,
+        "comparison": comparison, "msaa": root.msaa_3d,
+        "size": [root.size.x, root.size.y], "samples": samples
+    }, "  "))
+    report.close()
+
+func drag(at: Vector2, to: Vector2):
+    for down in [true, false]:
+        var press := InputEventMouseButton.new()
+        press.pressed = down
+        press.button_index = MOUSE_BUTTON_LEFT
+        press.position = at if down else to
+        press.global_position = press.position
+        root.push_input(press, true)
+        await process_frame
+        if down:
+            var move := InputEventMouseMotion.new()
+            move.position = to
+            move.global_position = to
+            move.button_mask = MOUSE_BUTTON_MASK_LEFT
+            root.push_input(move, true)
+            await process_frame
+
+func exercise():
+    output = OS.get_environment("PUFFIN_WAYLAND_QA")
+    if not output.is_absolute_path() or OS.get_name() != "Linux" or not OS.is_debug_build():
+        quit(2)
+        return
+    await boot(output.path_join("island"))
+    desk = game.monitors
+    feeds = game.feeds
+    desk.prepare_screens()
+    check(DisplayServer.get_name().to_lower() == "wayland", "Native Wayland game display")
+    check(feeds.windows().is_empty(), "No parent desktop apps in private displays")
+    print("TEST DISPLAY ", DisplayServer.get_name(), " ", root.size, " ", RenderingServer.get_video_adapter_name())
+    var ok := await open_app(0, "calculator")
+    check(ok, "Launch galculator via picker")
+    if not ok:
+        await done()
+        return
+    var flat = desk.flat
+    var origin: Vector2 = flat.bounds.position
+    var at: Vector2 = (origin + Vector2(85., 17.)) / flat.density
+    await drag(at, at - Vector2(86.,40.) / flat.density)
+    check(flat.bounds.position != origin, "Move app via title")
+    var saved: Vector2i = desk.screens[0].pixels
+    var grip: Vector2 = (flat.bounds.end + Vector2(4.,4.)) / flat.density
+    await drag(grip, grip + Vector2(80., 60.) / flat.density)
+    await pause(.45)
+    var px: Vector2i = desk.screens[0].pixels
+    print("RESIZE ",saved," to ",px)
+    check(px != saved and Vector2(px) == flat.display_rect.size, "New client buffers after resize at 1 to 1")
+    await shot("calculator")
+    # Test the actual app result area, separate from the focused button.
+    var readout := Rect2i(8, 34, px.x - 16, 47)
+    var initial: PackedByteArray = feeds.texture(0).get_image().get_region(readout).get_data()
+    await hit(desk.point_for(0, Vector2(50, 272))) # 7
+    await pause(.3)
+    check(feeds.texture(0).get_image().get_region(readout).get_data() != initial, "Pointer changes calculator readout")
+    await hit(desk.point_for(0, Vector2(390, 114))) # AC
+    await pause(.3)
+    check(feeds.texture(0).get_image().get_region(readout).get_data() == initial, "Clear restores zero")
+    var before := int(feeds.info(0).frames)
+    for code in [KEY_4, KEY_2, KEY_KP_ADD, KEY_8, KEY_ENTER]:
+        await keyboard(code)
+        await pause(.12)
+    await pause(.45)
+    check(int(feeds.info(0).frames)>before, "Server received new calculator commits after keys")
+    await shot("answer")
+    await click(flat._world)
+    await pause(.25)
+    check(not desk.is_focused() and desk.screens[0].visible, "3D returns to play")
+    var screen: Node3D = desk.screens[0]
+    var loc: Vector3 = screen.global_position
+    var center := root.get_camera_3d().unproject_position(loc)
+    await drag(center, center + Vector2(55., 8.))
+    check(screen.global_position.distance_to(loc) > .02, "Move monitor in world")
+    await hit(root.get_camera_3d().unproject_position(screen.global_position))
+    check(flat.visible and feeds.active == 0, "World click reopens flat view")
+    await keyboard(KEY_ESCAPE)
+    feeds.toggle_stats()
+    feeds.stats.hide()
+    await measure("one_static")
+    ok = await open_app(1,"animation")
+    check(ok, "Launch animated GTK fishbowl")
+    if not ok:
+        await done()
+        return
+    await keyboard(KEY_ESCAPE)
+    ok = await open_app(2,"editor")
+    check(ok, "Launch Mousepad")
+    if not ok:
+        await done()
+        return
+    await hit(desk.point_for(2, Vector2(128, 160)))
+    for code in [KEY_P,KEY_U,KEY_F,KEY_F,KEY_I,KEY_N,KEY_SPACE,KEY_B,KEY_A,KEY_Y]:
+        await keyboard(code)
+    await pause(.6)
+    check(str(feeds.info(2).title).contains("*"), "Typing changes Mousepad's native document")
+    await shot("editor")
+    await keyboard(KEY_ESCAPE)
+    await pause(.3)
+    await shot("world")
+    await measure("three_mixed")
+    check(samples.back().presented > 5, "Animation advances in the world")
+    if OS.get_environment("PUFFIN_DOZEN") == "1":
+        game.set_vsync(false)
+        await measure("three_mailbox")
+        check(samples.back().vsync == DisplayServer.VSYNC_MAILBOX, "Low latency presentation")
+        game.set_vsync(true)
+        await pause(.35)
+    desk.focus_screen(0, false)
+    await pause(.25)
+    await hit(desk.point_for(0, Vector2(390,114)))
+    await pause(.3)
+    check(feeds.texture(0).get_image().get_region(readout).get_data() == initial, "3D ray clears real calculator")
+    await keyboard(KEY_ESCAPE)
+    var saved_token: String = feeds.info(0).token
+    feeds.release(0)
+    await pause(.3)
+    check(feeds.windows().size() == 3, "Hidden Linux clients stay alive")
+    desk.bind_window(0, saved_token)
+    await pause(.5)
+    check(feeds.texture(0) != null and flat.visible, "Static app rebind repaints")
+    await keyboard(KEY_ESCAPE)
+    feeds.close_app(0)
+    await pause(.6)
+    check(feeds.info(0).get("state") == "closed", "Native close detected")
+    feeds.toggle_stats()
+    check(await open_app(0, "terminal"), "Launch isolated Xfce Terminal")
+    await done()

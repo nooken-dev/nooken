@@ -77,14 +77,18 @@ fn err(e: impl std::fmt::Display) -> String {
 }
 impl Api {
     fn load() -> Result<Self, String> {
+        #[cfg(windows)]
         let path = dirs::data_local_dir()
             .ok_or("Missing local app directory.")?
             .join("GameOSTools/mpv-20261210/libmpv-2.dll");
+        #[cfg(windows)]
         if !path.is_file() {
             return Err("Install the GameOS media runtime with Setup before playing tapes.".into());
         }
-        // SAFETY: fixed, absolute per-user path populated by the checksum-verified
-        // bootstrap. The signatures are those of the shipped libmpv v2 C API.
+        #[cfg(target_os = "linux")]
+        let path = "libmpv.so.2";
+        // SAFETY: use the verified bootstrap on Windows or the system's
+        // libmpv v2 SONAME on Linux. Verify the ABI before using the symbols.
         // Keep the library alive for at least as long as every function pointer.
         unsafe {
             let lib = Library::new(path).map_err(err)?;

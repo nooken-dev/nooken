@@ -19,6 +19,8 @@ var clients:Dictionary={}
 var images:Dictionary={}
 var stats=Stats.new()
 var running:=false
+var nested := OS.get_name() == "Linux"
+var _has_apps := false
 var next_update:=0
 var next_counter:=0
 var last_problem:=""
@@ -26,7 +28,7 @@ var last_problem:=""
 func setup(controller):
     app=controller
     native=app.db.native
-    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+    host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
     add_child(stats)
     running=true
     set_process(false)
@@ -43,7 +45,26 @@ func windows()->Array:
     return result.get("windows",[])
 
 func launch(kind:String)->Dictionary:
-    return _call("launch",-1,kind)
+    var reply := _call("launch",-1,kind)
+    if nested and reply.get("started",false):
+        _has_apps = true
+        set_process(true)
+    return reply
+
+func has_nested_apps()->bool:
+    return nested and _has_apps and _call("pump").get("count",0)>0
+
+func close_app(id:int)->Dictionary:
+    return _call("close",id)
+
+func launch_status()->Dictionary:
+    return _call("launch_status")
+
+func cancel_launch()->void:
+    _call("cancel_launch")
+
+func resize_client(id:int,pixels:Vector2i)->Dictionary:
+    return _call("resize",id,"%dx%d"%[pixels.x,pixels.y])
 
 func bind_window(id:int,token:String)->Dictionary:
     var response:=_call("bind",id,token)
@@ -60,7 +81,7 @@ func release(id:int)->void:
     images.erase(id)
     clients.erase(id)
     _call("release",id)
-    if clients.is_empty() and not stats.enabled:set_process(false)
+    if clients.is_empty() and not stats.enabled and not _has_apps:set_process(false)
 
 func focus(id:int)->bool:
     if not clients.has(id):return false
@@ -126,7 +147,7 @@ func toggle_stats():
         refresh()
         stats.start(clients)
         next_counter=0
-    set_process(stats.enabled or not clients.is_empty())
+    set_process(stats.enabled or _has_apps or not clients.is_empty())
 
 func refresh():
     var result:=_call("info")
@@ -143,6 +164,11 @@ func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
     if stats.enabled:stats.begin(start)
+    if _has_apps:
+        # Disconnecting a monitor keeps its Linux app available in the picker.
+        # Its private compositor must continue to dispatch client events.
+        _has_apps = has_nested_apps()
+        if not _has_apps and clients.is_empty() and not stats.enabled:set_process(false)
     for id:int in clients:
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"]:continue
@@ -153,7 +179,7 @@ func _process(_dt:float):
         if packet[1] is Texture2D:
             images[id]=packet[1]
         elif packet[1] is PackedByteArray:
-            # Only the Vulkan/compatibility backend visits system memory.
+            # Wayland SHM and the Windows Vulkan compatibility path supply RGBA.
             var image:=Image.create_from_data(dimensions.x,dimensions.y,false,Image.FORMAT_RGBA8,packet[1])
             if images.get(id) is ImageTexture and images[id].get_size()==Vector2(dimensions):
                 images[id].update(image)
@@ -172,7 +198,7 @@ func _process(_dt:float):
     if stats.enabled:
         if start>=next_counter:
             next_counter=start+450000
-            stats.resources(_call("metrics"))
+            stats.resources(_call("metrics",-1,RenderingServer.get_video_adapter_name() if nested else ""))
         stats.end(start,clients)
 
 func shutdown():
