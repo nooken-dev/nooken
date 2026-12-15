@@ -1,0 +1,240 @@
+extends RefCounted
+## A key is a single explicit action. Its editable fields can only select a
+## corner, island ID, web address or unsent text. There is no command parser.
+const Layout = preload("res://keypad/layout.gd")
+const Links = preload("res://board/cards.gd")
+const Desktop = preload("res://ui/desktop_apps.gd")
+const LOCAL_PAGES := {
+    "browser": "browser", "editor": "editor", "codex": "codex", "board": "board",
+    "drawer": "drawer", "projects": "projects", "bag": "bag", "find": "search", "album": "album",
+}
+const OPEN_NATIVE := {"t3": "t3", "desktop_browser": "browser", "wechat": "wechat", "native": "editor"}
+const TARGETS := ["item", "corner", "visit"]
+const DESTINATIONS := {
+    "computer": "Computers", "desk": "Desks", "workbench": "Desks",
+    "board": "Studio", "plotter": "Studio", "printer": "Studio", "sorter": "Studio",
+    "nas": "Studio", "toolbox": "Studio", "tuner": "Media", "radio": "Media", "tv": "Media", "wall_cinema": "Media",
+}
+const MAX_TABS := 4
+const MAX_DRAFT := 4096
+var app
+var db
+var launch: Callable
+var navigate: Callable
+
+func _init(controller) -> void:
+    app = controller
+    db = app.db
+    launch = _launch
+    navigate = _navigate
+
+func _launch(which: String) -> void:
+    if which in Desktop.APPS:
+        app.open("t3", Desktop.options(which))
+    elif which == "editor":
+        app.modules.studio._launch(which)
+
+func _navigate(address: String, fresh: bool) -> void:
+    app.modules.browser.navigate(address, fresh)
+
+static func web_address(address: String) -> bool:
+    if not Links.url_ok(address):
+        return false
+    var host := Links.host(address)
+    if host.contains("%") or host.contains("..") or host.begins_with("."):
+        return false
+    if host.begins_with("["):
+        var suffix := host.substr(host.find("]") + 1)
+        return not suffix or suffix.begins_with(":")
+    return not host.contains("[") and not host.contains("]")
+
+static func urls(key: Dictionary) -> PackedStringArray:
+    var result := PackedStringArray()
+    for line in str(key.get("addresses", "")).split("\n", false):
+        var address := line.strip_edges()
+        if address:
+            result.append(address)
+    return result
+
+func recent_tabs(corner: String) -> Array:
+    # Explicitly picking a tab copies just its URL. Never persist history or
+    # browser state in the layout, or pull tabs from another project.
+    var browser = app.modules.browser
+    var list := []
+    if browser.current_workspace == corner:
+        for tab in browser.state.tabs:
+            if web_address(tab.url):
+                list.append({"url": tab.url, "title": tab.get("title", "")})
+    else:
+        var session: Dictionary = browser.data.get("sessions", {}).get(corner, {})
+        var titles: Array = session.get("titles", [])
+        var pages: Array = session.get("urls", [])
+        for i in pages.size():
+            if web_address(pages[i]):
+                list.append({"url": pages[i], "title": titles[i] if i < titles.size() else ""})
+    return list
+
+func desktop_available(action: String) -> bool:
+    # A desk key can always show the chooser or setup instructions. Only
+    # the separate desktop IDE action launches an application immediately.
+    if OPEN_NATIVE.get(action, "") in Desktop.APPS: return true
+    if action == "native" and db.info.apps.get("editor", false): return true
+    return false
+
+func validate(key: Dictionary) -> String:
+    var target := str(key.get("target", ""))
+    var obj: Dictionary = db.objects.get(target, {})
+    match key.action:
+        "item":
+            if db.archive.has(target):return ""
+            if not obj:
+                return "Choose an island item." if not target else "That item is gone. Pick another."
+            if obj.kind == "link" and not web_address(obj.get("url", "")):
+                return "That bookmark has no valid web address."
+        "visit":
+            if obj.get("kind") not in DESTINATIONS:
+                return "Choose a destination." if not target else "That destination is gone. Pick another."
+            if db.outermost(target) == "bag":
+                return "That item is in your pockets. Place it first."
+        "corner":
+            if not db.projects.has(target):
+                return "Choose a work corner." if not target else "That corner is gone. Pick another."
+        "web":
+            if str(key.get("addresses", "")).length() > MAX_TABS * 4098:
+                return "Keep each link to 4096 characters."
+            var sites := urls(key)
+            if sites.size() < 1 or sites.size() > MAX_TABS:
+                return "Enter one to four web addresses, one per line."
+            for i in sites.size():
+                if not web_address(sites[i]):
+                    return "Link %d needs http:// or https:// without credentials." % (i + 1)
+        "draft":
+            var text := str(key.get("body", "")).strip_edges()
+            if not text:
+                return "Write a Codex draft first."
+            if text.length() > MAX_DRAFT:
+                return "Keep the draft to %d characters." % MAX_DRAFT
+        "t3", "desktop_browser", "wechat", "native":
+            if not desktop_available(key.action):
+                return "This desktop app isn’t available."
+        _:
+            if not Layout.ACTIONS.has(key.action):
+                return "Choose an action."
+    return ""
+
+func describe(key: Dictionary) -> String:
+    var issue := validate(key)
+    if issue:
+        return issue
+    match key.action:
+        "item", "visit": return "%s  ·  %s" % [db.title(key.target), db.location(key.target)]
+        "corner": return "Resume %s" % db.projects[key.target].name
+        "web":
+            var count := urls(key).size()
+            return "%s%s%s" % [Links.host(urls(key)[0]), "  +  %d more" % (count - 1) if count > 1 else "", "   ·   Split with code" if key.get("paired", false) else ""]
+        "native": return "Open project in %s" % db.info.apps.editor
+    return Layout.ACTIONS[key.action][3]
+
+func run(corner: String, key: Dictionary) -> bool:
+    if not db.projects.has(corner):
+        app.toast("That work corner is no longer here.", "help")
+        return false
+    var issue := validate(key)
+    if issue:
+        app.toast(issue, "help")
+        return false
+    var studio = app.modules.studio
+    match key.action:
+        "resume", "corner":
+            studio.resume(key.target if key.action == "corner" else corner)
+            return true
+        "visit":
+            var target: Dictionary = db.objects[key.target]
+            var project: String = target.get("project", corner)
+            if target.kind in ["desk", "workbench"]:
+                for device in db.objects.values():
+                    if device.on == target.id and device.kind == "computer":
+                        project = device.get("project", project)
+                        break
+            studio.visit(project if db.projects.has(project) else corner, key.target)
+            return true
+        "clear":
+            return false
+    if db.active != corner:
+        studio.activate(corner)
+    if key.action in LOCAL_PAGES:
+        app.open(LOCAL_PAGES[key.action])
+    elif key.action in OPEN_NATIVE:
+        launch.call(OPEN_NATIVE[key.action])
+    else:
+        match key.action:
+            "item":
+                if db.archive.has(key.target):app.open("archive", {"ids":[key.target]})
+                else:_open_item(db.objects[key.target])
+            "web":
+                var sites := urls(key)
+                app.open("browser", {"url": sites[0], "paired": key.get("paired", false) == true})
+                for i in range(1, sites.size()):
+                    if app.mode != "browser":
+                        return false
+                    navigate.call(sites[i], true)
+            "split": app.open("browser", {"paired": true})
+            "draft": return _insert_draft(str(key.body).strip_edges())
+            _: return false
+    return true
+
+func _insert_draft(body: String) -> bool:
+    app.open("codex")
+    var panel = app.modules.studio.prompt
+    if app.mode != "codex" or not is_instance_valid(panel.field) or panel.key != db.active:
+        return false
+    var input: TextEdit = panel.field
+    var current := input.text
+    if current != body and not current.ends_with("\n\n" + body):
+        var combined := current + ("\n\n" if current else "") + body
+        # The chat store accepts up to 128 KiB. Above that size, protect the
+        # existing draft rather than risking a silent truncation on Save.
+        if combined.to_utf8_buffer().size() > 131072:
+            app.toast("The existing draft is full. Your text was left intact.", "help")
+            return false
+        input.deselect()
+        input.set_caret_line(input.get_line_count() - 1)
+        input.set_caret_column(input.get_line(input.get_caret_line()).length())
+        input.insert_text_at_caret(combined.substr(current.length()))
+        panel.save_draft()
+    input.grab_focus()
+    app.toast("Draft ready for review. Nothing sent.", "edit")
+    return true
+
+func _open_item(item: Dictionary) -> void:
+    var id: String = item.id
+    var params := {"id": id}
+    # Restrict the interaction to opening a view. In particular, don't call
+    # app.use on furniture. It may accept a held item or switch real hardware.
+    if db.file_or_link(item):
+        if item.kind in ["disc", "tape"] and db.objects.get(item.holder, {}).get("kind") in db.PLAYERS:
+            app.modules.media.play(item.holder, true)
+        elif not db.spec(id).get("accept", []):
+            app.use(id)
+        else:
+            app.open("item", params)
+        return
+    match item.kind:
+        "tuner": app.open("tuner", params)
+        "board": app.open("board", params)
+        "computer": app.open("computer", params)
+        "plotter", "sorter", "nas", "toolbox": app.open("machine", params)
+        "tv", "wall_cinema", "radio":
+            if db.inside(id):
+                app.modules.media.play(id, true)
+            else:
+                app.open("storage", params)
+        "frame", "wall_frame":
+            var contents: Array = db.inside(id)
+            if contents:
+                app.open("photo", {"id": contents[0].id, "frame": id})
+            else:
+                app.open("storage", params)
+        "usb", "shelf", "basket", "case", "tea_table", "workbench", "book_divider":
+            app.open("storage", params)
+        _: app.open("item", params)

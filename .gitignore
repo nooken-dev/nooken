@@ -1,0 +1,23 @@
+/target
+/.cache
+*.log
+/native/target
+/node_modules
+/island/.godot/
+/island/bin/*.dll
+/island/bin/puffin_desk.exe
+/island/bin/*.pdb
+/bridge/target/
+/dist/
+/island/.mono/
+**/__pycache__/
+/island/export_credentials.cfg
+
+# Machine-specific credentials and development settings
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem

@@ -1,0 +1,191 @@
+extends RefCounted
+## The transfer belongs to its originating project. Its delivery remembers an
+## object ID, so a later move to a shelf, frame or USB changes the shortcut too.
+const U=preload("res://ui/paint.gd")
+var browser
+var db
+var app
+var jobs:Dictionary={}
+var results:Dictionary={}
+var transfers:VBoxContainer
+var records:VBoxContainer
+var search:LineEdit
+var update_due:=false
+var indicator:Panel
+var slow_id:=""
+var note:Label
+
+func setup(controller):
+    browser=controller
+    db=browser.db
+    app=browser.app
+    app.service.inventory_changed.connect(_on_inventory)
+    app.service.notice.connect(_on_notice)
+
+func attach(button:Button):
+    indicator=U.panel(button,U.TEAL,6,0)
+    U.anchor(indicator,Control.PRESET_TOP_RIGHT,Vector2(10.,10.),Vector2(-3.,4.))
+    indicator.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    indicator.visible=not browser.state.get("downloads",[]).is_empty()
+    slow_id=""
+
+func panel(parent:Control,col:Control):
+    transfers=U.col(parent,7)
+    var hint="New files go to "+db.title(app.service.inbox())+"."
+    note=U.wrap(U.txt(parent,hint,16,U.SOFT,740))
+    search=U.input(parent,"Find a download","",42)
+    search.text_changed.connect(_filter)
+    records=U.col(parent,7)
+    U.stretch(records)
+    U.button(col,"Open pockets",app.open.bind("bag"),U.PINE,U.WHITE,"bag")
+    jobs.clear()
+    _filter("")
+    sync()
+
+func _visible()->bool:
+    return browser.focused and browser.side=="downloads" and is_instance_valid(records) and records.is_inside_tree()
+
+func receive(event:Dictionary):
+    if event.get("ok",false) and event.get("path",""):
+        var corner:String=event.get("workspace","")
+        var destination:String=app.service.inbox(corner)
+        var row:Dictionary={"id":db.native.uid(),"path":event.path,"title":event.path.get_file(),"time":Time.get_unix_time_from_system(),"workspace":corner,"bytes":event.get("bytes",0),"host":event.get("host","")}
+        var activity:Dictionary=browser.profile_activity(browser.profile_for(corner))
+        activity.deliveries.push_front(row)
+        if activity.deliveries.size()>120:activity.deliveries.pop_back()
+        browser._needs_save=true
+        browser._save()
+        app.service.deliveries.append({"op":"import","params":{"path":event.path},"holder":destination,"id":row.id})
+        app.toast(("Saved " if event.get("print",false) else "Downloaded ")+row.title+" · "+db.title(destination),"download")
+        if _visible():_filter(search.text)
+    else:
+        var error:String=event.get("error","Could not save this PDF." if event.get("print",false) else "Download didn’t finish.")
+        if _visible():note.text=error
+        app.toast(error,"download" if event.get("cancelled",false) else "help")
+    if is_instance_valid(indicator) and not _visible():
+        indicator.visible=true
+        indicator.add_theme_stylebox_override("panel",U.plate(U.TEAL if event.get("ok",false) else U.CORAL,6))
+
+func _on_notice(_message:String,_kind:String):
+    if _visible():update_due=true
+
+func _on_inventory():
+    if _visible():update_due=true
+
+func sync():
+    var active:Array=browser.state.get("downloads",[])
+    if is_instance_valid(indicator):
+        if active:
+            indicator.visible=true
+            var paused=active.all(func(d):return d.paused)
+            var current=active[0]
+            var percent=roundi(current.bytes*100./maxf(1.,current.total)) if current.total>0 else -1
+            var identity:String=current.id+str(paused)+str(active.size())+str(percent)
+            if identity!=slow_id:
+                slow_id=identity
+                indicator.add_theme_stylebox_override("panel",U.plate(U.TANGERINE if paused else U.TEAL,6))
+                browser.downloads_button.tooltip_text=("Paused" if paused else "Downloading")+" · "+current.title+(" · %d%%"%percent if percent>=0 else "")
+        elif slow_id:
+            slow_id=""
+            browser.downloads_button.tooltip_text="Downloads    Ctrl + J"
+        if _visible() and not active:indicator.visible=false
+    if not _visible():return
+    if jobs.size()!=active.size() or active.any(func(d):return not jobs.has(d.id)):
+        U.clear(transfers)
+        jobs.clear()
+        for d in active:_line(d)
+    for d in active:
+        var ui:Dictionary=jobs[d.id]
+        var paused:bool=d.paused
+        if ui.state!=paused:
+            ui.state=paused
+            ui.toggle.icon=U.Ink.line("play" if paused else "pause",U.PINE)
+            ui.toggle.tooltip_text="Resume" if paused else "Pause"
+        var status="" if not paused else ("Interrupted   ·   " if d.interrupted else "Paused   ·   ")
+        var ratio=clampf(float(d.bytes)/maxf(1.,float(d.total)),0.,1.) if d.total>0 else 0.
+        ui.progress.visible=d.total>0
+        ui.progress.value=ratio
+        var size=String.humanize_size(int(d.bytes))
+        if d.total>0:size+=" / "+String.humanize_size(int(d.total))+"   ·   %d%%"%roundi(ratio*100.)
+        ui.info.text=status+size
+    if update_due:_filter(search.text)
+
+func _line(d:Dictionary):
+    var layout=U.col(U.sheet(transfers,U.WHITE,17,13,12,0),7)
+    var row=U.row(layout,5)
+    var column=U.col(row,1,BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(column)
+    U.trim(U.txt(column,d.title,18,U.DARK,890)).tooltip_text=d.title
+    var corner:String=db.projects.get(d.workspace,{}).get("name","")
+    U.trim(U.txt(column,d.host+"  ·  "+corner,14,U.SOFT,720))
+    var toggle=U.round_btn(row,"play","Resume",_toggle.bind(d.id),36,U.MINT,U.PINE)
+    var stop=U.round_btn(row,"close","Cancel download",_command.bind("cancel_download",d.id),36,U.FOG)
+    var track=ProgressBar.new()
+    track.max_value=1.
+    track.step=.001
+    track.show_percentage=false
+    track.custom_minimum_size.y=9.
+    track.add_theme_stylebox_override("background",U.plate(U.FOG,5))
+    track.add_theme_stylebox_override("fill",U.plate(U.TEAL,5))
+    U.attach(layout,track)
+    var info=U.trim(U.txt(layout,"",15,U.PINE,770))
+    jobs[d.id]={"progress":track,"info":info,"toggle":toggle,"cancel":stop,"state":null}
+
+func _toggle(id:String):
+    for job in browser.state.get("downloads",[]):
+        if job.id==id:_command("resume_download" if job.paused else "pause_download",id);return
+
+func _command(action:String,id:String):
+    var result=browser.command(action,id)
+    if result.has("error") and _visible():note.text=result.error
+    sync()
+
+func _busy(id:String)->bool:
+    if not id:return false
+    if app.service.delivering and app.service.pending.get("id","")==id:return true
+    return app.service.deliveries.any(func(item):return item.get("id","")==id)
+
+func _filter(query:String):
+    if not is_instance_valid(records):return
+    update_due=false
+    U.clear(records)
+    results.clear()
+    search.visible=browser.activity.deliveries.size()>4 or not query.is_empty()
+    var count:=0
+    for entry in browser.activity.deliveries:
+        var id:String=entry.get("id","")
+        var name:String=entry.title
+        var corner=db.projects.get(entry.get("workspace",""),{}).get("name","")
+        var description:String=entry.get("host","")
+        if corner:description+=("  ·  " if description else "")+corner
+        var here:bool=not db.lookup_item(id).is_empty()
+        var pending=_busy(id)
+        var site:String=db.location(id) if here else ("Adding to the island…" if pending else "Copy to Pockets")
+        if query and not query.to_lower() in (name+" "+description+" "+site).to_lower():continue
+        var line=U.row(records,5)
+        var btn=U.button(line,"",_open.bind(entry),U.WHITE,U.INK,"",82 if description else 69,0,16)
+        btn.disabled=pending
+        btn.tooltip_text=("Show island file" if here else "Make another copy")+"   ·   "+entry.title
+        U.stretch(btn)
+        var row=U.row(btn,7)
+        U.fill(row,7)
+        if here:U.texture(row,U.Art.item(db,db.lookup_item(id)),45)
+        else:U.glyph(row,"download",24,U.PINE)
+        var stack=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
+        U.stretch(stack)
+        U.trim(U.txt(stack,name,17,U.INK,880))
+        U.trim(U.txt(stack,site,15,U.PINE,780))
+        if description:U.trim(U.txt(stack,description,14,U.SOFT,720))
+        if here:
+            results[id]=btn
+            U.round_btn(line,"copy","Make a fresh copy in pockets",browser._download.bind(entry),36,U.FOG)
+        count+=1
+    if count==0 and (query or not browser.state.get("downloads",[])):
+        U.txt(records,"No matches." if query else "No downloads yet.",17,U.SOFT)
+
+func _open(entry:Dictionary):
+    var id:String=entry.get("id","")
+    if db.objects.has(id):app.open("item",{"id":id})
+    elif db.archive.has(id):app.open("archive",{"ids":[id]})
+    else:browser._download(entry)
+

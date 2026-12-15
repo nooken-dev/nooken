@@ -1,0 +1,843 @@
+extends Node
+## Project research boards. The carrier is the project, and all referenced
+## items keep their own physical locations. Edits commit when the user drops
+## a card, confirms an edit or toggles a thread.
+const U = preload("res://ui/paint.gd")
+const Data = preload("res://board/cards.gd")
+const Canvas = preload("res://board/canvas.gd")
+const Boards = preload("res://board/kit.gd")
+const TRIM := Color("94513a")
+const WOOD := Color("ecac63")
+const BROWN := Color("804735")
+const PALE := Color("f4edd9")
+
+var app
+var db
+var project := ""
+var current: Dictionary
+var selected := ""
+var joining := ""
+var canvas: Canvas
+var controls: Dictionary = {}
+var modal: Control
+var dialog := ""
+var form: Dictionary = {}
+var history: Dictionary = {}
+var exporting := false
+var surfaces: Dictionary = {}
+var active_corner := ""
+var refresh_queued := false
+var drafts: Dictionary = {}
+
+func setup(controller) -> void:
+    app = controller
+    db = app.db
+    app.pages["board"] = open_board
+    app.screen_change.connect(_leave)
+    db.changed.connect(_objects_changed)
+    app.stage.regenerated.connect(_request_refresh)
+    Boards.bind(self)
+    active_corner = db.active
+    set_process_input(false)
+    _refresh_surfaces()
+
+func _leave(previous: String, _next: String) -> void:
+    if previous != "board":
+        return
+    var draft := _unfinished()
+    if draft:
+        drafts[project] = draft
+    modal = null
+    dialog = ""
+    form.clear()
+    controls.clear()
+    canvas = null
+    selected = ""
+    joining = ""
+    set_process_input(false)
+
+func _process(_dt: float) -> void:
+    if app.initialized and db.active != active_corner:
+        active_corner = db.active
+        _request_refresh()
+
+func _objects_changed(ids: Array, _tiles: Array) -> void:
+    if ids.is_empty():
+        return
+    for id in ids:
+        if db.objects.get(id, {}).get("kind") == "board":
+            _request_refresh()
+            return
+    # A pin shows the current location and display name after a move.
+    for key in surfaces:
+        for item in Data.read(db, key).cards:
+            if item.kind == "item" and (item.item in ids or db.parent(item.item) in ids):
+                _request_refresh()
+                return
+    if app.mode == "board" and current:
+        for card in current.cards:
+            if card.kind == "item" and card.item in ids:
+                _request_refresh()
+                return
+
+func _request_refresh() -> void:
+    if not refresh_queued:
+        refresh_queued = true
+        _refresh_surfaces.call_deferred()
+
+func _refresh_surfaces() -> void:
+    refresh_queued = false
+    var used := {}
+    for id in app.stage.nodes:
+        var item: Dictionary = db.objects.get(id, {})
+        if item.get("kind") != "board":
+            continue
+        var node: Node3D = app.stage.nodes[id]
+        if not is_instance_valid(node):
+            continue
+        var key := Boards.project_for(db, item)
+        if not used.has(key):
+            _update_picture(key)
+            used[key] = true
+        apply_surface(node, key)
+    for key in surfaces.keys():
+        if not used.has(key) or Data.read(db,key).cards.is_empty():
+            surfaces[key].view.queue_free()
+            surfaces.erase(key)
+    if app.mode == "board" and is_instance_valid(canvas) and not canvas.dragging:
+        _redraw()
+
+func _update_picture(key: String) -> void:
+    var data := Data.read(db, key)
+    if data.cards.is_empty():
+        return
+    if not surfaces.has(key):
+        var view := SubViewport.new()
+        view.disable_3d = true
+        view.size = Vector2i(Data.SIZE)
+        view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+        view.gui_disable_input = true
+        add_child(view)
+        var paper := Canvas.new()
+        view.add_child(paper)
+        surfaces[key] = {"view": view, "paper": paper}
+    var shared: Dictionary = surfaces[key]
+    shared.paper.setup(db, data, true)
+    shared.serial = int(shared.get("serial", 0)) + 1
+    shared.view.render_target_update_mode = SubViewport.UPDATE_ONCE
+    _freeze(shared, shared.serial)
+
+func _freeze(shared: Dictionary, generation: int) -> void:
+    # UPDATE_ONCE schedules a single draw. Clear the scene-side mode too,
+    # without cancelling a newer edit that arrived in the same frame.
+    await RenderingServer.frame_post_draw
+    if is_instance_valid(shared.view) and shared.serial == generation:
+        shared.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+func apply_surface(node: Node3D, key: String) -> void:
+    if Data.read(db, key).cards.is_empty():
+        Boards.display(node, null, PackedVector2Array())
+        return
+    if not surfaces.has(key):
+        _update_picture(key)
+    var shared: Dictionary = surfaces[key]
+    Boards.display(node, shared.view.get_texture(), shared.paper.normalized_pins())
+
+func _corner(value: String) -> String:
+    return value if value else db.active
+
+func pin_item(id: String, project_id: String = "") -> bool:
+    var card := Data.source_item(db, id)
+    if card.is_empty():
+        app.toast("Choose an island file or web bookmark.", "help")
+        return false
+    return _add(_corner(project_id), card)
+
+func pin_page(url: String, title: String = "", excerpt: String = "", project_id: String = "") -> bool:
+    var card := Data.source_web(db, url, title, excerpt)
+    if card.is_empty():
+        app.toast("Pin an HTTP or HTTPS address without sign-in details.", "help")
+        return false
+    var pinned := _add(_corner(project_id), card)
+    if pinned and excerpt.strip_edges().length() > Data.MAX_QUOTE:
+        app.toast("Pinned the first %d characters of this selection." % Data.MAX_QUOTE, "pin")
+    return pinned
+
+func _add(key: String, card: Dictionary, at := Vector2(-1, -1)) -> bool:
+    if not db.projects.has(key):
+        app.toast("Choose a work corner first.", "help")
+        return false
+    var data := Data.read(db, key).duplicate(true)
+    for other in data.cards:
+        if other.kind != card.kind:
+            continue
+        if (card.kind == "item" and other.item == card.item) or (card.kind == "web" and other.url == card.url and other.quote == card.quote):
+            if app.mode == "board" and project == key:
+                _reveal(other.uid)
+            app.toast("Already on the board in " + db.projects[key].name + ".", "pin")
+            return true
+    var page := Data.next_page(data)
+    if page == -1:
+        app.toast("This board holds %d cards. Remove an old reference first." % Data.MAX_CARDS, "help")
+        return false
+    var same_sheet := page == int(data.page)
+    Data.place(data, card, page)
+    if same_sheet and at.x >= 0:
+        Data.move_to(data, card.uid, at)
+    if not _store(key, data, card.uid):
+        return false
+    if app.mode != "board":
+        app.toast("Pinned to " + db.projects[key].name + ".", "pin")
+    app.sound.cue("drop")
+    return true
+
+func _stack(key: String) -> Dictionary:
+    if not history.has(key):
+        history[key] = {"past": [], "future": []}
+    return history[key]
+
+func _store(key: String, data: Dictionary, focus: String, record := true) -> bool:
+    var previous := Data.read(db, key)
+    db.projects[key].board = data
+    if not db.persist("projects", db.projects):
+        db.projects[key].board = previous
+        app.toast("Couldn’t save this board. Your previous cards are intact.", "help")
+        return false
+    if record:
+        var stack := _stack(key)
+        stack.past.append(previous)
+        stack.future.clear()
+        if stack.past.size() > 36:
+            stack.past.pop_front()
+    if key == project and app.mode == "board":
+        selected = focus
+        joining = ""
+        _redraw()
+    _request_refresh()
+    return true
+
+func _history(redo: bool) -> void:
+    var stacks := _stack(project)
+    var source: Array = stacks.future if redo else stacks.past
+    var target: Array = stacks.past if redo else stacks.future
+    if source.is_empty():
+        return
+    var saved := current
+    var data: Dictionary = source.back()
+    if _store(project, data, "", false):
+        source.pop_back()
+        target.append(saved)
+        _redraw()
+
+func open_board(params: Dictionary) -> void:
+    var item: Dictionary = db.objects.get(params.get("id", ""), {})
+    project = Boards.project_for(db, item)
+    selected = params.get("card", "")
+    joining = ""
+    modal = null
+    dialog = ""
+    controls = {}
+    app.ui.dim(0.45)
+    var shell := U.sheet(app.ui.overlay, U.PAPER, 33, 22, 18, 16)
+    U.anchor(shell, Control.PRESET_CENTER, Vector2(1476, 876))
+    var column := U.col(shell, 13)
+    _top(column)
+    var body := U.row(column, 16)
+    U.stretch(body, true)
+    var frame := U.sheet(body, WOOD, 20, 17, 17, 5)
+    frame.add_theme_stylebox_override("panel", U.plate(WOOD, 22, 17, 17, 5, TRIM, 3))
+    frame.size_flags_vertical = U.MID
+    var inset := U.sheet(frame, TRIM, 10, 4, 4, 0)
+    var support := Control.new()
+    support.custom_minimum_size = Data.SIZE
+    inset.add_child(support)
+    canvas = Canvas.new()
+    support.add_child(canvas)
+    canvas.picked.connect(_picked)
+    canvas.moved.connect(_moved)
+    canvas.opened.connect(_open_card)
+    canvas.note_requested.connect(_new_note)
+    controls.start = _welcome(support)
+    var right := U.sheet(body, PALE, 21, 16, 15, 0)
+    U.stretch(right, true)
+    controls.inspector = U.col(right, 10)
+    _bottom(column)
+    _redraw()
+    set_process_input(true)
+    U.pop(shell)
+    if drafts.has(project):
+        var draft: Dictionary = drafts[project]
+        drafts.erase(project)
+        _edit(draft.card, draft.fresh)
+        form.at = draft.at
+        form.title.text = draft.title
+        form.body.text = draft.note
+        if form.card.kind == "web":
+            form.address.text = draft.url
+            form.quote.text = draft.quote
+        _warn("Your unfinished edit is here. Save it to keep it on the board.")
+
+func _top(column: Control) -> void:
+    var row := U.row(column, 11)
+    if app.trail:
+        U.round_btn(row, "back", "Back", app.back, 43)
+    U.texture(row, Canvas.emblem(), 70, 65)
+    var labels := U.col(row, -4, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(labels)
+    U.txt(labels, "Research board", 31, U.DARK, 965)
+    controls.title = U.trim(U.txt(labels, "", 18, U.SOFT, 780))
+    U.button(row, "New note", _new_note, U.SUN, U.DARK, "edit", 47)
+    U.button(row, "Pin file", _choose_file, U.PINE, U.WHITE, "file", 47)
+    U.button(row, "Web link", _new_web, U.MINT, U.PINE, "browser", 47)
+    U.round_btn(row, "find", "Find a card    Ctrl + F", _find_cards, 45)
+    controls.export = U.button(row, "Export Markdown", _export, U.FOG, U.INK, "download", 47)
+    U.round_btn(row, "close", "Close board", app.close_all, 45)
+
+func _bottom(column: Control) -> void:
+    var row := U.row(column, 10)
+    controls.undo = U.round_btn(row, "undo", "Undo    Ctrl + Z", _history.bind(false), 41)
+    controls.redo = U.round_btn(row, "redo", "Redo    Ctrl + Y", _history.bind(true), 41)
+    controls.tidy = U.button(row, "Tidy", _tidy, U.FOG, U.INK, "grid", 41, 13, 15, 17)
+    controls.tidy.tooltip_text = "Arrange this sheet into rows"
+    controls.hint = U.trim(U.txt(row, "", 17, U.SOFT, 770, HORIZONTAL_ALIGNMENT_CENTER))
+    controls.previous = U.round_btn(row, "left", "Previous sheet", _turn.bind(-1), 41)
+    controls.sheet = U.txt(row, "", 17, U.DARK, 890, HORIZONTAL_ALIGNMENT_CENTER)
+    controls.sheet.custom_minimum_size.x = 114
+    controls.next = U.round_btn(row, "right", "Next sheet", _turn.bind(1), 41)
+
+func _welcome(parent: Control) -> Control:
+    var middle := U.center(parent)
+    U.fill(middle)
+    var card := U.sheet(middle, U.PAPER, 12, 28, 24, 8)
+    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var column := U.col(card, 7, BoxContainer.ALIGNMENT_CENTER)
+    var pictures := U.row(column, 10, BoxContainer.ALIGNMENT_CENTER)
+    for kind in ["photo", "paper", "link"]:
+        U.texture(pictures, U.Art.icon(kind), 90)
+    U.txt(column, "What are you working on?", 29, U.DARK, 945, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(column, "Start with a note or pin an island file here.", 19, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER)
+    return middle
+
+func _redraw() -> void:
+    current = Data.read(db, project)
+    var card := Data.find(current, selected)
+    if not card or card.page != current.page:
+        selected = ""
+    controls.title.text = "%s   ·   %d pinned" % [db.projects[project].name, current.cards.size()]
+    controls.start.visible = current.cards.is_empty()
+    controls.undo.disabled = _stack(project).past.is_empty()
+    controls.redo.disabled = _stack(project).future.is_empty()
+    controls.tidy.disabled = current.cards.is_empty()
+    controls.export.disabled = current.cards.is_empty() or exporting
+    controls.previous.disabled = int(current.page) <= 0
+    controls.next.disabled = int(current.page) + 1 >= Data.pages(current)
+    controls.sheet.text = "Sheet %d / %d" % [int(current.page) + 1, Data.pages(current)]
+    canvas.setup(db, current)
+    _inspector()
+
+func _turn(step: int) -> void:
+    var target := clampi(int(current.page) + step, 0, Data.pages(current) - 1)
+    if target == int(current.page):
+        return
+    var data := current.duplicate(true)
+    data.page = target
+    _store(project, data, "", false)
+
+func _reveal(uid: String) -> void:
+    var card := Data.find(current, uid)
+    if not card:
+        return
+    if card.page != current.page:
+        var data := current.duplicate(true)
+        data.page = card.page
+        _store(project, data, uid, false)
+    else:
+        joining = ""
+        selected = uid
+        _inspector()
+
+func _picked(uid: String) -> void:
+    if joining and uid and uid != joining:
+        var data := current.duplicate(true)
+        Data.connect_pair(data, joining, uid)
+        if _store(project, data, uid):
+            app.sound.cue("drop")
+        return
+    selected = uid
+    joining = ""
+    _inspector()
+
+func _moved(uid: String, destination: Vector2) -> void:
+    var previous := Data.find(current, uid)
+    if not previous or Data.point(previous) == Data.within(destination):
+        return
+    var data := current.duplicate(true)
+    Data.move_to(data, uid, destination)
+    if _store(project, data, uid):
+        app.sound.cue("drop")
+
+func _tidy() -> void:
+    var data := current.duplicate(true)
+    Data.tidy(data)
+    _store(project, data, selected)
+
+func _join() -> void:
+    joining = selected if not joining else ""
+    _inspector()
+
+func _inspector() -> void:
+    canvas.selected = selected
+    canvas.joining = joining
+    canvas.queue_redraw()
+    controls.hint.text = Data.CONNECT if joining else "Drag to move   ·   Double-click a card to open or blank cork to write   ·   Ctrl + F to find"
+    var column: VBoxContainer = controls.inspector
+    U.clear(column)
+    var card := Data.find(current, selected)
+    if card.is_empty():
+        _contents(column)
+        return
+    var line := U.row(column, 6)
+    var kind: String = {"note": "Sticky note", "item": "Island file", "web": "Web reference"}[card.kind]
+    U.trim(U.txt(line, kind, 22, U.DARK, 930))
+    U.round_btn(line, "close", "Show this sheet", _picked.bind(""), 35, U.WHITE, U.DARK)
+    var scroll := U.scroll(column)
+    var content := U.col(scroll, 10)
+    U.stretch(content)
+    var block := U.col(U.sheet(content, Data.HUES[int(card.hue)], 14, 13, 12, 1), 6)
+    if card.kind == "item":
+        var item: Dictionary = db.lookup_item(card.item)
+        if item:
+            U.texture(block, U.Art.item(db, item), 0, 128)
+    U.wrap(U.txt(block, Data.title(db, card), 21, U.DARK, 940))
+    if card.note:
+        U.wrap(U.txt(block, card.note, 18, U.INK, 725))
+    if card.kind == "item":
+        var item: Dictionary = db.lookup_item(card.item)
+        if item:
+            if item.get("filename", "") and item.filename != Data.title(db, card):
+                U.wrap(U.txt(content, item.filename, 17, U.DARK, 820))
+            U.wrap(U.txt(content, db.location(card.item), 17, U.SOFT, 780))
+            if item.get("bytes", 0):
+                U.txt(content, String.humanize_size(int(item.bytes)), 16, U.SOFT, 760)
+        else:
+            U.wrap(U.txt(content, "The original file is no longer on the island.", 17, BROWN, 780))
+    if card.get("url", ""):
+        U.wrap(U.txt(content, card.url, 16, U.PINE, 785))
+    if card.get("quote", ""):
+        var quote := U.col(U.sheet(content, U.WHITE, 14, 13, 12, 0), 5)
+        U.txt(quote, "Selected passage", 16, U.SOFT, 860)
+        U.wrap(U.txt(quote, card.quote, 17, U.INK, 740))
+        U.txt(quote, card.added.left(10) + "   ·   UTC", 15, U.SOFT, 750)
+    var links := []
+    for pair in current.threads:
+        if selected in pair:
+            var other := Data.find(current, pair[1] if pair[0] == selected else pair[0])
+            if other:
+                links.append(other)
+    if links:
+        U.txt(content, "Connected to", 16, U.SOFT, 810)
+        for other in links:
+            var visit := U.button(content, Data.title(db, other), _reveal.bind(other.uid), U.WHITE, U.PINE, "right", 39, 10, 14, 16)
+            visit.clip_text = true
+            visit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    if card.kind == "web":
+        U.button(column, "Open page", _open_card.bind(selected), U.PINE, U.WHITE, "browser", 48)
+    if card.kind == "item" and db.archive.has(card.item):
+        U.button(column, "Show in archive", _open_card.bind(selected), U.PINE, U.WHITE, "folder", 47)
+    elif card.kind == "item" and db.objects.has(card.item):
+        var actions := U.row(column, 7)
+        var media: bool = db.objects[card.item].kind in ["tape", "disc"]
+        U.stretch(U.button(actions, "Open item" if media else "Open file", _open_card.bind(selected), U.PINE, U.WHITE, "eye", 47, 11, 15, 17))
+        U.round_btn(actions, "location", "Visit this file", app.modules.pockets.visit.bind(card.item), 44, U.WHITE, U.PINE)
+        U.round_btn(actions, "more", "Item details", app.open.bind("item", {"id":card.item}), 44, U.WHITE, U.PINE)
+    U.button(column, "Edit note" if card.kind == "note" else "Annotate", _edit.bind(card, false),
+        U.PINE if card.kind == "note" else U.WHITE, U.WHITE if card.kind == "note" else U.PINE, "edit", 45)
+    var actions := U.row(column, 7)
+    var join := U.button(actions, "Cancel" if joining else "Thread", _join, U.MINT, U.PINE, "link", 42, 12, 14, 16)
+    U.stretch(join)
+    join.disabled = canvas.items.size() < 2
+    join.tooltip_text = Data.CONNECT
+    U.stretch(U.button(actions, "Unpin", _unpin, U.WHITE, BROWN, "close", 42, 12, 14, 16))
+
+func _contents(column: Control) -> void:
+    var head := U.row(column, 8)
+    U.trim(U.txt(head, "On this sheet", 21, U.DARK, 930))
+    U.badge(head, str(canvas.items.size()), U.WHITE, U.PINE)
+    var scroll := U.scroll(column)
+    var list := U.col(scroll, 7)
+    U.stretch(list)
+    if not canvas.items:
+        U.wrap(U.txt(list, "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together.", 18, U.INK, 765))
+    for card in canvas.items:
+        var kind: String = card.kind
+        var art: Texture2D = U.Ink.line("edit" if kind == "note" else "browser", U.PINE)
+        if kind == "item":
+            var item: Dictionary = db.lookup_item(card.item)
+            art = U.Art.item(db, item) if item else U.Ink.line("file", U.SOFT)
+        var button := U.button(list, Data.title(db, card), _reveal.bind(card.uid), Data.HUES[int(card.hue)], U.DARK, art, 46, 11, 12, 17)
+        button.clip_text = true
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    var help := U.col(U.sheet(column, U.WHITE, 15, 14, 11, 0), 4)
+    U.txt(help, "Keep the original", 17, U.PINE, 935)
+    U.wrap(U.txt(help, "Pin a reference here and leave its file exactly where it is.", 16, U.SOFT, 760))
+
+func _open_card(uid: String) -> void:
+    var card := Data.find(current, uid)
+    if not card:
+        return
+    match card.kind:
+        "note": _edit(card, false)
+        "web":
+            if Data.url_ok(card.url):
+                app.open("browser", {"url": card.url})
+        "item":
+            if db.archive.has(card.item):
+                app.open("archive", {"ids":[card.item]})
+                return
+            var item: Dictionary = db.objects.get(card.item, {})
+            if not item:
+                app.toast("This item is no longer on the island.", "help")
+                return
+            if item.kind == "link" and not Data.url_ok(item.get("url", "")):
+                app.toast("This bookmark has no valid web address.", "help")
+                return
+            if item.kind in ["disc", "tape"] and db.objects.get(item.holder, {}).get("kind") in db.PLAYERS:
+                app.modules.media.play(item.holder, true)
+            else:
+                app.use(item.id)
+
+func _popup(kind: String, heading: String, width := 624) -> VBoxContainer:
+    _hide_popup()
+    modal = U.layer(app.ui.overlay)
+    modal.mouse_filter = Control.MOUSE_FILTER_STOP
+    U.fill(U.panel(modal, Color("112e3586"), 0))
+    var center := U.center(modal)
+    U.fill(center)
+    var shell := U.sheet(center, U.PAPER, 29, 23, 23, 13)
+    shell.custom_minimum_size.x = width
+    var column := U.col(shell, 13)
+    var line := U.row(column, 10)
+    U.trim(U.txt(line, heading, 27, U.DARK, 950))
+    U.round_btn(line, "close", "Close dialog", _hide_popup, 41)
+    dialog = kind
+    return column
+
+func _hide_popup() -> void:
+    if is_instance_valid(modal):
+        modal.get_parent().remove_child(modal)
+        modal.queue_free()
+    modal = null
+    dialog = ""
+    form = {}
+
+func dirty() -> bool:
+    return exporting or not drafts.is_empty() or not _unfinished().is_empty()
+
+func _unfinished() -> Dictionary:
+    if dialog != "edit" or not is_instance_valid(form.get("body")):
+        return {}
+    var card: Dictionary = form.card
+    var draft := {"card": card, "fresh": form.fresh, "title": form.title.text, "note": form.body.text,
+        "at": form.get("at", Vector2(-1, -1))}
+    if card.kind == "web":
+        draft.url = form.address.text
+        draft.quote = form.quote.text
+    var original := Data.find(current, card.uid)
+    var initial := "" if form.fresh else Data.title(db, card)
+    if draft.title != initial or draft.note != card.note or (original and original.hue != card.hue) or (
+        card.kind == "web" and (draft.url != card.url or draft.quote != card.quote)):
+        return draft
+    return {}
+
+func _new_note(at := Vector2(-1, -1)) -> void:
+    var note := Data.new_card(db, "note")
+    note.hue = current.cards.size() % 5
+    _edit(note, true)
+    form.at = at
+
+func _new_web() -> void:
+    var card := Data.new_card(db, "web")
+    card.hue = 3
+    card.url = ""
+    card.quote = ""
+    _edit(card, true)
+
+func _edit(card: Dictionary, fresh: bool) -> void:
+    var web: bool = card.kind == "web"
+    var item: bool = card.kind == "item"
+    var heading := "Web reference" if web else ("Annotate file" if item else ("New note" if fresh else "Edit note"))
+    var column := _popup("edit", heading, 650)
+    form.card = card.duplicate(true)
+    form.fresh = fresh
+    var paper := U.sheet(column, Data.HUES[int(card.hue)], 17, 15, 15, 0)
+    form.paper = paper
+    var fields := U.col(paper, 10)
+    form.title = U.input(fields, "Card title", Data.title(db, card) if not fresh else "")
+    form.title.max_length = 170
+    if web:
+        form.address = U.input(fields, "https://", card.url)
+        form.address.max_length = 4096
+        U.txt(fields, "Quoted passage", 17, U.INK, 870)
+        form.quote = U.text_box(fields, "Add a passage from the source", 115)
+        form.quote.text = card.quote
+    elif item:
+        U.wrap(U.txt(fields, "This label and note stay on the board. The file keeps its name.", 16, U.INK, 765))
+    U.txt(fields, "Your notes" if web or item else "Note", 17, U.INK, 870)
+    form.body = U.text_box(fields, "Write an idea, question or reminder", 137 if web else 207)
+    form.body.text = card.note
+    var row := U.row(column, 8)
+    U.txt(row, "Paper", 17, U.SOFT, 830)
+    form.swatches = []
+    for i in Data.HUES.size():
+        var color := U.round_btn(row, "check", Data.HUE_NAMES[i], _hue.bind(i), 38, Data.HUES[i], U.DARK)
+        form.swatches.append(color)
+    _hue(int(card.hue))
+    form.problem = U.wrap(U.txt(column, "", 17, BROWN, 805))
+    form.problem.hide()
+    var actions := U.row(column, 10, BoxContainer.ALIGNMENT_END)
+    U.txt(actions, "Ctrl + S to save", 16, U.SOFT, 760)
+    U.gap(actions)
+    U.button(actions, "Cancel", _hide_popup)
+    U.button(actions, ("Pin link" if web else "Pin note") if fresh else "Save changes", _apply_form, U.PINE, U.WHITE, "check", 47)
+    if web and fresh:
+        form.address.grab_focus()
+    elif fresh:
+        form.title.grab_focus()
+    else:
+        form.body.grab_focus()
+        form.body.set_caret_line(form.body.get_line_count() - 1)
+        form.body.set_caret_column(form.body.get_line(form.body.get_caret_line()).length())
+
+func _hue(index: int) -> void:
+    form.card.hue = index
+    form.paper.add_theme_stylebox_override("panel", U.plate(Data.HUES[index], 17, 15, 15))
+    for i in form.swatches.size():
+        form.swatches[i].icon = U.Ink.line("check", U.DARK) if i == index else null
+
+func _warn(text: String) -> void:
+    form.problem.text = text
+    form.problem.show()
+
+func _apply_form() -> void:
+    var card: Dictionary = form.card
+    var title := Data.headline(form.title.text)
+    var note: String = form.body.text.strip_edges()
+    if note.length() > Data.MAX_TEXT:
+        _warn("Keep this note within %d characters." % Data.MAX_TEXT)
+        return
+    if card.kind == "web":
+        var url: String = form.address.text.strip_edges()
+        if not Data.url_ok(url):
+            _warn("Use an HTTP or HTTPS address without sign-in details.")
+            return
+        var quote: String = form.quote.text.strip_edges()
+        if quote.length() > Data.MAX_QUOTE:
+            _warn("Keep the selected passage within %d characters." % Data.MAX_QUOTE)
+            return
+        if card.url != url or card.quote != quote:
+            card.added = Time.get_datetime_string_from_system(true) + "Z"
+        card.url = url
+        card.quote = quote
+        card.title = title if title else Data.host(url)
+    elif card.kind == "item":
+        card.caption = "" if db.title(card.item) == title else title
+    else:
+        if not title and not note:
+            _warn("Write a title or a note before pinning it.")
+            return
+        card.title = title if title else "Note"
+    card.note = note
+    var success := false
+    if form.fresh:
+        success = _add(project, card, form.get("at", Vector2(-1,-1)))
+    else:
+        var data := current.duplicate(true)
+        var changed := Data.find(data, card.uid)
+        if changed:
+            changed.merge(card, true)
+            success = _store(project, data, card.uid)
+    if success:
+        _hide_popup()
+
+func _unpin() -> void:
+    var card := Data.find(current, selected)
+    if not card:
+        return
+    var column := _popup("remove", "Remove this card?", 555)
+    U.wrap(U.txt(column, Data.title(db, card).left(120), 20, U.INK, 890))
+    var hint := "The attached note and threads will leave this board. Undo restores them."
+    if card.kind == "item":
+        hint = "The original file stays where it is. Undo restores the card and its threads."
+    U.wrap(U.txt(column, hint, 18, U.SOFT, 770))
+    var row := U.row(column, 10, BoxContainer.ALIGNMENT_END)
+    U.button(row, "Cancel", _hide_popup)
+    U.button(row, "Remove card", _remove.bind(selected), U.CORAL, U.WHITE, "close")
+
+func _remove(uid: String) -> void:
+    var data := current.duplicate(true)
+    Data.remove(data, uid)
+    if _store(project, data, ""):
+        _hide_popup()
+
+func _choose_file() -> void:
+    var files := []
+    for item: Dictionary in db.objects.values():
+        if not item.get("asset", "") and not (item.kind == "link" and Data.url_ok(item.get("url", ""))):
+            continue
+        var title: String = db.title(item.id)
+        var place: String = db.location(item.id)
+        var filename: String = item.get("filename", "")
+        var label := place if title == filename or not filename else filename + "   ·   " + place
+        files.append({"id": item.id, "title": title, "description": label, "asset": item,
+            "lookup": " ".join([title, filename, place, item.kind]).to_lower()})
+    files.sort_custom(func(a, b): return a.title.naturalnocasecmp_to(b.title) < 0)
+    _picker(files, true)
+
+func _find_cards() -> void:
+    var cards := []
+    for card in current.cards:
+        var label: String = {"note": "Sticky note", "web": "Web page", "item": "Island file"}[card.kind]
+        if card.kind == "web":
+            label = Data.host(card.url)
+        elif card.kind == "item" and db.lookup_item(card.item):
+            label = db.location(card.item)
+        cards.append({"id": card.uid, "title": Data.title(db, card), "description": "Sheet %s   ·   %s" % [int(card.page) + 1, label],
+            "lookup": Data.search_text(db, card), "asset": db.lookup_item(card.get("item", "")), "kind": card.kind})
+    _picker(cards, false)
+
+func _picker(items: Array, file: bool) -> void:
+    var column := _popup("picker", "Pin an island file" if file else "Find a card", 700)
+    form.file = file
+    form.items = items
+    form.search = U.input(column, "Search by name, location or file type" if file else "Search all sheets, passages and notes")
+    form.list = U.col(U.scroll(column, 479), 7)
+    U.stretch(form.list)
+    if file:
+        U.button(column, "Open Pockets", app.open.bind("bag"), U.FOG, U.DARK, "bag")
+    form.search.text_changed.connect(_list)
+    form.search.text_submitted.connect(_pick_first)
+    _list("")
+    form.search.grab_focus()
+
+func _list(query: String, limit := 32) -> void:
+    U.clear(form.list)
+    var needle := query.strip_edges().to_lower()
+    form.first = ""
+    var shown := 0
+    var pinned := {}
+    if form.file:
+        for card in current.cards:
+            if card.kind == "item":
+                pinned[card.item] = card.uid
+    for item in form.items:
+        if needle and needle not in item.lookup:
+            continue
+        if shown >= limit:
+            U.button(form.list, "Show more", _list.bind(query, limit + 32), U.MINT, U.PINE, "down")
+            break
+        if not form.first:
+            form.first = item.id
+        var row := U.row(U.sheet(form.list, U.WHITE, 16, 12, 9, 0), 11)
+        if item.asset:
+            U.texture(row, U.Art.item(db, item.asset), 57)
+        else:
+            U.glyph(row, "browser" if item.kind == "web" else "edit", 42, U.PINE)
+        var title := U.col(row, -2, BoxContainer.ALIGNMENT_CENTER)
+        U.stretch(title)
+        U.trim(U.txt(title, item.title, 19, U.DARK, 910))
+        U.trim(U.txt(title, item.description, 16, U.SOFT, 745))
+        var view: bool = not form.file or pinned.has(item.id)
+        U.button(row, "Show" if view else "Pin", _pick.bind(item.id), U.MINT if view else U.PINE,
+            U.DARK if view else U.WHITE, "right" if view else "pin", 42)
+        shown += 1
+    if not shown:
+        U.txt(form.list, "No matches yet.", 19, U.SOFT, 770, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _pick_first(_text: String) -> void:
+    if form.first:
+        _pick(form.first)
+
+func _pick(id: String) -> void:
+    var file: bool = form.file
+    _hide_popup()
+    if file:
+        pin_item(id, project)
+    else:
+        _reveal(id)
+
+func _export() -> void:
+    if exporting or current.cards.is_empty():
+        return
+    var text := Data.markdown(db, project, current)
+    if text.to_utf8_buffer().size() > 8 * 1024 * 1024:
+        app.toast("This board is too large to open as one Markdown document.", "help")
+        return
+    var name := Data.headline(db.projects[project].name).left(42).validate_filename()
+    var args := {"name": "Board - " + name + ".md", "text": text}
+    exporting = true
+    controls.export.disabled = true
+    app.service.request("import", args, _export_finished.bind(project))
+
+func _export_finished(data: Dictionary, key: String) -> void:
+    exporting = false
+    if app.mode == "board":
+        controls.export.disabled = current.cards.is_empty()
+    if data.has("error"):
+        app.toast(data.error, "help")
+        return
+    var item: Dictionary = db.at_slot(db.file_item(data), "bag")
+    var issue: String = db.change({"put": [item]})
+    if issue:
+        app.toast(issue, "help")
+        return
+    app.service.inventory_changed.emit()
+    if project != key or app.mode != "board" or modal:
+        app.toast("Board saved as Markdown in Pockets.", "bag")
+        return
+    var column := _popup("saved", "Saved in Pockets", 525)
+    var row := U.row(U.sheet(column, U.WHITE, 16, 13, 10, 0), 11)
+    U.texture(row, U.Art.item(db, item), 60)
+    U.trim(U.txt(row, item.filename, 19, U.DARK, 890))
+    U.wrap(U.txt(column, "Your notes, citations and connections are in a separate Markdown file.", 18, U.INK, 770))
+    var options := U.row(column, 10, BoxContainer.ALIGNMENT_END)
+    U.button(options, "Done", _hide_popup)
+    U.button(options, "Open Markdown", app.use.bind(item.id), U.PINE, U.WHITE, "file")
+
+func _input(event: InputEvent) -> void:
+    if app.mode != "board" or app.busy or not event is InputEventKey or not event.pressed or event.echo:
+        return
+    if is_instance_valid(app.file_picker) and app.file_picker.visible:
+        return
+    var key: int = event.keycode
+    var ctrl: bool = event.ctrl_pressed or event.meta_pressed
+    if modal:
+        if key == KEY_ESCAPE:
+            _hide_popup()
+        elif dialog == "edit" and ctrl and key in [KEY_S, KEY_ENTER, KEY_KP_ENTER]:
+            _apply_form()
+        else:
+            return
+    elif key == KEY_ESCAPE and (joining or selected):
+        _picked("")
+    elif ctrl and key == KEY_F:
+        _find_cards()
+    elif ctrl and key in [KEY_Z, KEY_Y]:
+        _history(key == KEY_Y or event.shift_pressed)
+    elif not ctrl and key == KEY_N:
+        _new_note()
+    elif not ctrl and key == KEY_PAGEUP:
+        _turn(-1)
+    elif not ctrl and key == KEY_PAGEDOWN:
+        _turn(1)
+    elif selected and key in [KEY_ENTER, KEY_KP_ENTER]:
+        _open_card(selected)
+    elif selected and key == KEY_DELETE:
+        _unpin()
+    elif selected and key in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+        var step: Vector2 = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}[key]
+        _moved(selected, Data.point(Data.find(current, selected)) + step * (2.0 if event.shift_pressed else 12.0))
+    else:
+        return
+    app.consume()
+

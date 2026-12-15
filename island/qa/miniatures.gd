@@ -1,0 +1,122 @@
+extends SceneTree
+## Render the real catalog as transparent miniatures. Rebuild after mesh edits.
+const Props=preload("res://world/props.gd")
+const Art=preload("res://ui/art.gd")
+const Actor=preload("res://people/actor.gd")
+var vp:=SubViewport.new()
+var camera:=Camera3D.new()
+var table:=Node3D.new()
+var catalog:Dictionary
+func _initialize():call_deferred("render_all")
+
+func render_all():
+    var backend=ClassDB.instantiate("IslandBridge")
+    catalog=JSON.parse_string(backend.catalog())
+    vp.size=Vector2i(Art.CELL,Art.CELL)*2
+    # The portrait camera teleports between subjects, including small objects.
+    vp.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+    vp.own_world_3d=true
+    vp.transparent_bg=true
+    vp.msaa_3d=Viewport.MSAA_4X
+    vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+    root.add_child(vp)
+    vp.add_child(table)
+    vp.add_child(camera)
+    camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+    camera.current=true
+    var art=preload("res://world/light.gd").new()
+    vp.add_child(art)
+    art.setup(camera)
+    art.env.background_mode=Environment.BG_COLOR
+    art.env.background_color=Color.TRANSPARENT
+    art.env.glow_enabled=false
+    art.env.fog_enabled=false
+    art.daylight.shadow_enabled=false
+    art.daylight.light_energy=1.23
+    art.env.ambient_light_energy=.78
+    art.vignette.set_shader_parameter("amount",0.)
+    var total:=0
+    for style in 6:
+        var sheet:=Image.create_empty(8*Art.CELL,ceili(Art.IDS.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
+        for i in Art.IDS.size():
+            var kind:String=Art.IDS[i]
+            var obj:Node3D
+            if kind in ["otter","puffin"]:
+                obj=Actor.new()
+                obj.setup(kind,style%4)
+                obj.pose(0.,"wave",.08)
+            elif kind in ["water","meadow"]:
+                obj=preload("res://streams/streams.gd").preview(kind,style)
+            elif kind in ["path","floor"]:
+                obj=paver(kind,style)
+            else:
+                if kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists("res://objects/meshes/"+kind+".glb"):
+                    print("Missing piece: ",kind)
+                    continue
+                obj=Props.make(kind,style)
+            table.add_child(obj)
+            var contact=obj.get_node_or_null("Contact")
+            if contact:contact.visible=false
+            var dir=Vector3(.44,.49,1.)
+            if kind in ["rug","crest_rug","keypad","keyboard","floor","path","water","meadow","usb","roof"]:dir=Vector3(.41,1.26,1.)
+            if kind in ["photo","disc","wall_frame","wall_cinema","otter","puffin","frame","tv","link","code","code_pin","paper","tape"]:dir=Vector3(.24,.19,1.)
+            if kind in Props.Interiors.WALL_IDS:dir=Vector3(.28,.22,1.)
+            if kind in ["chair","desk_chair"]:dir=Vector3(-.57,.46,1.)
+            camera.position=dir.normalized()*12.
+            camera.look_at(Vector3.ZERO)
+            var bounds=frame(obj)
+            var centre=bounds.get_center()
+            camera.position=camera.transform*Vector3(centre.x,centre.y,0.)
+            camera.size=maxf(.1,maxf(bounds.size.x,bounds.size.y)*1.116)
+            camera.reset_physics_interpolation()
+            await process_frame
+            await RenderingServer.frame_post_draw
+            var image:=vp.get_texture().get_image()
+            image.convert(Image.FORMAT_RGBA8)
+            image.resize(Art.CELL,Art.CELL,Image.INTERPOLATE_LANCZOS)
+            var bounds_px:=image.get_used_rect()
+            if bounds_px.size.x<18 or bounds_px.size.y<18 or bounds_px.position.x<1 or bounds_px.position.y<1 or bounds_px.end.x>=Art.CELL or bounds_px.end.y>=Art.CELL:
+                push_error("Check preview framing for %s in finish %d, occupied %s"%[kind,style,bounds_px])
+                quit(1)
+                return
+            image.fix_alpha_edges()
+            sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),Vector2i(i%8,floori(i/8.))*Art.CELL)
+            obj.free()
+            total+=1
+        sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
+        print("Palette ",style," rendered")
+    print("Finished ",total," portraits")
+    quit()
+
+func frame(obj:Node3D)->AABB:
+    var bounds:=AABB()
+    var ready:=false
+    var parts:Array=obj.find_children("*","MeshInstance3D",true,false)
+    if obj is MeshInstance3D:parts.append(obj)
+    for part:MeshInstance3D in parts:
+        if not part.is_visible_in_tree() or not part.mesh:continue
+        var inv:Transform3D=camera.global_transform.affine_inverse()*part.global_transform
+        var box:AABB=inv*part.get_aabb()
+        bounds=bounds.merge(box) if ready else box
+        ready=true
+    return bounds
+
+func paver(kind:String,style:int)->Node3D:
+    var obj=Node3D.new()
+    var s=MeshInstance3D.new()
+    var mesh=BoxMesh.new()
+    mesh.size=Vector3(2,.118,2)
+    var mat=StandardMaterial3D.new()
+    mat.albedo_color=Color("aa6d4c")
+    mesh.material=mat
+    s.mesh=mesh
+    s.position.y=-.06
+    obj.add_child(s)
+    var tile=preload("res://world/floor.gd").new()
+    var data={"kind":kind,"style":style}
+    var db=preload("res://core/state.gd").new()
+    db.tiles={"bay:-1:0":data,"bay:0:0":data,"bay:0:-1":data,"bay:-1:-1":data}
+    tile.rebuild(db)
+    obj.add_child(tile)
+    return obj
+

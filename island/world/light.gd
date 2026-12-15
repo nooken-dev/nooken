@@ -1,0 +1,120 @@
+extends Node3D
+var daylight:=DirectionalLight3D.new()
+var bounce:=DirectionalLight3D.new()
+var env:=Environment.new()
+var atmosphere:=ShaderMaterial.new()
+var lens:=CameraAttributesPractical.new()
+var vignette:=ShaderMaterial.new()
+var quality:=2
+var evening:=0.
+var room:=false
+var lamps:=Node3D.new()
+
+func setup(camera: Camera3D) -> void:
+    var world:=WorldEnvironment.new()
+    add_child(world)
+    world.environment=env
+    env.background_mode=Environment.BG_SKY
+    env.sky=Sky.new()
+    env.sky.radiance_size=Sky.RADIANCE_SIZE_128
+    atmosphere.shader=preload("res://shaders/sky.gdshader")
+    env.sky.sky_material=atmosphere
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+    env.tonemap_mode=Environment.TONE_MAPPER_ACES
+    env.tonemap_white=5.
+    env.ssao_enabled=true
+    env.ssao_radius=.70
+    env.ssao_intensity=2.
+    env.ssao_power=1.32
+    env.ssao_light_affect=.34
+    env.ssao_detail=.55
+    env.glow_enabled=true
+    env.glow_intensity=.46
+    env.glow_bloom=.018
+    env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
+    env.adjustment_enabled=true
+    env.adjustment_contrast=1.033
+    env.adjustment_saturation=1.055
+    env.fog_enabled=true
+    env.fog_mode=Environment.FOG_MODE_DEPTH
+    env.fog_depth_begin=16.
+    env.fog_depth_end=104.
+    env.fog_depth_curve=1.28
+    env.fog_density=.87
+    env.fog_sky_affect=.04
+    env.fog_light_energy=.89
+    add_child(daylight)
+    daylight.name="Sun"
+    daylight.shadow_enabled=true
+    daylight.shadow_blur=1.22
+    daylight.shadow_bias=.042
+    daylight.shadow_normal_bias=1.18
+    daylight.light_angular_distance=.53
+    daylight.directional_shadow_max_distance=41.
+    daylight.directional_shadow_blend_splits=true
+    daylight.directional_shadow_split_1=.24
+    daylight.directional_shadow_split_2=.426
+    daylight.directional_shadow_split_3=.676
+    add_child(bounce)
+    bounce.name="Edge"
+    bounce.rotation_degrees=Vector3(-31.,146.,0.)
+    bounce.light_specular=.41
+    add_child(lamps)
+    for i in 2:
+        var glow=OmniLight3D.new()
+        glow.omni_range=9.
+        glow.position=Vector3(-2.8+i*5.6,3.5,0.)
+        glow.light_color=Color("ffbb76")
+        glow.light_energy=.88
+        glow.light_specular=.52
+        lamps.add_child(glow)
+    camera.attributes=lens
+    lens.dof_blur_far_transition=8.
+    lens.dof_blur_amount=.049
+    var overlay=CanvasLayer.new()
+    overlay.layer=1
+    add_child(overlay)
+    var edge=ColorRect.new()
+    edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    edge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    vignette.shader=preload("res://shaders/lens.gdshader")
+    edge.material=vignette
+    overlay.add_child(edge)
+    apply(0.,false)
+
+func set_quality(value:int):
+    quality=value
+    var vp=get_viewport()
+    vp.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,Viewport.MSAA_8X][value]
+    vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if value==0 else Viewport.SCREEN_SPACE_AA_DISABLED
+    env.ssao_enabled=value>0
+    env.glow_enabled=value>0
+    daylight.light_angular_distance=0. if value<2 else .53
+    daylight.directional_shadow_max_distance=27. if value==0 else 41.
+    daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value<=1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    daylight.shadow_blur=1. if value<2 else 1.22
+
+func focus(distance:float,cinema:bool):
+    lens.dof_blur_far_enabled=cinema and quality>=2 and not room
+    lens.dof_blur_far_distance=distance+6.8
+
+func apply(value:float,inside:bool):
+    evening=value
+    room=inside
+    lamps.visible=room
+    atmosphere.set_shader_parameter("evening",value)
+    atmosphere.set_shader_parameter("interior",inside)
+    env.sky.sky_material=atmosphere
+    var sweet=sin(value*PI)
+    env.ambient_light_color=Color("c9e3ff").lerp(Color("8089d6"),value)
+    env.ambient_light_energy=.58 if room else lerpf(.58,.39,value)
+    env.fog_light_color=Color("d2f5ff").lerp(Color("f9c595"),sweet*.64).lerp(Color("556eac"),value*value)
+    env.tonemap_exposure=.82+value*.125
+    daylight.light_color=Color("fff0ce").lerp(Color("ffbb6e"),sweet*.84).lerp(Color("b4caff"),value*value)
+    daylight.light_energy=(1.07 if room else 1.3)*(1.-value*.832)
+    daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*16.,-36.-value*26.,0.)
+    bounce.light_energy=.116 if room else .142-value*.052
+    bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
+    vignette.set_shader_parameter("amount",.113 if room else .085)
+

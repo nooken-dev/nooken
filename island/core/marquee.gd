@@ -1,0 +1,108 @@
+extends RefCounted
+## Screen rectangle tests the projected center of each visible object. Picking
+## a support includes its contents without detaching them from the surface.
+const U=preload("res://ui/paint.gd")
+const SHADER=preload("res://shaders/selected.gdshader")
+var active:=false
+var frame:Panel
+var initial:=Vector2.ZERO
+var original:Array=[]
+var additive:=false
+var marks:={}
+var app
+var stage
+var db
+var b
+
+func setup(controller):
+    app=controller
+    b=app.builder
+    stage=app.stage
+    db=app.db
+    b.refresh.connect(refresh)
+
+func normalized(ids:Array)->Array:
+    var list:Array=[]
+    for id in ids:
+        if not db.objects.has(id) or id in list:continue
+        var o:Dictionary=db.objects[id]
+        if not o.on or not o.on in ids:list.append(id)
+    return list
+
+func begin(at:Vector2,add:bool):
+    if active:finish(false)
+    initial=at
+    original=b.selected.duplicate()
+    additive=add
+    active=true
+    frame=U.panel(app.ui.floating,Color("32b59330"),9)
+    frame.add_theme_stylebox_override("panel",U.plate(Color("28aa9940"),10,0,0,0,U.WHITE,2))
+    frame.visible=false
+
+func drag(at:Vector2):
+    if not active:return
+    var rect:=Rect2(initial,at-initial).abs()
+    var clicked=initial.distance_to(at)<7.
+    frame.visible=not clicked
+    frame.position=rect.position
+    frame.size=rect.size
+    var selection:Array=original.duplicate() if additive else []
+    if not clicked:
+        for id in stage.boxes:
+            if id in selection or not stage.nodes[id].visible or float(stage.hidden.get(id,0.))>.48:continue
+            var data:Dictionary=stage.boxes[id]
+            if data.kind=="roof" and stage.hide_roofs:continue
+            if stage.camera.is_position_behind(data.center):continue
+            if rect.has_point(stage.camera.unproject_position(data.center)):
+                for member in db.group_ids(id):
+                    if not member in selection:selection.append(member)
+    var next=normalized(selection)
+    if next!=b.selected:
+        b.selected=next
+        refresh()
+        b.feedback.emit("%d selected   ·   Release to finish"%next.size(),true)
+
+func finish(accept:=true):
+    if not active:return
+    active=false
+    if is_instance_valid(frame):frame.free()
+    frame=null
+    if not accept:b.selected=original.duplicate()
+    original.clear()
+    b.refresh.emit()
+
+func clear():
+    if active:
+        active=false
+        if is_instance_valid(frame):frame.free()
+        original.clear()
+    for node in marks.values():node.free()
+    marks.clear()
+
+func refresh():
+    if not stage.editing or b.mode!="select":
+        clear()
+        return
+    for id in marks.keys():
+        if id not in b.selected or not stage.nodes.has(id):
+            marks[id].free()
+            marks.erase(id)
+    for id in b.selected:
+        if not stage.nodes.has(id):continue
+        if not marks.has(id):
+            var stamp:=MeshInstance3D.new()
+            var shape:=PlaneMesh.new()
+            var dim:Array=db.spec(id).size
+            shape.size=Vector2(dim[0],dim[1])+Vector2.ONE*.24
+            stamp.mesh=shape
+            var mat:=ShaderMaterial.new()
+            mat.shader=SHADER
+            mat.set_shader_parameter("dimensions",shape.size)
+            stamp.material_override=mat
+            stamp.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            stage.add_child(stamp)
+            marks[id]=stamp
+        var pose:Transform3D=stage.nodes[id].transform
+        pose.origin.y+=.029
+        marks[id].transform=pose
+

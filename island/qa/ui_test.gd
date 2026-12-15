@@ -1,0 +1,93 @@
+extends SceneTree
+const App=preload("res://core/island.gd")
+var OUT := ProjectSettings.globalize_path("res://../target/godot").simplify_path()+"/"
+var game
+var db
+var failures=0
+var checks=0
+func _initialize():call_deferred("exercise")
+func profile_root(other:="")->String:
+    var parent:=OS.get_environment("PUFFIN_QA_PROFILES")
+    return parent if parent.is_absolute_path() else (other if other else OUT)
+func boot(dir:=""):
+    game=App.new()
+    game.qa_path=dir if dir else profile_root().path_join("ui-"+str(Time.get_ticks_usec())+str(randi()))
+    root.add_child(game)
+    await game.started
+    db=game.db
+    for i in 100:
+        if not game.service.first_install:break
+        await create_timer(.05).timeout
+    await create_timer(.62).timeout
+func check(test:bool,words:String):
+    checks+=1
+    if test:print("PASS ",words)
+    else:
+        failures+=1
+        printerr("FAIL ",words)
+func capture(tag:String):
+    await create_timer(.42).timeout
+    await RenderingServer.frame_post_draw
+    var img=root.get_texture().get_image()
+    img.save_png(OUT+tag+".png")
+
+func keyboard(k:Key,ctrl:=false,shift:=false):
+    # Deliver shortcuts to the same viewport as clicks, outside the global input queue.
+    for down in [true,false]:
+        var event=InputEventKey.new()
+        event.pressed=down
+        event.keycode=k
+        event.physical_keycode=k
+        event.ctrl_pressed=ctrl
+        event.shift_pressed=shift
+        root.push_input(event,true)
+        await process_frame
+
+func click(c:Control):
+    var pos=c.get_global_rect().get_center()
+    await hit(pos,MOUSE_BUTTON_LEFT,c is BaseButton)
+
+func hit(pos:Vector2,button:=MOUSE_BUTTON_LEFT,tap:=false):
+    var e=InputEventMouseMotion.new()
+    e.position=pos;e.global_position=pos
+    root.push_input(e,true)
+    await process_frame
+    for down in [true,false]:
+        var ev=InputEventMouseButton.new()
+        ev.button_index=button
+        ev.pressed=down
+        ev.position=pos;ev.global_position=pos
+        root.push_input(ev,true)
+        # Focus changes between press and release cancel a Button. Keep taps
+        # together while leaving a frame for pointer gestures in the world.
+        if not down or not tap:await process_frame
+
+func exercise():
+    await boot()
+    check(db.objects.has("gift_tape") and db.objects.has("gift_record") and db.objects.has("gift_snap"),"Island media delivered")
+    check(db.inside("daylight").size()==1 and db.inside("trunk").size()==1,"Photo and source delivered into objects")
+    await capture("hud")
+    await click(game.ui.phone_btn)
+    check(game.mode=="phone","Open handset by clicking the HUD")
+    await capture("phone")
+    game.close_all()
+    await keyboard(KEY_B)
+    check(game.mode=="build","Builder shortcut")
+    await capture("build")
+    await click(game.build_ui.buttons["room"])
+    check(game.builder.kind=="room","Select room template")
+    await capture("room")
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_ESCAPE)
+    check(not game.mode,"Cancel and exit builder")
+    await keyboard(KEY_1)
+    check(db.hand=="pocket_usb","Hold drive by quick slot")
+    game.use("shore")
+    check(db.objects.pocket_usb.holder=="shore","Insert the held USB drive")
+    done()
+func done():
+    print("QA checks ",checks," issues ",failures)
+    game.quittable=true
+    await game.shutdown()
+    quit(1 if failures else 0)
+

@@ -1,0 +1,117 @@
+extends RefCounted
+## A key from each set is also the audition button. No keyboard input is
+## captured on this page. The selected project can send anonymous taps from
+## the Workbench code editor, never from websites or a terminal.
+const U=preload("res://ui/paint.gd")
+const IDS=["","felt","maple","porcelain","ink"]
+const TITLES=["Off","Felt","Maple","Porcelain","Ink"]
+const FINISH=["deded2","b5d9c5","f0b469","a8cde5","525569"]
+const FEEL=["Silent","Soft","Warm","Crisp","Typewriter"]
+var app
+var corner:=""
+var caps:Array[Keycap]=[]
+var hint:Label
+var audition:=0
+
+class Keycap extends Button:
+    var idx:int
+    var active:=false
+    var depression:=0.
+    var fall:Tween
+
+    func _init(i:int):
+        idx=i
+        name="Switch"+TITLES[idx]
+        custom_minimum_size=Vector2(120,133)
+        mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+        tooltip_text=TITLES[idx]+"  ·  "+FEEL[idx]
+        focus_mode=Control.FOCUS_CLICK
+        for state in ["normal","pressed","hover","hover_pressed","focus","disabled"]:
+            add_theme_stylebox_override(state,StyleBoxEmpty.new())
+        button_down.connect(knock)
+
+    func knock():
+        if fall:fall.kill()
+        depression=1.
+        queue_redraw()
+        fall=create_tween()
+        fall.tween_method(func(v:float):depression=v;queue_redraw(),1.,0.,.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+    func _draw():
+        var field:=Rect2(Vector2.ZERO,size)
+        var over:=is_hovered()
+        draw_style_box(U.plate(U.MINT if active else (U.PAPER if over else U.WHITE),20,0,0,0,U.PINE if active else U.CLEAR,2 if active else 0),field)
+        var x:=roundf(size.x*.5)
+        var c=Color(FINISH[idx])
+        var y:=roundf(12.+depression*7.)
+        draw_style_box(U.plate(Color("2447412b"),14,0,0),Rect2(x-34,26,68,52))
+        draw_style_box(U.plate(c.darkened(.31),13,0,0),Rect2(x-34,y+3.,68,70.-y))
+        draw_style_box(U.plate(c,13,0,0),Rect2(x-33,y,66,49))
+        draw_style_box(U.plate(c.lightened(.21),12,0,0),Rect2(x-30,y+2,60,41))
+        var legend=U.WHITE if idx==4 else U.DARK
+        if idx>0:
+            draw_string(U.font(940),Vector2(x-28,y+32),TITLES[idx].left(1),HORIZONTAL_ALIGNMENT_CENTER,56,25,legend)
+        else:
+            draw_line(Vector2(x-9,y+23),Vector2(x+9,y+23),legend,3.,true)
+        if active:
+            draw_circle(Vector2(size.x-16,17),9,U.PINE,true,-1.,true)
+            draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.WHITE,2.1,true)
+        draw_string(U.font(900),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,18,U.PINE if active else U.INK)
+        draw_string(U.font(690),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,15,U.SOFT)
+
+func render(parent:Control,controller,project:String):
+    app=controller
+    corner=project if app.db.projects.has(project) else app.db.active
+    caps.clear()
+    var top=U.row(parent,12)
+    U.glyph(top,"volume",25,U.PINE)
+    U.txt(top,"Typing in Workbench",21,U.DARK,900)
+    var project_name=U.trim(U.txt(top,app.db.projects[corner].name,17,U.PINE,790,HORIZONTAL_ALIGNMENT_RIGHT))
+    project_name.tooltip_text=project_name.text
+    U.stretch(project_name)
+    var row=U.row(parent,9)
+    for i in IDS.size():
+        var cap=Keycap.new(i)
+        row.add_child(cap)
+        U.stretch(cap)
+        caps.append(cap)
+        cap.pressed.connect(select.bind(i))
+    hint=U.trim(U.txt(parent,"",16,U.SOFT,760))
+    refresh()
+
+func refresh():
+    if not is_instance_valid(hint):return
+    var chosen:int=IDS.find(app.sound.switches.get(corner,""))
+    for cap in caps:
+        cap.active=cap.idx==maxi(chosen,0)
+        cap.queue_redraw()
+    if chosen<=0:hint.text="Choose a switch to hear it and use it in this corner’s code editor."
+    elif not app.sound.typing_enabled(corner):hint.text="Raise Actions and Typing to hear this corner’s keys."
+    elif app.sound.deck.media:hint.text="Typing sounds pause during browser or media playback."
+    else:hint.text="Only the code editor plays key sounds. Websites, terminals and chat stay quiet."
+
+func select(index:int):
+    var config:Dictionary=app.sound.switches.duplicate()
+    if index==0:config.erase(corner)
+    else:config[corner]=IDS[index]
+    if config!=app.sound.switches:
+        var settings:Dictionary=app.db.settings.duplicate()
+        settings.typing_switches=config
+        if not app.db.persist("settings",settings):
+            app.toast(app.db.warning,"help")
+            return
+        app.db.settings.typing_switches=config
+        app.sound.switches=config
+        app.modules.editor.refresh_typing()
+    refresh()
+    audition+=1
+    if index==0 or not app.sound.typing_enabled(corner):return
+    var session:=audition
+    var cap=caps[index]
+    for delay in [.0,.122,.151,.22]:
+        if delay>0.:
+            await app.get_tree().create_timer(delay).timeout
+            if session!=audition or not is_instance_valid(cap) or not cap.is_visible_in_tree():return
+            cap.knock()
+        app.sound.keystroke(corner)
+

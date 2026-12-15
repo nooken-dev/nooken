@@ -1,0 +1,189 @@
+extends Node
+## A player-approved window lives only in this game session. Geometry and
+## input are in the cropped client coordinate system, independent of DPI.
+const Stats=preload("res://desktop/stats.gd")
+const VK={
+    KEY_ESCAPE:27,KEY_TAB:9,KEY_BACKSPACE:8,KEY_ENTER:13,KEY_KP_ENTER:13,
+    KEY_INSERT:45,KEY_DELETE:46,KEY_HOME:36,KEY_END:35,KEY_PAGEUP:33,KEY_PAGEDOWN:34,
+    KEY_LEFT:37,KEY_UP:38,KEY_RIGHT:39,KEY_DOWN:40,KEY_CAPSLOCK:20,KEY_NUMLOCK:144,
+    KEY_SHIFT:16,KEY_CTRL:17,KEY_ALT:18,KEY_META:91,KEY_MENU:93,KEY_SPACE:32,
+    KEY_KP_MULTIPLY:106,KEY_KP_ADD:107,KEY_KP_SUBTRACT:109,KEY_KP_PERIOD:110,KEY_KP_DIVIDE:111,
+    KEY_SEMICOLON:186,KEY_EQUAL:187,KEY_PLUS:187,KEY_COMMA:188,KEY_MINUS:189,KEY_PERIOD:190,
+    KEY_SLASH:191,KEY_QUOTELEFT:192,KEY_BRACKETLEFT:219,KEY_BACKSLASH:220,KEY_BRACKETRIGHT:221,KEY_APOSTROPHE:222
+}
+var app
+var native
+var host:int
+var active:=-1
+var clients:Dictionary={}
+var images:Dictionary={}
+var stats=Stats.new()
+var running:=false
+var next_update:=0
+var next_counter:=0
+var last_problem:=""
+
+func setup(controller):
+    app=controller
+    native=app.db.native
+    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+    add_child(stats)
+    running=true
+    set_process(false)
+
+func _call(action:String,id:=-1,argument:="")->Dictionary:
+    if not running:return {"error":"Monitors are closed."}
+    var value=JSON.parse_string(native.desktop_command(host,action,id,argument))
+    if value is Dictionary:return value
+    return {"error":"Could not connect to Windows."}
+
+func windows()->Array:
+    var result:=_call("list")
+    last_problem=result.get("error","")
+    return result.get("windows",[])
+
+func launch(kind:String)->Dictionary:
+    return _call("launch",-1,kind)
+
+func bind_window(id:int,token:String)->Dictionary:
+    var response:=_call("bind",id,token)
+    if response.has("error"):return response
+    if active==id:active=-1
+    clients[id]=response
+    images.erase(id)
+    next_update=0
+    set_process(true)
+    return response
+
+func release(id:int)->void:
+    if active==id:blur()
+    images.erase(id)
+    clients.erase(id)
+    _call("release",id)
+    if clients.is_empty() and not stats.enabled:set_process(false)
+
+func focus(id:int)->bool:
+    if not clients.has(id):return false
+    if active==id:return true
+    var reply:=_call("focus",id)
+    active=int(reply.get("active",-1))
+    last_problem=reply.get("error","")
+    return active==id
+
+func blur()->void:
+    if active!=-1:_call("blur")
+    active=-1
+
+func show_on_desktop(id:int)->Dictionary:
+    blur()
+    return _call("desktop",id)
+
+func texture(id:int)->Texture2D:
+    return images.get(id)
+
+func info(id:int)->Dictionary:
+    return clients.get(id,{})
+
+func pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
+    if active!=id:return false
+    var code:=0
+    if event is InputEventMouseButton:
+        code=event.button_index
+        if not event.pressed:
+            if code in [4,5,6,7]:return true
+            code=-code
+        elif event.double_click and code<=3:code+=10
+    elif not event is InputEventMouseMotion:return false
+    var buttons:=(4 if event.shift_pressed else 0)|(8 if event.ctrl_pressed else 0)
+    if event.button_mask&MOUSE_BUTTON_MASK_LEFT or code in [1,11]:buttons|=1
+    if event.button_mask&MOUSE_BUTTON_MASK_RIGHT or code in [2,12]:buttons|=2
+    if event.button_mask&MOUSE_BUTTON_MASK_MIDDLE or code in [3,13]:buttons|=16
+    if event.button_mask&(1 << (MOUSE_BUTTON_XBUTTON1-1)):buttons|=32
+    if event.button_mask&(1 << (MOUSE_BUTTON_XBUTTON2-1)):buttons|=64
+    return native.desktop_pointer(id,code,pixel,buttons)
+
+static func virtual_key(keycode:int)->int:
+    if (keycode>=KEY_0 and keycode<=KEY_9) or (keycode>=KEY_A and keycode<=KEY_Z):return keycode
+    if keycode>=KEY_F1 and keycode<=KEY_F24:return keycode-KEY_F1+112
+    if keycode>=KEY_KP_0 and keycode<=KEY_KP_9:return keycode-KEY_KP_0+96
+    return VK.get(keycode,0)
+
+func key(id:int,event:InputEventKey)->bool:
+    if id!=active:return false
+    var keycode:=virtual_key(event.keycode)
+    if not keycode:keycode=virtual_key(event.physical_keycode)
+    var mods:=(1 if event.shift_pressed else 0)|(2 if event.ctrl_pressed else 0)|(4 if event.alt_pressed else 0)|(8 if event.meta_pressed else 0)
+    return native.desktop_key(id,keycode,event.unicode,event.pressed,mods,event.echo)
+
+func type_text(id:int,text:String)->bool:
+    return active==id and native.desktop_text(id,text)
+
+func toggle_stats():
+    if stats.enabled:
+        stats.stop()
+        _call("end_metrics")
+    else:
+        refresh()
+        stats.start(clients)
+        next_counter=0
+    set_process(stats.enabled or not clients.is_empty())
+
+func refresh():
+    var result:=_call("info")
+    if result.has("error"):return
+    active=int(result.active)
+    for snap:Dictionary in result.monitors:
+        var id:=int(snap.id)
+        if not clients.has(id):continue
+        clients[id]=snap
+        if snap.state in ["closed","error","paused","minimized"]:
+            images.erase(id)
+
+func _process(_dt:float):
+    var start:=Time.get_ticks_usec()
+    if not running:return
+    if stats.enabled:stats.begin(start)
+    for id:int in clients:
+        var record:Dictionary=clients[id]
+        if record.state in ["closed","error"]:continue
+        var packet:Array=native.desktop_frame(id)
+        if packet.is_empty():continue
+        var dimensions:Vector2i=packet[0]
+        var stamp:=Time.get_ticks_usec()
+        if packet[1] is Texture2D:
+            images[id]=packet[1]
+        elif packet[1] is PackedByteArray:
+            # Only the Vulkan/compatibility backend visits system memory.
+            var image:=Image.create_from_data(dimensions.x,dimensions.y,false,Image.FORMAT_RGBA8,packet[1])
+            if images.get(id) is ImageTexture and images[id].get_size()==Vector2(dimensions):
+                images[id].update(image)
+            else:
+                images[id]=ImageTexture.create_from_image(image)
+        else:continue
+        record.frames=packet[2]
+        record.width=dimensions.x
+        record.height=dimensions.y
+        record.state="live"
+        if stats.enabled:
+            stats.received(id,dimensions,packet[3],stamp,packet[4]+Time.get_ticks_usec()-stamp)
+    if start>=next_update:
+        next_update=start+235000
+        refresh()
+    if stats.enabled:
+        if start>=next_counter:
+            next_counter=start+450000
+            stats.resources(_call("metrics"))
+        stats.end(start,clients)
+
+func shutdown():
+    if not running:return
+    set_process(false)
+    blur()
+    stats.stop()
+    images.clear()
+    clients.clear()
+    _call("shutdown")
+    running=false
+
+func _exit_tree():
+    shutdown()

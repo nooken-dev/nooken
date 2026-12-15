@@ -1,0 +1,124 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+// UV is a pair of discrete material selectors. COLOR contains the linear
+// underpaint and per-vertex contact shading baked on each moving assembly.
+uniform vec4 dyes[21];
+varying vec3 local;
+varying vec3 pigment;
+varying flat int finish;
+
+void vertex() {
+	local = VERTEX;
+	int tint = clamp(int(UV.x), 0, 20);
+	finish = int(UV.y);
+	pigment = dyes[tint].rgb * COLOR.rgb;
+}
+
+// Stylised irregular cathedrals in the timber, bent around a few knots.
+// Coordinates are physical, so the scale stays consistent across pieces.
+float timber(vec3 p, int direction) {
+	vec3 q = direction == 2 ? p.yxz : (direction == 12 ? p.zyx : p);
+	float across = q.z * 0.82 + q.y;
+	float bend = sin(q.x * 6.8 + across * 4.7) * 0.009;
+	bend += sin(q.x * 17.0 + across * 11.4) * 0.0022;
+	vec2 key = fract(vec2(q.x * 1.42, across * 3.2) + vec2(.365, .611)) - .5;
+	float knot = dot(key, key);
+	float grain = (across + bend) * 106.0 + exp(-knot * 31.0) * 2.7;
+	float detail = 1.0 - smoothstep(.6, 2.8, fwidth(grain));
+	float beds = sin(grain) * .041 + sin(grain * 1.94 + .46) * .032;
+	float ring = smoothstep(.63, .94, sin(grain + sin(grain * .52) * .69));
+	return 1.025 + .032 * sin(grain * .34) + (beds - ring * .105) * detail
+		- .17 * exp(-knot * 125.0);
+}
+
+void fragment() {
+	vec3 ink = pigment;
+	float shine = .57;
+	float polish = .28;
+	float metal = .0;
+	vec3 light = vec3(0.);
+	if (finish == 1 || finish == 2 || finish == 12) {
+		ink *= timber(local, finish);
+		shine = .48;
+	} else if (finish == 3 || finish == 13 || finish == 15 || finish == 16) {
+		// Woven cloth and toothy card. Fade the tight warp and weft with
+		// distance so nearby upholstery stays soft without distant shimmer.
+		vec2 bias = vec2(local.x + local.z * .855, local.y - local.z * .85);
+		vec2 thread = bias * 746.0;
+		vec2 weave = sin(thread) * (1.0 - smoothstep(vec2(.65), vec2(3.), fwidth(thread)));
+		ink *= 1.0 + .049 * (weave.x + weave.y) + .016 * sin(98. * bias.y + sin(bias.x * 23.));
+		shine = .91;
+		polish = .15;
+		if (finish == 15) {
+			// A dobby check with a narrow pick-stitch running through each band.
+			vec2 squares = vec2(local.x, local.z-.272)*3.18;
+			vec2 cell = abs(fract(squares+.5)-.5);
+			vec2 bands = 1. - smoothstep(vec2(.132),vec2(.142),cell);
+			vec2 lines = 1. - smoothstep(vec2(.012),vec2(.025),cell);
+			float check = (bands.x+bands.y)*.144 + .193*max(lines.x,lines.y);
+			ink = mix(ink,dyes[12].rgb * COLOR.rgb,check);
+		}
+		if (finish == 16) {
+			// The rug is jacquard-woven in a repeated petal and lozenge motif.
+			vec2 q = vec2(local.x+local.z, local.x-local.z)*2.08;
+			vec2 cell = abs(fract(q+.5)-.5);
+			float border = smoothstep(.435,.463,max(cell.x,cell.y));
+			float petal = 1. - smoothstep(.084,.109,length((cell-vec2(.149,.132))*vec2(1.,1.46)));
+			float knot = 1. - smoothstep(.048,.075,length(cell));
+			float panel = 1. - smoothstep(.008,.018, max(abs(local.x)-1.195,abs(local.z)-.819));
+			float motif = mix(.063,.16*border+.23*petal+.65*knot,panel);
+			ink = mix(ink,dyes[12].rgb * COLOR.rgb,motif);
+		}
+		if (finish == 3 || finish == 15 || finish == 16) {
+			RIM = .19;
+			RIM_TINT = .42;
+		}
+	} else if (finish == 4 || finish == 8) {
+		metal = finish == 4 ? .31 : .47;
+		shine = .32;
+		polish = .5;
+	} else if (finish == 6) {
+		light = ink * .85;
+		shine = .31;
+	} else if (finish == 7 || finish == 11) {
+		shine = finish == 7 ? .24 : .355;
+		polish = .38;
+	} else if (finish == 5) {
+		shine = .435;
+	} else if (finish == 18) {
+		// Slip-glazed roof tiles catch light without a harsh, broad glare.
+		shine = .61;
+		polish = .18;
+		ink *= .997 + .017*sin(local.x*29. + sin(local.z*17.83));
+	} else if (finish == 17) {
+		// Chalk and sand render. World-size flecks soften at a distance.
+		vec2 chips = local.xy * vec2(119.0,137.0);
+		float visibility = 1. - smoothstep(.72,2.9,fwidth(chips.y));
+		float grain = sin(chips.x + sin(3.21*chips.y)) * sin(chips.y + .74*sin(chips.x*2.19));
+		ink = mix(ink,dyes[5].rgb * COLOR.rgb,.086);
+		ink *= 1. + .014 * sin(9.8*local.x+sin(local.y*6.)) + .042*grain*visibility;
+		shine = .9;
+		polish = .14;
+	} else if (finish == 14) {
+		// Thin-film interference on the record changes as the viewer circles.
+		float phi = atan(local.y, local.x);
+		float phase = 3. * phi + 2. * dot(VIEW, NORMAL) + .26 * sin(7. * phi);
+		vec3 ribbon = .5 + .5 * cos(phase + vec3(0.,2.094,4.189));
+		ink *= .42 + .69 * ribbon;
+		metal = .22;
+		shine = .29;
+		light = ink * .11;
+	} else if (finish == 9) {
+		shine = .86;
+		polish = .17;
+	}
+	if (OUTPUT_IS_SRGB) {
+		ink = pow(max(ink, vec3(.0)), vec3(1.0 / 2.2));
+	}
+	ALBEDO = ink;
+	METALLIC = metal;
+	SPECULAR = polish;
+	ROUGHNESS = shine;
+	EMISSION = light;
+}

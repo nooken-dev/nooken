@@ -1,0 +1,111 @@
+# Island guide
+
+Click open ground to walk there. Move with **WASD** to take over. Drag with the right mouse button to turn the view and scroll to zoom.
+
+Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
+
+Press **F1** while exploring, talk to Skipper or choose **Guide** on your phone. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
+
+House windows look out over a miniature of the region. The light, weather and angle of view change as you play. These views use local illustrations rendered from the island models. Moving individual outdoor props leaves the backdrops unchanged.
+
+## Your first desk
+
+- **M** opens [Work corners](Corners.md). Choose **New corner** to link a project folder. Files saved directly in that folder change on your computer.
+- **Ctrl + K** opens Workbench. Use **Ctrl + P** to find a file and **Ctrl + Enter** in the picker to open it beside another. **Ctrl + Shift + V** previews Markdown. The preview renders HTML as text. Ctrl-click an HTTP or HTTPS reference to review its destination. **Ctrl + Alt + L** reviews a link under the editor cursor, including a local server. Choose **Open beside** to keep the editor and web page visible together.
+- **Ctrl + L** opens the [browser](Browser.md). **Ctrl + Shift + S** compares two tabs and **Ctrl + Shift + P** floats a page over the island. The focused site receives **Esc**. **Ctrl + Shift + Q** returns to the island from the browser or Workbench.
+- **Ctrl + Space** resumes your corner’s latest view. **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to launch several project pages beside Workbench.
+- **Ctrl + Shift + J** puts Codex beside a website or the editor. The palm tree button can show a live island view while you work. Take a seat or mirror the page on a nearby desk.
+- **Ctrl + J** on the island opens [Codex](Connections.md). A Draft key leaves the message unsent. Check the corner, attachments and edit permission before choosing **Send** or pressing **Ctrl + Enter**.
+
+## Bring files into the world
+
+Drop a Windows file on open ground, a tabletop or a display shelf. The island copy takes that location and orientation. **Ctrl + Z** brings it back into Pockets and **Ctrl + Y** restores the placement. A blocked spot, a surface that moves during the copy or leaving the area sends the copy to Pockets. Press **Ctrl + O** to import straight to Pockets.
+
+If you’ve set a [post sorter](Connections.md#put-files-to-work) as the project inbox, it receives loose drops in that corner. Dropping onto a case, USB or open storage window still targets that container. A group of files goes into the target or inbox together. Files that don’t fit go to Pockets. Open **Pockets → Skipped** to see names and reasons if a bulk drop couldn’t copy every input. Clear the list to dismiss these messages.
+
+Open **Project files** on a computer to copy a selection from its linked folder to Pockets or an inserted USB drive. Choose **Island files** to copy in the other direction. Review the destination before exporting.
+
+Hold an item and click a compatible container. **X** places it in the world. **Ctrl + F** can locate it again, even inside a case.
+
+| What you have | What to try |
+| --- | --- |
+| A photograph | Put it into a frame, print a [project postcard](Corners.md#make-a-project-postcard) or [design a pattern](Patterns.md). |
+| A movie or song | Hold the tape or record and use a TV or stereo. A wall cinema accepts either a tape or a photograph. Press **Q** in the [player](Playback.md) for the queue. |
+| A CSV or TSV file | Open [Tables](Tables.md) to sort, edit and save the island copy. |
+| A 3D model | Open it to inspect the shape and dimensions. |
+| A page or quotation | In the browser menu, choose **Pin to research board**. Use **Thread** between cards, then export the board to Pockets as Markdown. |
+
+In the **browser**, **Ctrl + D** bookmarks a page and **Ctrl + J** shows downloads. **Ctrl + Shift + U** opens File tray for up to 32 files across your islands. Drag the green handle onto an upload area or choose **Copy files** and paste into a supported site. For a Windows file picker, use **Copy path** and paste into **File name**. Choosing **Use on a website** from a pocket item selects that file in advance.
+
+## Paste into Pockets
+
+Press **Ctrl + V** on the island. **Pockets** and **Photo album** also have a **Paste** button. The game checks your Windows clipboard only on an explicit paste. Review the content before saving it. **Cancel** or **Esc** discards an untouched preview. If you’re typing in a search field, **Ctrl + V** pastes into that field.
+
+- **A picture** opens the [crop controls](Browser.md#take-a-page-photo). Transparent areas appear on white paper. **Ctrl + S** saves just the selected rectangle as a PNG.
+- **Text** opens an editable note. Change the name and extension for a Markdown or source file. **Pin to board** keeps one island file and puts a reference to it in the active project. Once you edit a note, **Esc** keeps it in memory in this work corner. Open **Pockets → Resume note** to continue, **Discard** to forget it, or press **Ctrl + S** to save a file. Quitting clears unsaved notes after a warning. For large text, bring the file with **Ctrl + O**.
+- **A web address** can become a compass. Select **Make compass** to keep an HTTP or HTTPS link without opening it. Check the full address first. You can also save the address as plain text.
+
+![Review a copied web address and keep it as a compass](../evidence/native/paste_compass.png)
+
+## Drag a file
+
+You can drag small objects, travel chests and baskets directly from the world, Pockets, an open container or the six quick slots. As you start dragging, the island comes into view. The card shows where the item will go. Mint corners mark a container or device that can take it. To place it on a table, point at a free part of the tabletop.
+
+- Drop a file on an island USB drive, including a drive in a quick slot. Put the drive in a chest or plug it into a computer. Everything inside travels with it. When a drive is plugged in, drop a Windows file on the computer or its open USB port to copy it to that drive. Without an inserted drive, those drops land in Pockets.
+- Drop a photograph onto a frame. If the frame already holds a print, the old one returns to Pockets. Drop a tape on a TV or a record on a stereo to start playback. Drag a file or web bookmark to a research board to pin a reference while the original stays put.
+- Drag a prop to the Pockets button to take it with you. Drag it to a numbered slot to put it within reach. A slot showing a compatible drive, case, basket or frame accepts the item inside it.
+- Press **R** for a quarter turn or **Shift + R** for 15°. **Esc**, right-click or switching away cancels. A blocked drop leaves the original untouched. A single click still uses the object.
+- From the island, **Ctrl + Z** undoes a direct move or slot change. **Ctrl + Y** redoes it. Builder has its own controls for larger furniture and grouped pieces. Use the research board’s controls to remove a pin.
+
+## Check a full drive
+
+Open a drive or case. Click to move one file in or out. **Right-click** to see its details, read it or open it in an app without moving it. When a side has more than nine items, its search and page controls appear. Each side remembers its own search when you return from Details. To move several at once, use **Organize**.
+
+![Search files inside a full USB drive and Pockets independently](../evidence/native/full_drive.png)
+
+**Export ZIP** writes a new archive containing files and bookmarks. **Open ZIP** checks the archive before making the copies available. If a file has an invalid name or the archive is corrupt, repair the archive and try again.
+
+## Make an open display
+
+Press **B → Storage → Display rack**. New islands include one in the starter print shop. New **Media room** plans include one too. Drag prints, tapes, records, USB drives and small objects directly onto its shelves. A single click on an item uses it. Click the wooden frame or an empty shelf for a closer look.
+
+![Arrange a photo, radio, USB drive and tape on a three-tier display rack](../evidence/native/display_case.png)
+
+- Drag an item from Pockets to a shelf, between shelves or back to Pockets. You can also click an item and then click a free spot. Give tall pieces space at the top.
+- Press **R** to turn a piece or **Shift + R** for 15°. Scroll over the rack to adjust depth as you place it. **V** turns the view around. You can arrange items from either side.
+- Double-click a piece to use it. Drag a photo onto a displayed frame, or drag a file into a displayed USB drive. When a new picture replaces an old one, the old print returns to Pockets.
+- Press **Ctrl + Z / Y** to undo or redo a rack move. **Esc** cancels a selection. Move the rack in Builder and the objects follow at their own local X, Y, Z and angle.
+
+## Leave a source pin
+
+Place the cursor in a saved project file in Workbench. Press **Ctrl + Alt + P** or click **Source pin**, check the line and column, then confirm. Open **Pockets**, hold the marker and press **X** to place it on a desk. You can also put it in a case, carry it on a USB drive or [assign it to a desk key](Keypad.md).
+
+Use the marker to switch to the right corner and open that position in Workbench, even if a different project is active. Unsaved edits in an open tab stay there. A pin remembers a path and position, so it can point to different code after an edit. If the line is gone, the caret moves to the end. For a renamed or moved source, open that file and create a new pin.
+
+**Saving edits changes your live file.** Moving, recoloring, renaming, archiving or removing the pin only changes the world. To get separate editable bytes, choose **Copy to pockets**. USB ZIPs include copied files and web bookmarks. The pins themselves stay in Puffin Bay.
+
+You can also select several text files under **Project files** and choose **Make source pins**. These start at line one and go to Pockets or the selected USB drive. Press **Ctrl + F** on the island, choose **Files** and search for a project, filename or path.
+
+## Put away older files
+
+Press **I → Organize**, choose a location or **All locations**, and select files, web compasses or source pins. Hold Shift to select a range. **Archive** asks before moving the selection. From Builder, choose **Storage → Archive cabinet** and use the cabinet while holding a file to put it away.
+
+Every cabinet and **Pockets → Archive** opens the same collection. Search by filename, location or filing date. Choose **Restore original place** to return a print to a frame or a file to its exact slot on a USB drive, even after moving the drive. An occupied or missing location blocks the whole move. Choose **Restore to pockets** for free slots instead.
+
+Archived files keep their bytes, versions and existing links. Editors can still save to them. Putting a file away does not free disk space. Put away completed projects separately in [Work corners](Corners.md).
+
+## Make room
+
+Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + click** adjusts the selection. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Outdoors, **Project home** previews a [furnished house](Corners.md#build-a-place-to-work) for your active corner. Choose a layout, a finish and a plot, then click **Build here**.
+
+When moving several items from the same shelf, point at a new surface to place them together. Hold **Alt** to use the floor. Middle-click resets the Builder camera on the current plot. Finish a painting stroke over the landscape. Releasing over the catalog cancels the stroke.
+
+Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the ground. **Shift + drag** paints a rectangle. For a fresh landscape, press **T** and choose **New island**. Your pockets and work corners travel with you.
+
+## If something moved or changed
+
+- Use **Ctrl + Z** in Builder to undo a move and **Ctrl + Y** to redo it.
+- Inspect an island text, code or CSV file with **F**. Open **Version history**, choose an earlier save and use **Copy to pockets** to recover it separately.
+- Use **Export ZIP** on a drive or container for a backup outside the game. **Open ZIP** brings copies back.
+- Your island saves automatically. Save unfinished documents, patterns and layouts before quitting.
+- **Settings → Backups** shows where to find the [backup and restore tools](Backups.md). Close the game before using them.

@@ -1,0 +1,131 @@
+extends "res://qa/ui_test.gd"
+## A click on the same object can have a different meaning after a hotkey.
+## Cancellation must never modify a held object or publish a stale drag.
+func settle():
+    await create_timer(.28).timeout
+
+func clear_move()->bool:
+    var b=game.builder
+    return (b.mode=="select" and not b.selected and not b.has_gesture() and not b.base
+        and not b.patch and b.ghosts.get_child_count()==0 and not game.stage.carried_by_builder)
+
+func erase_while_moving():
+    var b=game.builder
+    var s=game.stage
+    var original=db.objects.wireless.duplicate(true)
+    game.open("build",{"id":"wireless"})
+    s.snap_view()
+    var dest=s.camera.unproject_position(Vector3(-1.,0.,5.2))
+    b.motion(dest)
+    check(not b.reason and b.patch.get("put",[]) and b.patch.put[0].id=="wireless" and b.ghosts.get_child_count()>0,"Move has a placeable Stereo preview")
+    await keyboard(KEY_DELETE)
+    check(clear_move() and not db.objects.has("wireless"),"Delete also retires the movement preview")
+    var revision=db.revision
+    b.down(dest)
+    b.release(dest,false)
+    check(not db.objects.has("wireless") and db.revision==revision,"The next click cannot recreate an erased object")
+    await keyboard(KEY_Z,true)
+    check(db.objects.get("wireless")==original and clear_move(),"Undo restores the original stereo at its starting position")
+
+    if not s.boxes.has("wireless"):
+        game.close_all()
+        return
+
+    # A marquee can cover both a table and its contents. Dragging it treats
+    # them as one unit, even if Delete lands before the mouse is released.
+    b.selected=["deck","daylight","wireless"]
+    var origin=s.camera.unproject_position(s.boxes.wireless.center)
+    b.down(origin)
+    b.drag(dest)
+    check(b.drag_move and b.base.size()==2 and s.carried_by_builder.has("daylight"),"Drag two roots with a mounted photo frame")
+    await keyboard(KEY_DELETE)
+    revision=db.revision
+    b.release(dest,false)
+    check(clear_move() and db.revision==revision and not db.objects.has("deck") and not db.objects.has("wireless"),"Late drag release cannot replay either deletion")
+    check(db.objects.daylight.holder=="bag" and db.objects.get("gift_picture",{}).get("holder")=="daylight","A mounted frame and its photo survive in pockets")
+    await keyboard(KEY_Z,true)
+    check(clear_move() and db.objects.has("deck") and db.objects.daylight.on=="deck" and db.objects.get("wireless")==original,"Undo restores the complete arrangement together")
+
+    b.choose("erase")
+    b.down(origin)
+    check(b.mode=="erase" and not db.objects.has("wireless"),"The repeated Remove tool stays active")
+    b.choose("select")
+    b.selected=["deck"]
+    b.moving()
+    b.motion(dest)
+    await keyboard(KEY_Z,true)
+    check(clear_move() and db.objects.get("wireless")==original and s.nodes.deck.visible and s.nodes.daylight.visible,"Undo while moving cancels the preview and restores the prior edit")
+
+    b.down(origin)
+    b.drag(dest)
+    revision=db.revision
+    check(b.drag_move,"Stereo drag is active before focus loss")
+    game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+    b.release(dest,false)
+    check(clear_move() and db.revision==revision and db.objects.get("wireless")==original,"Refocusing cannot drop an interrupted drag")
+    game.close_all()
+
+func exercise():
+    await boot()
+    var b=game.builder
+    var s=game.stage
+    var hud=game.ui
+    var mouse:=Vector2(872,432)
+    hud.hover("shore","",mouse)
+    var before=hud.info_text.text
+    check(before.begins_with("Work"),"A nearby workstation offers to work")
+    game.hotkey(0)
+    hud.hover("shore","",mouse)
+    check(db.hand=="pocket_usb" and hud.info_text.text=="Insert "+db.title(db.hand),"Equipment changes the prompt at a stationary pointer")
+    game.equip("")
+    hud.hover("shore","",mouse)
+    check(hud.info_text.text==before,"Put the USB away to restore the work prompt")
+    game.hotkey(0)
+    var serial=db.revision
+    await keyboard(KEY_X)
+    await settle()
+    check(game.mode=="build" and b.only_place and b.base[0].id==db.hand,"Placement has the held item as its only base")
+    await keyboard(KEY_Z,true)
+    await keyboard(KEY_Y,true)
+    await keyboard(KEY_DELETE)
+    await keyboard(KEY_F,true)
+    await settle()
+    check(game.mode=="build" and b.only_place and b.base.size()==1 and b.mode=="move" and db.revision==serial,"Placement cannot erase, search, undo or detach the item")
+    await hit(mouse,MOUSE_BUTTON_RIGHT)
+    await settle()
+    check(game.mode=="" and not s.editing and db.hand=="pocket_usb" and db.revision==serial,"Right-click cancels placement without modifying the USB")
+    await keyboard(KEY_X)
+    await settle()
+    await keyboard(KEY_ESCAPE)
+    check(game.mode=="" and not s.editing and db.hand=="pocket_usb","Escape has the same safe result")
+    game.open("build",{"only":true,"id":"not_here"})
+    await settle()
+    check(game.mode=="" and not s.editing,"An expired placement request never opens an empty tray")
+    game.equip("")
+    await erase_while_moving()
+    s.arrive("bay",Vector2(14.,10.),0.)
+    game.open("build")
+    s.plan_center=Vector2(14.,6.)
+    s.plan_pitch=56.
+    s.snap_view()
+    await settle()
+    var start=s.camera.unproject_position(Vector3(11.,0.,4.))
+    var finish=s.camera.unproject_position(Vector3(16.9,0.,4.1))
+    var revision=db.revision
+    for kind in ["wall","roof","meadow","select"]:
+        b.choose(kind)
+        b.down(start)
+        b.motion(finish)
+        check(b.has_gesture(),"Live gesture for "+kind)
+        if kind=="wall":check(b.patch.get("put",[]).size()==4,"A stroke can preview four wall panels")
+        game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+        check(not b.has_gesture() and b.patch.is_empty() and s.carried_by_builder.is_empty(),"Window focus loss rolls back "+kind+" preview")
+        b.release(finish,false)
+        check(db.revision==revision,"A delayed mouse release cannot commit "+kind)
+    b.choose("wall")
+    b.down(start)
+    b.motion(finish)
+    b.release(finish,false)
+    check(db.revision==revision+1,"The next intentional wall stroke still works")
+    game.close_all()
+    await done()

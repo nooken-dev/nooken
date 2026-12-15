@@ -1,0 +1,874 @@
+//! Island imports are private copies. A storage move edits the island index,
+//! never the source. Opening a project from a workbench is a separate, explicit
+//! way to edit real files in place. File writes check the previous content hash.
+use crate::{
+    jobs::{self, Context},
+    save,
+};
+mod versions;
+use serde_json::{Value, json};
+use std::{
+    collections::HashSet,
+    fs::{self, File},
+    io::{BufReader, Read, Write},
+    path::{Component, Path, PathBuf},
+    sync::Mutex,
+};
+use uuid::Uuid;
+
+fn msg(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+const TEXT_LIMIT: u64 = 8 * 1024 * 1024;
+static WRITE: Mutex<()> = Mutex::new(());
+
+pub fn classify(name: &str) -> &'static str {
+    match name
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp" | "tiff" | "tif" => "photo",
+        "mp4" | "m4v" | "mov" | "avi" | "webm" | "ogv" | "mkv" | "mpg" | "mpeg" | "wmv" | "flv"
+        | "3gp" | "m2ts" | "mxf" => "tape",
+        "mp3" | "flac" | "wav" | "ogg" | "oga" | "aiff" | "m4a" | "opus" | "aac" | "wma" => "disc",
+        "js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "json" | "html" | "htm" | "css" | "sass"
+        | "scss" | "svelte" | "vue" | "py" | "lua" | "gd" | "rs" | "cpp" | "hpp" | "h" | "c"
+        | "cs" | "kt" | "java" | "go" | "r" | "ps1" | "sh" | "gitignore" | "swift" | "sql"
+        | "php" | "rb" | "xml" | "svg" | "yaml" | "yml" | "toml" | "zig" | "dart" | "gdshader"
+        | "tscn" | "ini" | "dockerfile" => "code",
+        "pdf" | "ppt" | "pptx" | "epub" | "odp" => "pdf",
+        "xls" | "xlsx" | "xlsm" | "csv" | "tsv" | "ods" | "numbers" => "sheet",
+        "obj" | "stl" | "3mf" | "step" | "stp" | "glb" | "gltf" | "blend" | "fbx" | "gcode" => {
+            "model"
+        }
+        "eml" | "msg" | "mbox" => "mail",
+        "txt" | "md" | "rst" | "rtf" | "doc" | "docx" | "odt" | "tex" | "log" | "pages" | "org" => {
+            "paper"
+        }
+        _ => "archive",
+    }
+}
+pub fn text_file(name: &str) -> bool {
+    classify(name) == "code"
+        || matches!(
+            name.rsplit('.')
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase()
+                .as_str(),
+            "txt"
+                | "md"
+                | "rst"
+                | "csv"
+                | "tsv"
+                | "tex"
+                | "log"
+                | "org"
+                | "readme"
+                | "lock"
+                | "license"
+                | "makefile"
+                | "bat"
+                | "cmd"
+                | "cfg"
+                | "glsl"
+                | "wgsl"
+                | "gitattributes"
+                | "editorconfig"
+                | "properties"
+                | "jsonl"
+                | "eml"
+                | "cxx"
+                | "cc"
+                | "hxx"
+        )
+}
+pub(crate) fn safe_leaf(name: &str) -> bool {
+    let base = name
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(' ')
+        .to_uppercase();
+    !name.is_empty()
+        && name.len() <= 236
+        && !name.ends_with([' ', '.'])
+        && !name.contains(['<', '>', ':', '"', '/', '\\', '|', '?', '*'])
+        && !name.chars().any(char::is_control)
+        && !matches!(
+            base.as_str(),
+            "NUL" | "CON" | "PRN" | "AUX" | "CLOCK$" | "CONIN$" | "CONOUT$"
+        )
+        && !(base.chars().count() == 4
+            && (base.starts_with("COM") || base.starts_with("LPT"))
+            && base.ends_with(|c: char| c.is_numeric()))
+}
+fn leaf(path: &Path) -> Result<&str, String> {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .filter(|s| safe_leaf(s))
+        .ok_or_else(|| "Rename this file before bringing it onto the island.".into())
+}
+fn store(root: &Path, id: &str) -> Result<PathBuf, String> {
+    if id.len() != 32 || Uuid::parse_str(id).is_err() {
+        return Err("The item has no valid asset.".into());
+    }
+    Ok(root.join("Objects").join(id))
+}
+pub fn info(root: &Path, id: &str) -> Result<Value, String> {
+    let dir = store(root, id)?;
+    let txt = fs::read(dir.join("object.json")).map_err(|_| "The island copy is missing.")?;
+    let mut meta: Value = serde_json::from_slice(&txt).map_err(msg)?;
+    let name = meta["filename"]
+        .as_str()
+        .filter(|s| safe_leaf(s))
+        .ok_or("Invalid file name.")?;
+    let path = dir.join("content").join(name);
+    if !path.is_file() {
+        return Err("The island copy is unavailable.".into());
+    }
+    meta["bytes"] = json!(fs::metadata(&path).map_err(msg)?.len());
+    meta["path"] = json!(path);
+    for key in ["thumb", "preview"] {
+        let p = dir.join(format!("{key}.png"));
+        if p.is_file() {
+            meta[key] = json!(p);
+        }
+    }
+    Ok(meta)
+}
+pub fn file_path(root: &Path, id: &str) -> Result<PathBuf, String> {
+    Ok(PathBuf::from(
+        info(root, id)?["path"].as_str().ok_or("Missing file.")?,
+    ))
+}
+fn copy(
+    ctx: &Context,
+    mut input: impl Read,
+    mut out: impl Write,
+    total: u64,
+) -> Result<u64, String> {
+    let mut buf = vec![0u8; 512 * 1024];
+    let mut n = 0u64;
+    let mut last = std::time::Instant::now();
+    loop {
+        if ctx.cancelled() {
+            return Err("Transfer cancelled.".into());
+        }
+        let read = input.read(&mut buf).map_err(msg)?;
+        if read == 0 {
+            break;
+        }
+        out.write_all(&buf[..read]).map_err(msg)?;
+        n += read as u64;
+        if last.elapsed().as_millis() > 200 {
+            ctx.progress(json!({"state":"Copying","bytes":n,"total":total}));
+            last = std::time::Instant::now()
+        }
+    }
+    if n != total {
+        return Err("The source changed during transfer. Try again.".into());
+    }
+    Ok(n)
+}
+
+fn previews(file: &Path, dir: &Path) -> Result<(), String> {
+    use image::{ImageDecoder, ImageFormat};
+    let mut reader = image::ImageReader::open(file)
+        .map_err(msg)?
+        .with_guessed_format()
+        .map_err(msg)?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(20000);
+    limits.max_image_height = Some(20000);
+    limits.max_alloc = Some(512 * 1024 * 1024);
+    reader.limits(limits);
+    let mut decoder = reader.into_decoder().map_err(msg)?;
+    let rotation = decoder.orientation().ok();
+    let mut bitmap = image::DynamicImage::from_decoder(decoder).map_err(msg)?;
+    if let Some(o) = rotation {
+        bitmap.apply_orientation(o)
+    }
+    if bitmap.width() > 3072 || bitmap.height() > 3072 {
+        bitmap = bitmap.thumbnail(3072, 3072)
+    }
+    bitmap
+        .save_with_format(dir.join("preview.png"), ImageFormat::Png)
+        .map_err(msg)?;
+    bitmap
+        .thumbnail(320, 320)
+        .save_with_format(dir.join("thumb.png"), ImageFormat::Png)
+        .map_err(msg)?;
+    Ok(())
+}
+
+/// An unpublished copy lives under a fresh UUID.part. Nothing in recovery
+/// or the index can see a ZIP entry until all entries are decoded and checked.
+/// Keep rollback ownership through publication, including metadata reads.
+struct Incoming {
+    id: String,
+    pending: Option<PathBuf>,
+}
+
+impl Drop for Incoming {
+    fn drop(&mut self) {
+        if let Some(path) = self.pending.take() {
+            // Only ever owned by this transaction, never a source path.
+            let _ = fs::remove_dir_all(path);
+        }
+    }
+}
+
+impl Incoming {
+    fn prepare(
+        ctx: &Context,
+        root: &Path,
+        name: &str,
+        source: impl Read,
+        len: u64,
+    ) -> Result<Self, String> {
+        if !safe_leaf(name) {
+            return Err("Choose a valid file name.".into());
+        }
+        let id = Uuid::new_v4().simple().to_string();
+        let tmp = store(root, &id)?.with_extension("part");
+        fs::create_dir_all(root.join("Objects")).map_err(msg)?;
+        fs::create_dir(&tmp).map_err(msg)?;
+        let incoming = Self {
+            id,
+            pending: Some(tmp.clone()),
+        };
+        fs::create_dir(tmp.join("content")).map_err(msg)?;
+        let dst = tmp.join("content").join(name);
+        let mut file = File::create_new(&dst).map_err(msg)?;
+        copy(ctx, source, &mut file, len)?;
+        file.sync_all().map_err(msg)?;
+        drop(file);
+        let mut kind = classify(name);
+        if kind == "photo" {
+            ctx.progress(json!({"state":"Developing photo"}));
+            if previews(&dst, &tmp).is_err() {
+                kind = "archive";
+            }
+        }
+        let meta = json!({"asset":incoming.id,"kind":kind,"name":name,"filename":name,"bytes":len,"text":text_file(name)});
+        save::atomic(&tmp.join("object.json"), meta.to_string().as_bytes())?;
+        Ok(incoming)
+    }
+}
+
+static PUBLISH: Mutex<()> = Mutex::new(());
+
+fn publish(ctx: &Context, root: &Path, batch: Vec<Incoming>) -> Result<Vec<Value>, String> {
+    let _guard = PUBLISH.lock().map_err(msg)?;
+    // Drop the pending entries before releasing the recovery lock on error.
+    let mut batch = batch;
+    let mut results = Vec::with_capacity(batch.len());
+    for item in &mut batch {
+        if ctx.cancelled() {
+            return Err("Transfer cancelled.".into());
+        }
+        let dest = store(root, &item.id)?;
+        let path = item.pending.as_mut().ok_or("Missing staged file.")?;
+        if dest.try_exists().map_err(msg)? {
+            return Err("This island identifier is already in use.".into());
+        }
+        fs::rename(&*path, &dest).map_err(msg)?;
+        *path = dest;
+        results.push(info(root, &item.id)?);
+    }
+    for item in &mut batch {
+        item.pending = None;
+    }
+    Ok(results)
+}
+
+pub(crate) fn bring(
+    ctx: &Context,
+    root: &Path,
+    name: &str,
+    source: impl Read,
+    len: u64,
+) -> Result<Value, String> {
+    let staged = Incoming::prepare(ctx, root, name, source, len)?;
+    publish(ctx, root, vec![staged])?
+        .pop()
+        .ok_or_else(|| "Missing imported file.".into())
+}
+fn import(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
+    if let Some(text) = args["text"].as_str() {
+        let name = args["name"].as_str().ok_or("Give the document a name.")?;
+        if !text_file(name) {
+            return Err("Use a text or source file extension.".into());
+        }
+        return bring(ctx, root, name, text.as_bytes(), text.len() as u64);
+    }
+    let selected;
+    let path = if args["relative"].is_string() {
+        selected = project_path(root, args, false)?;
+        selected.as_path()
+    } else {
+        Path::new(args["path"].as_str().ok_or("Choose a file.")?)
+    };
+    let staged = prepare_file(ctx, root, path)?;
+    publish(ctx, root, vec![staged])?
+        .pop()
+        .ok_or_else(|| "Missing imported file.".into())
+}
+
+fn prepare_file(ctx: &Context, root: &Path, path: &Path) -> Result<Incoming, String> {
+    if !path.is_absolute() || !path.is_file() {
+        return Err("Choose a readable file.".into());
+    }
+    let file = File::open(path).map_err(msg)?;
+    let len = file.metadata().map_err(msg)?.len();
+    Incoming::prepare(ctx, root, leaf(path)?, BufReader::new(file), len)
+}
+
+/// Independently selected Windows files can succeed separately. Unlike a
+/// single archive they share no integrity requirement. Give the game one
+/// receipt in selection order, with an explicit reason for every skipped
+/// file, so it only commits and redraws the world once per group.
+fn file_set(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
+    let paths = args["paths"]
+        .as_array()
+        .filter(|p| (1..=64).contains(&p.len()))
+        .ok_or("Invalid file selection.")?;
+    let mut batch = Vec::with_capacity(paths.len());
+    let mut skipped = Vec::new();
+    for (index, path) in paths.iter().enumerate() {
+        if ctx.cancelled() {
+            return Err("Transfer cancelled.".into());
+        }
+        let src = Path::new(path.as_str().ok_or("Invalid file selection.")?);
+        let name = src
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or("Unnamed file");
+        ctx.progress(json!({"copy_index":index+1,"count":paths.len(),"name":name}));
+        match prepare_file(ctx, root, src) {
+            Ok(item) => batch.push(item),
+            Err(error) => skipped.push(json!({"name":name,"error":error})),
+        }
+    }
+    let items = publish(ctx, root, batch)?;
+    Ok(json!({"items":items,"skipped":skipped}))
+}
+
+// Windows canonicalize returns a \\?\ path. Compare canonical paths, never
+// lexical prefixes. Junctions or symlinks cannot redirect a document save.
+fn project_path(root: &Path, args: &Value, new: bool) -> Result<PathBuf, String> {
+    let folder = jobs::folder(root, args)?.canonicalize().map_err(msg)?;
+    let rel = Path::new(
+        args["relative"]
+            .as_str()
+            .ok_or("Choose a file in this project.")?,
+    );
+    if rel.as_os_str().is_empty()||rel.components().any(|c|{
+        !matches!(c,Component::Normal(v) if v.to_str().is_some_and(safe_leaf)&&!v.eq_ignore_ascii_case(".git"))
+    }){return Err("Use a path inside the project folder.".into())}
+    let path = folder.join(rel);
+    if new {
+        let mut next = folder.clone();
+        // Walk one parent at a time and validate it before creating a deeper
+        // directory. A junction or symlink must not redirect a new project file.
+        for part in rel.parent().ok_or("Missing project folder.")?.components() {
+            next.push(part);
+            if !next.try_exists().map_err(msg)? {
+                fs::create_dir(&next).map_err(msg)?;
+            }
+            if next.is_symlink()
+                || !next.is_dir()
+                || !next.canonicalize().map_err(msg)?.starts_with(&folder)
+            {
+                return Err("Choose a folder within the project.".into());
+            }
+        }
+    }
+    let parent = path
+        .parent()
+        .ok_or("Missing project folder.")?
+        .canonicalize()
+        .map_err(msg)?;
+    let name = leaf(&path)?;
+    if !parent.starts_with(&folder) || path.is_symlink() {
+        return Err("Stay inside this project. Shortcuts and links are excluded.".into());
+    }
+    if !new && (!path.is_file() || !path.canonicalize().map_err(msg)?.starts_with(&folder)) {
+        return Err("The project file could not be found.".into());
+    }
+    Ok(parent.join(name))
+}
+fn index(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
+    let dir = jobs::folder(root, args)?;
+    let walker = ignore::WalkBuilder::new(&dir)
+        .hidden(false)
+        .git_global(false)
+        .follow_links(false)
+        .require_git(false)
+        .max_depth(Some(32))
+        .filter_entry(|entry| {
+            !matches!(
+                entry.file_name().to_str(),
+                Some(
+                    ".git"
+                        | ".svn"
+                        | ".hg"
+                        | "target"
+                        | "node_modules"
+                        | ".godot"
+                        | ".venv"
+                        | "__pycache__"
+                        | ".cache"
+                        | ".next"
+                        | "vendor"
+                        | ".idea"
+                )
+            )
+        })
+        .build();
+    let mut names = vec![];
+    for e in walker.flatten() {
+        if ctx.cancelled() {
+            return Err("Search cancelled.".into());
+        }
+        if !e.file_type().is_some_and(|t| t.is_file()) {
+            continue;
+        }
+        if let Ok(s) = e.path().strip_prefix(&dir)
+            && let Some(n) = s.to_str()
+            && let Some(file) = e.file_name().to_str()
+            && text_file(file)
+        {
+            names.push(n.replace('\\', "/"));
+            if names.len() >= 30000 {
+                break;
+            }
+        }
+    }
+    names.sort_unstable();
+    Ok(json!({"names":names,"project":dir,"limited":names.len()>=30000}))
+}
+fn document(root: &Path, args: &Value, write: bool) -> Result<Value, String> {
+    let new = write && args["create"] == true;
+    let managed = args["asset"].as_str().filter(|s| !s.is_empty());
+    let file = if let Some(id) = managed {
+        file_path(root, id)?
+    } else {
+        project_path(root, args, new)?
+    };
+    if !text_file(leaf(&file)?) {
+        return Err("Choose a text or source file.".into());
+    }
+    let _guard = WRITE.lock().map_err(msg)?;
+    let old = if new {
+        vec![]
+    } else {
+        if fs::metadata(&file).map_err(msg)?.len() > TEXT_LIMIT {
+            return Err("Use your desktop editor for documents larger than 8 MiB.".into());
+        }
+        fs::read(&file).map_err(msg)?
+    };
+    let previous = blake3::hash(&old).to_hex().to_string();
+    if !write {
+        let s = String::from_utf8(old).map_err(|_| "This editor opens UTF-8 text.")?;
+        if s.contains('\0') {
+            return Err("This file appears to contain binary data.".into());
+        }
+        return Ok(json!({"name":leaf(&file)?,"text":s,"hash":previous,"bytes":s.len()}));
+    }
+    let data = args["text"]
+        .as_str()
+        .ok_or("Empty document request.")?
+        .as_bytes();
+    if data.len() as u64 > TEXT_LIMIT {
+        return Err("Use your desktop editor for documents larger than 8 MiB.".into());
+    }
+    if new {
+        save::document(&file, data, None)?;
+    } else {
+        if args["hash"] != previous {
+            return Err(save::CHANGED.into());
+        }
+        if fs::metadata(&file).map_err(msg)?.permissions().readonly() {
+            return Err("This file is read only.".into());
+        }
+        if let Some(id) = managed
+            && old != data
+        {
+            versions::remember(root, id, &old, &previous)
+                .map_err(|s| format!("Could not save a recovery copy. {s}"))?;
+        }
+        save::document(&file, data, Some(&old))?;
+    }
+    Ok(
+        json!({"hash":blake3::hash(data).to_hex().to_string(),"bytes":data.len(),"name":leaf(&file)?}),
+    )
+}
+
+fn export(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
+    let dst = Path::new(args["path"].as_str().ok_or("Choose an export location.")?);
+    if !dst.is_absolute()
+        || dst.is_dir()
+        || dst.starts_with(root.join("Objects"))
+        || !safe_leaf(leaf(dst)?)
+    {
+        return Err("Choose a location outside the island vault.".into());
+    }
+    if dst.try_exists().map_err(msg)? {
+        return Err("This name is taken. Choose a new file name.".into());
+    }
+    let temp = dst.with_extension(format!("{}.part", Uuid::new_v4()));
+    let mut file = File::create_new(&temp).map_err(msg)?;
+    let result = (|| {
+        if let Some(items) = args["items"].as_array() {
+            if items.is_empty() {
+                return Err("Add some files to the drive first.".into());
+            }
+            let mut zip = zip::ZipWriter::new(&mut file);
+            let options = zip::write::SimpleFileOptions::default()
+                .large_file(true)
+                .compression_method(zip::CompressionMethod::Stored);
+            let mut names = HashSet::new();
+            for item in items {
+                if let Some(url) = item["url"].as_str().filter(|s| crate::web::is_http(s)) {
+                    let name = unique_name(&mut names, "Bookmark.txt");
+                    zip.start_file(name, options).map_err(msg)?;
+                    zip.write_all(url.as_bytes()).map_err(msg)?;
+                } else {
+                    let id = item["asset"]
+                        .as_str()
+                        .ok_or("An item on this drive is missing.")?;
+                    let path = file_path(root, id)?;
+                    let name = unique_name(&mut names, leaf(&path)?);
+                    zip.start_file(name, options).map_err(msg)?;
+                    let f = File::open(&path).map_err(msg)?;
+                    let len = f.metadata().map_err(msg)?.len();
+                    copy(ctx, f, &mut zip, len)?;
+                }
+            }
+            zip.finish().map_err(msg)?;
+        } else {
+            let src = file_path(
+                root,
+                args["asset"].as_str().ok_or("Choose an item to export.")?,
+            )?;
+            let f = File::open(&src).map_err(msg)?;
+            let len = f.metadata().map_err(msg)?.len();
+            copy(ctx, f, &mut file, len)?;
+        }
+        file.sync_all().map_err(msg)?;
+        drop(file);
+        // Commit without replacing a destination that appeared during the transfer.
+        save::publish_new(&temp, dst)?;
+        Ok(json!({"path":dst}))
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
+}
+fn unique_name(names: &mut HashSet<String>, name: &str) -> String {
+    let mut candidate = name.to_owned();
+    let mut i = 1;
+    while !names.insert(candidate.to_lowercase()) {
+        i += 1;
+        candidate = format!("{i} - {name}");
+    }
+    candidate
+}
+fn unpack(ctx: &Context, root: &Path, args: &Value) -> Result<Value, String> {
+    let src = Path::new(args["path"].as_str().ok_or("Choose a ZIP file.")?);
+    if !src.is_absolute() || !src.is_file() {
+        return Err("Choose a readable ZIP file.".into());
+    }
+    let mut zip = zip::ZipArchive::new(File::open(src).map_err(msg)?).map_err(msg)?;
+    if zip.len() > 256 {
+        return Err("A drive can hold up to 256 items.".into());
+    }
+    let mut total = 0u64;
+    let mut entries = vec![];
+    for i in 0..zip.len() {
+        if ctx.cancelled() {
+            return Err("Transfer cancelled.".into());
+        }
+        let entry = zip.by_index(i).map_err(msg)?;
+        let path = entry
+            .enclosed_name()
+            .ok_or("This archive contains unsafe paths.")?;
+        if entry.is_symlink() {
+            return Err("This archive contains unsafe paths.".into());
+        }
+        if entry.is_dir() {
+            continue;
+        }
+        let name = leaf(&path)
+            .map_err(|_| format!("ZIP entry {} needs a valid Windows file name.", i + 1))?;
+        total = total.saturating_add(entry.size());
+        if total > 16 * 1024 * 1024 * 1024 {
+            return Err("Please import files individually for archives over 16 GiB.".into());
+        }
+        entries.push((i, name.to_owned(), entry.size()));
+    }
+    if entries.is_empty() {
+        return Err("There are no files in this ZIP.".into());
+    }
+    let mut batch = Vec::with_capacity(entries.len());
+    for (i, name, len) in entries {
+        let entry = zip.by_index(i).map_err(msg)?;
+        batch.push(Incoming::prepare(
+            ctx,
+            root,
+            &name,
+            entry.take(len.saturating_add(1)),
+            len,
+        )?);
+    }
+    let objects = publish(ctx, root, batch)?;
+    Ok(json!({"items":objects}))
+}
+fn recover(root: &Path, args: &Value) -> Result<Value, String> {
+    let _guard = PUBLISH.lock().map_err(msg)?;
+    let mut objects = vec![];
+    let known: HashSet<&str> = args["known"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if let Ok(dir) = fs::read_dir(root.join("Objects")) {
+        for item in dir.flatten() {
+            if let Some(id) = item.file_name().to_str()
+                && !known.contains(id)
+                && let Ok(meta) = info(root, id)
+            {
+                objects.push(meta)
+            }
+        }
+    }
+    Ok(json!({"items":objects}))
+}
+pub fn execute(ctx: &Context, root: &Path, name: &str, args: &Value) -> Result<Value, String> {
+    match name {
+        "import" => import(ctx, root, args),
+        "file_set" => file_set(ctx, root, args),
+        "print" => crate::plotter::print(ctx, root, args),
+        "export" => export(ctx, root, args),
+        "unpack" => unpack(ctx, root, args),
+        "recover" => recover(root, args),
+        "index" => index(ctx, root, args),
+        "versions" => versions::run(ctx, root, args),
+        "read" => document(root, args, false),
+        "write" => document(root, args, true),
+        "info" => info(root, args["asset"].as_str().ok_or("Choose an item.")?),
+        _ => Err("Unrecognized operation.".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn broken_or_unsupported_zip_never_leaves_lost_items_in_recovery() {
+        for (second, corrupt) in [
+            ("CON.txt", false),
+            ("folder/NUL .csv", false),
+            ("b.txt", true),
+        ] {
+            let d = tempfile::tempdir().unwrap();
+            let ctx = Context::isolated();
+            let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+            let opt = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            zip.start_file("first.txt", opt).unwrap();
+            zip.write_all(b"valid first file").unwrap();
+            zip.start_file(second, opt).unwrap();
+            zip.write_all(b"trailing-file").unwrap();
+            let mut bytes = zip.finish().unwrap().into_inner();
+            if corrupt {
+                let at = bytes
+                    .windows(13)
+                    .position(|v| v == b"trailing-file")
+                    .unwrap();
+                bytes[at] ^= 1;
+            }
+            let src = d.path().join("sample.zip");
+            fs::write(&src, &bytes).unwrap();
+            let error = unpack(&ctx, d.path(), &json!({"path":src})).unwrap_err();
+            if !corrupt {
+                assert!(error.contains("entry 2"), "{error}");
+            }
+            assert_eq!(fs::read(&src).unwrap(), bytes);
+            assert_eq!(recover(d.path(), &json!({})).unwrap()["items"], json!([]));
+            if let Ok(mut dir) = fs::read_dir(d.path().join("Objects")) {
+                assert!(dir.next().is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn unpublished_invisible_and_failed_final_rename_rolls_back_batch() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = Context::isolated();
+        let root = d.path();
+        let old = bring(&ctx, root, "original.txt", &b"retained"[..], 8).unwrap();
+        let first = Incoming::prepare(&ctx, root, "one.txt", &b"a"[..], 1).unwrap();
+        let next = Incoming::prepare(&ctx, root, "two.txt", &b"b"[..], 1).unwrap();
+        let known = json!({"known":[old["asset"]]});
+        assert_eq!(recover(root, &known).unwrap()["items"], json!([]));
+        let occupied = store(root, &next.id).unwrap();
+        fs::write(&occupied, "do not touch").unwrap();
+        assert!(publish(&ctx, root, vec![first, next]).is_err());
+        assert_eq!(fs::read_to_string(&occupied).unwrap(), "do not touch");
+        assert_eq!(recover(root, &known).unwrap()["items"], json!([]));
+        assert_eq!(fs::read_dir(root.join("Objects")).unwrap().count(), 2);
+        assert_eq!(
+            fs::read_to_string(old["path"].as_str().unwrap()).unwrap(),
+            "retained"
+        );
+    }
+
+    #[test]
+    fn bulk_copies_keep_original_order_and_isolate_unreadable_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let ctx = Context::isolated();
+        let a = root.join("morning.txt");
+        let b = root.join("other").join("morning.txt");
+        fs::create_dir(root.join("other")).unwrap();
+        fs::write(&a, "coffee").unwrap();
+        fs::write(&b, "water").unwrap();
+        let missing = root.join("offline.txt");
+        let result = file_set(&ctx, root, &json!({"paths":[b,missing,a]})).unwrap();
+        assert_eq!(result["skipped"].as_array().unwrap().len(), 1);
+        assert_eq!(result["skipped"][0]["name"], "offline.txt");
+        assert_eq!(result["items"].as_array().unwrap().len(), 2);
+        for (n, expected) in ["water", "coffee"].into_iter().enumerate() {
+            assert_eq!(
+                document(root, &result["items"][n], false).unwrap()["text"],
+                expected
+            );
+        }
+        assert_eq!(fs::read_to_string(a).unwrap(), "coffee");
+        assert_eq!(fs::read_to_string(b).unwrap(), "water");
+        assert!(file_set(&ctx, root, &json!({"paths":[]})).is_err());
+        assert!(file_set(&ctx, root, &json!({"paths":vec!["x";65]})).is_err());
+    }
+
+    #[test]
+    fn island_copy_and_usb_round_trip() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = Context::isolated();
+        let source = d.path().join("Seaglass.md");
+        fs::write(&source, "my original").unwrap();
+        let a = import(&ctx, d.path(), &json!({"path":source})).unwrap();
+        assert_eq!(a["kind"], "paper");
+        let mut patch = document(d.path(), &a, false).unwrap();
+        patch["asset"] = a["asset"].clone();
+        patch["text"] = json!("island edit");
+        document(d.path(), &patch, true).unwrap();
+        let b = import(&ctx, d.path(), &json!({"path":source})).unwrap();
+        assert_ne!(a["asset"], b["asset"]);
+        let archive = d.path().join("USB.zip");
+        let export_args = json!({"path":archive,"items":[a,b,{"url":"https://example.org"}]});
+        export(&ctx, d.path(), &export_args).unwrap();
+        assert!(export(&ctx, d.path(), &export_args).is_err());
+        let unpacked = unpack(&ctx, d.path(), &export_args).unwrap();
+        let items = unpacked["items"].as_array().unwrap();
+        assert_eq!(items.len(), 3);
+        assert_eq!(
+            document(d.path(), &items[0], false).unwrap()["text"],
+            "island edit"
+        );
+        assert_eq!(
+            document(d.path(), &items[1], false).unwrap()["text"],
+            "my original"
+        );
+        assert_eq!(
+            document(d.path(), &items[2], false).unwrap()["text"],
+            "https://example.org"
+        );
+        assert_eq!(fs::read_to_string(source).unwrap(), "my original");
+        assert_eq!(
+            recover(d.path(), &json!({"known":[a["asset"],b["asset"]]})).unwrap()["items"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+    }
+    #[test]
+    fn photos_are_real_and_distinct_from_tapes() {
+        let d = tempfile::tempdir().unwrap();
+        let name = d.path().join("yellow.png");
+        image::RgbImage::from_pixel(500, 150, image::Rgb([255, 228, 22]))
+            .save(&name)
+            .unwrap();
+        let a = import(&Context::isolated(), d.path(), &json!({"path":name})).unwrap();
+        assert_eq!(a["kind"], "photo");
+        let img = image::open(a["thumb"].as_str().unwrap()).unwrap().to_rgb8();
+        assert_eq!(img.width(), 320);
+        assert_eq!(img.get_pixel(100, 50).0, [255, 228, 22]);
+        for (n, k) in [
+            ("a.flac", "disc"),
+            ("A.MOV", "tape"),
+            ("a.zip", "archive"),
+            ("b.TSX", "code"),
+            ("c.pdf", "pdf"),
+            ("d.Csv", "sheet"),
+            ("part.3MF", "model"),
+            ("mail.eml", "mail"),
+            ("readme.md", "paper"),
+        ] {
+            assert_eq!(classify(n), k)
+        }
+    }
+    #[test]
+    fn saved_files_can_return_to_the_island() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = Context::isolated();
+        let mut args = json!({"project":d.path(),"relative":"src/harbour/index.ts","hash":"","create":true,"text":"const x=2;"});
+        document(d.path(), &args, true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(d.path().join("src/harbour/index.ts")).unwrap(),
+            "const x=2;"
+        );
+        let mut collect = json!({"project":d.path(),"relative":"src/harbour/index.ts"});
+        let imported = import(&ctx, d.path(), &collect).unwrap();
+        assert_eq!(imported["kind"], "code");
+        collect["relative"] = json!("../outside.ts");
+        assert!(import(&ctx, d.path(), &collect).is_err());
+        args["relative"] = json!("src/../escape.ts");
+        assert!(document(d.path(), &args, true).is_err());
+    }
+    #[test]
+    fn save_detects_external_changes_and_rejects_escapes() {
+        let d = tempfile::tempdir().unwrap();
+        let src = d.path().join("sheet.ts");
+        fs::write(&src, b"let v=0;").unwrap();
+        let mut req = json!({"project":d.path(),"relative":"sheet.ts"});
+        req["hash"] = document(d.path(), &req, false).unwrap()["hash"].clone();
+        req["text"] = json!("let v=1;");
+        assert!(document(d.path(), &req, true).is_ok());
+        fs::write(&src, b"other edit").unwrap();
+        assert!(document(d.path(), &req, true).is_err());
+        assert_eq!(fs::read_to_string(&src).unwrap(), "other edit");
+        assert_eq!(
+            index(&Context::isolated(), d.path(), &req).unwrap()["names"],
+            json!(["sheet.ts"])
+        );
+        for bad in [
+            "../bad.md",
+            "C:/bad.md",
+            "foo/nul.rs",
+            "bad.ts:sub.rs",
+            ".git/hooks/hook.js",
+        ] {
+            req["relative"] = json!(bad);
+            assert!(project_path(d.path(), &req, true).is_err(), "{bad}")
+        }
+    }
+}

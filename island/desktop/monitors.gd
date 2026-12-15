@@ -1,0 +1,435 @@
+extends Node3D
+## The screens belong to this game session. The only reference to a Windows
+## window is in feeds, never in the island save or in a mesh's metadata.
+const Surface = preload("res://desktop/monitor_surface.gd")
+const Lens = preload("res://desktop/monitor_camera.gd")
+const Controls = preload("res://desktop/monitor_controls.gd")
+const LIMIT := 10
+enum Mode { WALK, PICK, USE, EDIT }
+
+var app
+var feeds
+var screens: Dictionary[int, Surface] = {}
+var selected := -1
+var mode := Mode.WALK
+var lens := Lens.new()
+var controls := Controls.new()
+var close_up := true
+
+var _keyboard := false
+var _pending_focus := false
+var _held := 0
+var _pressed_keys := {}
+var _last_pixel := Vector2i.ZERO
+var _saved := {}
+var _grip := 0
+var _start := Vector2.ZERO
+var _pose := Transform3D.IDENTITY
+
+func setup(controller, service) -> void:
+    app = controller
+    feeds = service
+    physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+    add_child(lens)
+    lens.setup(app.stage)
+    add_child(controls)
+    controls.setup(self)
+    get_viewport().size_changed.connect(_resize)
+    get_window().focus_exited.connect(_blur)
+    app.screen_change.connect(_changed)
+    set_process(false)
+
+func shutdown() -> void:
+    leave()
+    set_process(false)
+    for id in screens.keys():
+        remove_screen(id)
+
+func _changed(_before: String, after: String) -> void:
+    if after:
+        leave()
+
+func is_focused() -> bool:
+    return mode != Mode.WALK
+
+func _blur() -> void:
+    if _keyboard or _held:
+        feeds.blur()
+    _keyboard = false
+    _pending_focus = false
+    _held = 0
+    _pressed_keys.clear()
+    _grip = 0
+    lens.hold(false)
+
+func _enter(next: Mode, id: int) -> void:
+    if app.mode:
+        app.close_all()
+    _blur()
+    app.carry.cancel()
+    app.moving_view = false
+    app.stage.footpath.cancel()
+    app.stage.velocity = Vector2.ZERO
+    app.stage.interest = ""
+    app.ui.play.hide()
+    app.ui.first_input = true
+    selected = id
+    mode = next
+    controls.clear()
+
+func leave() -> void:
+    controls.clear()
+    if not is_focused():
+        return
+    _blur()
+    mode = Mode.WALK
+    lens.restore()
+    app.ui.play.visible = app.mode == ""
+    _saved.clear()
+
+func _resize() -> void:
+    if mode == Mode.PICK:
+        lens.frame_screen(screens[selected], controls.SIDEBAR, false)
+    elif mode == Mode.USE and close_up:
+        lens.frame_screen(screens[selected], 0., false)
+    elif mode == Mode.EDIT:
+        _grip = 0
+        lens.frame_group(screens, false)
+
+func _process(dt: float) -> void:
+    for screen: Surface in screens.values():
+        var here: bool = screen.area == app.db.area
+        screen.visible = here
+        if not here:
+            if screen.id == selected and is_focused():
+                leave()
+            continue
+        var before := screen.pixels
+        var info: Dictionary = feeds.info(screen.id)
+        screen.present(info, feeds.texture(screen.id) if info else null)
+        if screen.id != selected or not is_focused():
+            continue
+        if before != screen.pixels and mode in [Mode.PICK, Mode.USE]:
+            _resize()
+        if mode == Mode.USE:
+            if _pending_focus and screen.state == "live":
+                _pending_focus = false
+                _keyboard = feeds.focus(selected)
+            elif (_keyboard and feeds.active != selected) or screen.state not in ["starting", "live"]:
+                _blur()
+        controls.tick(dt, info, _keyboard)
+
+func prepare_screens() -> void:
+    if not screens.is_empty():
+        return
+    for i in 3:
+        add_screen()
+    arrange()
+    selected = 0
+
+func open_desktop() -> void:
+    prepare_screens()
+    if not screens.has(selected) or screens[selected].area != app.db.area:
+        var present := _local_ids()
+        if present.is_empty():
+            arrange()
+            present = _local_ids()
+        selected = present[0]
+    pick_window(selected)
+
+func _local_ids() -> Array[int]:
+    var ids: Array[int] = []
+    for screen: Surface in screens.values():
+        if screen.area == app.db.area:
+            ids.append(screen.id)
+    ids.sort()
+    return ids
+
+func _default_pose(index: int) -> Transform3D:
+    # Arc around the player, with a clear path and room above a seated avatar.
+    var yaw := Basis(Vector3.UP, app.stage.yaw)
+    var x: float = [0., -3.54, 3.54][index % 3]
+    var offset := Vector3(x, 2.61 + floorf(index / 3.) * 2.13, -1.64 + x * x * .045)
+    var axes := yaw * Basis(Vector3.UP, atan2(-x, 10.)) * Basis(Vector3.RIGHT, -.245)
+    return Transform3D(axes, app.stage.player.global_position + yaw * offset)
+
+func add_screen() -> int:
+    for id in LIMIT:
+        if screens.has(id):
+            continue
+        var screen := Surface.new()
+        add_child(screen)
+        screen.setup(id, app.db.area)
+        screen.global_transform = _default_pose(id)
+        screens[id] = screen
+        selected = id
+        set_process(true)
+        return id
+    return -1
+
+func remove_screen(id: int) -> void:
+    if not screens.has(id):
+        return
+    if id == selected:
+        leave()
+    if feeds.info(id):
+        feeds.release(id)
+    var screen := screens[id]
+    screens.erase(id)
+    screen.present({}, null)
+    screen.queue_free()
+    if screens.is_empty():
+        selected = -1
+        set_process(false)
+
+func arrange() -> void:
+    for screen: Surface in screens.values():
+        screen.area = app.db.area
+        screen.visible = true
+        screen.global_transform = _default_pose(screen.id)
+    if mode == Mode.EDIT:
+        lens.frame_group(screens)
+        controls.edit_status()
+
+func pick_window(id: int) -> void:
+    if not screens.has(id):
+        return
+    _enter(Mode.PICK, id)
+    lens.frame_screen(screens[id], controls.SIDEBAR)
+    controls.picker(_local_ids(), feeds.info(id))
+
+func bind_window(id: int, token: String) -> Dictionary:
+    if not screens.has(id):
+        return {"error":"Screen unavailable."}
+    var result: Dictionary = feeds.bind_window(id, token)
+    if not result.has("error"):
+        screens[id].present(feeds.info(id), feeds.texture(id))
+        focus_screen(id)
+    return result
+
+func stop() -> void:
+    _blur()
+    feeds.release(selected)
+    screens[selected].present({}, null)
+    pick_window(selected)
+
+func focus_screen(id: int, near_view := true) -> void:
+    if not screens.has(id):
+        return
+    var info: Dictionary = feeds.info(id)
+    if not info or info.get("state") in ["closed", "error"]:
+        pick_window(id)
+        return
+    _enter(Mode.USE, id)
+    close_up = near_view
+    if close_up:
+        lens.frame_screen(screens[id], 0.)
+    else:
+        lens.restore()
+    controls.focus_bar(info)
+    _pending_focus = info.get("state") == "starting"
+    if info.get("state") == "live":
+        _keyboard = feeds.focus(id)
+
+func ray_at(point: Vector2) -> Dictionary:
+    var camera := get_viewport().get_camera_3d()
+    var origin := camera.project_ray_origin(point)
+    var direction := camera.project_ray_normal(point)
+    var best := {}
+    var distance := camera.far
+    for screen: Surface in screens.values():
+        if not screen.visible or screen.area != app.db.area:
+            continue
+        var hit := screen.ray(origin, direction, false, mode == Mode.EDIT)
+        if hit and hit.distance < distance and hit.distance >= camera.near:
+            best = hit
+            distance = hit.distance
+    if best and not lens.current:
+        # The island uses transformed prop bounds instead of physics bodies.
+        # An occluding desk or wall must receive the ordinary game click.
+        var prop: String = app.stage.pick(point)
+        if app.stage.boxes.has(prop):
+            var box: Dictionary = app.stage.boxes[prop]
+            var inv: Transform3D = box.inv
+            if box.box.intersects_segment(inv * origin, inv * (origin + direction * distance)) != null:
+                return {}
+    return best
+
+func hovering(point: Vector2) -> bool:
+    var hit := {}
+    if not screens.is_empty() and not app.moving_view and not app.blocks_pointer() and not app.carry.source:
+        hit = ray_at(point)
+    controls.hint(hit, point)
+    return not hit.is_empty()
+
+# Interactive control events return false so Godot can dispatch them to its
+# GUI. The island skips its own shortcuts and unhandled actions while focused.
+func handle(event: InputEvent) -> bool:
+    if mode == Mode.WALK:
+        if screens.is_empty() or app.mode or app.moving_view or app.carry.source or app.blocks_pointer():
+            return false
+        var point: Vector2
+        var picker := false
+        if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E and not event.ctrl_pressed and not event.alt_pressed:
+            point = get_viewport().get_mouse_position()
+        elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+            point = event.position
+            picker = event.button_index == MOUSE_BUTTON_RIGHT
+        else:
+            return false
+        var hit := ray_at(point)
+        if not hit:
+            return false
+        if picker:
+            pick_window(hit.id)
+        else:
+            focus_screen(hit.id)
+        return true
+    if event is InputEventKey:
+        if event.keycode == KEY_ESCAPE:
+            if event.pressed and not event.echo:
+                if mode == Mode.EDIT:
+                    reset_edits()
+                leave()
+            return true
+        if mode == Mode.PICK:
+            return controls.picker_key(event)
+        if mode == Mode.USE:
+            # E and Enter can open a screen. Their unmatched releases, and
+            # releases after a focus change, must stay out of the new window.
+            var code: int = event.physical_keycode if event.physical_keycode else event.keycode
+            if _keyboard and (event.pressed or _pressed_keys.erase(code)):
+                if feeds.key(selected, event):
+                    if event.pressed:
+                        _pressed_keys[code] = true
+                elif event.pressed:
+                    controls.warning("Key unavailable. Open in Windows for system shortcuts.")
+            return true
+        return false
+    if not event is InputEventMouse:
+        return false
+    if not _held and not _grip and controls.accepts(event):
+        return false
+    if mode == Mode.USE:
+        # A walking click selects only. A second press uses the client visible
+        # under the cursor, even while the camera is still drawing closer.
+        if not lens.ready_for_input() and not _held and event is InputEventMouseMotion:
+            return false
+        return _app_input(event)
+    if not lens.ready_for_input():
+        return event is InputEventMouseButton
+    if mode == Mode.EDIT:
+        return _edit_input(event)
+    if event is InputEventMouseButton and event.pressed:
+        var hit := ray_at(event.position)
+        if not hit:
+            leave()
+        elif selected != hit.id:
+            pick_window(hit.id)
+        elif feeds.info(selected):
+            focus_screen(selected)
+        return true
+    return false
+
+func _app_input(event: InputEventMouse) -> bool:
+    var hit: Dictionary
+    if _held:
+        var camera := get_viewport().get_camera_3d()
+        hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
+        if hit.is_empty() or hit.pixel.x < 0:
+            hit = {"id":selected, "pixel":_last_pixel}
+    else:
+        hit = ray_at(event.position)
+    var button := event as InputEventMouseButton
+    var pressed := button != null and button.pressed
+    if not hit or hit.id != selected:
+        if pressed:
+            if hit:
+                focus_screen(hit.id, close_up)
+            else:
+                leave()
+        return button != null
+    if hit.pixel.x < 0 or screens[selected].state != "live":
+        return button != null
+    var bit := 0
+    if button:
+        if button.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2]:
+            bit = 1 << (button.button_index - 1)
+        if not pressed and not (_held & bit):
+            return true
+        if pressed and not _keyboard:
+            _keyboard = feeds.focus(selected)
+            if not _keyboard:
+                controls.warning("Can’t focus this window. Open in Windows to continue.")
+                return true
+    if _keyboard:
+        _last_pixel = hit.pixel
+        var sent: bool = feeds.pointer(selected, event, _last_pixel)
+        if pressed and sent:
+            _held |= bit
+        elif button and not pressed:
+            _held &= ~bit
+        if button:
+            lens.hold(_held != 0)
+        if not sent and pressed:
+            controls.warning("Can’t send input. Open in Windows to continue.")
+    return button != null or _held != 0
+
+func edit() -> void:
+    _enter(Mode.EDIT, selected)
+    _saved.clear()
+    for screen: Surface in screens.values():
+        _saved[screen.id] = [screen.area, screen.global_transform]
+    lens.frame_group(screens)
+    controls.editor()
+
+func reset_edits() -> void:
+    for id in _saved:
+        if screens.has(id):
+            screens[id].area = _saved[id][0]
+            screens[id].global_transform = _saved[id][1]
+            screens[id].visible = screens[id].area == app.db.area
+    if mode == Mode.EDIT:
+        lens.frame_group(screens)
+        controls.edit_status()
+
+func _edit_input(event: InputEventMouse) -> bool:
+    if event is InputEventMouseButton:
+        if not event.pressed:
+            if _grip == event.button_index:
+                _grip = 0
+            return true
+        var hit := ray_at(event.position)
+        if not hit:
+            if event.button_index == MOUSE_BUTTON_LEFT:
+                leave()
+            return true
+        selected = hit.id
+        var screen := screens[selected]
+        _start = event.position
+        _pose = screen.global_transform
+        if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+            _grip = event.button_index
+        elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+            var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
+            if event.shift_pressed:
+                var arm := screen.global_position - lens.global_position
+                screen.global_position = lens.global_position + arm.normalized() * clampf(arm.length() - direction * .38, .9, 60.)
+            else:
+                screen.scale = Vector3.ONE * clampf(screen.scale.x * pow(1.10, direction), .18, 4.)
+        controls.edit_status()
+        return true
+    if event is InputEventMouseMotion and _grip:
+        var screen := screens[selected]
+        var drag := event.position - _start
+        var depth := -lens.to_local(_pose.origin).z
+        var axes := lens.global_basis
+        if _grip == MOUSE_BUTTON_LEFT:
+            screen.global_position = _pose.origin + lens.project_position(event.position, depth) - lens.project_position(_start, depth)
+        elif event.shift_pressed:
+            screen.global_basis = Basis(axes.z, -.008 * drag.x) * _pose.basis
+        else:
+            screen.global_basis = Basis(axes.y, .008 * drag.x) * Basis(axes.x, .008 * drag.y) * _pose.basis
+        controls.edit_status()
+        return true
+    return false

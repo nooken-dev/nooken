@@ -1,0 +1,761 @@
+extends Node3D
+## Pose-driven rigid character. The owner supplies heading and distance per second.
+## Local +Z points forward, +Y points up, (0,0,0) is centered on the ground.
+
+const STYLE_NAMES := ["Citrus Post", "Blueberry", "Lemon Soda", "Tidepool"]
+const HAIR_NAMES := ["Auto", "Chestnut", "Espresso", "Strawberry", "Honey", "Midnight", "Ash", "Lilac"]
+const SKIN_NAMES := ["Auto", "Pearl", "Peach", "Warm", "Caramel", "Umber", "Cocoa"]
+const HAT_NAMES := ["Auto", "Post cap", "Buns", "Sprout", "Sun hat", "Natural"]
+const _HATS := [&"HatPost", &"HatBow", &"HatSprout", &"HatStraw"]
+const _HAIR := [
+	[], ["703925","482739","b45c36"], ["412b34","261c2b","674033"],
+	["a4412c","5b302c","e27545"], ["e49c44","9a512a","ffce7d"],
+	["292433","1a1826","45405a"], ["947d73","53494b","cdb293"],
+	["975592","5c386c","de81c0"]
+]
+const _SKIN := [
+	[], ["ffd3b7","fa8277","ffad84","de755b"], ["ffb583","fc705f","fb976e","df614a"],
+	["ee9364","f55b4e","ec8056","cb563d"], ["c06d43","d64d42","b95435","8d352d"],
+	["8e4931","b0433d","a45237","722426"], ["5a3029","963434","71322b","461f27"]
+]
+const _FABRIC := preload("res://people/fabric.gdshader")
+const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
+const _MODELS := {
+	"player": preload("res://people/player.glb"),
+	"otter": preload("res://people/otter.glb"),
+	"puffin": preload("res://people/puffin.glb")
+}
+const _SIDES := ["L", "R"]
+const _GAIT := preload("res://people/gait.gd")
+const _DAILY := preload("res://people/gestures.gd")
+const _WALLS := preload("res://people/clearance.gd")
+const _BARREL := Vector3(.136, .226, .101)
+const _POSE_RATE := 16.5
+# Measured palm positions on non-box shapes at carried scale. Each entry
+# gives the depth adjustment, right palm and optional asymmetric left palm.
+# Fit the actual surface without casting rays through a mesh during pickup.
+const _BOX_GRIP := []
+const _HOLDS := {
+	&"basket": [.016, Vector3(.138, .006, -.263)],
+	&"link": [.033, Vector3(.103, .013, -.205)],
+	&"computer": [.018, Vector3(.164, -.024, -.189), Vector3(.136, -.008, -.137)],
+	&"photo": [.080, Vector3(.162, -.024, -.046)],
+	&"frame": [.080, Vector3(.165, -.024, -.043)],
+	&"tape": [.032, Vector3(.16, -.018, -.105)],
+	&"disc": [.053, Vector3(.148, -.022, -.072)],
+	&"paper": [.041, Vector3(.15, -.012, -.086)],
+	&"plant": [.052, Vector3(.128, .014, -.098), Vector3(.14, -.039, -.171)],
+	&"lamp_desk": [.046, Vector3(.111, .043, -.130), Vector3(.08, .0, -.174)],
+	&"fan": [.018, Vector3(.085, .011, -.198)],
+	&"code_pin": [.044, Vector3(.124, -.01, -.13)],
+}
+const PHOTO_POSES := ["wave", "joy", "thinking", "sleepy"]
+const _LENGTH := {
+	"pickup": .53, "stow": .46, "place": .59, "tap": .36,
+	"wave": 1.32, "joy": 1.42, "thinking": 1.92, "sleepy": 2.16
+}
+
+## Assign the stage's altitude(Vector2) function to stand on sloping ground.
+var floor_height: Callable
+var footfall := false
+## Width, height and depth in metres. Mount held props centered on hand_socket.
+var held_size := Vector3(.222, .224, .18)
+var _gait := _GAIT.new()
+var _daily := _DAILY.new()
+var _desk := preload("res://people/work_seat.gd").new()
+var _walls: _WALLS
+var _point := Vector3.INF
+var _goal := Vector3.INF
+var _glance := Vector3.ZERO
+var _eyes := Vector2.ZERO
+var _interest := .0
+var _task_follow := Vector4.ZERO
+var _sit_follow := .0
+var _photo_follow := Vector4.ZERO
+var _gesture := ""
+var _beat := .0
+var _joy := .0
+var _joy_time := .0
+var _thinking := .0
+var _sleepy := .0
+var _pickup := .0
+var _place := .0
+var _tap := .0
+var _stow := .0
+var _remote := .0
+var _motion := .0
+var _seat_time := .0
+var _seated := false
+var _eye_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _arm_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _brow_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _frame: Transform3D
+var _look_point := Vector3.INF
+var _lean := .0
+var _focus := .0
+var _device: Transform3D
+var _parcel: Transform3D
+var _hold: Array = _BOX_GRIP
+var _book: Transform3D
+var _nib: Transform3D
+var _pen_rest: Transform3D
+var _scribe_time := .0
+
+## Center of a two-handed carry, and center of the phone (-Z is the display).
+var hand_socket := Node3D.new()
+var phone_socket := Node3D.new()
+var kind := "player"
+var style := 0
+var hair := 0
+var skin := 0
+var hat := 0
+
+var _model: Node3D
+var _rig: Node3D
+var _part: Dictionary[StringName, Node3D] = {}
+var _paint := ShaderMaterial.new()
+var _show_device := true
+var _rng := RandomNumberGenerator.new()
+var _age := 0.0
+var _blink := 0.0
+var _wave := 0.0
+var _phone := 0.0
+var _work := 0.0
+var _carry := 0.0
+var _sit := 0.0
+var _rise := 0.0
+var _palms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+
+
+func setup(which: String = "player", outfit: int = 0) -> void:
+	leave_desk()
+	var watch = _walls.room.stage if _walls else null
+	_walls = null
+	if _model:
+		remove_child(_model)
+		_model.queue_free()
+		_part.clear()
+	else:
+		hand_socket.name = "HandSocket"
+		phone_socket.name = "PhoneSocket"
+		add_child(hand_socket)
+		add_child(phone_socket)
+	kind = which if _MODELS.has(which) else "player"
+	_model = _MODELS[kind].instantiate()
+	add_child(_model)
+	_rig = _model.get_node("Root")
+	if kind != "player":
+		_model.scale = Vector3.ONE * .841
+	_paint.shader = _FABRIC
+	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
+		_part[node.name] = node
+		if node is MeshInstance3D:
+			node.material_override = _paint
+	_rng.seed = hash(kind) + get_instance_id()
+	_age = _rng.randf_range(.0, 30.0)
+	_blink = _age + _rng.randf_range(1.4, 4.5)
+	_daily = _DAILY.new()
+	_gait = _GAIT.new()
+	_gait.setup(_part, kind)
+	if _part.has(&"Pencil"):
+		_pen_rest = _part[&"Pencil"].transform
+	for i in 2:
+		_arm_rest[i] = _part["Arm" + _SIDES[i]].position
+		_eye_rest[i] = _part["Eye" + _SIDES[i]].position
+		_brow_rest[i] = _part["Brow" + _SIDES[i]].position
+	_point = Vector3.INF
+	_goal = Vector3.INF
+	_look_point = Vector3.INF
+	_lean = .0
+	_scribe_time = .0
+	_glance = Vector3.ZERO
+	_eyes = Vector2.ZERO
+	_interest = .0
+	_task_follow = Vector4.ZERO
+	_sit_follow = .0
+	_photo_follow = Vector4.ZERO
+	_gesture = ""
+	_beat = .0
+	_joy = .0
+	_joy_time = .0
+	_thinking = .0
+	_sleepy = .0
+	_pickup = .0
+	_place = .0
+	_tap = .0
+	_stow = .0
+	_remote = .0
+	_motion = .0
+	_seat_time = 1.
+	_seated = false
+	_wave = 0.0
+	_phone = 0.0
+	_sit = 0.0
+	_carry = 0.0
+	_work = 0.0
+	set_style(outfit)
+	if is_instance_valid(watch):
+		watch_walls(watch)
+	pose(.0, "", .0)
+
+
+## Enable visual wall clearance after attaching to a stage. The player and
+## residents share one room index. Preview and outfit rigs can omit it.
+func watch_walls(stage) -> void:
+	_walls = _WALLS.new(self, stage)
+
+
+func set_style(index: int) -> void:
+	style = posmod(index, STYLE_NAMES.size())
+	_dress()
+
+
+func set_features(hair_index: int, skin_index: int, hat_index: int) -> void:
+	hair = posmod(hair_index, HAIR_NAMES.size())
+	skin = posmod(skin_index, SKIN_NAMES.size())
+	hat = posmod(hat_index, HAT_NAMES.size())
+	_dress()
+
+
+func show_phone_model(enabled: bool) -> void:
+	_show_device = enabled
+	if _part.has(&"Phone"):
+		_part[&"Phone"].visible = _show_device and _phone > .04
+
+
+func _dress() -> void:
+	if not _model:
+		return
+	var row: Array = _SWATCHES[style].duplicate()
+	if kind == "player":
+		for i in _HAIR[hair].size():
+			row[8 + i] = _HAIR[hair][i]
+		for i in _SKIN[skin].size():
+			row[11 + i] = _SKIN[skin][i]
+		var headdress := style if hat == 0 else hat - 1
+		for i in _HATS.size():
+			_part[_HATS[i]].visible = i == headdress
+		if _part.has(&"Daisy"):
+			_part[&"Daisy"].visible = headdress == 2
+		_part[&"Locks"].visible = headdress == 0 or headdress == 3
+		_part[&"LocksFree"].visible = not _part[&"Locks"].visible
+	var image := Image.create(64, 1, false, Image.FORMAT_RGBA8)
+	for i in row.size():
+		image.set_pixel(i, 0, Color.from_string(row[i], Color.WHITE))
+	_paint.set_shader_parameter(&"swatches", ImageTexture.create_from_image(image))
+
+
+## Align to the keyboard frame, using the linked display for the gaze.
+func fit_desk(chair: Node3D, keyboard: Node3D, swivel: bool, computer: Node3D = null) -> bool:
+	return _desk.enter(self, chair, keyboard, swivel, computer)
+
+
+func leave_desk() -> void:
+	_desk.leave()
+
+
+func _exit_tree() -> void:
+	# Replacing a seated actor must not leave its real chair invisible.
+	leave_desk()
+
+
+## World-space attention. Passing no point eases back to the horizon.
+func set_interest(world_point: Vector3 = Vector3.INF) -> void:
+	_point = world_point
+
+
+## A single beat after an action succeeds. Interactions never delay the game.
+func gesture(which: String, world_point: Vector3 = Vector3.INF) -> void:
+	if kind == "player" and _DAILY.LENGTH.has(which):
+		if _gesture in PHOTO_POSES or (which == "message" and _gesture):
+			return
+		var frame := global_transform if is_inside_tree() else transform
+		if _daily.begin(which, world_point, frame):
+			_gesture = ""
+		return
+	if not _LENGTH.has(which):
+		return
+	_daily.release()
+	_goal = world_point
+	_gesture = which
+	_beat = .0
+
+
+func _actions(action: String, seated: bool, dt: float) -> void:
+	var quick := 1. - exp(-dt * 28.)
+	var amount := .0
+	if _gesture:
+		_beat += dt
+		var t := _beat / float(_LENGTH[_gesture])
+		amount = smoothstep(.0, .31, t) * (1. - smoothstep(.44, 1., t))
+		if t > 1.:
+			_gesture = ""
+	var face := action
+	if not face or face == "sit":
+		if _gesture in PHOTO_POSES:
+			face = _gesture
+	var on_duty := action == "work" and kind == "otter" and not seated
+	var chair := seated or action == "sit" or (action == "work" and not on_duty)
+	if chair != _seated:
+		_seat_time = .0
+		_seated = chair
+	_seat_time += dt
+	var notes := on_duty and _part.has(&"Notebook")
+	# Two exponential stages with an exact time step form a critically
+	# damped spring. Start at rest, then ease out of the previous pose without
+	# a sudden hand movement when the player selects another expression.
+	var t := dt * _POSE_RATE
+	var damping := exp(-t)
+	_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * t) * damping
+	_sit_follow = lerpf(float(chair), _sit_follow, damping)
+	var tasks := Vector4(_remote, _phone, _work, _carry)
+	var photos := Vector4(_wave, _joy, _thinking, _sleepy)
+	var go := Vector4(float(notes), float(action == "phone" or (on_duty and not notes)),
+		float(action == "work" and not on_duty), float(action == "carry"))
+	var look := Vector4(float(face == "wave"), float(face == "joy"),
+		float(face == "thinking"), float(face == "sleepy"))
+	tasks = go + (tasks - go + (_task_follow - go) * t) * damping
+	photos = look + (photos - look + (_photo_follow - look) * t) * damping
+	_task_follow = go.lerp(_task_follow, damping)
+	_photo_follow = look.lerp(_photo_follow, damping)
+	_remote = tasks.x
+	_phone = tasks.y
+	_work = tasks.z
+	_carry = tasks.w
+	_wave = photos.x
+	_joy = photos.y
+	_joy_time = _joy_time + dt if _joy > .001 else .0
+	_thinking = photos.z
+	_sleepy = photos.w
+	var available := 1. - minf(1., _work + _remote + _phone + _wave + _thinking + _sleepy + _joy)
+	_pickup = lerpf(_pickup, float(_gesture == "pickup") * amount * available, quick)
+	_place = lerpf(_place, float(_gesture == "place") * amount * available, quick)
+	_stow = lerpf(_stow, float(_gesture == "stow") * amount * available, quick)
+	_tap = lerpf(_tap, float(_gesture == "tap") * amount * available, quick)
+	_motion = _pickup + _place + .54 * _tap
+
+
+func _attend(dt: float) -> void:
+	var goal := _goal if _gesture and _goal.is_finite() else _point
+	if _daily.looking:
+		goal = _daily.focus
+	if _desk.view and _work > .04:
+		var down := smoothstep(.49, .94, sin(_age * 1.19) + .13 * sin(_age * 3.84))
+		goal = _desk.read_point(down * _focus * .82)
+	_look_point = Vector3.INF
+	var desired := Vector3.ZERO
+	if goal.is_finite():
+		_look_point = _frame.affine_inverse() * goal
+		var direction := _look_point - Vector3(.0, 1.16, .079)
+		var yaw := atan2(direction.x, direction.z)
+		var pitch := atan2(-direction.y, Vector2(direction.x, direction.z).length())
+		var front := 1. - smoothstep(1.23, 2.04, absf(yaw))
+		var valid := front * smoothstep(.12, .52, direction.length())
+		valid *= (1. - .91 * _phone - .934 * _remote) * (1. - .75 * _work) * (1. - .73 * _sleepy)
+		# Keep the face clear of a lifted paw. A thinking pose glances up,
+		# even if the nearest point of interest is on the ground.
+		var side := .78 - .53 * (_wave + _joy) - .34 * _thinking
+		var down := .39 - .47 * _thinking
+		desired = Vector3(clampf(yaw, -side, side), clampf(pitch, -.58, down), 1.) * valid
+	# Eyes arrive before the shoulders, and release the target more slowly.
+	_eyes = _eyes.lerp(Vector2(desired.x, desired.y), 1. - exp(-dt * 23.))
+	_glance = _glance.lerp(desired, 1. - exp(-dt * (10.2 if desired.z > _interest else 7.1)))
+	_interest = _glance.z
+	_lean = lerpf(_lean, _glance.x * (.17 + .23 * _motion), 1. - exp(-dt * 7.))
+	_focus = smoothstep(-.68, -.18, sin(_age * 1.67 + .56 * sin(_age * 2.324)))
+	_scribe_time += dt * _focus * _remote
+
+
+func _bank() -> float:
+	if _carry <= .001 or not floor_height.is_valid():
+		return .0
+	var rise := .0
+	var heel := .0
+	for side in [-.205, .205]:
+		var front := _frame * Vector3(side, .0, .48)
+		var back := _frame * Vector3(side, .0, -.17)
+		rise = maxf(rise, floor_height.call(Vector2(front.x, front.z)) - front.y)
+		heel = maxf(heel, back.y - floor_height.call(Vector2(back.x, back.z)))
+	return smoothstep(.028, .185, rise + minf(.092, heel))
+
+
+func pose(speed: float, action: String, delta: float, seated: bool = false) -> void:
+	if not _model:
+		return
+	var dt := clampf(delta, 0., .1)
+	_age += dt
+	_actions(action, seated, dt)
+	_desk.update(self, dt, _seated, _work, _POSE_RATE)
+	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
+	if _walls:
+		_frame.origin += _walls.begin(self, dt)
+	if _daily.active:
+		_daily.update(self, action, dt)
+	_attend(dt)
+	var breath := sin(_age * 2.83)
+	var cheer := _joy * (1. - _sit) * (1. - _gait.move)
+	var toe := cheer * (.175 + .105 * cos(_joy_time * 8.6))
+	# Preserve the luggage height on a rising bank. Ease out of the deep
+	# pickup bow and straighten the back before the leading shoe comes up.
+	var uphill := _bank()
+	var dip := -.047 * (_motion - _pickup * uphill) * (1. - _gait.move)
+	dip += .022 * cheer + .014 * cheer * cos(_joy_time * 8.6)
+	dip -= .008 * _sleepy
+	if _walls:
+		dip -= _walls.duck
+	# The controller snaps to the cushion. Fold both legs on the same frame,
+	# then let the shoulders, bag and hands settle with a separate spring.
+	var pelvis := _gait.update(_frame, floor_height, speed, dt, _seated, dip, toe, _age)
+	footfall = _gait.landed
+	var swing := _gait.swing
+	var sway := _gait.sway
+	var bounce := _gait.bounce
+	var move := _gait.move
+	var run := _gait.run
+	var idle := (1. - move) * (1. - _sit)
+	var stoop := _pickup * (1. - move) * (1. - uphill)
+	var torso := _part[&"Body"]
+	var snug := sin(23. * _seat_time) * exp(-11. * _seat_time)
+	_rise = pelvis.y - .437
+	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036 - .017 * snug, _work * .017)
+	torso.rotation = Vector3(
+		.069 * move + .123 * run + .176 * _work + .016 * breath + .052 * snug
+			+ .208 * (_motion - _pickup + stoop) - .178 * uphill * move * _carry
+			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
+		.113 * swing + .026 * idle * sin(_age * 1.35) + _lean
+			+ .067 * _wave + .17 * _stow + .023 * _work * sin(_age * 2.6),
+		(.084 if kind == "puffin" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
+			- .103 * _gait.turn + .088 * _sleepy - .065 * _thinking + .083 * _joy * sin(_age * 5.4))
+	if _daily.active:
+		torso.rotation += _daily.body
+	if _walls:
+		torso.rotation.x -= .064 * _phone * _walls.brace
+	if _part.has(&"Bag"):
+		_part[&"Bag"].rotation = Vector3(.044 + .051 * bounce + .035 * run + .080 * _stow, -.056 * swing, -.052 * sway)
+	if _part.has(&"Tail"):
+		_part[&"Tail"].rotation = Vector3(.083 * breath + .18 * move + .087 * _remote,
+			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
+	_head(breath, idle)
+	_prepare_hands(breath, stoop, uphill)
+	for i in 2:
+		_arm(i, breath)
+	_attachments(action)
+	if _walls:
+		_walls.finish(self, dt)
+
+
+func _head(breath: float, idle: float) -> void:
+	var head := _part[&"Head"]
+	var body := _part[&"Body"]
+	var glance := sin(_age * 1.26 + sin(.81 * _age) * 2.)
+	var neutral := -.198 - _gait.move * .062 + .015 * breath
+	var curious := .119 * idle * glance * (1. - _phone) * (1. - _work)
+	var hello := _wave * (.044 * sin(_age * 7.2) - .039)
+	var nod := .048 * sin(_age * 1.83)
+	var pensive := .123 + .039 * cos(_age * 2.61)
+	head.position = Vector3(.0, .424 + .012 * _work, .01 - .066 * _work - .017 * _sleepy)
+	head.position.z += .069 * _sit * (1. - _work) * (_joy + _wave + _thinking)
+	head.rotation = Vector3(
+		neutral * (1. - _interest) + _glance.y - body.rotation.x * _interest
+			+ _phone * (.459 + .021 * sin(_age * 5.8))
+			+ _remote * (.329 + .173 * _focus + .027 * sin(7. * _scribe_time))
+			+ .153 * _carry + (.013 + .169 * _focus) * _work + hello
+			+ .021 * _gait.bounce + .195 * _motion * (1. - _interest)
+			- .053 * _joy - pensive * _thinking + (.34 + nod) * _sleepy,
+		curious * (1. - _interest) + _glance.x - _lean - .083 * _gait.swing
+			+ _phone * .082 - .154 * _thinking + .064 * _remote * sin(2.6 * _age)
+			- .051 * _sleepy + .064 * _gait.turn,
+		-.036 * _gait.sway + .041 * idle * sin(.92 * _age) + .037 * _wave
+			+ .127 * _thinking + .209 * _sleepy - .038 * _joy * sin(5.4 * _age - .38))
+	if _daily.active:
+		head.rotation += _daily.head
+	if _walls:
+		head.rotation.x -= .083 * _phone * _walls.brace
+	if _desk.view and _work > .001 and _look_point.is_finite():
+		var axis := _look_point - body.transform * (head.position + Vector3(.0, .302, .0))
+		var pitch := clampf(atan2(-axis.y, Vector2(axis.x, axis.z).length()), -.21, .347)
+		var turn := clampf(atan2(axis.x, axis.z), -.41, .41)
+		head.rotation.x = lerpf(head.rotation.x, pitch - body.rotation.x + .013 * sin(_age * 3.8), _work)
+		head.rotation.y = lerpf(head.rotation.y, turn - body.rotation.y, _work)
+	if _part.has(&"Locks"):
+		_part[&"Locks"].rotation = Vector3(.016 * _gait.bounce, -.025 * _gait.swing - .023 * _gait.turn,
+			-.021 * _gait.sway + .008 * breath + .024 * _joy * sin(6.2 * _age))
+		_part[&"LocksFree"].rotation = _part[&"Locks"].rotation
+		if _part[&"HatSprout"].visible:
+			_part[&"HatSprout"].rotation.z = .117 * _gait.sway + .038 * breath + .142 * _joy * sin(_age * 8.61)
+	if _part.has(&"Beanie"):
+		_part[&"Beanie"].rotation.z = .021 * _gait.sway + .012 * breath + .026 * _remote * sin(3.2 * _age)
+	if _part.has(&"Beak"):
+		_part[&"Beak"].rotation.x = .019 + (_wave + _joy) * (.23 + .121 * sin(_age * 12.4))
+		_part[&"Crest"].rotation.z = .123 * _gait.sway + .066 * breath + .113 * _wave * sin(_age * 7.93)
+		_part[&"Sailor"].rotation.z = .021 * _gait.sway + .012 * breath
+	var blink_time := _age - _blink
+	if blink_time >= .158:
+		_blink = _age + (.14 if _rng.randf() < .1 else _rng.randf_range(2., 5.6))
+	var blink := smoothstep(.0, .063, blink_time) * (1. - smoothstep(.09, .158, blink_time))
+	var closed := maxf(maxf(blink, _daily.expression.y), maxf(_sleepy, _joy))
+	var smile := maxf(_daily.expression.x, _wave + _joy)
+	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
+	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone, -.006, .006)
+	for i in 2:
+		var key: String = _SIDES[i]
+		var sign_x := 1. if i == 1 else -1.
+		var eye := _part["Eye" + key]
+		var lid := _part["Lash" + key]
+		var brow := _part["Brow" + key]
+		eye.position = _eye_rest[i] + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x)
+		eye.scale.y = maxf(.052, 1. - closed - .084 * _wave)
+		eye.visible = closed < .82
+		lid.visible = not eye.visible
+		lid.basis = Basis.from_scale(Vector3(1., -.92 if _sleepy > .8 else 1. + .29 * _joy, 1.))
+		var lift := .006 * smile + (.003 - sign_x * .009) * _thinking - .005 * _sleepy + _daily.expression.z
+		brow.position = _brow_rest[i] + Vector3(.0, lift, -.27 * lift)
+		brow.rotation.z = sign_x * (-.123 * smile + .129 * _phone + .116 * _sleepy) - .14 * _thinking
+	if _part.has(&"Smile"):
+		_part[&"Smile"].visible = smile < .49
+		_part[&"Joy"].visible = smile >= .49
+		_part[&"Joy"].scale = Vector3(1. + .128 * _joy, .94 + .18 * _joy + .079 * sin(_age * 9.3), 1.)
+		_part[&"Smile"].scale = Vector3(1. - .33 * _thinking, 1. - .42 * _thinking - .139 * _sleepy, 1.)
+
+
+func _prepare_hands(breath: float, stoop: float, uphill: float) -> void:
+	var size := held_size.clamp(Vector3.ONE * .025, Vector3.ONE * .49)
+	var broad := smoothstep(.298, .395, size.x)
+	var height := .155 + clampf(.25 * (.176 - size.y), -.05, .024)
+	# Keep tall parcels clear of the leading shoe at a sprint.
+	height += .042 * _gait.run * smoothstep(.292, .438, size.y)
+	var depth := .302 + .5 * size.z + .047 * broad
+	_hold = _BOX_GRIP
+	if hand_socket.get_child_count():
+		_hold = _HOLDS.get(hand_socket.get_child(0).name, _BOX_GRIP)
+	var tuck: float = _hold[0] if _hold else .0
+	if _walls:
+		tuck = maxf(tuck, (.038 + .048 * broad) * _walls.brace)
+	depth -= tuck
+	var lift := -.059 * stoop - .043 * _place + .074 * uphill * _gait.move
+	var outward := .021 * _pickup + .041 * _place + .033 * uphill * _gait.move
+	_parcel = Transform3D(Basis(Vector3.RIGHT, .017 * breath - .035 * _pickup),
+		Vector3(.0, height + lift, depth + outward))
+	var hand_read := .009 * sin(_age * 3.81) + .008 * _remote * sin(_age * 5.29)
+	var tilt := Basis.from_euler(Vector3(.398 + .033 * breath, .119 + .036 * _remote, -.055 + hand_read * 2.4))
+	_device = Transform3D(tilt, Vector3(.025, .212 + hand_read, .342 + .008 * _focus))
+	if _remote > .0001:
+		_write_note(breath)
+
+
+func _write_note(breath: float) -> void:
+	# The nib draws three short lines in book coordinates. It lifts before
+	# changing rows, retreats during a pause and leads the paw along its arc.
+	_book = Transform3D(Basis.from_euler(Vector3(.847 + .024 * breath, -.162, -.046)),
+		Vector3(-.041, .179 + .009 * breath, .352))
+	var beat := _scribe_time * .944
+	var t := fposmod(beat, 1.)
+	var line := posmod(floori(beat), 3)
+	var row := lerpf(line, (line + 1) % 3, smoothstep(.76, .975, t))
+	var progress := smoothstep(.046, .736, t) * (1. - smoothstep(.774, .975, t))
+	var pressure := _focus * smoothstep(.0, .041, t) * (1. - smoothstep(.72, .77, t))
+	var sweep := sin(t * 34.)
+	var tip := _book * Vector3(.003 + .103 * progress,
+		.047 - .047 * row + .006 * sweep, -.024 - (1. - pressure) * .044)
+	var direction := Vector3(.85 + .045 * cos(t * 28.), .425 + .086 * sweep, -.145 - .048 * breath).normalized()
+	_nib = Transform3D(Basis(Quaternion(_BARREL.normalized(), direction)), tip)
+
+
+func _typing_target(sign_x: float, tap: float) -> Vector3:
+	if _desk.view:
+		var strike := .1492 + .024 * smoothstep(-.78, .94, tap)
+		var row := .058 + .017 * sin(_age * 2.93 + sign_x * 1.55) * _focus
+		var lateral := .164 * sign_x + .036 * sin(_age * 3.83 + sign_x * .72) * _focus
+		var point := _desk.keyboard.to_global(Vector3(-lateral, strike, row))
+		var local := _frame.affine_inverse() * point
+		local.x = clampf(local.x, -.22, .22)
+		local.z = minf(local.z, .46 + .041 * smoothstep(.925, .995, _work))
+		return _part[&"Body"].transform.affine_inverse() * local
+	var anchor := Vector3(.0, .763, .405)
+	if _look_point.is_finite() and _look_point.z > .25 and _look_point.y < 1.03:
+		anchor.x = clampf(_look_point.x, -.058, .058)
+		anchor.y = clampf(_look_point.y + .099, .71, .868)
+		anchor.z = clampf(_look_point.z, .331, .392)
+	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
+	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
+	var y := .015 + .015 * tap
+	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
+
+
+func _at_cheek(point: Vector3) -> Vector3:
+	# Maintain the chin-to-palm distance as the head tilts and turns.
+	var center := _part[&"Head"].transform * Vector3(.0, .342, -.01)
+	var radius := .441 if kind == "player" else (.461 if kind == "otter" else .477)
+	var axis := point - center
+	return center + axis.normalized() * maxf(radius, axis.length())
+
+
+func _arm(i: int, breath: float) -> void:
+	var k: String = _SIDES[i]
+	var upper := _part["Arm" + k]
+	var lower := _part["Forearm" + k]
+	var hand := _part["Hand" + k]
+	var right := i == 1
+	var s := 1. if right else -1.
+	upper.position = _arm_rest[i]
+	if _desk.view:
+		upper.position += Vector3(-.006 * s, .045, .044) * _work
+		upper.position += Vector3(.0, .067, .037) * sin(_joy * PI)
+	var hello := _wave if right else .0
+	var shake := _age * 9.81 + sin(2.37 * _age)
+	var flap := .23 if kind == "puffin" else .0
+	var typing := _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
+	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
+		.0, s * (.276 + .029 * breath + .068 * _gait.move))
+	var idle_elbow := Vector3(-.152 - .132 * _gait.move - .52 * _gait.run, .0, .055 * s)
+	# Stop the paw's backswing before bringing out the notebook.
+	if not right and _remote > .0:
+		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
+	var sleeve := idle_arm.lerp(Vector3(.244, -.124, 1.772 + .096 * sin(shake)), hello) \
+		.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
+	var cuff := idle_elbow.lerp(Vector3(.127, .0, .895 - flap + (.422 - .39 * flap) * sin(shake + .53)), hello) \
+		.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
+	if _stow > .001 and right:
+		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
+		cuff = cuff.lerp(Vector3(-.805, -.47, .156), _stow)
+	# Rebuild unit bases. Assigning rotation on last frame's interpolated
+	# matrix would retain tiny scale errors and accumulate drift over time.
+	upper.basis = Basis.from_euler(sleeve)
+	lower.basis = Basis.from_euler(cuff)
+	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
+		.217 * hello * sin(shake + .053) + s * .145 * _joy))
+
+	if _daily.active:
+		_daily.arm(i, upper, lower, hand)
+
+	# Blend the palm destinations before the shoulder solve. Simultaneous
+	# transitions (phone while sitting, carry after pickup) keep their grip.
+	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy
+	# Fold dangling wrists as the hips meet the cushion, then settle on the lap.
+	var seated := maxf(_sit, .24) if _seated else _sit
+	var lap := maxf(.0, seated - amount - hello - _joy)
+	var target := Vector3(s * .156, .147, .228) * lap
+	amount += lap
+	if _work > .0001:
+		target += _typing_target(s, typing) * _work
+	if _phone > .0001:
+		var press := .009 * sin(_age * 4.39)
+		var fingers := Vector3(.085, -.054, -.019) if right else Vector3(-.089 + .008 * typing, .016 + press, -.053 + press * .72)
+		target += (_device * fingers) * _phone
+	if _remote > .0001:
+		var grip := _nib * (_BARREL * .472) if right else _book * Vector3(-.154, -.023, -.003)
+		target += grip * _remote
+	if _thinking > .0001:
+		target += (_at_cheek(Vector3(.083, .454 + .006 * breath, .19)) if right else Vector3(-.061, .169, .25)) * _thinking
+	if _sleepy > .0001:
+		var snooze := .021 if kind == "player" else (.039 if kind == "otter" else .072)
+		var rest := Vector3(-.006, .399 - snooze, .237) if right else Vector3(-.139, .413 - snooze, .243)
+		target += _at_cheek(rest) * _sleepy
+	if _carry > .0001:
+		var broad := smoothstep(.298, .395, held_size.x)
+		var span := lerpf(.5 * held_size.x + .046, .164, broad)
+		var grip := _parcel.origin + Vector3(s * span, -.028, -.50 * held_size.z - .064 * broad)
+		if _hold:
+			var palm: Vector3 = _hold[2] if not right and _hold.size() > 2 else _hold[1]
+			grip = _parcel * Vector3(s * palm.x, palm.y, palm.z)
+		target += grip * _carry
+	var reach := (_place + _pickup) * (1. - _carry) + (_tap if right else 0.)
+	if reach > .001:
+		var high := .225 if _tap > _place + _pickup else .036
+		target = target.lerp(Vector3(s * .145 + .073 * _glance.x, high, .332), reach)
+		amount = lerpf(amount, 1., reach)
+	if _daily.active:
+		var aim := _daily.palms[i]
+		var available := clampf(1. - amount - _wave - _joy, .0, 1.)
+		target += Vector3(aim.x, aim.y, aim.z) * available
+		amount += aim.w * available
+	if _desk.view and _work > .0001 and _work < .996:
+		# Raise both hands before extending across the lip of the desktop.
+		var ready := maxf(.0, 1. - amount - _wave - _joy)
+		target += Vector3(s * .18, .18, .145) * ready
+		amount += ready
+		var arc := sin(_work * PI) * (1. - smoothstep(.0, .36, _thinking + _sleepy))
+		target += Vector3(.061 * s, .128, -.064) * arc * amount
+		if _thinking + _sleepy > .0001 and amount > .001:
+			target = _at_cheek(target / amount) * amount
+	# On keys, solve to the wrist with a fixed palm orientation. This
+	# keeps the fingertip on the letter row and the watch above the caps.
+	var grip := smoothstep(.84, .998, _work) if _desk.view else .0
+	var desired := Basis.IDENTITY
+	if grip > .0:
+		desired = _part[&"Body"].basis.transposed() * Basis(Vector3.UP, -.168 * s) \
+			* Basis(Vector3.RIGHT, -1.15 + .061 * typing) * Basis(Vector3.UP, -1.18 * s)
+		target -= desired * Vector3(.0, -.042, .006) * grip * amount
+	_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
+	if grip > .0:
+		var wrist := ((upper.basis * lower.basis).transposed() * desired).orthonormalized()
+		hand.basis = hand.basis.slerp(wrist, grip).orthonormalized()
+	_palms[i] = _part[&"Body"].transform * upper.transform * lower.transform * hand.transform * Vector3(.0, -.042, .006)
+
+
+func _solve_arm(upper: Node3D, lower: Node3D, hand: Node3D, target: Vector3, amount: float, grip: float) -> void:
+	# The sleeve and cuff overlap each rigid segment. Spend that allowance at
+	# full extension while keeping the palm and watch their original shape.
+	var direction := target - upper.position
+	if not direction.is_finite() or direction.length_squared() < .000001:
+		amount = .0
+		direction = Vector3.ZERO
+	var stretch := clampf((direction.length() - .319 + .042 * grip) * .5, .0, .033 + .013 * grip) * amount
+	lower.position = Vector3(.0, -.163 - stretch, .005)
+	hand.position = Vector3(.0, -.117 - stretch, -.005)
+	if amount < .0001:
+		return
+	var palm := hand.position + hand.basis * Vector3(.0, -.042, .006) * (1. - grip)
+	var a := lower.position.length()
+	var b := palm.length()
+	var yaw := atan2(direction.x, direction.z)
+	var elbow := -acos(clampf((direction.length_squared() - a * a - b * b) / (2. * a * b), -.97, .999))
+	var shoulder := atan2(-Vector2(direction.x, direction.z).length(), -direction.y) - atan2(b * sin(elbow), a + b * cos(elbow))
+	var bias := atan2(lower.position.z, -lower.position.y)
+	var reach := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, shoulder + bias)
+	if _work > .001:
+		var spread := signf(upper.position.x) * (1.78 if _desk.view else 1.451) * _work
+		reach = Basis(direction.normalized(), spread) * reach
+	var start := upper.basis.get_rotation_quaternion()
+	var finish := reach.get_rotation_quaternion()
+	upper.basis = Basis(start.slerp(finish, amount).normalized())
+	lower.rotation = lower.rotation.lerp(Vector3(elbow - bias + atan2(palm.z, -palm.y), .0, .0), amount)
+
+
+func _attachments(action: String) -> void:
+	var torso := _part[&"Body"].transform
+	hand_socket.transform = _model.transform * torso * _parcel
+	hand_socket.visible = action == "carry"
+	if _walls and hand_socket.visible and _carry < .995:
+		hand_socket.scale *= .12 + .88 * smoothstep(.0, .995, _carry)
+	var device := torso * _device
+	if _phone < .98:
+		var holster := _palms[1] + Vector3(.039 * (1. - _phone), .044, .071)
+		device.origin = holster.lerp(device.origin, smoothstep(.32, .98, _phone))
+	phone_socket.transform = _model.transform * device
+	phone_socket.visible = _phone > .067 and action != "carry"
+	_part[&"Phone"].visible = phone_socket.visible and _show_device
+	_part[&"Phone"].transform = device
+	if _part.has(&"Notebook"):
+		var book := _part[&"Notebook"]
+		var pencil := _part[&"Pencil"]
+		book.visible = _remote > .255 and action != "carry" and action != "phone"
+		if book.visible:
+			# Reveal the notebook from the palm as it clears the apron.
+			var lift := smoothstep(.252, .82, _remote)
+			book.transform = (torso * _book).scaled_local(Vector3.ONE * maxf(.02, lift))
+			var grip := _palms[0] + Vector3(.121 * lift, .045 * lift, .066)
+			book.position = grip.lerp(book.position, lift)
+		# Keep the pencil behind the ear off duty. Exchange it out of sight
+		# while the book is being lifted or put away.
+		if _remote < .54:
+			var tuck := 1. - smoothstep(.025, .34, _remote)
+			pencil.visible = tuck > .022
+			pencil.transform = _pen_rest.scaled_local(Vector3.ONE * maxf(.022, tuck))
+		else:
+			var reach := smoothstep(.54, .97, _remote)
+			pencil.visible = reach > .022 and book.visible
+			var nib := _part[&"Head"].transform.affine_inverse() * _nib
+			pencil.transform = nib.scaled_local(Vector3.ONE * maxf(.022, reach))
+			pencil.position += nib.basis * _BARREL * (.472 * (1. - reach))
+

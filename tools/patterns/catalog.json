@@ -1,0 +1,19 @@
+{
+  "crest_rug": {
+    "name": "Patchwork rug",
+    "section": "Homeware",
+    "size": [1.92, 1.92, 0.04],
+    "walk": true,
+    "under": true
+  },
+  "garden_flag": {
+    "name": "Garden standard",
+    "section": "Garden",
+    "size": [1.06, 0.4, 2.14]
+  },
+  "studio_sign": {
+    "name": "Studio sign",
+    "section": "Studio",
+    "size": [1.08, 0.56, 1.5]
+  }
+}
