@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;font:13px var(--font-sans,system-ui);color:var(--foreground,inherit)}
+figure{margin:0;position:relative;aspect-ratio:8/5}
+img{width:100%;height:auto;display:block;border-radius:var(--radius,10px)}
+img[hidden]{display:none}nav{display:flex;gap:4px;margin-top:8px;width:100%;align-items:center}
+button{font:inherit;font-weight:500;padding:7px 10px;flex:auto;white-space:nowrap;border:0;background:none;border-radius:var(--radius,7px);color:inherit;cursor:pointer}
+button:hover{background:var(--secondary,#8882)}button[aria-pressed=true]{background:var(--primary,#285449);color:var(--primary-foreground,white)}
+@media(max-width:480px){nav{gap:1px}button{font-size:11px;padding:7px 3px}}
+</style></head><body>
+<figure aria-live="polite">
+<img src="views/overlook.png" alt="Mossfall in daylight, looking past the traveller and worktables towards the watermill and waterfall." width="1536" height="960">
+<img hidden src="views/table.png" alt="The west worktable holds two journals and a latched chest. Each journal contains a real text file." width="1536" height="960">
+<img hidden src="views/inside.png" alt="The chest opened after reloading, showing the Welcome.txt journal inside." width="1536" height="960">
+<img hidden src="views/walk.png" alt="Walking down the trail towards the mill after pinning a web address." width="1536" height="960">
+<img hidden src="views/dusk.png" alt="The same workspace at dusk, with light from the windows and lanterns." width="1536" height="960">
+</figure>
+<nav aria-label="Captured game views">
+<button aria-pressed="true">Valley</button><button>Worktable</button><button>Inside chest</button><button>Walking</button><button>Dusk</button>
+</nav>
+<script>
+const controls=Array.from(document.querySelectorAll('button')),images=Array.from(document.images);
+function show(j){controls.forEach((b,k)=>{b.setAttribute('aria-pressed',String(k===j));images[k].hidden=k!==j})}
+controls.forEach((b,i)=>{b.onclick=()=>show(i);b.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const j=(i+(e.key==='ArrowRight'?1:4))%5;show(j);controls[j].focus()}}})
+</script></body></html>

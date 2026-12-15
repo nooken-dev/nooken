@@ -1,0 +1,151 @@
+{
+  "koi_pond": {
+    "name": "Koi pond",
+    "section": "Garden",
+    "size": [
+      3.6,
+      2.92,
+      1.18
+    ],
+    "collision": [
+      3.38,
+      2.63
+    ],
+    "yard": true
+  },
+  "cherry_tree": {
+    "name": "Cherry tree",
+    "section": "Garden",
+    "size": [
+      1.36,
+      1.36,
+      3.65
+    ],
+    "collision": [
+      0.66,
+      0.66
+    ],
+    "yard": true
+  },
+  "rose_arch": {
+    "name": "Rose arch",
+    "section": "Garden",
+    "size": [
+      2,
+      0.28,
+      2.78
+    ],
+    "segment": true,
+    "yard": true
+  },
+  "garden_bench": {
+    "name": "Garden bench",
+    "section": "Garden",
+    "size": [
+      1.96,
+      0.78,
+      1.08
+    ],
+    "seat": true
+  },
+  "parasol": {
+    "name": "Parasol",
+    "section": "Garden",
+    "size": [
+      0.82,
+      0.82,
+      2.83
+    ],
+    "collision": [
+      0.46,
+      0.46
+    ],
+    "yard": true
+  },
+  "hedge": {
+    "name": "Tea hedge",
+    "section": "Garden",
+    "size": [
+      2,
+      0.57,
+      0.98
+    ],
+    "collision": [
+      2,
+      0.52
+    ],
+    "segment": true,
+    "yard": true
+  },
+  "tulips": {
+    "name": "Tulips",
+    "section": "Garden",
+    "size": [
+      0.76,
+      0.68,
+      0.58
+    ],
+    "walk": true
+  },
+  "sunflowers": {
+    "name": "Sunflowers",
+    "section": "Garden",
+    "size": [
+      0.88,
+      0.72,
+      1.1
+    ],
+    "walk": true
+  },
+  "stepping_stones": {
+    "name": "River steps",
+    "section": "Garden",
+    "size": [
+      1,
+      2,
+      0.034
+    ],
+    "walk": true,
+    "under": true
+  },
+  "picnic": {
+    "name": "Picnic",
+    "section": "Garden",
+    "size": [
+      2.24,
+      1.64,
+      0.74
+    ],
+    "collision": [
+      1.86,
+      1.19
+    ]
+  },
+  "stone_lantern": {
+    "name": "Stone lantern",
+    "section": "Garden",
+    "size": [
+      0.81,
+      0.81,
+      1.44
+    ],
+    "collision": [
+      0.65,
+      0.65
+    ]
+  },
+  "windmill": {
+    "name": "Windmill",
+    "section": "Garden",
+    "size": [
+      2,
+      1.96,
+      3.13
+    ],
+    "collision": [
+      1.82,
+      1.88
+    ],
+    "yard": true
+  }
+}

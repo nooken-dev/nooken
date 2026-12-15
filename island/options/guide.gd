@@ -1,0 +1,381 @@
+extends RefCounted
+## Field guide available from Skipper, the phone and F1. Stable chapter
+## indexes keep saved Back entries and existing navigation working.
+const U = preload("res://ui/paint.gd")
+const Art = preload("res://options/guide_icons.gd")
+const CHAPTERS := [
+    {
+        "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
+        "tip": "Click on empty ground to walk there. Click a cottage door to go inside or leave.",
+        "action": ["Open phone", "phone"],
+        "also": ["Find a prop", "search"],
+        "keys": [
+            ["WASD / arrows", "Walk. Hold Shift to run."],
+            ["Right drag", "Turn and tilt the camera. Scroll to zoom."],
+            ["Middle click", "Reset your view. F11 switches full screen."],
+            ["Click / E", "Use a prop or talk to a neighbour."],
+            ["Right click / F", "Inspect an object and see its actions."],
+            ["Tab", "Open or put away your phone."],
+            ["Esc", "Go back, free your hands or open settings."]
+        ]
+    },
+    {
+        "name": "Files", "badge": "bag", "icon": "usb", "title": "Pack a USB drive",
+        "tip": "Drop one Windows file onto a table or shelf. Drag it to a USB drive, then plug it into a computer. Ctrl + Z undoes a move.",
+        "action": ["Open pockets", "bag"],
+        "also": ["Organize files", "organize", {"from": "bag"}],
+        "keys": [
+            ["Drop / Ctrl + O", "Bring copies onto the island. Originals stay put."],
+            ["Ctrl + V", "Preview a pasted picture, note or web compass."],
+            ["I", "Open Pockets, Organize or the Archive."],
+            ["1 – 6", "Hold a quick item. Drag it into the scene."],
+            ["Space", "See actions for the item in your hands."],
+            ["X", "Place a held item or move a prop."],
+            ["Display rack", "Click an empty shelf to arrange files in 3D."],
+            ["Ctrl + F", "Locate a file, even inside a container."]
+        ]
+    },
+    {
+        "name": "Build", "badge": "build", "icon": "door", "title": "Shape a room",
+        "tip": "In Homes, Quick room gives you walls and a roof. Project home adds a desk, furnishings and a choice of open plots.",
+        "action": ["Start building", "build"],
+        "also": ["Open map", "islands"],
+        "keys": [
+            ["Click / drag", "Click to place. In Select, drag a piece to move it."],
+            ["Drag the ground", "Select a group. Shift-click adds or removes pieces."],
+            ["M / Esc", "Move a selection or cancel a move."],
+            ["R / Shift + R", "Turn by 90° or fine-tune in 15° steps."],
+            ["G / H", "Change grid spacing or toggle roofs."],
+            ["Alt", "Hold to place small items on the ground."],
+            ["[  /  ]", "Lower or raise small objects and wall art."],
+            ["Ctrl + Z / Y", "Undo or redo a build action."]
+        ]
+    },
+    {
+        "name": "Work", "badge": "work", "icon": "computer", "title": "Set up a work corner",
+        "tip": "Link a folder, then Build home or Build workstation. Saving in a linked folder changes the original on your computer.",
+        "action": ["Work corners", "projects"],
+        "also": ["New corner", "corner_form"],
+        "extra": ["Quick find", "quick_find"],
+        "keys": [
+            ["M", "Choose a work corner on the island."],
+            ["Ctrl + 1 – 6", "Switch to an assigned work corner."],
+            ["Ctrl + Space", "Resume the last view in this corner."],
+            ["Ctrl + Alt + K", "Find a tab, file, project, object or tool."],
+            ["Ctrl + Shift + 1 – 6", "Switch corners and resume the other workspace."],
+            ["Ctrl + L", "Open the browser address bar."],
+            ["Ctrl + K", "Open Workbench in this project."],
+            ["Ctrl + J", "Open Codex from the island."]
+        ]
+    },
+    {
+        "name": "Media", "badge": "radio", "icon": "tv", "title": "Play your collection",
+        "tip": "Hold a tape and click a TV, or put a record in the stereo. A wall cinema can show either a photo or a video.",
+        "action": ["View album", "album"],
+        "also": ["Now playing", "media"],
+        "extra": ["Cove Radio", "tuner"],
+        "keys": [
+            ["Space / K", "Play or pause."],
+            ["J / L", "Jump back or forward ten seconds."],
+            ["Up / Down", "Adjust volume. Press M to mute."],
+            ["Q", "Browse the collection and queue recordings."],
+            ["B / N", "Play the previous or next recording."],
+            ["P / C", "Float a movie or choose captions."],
+            ["Ctrl + Shift + X", "Pause and crop a still from the film."],
+            ["Cove Radio", "Take a record or make a print for a frame."],
+            ["M → Postcards", "Print a project milestone and resume from it."]
+        ]
+    },
+    {
+        "name": "Travel", "badge": "travel", "icon": "windmill", "title": "Find a place to settle",
+        "tip": "Each island keeps its landscape and buildings. Your pockets, projects and apps travel with you.",
+        "action": ["Open map", "islands"],
+        "also": ["New island", "region_form"],
+        "keys": [
+            ["T", "See all your islands and choose a destination."],
+            ["Map pin", "Click open ground or a landmark, then Visit."],
+            ["Build here", "Start building at the selected spot."],
+            ["New island", "Choose a landscape and a starting layout."],
+            ["Open meadow", "Start with clear land for your own design."],
+            ["B → Garden", "Choose Stream or Meadow outdoors. Drag to paint."],
+            ["Shift + drag", "Paint a rectangle with the selected brush."]
+        ]
+    },
+    {
+        "name": "Patterns", "badge": "style", "icon": "garden_flag", "title": "Draw a personal crest",
+        "tip": "In Outfits → Patterns, draw from scratch or choose Photo. A single design can become a rug, flag or sign.",
+        "action": ["Pattern Studio", "patterns"],
+        "also": ["View album", "album"],
+        "keys": [
+            ["B / G", "Brush individual stitches or fill an area."],
+            ["E / I", "Erase or sample a colour from the cloth."],
+            ["X / Y", "Mirror your strokes across either axis."],
+            ["Double-click", "Mix a thread colour or reset the model view."],
+            ["R / H", "Turn the pattern or toggle the grid."],
+            ["Ctrl + S", "Keep this version in your library."],
+            ["Place", "Set down a copy. Apply updates an existing piece."]
+        ]
+    },
+    {
+        "name": "Saves", "badge": "settings", "icon": "case", "title": "Keep a copy you can find",
+        "tip": "Your island saves automatically. Save open documents and unfinished designs before quitting.",
+        "action": ["Find a file", "search", {"category": "Files"}],
+        "also": ["Open pockets", "bag"],
+        "keys": [
+            ["Ctrl + Z / Y", "Undo or redo a move in Builder."],
+            ["F", "Inspect an island text, code or CSV file."],
+            ["Version history", "Select an earlier save to preview its contents."],
+            ["Copy to pockets", "Recover a separate copy. Keep the current file."],
+            ["Export a copy", "Save an island file to your computer."],
+            ["Export ZIP", "Back up a drive or container as an archive."],
+            ["Open ZIP", "Bring copies back into a container or Pockets."]
+        ]
+    },
+    {
+        "name": "Browser", "badge": "browser", "icon": "link", "title": "Keep a page beside you",
+        "tip": "Press Ctrl + L to browse. Esc goes to the focused site. The browser menu can save a page as a PDF or a web compass.",
+        "action": ["Open browser", "browser", {"address": true}],
+        "also": ["See open tabs", "browser", {"panel": "tabs"}],
+        "keys": [
+            ["Ctrl + T / W", "Open a new tab or close the current tab."],
+            ["Ctrl + Shift + T", "Reopen a closed tab."],
+            ["Ctrl + Shift + A", "Find open tabs across your work corners."],
+            ["Ctrl + F", "Find text on the page."],
+            ["Ctrl + Shift + P", "Float the current page above the island."],
+            ["Ctrl + Shift + S", "Compare two open tabs side by side."],
+            ["Ctrl + Shift + X", "Crop a page photo to frame or pin to your board."],
+            ["Ctrl + Shift + Q", "Return to the island with your tabs intact."]
+        ]
+    },
+    {
+        "name": "Web tools", "badge": "find", "icon": "shelf", "title": "Bookmarks and file sharing",
+        "tip": "In Pockets, inspect a file and choose Use on a website. The browser opens with that file selected in the tray.",
+        "action": ["File tray", "browser", {"panel": "tray"}],
+        "also": ["Downloads", "browser", {"panel": "downloads"}],
+        "extra": ["Favorites", "browser", {"panel": "favorites"}],
+        "keys": [
+            ["Ctrl + D", "Bookmark the page. Ctrl + Shift + B toggles the bar."],
+            ["Ctrl + Shift + O", "Browse and organize your favorites."],
+            ["Ctrl + J", "Check downloads and see where each file landed."],
+            ["Ctrl + Shift + U", "Toggle File tray. Pick up to 32 files across islands."],
+            ["Green handle", "Drag from here onto the site’s upload area."],
+            ["Copy files", "Paste with Ctrl + V on sites that accept files."],
+            ["Copy path", "Paste into File name in the Windows file picker."]
+        ]
+    },
+    {
+        "name": "Workbench", "badge": "editor", "icon": "keyboard", "title": "Read and edit side by side",
+        "tip": "Markdown preview shows HTML as text. It never runs code, follows links or fetches images.",
+        "action": ["Open Workbench", "editor"],
+        "also": ["Split with web", "browser", {"paired": true}],
+        "keys": [
+            ["Ctrl + P", "Find a project file by name or path."],
+            ["Ctrl + Enter", "Open the file picker’s selection beside your work."],
+            ["Ctrl + \\", "Split the editor. Repeat to keep the focused view."],
+            ["Ctrl + Shift + V", "Preview the current Markdown document."],
+            ["F6", "Move between the two panes."],
+            ["Ctrl + S", "Save changes to the open file."],
+            ["Ctrl + Shift + Q", "Return to the island. Open tabs stay in memory."]
+        ]
+    },
+    {
+        "name": "Transfers", "badge": "transfers", "icon": "nas", "title": "Copy between desk and disk",
+        "tip": "Open Project files on a computer. Copy to Pockets or an inserted USB drive. Existing project files stay intact.",
+        "action": ["Project drawer", "drawer"],
+        "also": ["Work corners", "projects"],
+        "keys": [
+            ["Project files", "Choose files to copy from the linked folder."],
+            ["Ctrl + F", "Search names and paths in the tray."],
+            ["Space", "Select a file. Use the arrows to move around."],
+            ["Ctrl + A", "Select this page when the search box is closed."],
+            ["Island files", "Choose saved island copies to export."],
+            ["Review export", "Check the destination before copying to disk."],
+            ["F5", "Refresh the tray after a change on disk."]
+        ]
+    },
+    {
+        "name": "Desk keys", "badge": "keypad", "icon": "keypad", "title": "Give a key a job",
+        "tip": "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
+        "action": ["Open desk keys", "keypad"],
+        "also": ["Edit layout", "keypad", {"edit": true}],
+        "extra": ["Steps & keys", "sound_detail"],
+        "keys": [
+            ["Alt + 0", "Show the active layout from the island."],
+            ["Alt + 1 – 9", "Use a key directly. On the pad, press 1 – 9."],
+            ["Edit keys", "Pick a cap and choose Change for a new action."],
+            ["Web set", "Open up to four pages, optionally beside code."],
+            ["Saved item", "Follow a file even when it moves into a case."],
+            ["Drag / Swap", "Exchange two keys. Rename and recolour each cap."],
+            ["Ctrl + S", "Save this layout before leaving the game."],
+            ["Steps & keys", "Try four typing sounds for this corner’s editor."]
+        ]
+    },
+    {
+        "name": "Codex", "badge": "agent", "icon": "otter", "title": "Review before you send",
+        "tip": "Your corner sets the project. Opening a chat or using a Draft key leaves the message unsent until you choose Send.",
+        "action": ["Open Codex", "codex"],
+        "also": ["Work corners", "projects"],
+        "extra": ["T3 Code", "t3"],
+        "keys": [
+            ["Ctrl + T", "Use your installed T3 Code window at this desk."],
+            ["Ctrl + J", "Open Pip’s separate Codex conversations."],
+            ["Chats", "Reopen a conversation in this corner."],
+            ["+ attachment", "Choose island files to include with your request."],
+            ["Read only", "Keep project edits off while you ask questions."],
+            ["Can edit project", "Allow real changes for one turn."],
+            ["Ctrl + Enter", "Send the message and attachments to Codex."],
+            ["Tab", "Check progress on your phone while exploring."]
+        ]
+    },
+    {
+        "name": "Pinboard", "badge": "board", "icon": "board", "title": "Gather your references",
+        "tip": "Select a passage in the browser and choose Pin to research board from the menu. The source travels with your quote.",
+        "action": ["Research board", "board"],
+        "also": ["Open browser", "browser", {"address": true}],
+        "keys": [
+            ["N", "Start a note on the current sheet."],
+            ["Pin file", "Reference a file and leave it in place."],
+            ["Drag", "Move a card across the cork."],
+            ["Double-click", "Open a card, or click twice on blank cork to write."],
+            ["Thread", "Pick a second card to connect two ideas."],
+            ["Ctrl + F", "Find a note, link or file on the board."],
+            ["Export Markdown", "Keep a readable copy in Pockets."]
+        ]
+    },
+    {
+        "name": "Workshop", "badge": "devices", "icon": "printer", "title": "Make an inbox that sorts",
+        "tip": "Place a sorter from Studio, then choose Receive here for this corner. Connect each file type to its destination.",
+        "action": ["Place a sorter", "build", {"kind": "sorter"}],
+        "also": ["Find devices", "search", {"category": "Devices"}],
+        "keys": [
+            ["Connect", "Link a file type to a case, drive or device."],
+            ["Sort tray", "Move the waiting files along your routes."],
+            ["Sort on arrival", "Route new files as they come in."],
+            ["Photo printer", "Choose a photograph and make a new print."],
+            ["3D model", "Open a model to rotate it and check dimensions."],
+            ["3D printer", "Pair a printer to view its job and temperatures."],
+            ["Back up", "Use a NAS to save a new ZIP in a chosen folder."]
+        ]
+    },
+    {
+        "name": "PC apps", "badge": "desktop_browser", "icon": "computer", "title": "Bring a window to your desk",
+        "tip": "Choose an app on your phone or computer, then pick a window. Your tabs, conversations and accounts stay in the Windows app.",
+        "action": ["T3 Code", "t3"],
+        "also": ["Web on PC", "t3", {"native": "browser"}],
+        "extra": ["WeChat", "t3", {"native": "wechat"}],
+        "keys": [
+            ["F8", "Set up 3D monitors and choose live Windows apps."],
+            ["Esc", "Leave a monitor and walk around the island."],
+            ["F9", "Check live capture and rendering performance."],
+            ["Ctrl + T", "Open T3 Code from the island."],
+            ["Web on PC", "Choose a Chrome or Edge window."],
+            ["Browser", "Use island tabs, bookmarks and web compasses."],
+            ["WeChat", "Pick your WeChat window to continue a chat."],
+            ["Open first", "Pin a favourite app on a particular computer."],
+            ["Computer menu", "Right-click the computer to change its shortcut."],
+            ["Ctrl + Space", "Resume the last workspace in this corner."],
+            ["Island", "Return the window to Windows and keep playing."]
+        ]
+    },
+]
+const INDEX_SIZE := 8
+const TONES := [
+    "d8f1dd", "ffedbc", "fce1cf", "d7eeef", "e7e4f8", "dbeee3", "fce2e4", "f6e6c8",
+    "d6ebf8", "ffebc0", "e6e4f8", "d8eeec", "ffebd1", "fce3da", "ffebbf", "d9eee0", "ffe0bc",
+]
+
+
+static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> void:
+    var info: Dictionary = CHAPTERS[chapter]
+    # The existing options page supplies the title, Skipper and back button.
+    # Keep every topic and every key visible together on the 1600×960 canvas.
+    var sheet := body.get_parent() as PanelContainer
+    sheet.custom_minimum_size = Vector2(1232, 756)
+    var row := U.row(body, 18)
+    U.stretch(row, true)
+    var index := U.sheet(row, Color("f0eddc"), 25, 11, 13, 0)
+    index.name = "GuideIndex"
+    var inside := U.row(index, 8)
+    for column in 2:
+        _column(app, inside, column, chapter, change)
+    var page := U.sheet(row, U.WHITE, 25, 15, 15, 0)
+    U.stretch(page, true)
+    page.name = "GuidePage"
+    var content := U.col(page, 6)
+    var banner := U.row(U.sheet(content, Color(TONES[chapter]), 20, 14, 10, 0), 16)
+    U.texture(banner, Art.preview(CHAPTERS, info.icon), 110, 102)
+    var copy := U.col(banner, 2, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(copy)
+    U.txt(copy, info.title, 25, U.DARK, 960).name = "GuideTitle"
+    U.wrap(U.txt(copy, info.tip, 18, U.DARK, 735)).name = "GuideTip"
+    for i in info.keys.size():
+        _entry(content, info.keys[i], i)
+    _footer(app, body, chapter, change)
+
+
+static func _column(app, parent: Control, column: int, chapter: int, change: Callable) -> void:
+    var nav := U.col(parent, 6)
+    nav.custom_minimum_size.x = 179
+    U.stretch(nav, true)
+    var heading := U.row(nav, 8, BoxContainer.ALIGNMENT_CENTER)
+    U.glyph(heading, "sun" if column == 0 else "laptop", 22, U.PINE)
+    U.txt(heading, "Island life" if column == 0 else "At your desk", 18, U.PINE, 945)
+    U.gap(nav, 0, 1)
+    for i in range(column * INDEX_SIZE, INDEX_SIZE if column == 0 else CHAPTERS.size()):
+        var topic: Dictionary = CHAPTERS[i]
+        var active := chapter == i
+        var art := Art.badge(app.ui, topic.badge)
+        var button := U.button(nav, topic.name, change.bind(i), U.PINE if active else U.CLEAR,
+            U.WHITE if active else U.INK, art, 48, 10, 17, 18)
+        button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+        button.name = "Chapter" + str(i)
+        button.accessibility_name = topic.name + ". " + topic.title
+        button.tooltip_text = topic.title
+        button.size_flags_vertical = U.H
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.add_theme_constant_override("icon_max_width", 34)
+        button.add_theme_constant_override("h_separation", 10)
+        button.add_theme_font_override("font", U.font(940 if active else 815))
+
+
+static func _entry(parent: Control, parts: Array, index: int) -> void:
+    var row := U.row(parent, 14)
+    row.size_flags_vertical = U.H
+    row.name = "GuideRow" + str(index)
+    var pad := U.center(row)
+    pad.custom_minimum_size.x = 181
+    var chip := U.sheet(pad, Color("eff2e8"), 11, 10, 4, 0)
+    var base := U.plate(Color("edf2e9"), 11, 11, 4, 0, Color("dfe6d7"), 1)
+    base.border_width_bottom = 3
+    chip.add_theme_stylebox_override("panel", base)
+    chip.custom_minimum_size.x = 42
+    U.txt(chip, parts[0], 18, U.DARK, 910, HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(row, parts[1], 19, U.INK, 760))
+
+
+static func _jump(app, row: Control, recipe: Array, id: String) -> void:
+    var primary := id == "GuideAction"
+    var args: Dictionary = recipe[2].duplicate(true) if recipe.size() > 2 else {}
+    var button := U.button(row, recipe[0], app.open.bind(recipe[1], args),
+        U.PINE if primary else U.MINT, U.WHITE if primary else U.PINE,
+        "forward" if primary else "", 49, 18, 18)
+    button.name = id
+
+
+static func _footer(app, body: Control, chapter: int, change: Callable) -> void:
+    var info: Dictionary = CHAPTERS[chapter]
+    var footer := U.row(body, 11)
+    U.round_btn(footer, "left", "Previous topic", change.bind(chapter - 1), 45, U.FOG).name = "GuidePrevious"
+    var page := U.txt(footer, "%d / %d" % [chapter + 1, CHAPTERS.size()], 18, U.INK, 925, HORIZONTAL_ALIGNMENT_CENTER)
+    page.custom_minimum_size.x = 61
+    U.round_btn(footer, "right", "Next topic", change.bind(chapter + 1), 45, U.FOG).name = "GuideNext"
+    U.gap(footer, 3)
+    U.txt(footer, "Left / Right to browse", 16, U.SOFT, 760)
+    U.gap(footer)
+    U.key(footer, "F1", U.WHITE, U.DARK)
+    U.txt(footer, "Guide on the island", 16, U.SOFT, 760)
+    U.gap(footer)
+    if info.has("extra"):
+        _jump(app, footer, info.extra, "GuideExtra")
+    _jump(app, footer, info.also, "GuideAlternative")
+    _jump(app, footer, info.action, "GuideAction")

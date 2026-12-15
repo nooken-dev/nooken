@@ -1,0 +1,789 @@
+extends Node3D
+## The rendered room is a view of the Rust-validated save. Absolute X/Z are
+## window-independent. All picking, carrying and assembly use the same poses.
+const Props=preload("res://world/props.gd")
+const Actor=preload("res://people/actor.gd")
+const RADIUS=.366
+const Courtesy=preload("res://world/courtesy.gd")
+const Passage=preload("res://world/passage.gd")
+var db
+var footpath:=preload("res://world/footpath.gd").new()
+var work_view:Dictionary={}
+var ecology:=preload("res://ecology/ecology.gd").new()
+var weather:=preload("res://weather/weather.gd").new()
+var bay:=preload("res://scenery/bay.gd").new()
+var light:=preload("res://world/light.gd").new()
+var ground:=preload("res://world/floor.gd").new()
+var camera:=Camera3D.new()
+var player:=Actor.new()
+var table:=Node3D.new()
+var room_shell:=Node3D.new()
+var visitors:Dictionary={}
+var nodes:Dictionary={}
+var boxes:Dictionary={}
+var blocks:Dictionary={}
+var hidden:Dictionary={}
+var _masked_actors:Dictionary={}
+var rotating:Dictionary={}
+var sliding:Dictionary={}
+var carried_by_builder:Dictionary={}
+var canopies:Array=[]
+var cut_faces:Dictionary={}
+var hands:Node3D
+var held:=""
+var velocity:=Vector2.ZERO
+var current_pitch:=31.
+var pitch:=31.
+var yaw:=0.
+var orbit:=0.
+var zoom:=10.72
+var distance:=10.72
+var look:=Vector3.ZERO
+var editing:=false
+var plan_center:=Vector2.ZERO
+var plan_zoom:=13.
+var plan_pitch:=54.
+var player_action:=""
+var sit:=""
+var lid:=""
+var clock:=0.
+var night:=0.
+var hide_roofs:=false
+var free_cam:=false
+var actor_busy:=false
+var screen_source:Dictionary={}
+var interest:=""
+var desk_keys:=""
+var sound
+var underfoot:=preload("res://audio/underfoot.gd").new()
+signal regenerated
+
+func setup(database) -> void:
+    db=database
+    regenerated.connect(underfoot.rebuild.bind(self))
+    physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+    add_child(camera)
+    camera.current=true
+    camera.fov=39.8
+    camera.near=.06
+    camera.far=170.
+    add_child(light)
+    light.setup(camera)
+    light.set_quality(int(db.settings.get("quality",2)))
+    add_child(bay)
+    bay.setup()
+    add_child(ground)
+    add_child(room_shell)
+    add_child(table)
+    add_child(player)
+    player.setup("player",int(db.settings.get("outfit",0)))
+    player.watch_walls(self)
+    player.floor_height=altitude
+    features()
+    Props.shade(player,1.04,.85,.025)
+    for name:String in ["otter","puffin"]:
+        var actor:=Actor.new()
+        add_child(actor)
+        actor.setup(name,0)
+        actor.watch_walls(self)
+        actor.floor_height=altitude
+        Props.shade(actor,.98,.83,.025)
+        var start:=Vector2(-1.61,3.89) if name=="otter" else Vector2(3.74,4.67)
+        actor.position=Vector3(start.x,.012,start.y)
+        actor.rotation.y=.52 if name=="otter" else -.68
+        visitors[name]={"actor":actor,"home":start,"target":start,"timer":6. if name=="otter" else 8.,"vel":Vector2.ZERO,"wave":0.,"passing":Courtesy.new()}
+    db.changed.connect(_update)
+    orbit=float(db.settings.get("view",0.))
+    pitch=float(db.settings.get("pitch",31.))
+    zoom=float(db.settings.get("zoom",10.72))
+    if db.outdoors(db.area) and not bay.can_walk(db.player):db.player=Vector2(.16,4.95)
+    rebuild()
+    add_child(weather)
+    weather.setup(self)
+    add_child(ecology)
+    ecology.setup(self)
+    add_child(footpath)
+    footpath.setup(self)
+    snap_view()
+
+func features():
+    player.set_features(int(db.settings.get("hair",0)),int(db.settings.get("skin",0)),int(db.settings.get("hat",0)))
+
+func lighting(value:float):
+    night=value
+    bay.set_time(night)
+    Props.Garden.set_time(night)
+    Props.Interiors.set_time(night)
+    light.apply(night,not db.outdoors(db.area))
+    weather.relight()
+    ecology.relight(night)
+    ground.streams.set_time(night)
+    ground.material.set_shader_parameter("evening",night)
+    if sound:sound.set_night(night)
+
+func rebuild():
+    var outside:bool=db.outdoors(db.area)
+    bay.visible=outside
+    bay.set_region(db.region_style())
+    for entry in visitors.values():entry.actor.visible=outside
+    for child in table.get_children():child.free()
+    nodes.clear()
+    boxes.clear()
+    blocks.clear()
+    hidden.clear()
+    rotating.clear()
+    sliding.clear()
+    carried_by_builder.clear()
+    for child in room_shell.get_children():child.free()
+    if not outside:_interior()
+    ground.rebuild(db)
+    for o:Dictionary in db.objects.values():_add(o)
+    _connect_roofs()
+    lighting(night)
+    _hold(true)
+    _resolve_pose()
+    _locate_visitors()
+    regenerated.emit()
+
+func _locate_visitors():
+    if not db.outdoors(db.area):return
+    for v in visitors.values():
+        var at=Vector2(v.actor.position.x,v.actor.position.z)
+        if db.native.can_stand(db.area,at,.315):continue
+        v.passing.place(self,v,free_spot(db.area,at))
+
+func _interior():
+    var ext:Vector2=db.dimensions(db.area)
+    var obj:Dictionary=db.objects[db.area]
+    var style:=int(obj.get("wall_style",obj.style))
+    var outside:=MeshInstance3D.new()
+    var block=BoxMesh.new()
+    block.size=Vector3(ext.x*2.+.29,.38,ext.y*2.+.24)
+    outside.mesh=block
+    var oak=StandardMaterial3D.new()
+    oak.albedo_color=Color("ae603b")
+    outside.material_override=oak
+    outside.position.y=-.19
+    room_shell.add_child(outside)
+    for sign_dir in [1,-1]:
+        var sx:=int(sign_dir)
+        for x in range(-int(ext.x)+1,int(ext.x),2):
+            var window:bool=abs(x)==3 and sx<0
+            if sx==1 and abs(x)==1:continue
+            _panel("window" if window else "wall",style,Vector2(x,(ext.y+.08)*sx),PI if sx>0 else 0.)
+        for z in range(-int(ext.y)+1,int(ext.y),2):
+            _panel("window" if abs(z)<=1 else "wall",style,Vector2(sx*(ext.x+.08),z),-sx*PI/2.)
+    _panel("arch",style,Vector2(0,ext.y+.08),PI)
+    for x in [-1.5,1.5]:
+        _panel("wall",style,Vector2(x,ext.y+.08),PI,.5)
+    preload("res://views/windows.gd").fit(self)
+
+func _panel(kind:String,style:int,where:Vector2,rot:float,wide:=1.):
+    var obj=Props.make(kind,style)
+    obj.position=Vector3(where.x,0.,where.y)
+    obj.rotation.y=rot
+    obj.scale.x=wide
+    obj.set_meta("normal",Vector2.DOWN.rotated(-rot))
+    obj.set_meta("section",kind)
+    room_shell.add_child(obj)
+
+func _resolve_pose():
+    var p:Vector2=db.native.walk(db.area,db.player,Vector2.ZERO,RADIUS)
+    if not db.native.can_stand(db.area,p,RADIUS):p=free_spot(db.area,p)
+    db.player=p
+    player.position=Vector3(p.x,altitude(p),p.y)
+    player.rotation.y=db.heading
+
+func _hold(force:=false):
+    if not force and db.hand==held:return
+    held=db.hand
+    if hands:
+        hands.free()
+        hands=null
+    if not db.objects.has(held):return
+    var item:Dictionary=db.objects[held]
+    hands=Props.make(item.kind,int(item.style))
+    var size:Array=db.catalog[item.kind].size
+    var factor:=minf(1.,.49/maxf(size[0],maxf(size[1],size[2])))
+    hands.scale=Vector3.ONE*factor
+    player.held_size=Vector3(size[0],size[2],size[1])*factor
+    hands.position=Vector3(0.,-.5*player.held_size.y,0.)
+    Props.update_model(db,hands,item)
+    player.hand_socket.add_child(hands)
+    if _masked_actors.has(player):_masked_actors[player]=-1.
+
+func _add(o:Dictionary) -> void:
+    if o.holder or (db.objects[o.on].area if o.on else o.area)!=db.area:return
+    var obj:=Props.make(o.kind,int(o.style))
+    nodes[o.id]=obj
+    table.add_child(obj)
+    obj.name="Prop_"+o.id
+    obj.transform=db.world_transform(o)
+    obj.position.y+=.011
+    var spec:Dictionary=db.catalog[o.kind]
+    var dim:Array=spec.size
+    var extent=Vector3(dim[0],dim[2],dim[1])
+    if o.kind in ["pear_tree","fir","cherry_tree","parasol"]:extent.x=2.2;extent.z=2.2
+    if o.kind=="lamp":extent.y=2.59
+    var box:=AABB(Vector3(-extent.x*.5,0.,-extent.z*.5),extent)
+    if o.kind in Props.Interiors.WALL_IDS:box.position.z=-.076
+    boxes[o.id]={"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind}
+    if spec.has("shelves"):
+        boxes[o.id].sections=preload("res://core/display_levels.gd").sections(box,spec.shelves)
+    if spec.get("wall",false):
+        if o.on:boxes[o.id].panel=o.on
+        else:boxes[o.id].facing=Vector2.DOWN.rotated(-o.yaw)
+    # Editing a single tile regenerates the trim of every roof. Stay in
+    # cutaway during that rebuild instead of flashing the roofs back on.
+    if spec.get("roof",false) and hide_roofs:
+        hidden[o.id]=1.
+        obj.visible=false
+    if extent.y+obj.position.y>=1.13 or spec.get("roof",false) or spec.get("wall",false):
+        blocks[o.id]=boxes[o.id]
+        blocks[o.id].occluder=box.grow(.138)
+    if o.kind not in Props.OUTDOOR and not o.on and not spec.get("wall",false) and not spec.get("segment",false) and not spec.get("roof",false) and o.kind!="rug":
+        Props.shade(obj,dim[0]+.11,dim[1]+.1,.006)
+    Props.update_model(db,obj,o)
+    # A closed gate acts as one panel, including the gaps between slats.
+    # Opening rebuilds this box with live geometry for the moving leaves.
+    if o.kind in ["arch","rose_arch"] or (o.kind in ["gate","door"] and o.open):
+        boxes[o.id].passage=Passage.new(obj)
+    if o.kind=="case" and lid==o.id:obj.get_node("Lid").rotation.x=-1.41
+    if o.kind in Props.Interiors.DRAWERS and lid==o.id:Props.Interiors.set_open(obj,1.)
+    if o.kind=="fan" and o.get("lit",false):rotating[o.id]=obj.get_node("Rotor")
+    if o.kind=="lamp_desk":
+        var bulb:=OmniLight3D.new()
+        obj.add_child(bulb)
+        bulb.omni_range=1.83
+        bulb.light_color=Color("ffb75a")
+        bulb.position=Vector3(0.,.43,.184)
+        bulb.light_energy=.47 if o.get("lit",true) else 0.
+    if screen_source.has(o.id):Props.screen(obj,screen_source[o.id],true)
+
+func _update(ids:Array,tile_keys:Array):
+    if db.area in ids:rebuild();return
+    var refresh:={}
+    var roofing:=false
+    for id in ids:
+        refresh[id]=true
+        if boxes.has(id) and boxes[id].kind=="roof":roofing=true
+        if db.objects.has(id):
+            var o:Dictionary=db.objects[id]
+            if o.kind=="roof":roofing=true
+            if o.holder and o.holder!="bag":refresh[o.holder]=true
+    for other:Dictionary in db.objects.values():
+        if other.on and refresh.has(other.on):refresh[other.id]=true
+        if roofing and other.kind=="roof":refresh[other.id]=true
+    var occupied=sit if sit and (refresh.has(sit) or refresh.has(desk_keys)) else ""
+    if occupied:stand()
+    for key in refresh:
+        if nodes.has(key):
+            rotating.erase(key)
+            sliding.erase(key)
+            nodes[key].free()
+            nodes.erase(key)
+            boxes.erase(key)
+            blocks.erase(key)
+            hidden.erase(key)
+        if db.objects.has(key):_add(db.objects[key])
+    if occupied and nodes.has(occupied):settle(occupied)
+    if roofing:_connect_roofs()
+    if tile_keys:ground.rebuild(db)
+    _hold(true)
+    _locate_visitors()
+    regenerated.emit()
+
+func set_screen(id:String,texture:Texture2D):
+    if texture:screen_source[id]=texture
+    else:screen_source.erase(id)
+    if nodes.has(id):
+        Props.screen(nodes[id],texture,true)
+        # Swapping a playing tape for a photo also stops the video decoder.
+        # Restore the new picture if this callback runs after the node rebuild.
+        if texture==null and db.objects.get(id,{}).get("kind")=="wall_cinema":
+            Props.update_model(db,nodes[id],db.objects[id])
+
+func altitude(at:Vector2) -> float:
+    if not db.outdoors(db.area):return .014
+    if absf(at.x)<19 and absf(at.y)<15:
+        var tile:Dictionary=db.tiles.get("%s:%d:%d"%[db.area,floori(at.x),floori(at.y)],{})
+        if not tile:return .002
+        if tile.kind in ["water","meadow"]:return ground.streams.height_at(at)
+        return .013
+    return bay.ground_height(at)+.003
+
+func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
+    if sliding:
+        for entry in sliding.values():
+            # The committed portal is open, but the animated leaf still occupies
+            # its footprint. Stop forward travel until the panels are clear.
+            var wall:Vector2=entry.at
+            var local:Vector2=(at+step-wall).rotated(entry.yaw)
+            if absf(local.x)<1.+radius and absf(local.y)<radius+entry.half:return at
+    var dest:Vector2=db.native.walk(db.area,at,step,radius)
+    if not db.outdoors(db.area) or bay.can_walk(dest):return dest
+    var x:Vector2=db.native.walk(db.area,at,Vector2(step.x,0),radius)
+    if bay.can_walk(x):return x
+    var z:Vector2=db.native.walk(db.area,at,Vector2(0,step.y),radius)
+    return z if bay.can_walk(z) else at
+
+func walk(delta:float,move:Vector2,running:bool) -> void:
+    var dt:=minf(delta,.066)
+    move=footpath.steer(dt,move,running)
+    var input_vector:=move.rotated(-yaw).limit_length()
+    var rate:=5.45 if running else 2.94
+    velocity=velocity.move_toward(input_vector*rate,(28. if input_vector else 39.)*dt)
+    if move and sit:stand()
+    var speed:=0.
+    var start:Vector2=Vector2(player.position.x,player.position.z) if sit else db.player
+    var dest:=start if sit else _try_move(start,velocity*dt,RADIUS)
+    if db.outdoors(db.area):
+        var intended:=dest
+        for guest:Dictionary in visitors.values():
+            dest=guest.passing.advance(self,guest,start,intended,dest,dt)
+    if not sit:
+        var travel:Vector2=dest-db.player
+        speed=travel.length()/maxf(dt,.00001)
+        if velocity.length()>.06:db.heading=lerp_angle(db.heading,atan2(velocity.x,velocity.y),1.-exp(-19.*dt))
+        db.player=dest
+        player.position=Vector3(dest.x,altitude(dest),dest.y)
+        player.rotation.y=db.heading
+    _hold()
+    var action:String=player_action
+    var gaze:=Vector3.INF
+    if action in Actor.PHOTO_POSES:gaze=camera.global_position
+    elif sit and not action:
+        action="sit"
+        if boxes.has(desk_keys):
+            var key_center:Vector3=boxes[desk_keys].center
+            var local=player.to_local(key_center)
+            if local.z>0. and local.z<.85 and absf(local.x)<.6:
+                action="work"
+                gaze=key_center
+    elif not editing and not action and interest:
+        if boxes.has(interest):
+            var center:Vector3=boxes[interest].center
+            if center.distance_squared_to(player.position)<11.:gaze=center
+        elif interest.begins_with("@") and visitors.has(interest.substr(1)):
+            var guest:Node3D=visitors[interest.substr(1)].actor
+            if guest.visible:gaze=guest.position+Vector3.UP*.93
+    if hands:hands.visible=not action
+    if not action and hands:action="carry"
+    player.set_interest(gaze)
+    player.pose(speed,action,dt,not sit.is_empty())
+    if sound and player.footfall and not sit:
+        sound.step(underfoot.sample(self,db.player),speed)
+    if sound:sound.set_coast(clampf((maxf(absf(db.player.x)-15.,absf(db.player.y)-11.))*.12,0.,1.) if db.outdoors(db.area) else 0.)
+
+func _look_target() -> Vector3:
+    if editing:return Vector3(plan_center.x,.16,plan_center.y)
+    if work_view:return player.position+Vector3.UP*.89+player.basis.z*(.385 if sit else .0)
+    return player.position+Vector3.UP*1.21+Vector3.FORWARD.rotated(Vector3.UP,yaw)*.67
+
+func snap_view():
+    yaw=work_view.get("yaw",orbit)
+    current_pitch=plan_pitch if editing else work_view.get("pitch",pitch)
+    distance=plan_zoom if editing else work_view.get("distance",zoom)
+    look=_look_target()
+    update_view(1.)
+
+func update_view(dt:float):
+    var ease:=1.-exp(-14.*dt)
+    yaw=lerp_angle(yaw,work_view.get("yaw",orbit),ease)
+    current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",pitch),ease)
+    distance=lerpf(distance,plan_zoom if editing else work_view.get("distance",zoom),ease)
+    look=look.lerp(_look_target(),1.-exp(-13.*dt))
+    var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
+    camera.position=look+arm*distance
+    camera.look_at(look)
+    light.focus(distance,not editing and db.settings.get("focus",true))
+    cut_faces.clear()
+    if not db.outdoors(db.area):
+        # A shallow orbit near a corner can put the camera outside two sides
+        # at once. Remove those faces even at grazing angles, including trim.
+        var direction=Vector2(arm.x,arm.z).normalized()
+        var eye=Vector2(camera.position.x,camera.position.z)
+        var half:Vector2=db.dimensions(db.area)
+        for normal:Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
+            var gap:float=normal.dot(eye)+normal.abs().dot(half)
+            if gap<.14 or normal.dot(direction)<-.42:cut_faces[normal]=true
+        for part in room_shell.get_children():
+            if part.has_meta("normal"):
+                var inward:Vector2=part.get_meta("normal")
+                part.visible=not cut_faces.has(inward.round())
+    _occlusion(dt)
+
+# Roof tiles are 2 m wide. A 1 m cell holds at most one centre. Test actual
+# neighbour positions using the same 5 cm tolerance as the model's trim.
+func _roof_neighbor(cells:Dictionary,pending:Array,at:Vector3):
+    for x in range(floori(at.x-.05),floori(at.x+.05)+1):
+        for z in range(floori(at.z-.05),floori(at.z+.05)+1):
+            var key:=Vector2i(x,z)
+            if cells.has(key) and at.distance_squared_to(blocks[cells[key]].center)<.0025:
+                pending.append(key)
+                return
+
+func _connect_roofs():
+    canopies.clear()
+    var cells:Dictionary={}
+    # Include committed tiles even during a move. The database publishes
+    # the new layout before the builder retires its temporary preview.
+    for id in blocks:
+        var data:Dictionary=blocks[id]
+        if data.kind=="roof":
+            var c:Vector3=data.center
+            cells[Vector2i(floori(c.x),floori(c.z))]=id
+    while not cells.is_empty():
+        var pending:=[cells.keys().front()]
+        var cluster:Array=[]
+        while not pending.is_empty():
+            var xy:Vector2i=pending.pop_back()
+            if not cells.has(xy):continue
+            var id:String=cells[xy]
+            cluster.append(id)
+            cells.erase(xy)
+            var pose:Basis=nodes[id].basis
+            var center:Vector3=blocks[id].center
+            for axis:Vector3 in [pose.x,-pose.x,pose.z,-pose.z]:
+                _roof_neighbor(cells,pending,center+axis*2.)
+        canopies.append(cluster)
+
+func _in_sightline(data:Dictionary,eye:Vector3,heart:Vector3)->bool:
+    if eye.distance_squared_to(data.center)>(distance+4.)*(distance+4.):return false
+    var inv:Transform3D=data.inv
+    return data.occluder.intersects_segment(inv*eye,inv*heart)!=null
+
+# The builder pans freely through structures. Clear only the immediate
+# foreground so ordinary walls and roof panels stay available for picking.
+func _lens_mask(data:Dictionary,eye:Vector3)->float:
+    var local:Vector3=data.inv*eye
+    var box:AABB=data.box
+    var closest:=local.clamp(box.position,box.end)
+    return 1.-smoothstep(.27,.77,local.distance_to(closest))
+
+# Leave actor visibility and picking state intact. In particular, residents
+# still walk and yield normally while the builder pans through the village.
+func _actor_mask(actor:Node3D,eye:Vector3,base:=0.):
+    var amount:=.0
+    if editing and actor.visible:
+        amount=1.-smoothstep(1.52,2.16,eye.distance_to(actor.position+Vector3.UP*1.1))
+    if amount<=0.:
+        if _masked_actors.erase(actor):Props.alpha(actor,base)
+    elif _masked_actors.get(actor,-1.)!=amount or base>0.:
+        _masked_actors[actor]=amount if base<=0. else -1.
+        Props.alpha(actor,maxf(base,amount))
+
+func _occlusion(dt:float):
+    var eye=camera.position
+    if editing or _masked_actors:
+        _actor_mask(player,eye)
+        for guest:Dictionary in visitors.values():
+            _actor_mask(guest.actor,eye,smoothstep(0.,1.,guest.passing._fade))
+    var heart=player.position+Vector3.UP*.88
+    var open:={}
+    if not editing:
+        for cluster in canopies:
+            var reveal:=false
+            for id in cluster:
+                var object:Dictionary=blocks[id]
+                var local:Vector3=object.inv*heart
+                var footprint:bool=maxf(absf(local.x),absf(local.z))<1.1
+                if footprint or object.occluder.intersects_segment(object.inv*eye,local)!=null:
+                    reveal=true
+                    break
+            if reveal:
+                for key in cluster:open[key]=true
+    for id in blocks:
+        if carried_by_builder.has(id):continue
+        var data:Dictionary=blocks[id]
+        var roof:bool=data.kind=="roof"
+        var cut:=false
+        if data.has("facing"):cut=cut_faces.has(data.facing.round())
+        if roof:
+            cut=hide_roofs or open.has(id)
+        if not editing and not roof and id!=sit and not cut:
+            cut=_in_sightline(data,eye,heart)
+            # A fitting can also hide on its own, but must never float
+            # above a cutaway wall. Resolve independently of load order.
+            if not cut and data.has("panel") and blocks.has(data.panel):
+                cut=_in_sightline(blocks[data.panel],eye,heart)
+        var lens:=.0
+        if editing and not cut:
+            lens=_lens_mask(data,eye)
+            if data.has("panel") and blocks.has(data.panel):
+                lens=maxf(lens,_lens_mask(blocks[data.panel],eye))
+        if cut or lens>.0 or hidden.has(id):
+            # Move out of the way before a quick pan reaches the mesh.
+            var value:=maxf(lens,move_toward(float(hidden.get(id,0.)),1. if cut else 0.,dt*5.5))
+            var target:Node3D=nodes[id]
+            if value>0.:hidden[id]=value
+            else:hidden.erase(id)
+            target.visible=value<.995
+            if target.visible:Props.alpha(target,value)
+
+func tick(dt:float,move:Vector2,running:bool):
+    clock+=dt
+    if floori(clock-dt)!=floori(clock):Props.Interiors.tick()
+    for k in rotating:
+        rotating[k].rotate_z(dt*10.6)
+    if editing:
+        var pan=move.rotated(-yaw).limit_length()*dt*plan_zoom*(1.27 if running else .647)
+        var size:Vector2=db.dimensions(db.area)
+        plan_center=(plan_center+pan).clamp(-size,size)
+        move=Vector2.ZERO
+    walk(dt,move,running)
+    if db.outdoors(db.area):
+        for id in visitors:_visit(id,dt)
+    update_view(dt)
+
+func _visit(id:String,dt:float):
+    var v:Dictionary=visitors[id]
+    var a=v.actor
+    if not a.visible:return
+    var toward:=Vector2(player.position.x-a.position.x,player.position.z-a.position.z)
+    var interact:=toward.length()<1.73
+    var facing:Vector2=toward if interact and v.passing.speed<.81 else v.vel
+    if facing.length()>.08:a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
+    a.set_interest(player.position+Vector3.UP*1.06 if interact else Vector3.INF)
+    a.pose(v.passing.speed,"work" if actor_busy and id=="otter" else ("wave" if v.wave>0. else ""),dt)
+
+
+func point(mouse:Vector2,y:=0.) -> Variant:
+    var ray=camera.project_ray_normal(mouse)
+    return Plane(Vector3.UP,y).intersects_ray(camera.project_ray_origin(mouse),ray)
+
+func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String:
+    var lens=camera if view==null else view
+    var origin=lens.project_ray_origin(mouse)
+    var dir=lens.project_ray_normal(mouse)
+    var mounting:=for_kind=="mount"
+    var closest:=1e10
+    var found:=""
+    for id:String in boxes:
+        if id in skip or float(hidden.get(id,0.))>.48:continue
+        var data:Dictionary=boxes[id]
+        if data.kind=="roof" and hide_roofs:continue
+        # Mounting needs the nearest solid, even when it cannot accept
+        # the piece. Ignore low ground cover and the entire moving set.
+        if mounting and (carried_by_builder.has(id) or db.catalog[data.kind].get("walk",false)):continue
+        if for_kind=="segment" and not db.catalog[data.kind].get("segment",false):continue
+        if for_kind=="brush" and data.kind in ["rug","roof","wall_frame","wall_cinema"]:continue
+        if for_kind=="solid" and data.kind in ["rug","roof","flowers"]:continue
+        var inv:Transform3D=data.inv
+        var bounds:AABB=data.box
+        var start:Vector3=inv*origin
+        var grow:=.032 if db.catalog[data.kind].get("small",false) else .004
+        var hit=bounds.grow(grow).intersects_ray(start,inv.basis*dir)
+        if hit!=null:
+            var depth=start.distance_to(hit)
+            if data.has("sections") and not mounting:
+                depth=preload("res://core/display_levels.gd").depth(start,inv.basis*dir,data)
+                if is_inf(depth):continue
+            # A selectable opening still lets us place through its clear part.
+            if (not editing or mounting) and data.has("passage"):
+                depth=data.passage.distance(origin,origin+dir*lens.far)
+                if is_inf(depth):continue
+            if db.objects[id].on:depth-=.045
+            if depth<closest:
+                closest=depth
+                found=id
+    if not editing and not for_kind:
+        if db.outdoors(db.area):
+            for id in visitors:
+                var a=visitors[id].actor
+                if not a.visible or not visitors[id].passing.selectable():continue
+                var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,1.44,.74)).intersects_ray(origin,dir)
+                if guide!=null and origin.distance_to(guide)<closest:
+                    found="@"+id
+                    closest=origin.distance_to(guide)
+        else:
+            var end:Vector2=db.dimensions(db.area)
+            var exit_hit=AABB(Vector3(-1,0,end.y-.49),Vector3(2,2.32,.62)).intersects_ray(origin,dir)
+            if exit_hit!=null and origin.distance_to(exit_hit)<closest:found="@exit"
+    return found
+
+func screen_anchor(id:String)->Vector2:
+    var at:=Vector3.ZERO
+    if id.begins_with("@"):
+        if id=="@exit":at=Vector3(0.,1.1,db.dimensions(db.area).y)
+        else:at=visitors[id.substr(1)].actor.position+Vector3.UP*1.56
+    elif boxes.has(id):
+        var data=boxes[id]
+        at=data.center if db.catalog[data.kind].get("room",false) else data.center+Vector3.UP*data.box.size.y*.5
+        if db.catalog[data.kind].get("room",false):at=nodes[id].transform*Vector3(0.,2.,2.2)
+    else:return Vector2(-1000,-1000)
+    if sit==id and sit:at=player.position+Vector3.UP*1.79
+    if camera.is_position_behind(at):return Vector2(-1000,-1000)
+    return camera.unproject_position(at)
+
+func nearby()->String:
+    if sit and db.objects.has(sit):return sit
+    var best=1.84
+    var found:=""
+    var at:Vector2=db.player
+    if not db.outdoors(db.area) and at.distance_to(Vector2(0,db.dimensions(db.area).y))<1.68:return "@exit"
+    if db.outdoors(db.area):
+        for name in visitors:
+            if not visitors[name].actor.visible or not visitors[name].passing.selectable():continue
+            var loc:Vector3=visitors[name].actor.position
+            var d:=at.distance_to(Vector2(loc.x,loc.z))
+            if d<1.66 and d<best:
+                found="@"+name
+                best=d
+    var ahead=Vector2.DOWN.rotated(-db.heading)
+    for id:String in boxes:
+        var data:Dictionary=boxes[id]
+        if hidden.get(id,0.)>.58 and data.kind not in ["door","gate"]:continue
+        var k:String=data.kind
+        if k in ["wall","window","fence","arch","roof","rug","pear_tree","fir","bush","rock","flowers"]:continue
+        var box:AABB=data.box
+        var local:Vector3=data.inv*Vector3(at.x,.65,at.y)
+        var pt=Vector2(local.x,local.z)
+        if k in ["house","shop"]:
+            pt-=Vector2(0,2.36)
+            if pt.length()<best:
+                best=pt.length()
+                found=id
+            continue
+        var center:Vector3=data.center
+        var toward=Vector2(center.x,center.z)-at
+        if toward.length_squared()>8.:continue
+        var ext=Vector2(box.size.x,box.size.z)*.5
+        pt-=Vector2(box.get_center().x,box.get_center().z)
+        var dist=pt.distance_to(pt.clamp(-ext,ext))
+        var score:float=dist+.23*(1.-toward.normalized().dot(ahead))
+        if k in ["desk","table","chair","desk_chair","plant","floor_plant","keyboard"]:score+=.53
+        if k in ["computer","tv","wall_cinema","printer","case","usb","frame","radio"]:score-=.21
+        if db.hand and db.objects.has(db.hand) and db.accepts(id,db.objects[db.hand]):score-=.48
+        if score<best:
+            best=score
+            found=id
+    return found
+
+func settle(id:String):
+    footpath.cancel()
+    stand()
+    if not nodes.has(id):return
+    var o:Dictionary=db.objects[id]
+    var seat:Node3D=nodes[id]
+    var pos:=Vector3(.0,.51-.36,.07)
+    if o.kind=="sofa":pos=Vector3(-.43,.47-.36,.375)
+    elif o.kind=="bed":pos=Vector3(0.,.56-.36,1.035)
+    elif o.kind=="chair":pos.z=.305
+    desk_keys=""
+    if o.kind in ["chair","desk_chair"]:
+        var closest=.9
+        for key in boxes:
+            var item:Dictionary=boxes[key]
+            if item.kind!="keyboard":continue
+            var center:Vector3=item.center
+            var feet:Vector3=seat.to_local(center)
+            var delta:float=Vector2(feet.x-pos.x,feet.z-pos.z).length()
+            if delta<closest and feet.z>pos.z:
+                desk_keys=key
+                closest=delta
+    # A seat can be selected from across the room. Stand up at its
+    # nearest free edge, never in a table gap or back at the old cursor.
+    var outward:=Vector2.DOWN.rotated(-seat.rotation.y)
+    db.player=free_spot(db.area,Vector2(seat.position.x,seat.position.z)+outward*(db.spec(id).size[1]*.5+.52))
+    db.heading=seat.rotation.y
+    player.position=seat.transform*pos
+    player.rotation.y=seat.rotation.y
+    sit=id
+    if desk_keys and nodes.has(desk_keys):
+        var pc=nodes.get(db.objects[desk_keys].get("computer",""))
+        if not player.fit_desk(seat,nodes[desk_keys],o.kind=="desk_chair",pc):desk_keys=""
+    velocity=Vector2.ZERO
+
+func stand():
+    if not sit:return
+    player.leave_desk()
+    sit=""
+    _resolve_pose()
+
+func free_spot(where:String,at:Vector2)->Vector2:
+    var size:Vector2=db.dimensions(where)
+    for ring in 33:
+        var radius:=ring*.24
+        var samples:=1 if ring==0 else 16+ring*2
+        for index in samples:
+            var p:Vector2=at+Vector2.DOWN.rotated(index*TAU/samples)*radius
+            if db.outdoors(where) and not bay.can_walk(p):continue
+            if not db.outdoors(where):p=p.clamp(-size+Vector2.ONE*.404,size-Vector2.ONE*.404)
+            if db.native.can_stand(where,p,RADIUS+.028):return p
+    # The beach and the protected interior entrance cannot be built over.
+    return Vector2(0,16.5) if db.outdoors(where) else Vector2(0,size.y-.82)
+
+func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
+    footpath.cancel()
+    stand()
+    var same:bool=where==db.area
+    db.area=where
+    db.player=free_spot(where,at)
+    db.heading=facing
+    velocity=Vector2.ZERO
+    if not same:rebuild()
+    else:_resolve_pose()
+    if reset_angle:
+        orbit=0.
+        pitch=31. if db.outdoors(where) else 36.
+        zoom=10.72 if db.outdoors(where) else 9.45
+    plan_center=db.player
+    snap_view()
+    db.remember()
+
+func go_to(id:String):
+    if not db.objects.has(id):return
+    var anchor_id:String=db.outermost(id)
+    if not db.objects.has(anchor_id):return
+    var anchor:Dictionary=db.objects[anchor_id]
+    var spot=Vector2(anchor.x,anchor.z)+Vector2(0.,db.spec(anchor_id).size[1]*.5+.85).rotated(-anchor.yaw)
+    arrive(anchor.area,spot,anchor.yaw+PI)
+    orbit=anchor.yaw
+    snap_view()
+
+func home():
+    arrive("bay",Vector2(.16,4.95),0.)
+
+func manipulate_view(relative:Vector2):
+    orbit-=relative.x*.0063
+    if editing:plan_pitch=clampf(plan_pitch+relative.y*.198,17.,85.)
+    else:pitch=clampf(pitch+relative.y*.152,7.,64.)
+
+func dolly(steps:float):
+    if editing:plan_zoom=clampf(plan_zoom*pow(1.104,steps),3.4,43.)
+    else:zoom=clampf(zoom*pow(1.135,steps),3.31,21.)
+
+func toggle(id:String)->String:
+    if not db.objects.has(id):return ""
+    var o:Dictionary=db.objects[id].duplicate(true)
+    if o.kind in ["door","gate"]:
+        o.open=not o.open
+        var problem:String=db.change({"put":[o]})
+        if problem:return problem
+        # Details can toggle a door in a different room or on another
+        # island. Its saved state will be used on the next visit.
+        if not nodes.has(id):return ""
+        var obj:Node3D=nodes[id]
+        var start:=0. if o.open else 1.
+        Props.Kit.set_open(obj,start)
+        if o.open:sliding[id]={"at":Vector2(o.x,o.z),"yaw":o.yaw,"half":db.catalog[o.kind].size[1]*.5}
+        var tween=obj.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+        tween.tween_method(func(v):Props.Kit.set_open(obj,v),start,1.-start,.32)
+        tween.tween_callback(func():sliding.erase(id))
+    elif o.kind in ["lamp_desk","wall_light","fan"]:
+        o.lit=not o.get("lit",o.kind!="fan")
+        return db.change({"put":[o]})
+    return ""
+
+func open_case(id:String):
+    if id==lid:return
+    for item in [lid,id]:
+        if not nodes.has(item):continue
+        if db.objects[item].kind in Props.Interiors.DRAWERS:
+            var node:Node3D=nodes[item]
+            var begin=0. if item==id else 1.
+            node.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_method(func(v):Props.Interiors.set_open(node,v),begin,1.-begin,.38)
+        var cover=nodes[item].get_node_or_null("Lid")
+        if cover:cover.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(cover,"rotation:x",-1.41 if item==id else 0.,.34)
+    lid=id

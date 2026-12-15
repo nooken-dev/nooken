@@ -1,0 +1,429 @@
+extends CanvasLayer
+## The picker is made of ordinary island controls. It never owns window
+## handles, capture pixels or Windows focus.
+const U = preload("res://ui/paint.gd")
+const SIDEBAR := 554.
+const DOCK := Color("133d40f7")
+const APPS := [
+    ["notepad", "Notepad", "edit"], ["calculator", "Calculator", "grid"],
+    ["explorer", "Files", "folder"], ["code", "VS Code", "editor"],
+    ["chrome", "Chrome", "desktop_browser"], ["edge", "Edge", "browser"],
+    ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
+]
+var desk
+var root: Control
+var tip: PanelContainer
+var tip_text: Label
+var search: LineEdit
+var list: VBoxContainer
+var scroll: ScrollContainer
+var count: Label
+var title: Label
+var status: Label
+var switcher: Button
+var stop: Button
+var available: Array = []
+var _refresh := 0.
+var _launch_ids := {}
+var _launched := 0.
+var _message := ""
+var _message_time := 0.
+var _ui_pressed := false
+var _cursor := ""
+var _markers := {}
+
+func setup(owner_node) -> void:
+    desk = owner_node
+    layer = 16
+    root = U.layer(self)
+    root.theme = U.theme()
+    tip = U.sheet(self, DOCK, 21, 15, 8, 4)
+    tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var row := U.row(tip, 10)
+    U.key(row, "E")
+    tip_text = U.txt(row, "", 18, U.WHITE, 850)
+    tip.hide()
+
+func clear() -> void:
+    tip.hide()
+    U.clear(root)
+    search = null
+    status = null
+    switcher = null
+    title = null
+    stop = null
+    available.clear()
+    _launch_ids.clear()
+    _message = ""
+    _message_time = 0.
+    _ui_pressed = false
+    _cursor = ""
+    _markers.clear()
+    _launched = 0.
+
+func accepts(event: InputEventMouse) -> bool:
+    # The GUI owns gestures that start on a button or scroll bar, even if the
+    # cursor leaves the sheet while the user is holding the mouse down.
+    if _ui_pressed:
+        if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+            _ui_pressed = false
+        elif event is InputEventMouseMotion and not (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+            _ui_pressed = false
+        return true
+    for control: Control in root.get_children():
+        if control.visible and control.mouse_filter != Control.MOUSE_FILTER_IGNORE and control.get_global_rect().has_point(event.position):
+            if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+                _ui_pressed = true
+            return true
+    return false
+
+func hint(hit: Dictionary, point: Vector2) -> void:
+    tip.visible = not hit.is_empty()
+    if hit:
+        var action := "Use screen" if desk.screens[hit.id].pixels != Vector2i.ZERO else "Set up screen"
+        var words := "%s %d" % [action, hit.id + 1]
+        if tip_text.text != words:
+            tip_text.text = words
+            tip.reset_size()
+        tip.position = (point + Vector2(13, -61)).clamp(Vector2.ONE * 12., root.size - tip.size - Vector2.ONE * 12.).round()
+
+func warning(text: String) -> void:
+    _message = text
+    _message_time = 4.
+
+func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
+    if is_instance_valid(search):
+        _refresh -= dt
+        var was_new := _launched > 0.
+        _launched -= dt
+        if was_new and _launched <= 0.:
+            _rows(false)
+        if _refresh <= 0. and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+            refresh()
+    if _markers:
+        _place_markers()
+    if not is_instance_valid(status):
+        return
+    _message_time -= dt
+    var name_text: String = info.get("title", "")
+    if name_text.is_empty():
+        name_text = info.get("exe", "Screen %d" % (desk.selected + 1))
+    title.text = name_text
+    title.tooltip_text = name_text
+    title.mouse_filter = Control.MOUSE_FILTER_PASS
+    var state: String = info.get("state", "")
+    var words := ""
+    match state:
+        "live":
+            if info.get("offscreen", false) and info.get("age_ms") != null and float(info.age_ms) > 2500.:
+                words = "Window off-screen. Move it onto a display if it stops updating."
+            elif keyboard or search:
+                words = "%s   ·   %d × %d" % [str(info.get("exe", "Live")).get_file(), info.get("width", 0), info.get("height", 0)]
+            else:
+                words = "Click the screen to give it keyboard focus."
+        "starting": words = "Connecting to the window…"
+        "minimized": words = "Minimized. Restore this window on your PC."
+        "paused": words = "Capture paused. Restore the window on your PC."
+        "closed": words = "Window closed. Choose another."
+        "error": words = info.get("error", "Window unavailable.")
+        _: words = "Choose an open window or launch an app."
+    if _message_time > 0.:
+        words = _message
+    status.text = words
+    status.tooltip_text = words
+    status.mouse_filter = Control.MOUSE_FILTER_PASS
+    if switcher:
+        switcher.visible = state in ["live", "starting", "paused", "minimized"]
+        stop.visible = not info.is_empty()
+
+func picker(ids: Array[int], info: Dictionary) -> void:
+    var body := U.sheet(root, U.PAPER, 32, 22, 20, 12)
+    body.name = "WindowPicker"
+    body.anchor_left = 1.
+    body.anchor_right = 1.
+    body.anchor_bottom = 1.
+    body.offset_left = -SIDEBAR + 26.
+    body.offset_right = -26.
+    body.offset_top = 26.
+    body.offset_bottom = -26.
+    var page := U.col(body, 12)
+    var header := U.row(page, 11)
+    U.texture(header, U.Art.icon("computer"), 55.)
+    U.stretch(U.txt(header, "Desktop screens", 30, U.DARK, 960))
+    U.round_btn(header, "close", "Back to the island    Esc", desk.leave, 44, U.FOG)
+    var tabs := U.row(page, 6)
+    for id in ids:
+        var selected: bool = desk.selected == id
+        var tab := U.button(tabs, str(id + 1), desk.pick_window.bind(id), U.PINE if selected else U.FOG, U.WHITE if selected else U.DARK, "", 39, 6, 14, 18)
+        tab.name = "Screen%d" % (id + 1)
+        tab.custom_minimum_size.x = 39.
+        tab.tooltip_text = "Screen %d   ·   %s" % [id + 1, desk.feeds.info(id).get("title", "Empty")]
+    if desk.screens.size() < desk.LIMIT:
+        U.round_btn(tabs, "plus", "Add a screen", _add, 39, U.MINT, U.PINE).name = "AddScreen"
+    var current := U.sheet(page, U.WHITE, 19, 14, 11, 0)
+    var row := U.row(current, 9)
+    var names := U.stretch(U.col(row, 0))
+    title = U.trim(U.txt(names, "", 20, U.INK, 920))
+    status = U.trim(U.txt(names, "", 16, U.SOFT, 760))
+    names.mouse_filter = Control.MOUSE_FILTER_PASS
+    switcher = U.button(row, "Use", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", 40, 11, 15, 16)
+    stop = U.round_btn(row, "stop", "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
+    var heading := U.row(page, 10)
+    count = U.stretch(U.txt(heading, "Open windows", 21, U.INK, 940))
+    U.round_btn(heading, "reload", "Refresh open windows", refresh.bind(true), 37, U.FOG, U.PINE).name = "RefreshWindows"
+    search = U.input(page, "Search by title or app", "", 45)
+    search.name = "FindWindow"
+    search.tooltip_text = "Use ↑ ↓ to select a window, then Enter to show it."
+    search.text_changed.connect(func(_words): _rows(true))
+    search.text_submitted.connect(_submit)
+    scroll = U.scroll(page, 105.)
+    list = U.stretch(U.col(scroll, 5))
+    var launch := U.row(page, 8)
+    U.stretch(U.txt(launch, "Launch on PC", 21, U.DARK, 940))
+    U.txt(launch, "Then choose the window above", 15, U.SOFT, 750)
+    var grid := U.grid(page, 4, 7)
+    for choice in APPS:
+        var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
+        U.stretch(tile)
+        tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
+        tile.tooltip_text = "Launch %s on this PC" % choice[1]
+        tile.accessibility_name = tile.tooltip_text
+        var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
+        U.fill(slot)
+        U.texture(slot, _icon(choice[2]), 30.).size_flags_horizontal = U.MID
+        U.txt(slot, choice[1], 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
+    var footer := U.row(page, 10)
+    U.stretch(U.button(footer, "Arrange screens", desk.edit, U.PINE, U.WHITE, "move", 47, 14, 17, 18)).name = "ArrangeScreens"
+    var remove := U.button(footer, "Remove screen", _remove, U.FOG, U.INK, "trash", 47, 14, 17, 17)
+    remove.tooltip_text = "Remove this screen and stop its capture. The app stays open."
+    refresh(true)
+    tick(0., info, false)
+    search.grab_focus()
+    U.pop(body, Vector2(17, 0))
+
+func _icon(key: String) -> Texture2D:
+    var resource := "res://badges/" + key + ".svg"
+    return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
+
+func _add() -> void:
+    var id: int = desk.add_screen()
+    if id >= 0:
+        desk.pick_window(id)
+
+func _remove() -> void:
+    desk.remove_screen(desk.selected)
+    var ids: Array = desk._local_ids()
+    if ids:
+        desk.pick_window(ids[0])
+
+func refresh(force := false) -> void:
+    _refresh = .6 if _launched > 0. else 1.8
+    var choices: Array = desk.feeds.windows()
+    if "last_problem" in desk.feeds and desk.feeds.last_problem:
+        warning(desk.feeds.last_problem)
+    if choices == available and not force:
+        return
+    available = choices
+    _rows(force)
+
+func _is_new(item: Dictionary) -> bool:
+    return _launched > 0. and not _launch_ids.has(str(item.token))
+
+func _filtered() -> Array:
+    var result := []
+    var query := search.text.strip_edges().to_lower()
+    for item: Dictionary in available:
+        if query and not query in (str(item.title) + " " + str(item.exe)).to_lower():
+            continue
+        if _is_new(item):
+            result.push_front(item)
+        else:
+            result.append(item)
+    return result
+
+func picker_key(event: InputEventKey) -> bool:
+    if not event.pressed or event.keycode not in [KEY_UP, KEY_DOWN]:
+        return false
+    var options := []
+    var index := -1
+    for child in list.get_children():
+        if child is Button and not child.disabled:
+            if child.get_meta("window_token") == _cursor:
+                index = options.size()
+            options.append(child)
+    if not options:
+        return true
+    var direction := 1 if event.keycode == KEY_DOWN else -1
+    if index < 0 and direction < 0:
+        index = 0
+    var next: Button = options[posmod(index + direction, options.size())]
+    _cursor = next.get_meta("window_token")
+    search.grab_focus()
+    for button: Button in options:
+        _mark_row(button)
+    scroll.ensure_control_visible(next)
+    return true
+
+func _mark_row(button: Button) -> void:
+    var current: bool = button.get_meta("window_token") == _cursor and not button.disabled
+    if current:
+        button.add_theme_stylebox_override("normal", U.plate(U.SEA, 15, 0, 0, 0, U.TEAL, 2))
+    else:
+        button.add_theme_stylebox_override("normal", button.get_meta("rest_style"))
+
+func _submit(_words: String) -> void:
+    for child in list.get_children():
+        if child is Button and not child.disabled and (child.get_meta("window_token") == _cursor or list.get_child_count() == 1):
+            _bind(child.get_meta("window_token"))
+            return
+    warning("Use ↑ ↓ to choose a window, then press Enter.")
+
+func _rows(reset: bool) -> void:
+    var old_scroll := scroll.scroll_vertical
+    if reset:
+        _cursor = ""
+    U.clear(list)
+    var matches := _filtered()
+    count.text = "Open windows   ·   %d" % matches.size()
+    if not matches:
+        var empty := "No matches. Try a different title or app." if search.text else "No available windows. Launch an app below."
+        U.wrap(U.txt(list, empty, 17, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER))
+    var bindings := {}
+    for id in desk.screens:
+        var info: Dictionary = desk.feeds.info(id)
+        if info.get("token", "") and info.get("state") not in ["closed", "error"]:
+            bindings[info.token] = id
+    for item: Dictionary in matches:
+        var token := str(item.token)
+        var owner_id: int = bindings.get(token, -1)
+        var active: bool = owner_id == desk.selected
+        var button := U.button(list, "", _bind.bind(token), U.MINT if active else U.WHITE, U.INK, "", 62, 0, 15)
+        button.set_meta("window_token", token)
+        button.set_meta("rest_style", button.get_theme_stylebox("normal"))
+        button.tooltip_text = str(item.title)
+        button.accessibility_name = str(item.title)
+        var row := U.row(button, 11)
+        U.fill(row, 10.)
+        var exe := str(item.exe).get_file()
+        var key := "laptop"
+        for choice in APPS:
+            if str(choice[0]) in exe.to_lower() or (choice[0] == "calculator" and "calc" in exe.to_lower()):
+                key = choice[2]
+                break
+        U.texture(row, _icon(key), 30.)
+        var names := U.stretch(U.col(row, -2))
+        U.trim(U.txt(names, str(item.title) if item.title else exe, 17, U.INK, 880))
+        var detail := "%s   ·   %d × %d" % [exe, item.width, item.height]
+        if item.get("minimized", false):
+            detail = exe + "   ·   Minimized"
+        U.trim(U.txt(names, detail, 15, U.SOFT, 740))
+        if owner_id >= 0 and not active:
+            button.disabled = true
+            button.tooltip_text = "Stop capture on screen %d before moving this window." % (owner_id + 1)
+            U.badge(row, "Screen %d" % (owner_id + 1), U.FOG, U.SOFT, 14)
+        else:
+            if _is_new(item):
+                U.badge(row, "New", U.SUN, U.DARK, 14)
+            U.glyph(row, "check" if active else "right", 20., U.PINE)
+        if _cursor:
+            _mark_row(button)
+    scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
+
+func _launch(kind: String) -> void:
+    var result: Dictionary = desk.feeds.launch(kind)
+    if result.has("error"):
+        warning(result.error)
+        return
+    _launch_ids.clear()
+    for item in available:
+        _launch_ids[str(item.token)] = true
+    _launched = 12.
+    search.clear()
+    refresh(true)
+    warning("Choose the window when it appears in the list.")
+
+func _bind(token: String) -> void:
+    var current: Dictionary = desk.feeds.info(desk.selected)
+    if current.get("token", "") == token and current.get("state", "") not in ["closed", "error"]:
+        desk.focus_screen(desk.selected)
+        return
+    var result: Dictionary = desk.bind_window(desk.selected, token)
+    if result.has("error"):
+        warning(result.error)
+        refresh()
+
+func _show() -> void:
+    var reply: Dictionary = desk.feeds.show_on_desktop(desk.selected)
+    if reply.has("error"):
+        warning(reply.error)
+    else:
+        desk.leave()
+
+func focus_bar(info: Dictionary) -> void:
+    var body := U.sheet(root, DOCK, 26, 13, 10, 7)
+    body.name = "ScreenControls"
+    var row := U.row(body, 9)
+    U.badge(row, str(desk.selected + 1), U.MINT, U.DARK, 19)
+    var names := U.stretch(U.col(row, -2))
+    title = U.trim(U.txt(names, "", 18, U.WHITE, 870))
+    status = U.trim(U.txt(names, "", 15, U.MINT, 740))
+    U.button(row, "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", 41, 13, 15, 17).tooltip_text = "Select a different window    F8"
+    var icon := "collapse" if desk.close_up else "full"
+    var action := "Use from the walking view" if desk.close_up else "Move closer"
+    U.round_btn(row, icon, action, desk.focus_screen.bind(desk.selected, not desk.close_up), 42, U.GHOST, U.WHITE)
+    U.round_btn(row, "move", "Arrange screens", desk.edit, 42, U.GHOST, U.WHITE)
+    U.round_btn(row, "launch", "Show on Windows desktop", _show, 42, U.GHOST, U.WHITE)
+    U.round_btn(row, "stop", "Stop capture and keep the app open", desk.stop, 42, U.GHOST, U.WHITE)
+    U.button(row, "Island    Esc", desk.leave, U.MINT, U.PINE, "island", 42, 14, 16, 17).name = "LeaveScreen"
+    U.anchor(body, Control.PRESET_CENTER_BOTTOM, Vector2(1130, 64), Vector2(0, -13))
+    tick(0., info, false)
+    U.pop(body, Vector2(0, 10))
+
+func editor() -> void:
+    var body := U.sheet(root, U.PAPER, 25, 13, 10, 6)
+    body.name = "ScreenLayout"
+    var bar := U.row(body, 9)
+    U.glyph(bar, "move", 29, U.PINE)
+    title = U.txt(bar, "", 19, U.INK, 900)
+    title.custom_minimum_size.x = 189
+    U.button(bar, "Face me", _face, U.FOG, U.INK, "rotate", 42, 13, 15, 17)
+    U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", 42, 13, 15, 17).tooltip_text = "Bring all screens into this room and reset their layout"
+    U.round_btn(bar, "undo", "Undo layout changes", desk.reset_edits, 41, U.FOG, U.INK)
+    U.button(bar, "Done", desk.leave, U.PINE, U.WHITE, "check", 42, 16, 15, 17)
+    for id in desk.screens:
+        var marker := U.key(root, str(id + 1), U.PAPER, U.DARK)
+        marker.hide()
+        _markers[id] = marker
+    edit_status()
+    U.anchor(body, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 28))
+    var help := U.sheet(root, DOCK, 24, 18, 13, 6)
+    var row := U.row(help, 10)
+    for pair in [["Drag", "Move"], ["Right drag", "Turn"], ["Shift + right drag", "Roll"], ["Wheel", "Size"], ["Shift + wheel", "Depth"], ["Esc", "Cancel"]]:
+        U.key(row, pair[0])
+        U.txt(row, pair[1], 16, U.WHITE)
+        U.gap(row, 5.)
+    U.anchor(help, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -28))
+
+func _face() -> void:
+    var screen: Node3D = desk.screens[desk.selected]
+    screen.global_basis = desk.lens.global_basis.scaled(screen.scale)
+    edit_status()
+
+func _place_markers() -> void:
+    var camera: Camera3D = desk.lens
+    for id in _markers:
+        var marker: PanelContainer = _markers[id]
+        var screen: Node3D = desk.screens[id]
+        var top := screen.to_global(Vector3.UP * screen.aperture.y * .5)
+        if not screen.visible or camera.is_position_behind(top):
+            marker.hide()
+            continue
+        var at := camera.unproject_position(top) - marker.size * .5
+        marker.position = at.round()
+        marker.visible = at.y > 95. and at.y < root.size.y - 119.
+
+func edit_status() -> void:
+    for id in _markers:
+        var bg := U.SUN if id == desk.selected else U.PAPER
+        _markers[id].add_theme_stylebox_override("panel", U.plate(bg, 12, 11, 5, 3, U.DARK, 2))
+    title.text = "Screen %d   ·   %d%%" % [desk.selected + 1, roundi(desk.screens[desk.selected].scale.x * 100.)]

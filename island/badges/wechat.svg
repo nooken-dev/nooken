@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="leaf" x1=".19" y1="0" x2=".7" y2="1">
+      <stop stop-color="#a9ee93"/><stop offset=".45" stop-color="#69d881"/><stop offset="1" stop-color="#18a779"/>
+    </linearGradient>
+    <linearGradient id="shell" x1=".45" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fffef2"/><stop offset="1" stop-color="#ffe7b4"/>
+    </linearGradient>
+    <linearGradient id="seafoam" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#f2fff9"/><stop offset="1" stop-color="#b8f5df"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="10" width="116" height="115" rx="35" fill="#187960"/>
+  <rect x="6" y="4" width="116" height="115" rx="35" fill="url(#leaf)"/>
+  <path d="M16 35Q20 12 48 11H75" fill="none" stroke="#ecffca" stroke-opacity=".76" stroke-width="5"/>
+  <path d="M27 77Q17 69 17 54Q17 45 23 38Q21 19 29 19L43 26Q52 24 61 26L73 20Q81 17 80 38Q88 46 88 56Q86 85 44 82L27 92Z" fill="#187c64" opacity=".7"/>
+  <path d="M28 70Q17 62 17 49Q17 40 23 34Q21 15 29 16L43 23Q52 21 61 23L73 17Q81 14 80 34Q87 42 87 51Q86 77 44 76L27 86Z" fill="url(#shell)" stroke="#35765d" stroke-width="2.6"/>
+  <path d="M28 31L28 22L37 27M68 27L75 22V31" fill="#f7aa84"/>
+  <g fill="#503c3b">
+    <ellipse cx="38" cy="46" rx="3.6" ry="4.4"/><ellipse cx="63" cy="46" rx="3.6" ry="4.4"/>
+    <path d="M47 51Q50 49 54 51Q50 59 47 51Z"/>
+  </g>
+  <path d="M31 55H36M65 55H70" stroke="#ffa58a" stroke-width="4.5"/>
+  <path d="M74 102C45 99 40 62 73 58Q105 51 112 75Q116 89 104 98L105 113L90 105Z" fill="#197759" opacity=".75"/>
+  <path d="M75 99C46 96 42 60 73 54Q104 48 111 71Q116 85 103 94L104 107L90 100Z" fill="url(#seafoam)" stroke="#287364" stroke-width="2.8"/>
+  <path d="M61 69Q69 57 87 59" fill="none" stroke="white" stroke-width="3.5"/>
+  <g fill="#236156"><circle cx="70" cy="78" r="3.8"/><circle cx="83" cy="78" r="3.8"/><circle cx="96" cy="78" r="3.8"/></g>
+  <path d="M98 20Q100 31 110 32Q100 34 98 44Q96 34 87 32Q96 31 98 20Z" fill="#fff4ac"/>
+</svg>

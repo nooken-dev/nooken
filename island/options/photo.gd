@@ -1,0 +1,308 @@
+extends Node
+## The normal orbit controller still owns the follow camera and collision.
+## Pan in the camera plane so moving the frame never moves the character.
+const U = preload("res://ui/paint.gd")
+const GLASS := Color("143c3cec")
+const LENSES := [17.35, 10.72, 5.36, 3.57]
+const FACTORS := ["0.6×", "1×", "2×", "3×"]
+var app
+var stage
+var saving := false
+var last_file := ""
+var _saved := {}
+var _writer: Thread
+var _file := ""
+var _panning := false
+var _pan := Vector2.ZERO
+var _guides: Control
+var _grid: Button
+var _wave: Button
+var _hide: Button
+var _shutter: Button
+var _lens_buttons := []
+var _lens := -1
+
+
+func setup(controller) -> void:
+    app = controller
+    stage = app.stage
+    set_process(false)
+
+
+func open() -> void:
+    if _saved.is_empty():
+        _saved = {
+            "orbit": stage.orbit, "zoom": stage.zoom, "pitch": stage.pitch,
+            "h": stage.camera.h_offset, "v": stage.camera.v_offset,
+            "visible": stage.player.visible
+        }
+        _pan = Vector2.ZERO
+    stage.free_cam = true
+    var overlay: Control = app.ui.overlay
+    _guides = U.layer(overlay)
+    _guides.name = "Guides"
+    _guides.visible = false
+    for part in [1., 2.]:
+        var x := U.panel(_guides, Color("ffffff72"), 0)
+        x.anchor_left = part / 3.
+        x.anchor_right = x.anchor_left
+        x.anchor_bottom = 1.
+        x.offset_right = 1.45
+        var y := U.panel(_guides, Color("ffffff72"), 0)
+        y.anchor_top = part / 3.
+        y.anchor_bottom = y.anchor_top
+        y.anchor_right = 1.
+        y.offset_bottom = 1.45
+    var left := U.row(overlay, 11)
+    U.anchor(left, Control.PRESET_TOP_LEFT, Vector2(294, 56), Vector2(32, 28))
+    var back := U.round_btn(left, "close", "Leave camera    Esc", app.back, 51, U.PAPER, U.PINE)
+    back.name = "LeaveCamera"
+    var chip := U.sheet(left, GLASS, 23, 14, 8, 3)
+    chip.size_flags_vertical = U.MID
+    var logo := U.row(chip, 8)
+    U.texture(logo, app.ui.badge("camera"), 31)
+    U.txt(logo, "Camera", 19, U.WHITE, 900)
+    var right := U.row(overlay, 10, BoxContainer.ALIGNMENT_END)
+    U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2(435, 56), Vector2(-32, 28))
+    _grid = U.round_btn(right, "grid", "Rule of thirds    G", _toggle_grid, 49, GLASS, U.WHITE)
+    _grid.name = "PhotoGrid"
+    U.round_btn(right, "undo", "Reset view    Middle click", _reset, 49, GLASS, U.WHITE).name = "ResetPhoto"
+    U.button(right, "Album", app.open.bind("album"), U.PAPER, U.PINE, app.ui.badge("album"), 50, 17, 23).name = "PhotoAlbum"
+    var bottom := U.row(overlay, 16, BoxContainer.ALIGNMENT_CENTER)
+    U.anchor(bottom, Control.PRESET_CENTER_BOTTOM, Vector2(720, 94), Vector2(0, -67))
+    var lens_plate := U.sheet(bottom, GLASS, 31, 7, 7, 4)
+    lens_plate.custom_minimum_size.x = 268
+    lens_plate.size_flags_vertical = U.MID
+    var lenses := U.row(lens_plate, 4)
+    _lens_buttons.clear()
+    for i in LENSES.size():
+        var choice := U.button(lenses, FACTORS[i], _set_lens.bind(i), U.CLEAR, U.WHITE, "", 46, 9, 23, 18)
+        choice.name = "Lens" + str(i)
+        U.stretch(choice)
+        _lens_buttons.append(choice)
+    _shutter = U.round_btn(bottom, "camera", "Take photo    Space", snapshot, 88, U.WHITE, U.PINE)
+    _shutter.name = "Shutter"
+    _shutter.disabled = saving
+    _shutter.add_theme_constant_override("icon_max_width", 38)
+    for state in ["normal", "hover", "pressed"]:
+        var bg := U.PAPER if state == "normal" else (U.MINT if state == "hover" else U.SUN)
+        _shutter.add_theme_stylebox_override(state, U.plate(bg, 44, 0, 0, 6, U.WHITE, 6))
+    var tools := U.sheet(bottom, GLASS, 31, 7, 7, 4)
+    tools.size_flags_vertical = U.MID
+    tools.custom_minimum_size.x = 268
+    var actions := U.row(tools, 4)
+    _wave = U.button(actions, "Wave", _pose, U.CLEAR, U.WHITE, "heart", 46, 14, 23, 17)
+    _wave.name = "Wave"
+    _hide = U.button(actions, "Hide me", _visibility, U.CLEAR, U.WHITE, "eye", 46, 14, 23, 17)
+    _hide.name = "HidePlayer"
+    U.stretch(_wave)
+    U.stretch(_hide)
+    var tips := U.sheet(overlay, GLASS, 20, 16, 7, 2)
+    tips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var legend := U.row(tips, 10)
+    for entry in [["Drag", "Pan"], ["Right drag", "Orbit"], ["Wheel", "Zoom"], ["Space", "Take photo"]]:
+        U.key(legend, entry[0])
+        U.txt(legend, entry[1], 16, U.WHITE, 800)
+    U.anchor(tips, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -21))
+    _lens = -2
+    _reflect()
+    set_process(true)
+
+
+func leave() -> void:
+    if _saved.is_empty():
+        return
+    _panning = false
+    stage.free_cam = false
+    stage.orbit = _saved.orbit
+    stage.pitch = _saved.pitch
+    stage.zoom = _saved.zoom
+    stage.camera.h_offset = _saved.h
+    stage.camera.v_offset = _saved.v
+    stage.player.visible = _saved.visible
+    stage.player_action = ""
+    _saved.clear()
+    _lens_buttons.clear()
+    set_process(saving)
+
+
+func _toggle_grid() -> void:
+    _guides.visible = not _guides.visible
+    _highlight(_grid, _guides.visible, "grid")
+
+
+func _reset() -> void:
+    stage.orbit = _saved.orbit
+    stage.pitch = _saved.pitch
+    stage.zoom = _saved.zoom
+    _pan = Vector2.ZERO
+
+
+func _visibility() -> void:
+    stage.player.visible = not stage.player.visible
+    if not stage.player.visible:
+        stage.player_action = ""
+    _reflect()
+
+
+func _pose() -> void:
+    var poses := ["", "wave", "joy", "thinking", "sleepy"]
+    stage.player_action = poses[(poses.find(stage.player_action)+1)%poses.size()]
+    _reflect()
+
+
+func _reflect() -> void:
+    _wave.disabled = not stage.player.visible or not stage.sit.is_empty()
+    _wave.tooltip_text = "Stand up to pose" if stage.sit else "Cycle through poses for the camera"
+    _wave.text = {"":"Wave", "wave":"Wave", "joy":"Joy", "thinking":"Thinking", "sleepy":"Sleepy"}.get(stage.player_action, "Pose")
+    _hide.text = "Hide me" if stage.player.visible else "Show me"
+    _highlight(_hide, not stage.player.visible, "eye")
+    _highlight(_wave, not stage.player_action.is_empty(), "heart")
+
+
+func _set_lens(index: int) -> void:
+    stage.zoom = LENSES[index]
+
+
+func _highlight(button: Button, on: bool, icon: String = "") -> void:
+    var text := U.DARK if on else U.WHITE
+    var resting := GLASS if button == _grid else U.CLEAR
+    var radius := roundi(button.custom_minimum_size.y * .5)
+    var pad := 12 if button == _hide or button == _wave else 0
+    button.add_theme_stylebox_override("normal", U.plate(U.SUN if on else resting, radius, pad))
+    button.add_theme_stylebox_override("hover", U.plate(U.PAPER if on else U.PINE, radius, pad))
+    for state in ["font_color", "font_focus_color", "font_hover_color"]:
+        button.add_theme_color_override(state, text)
+    if icon:
+        button.icon = U.Ink.line(icon, text)
+
+
+func _input(event: InputEvent) -> void:
+    if _saved.is_empty() or app.busy:
+        return
+    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_G and not event.ctrl_pressed:
+        _toggle_grid()
+        app.consume()
+    elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        if _panning:
+            _panning = false
+            app.consume()
+    elif event is InputEventMouseMotion and _panning:
+        if not event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+            _panning = false
+            return
+        var height := get_viewport().get_visible_rect().size.y
+        var span: float = 2. * stage.distance * tan(deg_to_rad(stage.camera.fov * .5))
+        _pan += Vector2(-event.relative.x, event.relative.y) * (span / maxf(height, 1.))
+        app.consume()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+    if _saved.is_empty() or app.busy:
+        return
+    if event is InputEventMouseButton and event.pressed:
+        if event.button_index == MOUSE_BUTTON_LEFT:
+            _panning = true
+            app.consume()
+        elif event.button_index == MOUSE_BUTTON_MIDDLE:
+            _reset()
+            app.consume()
+
+
+func _process(dt: float) -> void:
+    if _writer and not _writer.is_alive():
+        var result: int = _writer.wait_to_finish()
+        _writer = null
+        _finish(result)
+    if _saved.is_empty():
+        return
+    var index := -1
+    for i in LENSES.size():
+        if is_equal_approx(stage.zoom, LENSES[i]):
+            index = i
+    if _lens != index:
+        _lens = index
+        for i in _lens_buttons.size():
+            _highlight(_lens_buttons[i], i == index)
+    if _wave.disabled != (not stage.player.visible or not stage.sit.is_empty()):
+        _reflect()
+    if stage.player_action in stage.Actor.PHOTO_POSES:
+        # Face the lens just for the portrait, without changing saved heading.
+        var ray: Vector3 = stage.camera.get_camera_transform().origin - stage.player.position
+        stage.player.rotation.y = atan2(ray.x, ray.z)
+    # Keep the shifted lens above the island at the lowest permitted pitch.
+    var limit := minf(4., maxf(.1, stage.camera.position.y - .46))
+    _pan = _pan.clamp(Vector2(-6., -limit), Vector2(6., 4.))
+    var blend := 1. - exp(-20. * dt)
+    stage.camera.h_offset = lerpf(stage.camera.h_offset, _pan.x, blend)
+    stage.camera.v_offset = maxf(-limit, lerpf(stage.camera.v_offset, _pan.y, blend))
+
+
+func snapshot() -> void:
+    if saving or app.mode != "camera" or _saved.is_empty() or app.busy:
+        return
+    saving = true
+    _shutter.disabled = true
+    app.sound.cue("camera")
+    var startup_visible: bool = is_instance_valid(app.startup) and app.startup.visible
+    if startup_visible:
+        app.startup.visible = false
+    app.ui.visible = false
+    await RenderingServer.frame_post_draw
+    var image := get_viewport().get_texture().get_image()
+    app.ui.visible = true
+    if startup_visible and is_instance_valid(app.startup):
+        app.startup.visible = true
+    if app.mode == "camera":
+        var flash := ColorRect.new()
+        flash.color = Color(1., .98, .91, .68)
+        flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        app.ui.overlay.add_child(flash)
+        U.fill(flash)
+        var fade := flash.create_tween()
+        fade.tween_property(flash, "modulate:a", 0., .18)
+        fade.tween_callback(flash.queue_free)
+    if image == null or image.is_empty():
+        _finish(ERR_CANT_ACQUIRE_RESOURCE)
+        return
+    var directory: String = app.db.root.path_join("Snapshots")
+    var status := DirAccess.make_dir_recursive_absolute(directory)
+    if status != OK:
+        _finish(status)
+        return
+    var timestamp := Time.get_datetime_string_from_system(false, true).replace(":", ".")
+    var base := directory.path_join("Puffin Bay " + timestamp)
+    _file = base + ".png"
+    var index := 1
+    while FileAccess.file_exists(_file):
+        index += 1
+        _file = "%s (%d).png" % [base, index]
+    # A single private image can be encoded off the game thread. Import and
+    # all changes to the live island happen back on the main thread.
+    _writer = Thread.new()
+    if _writer.start(_write.bind(image, _file)) != OK:
+        _writer = null
+        _finish(_write(image, _file))
+
+
+static func _write(image: Image, destination: String) -> int:
+    return image.save_png(destination)
+
+
+func _finish(result: int) -> void:
+    saving = false
+    if is_instance_valid(_shutter):
+        _shutter.disabled = false
+    if result == OK:
+        last_file = _file
+        app.service.queue_import(PackedStringArray([_file]), "bag")
+    else:
+        app.toast("Couldn’t save your photo. " + error_string(result), "help")
+    _file = ""
+    set_process(not _saved.is_empty())
+
+
+func _exit_tree() -> void:
+    if _writer:
+        _writer.wait_to_finish()
+

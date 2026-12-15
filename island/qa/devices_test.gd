@@ -1,0 +1,467 @@
+extends SceneTree
+## Run in an isolated copy. Default mode injects a fake read-only service,
+## never contacting a host or writing to the user's game. Pass -- --live-u1
+## to check the first configured U1 with no screenshots or identifying output.
+## Pass -- --local-webview to test one dashboard with an isolated loopback
+## HTTP fixture instead of intercepting the browser page route.
+const App=preload("res://core/island.gd")
+const Links=preload("res://devices/links.gd")
+const Reading=preload("res://devices/reading.gd")
+var OUTPUT := ProjectSettings.globalize_path("res://../target/devices").simplify_path()+"/"
+const PREVIEW="""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="336" viewBox="0 0 336 336">
+<defs>
+ <linearGradient id="stem" x1="0" y1="0" x2=".96" y2=".1">
+  <stop stop-color="#b38361"/><stop offset=".4" stop-color="#ffedb9"/><stop offset=".78" stop-color="#f1c885"/><stop offset="1" stop-color="#995338"/>
+ </linearGradient>
+ <radialGradient id="cap" cx=".4" cy=".26" r=".81">
+  <stop stop-color="#ffb348"/><stop offset=".54" stop-color="#f8673d"/><stop offset="1" stop-color="#a93129"/>
+ </radialGradient>
+</defs>
+<ellipse fill="#15645a" cx="168" cy="287" rx="100" ry="29"/>
+<ellipse fill="#349d7e" cx="168" cy="276" rx="100" ry="29"/>
+<path fill="url(#stem)" d="M117 134H218Q210 183 239 239C264 320 77 316 99 240Q119 183 117 134Z"/>
+<ellipse fill="#ae6849" cx="168" cy="133" rx="129" ry="52"/>
+<path fill="url(#cap)" d="M168 24C94 24 5 119 55 150C101 182 243 182 282 146C319 109 242 24 168 24Z"/>
+<ellipse fill="#fff0bf" cx="102" cy="98" rx="26" ry="23"/>
+<ellipse fill="#ffebaa" cx="198" cy="64" rx="27" ry="19"/>
+<ellipse fill="#ffda91" cx="226" cy="128" rx="22" ry="18"/>
+<path fill="#995634" d="M138 224L138 286Q167 296 198 286V224A30 30 0 0 0 138 224Z"/>
+<circle fill="#ffcb5f" cx="168" cy="224" r="17"/>
+<path stroke="#83411a" stroke-width="4" d="M151 224H185M168 207V241"/>
+<circle fill="#ffdc67" cx="186" cy="260" r="5"/>
+</svg>"""
+
+class FixtureState extends "res://core/state.gd":
+    func _setup_info()->Dictionary:
+        return {"studio":root.path_join("Studio"),"apps":{"codex":false,"t3":false,"editor":""},
+            "printers":[{"name":"Already paired","host":"127.0.0.1:7125"},
+                {"name":"Workshop","host":"127.0.0.2:7181"},
+                {"name":"Another printer","host":"127.0.0.3:7125"},
+                {"name":"Duplicate","host":"127.0.0.3"},
+                {"name":"Invalid","host":"invalid.example"}]}
+
+    func prefs(group:String)->Dictionary:
+        var result:=super.prefs(group)
+        if group=="devices" and not result.has("printers"):
+            result.printers=[{"name":"Snapmaker U1","host":"127.0.0.1","type":"moonraker"}]
+        return result
+
+class FixtureService extends "res://core/services.gd":
+    var hosts:=[]
+    var answer:Dictionary={}
+    var pause:=false
+    var pending_reads:Array[Callable]=[]
+    func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Callable())->int:
+        if job!="printer":return super.request(job,args,complete,progress)
+        hosts.append(args.host)
+        if pause:pending_reads.append(complete)
+        else:complete.call_deferred(answer.duplicate(true))
+        return hosts.size()
+
+var game
+var db
+var devices
+var actual:=false
+var external:=false
+var server:TCPServer
+var bad:=0
+var checked:=0
+var page:Dictionary={}
+var path:=OUTPUT.path_join("case-%s-%s"%[Time.get_ticks_usec(),randi()])
+var fixture:Dictionary={}
+
+func _initialize():
+    external="--local-webview" in OS.get_cmdline_user_args()
+    actual="--live-u1" in OS.get_cmdline_user_args()
+    call_deferred("run")
+
+func check(condition:bool,message:String):
+    checked+=1
+    if condition:print("PASS ",message)
+    else:
+        bad+=1
+        printerr("FAIL ",message)
+
+func boot():
+    game=App.new()
+    if not actual:
+        game.service.free()
+        game.service=FixtureService.new()
+        game.db=FixtureState.new()
+    game.qa_path=path
+    root.add_child(game)
+    await game.started
+    for i in 100:
+        if not game.service.first_install:break
+        await create_timer(.05).timeout
+    await create_timer(.62).timeout
+    db=game.db
+    devices=game.modules.devices
+
+func run():
+    DirAccess.make_dir_recursive_absolute(path)
+    await boot()
+    if actual:await live()
+    else:await scenarios()
+    print("DEVICE QA: ",checked," checks, ",bad," failures")
+    game.quittable=true
+    await game.shutdown()
+    quit(1 if bad else 0)
+
+func settle():
+    await create_timer(.29).timeout
+    await RenderingServer.frame_post_draw
+
+func capture(tag:String):
+    if actual:return
+    await settle()
+    root.get_texture().get_image().save_png(OUTPUT+tag+".png")
+    var bounds:=root.get_visible_rect()
+    var overflow:=[]
+    _bounds(game.ui.overlay,bounds,overflow)
+    check(overflow.is_empty(),"Visible controls stay in viewport · "+tag)
+    if overflow:print(overflow.slice(0,4))
+
+func _bounds(node:Control,rect:Rect2,overflow:Array):
+    if not node.is_visible_in_tree():return
+    if not rect.grow(1.).encloses(node.get_global_rect()):
+        overflow.append([node.get_class(),node.get_global_rect()])
+    if node is ScrollContainer:
+        for child in node.get_children():
+            if not child is ScrollBar and child is Control and child.size.x>node.size.x+1.:
+                overflow.append(["content wider than scroll area",child.size,node.size])
+        return
+    for kid in node.get_children():
+        if kid is Control:_bounds(kid,rect,overflow)
+
+func find_button(key:String)->Button:
+    for btn in game.ui.overlay.find_children("*","Button",true,false):
+        if btn.is_visible_in_tree() and (btn.text==key or btn.tooltip_text==key):return btn
+    return null
+
+func click(key:String):
+    await settle()
+    var target:=find_button(key)
+    check(target!=null,"Find "+key)
+    if target:await press(target)
+
+func press(control:Control):
+    var p:=control.get_global_rect().get_center()
+    var motion:=InputEventMouseMotion.new()
+    motion.position=p
+    motion.global_position=p
+    root.push_input(motion,true)
+    await process_frame
+    for down in [true,false]:
+        var e:=InputEventMouseButton.new()
+        e.button_index=MOUSE_BUTTON_LEFT
+        e.pressed=down
+        e.position=p
+        e.global_position=p
+        root.push_input(e,true)
+        await process_frame
+
+func fake_reading()->Dictionary:
+    var image_path:=path.path_join("preview.png")
+    var preview:=Image.new()
+    preview.load_svg_from_string(PREVIEW)
+    preview.save_png(image_path)
+    return {"file":"Toadstool cottage.gcode","state":"printing","progress":.681,
+        "seconds":3825.,"layer":582,"layers":811,"speed":1.08,
+        "bed":{"temperature":57.4,"target":58.},
+        "tools":[{"temperature":37.7,"target":0.},{"temperature":213.9,"target":215.},
+                 {"temperature":39.4,"target":0.},{"temperature":26.5,"target":0.}],
+        "head":{"position":[168.,114.,150.,1.],"extruder":"extruder1"},
+        "model":{"image":image_path,"estimated":5800.,"height":209.,"layer_height":.26,
+                 "materials":"PLA;PLA;PLA+;PETG","colours":"#fff2bf;#ff793b;#2b9686;#ac6242"}}
+
+func simulate(data:Dictionary):
+    game.service._received_print(data,0,db.devices.printers[0].host)
+
+func scenarios():
+    fixture=fake_reading()
+    game.service.answer=fixture
+    game.pages.home_assistant=func(args):page=args
+    if not external:game.pages.browser=func(args):page=args
+    simulate(fixture)
+    await press(game.ui.phone_btn)
+    await click("Devices")
+    check(game.mode=="devices","Open from phone")
+    await capture("devices")
+    await click("Enlarge slicer preview")
+    check(game.mode=="device_preview","Open thumbnail at full size")
+    await capture("model")
+    game.back()
+    await click("Refresh")
+    check(game.service.hosts==["127.0.0.1"],"Refresh uses the printer service")
+    game.close_all()
+    await create_timer(.75).timeout
+    var printer:Node3D=game.stage.nodes.u1
+    check(not printer.get_node("Dock1").visible and printer.get_node("Dock0").visible,"Active tool leaves the dock")
+    check(printer.has_node("Bed/Print") and printer.get_node("Screen").material_override!=null,"Physical layers and printer display")
+    game.stage.set_process(false)
+    game.set_process(false)
+    game.ui.play.visible=false
+    game.stage.camera.position=printer.to_global(Vector3(.52,.96,2.24))
+    game.stage.camera.look_at(printer.to_global(Vector3(0.,.675,.07)))
+    game.stage.light.focus(2.,false)
+    await capture("printer-live")
+    game.set_process(true)
+    game.stage.set_process(true)
+    game.stage.snap_view()
+    game.use("u1")
+    check(game.mode=="devices" and devices.selected==devices.links.linked("u1"),"Open the matching physical printer")
+    simulate({"state":"standby","tools":fixture.tools,"bed":fixture.bed,"head":{"extruder":"extruder"}})
+    await capture("idle")
+    simulate({"error":"Printer unavailable. Check its address and power, then retry."})
+    await capture("offline")
+    simulate(fixture)
+    await click("Edit or remove")
+    await capture("edit")
+    game.back()
+    await exercise_print()
+    await pair_printer()
+    await network_console()
+    validate_inputs()
+
+func exercise_print():
+    var node:Node3D=game.stage.nodes.u1
+    var moving:=fixture.duplicate(true)
+    moving.head.position=[-20.,400.,305.]
+    moving.head.extruder="extruder3"
+    simulate(moving)
+    await create_timer(.82).timeout
+    var pos:Vector3=node.get_node("Carriage").position
+    check(is_equal_approx(pos.x,-.245) and is_equal_approx(pos.z,-.094),"Measured positions clamp within the gantry")
+    check(is_equal_approx(node.get_node("Rails").position.z,pos.z-.001),"The rails follow the carriage")
+    check(is_equal_approx(node.get_node("Bed").position.y,.229),"Bed stays above lower chassis")
+    check(not node.get_node("Dock3").visible and node.get_node("Dock1").visible,"Changing tools exchanges the parked heads")
+    var other:Dictionary=db.objects.u1.duplicate(true)
+    other.style=2
+    check(not db.change({"put":[other]}),"Restyle the live machine")
+    node=game.stage.nodes.u1
+    check(node.has_node("Bed/Print") and not node.get_node("Dock3").visible,"A regenerated prop keeps its reading")
+    var paused:=moving.duplicate(true)
+    paused.head.position=[137.,116.,170.]
+    paused.state="paused"
+    paused.file="Mushroom cottage ".repeat(13)+".gcode"
+    paused.model.materials="PLA-extended-label;PLA;PLA-extended-label;PLA"
+    simulate(paused)
+    await capture("paused")
+    simulate({"state":"printing","progress":0.,"layer":null,"speed":null,"tools":[],"model":null,"bed":null,"head":null})
+    check(not node.has_node("Bed/Print"),"An absent thumbnail never shows the previous print")
+    await capture("incomplete")
+    simulate(fixture)
+
+func fields(label:String,address:String):
+    var edits:Array=game.ui.overlay.find_children("*","LineEdit",true,false)
+    check(edits.size()==2,"Name and address fields present")
+    if edits.size()!=2:return
+    edits[0].text=label
+    edits[1].text=address
+
+func pair_printer():
+    var first:String=devices.links.linked("u1")
+    game.close_all()
+    game.open("devices")
+    await click("Pair printer")
+    check(devices._available_printers().size()==2,"Offer valid, distinct and unpaired slicer presets")
+    await click("Use saved printer from slicer")
+    var inputs:Array=game.ui.overlay.find_children("*","LineEdit",true,false)
+    check(inputs[0].text=="Workshop" and inputs[1].text=="127.0.0.2:7181","Populate editable fields from a saved printer")
+    await capture("slicer")
+    await click("Next saved printer")
+    check(inputs[0].text=="Another printer" and inputs[1].text=="127.0.0.3","Cycle saved printers and normalize the default port")
+    check(game.service.hosts.size()==1 and db.prefs("devices").printers.size()==1,"Browsing presets never connects to or pairs a printer")
+    fields("Workshop","https://public.example/")
+    await click("Pair")
+    check(game.mode=="device_edit" and db.devices.printers.size()==1,"Reject non-local printer addresses")
+    fields("Workshop","127.0.0.1:7125")
+    await click("Pair")
+    check(game.mode=="device_edit","Prevent duplicate default ports")
+    await click("Next saved printer")
+    await click("Pair")
+    check(game.mode=="devices" and db.devices.printers.size()==2,"Save a second printer")
+    check(game.service.hosts==["127.0.0.1","127.0.0.2:7181"],"Pair reads only the new printer")
+    await click("Refresh")
+    check(game.service.hosts==["127.0.0.1","127.0.0.2:7181","127.0.0.2:7181"],"Manual refresh checks only the selected printer")
+    var second:String=devices.selected
+    check(second!=first and devices.links.linked("u1")==first,"Adding on the phone preserves the existing world pairing")
+    await click("Link object")
+    await capture("bindings")
+    await click("Replace link")
+    check(devices.links.linked("u1")==second,"Choose another printer for a prop")
+    await click("Links")
+    await click("Unlink")
+    check(devices.links.linked("u1").is_empty(),"Unlink keeps saved device")
+    game.close_all()
+    game.use("u1")
+    await click("Workshop")
+    await click("Link here")
+    check(devices.links.linked("u1")==second,"Pair directly from a physical printer")
+    var result:=fixture.duplicate(true)
+    result.state="complete"
+    result.progress=1.
+    game.service._received_print(result,1,db.devices.printers[1].host)
+    await click("Snapmaker U1")
+    await click("Edit or remove")
+    await click("Remove")
+    await capture("remove")
+    check(db.devices.printers.size()==2,"Removal asks for confirmation")
+    await click("Remove device")
+    check(db.devices.printers.size()==1 and db.devices.printers[0].id==second and devices.links.linked("u1")==second,"Remove a printer without redirecting the paired prop")
+    check(game.service.printer_data.get(0,{}).get("state")=="complete","Moved records keep the correct status")
+    game.service._received_print({"error":"obsolete"},0,"127.0.0.1")
+    check(devices._reading(second).state=="complete","Ignore a late result from the removed host")
+    await click("Edit or remove")
+    fields("Cove printer","127.0.0.3")
+    game.service.pause=true
+    game.service.query_printer(second)
+    var stale:Callable=game.service.pending_reads.pop_front()
+    game.service.pause=false
+    await click("Save")
+    check(game.service.hosts.back()=="127.0.0.3","Check a new address immediately while an old reading is pending")
+    stale.call({"error":"obsolete"})
+    await create_timer(.35).timeout
+    check(devices._reading(second).state=="printing","An edited address ignores a late reading")
+    check(db.devices.printers[0].host=="127.0.0.3" and db.devices.printers[0].id==second,"Editing an endpoint retains its ID")
+    await click("Edit or remove")
+    await click("Remove")
+    await click("Remove device")
+    await capture("empty")
+    check(not db.devices.printers and not devices.links.linked("u1"),"Remove the last printer")
+    check(game.stage.nodes.u1.get_node("Screen").material_override==null and not game.stage.nodes.u1.has_node("Bed/Print"),"Remove clears the physical model")
+    await click("Pair printer")
+    fields("Seaside printer","127.0.0.7")
+    await click("Pair")
+    check(devices.links.linked("u1")==devices.selected,"Adding from an unpaired printer binds it")
+
+func network_console():
+    game.close_all()
+    var object:Dictionary=db.create("hub","fixture_console",Vector2(.20,2.42))
+    var issue:String=db.change({"put":[object]})
+    check(issue.is_empty(),"Place a network console using the spatial database")
+    if issue:return
+    game.use(object.id)
+    await capture("console-empty")
+    await click("Add dashboard")
+    fields("Weather station","https://name:password@unit.invalid/")
+    await click("Add")
+    check(game.mode=="device_edit" and not db.devices.hubs,"Reject embedded credentials")
+    fields("Weather station","https://unit.invalid/?token=value")
+    await click("Add")
+    check(game.mode=="device_edit" and not db.devices.hubs,"Reject secret-bearing URLs")
+    await capture("dashboard-error")
+    var address:="https://unit.invalid/weather"
+    if external:
+        server=TCPServer.new()
+        var started:=server.listen(0,"127.0.0.1")
+        check(started==OK,"Local browser test fixture started on a private ephemeral port")
+        if started!=OK:return
+        address="http://127.0.0.1:%d/weather"%server.get_local_port()
+    fields("Weather station",address)
+    await click("Add")
+    var uid:String=devices.selected
+    check(game.mode=="devices" and db.devices.hubs.size()==1 and devices.links.linked(object.id)==uid,"Save and bind a dashboard")
+    check(game.stage.nodes[object.id].get_node("Screen").material_override!=null,"Persistent link indicator on the console")
+    await capture("dashboard")
+    await click("Home Assistant")
+    check(game.mode=="home_assistant","Open optional Home Assistant integration")
+    game.back()
+    await click("Open dashboard")
+    # The native browser consumes its launch URL so back navigation cannot
+    # duplicate the page. Inspect the actual tab as well as the HTTP request.
+    var opened=game.modules.browser.active_tab().get("url","") if external else game.args.get("url","")
+    check(game.mode=="browser" and opened==address,"Dashboard opens the configured browser location")
+    if external:await local_dashboard(address)
+    else:check(page.get("url")==address,"Route handed off without rewriting the address")
+    game.back()
+    await click("Edit or remove")
+    fields("Tide gauge",address)
+    await click("Save")
+    var saved:Dictionary=db.prefs("devices")
+    check(saved.hubs.size()==1 and saved.hubs[0].name=="Tide gauge" and saved.bindings[object.id]==uid,"Renaming the dashboard persists without breaking its link")
+    game.close_all()
+    game.use(object.id)
+    check(devices.selected==uid,"Reopening a console selects its own dashboard")
+    await click("Links")
+    await click("Unlink")
+    check(not devices.links.linked(object.id),"Console unlinked")
+    check(game.stage.nodes[object.id].get_node("Screen").material_override==null,"An unlinked console restores its original display")
+    await click("Link here")
+    await click("Edit or remove")
+    await click("Remove")
+    await click("Remove device")
+    saved=db.prefs("devices")
+    check(not saved.hubs and not saved.bindings[object.id],"Delete a dashboard and its stored link")
+
+func validate_inputs():
+    for item in ["10.0.0.4","172.16.1.1","172.31.0.10:80","192.168.0.30:65535","127.0.0.1"]:
+        check(not Links.printer_host(item).is_empty(),"Accept valid private printer input")
+    for item in ["172.32.0.0","172.15.1.3","localhost","10.0.0.01","10.0.0.256","0.0.0.0","203.0.113.1","10.0.0.1:0","127.0.0.1:65536","127.0.0.1:2:3","user@127.0.0.1"]:
+        check(Links.printer_host(item).is_empty(),"Reject invalid printer input")
+    for item in ["http://localhost:8123/energy","https://console.home.lan/","http://[::1]:8088/view","https://my-plant.local/soil%20sensor"]:
+        check(not Links.dashboard(item).is_empty(),"Accept dashboard address")
+    for item in ["file:///abc","ftp://example.org","http://","http://localhost:65536","http:///example","https://host@localhost","https://bad label/","https://-label","https://a.b/secret=123","https://a.b/%3Fkey","https://a.b/#token","https://a.b/%0aheader"]:
+        check(Links.dashboard(item).is_empty(),"Reject unsafe dashboard input")
+
+func local_dashboard(address:String):
+    var browser=game.modules.browser
+    var delivered:=false
+    var loaded:=false
+    var peers:=[]
+    var deadline:=Time.get_ticks_msec()+7000
+    while Time.get_ticks_msec()<deadline:
+        if server.is_connection_available():peers.append(server.take_connection())
+        for peer in peers.duplicate():
+            peer.poll()
+            if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED or peer.get_available_bytes()<1:continue
+            var line:String=peer.get_utf8_string(peer.get_available_bytes())
+            if line.begins_with("GET /weather "):delivered=true
+            var body:="<title>Bay test sensor</title>"
+            var response:="HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\nContent-Length: %d\r\n\r\n"%body.length()
+            peer.put_data((response+body).to_utf8_buffer())
+            peer.disconnect_from_host()
+            peers.erase(peer)
+        browser.command("status")
+        var active:Dictionary=browser.active_tab()
+        if active.get("title")=="Bay test sensor" and active.get("url")==address and not active.get("loading"):
+            loaded=true
+            break
+        await create_timer(.04).timeout
+    server.stop()
+    check(delivered and loaded,"The embedded WebView2 loaded the loopback dashboard")
+
+func live():
+    var known:Dictionary={}
+    for printer in db.info.get("printers",[]):
+        if "snapmaker u1" in printer.name.to_lower() and Links.printer_host(printer.host):
+            known=printer.duplicate(true)
+            known.id=db.native.uid()
+            break
+    check(not known.is_empty(),"Local U1 already paired in slicer preferences")
+    if not known:return
+    # Only the already-configured printer, isolated in this disposable profile.
+    db.devices.printers=[known]
+    db.devices.bindings={"u1":known.id}
+    game.use("u1")
+    game.service.query_printer(known.id)
+    for i in 250:
+        if game.service.printer_data.has(0):break
+        await create_timer(.05).timeout
+    var data:Dictionary=game.service.printer_data.get(0,{})
+    check(not data.is_empty() and not data.has("error"),"Read-only status received from configured machine")
+    if not data or data.has("error"):return
+    var s:Reading=devices._reading(known.id)
+    check(s.tools.size()==4 and s.bed.get("temperature")!=null,"Tool and bed readings received")
+    check(devices.selected==known.id and game.mode=="devices","Live selection reached the device page")
+    await create_timer(.78).timeout
+    var printer_node:Node3D=game.stage.nodes.u1
+    check(printer_node.get_node("Screen").material_override!=null,"Current state reached the in-world display")
+    if s.working() and s.position.is_finite():
+        check(printer_node.get_node("Carriage").position.x>=-.246 and printer_node.get_node("Carriage").position.x<=.246,"Measured carriage position within its rails")
+    if s.preview and s.has_job():
+        check(printer_node.has_node("Bed/Print") and find_button("Enlarge slicer preview")!=null,"Live thumbnail produced a relief and an inspectable preview")
+    var overflow:=[]
+    _bounds(game.ui.overlay,root.get_visible_rect(),overflow)
+    check(overflow.is_empty(),"Live page fits the viewport")

@@ -1,0 +1,12 @@
+BREAKWATER   /   A room for your files
+
+These books and photographs are real files. Click to read one.
+Drag a file to a table, a case or the floor. Click a case to see inside.
+Shift-click several items, then press G to carry them together.
+Press R to rotate a carried item. Q and Z change its height.
+
+Drop a file into the world from Windows to make a local working copy.
+The source stays where it was. Your version here lives in the GameOS collection.
+
+Press F for an overhead view and B for the browser.
+Use WASD to walk, right-drag to look, and scroll to zoom.

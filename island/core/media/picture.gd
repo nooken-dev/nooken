@@ -1,0 +1,127 @@
+extends Window
+## A native always-on-top preview. Input and controls operate the same
+## transport as the TV. Closing this window leaves the tape running.
+const U = preload("res://ui/paint.gd")
+const W = preload("res://core/media/widgets.gd")
+
+var m
+var view: TextureRect
+var play_button: Button
+var mute_button: Button
+var caption_button: Button
+var prev_button: Button
+var next_button: Button
+var volume: HSlider
+var progress: HSlider
+var time: Label
+
+
+func setup(controller):
+    m = controller
+    visible = false
+    force_native = true
+    always_on_top = true
+    min_size = Vector2i(318, 224)
+    size = Vector2i(570, 383)
+    var main: Window = m.app.get_window()
+    position = main.position + main.size - size - Vector2i(26, 42)
+    if m.app.qa_path:
+        position = Vector2i(4930, 505)
+    else:
+        var area := DisplayServer.screen_get_usable_rect(main.current_screen)
+        position = position.clamp(area.position + Vector2i(0, 36), (area.end - size).max(area.position + Vector2i(0, 36)))
+    theme = U.theme()
+    m.add_child(self)
+    var black := ColorRect.new()
+    black.color = Color("081012")
+    add_child(black)
+    U.fill(black)
+    var layout := U.col(black, 0)
+    U.fill(layout)
+    view = U.texture(layout, m.frame, 0)
+    U.stretch(view, true)
+    view.mouse_filter = Control.MOUSE_FILTER_STOP
+    view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+    view.gui_input.connect(_tap)
+    var edge := U.sheet(layout, W.NIGHT, 0, 8, 4, 0)
+    var tray := U.col(edge, 1)
+    progress = W.timeline(tray, m, true, true)
+    var row := U.row(tray, 4)
+    prev_button = W.button(row, "previous", "Previous   B", m.previous, 33, U.CLEAR, W.LIGHT)
+    play_button = W.button(row, "play", "Play or pause    Space", m.pause, 36, U.SUN)
+    play_button.name = "FloatPlay"
+    next_button = W.button(row, "next", "Next in queue   N", _next, 33, U.CLEAR, W.LIGHT)
+    next_button.name = "FloatNext"
+    time = U.trim(U.txt(row, "", 14, W.LIGHT, 800, HORIZONTAL_ALIGNMENT_CENTER))
+    mute_button = W.button(row, "volume", "Mute   M", m._mute, 34, U.CLEAR, W.LIGHT)
+    mute_button.name = "FloatMute"
+    volume = W.volume(row, m, true, 69)
+    caption_button = W.button(row, "captions", "Captions   C", m.captions.bind(true), 34, U.CLEAR, W.LIGHT)
+    W.button(row, "full", "Return to player   P", m._expand_pip, 35, U.GHOST, W.LIGHT).name = "FloatExpand"
+    W.button(row, "close", "Return video to TV   Esc", m._close_pip, 35, U.GHOST, W.LIGHT).name = "FloatClose"
+    close_requested.connect(m._close_pip)
+    window_input.connect(_keyboard)
+    size_changed.connect(_layout)
+    new_source()
+    show()
+    m.app.windows.restore(m.app.windows.FILM, self)
+    _layout()
+
+
+func new_source() -> void:
+    title = "GameOS   ·   " + m.db.title(m.source)
+    set_frame(m.frame)
+    refresh()
+
+
+func set_frame(texture):
+    view.texture = texture
+
+
+func _next():
+    if not m.deck.queue:
+        m._expand_pip()
+    m.next()
+
+
+func _layout():
+    if is_queued_for_deletion():
+        return
+    volume.visible = size.x >= 490
+    m.sync_quality()
+
+
+func _keyboard(event: InputEvent):
+    if event is InputEventKey and event.pressed:
+        if event.keycode == KEY_ESCAPE:
+            m._close_pip()
+        elif not m.key(event, true):
+            return
+        set_input_as_handled()
+
+
+func _tap(event: InputEvent):
+    if event is InputEventMouseButton and event.pressed:
+        match event.button_index:
+            MOUSE_BUTTON_LEFT: m.pause()
+            MOUSE_BUTTON_WHEEL_UP: m._volume(m.gain + 5.)
+            MOUSE_BUTTON_WHEEL_DOWN: m._volume(m.gain - 5.)
+
+
+func tick():
+    progress.set_value_no_signal(m.position())
+
+
+func refresh():
+    W.update(progress, m)
+    var waiting: bool = m.waiting()
+    var action := "reload" if m.player.get("ended", false) or m.player.has("error") else ("play" if waiting else "pause")
+    play_button.icon = W.icon(action, U.INK)
+    play_button.tooltip_text = ("Play" if waiting else "Pause") + "    Space"
+    prev_button.tooltip_text = ("Previous" if m.deck.previous else "Restart") + "    B"
+    next_button.tooltip_text = ("Next" if m.deck.queue else "Choose what plays next") + "    N"
+    time.text = W.clocks(m) if size.x >= 391 else U.num_time(m.position())
+    volume.set_value_no_signal(m.gain)
+    mute_button.icon = W.icon("mute" if m.gain == .0 else "volume", W.LIGHT)
+    mute_button.tooltip_text = ("Unmute" if m.gain == .0 else "Mute") + "    M"
+    caption_button.icon = W.icon("captions", W.ACTIVE if int(m.player.get("subtitle", 0)) > 0 else W.LIGHT)

@@ -1,0 +1,1001 @@
+{
+  "house": {
+    "name": "Seashell cottage",
+    "section": "Homes",
+    "size": [
+      5.8,
+      4.4,
+      4.4
+    ],
+    "yard": true,
+    "room": true
+  },
+  "shop": {
+    "name": "Studio house",
+    "section": "Homes",
+    "size": [
+      5.8,
+      4.4,
+      4.4
+    ],
+    "yard": true,
+    "room": true
+  },
+  "wall": {
+    "name": "Panel wall",
+    "section": "Homes",
+    "size": [
+      2,
+      0.16,
+      2.64
+    ],
+    "segment": true
+  },
+  "window": {
+    "name": "Bay window",
+    "section": "Homes",
+    "size": [
+      2,
+      0.16,
+      2.64
+    ],
+    "segment": true
+  },
+  "door": {
+    "name": "Dutch door",
+    "section": "Homes",
+    "size": [
+      2,
+      0.16,
+      2.64
+    ],
+    "segment": true
+  },
+  "arch": {
+    "name": "Open arch",
+    "section": "Homes",
+    "size": [
+      2,
+      0.16,
+      2.64
+    ],
+    "segment": true
+  },
+  "roof": {
+    "name": "Tiled roof",
+    "section": "Homes",
+    "size": [
+      2,
+      2,
+      0.71
+    ],
+    "roof": true,
+    "yard": true
+  },
+  "floor": {
+    "name": "Floor brush",
+    "section": "Homes",
+    "size": [
+      1,
+      1,
+      0.02
+    ],
+    "paint": true
+  },
+  "path": {
+    "name": "Garden path",
+    "section": "Garden",
+    "size": [
+      1,
+      1,
+      0.02
+    ],
+    "paint": true
+  },
+  "fence": {
+    "name": "Picket fence",
+    "section": "Garden",
+    "size": [
+      2,
+      0.16,
+      0.93
+    ],
+    "segment": true
+  },
+  "gate": {
+    "name": "Garden gate",
+    "section": "Garden",
+    "size": [
+      2,
+      0.16,
+      0.97
+    ],
+    "segment": true
+  },
+  "pear_tree": {
+    "name": "Pear tree",
+    "section": "Garden",
+    "size": [
+      1.12,
+      1.12,
+      3.4
+    ],
+    "collision": [
+      0.53,
+      0.53
+    ],
+    "yard": true
+  },
+  "fir": {
+    "name": "Evergreen",
+    "section": "Garden",
+    "size": [
+      1.12,
+      1.12,
+      3.4
+    ],
+    "collision": [
+      0.69,
+      0.69
+    ],
+    "yard": true
+  },
+  "bush": {
+    "name": "Hydrangea",
+    "section": "Garden",
+    "size": [
+      1.1,
+      0.84,
+      0.75
+    ],
+    "collision": [
+      0.89,
+      0.66
+    ]
+  },
+  "flowers": {
+    "name": "Daisies",
+    "section": "Garden",
+    "size": [
+      0.68,
+      0.68,
+      0.48
+    ],
+    "walk": true
+  },
+  "rock": {
+    "name": "River stone",
+    "section": "Garden",
+    "size": [
+      1.26,
+      1.1,
+      0.82
+    ],
+    "collision": [
+      1.13,
+      0.97
+    ]
+  },
+  "lamp": {
+    "name": "Harbour light",
+    "section": "Garden",
+    "size": [
+      0.5,
+      0.5,
+      2.5
+    ],
+    "collision": [
+      0.3,
+      0.3
+    ]
+  },
+  "mailbox": {
+    "name": "Post box",
+    "section": "Garden",
+    "size": [
+      0.56,
+      0.55,
+      1.26
+    ]
+  },
+  "desk": {
+    "name": "Oak workbench",
+    "section": "Studio",
+    "size": [
+      2.52,
+      1,
+      0.86
+    ],
+    "surface": true
+  },
+  "computer": {
+    "name": "Computer",
+    "section": "Studio",
+    "size": [
+      1.02,
+      0.52,
+      0.83
+    ],
+    "small": true,
+    "capacity": 1,
+    "accept": [
+      "usb"
+    ]
+  },
+  "keyboard": {
+    "name": "Custom keys",
+    "section": "Studio",
+    "size": [
+      0.84,
+      0.29,
+      0.085
+    ],
+    "small": true
+  },
+  "printer": {
+    "name": "3D printer",
+    "section": "Studio",
+    "size": [
+      1.17,
+      1.05,
+      1.36
+    ]
+  },
+  "usb": {
+    "name": "USB drive",
+    "section": "Studio",
+    "size": [
+      0.36,
+      0.18,
+      0.12
+    ],
+    "small": true,
+    "capacity": 256,
+    "accept": [
+      "file",
+      "link",
+      "code_pin"
+    ]
+  },
+  "lamp_desk": {
+    "name": "Reading lamp",
+    "section": "Studio",
+    "size": [
+      0.44,
+      0.4,
+      0.66
+    ],
+    "small": true
+  },
+  "link": {
+    "name": "Web compass",
+    "section": "Studio",
+    "size": [
+      0.41,
+      0.35,
+      0.52
+    ],
+    "small": true
+  },
+  "tv": {
+    "name": "Tape deck TV",
+    "section": "Media",
+    "size": [
+      1.86,
+      0.67,
+      1.31
+    ],
+    "capacity": 1,
+    "accept": [
+      "tape"
+    ]
+  },
+  "wall_cinema": {
+    "name": "Wall cinema",
+    "section": "Media",
+    "size": [
+      1.74,
+      0.096,
+      1.10
+    ],
+    "wall": true,
+    "capacity": 1,
+    "accept": [
+      "photo",
+      "tape"
+    ]
+  },
+  "frame": {
+    "name": "Photo stand",
+    "section": "Media",
+    "size": [
+      0.9,
+      0.32,
+      0.83
+    ],
+    "small": true,
+    "capacity": 1,
+    "accept": [
+      "photo"
+    ]
+  },
+  "wall_frame": {
+    "name": "Gallery frame",
+    "section": "Media",
+    "size": [
+      1.32,
+      0.08,
+      1.04
+    ],
+    "wall": true,
+    "capacity": 1,
+    "accept": [
+      "photo"
+    ]
+  },
+  "tuner": {
+    "name": "Cove Radio",
+    "section": "Media",
+    "size": [0.66, 0.32, 0.55],
+    "small": true
+  },
+  "radio": {
+    "name": "Stereo",
+    "section": "Media",
+    "size": [
+      0.71,
+      0.38,
+      0.51
+    ],
+    "small": true,
+    "capacity": 1,
+    "accept": [
+      "disc"
+    ]
+  },
+  "case": {
+    "name": "Travel chest",
+    "section": "Storage",
+    "size": [
+      1.12,
+      0.62,
+      0.7
+    ],
+    "capacity": 36,
+    "accept": [
+      "small"
+    ]
+  },
+  "basket": {
+    "name": "Woven basket",
+    "section": "Storage",
+    "size": [
+      0.88,
+      0.8,
+      0.84
+    ],
+    "capacity": 18,
+    "accept": [
+      "small"
+    ]
+  },
+  "display_rack": {
+    "name": "Display rack",
+    "section": "Storage",
+    "size": [
+      2.24,
+      0.64,
+      1.74
+    ],
+    "surface": true,
+    "shelves": {
+      "levels": [0.30, 1.02, 1.74],
+      "width": 1.96,
+      "depth": 0.62,
+      "thickness": 0.08
+    }
+  },
+  "shelf": {
+    "name": "Oak shelves",
+    "section": "Storage",
+    "size": [
+      1.58,
+      0.55,
+      1.88
+    ],
+    "capacity": 48,
+    "accept": [
+      "small"
+    ]
+  },
+  "plant": {
+    "name": "Potted palm",
+    "section": "Homeware",
+    "size": [
+      0.62,
+      0.62,
+      0.97
+    ],
+    "small": true
+  },
+  "sofa": {
+    "name": "Cloud sofa",
+    "section": "Homeware",
+    "size": [
+      2.14,
+      0.96,
+      1.15
+    ],
+    "seat": true
+  },
+  "chair": {
+    "name": "Studio chair",
+    "section": "Homeware",
+    "size": [
+      0.84,
+      0.8,
+      1.04
+    ],
+    "seat": true
+  },
+  "bed": {
+    "name": "Quilt bed",
+    "section": "Homeware",
+    "size": [
+      1.62,
+      2.35,
+      1.33
+    ],
+    "seat": true
+  },
+  "table": {
+    "name": "Tea table",
+    "section": "Homeware",
+    "size": [
+      1.46,
+      1.46,
+      0.72
+    ],
+    "surface": true
+  },
+  "rug": {
+    "name": "Woven rug",
+    "section": "Homeware",
+    "size": [
+      2.8,
+      1.9,
+      0.02
+    ],
+    "walk": true,
+    "under": true
+  },
+  "code_pin": {
+    "name": "Source pin",
+    "section": "Files",
+    "size": [0.48, 0.24, 0.51],
+    "small": true
+  },
+  "photo": {
+    "name": "Photograph",
+    "section": "Files",
+    "size": [
+      0.47,
+      0.18,
+      0.53
+    ],
+    "small": true,
+    "file": true
+  },
+  "tape": {
+    "name": "Videotape",
+    "section": "Files",
+    "size": [
+      0.51,
+      0.16,
+      0.29
+    ],
+    "small": true,
+    "file": true
+  },
+  "disc": {
+    "name": "Record",
+    "section": "Files",
+    "size": [
+      0.39,
+      0.13,
+      0.39
+    ],
+    "small": true,
+    "file": true
+  },
+  "paper": {
+    "name": "Document",
+    "section": "Files",
+    "size": [
+      0.38,
+      0.15,
+      0.48
+    ],
+    "small": true,
+    "file": true
+  },
+  "code": {
+    "name": "Source cartridge",
+    "section": "Files",
+    "size": [
+      0.42,
+      0.16,
+      0.42
+    ],
+    "small": true,
+    "file": true
+  },
+  "archive": {
+    "name": "Parcel",
+    "section": "Files",
+    "size": [
+      0.4,
+      0.32,
+      0.36
+    ],
+    "small": true,
+    "file": true
+  },
+  "fan": {
+    "name": "Breeze fan",
+    "section": "Studio",
+    "size": [
+      0.66,
+      0.42,
+      0.72
+    ],
+    "small": true
+  },
+  "hub": {
+    "name": "Smart hub",
+    "section": "Studio",
+    "size": [
+      0.81,
+      0.51,
+      0.58
+    ],
+    "small": true
+  },
+  "koi_pond": {
+    "name": "Koi pond",
+    "section": "Garden",
+    "size": [
+      3.6,
+      2.92,
+      1.18
+    ],
+    "collision": [
+      3.38,
+      2.63
+    ],
+    "yard": true
+  },
+  "cherry_tree": {
+    "name": "Cherry tree",
+    "section": "Garden",
+    "size": [
+      1.36,
+      1.36,
+      3.65
+    ],
+    "collision": [
+      0.66,
+      0.66
+    ],
+    "yard": true
+  },
+  "rose_arch": {
+    "name": "Rose arch",
+    "section": "Garden",
+    "size": [
+      2,
+      0.28,
+      2.78
+    ],
+    "segment": true,
+    "yard": true
+  },
+  "garden_bench": {
+    "name": "Garden bench",
+    "section": "Garden",
+    "size": [
+      1.96,
+      0.78,
+      1.08
+    ],
+    "seat": true
+  },
+  "parasol": {
+    "name": "Parasol",
+    "section": "Garden",
+    "size": [
+      0.82,
+      0.82,
+      2.83
+    ],
+    "collision": [
+      0.46,
+      0.46
+    ],
+    "yard": true
+  },
+  "hedge": {
+    "name": "Tea hedge",
+    "section": "Garden",
+    "size": [
+      2,
+      0.57,
+      0.98
+    ],
+    "collision": [
+      2,
+      0.52
+    ],
+    "segment": true,
+    "yard": true
+  },
+  "tulips": {
+    "name": "Tulips",
+    "section": "Garden",
+    "size": [
+      0.76,
+      0.68,
+      0.58
+    ],
+    "walk": true
+  },
+  "sunflowers": {
+    "name": "Sunflowers",
+    "section": "Garden",
+    "size": [
+      0.88,
+      0.72,
+      1.1
+    ],
+    "walk": true
+  },
+  "stepping_stones": {
+    "name": "River steps",
+    "section": "Garden",
+    "size": [
+      1,
+      2,
+      0.034
+    ],
+    "walk": true,
+    "under": true
+  },
+  "picnic": {
+    "name": "Picnic",
+    "section": "Garden",
+    "size": [
+      2.24,
+      1.64,
+      0.74
+    ],
+    "collision": [
+      1.86,
+      1.19
+    ]
+  },
+  "stone_lantern": {
+    "name": "Stone lantern",
+    "section": "Garden",
+    "size": [
+      0.81,
+      0.81,
+      1.44
+    ],
+    "collision": [
+      0.65,
+      0.65
+    ]
+  },
+  "windmill": {
+    "name": "Windmill",
+    "section": "Garden",
+    "size": [
+      2,
+      1.96,
+      3.13
+    ],
+    "collision": [
+      1.82,
+      1.88
+    ],
+    "yard": true
+  },
+  "pdf": {
+    "name": "Bound report",
+    "section": "Files",
+    "size": [
+      0.42,
+      0.17,
+      0.52
+    ],
+    "small": true,
+    "file": true
+  },
+  "sheet": {
+    "name": "Ledger",
+    "section": "Files",
+    "size": [
+      0.47,
+      0.18,
+      0.51
+    ],
+    "small": true,
+    "file": true
+  },
+  "model": {
+    "name": "Scale model",
+    "section": "Files",
+    "size": [
+      0.54,
+      0.37,
+      0.44
+    ],
+    "small": true,
+    "file": true
+  },
+  "mail": {
+    "name": "Sealed letter",
+    "section": "Files",
+    "size": [
+      0.49,
+      0.15,
+      0.35
+    ],
+    "small": true,
+    "file": true
+  },
+  "sorter": {
+    "name": "Post sorter",
+    "section": "Studio",
+    "size": [
+      1.04,
+      0.76,
+      0.75
+    ],
+    "small": true,
+    "capacity": 48,
+    "accept": [
+      "file",
+      "link"
+    ]
+  },
+  "plotter": {
+    "name": "Photo plotter",
+    "section": "Studio",
+    "size": [
+      1.08,
+      0.83,
+      0.72
+    ],
+    "small": true,
+    "capacity": 1,
+    "accept": [
+      "photo"
+    ]
+  },
+  "nas": {
+    "name": "Network storage",
+    "section": "Studio",
+    "size": [
+      0.79,
+      0.64,
+      0.61
+    ],
+    "small": true,
+    "capacity": 256,
+    "accept": [
+      "file",
+      "link"
+    ]
+  },
+  "toolbox": {
+    "name": "Craft caddy",
+    "section": "Studio",
+    "size": [
+      0.73,
+      0.45,
+      0.59
+    ],
+    "small": true
+  },
+  "wall_shelf": {
+    "name": "Souvenir shelf",
+    "section": "Homeware",
+    "size": [
+      1.44,
+      0.31,
+      0.83
+    ],
+    "wall": true
+  },
+  "hanging_vines": {
+    "name": "Trailing pothos",
+    "section": "Homeware",
+    "size": [
+      0.86,
+      0.32,
+      1.42
+    ],
+    "wall": true
+  },
+  "wall_clock": {
+    "name": "Harbour clock",
+    "section": "Homeware",
+    "size": [
+      0.78,
+      0.155,
+      0.78
+    ],
+    "wall": true
+  },
+  "wall_light": {
+    "name": "Petal sconce",
+    "section": "Homeware",
+    "size": [
+      0.39,
+      0.34,
+      0.66
+    ],
+    "wall": true
+  },
+  "calendar": {
+    "name": "Island calendar",
+    "section": "Homeware",
+    "size": [
+      0.84,
+      0.16,
+      0.99
+    ],
+    "wall": true
+  },
+  "book_divider": {
+    "name": "Library divider",
+    "section": "Storage",
+    "size": [
+      1.94,
+      0.5,
+      1.76
+    ],
+    "capacity": 32,
+    "accept": [
+      "small"
+    ]
+  },
+  "desk_chair": {
+    "name": "Velvet swivel",
+    "section": "Homeware",
+    "size": [
+      0.98,
+      0.96,
+      1.16
+    ],
+    "seat": true
+  },
+  "workbench": {
+    "name": "Maker desk",
+    "section": "Studio",
+    "size": [
+      2.7,
+      1.08,
+      0.86
+    ],
+    "surface": true,
+    "capacity": 30,
+    "accept": [
+      "small"
+    ]
+  },
+  "floor_plant": {
+    "name": "Bird of paradise",
+    "section": "Homeware",
+    "size": [
+      1.27,
+      1.26,
+      1.95
+    ],
+    "collision": [
+      0.73,
+      0.73
+    ]
+  },
+  "tea_table": {
+    "name": "Tatami table",
+    "section": "Homeware",
+    "size": [
+      1.72,
+      0.98,
+      0.49
+    ],
+    "surface": true,
+    "capacity": 12,
+    "accept": [
+      "small"
+    ]
+  },
+  "board": {
+    "name": "Research board",
+    "section": "Studio",
+    "size": [
+      2.1,
+      0.72,
+      1.95
+    ]
+  },
+  "water": {
+    "name": "Stream",
+    "section": "Garden",
+    "size": [
+      1,
+      1,
+      0.02
+    ],
+    "paint": true,
+    "yard": true
+  },
+  "meadow": {
+    "name": "Meadow",
+    "section": "Garden",
+    "size": [
+      1,
+      1,
+      0.02
+    ],
+    "paint": true,
+    "yard": true
+  },
+  "crest_rug": {
+    "name": "Patchwork rug",
+    "section": "Homeware",
+    "size": [
+      1.92,
+      1.92,
+      0.04
+    ],
+    "walk": true,
+    "under": true
+  },
+  "garden_flag": {
+    "name": "Garden standard",
+    "section": "Garden",
+    "size": [
+      1.06,
+      0.4,
+      2.14
+    ]
+  },
+  "studio_sign": {
+    "name": "Studio sign",
+    "section": "Studio",
+    "size": [
+      1.08,
+      0.56,
+      1.5
+    ]
+  },
+  "keypad": {
+    "name": "Desk keys",
+    "section": "Studio",
+    "size": [
+      0.414,
+      0.39,
+      0.145
+    ],
+    "small": true
+  },
+  "cabinet": {
+    "name": "Archive cabinet",
+    "section": "Storage",
+    "size": [1.23, 0.76, 1.36]
+  }
+}
+

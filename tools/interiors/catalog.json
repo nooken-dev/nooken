@@ -1,0 +1,116 @@
+{
+  "wall_shelf": {
+    "name": "Souvenir shelf",
+    "section": "Homeware",
+    "size": [
+      1.44,
+      0.31,
+      0.83
+    ],
+    "wall": true
+  },
+  "hanging_vines": {
+    "name": "Trailing pothos",
+    "section": "Homeware",
+    "size": [
+      0.86,
+      0.32,
+      1.42
+    ],
+    "wall": true
+  },
+  "wall_clock": {
+    "name": "Harbour clock",
+    "section": "Homeware",
+    "size": [
+      0.78,
+      0.155,
+      0.78
+    ],
+    "wall": true
+  },
+  "wall_light": {
+    "name": "Petal sconce",
+    "section": "Homeware",
+    "size": [
+      0.39,
+      0.34,
+      0.66
+    ],
+    "wall": true
+  },
+  "calendar": {
+    "name": "Island calendar",
+    "section": "Homeware",
+    "size": [
+      0.84,
+      0.16,
+      0.99
+    ],
+    "wall": true
+  },
+  "book_divider": {
+    "name": "Library divider",
+    "section": "Storage",
+    "size": [
+      1.94,
+      0.5,
+      1.76
+    ],
+    "capacity": 32,
+    "accept": [
+      "small"
+    ]
+  },
+  "desk_chair": {
+    "name": "Velvet swivel",
+    "section": "Homeware",
+    "size": [
+      0.98,
+      0.96,
+      1.16
+    ],
+    "seat": true
+  },
+  "workbench": {
+    "name": "Maker desk",
+    "section": "Studio",
+    "size": [
+      2.7,
+      1.08,
+      0.86
+    ],
+    "surface": true,
+    "capacity": 30,
+    "accept": [
+      "small"
+    ]
+  },
+  "floor_plant": {
+    "name": "Bird of paradise",
+    "section": "Homeware",
+    "size": [
+      1.27,
+      1.26,
+      1.95
+    ],
+    "collision": [
+      0.73,
+      0.73
+    ]
+  },
+  "tea_table": {
+    "name": "Tatami table",
+    "section": "Homeware",
+    "size": [
+      1.72,
+      0.98,
+      0.49
+    ],
+    "surface": true,
+    "capacity": 12,
+    "accept": [
+      "small"
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+# Puffin Bay · GameOS
+
+Puffin Bay is a third-person workspace for Windows. A computer opens a work corner. Its folder, browser tabs, editor, research board and Codex conversations follow the project. Photos, recordings, code and documents have their own places in the world.
+
+![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](evidence/native/arrival.png)
+
+[Watch a minute in the game with sound](evidence/native/A-morning-in-Puffin-Bay.mp4) · [Listen to Cove Radio](evidence/native/Cove-Radio.mp3)
+
+## Play
+
+Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.
+
+**To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). Click an empty screen or press **F8**, choose a numbered screen and select a running window. You can launch an app from the picker and choose it after returning to the game. Press **Esc** to walk again or **F9** to see performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
+
+The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web, contacting other devices and sending Codex prompts depend on your connections and accounts.
+
+Puffin Bay remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\GameOS.exe -- --reset-windows` from this folder.
+
+## Try a project
+
+1. **Make a desk.** Press **M → New corner**. Give it a name. Leave the folder blank for a private local project or link a folder on this computer. Keep shared [website sign-ins](docs/Browser.md#website-sign-ins) or use **Separate** for a different account. Choose **Build workstation** for just a desk, or **Build home** for a furnished study, workshop or media room. Preview a plot, rotate with **R**, then click the ground or choose **Build here**. Leave Builder with **B**.
+2. **Collect references.** Press **Ctrl + L**, visit a page and select a passage. The browser menu can pin it to the corner’s research board with its title and URL. Press **Ctrl + Shift + X** to [crop a picture](docs/Browser.md#take-a-page-photo) and keep it in a frame. **Ctrl + Shift + S** compares two pages. The split button opens code beside a page. Personalize a new tab with this project’s shortcuts and an island photograph.
+3. **Write and test.** Press **Ctrl + K** from the island. Use **Ctrl + P** to find a file, **Ctrl + N** for a new one and **Ctrl + S** to save. Use **Ctrl + Alt + P** on a saved file to make a [source pin](docs/IslandGuide.md#leave-a-source-pin) you can place on your desk. A terminal is available on demand. **Ctrl + Shift + J** opens Codex beside the editor or browser. A wide window fits all three. Review the page and code attachments before sending.
+4. **Come back later.** Use **Ctrl + Shift + Q** to return to the island from the browser or editor. **Ctrl + Space** resumes your last work view. Assign other projects to **Ctrl + 1–6** in Work corners. Add **Shift** to switch and resume work in one step.
+
+Mark a milestone with **M → Postcards**. Turn a photo, film still or capture of your work into a [project postcard](docs/Corners.md#make-a-project-postcard). Put the print on a shelf or frame it in your new home. Open the picture to resume that corner.
+
+If you quit with unsaved code, **Keep drafts and quit** preserves Workbench tabs under your Windows account without changing project files. Find the **Kept drafts** badge in Work corners the next time you play. For protection while the game is running, enable **Ctrl + , → Recover unsaved edits** in each corner’s editor. [Recovery](workbench/README.md#recover-unsaved-edits) is off by default. Save important work before making a backup.
+
+**Linked folders are live.** Saving in Workbench can change your actual project. Source pins remember live files and positions. Dropping a file on the island makes a separate managed copy. Try dropping a single picture onto a table or shelf. Dropping a folder offers to link it. Moving a prop changes its place in Puffin Bay.
+
+## Explore and build
+
+| Input on the island | What happens |
+| --- | --- |
+| WASD, arrows or click open ground | Walk. Hold Shift to run. A held item changes ground clicks to placement. |
+| Right drag, wheel, middle click | Orbit, zoom and reset the camera |
+| Click or E · right click or F | Use a prop or inspect its other actions |
+| Drag an item · R · Esc | Move a [portable item](docs/IslandGuide.md#drag-a-file), rotate it or cancel the move. Ctrl + Z / Y undoes or redoes a move. |
+| Tab · F1 · Esc | Open your phone, see the guide or go back. Esc on the island opens Settings with empty hands. |
+| I · 1–6 · X | Open Pockets, hold a quick item or place it |
+| Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside the browser and editor. |
+| Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |
+| Ctrl + V | [Preview clipboard contents](docs/IslandGuide.md#paste-into-pockets) as a picture, editable note or web compass |
+| B · T · C | Build, visit another island or take an in-game photograph |
+| Alt + 0 · Alt + 1–9 | View and run the project’s programmable desk keys |
+| Ctrl + J | Prompt Pip using the installed Codex CLI |
+
+Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it, drag over open ground to select a group and use **Shift + click** to adjust the selection. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
+
+## Listen
+
+Press **Tab** and tap the music strip for [Cove Radio](docs/Playback.md#cove-radio). Choose a station, take a record to play on the stereo or turn a sleeve into a framed picture. The radio pauses for audible websites, movies and your work apps. **Play at work** lets you choose which projects have music. **Own station** remembers the station, track and listening position for one project. Open **Settings → Sound** for separate effects, ambience and music levels. Directional sound turns nearby water, printing and garden chimes with the camera. **Steps & keys** adjusts footfalls independently and lets you audition four keyboards. Typing sounds start off in each work corner.
+
+[Listen to a short sampler](evidence/native/Cove-Radio.mp3) · [See the 13 original sleeves](tools/record_art/README.md)
+
+## Where things live
+
+An island file has a stable identity. A loose file stores its position and orientation in an island or room. On a table or [display rack](docs/IslandGuide.md#make-an-open-display) it keeps a local position, including shelf height and depth. Inside a case, frame, drive or device it follows the owner’s slot. The Rust extension validates the whole move, checks collisions and saves the revision before the scene updates. A USB prop is portable island storage. To transfer files to or from a real removable drive, use an import, export or linked project folder.
+
+The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory private. It includes the island index and previous revision, managed files and versions, local projects, browser data, device settings, conversations and work history. **Archive** puts files away and keeps their contents on disk. Use [Backup.cmd](Backup.cmd) with the game closed for a checked copy. [Restore.cmd](Restore.cmd) can restore to the same account and save path. Archives are unencrypted. Back up linked folders separately.
+
+## Guides
+
+| To do this | Read |
+| --- | --- |
+| Move around, store, restore and display files | [Island guide](docs/IslandGuide.md) |
+| Switch projects, assign shortcuts, put away finished work | [Work corners](docs/Corners.md) |
+| Manage sites, favorites, tabs, uploads, downloads and PiP | [Browser](docs/Browser.md) |
+| Edit code, preview Markdown, compare Git changes or use a terminal | [Workbench](workbench/README.md) |
+| Send tasks and connect project tools | [Codex and devices](docs/Connections.md) |
+| Program desk shortcuts or design custom decor | [Desk keys](docs/Keypad.md) and [Patterns](docs/Patterns.md) |
+| Watch local films, add captions or edit CSV data | [Playback](docs/Playback.md) and [Tables](docs/Tables.md) |
+| Connect lights and fans | [Home Assistant](docs/SmartHome.md) |
+| Recover work, check archive contents and understand exclusions | [Backups](docs/Backups.md) |
+
+## Build and verify from source
+
+Use an x64 Windows development environment with Rust 1.94 or later targeting MSVC, the Visual Studio C++ tools and Windows SDK, Node.js 22.18 or later, npm and the WebView2 Runtime. The full test suites also use FFmpeg on PATH. Existing game assets are ready to use. Blender is needed only to regenerate the modeled assets.
+
+From the project root in PowerShell, run the command that matches your task.
+
+```powershell
+.\Setup.cmd
+.\Setup.cmd --dev
+.\Setup.cmd --check --verify-web
+node tools/verify.mjs --public --compact
+```
+
+- Setup installs pinned Godot 4.8 tools and libmpv under `%LOCALAPPDATA%\GameOSTools`, plus the Windows templates under the Godot configuration directory. It builds and checks Workbench, compiles the Rust GDExtension and backup helper, imports assets and checks a staged export before publishing to `dist`.
+- **--dev** stops at an editor-ready [project.godot](island/project.godot). The bridge uses godot-rust with the 4.7 API on the 4.8 runtime. **--refresh-art** re-renders inventory miniatures, home previews and furnished room plans from real meshes.
+- **--check** adds Rust tests, formatting, Clippy and native integration suites. **--verify-web** checks example.org from the exported game and includes public web tests with **--check**. The **--compact** and **--web-audio** options also work with **--check**. **--offline** uses previously installed tools and cached dependencies. Close the running build and editor before updating their DLLs.
+- **verify.mjs** uses disposable profiles and local browser fixtures. **--public** includes live public web pages. **--compact** selects 1000 × 654. **--web-audio** also plays a quiet local movie through WebView2 to check music ducking. Logs and JSON reports are in `target/godot/checks`. **--native-windows** adds a two-launch check with the real island, browser and movie windows. Failed runs retain their isolated profiles. Use **--keep-profiles** to keep successful test data for debugging. The suites skip signed-in Codex tasks and physical device commands.
+- **node tools/tour/record.mjs** records the [guided walkthrough](tools/tour/README.md) with in-engine audio and a disposable character, project and island.
+- A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
+
+The game and UI live under [island](island/). [bridge](bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [workbench](workbench/) is the embedded editor. [backup](backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
+

@@ -1,0 +1,483 @@
+extends RefCounted
+const Streams=preload("res://streams/streams.gd")
+const U=preload("res://ui/paint.gd")
+const HOME_PREVIEWS=preload("res://art/build_homes.png")
+const HOME_CELL=Vector2(176,128)
+const HOME_HELP={
+    "project_home":"A furnished house with a computer linked to your project.",
+    "room":"Build walls and floors here. Choose the width and depth.",
+    "house":"An empty cottage you can enter and furnish."
+}
+const INSTRUCTIONS={
+    "select":"Drag the ground to select   ·   Drag a piece to move   ·   Shift-click to add   ·   Ctrl + S to save a set",
+    "place":"Click to place   ·   R to rotate   ·   Shift for fine placement",
+    "move":"Click to set it down   ·   R to rotate   ·   Esc to cancel",
+    "room":"Point at clear ground to preview your room   ·   R to rotate",
+    "erase":"Click to remove empty furniture or scenery",
+    "paint":"Choose a swatch, then click an object to repaint it",
+    "lift":"Click a prop to put it in your pockets",
+    "brush":"Drag to paint   ·   Hold Shift for a rectangle",
+    "scrub":"Drag across tiles to remove them"
+}
+const CATEGORIES=["Homes","Garden","Studio","Media","Storage","Homeware","Sets"]
+const NAMES={"project_home":"Project home","station":"Workstation","atelier":"Print shop","screening":"Movie night","select":"Select","room":"Quick room","erase":"Remove","paint":"Repaint","lift":"Pocket","scrub":"Lift tiles"}
+const SWATCHES=["42b7a7","f37f69","525971","ae8cc8","73b7dd","efb639"]
+const COLOURS=["319993","db6639","4c81c1","77a454","9b72b2","f2b73d"]
+var app
+var b
+var db
+var root
+var hint:Label
+var hint_shell:PanelContainer
+var dock:Control
+var buttons:={}
+var scroll_position:=0
+var category:=""
+var pending:=false
+var minimized:=false
+var counter:=0
+var query:=""
+var find_box:LineEdit
+var return_section:="Homes"
+var wants_focus:=false
+var list_row:HBoxContainer
+var visible_choices:=[]
+var pinned:Array=[]
+const SUGGEST={
+    "project_home":"furnished cottage study room workspace office workshop home cinema theater project",
+    "station":"computer project corner office laptop desk code",
+    "atelier":"print photo workflow sorter",
+    "screening":"cinema tv movie sofa",
+    "room":"house home walls roof",
+    "house":"home building cottage",
+    "shop":"studio house building",
+    "water":"brook pool stream river bridge timber crossing stepping stones estuary lagoon",
+    "meadow":"pasture flowers wildflowers moss clover daisies lavender buttercups grass poppy",
+    "keypad":"keyboard keys shortcut macro pad stream deck work",
+    "studio_sign":"logo pixel design pattern brand project plaque",
+    "crest_rug":"carpet paint pixel threads design pattern",
+    "garden_flag":"flag banner sign logo pixel design pattern",
+    "board":"notes pins research references cork board website bookmark",
+    "computer":"laptop desktop pc browser codex",
+    "printer":"3d machine",
+    "usb":"storage flash stick drive",
+    "frame":"photo picture image portrait",
+    "wall_frame":"photo picture image portrait",
+    "tv":"television vhs video movie",
+    "wall_cinema":"television tv vhs video movie animated portrait frame photo screen gallery",
+    "radio":"music audio stereo cd",
+    "tuner":"music radio headphones fm station mix songs audio soundtrack playlist",
+    "link":"web browser website",
+    "case":"storage chest trunk",
+    "shelf":"storage books",
+    "display_rack":"gallery shelf shelves storage open stand display bookcase media records photo files",
+    "lamp_desk":"lighting",
+    "speaker":"sound audio",
+    "fir":"tree",
+    "rose_arch":"flowers",
+    "tulips":"flowers",
+    "nas":"shared network drive",
+    "cabinet":"archive filing drawers restore store put away files",
+    "hub":"smart light automation",
+    "workbench":"computer desk table",
+    "floor":"flooring tile brush"
+}
+func setup(controller):
+    app=controller;db=app.db;b=app.builder
+    pinned=db.settings.get("build_pins",[])
+    b.refresh.connect(queue)
+    b.feedback.connect(_feedback)
+
+func queue():
+    if not pending:
+        pending=true
+        render.call_deferred()
+
+func render():
+    pending=false
+    if app.mode!="build":return
+    if b.only_place and (b.mode!="move" or not b.base or not db.objects.has(b.base[0].id)):
+        app.close_all()
+        return
+    if is_instance_valid(dock) and category==b.section:scroll_position=dock.scroll_horizontal
+    else:scroll_position=0
+    category=b.section
+    root=app.ui.action
+    U.clear(root)
+    buttons.clear()
+    var head=U.sheet(root,U.PAPER,26,12,10,7)
+    U.anchor(head,Control.PRESET_TOP_LEFT,Vector2(0,67),Vector2(27,24))
+    var line=U.row(head,7)
+    U.texture(line,app.ui.badge("build"),46)
+    U.txt(line,"Builder",25,U.INK,950)
+    U.gap(line,8)
+    if not b.only_place:
+        _icon(line,"undo","Undo   Ctrl + Z",b.history.bind(true)).disabled=db.history_index(true,db.area)<0
+        _icon(line,"redo","Redo   Ctrl + Y",b.history.bind(false)).disabled=db.history_index(false,db.area)<0
+        U.gap(line,6)
+    var step:float=b.STEPS[b.step_index]
+    var fine:bool=step<b.grid_spacing()
+    var grid_text:="Fine · %d cm"%roundi(step*100.) if fine else "%.2f m"%step
+    var grid_btn=U.button(line,grid_text,b.cycle_grid,U.MINT,U.PINE,"grid",43,12,16,17)
+    grid_btn.tooltip_text="Change snap size   G\nHold Shift for 1 cm furniture placement."
+    if fine:
+        grid_btn.tooltip_text="Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"%[roundi(step*100.),roundi(b.grid_spacing()*100.)]+grid_btn.tooltip_text
+    buttons.Grid=grid_btn
+    var roof=U.button(line,"Show roofs" if app.stage.hide_roofs else "Hide roofs",b.cycle_roofs,U.FOG,U.INK,"eye",43,12,16,17)
+    roof.tooltip_text="Toggle roof cutaway   H"
+    if not b.only_place:
+        buttons.Islands=_icon(line,"location","Visit or create an island",app.open.bind("islands"))
+    var done=U.button(root,"Done",app.close_all,U.PINE,U.WHITE,"check",60,25,26,21)
+    U.anchor(done,Control.PRESET_TOP_RIGHT,Vector2(137,60),Vector2(-28,23))
+    var tools=U.sheet(root,U.PAPER,26,10,10,6)
+    tools.visible=not b.only_place
+    U.anchor(tools,Control.PRESET_CENTER_LEFT,Vector2(0,0),Vector2(27,-52))
+    var toolset=U.col(tools,7)
+    for t in [["pointer","Select · Shift-click for groups","select"],["move","Move a selected piece · M","move"],["paint","Paint furniture and buildings","paint"],["bag","Put objects in your pockets","lift"],["grid","Lift a path or floor","scrub"],["trash","Remove scenery and empty furniture","erase"]]:
+        var active:bool=b.mode==t[2]
+        var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),51,U.TEAL if active else U.PAPER,U.WHITE if active else U.INK)
+        tool.disabled=t[2]=="move" and not b.selected
+    if b.selected and b.mode=="select":
+        _selection()
+    elif b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
+    var deep:int=84 if minimized or b.only_place else 206
+    var tray=U.sheet(root,U.PAPER,31,17,11,8)
+    var target_w=1110. if b.only_place else 1224.
+    U.anchor(tray,Control.PRESET_CENTER_BOTTOM,Vector2(target_w,deep),Vector2(0,-23))
+    var main=U.col(tray,7)
+    var tabs=U.row(main,8)
+    if not b.only_place:
+        if category=="Find":
+            _icon(tabs,"back","Back to categories",close_search)
+            U.glyph(tabs,"find",27,U.PINE)
+            find_box=U.input(tabs,"Find something to build…",query,44)
+            find_box.text_changed.connect(_query)
+            find_box.text_submitted.connect(_submit)
+            if wants_focus:
+                wants_focus=false
+                find_box.call_deferred("grab_focus")
+                find_box.call_deferred("select_all")
+            U.txt(tabs,"Enter to place    ·    Right-click to pin",16,U.SOFT,790)
+        else:
+            for group in CATEGORIES:
+                var selected:bool=b.section==group
+                var cat=U.button(tabs,group,_pick_category.bind(group),U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"",44,16,16,18)
+                buttons[group]=cat
+            U.gap(tabs)
+            buttons.Find=_icon(tabs,"find","Search everything    Ctrl + F",start_search)
+        buttons.Pins=U.round_btn(tabs,"pin","Pinned pieces    ·    Right-click a piece to pin it",_pick_category.bind("Pins"),45,U.PINE if category=="Pins" else U.FOG,U.WHITE if category=="Pins" else U.INK)
+        _icon(tabs,"folder","My layouts",app.modules.plans.library)
+        _icon(tabs,"up" if minimized else "down","Expand" if minimized else "Collapse",_collapse)
+    else:
+        U.texture(tabs,U.Art.item(db,b.base[0]),61)
+        U.trim(U.txt(tabs,db.title(b.base[0].id),21,U.INK,940))
+        U.txt(tabs,"Aim at a surface to set it down",17,U.SOFT,730)
+        U.button(tabs,"Cancel",app.close_all)
+    if not minimized and not b.only_place:
+        dock=U.scroll(main,124,true)
+        var choices=U.row(dock,8)
+        list_row=choices
+        visible_choices=[]
+        if category in ["Find","Pins"]:_results()
+        if category in ["Sets","Homes","Studio"] and db.outdoors(db.area):
+            _tile(choices,"project_home","Project home","shop" if b.home_plan==1 else "house")
+        if category=="Sets":
+            for entry in db.journal.layouts:
+                _tile(choices,entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style))
+            _tile(choices,"station","Workstation","computer")
+            _tile(choices,"atelier","Print shop","plotter")
+            _tile(choices,"screening","Movie night","tv")
+            _tile(choices,"room","Quick room","house")
+        if category=="Homes":_tile(choices,"room","Quick room","house")
+        if category=="Garden" and db.outdoors(db.area):
+            _tile(choices,"water","Stream","water")
+            _tile(choices,"meadow","Meadow","meadow")
+        if category=="Studio":
+            _tile(choices,"station","Workstation","computer")
+            _tile(choices,"atelier","Print shop","plotter")
+        if category=="Media":_tile(choices,"screening","Movie night","tv")
+        for kind in U.Art.IDS:
+            if kind in Streams.KINDS or not db.catalog.has(kind) or db.catalog[kind].section!=category:continue
+            var spec:Dictionary=db.catalog[kind]
+            if spec.get("yard",false) and not db.outdoors(db.area):continue
+            _tile(choices,kind,spec.name,kind)
+        dock.set_deferred("scroll_horizontal",scroll_position)
+    else:dock=null
+    hint_shell=U.sheet(root,Color("183f3dea"),19,16,9,4)
+    hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    hint=U.txt(hint_shell,"",17,U.WHITE,840)
+    U.anchor(hint_shell,Control.PRESET_CENTER_BOTTOM,Vector2(0,42),Vector2(0,-deep-36))
+    _feedback("",true)
+    b.fingerprint=""
+
+func _feedback(words:String,valid:bool):
+    if not is_instance_valid(hint):return
+    if buttons.has("PlaceHome") and is_instance_valid(buttons.PlaceHome):buttons.PlaceHome.disabled=not valid
+    hint.text=words if words else INSTRUCTIONS.get(b.mode,"")
+    hint.add_theme_color_override("font_color",U.WHITE if valid else Color("ffce9e"))
+    hint_shell.reset_size()
+    hint_shell.position.x=roundf((app.ui.screen.size.x-hint_shell.size.x)*.5)
+
+func _icon(p:Control,key:String,tooltip:String,click:Callable)->Button:
+    return U.round_btn(p,key,tooltip,click,45,U.FOG,U.INK)
+func _catalog_art(id:String,kind:String,style:int)->Texture2D:
+    # The first three columns are the furnished plans. The last two
+    # distinguish an in-place room from a house with a separate interior.
+    if id not in HOME_HELP:return U.Art.icon(kind,style)
+    var column:int=b.home_plan if id=="project_home" else (3 if id=="room" else 4)
+    var cutout:=AtlasTexture.new()
+    cutout.atlas=HOME_PREVIEWS
+    cutout.region=Rect2(Vector2(column,posmod(style,6))*HOME_CELL,HOME_CELL)
+    cutout.filter_clip=true
+    return cutout
+
+func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),style:=-1):
+    var active:bool=(id==b.kind or b.plan.get("uid","")==id) and b.mode!="move"
+    var tile=U.button(p,"",action if action.is_valid() else b.choose.bind(id),U.MINT if active else U.WHITE,U.PINE,"",112,0,18)
+    tile.custom_minimum_size.x=122.
+    tile.tooltip_text=label+("   ·   Right-click to unpin" if id in pinned else "   ·   Right-click to pin")
+    if id in HOME_HELP:tile.tooltip_text+="\n"+HOME_HELP[id]
+    tile.gui_input.connect(_pin_event.bind(id))
+    visible_choices.append(id)
+    if active:tile.add_theme_stylebox_override("normal",U.plate(U.MINT,18,0,0,0,U.TEAL,3))
+    var items=U.col(tile,0,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(items,3)
+    U.texture(items,_catalog_art(id,k,style if style>=0 else b.tint),77)
+    var caption=U.trim(U.txt(items,label,13 if label.length()>14 else 15,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER))
+    caption.tooltip_text=label
+    if id in pinned:
+        var icon=U.glyph(tile,"pin",19,Color("d38926"),true)
+        U.anchor(icon,Control.PRESET_TOP_RIGHT,Vector2(19,19),Vector2(-8,7))
+    buttons[id]=tile
+
+func start_search():
+    if b.only_place:return
+    if b.section=="Find" and is_instance_valid(find_box) and find_box.is_inside_tree():
+        find_box.grab_focus()
+        find_box.select_all()
+        return
+    if b.section!="Find":return_section=b.section
+    query=""
+    wants_focus=true
+    _pick_category("Find")
+
+func close_search():
+    wants_focus=false
+    query=""
+    _pick_category(return_section)
+
+func _query(value:String):
+    query=value
+    _results()
+    dock.scroll_horizontal=0
+
+func _submit(_value:String):
+    if not visible_choices:return
+    find_box.release_focus()
+    buttons[visible_choices.front()].pressed.emit()
+
+func _pin_event(event:InputEvent,id:String):
+    if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_RIGHT or not event.pressed:return
+    buttons[id].accept_event()
+    if id in pinned:pinned.erase(id)
+    else:pinned.append(id)
+    db.settings.build_pins=pinned
+    db.remember()
+    queue()
+
+func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bool:
+    if category=="Pins":return id in pinned
+    var haystack=(label+" "+id.replace("_"," ")+" "+section+" "+SUGGEST.get(id,"")).to_lower()
+    for word in terms:
+        if not haystack.contains(word):return false
+    return true
+
+func _rank(id:String,label:String,text:String)->int:
+    # Prefer the object itself ("Maker desk") over its accessories ("Desk
+    # keys"). The internal name also finds older names and generic nouns.
+    var title:=label.to_lower()
+    var key:=id.replace("_"," ").to_lower()
+    if title==text:return 0
+    if title.ends_with(" "+text):return 1
+    if key==text:return 2
+    var word:=" "+text+" "
+    if (" "+title+" ").contains(word):return 3
+    if title.contains(text):return 4
+    if (" "+SUGGEST.get(id,"")+" ").contains(word):return 5
+    if (" "+key+" ").contains(word):return 6
+    return 7
+
+func _results():
+    for id in visible_choices:buttons.erase(id)
+    visible_choices=[]
+    U.clear(list_row)
+    var terms:=query.strip_edges().replace("_"," ").to_lower().split(" ",false)
+    var options:=[]
+    for entry in db.journal.layouts:
+        if entry.get("yard",false) and not db.outdoors(db.area):continue
+        if _matches(entry.uid,entry.name,"Sets",terms):
+            options.append([entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style)])
+    if db.outdoors(db.area) and _matches("project_home","Project home","Homes Sets Studio",terms):
+        options.append(["project_home","Project home","house",Callable(),-1])
+    for id in ["room","station","atelier","screening"]:
+        if _matches(id,NAMES[id],"Sets",terms):
+            options.append([id,NAMES[id],{"room":"house","station":"computer","atelier":"plotter","screening":"tv"}[id],Callable(),-1])
+    for id in U.Art.IDS:
+        if not db.catalog.has(id):continue
+        var spec:Dictionary=db.catalog[id]
+        if not spec.section in CATEGORIES or (spec.get("yard",false) and not db.outdoors(db.area)):continue
+        if _matches(id,spec.name,spec.section,terms):options.append([id,spec.name,id,Callable(),-1])
+    if category=="Pins":
+        options.sort_custom(func(a,c):return pinned.find(a[0])<pinned.find(c[0]))
+    elif not terms.is_empty():
+        var text:=" ".join(terms)
+        var ranks:={}
+        for option in options:ranks[option[0]]=_rank(option[0],option[1],text)
+        options.sort_custom(func(a,c):
+            if ranks[a[0]]!=ranks[c[0]]:return ranks[a[0]]<ranks[c[0]]
+            return a[1]<c[1])
+    for entry in options:_tile(list_row,entry[0],entry[1],entry[2],entry[3],entry[4])
+    if options.is_empty():
+        U.gap(list_row,24)
+        U.glyph(list_row,"pin" if category=="Pins" else "find",35,U.TEAL)
+        U.txt(list_row,"Right-click a piece in the catalog to keep it here." if category=="Pins" else "No matches here. Try a shorter name.",19,U.SOFT,780)
+
+func _pick_category(next:String):
+    b.section=next
+    minimized=false
+    b.reset()
+func _collapse():
+    minimized=not minimized
+    queue()
+
+func _selection():
+    var id:String=b.selected[0]
+    var wrap=U.sheet(root,U.PAPER,27,18,17,8)
+    U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(274,416),Vector2(-27,-56))
+    var stack=U.col(wrap,7)
+    U.texture(stack,U.Art.item(db,db.objects[id]),74)
+    U.trim(U.txt(stack,db.title(id) if b.selected.size()==1 else "%d selected"%b.selected.size(),21,U.INK,940,HORIZONTAL_ALIGNMENT_CENTER))
+    U.button(stack,"Move   M",b.moving,U.PINE,U.WHITE,"move")
+    if not db.file_or_link(db.objects[id]):
+        var pair=U.row(stack,5)
+        U.stretch(U.button(pair,"Copy",b.copy_selection.bind(false),U.FOG,U.INK,"copy",43,9,14,17)).tooltip_text="Duplicate   Ctrl + D"
+        U.stretch(U.button(pair,"Save set",b.copy_selection.bind(true),U.FOG,U.INK,"folder",43,9,14,17)).tooltip_text="Save a layout   Ctrl + S"
+    if b.selected.size()>1:
+        var grouped=not db.objects[id].group.is_empty()
+        U.button(stack,"Ungroup" if grouped else "Group",b.make_group.bind(not grouped),U.MINT,U.PINE,"group")
+    else:U.button(stack,"Details",app.open.bind("item",{"id":id}),U.MINT,U.PINE,"more")
+    if b.can_pack():
+        U.button(stack,"Pocket",b.store_selected,U.FOG,U.INK,"bag")
+    if not db.spec(id).get("file",false):U.button(stack,"Remove",b.erase_selected,U.FOG,Color("ac4334"),"trash")
+    U.button(stack,"Clear selection",b.reset,U.CLEAR,U.PINE)
+func _placement():
+    var wrap=U.sheet(root,U.PAPER,26,16,15,7)
+    var group_move:bool=b.mode=="move" and b.base.size()>1
+    U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(231,168 if group_move else 245),Vector2(-27,-84 if b.mode=="room" else -55))
+    var stack=U.col(wrap,9)
+    var name:String=NAMES.get(b.kind,db.catalog.get(b.kind,{}).get("name",NAMES.get(b.mode,"Place")))
+    if b.kind=="layout":name=b.plan.name
+    if group_move:name="Move %d pieces"%b.base.size()
+    U.trim(U.txt(stack,name,21,U.INK,910,HORIZONTAL_ALIGNMENT_CENTER))
+    if b.mode in ["move","place","room"]:
+        var line=U.row(stack,3,BoxContainer.ALIGNMENT_CENTER)
+        _icon(line,"left","Rotate left",b.rotate.bind(false,-1.))
+        var value=U.txt(line,"%d°"%roundi(rad_to_deg(b.angle)),18,U.INK,810,HORIZONTAL_ALIGNMENT_CENTER)
+        value.custom_minimum_size.x=78
+        _icon(line,"rotate","Rotate   R · Shift + R for 15°",b.rotate)
+        if b.mode=="room":
+            for axis in ["width","depth"]:
+                var row=U.row(stack,5,BoxContainer.ALIGNMENT_CENTER)
+                _icon(row,"minus","Smaller",_resize.bind(axis,-1))
+                var reading=U.txt(row,"%s %d m"%["W" if axis=="width" else "D",2*(b.prefab_width if axis=="width" else b.prefab_depth)],17,U.INK,920,HORIZONTAL_ALIGNMENT_CENTER)
+                reading.custom_minimum_size.x=79
+                _icon(row,"plus","Larger",_resize.bind(axis,1))
+            if db.outdoors(db.area):
+                U.button(stack,"Roof included" if b.prefab_roof else "Open top",_toggle_top,U.MINT,U.PINE,"home",41,7,14,17)
+        elif b.mode=="place" and b.kind in b.Props.Patterns.IDS and app.pages.has("patterns"):
+            var options:Dictionary={"kind":b.kind,"style":b.tint}
+            if b.base and b.base[0].has("pattern"):options.pattern=b.base[0].pattern
+            U.button(stack,"Design pattern",app.open.bind("patterns",options),U.MINT,U.PINE,"paint",40,8,12,16)
+        elif b.kind=="layout":
+            U.txt(stack,"%d pieces"%b.plan.pieces.size(),16,U.SOFT,800,HORIZONTAL_ALIGNMENT_CENTER)
+            U.button(stack,"Original finishes",_reset_finishes,U.MINT,U.PINE,"paint",40,8,12,16)
+        elif b.kind=="project_home":
+            _project_plan(stack,wrap)
+        elif b.kind in b.SETS:
+            U.trim(U.txt(stack,db.project().name,15,U.PINE,860,HORIZONTAL_ALIGNMENT_CENTER))
+        elif group_move:
+            if b.tabletop_set():U.txt(stack,"Alt · Use the ground",16,U.SOFT,800,HORIZONTAL_ALIGNMENT_CENTER)
+        elif db.catalog[b.kind].get("small",false):
+            var z=U.row(stack,5,BoxContainer.ALIGNMENT_CENTER)
+            _icon(z,"down","Lower   [",_lift.bind(-.05))
+            var height=U.txt(z,"%.2f m"%b.lift,16,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER)
+            height.custom_minimum_size.x=80
+            _icon(z,"up","Raise   ]",_lift.bind(.05))
+    if b.mode in ["brush","scrub"]:
+        U.button(stack,["1 × 1 brush","3 × 3 brush","5 × 5 brush"][b.brush_radius],_radius,U.MINT,U.PINE,"paint")
+    if b.kind in Streams.KINDS:
+        var finishes=Streams.WATER if b.kind=="water" else Streams.MEADOW
+        U.txt(stack,finishes[b.tint],18,U.PINE,910,HORIZONTAL_ALIGNMENT_CENTER)
+        var palette=U.grid(stack,3,6)
+        palette.size_flags_horizontal=U.MID
+        for i in finishes.size():
+            var btn=U.button(palette,"",b.tint_to.bind(i),U.MINT if b.tint==i else U.WHITE,U.PINE,U.Art.icon(b.kind,i),58,0,15)
+            btn.tooltip_text=finishes[i]
+            btn.custom_minimum_size.x=59
+            btn.add_theme_constant_override("icon_max_width",55)
+            if b.tint==i:btn.add_theme_stylebox_override("normal",U.plate(U.MINT,14,0,0,0,U.TEAL,2))
+            buttons["swatch_"+str(i)]=btn
+    elif b.mode!="scrub" and not group_move:
+        var grid=U.grid(stack,6 if b.kind=="project_home" else 3,6 if b.kind=="project_home" else 9)
+        grid.size_flags_horizontal=U.MID
+        var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES
+        for i in 6:
+            var current:int=b.plan_dye if b.kind=="layout" else b.tint
+            var button=U.round_btn(grid,"check" if current==i else "","Finish %d"%(i+1),b.tint_to.bind(i),39 if b.kind=="project_home" else 46,Color(colors[i]),U.WHITE)
+            buttons["swatch_"+str(i)]=button
+            if current!=i:button.icon=null
+    if b.kind=="project_home":
+        var options=U.row(stack,6)
+        buttons.FindPlot=U.button(options,"Next plot" if b.plot_count>1 else "Find plot",b.find_plot,U.MINT,U.PINE,"location",46,8,15,16)
+        buttons.FindPlot.tooltip_text="Find clear ground and leave room for the front door"
+        U.stretch(buttons.FindPlot)
+        buttons.PlaceHome=U.button(options,"Build here",b.place_center,U.PINE,U.WHITE,"check",46,8,15,16)
+        buttons.PlaceHome.tooltip_text="Build at the center of the view. Click on the ground to place elsewhere."
+        U.stretch(buttons.PlaceHome)
+    U.button(stack,"Cancel",app.close_all if b.only_place else b.reset,U.FOG,U.INK,"close",42,10,16,17)
+
+func _project_plan(stack:Control,card:Control):
+    U.anchor(card,Control.PRESET_CENTER_RIGHT,Vector2(298,562),Vector2(-27,-79))
+    var choice=U.row(stack,6)
+    buttons.PreviousPlan=_icon(choice,"left","Previous layout",b.cycle_home.bind(-1))
+    U.trim(U.txt(choice,b.Homes.LABELS[b.home_plan],19,U.DARK,950,HORIZONTAL_ALIGNMENT_CENTER))
+    buttons.NextPlan=_icon(choice,"right","Next layout",b.cycle_home.bind(1))
+    var cut=AtlasTexture.new()
+    cut.atlas=load("res://art/plans/%d.jpg"%b.home_plan)
+    cut.region=Rect2((b.tint%3)*480,(b.tint/3)*302,480,302)
+    cut.filter_clip=true
+    var preview=U.texture(stack,cut,266,167)
+    preview.tooltip_text=b.Homes.BLURBS[b.home_plan]
+    preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    U.trim(U.txt(stack,db.project().name,18,U.PINE,860,HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(stack,b.Homes.BLURBS[b.home_plan],16,U.SOFT,750,HORIZONTAL_ALIGNMENT_CENTER))
+
+func _reset_finishes():
+    b.plan_dye=-1
+    b.fingerprint=""
+    queue()
+
+func _resize(axis:String,n:int):
+    if axis=="width":b.prefab_width=clampi(b.prefab_width+n,1,5)
+    else:b.prefab_depth=clampi(b.prefab_depth+n,1,5)
+    queue()
+func _toggle_top():
+    b.prefab_roof=not b.prefab_roof
+    queue()
+func _lift(v:float):
+    b.raise_by(v)
+    queue()
+func _radius():
+    b.brush_radius=(b.brush_radius+1)%3
+    queue()
+

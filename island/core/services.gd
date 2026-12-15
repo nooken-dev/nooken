@@ -1,0 +1,399 @@
+extends Node
+## Dispatches bounded native jobs. The main thread owns all Godot resources.
+## Imported bytes are copied on workers and exposed only after an atomic save.
+signal notice(text:String, glyph:String)
+signal printer_changed(which:int, data:Dictionary)
+signal agent_changed(project:String)
+signal inventory_changed
+signal arrived(holder:String,items:Array)
+signal landed(id:String)
+var db
+var callbacks:Dictionary={}
+var printer_data:Dictionary={}
+var printer_cooldowns:Dictionary={}
+# A pending request has a unique ticket. Device edits can move the ticket to
+# its new index or discard it before a late callback reaches this service.
+var printer_busy:Dictionary={}
+var _printer_ticket:=0
+var chats=preload("res://core/chats.gd").new()
+# Each work corner owns one independent stream, identified by the native job.
+# Keep references to the original task even when another corner opens.
+var turns:Dictionary={}
+var unseen:Dictionary={}
+var running_id:int:
+    get:return turn_id(primary_task()) if turns else 0
+
+var deliveries:Array=[]
+# Only filenames and reasons, only for this run. Review or clear in Pockets.
+var skipped_files:Array=[]
+var delivering:=false
+var pending:Dictionary={}
+var active_transfer:=""
+var first_install:=false
+var _welcome_started:=false
+const WELCOME_IDS=["gift_picture","gift_tape","gift_record","gift_snap","gift_letter","gift_table","gift_code"]
+var timers:=0.
+var auto_query:=true
+var persist_time:=0.
+var qa:=false
+
+func setup(database, isolated:bool):
+    db=database
+    qa=isolated
+    chats.setup(db)
+    for key in db.tasks:
+        var logs=db.tasks[key]
+        for entry in logs:
+            if entry.get("pending",false):
+                entry.pending=false
+                entry.state="Interrupted"
+                if not entry.response:entry.response="The game closed before this task returned."
+    first_install=not db.settings.get("souvenirs",false)
+    var known: Array=[]
+    for o in db.objects.values():
+        if o.has("asset"):known.append(o.asset)
+    for entry in db.archive.values():
+        if entry.item.has("asset"):known.append(entry.item.asset)
+    request("recover",{"known":known},_recover)
+    auto_query=not isolated and db.settings.get("query_devices",true)
+    if auto_query:query_devices()
+
+func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Callable())->int:
+    var result:Dictionary=JSON.parse_string(db.native.start(job,JSON.stringify(args)))
+    if result.has("error"):
+        if complete.is_valid():complete.call_deferred(result)
+        return 0
+    callbacks[int(result.id)]=[complete,progress]
+    return int(result.id)
+
+func cancel(id:int):
+    db.native.cancel(id)
+
+func _process(delta:float):
+    timers-=delta
+    if timers>0.:return
+    timers=.042
+    if not callbacks.is_empty():
+        var events:Array=JSON.parse_string(db.native.poll())
+        for event in events:
+            var id:=int(event.id)
+            if not callbacks.has(id):continue
+            var cbs:Array=callbacks[id]
+            var ongoing:bool=event.phase=="progress"
+            if not ongoing:callbacks.erase(id)
+            var cb:Callable=cbs[1 if ongoing else 0]
+            if cb.is_valid():cb.call(event.data)
+    if auto_query:query_devices()
+    if turns and Time.get_ticks_msec()*.001>persist_time:
+        db.persist("tasks",db.tasks)
+        persist_time=Time.get_ticks_msec()*.001+4.
+    if not delivering and deliveries:_next()
+
+func _recover(data:Dictionary):
+    if not data.get("items",[]).is_empty():
+        var slot:=0
+        var known:={}
+        var used:={}
+        for o in db.objects.values():
+            if o.has("asset"):known[o.asset]=true
+            if o.holder=="bag":used[int(o.slot)]=true
+        for row in db.archive.values():
+            if row.item.has("asset"):known[row.item.asset]=true
+        var changes:=[]
+        for m in data.items:
+            if known.has(m.asset):continue
+            while used.has(slot):slot+=1
+            changes.append(db.at_slot(db.file_item(m),"bag",slot))
+            slot+=1
+        if changes:
+            var problem:String=db.change({"put":changes})
+            if not problem:notice.emit("Recovered %d island files in pockets."%changes.size(),"bag")
+    if first_install:_souvenirs()
+
+func _souvenirs():
+    # The bundled film, two photos and soundtrack go through the same import
+    # pipeline as the user's files. A stable id prevents replacing moved gifts.
+    _welcome_started=true
+    var staging:String=db.root.path_join("Welcome")
+    DirAccess.make_dir_recursive_absolute(staging)
+    for gift in [
+        ["gift_picture","Spring","North Point.jpg","daylight"],
+        ["gift_tape","Tour","Welcome to Puffin Bay.mp4","bag"],
+        ["gift_record","Tidepool","Tidepool.ogg","bag"],
+        ["gift_snap","Pier","South pier.jpg","bag"],
+    ]:
+        if db.objects.has(gift[0]) or db.archive.has(gift[0]):continue
+        var file:String=staging.path_join(gift[2])
+        var res_path="res://art/samples/"+gift[1]+".bin"
+        if not FileAccess.file_exists(res_path):continue
+        if not FileAccess.file_exists(file):
+            var out=FileAccess.open(file,FileAccess.WRITE)
+            if out:
+                out.store_buffer(FileAccess.get_file_as_bytes(res_path))
+                out.close()
+        deliveries.append({"op":"import","params":{"path":file},"id":gift[0],"holder":gift[3],"quiet":true})
+    var note="Hello from Puffin Bay\n\nYou're holding a real text file. Edit this letter at a computer, store it on a USB drive, or put it on the shelf.\n\nPick a work corner from your phone to bring back its project files, browser tabs and Codex conversation. Drop any file onto the island to make a separate copy.\n\nSee you at the pier!\nPip"
+    if not db.objects.has("gift_letter") and not db.archive.has("gift_letter"):
+        deliveries.append({"op":"import","params":{"name":"Letter from Pip.txt","text":note},"id":"gift_letter","holder":"bag","quiet":true})
+    if not db.objects.has("gift_table") and not db.archive.has("gift_table"):
+        var planting="Plot,Plant,Color,Count,Light,Notes\r\nCottage gate,Lupine,Violet,8,Sun,Next to the letterbox\r\nBack step,Nasturtium,Orange,14,Sun,Climbing the trellis\r\nSouth pier,Sea thrift,Pink,12,Sun,Sheltered by rocks\r\nHill path,Hellebore,Cream,6,Shade,By the bench\r\nMill walk,Sunflower,Lemon,11,Sun,Tall variety\r\nKoi pond,Iris,Indigo,9,Partial shade,Divide in autumn\r\nOrchard,Bluebell,Blue,17,Shade,Under pear trees\r\n"
+        deliveries.append({"op":"import","params":{"name":"Garden plan.csv","text":planting},"id":"gift_table","holder":"bookcase","quiet":true})
+    if not db.objects.has("gift_code") and not db.archive.has("gift_code"):
+        deliveries.append({"op":"import","params":{"name":"tides.ts","text":"// A small notebook from the island\nexport function tideAt(hour: number): number {\n  const angle = hour * Math.PI * 2 / 12.42\n  return Math.round(100 * Math.cos(angle))\n}\n"},"id":"gift_code","holder":"trunk","quiet":true})
+    if not deliveries and not delivering:_finish_welcome()
+
+func _finish_welcome():
+    # Deliveries can also arrive from Windows while recovery is running.
+    # Only declare success once all seven starter files have been saved.
+    first_install=false
+    for id in WELCOME_IDS:
+        if not db.objects.has(id) and not db.archive.has(id):
+            notice.emit("A welcome item couldn’t be saved. We’ll try again next time.","help")
+            return
+    db.settings.souvenirs=true
+    db.remember()
+
+func inbox(corner:="")->String:
+    var project:Dictionary=db.projects.get(corner if corner else db.active,{})
+    var selected:String=project.get("inbox","")
+    if db.objects.get(selected,{}).get("kind")=="sorter" and db.outermost(selected)!="bag":return selected
+    return "bag"
+
+func queue_import(paths:PackedStringArray,holder:="bag",op:="import",spot:Dictionary={}):
+    var files:=[]
+    for path in paths:
+        if DirAccess.dir_exists_absolute(path):
+            notice.emit("Choose a project folder from Work corners to edit it in place.","folder")
+            continue
+        if op=="import" and paths.size()>1:
+            files.append(path)
+        else:
+            var delivery={"op":op,"params":{"path":path},"holder":holder}
+            if spot and op=="import" and paths.size()==1 and holder=="bag":delivery.spot=spot
+            deliveries.append(delivery)
+    # One worker and one world revision per group. The caller can still
+    # select any number of loose files. Each ZIP has its own transaction.
+    for i in range(0,files.size(),64):
+        var group:=files.slice(i,i+64)
+        deliveries.append({"op":"file_set","params":{"paths":group,"name":"Copying %d files"%group.size()},"holder":holder})
+
+func new_note(name:String,value:String=""):
+    deliveries.append({"op":"import","params":{"name":name,"text":value},"holder":"bag"})
+
+func _next():
+    pending=deliveries.pop_front()
+    delivering=true
+    var params:Dictionary=pending.params
+    if not pending.get("quiet",false):active_transfer=params.get("path",params.get("name","")).get_file()
+    request(pending.op,params,_delivered,_import_progress)
+
+func _import_progress(data):
+    if pending.get("quiet",false):return
+    if data.has("copy_index"):
+        pending.current="%d / %d   ·   %s"%[data.copy_index,data.count,data.name]
+        active_transfer=pending.current
+    if data.has("bytes") and data.total>0:
+        active_transfer="%d%%   ·   %s"%[int(data.bytes*100./data.total),pending.get("current","Copying")]
+
+func _delivered(data:Dictionary):
+    delivering=false
+    active_transfer=""
+    _commit_delivery(data)
+    if first_install and _welcome_started and not deliveries:_finish_welcome()
+
+func _commit_delivery(data:Dictionary):
+    if data.has("error"):
+        notice.emit(data.error,"help")
+        return
+    var skipped:Array=data.get("skipped",[])
+    skipped_files.append_array(skipped)
+    var items:Array=data.get("items",[data])
+    var requested:String=pending.get("holder","bag")
+    var capacity:=int(db.spec(requested).get("capacity",0))
+    var used:={"bag":{}}
+    var cursor:={"bag":0}
+    used[requested]={}
+    cursor[requested]=0
+    for stored:Dictionary in db.objects.values():
+        if used.has(stored.holder):used[stored.holder][int(stored.slot)]=true
+    var updates:Array=[]
+    var batches:={}
+    for m in items:
+        var o:Dictionary=db.file_item(m)
+        if pending.has("id"):o.id=pending.id
+        # Reserve independent slots. A rejected file doesn't redirect later
+        # compatible items, and each tray hears only about its own arrivals.
+        var holder:String=requested if db.accepts(requested,o) else "bag"
+        while used[holder].has(cursor[holder]):cursor[holder]+=1
+        if holder!="bag" and cursor[holder]>=capacity:
+            holder="bag"
+            while used[holder].has(cursor[holder]):cursor[holder]+=1
+        var item:Dictionary=db.at_slot(o,holder,cursor[holder])
+        cursor[holder]+=1
+        updates.append(item)
+        if not batches.has(holder):batches[holder]=[]
+        batches[holder].append(item)
+    if updates.size()==1 and pending.has("spot"):
+        var placed:Dictionary=preload("res://core/landing.gd").candidate(db,pending.spot,updates[0])
+        if placed and not db.change({"put":[placed]},true,false,false,{"direct":true,"landing":updates[0]}):
+            landed.emit(placed.id)
+            inventory_changed.emit()
+            return
+    if updates:
+        var problem:String=db.change({"put":updates})
+        if problem:
+            notice.emit(problem,"help")
+            return
+        if not pending.get("quiet",false):
+            if batches.size()==1:
+                notice.emit(("%s · "%updates[0].name if updates.size()==1 else "%d items · "%updates.size())+db.title(updates[0].holder),"bag")
+            else:
+                notice.emit("%d in %s · %d in Pockets"%[batches[requested].size(),db.title(requested),batches.bag.size()],"bag")
+            for tray:String in batches:
+                if tray!="bag":arrived.emit(tray,batches[tray])
+    if skipped:
+        notice.emit("%d copied, %d skipped   ·   Check Pockets"%[updates.size(),skipped.size()],"help")
+    if skipped or updates:inventory_changed.emit()
+
+func export_item(id:String,path:String):
+    if not db.objects.has(id):return
+    var args={"path":path}
+    var o:Dictionary=db.objects[id]
+    if o.kind=="usb":args.items=db.inside(id).filter(func(item):return item.kind!="code_pin")
+    else:args.asset=o.asset
+    active_transfer="Exporting "+db.title(id)
+    request("export",args,func(res):
+        active_transfer=""
+        if res.has("error"):notice.emit(res.error,"help")
+        else:notice.emit("Exported "+res.path.get_file(),"check")
+    )
+
+func query_devices(force:=false):
+    for i in db.devices.printers.size():_query_printer(i,force)
+
+func query_printer(uid:String):
+    if not uid:return
+    for i in db.devices.printers.size():
+        if db.devices.printers[i].get("id")==uid:
+            _query_printer(i,true)
+            return
+
+func _query_printer(index:int,force:bool):
+    if printer_busy.has(index):return
+    if not force and Time.get_ticks_msec()<printer_cooldowns.get(index,0):return
+    var host:String=db.devices.printers[index].host
+    _printer_ticket+=1
+    printer_busy[index]=_printer_ticket
+    request("printer",{"host":host},_finish_print.bind(_printer_ticket,host))
+
+func _finish_print(data:Dictionary,ticket:int,host:String):
+    var index:Variant=printer_busy.find_key(ticket)
+    if index==null:return
+    printer_busy.erase(index)
+    _received_print(data,index,host)
+
+func _received_print(data:Dictionary,which:int,host:String):
+    if which<0 or which>=db.devices.printers.size() or host!=db.devices.printers[which].host:return
+    printer_data[which]=data
+    var interval:=27000 if data.has("error") else (2300 if data.get("state")=="printing" else 12000)
+    printer_cooldowns[which]=Time.get_ticks_msec()+interval
+    printer_changed.emit(which,data)
+
+func turn_id(project:String)->int:
+    return int(turns[project].id) if turns.has(project) else 0
+
+func primary_task()->String:
+    if turns.has(db.active):return db.active
+    if turns:return turns.keys().front()
+    return unseen.keys().back() if unseen else ""
+
+func summary(key:String)->String:
+    if turns.has(key):
+        return "Stopping…" if turns[key].stopping else str(turns[key].task.state)
+    if unseen.has(key):return str(unseen[key].state)
+    return ""
+
+func status_title(key:String)->String:
+    if turns.size()>1:return "Codex  ·  %d active"%turns.size()
+    if turns.has(key):return "Codex  ·  "+summary(key).left(18)
+    if turns:return "Codex  ·  1 active"
+    return "Codex"
+
+func mark_read(key:String):
+    if unseen.erase(key):agent_changed.emit(key)
+
+func stop_turn(key:String):
+    if not turns.has(key) or turns[key].stopping:return
+    turns[key].stopping=true
+    cancel(turn_id(key))
+    agent_changed.emit(key)
+
+func agent(text:String,allow_write:bool,photos:Array=[],labels:Array=[],plain:="")->String:
+    var prompt:=text.strip_edges()
+    if not prompt:return "Write a message for Codex first."
+    if turns.has(db.active):return "Codex is already working in this corner."
+    if not db.info.apps.codex:return "Install and sign in to the Codex CLI on this computer."
+    var project:Dictionary=db.project()
+    if not DirAccess.dir_exists_absolute(project.path):return "Choose an existing project folder."
+    var entry:Dictionary=chats.current(db.active)
+    var contents:={"prompt":prompt,"project":project.path,"thread":entry.get("thread",""),"edit":allow_write,
+        "photos":photos,"fork":entry.get("fork",""),"model":project.get("model",""),"effort":project.get("effort","")}
+    # Keep the compose box intact if the worker queue cannot accept a turn.
+    var result:Dictionary=JSON.parse_string(db.native.start("codex",JSON.stringify(contents)))
+    if result.has("error"):return result.error
+    _begin_turn(db.active,int(result.id),prompt,plain,allow_write,photos,labels)
+    return ""
+
+func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,photos:Array,labels:Array):
+    var chat:String=chats.on_start(key,prompt)
+    if not db.tasks.has(key):db.tasks[key]=[]
+    var task:={"prompt":prompt,"plain":plain if plain else prompt,"response":"","state":"Connecting","note":"Starting Codex","edit":allow_write,
+        "pending":true,"when":Time.get_unix_time_from_system(),"model":"","changed":[],"chat":chat,
+        "photos":photos.duplicate(),"labels":labels.duplicate(),"thread":db.projects[key].thread}
+    db.tasks[key].append(task)
+    callbacks[id]=[_agent_end.bind(key,id),_agent_step.bind(key,id)]
+    turns[key]={"id":id,"task":task,"stopping":false}
+    unseen.erase(key)
+    db.persist("projects",db.projects)
+    db.persist("tasks",db.tasks)
+    agent_changed.emit(key)
+
+func _agent_step(data:Dictionary,project:String,id:int):
+    if turn_id(project)!=id:return
+    var task:Dictionary=turns[project].task
+    if data.has("thread"):
+        chats.on_thread(project,task,data.thread)
+        db.persist("projects",db.projects)
+    for key in ["model","state","note","response"]:
+        if data.has(key):task[key]=data[key]
+    if data.has("delta"):
+        if task.get("item","")!=data.item:
+            task.response=""
+            task.item=data.item
+        task.response+=data.delta
+    agent_changed.emit(project)
+
+func _agent_end(data:Dictionary,project:String,id:int):
+    if turn_id(project)!=id:return
+    var task:Dictionary=turns[project].task
+    task.pending=false
+    if data.has("error"):
+        task.state="Stopped" if "cancel" in data.error.to_lower() else "Failed"
+        task.note=data.error
+    else:
+        task.state="Done"
+        task.response=data.response
+        task.changed=data.get("changed",[])
+        if data.get("diff",""):task.diff=data.diff
+        task.model=data.get("model",task.model)
+        task.note="Task finished"
+        if data.has("thread"):chats.on_thread(project,task,data.thread)
+    task.finished=Time.get_unix_time_from_system()
+    turns.erase(project)
+    unseen[project]=task
+    db.persist("projects",db.projects)
+    db.persist("tasks",db.tasks)
+    agent_changed.emit(project)
+    notice.emit("Codex · "+db.projects[project].name+" · "+task.state,"agent")
+
+

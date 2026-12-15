@@ -1,0 +1,100 @@
+{
+  "pdf": {
+    "name": "Bound report",
+    "section": "Files",
+    "size": [
+      0.42,
+      0.17,
+      0.52
+    ],
+    "small": true,
+    "file": true
+  },
+  "sheet": {
+    "name": "Ledger",
+    "section": "Files",
+    "size": [
+      0.47,
+      0.18,
+      0.51
+    ],
+    "small": true,
+    "file": true
+  },
+  "model": {
+    "name": "Scale model",
+    "section": "Files",
+    "size": [
+      0.54,
+      0.37,
+      0.44
+    ],
+    "small": true,
+    "file": true
+  },
+  "mail": {
+    "name": "Sealed letter",
+    "section": "Files",
+    "size": [
+      0.49,
+      0.15,
+      0.35
+    ],
+    "small": true,
+    "file": true
+  },
+  "sorter": {
+    "name": "Post sorter",
+    "section": "Studio",
+    "size": [
+      1.04,
+      0.76,
+      0.75
+    ],
+    "small": true,
+    "capacity": 48,
+    "accept": [
+      "file",
+      "link"
+    ]
+  },
+  "plotter": {
+    "name": "Photo plotter",
+    "section": "Studio",
+    "size": [
+      1.08,
+      0.83,
+      0.72
+    ],
+    "small": true,
+    "capacity": 1,
+    "accept": [
+      "photo"
+    ]
+  },
+  "nas": {
+    "name": "Network storage",
+    "section": "Studio",
+    "size": [
+      0.79,
+      0.64,
+      0.61
+    ],
+    "small": true,
+    "capacity": 256,
+    "accept": [
+      "file",
+      "link"
+    ]
+  },
+  "toolbox": {
+    "name": "Craft caddy",
+    "section": "Studio",
+    "size": [
+      0.73,
+      0.45,
+      0.59
+    ],
+    "small": true
+  }
+}

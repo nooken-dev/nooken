@@ -1,0 +1,354 @@
+extends Node
+## Opt in with GameOS.exe -- --verify-island. Always uses a new temporary
+## profile. No access to the user's live workspace, prompts or devices.
+const Homes=preload("res://core/project_home.gd")
+const Props=preload("res://world/props.gd")
+const UI=preload("res://ui/paint.gd")
+var app
+var problems:=[]
+var report:={}
+var checks:=0
+
+func verify(pass_:bool,label:String):
+    checks+=1
+    if not pass_:problems.append(label)
+    print("OK " if pass_ else "FAILED ",label)
+
+func run(game):
+    app=game
+    var db=app.db
+    var start=Time.get_ticks_msec()
+    while app.service.first_install and Time.get_ticks_msec()-start<18000:
+        await get_tree().create_timer(.1).timeout
+    await get_tree().create_timer(.75).timeout
+    verify(not app.service.first_install and db.objects.has("gift_tape") and db.objects.has("gift_picture") and db.objects.has("gift_record"),"Audio, film and photos delivered")
+    verify(db.settings.get("souvenirs",false) and db.prefs("settings").get("souvenirs",false),"Complete welcome set committed")
+    verify(app.stage.nodes.has("shore") and app.stage.nodes.has("daylight"),"3D workbench and picture frame")
+    verify(app.modules.has("devices") and app.modules.has("options") and app.modules.has("smarthome"),"Device and world controls")
+    verify(db.devices.printers.is_empty() and db.devices.hubs.is_empty(),"New profile waits for explicit device pairing")
+    verify(app.modules.has("studio") and app.modules.has("browser") and app.modules.has("editor"),"Work apps")
+    verify(app.modules.has("media") and app.modules.has("workshop"),"Media and tools")
+    verify(app.modules.has("versions") and app.modules.has("keypad") and app.modules.has("board"),"History, desk keys and research boards")
+    verify(app.modules.has("patterns"),"Pattern Studio")
+    verify(app.stage.nodes.has("shore_pad") and app.db.objects.shore_pad.computer=="shore","Desk keys on a project workstation")
+    var art=preload("res://ui/art.gd")
+    var pieces=true
+    for kind in art.IDS:
+        for finish in 6:
+            var icon=art.icon(kind,finish) as AtlasTexture
+            if not icon or not icon.atlas or not Rect2(Vector2.ZERO,icon.atlas.get_size()).encloses(icon.region):
+                pieces=false
+    verify(pieces,"Artwork for new objects and file types")
+    var cabinet:=Node3D.new()
+    preload("res://archive/cabinet.gd").build(cabinet,0)
+    verify(cabinet.has_node("IndexCabinet") and cabinet.get_node("IndexCabinet").mesh!=null,"Archive cabinet mesh and shader")
+    cabinet.free()
+    var cinema:=Props.make("wall_cinema",2)
+    verify(cinema.has_node("Screen") and cinema.get_node("Screen").mesh!=null,"Wall cinema display")
+    cinema.free()
+    var saved_asset:String=db.objects.gift_snap.get("asset","") if db.objects.has("gift_snap") else ""
+    var stored:bool=saved_asset!="" and db.shelve({"gift_snap":"bag"}).is_empty()
+    verify(stored and db.archive.has("gift_snap") and not db.objects.has("gift_snap"),"File a photo in the archive")
+    var returned:bool=stored and db.retrieve(["gift_snap"],false).is_empty()
+    verify(returned and db.objects.gift_snap.asset==saved_asset and db.objects.gift_snap.holder=="bag","Restore the original photo")
+    verify(app.modules.studio.corners.slots[0]=="studio" and app.modules.studio.corners.slots[1]=="paper","Work corner shortcuts")
+    report.profile=db.root
+    await RenderingServer.frame_post_draw
+    get_viewport().get_texture().get_image().save_png(db.root.path_join("arrival.png"))
+    if "--measure" in OS.get_cmdline_user_args():await measure()
+    await check_music()
+    await check_notepad()
+    await check_postcard()
+    app.open("phone")
+    verify(app.mode=="phone" and is_instance_valid(app.ui.phone_time),"Phone")
+    app.close_all()
+    app.open("islands")
+    await get_tree().create_timer(.26).timeout
+    verify(app.modules.travel.chart.points.has("shore"),"Spatial map and landmarks")
+    app.open("region_form")
+    await get_tree().create_timer(.26).timeout
+    var variants=true
+    for theme in app.modules.travel.styles:
+        if not ResourceLoader.exists("res://regions/previews/"+theme+".jpg"):variants=false
+    verify(variants and app.modules.travel.styles.size()==5,"Five landscape previews")
+    app.close_all()
+    app.open("build",{"kind":"station"})
+    await get_tree().create_timer(.26).timeout
+    var pos=Vector2(14,6)
+    var update=app.builder.placement(pos)
+    verify(update.get("put",[]).size()==8 and db.change(update,false,true).is_empty(),"Place a workstation")
+    app.close_all()
+    var plots:PackedVector2Array=db.native.home_plots(db.area,db.player,0.)
+    verify(plots.size()>=3,"Choose a clear building plot")
+    for i in Homes.LABELS.size():
+        var shell=Homes.outside(db,"new_home",pos,0.,i,i)
+        var patch=Homes.new().furnish(db,shell,i)
+        var plan="res://art/plans/"+str(i)+".jpg"
+        var complete=patch.put.size()>=20 and ResourceLoader.exists(plan) and db.change(patch,false,true).is_empty()
+        verify(complete,"Preview furnished "+Homes.LABELS[i])
+    if db.objects.has("gift_tape"):
+        app.equip("gift_tape")
+        app.use("telly")
+        var media=app.modules.media
+        var until=Time.get_ticks_msec()+7500
+        while (media.frame_count<5 or not media.ready()) and Time.get_ticks_msec()<until:await get_tree().process_frame
+        verify(media.frame_count>=5 and media.player.get("state","")=="ready","Decode video")
+        if media.frame_count>=5:
+            await get_tree().create_timer(.2).timeout
+            media.take_still()
+            var capture=app.modules.web_photo
+            verify(app.mode=="web_photo" and capture.source and capture.source.get_size()==Vector2i(media.frame.get_size()),"Full frame capture from film")
+            if app.mode=="web_photo":app.back()
+            media._eject()
+        app.close_all()
+    if app.modules.has("editor"):
+        app.use("gift_code")
+        await get_tree().create_timer(1.45).timeout
+        var editor=app.modules.editor
+        verify(editor.showing and editor.state.get("visible",false),"Native workbench")
+        app.close_all()
+        await check_source()
+    if app.modules.has("browser"):
+        app.open("browser")
+        await get_tree().create_timer(.2).timeout
+        var browser=app.modules.browser
+        verify(browser.focused and browser.empty,"Browser start page")
+        if "--verify-web" in OS.get_cmdline_user_args():
+            browser.navigate("https://example.org/",false)
+            var deadline=Time.get_ticks_msec()+14000
+            var ready:=false
+            while not ready and Time.get_ticks_msec()<deadline:
+                await get_tree().create_timer(.15).timeout
+                ready="Example Domain" in browser.active_tab().get("title","") and not browser.active_tab().get("loading",true)
+            verify(ready,"Real HTTPS navigation")
+            if ready:
+                var capture=app.modules.web_photo
+                await capture.take()
+                verify(app.mode=="web_photo" and capture.source and capture.source.get_width()>=320,"WebView2 capture ready for a frame")
+                if app.mode=="web_photo":app.back()
+                await get_tree().create_timer(.28).timeout
+                verify(app.mode=="browser" and browser.focused and not capture.source,"Return to browsing without storing a capture")
+        browser.toggle_split()
+        await get_tree().create_timer(.29).timeout
+        var desk=app.modules.editor
+        var chat=app.modules.studio.prompt.desk
+        var left=UI.pixel_rect(browser.dock)
+        verify(desk.paired and desk.showing and desk.last_bounds.position.x>left.end.x,"Side by side browser and editor")
+        chat.open()
+        await get_tree().create_timer(.32).timeout
+        var wide=browser._fits_chat(chat)
+        var right=UI.pixel_rect(chat.panel)
+        left=UI.pixel_rect(browser.dock)
+        var fits=desk.paired and desk.last_bounds.position.x>left.end.x and not desk.last_bounds.intersects(right) if wide else not desk.paired
+        verify(chat.active("browser") and not right.intersects(left) and fits and not app.service.running_id,"Codex fits the work area without sending a task")
+        app.close_all()
+    report.checks=checks
+    report.problems=problems
+    var out=FileAccess.open(db.root.path_join("diagnostics.json"),FileAccess.WRITE)
+    out.store_string(JSON.stringify(report,"  "))
+    out.close()
+    print("DIAGNOSTIC ",JSON.stringify(report))
+    await app.shutdown()
+    get_tree().quit(1 if problems else 0)
+
+func check_music():
+    var db=app.db
+    var tuner=app.modules.tuner
+    var deck=app.sound.deck
+    var complete:=true
+    for key in deck.TRACKS:
+        var file=FileAccess.open(deck.path(key),FileAccess.READ)
+        if not file or file.get_buffer(4).get_string_from_ascii()!="OggS" or not ResourceLoader.exists("res://audio/art/"+key+".png"):complete=false
+    verify(complete and deck.TRACKS.size()==13,"All Cove Radio recordings and art")
+    var sounds:=0
+    for group in app.sound._takes.values():
+        for recording in group:
+            if recording is AudioStreamOggVorbis and recording.get_length()>.028:sounds+=1
+    verify(sounds==58 and not app.sound.typing_enabled(db.active),"Footsteps, characters and opt-in key sounds")
+    verify(ResourceLoader.exists("res://views/bay.jpg") and ResourceLoader.exists("res://views/hedge.png"),"Window scenery")
+    # Stress mode explicitly switches to Sunset before timing the walk.
+    var expected: String="docklights" if report.get("benchmark",{}).get("stress",false) else "sprout"
+    verify(deck.ready() and deck.current==expected and deck.position>.02,"Live island soundtrack")
+    app.open("tuner")
+    await get_tree().create_timer(.26).timeout
+    verify(tuner.play.visible and tuner.rows.size()==13 and tuner.cover.image.texture.get_width()==512,"Station and album artwork")
+    tuner._personal()
+    verify(tuner._separate(db.active) and not tuner._separate("paper") and deck.current==expected,"Keep a station for one work corner")
+    tuner._personal()
+    var disc=tuner._item_id(expected,"record")
+    var print_id=tuner._item_id(expected,"art")
+    tuner._copy("record")
+    tuner._copy("art")
+    var until=Time.get_ticks_msec()+6200
+    while not tuner.pending.is_empty() and Time.get_ticks_msec()<until:await get_tree().create_timer(.09).timeout
+    var result=db.objects.get(disc,{})
+    var saved:bool=result.get("kind","")=="disc"
+    if saved:
+        var path=db.root.path_join("Objects").path_join(result.asset).path_join("content").path_join(result.filename)
+        saved=FileAccess.get_sha256(path)==FileAccess.get_sha256(deck.path(expected))
+    verify(saved and db.objects.get(print_id,{}).get("kind","")=="photo","Full Ogg and PNG souvenirs from the packaged game")
+    app.close_all()
+
+func check_postcard():
+    var cards=app.modules.postcards
+    if not app.db.objects.has("gift_picture"):
+        verify(false,"Photo ready for project postcard")
+        return
+    app.open("postcard",{"key":"paper","id":"gift_picture","caption":"Low tide","finish":2})
+    await get_tree().create_timer(.24).timeout
+    verify(app.mode=="postcard" and cards.surface and cards.surface.size==Vector2i(1500,1000),"Postcard design and custom stamp")
+    if app.mode=="postcard":
+        await cards._print()
+        var until=Time.get_ticks_msec()+6200
+        while cards.saving and Time.get_ticks_msec()<until:await get_tree().process_frame
+    var item=app.db.objects.get(cards.latest,{})
+    verify(app.mode=="photo" and item.get("postcard",{}).get("corner")=="paper" and item.holder=="bag" and app.db.active=="studio","Print a linked postcard without switching projects")
+    app.close_all()
+
+func check_notepad():
+    app.open("note")
+    var paper=app.modules.pockets.paper
+    paper._name.text="Birdwatch.md"
+    paper._page.text="Grey heron by the tide pools.\n"
+    paper._page.text_changed.emit()
+    verify(paper.drafts.has(app.db.active) and app.modules.options.has_pending_work(),"Guard unsaved note")
+    paper.save()
+    var until=Time.get_ticks_msec()+6200
+    while app.mode=="note" and Time.get_ticks_msec()<until:await get_tree().process_frame
+    var found=false
+    for item in app.db.inside("bag"):
+        if item.get("filename","")=="Birdwatch.md":
+            var path=app.db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
+            found=FileAccess.get_file_as_string(path)=="Grey heron by the tide pools.\n"
+    verify(found and not paper.drafts,"Keep a note in Pockets")
+    app.close_all()
+
+func check_source():
+    var db=app.db
+    var name="dock-check.ts"
+    var path:String=db.project().path.path_join(name)
+    if not path.simplify_path().begins_with(db.root.simplify_path()+"/") or FileAccess.file_exists(path):
+        verify(false,"Isolated project path")
+        return
+    var f=FileAccess.open(path,FileAccess.WRITE)
+    if not f:
+        verify(false,"Create temporary source")
+        return
+    f.store_string("export const tide = 3\n")
+    f.close()
+    var marker:Dictionary=db.pin_sources(db.active,[{"relative":name,"cursor":{"line":1,"column":14}}])
+    verify(marker.has("pins"),"Pin a saved project file")
+    if not marker.has("pins"):return
+    app.open("quick_find",{"query":name+" source pin"})
+    var palette=app.modules.quick_find
+    await get_tree().create_timer(.21).timeout
+    verify(palette.results.size()==1 and palette.results[0].get("id","")==marker.pins[0].id,"Locate the source pin")
+    palette.follow(false)
+    var until=Time.get_ticks_msec()+6500
+    var shown=false
+    while not shown and Time.get_ticks_msec()<until:
+        await get_tree().create_timer(.10).timeout
+        shown=app.mode=="editor" and db.project().get("files",[]).any(func(doc):return doc.get("relative","")==name)
+    verify(shown and not app.modules.editor.dirty(),"Open the original in Workbench without modifying it")
+    app.close_all()
+
+func _key(key:Key,down:bool):
+    # These events are injected only into this disposable game instance.
+    var event:=InputEventKey.new()
+    event.pressed=down
+    event.keycode=key
+    event.physical_keycode=key
+    Input.parse_input_event(event)
+
+func _compiled():
+    return {
+        "canvas":int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS)),
+        "draw":int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)),
+        "mesh":int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)),
+        "specialization":int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)),
+        "surface":int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE))
+    }
+
+func measure():
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+    var stage=app.stage
+    var previous=app.force_input
+    var quality=app.db.settings.get("quality",2)
+    var stress="--stress" in OS.get_cmdline_user_args()
+    if stress:
+        quality=3
+        app.db.settings.quality=3
+        app.db.settings.weather="Rain"
+        app.db.settings.lighting="Sunset"
+        app.apply_settings()
+    app.force_input=true
+    var viewport=get_viewport().get_viewport_rid()
+    RenderingServer.viewport_set_measure_render_time(viewport,true)
+    var samples:Array[float]=[]
+    var gpu:Array[float]=[]
+    var cpu:Array[float]=[]
+    var spikes:=[]
+    var longest:=0.
+    var peak:={}
+    var polygons:=0.
+    var draws:=0.
+    var distance:=0.
+    var drop60:=0
+    var drop120:=0
+    var last=app.db.player
+    var keys=[
+        [0.,KEY_W,true],[.32,KEY_SHIFT,true],[1.44,KEY_SHIFT,false],[1.68,KEY_W,false],
+        [1.89,KEY_S,true],[2.08,KEY_SHIFT,true],[3.42,KEY_SHIFT,false],[3.57,KEY_S,false],
+        [3.7,KEY_Q,true],[4.62,KEY_Q,false],[4.83,KEY_R,true],[5.75,KEY_R,false],
+        [5.9,KEY_A,true],[6.22,KEY_A,false],[6.34,KEY_D,true],[6.66,KEY_D,false]
+    ]
+    await get_tree().create_timer(.45).timeout
+    var start=Time.get_ticks_usec()
+    var before=start
+    var compiled=_compiled()
+    var elapsed:=0.
+    var next:=0
+    while elapsed<6.95:
+        while next<keys.size() and elapsed>=keys[next][0]:
+            _key(keys[next][1],keys[next][2])
+            next+=1
+        await get_tree().process_frame
+        var now=Time.get_ticks_usec()
+        var ms=(now-before)*.001
+        samples.append(ms)
+        gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(viewport))
+        cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(viewport))
+        if ms>longest or (ms>16.666 and spikes.size()<20):
+            var spike={"ms":ms,"at_s":snappedf(elapsed,.001),"frame":samples.size(),"gpu":gpu.back(),"cpu":cpu.back(),"player":str(app.db.player),"compiled":_compiled()}
+            if ms>longest:
+                peak=spike
+                longest=ms
+            if ms>16.666 and spikes.size()<20:spikes.append(spike)
+        if ms>1000./60.:drop60+=1
+        if ms>1000./120.:drop120+=1
+        before=now
+        elapsed=(now-start)*.000001
+        distance+=last.distance_to(app.db.player)
+        last=app.db.player
+        polygons+=Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+        draws+=Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+    for key in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SHIFT,KEY_Q,KEY_R]:_key(key,false)
+    var frames=samples.size()
+    var fps=frames/elapsed
+    samples.sort()
+    gpu.sort()
+    cpu.sort()
+    RenderingServer.viewport_set_measure_render_time(viewport,false)
+    report.performance={"start":compiled,"finish":_compiled(),"delays":spikes,"max":peak}
+    print("TRACE ",JSON.stringify(report.performance))
+    report.benchmark={"size":str(get_window().size),"quality":quality,"frames":frames,"fps":snappedf(fps,.1),
+        "median_ms":samples[frames/2],"p95_ms":samples[floori(frames*.95)],"p99_ms":samples[floori(frames*.99)],
+        "gpu_median":gpu[frames/2],"gpu_p99":gpu[floori(frames*.99)],"cpu_p99":cpu[floori(frames*.99)],
+        "max_ms":samples.back(),"gpu":RenderingServer.get_video_adapter_name(),"stress":stress,
+        "slower_than_60":drop60,"slower_than_120":drop120,"walked_m":snappedf(distance,.01),
+        "polygons":int(polygons/frames),"calls":int(draws/frames)}
+    print("BENCH ",JSON.stringify(report.benchmark))
+    verify(distance>8.,"Movement with keyboard input")
+    app.force_input=previous
+    stage.home()
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)

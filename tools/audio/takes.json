@@ -1,0 +1,665 @@
+{
+  "inputs": {
+    "blueprint": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Calm minimal instrumental focus music with warm analogue pads, sparse plucked keyboard arpeggios, mellow synth bass and a barely audible dusty brushed drum loop at 78 bpm. Relaxed, unintrusive instrumental electronica for quiet thinking. Softly evolving chords, long phrases, relaxed syncopation, woolly muted textures and a clear stereo sound with a subtle grain, no sharp attacks. Quiet outro.",
+      "seed": 843002,
+      "duration_s": 171,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "cove": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "A lively little coastal porch instrumental in G major, 98 bpm syncopated swing. A soft tiny mandolin plays a nimble theme with rhythmic breaks, fingerpicked wooden guitar answers, a warm woody upright bass walks and a soft brushed cajon plays. No vocals. Rustic seaside music. Handmade organic close sounds, soft transients. Playful variation section, gentle return to theme, final chord.",
+      "seed": 218326,
+      "duration_s": 133,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "dew": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Meditative delicate instrumental, a contemplative solo felt upright piano plays a gentle spacious folk melody, simple warm major sixth and suspended chords and lingering higher notes. Evokes a misty green meadow after rain. Natural wooden timbre with a soft intimate chamber reverb. Subtle distant cello harmonic swells, unhurried rubato, restorative peaceful, reassuring, contemporary acoustic instrumental in 6/8 time. Beautiful detailed real performance. Clean wide stereo mix, pianissimo throughout, a gentle final chord.",
+      "seed": 238239,
+      "duration_s": 146,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "docklights": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Instrumental downtown harbor at sunset. Very mellow soulful cool jazz waltz slow 80 bpm in 3/4. Small trio, velvety Rhodes piano plays a warm understated melody, quiet muted jazz guitar plays short chord answers, acoustic double bass and tiny soft drum brushes. Fluid expressive performance with spacious pauses and playful changes, gentle floating sense of home. Intimate warm organic clean stereo recording, subtle room ambience, low dynamics, a little da capo and a peaceful ending.",
+      "seed": 218128,
+      "duration_s": 152,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "fog": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Soundtrack for a misty island, soothing impressionist piano trio plays a quiet ballad in a little room. Whisper-soft muted upright piano, intimate sprightly plucked cello, faint brushed cymbal taps with plenty of space. Calm expressive slow tempo 72 bpm, understated and wistful, change of key in the middle. Light acoustics, close mellow recording. Instrumental, soft dynamics, quiet ending.",
+      "seed": 298124,
+      "duration_s": 137,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "fx_chime": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-SFX-GGUF",
+      "text": "A gentle sea breeze moves a Japanese blown glass wind chime. Clear delicate ringing several varied notes over a very quiet background. Recorded in close detail.",
+      "seed": 300054,
+      "duration_s": 6.5,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "music, soundtrack, voice, talking, laughter, singing, hum, noise, traffic, distortion, clipping"
+      },
+      "variant": "Q8_0"
+    },
+    "fx_waves": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-SFX-GGUF",
+      "text": "Soft gently lapping small waves against the wooden dock of a peaceful bay. Natural stereo coastal ambience in bright calm weather with gentle foamy receding water, no birds, no people.",
+      "seed": 300055,
+      "duration_s": 52,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "music, soundtrack, voice, talking, laughter, singing, hum, noise, traffic, distortion, clipping"
+      },
+      "variant": "Q8_0"
+    },
+    "ink": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Instrumental contemporary chillhop. Warm slow Rhodes jazz piano and soft intricate syncopated bass line locked to a sparse dusty small drum beat at 83 bpm, gentle kick, round rimshot, quiet hats. Understated chord variations and subtle melodic fills, relaxed little syncopations. Musicians play in an intimate warm room by a bay window at sunset. Smooth mellow clean recording, instrumental beats for coding in the afternoon, peaceful outro.",
+      "seed": 127253,
+      "duration_s": 150,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "lanterns": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "A peaceful and enchanting nighttime instrumental, intimate dreamy downtempo jazz ballad. Sparse mellow vibraphone and celesta carry a simple melody above velvety Fender Rhodes electric piano chords and soft plucked upright bass, faint delicate brushwork. 65 bpm with subtle syncopation, twinkling minor ninths with major resolutions, soft dynamics, subtle warm stereo ambience, mysterious and comforting summer night at the pier. Gentle clean recording. Quiet ending.",
+      "seed": 924861,
+      "duration_s": 143,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "low_tide": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Instrumental cozy sunshine. Warm bright small acoustic jazz trio. Playful lilting pizzicato upright bass, a little melody of plucked nylon string guitar answered by soft wooden marimba notes, delicate side stick with tiny brushed snare. 88 bpm, medium slow light swing, relaxed 4/4 bossa nova. Airy and uncluttered diatonic major 7th chords, natural performance in a small wooden room, morning on a quiet fishing island. Charming acoustic video game background score. Clear stereo mix, soft dynamics. Resolves gently with a last ringing chord fading out.",
+      "seed": 201122,
+      "duration_s": 134,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_clasp": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A metal catch on a small leather suitcase opening with a quick springy two part click.",
+      "seed": 213707,
+      "duration_s": 1.7,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_frame": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A photograph slides across a wooden desk with a soft scrape and a light tap at the end.",
+      "seed": 213703,
+      "duration_s": 2.3,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_paper": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "One page turned in a sketchbook. Soft paper rustle and swish with tactile detail.",
+      "seed": 213704,
+      "duration_s": 2.2,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_plug": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A metal USB stick slides into a plastic computer socket. A small dry scraping sound followed by a sharp click as it is pushed in.",
+      "seed": 213705,
+      "duration_s": 2,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_radio": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Mechanical push button switch click, short soft radio static tuning hiss and silence.",
+      "seed": 213702,
+      "duration_s": 2.3,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_rustle": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Small leaves of a shrub rustling as someone brushes past dry grass.",
+      "seed": 213709,
+      "duration_s": 2.8,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_stone": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A heavy stone being placed on another rock, gravelly scrape and short clunk. Single foreground sound.",
+      "seed": 213710,
+      "duration_s": 1.9,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_tape": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A VHS tape is loaded into an old video recorder. It makes a rattly clunk as the cassette goes in, the motor winds briefly, then a dull click and stops.",
+      "seed": 213701,
+      "duration_s": 3.4,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_tick": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Radio tuning knob rotated slightly with a few distinct ratcheting clicks followed by a quiet burst of hiss.",
+      "seed": 213714,
+      "duration_s": 2.3,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss2_wood": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A single wooden building block dropped onto a solid oak workbench. It produces a warm low wooden knocking sound followed by a tiny bounce.",
+      "seed": 213706,
+      "duration_s": 2.8,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_buildwood": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Very short wholesome soft wooden tok, the hollow satisfying click of two polished wooden blocks snapping together. Single isolated impact, quiet dry recording.",
+      "seed": 790331,
+      "duration_s": 1.2,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_case": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A single small wooden keepsake box lid swings open with a very short hinge sound and a gentle, beautifully solid wooden click. Clean dry close foley, isolated on silence.",
+      "seed": 790325,
+      "duration_s": 1.8,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_disc": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A compact disc gently snaps into place on a little portable CD player, followed by a short quiet spool up. Small clear click, soft detail, isolated foley.",
+      "seed": 790324,
+      "duration_s": 1.8,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_eject": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "An old plastic cassette player button clicks, a soft electric whir, the cassette pops up with a springy clack. One action, close clean recording on silent background.",
+      "seed": 790323,
+      "duration_s": 2.2,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_fabric": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "One short soft cloth shuffle and light zipper of a small canvas satchel opening. Cute quick fabric swish, dry isolated foley recording.",
+      "seed": 790326,
+      "duration_s": 1.5,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_garden": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Gardener pats down damp soil, one quick soft thud and short lush rustling of leaves. Small realistic organic sounds isolated foley.",
+      "seed": 790333,
+      "duration_s": 1.6,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_printer": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Small desktop 3D printer belts slide the print head back and forth in short jumps, smooth quiet stepper motor whines, natural indoor machine sounds, clean bright foley recording.",
+      "seed": 790328,
+      "duration_s": 10,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_shutter": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A single compact mechanical camera shutter release, clean light double click and quick soft whirr. Isolated dry studio foley without reverb.",
+      "seed": 790329,
+      "duration_s": 1.5,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_stone": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "Single short soft stone brick set down on stone, gentle grit, warm solid thump with a small clink. Close dry foley on a quiet background.",
+      "seed": 790332,
+      "duration_s": 1.1,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_tape": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "One VHS cassette slides in and clicks down inside a vintage VCR, short clunk and a soft motorized whirring as the tape seats. Warm, compact mechanical sound. High detail closeup foley, dry, isolated.",
+      "seed": 790322,
+      "duration_s": 2.8,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "moss_usb": {
+      "workflow": "music",
+      "mode": "sfx",
+      "model": "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF",
+      "text": "A small USB plug slides into a laptop with a quick two part metallic click, tactile soft thud of plastic as it seats. One smooth motion. Close clean foley, isolated on silence.",
+      "seed": 790321,
+      "duration_s": 1.4,
+      "options": {
+        "num_steps": 100,
+        "guidance_scale": 4,
+        "sigma_shift": 5,
+        "negative_prompt": "music, talking, speech, noisy, traffic, distortion"
+      },
+      "variant": "Q8_0"
+    },
+    "paperboats": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Cheerful playful light acoustic instrumental. Soft bouncing syncopated rhythm with pizzicato chamber strings, hollow woody marimba, tiny claves, muted acoustic bass, and sprightly clarinet passing a short whimsical theme back and forth. Sprightly but soft, lightfooted 96 bpm, charming seaside crafting workshop cue, little unexpected stops. Airy modern video game background score with varied phrases. Clean close stereo production, soft attacks, homely sunlit studio acoustic, ends neatly on the tonic.",
+      "seed": 112234,
+      "duration_s": 126,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "postcard": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "A lilting seaside instrumental. Gentle 94 bpm, brushed percussion, warm nylon string guitar plays a simple cheerful acoustic bossa nova melody with subtle syncopated piano and a plucked upright bass. Lazy cozy weekend afternoon, subtle variations, elegant second theme, tasteful and catchy video game music. Clean stereo recording, small chamber, a final gentle chord.",
+      "seed": 885128,
+      "duration_s": 155,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "sprout": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Gentle well-paced acoustic instrumental music for a cottage workshop. A charming expressive melody played on warm marimba and softly plucked upright bass with small plucky string passages. A shaker and brushed percussion alongside a tiny jazz piano comp. Cheerful 96 bpm strolling swing in a major key, hands busy with building miniatures. Spacious clean stereo recording with a light natural room, soft dynamics. A satisfying short ending.",
+      "seed": 846122,
+      "duration_s": 130,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    },
+    "stargaze": {
+      "workflow": "music",
+      "mode": "song",
+      "instrumental": true,
+      "model": "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF",
+      "text": "Float in a moonlit cove. Extremely gentle instrumental electronic ambient study music. Slowly unfolding luminous chords on a mellow tape-like synth pad, gentle electric piano arpeggios in long waves, round sub bass. Minimal layers, restrained dynamics, liquid stereo reverb, no percussion, no hard sounds. Soft warm dreamlike ambient video game score with an evolving A B A structure and a gentle last shimmer.",
+      "seed": 772191,
+      "duration_s": 159,
+      "options": {
+        "num_inference_steps": 8,
+        "negative_prompt": "lyrics, speech, singing, human voice, choir, vocal chops, vinyl noise, clipping, distortion, compressed pumping, huge drums, sudden drop, EDM"
+      },
+      "variant": "Q8_0"
+    }
+  },
+  "masters": {
+    "low_tide": {
+      "duration": 133.4027,
+      "lufs": -23.5,
+      "peak": -6.67
+    },
+    "postcard": {
+      "duration": 153.6,
+      "lufs": -23.5,
+      "peak": -8.91
+    },
+    "cove": {
+      "duration": 133.0,
+      "lufs": -23.5,
+      "peak": -9.07
+    },
+    "paperboats": {
+      "duration": 126.0,
+      "lufs": -23.5,
+      "peak": -7.8
+    },
+    "sprout": {
+      "duration": 130.0,
+      "lufs": -23.5,
+      "peak": -9.16
+    },
+    "docklights": {
+      "duration": 151.6894,
+      "lufs": -23.5,
+      "peak": -7.41
+    },
+    "lanterns": {
+      "duration": 142.8055,
+      "lufs": -23.5,
+      "peak": -8.98
+    },
+    "ink": {
+      "duration": 149.4991,
+      "lufs": -23.5,
+      "peak": -6.05
+    },
+    "blueprint": {
+      "duration": 171.0,
+      "lufs": -23.5,
+      "peak": -6.59
+    },
+    "dew": {
+      "duration": 146.0,
+      "lufs": -23.5,
+      "peak": -6.95
+    },
+    "fog": {
+      "duration": 137.0,
+      "lufs": -23.5,
+      "peak": -6.3
+    },
+    "stargaze": {
+      "duration": 158.1817,
+      "lufs": -23.5,
+      "peak": -11.19
+    },
+    "connect": {
+      "duration": 0.3365,
+      "lufs": -28.5,
+      "peak": -12.01
+    },
+    "cassette": {
+      "duration": 0.7098,
+      "lufs": -29.1,
+      "peak": -11.75
+    },
+    "eject": {
+      "duration": 0.5802,
+      "lufs": -31.1,
+      "peak": -11.67
+    },
+    "disc": {
+      "duration": 0.4818,
+      "lufs": -32.5,
+      "peak": -11.74
+    },
+    "latch": {
+      "duration": 0.4618,
+      "lufs": -29.7,
+      "peak": -11.84
+    },
+    "satchel": {
+      "duration": 0.4261,
+      "lufs": -25.7,
+      "peak": -11.26
+    },
+    "dial": {
+      "duration": 0.3625,
+      "lufs": -35.0,
+      "peak": -14.98
+    },
+    "switch": {
+      "duration": 0.1872,
+      "lufs": -36.5,
+      "peak": -14.97
+    },
+    "camera": {
+      "duration": 0.7151,
+      "lufs": -32.6,
+      "peak": -12.01
+    },
+    "print": {
+      "duration": 0.6638,
+      "lufs": -27.7,
+      "peak": -11.1
+    },
+    "paper": {
+      "duration": 0.7648,
+      "lufs": -30.6,
+      "peak": -15.64
+    },
+    "hammer": {
+      "duration": 0.7636,
+      "lufs": -28.1,
+      "peak": -11.85
+    },
+    "masonry": {
+      "duration": 0.5994,
+      "lufs": -28.3,
+      "peak": -11.39
+    },
+    "plant": {
+      "duration": 0.7202,
+      "lufs": -32.6,
+      "peak": -12.04
+    },
+    "brush": {
+      "duration": 0.8837,
+      "lufs": -32.8,
+      "peak": -14.9
+    },
+    "chimes": {
+      "duration": 7.3236,
+      "lufs": -29.3,
+      "peak": -15.01
+    },
+    "stepper": {
+      "duration": 9.52,
+      "lufs": -26.8,
+      "peak": -9.03
+    },
+    "lap": {
+      "duration": 50.2,
+      "lufs": -28.1,
+      "peak": -8.65
+    }
+  }
+}

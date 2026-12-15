@@ -1,0 +1,169 @@
+extends Control
+## A chart is generated from the same placements, coast and inlay tiles that
+## drive the 3D stage. Objects remain the source of truth when the map is open.
+const U=preload("res://ui/paint.gd")
+const STYLES={
+    "bay":["Puffin Bay","66c4ca","9ac978","ffc476","cherry_tree","A sunny harbour with sandy beaches"],
+    "coral":["Coral Cove","5fc8c3","93cf72","ff9876","parasol","Warm water and a tropical shoreline"],
+    "alpine":["Alpine Lake","77b9d8","82bd9b","abd8e5","fir","A green valley ringed by peaks"],
+    "autumn":["Autumn Headland","80baba","dab665","fff0a7","pear_tree","Amber leaves and golden grass"],
+    "mist":["Misty Inlet","7eacbd","85b298","c6b1de","stone_lantern","Cool mist and quiet rocky coves"]
+}
+const SYMBOLS={
+    "house":74.,"shop":74.,"computer":37.,"printer":33.,"windmill":52.,"lamp":21.,
+    "mailbox":24.,"tv":32.,"parasol":37.,"koi_pond":54.,"rose_arch":30.,"fir":34.,
+    "cherry_tree":44.,"pear_tree":34.,"bush":22.,"rock":22.,"garden_bench":28.,
+    "sunflowers":20.,"tulips":19.,"hedge":24.,"picnic":36.,"stump":23.,
+    "board":31.,"stone_lantern":23.,"book_divider":26.,"wall":23.,"desk":31.,"chair":20.
+}
+const POINTS=["house","shop","computer","printer","tv"]
+signal chose(pos:Vector2,landmark:String)
+var db
+var bay
+var style:="bay"
+var key:="bay"
+var focus_id:=""
+var spot:=Vector2.ZERO
+var show_player:=true
+var mini:=false
+var unit:=1.
+var center:=Vector2.ZERO
+var points:={}
+var scenery:=[]
+var tiles:=[]
+
+func setup(controller,where:String,theme:String,small:=false):
+    db=controller.db
+    bay=controller.stage.bay
+    style=theme if STYLES.has(theme) else "bay"
+    key=where
+    mini=small
+    mouse_filter=Control.MOUSE_FILTER_IGNORE if mini else Control.MOUSE_FILTER_STOP
+    if not mini:
+        mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+        gui_input.connect(_event)
+    resized.connect(queue_redraw)
+    update_data()
+
+func update_data():
+    tiles.clear();scenery.clear()
+    if not mini:
+        for tile:String in db.tiles:
+            if tile.begins_with(key+":"):
+                tiles.append([Vector2(tile.get_slice(":",1).to_int(),tile.get_slice(":",2).to_int()),db.tiles[tile].kind])
+        for o:Dictionary in db.objects.values():
+            if o.holder or o.kind not in SYMBOLS:continue
+            if db.objects.get(o.on,o).area!=key:continue
+            if o.kind=="desk" and db.mounted(o.id).any(func(child):return child.kind=="computer"):continue
+            var origin:Vector3=db.world_transform(o).origin
+            scenery.append([Vector2(origin.x,origin.z),o])
+        scenery.sort_custom(func(a,b):
+            var priority_a:bool=a[1].kind in POINTS
+            var priority_b:bool=b[1].kind in POINTS
+            if priority_a!=priority_b:return priority_b
+            return a[0].y<b[0].y)
+    queue_redraw()
+
+func locate(world:Vector2)->Vector2:
+    return center+world*unit
+
+func mark(world:Vector2,id:String=""):
+    spot=world
+    focus_id=id
+    queue_redraw()
+
+func _event(e:InputEvent):
+    if not e is InputEventMouseButton or not e.pressed or e.button_index!=MOUSE_BUTTON_LEFT:return
+    var at:Vector2=(e.position-center)/unit
+    var dist:=INF
+    var chosen:=""
+    for id in points:
+        var point:Vector2=points[id]
+        var d=point.distance_to(e.position)
+        if d<dist and d<(34. if db.spec(id).get("room",false) else 22.):
+            chosen=id
+            dist=d
+    if chosen:
+        var pin:Vector3=db.world_transform(db.objects[chosen]).origin
+        at=Vector2(pin.x,pin.z)
+    elif not bay.can_walk(at):return
+    mark(at,chosen)
+    chose.emit(at,chosen)
+
+func _coast(border:float,color:Color):
+    var coast:=PackedVector2Array()
+    for n in 104:
+        var phi:float=TAU*n/104.
+        var edge:Vector2=bay._coast(phi)
+        coast.append(locate(edge+edge.normalized()*(bay._beach_width(phi)*border)))
+    draw_colored_polygon(coast,color)
+
+func _icon(texture:Texture2D,at:Vector2,dim:float):
+    if texture:draw_texture_rect(texture,Rect2(at-Vector2.ONE*dim*.5,Vector2.ONE*dim),false)
+
+func _draw():
+    if not bay or size.x<2 or size.y<2:return
+    var theme=STYLES[style]
+    var water=Color(theme[1])
+    var grass=Color(theme[2])
+    var radius:int=16 if mini else 25
+    draw_style_box(U.plate(water,radius),Rect2(Vector2.ZERO,size))
+    center=size*.5-Vector2.DOWN*size.y*.05
+    unit=minf(size.x/56.,size.y/55.)
+    if not mini:
+        var rng=RandomNumberGenerator.new()
+        rng.seed=1997
+        for i in 82:
+            var p=Vector2(rng.randf_range(21.,size.x-41.),rng.randf_range(17.,size.y-17.))
+            draw_line(p,p+Vector2(rng.randf_range(5.,20.),0),Color("edffff54"),2.3,true)
+            if i%3==1:draw_line(p+Vector2(-4.,4.),p+Vector2(7.,4.),Color("edffff45"),1.8,true)
+    _coast(1.48,water.lightened(.17))
+    _coast(1.12,water.lightened(.54))
+    _coast(1.,Color("fddd9e"))
+    _coast(.18,grass.darkened(.12))
+    _coast(0.,grass)
+    if mini:
+        _icon(U.Art.icon(theme[4]),center,unit*38.)
+        return
+    for t in tiles:
+        var fill={"path":Color("f6d593"),"water":water,"meadow":Color("79ad68"),"floor":Color("b48d6c")}
+        draw_rect(Rect2(locate(t[0]),Vector2.ONE*(unit+.68)),fill.get(t[1],grass))
+    draw_line(locate(Vector2(0.,18.)),locate(Vector2(0.,28.)),Color("ad7957"),unit*2.8)
+    for n in range(19,29):
+        var p=locate(Vector2(0.,n))
+        var span=unit*(2.1 if n>25 else 1.24)
+        draw_line(p-Vector2(span,0.),p+Vector2(span,0.),Color("deb078"),unit*.83)
+    points.clear()
+    for record in scenery:
+        var o:Dictionary=record[1]
+        var pos=locate(record[0])
+        var dim=SYMBOLS[o.kind]*clampf(unit/10.,.75,1.35)
+        if o.kind in POINTS:points[o.id]=pos
+        if o.kind in POINTS and o.kind not in ["house","shop"]:
+            draw_circle(pos,dim*.55,U.WHITE)
+        elif o.kind=="wall":
+            var delta=Vector2(unit,0.).rotated(-o.yaw)
+            draw_line(pos-delta,pos+delta,Color("ad7151"),4.,true)
+            continue
+        _icon(U.Art.item(db,o),pos,dim)
+    if show_player and key==db.area:
+        var player=locate(db.player)
+        draw_circle(player,10.,U.WHITE)
+        draw_circle(player,7.,U.PINE)
+        var front=Vector2.DOWN.rotated(-db.heading)
+        draw_colored_polygon(PackedVector2Array([player+front*16.,player+front.rotated(.6)*7.,player+front.rotated(-.6)*7.]),U.PINE)
+    var pin=locate(spot)
+    draw_arc(pin,13.,0.,TAU,40,U.WHITE,2.4,true)
+    draw_circle(pin,5.,Color("dd5541"))
+    var tip=pin-Vector2(0,29.)
+    draw_colored_polygon(PackedVector2Array([tip-Vector2(13.,-9.),tip+Vector2(13.,9.),pin-Vector2(0.,5.)]),Color("ed674e"))
+    draw_circle(tip,16.,Color("ed674e"))
+    draw_circle(tip,6.3,U.PAPER)
+    var compass=Vector2(size.x-44.,50.)
+    draw_circle(compass,28.,Color("ffffff48"))
+    draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,-21.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.PINE)
+    draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,20.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.PAPER)
+    draw_string(U.font(960),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,16,U.DARK)
+    draw_line(Vector2(24.,size.y-24.),Vector2(24.+unit*5,size.y-24.),U.PAPER,3.,true)
+    draw_string(U.font(860),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,15,U.PINE)
+

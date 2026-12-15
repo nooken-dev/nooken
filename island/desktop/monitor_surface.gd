@@ -1,0 +1,171 @@
+extends Node3D
+## Local +Z faces the user. The lit body, black mat and client are separate
+## meshes so a letterbox is never part of the app's input surface.
+const U = preload("res://ui/paint.gd")
+const POSTCARD = preload("res://objects/postcard.gdshader")
+const SIZE := Vector2(3.2, 1.8)
+const RIM := .069
+const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
+const PICTURES := [4, 0, 1, 5, 6]
+
+var id: int
+var area: String
+var pixels := Vector2i.ZERO
+var aperture := SIZE
+var content := SIZE
+var shell := MeshInstance3D.new()
+var panel := MeshInstance3D.new()
+var light := MeshInstance3D.new()
+var number := Label3D.new()
+var idle := ShaderMaterial.new()
+var video := StandardMaterial3D.new()
+var status := StandardMaterial3D.new()
+var state := ""
+
+func setup(slot: int, room: String) -> void:
+    id = slot
+    area = room
+    name = "Screen%d" % (id + 1)
+    add_child(shell)
+    add_child(panel)
+    add_child(number)
+    add_child(light)
+    panel.name = "Client"
+    panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    panel.mesh = QuadMesh.new()
+    idle.shader = POSTCARD
+    idle.set_shader_parameter("scene", PICTURES[id % PICTURES.size()])
+    idle.set_shader_parameter("aspect", SIZE.aspect())
+    # Opaque RGB, no glass, lights or reflections across native text.
+    video.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    video.disable_fog = true
+    video.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+    video.texture_repeat = false
+    panel.material_override = idle
+    number.font = U.font(960)
+    number.text = "%02d" % (id + 1)
+    number.font_size = 54
+    number.pixel_size = .00065
+    number.modulate = U.DARK
+    number.outline_size = 0
+    number.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var led := SphereMesh.new()
+    led.radius = .010
+    led.height = .020
+    led.radial_segments = 14
+    led.rings = 6
+    light.mesh = led
+    light.material_override = status
+    status.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    status.albedo_color = U.SOFT
+    _fit()
+
+func present(info: Dictionary, image: Texture2D) -> void:
+    var next: String = info.get("state", "")
+    if state != next:
+        state = next
+        match state:
+            "live": status.albedo_color = Color("15e196")
+            "error", "closed": status.albedo_color = U.CORAL
+            "starting", "paused", "minimized": status.albedo_color = U.SUN
+            _: status.albedo_color = U.SOFT
+    if state in ["", "closed", "error"]:
+        image = null
+    var size := Vector2i.ZERO
+    if image:
+        size = Vector2i(info.get("width", 0), info.get("height", 0))
+        if size.x <= 0 or size.y <= 0:
+            image = null
+            size = Vector2i.ZERO
+    if video.albedo_texture != image:
+        video.albedo_texture = image
+        panel.material_override = video if image else idle
+    if pixels != size:
+        pixels = size
+        _fit()
+
+func _fit() -> void:
+    # Fit most clients snugly, but keep an operable bezel around extremely
+    # wide/tall windows. Both the render quad and ray use this exact rectangle.
+    var source := Vector2(pixels) if pixels != Vector2i.ZERO else SIZE
+    var aspect := clampf(source.aspect(), .72, 2.15)
+    var size := Vector2(aspect, 1.) * minf(SIZE.x / aspect, SIZE.y)
+    if not shell.mesh or not size.is_equal_approx(aperture):
+        aperture = size
+        shell.mesh = _case_mesh()
+        number.position = Vector3(-size.x * .5 + .049, -size.y * .5 - .041, -.003)
+        light.position = Vector3(size.x * .5 - .038, number.position.y, -.003)
+    content = source * minf(aperture.x / source.x, aperture.y / source.y)
+    panel.mesh.size = content
+
+func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:
+    var inv := global_transform.affine_inverse()
+    var eye := inv * origin
+    var local := inv.basis * direction
+    if absf(local.z) < .00001 or eye.z * local.z >= 0. or (eye.z < 0. and not two_sided):
+        return {}
+    # Keep the unnormalized local vector so t stays in world units, including
+    # under scaled parents. The top row of the captured client is UV.y = 0.
+    var t := -eye.z / local.z
+    var hit := eye + local * t
+    var xy := Vector2(hit.x, -hit.y)
+    var frame := Rect2(-aperture * .5, aperture).grow(RIM)
+    if not drag and not frame.has_point(xy):
+        return {}
+    var uv := xy / content + Vector2(.5, .5)
+    var inside := Rect2(Vector2.ZERO, Vector2.ONE).has_point(uv)
+    var pixel := Vector2i(-1, -1)
+    if pixels != Vector2i.ZERO and (inside or drag):
+        pixel = Vector2i((uv * Vector2(pixels)).floor()).clamp(Vector2i.ZERO, pixels - Vector2i.ONE)
+    return {"id":id, "distance":t, "uv":uv, "pixel":pixel, "inside":inside}
+
+# Build a molded rim in one draw call. Each rounded contour traces the same
+# seam, from the back of the enamel case to the recessed charcoal screen mat.
+func _case_mesh() -> ArrayMesh:
+    var color := Color(FINISHES[id % FINISHES.size()])
+    var ink := Color("182c33")
+    var rings := [
+        [.032, -.123, color.darkened(.31)], [.055, -.114, color.darkened(.15)],
+        [RIM, -.092, color], [RIM, -.036, color],
+        [.065, -.022, color.lightened(.13)], [.053, -.010, U.PAPER],
+        [.026, -.010, U.PAPER], [.020, -.014, ink], [.014, -.015, ink]
+    ]
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var last := PackedVector3Array()
+    for i in rings.size():
+        var r: float = rings[i][0]
+        var z: float = rings[i][1]
+        var points := PackedVector3Array()
+        for corner in 4:
+            var center := Vector2(1 if corner in [0, 3] else -1, 1 if corner < 2 else -1) * (aperture * .5 - Vector2(.014, .014))
+            for n in 9:
+                var p := center + Vector2.from_angle((corner + n / 8.) * PI * .5) * (r + .014)
+                points.append(Vector3(p.x, p.y, z))
+        tool.set_color(rings[i][2])
+        for j in points.size():
+            var k := (j + 1) % points.size()
+            if i == 0:
+                tool.add_vertex(Vector3(0., 0., z))
+                tool.add_vertex(points[j])
+                tool.add_vertex(points[k])
+            else:
+                tool.add_vertex(last[j])
+                tool.add_vertex(points[j])
+                tool.add_vertex(points[k])
+                tool.add_vertex(last[j])
+                tool.add_vertex(points[k])
+                tool.add_vertex(last[k])
+            if i == rings.size() - 1:
+                tool.add_vertex(Vector3(0., 0., z))
+                tool.add_vertex(points[k])
+                tool.add_vertex(points[j])
+        last = points
+    var paint := StandardMaterial3D.new()
+    paint.vertex_color_use_as_albedo = true
+    paint.vertex_color_is_srgb = true
+    paint.roughness = .48
+    tool.set_material(paint)
+    tool.generate_normals()
+    tool.index()
+    return tool.commit()

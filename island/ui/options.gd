@@ -1,0 +1,528 @@
+extends Node
+## Preferences, personalisation and the phone camera. Each page owns its view.
+## Keep the current island and native jobs alive while switching between pages.
+const U = preload("res://ui/paint.gd")
+const Guide = preload("res://options/guide.gd")
+const WEATHER := ["Clear", "Rain", "Snow"]
+const LIGHTS := ["Day", "Sunset", "Night", "Local time"]
+const QUALITY := ["Light", "Balanced", "High", "Ultra"]
+const DETAIL := [
+    "Fast anti-aliasing and simpler shadows",
+    "Soft shading, glow and 2× anti-aliasing",
+    "Soft shadows and 4× anti-aliasing",
+    "Soft shadows and 8× anti-aliasing"
+]
+const VOLUMES := {"effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
+var switch_set = preload("res://options/switches.gd").new()
+const DANGER := Color("a5422e")
+
+var app
+var db
+var ui
+var wardrobe := preload("res://options/wardrobe.gd").new()
+var photo := preload("res://options/photo.gd").new()
+var _fps: PanelContainer
+var _reading: Label
+var _timer := 0.
+var _save_delay := .0
+var _switches := {}
+var _knobs := {}
+var _banks := {}
+var _quality_text: Label
+var _quit_state := []
+var _keeping := false
+var _keep_error := ""
+
+
+func setup(controller) -> void:
+    app = controller
+    db = app.db
+    ui = app.ui
+    app.pages.merge({
+        "settings": settings, "help": help, "style": style, "camera": camera,
+        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail
+    })
+    add_child(photo)
+    photo.setup(app)
+    app.screen_change.connect(_changing_page)
+    app.tick.connect(_tick)
+    _fps = U.sheet(ui.play, Color("183c3be0"), 16, 13, 5, 2)
+    _fps.name = "FrameRate"
+    _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _reading = U.txt(_fps, "", 16, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
+    U.anchor(_fps, Control.PRESET_TOP_RIGHT, Vector2(100, 34), Vector2(-36, 117))
+    _fps.visible = db.settings.get("fps", false)
+
+
+func _tick(delta: float) -> void:
+    if _fps.visible:
+        _timer -= delta
+        if _timer <= 0.:
+            _timer = .33
+            _reading.text = "%d fps" % Engine.get_frames_per_second()
+    if _save_delay > 0.:
+        _save_delay -= delta
+        if _save_delay <= 0.:
+            db.remember()
+    if app.mode == "style":
+        wardrobe.animate(delta)
+    if app.mode == "confirm_quit" and not app.busy and _quit_state != _warnings():
+        app.redraw()
+
+
+func _changing_page(previous: String, next: String) -> void:
+    if previous == "confirm_quit" and next != "confirm_quit":
+        _keep_error = ""
+    if previous in ["settings","sound_detail"]:
+        _switches.clear()
+        _banks.clear()
+        if _save_delay > 0.:
+            _save_delay = 0.
+            db.remember()
+    if previous == "camera" and next != "camera":
+        photo.leave()
+
+
+func _input(event: InputEvent) -> void:
+    if not app or not app.initialized or app.busy or not event is InputEventKey:
+        return
+    if not event.pressed or event.echo or event.ctrl_pressed or event.alt_pressed:
+        return
+    if is_instance_valid(app.file_picker) and app.file_picker.visible:
+        return
+    if event.keycode == KEY_F11 and app.mode != "browser":
+        _toggle("fullscreen")
+        app.consume()
+    elif app.mode == "help" and event.keycode in [KEY_LEFT, KEY_RIGHT]:
+        _chapter(int(app.args.get("chapter", 0)) + (1 if event.keycode == KEY_RIGHT else -1))
+        app.consume()
+
+
+func _page(title: String, subtitle: String, badge: String, width: int, height: int) -> VBoxContainer:
+    ui.dim(.29)
+    var center := U.center(ui.overlay)
+    U.fill(center, 13)
+    var panel := U.sheet(center, U.PAPER, 35, 25, 21, 15)
+    panel.name = "OptionsPage"
+    panel.custom_minimum_size = Vector2(width, height)
+    var content := U.col(panel, 15)
+    var header := U.row(content, 13)
+    if app.trail:
+        U.round_btn(header, "back", "Go back", app.back, 42, U.FOG, U.PINE)
+    if badge == "guide":
+        U.texture(header, U.Art.icon("puffin"), 62)
+    else:
+        U.texture(header, ui.badge(badge), 55)
+    var text := U.col(header, -4)
+    U.stretch(text)
+    U.trim(U.txt(text, title, 31, U.INK, 960))
+    U.trim(U.txt(text, subtitle, 17, U.SOFT, 730))
+    if badge == "style" and app.pages.has("patterns"):
+        U.button(header, "Patterns", app.open.bind("patterns"), U.MINT, U.PINE, "paint", 42, 12, 16, 17)
+    U.round_btn(header, "close", "Close", app.close_all, 43, U.FOG).name = "CloseOptions"
+    panel.modulate.a = 0.
+    panel.create_tween().tween_property(panel, "modulate:a", 1., .145)
+    return content
+
+
+func settings(_args: Dictionary) -> void:
+    _banks.clear()
+    _switches.clear()
+    var box := _page("Settings", "Changes save automatically on this computer.", "settings", 944, 682)
+    var body := U.row(box, 14)
+    U.stretch(body, true)
+    var left := U.sheet(body, U.WHITE, 24, 18, 16, 0)
+    left.custom_minimum_size.x = 474
+    var display := U.col(left, 12)
+    _heading(display, "sun", "Island light")
+    _choices(display, "lighting", LIGHTS, LIGHTS.find(app.wall_clock_mode))
+    _heading(display, "cloud", "Weather")
+    _choices(display, "weather", WEATHER, WEATHER.find(db.settings.get("weather", "Clear")))
+    _heading(display, "spark", "Graphics")
+    var quality := clampi(int(db.settings.get("quality", 2)), 0, QUALITY.size() - 1)
+    _choices(display, "quality", QUALITY, quality)
+    _quality_text = U.txt(display, DETAIL[quality], 16, U.SOFT, 760)
+    U.gap(display)
+    _switch(display, "focus", "Distance blur", "Softens distant scenery at High and Ultra quality.")
+    _switch(display, "vsync", "VSync", "Synchronise with your display to prevent tearing.")
+    _switch(display, "fullscreen", "Full screen", "F11 toggles full screen.")
+    var right := U.sheet(body, U.WHITE, 24, 18, 16, 0)
+    U.stretch(right)
+    var sound := U.col(right, 10)
+    _heading(sound, "volume", "Sound")
+    _level(sound, "effects", "Actions and footsteps")
+    _level(sound, "ambience", "Sea, birds and weather")
+    _level(sound, "music", "Cove Radio")
+    var audio_tools := U.row(sound, 7)
+    var radio := U.button(audio_tools, "Stations and songs", app.open.bind("tuner"), U.MINT, U.PINE, "note", 40, 11, 15, 16)
+    U.stretch(radio)
+    radio.name="TuneRadio"
+    var details := U.button(audio_tools, "Steps & keys", app.open.bind("sound_detail"), U.FOG, U.PINE, "volume", 40, 11, 15, 16)
+    details.name = "OpenSoundDetail"
+    details.tooltip_text = "Set footstep volume and try keyboard sounds in this corner."
+    _switch(sound, "directional", "Directional sound", "Hear water, printers and garden chimes from their side of the island.")
+    _switch(sound, "wildlife", "Wildlife", "Birds, butterflies and fish.")
+    _switch(sound, "fps", "Show frame rate", "Display frames per second while exploring.")
+    var bottom := U.row(box, 10)
+    U.button(bottom, "Controls", app.open.bind("help"), U.FOG, U.INK, "help")
+    U.button(bottom, "Outfits", app.open.bind("style"), U.FOG, U.INK, ui.badge("style"))
+    U.button(bottom, "Backups", app.open.bind("backup"), U.FOG, U.INK, "history").name = "Backups"
+    U.gap(bottom)
+    U.button(bottom, "Quit game", _ask_quit, U.CLEAR, DANGER).name = "QuitGame"
+    U.button(bottom, "Done", app.close_all, U.PINE, U.WHITE, "check", 48, 24, 19).name = "DoneSettings"
+
+
+func sound_detail(args: Dictionary) -> void:
+    var box := _page("Steps & keys", "Actions sets the overall level for footsteps and typing.", "settings", 808, 616)
+    var card := U.col(U.sheet(box, U.WHITE, 22, 21, 15, 0), 12)
+    switch_set.render(card, app, args.get("corner", app.db.active))
+    var levels := U.col(U.sheet(box, U.WHITE, 22, 21, 13, 0), 6)
+    _level(levels, "effects", "Actions")
+    _level(levels, "footsteps", "Footsteps")
+    _level(levels, "key_level", "Typing")
+    var row := U.row(box, 9)
+    U.txt(row, "Check your levels", 16, U.SOFT, 730)
+    for pair in [["Grass","grass"],["Boards","wood"],["Snow","snow"]]:
+        var trial := U.button(row, pair[0], app.sound.step.bind(pair[1]), U.FOG, U.PINE, "", 40, 13, 14, 16)
+        trial.pressed.disconnect(U._cue)
+        trial.name = "Step"+pair[0]
+    U.gap(row)
+    U.button(row, "Done", app.back, U.PINE, U.WHITE, "check", 43, 18, 16, 17).name="DoneSound"
+
+
+func _heading(target: Control, icon: String, words: String) -> void:
+    var title := U.row(target, 10)
+    U.glyph(title, icon, 25, U.PINE)
+    U.txt(title, words, 22, U.DARK, 930)
+
+
+func _choices(target: Control, key: String, names: Array, selected: int) -> void:
+    var strip := U.row(target, 5)
+    _banks[key] = []
+    for index in names.size():
+        var button := U.button(strip, names[index], _choose.bind(key, index), U.FOG, U.INK, "", 43, 11, 15, 17)
+        button.name = key + str(index)
+        U.stretch(button)
+        _banks[key].append(button)
+    _paint_choices(key, selected)
+
+
+func _paint_choices(key: String, selected: int) -> void:
+    for i in _banks[key].size():
+        var c: Button = _banks[key][i]
+        var active: bool = i == selected
+        var bg := U.PINE if active else U.FOG
+        var fg := U.WHITE if active else U.INK
+        c.add_theme_stylebox_override("normal", U.plate(bg, 15, 11, 0))
+        c.add_theme_stylebox_override("hover", U.plate(U.PINE.lightened(.09) if active else U.MINT, 15, 11, 0))
+        c.add_theme_stylebox_override("pressed", U.plate(U.TEAL, 15, 11, 0))
+        for state in ["font_color", "font_hover_color", "font_focus_color"]:
+            c.add_theme_color_override(state, fg)
+        c.add_theme_color_override("font_pressed_color", U.WHITE)
+
+
+func _choose(key: String, index: int) -> void:
+    if key == "lighting":
+        db.settings.lighting = LIGHTS[index]
+    elif key == "weather":
+        db.settings.weather = WEATHER[index]
+    else:
+        db.settings.quality = index
+        _quality_text.text = DETAIL[index]
+        _paint_switch("focus")
+    _paint_choices(key, index)
+    app.apply_settings()
+    ui.refresh_bar()
+    db.remember()
+
+
+func _switch(target: Control, key: String, title: String, explanation: String) -> void:
+    var row := U.row(target)
+    var label := U.txt(row, title, 18, U.INK, 820)
+    U.stretch(label)
+    var toggle := U.button(row, "", _toggle.bind(key), U.FOG, U.PINE, "", 38, 12, 19, 17)
+    toggle.name = key
+    toggle.tooltip_text = explanation
+    toggle.custom_minimum_size.x = 90
+    _switches[key] = toggle
+    _paint_switch(key)
+
+
+func _fullscreen() -> bool:
+    return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+
+
+func _flag(key: String) -> bool:
+    if key == "fullscreen":
+        return _fullscreen()
+    return db.settings.get(key, key != "fps")
+
+
+func _paint_switch(key: String) -> void:
+    if not _switches.has(key):
+        return
+    var on := _flag(key)
+    var toggle: Button = _switches[key]
+    toggle.disabled = key == "focus" and int(db.settings.get("quality", 2)) < 2
+    on = on and not toggle.disabled
+    toggle.text = "On" if on else "Off"
+    toggle.icon = U.Ink.line("check" if on else "minus", U.PINE if on else U.SOFT)
+    toggle.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    toggle.add_theme_constant_override("icon_max_width", 19)
+    toggle.add_theme_stylebox_override("normal", U.plate(U.MINT if on else U.FOG, 19, 13, 0))
+    toggle.add_theme_stylebox_override("hover", U.plate(U.SEA if on else Color("fae4b2"), 19, 13, 0))
+
+
+func _toggle(key: String) -> void:
+    var value := not _flag(key)
+    match key:
+        "fullscreen":
+            app.windows.fullscreen(value)
+            value = _fullscreen()
+        "vsync":
+            DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
+        "directional":
+            app.sound.placement.enabled = value
+        "fps":
+            _fps.visible = value
+            _timer = 0.
+    db.settings[key] = value
+    _paint_switch(key)
+    db.remember()
+
+
+func _level(parent: Control, key: String, title: String) -> void:
+    var group := U.col(parent, 4, BoxContainer.ALIGNMENT_CENTER)
+    group.size_flags_vertical = U.H
+    var row := U.row(group, 8)
+    var value := roundi(float(db.settings.get(key, VOLUMES[key])) * 100.)
+    U.stretch(U.txt(row, title, 18, U.INK, 820))
+    var label := U.txt(row, "%d%%" % value, 17, U.PINE, 880)
+    var bar := HSlider.new()
+    bar.name = key
+    bar.min_value = 0.
+    bar.max_value = 100.
+    bar.step = 1.
+    bar.value = value
+    bar.custom_minimum_size.y = 34
+    bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    bar.focus_mode = Control.FOCUS_CLICK
+    if _knobs.is_empty():
+        for icon in ["grabber", "grabber_highlight"]:
+            var color := "#166e66" if icon == "grabber" else "#12a58d"
+            var thumb := Image.new()
+            var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="10" stroke="%s" stroke-width="4" fill="#fffef5"/></svg>' % color
+            thumb.load_svg_from_string(svg)
+            thumb.fix_alpha_edges()
+            _knobs[icon] = ImageTexture.create_from_image(thumb)
+    for icon in _knobs:
+        bar.add_theme_icon_override(icon, _knobs[icon])
+    group.add_child(bar)
+    bar.value_changed.connect(_volume.bind(key, label))
+
+
+func _volume(value: float, key: String, label: Label) -> void:
+    db.settings[key] = value * .01
+    label.text = "%d%%" % roundi(value)
+    # Apply each drag sample to the mixer. Coalesce writes to disk.
+    var data: Dictionary = db.settings
+    app.sound.footsteps = data.get("footsteps", 1.)
+    app.sound.key_level = data.get("key_level", .66)
+    app.sound.set_mix(data.get("effects", .73), data.get("ambience", .57), data.get("music", VOLUMES.music))
+    if app.mode == "sound_detail": switch_set.refresh()
+    if key in ["key_level","effects"]: app.modules.editor.refresh_typing()
+    _save_delay = .24
+
+
+func _backup_tool() -> String:
+    var tool := OS.get_executable_path().get_base_dir().path_join("PuffinBayBackup.exe")
+    if OS.has_feature("editor"):
+        tool = ProjectSettings.globalize_path("res://../dist/PuffinBayBackup.exe").simplify_path()
+    return tool
+
+
+func _show_tool() -> void:
+    var tool := _backup_tool()
+    if not FileAccess.file_exists(tool) or OS.shell_show_in_file_manager(tool) != OK:
+        app.toast("Run Setup.cmd to install the backup tools beside the game.")
+
+
+func backup(_args: Dictionary) -> void:
+    var body := _page("Island backups", "Restore on this PC with the same Windows account and save location.", "settings", 823, 536)
+    var steps := U.col(U.sheet(body, U.WHITE, 22, 18, 15, 0), 8)
+    _heading(steps, "folder", "Before you close the game")
+    U.wrap(U.txt(steps, "Finish any imports, save your work and use Show tools below. Quit the game and close any editors using island files.", 18, U.INK, 720))
+    _heading(steps, "history", "When the island is closed")
+    U.wrap(U.txt(steps, "Run Backup.cmd to make a new .baybackup file. Run Restore.cmd to check and restore a trusted copy. Your previous island stays in a rollback folder.", 18, U.INK, 720))
+    var privacy := U.col(U.sheet(body, Color("ffeddb"), 22, 18, 15, 0), 6)
+    U.txt(privacy, "Keep your backup private", 20, DANGER, 930)
+    U.wrap(U.txt(privacy, "Island files, local code, chats and browsing history are unencrypted. Back up linked project folders separately. Cookies, website logins and Windows credentials stay outside the archive.", 17, U.INK, 720))
+    U.gap(body)
+    var actions := U.row(body, 12)
+    var show := U.button(actions, "Show tools", _show_tool, U.PINE, U.WHITE, "folder")
+    show.name = "ShowTools"
+    show.tooltip_text = _backup_tool()
+    U.gap(actions)
+    U.button(actions, "Back", app.back, U.FOG, U.INK, "back").name = "BackToOptions"
+
+
+func help(args: Dictionary) -> void:
+    var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())
+    var body := _page("Island guide", "Skipper’s shortcuts for getting around Puffin Bay.", "guide", 922, 576)
+    Guide.draw(app, body, chapter, _chapter)
+
+
+func _chapter(index: int) -> void:
+    app.args.chapter = posmod(index, Guide.CHAPTERS.size())
+    app.redraw()
+
+
+func style(_args: Dictionary) -> void:
+    var body := _page("Outfits", "Turn your character to see each detail.", "style", 958, 619)
+    wardrobe.draw(app, body)
+
+
+func camera(_args: Dictionary) -> void:
+    photo.open()
+
+
+func snapshot() -> void:
+    photo.snapshot()
+
+
+func _warnings() -> Array:
+    var warnings := []
+    var editor = app.modules.get("editor")
+    if editor and editor.dirty():
+        warnings.append(["edit", "You have unsaved Workbench tabs."])
+    if app.modules.has("pockets") and app.modules.pockets.paper.drafts:
+        warnings.append(["edit", "You have unfinished notes in Pockets."])
+    if app.modules.has("drawer") and app.modules.drawer.busy():
+        warnings.append(["folder", "Project files are still being copied."])
+    if app.modules.has("keypad") and app.modules.keypad.dirty():
+        warnings.append(["terminal", "Your desk keys have unsaved edits."])
+    if app.modules.has("patterns") and app.modules.patterns.dirty():
+        warnings.append(["paint", "Your latest pattern draft hasn’t been saved."])
+    if app.modules.has("versions") and app.modules.versions.copying:
+        warnings.append(["history", "A previous version is still being recovered."])
+    if app.modules.has("board") and app.modules.board.dirty():
+        warnings.append(["pin", "A board edit or export is unfinished."])
+    if app.modules.has("browser") and app.modules.browser.state.get("downloads",[]):
+        warnings.append(["download", "Web downloads are still in progress."])
+    if app.modules.has("table") and app.modules.table.dirty():
+        warnings.append(["edit", "Tables has unsaved changes."])
+    if editor and editor.has_shell():
+        warnings.append(["terminal", "Closing the terminal can stop running commands."])
+    if app.service.running_id:
+        var count: int = app.service.turns.size()
+        warnings.append(["agent", "A Codex task is still running." if count == 1 else "%d Codex tasks are still running." % count])
+    if app.service.delivering or app.service.deliveries or app.service.active_transfer or (app.modules.has("workshop") and app.modules.workshop.jobs):
+        warnings.append(["bag", "File transfers may be interrupted."])
+    if app.modules.has("browser") and app.modules.browser.state.get("printing",0):
+        warnings.append(["file", "A PDF is still being created."])
+    if app.modules.has("postcards") and app.modules.postcards.pending():
+        warnings.append(["camera", "A postcard is unfinished."])
+    if photo.saving or (app.modules.has("web_photo") and app.modules.web_photo.saving):
+        warnings.append(["camera", "A photo is still being saved."])
+    elif app.modules.has("web_photo") and app.modules.web_photo.pending():
+        warnings.append(["camera", "You have an unsaved picture."])
+    return warnings
+
+
+func has_pending_work() -> bool:
+    return not _warnings().is_empty()
+
+
+func confirm_quit(_args: Dictionary) -> void:
+    ui.dim(.42)
+    var panel := U.sheet(U.center(ui.overlay), U.PAPER, 31, 27, 25, 15)
+    U.fill(panel.get_parent())
+    panel.name = "CheckQuit"
+    panel.custom_minimum_size.x = 565
+    var box := U.col(panel, 17)
+    var title := U.row(box, 12)
+    U.texture(title, U.Art.icon("puffin"), 64)
+    var text := U.col(title, -1)
+    U.txt(text, "Leave Puffin Bay?", 29, U.INK, 950)
+    U.txt(text, "Your island saves automatically.", 18, U.SOFT, 760)
+    _quit_state = _warnings()
+    if _quit_state:
+        var paper := U.sheet(box, Color("ffebd9"), 18, 13, 13, 0)
+        var holder:Control = paper
+        if _quit_state.size()>6:
+            holder=U.scroll(paper,236)
+        var notes := U.col(holder, 10)
+        U.stretch(notes)
+        for warning in _quit_state:
+            var row := U.row(notes, 9)
+            U.glyph(row, warning[0], 21, DANGER)
+            U.txt(row, warning[1], 17, DANGER, 820)
+    var editor = app.modules.get("editor")
+    var dirty: bool = editor != null and editor.dirty()
+    if dirty or _keeping:
+        var drafts := U.sheet(box, U.MINT, 18, 14, 14, 0)
+        var actions := U.col(drafts, 9)
+        var message := "Restore unsaved code on this PC next time. Project files stay untouched."
+        if _quit_state.size() > 1:
+            message += " Other unfinished work can still be lost."
+        U.wrap(U.txt(actions, message, 17, U.PINE, 760))
+        var keep := U.button(actions, "Keeping drafts…" if _keeping else "Keep drafts and quit", _keep_and_quit, U.PINE, U.WHITE, "edit", 48, 14, 17, 18)
+        keep.name = "KeepDrafts"
+        keep.disabled = _keeping or not editor.launched
+    if _keep_error:
+        U.wrap(U.txt(box, _keep_error, 17, DANGER, 810))
+    var buttons := U.row(box, 12)
+    var stay := U.button(buttons, "Stay here", app.back, U.MINT if dirty else U.PINE, U.PINE if dirty else U.WHITE, "back", 49, 13, 18, 18)
+    U.stretch(stay).name = "CancelQuit"
+    var exit_text := "Discard and quit" if dirty else ("Quit anyway" if _quit_state else "Save and quit")
+    var exit := U.button(buttons, exit_text, _quit, U.FOG, DANGER, "", 49, 13, 18, 18)
+    U.stretch(exit).name = "ApproveQuit"
+    stay.disabled = _keeping
+    exit.disabled = _keeping
+
+
+func _ask_quit() -> void:
+    if app.modules.has("editor"):
+        await app.modules.editor.prepare_quit()
+    if app.mode == "settings":
+        app.open("confirm_quit")
+
+
+func _keep_and_quit() -> void:
+    if app.busy or app.quittable or _keeping:
+        return
+    if _quit_state != _warnings():
+        app.redraw()
+        return
+    app.busy = true
+    _keeping = true
+    _keep_error = ""
+    app.redraw()
+    _keep_error = await app.modules.editor.keep_drafts()
+    _keeping = false
+    app.busy = false
+    if app.mode != "confirm_quit":
+        return
+    if _keep_error or _quit_state != _warnings():
+        app.redraw()
+        return
+    app.quittable = true
+    app.request_quit()
+
+
+func _quit() -> void:
+    if app.busy or app.quittable:
+        return
+    if _quit_state != _warnings():
+        app.redraw()
+        return
+    var editor = app.modules.get("editor")
+    if editor and editor.launched and editor.dirty():
+        var result: Dictionary = editor.command("discard-drafts")
+        if result.has("error"):
+            _keep_error = result.error
+            app.redraw()
+            return
+    app.quittable = true
+    app.request_quit()
+
