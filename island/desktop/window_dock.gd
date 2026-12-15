@@ -13,20 +13,23 @@ var _last := ""
 var _tasks := {}
 var _running := 0
 var _unread := 0
+var _questions := 0
 
 func setup(manager) -> void:
     space = manager
     space.desk.app.service.agent_changed.connect(_progress)
     _unread = space.desk.app.service.update_count()
     name = "WindowDock"
+    hide()
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
 
 func _progress(_key: String) -> void:
     var jobs = space.desk.app.service
-    if _running == jobs.turns.size() and _unread == jobs.update_count(): return
+    if _running == jobs.turns.size() and _unread == jobs.update_count() and _questions == jobs.question_count(): return
     _running = jobs.turns.size()
     _unread = jobs.update_count()
+    _questions = jobs.question_count()
     refresh()
 
 func dismiss() -> bool:
@@ -65,10 +68,10 @@ func refresh() -> void:
     if not visible:
         dismiss()
         return
-    var key := str([size,space.computer,space.title(space.computer),space.tiled,space.showing,desk.selected,ids,owners,_running,_unread])
+    var key := str([size,space.computer,space.title(space.computer),space.tiled,space.showing,desk.selected,ids,owners,_running,_unread,_questions])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token,space.hidden(id),space.sessions.nickname(info)])
+        key += str([info.token,space.hidden(id),space.sessions.nickname(info),_waiting(info)])
         if is_instance_valid(_tasks.get(id)): _tasks[id].tooltip_text = _tip(id)
     if key == _last and is_instance_valid(bar): return
     _last = key
@@ -107,9 +110,10 @@ func refresh() -> void:
     find.accessibility_name = find.tooltip_text
     if space.showing:
         if _running + _unread:
-            var pip := U.button(row,"Pip "+str(_running+_unread),desk.app.open.bind("codex_tasks"),U.SUN if _unread else U.SEA,U.DARK,"agent",40,10,14,16)
+            var pip := U.button(row,"Pip "+("?" if _questions else str(_running+_unread)),desk.app.open.bind("codex_tasks"),U.SUN if _unread or _questions else U.SEA,U.DARK,"help" if _questions else "agent",40,10,14,16)
             pip.name = "PipActivity"
             pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running,_unread]
+            if _questions: pip.tooltip_text += "   ·   Needs your input"
             pip.accessibility_name = pip.tooltip_text
         _line(row)
         _mode(row,true,"Tiled","split","TileWindows")
@@ -133,10 +137,14 @@ func _line(row: Control) -> void:
     line.custom_minimum_size = Vector2(1,25)
     line.size_flags_vertical = U.MID
 
+func _waiting(info: Dictionary) -> bool:
+    var crew = space.desk.app.modules.get("crew")
+    return crew and crew.reported_activity(info.token)=="question"
+
 func _tip(id: int) -> String:
     var info: Dictionary = space.feeds.info(id)
     var verb := "Restore" if space.hidden(id) else ("Minimize" if space.showing and id == space.desk.selected else "Focus")
-    return verb + " " + space.sessions.window_title(info)
+    return verb + " " + space.sessions.window_title(info) + ("   ·   Needs your input" if _waiting(info) else "")
 
 func _task(row: Control, id: int, width: float) -> void:
     var info: Dictionary = space.feeds.info(id)
@@ -160,9 +168,13 @@ func _task(row: Control, id: int, width: float) -> void:
         if alias: text = alias
         U.trim(U.txt(group,text,16,INK if active else U.WHITE,850))
         if minimized: U.glyph(group,"up",16,U.MINT)
-    elif instance:
+    elif instance and not _waiting(info):
         var number := U.badge(button,str(instance+1),U.SUN,U.INK,12)
         U.anchor(number,PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(1,-2))
+    if _waiting(info):
+        var question := U.key(button,"?",U.SUN,U.DARK)
+        question.name = "NeedsInput"
+        U.anchor(question,PRESET_TOP_RIGHT,Vector2(24,23),Vector2(5,-5))
     if minimized:
         var dash := U.panel(button,U.SUN,2)
         U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(18,3),Vector2(0,-2))
@@ -240,7 +252,7 @@ func _launch(kind: String) -> void:
     space.launch(kind,space.computer,true)
 
 func accepts(event: InputEventMouse) -> bool:
-    if not visible:
+    if not visible or not is_instance_valid(bar):
         _captured = false
         return false
     var over := bar.get_global_rect().has_point(event.position) or (is_instance_valid(menu) and menu.get_global_rect().has_point(event.position))

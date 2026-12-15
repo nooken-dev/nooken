@@ -19,6 +19,7 @@ class TestBridge(unittest.TestCase):
     def test_session(self):
         with tempfile.TemporaryDirectory() as temp:
             env = dict(os.environ, PUFFIN_MCP="1", PUFFIN_MCP_TEST_ROOT=temp, XDG_RUNTIME_DIR=temp,
+                       PUFFIN_CLIENT_TOKEN="b"*32,
                        XDG_DATA_HOME=temp, XDG_CONFIG_HOME=temp)
             with subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env,
                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as rpc:
@@ -38,7 +39,9 @@ class TestBridge(unittest.TestCase):
 
                 self.assertEqual(call("initialize", {"protocolVersion":"2025-06-18"})["result"]["protocolVersion"], "2025-06-18")
                 self.assertIn("2026-07-28", call("server/discover")["result"]["supportedVersions"])
-                self.assertEqual(len(call("tools/list")["result"]["tools"]), 4)
+                tools = call("tools/list")["result"]["tools"]
+                self.assertEqual(len(tools), 5)
+                self.assertNotIn(env["PUFFIN_CLIENT_TOKEN"], json.dumps(tools))
                 meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
                 for method in ("tools/list", "server/discover"):
                     catalog = call(method, {"_meta": meta})["result"]
@@ -69,6 +72,14 @@ class TestBridge(unittest.TestCase):
                         self.assertEqual(len(scene["screens"]), 1)
                         self.assertNotIn("filename", json.dumps(scene))
                         self.assertNotIn("title", json.dumps(scene))
+                        self.assertIn("error", tool("puffin_activity", status="exec rm"))
+                        self.assertIn("error", tool("puffin_activity", status="read", _client="b"*32))
+                        self.assertIn("error", tool("puffin_activity", status="search", screen=2))
+                        self.assertIn("error", tool("puffin_activity", status="read", screen=True))
+                        for status in ("search", "carry", "command", "needs_input", "ready", "idle"):
+                            reply = tool("puffin_activity", status=status)
+                            self.assertEqual(reply, {"sent":True})
+                        self.assertEqual(tool("puffin_activity", status="edit", screen=1), {"sent":True})
                         self.assertIn("error", tool("puffin_notify", status="unknown"))
                         self.assertTrue(tool("puffin_notify", status="ready", screen=1)["sent"])
                         self.assertIn("error", tool("puffin_notify", status="failed"))

@@ -109,7 +109,68 @@ func exercise():
             await pause(.4)
         check(FileAccess.file_exists(output.path_join("codex.ok")), "Live Codex response from terminal")
         check(FileAccess.file_exists(output.path_join("opencode.ok")), "Live Xiaomi MiMo response via OpenCode")
-    for id in [1,0,2]:
+    if t3 and firefox:
+        await _app_reports(t3_token)
+    for id in feeds.clients.keys():
         if feeds.info(id): feeds.close_app(id)
     await pause(1.5)
     await done()
+
+func _app_reports(token: String) -> void:
+    # The test agent reports a category. Never infer events from what is
+    # displayed by the client or activate a model in the test account.
+    var bridge = preload("res://desktop/agent_bridge.gd").new()
+    bridge.game = game
+    var crew = game.modules.crew
+    var space = desk.workspace
+    check(not crew.for_app(token),"An idle T3 Code window does not invent any activity")
+    var tool := "puffin_activity"
+    check(bridge._call_tool(tool,{"status":"command","screen":2}).has("error"),"A browser cannot pose as the worker")
+    check(bridge._call_tool(tool,{"status":"search","screen":1}).get("sent",false),"MCP activity reaches the real T3 window")
+    await pause(.65)
+    var visitor: String = crew.for_app(token)
+    check(visitor and crew.by_visitor[visitor].source.begins_with("T3") and game.stage.visitors[visitor].actor.assignment=="search","A T3 worker searches on the island")
+    if not visitor:
+        bridge.free()
+        return
+    space.minimize(0)
+    desk.focus_screen(1)
+    await pause(.31)
+    check(space.hidden(0) and feeds.active==1,"Minimize T3 and work in another app")
+    var reply: Dictionary = bridge._call_tool(tool,{"status":"needs_input","_client":token})
+    await pause(.54)
+    check(reply=={"sent":true} and feeds.active==1 and crew.by_visitor[visitor].seeking,"A minimized T3 requests attention without stealing keyboard focus")
+    check(desk.workspace.dock._tasks[0].has_node("NeedsInput"),"The minimized T3 app also signals its question on the shelf")
+    game.open("quick_find",{"filter":"Chats","query":"waiting"})
+    await pause(.29)
+    check(game.modules.quick_find.results.any(func(hit):return hit.get("token")==token and hit.tag=="Needs input"),"Find can locate the waiting window even on a different screen")
+    await keyboard(KEY_ESCAPE)
+    await pause(.2)
+    if desk.is_focused(): await keyboard(KEY_ESCAPE)
+    await pause(1.2)
+    await shot("t3-question")
+    game.use("@"+visitor)
+    await pause(.38)
+    check(feeds.active==0 and not space.hidden(0) and feeds.info(0).token==token and feeds.windows().size()==3,"Talking opens exactly the same T3 Code window")
+    await keyboard(KEY_ESCAPE)
+    feeds.release(0)
+    desk.screens[0].present({},null)
+    await pause(.42)
+    check(crew.for_app(token)==visitor and space.slot_for(token)<0,"Detached applications retain their own worker")
+    check(bridge._call_tool(tool,{"status":"command","_client":token}).get("sent",false),"A private token still identifies a detached worker")
+    game.use("@"+visitor)
+    await pause(.43)
+    var slot: int = space.slot_for(token)
+    check(slot>=0 and feeds.active==slot and feeds.windows().size()==3,"Talking restores a detached app without starting duplicates")
+    await keyboard(KEY_ESCAPE)
+    crew.by_visitor[visitor].reported_until=Time.get_ticks_msec()-1
+    await pause(.29)
+    check(not crew.for_app(token),"Lost activity reports cannot strand visitors")
+    bridge._call_tool(tool,{"status":"read","_client":token})
+    await pause(.35)
+    check(crew.for_app(token)!="","Later reports can rejoin their window")
+    if slot>=0: feeds.close_app(slot)
+    var deadline := Time.get_ticks_msec()+7500
+    while crew.for_app(token) and Time.get_ticks_msec()<deadline: await pause(.15)
+    check(not crew.for_app(token) and bridge._call_tool(tool,{"status":"read","_client":token}).has("error"),"Closing T3 ends work and rejects delayed notifications")
+    bridge.free()

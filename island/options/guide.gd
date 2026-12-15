@@ -219,12 +219,12 @@ const CHAPTERS := [
         "keys": [
             ["Ctrl + T", "Use your installed T3 Code window at this desk."],
             ["Ctrl + J", "Open Pip’s separate Codex conversations."],
-            ["Chats", "Reopen a conversation in this corner."],
+            ["Click Pip / E", "Meet a working otter to open its conversation."],
             ["+ attachment", "Choose island files to include with your request."],
             ["Read only", "Keep project edits off while you ask questions."],
             ["Can edit project", "Allow real changes for one turn."],
             ["Ctrl + Enter", "Send the message and attachments to Codex."],
-            ["Tab", "Check progress on your phone while exploring."]
+            ["Activity", "See recent steps. Answer now or choose Later."]
         ]
     },
     {
@@ -373,18 +373,18 @@ const LINUX_TOPICS := {
         ]
     },
     "Codex": {
-        "name":"Pip chats","badge":"agent","icon":"otter","title":"Follow work in other corners",
-        "tip":"Pip starts with read-only access. Each corner can run one Pip task at a time. You can still read or draft other chats while Pip works.",
+        "name":"Pip chats","badge":"agent","icon":"otter","title":"Meet your working otters",
+        "tip":"Pip starts read-only. Each corner can run one Pip task at a time. A worker with a question comes to find you. Choose Later for a quiet minute.",
         "action":["Pip chat","codex"],"also":["Pip tasks","codex_tasks"],
         "keys":[
             ["Ctrl + J","Open Pip in the current corner on the island."],
             ["Chats","Pick a conversation or start a new one."],
             ["Ctrl + Enter","Send the reviewed prompt and attachments."],
-            ["Pip in the dock","See running tasks and new replies."],
-            ["Ctrl + Alt + K","Choose Chats to find a thread by name."],
-            ["Working","Jump to the chat with the running task."],
-            ["New reply","Open that conversation to clear its badge."],
-            ["T3 Code","Find its own conversations inside T3 Code."]
+            ["Click otter / E","Open the worker’s own chat or app."],
+            ["Activity","See Pip’s recent steps while work is running."],
+            ["Answer","Reply to a live question on the same task."],
+            ["Ctrl + Alt + K","Search for “waiting” across corners."],
+            ["Pip in the dock","Find running jobs and new replies."]
         ]
     }
 }

@@ -174,6 +174,8 @@ pub fn allowed(method: &str, configured: bool) -> bool {
                 | "request_path"
                 | "poll_path"
                 | "cancel_path"
+                | "worker_path"
+                | "poll_worker_path"
                 | "prefs"
                 | "setup_info"
                 | "start"

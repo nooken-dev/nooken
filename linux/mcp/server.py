@@ -12,7 +12,7 @@ import time
 
 MODERN = "2026-07-28"
 LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-INFO = {"name": "puffin-bay", "version": "1.0.0"}
+INFO = {"name": "puffin-bay", "version": "1.1.0"}
 CAPABILITIES = {"tools": {}}
 X = {"type": "number", "minimum": -19, "maximum": 19}
 Z = {"type": "number", "minimum": -15, "maximum": 15}
@@ -34,6 +34,13 @@ TOOLS = [
     tool("puffin_scene", "Read the current area bounds, player location, visible screen poses "
          "and up to 128 floor decorations. Coordinates are world metres, Y points up. "
          "Angles are degrees. No filenames, window titles or pixels.", {}, [], True),
+    tool("puffin_activity", "Show what your live agent is doing on the island. Use one status "
+         "per meaningful change. Report needs_input to approach the player, ready on completion, "
+         "idle to leave. Omit screen from a game-launched agent. Otherwise choose the game screen "
+         "hosting T3 Code, Codex or OpenCode. Never include paths, commands or message text.",
+         {"status": {"type": "string", "enum": ["think", "plan", "search", "read", "carry", "edit",
+                      "command", "web", "tool", "reply", "needs_input", "ready", "failed", "idle"]},
+          "screen": {"type": "integer", "minimum": 1, "maximum": 10}}, ["status"]),
     tool("puffin_notify", "Show a short in-game status when an agent task finishes or needs input. "
          "This does not focus an app. Optionally identify an existing screen.",
          {"status": {"type": "string", "enum": ["ready", "needs_input", "failed"]},
@@ -147,6 +154,11 @@ def handle(req):
         payload = {"error": "Invalid arguments."}
         if valid(spec["inputSchema"], args):
             try:
+                if name in ("puffin_activity", "puffin_notify"):
+                    # Local routing metadata, deliberately outside the tool schema.
+                    token = os.environ.get("PUFFIN_CLIENT_TOKEN", "")
+                    if token:
+                        args = dict(args, _client=token)
                 payload = submit(name, args)
             except (ValueError, OSError):
                 payload = {"error": "Island communication failed. Inspect the scene before retrying."}

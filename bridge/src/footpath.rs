@@ -98,13 +98,33 @@ impl Layout {
         radius: f32,
         coast: Vec<Vec2>,
     ) {
-        self.cancel_path();
-        self.planner.ready = Some(vec![]);
-        let Some(limits) = self.data.dimensions(area) else {
-            return;
-        };
+        self.planner
+            .request(self.path_map(area, from, to, radius, coast));
+    }
+
+    pub fn request_worker_path(
+        &mut self,
+        area: &str,
+        from: Vec2,
+        to: Vec2,
+        radius: f32,
+        coast: Vec<Vec2>,
+    ) {
+        self.courier
+            .request(self.path_map(area, from, to, radius, coast));
+    }
+
+    fn path_map(
+        &self,
+        area: &str,
+        from: Vec2,
+        to: Vec2,
+        radius: f32,
+        coast: Vec<Vec2>,
+    ) -> Option<Map> {
+        let limits = self.data.dimensions(area)?;
         if !self.can_stand(area, from, radius) || !self.can_stand(area, to, radius) {
-            return;
+            return None;
         }
         let radius = radius.clamp(0.12, 0.7);
         let (outline, extent) = if outdoors(area) {
@@ -113,7 +133,7 @@ impl Layout {
                     .iter()
                     .any(|v| !v.is_finite() || v.abs().max_element() > 44.)
             {
-                return;
+                return None;
             }
             let extent = coast.iter().fold(Vec2::ZERO, |acc, p| acc.max(p.abs()));
             (coast, extent)
@@ -128,34 +148,49 @@ impl Layout {
             outline,
             blocks: self.blocks.get(area).cloned().unwrap_or_default(),
         };
-        if !map.contains(from) || !map.contains(to) {
-            return;
-        }
-        if map.clear(from, to, 0.) {
-            self.planner.ready = Some(vec![to]);
-            return;
-        }
-        self.planner.ready = None;
-        self.planner.submit(map);
+        (map.contains(from) && map.contains(to)).then_some(map)
     }
 
     /// None means the current request is still running. An empty vector is
     /// a finished search with no safe route. No previous result is reused.
     pub fn poll_path(&mut self) -> Option<Vec<Vec2>> {
-        if self.planner.ready.is_some() {
-            return self.planner.ready.take();
-        }
-        let result = match self.planner.result.as_ref()?.try_recv() {
-            Ok(path) => path,
-            Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => vec![],
-        };
-        self.planner.result = None;
-        Some(result)
+        self.planner.poll()
+    }
+
+    pub fn poll_worker_path(&mut self) -> Option<Vec<Vec2>> {
+        self.courier.poll()
     }
 
     pub fn cancel_path(&mut self) {
         self.planner.cancel();
+    }
+}
+
+impl Planner {
+    fn request(&mut self, map: Option<Map>) {
+        self.cancel();
+        let Some(map) = map else {
+            self.ready = Some(vec![]);
+            return;
+        };
+        if map.clear(map.from, map.to, 0.) {
+            self.ready = Some(vec![map.to]);
+        } else {
+            self.submit(map);
+        }
+    }
+
+    fn poll(&mut self) -> Option<Vec<Vec2>> {
+        if self.ready.is_some() {
+            return self.ready.take();
+        }
+        let result = match self.result.as_ref()?.try_recv() {
+            Ok(path) => path,
+            Err(TryRecvError::Empty) => return None,
+            Err(TryRecvError::Disconnected) => vec![],
+        };
+        self.result = None;
+        Some(result)
     }
 }
 
@@ -590,6 +625,35 @@ mod tests {
             assert!(layout.can_stand("bay", end, R));
             position = end;
         }
+    }
+
+    #[test]
+    fn courier_queries_cannot_replace_the_players_route() {
+        let mut land_map = Layout::default();
+        land_map
+            .blocks
+            .insert("bay".into(), vec![block(0., 0., 0.2, 3.)]);
+        let left = Vec2::new(-3., 0.);
+        let right = Vec2::new(3., 0.);
+        land_map.request_path("bay", left, right, R, land());
+        land_map.request_worker_path("bay", right, left, R, land());
+        let player = wait(&mut land_map);
+        sweep(&land_map, left, &player, right);
+        let start = Instant::now();
+        loop {
+            if let Some(path) = land_map.poll_worker_path() {
+                sweep(&land_map, right, &path, left);
+                break;
+            }
+            assert!(start.elapsed() < Duration::from_secs(5));
+            thread::yield_now();
+        }
+        land_map.request_path("bay", left, right, R, land());
+        land_map.request_worker_path("bay", right, left, R, land());
+        land_map.request_worker_path("bay", left, Vec2::new(0., 1.), R, land());
+        assert_eq!(land_map.poll_worker_path(), Some(vec![]));
+        let path = wait(&mut land_map);
+        sweep(&land_map, left, &path, right);
     }
 
     #[test]

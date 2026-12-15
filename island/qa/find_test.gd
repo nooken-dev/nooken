@@ -59,17 +59,30 @@ func exercise():
     await settle()
     check(searcher.selected==19 and searcher.buttons.size()==36 and searcher.scroll.scroll_vertical>0,"Paging extends the list and follows selection")
     await search("TIDAL")
-    check(searcher.results.size()==5,"Project and island files, research, favorites and unvisited tabs share a search")
+    if game.feeds.nested:
+        check(searcher.results.size()==4 and not searcher.results.any(func(item): return item.type=="tab"),"Linux indexes files, cards and saved links without importing private browser tabs")
+    else:
+        check(searcher.results.size()==5,"Project and island files, research, favorites and unvisited tabs share a search")
     check(not game.modules.browser.current_workspace and not desk.launched,"Searching does not instantiate an editor or browse to a web page")
     await capture("find_tide"+suffix)
+    if game.feeds.nested:
+        await keyboard(KEY_TAB)
+        check(searcher.filter=="Windows" and not searcher.results,"Private browser tabs are not running windows")
+        await keyboard(KEY_TAB)
+        check(searcher.filter=="Chats" and not searcher.results,"Only matching chats and agents appear")
     await keyboard(KEY_TAB)
     check(searcher.filter=="Corners" and searcher.results.size()==1 and top().type=="card","Tab filters to work and research")
     await keyboard(KEY_TAB)
     check(searcher.filter=="Files" and searcher.results.size()==2,"Files group the live pin and project tab")
     await keyboard(KEY_TAB)
-    check(searcher.filter=="Web" and searcher.results.size()==2,"Filter to saved and live pages")
-    await search("moon FIELD")
-    check(top().get("key")=="paper" and not game.modules.browser.current_workspace,"Search words can span a browser title and corner")
+    if game.feeds.nested:
+        check(searcher.filter=="Web" and searcher.results.size()==1 and top().type=="star","Filter to a saved web link")
+        await search("moon FIELD")
+        check(searcher.results.is_empty(),"An unvisited legacy tab stays out of the Linux palette")
+    else:
+        check(searcher.filter=="Web" and searcher.results.size()==2,"Filter to saved and live pages")
+        await search("moon FIELD")
+        check(top().get("key")=="paper" and not game.modules.browser.current_workspace,"Search words can span a browser title and corner")
     await search("secret=omit")
     check(searcher.results.is_empty() and searcher.action.disabled,"Private query strings do not create search hits")
     await click(searcher.chips.All)
@@ -83,6 +96,11 @@ func exercise():
     await invoke()
     await search("seaside pin")
     check(top().get("id","")==source,"Pins are searchable by their project label")
+    if game.feeds.nested:
+        game.close_all()
+        await _find_worker()
+        await done()
+        return
     if failures:await done();return
     await click(searcher.action)
     check(game.mode=="editor" and db.active=="studio","Use the pin from another corner")
@@ -138,3 +156,41 @@ func exercise():
     check(game.mode=="codex" and game.modules.studio.prompt.field.text=="Recover this prompt" and not game.service.running_id,"A prompt survives a quick search")
     await done()
 
+
+func _find_worker():
+    # Linux uses the separate native editor and application windows,
+    # covered by linux_corners. Exercise its live agent index here.
+    var events = preload("res://qa/turns_test.gd").Streams.new()
+    events.real = db.native
+    db.info.apps.codex=true
+    var jobs = game.service
+    var studio = game.modules.studio
+    var id: String = jobs.chats.create("studio","Plan the tide timetable")
+    studio.activate("studio","codex",{"chat":id})
+    studio.prompt.field.text = "Check the schedule"
+    db.native=events
+    studio.prompt.send.pressed.emit()
+    db.native=events.real
+    var job: int = jobs.turn_id("studio")
+    check(job==91001,"Create a controlled task for search")
+    if not job: return
+    studio.activate("paper")
+    game.open("quick_find",{"filter":"Chats","query":"tide timetable"})
+    await settle()
+    check(top().get("tag")=="Working" and top().get("chat")==id,"Find running work in another corner")
+    jobs._agent_step({"activity":"question","state":"Question",
+        "question":{"request":"tide","questions":[{"id":"time","question":"When should we leave?","options":[],"isOther":true}]}},
+        "studio",job)
+    await settle(.6)
+    check(top().get("tag")=="Needs input" and top().get("chat")==id,"An existing search result announces the question")
+    await search("waiting")
+    check(top().get("chat")==id,"Search for a question without its private contents")
+    await keyboard(KEY_ENTER)
+    await settle()
+    check(game.mode=="pip_activity" and db.active=="studio" and studio.prompt.activity.id==job,"Enter opens the matching harness request")
+    game.close_all()
+    events.reply(1,{"error":"Task cancelled."},"failed")
+    db.native=events
+    jobs.timers=0.
+    jobs._process(.05)
+    db.native=events.real

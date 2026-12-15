@@ -16,7 +16,12 @@ export PUFFIN_COMPOSITOR_LIBRARY="$cache/compositor/libpuffin_wayland.so"
 case $(basename "$session") in
     workspace.*)
         export PUFFIN_WORKSPACE_QA="$session" PUFFIN_FIREFOX_PROFILE="$session/firefox"
+        if [[ -f "$session/crew.fixture" ]]; then
+            PUFFIN_QA_CODEX_EXE=$(type -P codex) || exit 2
+            export PUFFIN_QA_CODEX_EXE
+        fi
         export PUFFIN_PROJECT="$session/empty" PATH="$session/bin:$PATH"
+        hash -r
         if [[ -d "$session/qa-codex" ]]; then
             [[ $(type -P codex) == "$session/bin/codex" ]] || exit 2
             export CODEX_HOME="$session/qa-codex"

@@ -1,6 +1,10 @@
 //! Linux applications connect to a compositor owned by this game, never to
 //! the desktop's display. Each private display owns one top-level window.
 //! No connection to X11, a portal, a remote desktop or an external HWND.
+#[path = "desktop/agent.rs"]
+mod agent;
+#[path = "desktop/codex_events.rs"]
+mod codex_events;
 #[path = "session.rs"]
 mod session;
 #[path = "telemetry.rs"]
@@ -97,6 +101,8 @@ struct Client {
     server: Server,
     exe: &'static str,
     launch: Launch,
+    observer: Option<agent::Activity>,
+    codex: Option<codex_events::Events>,
     minimized: bool,
     suspended: bool,
     child: Option<Child>,
@@ -141,7 +147,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
 }
 
 impl Client {
-    fn launch(api: Rc<Api>, launch: Launch, root: &Path) -> Result<Self, String> {
+    fn launch(api: Rc<Api>, launch: Launch, root: &Path, token: &str) -> Result<Self, String> {
         let (exe, args, w, h) = application(&launch.kind)?;
         // SAFETY: arguments are fixed, and this object exclusively owns the
         // returned server until Drop. All calls stay on Godot's main thread.
@@ -156,6 +162,8 @@ impl Client {
             server,
             exe,
             launch,
+            observer: None,
+            codex: None,
             minimized: false,
             suspended: false,
             child: None,
@@ -171,7 +179,7 @@ impl Client {
             keys: BTreeSet::new(),
             buttons: BTreeSet::new(),
         };
-        let socket = client.string(client.api.socket);
+        let socket = String::from_utf8_lossy(Self::label(&client.server, client.api.socket));
         if socket.is_empty() {
             return Err("The Wayland display has no socket.".into());
         }
@@ -184,7 +192,7 @@ impl Client {
         };
         let mut command = Command::new(&binary);
         command
-            .env("WAYLAND_DISPLAY", socket)
+            .env("WAYLAND_DISPLAY", socket.as_ref())
             .env_remove("WAYLAND_SOCKET")
             .env_remove("DISPLAY")
             .env_remove("GDK_DEBUG")
@@ -205,10 +213,13 @@ impl Client {
         if !binary.is_file() {
             return Err(format!("Install {exe} first. See docs/Linux.md."));
         }
+        let mut args = std::borrow::Cow::Borrowed(args);
+        client.codex = codex_events::configure(kind, &home, &mut args);
         client
             .launch
-            .configure(&mut command, args, &home, project.as_deref(), root)
+            .configure(&mut command, &args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+        client.observer = agent::configure(&mut command, kind, &home, token);
         client.child = Some(
             command
                 .spawn()
@@ -217,14 +228,14 @@ impl Client {
         Ok(client)
     }
 
-    fn string(&self, get: Label) -> String {
+    fn label(server: &Server, get: Label) -> &[u8] {
         // SAFETY: pb_title and pb_socket are borrowed strings valid until poll.
         unsafe {
-            let ptr = get(self.server);
+            let ptr = get(*server);
             if ptr.is_null() {
-                String::new()
+                &[]
             } else {
-                CStr::from_ptr(ptr).to_string_lossy().into_owned()
+                CStr::from_ptr(ptr).to_bytes()
             }
         }
     }
@@ -233,8 +244,14 @@ impl Client {
         if self.closed {
             return;
         }
+        if let Some(observer) = self.observer.as_mut() {
+            observer.poll();
+        }
         // SAFETY: only this thread owns and dispatches the live display.
         let state = unsafe { (self.api.poll)(self.server) };
+        if let Some(events) = &mut self.codex {
+            events.observe(Self::label(&self.server, self.api.title));
+        }
         // SAFETY: same live display. Preserve a one-shot request until Godot
         // sees it in a snapshot and later explicitly restores the window.
         self.minimized |= unsafe { (self.api.take_minimize)(self.server) != 0 };
@@ -256,6 +273,7 @@ impl Client {
         if state < 0 || exited || (!self.mapped && self.created.elapsed() > Duration::from_secs(20))
         {
             self.closed = true;
+            self.observer = None;
             if !self.mapped {
                 self.error = Some(format!("{} did not open a Wayland window.", self.exe));
             }
@@ -286,7 +304,17 @@ impl Client {
     }
 
     fn info(&self, token: &str) -> Value {
-        let name = self.string(self.api.title);
+        let name = if self.codex.is_some() {
+            // Even an unexpected terminal title stays out of snapshots.
+            std::borrow::Cow::Borrowed("Codex")
+        } else {
+            String::from_utf8_lossy(Self::label(&self.server, self.api.title))
+        };
+        let name = if name.contains(token) {
+            self.exe
+        } else {
+            &name
+        };
         let state = if self.error.is_some() {
             "error"
         } else if self.closed {
@@ -298,10 +326,19 @@ impl Client {
         };
         let mut info = json!({"token":token, "exe":self.exe, "kind":self.launch.kind,
             "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.child.as_ref().map(Child::id),
-            "title":self.launch.title(&name,self.exe), "state":state,
+            "title":self.launch.title(name,self.exe), "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
             "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames, "received":self.serial,
             "dropped":self.serial.saturating_sub(self.frames)});
+        if !self.closed
+            && let Some(summary) = self
+                .observer
+                .as_ref()
+                .and_then(agent::Activity::summary)
+                .or_else(|| self.codex.as_ref().and_then(codex_events::Events::summary))
+        {
+            info["agent_activity"] = summary;
+        }
         if let Some(reason) = &self.error {
             info["error"] = json!(reason);
         }
@@ -457,8 +494,12 @@ impl Desktop {
                     self.api = Some(Rc::new(Api::load()?));
                 }
                 let token = uuid::Uuid::new_v4().simple().to_string();
-                let client =
-                    Client::launch(self.api.as_ref().unwrap().clone(), launch, &self.root)?;
+                let client = Client::launch(
+                    self.api.as_ref().unwrap().clone(),
+                    launch,
+                    &self.root,
+                    &token,
+                )?;
                 let reply = json!({"started":true, "token":token,
                     "computer":client.launch.computer, "instance":client.launch.instance});
                 self.clients.insert(token, client);
@@ -489,7 +530,19 @@ impl Desktop {
                         Some(v)
                     })
                     .collect::<Vec<_>>();
-                return Ok(json!({"monitors":monitors,"active":self.active.unwrap_or(-1)}));
+                // The HUD already collects this snapshot at a low rate. Include
+                // detached workers so it need not ask for every window again.
+                let detached = self
+                    .clients
+                    .iter()
+                    .filter(|(key, client)| {
+                        matches!(client.launch.kind.as_str(), "opencode" | "codex" | "t3")
+                            && !self.slots.values().any(|token| token == *key)
+                    })
+                    .map(|(key, client)| client.info(key))
+                    .collect::<Vec<_>>();
+                return Ok(json!({"monitors":monitors, "detached_agents":detached,
+                    "active":self.active.unwrap_or(-1)}));
             }
             "metrics" => {
                 return Ok(self

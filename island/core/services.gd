@@ -4,6 +4,10 @@ extends Node
 signal notice(text:String, glyph:String)
 signal printer_changed(which:int, data:Dictionary)
 signal agent_changed(project:String)
+# Sent once for the beginning and end of each visual action. Token bursts
+# can still refresh chat text without scheduling hundreds of gestures.
+signal work_changed(project:String)
+const Activity = preload("res://core/worker_activity.gd")
 signal inventory_changed
 signal arrived(holder:String,items:Array)
 signal landed(id:String)
@@ -306,13 +310,22 @@ func _received_print(data:Dictionary,which:int,host:String):
 func turn_id(project:String)->int:
     return int(turns[project].id) if turns.has(project) else 0
 
+func question_count()->int:
+    var count:=0
+    for turn:Dictionary in turns.values():
+        if turn.get("question",{}):count+=1
+    return count
+
 func primary_task()->String:
+    for corner:String in turns:
+        if turns[corner].get("question",{}):return corner
     if turns.has(db.active):return db.active
     if turns:return turns.keys().front()
     return unseen.keys().back() if unseen else ""
 
 func summary(key:String)->String:
     if turns.has(key):
+        if turns[key].get("question",{}):return "Needs input"
         return "Stopping…" if turns[key].stopping else str(turns[key].task.state)
     if unseen.has(key):return str(unseen[key].state)
     return ""
@@ -355,12 +368,30 @@ func mark_read(key:String,chat:String):
     else:
         _unread.erase(key)
         unseen.erase(key)
+    work_changed.emit(key)
     agent_changed.emit(key)
+
+func answer_turn(key:String,id:int,request_id:String,answers:Dictionary)->String:
+    var turn:Dictionary=turns.get(key,{})
+    if not id or turn_id(key)!=id or turn.stopping or not request_id or turn.get("question",{}).get("request","")!=request_id:
+        return "That question is no longer waiting."
+    var result=JSON.parse_string(db.native.start("codex_answer",JSON.stringify({"id":id,"request":request_id,"answers":answers})))
+    if not result is Dictionary or not result.get("accepted",false):
+        return str(result.get("error","Couldn’t deliver the answer.")) if result is Dictionary else "The connection was interrupted."
+    Activity.clear_question(turn)
+    turn.task.state="Working"
+    turn.task.note="Answer sent to Codex"
+    Activity.update(turn,{"activity":"think"})
+    work_changed.emit(key)
+    agent_changed.emit(key)
+    return ""
 
 func stop_turn(key:String,id:int):
     if not turns.has(key) or turns[key].id!=id or turns[key].stopping:return
     turns[key].stopping=true
+    Activity.clear_question(turns[key])
     cancel(turn_id(key))
+    work_changed.emit(key)
     agent_changed.emit(key)
 
 func agent(text:String,allow_write:bool,photos:Array=[],labels:Array=[],plain:="")->String:
@@ -387,14 +418,20 @@ func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,p
         "photos":photos.duplicate(),"labels":labels.duplicate(),"thread":db.projects[key].thread}
     db.tasks[key].append(task)
     callbacks[id]=[_agent_end.bind(key,id),_agent_step.bind(key,id)]
-    turns[key]={"id":id,"task":task,"stopping":false}
+    turns[key]={"id":id,"task":task,"stopping":false,"activity":"start","serial":0,"steps":[]}
+    work_changed.emit(key)
     db.persist("projects",db.projects)
     db.persist("tasks",db.tasks)
     agent_changed.emit(key)
 
 func _agent_step(data:Dictionary,project:String,id:int):
     if turn_id(project)!=id:return
-    var task:Dictionary=turns[project].task
+    var turn:Dictionary=turns[project]
+    var task:Dictionary=turn.task
+    var before:int=turn.get("serial",0)
+    var ticket:String=turn.get("question",{}).get("request","")
+    Activity.update(turn,data)
+    var incoming:String=turn.get("question",{}).get("request","")
     if data.has("thread"):
         chats.on_thread(project,task,data.thread)
         db.persist("projects",db.projects)
@@ -405,6 +442,9 @@ func _agent_step(data:Dictionary,project:String,id:int):
             task.response=""
             task.item=data.item
         task.response+=data.delta
+    if incoming!=ticket or turn.get("serial",0)!=before:
+        work_changed.emit(project)
+        if incoming and ticket!=incoming:notice.emit("Pip needs your input   ·   "+db.projects[project].name,"agent")
     agent_changed.emit(project)
 
 func _agent_end(data:Dictionary,project:String,id:int):
@@ -425,6 +465,7 @@ func _agent_end(data:Dictionary,project:String,id:int):
     task.finished=Time.get_unix_time_from_system()
     turns.erase(project)
     _remember_reply(project,task)
+    work_changed.emit(project)
     db.persist("projects",db.projects)
     db.persist("tasks",db.tasks)
     agent_changed.emit(project)

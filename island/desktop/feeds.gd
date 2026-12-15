@@ -24,6 +24,7 @@ var _has_apps := false
 var next_update:=0
 var next_counter:=0
 var last_problem:=""
+signal agent_snapshot(monitors:Array,detached:Array)
 
 func setup(controller):
     app=controller
@@ -172,6 +173,7 @@ func refresh():
         clients[id]=snap
         if snap.state in ["closed","error","paused","minimized"]:
             images.erase(id)
+    if nested:agent_snapshot.emit(result.monitors,result.get("detached_agents",[]))
 
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
@@ -181,7 +183,9 @@ func _process(_dt:float):
         # Disconnecting a monitor keeps its Linux app available in the picker.
         # Its private compositor must continue to dispatch client events.
         _has_apps = has_nested_apps()
-        if not _has_apps and clients.is_empty() and not stats.enabled:set_process(false)
+        if not _has_apps and clients.is_empty() and not stats.enabled:
+            agent_snapshot.emit([],[])
+            set_process(false)
     for id:int in clients:
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue

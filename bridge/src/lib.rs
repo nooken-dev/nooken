@@ -190,6 +190,36 @@ impl IslandBridge {
         PackedVector2Array::from(points.as_slice()).to_variant()
     }
     #[func]
+    fn worker_path(
+        &mut self,
+        area: GString,
+        from: Vector2,
+        to: Vector2,
+        radius: f32,
+        coast: PackedVector2Array,
+    ) -> Variant {
+        self.land.request_worker_path(
+            &area.to_string(),
+            glam::Vec2::new(from.x, from.y),
+            glam::Vec2::new(to.x, to.y),
+            radius,
+            coast
+                .as_slice()
+                .iter()
+                .map(|p| glam::Vec2::new(p.x, p.y))
+                .collect(),
+        );
+        self.poll_worker_path()
+    }
+    #[func]
+    fn poll_worker_path(&mut self) -> Variant {
+        let Some(path) = self.land.poll_worker_path() else {
+            return Variant::nil();
+        };
+        let points: PackedVector2Array = path.into_iter().map(|p| Vector2::new(p.x, p.y)).collect();
+        points.to_variant()
+    }
+    #[func]
     fn cancel_path(&mut self) {
         self.land.cancel_path();
     }

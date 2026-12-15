@@ -121,6 +121,33 @@ func _choose(world, guest: Dictionary, at: Vector2, forward: Vector2, lateral: f
 			_side = .0
 
 
+# The planner sees permanent obstacles. Steer around a moving visitor on
+# the last metre of a route, even if both are running for the same player.
+# A head-on pair both turn to their own right. Probe the other side if a
+# wall blocks that turn. The normal swept step still enforces clearance.
+func _pass_resident(world, guest: Dictionary, at: Vector2, direction: Vector2) -> Vector2:
+	var obstacle := Vector2.ZERO
+	var best := 1.48 * 1.48
+	for other: Dictionary in world.visitors.values():
+		if other.actor == guest.actor or not other.actor.visible: continue
+		var delta := _position(other.actor)-at
+		if delta.length_squared() >= best or delta.dot(direction) <= .0: continue
+		if absf(delta.cross(direction)) >= FRIEND + .12: continue
+		best = delta.length_squared()
+		obstacle = delta
+	if obstacle == Vector2.ZERO: return direction
+	var inward := obstacle.normalized()
+	var tangent := inward.orthogonal()
+	if direction.dot(tangent) < -.025: tangent = -tangent
+	var forward := clampf((obstacle.length()-FRIEND-.11)*1.45,-.14,.75)
+	for sign_dir in [1.,-1.]:
+		var bend: Vector2 = (tangent*sign_dir+inward*forward).normalized()
+		var reach: Vector2 = world._try_move(at,bend*.49,RADIUS)
+		if (reach-at).dot(bend)>.34 and _other_clear(world,guest,reach,FRIEND-.04):
+			return bend
+	return direction
+
+
 func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2, gap: float, dt: float) -> Vector2:
 	_choose_in -= dt
 	var step := goal - start
@@ -149,7 +176,22 @@ func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2
 	elif gap > .0 and relative.length() < gap + .07:
 		wish = relative.normalized() * 1.35
 		acceleration = 14.
-	elif _choose_in > .0 or guest.vel.length() > .95:
+	elif _choose_in > .0:
+		acceleration = 18.
+	elif guest.has("work"):
+		# A worker approaches the task's next waypoint. Normal shoulder,
+		# collision and jam handling still take precedence over that route.
+		acceleration = 14.
+		if dest.length() > .035:
+			var pace_limit: float = minf(guest.work.pace, sqrt(22. * dest.length()))
+			var direction := dest.normalized()
+			if gap > .0 and relative.length() < gap + .39 and direction.dot(relative.normalized()) < -.35:
+				var lateral := relative.normalized().orthogonal()
+				var side := signf(direction.dot(lateral))
+				if not side: side = 1.
+				direction = (lateral * side + direction * .26).normalized()
+			wish = _pass_resident(world,guest,at,direction) * pace_limit
+	elif guest.vel.length() > .95:
 		acceleration = 18.
 	elif relative.length() > 1.73 and dest.length() > .14:
 		wish = dest.normalized() * .86
@@ -192,7 +234,7 @@ func _return(world, guest: Dictionary, player: Vector2, dt: float) -> void:
 		var p: Vector2 = guest.home + Vector2.RIGHT.rotated(i * 2.4) * (sqrt(float(i)) * .59 + float(i) * .08)
 		if p.distance_to(player) < 1.68 or not _other_clear(world, guest, p):
 			continue
-		if not world.bay.can_walk(p) or not world.db.native.can_stand(world.db.area, p, .51):
+		if (world.db.outdoors(world.db.area) and not world.bay.can_walk(p)) or not world.db.native.can_stand(world.db.area, p, .51):
 			continue
 		place(world, guest, p)
 		return
@@ -212,7 +254,8 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 	var relative := at - start
 	if relative.length_squared() < 15.:
 		gap = _space(world, actor, relative)
-		if (relative.length() > gap + .1 and relative.dot(intended - start) <= .0) or not _same_side(world, start, at):
+		var buffer := .43 if guest.has("work") else .1
+		if (relative.length() > gap + buffer and relative.dot(intended - start) <= .0) or not _same_side(world, start, at):
 			gap = .0
 	if (gap > .0 and start.distance_to(at) < .66) or not _other_clear(world, guest, at, .65):
 		# Arriving at a destination already occupied by a resident.
@@ -221,7 +264,7 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 		return goal
 	guest.timer -= dt
 	guest.wave = maxf(guest.wave - dt, .0)
-	if guest.timer < .0:
+	if guest.timer < .0 and not guest.has("work"):
 		guest.target = guest.home + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(.7, 2.6)
 		guest.timer = randf_range(3.84, 9.25)
 	guest.vel = _steer(world, guest, at, start, intended, gap, dt)
@@ -231,14 +274,14 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 		if other.actor != actor and other.actor.visible:
 			point = _shorten(at, point, _position(other.actor), FRIEND)
 	point = _shorten(at, point, start, gap)
-	if point != arrived and (not world.db.native.can_stand(world.db.area, point, RADIUS) or not world.bay.can_walk(point)):
+	if point != arrived and (not world.db.native.can_stand(world.db.area, point, RADIUS) or (world.db.outdoors(world.db.area) and not world.bay.can_walk(point))):
 		point = at
 	actor.position = Vector3(point.x, world.altitude(point), point.y)
 	speed = at.distance_to(point) / maxf(dt, .0001)
 	if speed < .06 and at.distance_to(guest.target) > .28 and at.distance_to(start) > 1.73:
 		guest.timer = minf(guest.timer, .78)
 	var end := _shorten(start, goal, point, gap)
-	if end != goal and (not world.db.native.can_stand(world.db.area, end, world.RADIUS) or not world.bay.can_walk(end)):
+	if end != goal and (not world.db.native.can_stand(world.db.area, end, world.RADIUS) or (world.db.outdoors(world.db.area) and not world.bay.can_walk(end))):
 		end = start
 	if end != goal and start.distance_to(end) < dt * .22:
 		_jam += dt

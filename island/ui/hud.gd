@@ -247,7 +247,8 @@ func refresh_bar():
 func _follow_tasks():
     var jobs=app.service
     var key:String=jobs.primary_task()
-    if not key or jobs.turns.size()+jobs.update_count()>1:app.open("codex_tasks")
+    if key and jobs.question_count()==1: app.modules.studio.prompt.monitor.view_chat(key)
+    elif not key or jobs.turns.size()+jobs.update_count()>1:app.open("codex_tasks")
     else:app.modules.studio.prompt.monitor.view_chat(key)
 
 func agent_status(_project:String):
@@ -259,14 +260,22 @@ func agent_status(_project:String):
     var key:String=jobs.primary_task()
     task_bar.visible=active+unread>0
     var line:=""
-    if active+unread>1:
+    var questions:int=jobs.question_count()
+    if questions:
+        line="Pip   ·   "+("Needs input   ·   "+db.projects[key].name if questions==1 else "%d questions waiting"%questions)
+    elif active+unread>1:
         var items:=[]
         if active:items.append("%d active"%active)
         if unread:items.append("%d new"%unread)
         line="Codex   ·   "+"   ·   ".join(items)
     elif key and db.projects.has(key):
         line="Codex   ·   "+jobs.summary(key)+"   ·   "+db.projects[key].name
-    status_text.text=line
+    if questions:
+        status_text.text="Pip needs your input" if questions==1 else "%d questions for you"%questions
+    elif key and active+unread==1:
+        status_text.text="Pip   ·   "+jobs.summary(key)
+    else:status_text.text=line
+    status_text.add_theme_color_override("font_color",U.SUN if questions else U.PAPER)
     task_bar.tooltip_text=line
     if app.mode=="phone" and is_instance_valid(phone_status):
         phone_status.text=line if line else ("Apps · "+app.monitors.workspace.title(app.monitors.workspace.computer) if app.feeds.nested else db.title(db.region_of(db.area))+"   ·   "+date.text)
@@ -275,6 +284,9 @@ func agent_status(_project:String):
 func hover(id:String,near:String,mouse:Vector2):
     if not play.visible:return
     var focus=id if id else near
+    if focus.begins_with("@") and app.modules.crew.by_visitor.has(focus.substr(1)):
+        var worker=app.modules.crew.by_visitor[focus.substr(1)]
+        if is_instance_valid(worker.badge) and worker.badge.visible: focus=""
     if hint_time<10. and legend.visible and focus.begins_with("@") and not id:focus=""
     if not focus:
         current=""
@@ -297,6 +309,8 @@ func hover(id:String,near:String,mouse:Vector2):
     if info.visible:
         info.position=Vector2(clampf(p.x-info.size.x*.5,16.,screen.size.x-info.size.x-16.),p.y-info.size.y-12.).round()
         if Rect2(info.position,info.size).has_point(mouse):info.position.y-=30.
+        # Passive prop hints yield to the worker. A deliberate hover still wins.
+        if not id and app.modules.crew.covers_worker(info.get_rect()):info.hide()
 
 func tick(dt:float):
     age+=dt
@@ -312,8 +326,8 @@ func tick(dt:float):
     if _ticks>0.:return
     _ticks=.25
     _clock()
-    if has_job:
-        status_text.modulate.a=.76+.24*cos(age*4.)
+    if has_job and not app.service.question_count():
+        status_text.modulate.a=.92+.08*cos(age*4.)
     else:status_text.modulate.a=1.
     var transfer:String=app.service.active_transfer
     if transfer:

@@ -71,6 +71,7 @@ pub struct Context {
     id: u64,
     name: String,
     turn: Option<Turn>,
+    pub(crate) inbox: Option<Arc<codex::Inbox>>,
 }
 impl Context {
     #[cfg(test)]
@@ -85,10 +86,17 @@ impl Context {
             id: 0,
             name: "test".into(),
             turn: None,
+            inbox: None,
         }
     }
     pub fn cancelled(&self) -> bool {
         self.stop.load(Ordering::Relaxed)
+    }
+    fn stop(&self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(inbox) = &self.inbox {
+            inbox.clear();
+        }
     }
     pub fn progress(&self, data: Value) {
         self.send("progress", data);
@@ -119,7 +127,7 @@ impl Default for Jobs {
 impl Drop for Jobs {
     fn drop(&mut self) {
         for (c, _) in &self.work {
-            c.stop.store(true, Ordering::Relaxed);
+            c.stop();
         }
         for (_, handle) in self.work.drain(..) {
             let _ = handle.join();
@@ -129,6 +137,17 @@ impl Drop for Jobs {
 impl Jobs {
     pub fn start(&mut self, root: &Path, name: String, args: Value) -> Result<Value, String> {
         self.work.retain(|(_, h)| !h.is_finished());
+        // This is a synchronous delivery to an existing worker. A reply must
+        // never start a new turn, acquire edit permission or consume a job slot.
+        if name == "codex_answer" {
+            let inbox = self
+                .work
+                .iter()
+                .find(|(ctx, _)| args["id"].as_u64() == Some(ctx.id) && !ctx.cancelled())
+                .and_then(|(ctx, _)| ctx.inbox.as_deref())
+                .ok_or("That question is no longer waiting.")?;
+            return inbox.answer(&args);
+        }
         let turn = if name == "codex" {
             let incoming = Turn::from_args(root, &args)?;
             for active in self.work.iter().filter_map(|(ctx, _)| ctx.turn.as_ref()) {
@@ -191,6 +210,7 @@ impl Jobs {
             id: self.next,
             stop: Arc::default(),
             name,
+            inbox: turn.as_ref().map(|_| Arc::default()),
             turn,
         };
         let id = ctx.id;
@@ -200,6 +220,9 @@ impl Jobs {
         let worker = thread::spawn(move || {
             let r = std::panic::catch_unwind(|| work(&cloned, &root))
                 .unwrap_or_else(|_| Err("The background job stopped.".into()));
+            if let Some(inbox) = &cloned.inbox {
+                inbox.clear();
+            }
             match r {
                 Ok(value) => cloned.send("complete", value),
                 Err(msg) => cloned.send("failed", json!({"error":msg})),
@@ -210,7 +233,7 @@ impl Jobs {
     }
     pub fn cancel(&mut self, id: u64) {
         if let Some((ctx, _)) = self.work.iter().find(|(j, _)| j.id == id) {
-            ctx.stop.store(true, Ordering::Relaxed)
+            ctx.stop()
         }
     }
     pub fn poll(&mut self) -> Value {
@@ -277,6 +300,50 @@ mod tests {
             edit: write,
             thread: (!id.is_empty()).then(|| id.into()),
         }
+    }
+
+    #[test]
+    fn concurrent_questions_use_distinct_tickets_even_with_identical_server_ids() {
+        let mut jobs = Jobs::default();
+        let root = Path::new("");
+        let mut replies = Vec::new();
+        for key in ["paper", "studio"] {
+            // A synthetic worker is independent of Codex installation or login.
+            let job = jobs
+                .submit(
+                    root,
+                    "codex".into(),
+                    Some(scope(key, false, key)),
+                    |ctx, _| {
+                        while !ctx.cancelled() {
+                            thread::sleep(std::time::Duration::from_millis(1));
+                        }
+                        Ok(Value::Null)
+                    },
+                )
+                .unwrap();
+            let inbox = jobs.work.last().unwrap().0.inbox.as_ref().unwrap();
+            let data=inbox.request(&json!({
+                "id":0,"method":"item/tool/requestUserInput",
+                "params":{"threadId":key,"turnId":"live","questions":[{"id":"choice","question":"Which one?"}]}
+            }),key,"live").unwrap().unwrap();
+            replies.push(json!({"id":job["id"],"request":data["question"]["request"],"answers":{"choice":"first"}}));
+        }
+        assert_ne!(replies[0]["request"], replies[1]["request"]);
+        let mut other = replies[0].clone();
+        other["id"] = replies[1]["id"].clone();
+        let answer =
+            |q: &mut Jobs, args: &Value| q.start(root, "codex_answer".to_string(), args.clone());
+        assert!(answer(&mut jobs, &other).is_err());
+        assert_eq!(
+            answer(&mut jobs, &replies[0]).unwrap(),
+            json!({"accepted":true})
+        );
+        assert!(answer(&mut jobs, &replies[0]).is_err());
+        assert_eq!(jobs.next, 3);
+        jobs.cancel(replies[1]["id"].as_u64().unwrap());
+        assert!(answer(&mut jobs, &replies[1]).is_err());
+        assert_eq!(jobs.next, 3);
     }
 
     #[test]

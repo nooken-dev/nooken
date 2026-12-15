@@ -18,6 +18,12 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 **Working with several windows** · Select a computer on the island, open Firefox, then choose **+ New** to put another app alongside it. Switch between **Tiled** and **Floating** in the dock. Minimize with **−** and restore from the dock, which stays visible on the island. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
+## Agents on the island
+
+Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter look for files, carry folders to a desk and work at a laptop as Codex reports progress. If Pip needs a decision, the otter comes to find you. Click the worker or press **E** nearby to open the right conversation. **Later** gives you a quiet minute.
+
+[Watch Pip find a ferry brief and ask about the paint](evidence/desktop/pip-at-work.mp4) · [See which agents report live activity](docs/WorkingAgents.md)
+
 ## Play on Windows
 
 Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.

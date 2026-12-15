@@ -1,0 +1,182 @@
+extends RefCounted
+## Pip's working gestures. The visitor controller owns locomotion, timing
+## and the actual task. This class only reacts to the visible activity.
+const Kit := preload("res://people/field_kit.gd")
+const ACTIONS := {
+	"search": "lens", "read": "folder", "carry": "folder",
+	"command": "terminal", "web": "terminal", "tool": "terminal",
+	"edit": "work", "reply": "work", "plan": "work",
+	"think": "thinking", "question": "wave", "done": "joy"
+}
+const PROPS := ["lens", "folder", "terminal"]
+var kit: Kit
+var gear := ""
+var requested := ""
+var elapsed := .0
+var palms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var amount := Vector2.ZERO
+var _mount := Transform3D.IDENTITY
+var _clock := .0
+var _keystroke := .0
+var _lift := .0
+var _read := .0
+var _look := Vector3.ZERO
+var _body := Vector3.ZERO
+var _weight := .0
+var _engaged := .0
+
+
+static func prepare_props() -> void:
+	if Kit._meshes.is_empty(): Kit.new().free()
+
+
+func start(activity: String, socket: Node3D) -> void:
+	requested = ACTIONS.get(activity, "")
+	elapsed = .0
+	if not kit and requested in PROPS:
+		kit = Kit.new()
+		socket.add_child(kit)
+
+
+func advance(activity: String, fallback: String, dt: float) -> String:
+	elapsed += dt
+	_clock += dt
+	_keystroke += dt * (4.16 if activity == "web" else 5.77)
+	var next := requested if requested in PROPS else ""
+	# Fold away one prop before taking out another. A burst of events can
+	# reverse the same movement without allocating nodes or restarting clips.
+	if gear != next:
+		_lift = maxf(.0, _lift - dt * 5.8)
+		if _lift <= .0:
+			gear = next
+			if kit:
+				kit.lens.visible = gear == "lens"
+				kit.folder.visible = gear == "folder"
+				kit.terminal.visible = gear == "terminal"
+			if gear:
+				_clock = .0
+	if gear and gear == next:
+		_lift = minf(1., _lift + dt * 3.75)
+	_read = lerpf(float(activity == "read"), _read, exp(-dt * 9.))
+	_weight = smoothstep(.0, .858, _lift)
+	amount = Vector2.ZERO
+	if gear:
+		return ""
+	if not activity:
+		return fallback
+	if activity == "question":
+		# Two waves, a pause to listen and a gentle reminder.
+		return "wave" if fposmod(elapsed, 3.48) < 1.57 else ""
+	if activity == "done":
+		return "joy" if elapsed < .84 else ""
+	return requested
+
+
+func scribe_rate(activity: String) -> float:
+	match activity:
+		"plan": return .68
+		"edit": return 1.32
+		_: return 1.
+
+
+func prepare(actor, body: Node3D, activity: String) -> void:
+	_body = Vector3.ZERO
+	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
+	if not gear: return
+	var gait = actor._gait
+	var run: float = gait.run
+	match gear:
+		"lens": _scan(run)
+		"folder": _files(run, gait.bounce)
+		"terminal": _type(run)
+	amount = Vector2(.0 if gear == "lens" else _engaged, _engaged)
+	body.rotation += _body * _engaged
+
+
+func _scan(run: float) -> void:
+	# Alternate broad sweeps and little adjustments of focus. Keep the
+	# wrist below the eye and let the torso turn with the instrument.
+	var sweep := sin(_clock * 2.27 + .43 * sin(_clock * 4.41))
+	var tilt := sin(_clock * 3.34 + .39)
+	var up := .008 * tilt - .014 * run
+	_body = Vector3(.031 + .03 * tilt, .196 * sweep, -.055 * sweep)
+	_look = Vector3(.137 + .025 * tilt, .124 * sweep, -.086 + .046 * tilt)
+	palms[1] = Vector3(.305 + .024 * sweep, .407 + up, .335 - .007 * sweep)
+	_mount = Transform3D(Basis.from_euler(Vector3(.318, .074 * sweep, .31 - .022 * sweep)), palms[1])
+
+
+func _files(run: float, bounce: float) -> void:
+	# Lift the top page independently while Pip follows a line, then slide
+	# it behind the folder's front flap. In transit, hug the folder closer.
+	var sway := sin(2.46 * _clock)
+	var leaf := _read * smoothstep(-.54, .52, sin(2.83 * _clock - .76))
+	var raise := .035 * run + .007 * bounce
+	var pick := sin(PI * _lift)
+	var track := .5 - .5 * cos(4.63 * _clock)
+	_body = Vector3(.132 * pick, -.049 + .021 * sway, -.024 * _read)
+	_look = Vector3(.059 + .22 * _read + .051 * leaf, -.12 * _read * (track - .49), .039 + .043 * sway)
+	_mount = Transform3D(Basis.from_euler(Vector3(.091 + .256 * _read, -.026, .053 + .024 * sway)),
+		Vector3(-.004, .153 + raise - .046 * pick + .028 * _read, .315 + .027 * _read))
+	kit.sheet.position = Vector3(.005 + .019 * leaf, .028 + .077 * leaf, .017)
+	kit.sheet.rotation.z = -.041 - .058 * leaf
+	palms[0] = _mount * Vector3(-.231, -.02, -.017)
+	palms[1] = _mount * Vector3(.232 - .018 * _read, -.01 + .084 * leaf, -.027)
+
+
+func _type(run: float) -> void:
+	# Support a small clamshell under its left edge. Tap two rows of keys
+	# in short bursts. The moving caret shares the same clock as the paw.
+	var phase := _keystroke
+	var key := floori(phase)
+	var t := fposmod(phase, 1.)
+	var hop := smoothstep(.21, .86, t)
+	var pressed := smoothstep(-.65, .02, sin(_clock * 3.66)) * (1. - .57 * run)
+	var depth := pressed * (.5 + .5 * cos(TAU * t))
+	var next := key + 1
+	var col := lerpf(posmod(key * 2, 3), posmod(next * 2, 3), hop)
+	var row := lerpf(key % 2, next % 2, hop)
+	var read := 1. - pressed
+	_body = Vector3(.039 + .014 * depth, .024 * sin(1.72 * _clock), -.03)
+	_look = Vector3(.252 - .111 * read + .013 * depth, .026 + .044 * sin(_clock * 1.84), .041 * read)
+	_mount = Transform3D(Basis.from_euler(Vector3(.102, -.033, -.044)),
+		Vector3(.0, .126 + .046 * run + .006 * sin(3.1 * _clock), .356))
+	kit.lid.rotation.x = .51 + .032 * sin(_clock * 2.71) + (1. - _weight) * .55
+	kit.cursor.position = Vector3(.098 + .013 * posmod(key, 5), .059, -.033)
+	palms[0] = _mount * Vector3(-.173, -.076, -.084)
+	palms[1] = _mount * Vector3(.075 + .049 * col, .156 - .037 * depth, -.012 - .032 * row)
+
+
+func face(actor, head: Node3D, activity: String) -> void:
+	if gear:
+		head.rotation = head.rotation.lerp(_look, _engaged)
+		# Follow the line of text or the sweep of the lens. Keep the eyes
+		# on the curved cheek and preserve natural blinks.
+		var down := -.005 if gear != "lens" else .0
+		var across := clampf(.093 * _look.y, -.006, .006)
+		for i in 2:
+			var eye: Node3D = actor._part["Eye" + actor._SIDES[i]]
+			var look := Vector3(across, down, (.34 if i == 0 else -.34) * across)
+			eye.position = eye.position.lerp(actor._eye_rest[i] + look, _engaged)
+		if gear == "lens":
+			var focus := _engaged * smoothstep(-.61, .82, sin(_clock * 3.34 + .39))
+			actor._part.EyeL.scale.y *= 1. - .29 * focus
+			actor._part.BrowL.rotation.z -= .134 * focus
+			actor._part.BrowR.position.y += .012 * focus
+	elif activity == "question":
+		var ask := smoothstep(.0, .32, elapsed) * (.47 + .53 * cos(3.6 * elapsed))
+		head.rotation.z += .125 * ask
+		actor._part.BrowL.position.y += .023 * ask
+		actor._part.BrowR.position.y += .013 * ask
+
+
+func attach(actor, torso: Transform3D) -> void:
+	if not gear: return
+	var draw := smoothstep(.51, 1., _lift) * smoothstep(.64, .866, _engaged)
+	actor.hand_socket.visible = draw > .012
+	if draw <= .012: return
+	# Draw from the actual paw even as the elbow folds on the first beat.
+	var i := 1 if gear == "lens" else 0
+	var grip: Vector3 = torso.affine_inverse() * actor._palms[i]
+	var at := _mount
+	at.origin = grip + (_mount.origin - palms[i]) * draw
+	actor.hand_socket.transform = actor._model.transform * torso * at.scaled_local(Vector3.ONE * draw)

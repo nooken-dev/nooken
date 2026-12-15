@@ -190,6 +190,7 @@ func _mount():
     owner.note.tooltip_text=db.project().path
     owner.status=U.trim(U.txt(bar,"",15,U.PINE,880,HORIZONTAL_ALIGNMENT_RIGHT),78.)
     owner.status.size_flags_stretch_ratio=.51
+    owner.activity.add_button(bar)
     owner.elsewhere=U.button(root,"Other tasks",owner.follow_task,U.SUN,U.INK,"agent",40,10,14,16)
     owner.elsewhere.clip_text=true
     owner.scroll=U.scroll(root,160.)
