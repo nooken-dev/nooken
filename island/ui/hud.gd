@@ -32,6 +32,7 @@ var prompt_label:Label
 var caller:Button
 var pocket_btn:Button
 var phone_btn:Button
+var visor_btn:Button
 var clipboard:Control
 var _ticks:=0.
 var quick:Array=[]
@@ -86,8 +87,8 @@ func _rich(c:Button,bg:Color,r:int,d:=5):
     c.add_theme_stylebox_override("normal",U.plate(bg,r,0,0,d))
     c.add_theme_stylebox_override("hover",U.plate(bg.lightened(.082) if bg!=U.PAPER else Color("ffedb5"),r,0,0,d+2,U.WHITE,2))
 
-func _shortcut(row:Control,app_id:String,key_text:String,target:String,tip:String)->Button:
-    var b=U.button(row,"",app.open.bind(target),U.PAPER,U.INK,"",69,0,26)
+func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String)->Button:
+    var b=U.button(row,"",action,U.PAPER,U.INK,"",69,0,26)
     b.custom_minimum_size.x=69
     b.tooltip_text=tip
     _rich(b,U.PAPER,27)
@@ -97,10 +98,16 @@ func _shortcut(row:Control,app_id:String,key_text:String,target:String,tip:Strin
     U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(26,25),Vector2(6,6))
     return b
 
+func refresh_visor():
+    var on:bool=app.stage.player.visor_equipped
+    visor_btn.tooltip_text=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    V"
+    visor_btn.accessibility_name=visor_btn.tooltip_text
+    _rich(visor_btn,U.MINT if on else U.PAPER,27)
+
 func _hud():
     var left=U.row(play,18)
     U.anchor(left,Control.PRESET_TOP_LEFT,Vector2(440,74),Vector2(35,30))
-    phone_btn=_shortcut(left,"phone","Tab","phone","Open your phone")
+    phone_btn=_shortcut(left,"phone","Tab",app.open.bind("phone"),"Open your phone")
     var work=U.button(left,"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
     work.custom_minimum_size=Vector2(252,54)
     work.tooltip_text="Switch work corners   M\nResume this corner   Ctrl + Space"
@@ -115,8 +122,11 @@ func _hud():
     U.anchor(right,Control.PRESET_TOP_RIGHT,Vector2(320,74),Vector2(-36,30))
     var guide=U.round_btn(right,"help","Controls and shortcuts",app.open.bind("help"),46,U.PAPER,U.PINE)
     _rich(guide,U.PAPER,23)
-    pocket_btn=_shortcut(right,"bag","I","bag","Pockets")
-    _shortcut(right,"build","B","build","Arrange and build")
+    visor_btn=_shortcut(right,"visor","V",app.toggle_visor,"")
+    visor_btn.name="ToggleVisor"
+    refresh_visor()
+    pocket_btn=_shortcut(right,"bag","I",app.open.bind("bag"),"Pockets")
+    _shortcut(right,"build","B",app.open.bind("build"),"Arrange and build")
     task_bar=U.button(play,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
     U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(34,124))
     _rich(task_bar,U.DARK,25)

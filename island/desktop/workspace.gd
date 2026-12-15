@@ -242,6 +242,7 @@ func open_view(id: int) -> void:
         desk.close_up = true
         desk.lens.restore()
         showing = true
+        desk.refresh_surfaces()
     elif desk.selected != id:
         desk._blur()
     if zoomed != id: zoomed = -1

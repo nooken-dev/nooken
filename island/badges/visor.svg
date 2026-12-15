@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2=".32" y2="1"><stop stop-color="#75ead4"/><stop offset="1" stop-color="#209e9e"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffcf2"/><stop offset="1" stop-color="#e6ba8b"/></linearGradient>
+  <linearGradient id="glass" x1=".12" y1=".08" x2=".24" y2="1"><stop stop-color="#427caa"/><stop offset=".42" stop-color="#233563"/><stop offset="1" stop-color="#181d3a"/></linearGradient>
+ </defs>
+ <rect x="5" y="9" width="118" height="118" rx="35" fill="#16304d" opacity=".18"/>
+ <rect x="3" y="4" width="122" height="120" rx="36" fill="#197675"/>
+ <rect x="3" y="2" width="122" height="117" rx="36" fill="url(#sky)"/>
+ <rect x="6" y="5" width="116" height="111" rx="33" fill="none" stroke="#fffbea" stroke-width="3" opacity=".55"/>
+ <path d="M25 66V46Q25 24 64 24T103 46V66" fill="none" stroke="#31595f" stroke-width="17"/>
+ <path d="M25 61V46Q25 24 64 24T103 46V61" fill="none" stroke="url(#band)" stroke-width="13"/>
+ <rect x="26" y="34" width="76" height="30" rx="14" fill="#253555"/>
+ <path d="M19 74C19 52 26 46 64 46S109 52 109 74Q109 101 88 101C76 101 73 89 64 89S52 101 40 101Q19 101 19 74" fill="#25556a" stroke="#20576b" stroke-width="8"/>
+ <path d="M18 69C18 48 27 42 64 42S110 48 110 69Q110 95 89 95C77 95 74 83 64 83S51 95 39 95Q18 95 18 69" fill="url(#glass)" stroke="#fff7de" stroke-width="7"/>
+ <path d="M29 66Q29 55 44 54L67 52" fill="none" stroke="#aaf8fa" stroke-width="5"/>
+ <path d="M87 85Q98 85 99 75" fill="none" stroke="#8f99eb" stroke-width="4"/>
+ <circle cx="87" cy="57" r="4" fill="#9bfad9"/>
+</svg>

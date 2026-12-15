@@ -55,6 +55,13 @@ func boot():
     bridge = load(here.path_join("../../island/desktop/agent_bridge.gd").simplify_path()).new()
     root.add_child(bridge)
     bridge.setup(self)
+    screen.hide()
+    var hidden_move = bridge._call_tool("puffin_move_screen",{"screen":1,"x":1.,"y":2.,"z":1.})
+    if not bridge._scene().screens.is_empty() or not hidden_move.has("error"):
+        printerr("Hidden screens must not appear in the world or receive spatial edits")
+        quit(2)
+        return
+    screen.show()
     print("Fixture ready")
     if not bridge.inbox:
         quit(2)

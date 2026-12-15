@@ -20,6 +20,10 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Ad
 
 Use a computer on the island and select **Firefox** or **T3 Code**. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
+The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
+
+The headset reveals live, unminimized apps in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
+
 | To | Use |
 | --- | --- |
 | Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the computer name in the dock to switch between running workspaces. |
@@ -30,10 +34,11 @@ Use a computer on the island and select **Firefox** or **T3 Code**. To work in t
 | Tile windows | Choose **Tiled**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
-| Work in 3D | Press **Esc** or **3D** to return to the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group. |
+| Leave an app | **Esc** returns to the island without changing your headset. Click a dock icon to reopen a flat window. |
+| Work in 3D | Choose **VR** in the title bar to put on the headset. With it on, choose **3D** to see the screen on the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group, including empty slots. With the headset off, choose **F8 → Wear VR headset** to equip it and arrange screens. |
 | Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Remove screen** in the picker detaches the display and leaves its app in that computer's **F8** list. |
 
-**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Screen placements, live bindings and open windows belong to this play session. Island objects, work corners, saved files, profile data, layout mode and split ratio survive a restart. Each app controls whether it reopens documents and tabs.
+**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Screen placements, live bindings and open windows belong to this play session. Island objects, headset choice, work corners, saved files, profile data, layout mode and split ratio survive a restart. Each app controls whether it reopens documents and tabs.
 
 ### What a computer owns
 
@@ -113,9 +118,9 @@ bash linux/run.sh --test-windows
 GODOT="$HOME/.local/bin/godot" python3 linux/mcp/test_server.py
 ```
 
-The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests exclude the Windows-only WebView2 and Workbench integrations.
+The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests exclude the Windows-only WebView2 and Workbench integrations.
 
-The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. Both use private test directories. The same suites run with `--high-refresh` before the test switch.
+The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset, verifies hidden screens cannot receive clicks, and checks that the original sessions and 3D positions survive. Both use private test directories. The same suites run with `--high-refresh` before the test switch.
 
 The optional live check `bash linux/run.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
 

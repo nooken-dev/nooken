@@ -264,11 +264,12 @@ const CHAPTERS := [
         "also": ["Web on PC", "t3", {"native": "browser"}],
         "extra": ["WeChat", "t3", {"native": "wechat"}],
         "keys": [
-            ["F8", "Set up 3D monitors and choose a live app."],
+            ["F8", "Choose an app. Wear the VR headset to arrange screens."],
             ["Drag", "Move a screen. Scroll as you drag for depth."],
             ["Edges", "Resize a screen. Right-drag to turn it."],
             ["Click", "Open flat. Drag its title bar or outer edges."],
-            ["Esc", "Return the app to its spot on the island."],
+            ["V", "Wear or remove the VR headset on the island."],
+            ["Esc", "Walk away and leave your app running."],
             ["F9", "Check live capture and rendering performance."],
             ["Ctrl + T", "Open T3 Code from the island."],
             ["Web on PC", "Choose a Chrome or Edge window."],
@@ -294,8 +295,10 @@ const WORKSPACE := {
         ["Minimize", "Press − and restore from the dock."],
         ["Close", "Press × to ask the app to quit. Save first."],
         ["Ctrl + F8", "Cycle through this computer’s windows."],
-        ["Esc", "Return to the island. Drag screens to move them."],
-        ["F8", "Choose apps or arrange the 3D screens."],
+        ["Esc", "Walk away and keep apps in the dock."],
+        ["V", "Wear or remove the VR headset on the island."],
+        ["VR", "Wear the headset and see your app in 3D."],
+        ["F8", "Open apps. With the headset, arrange screens."],
         ["F9", "Check game and app frame rates."]
     ]
 }

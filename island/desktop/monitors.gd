@@ -80,10 +80,41 @@ func _blur() -> void:
     _grip = 0
     lens.hold(false)
 
+func wearing_visor() -> bool:
+    return app.stage.player.visor_equipped
+
+# An app slot keeps its texture and transform even when it has no presence
+# on the island. Only the headset can make a world surface interactive.
+func _in_world(screen: Surface, info: Dictionary) -> bool:
+    if not wearing_visor() or screen.area != app.db.area or flat.visible:
+        return false
+    if info.get("suspended",false) or (workspace and workspace.showing):
+        return false
+    if mode == Mode.EDIT or (mode == Mode.PICK and screen.id == selected):
+        return true
+    return info.get("state","") in ["live","starting","paused","minimized"]
+
+func refresh_surfaces() -> void:
+    for screen: Surface in screens.values():
+        screen.visible = _in_world(screen, feeds.info(screen.id))
+
+func visor_changed() -> void:
+    spatial.clear()
+    if not wearing_visor() and (mode in [Mode.EDIT, Mode.PICK] or (mode == Mode.USE and not close_up)):
+        leave()
+    refresh_surfaces()
+
+func show_in_world(id: int) -> void:
+    if not screens.has(id): return
+    if not wearing_visor(): app.set_visor(true)
+    var screen := screens[id]
+    if screen.area != app.db.area:
+        screen.area = app.db.area
+        screen.global_transform = _default_pose(id)
+    leave()
+
 func _restore_screen() -> void:
     if workspace: workspace.hide_views()
-    if flat.visible and screens.has(flat.id):
-        screens[flat.id].visible = screens[flat.id].area == app.db.area
     flat.clear()
     spatial.clear()
 
@@ -101,6 +132,7 @@ func _enter(next: Mode, id: int) -> void:
     app.ui.first_input = true
     selected = id
     mode = next
+    refresh_surfaces()
     controls.clear()
     if workspace: workspace.refresh_dock()
 
@@ -111,6 +143,7 @@ func leave() -> void:
         return
     _blur()
     mode = Mode.WALK
+    refresh_surfaces()
     if workspace: workspace.refresh_dock()
     lens.restore()
     app.ui.play.visible = app.mode == ""
@@ -119,7 +152,7 @@ func leave() -> void:
 func _resize() -> void:
     spatial.clear()
     if workspace: workspace.reflow()
-    if mode == Mode.PICK:
+    if mode == Mode.PICK and screens[selected].visible:
         lens.frame_screen(screens[selected], controls.SIDEBAR, false)
     elif mode == Mode.USE and close_up and not workspace:
         flat.refit()
@@ -130,17 +163,14 @@ func _resize() -> void:
 func _process(dt: float) -> void:
     if workspace: workspace.poll()
     for screen: Surface in screens.values():
-        var here: bool = screen.area == app.db.area
-        screen.visible = here and screen.id != flat.id
-        if workspace:
-            screen.visible = here and not workspace.showing and not workspace.hidden(screen.id)
-            if not here and workspace.showing: here = true
+        var info: Dictionary = feeds.info(screen.id)
+        screen.visible = _in_world(screen, info)
+        var here: bool = screen.area == app.db.area or (workspace and workspace.showing)
         if not here and (not workspace or mode != Mode.PICK):
             if screen.id == selected and is_focused():
                 leave()
             continue
         var before := screen.pixels
-        var info: Dictionary = feeds.info(screen.id)
         screen.present(info, feeds.texture(screen.id) if info else null)
         if workspace: workspace.update_view(screen.id,screen,info)
         if screen.id != selected or not is_focused():
@@ -216,6 +246,7 @@ func add_screen() -> int:
         if screens.has(id):
             continue
         var screen := Surface.new()
+        screen.hide()
         add_child(screen)
         screen.setup(id, app.db.area)
         screen.global_transform = _default_pose(id)
@@ -245,8 +276,8 @@ func remove_screen(id: int) -> void:
 func arrange() -> void:
     for screen: Surface in screens.values():
         screen.area = app.db.area
-        screen.visible = true
         screen.global_transform = _default_pose(screen.id)
+    refresh_surfaces()
     if mode == Mode.EDIT:
         lens.frame_group(screens)
         controls.edit_status()
@@ -257,7 +288,8 @@ func pick_window(id: int) -> void:
     if workspace and feeds.info(id).get("state") in ["starting","live"]:
         workspace.select_computer(feeds.info(id).get("computer",""))
     _enter(Mode.PICK, id)
-    lens.frame_screen(screens[id], controls.SIDEBAR)
+    if screens[id].visible: lens.frame_screen(screens[id], controls.SIDEBAR)
+    else: lens.restore()
     var ids := _local_ids()
     if workspace:
         ids = workspace.ids(workspace.computer)
@@ -294,6 +326,7 @@ func focus_screen(id: int, near_view := true) -> void:
     if not info or info.get("state") in ["closed", "error"]:
         pick_window(id)
         return
+    if not wearing_visor() or screens[id].area != app.db.area: near_view = true
     if workspace:
         if near_view:
             workspace.open_view(id)
@@ -304,8 +337,8 @@ func focus_screen(id: int, near_view := true) -> void:
     close_up = near_view
     lens.restore()
     if close_up:
-        screens[id].visible = false
         flat.open(id, screens[id], info)
+        refresh_surfaces()
     else:
         controls.focus_bar(info)
     _pending_focus = info.get("state") == "starting"
@@ -333,6 +366,7 @@ func ray_at(point: Vector2) -> Dictionary:
         var foreground := flat.hit(point)
         if foreground:
             return foreground
+    if not wearing_visor(): return {}
     var camera := get_viewport().get_camera_3d()
     var origin := camera.project_ray_origin(point)
     var direction := camera.project_ray_normal(point)
@@ -358,7 +392,7 @@ func ray_at(point: Vector2) -> Dictionary:
 
 func hovering(point: Vector2) -> bool:
     var hit := {}
-    if not screens.is_empty() and not app.moving_view and not app.blocks_pointer() and not app.carry.source:
+    if wearing_visor() and not screens.is_empty() and not app.moving_view and not app.blocks_pointer() and not app.carry.source:
         hit = ray_at(point)
     spatial.hover(hit, point)
     return not hit.is_empty()
@@ -372,6 +406,7 @@ func handle(event: InputEvent) -> bool:
         if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
             if workspace.dock.dismiss() or workspace.cancel_preview(): return true
     if mode == Mode.WALK:
+        if not wearing_visor(): return false
         if spatial.busy():
             return spatial.handle(event, {})
         if screens.is_empty() or app.mode or app.moving_view or app.carry.source or app.blocks_pointer():
@@ -488,6 +523,7 @@ func _app_input(event: InputEventMouse) -> bool:
     return button != null or _held != 0
 
 func edit() -> void:
+    if not wearing_visor() or not screens.has(selected): return
     _enter(Mode.EDIT, selected)
     _saved.clear()
     for screen: Surface in screens.values():
@@ -500,7 +536,7 @@ func reset_edits() -> void:
         if screens.has(id):
             screens[id].area = _saved[id][0]
             screens[id].global_transform = _saved[id][1]
-            screens[id].visible = screens[id].area == app.db.area
+    refresh_surfaces()
     if mode == Mode.EDIT:
         lens.frame_group(screens)
         controls.edit_status()

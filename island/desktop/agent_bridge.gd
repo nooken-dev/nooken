@@ -47,7 +47,7 @@ func _scene() -> Dictionary:
     var screens := []
     var props := []
     for s in game.monitors.screens.values():
-        if s.area == db.area: screens.append(_pose(s))
+        if s.is_visible_in_tree() and s.area == db.area: screens.append(_pose(s))
     for item in db.objects.values():
         if item.area == db.area and not item.holder and not item.on and item.kind in DECOR:
             props.append({"kind":item.kind,"x":item.x,"z":item.z})
@@ -97,8 +97,8 @@ func _move(args: Dictionary) -> Dictionary:
     if not _integer(args.get("screen"),1,10) or not _number(args.get("y"),0.,15.):
         return {"error":"Invalid screen number or height."}
     var screen = desk.screens.get(int(args.screen)-1)
-    if not screen or screen.area != game.db.area or (desk.selected == screen.id and desk.is_focused()):
-        return {"error":"Choose an unfocused screen in the current area."}
+    if not screen or not screen.is_visible_in_tree() or screen.area != game.db.area or (desk.selected == screen.id and desk.is_focused()):
+        return {"error":"Choose a visible, unfocused screen in the current area."}
     var pose := _pose(screen)
     pose.merge(args,true)
     if not _number(pose.scale,.18,4.) or not _number(pose.pitch,-90.,90.) or not _number(pose.yaw,-180.,180.) or not _number(pose.roll,-180.,180.):

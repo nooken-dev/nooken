@@ -31,14 +31,14 @@ def tool(name, description, fields, required, read_only=False):
 
 
 TOOLS = [
-    tool("puffin_scene", "Read the current area bounds, player location, screen poses "
+    tool("puffin_scene", "Read the current area bounds, player location, visible screen poses "
          "and up to 128 floor decorations. Coordinates are world metres, Y points up. "
          "Angles are degrees. No filenames, window titles or pixels.", {}, [], True),
     tool("puffin_notify", "Show a short in-game status when an agent task finishes or needs input. "
          "This does not focus an app. Optionally identify an existing screen.",
          {"status": {"type": "string", "enum": ["ready", "needs_input", "failed"]},
           "screen": {"type": "integer", "minimum": 1, "maximum": 10}}, ["status"]),
-    tool("puffin_move_screen", "Move one unfocused monitor in this session. Read puffin_scene "
+    tool("puffin_move_screen", "Move one visible, unfocused monitor in this session. Read puffin_scene "
          "first. Keep its center in view. Omitted angles and scale are preserved.",
          {"screen": {"type": "integer", "minimum": 1, "maximum": 10},
           "x": X, "z": Z, "y": {"type": "number", "minimum": 0, "maximum": 15},

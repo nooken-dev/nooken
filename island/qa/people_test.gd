@@ -61,8 +61,32 @@ func run() -> void:
 		elif kind == "otter":
 			field_notes()
 		high_rate()
+		if kind == "player":
+			visor()
+		else:
+			actor.set_visor(true)
+			check(not actor.visor_equipped and not actor._part.has(&"Visor"), "visitors do not inherit player equipment")
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+func visor() -> void:
+	var gear: MeshInstance3D = actor._part.Visor
+	var head: Node3D = actor._part.Head
+	check(not gear.visible and not actor.visor_equipped, "headset starts off")
+	check(gear.mesh and gear.get_parent() == head, "visor attached to the animated head")
+	for style in Actor.STYLE_NAMES.size():
+		actor.set_style(style)
+		for hat in Actor.HAT_NAMES.size():
+			actor.set_features(0, 0, hat)
+			actor.set_visor(true)
+			var follows_head := true
+			for frame in 60:
+				actor.pose(3.6 if frame < 30 else 0., "" if frame < 30 else "phone", DT)
+				follows_head = follows_head and gear.is_visible_in_tree() and gear.global_transform.is_equal_approx(head.global_transform)
+			check(follows_head, "headset follows walking and phone poses")
+			actor.set_visor(false)
+			check(not gear.visible and actor.hat == hat and actor.style == style, "headset preserves headwear and clothing")
 
 
 func altitude(point: Vector2) -> float:
