@@ -5,6 +5,9 @@ const Monitors = preload("res://desktop/monitors.gd")
 var checks := 0
 var failed := 0
 
+class Avatar extends Node3D:
+    var visor_equipped := false
+
 class Island extends Node:
     signal screen_change(before: String, after: String)
     var play := Control.new()
@@ -14,7 +17,7 @@ class Island extends Node:
     var footpath = self
     var db := {"area":"island"}
     var light := {"env":Environment.new()}
-    var player := Node3D.new()
+    var player := Avatar.new()
     var camera := Camera3D.new()
     var boxes := {}
     var velocity := Vector2.ZERO
@@ -35,6 +38,10 @@ class Island extends Node:
         camera.position = Vector3(0., 6.73, 8.52)
         camera.look_at(Vector3(0., 1.21, -.67))
         camera.make_current()
+
+    func set_visor(equipped: bool):
+        player.visor_equipped = equipped
+        desktop.visor_changed()
 
     func cancel(): pass
     func pick(_point): return blocker
@@ -178,7 +185,9 @@ func run():
     await settled()
     var ui := desk.controls
     check(desk.screens.size() == 3 and desk.selected == 0 and ui.search != null, "Three screens and an empty first slot")
-    check(not game.play.visible and desk.is_focused() and desk.lens.current, "Picker takes over player controls")
+    check(not game.play.visible and desk.is_focused() and game.camera.current, "Bare picker keeps the walking camera")
+    check(desk.screens.values().all(func(s): return not s.visible) and desk.ray_at(point(0)).is_empty(), "No 3D preview or hits without the headset")
+    check(not ui.in_place.visible and not ui.root.find_child("ArrangeScreens", true, false), "No 3D-only controls before wearing the headset")
     check(root.get_visible_rect().encloses(ui.root.get_child(0).get_global_rect()), "Picker fits the expanded canvas")
     await tap(ui.root.find_child("LaunchNotepad", true, false))
     check(sources.opened == "notepad" and sources.streams.is_empty(), "Launching is independent of selecting a window")
@@ -245,8 +254,16 @@ func run():
     desk.handle(key(KEY_ESCAPE))
     check(game.camera.current and game.play.visible and game.camera.global_transform.is_equal_approx(initial) and not desk.is_focused(), "Esc restores the original camera and HUD")
     check(sources.streams.size() == 1 and sources.active == -1, "Returning to the island keeps the monitor live")
+    check(not desk.screens[0].visible and not desk.hovering(point(0)), "Removing the flat window leaves no invisible pointer target")
+    check(not desk.handle(button(point(0), true)) and not desk.spatial.busy(), "Walk clicks pass through the hidden app")
+    desk.focus_screen(0, false)
+    check(desk.flat.visible and sources.active == 0, "In-place requests fall back to flat without a headset")
+    desk.leave()
+    game.set_visor(true)
+    check(desk.screens[0].visible and not desk.screens[1].visible, "Putting on the headset reveals live screens only")
     desk.pick_window(1)
     await settled()
+    check(desk.lens.current and desk.screens[1].visible, "Headset previews a selected empty slot in the picker")
     root.push_input(key(KEY_DOWN), true)
     check(ui._cursor == "tall", "Arrow navigation skips occupied windows")
     root.push_input(key(KEY_ENTER), true)
@@ -364,6 +381,10 @@ func run():
     desk.pick_window(9)
     await settled()
     check(root.get_visible_rect().encloses(ui.root.get_child(0).get_global_rect()), "All ten screen selectors fit in the picker")
+    game.set_visor(false)
+    check(game.camera.current and not desk.is_focused() and not desk.controls.root.get_child_count(), "Removing headset releases spatial controls and the lens")
+    desk.arrange()
+    check(desk.screens.values().all(func(s): return not s.visible), "Gathering monitors never reveals a bare screen")
     desk.shutdown()
     check(sources.streams.is_empty() and desk.screens.is_empty() and not desk.is_focused(), "Shutdown releases all captures")
     print("QA checks ", checks, " failures ", failed)

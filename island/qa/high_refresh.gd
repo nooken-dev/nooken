@@ -141,6 +141,7 @@ func exercise():
     feeds.stats.hide()
     await _walk("island")
     game.stage.arrive("bay", START, 0.)
+    game.set_visor(true)
     desk.prepare_screens()
     var kinds := ["calculator", "animation", "editor"]
     for slot in kinds.size():
@@ -166,6 +167,5 @@ func exercise():
             "size": [root.size.x, root.size.y], "samples": samples, "failures": failures
         }, "  "))
         report.close()
-    for id in feeds.clients: feeds.close_app(id)
-    await pause(.5)
+    await close_demo_apps()
     await done()

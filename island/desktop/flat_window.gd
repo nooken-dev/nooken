@@ -58,8 +58,9 @@ func setup(controller) -> void:
     _choose = U.round_btn(self, "grid", "Choose a window    F8", _pick, 30, U.GHOST, U.WHITE)
     _caption = U.trim(U.txt(self, "", 16, U.WHITE, 860))
     _caption.mouse_filter = MOUSE_FILTER_IGNORE
-    _world = U.button(self, "3D", desk.leave, U.MINT, U.PINE, "", 28, 8, 12, 14)
-    _world.tooltip_text = "Return to the island and place this screen    Esc"
+    _world = U.button(self, "VR", _spatial_view, U.MINT, U.PINE, "", 28, 8, 12, 14)
+    _world.name = "ShowInWorld"
+    visibility_changed.connect(_update_world_button)
     _minimize = U.round_btn(self, "minus", "Minimize to dock", _minimize_app, 30, U.GHOST, U.WHITE)
     _minimize.name = "Minimize"
     _minimize.visible = desk.workspace != null
@@ -74,6 +75,17 @@ func setup(controller) -> void:
     _notice.hide()
     for child: Control in get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
+
+# Returning from the island can reuse a window without reopening its app.
+func _update_world_button() -> void:
+    if not is_visible_in_tree(): return
+    var wearing: bool = desk.wearing_visor()
+    _world.text = "3D" if wearing else "VR"
+    _world.tooltip_text = "View this screen on the island" if wearing else "Put on the VR headset and view this screen on the island"
+    _world.accessibility_name = _world.tooltip_text
+
+func _spatial_view() -> void:
+    desk.show_in_world(id)
 
 func _pick() -> void:
     desk.pick_window(id)

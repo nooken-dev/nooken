@@ -589,9 +589,9 @@ func computer(params:Dictionary):
     U.txt(label,"Work corner",16,U.SOFT,760)
     U.trim(U.txt(label,db.project().name,23,U.DARK,930))
     U.trim(U.txt(label,_path_label(db.project().path),16,U.SOFT,710)).tooltip_text=db.project().path
-    var screens:=U.button(row,"3D monitors",app.open_desktop,U.PINE,U.WHITE,"computer",46,12,17,16)
+    var screens:=U.button(row,"PC apps",app.open_desktop,U.PINE,U.WHITE,"laptop",46,12,17,16)
     screens.name="OpenMonitors"
-    screens.tooltip_text="Use Windows apps on screens in the world    F8"
+    screens.tooltip_text="Open Windows apps    F8"
     if app.feeds.nested:
         screens.pressed.disconnect(app.open_desktop)
         screens.pressed.connect(app.open.bind("linux_apps",{"computer":id}))

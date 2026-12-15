@@ -109,6 +109,7 @@ var style := 0
 var hair := 0
 var skin := 0
 var hat := 0
+var visor_equipped := false
 
 var _model: Node3D
 var _rig: Node3D
@@ -151,6 +152,14 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_part[node.name] = node
 		if node is MeshInstance3D:
 			node.material_override = _paint
+	if kind == "player":
+		# Include the head-mounted display in the head's wall clearance.
+		var visor := preload("res://people/visor.gd").new()
+		_part.Head.add_child(visor)
+		_part[&"Visor"] = visor
+		visor.visible = visor_equipped
+	else:
+		visor_equipped = false
 	_rng.seed = hash(kind) + get_instance_id()
 	_age = _rng.randf_range(.0, 30.0)
 	_blink = _age + _rng.randf_range(1.4, 4.5)
@@ -215,6 +224,12 @@ func set_features(hair_index: int, skin_index: int, hat_index: int) -> void:
 	skin = posmod(skin_index, SKIN_NAMES.size())
 	hat = posmod(hat_index, HAT_NAMES.size())
 	_dress()
+
+
+func set_visor(equipped: bool) -> void:
+	visor_equipped = equipped and kind == "player"
+	if _part.has(&"Visor"):
+		_part.Visor.visible = visor_equipped
 
 
 func show_phone_model(enabled: bool) -> void:

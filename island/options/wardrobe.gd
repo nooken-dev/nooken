@@ -22,6 +22,7 @@ var _turn := 0.
 var _pose := 0.
 var _zoom := false
 var _zoom_button: Button
+var _visor_button: Button
 
 
 func draw(controller, parent: Control) -> void:
@@ -34,6 +35,7 @@ func draw(controller, parent: Control) -> void:
             initial[key] = posmod(int(app.db.settings.get(key, 0)), NAMES[key].size())
         app.args.look = initial
     draft = app.args.look
+    if not draft.has("visor"): draft.visor = app.stage.player.visor_equipped
     var body := U.row(parent, 16)
     U.stretch(body, true)
     _portrait(body)
@@ -56,6 +58,12 @@ func draw(controller, parent: Control) -> void:
     var reset := U.button(bottom, "Match outfit", _match, U.FOG, U.INK, "undo")
     reset.tooltip_text = "Use this outfit’s original hat, hair and skin tone"
     reset.name = "Match"
+    _visor_button = U.button(bottom, "VR headset", _try_visor, U.FOG, U.INK, app.ui.badge("visor"))
+    _visor_button.name = "PreviewVisor"
+    _visor_button.toggle_mode = true
+    _visor_button.add_theme_color_override("font_hover_pressed_color", U.INK)
+    _visor_button.add_theme_stylebox_override("pressed", U.plate(U.MINT,17,17,0,0,U.PINE,2))
+    _visor_button.add_theme_stylebox_override("hover_pressed", U.plate(U.SEA,17,17,0,0,U.PINE,2))
     U.gap(bottom)
     U.button(bottom, "Cancel", app.back, U.CLEAR, U.INK).name = "DiscardLook"
     U.button(bottom, "Wear it", _apply, U.PINE, U.WHITE, "check", 49, 24, 19).name = "Wear"
@@ -214,6 +222,10 @@ func _match() -> void:
     _refresh()
 
 
+func _try_visor() -> void:
+    draft.visor = _visor_button.button_pressed
+    _refresh()
+
 func _refresh() -> void:
     for key in NAMES:
         _labels[key].text = NAMES[key][draft[key]]
@@ -222,6 +234,9 @@ func _refresh() -> void:
     if draft.outfit != model.style:
         model.set_style(draft.outfit)
     model.set_features(draft.hair, draft.skin, draft.hat)
+    model.set_visor(draft.visor)
+    _visor_button.set_pressed_no_signal(draft.visor)
+    _visor_button.tooltip_text = "Take off the headset" if draft.visor else "Wear to see virtual screens on the island"
 
 
 func _apply() -> void:
@@ -229,6 +244,7 @@ func _apply() -> void:
         app.db.settings[key] = draft[key]
     app.stage.player.set_style(draft.outfit)
     app.stage.features()
+    app.set_visor(draft.visor,false)
     app.db.remember()
     app.close_all()
     app.sound.cue("success")

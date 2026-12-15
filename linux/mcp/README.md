@@ -20,12 +20,12 @@ The client can start before the game. Tool discovery works offline. A call needs
 
 | Tool | Effect |
 | --- | --- |
-| `puffin_scene` | Read area bounds, player position, screen numbers and poses, and up to 128 ground decorations in the current area. |
+| `puffin_scene` | Read area bounds, player position, visible screen numbers and poses, and up to 128 ground decorations in the current area. |
 | `puffin_notify` | Show an agent status without changing focus. Use `ready`, `needs_input` or `failed` and optionally a screen number. Rate limited to one notice every three seconds. |
 | `puffin_move_screen` | Move a monitor by its visible number in this session. Supply its new center in world metres with Y up. Optional pitch, yaw and roll use degrees. Optional uniform scale ranges from 0.18 to 4. The center must remain in view, the screen must face the camera and the bottom must stay above ground. The active app keeps focus. |
 | `puffin_place_decor` | Save one catalog item at X and Z through normal island placement checks. Choices include flowers, tulips, bush, rock, lamp, rug, chair and table. Press **Ctrl + Z** in walking view to undo a placement. |
 
-For example, ask an agent to read the scene, move screen 2 half a metre to the right along X and keep its other coordinates and orientation. Use a different screen if screen 2 has input focus. Finish dragging or leave the builder before making a change. To revert a monitor change, submit its original pose or use the in-game screen controls.
+Wear the VR headset with **V** and return to the island before arranging screens. Hidden screens stay out of the scene and cannot be moved by agents. For example, ask an agent to read the scene, move screen 2 half a metre to the right along X and keep its other coordinates and orientation. Use a different screen if screen 2 has input focus. Finish dragging or leave the builder before making a change. To revert a monitor change, submit its original pose or use the in-game screen controls.
 
 This bridge grants the same local Linux user permission to invoke all four tools while enabled. Every process running as that user shares the permission. It opens no network listener. Each game instance uses a fresh private directory with mode 0700 in the user's runtime directory. Requests are atomically published, expire after three seconds and are checked again in the game before execution. On timeout, check the scene before retrying a placement.
 

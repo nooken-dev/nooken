@@ -142,7 +142,7 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     if switcher:
         switcher.visible = state in ["live", "starting", "paused", "minimized"]
-        in_place.visible = switcher.visible
+        in_place.visible = switcher.visible and desk.wearing_visor() and desk.screens[desk.selected].area == desk.app.db.area
         show_native.visible = switcher.visible
         stop.visible = not info.is_empty() and not info.get("suspended",false)
         if nested: switcher.text = "Restore" if info.get("suspended",false) else "Flat"
@@ -207,13 +207,22 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         U.texture(slot, _icon(choice[2]), 30.).size_flags_horizontal = U.MID
         U.txt(slot, choice[1], 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
     var footer := U.row(page, 10)
-    U.stretch(U.button(footer, "Arrange screens", desk.edit, U.PINE, U.WHITE, "move", 47, 14, 17, 18)).name = "ArrangeScreens"
+    if desk.wearing_visor():
+        U.stretch(U.button(footer, "Arrange screens", desk.edit, U.PINE, U.WHITE, "move", 47, 14, 17, 18)).name = "ArrangeScreens"
+    else:
+        var wear := U.button(footer, "Wear VR headset", _wear, U.PINE, U.WHITE, _icon("visor"), 47, 14, 17, 18)
+        wear.tooltip_text = "Wear the headset and arrange 3D screens"
+        U.stretch(wear).name = "WearHeadset"
     var remove := U.button(footer, "Remove screen", _remove, U.FOG, U.INK, "trash", 47, 14, 17, 17)
     remove.tooltip_text = "Remove this screen and stop its capture. The app stays open."
     refresh(true)
     tick(0., info, false)
     search.grab_focus()
     U.pop(body, Vector2(17, 0))
+
+func _wear() -> void:
+    desk.app.set_visor(true)
+    desk.edit()
 
 func _icon(key: String) -> Texture2D:
     var resource := "res://badges/" + key + ".svg"

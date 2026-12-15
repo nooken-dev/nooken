@@ -19,14 +19,17 @@ func check_desktop():
     # Exercise exported materials, camera, UI, and cleanup using empty screens.
     app.monitors.prepare_screens()
     await get_tree().process_frame
-    verify(app.monitors.screens.size()==3 and not app.monitors.is_focused(),"Three interactive monitors in walking view")
+    verify(app.monitors.screens.size()==3 and app.monitors.screens.values().all(func(s):return not s.visible),"Screen slots stay hidden without the VR headset")
     app.open_desktop()
     await get_tree().create_timer(.38).timeout
     verify(app.monitors.is_focused() and app.monitors.controls.available.is_empty() and app.feeds.last_problem.is_empty(),"Window picker isolated from Windows during verification")
+    verify(app.stage.camera.current and not app.monitors.controls.in_place.visible,"App picker works without a 3D monitor")
+    app.set_visor(true)
     app.monitors.edit()
     await get_tree().create_timer(.29).timeout
     verify(app.monitors.lens.current and app.monitors.controls.title.text.begins_with("Screen"),"Position monitors with the group camera")
-    app.monitors.leave()
+    app.set_visor(false)
+    verify(not app.monitors.is_focused() and app.stage.camera.current and not app.stage.player.visor_equipped,"Taking off the headset exits 3D arrangement")
     for id in app.monitors.screens.keys():app.monitors.remove_screen(id)
     await get_tree().process_frame
     verify(not app.monitors.is_focused() and app.stage.camera.current and app.feeds.clients.is_empty(),"Desktop releases input and returns to the island")

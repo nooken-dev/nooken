@@ -97,6 +97,7 @@ func _boot():
     stage.sound=sound
     add_child(stage)
     stage.setup(db)
+    stage.player.set_visor(db.settings.get("visor",false))
     stage.footpath.blocked.connect(func(message:String):toast(message,"location"))
     add_child(service)
     service.setup(db,not qa_path.is_empty())
@@ -147,7 +148,7 @@ func _boot():
     initialized=true
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
-        toast("Drag a screen to place it. Click to use it or press F8 for apps.", "computer")
+        toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
     if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland() and OS.get_environment("PUFFIN_MCP")=="1":
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
@@ -258,6 +259,24 @@ func blocks_pointer()->bool:
     var control=get_viewport().gui_get_hovered_control()
     return control!=null and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE
 
+func set_visor(equipped:bool,save_now:=true):
+    if stage.player.visor_equipped==equipped:return
+    stage.player.set_visor(equipped)
+    monitors.visor_changed()
+    ui.refresh_visor()
+    db.settings.visor=equipped
+    if save_now:db.remember()
+
+func toggle_visor():
+    ui.first_input=true
+    set_visor(not stage.player.visor_equipped)
+    sound.cue("switch")
+    if stage.player.visor_equipped:
+        var visible_here:bool=monitors.screens.values().any(func(s):return s.visible)
+        toast("Headset on    ·    Drag a screen to move it" if visible_here else "Headset on    ·    F8 opens apps and screen layout","visor")
+    else:
+        toast("Headset off","check")
+
 func open_desktop():
     if not initialized or busy:return
     if mode:close_all()
@@ -272,6 +291,12 @@ func _input(event:InputEvent):
         consume()
         return
     if not mode and event is InputEventKey and event.pressed and not event.echo and not event.is_command_or_control_pressed() and not event.alt_pressed:
+        # V remains text in applications and the F8 search field.
+        if event.keycode==KEY_V and not event.get_modifiers_mask() and not carry.source \
+                and monitors.mode in [monitors.Mode.WALK,monitors.Mode.EDIT]:
+            toggle_visor()
+            consume()
+            return
         if event.keycode==KEY_F8:
             open_desktop()
             consume()

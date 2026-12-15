@@ -22,6 +22,7 @@ func exercise():
         return
     channel=scope
     await boot(channel.path_join("save"))
+    game.set_visor(true)
     desktop=game.monitors
     feeds=game.feeds
     _write("ready",{"pid":OS.get_process_id(),"driver":RenderingServer.get_current_rendering_driver_name(),

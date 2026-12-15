@@ -14,13 +14,15 @@ func compare_windows(image: Image):
     if not reference or reference.get_size() != image.get_size():
         check(false, "Windows reference loads at the same resolution")
         return
-    # Sample the roof, trees, ground, TV, character and desk. The monitors
-    # use different OS applications and are intentionally excluded.
+    # Both scenes share these world materials. Keep the roof, blossoms,
+    # canopy, rock, TV, desk, ground and player's jacket in the comparison.
+    # Avoid the dock, visor, app content and the path of the roaming puffin.
     var error := Vector3.ZERO
     var count := 0
-    for area in [Rect2i(190,694,445,114), Rect2i(150,98,435,53), Rect2i(1040,40,165,101),
-                 Rect2i(705,683,335,130), Rect2i(1450,488,94,310), Rect2i(305,532,119,132),
-                 Rect2i(776,546,56,97), Rect2i(924,439,118,85)]:
+    for area in [Rect2i(190,694,445,114), Rect2i(150,98,435,53), Rect2i(1040,104,165,45),
+                 Rect2i(705,683,335,130), Rect2i(1511,132,75,257), Rect2i(1140,795,155,108),
+                 Rect2i(178,543,124,119), Rect2i(305,532,119,132), Rect2i(776,572,56,71),
+                 Rect2i(924,439,118,85)]:
         for y in range(area.position.y, area.end.y):
             for x in range(area.position.x, area.end.x):
                 var diff := reference.get_pixel(x,y) - image.get_pixel(x,y)
@@ -168,7 +170,7 @@ func exercise():
     await shot("answer")
     await click(flat._world)
     await pause(.25)
-    check(not desk.is_focused() and desk.screens[0].visible, "3D returns to play")
+    check(game.stage.player.visor_equipped and not desk.is_focused() and desk.screens[0].visible, "VR wears the headset and reveals the calculator")
     var screen: Node3D = desk.screens[0]
     var loc: Vector3 = screen.global_position
     var center := root.get_camera_3d().unproject_position(loc)
@@ -239,6 +241,19 @@ func exercise():
     check(feeds.info(0).get("state") == "closed", "Native close detected")
     feeds.toggle_stats()
     check(await open_app(0, "terminal"), "Launch isolated Xfce Terminal")
-    for id in feeds.clients: feeds.close_app(id)
-    await pause(.65)
+    await close_demo_apps()
     await done()
+
+func close_demo_apps() -> void:
+    for id in feeds.clients.keys(): feeds.close_app(id)
+    # Closing Fishbowl can reveal its GTK demo launcher on the same socket.
+    # Only this disposable demo receives a second close request.
+    await pause(.45)
+    for id in feeds.clients.keys():
+        var info: Dictionary = feeds.info(id)
+        if info.get("kind") == "animation" and info.get("state") == "live":
+            feeds.close_app(id)
+    var deadline := Time.get_ticks_msec() + 6000
+    while Time.get_ticks_msec() < deadline and feeds.windows():
+        await pause(.1)
+    check(feeds.windows().is_empty(), "All test apps quit before the private display closes")

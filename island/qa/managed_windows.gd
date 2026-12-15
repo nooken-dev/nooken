@@ -42,6 +42,58 @@ func exercise():
     await pause(1.)
     await done()
 
+func check_visor(web: int, edit: int, original: String) -> void:
+    var actor = game.stage.player
+    var screen = desk.screens[web]
+    var at: Vector2 = root.get_camera_3d().unproject_position(screen.global_position)
+    check(desk.screens.values().all(func(s): return not s.is_visible_in_tree()), "Esc keeps the island clear without a headset")
+    check(not desk.ray_at(at) and not desk.hovering(at), "Hidden apps cannot intercept island input")
+    check(space.dock.visible and feeds.info(web).token == original, "Dock and live browser stay available without wearing anything")
+    await shot("island-clear")
+    await keyboard(KEY_F8)
+    await pause(.35)
+    check(game.stage.camera.current and not screen.visible and not desk.controls.in_place.visible, "F8 without the headset keeps the island view")
+    await keyboard(KEY_ESCAPE)
+    var equip: Button = game.ui.play.find_child("ToggleVisor",true,false)
+    check(is_instance_valid(equip), "Headset control on the island HUD")
+    if not equip: return
+    await click(equip)
+    await pause(.25)
+    check(actor.visor_equipped and screen.visible and desk.screens[edit].visible, "Wearing the headset reveals both active apps")
+    check(not desk.screens[2].visible and db.prefs("settings").get("visor",false), "Spare monitors are hidden and equipment is saved")
+    check(desk.ray_at(at).get("id",-1) == web, "Headset restores 3D input on the same screen")
+    await shot("island-headset")
+    var initial_pose: Transform3D = screen.global_transform
+    await drag(at,at+Vector2(46.,23.))
+    var moved: Transform3D = screen.global_transform
+    check(not moved.is_equal_approx(initial_pose), "A headset drag changes the actual 3D placement")
+    if not await tap_named(space,"Window"+str(web)): return
+    check(space.views[web]._world.text == "3D" and space.views[edit]._world.text == "3D", "Cached title bars show the equipped headset action")
+    await keyboard(KEY_ESCAPE)
+    await pause(.12)
+    await keyboard(KEY_V)
+    await pause(.14)
+    check(not actor.visor_equipped and not screen.visible and not desk.spatial.visible, "V takes off the headset and clears 3D hover controls")
+    check(not db.prefs("settings").get("visor",true), "Headset removal survives saving")
+    if not await tap_named(space,"Window"+str(web)): return
+    check(space.showing and feeds.active == web and feeds.info(web).token == original, "A dock click restores the same session without the headset")
+    check(space.views[web]._world.text == "VR", "A reused window offers to wear the missing headset")
+    await keyboard(KEY_V)
+    check(not actor.visor_equipped and space.showing, "Typing V in an app never changes equipment")
+    await keyboard(KEY_BACKSPACE)
+    await click(space.views[web]._world)
+    await pause(.22)
+    check(actor.visor_equipped and screen.visible and screen.global_transform.is_equal_approx(moved), "The VR action wears the headset and preserves screen placement")
+    await keyboard(KEY_V)
+    check(not actor.visor_equipped and desk.screens.values().all(func(s): return not s.visible), "Taking it off hides every screen at once")
+    await keyboard(KEY_F8)
+    if not await tap_named(desk.controls.root,"WearHeadset"): return
+    check(actor.visor_equipped and desk.mode == desk.Mode.EDIT and desk.lens.current, "Wear from F8 to arrange monitors")
+    await keyboard(KEY_V)
+    check(not actor.visor_equipped and not desk.is_focused() and game.stage.camera.current, "V also leaves screen layout and restores the island camera")
+    if desk.is_focused(): desk.leave()
+    if actor.visor_equipped: await keyboard(KEY_V)
+
 func run_desks():
     game.open("computer",{"id":"shore"})
     await pause(.35)
@@ -96,6 +148,9 @@ func run_desks():
     await pause(.3)
     check(not desk.is_focused() and feeds.active == -1 and not desk.screens[edit].visible,"Minimizing the last app releases game controls")
     await shot("shelf")
+    await keyboard(KEY_V)
+    check(desk.screens.values().all(func(s): return not s.visible), "Wearing the headset never restores minimized apps")
+    await keyboard(KEY_V)
     if not await tap_named(space, "Window"+str(web)): return
     await pause(.75)
     # Firefox fires onfocus on restore. The local fixture replaces its title
@@ -121,7 +176,7 @@ func run_desks():
     check(absf(b.bounds.size.x*2. + space.GAP - space.room().size.x)<2., "Snapped window grows back with game")
     await keyboard(KEY_ESCAPE)
     await pause(.2)
-    check(desk.screens[web].visible and desk.screens[edit].visible,"Island shows unminimized 3D windows")
+    await check_visor(web,edit,original)
     game.open("computer",{"id":"cove"})
     await pause(.25)
     if not await tap_named(game.ui,"DeskBrowser"): return
