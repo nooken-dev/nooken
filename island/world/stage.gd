@@ -82,16 +82,8 @@ func setup(database) -> void:
     features()
     Props.shade(player,1.04,.85,.025)
     for name:String in ["otter","puffin"]:
-        var actor:=Actor.new()
-        add_child(actor)
-        actor.setup(name,0)
-        actor.watch_walls(self)
-        actor.floor_height=altitude
-        Props.shade(actor,.98,.83,.025)
         var start:=Vector2(-1.61,3.89) if name=="otter" else Vector2(3.74,4.67)
-        actor.position=Vector3(start.x,.012,start.y)
-        actor.rotation.y=.52 if name=="otter" else -.68
-        visitors[name]={"actor":actor,"home":start,"target":start,"timer":6. if name=="otter" else 8.,"vel":Vector2.ZERO,"wave":0.,"passing":Courtesy.new()}
+        add_visitor(name,name,start)
     db.changed.connect(_update)
     orbit=float(db.settings.get("view",0.))
     pitch=float(db.settings.get("pitch",31.))
@@ -105,6 +97,26 @@ func setup(database) -> void:
     add_child(footpath)
     footpath.setup(self)
     snap_view()
+
+func add_visitor(id:String,kind:String,start:Vector2) -> Dictionary:
+    var actor:=Actor.new()
+    add_child(actor)
+    actor.setup(kind,0)
+    actor.watch_walls(self)
+    actor.floor_height=altitude
+    Props.shade(actor,.98,.83,.025)
+    actor.position=Vector3(start.x,.012,start.y)
+    actor.rotation.y=.52 if kind=="otter" else -.68
+    var guest:={"actor":actor,"home":start,"target":start,"timer":6. if kind=="otter" else 8.,"vel":Vector2.ZERO,"wave":0.,"passing":Courtesy.new()}
+    visitors[id]=guest
+    return guest
+
+func remove_visitor(id:String) -> void:
+    var actor: Node3D=visitors[id].actor
+    _masked_actors.erase(actor)
+    visitors.erase(id)
+    actor.hide()
+    actor.queue_free()
 
 func features():
     player.set_features(int(db.settings.get("hair",0)),int(db.settings.get("skin",0)),int(db.settings.get("hat",0)))
@@ -125,7 +137,9 @@ func rebuild():
     var outside:bool=db.outdoors(db.area)
     bay.visible=outside
     bay.set_region(db.region_style())
-    for entry in visitors.values():entry.actor.visible=outside
+    for entry in visitors.values():
+        # A room edit can rebuild the scene without changing areas.
+        entry.actor.visible=(entry.work.area==db.area and not entry.get("parked",false)) if entry.has("work") else outside
     for child in table.get_children():child.free()
     nodes.clear()
     boxes.clear()
@@ -146,11 +160,17 @@ func rebuild():
     regenerated.emit()
 
 func _locate_visitors():
-    if not db.outdoors(db.area):return
+    var outside:bool=db.outdoors(db.area)
     for v in visitors.values():
+        if not outside and not v.has("work"):continue
         var at=Vector2(v.actor.position.x,v.actor.position.z)
         if db.native.can_stand(db.area,at,.315):continue
-        v.passing.place(self,v,free_spot(db.area,at))
+        if v.has("work"):
+            v.work.area=""
+            v.parked=true
+            v.place_in=0.
+            v.actor.hide()
+        else:v.passing.place(self,v,free_spot(db.area,at))
 
 func _interior():
     var ext:Vector2=db.dimensions(db.area)
@@ -337,9 +357,10 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     var speed:=0.
     var start:Vector2=Vector2(player.position.x,player.position.z) if sit else db.player
     var dest:=start if sit else _try_move(start,velocity*dt,RADIUS)
-    if db.outdoors(db.area):
-        var intended:=dest
-        for guest:Dictionary in visitors.values():
+    var intended:=dest
+    var outside:bool=db.outdoors(db.area)
+    for guest:Dictionary in visitors.values():
+        if (outside or guest.has("work")) and not guest.get("parked",false):
             dest=guest.passing.advance(self,guest,start,intended,dest,dt)
     if not sit:
         var travel:Vector2=dest-db.player
@@ -532,8 +553,7 @@ func tick(dt:float,move:Vector2,running:bool):
         plan_center=(plan_center+pan).clamp(-size,size)
         move=Vector2.ZERO
     walk(dt,move,running)
-    if db.outdoors(db.area):
-        for id in visitors:_visit(id,dt)
+    for id in visitors:_visit(id,dt)
     update_view(dt)
 
 func _visit(id:String,dt:float):
@@ -543,9 +563,13 @@ func _visit(id:String,dt:float):
     var toward:=Vector2(player.position.x-a.position.x,player.position.z-a.position.z)
     var interact:=toward.length()<1.73
     var facing:Vector2=toward if interact and v.passing.speed<.81 else v.vel
+    var gaze:Vector3=player.position+Vector3.UP*1.06 if interact else Vector3.INF
+    if v.has("work") and v.passing.speed<.46 and v.work.look_at.is_finite():
+        gaze=v.work.look_at
+        facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
     if facing.length()>.08:a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
-    a.set_interest(player.position+Vector3.UP*1.06 if interact else Vector3.INF)
-    a.pose(v.passing.speed,"work" if actor_busy and id=="otter" else ("wave" if v.wave>0. else ""),dt)
+    a.set_interest(gaze)
+    a.pose(v.passing.speed,"wave" if v.wave>0. else "",dt)
 
 
 func point(mouse:Vector2,y:=0.) -> Variant:
@@ -588,15 +612,15 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
                 closest=depth
                 found=id
     if not editing and not for_kind:
-        if db.outdoors(db.area):
-            for id in visitors:
-                var a=visitors[id].actor
-                if not a.visible or not visitors[id].passing.selectable():continue
-                var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,1.44,.74)).intersects_ray(origin,dir)
-                if guide!=null and origin.distance_to(guide)<closest:
-                    found="@"+id
-                    closest=origin.distance_to(guide)
-        else:
+        for id in visitors:
+            var guest:Dictionary=visitors[id]
+            var a=guest.actor
+            if not a.visible or not guest.passing.selectable():continue
+            var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,1.44,.74)).intersects_ray(origin,dir)
+            if guide!=null and origin.distance_to(guide)<closest:
+                found="@"+id
+                closest=origin.distance_to(guide)
+        if not db.outdoors(db.area):
             var end:Vector2=db.dimensions(db.area)
             var exit_hit=AABB(Vector3(-1,0,end.y-.49),Vector3(2,2.32,.62)).intersects_ray(origin,dir)
             if exit_hit!=null and origin.distance_to(exit_hit)<closest:found="@exit"
@@ -606,7 +630,8 @@ func screen_anchor(id:String)->Vector2:
     var at:=Vector3.ZERO
     if id.begins_with("@"):
         if id=="@exit":at=Vector3(0.,1.1,db.dimensions(db.area).y)
-        else:at=visitors[id.substr(1)].actor.position+Vector3.UP*1.56
+        elif visitors.has(id.substr(1)):at=visitors[id.substr(1)].actor.position+Vector3.UP*1.56
+        else:return Vector2(-1000,-1000)
     elif boxes.has(id):
         var data=boxes[id]
         at=data.center if db.catalog[data.kind].get("room",false) else data.center+Vector3.UP*data.box.size.y*.5
@@ -622,14 +647,17 @@ func nearby()->String:
     var found:=""
     var at:Vector2=db.player
     if not db.outdoors(db.area) and at.distance_to(Vector2(0,db.dimensions(db.area).y))<1.68:return "@exit"
-    if db.outdoors(db.area):
-        for name in visitors:
-            if not visitors[name].actor.visible or not visitors[name].passing.selectable():continue
-            var loc:Vector3=visitors[name].actor.position
-            var d:=at.distance_to(Vector2(loc.x,loc.z))
-            if d<1.66 and d<best:
-                found="@"+name
-                best=d
+    for name in visitors:
+        var guest:Dictionary=visitors[name]
+        if not guest.actor.visible or not guest.passing.selectable():continue
+        var loc:Vector3=guest.actor.position
+        var d:=at.distance_to(Vector2(loc.x,loc.z))
+        if d<1.66 and d<best:
+            if guest.has("work") and not guest.passing._same_side(self,at,Vector2(loc.x,loc.z)):continue
+            if guest.has("work") and guest.work.seeking and not db.hand:
+                return "@"+name
+            found="@"+name
+            best=d
     var ahead=Vector2.DOWN.rotated(-db.heading)
     for id:String in boxes:
         var data:Dictionary=boxes[id]

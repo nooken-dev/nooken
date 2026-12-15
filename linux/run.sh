@@ -15,6 +15,8 @@ if [[ ${1:-} == --mcp ]]; then
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export PUFFIN_PROJECT="$repo"
+export PUFFIN_CODEX_EVENTS="${PUFFIN_CODEX_EVENTS:-1}"
+export PUFFIN_OPENCODE_EVENTS="${PUFFIN_OPENCODE_EVENTS:-1}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
 if (( host )); then
@@ -106,7 +108,7 @@ if [[ ${1:-} == --prepare ]]; then exit 0; fi
 if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   exec "$godot" "${opts[@]}" --display-driver wayland -- "$@"
 fi
-if [[ ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners ]]; then
+if [[ ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -139,6 +141,17 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
+    --test-crew)
+      PUFFIN_QA_CODEX_EXE=$(type -P codex) || { echo "The crew test needs the installed Codex CLI." >&2; exit 2; }
+      export PUFFIN_QA_CODEX_EXE
+      install -m 700 linux/qa/codex_loopback.py "$PUFFIN_WORKSPACE_QA/bin/codex"
+      hash -r
+      [[ $(type -P codex) == "$PUFFIN_WORKSPACE_QA/bin/codex" ]] || exit 2
+      export CODEX_HOME="$PUFFIN_WORKSPACE_QA/qa-codex"
+      mkdir -p "$CODEX_HOME"
+      touch "$PUFFIN_WORKSPACE_QA/crew.fixture"
+      opts+=(--script res://qa/linux_crew.gd)
+      ;;
     --test-corners)
       for tool in cornerprobe cornerweb codex opencode; do
         install -m 700 linux/corner_probe.py "$PUFFIN_WORKSPACE_QA/bin/$tool"

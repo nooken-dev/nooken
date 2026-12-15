@@ -18,6 +18,15 @@ const _SKIN := [
 	["ee9364","f55b4e","ec8056","cb563d"], ["c06d43","d64d42","b95435","8d352d"],
 	["8e4931","b0433d","a45237","722426"], ["5a3029","963434","71322b","461f27"]
 ]
+# The original cap remains teal. Other couriers use distinct caps, cuffs
+# and apron panels even against an overcast sky. Leave faces and fur alone.
+const _UNIFORM_SLOTS := [44, 45, 47, 38, 57, 63, 40]
+const _UNIFORMS := [
+	[],
+	["7554b5", "ceb5ff", "3e315d", "ff9683", "d7786b", "a54551", "ffb08b"],
+	["db573b", "ffce83", "763129", "9fd279", "67a96e", "307267", "fff29e"],
+	["3373be", "83daf3", "213960", "f699c2", "d96c99", "983966", "ff9caa"]
+]
 const _FABRIC := preload("res://people/fabric.gdshader")
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
 const _MODELS := {
@@ -29,6 +38,7 @@ const _SIDES := ["L", "R"]
 const _GAIT := preload("res://people/gait.gd")
 const _DAILY := preload("res://people/gestures.gd")
 const _WALLS := preload("res://people/clearance.gd")
+const _TASK := preload("res://people/task_pose.gd")
 const _BARREL := Vector3(.136, .226, .101)
 const _POSE_RATE := 16.5
 # Measured palm positions on non-box shapes at carried scale. Each entry
@@ -64,6 +74,8 @@ var _gait := _GAIT.new()
 var _daily := _DAILY.new()
 var _desk := preload("res://people/work_seat.gd").new()
 var _walls: _WALLS
+var assignment := ""
+var _field: _TASK
 var _point := Vector3.INF
 var _goal := Vector3.INF
 var _glance := Vector3.ZERO
@@ -130,6 +142,10 @@ var _palms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 func setup(which: String = "player", outfit: int = 0) -> void:
 	leave_desk()
+	if _field and _field.kit:
+		_field.kit.free()
+	_field = null
+	assignment = ""
 	var watch = _walls.room.stage if _walls else null
 	_walls = null
 	if _model:
@@ -202,6 +218,10 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_sit = 0.0
 	_carry = 0.0
 	_work = 0.0
+	# Build shared prop meshes during the first island load. The first
+	# incoming harness event should cost the same as a later one.
+	if kind == "otter":
+		_TASK.prepare_props()
 	set_style(outfit)
 	if is_instance_valid(watch):
 		watch_walls(watch)
@@ -254,6 +274,9 @@ func _dress() -> void:
 			_part[&"Daisy"].visible = headdress == 2
 		_part[&"Locks"].visible = headdress == 0 or headdress == 3
 		_part[&"LocksFree"].visible = not _part[&"Locks"].visible
+	elif kind == "otter" and style:
+		for i in _UNIFORM_SLOTS.size():
+			row[_UNIFORM_SLOTS[i]] = _UNIFORMS[style][i]
 	var image := Image.create(64, 1, false, Image.FORMAT_RGBA8)
 	for i in row.size():
 		image.set_pixel(i, 0, Color.from_string(row[i], Color.WHITE))
@@ -274,7 +297,22 @@ func _exit_tree() -> void:
 	leave_desk()
 
 
+## A work event owns Pip's hands until its next event or an explicit
+## clear. The caller can repeat the current activity at any frame rate.
+func set_assignment(activity: String) -> void:
+	if kind != "otter": return
+	var next := activity if _TASK.ACTIONS.has(activity) else ""
+	if assignment == next: return
+	assignment = next
+	if not _field: _field = _TASK.new()
+	_field.start(assignment, hand_socket)
+
+
 ## World-space attention. Passing no point eases back to the horizon.
+func head_center() -> Vector3:
+	return _part[&"Head"].to_global(Vector3(.0, .32, .0))
+
+
 func set_interest(world_point: Vector3 = Vector3.INF) -> void:
 	_point = world_point
 
@@ -378,7 +416,7 @@ func _attend(dt: float) -> void:
 	_interest = _glance.z
 	_lean = lerpf(_lean, _glance.x * (.17 + .23 * _motion), 1. - exp(-dt * 7.))
 	_focus = smoothstep(-.68, -.18, sin(_age * 1.67 + .56 * sin(_age * 2.324)))
-	_scribe_time += dt * _focus * _remote
+	_scribe_time += dt * _focus * _remote * (_field.scribe_rate(assignment) if assignment else 1.)
 
 
 func _bank() -> float:
@@ -399,6 +437,9 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 		return
 	var dt := clampf(delta, 0., .1)
 	_age += dt
+	var on_assignment := _field != null and (assignment != "" or _field.gear != "")
+	if on_assignment:
+		action = _field.advance(assignment, action, dt)
 	_actions(action, seated, dt)
 	_desk.update(self, dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
@@ -450,11 +491,14 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 	if _part.has(&"Tail"):
 		_part[&"Tail"].rotation = Vector3(.083 * breath + .18 * move + .087 * _remote,
 			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
+	if on_assignment: _field.prepare(self, torso, assignment)
 	_head(breath, idle)
+	if on_assignment: _field.face(self, _part.Head, assignment)
 	_prepare_hands(breath, stoop, uphill)
 	for i in 2:
 		_arm(i, breath)
 	_attachments(action)
+	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
 
@@ -693,6 +737,9 @@ func _arm(i: int, breath: float) -> void:
 		target += Vector3(.061 * s, .128, -.064) * arc * amount
 		if _thinking + _sleepy > .0001 and amount > .001:
 			target = _at_cheek(target / amount) * amount
+	if _field and _field.amount[i] > .0:
+		target = target.lerp(_field.palms[i], _field.amount[i])
+		amount = lerpf(amount, 1., _field.amount[i])
 	# On keys, solve to the wrist with a fixed palm orientation. This
 	# keeps the fingertip on the letter row and the watch above the caps.
 	var grip := smoothstep(.84, .998, _work) if _desk.view else .0

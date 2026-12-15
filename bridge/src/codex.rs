@@ -12,6 +12,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "codex_activity.rs"]
+mod activity;
+#[path = "codex_input.rs"]
+mod input;
+pub(crate) use input::Inbox;
 #[path = "codex_context.rs"]
 mod context;
 pub use context::models;
@@ -217,6 +222,8 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
     let mut stopping = None;
     let mut last_warning = String::new();
     let mut changed = vec![];
+    let mut steer_id = 5;
+    let inbox = ctx.inbox.as_deref();
     loop {
         if ctx.cancelled() {
             if thread_id.is_empty() || turn_id.is_empty() {
@@ -231,10 +238,26 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
                 stopping = Some(Instant::now());
             }
         }
+        if !ctx.cancelled()
+            && let Some((packet, progress)) =
+                inbox.and_then(|i| i.take(&thread_id, &turn_id, steer_id))
+        {
+            if packet["method"] == "turn/steer" {
+                steer_id += 1;
+            }
+            api.send(packet)?;
+            ctx.progress(progress);
+        }
         if turn_id.is_empty() && start.elapsed() > Duration::from_secs(65) {
             return Err("Codex didn’t start a turn. Check sign-in and the chosen project.".into());
         }
-        let msg = match api.read.recv_timeout(Duration::from_millis(125)) {
+        // Keep the app-server reader responsive while a person is replying.
+        let interval = if inbox.is_some_and(Inbox::pending) {
+            25
+        } else {
+            125
+        };
+        let msg = match api.read.recv_timeout(Duration::from_millis(interval)) {
             Ok(msg) => msg,
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
             Err(_) => return Err("The Codex process stopped before it could finish.".into()),
@@ -243,7 +266,19 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
         if !msg["id"].is_null() && !method.is_empty() {
             // Only permit actions already covered by the chosen sandbox. Never
             // elevate permissions on behalf of a web page or a background task.
-            if matches!(
+            if method == "item/tool/requestUserInput" {
+                let result = inbox
+                    .filter(|_| !ctx.cancelled())
+                    .ok_or("This turn cannot accept questions.")
+                    .and_then(|i| i.request(&msg, &thread_id, &turn_id));
+                match result {
+                    Ok(Some(event)) => ctx.progress(event),
+                    Ok(None) => (),
+                    Err(reason) => {
+                        api.send(json!({"id":msg["id"],"error":{"code":-32602,"message":reason}}))?
+                    }
+                }
+            } else if matches!(
                 method,
                 "item/commandExecution/requestApproval" | "item/fileChange/requestApproval"
             ) {
@@ -254,6 +289,16 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
             continue;
         }
         if let Some(id) = msg["id"].as_u64() {
+            if (5..steer_id).contains(&id) {
+                // A turn can finish as the user is typing. Never start a
+                // replacement turn or forward potentially sensitive error text.
+                if msg.get("error").is_some() {
+                    ctx.progress(
+                        json!({"state":"Working","note":"The turn did not accept that answer."}),
+                    );
+                }
+                continue;
+            }
             if let Some(e) = msg["error"]["message"].as_str() {
                 return Err(message(e));
             }
@@ -263,6 +308,12 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
                     api.send(json!({"method":"initialized"}))?;
                     let mut settings =
                         json!({"cwd":project,"sandbox":sandbox,"approvalPolicy":"never"});
+                    // The default Codex collaboration mode otherwise disables
+                    // request_user_input. Scope this setting to this thread only.
+                    if inbox.is_some() {
+                        settings["config"] =
+                            json!({"features.default_mode_request_user_input":true});
+                    }
                     if let Some(m) = selected {
                         settings["model"] = json!(m);
                     }
@@ -311,7 +362,19 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
         {
             continue;
         }
+        if !turn_id.is_empty()
+            && p.get("turnId")
+                .and_then(Value::as_str)
+                .is_some_and(|id| id != turn_id)
+        {
+            continue;
+        }
         match method {
+            "serverRequest/resolved" if p["threadId"] == thread_id => {
+                if let Some(progress) = inbox.and_then(|i| i.resolved(&p["requestId"])) {
+                    ctx.progress(progress);
+                }
+            }
             "turn/diff/updated" => {
                 if let Some(d) = p["diff"].as_str() {
                     diff = d.chars().take(131072).collect();
@@ -320,20 +383,13 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
                     }
                 }
             }
-            "turn/started" => turn_id = p["turn"]["id"].as_str().unwrap_or_default().to_owned(),
+            "turn/started" if turn_id.is_empty() => {
+                turn_id = p["turn"]["id"].as_str().unwrap_or_default().to_owned()
+            }
             "item/started" => {
-                let item = &p["item"];
-                let note = match item["type"].as_str().unwrap_or_default() {
-                    "agentMessage" => "Writing a reply",
-                    "commandExecution" => "Running a command",
-                    "fileChange" => "Editing files",
-                    "webSearch" => "Searching the web",
-                    "mcpToolCall" => "Using a connected tool",
-                    "reasoning" => "Working on the task",
-                    "plan" => "Planning",
-                    _ => continue,
-                };
-                ctx.progress(json!({"state":"Working","note":note}));
+                if let Some(event) = activity::started(&p["item"]) {
+                    ctx.progress(event);
+                }
             }
             "item/agentMessage/delta" => {
                 if let Some(d) = p["delta"].as_str() {
@@ -342,6 +398,17 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
             }
             "item/completed" => {
                 let item = &p["item"];
+                if let Some(event) = activity::completed(item) {
+                    ctx.progress(event);
+                }
+                if !ctx.cancelled()
+                    && !turn_id.is_empty()
+                    && p["turnId"] == turn_id
+                    && p["threadId"] == thread_id
+                    && let Some(event) = inbox.and_then(|i| i.message(item))
+                {
+                    ctx.progress(event);
+                }
                 if item["type"] == "agentMessage"
                     && let Some(s) = item["text"].as_str()
                 {
@@ -349,6 +416,7 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
                     ctx.progress(json!({"state":"Working","response":response}));
                 }
                 if item["type"] == "fileChange"
+                    && (item["status"].is_null() || item["status"] == "completed")
                     && let Some(changes) = item["changes"].as_array()
                 {
                     for c in changes {
@@ -372,6 +440,15 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
             }
             "turn/completed" => {
                 let turn = &p["turn"];
+                if !turn_id.is_empty() && turn["id"].as_str().is_some_and(|id| id != turn_id) {
+                    continue;
+                }
+                if let Some(pending) = inbox.filter(|i| i.pending()) {
+                    pending.clear();
+                    ctx.progress(
+                        json!({"state":"Working","note":"Question closed","question":null}),
+                    );
+                }
                 if turn["status"] == "interrupted" {
                     return Err("Task cancelled.".into());
                 }

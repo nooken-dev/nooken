@@ -418,7 +418,7 @@ func poll() -> void:
     if now < _next_check: return
     _next_check = now + 125
     if _starting: _remember_starts()
-    var signature := ""
+    var signature := str(desk.app.modules.crew.app_revision)
     for id: int in feeds.clients:
         var info: Dictionary = feeds.info(id)
         if info.get("state") == "closed":

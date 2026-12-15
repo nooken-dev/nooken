@@ -1,0 +1,223 @@
+extends RefCounted
+## A question is bound to an existing Codex request. This panel has no way
+## to start a fresh turn, approve commands or read the player's next draft.
+const U = preload("res://ui/paint.gd")
+const Work = preload("res://core/worker_activity.gd")
+var app
+var jobs
+var chat
+var button: Button
+var body: VBoxContainer
+var footer: HBoxContainer
+var face: Label
+var choices: Array[Button] = []
+var field: TextEdit
+var submit: Button
+var key := ""
+var id := 0
+var ticket := ""
+var step := 0
+var _generation := 0
+
+func setup(owner) -> void:
+    app = owner.app
+    jobs = owner.jobs
+    chat = owner
+    app.pages["pip_activity"] = open
+    jobs.work_changed.connect(_change)
+
+func add_button(parent: Control) -> void:
+    button = U.button(parent,"Activity",show_live,U.WHITE,U.PINE,"list",42,13,16,16)
+    button.name = "ViewWork"
+    button.hide()
+
+func update_button() -> void:
+    if not is_instance_valid(button): return
+    button.visible = chat._owns_turn()
+    if not button.visible: return
+    var waiting: bool = jobs.turns[chat.key].has("question")
+    var label := "Answer" if waiting else "Activity"
+    if not button.has_meta("last") or button.get_meta("last") != label:
+        button.set_meta("last",label)
+        button.text = label
+        button.icon = U.Ink.line("help" if waiting else "list",U.DARK)
+        button.add_theme_stylebox_override("normal",U.plate(U.SUN if waiting else U.WHITE,16,13,0))
+        button.tooltip_text = "Answer Pip’s question" if waiting else "See what Pip is doing in this project"
+
+func show_live() -> void:
+    if not chat._current() or not chat._owns_turn(): return
+    app.open("pip_activity",{"key":chat.key,"job":jobs.turn_id(chat.key)})
+
+func _valid() -> bool:
+    return app.mode=="pip_activity" and id>0 and id==jobs.turn_id(key) and key==app.db.active
+
+func open(params: Dictionary) -> void:
+    key = params.key
+    id = int(params.job)
+    if not _valid():
+        app.back.call_deferred()
+        return
+    var turn: Dictionary = jobs.turns[key]
+    ticket = turn.get("question",{}).get("request","")
+    step = 0
+    var project: Dictionary = app.db.projects[key]
+    var context: String = project.name+"    ·    "+project.chats.get(turn.task.chat,{}).get("name","Pip chat")
+    var root = app.ui.window("A question from Pip" if ticket else "Pip’s activity",730,724,context,true)
+    var strip := U.row(U.sheet(root,U.SUN if ticket else U.MINT,22,15,9,0),12)
+    U.texture(strip,U.Art.icon("otter"),64)
+    var title := U.stretch(U.col(strip,0,BoxContainer.ALIGNMENT_CENTER))
+    face = U.trim(U.txt(title,"",21,U.DARK,930))
+    var mode := "Project edits allowed" if turn.task.get("edit",false) else "Read only"
+    if turn.task.get("model",""): mode += "   ·   "+turn.task.model
+    U.trim(U.txt(title,"Codex   ·   "+mode,16,U.PINE,780))
+    var stop := U.round_btn(strip,"stop","Stop only this task",jobs.stop_turn.bind(key,id),42,U.WHITE,Color("af4937"))
+    stop.name = "StopWork"
+    body = U.col(U.scroll(root,220.),10)
+    U.stretch(body)
+    footer = U.row(root,10)
+    if ticket: _question()
+    else:
+        _history()
+        U.stretch(U.trim(U.txt(footer,"Only the latest steps appear here.",16,U.SOFT,740)))
+        U.button(footer,"Back to chat",app.back,U.PINE,U.WHITE,"agent",48)
+
+func _history() -> void:
+    U.clear(body)
+    var turn: Dictionary = jobs.turns[key]
+    face.text = Work.label(Work.display(turn))
+    U.wrap(U.txt(body,str(turn.task.plain).strip_edges().left(300),19,U.INK,820))
+    U.txt(body,"Latest activity",16,U.SOFT,860)
+    var list: Array = turn.get("steps",[]).duplicate()
+    if not list: list.append({"action":"start","file":"","count":0})
+    list.reverse()
+    for i in list.size():
+        var entry: Dictionary = list[i]
+        var row := U.row(U.sheet(body,U.MINT if i==0 else U.WHITE,16,15,11,0),12)
+        U.glyph(row,Work.glyph(entry.action),24,U.PINE)
+        U.trim(U.txt(row,Work.label(entry.action),18,U.DARK,880))
+        if entry.file:
+            U.trim(U.txt(row,entry.file,16,U.SOFT,750,HORIZONTAL_ALIGNMENT_RIGHT)).tooltip_text = entry.file
+        elif entry.count:
+            U.txt(row,"%d file%s" % [entry.count,"" if entry.count==1 else "s"],16,U.SOFT)
+    body.get_parent().scroll_vertical = 0
+
+func _current() -> bool:
+    return _valid() and not jobs.turns[key].stopping and ticket!="" and jobs.turns[key].get("question",{}).get("request","")==ticket
+
+func _change(project: String) -> void:
+    if app.mode!="pip_activity" or project!=key or not is_instance_valid(body): return
+    if not _valid():
+        app.back()
+        return
+    var request: String = jobs.turns[key].get("question",{}).get("request","")
+    if ticket!=request:
+        if ticket: app.back()
+        else: app.redraw()
+    elif not ticket: _history()
+
+func _question() -> void:
+    if not _current(): return
+    # A press can start before a live prompt is replaced or the user
+    # switches tasks. Only the controls created for this form may act.
+    _generation += 1
+    U.clear(body)
+    U.clear(footer)
+    choices.clear()
+    field = null
+    var turn: Dictionary = jobs.turns[key]
+    var questions: Array = turn.question.questions
+    if not turn.has("choices"): turn.choices = {}
+    var q: Dictionary = questions[step]
+    if not turn.choices.has(q.id): turn.choices[q.id] = {"pick":-1,"text":""}
+    var selected: Dictionary = turn.choices[q.id]
+    face.text = "%d of %d    ·    %s" % [step+1,questions.size(),q.get("header","Your input")]
+    U.wrap(U.txt(body,q.question,23,U.DARK,910))
+    for i in q.options.size():
+        var option: Dictionary = q.options[i]
+        var card := U.button(body,"",_choose.bind(i,_generation),U.WHITE,U.INK,"",60,0,16)
+        card.name = "Choice%d" % i
+        card.accessibility_name = option.label+"  "+option.get("description","")
+        var line := U.row(card,12)
+        U.fill(line,12.)
+        U.glyph(line,"check",25,U.PINE).name = "Selected"
+        var words := U.stretch(U.col(line,2,BoxContainer.ALIGNMENT_CENTER))
+        U.wrap(U.txt(words,option.label,19,U.DARK,910))
+        if option.get("description",""):
+            U.wrap(U.txt(words,option.description,16,U.SOFT,730))
+        # Label wrapping depends on the final width of the scroll area.
+        line.minimum_size_changed.connect(_fit_option.bind(line,card))
+        _fit_option.call_deferred(line,card)
+        choices.append(card)
+    if not q.options or q.isOther:
+        field = U.text_box(body,"Or write a different answer…" if q.options else "Write your answer…",105.)
+        field.name = "FreeAnswer"
+        field.accessibility_name = "Answer to "+q.question
+        field.text = selected.text
+        field.text_changed.connect(_type.bind(_generation))
+        if not q.options: field.grab_focus()
+    U.wrap(U.txt(body,"Your answer goes to the current task. Leave out passwords and other secrets.",16,U.SOFT,730))
+    if step: U.button(footer,"Previous",_move.bind(-1,_generation),U.FOG,U.INK,"back",48)
+    U.button(footer,"Later",_later.bind(_generation),U.FOG,U.INK,"history",48).name = "Later"
+    U.gap(footer)
+    var final := step+1==questions.size()
+    submit = U.button(footer,"Send answer" if final else "Next",_move.bind(1,_generation),U.PINE,U.WHITE,"send" if final else "right",49)
+    submit.name = "AnswerPip"
+    body.get_parent().scroll_vertical = 0
+    _preview()
+
+func _fit_option(line: HBoxContainer, card: Button) -> void:
+    if is_instance_valid(line) and is_instance_valid(card):
+        card.custom_minimum_size.y = maxf(60.,line.get_combined_minimum_size().y+24.)
+
+func _choose(index: int, generation: int) -> void:
+    if not _current() or generation!=_generation: return
+    var turn: Dictionary = jobs.turns[key]
+    turn.choices[turn.question.questions[step].id].pick = index
+    _preview()
+
+func _type(generation: int) -> void:
+    if not _current() or generation!=_generation: return
+    var turn: Dictionary = jobs.turns[key]
+    turn.choices[turn.question.questions[step].id].text = field.text
+    _choose(-1,generation)
+
+func _answer(q: Dictionary) -> String:
+    var row: Dictionary = jobs.turns[key].choices.get(q.id,{})
+    if not row: return ""
+    return q.options[row.pick].label if row.pick>=0 else row.text.strip_edges()
+
+func _preview() -> void:
+    var turn: Dictionary = jobs.turns[key]
+    var q: Dictionary = turn.question.questions[step]
+    var pick: int = turn.choices[q.id].pick
+    for i in choices.size():
+        var chosen := i==pick
+        var card := choices[i]
+        card.add_theme_stylebox_override("normal",U.plate(U.MINT if chosen else U.WHITE,16,0,0,0,U.TEAL if chosen else U.CLEAR,2))
+        card.find_child("Selected",true,false).modulate.a = 1. if chosen else .13
+    if field: field.modulate.a = 1. if pick<0 else .64
+    var value := _answer(q)
+    submit.disabled = value.is_empty() or value.length()>4096
+    submit.tooltip_text = "Use up to 4,096 characters." if value.length()>4096 else ""
+
+func _move(direction: int, generation: int) -> void:
+    if not _current() or generation!=_generation or (direction>0 and submit.disabled): return
+    var questions: Array = jobs.turns[key].question.questions
+    if direction<0 or step<questions.size()-1:
+        step = clampi(step+direction,0,questions.size()-1)
+        _question()
+        return
+    var answers := {}
+    for q: Dictionary in questions:
+        var value := _answer(q)
+        if value.is_empty() or value.length()>4096: return
+        answers[q.id] = value
+    var warning: String = jobs.answer_turn(key,id,ticket,answers)
+    if warning: app.toast(warning,"help")
+    elif app.mode=="pip_activity": app.back()
+
+func _later(generation: int) -> void:
+    if not _current() or generation!=_generation: return
+    jobs.turns[key].quiet_until = Time.get_ticks_msec()+60000
+    app.back()
+    app.toast("Pip will give you a minute. Answer anytime in Pip chat.","agent")

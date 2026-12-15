@@ -61,6 +61,8 @@ func prefs(key: String, body: String) -> String:
     return _projects(value,true) if key=="projects" and not body else value
 
 func start(job: String, body: String) -> String:
+    # Answers have no host paths. Keep the job ID as an integer through JSON.
+    if job == "codex_answer": return _text("start",[job,body])
     var data = JSON.parse_string(body)
     if data is Dictionary:
         for key in ["path","project","destination","folder"]:
@@ -109,6 +111,8 @@ func walk(area,at,delta,radius):
     return result if result is Vector2 else at
 func request_path(area,from,to,radius,coast): link.exchange("request_path",[area,from,to,radius,coast])
 func poll_path(): return link.exchange("poll_path",[])
+func worker_path(area,from,to,radius,coast): return link.exchange("worker_path",[area,from,to,radius,coast])
+func poll_worker_path(): return link.exchange("poll_worker_path",[])
 func cancel_path(): link.exchange("cancel_path",[])
 func cancel(id): link.exchange("cancel",[id])
 func poll():

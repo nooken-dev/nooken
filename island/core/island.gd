@@ -27,6 +27,7 @@ var auto_save:=0.
 var qa_path:=""
 var focus_id:=""
 var mouse_id:=""
+var _resting_cursor:=Vector2.INF
 var moving_view:=false
 var view_start:=Vector2.ZERO
 var drag_total:=0.
@@ -143,6 +144,7 @@ func _boot():
     install("options","res://ui/options.gd")
     install("tuner","res://ui/tuner.gd")
     install("quick_find","res://ui/quick_find.gd")
+    install("crew","res://world/crew.gd")
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
     initialized=true
@@ -232,7 +234,9 @@ func _process(dt:float):
         )
         if not stage.editing:
             stage.orbit+=dt*1.92*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
+    modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
+    modules.crew.render()
     if carry.dragging:
         carry.follow()
         return
@@ -250,10 +254,11 @@ func _process(dt:float):
                 stage.interest=""
                 ui.hover("","",p)
                 return
-            mouse_id="" if over_control or moving_view else stage.pick(p)
+            if p.distance_squared_to(_resting_cursor)>4.:_resting_cursor=Vector2.INF
+            mouse_id="" if over_control or moving_view or _resting_cursor.is_finite() else stage.pick(p)
             focus_id=stage.nearby()
-            stage.interest=mouse_id if mouse_id else focus_id
-            ui.hover(mouse_id,focus_id,p)
+            stage.interest=interaction_target()
+            ui.hover(mouse_id if stage.interest==mouse_id else "",focus_id,p)
 
 func blocks_pointer()->bool:
     var control=get_viewport().gui_get_hovered_control()
@@ -614,6 +619,9 @@ func _navigate(page:String,params:Dictionary):
     stage.footpath.cancel()
     moving_view=false
     var was=mode
+    # A dismissed panel can leave the cursor over a distant prop. Wait
+    # for pointer movement before showing its hint. Clicks still pick it.
+    if was and not page:_resting_cursor=get_viewport().get_mouse_position()
     if stage.editing and page!="build":
         builder.leave()
     if was=="camera":
@@ -627,7 +635,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","tuner","devices","codex","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","postcard","postcards"] else ""
+    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","postcard","postcards"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
@@ -712,6 +720,8 @@ func equip(id:String):
 
 func label_for(id:String) -> String:
     if id=="@exit":return "Step outside"
+    if id.begins_with("@") and modules.crew.by_visitor.has(id.substr(1)):
+        return "Talk to "+modules.crew.by_visitor[id.substr(1)].source
     if id=="@otter":return "Pip · Codex"
     if id=="@puffin":return "Skipper · Island guide"
     if not db.objects.has(id):return ""
@@ -753,8 +763,16 @@ func open_source(o:Dictionary):
         return
     modules.studio.activate(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
 
+func interaction_target()->String:
+    # A stationary mouse may point at a distant prop after the camera moves.
+    # E answers the nearby worker. Clicking still picks the object under it.
+    if not db.hand and focus_id.begins_with("@") and not mouse_id.begins_with("@"):
+        var work=modules.crew.by_visitor.get(focus_id.substr(1))
+        if work and work.seeking:return focus_id
+    return mouse_id if mouse_id else focus_id
+
 func use_hover():
-    var id=mouse_id if mouse_id else focus_id
+    var id=interaction_target()
     if id:use(id)
     elif db.hand:open("item",{"id":db.hand})
     else:open("phone")
@@ -779,10 +797,12 @@ func use(id:String):
     stage.footpath.cancel()
     if id=="@exit":enter_room(db.region_of(db.area));return
     if id.begins_with("@"):
-        var guest=stage.visitors[id.substr(1)]
+        var guest=stage.visitors.get(id.substr(1))
+        if not guest:return
         guest.wave=1.4
         stage.player.gesture("greet",guest.actor.global_position+Vector3.UP*.95)
-        sound.greet(id.substr(1))
+        sound.greet(guest.actor.kind)
+        if modules.crew.open(id.substr(1)):return
         open("codex" if id=="@otter" else "help")
         return
     if not db.objects.has(id):return

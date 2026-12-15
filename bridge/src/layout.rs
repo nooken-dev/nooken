@@ -302,6 +302,9 @@ mod plots;
 #[derive(Default)]
 pub struct Layout {
     planner: footpath::Planner,
+    // One more lazy search worker shared by all couriers. The player never
+    // waits behind a courier or loses a click destination when it replans.
+    courier: footpath::Planner,
     data: Land,
     blocks: BTreeMap<String, Vec<Obb>>,
 }

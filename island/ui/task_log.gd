@@ -112,9 +112,12 @@ func _display(key:String):
     var label:String=jobs.summary(key) if active else task.state
     item.state.text=("New  ·  " if jobs.has_update(key,task.get("chat","")) else "")+label.left(25)
     item.state.add_theme_color_override("font_color",Color("a3412a") if label=="Failed" else U.PINE)
+    var waiting:bool=active and jobs.turns[key].has("question")
+    item.view.text="Answer" if waiting else "View"
     item.stop.visible=active
     item.stop.disabled=not active or jobs.turns[key].stopping
     var detail:String=task.get("note","") if active else chat._date(task.get("finished",task.get("when",0.)))
+    if waiting:detail="Pip is waiting for your answer"
     var mode:="Can edit" if task.get("edit",false) else "Read only"
     item.details.text=mode+"    ·    "+detail
     item.details.tooltip_text=detail.left(600)
@@ -123,4 +126,6 @@ func view_chat(key:String,id:=""):
     if not db.projects.has(key) or not db.tasks.get(key,[]):return
     if not id:id=_task(key).get("chat","")
     chat.studio.activate(key,"codex",{"chat":id} if id else {"latest_task":true})
+    if app.mode=="codex" and key==db.active and chat._chat_id==id and chat._owns_turn() and jobs.turns[key].get("question",{}):
+        chat.activity.show_live()
 

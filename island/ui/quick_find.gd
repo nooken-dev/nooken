@@ -128,7 +128,7 @@ func present(params:Dictionary):
 # Rebuild when something visible changes. An arriving reply or a slow app
 # must not move the keyboard selection to another conversation.
 func _state()->Array:
-    var state:=[app.service.turns.size(),app.service.update_count(),app.feeds._has_apps]
+    var state:=[app.service.turns.size(),app.service.update_count(),app.service.question_count(),app.feeds._has_apps,app.modules.crew.app_revision]
     for item:Dictionary in app.feeds.clients.values():
         state.append([item.get("token"),item.get("state"),item.get("title"),item.get("suspended")])
     return state
@@ -235,7 +235,7 @@ func _append(more:Button=null):
         U.trim(U.txt(labels,r.detail,16,U.SOFT,715))
         var badge:Color=U.SEA if r.type in ["tab","star"] else U.FOG
         if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
-        if r.tag in ["Detached","Minimized","New reply"]:badge=U.SUN
+        if r.tag in ["Detached","Minimized","New reply","Needs input"]:badge=U.SUN
         if r.type=="chat" and r.tag=="Pip chat":badge=U.SEA
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
         if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=Color("ffdfad")
@@ -362,7 +362,8 @@ func follow(go:bool):
         "personal":app.open("linux_apps",{"owner":""})
         "chat":
             if not db.projects[key].get("chats",{}).has(r.chat):_no_more();return
-            studio.activate(key,"codex",{"chat":r.chat})
+            if r.tag=="Needs input": studio.prompt.monitor.view_chat(key,r.chat)
+            else: studio.activate(key,"codex",{"chat":r.chat})
         "corner":studio.resume(key)
         "card":
             if not Index.Boards.find(Index.Boards.read(db,key),r.card):_no_more();return

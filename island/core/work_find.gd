@@ -2,6 +2,7 @@ extends RefCounted
 ## A disposable index of window metadata and Puffin's own chat titles.
 ## The compositor is only consulted when the palette opens or is refreshed.
 const Apps = preload("res://desktop/linux_apps.gd")
+const Work = preload("res://core/worker_activity.gd")
 
 static func rebuild(index, app) -> void:
     var space = app.monitors.workspace
@@ -16,7 +17,21 @@ static func rebuild(index, app) -> void:
         item.token = info.token
         item.action = "Reattach" if slot == -1 else ("Restore" if status == "Minimized" else "Focus")
         var rank := 62 if owner == space.computer else 51
-        index.add(item,"running window windows " + Apps.keywords(info) + " " + info.get("exe","") + " " + info.get("title",""),rank)
+        var activity: String = app.modules.crew.reported_activity(info.token)
+        var terms := "running window windows "
+        if activity:
+            item.detail += "   ·   "+status+"   ·   "+Work.label(activity)
+            if activity=="question":
+                item.tag = "Needs input"
+                terms += "waiting question questions answer "
+                rank = 99
+            elif activity=="done":
+                item.tag = "New reply"
+                rank = 81
+            elif activity not in ["stopping","failed"]:
+                item.tag = "Working"
+                rank = 86
+        index.add(item,terms + Apps.keywords(info) + " " + info.get("exe","") + " " + info.get("title",""),rank)
         seen[[owner,info.kind,int(info.instance)]] = true
     for owner: String in [""] + sessions.records.keys():
         for saved: Dictionary in sessions.recent(owner):
@@ -62,13 +77,15 @@ static func chats(index, app, key: String, project: Dictionary, offset: int) -> 
         var tag := "Pip chat"
         var rank := 31 + offset
         if id == active:
-            tag = "Working"
-            rank = 89
+            var question: bool = app.service.turns[key].has("question")
+            tag = "Needs input" if question else "Working"
+            rank = 99 if question else 89
         elif app.service.has_update(key,id):
             tag = "New reply"
             rank = 81
         elif app.service.chats.draft(key,id) or app.modules.studio.prompt.files.has_items(key,id): tag = "Draft"
         var title: String = chat.get("name","Conversation")
         var activity := "running" if id == active else ("unread" if tag == "New reply" else "")
+        if tag=="Needs input": activity += " waiting question questions answer"
         index.add({"type":"chat","key":key,"chat":id,"title":title,"tag":tag,"action":"View chat",
             "detail":project.name+"   ·   Pip with Codex","symbol":"agent"},"conversation thread prompt chat chats agent agents workers task "+activity,rank)

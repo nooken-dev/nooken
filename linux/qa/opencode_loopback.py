@@ -1,0 +1,170 @@
+#!/usr/bin/python3
+"""Local OpenCode 2.5.1 model fixture for the Rust Wayland integration test.
+
+The parent puts us in fresh user, PID and network namespaces, an empty
+environment and an empty temporary folder. The sole network device is lo.
+OpenCode and the game share no desktop profile, API account or shell startup.
+"""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+import time
+
+
+class Model(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.send_error(404)
+            return
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        tools = {tool["function"]["name"] for tool in request.get("tools", [])}
+        results = [str(m["content"]) for m in request["messages"] if m["role"] == "tool"]
+        step = len(results)
+        # Title generation uses the same endpoint with no tools.
+        calls = [
+            ("glob", {"pattern": "*.txt"}),
+            ("read", {"path": str(Path.cwd() / "local.txt")}),
+            ("shell", {"command": "pwd"}),
+            ("edit", {"path": str(Path.cwd() / "local.txt"),
+                      "oldString": "Blue wave", "newString": "Green wave"}),
+            ("question", {"questions": [{
+                "question": "Which shade?", "header": "Shade",
+                "options": [{"label": "Blue", "description": "Sea"},
+                            {"label": "Green", "description": "Trees"}],
+            }]}),
+        ]
+        if tools and step < len(calls):
+            name, args = calls[step]
+            if name not in tools:
+                self.send_error(400)
+                return
+            answer = {"tool_calls": [{
+                "index": 0, "id": f"tool-{step}", "type": "function",
+                "function": {"name": name, "arguments": json.dumps(args)},
+            }]}
+            reason = "tool_calls"
+        else:
+            if tools and step == len(calls):
+                # Verify tool effects too. A status can precede a tool error.
+                expected = ["local.txt", "Blue wave", str(Path.cwd()), "local.txt", "Blue"]
+                self.server.completed = all(text in result for text, result in zip(expected, results))
+            answer, reason = {"content": "Done"}, "stop"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        for content, finish in [({"role": "assistant", **answer}, None), ({}, reason)]:
+            packet = {
+                "id": "chatcmpl-sample", "object": "chat.completion.chunk",
+                "created": int(time.time()), "model": "dummy",
+                "choices": [{"index": 0, "delta": content, "finish_reason": finish}],
+            }
+            # Leave time for the consumer to observe the matching phase.
+            time.sleep(self.server.delay)
+            self.wfile.write(b"data: " + json.dumps(packet).encode() + b"\n\n")
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+def game_check():
+    """Repeat the tool loop in a running game with a fresh island and terminal."""
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin"
+    runtime = cache / "island"
+    if not (runtime / ".puffin-runtime").exists():
+        raise SystemExit("Prepare the Linux game with bash linux/run.sh --prepare.")
+    with tempfile.TemporaryDirectory() as folder:
+        subprocess.run([
+            "/usr/bin/unshare", "--user", "--map-root-user", "--net", "--pid", "--fork",
+            "--mount-proc", "--kill-child", "/usr/bin/python3", "-I", "-B", Path(__file__).resolve(),
+            Path.home() / ".local/opt/puffin/opencode-2.5.1/opencode",
+            cache / "compositor/libpuffin_wayland.so",
+            Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime
+        ], check=True, env={}, cwd=folder, timeout=65)
+
+
+def main():
+    base = Path.cwd()
+    if os.getpid() != 1 or os.getuid() != 0 or socket.if_nameindex() != [(1, "lo")]:
+        raise SystemExit("Run using the ignored opencode_loopback test.")
+    if any(base.iterdir()):
+        raise SystemExit("Expected an empty disposable test directory.")
+    binary, library, tester = map(Path, sys.argv[1:4])
+    game = len(sys.argv) == 5
+    os.umask(0o077)
+    subprocess.run(["/usr/sbin/ip", "link", "set", "lo", "up"], check=True)
+    home = base / "home"
+    target = home / ".local/opt/puffin/opencode-2.5.1/opencode"
+    target.parent.mkdir(parents=True)
+    shutil.copyfile(binary, target)
+    target.chmod(0o700)
+    (home / ".local/bin").mkdir()
+    (home / ".local/bin/opencode").symlink_to(target)
+    for folder in ("run", "project", "config/opencode", "tmp"):
+        (base / folder).mkdir(parents=True)
+    os.chdir(base / "project")
+    Path("local.txt").write_text("Blue wave\n")
+    with ThreadingHTTPServer(("127.0.0.1", 0), Model) as server:
+        server.completed = False
+        server.delay = .72 if game else .26
+        provider = {
+            "name": "Local fixture", "package": "@ai-sdk/openai-compatible",
+            "settings": {"baseURL": f"http://127.0.0.1:{server.server_port}/v1",
+                         "apiKey": "fixture"},
+            "models": {"dummy": {"name": "Dummy", "limit": {"context": 65536, "output": 4096},
+                                  "capabilities": {"tools": True}}},
+        }
+        plugin = base / "plugin"
+        plugin.mkdir()
+        # The game must coexist with plugin configuration in this fresh home.
+        (plugin / "server.js").write_text("""
+import {writeFileSync} from "node:fs"
+export default {
+  id: "extra",
+  setup() { writeFileSync(new URL("./loaded", import.meta.url), "") }
+}
+""")
+        (base / "config/opencode/opencode.json").write_text(json.dumps({
+            "plugins": [str(plugin)],
+            "providers": {"fixture": provider}, "model": "fixture/dummy",
+        }))
+        Thread(target=server.serve_forever, daemon=True).start()
+        if game:
+            command = [tester, "--headless", "--path", sys.argv[4], "--script",
+                       "res://qa/opencode_world.gd", "--", "--desktop-lab"]
+        else:
+            command = [tester, "--ignored", "--nocapture", "--exact",
+                       "desktop::agent::tests::opencode_loopback"]
+        subprocess.run(command, check=True, timeout=50,
+                       stdin=subprocess.DEVNULL, env={
+            "HOME": home, "PATH": f"{home}/.local/bin:/usr/bin:/bin",
+            "XDG_RUNTIME_DIR": base / "run", "XDG_CONFIG_HOME": base / "config",
+            "XDG_DATA_HOME": base / "data", "XDG_STATE_HOME": base / "state",
+            "XDG_CACHE_HOME": base / "cache", "TMPDIR": base / "tmp", "LANG": "C.UTF-8",
+            "OPENCODE_DISABLE_AUTOUPDATE": "1", "OPENCODE_DISABLE_MODELS_FETCH": "1",
+            "OPENCODE_DISABLE_PROJECT_CONFIG": "1", "OPENCODE_TELEMETRY_DISABLED": "1",
+            "PUFFIN_COMPOSITOR_LIBRARY": library, "PUFFIN_OPENCODE_EVENTS": "1",
+            "PUFFIN_OPENCODE_LOOPBACK": "1", "PUFFIN_OPENCODE_QA": base / "project",
+        })
+        server.shutdown()
+        if not (plugin / "loaded").is_file():
+            raise SystemExit("The game plugin displaced another plugin.")
+        if Path("local.txt").read_text() != "Green wave\n":
+            raise SystemExit("The native app did not edit the synthetic file.")
+        if not server.completed:
+            raise SystemExit("OpenCode did not return all expected tool results and the selected answer.")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--island"]:
+        game_check()
+    else:
+        main()

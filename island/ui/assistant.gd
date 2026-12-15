@@ -23,6 +23,7 @@ var compose:VBoxContainer
 var attach:PanelContainer
 var history=preload("res://ui/conversations.gd").new()
 var monitor=preload("res://ui/task_log.gd").new()
+var activity=preload("res://ui/turn_details.gd").new()
 var desk=preload("res://ui/chat_dock.gd").new()
 var elsewhere:Button
 var files=preload("res://ui/chat_files.gd").new()
@@ -46,6 +47,7 @@ var _last_limit:=24
 func setup(controller,corners):
     app=controller;ui=app.ui;db=app.db;studio=corners;jobs=app.service
     monitor.setup(self)
+    activity.setup(self)
     desk.setup(self)
     history.setup(app,self)
     files.setup(app,self)
@@ -141,6 +143,7 @@ func conversation(params:Dictionary):
     chat_name=U.trim(U.txt(identity,"",17,U.PINE,850))
     note=U.trim(U.txt(identity,"",16,U.SOFT,750))
     note.tooltip_text=db.project().path
+    activity.add_button(bar)
     U.round_btn(bar,"work","Switch work corners",app.open.bind("projects"),42,U.WHITE)
     start=U.round_btn(bar,"plus","New conversation in this corner",_new_chat,42,U.WHITE)
     elsewhere=U.button(root,"Other tasks",follow_task,U.SUN,U.INK,"agent",42,12,16,17)
@@ -182,6 +185,7 @@ func _set_buttons():
     if not key or not is_instance_valid(send):return
     var busy:bool=jobs.turns.has(key)
     var mine:=_owns_turn()
+    activity.update_button()
     _shown_turn=jobs.turn_id(key) if mine else 0
     var recent:Array=jobs.chats.messages(key)
     var chat:Dictionary=jobs.chats.current(key)
@@ -211,6 +215,9 @@ func _set_buttons():
     status.text=jobs.summary(key) if mine else ("Ready" if db.info.apps.codex else "Not installed")
     if not mine and recent:status.text=recent.back().state
     note.text=recent.back().note.left(175) if mine and recent else studio._path_label(db.projects[key].path)
+    if mine and jobs.turns[key].get("question",{}):
+        note.text=jobs.turns[key].question.questions[0].question
+        hint.text="Answer above to continue"
     if not db.info.apps.codex:note.text="Install the Codex CLI and sign in on this computer."
 
 func _others():
