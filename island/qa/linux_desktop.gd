@@ -149,6 +149,7 @@ func exercise():
     await drag(grip, grip + Vector2(80., 60.) / flat.density)
     await pause(.45)
     var px: Vector2i = desk.screens[0].pixels
+    var saved_bounds:Rect2=flat.bounds
     print("RESIZE ",saved," to ",px)
     check(px != saved and Vector2(px) == flat.display_rect.size, "New client buffers after resize at 1 to 1")
     await shot("calculator")
@@ -176,6 +177,7 @@ func exercise():
     var center := root.get_camera_3d().unproject_position(loc)
     await drag(center, center + Vector2(55., 8.))
     check(screen.global_position.distance_to(loc) > .02, "Move monitor in world")
+    var world_pose:Transform3D=screen.global_transform
     await hit(root.get_camera_3d().unproject_position(screen.global_position))
     check(flat.visible and feeds.active == 0, "World click reopens flat view")
     await keyboard(KEY_ESCAPE)
@@ -235,12 +237,22 @@ func exercise():
     desk.bind_window(0, saved_token)
     await pause(.5)
     check(feeds.texture(0) != null and flat.visible, "Static app rebind repaints")
+    check(flat.bounds.is_equal_approx(saved_bounds) and screen.global_transform.is_equal_approx(world_pose),"Reattaching preserves the manually moved flat and headset surfaces")
     await keyboard(KEY_ESCAPE)
     feeds.close_app(0)
     await pause(.6)
     check(feeds.info(0).get("state") == "closed", "Native close detected")
     feeds.toggle_stats()
+    if await open_app(0,"calculator"):
+        await pause(.6)
+        check(feeds.info(0).token!=saved_token and flat.bounds.is_equal_approx(saved_bounds) and screen.pixels==px,"A new calculator process restores its own floating size and position")
+        check(screen.global_transform.is_equal_approx(world_pose),"A new process restores its saved 3D placement")
+        await keyboard(KEY_ESCAPE)
+        feeds.close_app(0)
+        await pause(.7)
+    else:check(false,"Reopen a closed app into its saved placement")
     check(await open_app(0, "terminal"), "Launch isolated Xfce Terminal")
+    check(not screen.global_transform.is_equal_approx(world_pose),"Terminal does not inherit Calculator's old position on the same screen")
     await close_demo_apps()
     await done()
 

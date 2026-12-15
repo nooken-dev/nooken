@@ -28,8 +28,11 @@ func setup(controller,host):
     app.pages["codex_files"]=files
     app.pages["chat_preview"]=inspect_attachment
 
-func address(key:String)->String:
-    return key+"@"+db.projects[key].get("chat","")
+func address(key:String,chat_id:Variant=null)->String:
+    return key+"@"+(db.projects[key].get("chat","") if chat_id==null else chat_id)
+
+func has_items(key:String,chat_id:String)->bool:
+    return not trays.get(address(key,chat_id),[]).is_empty()
 
 func tray(key:String)->Array:
     var id=address(key)
@@ -81,15 +84,16 @@ func render(key:String,target):
         chip.tooltip_text="Review before sending  ·  "+item.title
         U.stretch(chip)
         chips[item.id]=chip
-        U.round_btn(row,"close","Remove "+item.title,_discard.bind(key,item.id),32,U.CLEAR)
+        U.round_btn(row,"close","Remove "+item.title,_discard.bind(key,item.id,item),32,U.CLEAR)
 
-func _discard(key:String,id:String):
+func _discard(key:String,id:String,expected:Dictionary={}):
+    if key!=db.active:return
     var items=tray(key)
     for entry in items:
-        if entry.id==id:
+        if entry.id==id and (not expected or is_same(expected,entry)):
             items.erase(entry)
-            break
-    render(key,tray_panel)
+            render(key,tray_panel)
+            return
 
 func inspect_attachment(params:Dictionary):
     var item:Dictionary={}
@@ -141,7 +145,7 @@ func _update_excerpt(item:Dictionary):
         app.back()
 
 func files(params:Dictionary):
-    var root=app.ui.window("Attach to Codex",1090,805,"Choose text or an image preview. Only the attachments you add will be included when you send your message.")
+    var root=app.ui.window("Attach to Pip chat",1090,805,"Choose text or an image preview. Only the attachments you add will be included when you send your message.")
     var body=U.row(root,15)
     U.stretch(body,true)
     var nav=U.col(body,10)
@@ -230,7 +234,7 @@ func _contents(result:Dictionary,id:String,serial:int,hint):
         U.wrap(hint)
         return
     if result.get("text","").length()>250000:
-        hint.text="For a large file, select the passage you need in Workbench, then choose Ask Codex."
+        hint.text="This file is too large to preview. Paste a short excerpt into Pip chat." if app.feeds.nested else "For a large file, select the passage you need in Workbench, then choose Ask Codex."
         U.wrap(hint)
         return
     hint.text="Select a passage or include the whole document."

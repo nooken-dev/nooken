@@ -200,4 +200,67 @@ func exercise():
     await search_for("239")
     await keyboard(KEY_ENTER)
     check(db.active=="extra239" and game.mode=="","Enter switches to the selected match")
+    if game.feeds.nested:
+        var owners:int=game.monitors.workspace.sessions.records.size()
+        var started:=Time.get_ticks_usec()
+        game.open("quick_find",{"query":"design 239","filter":"Corners"})
+        print("QUICK FIND ",db.projects.size()," corners  ",(Time.get_ticks_usec()-started)/1000.," ms")
+        check(game.monitors.workspace.sessions.records.size()==owners,"Searching does not create unused computer profiles")
+        await scene("search-many")
+        var results:Array=game.modules.quick_find.results
+        check(results.size()==1 and results[0].key=="extra239","Quick find returns the right project among hundreds of similar names")
+        game.close_all()
+        await settings_scenes()
     await done()
+
+func settings_scenes() -> void:
+    # Stress the labels with long names and the largest available app set.
+    var key: String = db.active
+    var project: Dictionary = db.projects[key]
+    project.model = "A very long model identifier ".repeat(5)
+    project.app_set = {"apps":["firefox","editor","calculator","terminal","t3","opencode","codex"],"tiled":false}
+    game.open("projects",{"view":key})
+    await scene("custom-set")
+    var button:Button=game.ui.overlay.find_child("CornerSettings",true,false)
+    if not button:
+        check(false,"Settings are reachable from a long card")
+        return
+    await click(button)
+    await scene("settings")
+    if game.mode!="corner_settings":
+        check(false,"The settings button reaches the inspected corner")
+        return
+    await click(game.ui.overlay.find_child("SettingsPreset",true,false))
+    await scene("all-apps")
+    check(game.mode=="corner_preset" and studio.workspaces._chosen.size()==7,"All seven chosen apps appear in the custom set")
+    game.back()
+    await settle()
+    await click(game.ui.overlay.find_child("SettingsKeys",true,false))
+    await scene("settings-keys")
+    var keypad=game.modules.keypad
+    check(keypad.editing and keypad.controls.cancel.text=="Back to settings" and not keypad.controls.cancel.expand_icon,"Keyboard settings keep the arrow and text separate")
+    var layout = preload("res://keypad/layout.gd")
+    var labels: Array = keypad.keys.slice(1,4).map(func(k):return k.label)
+    check(labels==["Firefox","Mousepad","Pip chat"] and keypad.keys[5].label=="Files","The default keys name the same destinations as the corner and phone")
+    var old: Array = keypad.keys.duplicate(true)
+    old[2].label = "Studio editor"
+    old[3].label = "Codex"
+    var kept: Array = layout.bank({"desk_keys":old})
+    check(kept[2].label=="Studio editor" and kept[3].label=="Codex","Keep all saved key names, including former defaults")
+    keypad.select_key(3)
+    keypad.inspector.draw("actions")
+    await scene("key-actions")
+    var picker: Control = keypad.controls.inspector
+    var chat: Button = picker.find_child("Action_codex",true,false)
+    var web: Button = picker.find_child("Action_web",true,false)
+    check(chat and chat.text=="Pip chat" and "Pip" in chat.tooltip_text and not picker.find_child("Action_wechat",true,false),"The Linux action picker names Pip and hides unsupported apps")
+    if web:
+        await click(web)
+        await scene("key-web")
+        check(keypad.keys[3].action=="web" and keypad.inspector.fields.split.text=="Tile with Mousepad","Web keys explicitly name the app they will tile")
+        keypad.inspector._undo_key()
+        await settle()
+    else: check(false,"The web set key is available")
+    await click(keypad.controls.cancel)
+    check(game.mode=="corner_settings" and db.active==key,"Visiting the key editor kept the project")
+    game.close_all()

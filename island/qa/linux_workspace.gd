@@ -58,29 +58,37 @@ func exercise():
         check(await title_has(1, "Puffin input pb", 2.), "Typing reaches the real web page")
         await keyboard(KEY_ENTER)
         check(await title_has(1, "Puffin second", 3.), "Firefox navigates")
-        if preload("res://desktop/platform.gd").hosted():
-            # Exercise a full-size, changing client next to the real IDE and
-            # terminal. No browser profile, page content or input from the user.
-            await hit(desk.point_for(1,Vector2(size)*.5),MOUSE_BUTTON_WHEEL_DOWN)
-            check(await title_has(1,"Puffin scrolled",3.),"Wheel scrolls the real Firefox page")
+        # Exercise a full-size, changing client next to the real IDE and
+        # terminal. No browser profile, page content or input from the user.
+        await hit(desk.point_for(1,Vector2(size)*.5),MOUSE_BUTTON_WHEEL_DOWN)
+        check(await title_has(1,"Puffin scrolled",3.),"Wheel scrolls the real Firefox page")
+        await keyboard(KEY_S)
+        var moving := await title_has(1,"Puffin moving",2.)
+        check(moving,"Keyboard starts the scrolling test page")
+        if moving:
+            feeds.toggle_stats()
+            feeds.stats.hide()
+            await measure("firefox_scrolling")
+            var frames := 0
+            for surface in samples.back().monitors:
+                if surface.monitor==2: frames = int(surface.presented)
+            check(frames>10,"New Firefox textures reach the focused window")
+            feeds.toggle_stats()
             await keyboard(KEY_S)
-            var moving := await title_has(1,"Puffin moving",2.)
-            check(moving,"Keyboard starts the scrolling test page")
-            if moving:
-                feeds.toggle_stats()
-                feeds.stats.hide()
-                await measure("firefox_scrolling")
-                var frames := 0
-                for surface in samples.back().monitors:
-                    if surface.monitor==2: frames = int(surface.presented)
-                check(frames>10,"New Firefox textures reach the focused window")
-                feeds.toggle_stats()
-                await keyboard(KEY_S)
-                check(await title_has(1,"Puffin stopped",2.),"Keyboard stops the scroll")
+            check(await title_has(1,"Puffin stopped",2.),"Keyboard stops the scroll")
     await keyboard(KEY_ESCAPE)
     game.open("t3")
     await pause(.6)
     check(desk.flat.id == 0 and feeds.windows().size()==3, "T3 resumes without displacing Firefox")
+    var t3_token:String=feeds.info(0).get("token","")
+    game.open("quick_find",{"filter":"Chats","query":"t3code"})
+    await pause(.26)
+    var matches:Array=game.modules.quick_find.results
+    check(matches and matches[0].get("token")==t3_token and matches[0].tag=="Open","Chats finds the live T3 Code window before the launcher")
+    check(game.modules.quick_find.index.find("agents","Chats").any(func(row):return row.get("token")==t3_token),"Agents finds T3 Code by its role")
+    if matches:await keyboard(KEY_ENTER)
+    await pause(.35)
+    check(feeds.active==0 and feeds.windows().size()==3,"Enter on T3 returns to the same agent window")
     await keyboard(KEY_F8, true)
     check(desk.flat.id == 1 and feeds.active == 1, "Cycle to Firefox")
     await keyboard(KEY_F8, true, true)

@@ -44,8 +44,10 @@ func windows()->Array:
     last_problem=result.get("error","")
     return result.get("windows",[])
 
-func launch(kind:String,computer:="",instance:=0)->Dictionary:
-    var argument := JSON.stringify({"kind":kind,"computer":computer,"instance":instance}) if nested else kind
+func launch(kind:String,computer:="",instance:=0,options:={}) -> Dictionary:
+    var request := {"kind":kind,"computer":computer,"instance":instance}
+    request.merge(options)
+    var argument := JSON.stringify(request) if nested else kind
     var reply := _call("launch",-1,argument)
     if nested and reply.get("started",false):
         _has_apps = true

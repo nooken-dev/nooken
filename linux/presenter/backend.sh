@@ -17,6 +17,10 @@ case $(basename "$session") in
     workspace.*)
         export PUFFIN_WORKSPACE_QA="$session" PUFFIN_FIREFOX_PROFILE="$session/firefox"
         export PUFFIN_PROJECT="$session/empty" PATH="$session/bin:$PATH"
+        if [[ -d "$session/qa-codex" ]]; then
+            [[ $(type -P codex) == "$session/bin/codex" ]] || exit 2
+            export CODEX_HOME="$session/qa-codex"
+        fi
         ;;
     wayland-check.*|link.*|walk.*)
         if [[ -d "$session/runtime" ]]; then export XDG_RUNTIME_DIR="$session/runtime"; fi

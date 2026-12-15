@@ -5,7 +5,7 @@ const Layout = preload("res://keypad/layout.gd")
 const Actions = preload("res://keypad/actions.gd")
 const GROUPS := {
     "Work corner": ["resume", "browser", "editor", "codex", "board", "drawer"],
-    "Shortcuts": ["web", "split", "draft", "corner", "native", "clear", "t3", "desktop_browser", "wechat"],
+    "Shortcuts": ["web", "split", "app_set", "draft", "corner", "native", "clear", "t3", "desktop_browser", "wechat"],
     "Island": ["visit", "item", "projects", "find", "album", "bag"],
 }
 const PAGE_SIZE := 6
@@ -76,7 +76,7 @@ func draw(target := "") -> void:
     fields.undo.disabled = entry == pad.saved[pad.selected]
 
     var action: Array = Layout.ACTIONS[entry.action]
-    _card(root, U.Ink.line(action[1], U.PINE), action[0], action[3], "Change", draw.bind("actions"))
+    _card(root, U.Ink.line(action[1], U.PINE), Layout.default_label(entry.action), pad.actions.explanation(entry.action), "Change", draw.bind("actions"))
     match entry.action:
         "web": _web(root, entry)
         "draft": _draft(root, entry)
@@ -164,6 +164,17 @@ func _default(parent: Control, entry: Dictionary) -> void:
             sub = "Opens your editor on Windows."
         _:
             item = "computer"
+    if pad.app.feeds.nested:
+        match entry.action:
+            "find":
+                main = "Quick find"
+                sub = "Search windows, chats and island objects across corners."
+            "drawer": sub = "Edit a text file in Mousepad or copy files to Pockets."
+            "codex": sub = "Pip uses Codex. Opening a chat never sends a message."
+            "t3": sub = "Choose the project and conversation inside T3 Code."
+            "browser": sub = "Return to this computer’s tabs and site sign-ins."
+            "editor": sub = "Use Files to open a specific project file."
+            "native", "desktop_browser": sub = pad.actions.explanation(entry.action)
     U.texture(line, U.Art.icon(item, pad._style()), 86)
     var words := U.col(line, 1, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(words)
@@ -185,6 +196,7 @@ func _web(parent: Control, entry: Dictionary) -> void:
     fields.tab.disabled = Actions.urls(entry).size() >= Actions.MAX_TABS
     fields.tab.tooltip_text = "Add a link from this corner’s open tabs"
     U.stretch(fields.tab)
+    fields.tab.visible = not pad.app.feeds.nested
     var split := U.button(row, "Split with code", _toggle, U.WHITE, U.INK, "split", 42, 13, 15, 17)
     U.stretch(split)
     fields.split = split
@@ -199,15 +211,15 @@ func _toggle() -> void:
 func _sync_split() -> void:
     var paired: bool = key().get("paired", false)
     var button: Button = fields.split
-    button.text = "Split with code" if not paired else "Split with code  ·  On"
+    button.text = pad.actions.split_label() + ("  ·  On" if paired else "")
     button.icon = U.Ink.line("check" if paired else "split", U.PINE)
     button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, 15, 13, 0, 0, U.TEAL if paired else U.CLEAR, 2))
-    button.tooltip_text = "Open Workbench next to these pages"
+    button.tooltip_text = "Tile Mousepad next to Firefox" if pad.app.feeds.nested else "Open Workbench next to these pages"
 
 func _draft(parent: Control, entry: Dictionary) -> void:
     var area := U.text_box(parent, "Write a prompt to review before sending…", 148)
     fields.body = area
-    area.accessibility_name = "Unsent Codex prompt"
+    area.accessibility_name = "Unsent Pip prompt" if pad.app.feeds.nested else "Unsent Codex prompt"
     area.text = str(entry.get("body", ""))
     var row := U.row(parent, 5)
     U.glyph(row, "lock", 20, U.PINE)
@@ -294,15 +306,17 @@ func _actions(parent: Control) -> void:
         U.txt(list, section, 18, U.SOFT, 860)
         var grid := U.grid(list, 3, 7)
         for id in GROUPS[section]:
+            if pad.app.feeds.nested and id in ["native","desktop_browser","wechat"]: continue
+            if not pad.app.feeds.nested and id=="app_set":continue
             var entry: Array = Layout.ACTIONS[id]
-            var label := str(entry[0])
+            var label := Layout.default_label(id)
             if id == "corner":
                 label = "Resume other"
             var bg := Color(Layout.PAINT[entry[2]]) if id == key().action else U.WHITE
             var icon = pad.app.ui.badge(id) if id in ["t3", "desktop_browser", "wechat"] else entry[1]
             var btn := U.button(grid, label, _action.bind(id), bg, U.INK, icon, 51, 7, 15, 17)
             btn.name = "Action_" + id
-            btn.tooltip_text = entry[3]
+            btn.tooltip_text = pad.actions.explanation(id)
             if id in Actions.OPEN_NATIVE and not pad.actions.desktop_available(id):
                 btn.disabled = true
                 btn.tooltip_text = "This desktop app isn’t installed."

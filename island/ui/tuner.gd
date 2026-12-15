@@ -67,6 +67,7 @@ func setup(game):
     db.changed.connect(_edited)
     _refresh_places()
     app.screen_change.connect(_change)
+    if app.feeds.nested:app.monitors.mode_changed.connect(_focus_changed)
     app.applied_settings.connect(_environment)
 
 func _mood()->String:
@@ -161,7 +162,13 @@ func _mix_places():
 
 # Sheets opened from a desk inherit the mix of the app underneath them.
 # Opening the same sheet from the island should leave the music alone.
+func _focus_changed():
+    sound.set_focus(_working(app.mode),_allow())
+
 func _working(now:String)->bool:
+    if app.feeds.nested:
+        if app.monitors.mode==app.monitors.Mode.USE or app.args.has("return_window"):return true
+        if now=="window_name" and app.trail and app.trail.back()[1].has("return_window"):return true
     var i:int=app.trail.size()
     while i and now in SHEETS:
         i-=1

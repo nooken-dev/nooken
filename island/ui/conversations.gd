@@ -21,6 +21,11 @@ var choice:Button
 var waiting:=false
 var problem:=""
 var rename_field:LineEdit
+var _model_key:=""
+var _model_folder:=""
+var _model_request:=0
+var _history_key:=""
+var _labels:={}
 
 func setup(controller,host):
     app=controller
@@ -28,13 +33,16 @@ func setup(controller,host):
     db=app.db
     jobs=app.service
     store=jobs.chats
+    jobs.agent_changed.connect(_update_status)
     app.pages.merge({"chats":history,"rename_chat":rename_chat,"models":model_picker,"review_patch":review})
 
 func history(_params:Dictionary):
-    var root=app.ui.window("Conversations",774,822,db.project().name,true)
+    _history_key=db.active
+    var root=app.ui.window("Pip chats",774,822,db.project().name,true)
     var head=U.row(root,10)
-    query=U.input(head,"Search titles and messages")
+    query=U.input(head,"Search titles, drafts and messages")
     query.text_changed.connect(_list)
+    U.button(head,"Tasks",owner.follow_task,U.FOG,U.INK,"work",48)
     U.button(head,"New chat",_select.bind(""),U.PINE,U.WHITE,"plus",48)
     chat_list=U.col(U.scroll(root),10)
     U.stretch(chat_list)
@@ -44,6 +52,7 @@ func history(_params:Dictionary):
 func _list(q:String):
     rows.clear()
     forks.clear()
+    _labels.clear()
     U.clear(chat_list)
     var project:Dictionary=db.project()
     store.ensure(db.active)
@@ -59,12 +68,14 @@ func _list(q:String):
         if needle and (needle in entry.prompt.to_lower() or needle in entry.response.to_lower()):titles[entry.chat]=true
     for id in keys:
         var chat=chats[id]
-        if needle and needle not in chat.name.to_lower() and not titles.has(id):continue
+        var draft:String=store.draft(db.active,id)
+        if needle and needle not in chat.name.to_lower() and needle not in draft.to_lower() and not titles.has(id):continue
         var active:bool=id==project.chat
         var bg=U.MINT if active else U.WHITE
         var stack=U.row(U.sheet(chat_list,bg,19,8,8,0),8)
         var btn=U.button(stack,"",_select.bind(id),U.CLEAR,U.PINE,"",76,0)
         rows[id]=btn
+        btn.accessibility_name=chat.name
         U.stretch(btn)
         var header=U.row(btn,10)
         U.fill(header,8)
@@ -74,37 +85,45 @@ func _list(q:String):
         U.trim(U.txt(c,chat.name,20,U.DARK,920))
         var turns:int=count.get(id,0)
         var label:String="%d turn%s"%[turns,"" if turns==1 else "s"] if turns else "Draft"
+        if turns and (draft or owner.files.has_items(db.active,id)):label+="    ·    Draft"
         if chat.last>0:label+="    ·    "+owner._date(chat.last)
         if active:label+="    ·    Selected"
-        U.trim(U.txt(c,label,16,U.SOFT,730))
+        _labels[id]=U.trim(U.txt(c,label,16,U.SOFT,730))
+        _labels[id].set_meta("description",label)
         if chat.thread:
             var branch=U.round_btn(stack,"split","Continue on a new branch",_branch.bind(id),44,U.FOG)
             forks[id]=branch
         U.round_btn(stack,"edit","Rename conversation",app.open.bind("rename_chat",{"id":id}),44,U.FOG)
     if not rows:
         U.wrap(U.txt(chat_list,"No matches in this corner." if needle else "Conversations in this work corner will appear here.",19,U.SOFT,750))
+    _update_status(db.active)
 
-func _can_switch()->bool:
-    if jobs.turns.has(db.active):
-        app.toast("Finish or stop the current task before switching chats.","agent")
-        return false
-    return true
+func _update_status(project:String):
+    if app.mode!="chats" or project!=_history_key or project!=db.active or not is_instance_valid(chat_list):return
+    var running:String=jobs.turns[project].task.chat if jobs.turns.has(project) else ""
+    for id in _labels:
+        var label:Label=_labels[id]
+        var status:String=jobs.summary(project) if id==running else ("New reply" if jobs.has_update(project,id) else "")
+        label.text=(status+"    ·    " if status else "")+str(label.get_meta("description"))
+        label.add_theme_color_override("font_color",U.PINE if status else U.SOFT)
+        if forks.has(id):forks[id].disabled=id==running
 
 func _back():
     if app.trail and (app.trail.back()[0]=="codex" or app.trail.back()[1].get("companion",false)):app.back()
     else:app.open("codex",{},false)
 
 func _select(id:String):
-    if _can_switch():
-        store.select(db.active,id)
-        db.persist("projects",db.projects)
-        _back()
+    if app.mode!="chats" or _history_key!=db.active:return
+    if id and not db.project().chats.has(id):return
+    store.select(db.active,id)
+    db.persist("projects",db.projects)
+    _back()
 
 func _branch(id:String):
-    if _can_switch():
-        var title:String=db.project().chats[id].name
-        var key=store.create(db.active,"Branch · "+title,id)
-        _select(key)
+    if app.mode!="chats" or _history_key!=db.active or not db.project().chats.has(id):return
+    if jobs.turns.has(db.active) and jobs.turns[db.active].task.chat==id:return
+    var title:String=db.project().chats[id].name
+    _select(store.create(db.active,"Branch · "+title,id))
 
 func rename_chat(args:Dictionary):
     var chat:Dictionary=db.project().chats[args.id]
@@ -124,10 +143,19 @@ func _save_name(chat:Dictionary):
     db.persist("projects",db.projects)
     app.back()
 
-func model_picker(_args:Dictionary):
-    var root=app.ui.window("Codex model",810,844,"The next message in "+db.project().name+" will use this setting.",true)
-    picked=db.project().get("model","")
-    effort=db.project().get("effort","")
+func model_picker(params:Dictionary):
+    var key:String=params.get("corner",db.active)
+    if not db.projects.has(key):app.back();return
+    var project:Dictionary=db.projects[key]
+    if _model_key!=key or _model_folder!=project.path:
+        _model_key=key
+        _model_folder=project.path
+        models=[]
+        waiting=false
+        problem=""
+    var root=app.ui.window("Codex model",810,844,"The next message in "+project.name+" will use this setting.",not params.has("corner"))
+    picked=project.get("model","")
+    effort=project.get("effort","")
     model_list=U.col(U.scroll(root),7)
     U.stretch(model_list)
     effort_box=U.col(root,7)
@@ -143,14 +171,19 @@ func _refresh():
     if waiting:return
     waiting=true
     problem=""
-    jobs.request("models",{"project":db.project().path},_received)
+    _model_request+=1
+    jobs.request("models",{"project":_model_folder},_received.bind(_model_request))
     _options()
 
-func _received(data:Dictionary):
+func _received(data:Dictionary,ticket:int):
+    if ticket!=_model_request:return
     waiting=false
     problem=data.get("error","")
     if not problem:models=data.models
-    if app.mode=="models" and is_instance_valid(model_list):_options()
+    if _same_picker() and is_instance_valid(model_list):_options()
+
+func _same_picker()->bool:
+    return app.mode=="models" and app.args.get("corner",db.active)==_model_key and db.projects.get(_model_key,{}).get("path","")==_model_folder
 
 func _options():
     U.clear(model_list)
@@ -198,6 +231,7 @@ func _mark():
             var label:String=level.capitalize() if level else "Default"
             var on:bool=level==effort
             var btn=U.button(choices,label,_level.bind(level),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",44,8,15,16)
+            btn.name="Effort"+label
             U.stretch(btn)
 
 func _level(level:String):
@@ -205,10 +239,20 @@ func _level(level:String):
     _mark()
 
 func _save():
-    db.project().model=picked
-    db.project().effort=effort
-    db.persist("projects",db.projects)
-    _back()
+    if not _same_picker() or choice.disabled:return
+    var project:Dictionary=db.projects[_model_key]
+    var updated:Dictionary=project.duplicate()
+    updated.model=picked
+    updated.effort=effort
+    var projects:Dictionary=db.projects.duplicate()
+    projects[_model_key]=updated
+    if not db.persist("projects",projects):
+        app.toast(db.warning,"help")
+        return
+    project.model=picked
+    project.effort=effort
+    if app.args.has("corner"):app.back()
+    else:_back()
 
 func review(args:Dictionary):
     var patch:String=args.diff
@@ -236,6 +280,6 @@ func review(args:Dictionary):
     var row=U.row(root,12)
     U.button(row,"Copy patch",owner._copy.bind(patch),U.FOG,U.INK,"copy",48)
     U.gap(row)
-    U.button(row,"Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",48)
+    U.button(row,"Mousepad" if app.feeds.nested else "Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",48)
     U.button(row,"Return to chat",app.back,U.PINE,U.WHITE,"back",48)
 

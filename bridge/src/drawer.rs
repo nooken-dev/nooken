@@ -3,18 +3,25 @@
 //! transfer used by the island vault. No operation executes a source file.
 use crate::{files, jobs::Context, save};
 use serde_json::{Value, json};
+#[cfg(any(windows, test))]
+use std::fs;
+#[cfg(windows)]
 use std::{
-    fs::{self, File, Metadata, OpenOptions},
-    io::{Read, Seek},
+    fs::OpenOptions,
     os::windows::{
         fs::{MetadataExt, OpenOptionsExt},
         io::AsRawHandle,
     },
+};
+use std::{
+    fs::{File, Metadata},
+    io::{Read, Seek},
     path::{Path, PathBuf},
     sync::OnceLock,
     time::Instant,
 };
 use uuid::Uuid;
+#[cfg(windows)]
 use windows::Win32::{
     Foundation::HANDLE,
     Storage::FileSystem::{
@@ -23,6 +30,16 @@ use windows::Win32::{
         FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetFileInformationByHandle,
     },
 };
+
+#[cfg(target_os = "linux")]
+#[path = "../../linux/bridge/src/drawer.rs"]
+mod linux;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::project_text;
+#[cfg(target_os = "linux")]
+use linux::{Pins, send};
+#[cfg(all(test, target_os = "linux"))]
+mod linux_tests;
 
 type Result<T> = std::result::Result<T, String>;
 const PROJECT: &str = "Choose a linked project folder at a work desk.";
@@ -34,6 +51,7 @@ const MAX_DEPTH: usize = 32;
 const MAX_FILES: usize = 10_000;
 const MAX_NAMES: usize = 1_500_000;
 const MAX_PATH: usize = 2048;
+#[cfg(windows)]
 const ATTR_MASK: u32 =
     FILE_ATTRIBUTE_REPARSE_POINT.0 | FILE_ATTRIBUTE_HIDDEN.0 | FILE_ATTRIBUTE_SYSTEM.0;
 
@@ -228,14 +246,17 @@ fn segments(path: &str) -> Result<Vec<&str>> {
     Ok(parts)
 }
 
+#[cfg(windows)]
 fn visible(meta: &Metadata) -> bool {
     meta.file_attributes() & ATTR_MASK == 0
 }
 
 // Keep a handle to each validated directory without FILE_SHARE_DELETE until
 // the operation ends. A junction cannot replace an ancestor mid-transfer.
+#[cfg(windows)]
 #[derive(Default)]
 struct Pins(Vec<File>);
+#[cfg(windows)]
 impl Pins {
     fn directory(&mut self, path: &Path) -> Result<()> {
         let file = OpenOptions::new()
@@ -269,6 +290,7 @@ impl Pins {
     }
 }
 
+#[cfg(windows)]
 fn plain_file(path: &Path) -> Result<File> {
     let file = OpenOptions::new()
         .read(true)
@@ -312,7 +334,9 @@ fn project(root: &Path, args: &Value) -> Result<(PathBuf, Pins)> {
         }
     }
     let base = root.canonicalize().map_err(|_| PROJECT)?;
+    #[cfg(windows)]
     let raw_meta = path.symlink_metadata().map_err(|_| PROJECT)?;
+    #[cfg(windows)]
     if !raw_meta.is_dir() || !visible(&raw_meta) {
         return Err(PROJECT.into());
     }
@@ -327,8 +351,14 @@ fn project(root: &Path, args: &Value) -> Result<(PathBuf, Pins)> {
     {
         return Err(PROJECT.into());
     }
-    let mut pins = Pins::default();
-    pins.directory(&folder)?;
+    #[cfg(windows)]
+    let pins = {
+        let mut pins = Pins::default();
+        pins.directory(&folder)?;
+        pins
+    };
+    #[cfg(target_os = "linux")]
+    let pins = Pins::open(path, &folder)?;
     Ok((folder, pins))
 }
 
@@ -347,18 +377,29 @@ fn ticket(base: &Path, relative: &str, meta: &Metadata) -> String {
     hash.update(&[0]);
     hash.update(relative.as_bytes());
     hash.update(&meta.len().to_le_bytes());
-    hash.update(&meta.last_write_time().to_le_bytes());
-    hash.update(&meta.creation_time().to_le_bytes());
+    #[cfg(windows)]
+    {
+        hash.update(&meta.last_write_time().to_le_bytes());
+        hash.update(&meta.creation_time().to_le_bytes());
+    }
+    #[cfg(target_os = "linux")]
+    linux::stamp(&mut hash, meta);
     hash.finalize().to_hex()[..32].to_owned()
 }
 
-fn scan(ctx: &Context, base: &Path, args: &Value) -> Result<Value> {
+fn scan(
+    ctx: &Context,
+    base: &Path,
+    args: &Value,
+    #[cfg(target_os = "linux")] pins: &Pins,
+) -> Result<Value> {
     let query = args["search"].as_str().unwrap_or("");
     if query.len() > 1024 {
         return Err("Use a shorter search.".into());
     }
     let lowered = query.to_lowercase();
     let words: Vec<_> = lowered.split_whitespace().collect();
+    #[cfg(windows)]
     let walker = ignore::WalkBuilder::new(base)
         .hidden(true)
         .parents(false)
@@ -388,6 +429,36 @@ fn scan(ctx: &Context, base: &Path, args: &Value) -> Result<Value> {
     let mut limited = false;
     let mut skipped = 0usize;
     let mut last = Instant::now();
+    let mut overlong = 0usize;
+    let mut accept = |relative: &str, meta: &Metadata| {
+        if relative.len() > MAX_PATH {
+            overlong += 1;
+            return true;
+        }
+        if !words.is_empty() {
+            let lower = relative.to_lowercase();
+            if words.iter().any(|w| !lower.contains(*w)) {
+                return true;
+            }
+        }
+        names += relative.len();
+        if entries.len() >= MAX_FILES || names > MAX_NAMES {
+            limited = true;
+            return false;
+        }
+        let file = relative.rsplit('/').next().unwrap_or("");
+        entries.push(
+            json!({"relative":relative,"bytes":meta.len(),"kind":files::classify(file),
+            "pinnable":files::text_file(file) && meta.len() <= 8*1024*1024 && crate::workbench::relative_path(relative),
+            "ticket":ticket(base,relative,meta)}),
+        );
+        if last.elapsed().as_millis() > 180 {
+            ctx.progress(json!({"found":entries.len()}));
+            last = Instant::now();
+        }
+        true
+    };
+    #[cfg(windows)]
     for candidate in walker {
         if ctx.cancelled() {
             return Err(CANCELLED.into());
@@ -403,40 +474,19 @@ fn scan(ctx: &Context, base: &Path, args: &Value) -> Result<Value> {
             continue;
         };
         let relative = rel.replace('\\', "/");
-        if relative.len() > MAX_PATH {
-            skipped += 1;
-            continue;
-        }
-        if !words.is_empty() {
-            let lower = relative.to_lowercase();
-            if words.iter().any(|w| !lower.contains(*w)) {
-                continue;
-            }
-        }
         let Ok(meta) = entry.metadata() else {
             skipped += 1;
             continue;
         };
-        if !visible(&meta) {
-            continue;
-        }
-        names += relative.len();
-        if entries.len() >= MAX_FILES || names > MAX_NAMES {
-            limited = true;
+        if visible(&meta) && !accept(&relative, &meta) {
             break;
         }
-        let file = entry.file_name().to_str().unwrap_or("");
-        entries.push(
-            json!({"relative":relative,"bytes":meta.len(),"kind":files::classify(file),
-            "pinnable":files::text_file(file) && meta.len() <= 8*1024*1024 && crate::workbench::relative_path(&relative),
-            "ticket":ticket(base,&relative,&meta)}),
-        );
-        if last.elapsed().as_millis() > 180 {
-            ctx.progress(json!({"found":entries.len()}));
-            last = Instant::now();
-        }
     }
-    Ok(json!({"entries":entries,"limited":limited,"skipped":skipped}))
+    #[cfg(target_os = "linux")]
+    {
+        skipped += pins.scan(ctx, &mut accept)?;
+    }
+    Ok(json!({"entries":entries,"limited":limited,"skipped":skipped+overlong}))
 }
 
 // Applied only to explicitly selected text, never to unselected files.
@@ -470,8 +520,10 @@ fn selected<'a>(base: &Path, pins: &mut Pins, args: &'a Value) -> Result<(&'a st
     if !allowed(name, false) {
         return Err(INVALID.into());
     }
-    let path = pins.walk(base, rest, false)?.join(name);
-    let file = plain_file(&path)?;
+    #[cfg(windows)]
+    let file = plain_file(&pins.walk(base, rest, false)?.join(name))?;
+    #[cfg(target_os = "linux")]
+    let file = pins.read(rest, name)?;
     let meta = file.metadata().map_err(|_| INVALID)?;
     if args["ticket"] != ticket(base, relative, &meta) {
         return Err(MODIFIED.into());
@@ -485,6 +537,8 @@ fn bring(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value)
     if ctx.cancelled() {
         return Err(CANCELLED.into());
     }
+    #[cfg(target_os = "linux")]
+    linux::check_store(root)?;
     files::bring(ctx, root, name, file, len)
 }
 
@@ -525,7 +579,7 @@ fn thumbnail(ctx: &Context, base: &Path, pins: &mut Pins, args: &Value) -> Resul
     )
 }
 
-fn unused_name(parent: &Path, name: &str) -> Result<String> {
+fn unused_name(name: &str, occupied: impl Fn(&str) -> Result<bool>) -> Result<String> {
     let source = Path::new(name);
     let stem = source.file_stem().and_then(|s| s.to_str()).ok_or(INVALID)?;
     let ext = source
@@ -548,17 +602,14 @@ fn unused_name(parent: &Path, name: &str) -> Result<String> {
         if !allowed(&candidate, false) {
             break;
         }
-        if !parent
-            .join(&candidate)
-            .try_exists()
-            .map_err(|_| TRAVERSAL)?
-        {
+        if !occupied(&candidate)? {
             return Ok(candidate);
         }
     }
     Err("There is no available name here. Choose another folder.".into())
 }
 
+#[cfg(windows)]
 fn send(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value) -> Result<Value> {
     let asset = args["asset"].as_str().ok_or(INVALID)?;
     if asset.len() != 32 || !asset.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -589,7 +640,12 @@ fn send(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value) 
     } else {
         pins.walk(base, &segments(folder)?, true)?
     };
-    let candidate = unused_name(&destination, name)?;
+    let candidate = unused_name(name, |candidate| {
+        destination
+            .join(candidate)
+            .try_exists()
+            .map_err(|_| TRAVERSAL.into())
+    })?;
     let path = destination.join(&candidate);
     let relative = path
         .strip_prefix(base)
@@ -612,7 +668,13 @@ pub fn execute(ctx: &Context, root: &Path, args: &Value) -> Result<Value> {
     }
     let (base, mut pins) = project(root, args)?;
     match args["action"].as_str() {
-        Some("scan") => scan(ctx, &base, args),
+        Some("scan") => scan(
+            ctx,
+            &base,
+            args,
+            #[cfg(target_os = "linux")]
+            &pins,
+        ),
         Some("import") => bring(ctx, root, &base, &mut pins, args),
         Some("thumbnail") => thumbnail(ctx, &base, &mut pins, args),
         Some("export") => send(ctx, root, &base, &mut pins, args),
@@ -872,8 +934,15 @@ mod tests {
         fs::create_dir_all(&out).unwrap();
         fs::write(out.join("unrelated.md"), "outside").unwrap();
         fs::hard_link(out.join("unrelated.md"), f.project.join("linked.md")).unwrap();
+        #[cfg(windows)]
         assert!(f.transfer(f.scan().remove(0)).is_err());
-        if std::os::windows::fs::symlink_dir(&out, f.project.join("jump")).is_ok() {
+        #[cfg(target_os = "linux")]
+        assert!(f.scan().is_empty());
+        #[cfg(target_os = "linux")]
+        use std::os::unix::fs::symlink as symlink_dir;
+        #[cfg(windows)]
+        use std::os::windows::fs::symlink_dir;
+        if symlink_dir(&out, f.project.join("jump")).is_ok() {
             assert!(
                 f.scan()
                     .iter()

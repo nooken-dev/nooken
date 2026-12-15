@@ -61,6 +61,8 @@ The app rates in the table are requested Wayland callback rates. The 1600 × 960
 
 The walk measures engine cadence via `RenderingServer.frame_post_draw` and a monotonic clock. Windows denied the ETW permission needed by PresentMon. Physical scanout, compositor drops and click-to-photon latency are unmeasured. WSLg and the host view differ in graphics API, presentation path and application callback rate. This experiment cannot attribute the entire difference to a single cause or predict native Linux performance.
 
+See the [work corner tests](CornerEvaluation.md#multitasking-performance) for measured Firefox updates with three, five and ten clients.
+
 ## Repeat the checks
 
 Run inside the Linux checkout with the other player closed. The tests use fresh disposable profiles and do not send prompts.
@@ -72,6 +74,7 @@ bash linux/run.sh --high-refresh --test-link
 bash linux/run.sh --high-refresh --test-wayland
 bash linux/run.sh --high-refresh --test-workspace
 bash linux/run.sh --high-refresh --test-profiles
+bash linux/run.sh --high-refresh --test-corners
 bash linux/run.sh --high-refresh --test-windows
 bash linux/run.sh --high-refresh --walk
 bash linux/run.sh --high-refresh --walk --walk-ultra --walk-long --walk-exclusive

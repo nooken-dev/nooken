@@ -106,7 +106,7 @@ if [[ ${1:-} == --prepare ]]; then exit 0; fi
 if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   exec "$godot" "${opts[@]}" --display-driver wayland -- "$@"
 fi
-if [[ ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows ]]; then
+if [[ ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners ]]; then
   suite=$1
   shift
   umask 077
@@ -139,6 +139,15 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
+    --test-corners)
+      for tool in cornerprobe cornerweb codex opencode; do
+        install -m 700 linux/corner_probe.py "$PUFFIN_WORKSPACE_QA/bin/$tool"
+      done
+      [[ $(type -P codex) == "$PUFFIN_WORKSPACE_QA/bin/codex" ]] || exit 2
+      export CODEX_HOME="$PUFFIN_WORKSPACE_QA/qa-codex"
+      mkdir -p "$CODEX_HOME"
+      opts+=(--script res://qa/linux_corners.gd)
+      ;;
   esac
 fi
 if [[ ${1:-} == --test-wayland || ${1:-} == --walk || ${1:-} == --test-link ]]; then
@@ -169,6 +178,19 @@ if [[ ${mode:-} == --walk ]]; then
     esac
     shift
   done
+fi
+if [[ ${suite:-} == --test-corners ]]; then
+  # Restart the real engine on the same disposable island. An in-memory
+  # reset would not catch stale session tokens or host/Linux path changes.
+  for pass in initial restore; do
+    if [[ $pass == restore ]]; then user_args+=(--restore-corners); fi
+    if (( host )); then
+      ( run_presenter "$@" )
+    else
+      "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" -- "${user_args[@]}"
+    fi
+  done
+  exit 0
 fi
 if (( host )); then
   run_presenter "$@"

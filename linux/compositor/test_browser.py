@@ -23,6 +23,9 @@ let input = document.querySelector("input");
 input.onfocus = () => document.title = "Puffin focused";
 input.oninput = () => document.title = "Puffin input " + input.value;
 input.onkeydown = e => { if (e.key === "Enter") location.href = "second.html" };
+addEventListener("keyup", e => {
+  if (e.key === "Escape" && !e.shiftKey) document.title = "Puffin escaped";
+});
 window.onscroll = () => document.title = "Puffin scrolled";
 </script>"""
 

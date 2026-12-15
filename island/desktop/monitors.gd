@@ -8,6 +8,7 @@ const FlatWindow = preload("res://desktop/flat_window.gd")
 const Spatial = preload("res://desktop/spatial_gesture.gd")
 const LIMIT := 10
 enum Mode { WALK, PICK, USE, EDIT }
+signal mode_changed
 
 var app
 var feeds
@@ -23,6 +24,7 @@ var close_up := true
 
 var _keyboard := false
 var _pending_focus := false
+var _return_token := ""
 var _held := 0
 var _pressed_keys := {}
 var _last_pixel := Vector2i.ZERO
@@ -48,7 +50,8 @@ func setup(controller, service) -> void:
     add_child(spatial)
     spatial.setup(self)
     get_viewport().size_changed.connect(_resize)
-    get_window().focus_exited.connect(_blur)
+    get_window().focus_exited.connect(_focus_out)
+    get_window().focus_entered.connect(_focus_in)
     app.screen_change.connect(_changed)
     set_process(false)
 
@@ -65,7 +68,27 @@ func _changed(_before: String, after: String) -> void:
 func is_focused() -> bool:
     return mode != Mode.WALK
 
+func _focus_out() -> void:
+    # Release held keys immediately. A slot may be reused while the game's
+    # outer window is inactive, so restore only its exact live client token.
+    var token := ""
+    if workspace and mode == Mode.USE and (_keyboard or _pending_focus):
+        token = feeds.info(selected).get("token","")
+    _blur()
+    _return_token = token
+
+func _focus_in() -> void:
+    var token := _return_token
+    _return_token = ""
+    if not token or not workspace or mode != Mode.USE or app.mode: return
+    var info: Dictionary = feeds.info(selected)
+    if info.get("token") != token or workspace.hidden(selected) or info.get("minimized",false): return
+    if not workspace.belongs(info,workspace.computer): return
+    _pending_focus = info.state == "starting" or flat.resizing()
+    if not _pending_focus: _keyboard = feeds.focus(selected)
+
 func _blur() -> void:
+    _return_token = ""
     spatial.clear()
     if workspace:
         workspace.cancel_preview()
@@ -90,6 +113,8 @@ func _in_world(screen: Surface, info: Dictionary) -> bool:
         return false
     if info.get("suspended",false) or (workspace and workspace.showing):
         return false
+    if workspace and info.get("state") in ["live","starting"] and not workspace.belongs(info,workspace.computer):
+        return false
     if mode == Mode.EDIT or (mode == Mode.PICK and screen.id == selected):
         return true
     return info.get("state","") in ["live","starting","paused","minimized"]
@@ -111,6 +136,7 @@ func show_in_world(id: int) -> void:
     if screen.area != app.db.area:
         screen.area = app.db.area
         screen.global_transform = _default_pose(id)
+        if workspace: workspace.places.save_screen(id)
     leave()
 
 func _restore_screen() -> void:
@@ -132,17 +158,27 @@ func _enter(next: Mode, id: int) -> void:
     app.ui.first_input = true
     selected = id
     mode = next
+    mode_changed.emit()
     refresh_surfaces()
     controls.clear()
     if workspace: workspace.refresh_dock()
 
 func leave() -> void:
+    if mode == Mode.EDIT and workspace:
+        var changed := false
+        for id: int in _saved:
+            if not screens.has(id) or not workspace.belongs(feeds.info(id),workspace.computer): continue
+            var screen := screens[id]
+            if screen.area != _saved[id][0] or not screen.global_transform.is_equal_approx(_saved[id][1]):
+                if workspace.places.save_screen(id,false): changed = true
+        if changed: app.db.remember()
     _restore_screen()
     controls.clear()
     if not is_focused():
         return
     _blur()
     mode = Mode.WALK
+    mode_changed.emit()
     refresh_surfaces()
     if workspace: workspace.refresh_dock()
     lens.restore()
@@ -271,10 +307,13 @@ func remove_screen(id: int) -> void:
     screen.queue_free()
     if screens.is_empty():
         selected = -1
-        set_process(false)
+        set_process(workspace != null and workspace.has_windows())
+    if workspace: workspace.refresh_dock()
 
 func arrange() -> void:
     for screen: Surface in screens.values():
+        if workspace and not workspace._empty(screen.id) and not workspace.belongs(feeds.info(screen.id),workspace.computer):
+            continue
         screen.area = app.db.area
         screen.global_transform = _default_pose(screen.id)
     refresh_surfaces()
@@ -286,7 +325,7 @@ func pick_window(id: int) -> void:
     if not screens.has(id):
         return
     if workspace and feeds.info(id).get("state") in ["starting","live"]:
-        workspace.select_computer(feeds.info(id).get("computer",""))
+        if not workspace.select_computer(feeds.info(id).get("computer","")): return
     _enter(Mode.PICK, id)
     if screens[id].visible: lens.frame_screen(screens[id], controls.SIDEBAR)
     else: lens.restore()
@@ -303,7 +342,9 @@ func bind_window(id: int, token: String) -> Dictionary:
         return {"error":"Screen unavailable."}
     var result: Dictionary = feeds.bind_window(id, token)
     if not result.has("error"):
-        if workspace: workspace.forget(id)
+        if workspace:
+            workspace.forget(id)
+            workspace.places.bind(id)
         else: flat.forget(id)
         screens[id].present(feeds.info(id), feeds.texture(id))
         focus_screen(id)
@@ -332,7 +373,8 @@ func focus_screen(id: int, near_view := true) -> void:
             workspace.open_view(id)
             return
         if workspace.hidden(id): feeds.suspend(id,false)
-        workspace.select_computer(info.get("computer",""))
+        if not workspace.select_computer(info.get("computer","")): return
+        workspace.remember_focus(id)
     _enter(Mode.USE, id)
     close_up = near_view
     lens.restore()
@@ -421,6 +463,9 @@ func handle(event: InputEvent) -> bool:
         return false
     if event is InputEventKey:
         if event.keycode == KEY_ESCAPE:
+            if workspace and mode == Mode.USE and event.shift_pressed and _keyboard:
+                if event.pressed and not event.echo: _client_escape()
+                return true
             if event.pressed and not event.echo:
                 if flat.visible and flat.cancel():
                     return true
@@ -474,6 +519,23 @@ func handle(event: InputEvent) -> bool:
             focus_screen(selected)
         return true
     return false
+
+# Shift+Esc reserves one plain Escape for the focused Wayland client. Send
+# both edges together so releasing Shift first never leaves Escape held.
+func _client_escape() -> void:
+    var shifted := _pressed_keys.has(KEY_SHIFT)
+    var key := InputEventKey.new()
+    if shifted:
+        key.keycode = KEY_SHIFT
+        feeds.key(selected,key)
+    key.keycode = KEY_ESCAPE
+    for pressed in [true,false]:
+        key.pressed = pressed
+        feeds.key(selected,key)
+    if shifted:
+        key.keycode = KEY_SHIFT
+        key.pressed = true
+        feeds.key(selected,key)
 
 func _app_input(event: InputEventMouse) -> bool:
     var hit: Dictionary

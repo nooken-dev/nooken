@@ -77,11 +77,15 @@ func fixtures() -> void:
 
 func settle() -> void:
     await create_timer(0.22).timeout
-    await RenderingServer.frame_post_draw
+    if DisplayServer.get_name() == "headless":
+        await process_frame
+    else:
+        await RenderingServer.frame_post_draw
 
 func capture(tag: String) -> void:
     await settle()
-    root.get_texture().get_image().save_png(OUT + tag + ".png")
+    if DisplayServer.get_name() != "headless":
+        root.get_texture().get_image().save_png(OUT + tag + ".png")
     var overflow := []
     bounds(game.ui.overlay, root.get_visible_rect(), overflow)
     check(overflow.is_empty(), "Controls fit · " + tag)
@@ -203,6 +207,8 @@ func scenarios() -> void:
         return
     check(drawer.records.size() == 16 and drawer.matches.size() == 16,
         "Project tray excludes hidden files, secrets, generated output and ignored paths")
+    if game.feeds.nested:
+        check(drawer.controls.pin.tooltip_text.contains("Mousepad"), "Source pins identify the Linux editor")
     await capture("project")
     check(drawer.holder == "bag" and drawer.importing, "Default destination is Pockets")
     await click("Next page")
@@ -385,16 +391,29 @@ func cancellation() -> void:
     await click("Clear")
     await find_text("Measurements")
     await choose("Weather/Measurements.csv")
-    await click("Copy to Pockets")
+    # Switch projects before the next frame can dispatch the worker reply.
+    drawer._review()
+    check(drawer.busy(), "Start a background copy in Seaside Studio")
     game.close_all()
-    for i in 120:
-        if not drawer.busy():
-            break
-        await create_timer(0.03).timeout
+    game.db.active = "paper"
+    game.open("drawer")
+    check(drawer.modal_kind.is_empty(), "Another corner never sees the transfer in progress")
+    await idle()
     check(in_holder("bag", "Measurements.csv") != "", "Closing the drawer keeps an explicit transfer running")
+    check(drawer.modal_kind.is_empty(), "A completed receipt stays with the original corner")
+    game.close_all()
+    game.db.projects["alias"] = game.db.projects.studio.duplicate(true)
+    game.db.active = "alias"
     game.open("drawer")
     await idle()
-    check(drawer.modal_kind == "result", "Returning shows the completed transfer receipt")
+    check(drawer.modal_kind.is_empty(), "Corners sharing a folder still have separate receipts")
+    game.close_all()
+    game.db.active = "studio"
+    game.db.projects.erase("alias")
+    game.open("drawer")
+    await idle()
+    check(drawer.modal_kind == "result" and label_words().contains("Measurements.csv"),
+        "Returning shows the completed transfer receipt")
     await click("Done")
     game.close_all()
 

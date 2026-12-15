@@ -176,7 +176,22 @@ func settled():
     await create_timer(.31).timeout
     await process_frame
 
+func numbered_profiles():
+    var apps=preload("res://desktop/linux_apps.gd")
+    var finder=preload("res://core/find_index.gd").new()
+    for pair in [[2,1],[2,2],[1,2]]:
+        var row:={"kind":"firefox","instance":pair[1]-1,"type":"window","tag":"Open","detail":"Desk %d  ·  Island"%pair[0]}
+        row.app_name=apps.name_of(row)
+        row.title=row.app_name+"  ·  Report 2026"
+        finder.add(row,apps.keywords(row),50)
+    var exact:=finder.find("firefox 2 desk 2","Windows")
+    check(exact.size()==1 and exact[0].instance==1 and exact[0].detail.begins_with("Desk 2"),"Desk and application numbers are independent")
+    var first:=finder.find("browser 1","Windows")
+    check(first.size()==1 and first[0].instance==0,"Find the first profile even when it has no visible suffix")
+    check(finder.find("browser 2026","Windows").size()==3,"Larger numbers still match words in a window title")
+
 func run():
+    numbered_profiles()
     # The dummy display starts at 64 x 64, regardless of project overrides.
     root.size = Vector2i(1600, 960)
     await boot()

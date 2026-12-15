@@ -19,7 +19,9 @@ var chats=preload("res://core/chats.gd").new()
 # Each work corner owns one independent stream, identified by the native job.
 # Keep references to the original task even when another corner opens.
 var turns:Dictionary={}
+# The HUD shows one badge per corner. Keep each unread conversation behind it.
 var unseen:Dictionary={}
+var _unread:Dictionary={}
 var running_id:int:
     get:return turn_id(primary_task()) if turns else 0
 
@@ -48,6 +50,8 @@ func setup(database, isolated:bool):
                 entry.pending=false
                 entry.state="Interrupted"
                 if not entry.response:entry.response="The game closed before this task returned."
+            if entry.get("unread",false) and db.projects.get(key,{}).get("chats",{}).has(entry.get("chat","")):
+                _remember_reply(key,entry)
     first_install=not db.settings.get("souvenirs",false)
     var known: Array=[]
     for o in db.objects.values():
@@ -319,11 +323,42 @@ func status_title(key:String)->String:
     if turns:return "Codex  ·  1 active"
     return "Codex"
 
-func mark_read(key:String):
-    if unseen.erase(key):agent_changed.emit(key)
+func has_update(key:String,chat:String)->bool:
+    return _unread.get(key,{}).has(chat)
 
-func stop_turn(key:String):
-    if not turns.has(key) or turns[key].stopping:return
+func updates(key:String)->Array:
+    return _unread.get(key,{}).values()
+
+func update_count()->int:
+    var count:=0
+    for chats_in_corner:Dictionary in _unread.values():count+=chats_in_corner.size()
+    return count
+
+# Keep the marker on the existing task. Upgrading a save never turns older
+# history into notifications, and reading one chat leaves its siblings alone.
+func _remember_reply(key:String,task:Dictionary):
+    if not _unread.has(key):_unread[key]={}
+    var replies:Dictionary=_unread[key]
+    if replies.has(task.chat):replies[task.chat].erase("unread")
+    task.unread=true
+    replies[task.chat]=task
+    unseen[key]=task
+
+func mark_read(key:String,chat:String):
+    if not has_update(key,chat):return
+    var pending_chats:Dictionary=_unread[key]
+    pending_chats[chat].erase("unread")
+    pending_chats.erase(chat)
+    db.persist("tasks",db.tasks)
+    if pending_chats:
+        unseen[key]=pending_chats.values().back()
+    else:
+        _unread.erase(key)
+        unseen.erase(key)
+    agent_changed.emit(key)
+
+func stop_turn(key:String,id:int):
+    if not turns.has(key) or turns[key].id!=id or turns[key].stopping:return
     turns[key].stopping=true
     cancel(turn_id(key))
     agent_changed.emit(key)
@@ -353,7 +388,6 @@ func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,p
     db.tasks[key].append(task)
     callbacks[id]=[_agent_end.bind(key,id),_agent_step.bind(key,id)]
     turns[key]={"id":id,"task":task,"stopping":false}
-    unseen.erase(key)
     db.persist("projects",db.projects)
     db.persist("tasks",db.tasks)
     agent_changed.emit(key)
@@ -390,7 +424,7 @@ func _agent_end(data:Dictionary,project:String,id:int):
         if data.has("thread"):chats.on_thread(project,task,data.thread)
     task.finished=Time.get_unix_time_from_system()
     turns.erase(project)
-    unseen[project]=task
+    _remember_reply(project,task)
     db.persist("projects",db.projects)
     db.persist("tasks",db.tasks)
     agent_changed.emit(project)

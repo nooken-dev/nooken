@@ -89,6 +89,12 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await keyboard(KEY_F8)
     if not await tap_named(desk.controls.root,"WearHeadset"): return
     check(actor.visor_equipped and desk.mode == desk.Mode.EDIT and desk.lens.current, "Wear from F8 to arrange monitors")
+    desk.arrange()
+    check(not screen.global_transform.is_equal_approx(moved),"Gather previews a change to the saved screen position")
+    await keyboard(KEY_ESCAPE)
+    check(screen.global_transform.is_equal_approx(moved) and not desk.is_focused(),"Cancel arrangement restores the player's manual placement")
+    await keyboard(KEY_F8)
+    if not await tap_named(desk.controls.root,"ArrangeScreens"):return
     await keyboard(KEY_V)
     check(not actor.visor_equipped and not desk.is_focused() and game.stage.camera.current, "V also leaves screen layout and restores the island camera")
     if desk.is_focused(): desk.leave()
@@ -250,3 +256,93 @@ func run_desks():
     await pause(.35)
     await shot("help")
     game.close_all()
+    await full_desk(second,web,extra)
+
+func full_desk(second:int, web:int, extra:int) -> void:
+    var token:String=feeds.info(second).token
+    feeds.close_app(second)
+    var until:=Time.get_ticks_msec()+6500
+    while Time.get_ticks_msec()<until and space.find_window(token): await pause(.12)
+    check(not space.find_window(token),"The other computer releases its own client only")
+    if space.find_window(token):return
+    desk.focus_screen(web)
+    space.set_tiled(true)
+    var slots: Array[int]=[web,extra]
+    for i in 8:
+        if not space.launch("calculator","shore",true):
+            check(false,"Launch client "+str(i+3))
+            return
+        var app:=await ready_slot("calculator","shore")
+        if app<0:return
+        slots.append(app)
+        if slots.size() in [5,10]:
+            await measure_tiles(web,slots.size())
+            desk.focus_screen(app)
+            await pause(.25)
+    check(space.all_windows().size()==10 and space.ids("shore").size()==10,"Ten real clients running on the same computer")
+    var previous:=root.size
+    for resolution in [Vector2i(1000,654),previous]:
+        root.size=resolution
+        await pause(.85)
+        var fits:=true
+        var identified:=true
+        var accessible:=root.get_visible_rect().encloses(space.dock.bar.get_global_rect())
+        for id in slots:
+            var view=space.views[id]
+            if not view.visible or not space.room().encloses(view.bounds): fits=false
+            var title:Label=view._caption
+            var number:int=int(feeds.info(id).instance)+1
+            if number>1:
+                var font:=title.get_theme_font("font")
+                var text_width:=font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title.get_theme_font_size("font_size")).x
+                if str(number) not in title.text or text_width>title.size.x:identified=false
+            for other in slots:
+                if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
+            var target:Control=space.find_child("Window"+str(id),true,false)
+            if not target or not target.is_visible_in_tree() or not root.get_visible_rect().encloses(target.get_global_rect()):accessible=false
+        check(fits,"All ten tiles fit without overlap at "+str(root.size))
+        check(identified,"Numbered tiles show their complete short names at "+str(root.size))
+        check(accessible,"Ten dock targets remain accessible at "+str(root.size))
+        await shot("ten-clients-"+str(resolution.x))
+        if not await tap_named(space,"Window"+str(slots.back())):return
+        check(space.hidden(slots.back()) and space.ids("shore",false).size()==9,"Minimize a numbered app at capacity")
+        if not await tap_named(space,"Window"+str(slots.back())):return
+        check(feeds.active==slots.back() and space.ids("shore",false).size()==10,"Restore that exact app in the same grid")
+    await keyboard(KEY_F8)
+    await pause(.38)
+    check(desk.controls.available.size()==10 and root.get_visible_rect().encloses(desk.controls.search.get_global_rect()),"F8 finds all ten clients on this desk")
+    var order:Array=desk.controls.available.map(func(item):return space.slot_for(item.token))
+    var expected:=order.duplicate()
+    expected.sort()
+    check(order==expected,"F8 follows the visible numbered screen order")
+    desk.controls.search.text="screen 2"
+    var filtered:Array=desk.controls._filtered()
+    check(filtered.size()==1 and space.slot_for(filtered[0].token)==1,"F8 screen numbers cannot be confused with app instance numbers")
+    desk.controls.search.clear()
+    await shot("ten-picker")
+    await keyboard(KEY_ESCAPE)
+
+func measure_tiles(web:int,count:int) -> void:
+    # Use one changing tile at both counts. Every other client is a real,
+    # mostly idle Linux window. This is not a ten-video playback workload.
+    desk.focus_screen(web)
+    await pause(.45)
+    if count==5:
+        await keyboard(KEY_ENTER)
+        if not await title_has(web,"Puffin second",4.):
+            check(false,"The tiled browser navigates to a scrollable fixture")
+            return
+    await keyboard(KEY_S)
+    var moving:=await title_has(web,"Puffin moving",3.)
+    check(moving,"Scroll the active real browser among %d visible clients"%count)
+    if not moving:return
+    feeds.toggle_stats()
+    feeds.stats.hide()
+    await measure("tiled_%d_scrolling"%count)
+    var frames:=0
+    for surface in samples.back().monitors:
+        if surface.monitor==web+1:frames=int(surface.presented)
+    check(frames>10 and space.ids("shore",false).size()==count and space.views[web].visible,"New browser frames are presented at %d clients"%count)
+    feeds.toggle_stats()
+    await keyboard(KEY_S)
+    check(await title_has(web,"Puffin stopped",3.),"Stop the scrolling tile with the keyboard")

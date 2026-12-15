@@ -10,12 +10,8 @@ const APPS := [
     ["chrome", "Chrome", "desktop_browser"], ["edge", "Edge", "browser"],
     ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
 ]
-const LINUX_APPS := [
-    ["t3", "T3 Code", "t3"], ["firefox", "Firefox", "desktop_browser"],
-    ["codex", "Codex", "agent"], ["opencode", "OpenCode", "work"],
-    ["calculator", "Calculator", "calculator"], ["editor", "Mousepad", "mousepad"],
-    ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
-]
+const Apps = preload("res://desktop/linux_apps.gd")
+const LINUX_APPS := Apps.APPS
 var desk
 var nested := preload("res://desktop/platform.gd").wayland()
 var _launch_name := ""
@@ -113,6 +109,8 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
     var name_text: String = info.get("title", "")
     if name_text.is_empty():
         name_text = info.get("exe", "Screen %d" % (desk.selected + 1))
+    if nested and info.has("kind"):
+        name_text = desk.workspace.sessions.window_title(info)
     title.text = name_text
     title.tooltip_text = name_text
     title.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -123,7 +121,8 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
             if info.get("offscreen", false) and info.get("age_ms") != null and float(info.age_ms) > 2500.:
                 words = "Window off-screen. Move it onto a display if it stops updating."
             elif keyboard or search:
-                words = "%s   ·   %d × %d" % [str(info.get("exe", "Live")).get_file(), info.get("width", 0), info.get("height", 0)]
+                var kind := "Screen "+str(desk.selected+1) if nested else str(info.get("exe", "Live")).get_file()
+                words = "%s   ·   %d × %d" % [kind, info.get("width", 0), info.get("height", 0)]
             else:
                 words = "Click the screen to give it keyboard focus."
         "starting": words = "Connecting to the window…"
@@ -161,7 +160,10 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var header := U.row(page, 11)
     U.texture(header, U.Art.icon("computer"), 55.)
     var label: String = desk.workspace.title(desk.workspace.computer) if nested else "Desktop screens"
-    U.trim(U.txt(header,label,28,U.DARK,960))
+    U.trim(U.txt(header,label,21 if nested else 28,U.DARK,960)).tooltip_text = label
+    if nested:
+        U.round_btn(header,"find","Find a window or chat across corners    Ctrl + Alt + K",desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
+        U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),43,U.FOG,U.PINE).name = "PickerCorners"
     U.round_btn(header, "close", "Back to the island    Esc", desk.leave, 44, U.FOG)
     var tabs := U.row(page, 6)
     for id in ids:
@@ -185,7 +187,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var heading := U.row(page, 10)
     count = U.stretch(U.txt(heading, "Open windows", 21, U.INK, 940))
     U.round_btn(heading, "reload", "Refresh open windows", refresh.bind(true), 37, U.FOG, U.PINE).name = "RefreshWindows"
-    search = U.input(page, "Search by title or app", "", 45)
+    search = U.input(page, "Find on this computer" if nested else "Search by title or app", "", 45)
     search.name = "FindWindow"
     search.tooltip_text = "Use ↑ ↓ to select a window, then Enter to show it."
     search.text_changed.connect(func(_words): _rows(true))
@@ -213,8 +215,17 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         var wear := U.button(footer, "Wear VR headset", _wear, U.PINE, U.WHITE, _icon("visor"), 47, 14, 17, 18)
         wear.tooltip_text = "Wear the headset and arrange 3D screens"
         U.stretch(wear).name = "WearHeadset"
-    var remove := U.button(footer, "Remove screen", _remove, U.FOG, U.INK, "trash", 47, 14, 17, 17)
-    remove.tooltip_text = "Remove this screen and stop its capture. The app stays open."
+    var remove := U.button(footer, "Detach" if nested and Apps.running(info) else "Remove screen", _remove, U.FOG, U.INK, "minus" if nested else "trash", 47, 14, 17, 17)
+    remove.name = "RemoveScreen"
+    remove.tooltip_text = "Detach this screen. Find the running app with Ctrl + Alt + K." if nested else "Remove this screen and stop its capture. The app stays open."
+    if nested:
+        var profile := U.row(page,7)
+        U.trim(U.txt(profile, desk.workspace.sessions.description(desk.workspace.computer),15,U.SOFT,780))
+        var aim: String = "" if desk.workspace.computer else desk.workspace.sessions.preferred(desk.app.db.active)
+        var label_text := "Personal apps" if desk.workspace.computer else "Back to corner"
+        var go := U.button(profile,label_text,desk.workspace.pick.bind(aim),U.MINT,U.PINE,"phone" if desk.workspace.computer else "work",38,11,14,15)
+        go.name = "OtherProfile"
+        go.tooltip_text = "Switch to "+desk.workspace.title(aim)
     refresh(true)
     tick(0., info, false)
     search.grab_focus()
@@ -236,14 +247,16 @@ func _add() -> void:
 func _remove() -> void:
     desk.remove_screen(desk.selected)
     var ids: Array = desk._local_ids()
-    if ids:
-        desk.pick_window(ids[0])
+    if nested:
+        # Do not jump to a different project's monitor when this was the
+        # selected computer's last screen. Reattach from here or Quick find.
+        desk.workspace.pick(desk.workspace.computer)
+        return
+    if ids: desk.pick_window(ids[0])
 
 func refresh(force := false) -> void:
     _refresh = .6 if _launched > 0. else 1.8
-    var choices: Array = desk.feeds.windows()
-    if nested:
-        choices = choices.filter(func(item): return desk.workspace.belongs(item, desk.workspace.computer))
+    var choices: Array = desk.workspace.windows_at(desk.workspace.computer) if nested else desk.feeds.windows()
     if "last_problem" in desk.feeds and desk.feeds.last_problem:
         warning(desk.feeds.last_problem)
     if choices == available and not force:
@@ -257,9 +270,19 @@ func _is_new(item: Dictionary) -> bool:
 func _filtered() -> Array:
     var result := []
     var query := search.text.strip_edges().to_lower()
+    var words := query.split(" ",false)
     for item: Dictionary in available:
-        if query and not query in (str(item.title) + " " + str(item.exe)).to_lower():
-            continue
+        var terms := str(item.title) + " " + str(item.exe)
+        if nested:
+            if not Apps.numbers_match(item,words): continue
+            var slot: int = desk.workspace.slot_for(item.token)
+            if slot >= 0: terms += " screen "+str(slot+1)
+            var prefix := words.find("screen")
+            if prefix >= 0 and prefix+1 < words.size() and words[prefix+1].is_valid_int() and int(words[prefix+1]) != slot+1: continue
+            terms += " running windows " + Apps.keywords(item) + " " + Apps.status(item,slot>=0)
+            terms += " " + desk.workspace.sessions.nickname(item)
+        var line := terms.to_lower()
+        if not Array(words).all(func(word): return word in line): continue
         if _is_new(item):
             result.push_front(item)
         else:
@@ -337,10 +360,19 @@ func _rows(reset: bool) -> void:
                 break
         U.texture(row, _icon(key), 30.)
         var names := U.stretch(U.col(row, -2))
-        U.trim(U.txt(names, str(item.title) if item.title else exe, 17, U.INK, 880))
+        var caption := str(item.title) if item.title else exe
+        if nested:
+            caption = desk.workspace.sessions.window_title(item)
+            button.tooltip_text = caption
+            button.accessibility_name = caption
+        U.trim(U.txt(names, caption, 17, U.INK, 880))
         var detail := "%s   ·   %d × %d" % [exe, item.width, item.height]
         if item.get("minimized", false) or item.get("suspended",false):
             detail = exe + "   ·   Minimized"
+        if nested:
+            detail = Apps.status(item,owner_id>=0)
+            if owner_id<0: detail += "   ·   Select to reattach"
+            elif item.width and item.height: detail += "   ·   %d × %d" % [item.width,item.height]
         U.trim(U.txt(names, detail, 15, U.SOFT, 740))
         if owner_id >= 0 and not active:
             button.disabled = not nested
@@ -438,7 +470,7 @@ func editor() -> void:
     title = U.txt(bar, "", 19, U.INK, 900)
     title.custom_minimum_size.x = 189
     U.button(bar, "Face me", _face, U.FOG, U.INK, "rotate", 42, 13, 15, 17)
-    U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", 42, 13, 15, 17).tooltip_text = "Bring all screens into this room and reset their layout"
+    U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", 42, 13, 15, 17).tooltip_text = "Bring this computer’s screens here and reset their layout" if nested else "Bring all screens into this room and reset their layout"
     U.round_btn(bar, "undo", "Undo layout changes", desk.reset_edits, 41, U.FOG, U.INK)
     U.button(bar, "Done", desk.leave, U.PINE, U.WHITE, "check", 42, 16, 15, 17)
     for id in desk.screens:

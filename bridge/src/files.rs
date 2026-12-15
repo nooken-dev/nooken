@@ -145,7 +145,7 @@ pub fn file_path(root: &Path, id: &str) -> Result<PathBuf, String> {
         info(root, id)?["path"].as_str().ok_or("Missing file.")?,
     ))
 }
-fn copy(
+pub(crate) fn copy(
     ctx: &Context,
     mut input: impl Read,
     mut out: impl Write,

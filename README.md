@@ -14,6 +14,8 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Flat windows and the dock work either way. You can also try the headset in **Phone → Outfits**.
 
+**Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares and set Pip’s model and effort. Choose **Set up apps** to save a tiled or floating app set. **Ctrl + Alt + K** finds windows and Pip chats across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
+
 **Working with several windows** · Select a computer on the island, open Firefox, then choose **+ New** to put another app alongside it. Switch between **Tiled** and **Floating** in the dock. Minimize with **−** and restore from the dock, which stays visible on the island. See [window controls and session storage](docs/Linux.md#working-with-windows).
 
 ## Play on Windows
@@ -27,6 +29,8 @@ The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.
 Puffin Bay remembers the island window and the two picture-in-picture players separately. If a display is disconnected, it fits the restored window to an available screen. To clear saved positions and full screen, close the game and run `.\dist\GameOS.exe -- --reset-windows` from this folder.
 
 ## Try a project
+
+For Linux, follow the [two-project walkthrough](docs/Corners.md#try-two-projects-on-linux). The steps below use the original Windows browser and Workbench.
 
 1. **Make a desk.** Press **M → New corner**. Give it a name. Leave the folder blank for a private local project or link a folder on this computer. Keep shared [website sign-ins](docs/Browser.md#website-sign-ins) or use **Separate** for a different account. Choose **Build workstation** for just a desk, or **Build home** for a furnished study, workshop or media room. Preview a plot, rotate with **R**, then click the ground or choose **Build here**. Leave Builder with **B**.
 2. **Collect references.** Press **Ctrl + L**, visit a page and select a passage. The browser menu can pin it to the corner’s research board with its title and URL. Press **Ctrl + Shift + X** to [crop a picture](docs/Browser.md#take-a-page-photo) and keep it in a frame. **Ctrl + Shift + S** compares two pages. The split button opens code beside a page. Personalize a new tab with this project’s shortcuts and an island photograph.

@@ -62,7 +62,7 @@ func set_key(index: int, value: Dictionary, edit: bool, active: bool, changed: b
     sign = U.Ink.line(item.icon, ink)
     nameplate = item.label if item.action != "clear" else "Assign a key"
     if not nameplate.strip_edges():
-        nameplate = Layout.ACTIONS[item.action][0]
+        nameplate = Layout.default_label(item.action)
     accessibility_name = "%d. %s" % [index + 1, nameplate]
     var font := U.font(900)
     label_size = 23

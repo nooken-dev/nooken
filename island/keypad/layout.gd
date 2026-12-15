@@ -2,6 +2,8 @@ extends RefCounted
 ## Key assignments belong to a work corner. A physical desk can therefore be
 ## moved, reskinned, or rebuilt without losing the user's working shortcuts.
 
+const Platform = preload("res://desktop/platform.gd")
+const LINUX_LABELS := {"browser":"Firefox", "editor":"Mousepad", "codex":"Pip chat", "drawer":"Files"}
 const FIELD := "desk_keys"
 const DEFAULTS := ["resume", "browser", "editor", "codex", "board", "drawer", "projects", "bag", "find"]
 const ICONS := [
@@ -24,6 +26,7 @@ const ACTIONS := {
     "bag": ["Pockets", "bag", 6, "See what you’re carrying."],
     "find": ["Find", "find", 0, "Find an object anywhere on the islands."],
     "web": ["Web set", "link", 1, "Open up to four links in fresh browser tabs."],
+    "app_set": ["App set", "grid", 0, "Open this corner’s saved apps together, or set them up."],
     "split": ["Split desk", "split", 2, "Open the browser beside Workbench."],
     "draft": ["Draft", "edit", 3, "Put a draft in Codex. You decide when to send."],
     "corner": ["Resume", "history", 0, "Resume a particular work corner."],
@@ -42,9 +45,16 @@ static func corner_for(db, item: Dictionary = {}) -> String:
     var key: String = computer.get("project", item.get("project", ""))
     return key if db.projects.has(key) else db.active
 
+# Match the destination the user sees on the phone and in Work corners.
+# Existing key labels are user data, even when they match an older default.
+static func default_label(action: String) -> String:
+    if Platform.wayland() and LINUX_LABELS.has(action):
+        return LINUX_LABELS[action]
+    return ACTIONS[action][0]
+
 static func fresh(action: String) -> Dictionary:
     var a: Array = ACTIONS[action]
-    return {"action": action, "label": a[0], "icon": a[1], "hue": a[2]}
+    return {"action": action, "label": default_label(action), "icon": a[1], "hue": a[2]}
 
 static func bank(project: Dictionary) -> Array:
     var stored = project.get(FIELD)
@@ -58,7 +68,7 @@ static func bank(project: Dictionary) -> Array:
         var defs: Array = ACTIONS[key.action]
         key.label = str(key.get("label", "")).strip_edges().left(22)
         if not key.label:
-            key.label = defs[0]
+            key.label = default_label(key.action)
         if not key.get("icon") in ICONS:
             key.icon = defs[1]
         if not key.get("hue") is float and not key.get("hue") is int:
