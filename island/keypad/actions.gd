@@ -9,6 +9,19 @@ const LOCAL_PAGES := {
     "drawer": "drawer", "projects": "projects", "bag": "bag", "find": "search", "album": "album",
 }
 const OPEN_NATIVE := {"t3": "t3", "desktop_browser": "browser", "wechat": "wechat", "native": "editor"}
+const LINUX_HELP := {
+    "browser":"Open Firefox on this computer.",
+    "codex":"Continue a Pip chat for this corner.",
+    "draft":"Add to your Pip draft for review before sending.",
+    "drawer":"Browse this corner’s project files.",
+    "editor":"Open Mousepad in the project folder.",
+    "split":"Tile Mousepad and Firefox on this desk.",
+    "t3":"Open this computer’s T3 Code profile.",
+    "desktop_browser":"Open Firefox on this computer.",
+    "native":"Open Mousepad for this project.",
+    "find":"Search windows, chats and island objects.",
+    "web":"Open up to four links together in one Firefox window."
+}
 const TARGETS := ["item", "corner", "visit"]
 const DESTINATIONS := {
     "computer": "Computers", "desk": "Desks", "workbench": "Desks",
@@ -74,7 +87,12 @@ func recent_tabs(corner: String) -> Array:
                 list.append({"url": pages[i], "title": titles[i] if i < titles.size() else ""})
     return list
 
+func explanation(action:String) -> String:
+    if app.feeds.nested and LINUX_HELP.has(action): return LINUX_HELP[action]
+    return Layout.ACTIONS[action][3]
+
 func desktop_available(action: String) -> bool:
+    if app.feeds.nested:return action in ["t3","desktop_browser","native"]
     # A desk key can always show the chooser or setup instructions. Only
     # the separate desktop IDE action launches an application immediately.
     if OPEN_NATIVE.get(action, "") in Desktop.APPS: return true
@@ -85,6 +103,8 @@ func validate(key: Dictionary) -> String:
     var target := str(key.get("target", ""))
     var obj: Dictionary = db.objects.get(target, {})
     match key.action:
+        "app_set":
+            if not app.feeds.nested:return "App sets are available in the Linux workspace."
         "item":
             if db.archive.has(target):return ""
             if not obj:
@@ -122,6 +142,9 @@ func validate(key: Dictionary) -> String:
                 return "Choose an action."
     return ""
 
+func split_label() -> String:
+    return "Tile with Mousepad" if app.feeds.nested else "Split with code"
+
 func describe(key: Dictionary) -> String:
     var issue := validate(key)
     if issue:
@@ -131,11 +154,12 @@ func describe(key: Dictionary) -> String:
         "corner": return "Resume %s" % db.projects[key.target].name
         "web":
             var count := urls(key).size()
-            return "%s%s%s" % [Links.host(urls(key)[0]), "  +  %d more" % (count - 1) if count > 1 else "", "   ·   Split with code" if key.get("paired", false) else ""]
-        "native": return "Open project in %s" % db.info.apps.editor
-    return Layout.ACTIONS[key.action][3]
+            return "%s%s%s" % [Links.host(urls(key)[0]), "  +  %d more" % (count - 1) if count > 1 else "", "   ·   " + split_label() if key.get("paired", false) else ""]
+        "native":
+            if not app.feeds.nested: return "Open project in %s" % db.info.apps.editor
+    return explanation(key.action)
 
-func run(corner: String, key: Dictionary) -> bool:
+func run(corner: String, key: Dictionary, computer := "") -> bool:
     if not db.projects.has(corner):
         app.toast("That work corner is no longer here.", "help")
         return false
@@ -144,6 +168,27 @@ func run(corner: String, key: Dictionary) -> bool:
         app.toast(issue, "help")
         return false
     var studio = app.modules.studio
+    # Assignments follow the project, but a key pressed at a specific desk
+    # must use that computer's app data even when its sibling is active.
+    if app.feeds.nested and key.action not in ["visit","corner","clear"]:
+        var space = app.monitors.workspace
+        var owner: String = space.sessions.for_desk(computer) if computer else space.local_for(corner)
+        if space.sessions.corner(owner) != corner: owner = space.sessions.preferred(corner)
+        if not space.select_computer(owner): return false
+        if key.action=="app_set":
+            if studio.workspaces._set_for(corner):
+                studio.workspaces.open_set(corner)
+            else:
+                app.open("corner_preset",{"key":corner})
+            return true
+        if key.action in ["web","split"]:
+            var targets := urls(key) if key.action=="web" else PackedStringArray()
+            return studio.workspaces.open_web(corner,targets,key.action=="split" or key.get("paired",false))
+        if key.action in ["t3","desktop_browser","native"]:
+            return space.launch({"t3":"t3","desktop_browser":"firefox","native":"editor"}[key.action],owner)
+        if key.action=="find":
+            app.open("quick_find")
+            return true
     match key.action:
         "resume", "corner":
             studio.resume(key.target if key.action == "corner" else corner)

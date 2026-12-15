@@ -284,7 +284,7 @@ const CHAPTERS := [
 ]
 const WORKSPACE := {
     "name": "App windows", "badge": "desktop_browser", "icon": "computer", "title": "Work across several windows",
-    "tip": "Each computer keeps its own apps. The phone uses your Personal workspace. Click the computer name in the dock to switch.",
+    "tip": "The phone opens apps on the selected computer. Switch desks in the dock or use F8 for Personal apps. Save before quitting the game.",
     "action": ["Open apps", "linux_apps"],
     "also": ["Firefox", "browser"],
     "extra": ["T3 Code", "t3"],
@@ -295,7 +295,7 @@ const WORKSPACE := {
         ["Minimize", "Press − and restore from the dock."],
         ["Close", "Press × to ask the app to quit. Save first."],
         ["Ctrl + F8", "Cycle through this computer’s windows."],
-        ["Esc", "Walk away and keep apps in the dock."],
+        ["Esc", "Walk away. Shift + Esc sends Escape to the app."],
         ["V", "Wear or remove the VR headset on the island."],
         ["VR", "Wear the headset and see your app in 3D."],
         ["F8", "Open apps. With the headset, arrange screens."],
@@ -303,9 +303,95 @@ const WORKSPACE := {
     ]
 }
 
+# Use Linux controls for the nested compositor. Windows still has its
+# own browser, editor and sign-in controls.
+const LINUX_TOPICS := {
+    "PC apps": WORKSPACE,
+    "Work": {
+        "name":"Corners", "badge":"work", "icon":"computer", "title":"One corner for each project",
+        "tip":"A corner holds a folder, board and Pip chats. You can start without a desk. Each computer keeps separate app profiles and a layout.",
+        "action":["Work corners","projects"], "also":["Quick find","quick_find"],
+        "keys":[
+            ["M","Open Settings on a corner for keys and Pip preferences."],
+            ["Computer","Pick a desk or use the portable profile."],
+            ["Set up apps","Choose apps and a layout for this corner."],
+            ["Open set","Start missing apps and reuse open ones."],
+            ["Ctrl + 1–6","Switch corners on the island."],
+            ["Ctrl + Shift + 1–6","Resume a corner, even while using an app."],
+            ["Ctrl + Space","Resume the current corner from the island."],
+            ["Put away","Tidy your list while apps keep running."],
+            ["Build workstation","Add another computer to this project."],
+            ["Ctrl + Alt + K","Find a window or chat across all corners."]
+        ]
+    },
+    "Browser": {
+        "name":"Firefox", "badge":"browser", "icon":"link", "title":"Pick up your browser again",
+        "tip":"Firefox remembers sign-ins on this computer. Use a tab to share a login. A new window from the dock has a separate profile.",
+        "action":["Firefox","browser"], "also":["Find windows","quick_find",{"filter":"Web"}],
+        "keys":[
+            ["Ctrl + L","On the island, open or resume Firefox."],
+            ["Ctrl + L","In Firefox, select the address bar."],
+            ["Ctrl + T","In Firefox, make a tab in the same profile."],
+            ["Ctrl + D","Bookmark the page inside Firefox."],
+            ["Ctrl + Alt + K","Find a browser by name, title or desk."],
+            ["New","Start another Firefox on this computer."],
+            ["F8","Choose Personal apps for your original login."],
+            ["−","Keep the browser in the dock."],
+            ["Esc","Return to the island and leave Firefox open."]
+        ]
+    },
+    "Web tools": {
+        "name":"Quick find","badge":"find","icon":"shelf","title":"Find work across your island",
+        "tip":"Search window titles and Pip chat names. Type a few words together, like “research firefox minimized”. Use the pencil to name a window.",
+        "action":["Quick find","quick_find"],"also":["Chats","quick_find",{"filter":"Chats"}],
+        "keys":[
+            ["Ctrl + Alt + K","Open from the island or a running app."],
+            ["Windows","Find apps by desk, name or status."],
+            ["Chats","Find Pip chats and coding agent windows."],
+            ["Recent","Reopen an app profile after it closed."],
+            ["Detached","Reattach an app that has no screen."],
+            ["Tab","Cycle filters. Add Shift to go back."],
+            ["↑ / ↓","Select a result."],
+            ["Enter","Open the highlighted match."],
+            ["Ctrl + Enter","Visit the object when a location appears."],
+            ["Esc","Return to the app you were using."]
+        ]
+    },
+    "Workbench": {
+        "name":"Project files","badge":"editor","icon":"keyboard","title":"Work in the linked folder",
+        "tip":"All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version.",
+        "action":["Project files","drawer"],"also":["Mousepad","editor"],
+        "keys":[
+            ["M","Choose a corner and open Files."],
+            ["Browse","Link a folder when creating a corner."],
+            ["Mousepad","Select a text file to edit the original."],
+            ["Ctrl + S","Save in Mousepad before leaving the game."],
+            ["Ctrl + K","Open Mousepad from the island."],
+            ["Ctrl + T","Open T3 Code from the island."],
+            ["Terminal","Start a shell in this corner’s folder."],
+            ["F8","Open Codex CLI or OpenCode on this desk."]
+        ]
+    },
+    "Codex": {
+        "name":"Pip chats","badge":"agent","icon":"otter","title":"Follow work in other corners",
+        "tip":"Pip starts with read-only access. Each corner can run one Pip task at a time. You can still read or draft other chats while Pip works.",
+        "action":["Pip chat","codex"],"also":["Pip tasks","codex_tasks"],
+        "keys":[
+            ["Ctrl + J","Open Pip in the current corner on the island."],
+            ["Chats","Pick a conversation or start a new one."],
+            ["Ctrl + Enter","Send the reviewed prompt and attachments."],
+            ["Pip in the dock","See running tasks and new replies."],
+            ["Ctrl + Alt + K","Choose Chats to find a thread by name."],
+            ["Working","Jump to the chat with the running task."],
+            ["New reply","Open that conversation to clear its badge."],
+            ["T3 Code","Find its own conversations inside T3 Code."]
+        ]
+    }
+}
+
 static func _topic(app, chapter: int) -> Dictionary:
     var item: Dictionary = CHAPTERS[chapter]
-    return WORKSPACE if item.name == "PC apps" and app.feeds.nested else item
+    return LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item
 
 const INDEX_SIZE := 8
 const TONES := [

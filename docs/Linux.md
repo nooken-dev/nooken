@@ -1,6 +1,6 @@
 # Puffin Bay on Wayland
 
-The experiment turns the island into a spatial Linux workspace. The game owns the display surfaces for the apps it launches. They remain in the world while you walk around, switch tools or work up close. This is a nested compositor running inside a Wayland session. It does not change the login session, replace your desktop shell or capture other windows.
+The experiment turns the island into a spatial Linux workspace. The game owns the display surfaces for the apps it launches. Apps keep running as you walk away. Their 3D screens appear only when the character wears the headset. This is a nested compositor running inside a Wayland session. It does not change the login session, replace your desktop shell or capture other windows.
 
 ![The Linux island with three live applications on movable screens](../evidence/desktop/wayland.png)
 
@@ -18,33 +18,43 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Ad
 
 ## Working with windows
 
+Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
+
 Use a computer on the island and select **Firefox** or **T3 Code**. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
 The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
 
-The headset reveals live, unminimized apps in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
+The headset reveals the selected computer’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 
 | To | Use |
 | --- | --- |
 | Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the computer name in the dock to switch between running workspaces. |
-| Use the personal workspace | Open an app from the phone. From the island, **Ctrl + L** opens Firefox and **Ctrl + T** opens T3 Code. These keep the original personal profiles. |
+| Open the selected computer’s apps | The phone follows this computer. From the island, **Ctrl + L** opens Firefox, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
+| Use the original personal profiles | Choose **F8 → Personal apps** or **Personal** in the dock. Use **Back to corner** in the picker to switch back. |
+| Resume a project | **Ctrl + Space** from the island. **Ctrl + Shift + 1–6** jumps straight to an assigned project, even inside an app. |
+| Find another window or a chat | **Ctrl + Alt + K** or **Find** in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
+| Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
 | Open another window | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox and T3 get a separate profile for each additional window. Use tabs inside Firefox to share one profile. |
 | Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this computer's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Tiled**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
-| Leave an app | **Esc** returns to the island without changing your headset. Click a dock icon to reopen a flat window. |
+| Leave an app | **Esc** returns to the island without changing your headset. Use **Shift + Esc** for an Escape inside the app. Click a dock icon to reopen a flat window. |
 | Work in 3D | Choose **VR** in the title bar to put on the headset. With it on, choose **3D** to see the screen on the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group, including empty slots. With the headset off, choose **F8 → Wear VR headset** to equip it and arrange screens. |
-| Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Remove screen** in the picker detaches the display and leaves its app in that computer's **F8** list. |
+| Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Detach** in the picker disconnects the display and leaves its app in that computer's **F8** list. |
 
-**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Screen placements, live bindings and open windows belong to this play session. Island objects, headset choice, work corners, saved files, profile data, layout mode and split ratio survive a restart. Each app controls whether it reopens documents and tabs.
+**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Live bindings, client processes, minimization and tile order belong to this play session. Island objects, headset choice, work corners, saved files, profile data, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. A client may choose a different size. Use Quick find to reopen a **Recent** profile. Each app controls whether it reopens documents and tabs.
 
 ### What a computer owns
 
-A computer's saved object ID determines its window group. Moving or renaming a computer, changing its screen number or sharing a work corner with another desk keeps its apps separate. The default mode is **Floating**. Two computers with the same name are numbered, and the switcher shows their locations.
+The computer and corner together determine a stable app profile. Moving or renaming a computer keeps its apps. If you reassign it, the old project retains its original profiles under **Saved desk**. Choose them in **M** or assign the computer back. A new project without a computer gets its own **Portable** profile.
 
-Firefox, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. A new Firefox or T3 profile may need onboarding and sign-in. The phone's first Firefox and T3 profiles remain at their original locations. T3 does not import Windows conversations. Terminal, Codex and OpenCode run separate processes in the source checkout with the same Linux user account, filesystem access and CLI configuration. These workspaces are organizational boundaries. They provide no OS account isolation.
+Firefox, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. You may need to sign in to new profiles. The original Personal Firefox and T3 profiles stay in place. T3 manages its own projects and conversations. The game does not import Windows conversations or open a project inside T3 on your behalf.
+
+Terminal, Codex CLI and OpenCode are separate processes started in the selected project directory. A missing folder produces an error. In Personal, they start in a separate Personal directory. Credentials and OS permissions are shared. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. These checks do not constrain independent terminals or T3 sessions.
+
+**M → Files** opens the project drawer. Select a supported text file and choose **Open in Mousepad** to edit the original. Copying to Pockets or USB creates a separate island item. Quick find can open a folder by project name without listing its contents.
 
 There are ten concurrent Linux client slots across the island, including minimized and detached clients. Close an app to free one. Use **+ New** for another independently managed window. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
 
@@ -89,6 +99,8 @@ The [small texture fix](../linux/dzn-wsl-nvidia.patch) uses Mesa's existing alig
 
 ## Measurements
 
+See the [multitasking evaluation](CornerEvaluation.md#multitasking-performance) for the later one, three, five and ten-client comparison, including measured Firefox redraw rates on both display paths.
+
 [Recorded results](../evidence/desktop/wayland.json) from 15 December 2026 used 1600 × 960 at High with Godot 4.8 and an RTX 5090. WSLg advertised a 60 Hz Wayland output. Each application sample covers about five seconds. FPS counts game frames. A static app can correctly provide zero new buffers. **F9** shows rendering and update rates. CPU is the game process's fraction of total Linux CPU time. NVIDIA utilization and VRAM cover the entire matching adapter, including other processes. Missing counters are shown as unavailable.
 
 | Scene | Presentation | FPS | Frame p95 | Mean GPU busy |
@@ -114,6 +126,7 @@ bash linux/run.sh --verify-island --measure
 bash linux/run.sh --test-wayland
 bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
+bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
 GODOT="$HOME/.local/bin/godot" python3 linux/mcp/test_server.py
 ```
@@ -122,10 +135,12 @@ The island diagnostic uses a clean profile. The Wayland test checks native point
 
 The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset, verifies hidden screens cannot receive clicks, and checks that the original sessions and 3D positions survive. Both use private test directories. The same suites run with `--high-refresh` before the test switch.
 
+The corner suite creates temporary projects, launches actual Firefox, Mousepad, Calculator and terminal clients, and restarts the game on the same test profile. It substitutes a local stdio process for Codex and small directory probes for CLI agents. This exercises the app-server protocol, worker queue, routing, unread state and folder checks offline. No live model requests are part of this suite. Use `bash linux/run.sh --high-refresh --test-corners` for the presenter.
+
 The optional live check `bash linux/run.sh --test-workspace --agents` sends two short arithmetic prompts from an empty working directory through the terminal, using the signed-in Codex account and the Xiaomi Token Plan CN MiMo v2.6 Pro model in OpenCode. This can consume provider quota. Both returned the expected answers in this run. The test does not submit a T3 conversation. Diagnostic logs and replies are local to the private test directory printed at startup.
 
 ## Boundaries and next steps
 
 Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Dialogs can be clipped, clipboard contents stay per display, and Xwayland, IME, arbitrary installed applications and transparent OS-wide notification routing remain future work. Apps have the normal Linux user's file permissions. The socket isolates display traffic only.
 
-For a standalone desktop, prioritize a shared seat with separate top-level surfaces and popups, explicit focus and clipboard policy, a notification service, and persistent workspace layouts. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use the [local MCP tools](../linux/mcp/README.md) for bounded world edits and status notices. New meshes and mechanics go through normal source changes, testing and version control.
+For a standalone desktop, prioritize a shared seat with separate top-level surfaces and popups, explicit focus and clipboard policy, a notification service, and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use the [local MCP tools](../linux/mcp/README.md) for bounded world edits and status notices. New meshes and mechanics go through normal source changes, testing and version control.

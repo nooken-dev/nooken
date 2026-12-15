@@ -11,7 +11,6 @@ mod desktop;
 mod display;
 #[cfg(windows)]
 mod downloads;
-#[cfg(windows)]
 mod drawer;
 mod files;
 #[cfg(windows)]
@@ -50,7 +49,7 @@ mod workbench;
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
 #[cfg(target_os = "linux")]
-use linux::{display, drawer, handoff, reader, smarthome, t3, web, workbench};
+use linux::{display, handoff, reader, smarthome, t3, web, workbench};
 
 #[cfg(windows)]
 #[doc(hidden)]
@@ -111,6 +110,8 @@ impl IslandBridge {
         }
         let root = PathBuf::from(dir.to_string());
         answer(save::lock(&root).map(|file| {
+            #[cfg(target_os = "linux")]
+            self.spatial_desktop.set_root(&root);
             self.root = root;
             self.lock = Some(file);
             json!({"ready":true})

@@ -1,0 +1,326 @@
+extends Node
+## Linux-only additions to the Work corners card. Inspecting a corner never
+## changes the active one. Opening an app or choosing a desk does.
+const U = preload("res://ui/paint.gd")
+const Apps = preload("res://desktop/linux_apps.gd")
+const PRESETS = {
+    "Browse":["firefox"],
+    "Research":["firefox","editor"],
+    "Develop":["t3","terminal"],
+    "Review":["firefox","t3"]
+}
+var studio
+var app
+var db
+var space
+var sessions
+var _snapshot := []
+var _with_apps := {}
+var _preset_key := ""
+var _chosen: Array = []
+var _tile := true
+var _preview: VBoxContainer
+var _save_button: Button
+
+func setup(host) -> void:
+    studio = host
+    app = host.app
+    db = host.db
+    space = app.monitors.workspace
+    sessions = space.sessions
+    app.pages.merge({"corner_desks":desks, "corner_preset":preset, "corner_settings":settings})
+
+func refresh() -> Array:
+    _snapshot = space.all_windows()
+    _with_apps.clear()
+    for info: Dictionary in _snapshot:
+        _with_apps[sessions.corner(info.computer)] = true
+    for profile: Dictionary in sessions.records.values():
+        if profile.get("recent",[]): _with_apps[profile.corner] = true
+    return _snapshot
+
+func count_for(key: String) -> int:
+    return _snapshot.filter(func(info): return sessions.owns(info,key)).size()
+
+func _profile_hint(owner: String) -> String:
+    return space.title(owner) + "\n" + sessions.description(owner)
+
+func details(parent: Control, key: String) -> void:
+    var owner: String = sessions.preferred(key)
+    var row := U.row(parent,8)
+    var button := U.button(row,"",app.open.bind("corner_desks",{"key":key}),U.SEA,U.DARK,"",58,0,17)
+    U.stretch(button)
+    button.name = "CornerDesks"
+    button.accessibility_name = "Choose a computer"
+    button.tooltip_text = "Choose where apps open\n"+_profile_hint(owner)
+    var label := U.row(button,10)
+    U.fill(label,11)
+    U.glyph(label,"laptop",22,U.DARK)
+    var info := U.stretch(U.col(label,-2,BoxContainer.ALIGNMENT_CENTER))
+    U.trim(U.txt(info,space.title(owner),17,U.DARK,910))
+    U.trim(U.txt(info,sessions.location(owner),15,U.PINE,740))
+    U.glyph(label,"down",16,U.DARK)
+    var count := count_for(key)
+    var chat_count: int = db.projects[key].get("chats",{}).size()
+    var browse := count > 0 or _has_recent(key)
+    var caption := "%d window%s" % [count,"" if count == 1 else "s"] if count else ("Recent" if browse else "Apps")
+    var windows := U.button(row,caption,
+        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"linux_apps",{"owner":owner}),
+        U.MINT,U.PINE,"split",58,14,17,17)
+    windows.name = "CornerWindows"
+    windows.tooltip_text = "Find open, minimized and recent apps across this corner’s desks"
+    var chats := U.button(row,"%d chat%s" % [chat_count,"" if chat_count == 1 else "s"] if chat_count else "Pip chat",
+        studio.activate.bind(key,"chats" if chat_count else "codex"),U.FOG,U.PINE,"agent",58,14,17,17)
+    chats.name = "CornerChats"
+    chats.tooltip_text = "Pip chats with Codex in "+db.projects[key].name+"    Ctrl + J"
+
+func _setting(parent: Control, title: String, subtitle: String, icon: String, id: String, target: String, params: Dictionary) -> void:
+    var button := U.button(parent,"",app.open.bind(target,params),U.WHITE,U.PINE,"",68,0,17)
+    button.name = "Settings" + id
+    button.tooltip_text = subtitle
+    button.accessibility_name = title+"  ·  "+subtitle
+    U.stretch(button)
+    var row := U.row(button,13)
+    U.fill(row,12)
+    U.glyph(row,icon,25,U.PINE)
+    var labels := U.stretch(U.col(row,-2,BoxContainer.ALIGNMENT_CENTER))
+    U.trim(U.txt(labels,title,18,U.INK,900))
+    U.trim(U.txt(labels,subtitle,16,U.SOFT,740))
+    U.glyph(row,"right",18,U.PINE)
+
+func settings(params: Dictionary) -> void:
+    var key: String = params.key
+    var project: Dictionary = db.projects[key]
+    var owner: String = sessions.preferred(key)
+    var root: VBoxContainer = app.ui.window("Corner settings",850,782,project.name)
+    root.get_parent().name = "WorkspaceSettings"
+    var shared := U.col(root,7)
+    U.txt(shared,"Shared by every desk in this corner",20,U.DARK,910)
+    _setting(shared,"Project and notes",studio._path_label(project.path),"folder","Project","corner_form",{"key":key})
+    var kinds := _set_for(key)
+    var group := "Choose apps to open together"
+    if kinds:
+        var mode := "Tiled" if project.app_set.tiled else "Floating"
+        group = _set_label(kinds)+"  ·  "+mode+"  ·  "+" + ".join(kinds.map(func(k):return Apps.choice(k)[1]))
+    _setting(shared,"App set",group,"split","Preset","corner_preset",{"key":key})
+    _setting(shared,"Desk keys","Customize the nine shortcuts on this corner’s keypads","grid","Keys","keypad",{"corner":key,"edit":true})
+    var model: String = project.get("model","")
+    var effort: String = project.get("effort","")
+    var agent := (model if model else "Codex default")+"  ·  "+(effort.capitalize()+" effort" if effort else "Default effort")
+    _setting(shared,"Pip model and effort",agent+"  ·  Applies to the next message","agent","Model","models",{"corner":key})
+    U.wrap(U.txt(shared,"Pip shares this folder and its chats across desks. One task can run in each corner. Edits need your permission for that message.",16,U.SOFT,750))
+    var desk := U.col(root,7)
+    U.txt(desk,"On this computer",20,U.DARK,910)
+    var layout: Dictionary = db.settings.get("window_layouts",{}).get(owner,{})
+    var mode_text := "Tiled" if layout.get("tiled",false) else "Floating"
+    _setting(desk,space.title(owner),sessions.location(owner)+"  ·  "+mode_text+"  ·  Choose computer","laptop","Desk","corner_desks",{"key":key})
+    U.wrap(U.txt(desk,"Firefox and T3 Code keep separate profiles here. Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
+    var note := U.sheet(root,U.SEA,17,15,12,0)
+    U.wrap(U.txt(note,"All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files.",16,U.DARK,790))
+
+func _has_recent(key: String) -> bool:
+    for owner in sessions.choices(key):
+        if sessions.recent(owner): return true
+    return false
+
+func desks(params: Dictionary) -> void:
+    var key: String = params.key
+    var current: String = sessions.preferred(key)
+    var root = app.ui.window("Choose a computer",747,643,db.projects[key].name+"  ·  Choose where this corner opens its apps.")
+    var list := U.stretch(U.col(U.scroll(root),8))
+    refresh()
+    for owner: String in sessions.choices(key):
+        var choice := U.button(list,"",_choose_desk.bind(key,owner),U.MINT if current == owner else U.WHITE,U.DARK,"",84,0,20)
+        U.stretch(choice)
+        choice.set_meta("owner",owner)
+        choice.tooltip_text = _profile_hint(owner)
+        choice.accessibility_name = space.title(owner)
+        var row := U.row(choice,14)
+        U.fill(row,14)
+        U.texture(row,U.Art.icon("computer",studio._accent(key)),55.)
+        var desc := U.stretch(U.col(row,0,BoxContainer.ALIGNMENT_CENTER))
+        U.trim(U.txt(desc,space.title(owner),20,U.INK,900))
+        U.trim(U.txt(desc,sessions.location(owner),16,U.SOFT,740))
+        var count := _snapshot.filter(func(i): return space.belongs(i,owner)).size()
+        U.badge(row,"%d open" % count,U.WHITE if current == owner else U.FOG,U.PINE)
+        U.glyph(row,"check" if current == owner else "right",23,U.PINE)
+    U.wrap(U.txt(root,"Each desk has its own Firefox, T3 Code and window layout. Switching desks keeps the same project folder, Pip chats and research board.",18,U.SOFT,730))
+    U.button(root,"Build another workstation",studio.build_corner.bind(key),U.MINT,U.PINE,"build",50)
+
+func _choose_desk(key: String, owner: String) -> void:
+    if not studio._wake(key) or sessions.corner(owner) != key: return
+    sessions.choose(owner)
+    studio.activate(key,"projects",{"view":key})
+
+# Resolve the card, Quick find and keyboard actions from the same snapshot.
+# Prefer an open window on the chosen desk, then its most recent profile.
+func plan(key: String, saved: Dictionary) -> Dictionary:
+    # Opening search must not allocate a portable profile for every project
+    # the player has ever created, or scan every object per unused project.
+    if not _with_apps.has(key) and not Apps.valid(saved):
+        return {"page":"linux_set","verb":"Open"} if _set_for(key) else {}
+    var owner: String = sessions.preferred(key)
+    var available := _snapshot.filter(func(w): return space.belongs(w,owner))
+    var choices: Array = sessions.recent(owner).duplicate()
+    if saved.get("owner") == owner and Apps.valid(saved): choices.push_front(saved)
+    var last: Dictionary = {}
+    for pick: Dictionary in choices:
+        if not Apps.valid(pick): continue
+        if not available:
+            last = pick
+            break
+        for live in available:
+            if live.kind == pick.kind and int(live.instance) == int(pick.instance):
+                last = live
+                break
+        if last: break
+    if not last and available: last = available[0]
+    if last:
+        return {"page":"linux_window","owner":owner,"kind":last.kind,"instance":int(last.instance),
+            "verb":"Resume" if available else "Reopen"}
+    if _set_for(key): return {"page":"linux_set","verb":"Open"}
+    return {}
+
+func _set_for(key: String) -> Array:
+    var kinds := []
+    for kind in db.projects[key].get("app_set",{}).get("apps",[]):
+        if Apps.TERMS.has(kind) and kind not in kinds: kinds.append(kind)
+    return kinds
+
+func _set_label(kinds: Array) -> String:
+    for label in PRESETS:
+        if PRESETS[label] == kinds: return label
+    return "Custom" if kinds else "Choose apps"
+
+func preset_bar(parent: Control, key: String) -> void:
+    var row := U.row(parent,8)
+    var kinds := _set_for(key)
+    var title := _set_label(kinds) + " set" if kinds else "Set up apps"
+    var choose := U.button(row,title,app.open.bind("corner_preset",{"key":key}),U.FOG,U.PINE,"settings",45,13,15,16)
+    U.stretch(choose)
+    choose.name = "CornerPreset"
+    choose.tooltip_text = "Choose the apps and layout to open together"
+    if kinds:
+        var button := U.button(row,"Open set",open_set.bind(key),U.MINT,U.PINE,"split",45,13,15,16)
+        button.name = "OpenSet"
+        button.tooltip_text = " + ".join(kinds.map(func(kind): return Apps.choice(kind)[1]))
+    U.button(row,"Files",studio.activate.bind(key,"drawer"),U.FOG,U.PINE,"folder",45,13,15,16).name = "CornerFiles"
+    U.button(row,"Board",studio.activate.bind(key,"board"),U.FOG,U.PINE,"pin",45,13,15,16).name = "CornerBoard"
+    if db.projects[key].get("chats",{}):
+        U.button(row,"Pip chat",studio.activate.bind(key,"codex"),U.FOG,U.PINE,"agent",45,13,15,16).name = "CornerPip"
+
+func preset(params: Dictionary) -> void:
+    _preset_key = params.key
+    var project: Dictionary = db.projects[_preset_key]
+    _chosen = _set_for(_preset_key)
+    _tile = project.get("app_set",{}).get("tiled",true)
+    var root = app.ui.window("App set",785,806,project.name+"  ·  Choose what opens together on this corner’s selected desk.")
+    _preview = U.col(root,12)
+    U.stretch(_preview,true)
+    var footer := U.row(root,8)
+    U.button(footer,"Cancel",app.back,U.FOG,U.INK,"",50)
+    U.gap(footer)
+    if project.has("app_set"):
+        U.button(footer,"Remove set",_save.bind(true),U.WHITE,U.PINE,"trash",50,13,16,17)
+    _save_button = U.button(footer,"Save set",_save.bind(false),U.PINE,U.WHITE,"check",50)
+    _save_button.name = "SaveSet"
+    _redraw()
+
+func _redraw() -> void:
+    U.clear(_preview)
+    U.txt(_preview,"Start with a preset",19,U.INK,910)
+    var presets := U.row(_preview,7)
+    for label in PRESETS:
+        var active: bool = PRESETS[label] == _chosen
+        var button := U.button(presets,label,_use.bind(label),U.MINT if active else U.WHITE,U.PINE,"check" if active else "",44,9,14,16)
+        button.name = "Preset"+label
+        U.stretch(button)
+    U.txt(_preview,"Choose apps",19,U.INK,910)
+    var choices := U.grid(_preview,4,8)
+    for item in Apps.APPS:
+        if item[0] == "animation": continue
+        var active: bool = item[0] in _chosen
+        var chip := U.button(choices,"",_toggle.bind(item[0]),U.MINT if active else U.WHITE,U.PINE,"",76,0,15)
+        U.stretch(chip)
+        chip.name = "Set"+item[0].capitalize()
+        chip.accessibility_name = item[1]
+        var row := U.row(chip,7)
+        U.fill(row,10)
+        U.texture(row,app.ui.badge(item[2]),35.)
+        U.trim(U.txt(row,item[1],16,U.INK,850))
+        if active: U.glyph(row,"check",16,U.PINE)
+    U.txt(_preview,"Window layout",19,U.INK,910)
+    var modes := U.row(_preview,9)
+    for tiled in [true,false]:
+        var name_text := "Tiled" if tiled else "Floating"
+        var mode := U.button(modes,name_text,_mode.bind(tiled),U.MINT if tiled == _tile else U.WHITE,U.PINE,"split" if tiled else "copy",46,14,16,17)
+        mode.name = "Preset"+name_text
+        U.stretch(mode)
+    var owner: String = sessions.preferred(_preset_key)
+    var box := U.col(U.sheet(_preview,U.WHITE,20,16,13,0),5)
+    U.trim(U.txt(box,"On "+space.title(owner),18,U.INK,900))
+    var names := " + ".join(_chosen.map(func(kind): return Apps.choice(kind)[1]))
+    U.wrap(U.txt(box,names if names else "Choose at least one app.",18,U.PINE,810))
+    U.wrap(U.txt(box,"Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner.",16,U.SOFT,720))
+    _save_button.disabled = _chosen.is_empty()
+
+func _use(label: String) -> void:
+    _chosen = PRESETS[label].duplicate()
+    _tile = _chosen.size() > 1
+    _redraw()
+
+func _mode(tiled: bool) -> void:
+    _tile = tiled
+    _redraw()
+
+func _toggle(kind: String) -> void:
+    if kind in _chosen: _chosen.erase(kind)
+    else: _chosen.append(kind)
+    _redraw()
+
+func _save(remove: bool) -> void:
+    var before: Dictionary = db.projects[_preset_key].duplicate()
+    if remove: db.projects[_preset_key].erase("app_set")
+    else: db.projects[_preset_key].app_set = {"apps":_chosen.duplicate(),"tiled":_tile}
+    if not db.persist("projects",db.projects):
+        db.projects[_preset_key] = before
+        app.toast(db.warning,"help")
+        return
+    app.back()
+    app.toast("App set removed" if remove else "App set saved for "+before.name,"work")
+
+# Linux desk keys can start one Firefox with several tabs and optionally
+# keep Mousepad beside it. Validate capacity before altering the layout.
+func open_web(key: String, links: PackedStringArray, paired: bool) -> bool:
+    var owner: String = space.local_for(key)
+    var active: Array = space.all_windows()
+    var running := active.filter(func(w):return space.belongs(w,owner)).map(func(w):return w.kind)
+    var missing := int(not links.is_empty() or "firefox" not in running) + int(paired and "editor" not in running)
+    if not _fits(active.size()+missing):return false
+    var target := {}
+    if links:
+        target.url = links[0]
+        if links.size()>1:target.extra_tabs = Array(links.slice(1))
+    if paired:
+        space.set_tiled(true)
+        if not space.launch("editor",owner):return false
+    return space.launch("firefox",owner,false,-1,target)
+
+func _fits(total: int) -> bool:
+    var over: int = total - space.desk.LIMIT
+    if over <= 0: return true
+    app.toast("Close %d window%s first. Find them with Ctrl + Alt + K."%[over,"" if over == 1 else "s"],"work")
+    return false
+
+func open_set(key: String) -> void:
+    var kinds := _set_for(key)
+    if not kinds: return
+    var owner: String = sessions.preferred(key)
+    var active: Array = space.all_windows()
+    var missing := kinds.filter(func(kind): return not active.any(func(w): return space.belongs(w,owner) and w.kind == kind))
+    if not _fits(active.size() + missing.size()): return
+    if not studio._wake(key): return
+    studio.activate(key)
+    space.set_tiled(db.project().app_set.tiled)
+    for kind in kinds:
+        if not space.launch(kind,owner): break

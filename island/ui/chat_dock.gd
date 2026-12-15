@@ -54,7 +54,7 @@ func open():
     grip.anchor_bottom=1.
     grip.anchor_left=1.
     grip.anchor_right=1.
-    grip.tooltip_text="Drag to resize Codex. Double-click to reset."
+    grip.tooltip_text="Drag to resize Pip chat. Double-click to reset."
     var thumb=U.panel(grip,U.MINT,3)
     U.anchor(thumb,Control.PRESET_CENTER,Vector2(4.,57.))
     _remember(true)
@@ -170,18 +170,18 @@ func _adapt_quote():
 func _mount():
     owner.key=db.active
     owner.jobs.chats.ensure(owner.key)
-    owner.read_latest()
+    owner.begin_composer()
     var root=U.col(panel,10)
     var line=U.row(root,6)
     U.texture(line,app.ui.badge("agent"),42)
     var title=U.col(line,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(title)
-    U.trim(U.txt(title,"Codex",21,U.DARK,930))
+    U.trim(U.txt(title,"Pip chat",21,U.DARK,930))
     owner.chat_name=U.trim(U.txt(title,"",15,U.PINE,780))
     owner.chat_button=U.round_btn(line,"history","Conversations",app.open.bind("chats"),37,U.FOG)
     owner.start=U.round_btn(line,"plus","New conversation",owner._new_chat,37,U.FOG)
     expand=U.round_btn(line,"full","Open full conversation",app.open.bind("codex"),37,U.FOG)
-    shut=U.round_btn(line,"close","Close Codex   Ctrl + Shift + J",close,37,U.FOG)
+    shut=U.round_btn(line,"close","Close Pip chat   Ctrl + Shift + J",close,37,U.FOG)
     var bar=U.row(U.sheet(root,U.MINT,16,11,8,0),10)
     var identity=U.col(bar,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(identity)
@@ -212,14 +212,14 @@ func _mount():
     owner.attach=U.sheet(owner.compose,U.SEA,16,8,4,0)
     owner.files.render(owner.key,owner.attach)
     owner.field=U.text_box(owner.compose,"Ask about this project…",113.)
-    owner.field.text=owner.jobs.chats.current(owner.key).get("draft","")
+    owner.field.text=owner.jobs.chats.draft(owner.key,db.project().chat)
     owner.field.caret_blink=true
     var controls=U.row(owner.compose,8)
     owner.attach_button=U.round_btn(controls,"plus","Attach an island file",app.open.bind("codex_files"),44,U.MINT,U.PINE)
     owner.edit=U.button(controls,"Read only",owner._toggle,U.FOG,U.INK,"lock",44,12,15,16)
     var tips=U.trim(U.txt(controls,"",15,U.SOFT,780))
     tips.name="policy"
-    owner.send=U.button(controls,"Send",owner._submit,U.PINE,U.WHITE,"send",44,14,15,16)
+    owner.send=owner.submit_button(controls,44,14,15,16)
     owner.send.tooltip_text="Send   Ctrl + Enter"
     owner._messages(true)
     owner._set_buttons()

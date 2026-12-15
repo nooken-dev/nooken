@@ -18,6 +18,7 @@ var app
 var db
 var courier := Courier.new()
 var timer := Timer.new()
+var corner := ""
 var project := ""
 var project_name := ""
 var requested_drive := ""
@@ -49,7 +50,10 @@ var cards: Dictionary = {}
 var modal: Control
 var modal_kind := ""
 var progress_ui: Dictionary = {}
-var last_result: Dictionary = {}
+# A single background transfer can outlive the drawer. Its filenames and
+# receipt belong to the originating corner, even if two share a folder.
+var copying_corner := ""
+var receipts: Dictionary = {}
 
 func setup(controller) -> void:
     app = controller
@@ -66,6 +70,12 @@ func setup(controller) -> void:
 
 func busy() -> bool:
     return courier.active
+
+func _current_project() -> bool:
+    return db.active == corner and db.project().path == project
+
+func _our_transfer() -> bool:
+    return busy() and copying_corner == corner and courier.project == project and _current_project()
 
 func _leave(previous: String, _next: String) -> void:
     if previous != "drawer":
@@ -105,6 +115,7 @@ func _picked() -> Dictionary:
 
 func open_drawer(params: Dictionary) -> void:
     _cancel_scan()
+    corner = db.active
     project = db.project().path
     project_name = db.project().name
     requested_drive = params.get("id", "")
@@ -139,10 +150,19 @@ func open_drawer(params: Dictionary) -> void:
     controls.detail = U.col(right, 11)
     _mode()
     set_process_input(true)
-    if busy():
+    if _our_transfer():
         _progress_card()
-    elif last_result:
-        _receipt(last_result)
+    elif receipts.has(corner):
+        var result: Dictionary = receipts[corner]
+        receipts.erase(corner)
+        if result.project == project:
+            _receipt(result)
+
+func _display_path() -> String:
+    return db.native._linux(project) if preload("res://desktop/platform.gd").hosted() else project
+
+func _editor_name() -> String:
+    return "Mousepad" if app.feeds.nested else "Workbench"
 
 func _header(column: Control) -> void:
     var bar := U.row(column, 13)
@@ -154,8 +174,9 @@ func _header(column: Control) -> void:
     U.txt(label, "Project drawer", 34, U.DARK, 950)
     var where := U.row(label, 11)
     U.txt(where, Tray.clipped(project_name, 35), 19, U.PINE, 890)
-    var path_label := U.trim(U.txt(where, project.replace("\\", "/"), 17, U.SOFT, 710))
-    path_label.tooltip_text = Tray.tooltip(project)
+    var path := _display_path()
+    var path_label := U.trim(U.txt(where, path.replace("\\", "/"), 17, U.SOFT, 710))
+    path_label.tooltip_text = Tray.tooltip(path)
     path_label.mouse_filter = Control.MOUSE_FILTER_PASS
     U.button(bar, "Work corners", app.open.bind("projects"), U.FOG, U.INK, "work", 46)
     U.round_btn(bar, "close", "Close drawer", app.close_all, 46)
@@ -201,7 +222,7 @@ func _pager(parent: Control) -> void:
     controls.next = U.round_btn(row, "right", "Next page", _turn.bind(1), 39)
 
 func _switch(inward: bool) -> void:
-    if inward == importing or busy():
+    if inward == importing or _our_transfer():
         return
     importing = inward
     category = "All"
@@ -251,9 +272,13 @@ func _detail() -> void:
     U.stretch(center, true)
     controls.preview = center
     controls.note = U.wrap(U.txt(column, "", 16, U.SOFT, 745))
+    if app.feeds.nested:
+        controls.edit = U.button(column, "Open in Mousepad", _edit_original, U.SEA, U.PINE, "editor", 44, 11, 16, 17)
+        controls.edit.name = "EditOriginal"
+        controls.edit.tooltip_text = "Edit this file in its project folder. Saving changes the original."
     controls.pin = U.button(column, "Make source pin", _review_pins, U.MINT, U.PINE, "pin", 44, 11, 16, 17)
     controls.pin.name = "ReviewSourcePins"
-    controls.pin.tooltip_text = "Link directly to these files in Workbench. A save edits the originals."
+    controls.pin.tooltip_text = "Open these files in %s. Saving edits the originals." % _editor_name()
     controls.go = U.button(column, "", _review, U.PINE, U.WHITE, "", 53, 13, 18, 19)
     controls.go.expand_icon = false
     controls.go.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -302,12 +327,17 @@ func _summary() -> void:
     controls.go.disabled = picked.is_empty() or not fits or busy() or loading or not fetch_error.is_empty()
     controls.pin.visible = importing and not picked.is_empty() and picked.values().all(func(entry): return entry.get("pinnable", false))
     controls.pin.disabled = controls.go.disabled
+    if app.feeds.nested:
+        controls.edit.visible = controls.pin.visible and picked.size() == 1
+        controls.edit.disabled = loading or _our_transfer() or not fetch_error.is_empty()
     controls.pin.text = "Make source pin" if picked.size() == 1 else "Make %d source pins" % picked.size()
     if controls.pin.visible and fits:
         controls.note.text = "A source pin opens the live project file. A copy is independent."
+    if busy() and not _our_transfer():
+        controls.note.text = "A transfer is running in another work corner. You can select files while you wait."
 
 func _refresh() -> void:
-    if not busy():
+    if not _our_transfer():
         _fetch(controls.search.text if limited else "")
 
 func _fetch(query := "") -> void:
@@ -316,6 +346,7 @@ func _fetch(query := "") -> void:
     loading = true
     controls.go.disabled = true
     controls.pin.disabled = true
+    if app.feeds.nested: controls.edit.disabled = true
     fetch_error = ""
     skipped = 0
     records = []
@@ -566,7 +597,7 @@ func _focus(index: int) -> void:
     focus_index = index
 
 func _toggle(entry: Dictionary) -> void:
-    if busy():
+    if _our_transfer():
         return
     var chosen := _picked()
     if chosen.has(entry.key):
@@ -587,7 +618,7 @@ func _toggle(entry: Dictionary) -> void:
     _summary()
 
 func _select_page(all_pages := false) -> void:
-    if busy() or loading:
+    if _our_transfer() or loading:
         return
     var chosen := _picked()
     var candidates := matches if all_pages else matches.slice(page * COUNT, (page + 1) * COUNT)
@@ -710,9 +741,17 @@ func _set_drive(id: String) -> void:
     holder = id
     _detail()
 
+func _edit_original() -> void:
+    var entries := _picked().values()
+    if not importing or loading or _our_transfer() or entries.size()!=1: return
+    if not entries[0].get("pinnable",false) or not _current_project():
+        app.toast("Select a text file in the current project.", "help")
+        return
+    app.open("editor",{"relative":entries[0].relative})
+
 func _review_pins() -> void:
     if not importing or busy() or loading or controls.pin.disabled or not controls.pin.visible: return
-    if project != db.project().path:
+    if not _current_project():
         app.toast("The active project changed. Reopen the drawer.", "help")
         return
     var entries := _picked().values()
@@ -729,7 +768,7 @@ func _review_pins() -> void:
         var row := U.row(files, 8)
         U.texture(row, U.Art.icon(entry.kind), 40)
         U.trim(U.txt(row, entry.relative, 17, U.INK, 820)).tooltip_text = Tray.tooltip(entry.relative)
-    U.wrap(U.txt(column, "Use a pin to open the original in Workbench. Saving there changes the project file. You can move, rename or remove the pin without changing that file.", 18, U.INK, 730))
+    U.wrap(U.txt(column, "Use a pin to open the original in %s. Saving there changes the project file. You can move, rename or remove the pin without changing that file." % _editor_name(), 18, U.INK, 730))
     var buttons := U.row(column, 11, BoxContainer.ALIGNMENT_END)
     U.button(buttons, "Cancel", _hide_popup)
     U.button(buttons, "Make pin" if entries.size() == 1 else "Make pins", _make_pins.bind(db.active, holder, entries), U.PINE, U.WHITE, "pin", 48).name = "MakeSourcePins"
@@ -737,7 +776,7 @@ func _review_pins() -> void:
 func _make_pins(key: String, destination: String, entries: Array) -> void:
     if modal_kind != "pins": return
     _hide_popup()
-    if key != db.active or project != db.project().path or destination != holder:
+    if key != db.active or not _current_project() or destination != holder:
         app.toast("The project or drive changed. Reopen the drawer.", "help")
         return
     var result: Dictionary = db.pin_sources(key, entries, destination)
@@ -756,7 +795,7 @@ func _relative() -> String:
 func _review() -> void:
     if busy() or loading or fetch_error or _picked().is_empty():
         return
-    if project != db.project().path:
+    if not _current_project():
         app.toast("The active project changed. Reopen the drawer.", "help")
         return
     if importing:
@@ -781,7 +820,7 @@ func _review() -> void:
     U.txt(title, "%d selected   ·   Saved versions" % _picked().size(), 17, U.SOFT, 730)
     var destination := U.col(U.sheet(column, U.MINT, 19, 16, 13, 0), 3)
     U.trim(U.txt(destination, project_name, 20, U.DARK, 910))
-    var path := project.path_join(relative) if relative else project
+    var path := _display_path().path_join(relative) if relative else _display_path()
     U.wrap(U.txt(destination, Tray.clipped(path, 388), 18, U.PINE, 800)).tooltip_text = Tray.tooltip(path)
     var files := U.col(U.scroll(column, minf(250, 45 * _picked().size())), 3)
     U.stretch(files)
@@ -803,6 +842,11 @@ func _bad_path() -> void:
 func _transfer() -> void:
     if busy() or loading or fetch_error or _picked().is_empty():
         return
+    if not _current_project():
+        _hide_popup()
+        app.toast("The active project changed. Reopen the drawer.", "help")
+        return
+    copying_corner = corner
     var target: String = db.title(holder) if importing else project_name
     _progress_card()
     courier.start(_picked().values(), importing, project, _relative(), holder, target)
@@ -830,7 +874,7 @@ func _progress_card() -> void:
     _progress()
 
 func _progress() -> void:
-    if not busy() or app.mode != "drawer" or modal_kind != "sending":
+    if not _our_transfer() or app.mode != "drawer" or modal_kind != "sending":
         return
     var entry: Dictionary = courier.items[courier.index]
     progress_ui.art.texture = U.Art.icon(entry.kind)
@@ -842,20 +886,22 @@ func _progress() -> void:
     progress_ui.stop.disabled = courier.stopping
 
 func _finished(result: Dictionary) -> void:
-    last_result = result
-    if app.mode != "drawer":
-        var text := "%s of %s files copied to %s." % [result.items.size(), result.total, Tray.clipped(result.destination, 25)]
-        app.toast(text, "check" if result.items.size() == result.total else "help")
+    var active: bool = db.active == copying_corner and db.project().path == result.project
+    if app.mode != "drawer" or not active or not _current_project():
+        receipts[copying_corner] = result
+        if app.mode == "drawer":
+            _summary()
+        if active:
+            var text := "%s of %s files copied to %s." % [result.items.size(), result.total, Tray.clipped(result.destination, 25)]
+            app.toast(text, "check" if result.items.size() == result.total else "help")
         return
-    if project == result.project:
-        for entry in result.items:
-            choices[0 if result.importing else 1].erase(entry.key)
+    for entry in result.items:
+        choices[0 if result.importing else 1].erase(entry.key)
     _detail()
     _fetch()
     _receipt(result)
 
 func _receipt(result: Dictionary) -> void:
-    last_result = {}
     var column := _popup("result", 615)
     var header := U.row(column, 12)
     var success: bool = result.items.size() == result.total and not result.issues

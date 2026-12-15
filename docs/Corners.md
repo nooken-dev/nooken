@@ -1,18 +1,67 @@
 # Work corners
 
-Press **M** on the island or open **Corners** on your phone. Each corner keeps its folder, desks, browser tabs, workbench, research and Codex conversations together.
+Press **M** on the island or choose **Corners** on the phone. Think of a corner as a project workspace. It points to one folder and remembers which computer to use, your Pip chats, board, note and shortcuts. Looking at a card is safe. Use **Switch to this corner**, open an app or visit a desk to change where you work.
 
-Each corner can use shared [website sign-ins](Browser.md#website-sign-ins) or a separate profile. Choose **Separate** to use the same site with another account without signing out at your other desks.
+## Try two projects on Linux
+
+1. Press **M** and choose **New corner**. Link your project folder or leave the folder blank to start with a fresh one. You can work immediately with the **Portable** profile.
+2. Choose **Set up apps → Research → Save set**. Click **Open set**. Firefox and Mousepad start together. Saving a set alone never runs an app or submits a prompt.
+3. Press **Esc**, choose a different corner and save **Develop** there. **Open set** brings up T3 Code and Terminal on that corner’s selected computer. Check the project selected inside T3 before sending a prompt.
+4. With an app focused, use **Ctrl + Alt + K**, search for the first corner’s name and `browser`, and click the pencil beside the browser. Name it *Release checklist*, search for that name and press **Enter** to return.
+5. On the island, press **Ctrl + Space** to resume the current project. Use **Ctrl + Shift + 1–6** to jump to another assigned corner, including from inside an app.
+
+### Check a corner’s settings
+
+Choose **M → Settings** on any card. You can check the folder, change the app set, edit nine desk keys and choose Pip’s model and reasoning effort while another corner stays active. Model changes apply to the next message. Inspecting the settings does not start any apps or agent work. Choosing another computer from that page switches to it.
+
+### What belongs where
+
+| Scope | What it remembers |
+| --- | --- |
+| Corner | Folder, note, color, research board, Pip conversations, drafts, model and effort, desk keys, selected computer, app set, last work surface and optional radio preferences |
+| Computer in a corner | App profiles and running windows, recent app slots, custom window names, manual placements, tiled or floating mode and main split ratio |
+| Numbered app | Firefox site data and bookmarks, T3 Code’s own app state, or the corresponding app’s local settings. Firefox tabs inside the same window share that profile. |
+| Personal apps | Your original separate app profiles. Use **F8 → Personal apps** or choose **Personal** in the dock. Pip, project files and the board still belong to the active corner. |
+| Linux account | File permissions, CLI logins, installed tools and the machine’s resources. Two corners linked to overlapping folders can change the same files. |
+
+A computer can move or change its name without losing its profiles. Assigning it to another corner leaves the original profiles under **Saved desk**. Reassign it back or select the saved profile on the original card to get back to that work. The computer selector shows location and a number when names collide.
+
+### Choose what opens together
+
+| Preset | Apps | Initial layout |
+| --- | --- | --- |
+| Browse | Firefox | Floating |
+| Research | Firefox and Mousepad | Tiled |
+| Develop | T3 Code and Terminal | Tiled |
+| Review | Firefox and T3 Code | Tiled |
+
+Each corner has one editable set. Mix up to seven app types and choose **Tiled** or **Floating**. **Open set** applies the chosen mode to that desk, reuses open apps and starts missing ones. It keeps unrelated windows running. You can also assign **App set** to one of the corner’s nine desk keys. Changes to the set apply next time you open it.
+
+The phone, **Ctrl + L** (Firefox), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. **+ New** starts another independently managed app. Use **Ctrl + T** inside Firefox to add a tab in the current profile.
 
 ## Quick find
 
-Press **Ctrl + Alt + K** on the island, in Workbench or in the browser. You can also click **Quick find** in Locate on the phone or open it from the browser menu. Search by name or combine words from different parts of a result. For instance, `seaside .ts` finds TypeScript work in Seaside Studio.
+Use **Ctrl + Alt + K** from the island, a native app or Pip. The phone and dock also have search buttons. Choose **Windows** for running, minimized, detached and recently closed apps. Choose **Chats** for Pip threads and agent windows. **Web** filters to browsers and links pinned to the research board. Search terms work together. Try `seaside firefox 2`, `desk 2 firefox 1`, `terminal minimized`, or `unread` in Chats.
 
-- **Tab** and **Shift + Tab** switch between All, Corners, Files, Web, Island and Tools. The Corners tab includes research cards.
-- **↑** and **↓** move the highlight. **Enter** opens the result. Use **Ctrl + Enter** when Visit appears to go to a desk, file or other object on the island.
-- Press **Esc** to get back to work. A project keeps its open tabs and editor buffers when you switch.
+- **↑ ↓** move the highlight. **Tab** and **Shift + Tab** cycle filters. Click a row or press **Enter** to switch to the match.
+- The **pencil** labels a numbered app slot. The name stays with that slot after a restart. Clear it to use the app title alone.
+- **Ctrl + Enter** visits the physical location when you see a pin. **Esc** cancels and restores the previous app. **Shift + Esc** sends Escape to the app.
+- The window count in **M** opens results for one corner. **All corners** widens the search.
+- **Restore** brings back a minimized window. **Reattach** gives a detached app a screen. **Reopen** launches a previously used profile. The app decides which documents or tabs to recover.
 
-Quick find uses the names and locations known to the game. It includes Workbench files the corner remembers, source pins, island objects, archived items, research titles, open or sleeping tabs and favorites. Searching does not scan your drives, load websites or read code or conversation bodies. In Workbench use **Ctrl + P** for the full project file picker.
+Quick find indexes live window titles, saved app names, Pip conversation titles and other names already known to Puffin Bay. It does not scan drives or search message bodies. Use Firefox’s own tab search or T3 Code’s conversation list for items inside those apps.
+
+## Follow agent work
+
+Press **Ctrl + J** on the island for Pip. You can have one Pip task running in each corner while browsing or drafting other conversations. The dock and **Pip tasks** show work and replies across projects. Opening one conversation clears only its badge. Unread replies survive restarting. Attachments need to be selected again after a restart. Pip starts read-only and asks for a new choice before a later turn can edit.
+
+Terminal, Codex CLI and OpenCode start in the project folder. Pip uses that same folder and checks for overlapping edits with other Pip jobs. Independent CLI processes and T3 Code manage their own work. Switching corners does not stop them. This is an organizational boundary with shared Linux permissions.
+
+Save documents before quitting. Puffin Bay remembers your chosen app profiles, manual window sizes and positions, snaps and headset placements. Use **F8 → Arrange screens → Gather here** to bring this computer’s screens to your current room while wearing the headset. Press **Esc** to undo layout edits, or **Done** to keep them. A restart ends live processes. The game only starts a client again when you ask. You can have ten simultaneous clients, including minimized or detached ones. See [Linux window controls](Linux.md#working-with-windows) and the [evaluation](CornerEvaluation.md).
+
+## Original Windows browser and Workbench
+
+The original Windows integration has a separate browser and editor. Each corner can use shared [website sign-ins](Browser.md#website-sign-ins) or a separate profile. Its Quick find includes browser tabs, favorites, remembered Workbench files, research cards and island objects. In Workbench use **Ctrl + P** for the full project picker.
 
 ## Find a corner
 
@@ -44,11 +93,11 @@ Choose a working corner and click one of the six number keys beside **Ctrl +**. 
 
 Choosing another assigned number swaps the two shortcuts. If the selected corner has no shortcut, it takes that number and the previous owner stays on the list. Click your highlighted number again to free it. Other keys stay in place. A new corner can take the first available number.
 
-## Make a physical shortcut
+## Make a physical shortcut in Windows Workbench
 
 From a saved source file in Workbench, press **Ctrl + Alt + P** to put a [source pin](IslandGuide.md#leave-a-source-pin) in Pockets. Carry it into another room or set it next to the keyboard. Using it opens the linked corner and takes you to the saved line and column. A pin opens the live project file.
 
-## Keep unfinished work
+## Keep unfinished work in Windows Workbench
 
 Switching corners or walking away leaves the editor running. To close the game with unfinished code, choose **Keep drafts and quit**. This covers open Workbench tabs in every corner, including untitled notes and files you have named but haven’t saved yet. Other quit warnings still apply. **Stay here** takes you back to work.
 
@@ -73,6 +122,6 @@ The link lives on the island item. An exported PNG shares the visible artwork, c
 
 ## Finish a project
 
-Choose **Put away** to remove a corner from Working and free its shortcut. This keeps the original folder, desk links, tabs, notes and conversations. The game leaves any running task alone. Putting away the current corner switches to the first remaining working corner. Keep one working corner available.
+Choose **Put away** to remove a corner from Working and free its shortcut. This keeps the original folder, desk links, app profiles, notes and conversations. The game leaves any running task alone. Putting away the current corner switches to the first remaining working corner. Keep one working corner available.
 
 Open **Put away** and select **Bring back** to return a corner without switching to it. Its former number returns if still available. Using its computer or opening the corner directly also brings it back.

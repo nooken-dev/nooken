@@ -1,6 +1,8 @@
 extends RefCounted
 ## Built on demand from names the player can already see in the game.
 ## Nothing from a folder, tab body or chat transcript is fetched for search.
+const Work=preload("res://core/work_find.gd")
+const Apps=preload("res://desktop/linux_apps.gd")
 const Boards=preload("res://board/cards.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
 const NATIVE_TERMS={
@@ -32,6 +34,7 @@ const TOOLS=[
     ["Outfits","style","style","clothes appearance hair hat"]
 ]
 const FILTERS=["All","Corners","Files","Web","Island","Tools"]
+const WORK_FILTERS=["All","Windows","Chats","Corners","Files","Web","Island","Tools"]
 var rows:Array[Dictionary]=[]
 var current:=""
 
@@ -46,6 +49,8 @@ func rebuild(app):
     rows.clear()
     var db=app.db
     current=db.active
+    var linux:bool=app.feeds.nested
+    if linux:Work.rebuild(self,app)
     var browser=app.modules.browser
     var live:Dictionary=browser._other_sessions()
     if browser.current_workspace:live[browser.current_workspace]=browser.state
@@ -68,17 +73,31 @@ func rebuild(app):
         if info.get("paired",false):label="Browser and Workbench"
         if info.get("companion",false):label+=" with Codex"
         var status:="Current corner" if here else ("Put away" if offset<0 else "Work corner")
-        add({"type":"corner","tag":status,"title":name,"detail":"Resume "+label,"key":key,
-            "symbol":"desk","visit":first_desk.get(key,""),"action":"Resume"}, "project workspace "+project.path.get_file(),30+offset)
+        var verb:String=info.get("verb","Open" if linux and not info else "Resume")
+        if linux and first_desk.has(key):
+            var desk_sessions=studio.workspaces.sessions
+            var owner:String=desk_sessions.preferred(key)
+            if desk_sessions.linked(owner) and db.outermost(desk_sessions.desk_id(owner))!="bag":
+                first_desk[key]=desk_sessions.desk_id(owner)
+        add({"type":"corner","tag":status,"title":name,"detail":verb+" "+label,"key":key,
+            "symbol":"desk","visit":first_desk.get(key,""),"action":verb}, "project workspace "+project.path.get_file(),30+offset)
+        Work.chats(self,app,key,project,offset)
+        if linux:
+            add({"type":"folder","key":key,"tag":"Project folder","symbol":"folder","title":name,
+                "detail":"Project files    ·    "+project.path.get_file(),"action":"Browse files"},"drawer browse folder project files",12+offset)
         for entry in project.get("files",[]):
-            var rel:String=entry.get("relative","")
+            # Older saves stored filenames directly, before line/column data.
+            var rel:String=entry if entry is String else (entry.get("relative","") if entry is Dictionary else "")
             if not rel:continue
-            add({"type":"code","tag":"Workbench","key":key,"relative":rel,"symbol":"editor","title":rel.get_file(),
+            add({"type":"code","tag":"Project file" if linux else "Workbench","key":key,"relative":rel,"symbol":"editor","title":rel.get_file(),
                 "detail":name+"    ·    "+rel,"action":"Open file"},"code project editor file",20+offset)
         if project.has("board"):
             for card in Boards.read(db,key).cards:
-                add({"type":"card","key":key,"tag":"Research","title":Boards.title(db,card),
-                    "detail":name+"    ·    Research board","card":card.uid,"action":"View card","symbol":"board"},"note board reference",12+offset)
+                var web:bool=linux and card.get("kind","")=="web"
+                add({"type":"card","key":key,"tag":"Web link" if web else "Research","title":Boards.title(db,card),
+                    "detail":name+"    ·    Research board","card":card.uid,"action":"View card","symbol":"board","web":web},
+                    "web links site board reference" if web else "note board reference",12+offset)
+        if linux:continue
         var tabs:Array=[]
         if live.has(key):
             tabs=live[key].tabs
@@ -122,29 +141,34 @@ func rebuild(app):
         var o:Dictionary=db.archive[id].item
         add({"type":"archive","id":id,"tag":"Archived","symbol":"cabinet","title":db.title(id),
             "detail":db.catalog[o.kind].name+"    ·    "+db.archive[id].place,"action":"Show in archive"},db.source_name(o)+" "+o.get("filename",""),-4)
-    for native:String in Desktop.APPS:
+    for native in ([] if linux else Desktop.APPS.keys()):
         var entry:Dictionary=Desktop.APPS[native]
         add({"type":"app","tag":"Windows","symbol":entry.badge,"title":entry.title,"page":"t3",
             "native":native,"action":"Open","detail":db.project().name},NATIVE_TERMS[native],24)
     for tool in TOOLS:
+        if linux and tool[2] in ["browser","editor","codex"]:continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
             "detail":db.project().name if tool[2] in ["browser","editor","codex","board","drawer","keypad","postcards"] else "Puffin Bay"},tool[3],24)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:
+        "Windows":return record.type=="window"
+        "Chats":return record.type=="chat" or record.get("kind","") in Apps.AGENTS or record.get("page","") in ["codex","codex_tasks"]
         "Corners":return record.type in ["corner","card"]
-        "Files":return record.type in ["file","code","archive"]
-        "Web":return record.type in ["tab","star"]
+        "Files":return record.type in ["file","code","archive","folder"]
+        "Web":return record.type in ["tab","star"] or record.get("kind","")=="firefox" or record.get("web",false)
         "Island":return record.type in ["thing","file"]
-        "Tools":return record.type=="app"
+        "Tools":return record.type in ["app","launcher","personal"]
     return true
 
-func find(value:String,filter:String)->Array:
+func find(value:String,filter:String,corner:="")->Array:
     var hits:=[]
     var needle:=value.strip_edges().to_lower().replace("\\","/")
     var words:=needle.split(" ",false)
     for record in rows:
+        if corner and record.get("key","")!=corner:continue
         if filter!="All" and not _matches_filter(record,filter):continue
+        if record.type=="window" and not Apps.numbers_match(record,words):continue
         var score:int=record.rank
         var match_all:=true
         for word in words:
@@ -155,7 +179,12 @@ func find(value:String,filter:String)->Array:
             elif word in record.name_key:score+=25
         if not match_all:continue
         if needle:
-            if record.name_key==needle:score+=150
+            if record.type=="window" and record.has("token") and needle in [record.kind,Apps.choice(record.kind)[1].to_lower()]:
+                # A named or numbered live app is still a better match than
+                # a similarly named launcher, even on another computer.
+                score+=181
+                if record.get("app_name","").to_lower()==needle:score+=8
+            elif record.name_key==needle or record.get("app_name","").to_lower()==needle:score+=150
             elif record.name_key.begins_with(needle):score+=60
             elif needle in record.name_key:score+=22
         record.score=score

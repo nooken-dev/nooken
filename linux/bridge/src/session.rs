@@ -1,16 +1,20 @@
 //! Linux app identity and launch settings. A Wayland socket isolates display
 //! traffic, while the profile determines which documents and cookies reopen.
 use super::{LIMIT, application};
+use rustix::fs::{Access, AtFlags, CWD, accessat};
+use serde::Deserialize;
 use std::{
+    ffi::OsString,
     fs,
     os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
 };
 
 /// A computer is the persistent object identity, never a numbered monitor.
 /// An empty computer ID with instance zero keeps the original personal profile.
-#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
+#[derive(PartialEq, Eq, Deserialize)]
+#[cfg_attr(test, derive(Debug))]
 #[serde(deny_unknown_fields)]
 pub(super) struct Launch {
     pub(super) kind: String,
@@ -18,28 +22,147 @@ pub(super) struct Launch {
     pub(super) computer: String,
     #[serde(default)]
     pub(super) instance: u8,
+    #[serde(default, deserialize_with = "supplied")]
+    folder: Option<PathBuf>,
+    #[serde(default, deserialize_with = "supplied")]
+    url: Option<String>,
+    #[serde(default)]
+    extra_tabs: Vec<String>,
+    #[serde(default, deserialize_with = "supplied")]
+    relative: Option<String>,
+}
+
+// An omitted target may use a default. An explicit JSON null must fail.
+fn supplied<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    input: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(input).map(Some)
+}
+
+fn web_link(link: &str) -> bool {
+    // A literal web URL only. URL parsers can otherwise accept stripped
+    // whitespace, an empty userinfo component or a shorthand like "http:a".
+    link.len() <= 8192
+        && !link
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+        && link.split_once("://").is_some_and(|(scheme, rest)| {
+            let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+            (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+                && !authority.is_empty()
+                && !authority.contains('@')
+        })
+        && crate::web::is_http(link)
 }
 
 impl Launch {
     pub(super) fn parse(argument: &str) -> Result<Self, String> {
         let request = if argument.trim_start().starts_with('{') {
-            serde_json::from_str(argument).map_err(|_| "Invalid Linux app session.")?
+            serde_json::from_str(argument)
+                .map_err(|_| "Invalid Linux app session. Check the app, folder, file and link.")?
         } else {
             Self {
                 kind: argument.to_string(),
                 computer: String::new(),
                 instance: 0,
+                folder: None,
+                url: None,
+                extra_tabs: vec![],
+                relative: None,
             }
         };
         application(&request.kind)?;
         if usize::from(request.instance) >= LIMIT {
             return Err("Choose a valid app instance.".into());
         }
+        if (request.url.is_none() && !request.extra_tabs.is_empty())
+            || request.extra_tabs.len() > 3
+            || request
+                .url
+                .iter()
+                .chain(&request.extra_tabs)
+                .any(|link| request.kind != "firefox" || !web_link(link))
+        {
+            return Err("Choose an HTTP or HTTPS link without credentials for Firefox.".into());
+        }
+        if let Some(relative) = &request.relative
+            && (request.kind != "editor"
+                || request.folder.is_none()
+                || !crate::workbench::relative_path(relative))
+        {
+            return Err("Choose a file inside a Mousepad project folder.".into());
+        }
+        if let Some(folder) = &request.folder {
+            if !request.uses_terminal() && request.kind != "editor" {
+                return Err("Choose a terminal app or Mousepad to open a project folder.".into());
+            }
+            if !folder.is_absolute() {
+                return Err("Choose an absolute Linux project folder.".into());
+            }
+            if !folder.is_dir()
+                || accessat(
+                    CWD,
+                    folder,
+                    Access::READ_OK | Access::EXEC_OK,
+                    AtFlags::EACCESS,
+                )
+                .is_err()
+            {
+                return Err("The project folder is missing or inaccessible.".into());
+            }
+        }
         Ok(request)
     }
 
+    pub(super) fn title<'a>(&'a self, title: &'a str, fallback: &'a str) -> &'a str {
+        // Mousepad includes the parent directory after the leaf name.
+        // Let the user find the actual document without indexing its full path.
+        if self.kind == "editor"
+            && let Some(name) = self
+                .relative
+                .as_deref()
+                .and_then(|s| Path::new(s).file_name())
+                .and_then(|n| n.to_str())
+            && (title.is_empty() || title == fallback || title.contains(name))
+        {
+            if title.starts_with('*') && title[1..].starts_with(name) {
+                return &title[..name.len() + 1];
+            }
+            return name;
+        }
+        if self.kind == "editor" && title.contains('/') {
+            let label = title.split('/').next().unwrap_or_default().trim_end();
+            let leaf = label.trim_end_matches([' ', '-', '(', '[', '~']);
+            if !leaf.is_empty() && !leaf.contains("://") {
+                return leaf;
+            }
+        }
+        // The client may echo its launch argument in the Wayland title.
+        if title.is_empty()
+            || self.url.iter().chain(&self.extra_tabs).any(|url| {
+                title.contains("://")
+                    || url
+                        .split_once("://")
+                        .is_some_and(|(_, bare)| title.contains(bare.trim_end_matches('/')))
+            })
+            || (self.folder.is_some() && title.contains('/'))
+        {
+            fallback
+        } else {
+            title
+        }
+    }
+
+    fn uses_terminal(&self) -> bool {
+        matches!(self.kind.as_str(), "terminal" | "codex" | "opencode")
+    }
+
     fn reuse(&self, other: &Self) -> bool {
-        matches!(self.kind.as_str(), "firefox" | "t3") && self == other
+        self.url.is_none()
+            && matches!(self.kind.as_str(), "firefox" | "t3")
+            && self.kind == other.kind
+            && self.computer == other.computer
+            && self.instance == other.instance
     }
 
     /// Reopen a matching profile or reserve an independent instance number
@@ -85,7 +208,53 @@ impl Launch {
         )
     }
 
-    pub(super) fn configure(&self, command: &mut Command) -> std::io::Result<()> {
+    pub(super) fn configure(
+        &self,
+        command: &mut Command,
+        args: &[&str],
+        home: &Path,
+        project: Option<&Path>,
+        root: &Path,
+    ) -> std::io::Result<()> {
+        if self.folder.is_some() || self.url.is_some() {
+            // A client may repeat its arguments in startup diagnostics.
+            command.stderr(Stdio::null());
+        }
+        if self.uses_terminal() || self.folder.is_some() {
+            let cwd = self
+                .folder
+                .as_deref()
+                .or_else(|| project.filter(|p| p.is_absolute() && p.is_dir()))
+                .unwrap_or(home);
+            command
+                .current_dir(cwd)
+                .env("PWD", cwd)
+                .env("PUFFIN_PROJECT", cwd);
+            if self.uses_terminal() {
+                // Xfce treats everything after --execute as child arguments.
+                let mut option = OsString::from("--working-directory=");
+                option.push(cwd);
+                command.arg(option);
+            }
+        } else {
+            command.current_dir(home);
+        }
+        command.args(args);
+        if let Some(url) = &self.url {
+            // Mixing -url and -new-tab during a cold start can produce two
+            // toplevels. Repeated -url keeps the set in one tab strip.
+            command.arg("-url").arg(url);
+            for next in &self.extra_tabs {
+                command.arg("-url").arg(next);
+            }
+        }
+        if let (Some(folder), Some(relative)) = (&self.folder, &self.relative) {
+            // Apply the drawer's registered-project, link, file and privacy
+            // checks immediately before handing the absolute path to Mousepad.
+            let path = crate::drawer::project_text(root, folder, relative)
+                .map_err(std::io::Error::other)?;
+            command.arg("--").arg(path);
+        }
         let qa = std::env::var_os("PUFFIN_WORKSPACE_QA")
             .filter(|p| !p.is_empty())
             .or_else(|| std::env::var_os("PUFFIN_WAYLAND_QA").filter(|p| !p.is_empty()))
@@ -264,6 +433,318 @@ mod tests {
             .find(|(key, _)| *key == name)?
             .1
             .map(PathBuf::from)
+    }
+
+    #[test]
+    fn a_link_opens_a_free_firefox_profile_even_if_the_url_matches() {
+        let base = tempfile::tempdir().unwrap();
+        let url = "https://example.org/a?x=1&literal=$HOME#now";
+        let request = json!({"kind":"firefox", "computer":"desk", "url":url}).to_string();
+        let mut launch = Launch::parse(&request).unwrap();
+        let open = Launch::parse(&request).unwrap();
+        let mut regular = scoped("firefox", "desk", 0);
+        let live = [("existing", &open)];
+        assert_eq!(regular.select(live.into_iter()).unwrap(), Some("existing"));
+        assert_eq!(launch.select(live.into_iter()).unwrap(), None);
+        assert_eq!(launch.instance, 1);
+        let mut cmd = Command::new("puffin-firefox");
+        launch
+            .configure(&mut cmd, &[], base.path(), None, base.path())
+            .unwrap();
+        assert!(cmd.get_args().eq(["-url", url]));
+        assert!(
+            env(&cmd, "PUFFIN_FIREFOX_PROFILE")
+                .unwrap()
+                .ends_with("firefox-1/firefox")
+        );
+        assert!(
+            launch
+                .select(std::iter::repeat_n(("open", &open), LIMIT))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn desk_keys_open_only_validated_additional_tabs_in_one_profile() {
+        let base = tempfile::tempdir().unwrap();
+        let link = "https://example.org/a";
+        let second = "https://example.org/b?q=$HOME";
+        let request = json!({"kind":"firefox", "url":link, "extra_tabs":[second]});
+        let launch = Launch::parse(&request.to_string()).unwrap();
+        let mut cmd = Command::new("puffin-firefox");
+        launch
+            .configure(&mut cmd, &[], base.path(), None, base.path())
+            .unwrap();
+        assert!(cmd.get_args().eq(["-url", link, "-url", second]));
+        assert_eq!(launch.title("example.org/b?q=$HOME", "Firefox"), "Firefox");
+        for invalid in [
+            json!({"kind":"firefox", "extra_tabs":[second]}),
+            json!({"kind":"firefox", "url":link, "extra_tabs":["--profile"]}),
+            json!({"kind":"firefox", "url":link, "extra_tabs":["file:///tmp/a"]}),
+            json!({"kind":"firefox", "url":link, "extra_tabs":["https://user:pw@example.org/"]}),
+            json!({"kind":"firefox", "url":link, "extra_tabs":[link,link,link,link]}),
+            json!({"kind":"terminal", "extra_tabs":[link]}),
+        ] {
+            assert!(Launch::parse(&invalid.to_string()).is_err());
+        }
+    }
+
+    #[test]
+    fn firefox_only_accepts_web_links_without_credentials_or_commands() {
+        for url in [
+            json!(null),
+            json!(42),
+            json!(""),
+            json!("--profile"),
+            json!("file:///etc/passwd"),
+            json!("javascript:alert(0)"),
+            json!("https://user:pass@example.org/"),
+            json!("https://@example.org/"),
+            json!("https://example.org/\n--help"),
+            json!("http://example.org/ -profile x"),
+            json!("http://example.org/\0"),
+        ] {
+            let error =
+                Launch::parse(&json!({"kind":"firefox","url":url}).to_string()).unwrap_err();
+            assert!(!error.contains("example.org") && !error.contains("/etc/"));
+        }
+        for invalid in [
+            json!({"kind":"editor","url":"https://example.org/"}),
+            json!({"kind":"editor","relative":"example.md"}),
+            json!({"kind":"terminal","relative":"example.md","folder":"/tmp"}),
+            json!({"kind":"editor","relative":null,"folder":"/tmp"}),
+        ] {
+            assert!(Launch::parse(&invalid.to_string()).is_err());
+        }
+        assert!(Launch::parse(r#"{"kind":"firefox","url":"http://localhost:8080/"}"#).is_ok());
+    }
+
+    #[test]
+    fn launch_targets_stay_out_of_titles_and_errors() {
+        let web =
+            Launch::parse(r#"{"kind":"firefox","url":"https://example.org/item?id=123"}"#).unwrap();
+        assert_eq!(
+            web.title("Welcome — Firefox", "Firefox"),
+            "Welcome — Firefox"
+        );
+        assert_eq!(
+            web.title("https://example.org/item?id=123 — Firefox", "Firefox"),
+            "Firefox"
+        );
+        assert_eq!(
+            web.title("example.org/item?id=123 — Firefox", "Firefox"),
+            "Firefox"
+        );
+        let editor = Launch::parse(r#"{"kind":"editor","folder":"/tmp"}"#).unwrap();
+        assert_eq!(
+            editor.title("note.md - Mousepad", "Mousepad"),
+            "note.md - Mousepad"
+        );
+        assert_eq!(
+            editor.title("/tmp/note.md - Mousepad", "Mousepad"),
+            "Mousepad"
+        );
+        assert_eq!(
+            editor.title("*coast notes.txt - /tmp - Mousepad", "Mousepad"),
+            "*coast notes.txt"
+        );
+        let named =
+            Launch::parse(r#"{"kind":"editor","folder":"/tmp","relative":"coast notes.txt"}"#)
+                .unwrap();
+        assert_eq!(
+            named.title("/tmp/coast notes.txt - Mousepad", "Mousepad"),
+            "coast notes.txt"
+        );
+        assert_eq!(
+            named.title("*coast notes.txt - /tmp - Mousepad", "Mousepad"),
+            "*coast notes.txt"
+        );
+        assert_eq!(
+            named.title("other.txt - Mousepad", "Mousepad"),
+            "other.txt - Mousepad"
+        );
+        let missing = tempfile::tempdir().unwrap().path().join("private-name");
+        let error =
+            Launch::parse(&json!({"kind":"editor","folder":missing}).to_string()).unwrap_err();
+        assert!(!error.contains("private-name"));
+    }
+
+    #[test]
+    fn blank_mousepad_uses_the_requested_folder_without_terminal_options() {
+        let base = tempfile::tempdir().unwrap();
+        let folder = base.path().join("desk");
+        fs::create_dir(&folder).unwrap();
+        let launch = Launch::parse(&json!({"kind":"editor","folder":folder}).to_string()).unwrap();
+        let (exe, args, ..) = application("editor").unwrap();
+        let mut cmd = Command::new(exe);
+        launch
+            .configure(&mut cmd, args, base.path(), None, base.path())
+            .unwrap();
+        assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
+        assert_eq!(env(&cmd, "PWD").as_ref(), Some(&folder));
+        assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
+        assert!(cmd.get_args().eq(["--disable-server"]));
+    }
+
+    #[test]
+    fn mousepad_rechecks_the_selected_document_before_passing_one_literal_path() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().unwrap();
+        let folder = root.path().join("Studio");
+        let relative = "src/-q '$HOME' 笔记.md";
+        let file = folder.join(relative);
+        fs::create_dir_all(folder.join("src")).unwrap();
+        fs::write(&file, "Hello").unwrap();
+        let mut launch = Launch::parse(
+            &json!({"kind":"editor","folder":folder,"relative":relative}).to_string(),
+        )
+        .unwrap();
+        let (exe, args, ..) = application("editor").unwrap();
+        let prepare = || {
+            let mut cmd = Command::new(exe);
+            launch.configure(&mut cmd, args, root.path(), None, root.path())?;
+            Ok::<_, std::io::Error>(cmd)
+        };
+        let cmd = prepare().unwrap();
+        assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
+        assert!(
+            cmd.get_args()
+                .eq(["--disable-server", "--", file.to_str().unwrap()])
+        );
+
+        let outside = root.path().join("outside.md");
+        fs::rename(&file, &outside).unwrap();
+        assert!(prepare().is_err());
+        symlink(&outside, &file).unwrap();
+        let error = prepare().unwrap_err().to_string();
+        assert!(!error.contains("outside.md") && !error.contains(relative));
+        let open = Launch::parse("editor").unwrap();
+        assert_eq!(
+            launch.select([("editor", &open)].into_iter()).unwrap(),
+            None
+        );
+        assert_eq!(launch.instance, 1);
+    }
+
+    #[test]
+    fn terminal_launch_uses_the_literal_corner_folder_without_changing_identity() {
+        let base = tempfile::tempdir().unwrap();
+        let folder = base.path().join("项目 '$HOME' ; --execute ");
+        fs::create_dir(&folder).unwrap();
+        for kind in ["terminal", "codex", "opencode"] {
+            let launch = Launch::parse(
+                &json!({"kind": kind, "computer": "desk", "instance": 2, "folder": folder})
+                    .to_string(),
+            )
+            .unwrap();
+            let original = scoped(kind, "desk", 2);
+            assert_eq!(launch.profile(base.path()), original.profile(base.path()));
+            let mut cmd = Command::new("xfce4-terminal");
+            let (_, args, ..) = application(kind).unwrap();
+            launch
+                .configure(&mut cmd, args, base.path(), Some(base.path()), base.path())
+                .unwrap();
+            assert_eq!(cmd.get_current_dir(), Some(folder.as_path()));
+            assert_eq!(env(&cmd, "PWD").as_ref(), Some(&folder));
+            assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_ref(), Some(&folder));
+            assert_eq!(env(&cmd, "HOME"), None);
+            let option = format!("--working-directory={}", folder.display());
+            let mut expected = vec![option.as_str(), "--disable-server"];
+            if kind != "terminal" {
+                expected.extend(["--hold", "--execute", kind]);
+            }
+            assert!(cmd.get_args().eq(expected), "{cmd:?}");
+        }
+    }
+
+    #[test]
+    fn omitted_folder_keeps_personal_and_legacy_launch_defaults() {
+        let home = tempfile::tempdir().unwrap();
+        let project = home.path().join("project");
+        fs::create_dir(&project).unwrap();
+        let missing = home.path().join("missing");
+        for (launch, default, expected) in [
+            (
+                Launch::parse("terminal").unwrap(),
+                Some(project.as_path()),
+                project.as_path(),
+            ),
+            (
+                scoped("codex", "desk", 0),
+                Some(project.as_path()),
+                project.as_path(),
+            ),
+            (
+                scoped("opencode", "desk", 0),
+                Some(missing.as_path()),
+                home.path(),
+            ),
+            (Launch::parse("terminal").unwrap(), None, home.path()),
+            (
+                Launch::parse("demo").unwrap(),
+                Some(project.as_path()),
+                home.path(),
+            ),
+        ] {
+            let (exe, args, ..) = application(&launch.kind).unwrap();
+            let mut cmd = Command::new(exe);
+            launch
+                .configure(&mut cmd, args, home.path(), default, home.path())
+                .unwrap();
+            assert_eq!(cmd.get_current_dir(), Some(expected));
+            if launch.kind == "demo" {
+                assert!(cmd.get_args().next().is_none());
+                assert_eq!(env(&cmd, "PUFFIN_PROJECT"), None);
+            } else {
+                assert_eq!(env(&cmd, "PWD").as_deref(), Some(expected));
+                assert_eq!(env(&cmd, "PUFFIN_PROJECT").as_deref(), Some(expected));
+            }
+        }
+    }
+
+    #[test]
+    fn only_project_apps_accept_a_folder_and_it_must_be_a_directory() {
+        let base = tempfile::tempdir().unwrap();
+        let folder = base.path().join("project");
+        fs::create_dir(&folder).unwrap();
+        let request = |kind: &str, value: serde_json::Value| {
+            Launch::parse(&json!({"kind":kind, "folder":value}).to_string())
+        };
+        for kind in ["firefox", "t3", "calculator", "demo", "animation"] {
+            assert!(request(kind, json!(folder)).is_err(), "{kind}");
+        }
+        let file = base.path().join("file");
+        fs::write(&file, "").unwrap();
+        fs::rename(&folder, base.path().join("moved")).unwrap();
+        for value in [
+            json!(null),
+            json!(1),
+            json!(""),
+            json!("."),
+            json!("~/code"),
+            json!("/tmp\0invalid"),
+            json!(file),
+            json!(folder),
+        ] {
+            let error = request("terminal", value.clone()).unwrap_err();
+            assert!(error.contains("folder"), "{value}: {error}");
+        }
+    }
+
+    #[test]
+    fn workspace_must_be_readable_and_searchable() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = tempfile::tempdir().unwrap();
+        let folder = base.path().join("private");
+        fs::create_dir(&folder).unwrap();
+        let request = json!({"kind":"codex", "folder":folder}).to_string();
+        for mode in [0o100, 0o400] {
+            fs::set_permissions(&folder, fs::Permissions::from_mode(mode)).unwrap();
+            // Root can still open both directories on Linux.
+            let accessible = fs::read_dir(&folder).is_ok() && folder.join(".").metadata().is_ok();
+            assert_eq!(Launch::parse(&request).is_ok(), accessible, "mode {mode:o}");
+        }
     }
 
     #[test]

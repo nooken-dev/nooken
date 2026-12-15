@@ -1,0 +1,74 @@
+extends RefCounted
+## A disposable index of window metadata and Puffin's own chat titles.
+## The compositor is only consulted when the palette opens or is refreshed.
+const Apps = preload("res://desktop/linux_apps.gd")
+
+static func rebuild(index, app) -> void:
+    var space = app.monitors.workspace
+    var sessions = space.sessions
+    var seen := {}
+    var all: Array = app.modules.studio.workspaces.refresh()
+    for info: Dictionary in all:
+        var owner: String = info.computer
+        var slot: int = space.slot_for(info.token)
+        var status := Apps.status(info,slot != -1)
+        var item := _entry(info,space,status)
+        item.token = info.token
+        item.action = "Reattach" if slot == -1 else ("Restore" if status == "Minimized" else "Focus")
+        var rank := 62 if owner == space.computer else 51
+        index.add(item,"running window windows " + Apps.keywords(info) + " " + info.get("exe","") + " " + info.get("title",""),rank)
+        seen[[owner,info.kind,int(info.instance)]] = true
+    for owner: String in [""] + sessions.records.keys():
+        for saved: Dictionary in sessions.recent(owner):
+            if not Apps.valid(saved) or seen.has([owner,saved.kind,int(saved.instance)]): continue
+            var info := saved.duplicate()
+            info.computer = owner
+            var item := _entry(info,space,"Recent")
+            item.action = "Reopen"
+            index.add(item,"closed window windows profile session " + Apps.keywords(info),15 if owner == space.computer else 8)
+    # A direct Personal route keeps profiles made before corners accessible
+    # even when neither the dock nor any Personal window is open.
+    index.add({"type":"personal","tag":"Personal","symbol":"desktop_browser","title":"Personal apps",
+        "detail":"Open the personal app picker outside work corners","action":"Choose app"},"personal computer profile browser t3 phone",16)
+    for item in Apps.APPS:
+        var owner: String = space.computer
+        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":item[1],"kind":item[0],"owner":owner,
+            "detail":space.title(owner)+"   ·   Open or resume","action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
+    for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:
+        index.add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
+            "detail":app.db.project().name if tool[2]=="codex" else "All corners"},tool[3],24)
+
+static func _entry(info: Dictionary, space, status: String) -> Dictionary:
+    var owner: String = info.computer
+    var key: String = space.sessions.corner(owner)
+    var title: String = space.sessions.window_title(info)
+    var detail: String = space.title(owner)
+    if owner: detail += "   ·   " + space.sessions.description(owner)
+    var result := {"type":"window","tag":status,"symbol":Apps.choice(info.kind)[2],"title":title,"detail":detail,
+        "owner":owner,"kind":info.kind,"instance":int(info.get("instance",0)),"app_name":Apps.name_of(info)}
+    if key: result.key = key
+    if space.sessions.linked(owner):
+        var id: String = space.sessions.desk_id(owner)
+        if space.desk.app.db.outermost(id) != "bag": result.visit = id
+    return result
+
+static func chats(index, app, key: String, project: Dictionary, offset: int) -> void:
+    var conversations: Dictionary = project.get("chats",{})
+    var active: String = app.service.turns.get(key,{}).get("task",{}).get("chat","")
+    var order := conversations.keys()
+    order.sort_custom(func(a,b): return conversations[a].get("last",0) > conversations[b].get("last",0))
+    for id in order:
+        var chat: Dictionary = conversations[id]
+        var tag := "Pip chat"
+        var rank := 31 + offset
+        if id == active:
+            tag = "Working"
+            rank = 89
+        elif app.service.has_update(key,id):
+            tag = "New reply"
+            rank = 81
+        elif app.service.chats.draft(key,id) or app.modules.studio.prompt.files.has_items(key,id): tag = "Draft"
+        var title: String = chat.get("name","Conversation")
+        var activity := "running" if id == active else ("unread" if tag == "New reply" else "")
+        index.add({"type":"chat","key":key,"chat":id,"title":title,"tag":tag,"action":"View chat",
+            "detail":project.name+"   ·   Pip with Codex","symbol":"agent"},"conversation thread prompt chat chats agent agents workers task "+activity,rank)

@@ -42,6 +42,7 @@ var _waiting_until := 0
 # A fixed-size client is fitted without distorting its aspect or its input.
 var allocated := Rect2()
 var _restore_float := {}
+var pending_place := {}
 var _last_target := Vector2i.ZERO
 var _selected := false
 var _grabbing_tile := false
@@ -104,6 +105,7 @@ func _disconnect() -> void:
     forget(slot)
 
 func forget(slot: int) -> void:
+    pending_place.clear()
     _places.erase(slot)
     _restore.erase(slot)
     _restore_float.clear()
@@ -147,7 +149,12 @@ func refresh(screen, info: Dictionary) -> void:
     if _texture != screen.video.albedo_texture:
         _texture = screen.video.albedo_texture
         queue_redraw()
-    _caption.text = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
+    var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
+    if desk.workspace and desk.workspace.sessions and info.has("kind"):
+        if _caption.size.x < 162.:
+            title = desk.workspace.Apps.name_of(info)
+        else: title = desk.workspace.sessions.window_title(info)
+    if _caption.text != title: _caption.text = title
     if changed or can_resize != _resize_ok:
         _resize_ok = can_resize
         source = screen.region
@@ -158,6 +165,17 @@ func refresh(screen, info: Dictionary) -> void:
                 _restore_float.pixels = _full
                 _restore_float.at = ((_room() - Vector2(source.size) - Vector2(0,_header))*.5).max(Vector2.ZERO) + Vector2.ONE * MARGIN
         refit()
+    # Wait until the client supplies real geometry. A tiled or snapped app
+    # should keep its preferred free position for a later switch to Floating.
+    if pending_place and live and source.has_area():
+        var place := pending_place
+        pending_place = {}
+        if allocated.has_area():
+            _restore_float = place
+        else:
+            _places[id] = place.at
+            if _resize_ok: _send_size(place.pixels)
+            refit()
     if _requested != Vector2i.ZERO and now > _waiting_until:
         _requested = Vector2i.ZERO
         warn("The app kept its previous size.")
@@ -182,7 +200,9 @@ func refit() -> void:
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     _title_scale = clampf(roundf(density.y * 4.) / 4., 1., 1.75)
     var fixed := allocated.has_area()
-    if fixed: _title_scale = minf(_title_scale,allocated.size.x / 192.)
+    # Reserve enough space for a full app name and its instance number in
+    # the smallest ten-tile grid, including when the canvas is downscaled.
+    if fixed: _title_scale = minf(_title_scale,allocated.size.x / 304.)
     _header = roundf(BAR * _title_scale)
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
@@ -190,7 +210,7 @@ func refit() -> void:
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if ratio == 1. else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
-    _title_scale = minf(_title_scale, frame.x / (192. if desk.workspace else 144.))
+    _title_scale = minf(_title_scale, frame.x / (304. if desk.workspace else 144.))
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     display_rect.size = extent
@@ -346,12 +366,16 @@ func handle(event: InputEventMouse) -> bool:
                 if desk.workspace and _moved:
                     desk.workspace.drop_title(id, at, _grabbing_tile)
                 if not allocated.has_area(): _places[id] = bounds.position
+                if desk.workspace and _moved and not _grabbing_tile and not _locked():
+                    desk.workspace.places.save_flat(id,bounds.position,_requested if _requested != Vector2i.ZERO else _full)
             elif _preview != _from:
                 if desk.workspace: desk.workspace.unsnap(id)
                 allocated = Rect2()
                 _restore_float.clear()
                 _restore.erase(id)
                 _request(_client_size(_preview), _preview.position)
+                if desk.workspace:
+                    desk.workspace.places.save_flat(id,_places.get(id,bounds.position),_requested if _requested != Vector2i.ZERO else _full)
             queue_redraw()
         return true
     var edge := _edge_at(at)

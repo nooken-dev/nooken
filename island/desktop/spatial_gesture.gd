@@ -89,6 +89,7 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
         var pick := _button == MOUSE_BUTTON_RIGHT
         _release()
         desk.selected = id
+        if not tap and desk.workspace: desk.workspace.places.save_screen(id)
         if tap:
             if pick: desk.pick_window(id)
             else: desk.focus_screen(id)

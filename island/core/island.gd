@@ -285,6 +285,15 @@ func open_desktop():
 func _input(event:InputEvent):
     if not initialized or busy:return
     if is_instance_valid(file_picker) and file_picker.visible:return
+    if not mode and feeds.nested and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed:
+        if event.alt_pressed and not event.shift_pressed and event.keycode==KEY_K:
+            modules.quick_find.toggle()
+            consume()
+            return
+        if monitors.is_focused() and event.shift_pressed and not event.alt_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6:
+            modules.studio.activate_index(event.keycode-KEY_1,true)
+            consume()
+            return
     if not mode and feeds.nested and event is InputEventKey and event.keycode==KEY_F8 and event.ctrl_pressed:
         if event.pressed and not event.echo:
             monitors.cycle_app(-1 if event.shift_pressed else 1)
@@ -550,22 +559,38 @@ func _unhandled_input(event:InputEvent):
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
     if feeds.nested:
-        var computer: String = params.get("computer",args.get("id","") if mode=="computer" else "")
+        var space = monitors.workspace
+        if page in ["quick_find","codex_tasks","window_name"] and monitors.is_focused():
+            params=params.duplicate()
+            if monitors.mode==monitors.Mode.USE:
+                params.return_window=feeds.info(monitors.selected).get("token","")
+                params.return_flat=monitors.close_up
+            elif monitors.mode==monitors.Mode.PICK:params.return_picker=space.computer
+        var owner: String = space.computer
+        # Physical computer buttons carry an object ID. Restoring a profile
+        # (including a former desk) carries its immutable session ID instead.
+        if params.has("owner"): owner = params.owner
+        elif params.has("computer"): owner = space.sessions.for_desk(params.computer)
+        elif mode=="computer": owner = space.sessions.for_desk(args.id)
+        elif mode=="board" and db.projects.has(modules.board.project):
+            owner = space.local_for(modules.board.project)
+        elif mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative"):
+            owner = space.local_for(db.active)
         if page=="linux_apps":
             if mode:close_all()
-            monitors.workspace.pick(computer)
+            space.pick(owner)
             return
-        if page=="linux_app":
-            monitors.open_linux(params.kind,computer)
+        if page in ["linux_app","linux_window"]:
+            space.launch(params.kind,owner,false,-1,params)
             return
         if page=="linux_agent" or (page=="t3" and params.get("native","t3")=="t3"):
-            monitors.open_linux("opencode" if page=="linux_agent" else "t3",computer)
+            space.launch("opencode" if page=="linux_agent" else "t3",owner)
             return
-        if (page=="browser" and (params.is_empty() or params.has("address") or params.has("computer"))) or (page=="t3" and params.get("native")=="browser"):
-            monitors.open_linux("firefox",computer)
+        if page=="browser" or (page=="t3" and params.get("native") in ["browser","edge","chrome"]):
+            space.launch("firefox",owner,false,-1,params)
             return
-        if page=="editor" and params.is_empty():
-            monitors.open_linux("editor",computer)
+        if page=="editor" and not params.has("asset"):
+            space.launch("editor",owner,false,-1,params)
             return
     if page=="":
         close_all()
@@ -625,6 +650,16 @@ func _navigate(page:String,params:Dictionary):
             if mode==page:modules.studio.remember(mode,args)
 
 func back():
+    if mode in ["quick_find","codex_tasks","window_name"] and feeds.nested and (args.has("return_window") or args.has("return_picker")):
+        var from=args
+        close_all()
+        if from.has("return_picker"):
+            monitors.workspace.pick(from.return_picker)
+            return
+        var id:int=monitors.workspace.slot_for(from.return_window)
+        if id>=0 and feeds.info(id).get("state") in ["live","starting"]:
+            monitors.focus_screen(id,from.get("return_flat",true))
+        return
     if trail:
         var prev=trail.pop_back()
         _navigate(prev[0],prev[1])
@@ -705,7 +740,9 @@ func label_for(id:String) -> String:
         "board":return "Research board"
         "computer":
             var first:=Desktop.first(o)
-            return (Desktop.title(first) if first else "Work")+" · "+db.title(id)
+            if feeds.nested and first=="wechat":first=""
+            var label:String="Firefox" if feeds.nested and first=="browser" else (Desktop.title(first) if first else "Work")
+            return label+" · "+db.title(id)
         "link":return "Open "+db.title(id)
         "code_pin":return "Edit "+db.title(id)
         _:return db.title(id)

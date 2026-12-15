@@ -12,7 +12,7 @@ use session::Launch;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::{CStr, c_char, c_void},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     rc::Rc,
     time::{Duration, Instant},
@@ -103,6 +103,7 @@ struct Client {
     created: Instant,
     unmapped_at: Option<Instant>,
     mapped: bool,
+    close_when_mapped: bool,
     closed: bool,
     error: Option<String>,
     size: (i32, i32),
@@ -140,7 +141,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
 }
 
 impl Client {
-    fn launch(api: Rc<Api>, launch: Launch) -> Result<Self, String> {
+    fn launch(api: Rc<Api>, launch: Launch, root: &Path) -> Result<Self, String> {
         let (exe, args, w, h) = application(&launch.kind)?;
         // SAFETY: arguments are fixed, and this object exclusively owns the
         // returned server until Drop. All calls stay on Godot's main thread.
@@ -161,6 +162,7 @@ impl Client {
             created: Instant::now(),
             unmapped_at: None,
             mapped: false,
+            close_when_mapped: false,
             closed: false,
             error: None,
             size: (0, 0),
@@ -182,7 +184,6 @@ impl Client {
         };
         let mut command = Command::new(&binary);
         command
-            .args(args)
             .env("WAYLAND_DISPLAY", socket)
             .env_remove("WAYLAND_SOCKET")
             .env_remove("DISPLAY")
@@ -200,20 +201,14 @@ impl Client {
             .env("NO_AT_BRIDGE", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::null());
-        let cwd = std::env::var_os("PUFFIN_PROJECT")
-            .map(PathBuf::from)
-            .filter(|p| {
-                p.is_absolute() && p.is_dir() && matches!(kind, "terminal" | "codex" | "opencode")
-            })
-            .unwrap_or(home);
-        command.current_dir(cwd);
+        let project = std::env::var_os("PUFFIN_PROJECT").map(PathBuf::from);
         if !binary.is_file() {
             return Err(format!("Install {exe} first. See docs/Linux.md."));
         }
         client
             .launch
-            .configure(&mut command)
-            .map_err(|e| format!("Cannot prepare {exe} profile: {e}"))?;
+            .configure(&mut command, args, &home, project.as_deref(), root)
+            .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
         client.child = Some(
             command
                 .spawn()
@@ -266,6 +261,20 @@ impl Client {
             }
         } else if state > 0 {
             self.mapped = true;
+            if self.close_when_mapped {
+                self.request_close();
+            }
+        }
+    }
+
+    fn request_close(&mut self) {
+        // There is no xdg_toplevel to receive a close during startup.
+        // Deliver it once after mapping, never repeatedly against a save dialog.
+        self.close_when_mapped = !self.mapped;
+        if self.mapped {
+            // SAFETY: this client owns the mapped server and only this thread
+            // dispatches its events. The app can decline the normal request.
+            unsafe { (self.api.close)(self.server) };
         }
     }
 
@@ -289,7 +298,7 @@ impl Client {
         };
         let mut info = json!({"token":token, "exe":self.exe, "kind":self.launch.kind,
             "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.child.as_ref().map(Child::id),
-            "title":if name.is_empty(){self.exe}else{&name}, "state":state,
+            "title":self.launch.title(&name,self.exe), "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
             "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames, "received":self.serial,
             "dropped":self.serial.saturating_sub(self.frames)});
@@ -372,6 +381,7 @@ impl Drop for Client {
 
 #[derive(Default)]
 pub(crate) struct Desktop {
+    root: PathBuf,
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
     clients: BTreeMap<String, Client>,
@@ -380,6 +390,10 @@ pub(crate) struct Desktop {
 }
 
 impl Desktop {
+    pub(crate) fn set_root(&mut self, root: &Path) {
+        self.root = root.to_owned();
+    }
+
     fn client(&mut self, id: i64) -> Option<&mut Client> {
         self.clients.get_mut(self.slots.get(&id)?)
     }
@@ -443,7 +457,8 @@ impl Desktop {
                     self.api = Some(Rc::new(Api::load()?));
                 }
                 let token = uuid::Uuid::new_v4().simple().to_string();
-                let client = Client::launch(self.api.as_ref().unwrap().clone(), launch)?;
+                let client =
+                    Client::launch(self.api.as_ref().unwrap().clone(), launch, &self.root)?;
                 let reply = json!({"started":true, "token":token,
                     "computer":client.launch.computer, "instance":client.launch.instance});
                 self.clients.insert(token, client);
@@ -547,10 +562,7 @@ impl Desktop {
             }
             "close" => {
                 let c = self.client(slot).filter(|c| !c.closed).ok_or(GONE)?;
-                // SAFETY: request xdg_toplevel.close. The app can decline.
-                unsafe {
-                    (c.api.close)(c.server);
-                }
+                c.request_close();
             }
             "release" => {
                 if self.active == Some(slot) {

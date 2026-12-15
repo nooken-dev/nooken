@@ -34,6 +34,9 @@ var actions:={}
 var source_view:TextEdit
 var write_for_turn:=false
 var key:=""
+var _chat_id:=""
+var _shown_turn:=0
+var _pressed_turn:=-1
 var _previous_count:=-1
 var _last_streamed:=""
 var _refresh:=false
@@ -51,59 +54,81 @@ func setup(controller,corners):
     jobs.agent_changed.connect(_on_reply)
     app.screen_change.connect(_screen)
 
-func _screen(before:String,after:String):
+func _screen(before:String,_after:String):
     if desk.active():
         desk.leave()
         return
     if before!="codex":return
     save_draft()
-    if after!="codex":clear_session()
+    clear_session()
 
 func clear_session():
     write_for_turn=false
     _last_limit=24
     key="";field=null;scroll=null;feed=null;status=null;note=null;latest=null
+    _chat_id=""
+    _pressed_turn=-1
     elsewhere=null
     _refresh=false
 
 func follow_task():
     app.open("codex_tasks")
 
-func read_latest():
-    if key and jobs.unseen.has(key) and jobs.unseen[key].get("chat","")==db.projects[key].chat:
-        jobs.mark_read(key)
+func begin_composer():
+    _chat_id=db.projects[key].chat
+    jobs.mark_read(key,_chat_id)
+
+func _current()->bool:
+    return key!="" and key==db.active and db.project().chat==_chat_id and is_instance_valid(field)
+
+func _owns_turn()->bool:
+    return jobs.turns.has(key) and jobs.turns[key].task.chat==_chat_id
 
 func save_draft():
-    if not is_instance_valid(field) or not key:return
+    if not is_instance_valid(field) or not key or db.projects[key].chat!=_chat_id:return
     var addr=files.address(key)
-    var old:String=jobs.chats.current(key).get("draft","")
-    if field.text==old:return
-    jobs.chats.keep_draft(key,field.text)
+    var old:String=jobs.chats.draft(key,_chat_id)
+    if not _chat_id and not field.text.strip_edges() and files.tray(key):
+        # An attachment without a message still belongs to this draft alone.
+        jobs.chats.create(key,files.tray(key)[0].title)
+    elif field.text==old:return
+    if not jobs.chats.keep_draft(key,field.text):
+        app.toast.call_deferred("Draft over 128 KiB. Shorten it before you quit to save these changes.","help")
+    _chat_id=db.projects[key].chat
     files.relocate(addr,key)
     db.persist("projects",db.projects)
 
 func conversation(params:Dictionary):
     key=db.active
     jobs.chats.ensure(key)
+    var target:String=params.get("chat","")
+    if params.get("latest_task",false) and db.tasks.get(key,[]):
+        target=db.tasks[key].back().get("chat","")
+    if target:
+        if db.project().chats.has(target):
+            jobs.chats.select(key,target)
+            db.persist("projects",db.projects)
+        else:
+            app.open("chats",{},false)
+            app.toast("This chat is no longer in this corner.","agent")
+            return
     if params.get("file","") or params.get("selection",""):
         files.add_editor(key,params)
-        app.args={}
-    if params.get("latest_task",false) and db.tasks.get(key,[]):
-        jobs.chats.select(key,db.tasks[key].back().get("chat",""))
-        db.persist("projects",db.projects)
-        app.args={}
-    read_latest()
-    var root=ui.window("Codex",928,888,"",true)
+    # History and attachment pickers return to the current selection. A link
+    # must never select the old conversation again when navigating back.
+    app.args={}
+    begin_composer()
+    var root=ui.window("Pip chat",928,888,"Powered by Codex",true)
     var header=root.get_child(0)
     var tasks=U.button(header,"Tasks",follow_task,U.FOG,U.INK,"work",43,14,16,17)
     header.move_child(tasks,-2)
     chat_button=U.button(header,"Chats",app.open.bind("chats"),U.FOG,U.INK,"history",43,14,16,17)
     header.move_child(chat_button,-2)
-    var code=U.button(header,"Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",43,14,16,17)
+    var code=U.button(header,"Mousepad" if app.feeds.nested else "Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",43,14,16,17)
     header.move_child(code,-2)
     var desktop=U.button(header,"T3 Code",app.open.bind("t3"),U.WHITE,U.INK,ui.badge("t3"),43,14,16,17)
     desktop.name="UseDesktopT3"
-    desktop.tooltip_text="Use your T3 Code desktop app. This chat stays with Pip."
+    desktop.tooltip_text="Open T3 Code. Your conversations with Pip stay here."
     header.move_child(desktop,-2)
     var card=U.sheet(root,U.MINT,21,13,8,0)
     var bar=U.row(card,12)
@@ -127,7 +152,7 @@ func conversation(params:Dictionary):
     attach=U.sheet(compose,U.SEA,16,12,4,0)
     files.render(key,attach)
     field=U.text_box(compose,"Ask about this project or describe a change…",112.)
-    field.text=jobs.chats.current(key).get("draft","")
+    field.text=jobs.chats.draft(key,_chat_id)
     field.caret_blink=true
     var controls=U.row(compose,9)
     attach_button=U.round_btn(controls,"plus","Attach an island file",app.open.bind("codex_files"),48,U.MINT,U.PINE)
@@ -141,7 +166,7 @@ func conversation(params:Dictionary):
     edit=U.button(controls,"Read only",_toggle,U.FOG,U.INK,"lock",49,14,15,17)
     var tips=U.trim(U.txt(controls,"",16,U.SOFT,750))
     tips.name="policy"
-    send=U.button(controls,"Send",_submit,U.PINE,U.WHITE,"send",50,22,17)
+    send=submit_button(controls,50,22,17,18)
     _messages(true)
     _set_buttons()
     field.grab_focus()
@@ -155,19 +180,23 @@ func _toggle():
 
 func _set_buttons():
     if not key or not is_instance_valid(send):return
-    var mine:bool=jobs.turns.has(key)
+    var busy:bool=jobs.turns.has(key)
+    var mine:=_owns_turn()
+    _shown_turn=jobs.turn_id(key) if mine else 0
     var recent:Array=jobs.chats.messages(key)
     var chat:Dictionary=jobs.chats.current(key)
     chat_name.text=chat.get("name","New conversation")
     chat_name.tooltip_text=chat_name.text
-    start.disabled=mine
-    model_button.disabled=mine
+    start.disabled=busy
+    model_button.disabled=busy
     edit.text="Can edit project" if write_for_turn else "Read only"
     edit.icon=U.Ink.line("edit" if write_for_turn else "lock",U.INK)
     edit.tooltip_text="Allow Codex to edit files in this project for this turn only." if not write_for_turn else "Switch back to read-only mode."
     edit.add_theme_stylebox_override("normal",U.plate(U.SUN if write_for_turn else U.FOG,15,14,0))
     var hint=edit.get_parent().get_node("policy")
     hint.text=("" if write_for_turn else "Ctrl ↵") if desk.active() else ("File changes allowed for this turn" if write_for_turn else "Ctrl + Enter to send")
+    if busy and not mine:
+        hint.text="Draft only" if desk.active() else "Another chat is working in this corner"
     if mine:
         hint.text="" if desk.active() else "Draft your next message while you wait"
         if is_instance_valid(stream_badge):stream_badge.text=jobs.summary(key)
@@ -175,8 +204,8 @@ func _set_buttons():
     _others()
     var stopping:bool=mine and jobs.turns[key].stopping
     send.text=("Stopping…" if stopping else "Stop") if mine else "Send"
-    send.disabled=stopping
-    send.tooltip_text="Stop this task" if mine else "Send    Ctrl + Enter"
+    send.disabled=stopping or (busy and not mine)
+    send.tooltip_text="Stop this task" if mine else ("Wait for the other chat in this corner." if busy else "Send    Ctrl + Enter")
     send.icon=U.Ink.line("stop" if mine else "send",U.WHITE)
     send.add_theme_stylebox_override("normal",U.plate(U.CORAL if mine else U.PINE,17,22,0))
     status.text=jobs.summary(key) if mine else ("Ready" if db.info.apps.codex else "Not installed")
@@ -188,35 +217,53 @@ func _others():
     if not is_instance_valid(elsewhere):return
     var others:int=jobs.turns.size()-int(jobs.turns.has(key))
     var updates:int=jobs.unseen.size()-int(jobs.unseen.has(key))
-    elsewhere.visible=others+updates>0
+    var other_chat:bool=jobs.turns.has(key) and not _owns_turn()
+    var unread:bool=jobs.unseen.has(key)
+    elsewhere.visible=other_chat or unread or others+updates>0
     if not elsewhere.visible:return
     var summary:=[]
-    if others:summary.append("%d active"%others)
-    if updates:summary.append("%d new"%updates)
-    elsewhere.text="Other corners    ·    "+"   ·   ".join(summary)+"    ›"
+    if other_chat:summary.append("Working in another chat")
+    if unread:summary.append("New reply in this corner")
+    if others:summary.append("%d active elsewhere"%others)
+    if updates:summary.append("%d new elsewhere"%updates)
+    elsewhere.text="Tasks    ·    "+"   ·   ".join(summary)+"    ›"
 
 func _new_chat():
-    if not key or jobs.turns.has(key):return
+    if not jobs.turns.has(key):_open_chat("")
+
+func _open_chat(target:String):
+    if not _current() or (target and not db.project().chats.has(target)):return
     save_draft()
-    jobs.chats.select(key,"")
+    jobs.chats.select(key,target)
+    begin_composer()
     db.persist("projects",db.projects)
     write_for_turn=false
-    field.clear()
+    _last_limit=24
+    field.text=jobs.chats.draft(key,_chat_id)
     files.render(key,attach)
     _messages(true)
     _set_buttons()
     field.grab_focus()
 
-func _submit():
-    if jobs.turns.has(key):
-        jobs.stop_turn(key)
-        note.text="Stopping…"
-        send.disabled=true
+func submit_button(parent:Control,height:int,padding:int,radius:int,px:int)->Button:
+    var button=U.button(parent,"Send",Callable(),U.PINE,U.WHITE,"send",height,padding,radius,px)
+    # Capture the action on press. A completion before release must never
+    # turn a Stop click into a Send of the player's next unsent draft.
+    button.button_down.connect(func():_pressed_turn=_shown_turn)
+    button.pressed.connect(_submit.bind(button))
+    return button
+
+func _submit(source:Button):
+    var expected:=_pressed_turn if _pressed_turn>=0 else _shown_turn
+    _pressed_turn=-1
+    if source!=send or source.disabled or not _current():return
+    if expected:
+        if _owns_turn():jobs.stop_turn(key,expected)
         return
     send_prompt()
 
 func send_prompt():
-    if not is_instance_valid(field) or not key or key!=db.active:return
+    if not _current():return
     if jobs.turns.has(key):
         app.toast("Wait for the current turn in this corner.","agent")
         return
@@ -234,6 +281,7 @@ func send_prompt():
     var addr=files.address(key)
     var error:String=jobs.agent(text,write_for_turn,snapshot.photos,snapshot.labels,plain)
     if error:app.toast(error,"help");return
+    _chat_id=db.project().chat
     files.trays.erase(addr)
     field.clear()
     write_for_turn=false
@@ -256,8 +304,12 @@ func _sync():
     _refresh=false
     if not key or not is_instance_valid(feed) or (app.mode!="codex" and not desk.active(app.mode)):return
     var entries:Array=jobs.chats.messages(key)
-    if not entries:return
-    if jobs.unseen.has(key):read_latest()
+    if not _current():return
+    var updated:bool=jobs.has_update(key,_chat_id)
+    if updated:jobs.mark_read(key,_chat_id)
+    if not entries or (not updated and not _owns_turn() and entries.size()==_previous_count and not is_instance_valid(latest)):
+        _set_buttons()
+        return
     var last=entries.back()
     var bar=scroll.get_v_scroll_bar()
     var follow=bar.value+bar.page+54.>=bar.max_value
@@ -290,9 +342,9 @@ func _messages(follow:bool):
     var chat:Dictionary=jobs.chats.current(key)
     if chat.has("parent") and db.projects[key].chats.has(chat.parent):
         var parent=db.projects[key].chats[chat.parent]
-        var from=U.button(feed,"Branch of "+parent.name,history._select.bind(chat.parent),U.SEA,U.PINE,"split",43,13,16,17)
+        var from=U.button(feed,"Branch of "+parent.name,_open_chat.bind(chat.parent),U.SEA,U.PINE,"split",43,13,16,17)
         from.clip_text=true
-        from.disabled=jobs.turns.has(key)
+        from.tooltip_text="Open the original conversation"
     var earliest=maxi(0,all.size()-_last_limit)
     if earliest:U.button(feed,"Earlier messages",_older,U.FOG,U.INK,"up",42,11,15,16)
     for index in range(earliest,all.size()):
@@ -318,9 +370,13 @@ func _older():
     scroll.scroll_vertical=0
 
 func _example(text:String):
-    field.text=text
+    if not _current():return
     field.grab_focus()
-    field.set_caret_column(text.length())
+    field.deselect()
+    field.set_caret_line(field.get_line_count()-1)
+    field.set_caret_column(field.get_line(field.get_caret_line()).length())
+    if field.text!=text and not field.text.ends_with("\n\n"+text):
+        field.insert_text_at_caret(("\n\n" if field.text else "")+text)
 
 func _separator(text:String):
     U.txt(feed,text,16,U.SOFT,830,HORIZONTAL_ALIGNMENT_CENTER)
@@ -358,7 +414,7 @@ func _one(item:Dictionary):
     U.gap(line)
     if not desk.active():U.txt(line,_date(item.get("when",0.)),15,U.SOFT,750)
     U.round_btn(line,"copy","Copy prompt",_copy.bind(item.prompt),32,U.CLEAR)
-    U.round_btn(line,"edit","Use as draft",_example.bind(item.prompt),32,U.CLEAR)
+    U.round_btn(line,"edit","Use as draft",_example.bind(item.get("plain",item.prompt)),32,U.CLEAR)
     _text(a,item.get("plain",item.prompt))
     if item.get("labels",[]):
         var details=U.button(a,"Included   ·   "+",  ".join(item.labels),app.open.bind("message_content",{"task":item}),U.WHITE,U.PINE,"file",42,12,15,16)
@@ -398,7 +454,7 @@ func _one(item:Dictionary):
             var btn=U.button(b,relative,app.open.bind("editor",open_params),U.FOG,U.INK,"file",43,10,14,16)
             btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
             btn.clip_text=true
-            btn.tooltip_text="Open "+relative+" in Workbench"
+            btn.tooltip_text="Open "+relative+(" in Mousepad" if app.feeds.nested else " in Workbench")
 
 func _save_reply(item:Dictionary):
     var timestamp=_date(item.get("when",Time.get_unix_time_from_system())).replace("/","-").replace(":","-").replace("   "," ")

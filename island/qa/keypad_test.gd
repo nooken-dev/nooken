@@ -159,12 +159,12 @@ func _layout() -> Array:
     return Layout.bank(game.db.projects.studio)
 
 func _choose(which: String) -> void:
-    var label: String = Layout.ACTIONS[pad.keys[pad.selected].action][0]
+    var label: String = Layout.default_label(pad.keys[pad.selected].action)
     await click("Change · " + label)
     check(pad.inspector.page == "actions", "Choose an action from the key editor")
     if which == "web":
         await capture("actions")
-    await click("Resume other" if which == "corner" else Layout.ACTIONS[which][0])
+    await click("Resume other" if which == "corner" else Layout.default_label(which))
     check(pad.keys[pad.selected].action == which, "Select " + which)
 
 func scenarios() -> void:
@@ -290,7 +290,7 @@ func interruption() -> void:
     await settle()
     await click("Edit draft")
     await settle()
-    check(pad.editing and pad.keys[3].label == "Unfinished" and _layout()[3].label == "Codex", "Reopen staged edits without mutating live keys")
+    check(pad.editing and pad.keys[3].label == "Unfinished" and _layout()[3].label == Layout.default_label("codex"), "Reopen staged edits without mutating live keys")
     await click("Cancel")
     await capture("cancel")
     await click("Keep editing")
@@ -298,7 +298,7 @@ func interruption() -> void:
     await click("Cancel")
     await click("Discard changes")
     await capture("revert")
-    check(not pad.editing and not pad.dirty() and pad.keys[3].label == "Codex", "Discard restores the last saved keymap")
+    check(not pad.editing and not pad.dirty() and pad.keys[3].label == Layout.default_label("codex"), "Discard restores the last saved keymap")
 
 func behavior() -> void:
     var db = game.db

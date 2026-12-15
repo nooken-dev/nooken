@@ -2,6 +2,9 @@ extends RefCounted
 ## Local chat IDs are stable even before the CLI has accepted a task. A branch
 ## records its source only until the CLI acknowledges a new, separate thread.
 var db
+# The on-disk draft limit is in UTF-8 bytes. A long paste can exceed it
+# even when its character count looks small. Keep that edit until shortened.
+var _long_drafts:={}
 
 func setup(database):
     db=database
@@ -77,6 +80,7 @@ func on_start(key:String,label:String)->String:
     var chat=current(key)
     chat.last=Time.get_unix_time_from_system()
     chat.erase("draft")
+    _long_drafts.erase(key+"@"+project.chat)
     return project.chat
 
 func on_thread(key:String,task:Dictionary,thread:String):
@@ -87,13 +91,22 @@ func on_thread(key:String,task:Dictionary,thread:String):
     if project.chat==task.chat:project.thread=thread
     task.thread=thread
 
-func keep_draft(key:String,body:String):
-    if not key or not db.projects.has(key):return
+func draft(key:String,id:String)->String:
+    return _long_drafts.get(key+"@"+id,db.projects[key].chats.get(id,{}).get("draft",""))
+
+func keep_draft(key:String,body:String)->bool:
+    if not key or not db.projects.has(key):return false
     var entry=current(key)
     if not entry:
-        if not body.strip_edges():return
+        if not body.strip_edges():return true
         create(key,body)
         entry=current(key)
-    if body and body.to_utf8_buffer().size()<=131072:entry.draft=body
+    var address:String=key+"@"+db.projects[key].chat
+    if body.to_utf8_buffer().size()>131072:
+        _long_drafts[address]=body
+        return false
+    _long_drafts.erase(address)
+    if body:entry.draft=body
     else:entry.erase("draft")
+    return true
 

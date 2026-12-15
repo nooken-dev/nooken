@@ -89,7 +89,7 @@ func trigger(index: int, id := "") -> bool:
     if app.mode == "":
         if app.sound.typing_enabled(project):app.sound.keystroke(project)
         else:app.sound.cue("click")
-    return actions.run(project, key)
+    return actions.run(project, key, db.objects.get(id,{}).get("computer",""))
 
 func dirty() -> bool:
     return not drafts.is_empty() or (editing and changed_count() > 0)
@@ -111,6 +111,8 @@ func _leave(previous: String, _next: String) -> void:
 func open_pad(params: Dictionary) -> void:
     source = params.get("id", "")
     corner = Layout.corner_for(db, db.objects.get(source, {}))
+    if not source and params.get("edit",false) and db.projects.has(params.get("corner","")):
+        corner = params.corner
     saved = Layout.bank(db.projects[corner])
     keys = saved.duplicate(true)
     selected = clampi(int(params.get("index", 0)), 0, 8)
@@ -146,6 +148,9 @@ func _cancel() -> void:
         _footer()
         return
     editing = false
+    if app.args.has("corner"):
+        app.back()
+        return
     app.args.erase("edit")
     saved = Layout.bank(db.projects[corner])
     keys = saved.duplicate(true)
@@ -183,7 +188,7 @@ func save() -> bool:
         for key in normalized:
             key.label = str(key.label).strip_edges()
             if not key.label:
-                key.label = Layout.ACTIONS[key.action][0]
+                key.label = Layout.default_label(key.action)
             if key.action == "web":
                 key.addresses = "\n".join(actions.urls(key))
             elif key.action == "draft":
@@ -201,8 +206,11 @@ func save() -> bool:
         keys = saved.duplicate(true)
         _refresh()
     editing = false
-    app.args.erase("edit")
-    _compose()
+    if app.args.has("corner"):
+        app.back()
+    else:
+        app.args.erase("edit")
+        _compose()
     if count:
         app.toast("Saved %d key%s in %s" % [count, "" if count == 1 else "s", project.name], "check")
     return true
@@ -248,12 +256,14 @@ func _header(parent: Control) -> void:
     var name: String = "Shared by this corner’s keyboards"
     if item.get("kind") == "keyboard":
         name = "On this keyboard and its desk pad"
-    U.trim(U.txt(legend, "Drag to swap or tap a key to change its action." if editing else name, 17, U.SOFT, 740))
+    var instructions := "Drag to swap or tap a key to change its action." if editing else name
+    if app.args.has("corner"): instructions = db.projects[corner].name+"  ·  "+instructions
+    U.trim(U.txt(legend, instructions, 17, U.SOFT, 740))
     if editing:
         controls.count = U.txt(line, "", 18, U.PINE, 870)
         controls.swap = U.button(line, "Swap", _swap_mode, U.SEA, U.PINE, "move", 47, 15)
         controls.swap.tooltip_text = "Swap this key with another"
-        controls.cancel = U.button(line, "Try keys", _cancel, U.FOG, U.INK, "back", 47, 15)
+        controls.cancel = U.button(line, _return_label(), _cancel, U.FOG, U.INK, "back", 47, 15)
     else:
         U.button(line, "Edit draft" if drafts.has(corner) else "Edit keys", edit_layout, U.SUN, U.INK, "edit", 47, 15)
         U.round_btn(line, "close", "Back to island", app.back, 47, U.FOG, U.INK)
@@ -324,12 +334,15 @@ func _footer() -> void:
         U.button(line, "Save keys", save, U.PINE, U.WHITE, "check", 50, 23)
         _status()
 
+func _return_label() -> String:
+    return "Back to settings" if app.args.has("corner") else "Try keys"
+
 func _status() -> void:
     if not editing:
         return
     var count := changed_count()
     controls.count.text = "%d unsaved" % count if count else ""
-    controls.cancel.text = "Cancel" if count else "Try keys"
+    controls.cancel.text = "Cancel" if count else _return_label()
     controls.swap.text = "Pick another key" if swapping else "Swap"
     if confirm or not is_instance_valid(controls.get("note")):
         return

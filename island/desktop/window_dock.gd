@@ -1,6 +1,7 @@
 extends Control
 ## The shelf stays available after the last window is minimized. One set
 ## of tasks per computer, with an explicit switcher for other workspaces.
+const Apps = preload("res://desktop/linux_apps.gd")
 const U = preload("res://ui/paint.gd")
 const HEIGHT := 70.
 const INK := Color("143b3c")
@@ -10,12 +11,23 @@ var menu: PanelContainer
 var _captured := false
 var _last := ""
 var _tasks := {}
+var _running := 0
+var _unread := 0
 
 func setup(manager) -> void:
     space = manager
+    space.desk.app.service.agent_changed.connect(_progress)
+    _unread = space.desk.app.service.update_count()
     name = "WindowDock"
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
+
+func _progress(_key: String) -> void:
+    var jobs = space.desk.app.service
+    if _running == jobs.turns.size() and _unread == jobs.update_count(): return
+    _running = jobs.turns.size()
+    _unread = jobs.update_count()
+    refresh()
 
 func dismiss() -> bool:
     if not is_instance_valid(menu): return false
@@ -33,9 +45,7 @@ func _owners() -> Array[String]:
     return owners
 
 func _choice(kind: String) -> Array:
-    for item in space.desk.controls.LINUX_APPS:
-        if item[0] == kind: return item
-    return [kind,kind,"laptop"]
+    return Apps.choice(kind)
 
 func _place(panel: Control, at: Vector2) -> void:
     panel.size = panel.get_combined_minimum_size()
@@ -55,10 +65,10 @@ func refresh() -> void:
     if not visible:
         dismiss()
         return
-    var key := str([size,space.computer,space.title(space.computer),space.tiled,space.showing,desk.selected,ids,owners])
+    var key := str([size,space.computer,space.title(space.computer),space.tiled,space.showing,desk.selected,ids,owners,_running,_unread])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token,space.hidden(id)])
+        key += str([info.token,space.hidden(id),space.sessions.nickname(info)])
         if is_instance_valid(_tasks.get(id)): _tasks[id].tooltip_text = _tip(id)
     if key == _last and is_instance_valid(bar): return
     _last = key
@@ -81,7 +91,8 @@ func refresh() -> void:
     U.trim(U.txt(identity,space.title(space.computer),16,U.WHITE,820))
     U.glyph(identity,"up" if space.showing else "down",15.,U.MINT)
     if ids: _line(row)
-    var room := size.x - (790. if space.showing else 1178.)
+    var room := size.x - (881. if space.showing else 1230.)
+    if space.showing and _running + _unread: room -= 114.
     var width := clampf(floorf(room / maxi(1,ids.size())),40.,164.)
     for id in ids: _task(row,id,width)
     var add := U.button(row,"New" if space.showing else "",_new_window,U.MINT,U.PINE,"plus",40,12 if space.showing else 0,14,16)
@@ -89,7 +100,17 @@ func refresh() -> void:
     add.tooltip_text = "Open another window on " + space.title(space.computer)
     add.accessibility_name = add.tooltip_text
     add.custom_minimum_size.x = 40.
+    var find := U.button(row,"Find" if space.showing else "",desk.app.open.bind("quick_find"),U.GHOST,U.WHITE,"find",40,10 if space.showing else 0,14,16)
+    find.name = "FindWindows"
+    find.custom_minimum_size.x = 40.
+    find.tooltip_text = "Find windows, apps and chats in all corners    Ctrl + Alt + K"
+    find.accessibility_name = find.tooltip_text
     if space.showing:
+        if _running + _unread:
+            var pip := U.button(row,"Pip "+str(_running+_unread),desk.app.open.bind("codex_tasks"),U.SUN if _unread else U.SEA,U.DARK,"agent",40,10,14,16)
+            pip.name = "PipActivity"
+            pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running,_unread]
+            pip.accessibility_name = pip.tooltip_text
         _line(row)
         _mode(row,true,"Tiled","split","TileWindows")
         _mode(row,false,"Floating","copy","FloatWindows")
@@ -115,10 +136,7 @@ func _line(row: Control) -> void:
 func _tip(id: int) -> String:
     var info: Dictionary = space.feeds.info(id)
     var verb := "Restore" if space.hidden(id) else ("Minimize" if space.showing and id == space.desk.selected else "Focus")
-    var index := int(info.get("instance",0))
-    var label: String = _choice(info.get("kind",""))[1]
-    if index: label += " "+str(index+1)
-    return "%s %s   ·   %s" % [verb,label,info.get("title","")]
+    return verb + " " + space.sessions.window_title(info)
 
 func _task(row: Control, id: int, width: float) -> void:
     var info: Dictionary = space.feeds.info(id)
@@ -138,6 +156,8 @@ func _task(row: Control, id: int, width: float) -> void:
     var instance := int(info.get("instance",0))
     if width >= 117.:
         var text: String = item[1] + (" " + str(instance+1) if instance else "")
+        var alias: String = space.sessions.nickname(info)
+        if alias: text = alias
         U.trim(U.txt(group,text,16,INK if active else U.WHITE,850))
         if minimized: U.glyph(group,"up",16,U.MINT)
     elif instance:
@@ -168,12 +188,21 @@ func _position_menu(parent: Control) -> void:
 func _computers() -> void:
     if not _menu("Computers"): return
     var list := U.col(menu,5)
-    U.txt(list,"Computers",19,U.INK,920)
-    var db = space.desk.app.db
-    for owner in _owners():
+    var header := U.row(list,9)
+    U.stretch(U.txt(header,"Computers",19,U.INK,920))
+    U.button(header,"Corners",space.desk.app.open.bind("projects"),U.MINT,U.PINE,"work",37,10,12,15).name = "DockCorners"
+    var running: Array = space.all_windows()
+    var owners := _owners()
+    for info: Dictionary in running:
+        if info.computer not in owners: owners.append(info.computer)
+    var rows = list
+    if owners.size()>7:
+        rows = U.stretch(U.col(U.scroll(list,445),5))
+        list.custom_minimum_size.x = 367.
+    for owner in owners:
         var label: String = space.title(owner)
-        var target := U.button(list,"",space.switch_to.bind(owner),U.MINT if owner == space.computer else U.WHITE,U.INK,"",58,0,14)
-        target.custom_minimum_size.x = 324
+        var target := U.button(rows,"",space.switch_to.bind(owner),U.MINT if owner == space.computer else U.WHITE,U.INK,"",58,0,14)
+        target.custom_minimum_size.x = 348
         target.set_meta("computer",owner)
         target.accessibility_name = "Switch to " + label
         var row := U.row(target,10)
@@ -181,9 +210,11 @@ func _computers() -> void:
         U.glyph(row,"laptop" if owner else "phone",23.,U.PINE)
         var text := U.stretch(U.col(row,-3,BoxContainer.ALIGNMENT_CENTER))
         U.trim(U.txt(text,label,17,U.INK,900))
-        var location: String = db.location(owner) if db.objects.has(owner) else "Phone and shortcuts"
+        var location: String = space.sessions.description(owner)
+        target.tooltip_text = label + "\n" + location
         U.trim(U.txt(text,location,14,U.SOFT,770))
-        U.txt(row,str(space.ids(owner).size()),16,U.PINE,850)
+        var count := running.filter(func(info): return space.belongs(info,owner)).size()
+        U.txt(row,str(count),16,U.PINE,850)
         if owner == space.computer: U.glyph(row,"check",19.,U.PINE)
     _position_menu(bar.find_child("SwitchComputer",true,false))
 

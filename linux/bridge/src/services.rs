@@ -148,14 +148,6 @@ pub mod display {
     }
 }
 
-pub mod drawer {
-    use super::*;
-
-    pub fn execute(_: &crate::jobs::Context, _: &Path, _: &Value) -> Result<Value, String> {
-        Err("The Windows project drawer is unavailable on Linux.".into())
-    }
-}
-
 pub mod handoff {
     use super::*;
 

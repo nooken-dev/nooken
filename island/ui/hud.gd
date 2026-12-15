@@ -247,13 +247,13 @@ func refresh_bar():
 func _follow_tasks():
     var jobs=app.service
     var key:String=jobs.primary_task()
-    if not key or jobs.turns.size()+jobs.unseen.size()>1:app.open("codex_tasks")
+    if not key or jobs.turns.size()+jobs.update_count()>1:app.open("codex_tasks")
     else:app.modules.studio.prompt.monitor.view_chat(key)
 
 func agent_status(_project:String):
     var jobs=app.service
     var active:int=jobs.turns.size()
-    var unread:int=jobs.unseen.size()
+    var unread:int=jobs.update_count()
     has_job=active>0
     app.stage.actor_busy=has_job
     var key:String=jobs.primary_task()
@@ -269,7 +269,7 @@ func agent_status(_project:String):
     status_text.text=line
     task_bar.tooltip_text=line
     if app.mode=="phone" and is_instance_valid(phone_status):
-        phone_status.text=line if line else db.title(db.region_of(db.area))+"   ·   "+date.text
+        phone_status.text=line if line else ("Apps · "+app.monitors.workspace.title(app.monitors.workspace.computer) if app.feeds.nested else db.title(db.region_of(db.area))+"   ·   "+date.text)
         phone_tasks.visible=active+unread>0
 
 func hover(id:String,near:String,mouse:Vector2):
@@ -433,13 +433,17 @@ func phone():
         if i==3 and preload("res://desktop/platform.gd").wayland():
             _phone_app(matrix,"t3","T3 Code","t3","t3")
             _phone_app(matrix,"work","OpenCode","linux_agent")
-            _phone_app(matrix,"desktop_browser","Screens","linux_apps")
+            _phone_app(matrix,"desktop_browser","Apps","linux_apps")
         elif i==3:
             for native:String in Desktop.APPS:
                 var desktop:Dictionary=Desktop.APPS[native]
                 _phone_app(matrix,desktop.badge,desktop.title,"t3",native)
         var entry:Array=APPS[i]
-        if preload("res://desktop/platform.gd").wayland() and entry[2]=="browser":
+        if app.feeds.nested and entry[2]=="codex":
+            _phone_app(matrix,"agent","Pip chat","codex")
+        elif app.feeds.nested and entry[2]=="search":
+            _phone_app(matrix,"find","Quick find","quick_find")
+        elif preload("res://desktop/platform.gd").wayland() and entry[2]=="browser":
             _phone_app(matrix,"browser","Firefox","browser")
         elif preload("res://desktop/platform.gd").wayland() and entry[2]=="editor":
             _phone_app(matrix,"editor","Mousepad","editor")
