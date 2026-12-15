@@ -1,0 +1,479 @@
+extends Control
+## A computer is a persistent prop, never a transient monitor number. Physical
+## monitors and flat windows share one feed and exactly one keyboard seat.
+const U = preload("res://ui/paint.gd")
+const View = preload("res://desktop/flat_window.gd")
+const Layout = preload("res://desktop/window_layout.gd")
+const Dock = preload("res://desktop/window_dock.gd")
+const GAP := 12.
+const MARGIN := 10.
+
+var desk
+var feeds
+var stack: Control
+var dock := Dock.new()
+var views := {}
+var showing := false
+var computer := ""
+var tiled := false
+var ratio := .5
+var zoomed := -1
+var _blank
+var _order: Array[int] = []
+var _front := {}
+# Store edges instead of pixel bounds so snaps survive DPI and display changes.
+var _snaps: Dictionary[int,Vector2] = {}
+var _gutter: Panel
+var _guide: Panel
+var _split := false
+var _split_hit: Control
+var _axis := -1
+var _next_check := 0
+var _membership := ""
+var _bound := {}
+
+func setup(controller) -> void:
+    desk = controller
+    feeds = desk.feeds
+    _blank = desk.flat
+    name = "Workspace"
+    mouse_filter = MOUSE_FILTER_IGNORE
+    U.fill(self)
+    theme = U.theme()
+    stack = U.layer(self)
+    _split_hit = Control.new()
+    _split_hit.name = "TileDivider"
+    _split_hit.hide()
+    add_child(_split_hit)
+    _gutter = U.panel(self,U.PAPER,3)
+    _gutter.hide()
+    _guide = U.panel(self,U.CLEAR)
+    _guide.add_theme_stylebox_override("panel", U.plate(Color("6fe5c43a"),10,0,0,0,U.MINT,3))
+    _guide.hide()
+    add_child(dock)
+    dock.setup(self)
+    _read_layout()
+
+func density() -> Vector2:
+    return Vector2(get_window().size) / get_viewport().get_visible_rect().size
+
+func room() -> Rect2:
+    var extent := Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.
+    extent.y -= ceilf(dock.HEIGHT * density().y)
+    return Rect2(Vector2.ONE*MARGIN,extent.max(Vector2(160,120)))
+
+func _read_layout() -> void:
+    var prefs: Dictionary = desk.app.db.settings.get("window_layouts",{}).get(computer,{})
+    tiled = prefs.get("tiled",false)
+    ratio = clampf(prefs.get("ratio",.5),.2,.8)
+
+func _save_layout() -> void:
+    var settings: Dictionary = desk.app.db.settings
+    var layouts: Dictionary = settings.get("window_layouts",{})
+    layouts[computer] = {"tiled":tiled,"ratio":ratio}
+    settings.window_layouts = layouts
+    desk.app.db.remember()
+
+func title(owner: String) -> String:
+    if not owner: return "Personal"
+    var db = desk.app.db
+    if not db.objects.has(owner): return "Other computer"
+    var label: String = db.title(owner)
+    # Multiple desks often inherit the same project name. Give them stable
+    # numbers by prop ID, independent of tab order, monitor slot and focus.
+    var matches: Array[String] = []
+    for obj: Dictionary in db.objects.values():
+        if obj.kind == "computer" and db.title(obj.id) == label: matches.append(obj.id)
+    if matches.size() < 2: return label
+    matches.sort()
+    return "%s  ·  %d" % [label,matches.find(owner)+1]
+
+func has_windows() -> bool:
+    for info: Dictionary in feeds.clients.values():
+        if info.get("state") in ["starting","live"]: return true
+    return false
+
+func select_computer(owner: String) -> void:
+    if owner != computer:
+        computer = owner
+        _read_layout()
+        zoomed = -1
+    _next_check = 0
+
+func belongs(info: Dictionary, owner: String) -> bool:
+    return info.get("computer","") == owner and info.get("state","") in ["live","starting"]
+
+func hidden(id: int) -> bool:
+    return feeds.info(id).get("suspended",false)
+
+func ids(owner: String, include_minimized := true) -> Array[int]:
+    var result: Array[int] = []
+    for id: int in desk.screens:
+        if belongs(feeds.info(id),owner) and (include_minimized or not hidden(id)):
+            if id not in _order: _order.append(id)
+    for id in _order:
+        if desk.screens.has(id) and belongs(feeds.info(id),owner) and (include_minimized or not hidden(id)):
+            result.append(id)
+    return result
+
+func slot_for(token: String) -> int:
+    for id: int in feeds.clients:
+        if feeds.info(id).get("token") == token: return id
+    return -1
+
+func _empty(id: int) -> bool:
+    return desk.screens.has(id) and feeds.info(id).get("state","") not in ["live","starting"]
+
+func _free(preferred := -1) -> int:
+    desk.prepare_screens()
+    if _empty(preferred): return preferred
+    for id: int in desk._local_ids():
+        if _empty(id): return id
+    if desk.screens.size() < desk.LIMIT:
+        var before: int = desk.selected
+        var free: int = desk.add_screen()
+        desk.selected = before
+        return free
+    for id: int in desk.screens:
+        if _empty(id):
+            desk.screens[id].area = desk.app.db.area
+            desk.screens[id].global_transform = desk._default_pose(id)
+            return id
+    return -1
+
+func pick(owner: String) -> void:
+    var active := ids(owner)
+    var slot: int = desk.selected if desk.selected in active else _front.get(owner,-1)
+    if slot not in active: slot = active.front() if active else _free()
+    if slot < 0:
+        desk.app.toast("All screens are in use. Close an app to free one.","computer")
+        return
+    select_computer(owner)
+    desk.pick_window(slot)
+
+func switch_to(owner: String) -> void:
+    dock.dismiss()
+    var choices := ids(owner)
+    if not choices:
+        pick(owner)
+        return
+    var last: int = _front.get(owner,-1)
+    desk.focus_screen(last if last in choices else choices[0])
+
+func launch(kind: String, owner: String, extra := false, preferred := -1) -> void:
+    # "New" creates another instance. Normal shortcuts resume this desk's
+    # existing app, including minimized and explicitly detached windows.
+    var used := {}
+    var existing := ""
+    for item: Dictionary in feeds.windows():
+        if item.get("kind") == kind and belongs(item,owner):
+            var index := int(item.get("instance",0))
+            used[index] = true
+            if not existing or index == 0: existing = item.token
+    if existing and not extra:
+        attach(existing,preferred)
+        return
+    var slot := _free(preferred)
+    if slot < 0:
+        _warn("All screens are in use. Close an app to free one.")
+        return
+    var instance := 0
+    while used.has(instance): instance += 1
+    var reply: Dictionary = feeds.launch(kind,owner,instance)
+    if reply.has("error"):
+        _warn(reply.error)
+        return
+    attach(reply.token,slot)
+
+func attach(token: String, preferred := -1) -> void:
+    var slot := slot_for(token)
+    if slot >= 0:
+        desk.focus_screen(slot)
+        return
+    slot = _free(preferred)
+    if slot < 0:
+        _warn("All screens are in use. Close an app to free one.")
+        return
+    var reply: Dictionary = desk.bind_window(slot,token)
+    if reply.has("error"): _warn(reply.error)
+
+func _warn(message: String) -> void:
+    if desk.is_focused(): desk.controls.warning(message)
+    else: desk.app.toast(message,"computer")
+
+func forget(id: int) -> void:
+    if views.has(id):
+        views[id].clear()
+        views[id].forget(id)
+    _bound.erase(id)
+    _snaps.erase(id)
+    _order.erase(id)
+    if zoomed == id: zoomed = -1
+    _next_check = 0
+
+func _view(id: int):
+    if not views.has(id):
+        var node := View.new()
+        stack.add_child(node)
+        node.setup(desk)
+        node.name = "AppWindow%d" % id
+        views[id] = node
+    var info: Dictionary = feeds.info(id)
+    var window = views[id]
+    if _bound.get(id) != info.token:
+        window.clear()
+        window.forget(id)
+        _bound[id] = info.token
+    if window.id != id: window.open(id,desk.screens[id],info)
+    else: window.show()
+    return window
+
+func open_view(id: int) -> void:
+    var info: Dictionary = feeds.info(id)
+    var owner: String = info.get("computer","")
+    if hidden(id) or info.get("minimized",false):
+        var reply: Dictionary = feeds.suspend(id,false)
+        if reply.has("error"):
+            _warn(reply.error)
+            return
+    if not showing or owner != computer:
+        desk._enter(desk.Mode.USE,id)
+        select_computer(owner)
+        desk.close_up = true
+        desk.lens.restore()
+        showing = true
+    elif desk.selected != id:
+        desk._blur()
+    if zoomed != id: zoomed = -1
+    desk.selected = id
+    _front[computer] = id
+    desk.flat = _view(id)
+    desk.flat.move_to_front()
+    dock.dismiss()
+    reflow()
+    desk._pending_focus = info.get("state") == "starting"
+    if info.get("state") == "live": desk._keyboard = feeds.focus(id)
+
+func hide_views() -> void:
+    cancel_preview()
+    dock.dismiss()
+    if not showing: return
+    showing = false
+    _gutter.hide()
+    _split_hit.hide()
+    for view in views.values():
+        view.cancel()
+        view.hide()
+    desk.flat = _blank
+
+func refresh_dock() -> void:
+    dock.refresh()
+    _next_check = 0
+
+func minimize(id: int) -> void:
+    if hidden(id): return
+    var reply: Dictionary = feeds.suspend(id,true)
+    if reply.has("error"):
+        _warn(reply.error)
+        return
+    desk.screens[id].visible = false
+    _removed(id)
+
+func close_app(id: int) -> void:
+    # Native clients decide whether to present an unsaved-changes dialog.
+    if desk.selected != id: desk.focus_screen(id)
+    var reply: Dictionary = feeds.close_app(id)
+    if reply.has("error"): _warn(reply.error)
+
+func _removed(id: int) -> void:
+    if views.has(id): views[id].hide()
+    if desk.selected == id and desk.mode == desk.Mode.USE:
+        var remaining := ids(computer,false)
+        if remaining and showing:
+            var layers := stack.get_children()
+            layers.reverse()
+            for other in layers:
+                if other.id in remaining:
+                    desk.focus_screen(other.id)
+                    return
+            desk.focus_screen(remaining[0])
+        else: desk.leave()
+    elif showing: reflow()
+    refresh_dock()
+
+func poll() -> void:
+    var now := Time.get_ticks_msec()
+    if now < _next_check: return
+    _next_check = now + 125
+    var signature := ""
+    for id: int in feeds.clients:
+        var info: Dictionary = feeds.info(id)
+        if info.get("state") == "closed":
+            if views.has(id) and views[id].visible: _removed(id)
+            continue
+        if info.get("minimized",false) and not hidden(id): minimize(id)
+        signature += str(id) + str(info.get("token","")) + str(hidden(id)) + str(info.get("title",""))
+    if signature != _membership:
+        _membership = signature
+        dock.refresh()
+
+func update_view(id: int, screen, info: Dictionary) -> void:
+    if not showing or not views.has(id) or not views[id].visible: return
+    var view = views[id]
+    view.refresh(screen,info)
+    if not tiled and zoomed == -1:
+        if view.needs_offset():
+            var offset := maxi(0,ids(computer,false).find(id)) % 6
+            view.offset_initial(Vector2(52,46) * (offset if offset % 2 else -offset) * density())
+
+func reflow() -> void:
+    cancel_preview()
+    _gutter.hide()
+    _split_hit.hide()
+    _axis = -1
+    if not showing:
+        refresh_dock()
+        return
+    var slots := ids(computer,false)
+    if zoomed not in slots: zoomed = -1
+    var frames := Layout.tiles(room(),slots,GAP,ratio) if tiled else {}
+    for id: int in views:
+        if id not in slots or (zoomed >= 0 and zoomed != id): views[id].hide()
+    for id in slots:
+        if zoomed >= 0 and zoomed != id: continue
+        var view = _view(id)
+        view.highlight(id == desk.selected)
+        var target: Rect2 = room() if zoomed == id else (frames[id] if tiled else _floating_frame(id))
+        if view.allocated != target: view.assign(target)
+        else: view.refit()
+    if tiled and zoomed < 0:
+        _axis = Layout.split_axis(room(),slots.size())
+        if _axis >= 0:
+            var bar := _divider(frames[slots[0]])
+            _split_hit.position = bar.position / density()
+            _split_hit.size = bar.size / density()
+            _split_hit.mouse_default_cursor_shape = CURSOR_HSIZE if _axis == 0 else CURSOR_VSIZE
+            _split_hit.tooltip_text = "Drag to resize both windows. Double-click to reset."
+            _split_hit.show()
+            var mid := bar.get_center()
+            bar.size[_axis] = 4.
+            bar.size[1-_axis] = 56.
+            bar.position = mid - bar.size*.5
+            _gutter.position = bar.position / density()
+            _gutter.size = bar.size / density()
+            _gutter.show()
+    refresh_dock()
+
+func set_tiled(value: bool) -> void:
+    zoomed = -1
+    if tiled != value:
+        tiled = value
+        _save_layout()
+    reflow()
+
+func zoom(id: int) -> void:
+    if id != desk.selected: desk.focus_screen(id)
+    zoomed = -1 if zoomed == id else id
+    reflow()
+
+func _floating_frame(id: int) -> Rect2:
+    if not _snaps.has(id): return Rect2()
+    var bounds := room()
+    return Layout.snap(bounds,bounds.position + bounds.size * _snaps[id],1.,GAP)
+
+func unsnap(id: int) -> void:
+    _snaps.erase(id)
+
+func hit(point: Vector2) -> Dictionary:
+    if showing:
+        for index in range(stack.get_child_count()-1,-1,-1):
+            var view = stack.get_child(index)
+            if not view.visible: continue
+            var found: Dictionary = view.hit(point)
+            if found: return found
+    return {}
+
+func _guide_at(area: Rect2) -> void:
+    _guide.visible = area.has_area()
+    if _guide.visible:
+        _guide.position = area.position / density()
+        _guide.size = area.size / density()
+
+func cancel_preview() -> bool:
+    var was_split := _split
+    _split = false
+    _guide.hide()
+    return was_split
+
+func _target(id: int, point: Vector2) -> int:
+    for slot: int in views:
+        if slot != id and views[slot].visible and views[slot].bounds.has_point(point):
+            return slot
+    return -1
+
+func preview_title(id: int, point: Vector2, locked: bool) -> void:
+    if locked:
+        var other := _target(id,point)
+        _guide_at(views[other].bounds if other != -1 else Rect2())
+    else: _guide_at(_snap_preview(point))
+
+func _snap_preview(point: Vector2) -> Rect2:
+    var frame := room()
+    var radius := maxf(16.,24.*density().x)
+    return Layout.snap(frame,point.clamp(frame.position,frame.end),radius,GAP)
+
+func drop_title(id: int, point: Vector2, locked: bool) -> void:
+    cancel_preview()
+    if locked:
+        var other := _target(id,point)
+        if other == -1: return
+        var first := _order.find(id)
+        var second := _order.find(other)
+        _order[first] = other
+        _order[second] = id
+        reflow()
+    else:
+        var frame := room()
+        var snap := _snap_preview(point)
+        if snap == frame:
+            zoom(id)
+        elif snap.has_area():
+            var anchor := Vector2(.5,.5)
+            if snap.size.x < frame.size.x: anchor.x = 0. if snap.position.x == frame.position.x else 1.
+            if snap.size.y < frame.size.y: anchor.y = 0. if snap.position.y == frame.position.y else 1.
+            _snaps[id] = anchor
+            views[id].assign(snap)
+            views[id].refit()
+        elif _snaps.has(id):
+            unsnap(id)
+            views[id].undock(point)
+
+func _divider(first: Rect2) -> Rect2:
+    var bar := room()
+    bar.position[_axis] = first.end[_axis]
+    bar.size[_axis] = GAP
+    return bar
+
+func split_input(event: InputEventMouse) -> bool:
+    if _axis < 0 or desk.flat._drag: return false
+    var slots := ids(computer,false)
+    if slots.is_empty(): return false
+    var point := event.position * density()
+    var gutter := _divider(views[slots[0]].bounds)
+    if not _split and not gutter.has_point(point): return false
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.double_click and event.pressed:
+            ratio = .5
+            _save_layout()
+            reflow()
+            return true
+        if event.pressed: _split = true
+        elif _split:
+            ratio = Layout.split_ratio(room(),slots.size(),point,GAP)
+            _save_layout()
+            reflow()
+            return true
+    if _split:
+        var pending_ratio := Layout.split_ratio(room(),slots.size(),point,GAP)
+        _guide_at(_divider(Layout.tiles(room(),slots,GAP,pending_ratio)[slots[0]]))
+    return true

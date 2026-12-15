@@ -13,6 +13,7 @@ wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash li
 Omit `--mcp` to keep the local agent tools off. See [MCP permissions and setup](../linux/mcp/README.md). The existing `Wayland.cmd` and `bash linux/run.sh` still run the Linux executable through the parent Wayland display. Save your work and quit one player before starting the other. Both use the same Linux island and enforce its exclusive lock. They do not open the original Windows save.
 
 - Press **F8** to put a Linux app on a screen. Click it to focus. Use **Esc** to walk away, **Ctrl + T** for T3 Code, **Ctrl + L** for Firefox and **Ctrl + F8** to switch.
+- Use **+ New** to add another window, **Tiled** or **Floating** to arrange the group and **−** to minimize. Click the computer name to switch workspaces. See the [window controls](Linux.md#working-with-windows).
 - Press **F9** for game FPS and individual app updates. A static window can show zero updates while the island is moving smoothly.
 - The host view starts with VSync enabled. Its toggle is independent of the WSLg setting. Both players share graphics quality and island data. Keep VSync on for a paced comparison with the physical display.
 - Save documents before quitting. Quitting disconnects the private Wayland clients. A detached screen remains available in the app picker for this session.
@@ -69,6 +70,8 @@ bash linux/run.sh --walk --walk-unlocked
 bash linux/run.sh --high-refresh --test-link
 bash linux/run.sh --high-refresh --test-wayland
 bash linux/run.sh --high-refresh --test-workspace
+bash linux/run.sh --high-refresh --test-profiles
+bash linux/run.sh --high-refresh --test-windows
 bash linux/run.sh --high-refresh --walk
 bash linux/run.sh --high-refresh --walk --walk-ultra --walk-long --walk-exclusive
 cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib

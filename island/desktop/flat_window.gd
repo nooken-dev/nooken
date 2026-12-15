@@ -20,6 +20,7 @@ var _restore := {}
 var _caption: Label
 var _choose: Button
 var _world: Button
+var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
@@ -37,6 +38,15 @@ var _button_down := false
 var _warn_until := 0
 var _requested := Vector2i.ZERO
 var _waiting_until := 0
+# In a workspace the layout owns the frame, the application owns its buffer.
+# A fixed-size client is fitted without distorting its aspect or its input.
+var allocated := Rect2()
+var _restore_float := {}
+var _last_target := Vector2i.ZERO
+var _selected := false
+var _grabbing_tile := false
+var _moved := false
+var _free_drag := Rect2()
 
 func setup(controller) -> void:
     desk = controller
@@ -50,8 +60,14 @@ func setup(controller) -> void:
     _caption.mouse_filter = MOUSE_FILTER_IGNORE
     _world = U.button(self, "3D", desk.leave, U.MINT, U.PINE, "", 28, 8, 12, 14)
     _world.tooltip_text = "Return to the island and place this screen    Esc"
+    _minimize = U.round_btn(self, "minus", "Minimize to dock", _minimize_app, 30, U.GHOST, U.WHITE)
+    _minimize.name = "Minimize"
+    _minimize.visible = desk.workspace != null
     _maximize = U.round_btn(self, "full", "Maximize or restore", _toggle_size, 30, U.GHOST, U.WHITE)
     _close = U.round_btn(self, "close", "Disconnect and keep the app open", _disconnect, 30, U.GHOST, U.WHITE)
+    if desk.workspace:
+        _close.tooltip_text = "Close this app"
+        _choose.tooltip_text = "Choose a window    F8"
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
     _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6, 3))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
@@ -62,7 +78,13 @@ func setup(controller) -> void:
 func _pick() -> void:
     desk.pick_window(id)
 
+func _minimize_app() -> void:
+    if desk.workspace: desk.workspace.minimize(id)
+
 func _disconnect() -> void:
+    if desk.workspace:
+        desk.workspace.close_app(id)
+        return
     var slot := id
     desk.leave()
     desk.feeds.release(slot)
@@ -72,6 +94,9 @@ func _disconnect() -> void:
 func forget(slot: int) -> void:
     _places.erase(slot)
     _restore.erase(slot)
+    _restore_float.clear()
+    _last_target = Vector2i.ZERO
+    allocated = Rect2()
 
 func open(slot: int, screen, info: Dictionary) -> void:
     id = slot
@@ -117,6 +142,9 @@ func refresh(screen, info: Dictionary) -> void:
         _full = screen.pixels
         if source.has_area() and changed:
             _requested = Vector2i.ZERO
+            if _restore_float and _restore_float.pixels == Vector2i.ZERO:
+                _restore_float.pixels = _full
+                _restore_float.at = ((_room() - Vector2(source.size) - Vector2(0,_header))*.5).max(Vector2.ZERO) + Vector2.ONE * MARGIN
         refit()
     if _requested != Vector2i.ZERO and now > _waiting_until:
         _requested = Vector2i.ZERO
@@ -132,6 +160,7 @@ func refresh(screen, info: Dictionary) -> void:
             _: _notice.text = "Connecting…"
 
 func _room() -> Vector2:
+    if desk.workspace: return desk.workspace.room().size
     return (Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.).max(Vector2(160, 120))
 
 func refit() -> void:
@@ -140,16 +169,18 @@ func refit() -> void:
     cancel()
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     _title_scale = clampf(roundf(density.y * 4.) / 4., 1., 1.75)
-    _header = BAR * _title_scale
+    var fixed := allocated.has_area()
+    if fixed: _title_scale = minf(_title_scale,allocated.size.x / 192.)
+    _header = roundf(BAR * _title_scale)
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
-    var room := _room() - Vector2(0., _header)
+    var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if ratio == 1. else TEXTURE_FILTER_LINEAR
-    var frame := Vector2(maxf(144., extent.x), extent.y + _header)
-    _title_scale = minf(_title_scale, frame.x / 144.)
-    var center := ((Vector2(get_window().size) - frame) * .5).round()
-    bounds = Rect2(_places.get(id, center), frame)
+    var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
+    _title_scale = minf(_title_scale, frame.x / (192. if desk.workspace else 144.))
+    var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
+    bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     display_rect.size = extent
     size = frame + Vector2.ONE * GRIP * 2.
     scale = Vector2.ONE / density
@@ -158,11 +189,15 @@ func refit() -> void:
     var line := Vector2(GRIP, GRIP + (_header - 30. * unit) * .5)
     var x := frame.x - 35. * unit
     _close.position = line + Vector2(x, 0)
-    _maximize.visible = _resize_ok
-    if _resize_ok:
+    _maximize.visible = _resize_ok or desk.workspace != null
+    if _maximize.visible:
         x -= 32. * unit
         _maximize.position = line + Vector2(x, 0)
-        _maximize.icon = U.Ink.line("collapse" if _restore.has(id) else "full", U.WHITE)
+        var maximized: bool = desk.workspace.zoomed == id if desk.workspace else _restore.has(id)
+        _maximize.icon = U.Ink.line("collapse" if maximized else "full", U.WHITE)
+    if _minimize.visible:
+        x -= 32. * unit
+        _minimize.position = line + Vector2(x, 0)
     x -= 48. * unit
     _world.position = line + Vector2(x, unit)
     _world.size = Vector2(42, 28)
@@ -175,20 +210,59 @@ func refit() -> void:
     _notice.size = Vector2((frame.x - 14.) / unit, 0.)
     for child: Control in get_children():
         child.scale = Vector2.ONE * unit
+    if fixed and _resize_ok and source.has_area():
+        var target := _client_size(bounds).clamp(Vector2i(64,64),Vector2i(8192,4320))
+        if target != _last_target:
+            _last_target = target
+            _send_size(target)
     queue_redraw()
+
+func highlight(active: bool) -> void:
+    if _selected == active: return
+    _selected = active
+    _plate.bg_color = INK if active else Color("40595a")
+    _caption.modulate = Color.WHITE if active else Color("c4dcda")
+    queue_redraw()
+
+func assign(frame: Rect2) -> void:
+    if frame == allocated: return
+    if not allocated.has_area() and frame.has_area():
+        _restore_float = {"at":bounds.position, "pixels":_full}
+    allocated = frame
+    _last_target = Vector2i.ZERO
+    if not frame.has_area() and _restore_float:
+        _places[id] = _restore_float.at
+        if _restore_float.pixels != Vector2i.ZERO: _send_size(_restore_float.pixels)
+        _restore_float.clear()
+    refit()
+
+func undock(at: Vector2) -> void:
+    if _restore_float:
+        var width := float(_restore_float.pixels.x)
+        var fraction := (_start.x - _from.position.x) / maxf(1.,_from.size.x)
+        _restore_float.at = at - Vector2(width*fraction,_start.y-_from.position.y)
+    assign(Rect2())
+
+func needs_offset() -> bool:
+    return not _places.has(id) and source.has_area() and not allocated.has_area()
+
+func offset_initial(delta: Vector2) -> void:
+    if needs_offset():
+        _place(bounds.position + delta)
+        _places[id] = bounds.position
 
 func _place(at: Vector2) -> void:
     var room := _room()
     bounds.position = at.round().clamp(Vector2.ONE * MARGIN, room - bounds.size + Vector2.ONE * MARGIN)
     position = (bounds.position - Vector2.ONE * GRIP) / density
-    display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header)
+    display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
 
 func _draw() -> void:
     var panel := Rect2(Vector2.ONE * GRIP, bounds.size)
     draw_style_box(_plate, panel)
     if _texture and source.has_area():
         draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position + panel.position, display_rect.size), Rect2(source))
-    if _resize_ok:
+    if _resize_ok and not _locked():
         # The grip sits outside the sampled pixels.
         for length in [5., 10.]:
             var corner := panel.end + Vector2(4., 4.)
@@ -203,7 +277,7 @@ func _draw() -> void:
 
 func hit(point: Vector2, drag := false) -> Dictionary:
     var at := point * density
-    if not drag and not bounds.grow(GRIP).has_point(at):
+    if not drag and not bounds.grow(0. if _locked() else GRIP).has_point(at):
         return {}
     var uv := (at - display_rect.position) / display_rect.size
     var inside := display_rect.has_point(at)
@@ -223,15 +297,18 @@ func wants_gui(event: InputEventMouse) -> bool:
         if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
             _button_down = false
         return true
-    for button: Button in [_choose, _world, _maximize, _close]:
+    for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         if button.visible and button.get_global_rect().has_point(event.position):
             if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
                 _button_down = true
             return true
     return false
 
+func _locked() -> bool:
+    return desk.workspace != null and (desk.workspace.tiled or desk.workspace.zoomed == id)
+
 func _edge_at(at: Vector2) -> Vector2:
-    if not _resize_ok or not bounds.grow(GRIP).has_point(at):
+    if _locked() or not _resize_ok or not bounds.grow(GRIP).has_point(at):
         return Vector2.ZERO
     var edge := Vector2.ZERO
     # Do not steal the first or last row of actual app pixels.
@@ -254,14 +331,19 @@ func handle(event: InputEventMouse) -> bool:
             _motion(at)
             _drag = false
             if _edge == Vector2.ZERO:
-                _places[id] = bounds.position
+                if desk.workspace and _moved:
+                    desk.workspace.drop_title(id, at, _grabbing_tile)
+                if not allocated.has_area(): _places[id] = bounds.position
             elif _preview != _from:
+                if desk.workspace: desk.workspace.unsnap(id)
+                allocated = Rect2()
+                _restore_float.clear()
                 _restore.erase(id)
                 _request(_client_size(_preview), _preview.position)
             queue_redraw()
         return true
     var edge := _edge_at(at)
-    var bar := bounds.has_point(at) and at.y < display_rect.position.y
+    var bar := bounds.has_point(at) and at.y < bounds.position.y + _header
     if edge.x and edge.y:
         mouse_default_cursor_shape = CURSOR_FDIAGSIZE if edge.x == edge.y else CURSOR_BDIAGSIZE
     elif edge.x: mouse_default_cursor_shape = CURSOR_HSIZE
@@ -276,6 +358,9 @@ func handle(event: InputEventMouse) -> bool:
             _drag = true
             _edge = edge
             _start = at
+            _grabbing_tile = _locked()
+            _moved = false
+            _free_drag = allocated
             _from = bounds
             _preview = bounds
     # Let Godot update the cursor on motion, without forwarding to Windows.
@@ -284,7 +369,11 @@ func handle(event: InputEventMouse) -> bool:
 func _motion(at: Vector2) -> void:
     var delta := (at - _start).round()
     if _edge == Vector2.ZERO:
-        _place(_from.position + delta)
+        if desk.workspace:
+            if not _moved and delta.length_squared() < 9.: return
+            _moved = true
+            desk.workspace.preview_title(id,at,_grabbing_tile)
+        if not _grabbing_tile: _place(_from.position + delta)
         return
     var min_size := Vector2(160., 90. + _header)
     var margin := Vector2.ONE * MARGIN
@@ -298,6 +387,8 @@ func cancel() -> bool:
     if not _drag:
         return false
     _drag = false
+    allocated = _free_drag
+    if desk.workspace: desk.workspace.cancel_preview()
     _place(_from.position)
     queue_redraw()
     return true
@@ -306,6 +397,9 @@ func _client_size(frame: Rect2) -> Vector2i:
     return Vector2i(frame.size - Vector2(0., _header)) + _full - source.size
 
 func _toggle_size() -> void:
+    if desk.workspace:
+        desk.workspace.zoom(id)
+        return
     if _restore.has(id):
         var old: Dictionary = _restore[id]
         _restore.erase(id)
@@ -315,17 +409,20 @@ func _toggle_size() -> void:
         _request(_client_size(Rect2(Vector2.ZERO, _room())), Vector2.ONE * MARGIN)
 
 func _request(pixels: Vector2i, at: Vector2) -> void:
-    if pixels != _full:
+    if not _send_size(pixels): return
+    _places[id] = at
+    refit()
+
+func _send_size(pixels: Vector2i) -> bool:
+    if pixels != _full or (_requested != Vector2i.ZERO and _requested != pixels):
         var reply: Dictionary = desk.feeds.resize_client(id, pixels)
         if reply.has("error"):
             _restore.erase(id)
             warn(reply.error)
-            return
+            return false
         _requested = Vector2i(reply.get("width", pixels.x), reply.get("height", pixels.y))
         if _requested == _full:
             _requested = Vector2i.ZERO
         _waiting_until = Time.get_ticks_msec() + 1800
-        desk.await_resize()
-    _places[id] = at
-    # Do not stretch the old image while the application and WGC catch up.
-    refit()
+        if not desk.workspace: desk.await_resize()
+    return true

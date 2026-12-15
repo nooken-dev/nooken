@@ -106,7 +106,8 @@ if [[ ${1:-} == --prepare ]]; then exit 0; fi
 if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   exec "$godot" "${opts[@]}" --display-driver wayland -- "$@"
 fi
-if [[ ${1:-} == --test-workspace ]]; then
+if [[ ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows ]]; then
+  suite=$1
   shift
   umask 077
   export PUFFIN_WORKSPACE_QA
@@ -134,7 +135,11 @@ PY
     export PUFFIN_VERIFY_AGENTS=1
     install -m 700 linux/check-agents.sh "$PUFFIN_WORKSPACE_QA/bin/puffincheck"
   fi
-  opts+=(--script res://qa/linux_workspace.gd)
+  case "$suite" in
+    --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
+    --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
+    --test-windows) opts+=(--script res://qa/managed_windows.gd);;
+  esac
 fi
 if [[ ${1:-} == --test-wayland || ${1:-} == --walk || ${1:-} == --test-link ]]; then
   mode=$1

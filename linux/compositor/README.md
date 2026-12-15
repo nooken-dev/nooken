@@ -24,6 +24,10 @@ wlroots series needs an adapter or a build against 0.17.x.
 The optional test needs Python 3 with GTK 3 introspection bindings. It
 creates a temporary private runtime directory, starts two native GTK clients
 and checks the rendered buffers, resize and responses to input on both seats.
+A GTK iconify request must set a single pending minimize event on the correct
+display. Rust consumes that event and keeps the surface mapped. A suspended
+slot continues dispatching Wayland events, skips texture copies and releases
+its seat. Resuming invalidates old frame requests and republishes the buffer.
 It never sends input to the user's desktop.
 
 ```sh
@@ -73,12 +77,15 @@ to the desktop default browser. To reproduce the tested build, supply
 stable release.
 
 The launcher at `~/.local/bin/puffin-firefox` requires an island socket.
-The player's Firefox profile lives under
+The first Personal Firefox profile lives under
 `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default`. Its first
 launch can show Firefox's welcome and terms screen. Existing browser profiles
-are separate. Another simultaneous Firefox process requires a distinct
-`PUFFIN_FIREFOX_PROFILE` directory. Firefox's own tabs can share a single
-display and profile.
+are separate. The [launch service](../bridge/src/session.rs) sets
+`PUFFIN_FIREFOX_PROFILE` for each computer and extra instance. The profile
+root is `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
+The ID hash keeps raw object identifiers out of paths. Firefox tabs in a
+single window share that profile. T3 uses its own config and server data
+under the same per-instance scheme.
 
 The optional integration check runs offline with a throwaway profile and
 Mozilla's automated-test preferences for first-run UI. It samples a known

@@ -17,6 +17,7 @@ var mode := Mode.WALK
 var lens := Lens.new()
 var controls := Controls.new()
 var flat := FlatWindow.new()
+var workspace
 var spatial := Spatial.new()
 var close_up := true
 
@@ -39,6 +40,10 @@ func setup(controller, service) -> void:
     add_child(controls)
     controls.setup(self)
     controls.add_child(flat)
+    if "nested" in feeds and feeds.nested:
+        workspace = preload("res://desktop/workspace.gd").new()
+        controls.add_child(workspace)
+        workspace.setup(self)
     flat.setup(self)
     add_child(spatial)
     spatial.setup(self)
@@ -54,14 +59,17 @@ func shutdown() -> void:
         remove_screen(id)
 
 func _changed(_before: String, after: String) -> void:
-    if after:
-        leave()
+    if after: leave()
+    if workspace: workspace.refresh_dock()
 
 func is_focused() -> bool:
     return mode != Mode.WALK
 
 func _blur() -> void:
     spatial.clear()
+    if workspace:
+        workspace.cancel_preview()
+        workspace.dock.dismiss()
     flat.cancel()
     if _keyboard or _held:
         feeds.blur()
@@ -73,6 +81,7 @@ func _blur() -> void:
     lens.hold(false)
 
 func _restore_screen() -> void:
+    if workspace: workspace.hide_views()
     if flat.visible and screens.has(flat.id):
         screens[flat.id].visible = screens[flat.id].area == app.db.area
     flat.clear()
@@ -93,6 +102,7 @@ func _enter(next: Mode, id: int) -> void:
     selected = id
     mode = next
     controls.clear()
+    if workspace: workspace.refresh_dock()
 
 func leave() -> void:
     _restore_screen()
@@ -101,37 +111,44 @@ func leave() -> void:
         return
     _blur()
     mode = Mode.WALK
+    if workspace: workspace.refresh_dock()
     lens.restore()
     app.ui.play.visible = app.mode == ""
     _saved.clear()
 
 func _resize() -> void:
     spatial.clear()
+    if workspace: workspace.reflow()
     if mode == Mode.PICK:
         lens.frame_screen(screens[selected], controls.SIDEBAR, false)
-    elif mode == Mode.USE and close_up:
+    elif mode == Mode.USE and close_up and not workspace:
         flat.refit()
     elif mode == Mode.EDIT:
         _grip = 0
         lens.frame_group(screens, false)
 
 func _process(dt: float) -> void:
+    if workspace: workspace.poll()
     for screen: Surface in screens.values():
         var here: bool = screen.area == app.db.area
         screen.visible = here and screen.id != flat.id
-        if not here:
+        if workspace:
+            screen.visible = here and not workspace.showing and not workspace.hidden(screen.id)
+            if not here and workspace.showing: here = true
+        if not here and (not workspace or mode != Mode.PICK):
             if screen.id == selected and is_focused():
                 leave()
             continue
         var before := screen.pixels
         var info: Dictionary = feeds.info(screen.id)
         screen.present(info, feeds.texture(screen.id) if info else null)
+        if workspace: workspace.update_view(screen.id,screen,info)
         if screen.id != selected or not is_focused():
             continue
         if before != screen.pixels and mode == Mode.PICK:
             _resize()
         if mode == Mode.USE:
-            if close_up:
+            if close_up and not workspace:
                 flat.refresh(screen, info)
             if _pending_focus and screen.state == "live" and not flat.resizing():
                 _pending_focus = false
@@ -149,6 +166,9 @@ func prepare_screens() -> void:
     selected = 0
 
 func open_desktop() -> void:
+    if workspace:
+        workspace.pick(workspace.computer)
+        return
     prepare_screens()
     if not screens.has(selected) or screens[selected].area != app.db.area:
         var present := _local_ids()
@@ -160,32 +180,13 @@ func open_desktop() -> void:
 
 # A shortcut resumes a running app or finds a free screen. A new app should
 # never displace an existing workspace without the user choosing a slot.
-func open_linux(kind: String) -> void:
-    if not feeds.nested: return
-    prepare_screens()
-    var free_id := -1
-    for id in _local_ids():
-        var info: Dictionary = feeds.info(id)
-        if info.is_empty() or info.get("state") in ["closed", "error"]:
-            if free_id < 0: free_id = id
-        elif info.get("kind") == kind:
-            focus_screen(id)
-            return
-    if free_id < 0: free_id = add_screen()
-    if free_id < 0:
-        open_desktop()
-        controls.warning("Choose a screen to reuse.")
-        return
-    pick_window(free_id)
-    for info: Dictionary in controls.available:
-        if info.get("kind") == kind and not feeds.clients.values().any(func(c):return c.token == info.token):
-            controls._bind(info.token)
-            return
-    controls._launch(kind)
+func open_linux(kind: String, computer := "") -> void:
+    if workspace: workspace.launch(kind,computer)
 
 func cycle_app(direction: int) -> void:
     var live: Array[int] = []
-    for id in _local_ids():
+    var ids: Array[int] = workspace.ids(workspace.computer) if workspace else _local_ids()
+    for id in ids:
         if feeds.info(id).get("state") == "live": live.append(id)
     if live.is_empty():
         open_desktop()
@@ -232,7 +233,8 @@ func remove_screen(id: int) -> void:
     if feeds.info(id):
         feeds.release(id)
     var screen := screens[id]
-    flat.forget(id)
+    if workspace: workspace.forget(id)
+    else: flat.forget(id)
     screens.erase(id)
     screen.present({}, null)
     screen.queue_free()
@@ -252,21 +254,34 @@ func arrange() -> void:
 func pick_window(id: int) -> void:
     if not screens.has(id):
         return
+    if workspace and feeds.info(id).get("state") in ["starting","live"]:
+        workspace.select_computer(feeds.info(id).get("computer",""))
     _enter(Mode.PICK, id)
     lens.frame_screen(screens[id], controls.SIDEBAR)
-    controls.picker(_local_ids(), feeds.info(id))
+    var ids := _local_ids()
+    if workspace:
+        ids = workspace.ids(workspace.computer)
+        for slot in _local_ids():
+            if slot not in ids and workspace._empty(slot): ids.append(slot)
+        ids.sort()
+    controls.picker(ids, feeds.info(id))
 
 func bind_window(id: int, token: String) -> Dictionary:
     if not screens.has(id):
         return {"error":"Screen unavailable."}
     var result: Dictionary = feeds.bind_window(id, token)
     if not result.has("error"):
-        flat.forget(id)
+        if workspace: workspace.forget(id)
+        else: flat.forget(id)
         screens[id].present(feeds.info(id), feeds.texture(id))
         focus_screen(id)
     return result
 
 func stop() -> void:
+    if workspace:
+        workspace.minimize(selected)
+        if mode == Mode.PICK: leave()
+        return
     _blur()
     feeds.release(selected)
     screens[selected].present({}, null)
@@ -279,6 +294,12 @@ func focus_screen(id: int, near_view := true) -> void:
     if not info or info.get("state") in ["closed", "error"]:
         pick_window(id)
         return
+    if workspace:
+        if near_view:
+            workspace.open_view(id)
+            return
+        if workspace.hidden(id): feeds.suspend(id,false)
+        workspace.select_computer(info.get("computer",""))
     _enter(Mode.USE, id)
     close_up = near_view
     lens.restore()
@@ -297,6 +318,8 @@ func await_resize() -> void:
     _pending_focus = resume
 
 func point_for(id: int, pixel: Vector2) -> Vector2:
+    if workspace and workspace.showing and workspace.views.has(id) and workspace.views[id].visible:
+        return workspace.views[id].point_for(pixel)
     if flat.id == id:
         return flat.point_for(pixel)
     var screen := screens[id]
@@ -305,6 +328,7 @@ func point_for(id: int, pixel: Vector2) -> Vector2:
     return get_viewport().get_camera_3d().unproject_position(screen.to_global(Vector3(xy.x, -xy.y, 0.)))
 
 func ray_at(point: Vector2) -> Dictionary:
+    if workspace and workspace.showing: return workspace.hit(point)
     if flat.visible:
         var foreground := flat.hit(point)
         if foreground:
@@ -342,6 +366,11 @@ func hovering(point: Vector2) -> bool:
 # Interactive control events return false so Godot can dispatch them to its
 # GUI. The island skips its own shortcuts and unhandled actions while focused.
 func handle(event: InputEvent) -> bool:
+    if workspace:
+        if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
+            return false
+        if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
+            if workspace.dock.dismiss() or workspace.cancel_preview(): return true
     if mode == Mode.WALK:
         if spatial.busy():
             return spatial.handle(event, {})
@@ -384,10 +413,17 @@ func handle(event: InputEvent) -> bool:
         return false
     if mode == Mode.USE:
         if flat.visible and not _held:
+            if workspace and not flat._drag and not flat._button_down:
+                if workspace.split_input(event): return true
+                var front: Dictionary = workspace.hit(event.position)
+                if front and front.id != selected:
+                    if event is InputEventMouseButton and event.pressed:
+                        workspace.open_view(front.id)
+                    else: return false
             if flat.wants_gui(event):
                 return false
-            if flat.handle(event):
-                return true
+            if flat.handle(event): return true
+            if flat._drag: return true
         return _app_input(event)
     if not lens.ready_for_input():
         return event is InputEventMouseButton

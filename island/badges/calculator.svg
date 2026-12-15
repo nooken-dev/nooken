@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="surf" x1="0" x2=".12" y1="0" y2="1"><stop stop-color="#90f1d8"/><stop offset="1" stop-color="#25b899"/></linearGradient>
+  <linearGradient id="milk" x1="0" x2=".18" y1="0" y2="1"><stop stop-color="#fffdf0"/><stop offset="1" stop-color="#ffe8b2"/></linearGradient>
+ </defs>
+ <rect x="4" y="7" width="120" height="119" rx="34" fill="#432c43" opacity=".14"/>
+ <rect x="3" y="4" width="122" height="120" rx="35" fill="#148579"/>
+ <rect x="3" y="2" width="122" height="117" rx="35" fill="url(#surf)"/>
+ <rect x="6" y="5" width="116" height="111" rx="32" fill="none" stroke="#fffbea" stroke-width="3" opacity=".6"/>
+ <rect x="27" y="17" width="74" height="92" rx="15" fill="#945538"/>
+ <rect x="27" y="13" width="74" height="91" rx="15" fill="url(#milk)" stroke="#fffdf8" stroke-width="3"/>
+ <rect x="35" y="23" width="58" height="24" rx="6" fill="#324957"/>
+ <path d="M55 29h6v5h-6v6h6M68 29v11M77 29h7v11h-7z" fill="none" stroke="#aaf8c7" stroke-width="3"/>
+ <path d="M41 58h5m12 0h5m12 0h11M41 73h5m12 0h5M41 88h5m12 0h5" stroke="#5c746d" stroke-width="10"/>
+ <rect x="72" y="68" width="19" height="27" rx="6" fill="#ed7950"/>
+ <path d="M77 78h9m-9 7h9" stroke="#fff8e6" stroke-width="3"/>
+</svg>

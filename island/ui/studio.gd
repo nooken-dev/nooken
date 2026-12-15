@@ -530,6 +530,13 @@ func corner_sites(params:Dictionary):
 
 func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     var row:=U.row(parent,8)
+    if app.feeds.nested:
+        for item in [["desktop_browser","Firefox","firefox","Browser"],["t3","T3 Code","t3","T3"],["mousepad","Mousepad","editor","Code"],["editor","Terminal","terminal","Terminal"],["agent","Codex","codex","Codex"]]:
+            var params := {"kind":item[2],"computer":computer_id}
+            var tile := _work_tile(row,item[0],item[1],activate.bind(key,"linux_app",params),U.WHITE,compact)
+            tile.name = "Desk"+item[3]
+            tile.tooltip_text = "Open or resume "+item[1]+" on "+app.monitors.workspace.title(computer_id)
+        return
     for native:String in Desktop.APPS:
         var entry:Dictionary=Desktop.APPS[native]
         var route:=activate.bind(key,"t3",Desktop.options(native,computer_id))
@@ -569,7 +576,8 @@ func computer(params:Dictionary):
         db.active=key
         db.remember()
         ui.refresh_bar()
-    var root=ui.window(db.title(id),736,812,db.location(id),true)
+    var machine_name:String=app.monitors.workspace.title(id) if app.feeds.nested else db.title(id)
+    var root=ui.window(machine_name,736,752 if app.feeds.nested else 812,db.location(id),true)
     var card=U.sheet(root,Color(SWATCHES[_accent(key)]),24,14,12,0)
     var row=U.row(card,17)
     if app.modules.screens.has_shot(key):
@@ -584,6 +592,12 @@ func computer(params:Dictionary):
     var screens:=U.button(row,"3D monitors",app.open_desktop,U.PINE,U.WHITE,"computer",46,12,17,16)
     screens.name="OpenMonitors"
     screens.tooltip_text="Use Windows apps on screens in the world    F8"
+    if app.feeds.nested:
+        screens.pressed.disconnect(app.open_desktop)
+        screens.pressed.connect(app.open.bind("linux_apps",{"computer":id}))
+        screens.text="All apps"
+        screens.icon=U.Ink.line("grid",U.WHITE)
+        screens.tooltip_text="Open the window picker for this computer"
     if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),48,U.WHITE)
     U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),49,U.WHITE)
     _work_apps(root,key,false,id)
@@ -610,6 +624,17 @@ func computer(params:Dictionary):
     if keyboard:U.stretch(U.button(nav,"Keycaps",app.open.bind("customize",{"id":keyboard}),U.FOG,U.INK,"paint",47))
     if chair and app.stage.nodes.has(chair):U.stretch(U.button(nav,"Stand" if app.stage.sit==chair else "Take a seat",_sit.bind(chair),U.MINT,U.PINE,"laptop",47))
     U.gap(root)
+    if app.feeds.nested:
+        var space = app.monitors.workspace
+        var open: Array[int] = space.ids(id)
+        var details := U.row(root,10)
+        var message := "Separate app profiles on this computer" if not open else ("%d open window%s" % [open.size(),"" if open.size()==1 else "s"])
+        U.stretch(U.txt(details,message,17,U.SOFT,820))
+        U.button(details,"New window",app.open.bind("linux_apps",{"computer":id}),U.WHITE,U.PINE,"plus",45,14,15,16)
+        var actions:=U.row(root,8)
+        U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG,U.INK,"home",51))
+        U.stretch(U.button(actions,"Resume windows" if open else "Choose an app",space.switch_to.bind(id),U.PINE,U.WHITE,"split",51))
+        return
     U.txt(root,"Open on Windows",17,U.SOFT,810)
     var external=U.row(root,9)
     if db.info.apps.editor:U.stretch(U.button(external,db.info.apps.editor,_launch.bind("editor"),U.WHITE,U.INK,"launch"))
@@ -625,8 +650,10 @@ func _desktop_choice(parent:Control,id:String,current:String):
     U.txt(strip,"Open first",17,U.DARK,880)
     U.gap(strip,4)
     for kind:String in [""]+Desktop.APPS.keys():
+        if app.feeds.nested and kind=="wechat":continue
         var active:=kind==current
         var title:=Desktop.title(kind) if kind else "Menu"
+        if app.feeds.nested and kind=="browser":title="Firefox"
         var button:=U.button(strip,title,_pin_desktop.bind(id,kind),U.PINE if active else U.FOG,
             U.WHITE if active else U.INK,"check" if active else "",44,10,15,16)
         button.name="PinDesktop"+(Desktop.APPS[kind].key if kind else "Menu")

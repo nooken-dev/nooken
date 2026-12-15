@@ -1,11 +1,14 @@
 //! Linux applications connect to a compositor owned by this game, never to
 //! the desktop's display. Each private display owns one top-level window.
 //! No connection to X11, a portal, a remote desktop or an external HWND.
+#[path = "session.rs"]
+mod session;
 #[path = "telemetry.rs"]
 mod telemetry;
 use godot::prelude::*;
 use libloading::Library;
 use serde_json::{Value, json};
+use session::Launch;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::{CStr, c_char, c_void},
@@ -26,6 +29,7 @@ struct Api {
     socket: Label,
     title: Label,
     poll: unsafe extern "C" fn(Server) -> i32,
+    take_minimize: unsafe extern "C" fn(Server) -> i32,
     frame: unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64) -> *const u8,
     resize: Pair,
     focus: unsafe extern "C" fn(Server, i32),
@@ -60,6 +64,7 @@ impl Api {
                 socket: sym!("socket"),
                 title: sym!("title"),
                 poll: sym!("poll"),
+                take_minimize: sym!("take_minimize"),
                 frame: sym!("frame"),
                 resize: sym!("resize"),
                 focus: sym!("focus"),
@@ -91,9 +96,12 @@ struct Client {
     api: Rc<Api>,
     server: Server,
     exe: &'static str,
-    kind: String,
+    launch: Launch,
+    minimized: bool,
+    suspended: bool,
     child: Option<Child>,
     created: Instant,
+    unmapped_at: Option<Instant>,
     mapped: bool,
     closed: bool,
     error: Option<String>,
@@ -132,8 +140,8 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
 }
 
 impl Client {
-    fn launch(api: Rc<Api>, kind: &str) -> Result<Self, String> {
-        let (exe, args, w, h) = application(kind)?;
+    fn launch(api: Rc<Api>, launch: Launch) -> Result<Self, String> {
+        let (exe, args, w, h) = application(&launch.kind)?;
         // SAFETY: arguments are fixed, and this object exclusively owns the
         // returned server until Drop. All calls stay on Godot's main thread.
         let server = unsafe { (api.create)(w, h) };
@@ -146,9 +154,12 @@ impl Client {
             api,
             server,
             exe,
-            kind: kind.to_owned(),
+            launch,
+            minimized: false,
+            suspended: false,
             child: None,
             created: Instant::now(),
+            unmapped_at: None,
             mapped: false,
             closed: false,
             error: None,
@@ -162,6 +173,7 @@ impl Client {
         if socket.is_empty() {
             return Err("The Wayland display has no socket.".into());
         }
+        let kind = client.launch.kind.as_str();
         let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
         let binary = if matches!(kind, "firefox" | "t3") {
             home.join(".local/bin").join(exe)
@@ -195,21 +207,13 @@ impl Client {
             })
             .unwrap_or(home);
         command.current_dir(cwd);
-        // The graphical test uses a fresh T3 profile. Leave normal sessions,
-        // projects, messages and identities completely outside its display.
-        if kind == "t3"
-            && let Some(base) = std::env::var_os("PUFFIN_WORKSPACE_QA").map(PathBuf::from)
-        {
-            command
-                .env("HOME", base.join("t3-home"))
-                .env("XDG_CONFIG_HOME", base.join("config"))
-                .env("XDG_DATA_HOME", base.join("data"))
-                .env("XDG_CACHE_HOME", base.join("cache"))
-                .current_dir(base.join("t3-home"));
-        }
         if !binary.is_file() {
             return Err(format!("Install {exe} first. See docs/Linux.md."));
         }
+        client
+            .launch
+            .configure(&mut command)
+            .map_err(|e| format!("Cannot prepare {exe} profile: {e}"))?;
         client.child = Some(
             command
                 .spawn()
@@ -236,10 +240,24 @@ impl Client {
         }
         // SAFETY: only this thread owns and dispatches the live display.
         let state = unsafe { (self.api.poll)(self.server) };
+        // SAFETY: same live display. Preserve a one-shot request until Godot
+        // sees it in a snapshot and later explicitly restores the window.
+        self.minimized |= unsafe { (self.api.take_minimize)(self.server) != 0 };
         let exited = self
             .child
             .as_mut()
             .is_some_and(|c| matches!(c.try_wait(), Ok(Some(_))));
+        // Firefox and Electron destroy their last toplevel before they
+        // flush profile databases and disconnect from Wayland. Continue
+        // dispatching without blocking the game or reusing a locked profile.
+        if state < 0 && self.mapped && !exited {
+            let last = self.unmapped_at.get_or_insert_with(Instant::now);
+            if last.elapsed() < Duration::from_secs(2) {
+                return;
+            }
+        } else {
+            self.unmapped_at = None;
+        }
         if state < 0 || exited || (!self.mapped && self.created.elapsed() > Duration::from_secs(20))
         {
             self.closed = true;
@@ -249,6 +267,13 @@ impl Client {
         } else if state > 0 {
             self.mapped = true;
         }
+    }
+
+    fn resume(&mut self) {
+        self.minimized = false;
+        self.suspended = false;
+        // A static client may never commit another frame after restoration.
+        self.serial = 0;
     }
 
     fn info(&self, token: &str) -> Value {
@@ -262,10 +287,11 @@ impl Client {
         } else {
             "starting"
         };
-        let mut info = json!({"token":token, "exe":self.exe, "kind":self.kind, "pid":self.child.as_ref().map(Child::id),
+        let mut info = json!({"token":token, "exe":self.exe, "kind":self.launch.kind,
+            "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.child.as_ref().map(Child::id),
             "title":if name.is_empty(){self.exe}else{&name}, "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
-            "resizable":true, "minimized":false, "frames":self.frames, "received":self.serial,
+            "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames, "received":self.serial,
             "dropped":self.serial.saturating_sub(self.frames)});
         if let Some(reason) = &self.error {
             info["error"] = json!(reason);
@@ -274,6 +300,9 @@ impl Client {
     }
 
     fn update(&mut self) -> Option<Commit<'_>> {
+        if self.suspended {
+            return None;
+        }
         self.poll();
         if self.closed || !self.mapped {
             return None;
@@ -359,7 +388,8 @@ impl Desktop {
         if self.active != Some(id) {
             return None;
         }
-        self.client(id).filter(|c| !c.closed && c.mapped)
+        self.client(id)
+            .filter(|c| !c.closed && c.mapped && !c.suspended)
     }
 
     fn blur(&mut self) {
@@ -372,11 +402,13 @@ impl Desktop {
 
     fn pump_hidden(&mut self) {
         self.clients.retain(|k, c| {
-            if self.slots.values().any(|token| k == token) {
-                return true;
+            let bound = self.slots.values().any(|token| k == token);
+            if !bound || c.suspended {
+                // An invisible client still needs its Wayland display serviced
+                // while hidden. Leave bound records intact to report closure.
+                c.poll();
             }
-            c.poll();
-            !c.closed
+            bound || !c.closed
         });
     }
 
@@ -397,25 +429,25 @@ impl Desktop {
             "blur" => self.blur(),
             "launch" => {
                 self.pump_hidden();
-                // Reuse applications that own a persistent, single-instance profile.
-                if matches!(argument, "firefox" | "t3")
-                    && let Some((token, _)) = self
-                        .clients
-                        .iter()
-                        .find(|(_, c)| !c.closed && c.kind == argument)
-                {
-                    return Ok(json!({"token":token, "started":false}));
-                }
-                if self.clients.values().filter(|c| !c.closed).count() >= LIMIT {
-                    return Err("Close a Linux app before opening another.".into());
+                let mut launch = Launch::parse(argument)?;
+                let live = self
+                    .clients
+                    .iter()
+                    .filter(|(_, c)| !c.closed)
+                    .map(|(token, c)| (token.as_str(), &c.launch));
+                if let Some(token) = launch.select(live)? {
+                    return Ok(json!({"token":token, "started":false,
+                        "computer":launch.computer, "instance":launch.instance}));
                 }
                 if self.api.is_none() {
                     self.api = Some(Rc::new(Api::load()?));
                 }
                 let token = uuid::Uuid::new_v4().simple().to_string();
-                let client = Client::launch(self.api.as_ref().unwrap().clone(), argument)?;
-                self.clients.insert(token.clone(), client);
-                return Ok(json!({"started":true, "token":token}));
+                let client = Client::launch(self.api.as_ref().unwrap().clone(), launch)?;
+                let reply = json!({"started":true, "token":token,
+                    "computer":client.launch.computer, "instance":client.launch.instance});
+                self.clients.insert(token, client);
+                return Ok(reply);
             }
             "pump" => {
                 self.pump_hidden();
@@ -466,20 +498,34 @@ impl Desktop {
                 if self.active == Some(slot) {
                     self.blur();
                 }
-                // Rebinding a static client must republish its last commit.
                 if let Some(c) = self.clients.get_mut(argument) {
-                    c.serial = 0;
+                    c.resume();
                 }
                 self.slots.insert(slot, argument.to_owned());
                 let mut v = self.clients[argument].info(argument);
                 v["id"] = json!(slot);
                 return Ok(v);
             }
+            "suspend" => {
+                if self.active == Some(slot) {
+                    self.blur();
+                }
+                self.client(slot)
+                    .filter(|c| !c.closed)
+                    .ok_or(GONE)?
+                    .suspended = true;
+            }
+            "resume" => {
+                self.client(slot)
+                    .filter(|c| !c.closed)
+                    .ok_or(GONE)?
+                    .resume();
+            }
             "focus" => {
                 self.blur();
                 let c = self
                     .client(slot)
-                    .filter(|c| c.mapped && !c.closed)
+                    .filter(|c| c.mapped && !c.closed && !c.suspended)
                     .ok_or(GONE)?;
                 c.focus(true);
                 self.active = Some(slot);

@@ -525,17 +525,22 @@ func _unhandled_input(event:InputEvent):
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
     if feeds.nested:
+        var computer: String = params.get("computer",args.get("id","") if mode=="computer" else "")
         if page=="linux_apps":
-            open_desktop()
+            if mode:close_all()
+            monitors.workspace.pick(computer)
+            return
+        if page=="linux_app":
+            monitors.open_linux(params.kind,computer)
             return
         if page=="linux_agent" or (page=="t3" and params.get("native","t3")=="t3"):
-            monitors.open_linux("opencode" if page=="linux_agent" else "t3")
+            monitors.open_linux("opencode" if page=="linux_agent" else "t3",computer)
             return
-        if (page=="browser" and (params.is_empty() or params.has("address"))) or (page=="t3" and params.get("native")=="browser"):
-            monitors.open_linux("firefox")
+        if (page=="browser" and (params.is_empty() or params.has("address") or params.has("computer"))) or (page=="t3" and params.get("native")=="browser"):
+            monitors.open_linux("firefox",computer)
             return
         if page=="editor" and params.is_empty():
-            monitors.open_linux("editor")
+            monitors.open_linux("editor",computer)
             return
     if page=="":
         close_all()
@@ -753,6 +758,7 @@ func use(id:String):
             else:open("item",{"id":id})
         "computer":
             var first:=Desktop.first(o)
+            if feeds.nested and first=="wechat":first=""
             if first and not mode:
                 var corner:String=o.get("project",db.active)
                 modules.studio.activate(corner if db.projects.has(corner) else db.active,"t3",Desktop.options(first,id))

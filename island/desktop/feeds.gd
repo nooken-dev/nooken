@@ -44,8 +44,9 @@ func windows()->Array:
     last_problem=result.get("error","")
     return result.get("windows",[])
 
-func launch(kind:String)->Dictionary:
-    var reply := _call("launch",-1,kind)
+func launch(kind:String,computer:="",instance:=0)->Dictionary:
+    var argument := JSON.stringify({"kind":kind,"computer":computer,"instance":instance}) if nested else kind
+    var reply := _call("launch",-1,argument)
     if nested and reply.get("started",false):
         _has_apps = true
         set_process(true)
@@ -53,6 +54,16 @@ func launch(kind:String)->Dictionary:
 
 func has_nested_apps()->bool:
     return nested and _has_apps and _call("pump").get("count",0)>0
+
+func suspend(id: int, hidden: bool) -> Dictionary:
+    if not nested or not clients.has(id): return {"error":"No Linux app on this screen."}
+    if hidden and active == id: blur()
+    var result := _call("suspend" if hidden else "resume",id)
+    if not result.has("error"):
+        clients[id].suspended = hidden
+        clients[id].minimized = hidden
+        if hidden: images.erase(id)
+    return result
 
 func close_app(id:int)->Dictionary:
     return _call("close",id)
@@ -171,7 +182,7 @@ func _process(_dt:float):
         if not _has_apps and clients.is_empty() and not stats.enabled:set_process(false)
     for id:int in clients:
         var record:Dictionary=clients[id]
-        if record.state in ["closed","error"]:continue
+        if record.state in ["closed","error"] or record.get("suspended",false):continue
         var packet:Array=native.desktop_frame(id)
         if packet.is_empty():continue
         var dimensions:Vector2i=packet[0]

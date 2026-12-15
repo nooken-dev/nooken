@@ -48,7 +48,7 @@ fn dispatch(
             .try_to::<GString>()
             .map_err(|_| invalid())?
             .to_string();
-        if matches!(action.as_str(), "release" | "bind") {
+        if matches!(action.as_str(), "release" | "bind" | "suspend" | "resume") {
             let slot = args
                 .get(2)
                 .ok_or_else(invalid)?
