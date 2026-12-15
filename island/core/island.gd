@@ -90,7 +90,7 @@ func _boot():
         return
     catalog=db.catalog
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
-    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if db.settings.get("vsync",true) else DisplayServer.VSYNC_DISABLED)
+    set_vsync(db.settings.get("vsync",true))
     add_child(sound)
     sound.setup()
     U.audio=weakref(sound)
@@ -147,7 +147,11 @@ func _boot():
     initialized=true
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
-        toast("Click a screen or press F8 to choose a Windows app.", "computer")
+        toast("Drag a screen to place it. Click to use it or press F8 for apps.", "computer")
+    if qa_path.is_empty() and OS.get_name()=="Linux" and OS.get_environment("PUFFIN_MCP")=="1":
+        var agent_bridge = load("res://desktop/agent_bridge.gd").new()
+        add_child(agent_bridge)
+        agent_bridge.setup(self)
     started.emit()
     if diagnostic:
         var test=load("res://core/diagnostic.gd").new()
@@ -175,6 +179,12 @@ func _resized():
     carry.cancel()
     if mode=="display":modules.display.cancel()
     if mode=="build":build_ui.queue()
+
+func set_vsync(enabled: bool) -> void:
+    # WSLg offers FIFO and mailbox. Requesting immediate instead falls back
+    # to FIFO, making the off switch ineffective on Dozen.
+    var fast := DisplayServer.VSYNC_MAILBOX if OS.get_environment("PUFFIN_DOZEN") == "1" else DisplayServer.VSYNC_DISABLED
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if enabled else fast)
 
 func apply_settings():
     wall_clock_mode=db.settings.get("lighting","Day")
@@ -211,7 +221,7 @@ func _process(dt:float):
     if power_time>30.:
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
-    var free:bool=not busy and not monitors.is_focused() and (mode in ["","build","camera","wire"])
+    var free:bool=not busy and not monitors.is_focused() and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
     if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT):
@@ -256,6 +266,11 @@ func open_desktop():
 func _input(event:InputEvent):
     if not initialized or busy:return
     if is_instance_valid(file_picker) and file_picker.visible:return
+    if not mode and feeds.nested and event is InputEventKey and event.keycode==KEY_F8 and event.ctrl_pressed:
+        if event.pressed and not event.echo:
+            monitors.cycle_app(-1 if event.shift_pressed else 1)
+        consume()
+        return
     if not mode and event is InputEventKey and event.pressed and not event.echo and not event.is_command_or_control_pressed() and not event.alt_pressed:
         if event.keycode==KEY_F8:
             open_desktop()
@@ -509,6 +524,19 @@ func _unhandled_input(event:InputEvent):
 
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
+    if feeds.nested:
+        if page=="linux_apps":
+            open_desktop()
+            return
+        if page=="linux_agent" or (page=="t3" and params.get("native","t3")=="t3"):
+            monitors.open_linux("opencode" if page=="linux_agent" else "t3")
+            return
+        if (page=="browser" and (params.is_empty() or params.has("address"))) or (page=="t3" and params.get("native")=="browser"):
+            monitors.open_linux("firefox")
+            return
+        if page=="editor" and params.is_empty():
+            monitors.open_linux("editor")
+            return
     if page=="":
         close_all()
         return

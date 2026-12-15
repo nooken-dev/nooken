@@ -59,10 +59,7 @@ func _ready_image(id:int):
     await create_timer(.52).timeout
 
 func _point(id:int,pixel:Vector2)->Vector2:
-    var screen=desktop.screens[id]
-    var uv:Vector2=(pixel+Vector2(.5,.5))/Vector2(screen.pixels)
-    var on_screen:=Vector3((uv.x-.5)*screen.content.x,(.5-uv.y)*screen.content.y,0.)
-    return root.get_camera_3d().unproject_position(screen.to_global(on_screen))
+    return desktop.point_for(id,pixel)
 
 func _mouse(pos:Vector2,btn:int,pressed:bool,double_click:=false):
     var event:=InputEventMouseButton.new()

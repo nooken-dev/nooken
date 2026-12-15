@@ -1,0 +1,152 @@
+#!/usr/bin/python3
+"""Exercise real GTK clients in two private displays without host input or capture."""
+
+import ctypes as c
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+
+def gtk_client():
+    import gi
+
+    gi.require_version("Gdk", "3.0")
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    win = Gtk.Window(title="Ready")
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    button = Gtk.Button(label="Press")
+    entry = Gtk.Entry()
+    box.pack_start(button, True, True, 0)
+    box.pack_start(entry, True, True, 0)
+    win.add(box)
+    win.set_default_size(320, 200)
+    win.connect("destroy", Gtk.main_quit)
+
+    def click(_button):
+        entry.grab_focus()
+        win.set_title("Clicked")
+
+    def scroll(_widget, _event):
+        win.set_title("Scrolled")
+        return True
+
+    button.add_events(Gdk.EventMask.SCROLL_MASK)
+    button.connect("clicked", click)
+    button.connect("scroll-event", scroll)
+    entry.connect("changed", lambda widget: win.set_title("Text:" + widget.get_text()))
+    win.show_all()
+    Gtk.main()
+
+
+def bind(path):
+    lib = c.CDLL(str(path.resolve()))
+    args = c.c_void_p
+    i = c.c_int
+    f = c.c_double
+    pi = c.POINTER(i)
+    u64 = c.c_ulonglong
+    for name, result, types in [
+        ("create", args, (i, i)), ("destroy", None, (args,)),
+        ("poll", i, (args,)), ("title", c.c_char_p, (args,)),
+        ("socket", c.c_char_p, (args,)), ("frame", args, (args, pi, pi, c.POINTER(u64))),
+        ("focus", None, (args, i)), ("key", None, (args, i, i)),
+        ("button", None, (args, i, i)), ("motion", None, (args, f, f)),
+        ("scroll", None, (args, f, f)), ("resize", None, (args, i, i)),
+        ("close", None, (args,)),
+    ]:
+        fn = getattr(lib, "pb_" + name)
+        fn.restype, fn.argtypes = result, types
+    return lib
+
+
+def main():
+    os.environ["XKB_DEFAULT_LAYOUT"] = "us"
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "build/libpuffin_wayland.so"
+    lib = bind(path)
+    displays, children = [], []
+
+    def size(server):
+        w, h, serial = c.c_int(), c.c_int(), c.c_ulonglong()
+        image = lib.pb_frame(server, c.byref(w), c.byref(h), c.byref(serial))
+        if not image:
+            return None
+        assert serial.value and w.value > 0 and h.value > 0
+        sample = c.string_at(image + (w.value * (h.value // 2) + w.value // 2) * 4, 4)
+        assert sample[3] == 255, sample
+        return w.value, h.value
+
+    def wait(test, message):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            states = [lib.pb_poll(d) for d in displays]
+            if test(states):
+                return
+            time.sleep(0.003)
+        raise AssertionError((message, states, [size(d) for d in displays],
+                              [lib.pb_title(d) for d in displays], [p.poll() for p in children]))
+
+    with tempfile.TemporaryDirectory() as runtime:
+        os.environ["XDG_RUNTIME_DIR"] = runtime
+        try:
+            assert not lib.pb_create(0, 12)
+            for _ in range(2):
+                server = lib.pb_create(320, 200)
+                assert server
+                displays.append(server)
+                env = dict(os.environ, WAYLAND_DISPLAY=lib.pb_socket(server).decode(),
+                           GDK_BACKEND="wayland", GTK_CSD="0", NO_AT_BRIDGE="1",
+                           GSETTINGS_BACKEND="memory", XKB_DEFAULT_LAYOUT="us")
+                env.pop("DISPLAY", None)
+                env.pop("WAYLAND_SOCKET", None)
+                children.append(subprocess.Popen([sys.executable, __file__, "--client"], env=env))
+            a, b = displays
+            assert lib.pb_socket(a) != lib.pb_socket(b)
+            wait(lambda states: states == [1, 1], "map")
+            print("GTK surfaces", size(a), size(b))
+            lib.pb_focus(a, 1)
+            lib.pb_resize(a, 517, 321)
+            wait(lambda _: size(a) == (517, 321), "resize")
+            assert size(b) != size(a)
+            lib.pb_motion(a, 250, 72)
+            lib.pb_button(a, 272, 1)
+            lib.pb_button(a, 272, 0)
+            wait(lambda _: lib.pb_title(a) == b"Clicked", "pointer")
+            for key, down in [(42, 1), (30, 1), (30, 0), (42, 0), (48, 1), (48, 0)]:
+                lib.pb_key(a, key, down)
+            wait(lambda _: lib.pb_title(a) == b"Text:Ab", "shift and typing")
+            assert lib.pb_title(b) == b"Ready"
+            lib.pb_scroll(a, 0., 15.)
+            wait(lambda _: lib.pb_title(a) == b"Scrolled", "scroll")
+            lib.pb_key(a, 42, 1)
+            lib.pb_button(a, 272, 1)
+            lib.pb_focus(a, 0)
+            lib.pb_focus(b, 1)
+            lib.pb_motion(b, 160., 45.)
+            lib.pb_button(b, 272, 1)
+            lib.pb_button(b, 272, 0)
+            wait(lambda _: lib.pb_title(b) == b"Clicked", "independent focus")
+            lib.pb_close(a)
+            lib.pb_close(b)
+            wait(lambda states: states == [-1, -1], "close")
+            assert all(p.wait(timeout=3) == 0 for p in children)
+        finally:
+            for d in displays:
+                lib.pb_destroy(d)
+            for p in children:
+                if p.poll() is None:
+                    p.terminate()
+                    p.wait(timeout=3)
+        assert not list(Path(runtime).glob("puffin-*"))
+    print("PASS native map, frame, resize, button, typing, wheel, focus, close and cleanup")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--client"]:
+        gtk_client()
+    else:
+        main()

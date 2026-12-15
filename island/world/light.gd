@@ -8,7 +8,26 @@ var vignette:=ShaderMaterial.new()
 var quality:=2
 var evening:=0.
 var room:=false
+var compatibility := RenderingServer.get_current_rendering_method()=="gl_compatibility"
 var lamps:=Node3D.new()
+var contact: MeshInstance3D
+
+func _setup_contact(camera: Camera3D) -> void:
+    # Dozen's layered SSAO produces a checkerboard or a uniform dark tint.
+    # Keep the scene's normal forward lighting, tonemapping and soft shadows.
+    contact = MeshInstance3D.new()
+    contact.name = "ContactShade"
+    var quad := QuadMesh.new()
+    quad.size = Vector2(2., 2.)
+    var shade := ShaderMaterial.new()
+    shade.shader = load("res://shaders/contact.gdshader")
+    shade.render_priority = -100
+    quad.material = shade
+    contact.mesh = quad
+    contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    contact.position.z = -1.
+    contact.extra_cull_margin = 2.
+    camera.add_child(contact)
 
 func setup(camera: Camera3D) -> void:
     var world:=WorldEnvironment.new()
@@ -23,7 +42,9 @@ func setup(camera: Camera3D) -> void:
     env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode=Environment.TONE_MAPPER_ACES
     env.tonemap_white=5.
-    env.ssao_enabled=true
+    if not compatibility and OS.get_environment("PUFFIN_DOZEN") == "1":
+        _setup_contact(camera)
+    env.ssao_enabled=not compatibility and not contact
     env.ssao_radius=.70
     env.ssao_intensity=2.
     env.ssao_power=1.32
@@ -36,6 +57,10 @@ func setup(camera: Camera3D) -> void:
     env.adjustment_enabled=true
     env.adjustment_contrast=1.033
     env.adjustment_saturation=1.055
+    if compatibility:
+        env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
+        env.adjustment_contrast=.92
+        env.adjustment_saturation=.90
     env.fog_enabled=true
     env.fog_mode=Environment.FOG_MODE_DEPTH
     env.fog_depth_begin=16.
@@ -87,8 +112,9 @@ func set_quality(value:int):
     quality=value
     var vp=get_viewport()
     vp.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,Viewport.MSAA_8X][value]
-    vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if value==0 else Viewport.SCREEN_SPACE_AA_DISABLED
-    env.ssao_enabled=value>0
+    vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if value==0 and not compatibility else Viewport.SCREEN_SPACE_AA_DISABLED
+    env.ssao_enabled=value>0 and not compatibility and not contact
+    if contact: contact.visible=value>0
     env.glow_enabled=value>0
     daylight.light_angular_distance=0. if value<2 else .53
     daylight.directional_shadow_max_distance=27. if value==0 else 41.
@@ -96,6 +122,7 @@ func set_quality(value:int):
     daylight.shadow_blur=1. if value<2 else 1.22
 
 func focus(distance:float,cinema:bool):
+    if compatibility:return
     lens.dof_blur_far_enabled=cinema and quality>=2 and not room
     lens.dof_blur_far_distance=distance+6.8
 
@@ -113,8 +140,11 @@ func apply(value:float,inside:bool):
     env.tonemap_exposure=.82+value*.125
     daylight.light_color=Color("fff0ce").lerp(Color("ffbb6e"),sweet*.84).lerp(Color("b4caff"),value*value)
     daylight.light_energy=(1.07 if room else 1.3)*(1.-value*.832)
+    if compatibility:
+        env.ambient_light_energy *= 1.30
+        env.tonemap_exposure *= 1.12
+        daylight.light_energy *= .80
     daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*16.,-36.-value*26.,0.)
     bounce.light_energy=.116 if room else .142-value*.052
     bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
     vignette.set_shader_parameter("amount",.113 if room else .085)
-

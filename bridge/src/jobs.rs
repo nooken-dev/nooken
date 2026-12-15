@@ -2,7 +2,6 @@
 use crate::{codex, printer};
 use serde_json::{Value, json};
 use std::{
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
     sync::{
@@ -14,7 +13,12 @@ use std::{
 };
 
 pub fn hidden(cmd: &mut Command) -> &mut Command {
-    cmd.creation_flags(0x08000000)
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    cmd
 }
 
 /// A turn owns an independent app-server process. Two work corners can refer
@@ -31,7 +35,10 @@ impl Turn {
         let dir = folder(root, args)?
             .canonicalize()
             .map_err(|_| "Cannot open this project folder. Check its location and access.")?;
+        #[cfg(windows)]
         let project = PathBuf::from(dir.to_string_lossy().to_lowercase());
+        #[cfg(target_os = "linux")]
+        let project = dir;
         Ok(Self {
             project,
             edit: args["edit"].as_bool() == Some(true),
@@ -70,6 +77,7 @@ impl Context {
     pub fn isolated() -> Self {
         Self::standalone()
     }
+    #[cfg(any(windows, test))]
     pub fn standalone() -> Self {
         Self {
             tx: mpsc::channel().0,
@@ -273,14 +281,14 @@ mod tests {
 
     #[test]
     fn parallel_turns_separate_paths_and_resumed_threads() {
-        let bay = scope(r"C:\work\bay", true, "chat-A");
-        for dir in [r"C:\work\bay-client", r"D:\work\bay", r"C:\study"] {
+        let bay = scope("work/bay", true, "chat-A");
+        for dir in ["work/bay-client", "other/work/bay", "study"] {
             let sibling = scope(dir, true, "chat-B");
             assert!(bay.check(&sibling).is_ok());
             assert!(sibling.check(&bay).is_ok());
             assert!(scope(dir, false, "chat-A").check(&bay).is_err());
         }
-        for dir in [r"C:\work", r"C:\work\bay", r"C:\work\bay\lib"] {
+        for dir in ["work", "work/bay", "work/bay/lib"] {
             let other = scope(dir, false, "");
             assert!(bay.check(&other).is_err());
             assert!(other.check(&bay).is_err());

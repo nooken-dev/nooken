@@ -1,16 +1,16 @@
 extends Node3D
-## Local +Z faces the user. The lit body, black mat and client are separate
-## meshes so a letterbox is never part of the app's input surface.
+## Local +Z faces the user. Both views sample the same native pixel region.
 const U = preload("res://ui/paint.gd")
 const POSTCARD = preload("res://objects/postcard.gdshader")
 const SIZE := Vector2(3.2, 1.8)
-const RIM := .069
+const RIM := .038
 const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
 const PICTURES := [4, 0, 1, 5, 6]
 
 var id: int
 var area: String
 var pixels := Vector2i.ZERO
+var region := Rect2i()
 var aperture := SIZE
 var content := SIZE
 var shell := MeshInstance3D.new()
@@ -45,13 +45,13 @@ func setup(slot: int, room: String) -> void:
     number.font = U.font(960)
     number.text = "%02d" % (id + 1)
     number.font_size = 54
-    number.pixel_size = .00065
+    number.pixel_size = .00039
     number.modulate = U.DARK
     number.outline_size = 0
     number.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var led := SphereMesh.new()
-    led.radius = .010
-    led.height = .020
+    led.radius = .006
+    led.height = .012
     led.radial_segments = 14
     led.rings = 6
     light.mesh = led
@@ -80,22 +80,37 @@ func present(info: Dictionary, image: Texture2D) -> void:
     if video.albedo_texture != image:
         video.albedo_texture = image
         panel.material_override = video if image else idle
-    if pixels != size:
+    var crop := source_rect(info, size)
+    if pixels != size or region != crop:
         pixels = size
+        region = crop
+        if pixels != Vector2i.ZERO:
+            var extent := Vector2(region.size) / Vector2(pixels)
+            var offset := Vector2(region.position) / Vector2(pixels)
+            video.uv1_scale = Vector3(extent.x, extent.y, 1.)
+            video.uv1_offset = Vector3(offset.x, offset.y, 0.)
         _fit()
 
+static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
+    # Modern Calculator draws a draggable caption *inside* the captured client.
+    # Keep its toolbar. Other apps may use that space for tabs or menus.
+    var rect := Rect2i(Vector2i.ZERO, full)
+    if info.get("calculator", false):
+        var caption := roundi(32. * float(info.get("dpi", 96)) / 96.)
+        if full.y > caption + 100 and full.x >= 120:
+            rect = rect.grow_individual(-3, -caption, -3, -3)
+    return rect
+
 func _fit() -> void:
-    # Fit most clients snugly, but keep an operable bezel around extremely
-    # wide/tall windows. Both the render quad and ray use this exact rectangle.
-    var source := Vector2(pixels) if pixels != Vector2i.ZERO else SIZE
-    var aspect := clampf(source.aspect(), .72, 2.15)
+    var source := Vector2(region.size) if region.has_area() else SIZE
+    var aspect := source.aspect()
     var size := Vector2(aspect, 1.) * minf(SIZE.x / aspect, SIZE.y)
     if not shell.mesh or not size.is_equal_approx(aperture):
         aperture = size
         shell.mesh = _case_mesh()
-        number.position = Vector3(-size.x * .5 + .049, -size.y * .5 - .041, -.003)
-        light.position = Vector3(size.x * .5 - .038, number.position.y, -.003)
-    content = source * minf(aperture.x / source.x, aperture.y / source.y)
+        number.position = Vector3(-size.x * .5 + .031, -size.y * .5 - .022, -.003)
+        light.position = Vector3(size.x * .5 - .024, number.position.y, -.003)
+    content = aperture
     panel.mesh.size = content
 
 func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:
@@ -116,7 +131,7 @@ func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false)
     var inside := Rect2(Vector2.ZERO, Vector2.ONE).has_point(uv)
     var pixel := Vector2i(-1, -1)
     if pixels != Vector2i.ZERO and (inside or drag):
-        pixel = Vector2i((uv * Vector2(pixels)).floor()).clamp(Vector2i.ZERO, pixels - Vector2i.ONE)
+        pixel = region.position + Vector2i((uv * Vector2(region.size)).floor()).clamp(Vector2i.ZERO, region.size - Vector2i.ONE)
     return {"id":id, "distance":t, "uv":uv, "pixel":pixel, "inside":inside}
 
 # Build a molded rim in one draw call. Each rounded contour traces the same
@@ -125,10 +140,10 @@ func _case_mesh() -> ArrayMesh:
     var color := Color(FINISHES[id % FINISHES.size()])
     var ink := Color("182c33")
     var rings := [
-        [.032, -.123, color.darkened(.31)], [.055, -.114, color.darkened(.15)],
-        [RIM, -.092, color], [RIM, -.036, color],
-        [.065, -.022, color.lightened(.13)], [.053, -.010, U.PAPER],
-        [.026, -.010, U.PAPER], [.020, -.014, ink], [.014, -.015, ink]
+        [.017, -.079, color.darkened(.31)], [.029, -.072, color.darkened(.15)],
+        [RIM, -.057, color], [RIM, -.036, color],
+        [.035, -.022, color.lightened(.13)], [.029, -.010, U.PAPER],
+        [.013, -.010, U.PAPER], [.010, -.014, ink], [.006, -.015, ink]
     ]
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)

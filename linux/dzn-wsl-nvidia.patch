@@ -1,0 +1,17 @@
+--- a/src/microsoft/vulkan/dzn_device.c
++++ b/src/microsoft/vulkan/dzn_device.c
+@@ -3301,7 +3301,13 @@
+ dzn_buffer_supports_region_copy(struct dzn_physical_device *pdev,
+                                 const D3D12_TEXTURE_COPY_LOCATION *loc)
+ {
+-   if (pdev->options13.UnrestrictedBufferTextureCopyPitchSupported)
++   /* WSLg on NVIDIA RTX 5090 reports unrestricted copies, but small
++    * RGBA textures upload as transparent (e.g. Godot's default white).
++    * Keep the normal bulk path for aligned copies and use Dozen's
++    * existing line copy for the rest on NVIDIA.
++    */
++   if (pdev->desc.vendor_id != 0x10de &&
++       pdev->options13.UnrestrictedBufferTextureCopyPitchSupported)
+       return true;
+    return !(loc->PlacedFootprint.Offset & (D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT - 1)) &&
+           !(loc->PlacedFootprint.Footprint.RowPitch & (D3D12_TEXTURE_DATA_PITCH_ALIGNMENT - 1));

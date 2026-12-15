@@ -2,11 +2,13 @@
 //! process handles local and exchange short-lived opaque tokens with Godot.
 use serde_json::{Value, json};
 use std::{
+    collections::HashSet,
     ffi::OsString,
     os::windows::ffi::OsStringExt,
     path::PathBuf,
     process::{Command, Stdio},
     rc::Rc,
+    time::{Duration, Instant},
 };
 use windows::{
     Win32::{
@@ -21,6 +23,7 @@ use windows::{
             },
         },
         UI::{
+            HiDpi::GetDpiForWindow,
             Input::KeyboardAndMouse::IsWindowEnabled,
             Shell::{
                 FOLDERID_LocalAppData, FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86,
@@ -33,6 +36,13 @@ use windows::{
 };
 
 const GONE: &str = "That window is no longer available. Choose another window.";
+
+// Keep the package check local to this Windows module. The bridge does not
+// otherwise depend on the Appx deployment APIs.
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetPackageFamilyName(process: HANDLE, capacity: *mut u32, name: *mut u16) -> i32;
+}
 
 #[derive(Default)]
 pub(crate) struct Catalog {
@@ -115,7 +125,7 @@ pub(super) fn cloaked(hwnd: HWND) -> bool {
     }
 }
 
-fn eligible(hwnd: HWND) -> bool {
+pub(super) fn eligible(hwnd: HWND) -> bool {
     // SAFETY: read-only queries on a top-level HWND. Explorer's file windows
     // share the taskbar's process, so filter shell surfaces by window class.
     unsafe {
@@ -198,7 +208,22 @@ impl Window {
         }
     }
 
-    pub(crate) fn info(&self) -> Value {
+    pub(super) fn calculator_package(&self) -> bool {
+        if !(self.exe.eq_ignore_ascii_case("CalculatorApp.exe")
+            || self.exe.eq_ignore_ascii_case("Calculator.exe"))
+        {
+            return false;
+        }
+        let mut family = [0u16; 128];
+        let mut count = family.len() as u32;
+        // SAFETY: the process is open for limited queries, count includes the NUL.
+        (unsafe { GetPackageFamilyName(*self.process, &mut count, family.as_mut_ptr()) == 0 })
+            && (1..=family.len() as u32).contains(&count)
+            && String::from_utf16_lossy(&family[..count as usize - 1])
+                .eq_ignore_ascii_case("Microsoft.WindowsCalculator_8wekyb3d8bbwe")
+    }
+
+    pub(crate) fn info(self: &Rc<Self>) -> Value {
         if !self.live() {
             return Value::Null;
         }
@@ -219,10 +244,15 @@ impl Window {
         }
         let title = String::from_utf16_lossy(&caption[..len.max(0) as usize]);
         let (width, height) = self.client_size();
+        // SAFETY: query the selected top-level window at its current monitor's DPI.
+        let dpi = unsafe { GetDpiForWindow(self.hwnd) };
         json!({
             "token": self.token, "pid": self.pid, "exe": self.exe,
             "title": if title.trim().is_empty() { &self.exe } else { title.trim() },
             "width": width, "height": height, "minimized": minimized, "enabled": enabled,
+            "calculator": super::input::calculator_client(self).is_some(),
+            "resizable": super::placement::resizable(self),
+            "dpi": if dpi == 0 { 96 } else { dpi },
         })
     }
 
@@ -396,9 +426,214 @@ pub(crate) fn launch(kind: &str) -> Result<Value, String> {
         .stderr(Stdio::null())
         .spawn()
         .map_err(|_| "Windows could not open this app.")?;
-    // Store apps and single-instance apps can hand off to another process.
-    // The user chooses the resulting window from a fresh list.
+    // Store apps can hand off to an unrelated PID. Never treat the launcher
+    // process as authorization to bind a window.
     Ok(json!({"started": true}))
+}
+
+// The shell may activate Calculator before its CoreWindow exists. Cover the
+// game area during this brief transition, even in windowed mode. The guard
+// only changes our own window and unwinds on success, cancel, timeout or error.
+struct Cover(HWND);
+
+impl Cover {
+    fn start(game: HWND) -> Option<Self> {
+        if super::placement::topmost(game) {
+            return None;
+        }
+        // SAFETY: the caller checked ownership and foreground immediately before launch.
+        unsafe {
+            SetWindowPos(
+                game,
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER,
+            )
+        }
+        .ok()?;
+        Some(Self(game))
+    }
+}
+
+impl Drop for Cover {
+    fn drop(&mut self) {
+        if owner(self.0).0 == std::process::id() {
+            // SAFETY: restore only the host we raised, without activating it.
+            unsafe {
+                let _ = SetWindowPos(
+                    self.0,
+                    Some(HWND_NOTOPMOST),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER,
+                );
+            }
+        }
+    }
+}
+
+pub(super) struct CalculatorLaunch {
+    game: HWND,
+    before: HashSet<usize>,
+    start: Instant,
+    cover: Option<Cover>,
+    handoff: Option<super::foreground::Handoff>,
+    switched: Option<Instant>,
+    ready: Option<(HWND, Instant)>,
+}
+
+impl CalculatorLaunch {
+    pub(super) fn start(game: HWND) -> Result<Self, String> {
+        if test_session() {
+            return Err("Opening applications is disabled during verification.".into());
+        }
+        // Include hidden and cloaked HWNDs. A previously open Calculator is
+        // never an automatic destination, even if its title or visibility changes.
+        let before = candidates(false)?
+            .into_iter()
+            .map(|(hwnd, _)| hwnd.0 as usize)
+            .collect();
+        // SAFETY: never start a focus transaction on behalf of a background app.
+        if owner(game).0 != std::process::id() || unsafe { GetForegroundWindow() } != game {
+            return Err("Return to the game first.".into());
+        }
+        let pending = Self {
+            game,
+            before,
+            start: Instant::now(),
+            cover: Cover::start(game),
+            handoff: None,
+            switched: None,
+            ready: None,
+        };
+        launch("calculator")?;
+        Ok(pending)
+    }
+
+    pub(super) fn poll(
+        &mut self,
+        game: HWND,
+        catalog: &mut Catalog,
+    ) -> Result<Option<(String, super::placement::Placement)>, String> {
+        let elapsed = self.start.elapsed();
+        if game != self.game || owner(game).0 != std::process::id() || test_session() {
+            return Err("The game window changed during launch.".into());
+        }
+        if elapsed > Duration::from_secs(8) {
+            return Err(
+                "No new verified Calculator window appeared in time. Choose one from the list."
+                    .into(),
+            );
+        }
+        if elapsed > Duration::from_millis(1500) {
+            self.cover = None;
+        }
+        // The shell can briefly activate an existing frame during the UWP
+        // handoff. Do not touch that frame, or abort on a single transition.
+        // SAFETY: read-only query. A sustained third-party focus change wins.
+        let foreground = unsafe { GetForegroundWindow() };
+        if foreground == game {
+            self.switched = None;
+        } else {
+            self.ready = None;
+        }
+        if foreground != game && self.before.contains(&(foreground.0 as usize)) {
+            return self.wait_for_switch("An existing app took focus during launch.");
+        }
+        let mut matched = None;
+        for (hwnd, _) in candidates(false)? {
+            if self.before.contains(&(hwnd.0 as usize)) || !eligible(hwnd) {
+                continue;
+            }
+            let (pid, thread) = owner(hwnd);
+            if pid == std::process::id() {
+                continue;
+            }
+            let Some(window) = catalog
+                .choices
+                .iter()
+                .find(|w| w.hwnd == hwnd && w.live())
+                .cloned()
+                .or_else(|| Window::discover(hwnd, pid, thread, false).map(Rc::new))
+            else {
+                continue;
+            };
+            if super::input::calculator_client(&window).is_some()
+                && matched.replace(window).is_some()
+            {
+                return Err(
+                    "Multiple new Calculator windows appeared. Choose one from the list.".into(),
+                );
+            }
+        }
+        let Some(window) = matched else {
+            if !foreground.is_invalid()
+                && foreground != game
+                && class_name(foreground) != "ApplicationFrameWindow"
+            {
+                return self
+                    .wait_for_switch("A different app took focus before Calculator was ready.");
+            }
+            return Ok(None);
+        };
+        // One handoff for this launch. Never keep trying to activate the game
+        // if Windows declines or the user switches to a third-party app.
+        if foreground == window.hwnd && self.handoff.is_none() {
+            self.handoff = Some(super::foreground::Handoff::start(game, &window, None));
+        }
+        // SAFETY: read-only query after the asynchronous handoff.
+        let current = unsafe { GetForegroundWindow() };
+        if current != game {
+            if current == window.hwnd || current.is_invalid() {
+                self.switched = None;
+                if self
+                    .handoff
+                    .as_ref()
+                    .is_none_or(|h| h.started.elapsed() < Duration::from_millis(1100))
+                {
+                    return Ok(None);
+                }
+                return Err(
+                    "Windows kept Calculator in front. Return to Puffin Bay and select Calculator."
+                        .into(),
+                );
+            }
+            return self.wait_for_switch("A different app took focus after Calculator opened.");
+        }
+        // ApplicationFrameHost can show the real client before its delayed
+        // activation. Keep the cover until our own foreground is stable.
+        if self.ready.is_none_or(|(hwnd, _)| hwnd != window.hwnd) {
+            self.ready = Some((window.hwnd, Instant::now()));
+        }
+        if self
+            .ready
+            .is_some_and(|(_, since)| since.elapsed() < Duration::from_millis(200))
+            || self.handoff.as_ref().is_some_and(|h| !h.finished())
+        {
+            return Ok(None);
+        }
+        let mut placement = super::placement::Placement::new(game, window.clone());
+        placement.attach();
+        if !catalog.choices.iter().any(|w| Rc::ptr_eq(w, &window)) {
+            catalog.choices.push(window.clone());
+        }
+        Ok(Some((window.token.clone(), placement)))
+    }
+
+    fn wait_for_switch(
+        &mut self,
+        reason: &str,
+    ) -> Result<Option<(String, super::placement::Placement)>, String> {
+        if self.switched.get_or_insert_with(Instant::now).elapsed() < Duration::from_millis(300) {
+            return Ok(None);
+        }
+        Err(format!("{reason} Choose Calculator from the list."))
+    }
 }
 
 #[cfg(test)]

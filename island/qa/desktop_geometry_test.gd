@@ -54,13 +54,27 @@ class Sources extends RefCounted:
     var events := []
     var active := -1
     var opened := ""
+    var pending := false
+    var resized := []
 
     func windows(): return entries.duplicate(true)
     func info(id): return streams.get(id, {})
     func texture(id): return surfaces.get(id)
     func launch(kind):
         opened = kind
-        return {"started":true}
+        pending = kind == "calculator"
+        return {"started":true, "pending":pending}
+    func cancel_launch(): pending = false
+    func launch_status():
+        if pending:
+            pending = false
+            return {"pending":true}
+        return {"pending":false, "token":"calc"}
+    func resize_client(id, pixels):
+        resized.append([id, pixels])
+        streams[id].width = pixels.x
+        streams[id].height = pixels.y
+        return {"requested":true}
     func focus(id):
         active = id
         return true
@@ -108,10 +122,15 @@ func boot():
     game.add_child(desk)
     game.desktop = desk
     desk.setup(game, sources)
+    # The mock speaks the Windows picker protocol, even on a Linux CI runner.
+    desk.controls.nested = false
     await process_frame
     await process_frame
 
 func point(id: int, uv := Vector2(.5, .5)) -> Vector2:
+    if desk.flat.id == id:
+        var rect := desk.flat.display_rect
+        return (rect.position + rect.size * uv) / desk.flat.density
     var screen := desk.screens[id]
     var at := screen.content * (uv - Vector2(.5, .5))
     return root.get_camera_3d().unproject_position(screen.to_global(Vector3(at.x, -at.y, 0.)))
@@ -200,10 +219,13 @@ func run():
     var middle := point(0)
     var hit := desk.ray_at(middle)
     check(not hit.is_empty() and hit.pixel.distance_to(Vector2i(1200, 300)) <= 1.5, "Focused center maps to the source center")
-    hit = desk.ray_at(point(0, Vector2(.5, -.1)))
-    check(not hit.is_empty() and hit.pixel == Vector2i(-1, -1), "Letterbox has no input pixel")
-    desk.handle(button(point(0, Vector2(.5, -.1)), true))
-    check(sources.events.is_empty(), "A click on a bar is never sent")
+    check(desk.flat.visible and not desk.screens[0].visible and game.camera.current, "Flat window hides the duplicate without moving the camera")
+    var heading := point(0, Vector2(.5, 0.)) - Vector2(0, 20) / desk.flat.density
+    hit = desk.ray_at(heading)
+    check(hit.get("pixel") == Vector2i(-1, -1), "Game title bar has no native pixel")
+    desk.handle(button(heading, true))
+    desk.handle(button(heading, false))
+    check(sources.events.is_empty(), "Clicking the bar is never sent to Windows")
     desk.handle(button(middle, true))
     desk.handle(motion(Vector2(-100, -100)))
     desk.handle(button(Vector2(-100, -100), false))
@@ -238,7 +260,7 @@ func run():
     enter_up.pressed = false
     root.push_input(enter_up, true)
     check(sources.events.size() == n, "Picker keystroke release stays out of the native app")
-    check(desk.ray_at(point(1, Vector2(-.15, .5))).get("pixel") == Vector2i(-1, -1), "Pillarbox has no input pixel")
+    check(not desk.flat.hit(point(1, Vector2(-.15, .5))) and desk.screens[1].content.is_equal_approx(desk.screens[1].aperture), "Portrait windows have no pillarbox")
     desk.handle(button(Vector2(4, 4), true))
     check(not desk.is_focused() and sources.streams.size() == 2, "Outside click restores control without stopping captures")
     desk.screens[0].scale = Vector3.ONE * .76
@@ -266,7 +288,7 @@ func run():
     desk.handle(button(point(0), false))
     check(sources.events.size() == n + 2 and sources.events.back()[0] == 0, "Immediate second click reaches the visible app")
     await settled()
-    check(desk.lens.ready_for_input(), "Zoom resumes when a click finishes")
+    check(desk.lens.ready_for_input(), "Camera stays stable while using a window")
     desk.pick_window(1)
     check(ui.list.get_child(0).disabled and not ui.list.get_child(1).disabled, "Windows bound elsewhere are marked and unavailable")
     var rejected := desk.bind_window(1, "unknown")
@@ -329,6 +351,7 @@ func run():
     desk.stop()
     check(sources.streams.has(0) and not sources.streams.has(1), "Stop detaches only the selected feed")
     desk.leave()
+    await flat_checks()
     game.db.area = "elsewhere"
     await process_frame
     await process_frame
@@ -347,3 +370,60 @@ func run():
     game.queue_free()
     await process_frame
     quit(1 if failed else 0)
+
+func flat_checks():
+    var flat := desk.flat
+    sources.entries.append({"token":"calc", "title":"Calculator", "exe":"ApplicationFrameHost.exe",
+        "width":320, "height":533, "dpi":96, "calculator":true, "resizable":true, "minimized":false})
+    desk.pick_window(1)
+    desk.controls._launch("calculator")
+    check(desk.controls._waiting and sources.pending, "Calculator waits for the newly created frame")
+    desk.leave()
+    check(not sources.pending and not desk.controls._waiting, "Leaving cancels the outstanding launch")
+    desk.pick_window(1)
+    desk.controls._launch("calculator")
+    await settled()
+    check(flat.id == 1 and sources.active == 1, "Calculator launch automatically binds the selected screen")
+    var screen := desk.screens[1]
+    check(screen.region == Rect2i(3, 32, 314, 498), "Calculator frame excludes Windows title and capture fringe")
+    check(screen.source_rect({"calculator":true, "dpi":144}, Vector2i(480, 800)).position.y == 48, "DPI-aware client crop")
+    check(screen.source_rect({"dpi":144}, Vector2i(480, 800)).position == Vector2i.ZERO, "Other apps retain their tabs")
+    check(flat.display_rect.size == Vector2(314, 498) and flat.texture_filter == Control.TEXTURE_FILTER_NEAREST, "Small Calculator displays one native pixel per physical pixel")
+    check(desk.ray_at(point(1, Vector2(.001, .001))).pixel == Vector2i(3, 32), "Flat hit testing includes caption offset")
+    var before := sources.events.size()
+    var origin := flat.bounds.position
+    var at := (origin + Vector2(80, 16)) / flat.density
+    var end := at - Vector2(103, 60) / flat.density
+    desk.handle(button(at, true))
+    desk.handle(motion(end))
+    desk.handle(key(KEY_ESCAPE))
+    check(flat.visible and flat.bounds.position == origin, "Esc cancels a title drag without exiting")
+    desk.handle(button(at, true))
+    desk.handle(motion(end))
+    desk.handle(button(end, false))
+    check(flat.bounds.position == origin - Vector2(103, 60), "Dragging the caption translates the window")
+    var corner := (flat.bounds.end + Vector2(3, 3)) / flat.density
+    end = corner + Vector2(135, 80) / flat.density
+    desk.handle(button(corner, true))
+    desk.handle(motion(end))
+    check(sources.resized.is_empty() and flat.display_rect.size == Vector2(314, 498), "Resize preview does not stretch live pixels or repeatedly resize the source")
+    desk.handle(button(end, false))
+    await settled()
+    check(sources.resized == [[1, Vector2i(455, 613)]] and flat.display_rect.size == Vector2(449, 578), "Releasing the grip resizes Windows once including the caption")
+    check(sources.active == 1 and sources.events.size() == before, "Window controls preserve keyboard focus and send no client click")
+    check(desk.ray_at(desk.point_for(1, Vector2(332, 229))).pixel == Vector2i(332, 229), "Pixel round trip after resizing")
+    var saved := flat.bounds
+    await tap(flat._maximize)
+    await settled()
+    check(flat.bounds.size.x > saved.size.x and flat.bounds.size.y > saved.size.y, "Maximize uses a larger source")
+    await tap(flat._maximize)
+    await settled()
+    check(flat.bounds == saved, "Restore reinstates size and position")
+    await tap(flat._world)
+    check(not desk.is_focused() and screen.visible, "3D button returns the app to its world surface")
+    var center := screen.ray(screen.to_global(Vector3.BACK), -screen.global_basis.z)
+    check(center.pixel.distance_to(Vector2i(227, 321)) <= 1.5, "3D and flat views share the same crop")
+    desk.focus_screen(1)
+    check(flat.bounds == saved, "The same screen reopens where the user left it")
+    await tap(flat._close)
+    check(not desk.is_focused() and not sources.streams.has(1) and sources.streams.has(0), "Flat close detaches only its own app")

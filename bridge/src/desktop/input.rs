@@ -62,11 +62,7 @@ fn children(parent: HWND) -> Vec<HWND> {
     result
 }
 
-fn calculator(exe: &str) -> bool {
-    exe.eq_ignore_ascii_case("CalculatorApp.exe") || exe.eq_ignore_ascii_case("Calculator.exe")
-}
-
-fn app_client(window: &Rc<Window>) -> Rc<Window> {
+pub(super) fn calculator_client(window: &Rc<Window>) -> Option<Rc<Window>> {
     if window.exe.eq_ignore_ascii_case("ApplicationFrameHost.exe")
         && class_name(window.hwnd) == "ApplicationFrameWindow"
     {
@@ -74,14 +70,16 @@ fn app_client(window: &Rc<Window>) -> Rc<Window> {
             if class_name(hwnd) == "Windows.UI.Core.CoreWindow" {
                 let (pid, thread) = owner(hwnd);
                 if let Some(app) = Window::discover(hwnd, pid, thread, window.fixture)
-                    && calculator(&app.exe)
+                    && app.calculator_package()
+                    // SAFETY: pin the original child relationship after opening the process.
+                    && unsafe { IsChild(window.hwnd, hwnd).as_bool() }
                 {
-                    return Rc::new(app);
+                    return Some(Rc::new(app));
                 }
             }
         }
     }
-    Rc::clone(window)
+    window.calculator_package().then(|| Rc::clone(window))
 }
 
 impl Session {
@@ -141,12 +139,13 @@ impl Router {
         if owner(game).0 != unsafe { GetCurrentProcessId() } || !target.live() {
             return Err("The game or selected window has closed.".into());
         }
-        let client = app_client(&target);
+        let calculator = calculator_client(&target);
+        let client = calculator.as_ref().unwrap_or(&target).clone();
         let mut session = Session {
             game,
             window: target,
             chrome: class_name(client.hwnd).starts_with("Chrome_WidgetWin_"),
-            calculator: calculator(&client.exe),
+            calculator: calculator.is_some(),
             keypad: None,
             client,
             keyboard: None,

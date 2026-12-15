@@ -1,0 +1,116 @@
+# Puffin Bay Wayland host
+
+Each monitor owns one headless wlroots display. Only processes started with
+that display's private `WAYLAND_DISPLAY` use it. The Godot process keeps its
+original connection to WSLg or the local Linux desktop. The host neither
+enumerates windows on that desktop nor captures its screen.
+
+## Build
+
+On Ubuntu 24.04 x86-64, install the development packages and build locally.
+
+```sh
+sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev
+make -C linux/compositor
+```
+
+The default output is `linux/compositor/build/libpuffin_wayland.so`. Use
+`OUT=/absolute/directory` with make to choose another output directory.
+This code uses the unstable wlroots 0.17.x compositor API. A different
+wlroots series needs an adapter or a build against 0.17.x.
+
+## Check two independent displays
+
+The optional test needs Python 3 with GTK 3 introspection bindings. It
+creates a temporary private runtime directory, starts two native GTK clients
+and checks the rendered buffers, resize and responses to input on both seats.
+It never sends input to the user's desktop.
+
+```sh
+sudo apt install python3-gi gir1.2-gtk-3.0
+/usr/bin/python3 linux/compositor/test_wayland.py
+```
+
+Pass the library path as the first argument when using a custom output
+directory.
+
+To measure the headless compositor separately, run
+`/usr/bin/python3 linux/compositor/benchmark.py --counts 1 3 5 10`.
+The benchmark drives independent GTK windows with animation callbacks.
+CPU time includes the compositor and Python polling loop, excluding the
+GTK child processes. Timings are per poll that delivered at least one
+new buffer across all of the displays. They exclude Godot and the GPU.
+
+### Local measurements
+
+On 15 December 2026, Ubuntu 24.04 under WSL2 delivered these results with
+960 × 540 GTK 3 animations. Each sample ran four seconds after at least
+20 warmup frames per client, with a one-millisecond sleep between polls.
+
+| Displays | Frames/s per client | Changed poll p50 | Changed poll p95 | Host CPU, one core |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 56.73 | 0.728 ms | 1.393 ms | 9.9% |
+| 3 | 57.99–58.24 | 0.759 ms | 1.311 ms | 24.1% |
+| 5 | 58.23–58.48 | 1.118 ms | 2.548 ms | 38.2% |
+| 10 | 55.98 | 3.469 ms | 5.522 ms | 70.5% |
+
+## Firefox
+
+Run the installer as the Linux user who plays the game.
+
+```sh
+linux/install-browser.sh
+```
+
+This installs the current Mozilla Firefox en-US Linux x86-64 release under
+`~/.local/opt/puffin-firefox/`. The installer checks the signed SHA-512 manifest
+against [Mozilla's release key](https://support.mozilla.org/en-US/kb/install-firefox-linux)
+and verifies the archive before extraction. It needs curl, Python 3, GnuPG,
+gpgv, tar and xz. On Ubuntu 24.04 the runtime needs GTK 3, libdbus-glib-1-2,
+libasound2t64, libx11-xcb1 and libgbm1. There is no Snap installation or change
+to the desktop default browser. To reproduce the tested build, supply
+`162.0.1` as the first argument. Rerun without a version to install a newer
+stable release.
+
+The launcher at `~/.local/bin/puffin-firefox` requires an island socket.
+The player's Firefox profile lives under
+`${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/firefox/default`. Its first
+launch can show Firefox's welcome and terms screen. Existing browser profiles
+are separate. Another simultaneous Firefox process requires a distinct
+`PUFFIN_FIREFOX_PROFILE` directory. Firefox's own tabs can share a single
+display and profile.
+
+The optional integration check runs offline with a throwaway profile and
+Mozilla's automated-test preferences for first-run UI. It samples a known
+pixel from a local HTML page, requests a native resize, clicks an input, types
+text, scrolls, navigates to a second local page and checks the browser's title
+changes before asking Firefox to close. Supply the library path as an argument
+when using a custom output directory.
+
+```sh
+/usr/bin/python3 linux/compositor/test_browser.py
+```
+
+## Buffer and input ownership
+
+* `pb_poll` dispatches protocol traffic without blocking. A headless 60 Hz
+  output schedules frames. Clients producing no damage can stay idle.
+* GTK clients supply Wayland shared-memory buffers. Pixman composites the
+  scene into an RGBA8 shared-memory swapchain. The host holds the submitted
+  buffer until its successor is ready. `pb_frame` borrows the pixels, with a
+  serial so the engine can skip unchanged frames. Rust copies new pixels to
+  a Godot byte array and the engine uploads them to a texture. This path uses
+  CPU compositing and a GPU upload. Its performance depends on window area,
+  damage frequency and the GPU driver in the host session.
+* The root application's committed window geometry determines the texture
+  size. Client decoration shadows sit outside this region. Subsurfaces,
+  transient windows and xdg popups share the same scene. Large dialogs can
+  be clipped by the parent output. The app may enforce its own minimum size.
+* The game chooses the active seat. Surface hit testing uses the scene tree.
+  Mouse buttons use Linux `BTN_*` codes, keys use evdev codes, and XKB tracks
+  modifiers. Each display has a local clipboard. Host clipboard integration,
+  native IME, hardware DMA-BUF clients and Xwayland are outside this backend.
+* `pb_close` asks the active top-level window to close and allows save
+  dialogs to appear. Destroying the display disconnects all clients on it.
+  A separate socket limits which windows are composited together. Apps run
+  with the current user's file and process privileges.

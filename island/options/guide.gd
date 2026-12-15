@@ -264,8 +264,11 @@ const CHAPTERS := [
         "also": ["Web on PC", "t3", {"native": "browser"}],
         "extra": ["WeChat", "t3", {"native": "wechat"}],
         "keys": [
-            ["F8", "Set up 3D monitors and choose live Windows apps."],
-            ["Esc", "Leave a monitor and walk around the island."],
+            ["F8", "Set up 3D monitors and choose a live app."],
+            ["Drag", "Move a screen. Scroll as you drag for depth."],
+            ["Edges", "Resize a screen. Right-drag to turn it."],
+            ["Click", "Open flat. Drag its title bar or outer edges."],
+            ["Esc", "Return the app to its spot on the island."],
             ["F9", "Check live capture and rendering performance."],
             ["Ctrl + T", "Open T3 Code from the island."],
             ["Web on PC", "Choose a Chrome or Edge window."],

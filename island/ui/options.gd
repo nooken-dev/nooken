@@ -280,7 +280,7 @@ func _toggle(key: String) -> void:
             app.windows.fullscreen(value)
             value = _fullscreen()
         "vsync":
-            DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED)
+            app.set_vsync(value)
         "directional":
             app.sound.placement.enabled = value
         "fps":
@@ -426,6 +426,8 @@ func _warnings() -> Array:
         warnings.append(["camera", "A photo is still being saved."])
     elif app.modules.has("web_photo") and app.modules.web_photo.pending():
         warnings.append(["camera", "You have an unsaved picture."])
+    if app.feeds.has_nested_apps():
+        warnings.append(["computer", "Save your Linux work. Quitting disconnects all Wayland apps."])
     return warnings
 
 

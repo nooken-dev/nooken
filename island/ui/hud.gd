@@ -379,7 +379,7 @@ func _phone_app(matrix:GridContainer,icon:String,title:String,page:String,native
         tile.tooltip_text=Desktop.APPS[native].tip
     elif page=="browser":
         tile.name="PhoneWeb"
-        tile.tooltip_text="Island browser for this work corner    Ctrl + L"
+        tile.tooltip_text="Open Firefox    Ctrl + L" if OS.get_name()=="Linux" else "Island browser for this work corner    Ctrl + L"
     elif page=="editor":tile.name="PhoneCode"
     var slot:=U.col(tile,2,BoxContainer.ALIGNMENT_CENTER)
     U.fill(slot)
@@ -420,12 +420,21 @@ func phone():
     var matrix:=U.grid(contents,3,8)
     U.stretch(matrix,true)
     for i in APPS.size():
-        if i==3:
+        if i==3 and OS.get_name()=="Linux":
+            _phone_app(matrix,"t3","T3 Code","t3","t3")
+            _phone_app(matrix,"work","OpenCode","linux_agent")
+            _phone_app(matrix,"desktop_browser","Screens","linux_apps")
+        elif i==3:
             for native:String in Desktop.APPS:
                 var desktop:Dictionary=Desktop.APPS[native]
                 _phone_app(matrix,desktop.badge,desktop.title,"t3",native)
         var entry:Array=APPS[i]
-        _phone_app(matrix,entry[0],entry[1],entry[2])
+        if OS.get_name()=="Linux" and entry[2]=="browser":
+            _phone_app(matrix,"browser","Firefox","browser")
+        elif OS.get_name()=="Linux" and entry[2]=="editor":
+            _phone_app(matrix,"editor","Mousepad","editor")
+        else:
+            _phone_app(matrix,entry[0],entry[1],entry[2])
     app.modules.tuner.phone_strip(contents)
     var tray=U.row(contents,12)
     U.stretch(U.button(tray,"Now playing",app.open.bind("media"),Color("ece5d2"),U.INK,"note",51,13,19,17))

@@ -129,7 +129,8 @@ class WindowProbe {
         }
         if(action=="paired"){
             var game=(IntPtr)long.Parse(args[5]);
-            if(!ProcessName(game).StartsWith("Godot",StringComparison.OrdinalIgnoreCase))throw new Exception("Expected test game");
+            if(!ProcessName(game).StartsWith("Godot",StringComparison.OrdinalIgnoreCase) &&
+                !(marker.StartsWith("Puffin-shipping-") && ProcessName(game)=="GameOS"))throw new Exception("Expected test game");
             RECT a,g;GetWindowRect(h,out a);GetWindowRect(game,out g);
             return new{gameActive=game==GetForegroundWindow(),appActive=h==GetForegroundWindow(),hostMin=IsIconic(game),sourceMin=IsIconic(h),behind=GetWindow(h,3)==game,inside=a.left>=g.left&&a.top>=g.top&&a.right<=g.right&&a.bottom<=g.bottom,game=Box(g,new POINT()),app=Box(a,new POINT())};
         }

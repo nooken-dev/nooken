@@ -5,6 +5,7 @@
 /node_modules
 /island/.godot/
 /island/bin/*.dll
+/island/bin/*.so
 /island/bin/puffin_desk.exe
 /island/bin/*.pdb
 /bridge/target/

@@ -28,7 +28,7 @@ func setup(controller):
     app.pages.document_link=link_sheet
     app.screen_change.connect(_leave)
     app.tick.connect(_tick)
-    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) if OS.get_name()=="Windows" else 0
     if not db.journal.has("reports"):db.journal.reports={}
 
 func command(action:String,param:="")->Dictionary:

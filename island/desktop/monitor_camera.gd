@@ -53,21 +53,9 @@ func frame_screen(screen: Surface, sidebar: float, animate := true) -> void:
     var rect := get_viewport().get_visible_rect().size
     var basis3 := screen.global_basis.orthonormalized()
     var size := (screen.aperture + Vector2.ONE * Surface.RIM * 2.) * Vector2(screen.global_basis.x.length(), screen.global_basis.y.length())
-    var footer := 0. if sidebar > 0. else 78.
-    var room := rect - Vector2(sidebar + 92., footer + 64.)
+    var room := rect - Vector2(sidebar + 92., 64.)
     var unit := maxf(size.x / room.x, size.y / room.y)
-    var offset := Vector2(sidebar, -footer) * .5
-    # At close to native size, snap both dimensions and the top-left corner
-    # to physical pixels. A half-pixel offset softens every glyph in the frame.
-    if sidebar == 0. and screen.pixels != Vector2i.ZERO:
-        var device := Vector2(get_window().size) / rect
-        var native_unit := screen.content.y * screen.global_basis.y.length() * device.y / screen.pixels.y
-        var ratio := native_unit / unit
-        if ratio >= 1. and ratio < 1.15:
-            unit = native_unit
-            var top_left := ((rect - Vector2(0., footer)) * device - Vector2(screen.pixels)) * .5
-            var correction := (top_left.round() - top_left) / device
-            offset += Vector2(-correction.x, correction.y)
+    var offset := Vector2(sidebar, 0.) * .5
     var distance := unit * rect.y * .5 / tan(deg_to_rad(fov * .5))
     var eye := screen.global_position + basis3 * Vector3(offset.x * unit, offset.y * unit, distance)
     environment = neutral

@@ -4,6 +4,8 @@ extends Node3D
 const Surface = preload("res://desktop/monitor_surface.gd")
 const Lens = preload("res://desktop/monitor_camera.gd")
 const Controls = preload("res://desktop/monitor_controls.gd")
+const FlatWindow = preload("res://desktop/flat_window.gd")
+const Spatial = preload("res://desktop/spatial_gesture.gd")
 const LIMIT := 10
 enum Mode { WALK, PICK, USE, EDIT }
 
@@ -14,6 +16,8 @@ var selected := -1
 var mode := Mode.WALK
 var lens := Lens.new()
 var controls := Controls.new()
+var flat := FlatWindow.new()
+var spatial := Spatial.new()
 var close_up := true
 
 var _keyboard := false
@@ -34,6 +38,10 @@ func setup(controller, service) -> void:
     lens.setup(app.stage)
     add_child(controls)
     controls.setup(self)
+    controls.add_child(flat)
+    flat.setup(self)
+    add_child(spatial)
+    spatial.setup(self)
     get_viewport().size_changed.connect(_resize)
     get_window().focus_exited.connect(_blur)
     app.screen_change.connect(_changed)
@@ -53,6 +61,8 @@ func is_focused() -> bool:
     return mode != Mode.WALK
 
 func _blur() -> void:
+    spatial.clear()
+    flat.cancel()
     if _keyboard or _held:
         feeds.blur()
     _keyboard = false
@@ -62,7 +72,14 @@ func _blur() -> void:
     _grip = 0
     lens.hold(false)
 
+func _restore_screen() -> void:
+    if flat.visible and screens.has(flat.id):
+        screens[flat.id].visible = screens[flat.id].area == app.db.area
+    flat.clear()
+    spatial.clear()
+
 func _enter(next: Mode, id: int) -> void:
+    _restore_screen()
     if app.mode:
         app.close_all()
     _blur()
@@ -78,6 +95,7 @@ func _enter(next: Mode, id: int) -> void:
     controls.clear()
 
 func leave() -> void:
+    _restore_screen()
     controls.clear()
     if not is_focused():
         return
@@ -88,10 +106,11 @@ func leave() -> void:
     _saved.clear()
 
 func _resize() -> void:
+    spatial.clear()
     if mode == Mode.PICK:
         lens.frame_screen(screens[selected], controls.SIDEBAR, false)
     elif mode == Mode.USE and close_up:
-        lens.frame_screen(screens[selected], 0., false)
+        flat.refit()
     elif mode == Mode.EDIT:
         _grip = 0
         lens.frame_group(screens, false)
@@ -99,7 +118,7 @@ func _resize() -> void:
 func _process(dt: float) -> void:
     for screen: Surface in screens.values():
         var here: bool = screen.area == app.db.area
-        screen.visible = here
+        screen.visible = here and screen.id != flat.id
         if not here:
             if screen.id == selected and is_focused():
                 leave()
@@ -109,10 +128,12 @@ func _process(dt: float) -> void:
         screen.present(info, feeds.texture(screen.id) if info else null)
         if screen.id != selected or not is_focused():
             continue
-        if before != screen.pixels and mode in [Mode.PICK, Mode.USE]:
+        if before != screen.pixels and mode == Mode.PICK:
             _resize()
         if mode == Mode.USE:
-            if _pending_focus and screen.state == "live":
+            if close_up:
+                flat.refresh(screen, info)
+            if _pending_focus and screen.state == "live" and not flat.resizing():
                 _pending_focus = false
                 _keyboard = feeds.focus(selected)
             elif (_keyboard and feeds.active != selected) or screen.state not in ["starting", "live"]:
@@ -136,6 +157,42 @@ func open_desktop() -> void:
             present = _local_ids()
         selected = present[0]
     pick_window(selected)
+
+# A shortcut resumes a running app or finds a free screen. A new app should
+# never displace an existing workspace without the user choosing a slot.
+func open_linux(kind: String) -> void:
+    if not feeds.nested: return
+    prepare_screens()
+    var free_id := -1
+    for id in _local_ids():
+        var info: Dictionary = feeds.info(id)
+        if info.is_empty() or info.get("state") in ["closed", "error"]:
+            if free_id < 0: free_id = id
+        elif info.get("kind") == kind:
+            focus_screen(id)
+            return
+    if free_id < 0: free_id = add_screen()
+    if free_id < 0:
+        open_desktop()
+        controls.warning("Choose a screen to reuse.")
+        return
+    pick_window(free_id)
+    for info: Dictionary in controls.available:
+        if info.get("kind") == kind and not feeds.clients.values().any(func(c):return c.token == info.token):
+            controls._bind(info.token)
+            return
+    controls._launch(kind)
+
+func cycle_app(direction: int) -> void:
+    var live: Array[int] = []
+    for id in _local_ids():
+        if feeds.info(id).get("state") == "live": live.append(id)
+    if live.is_empty():
+        open_desktop()
+        return
+    var current := live.find(selected)
+    var index := posmod(current + direction, live.size()) if current >= 0 else 0
+    focus_screen(live[index])
 
 func _local_ids() -> Array[int]:
     var ids: Array[int] = []
@@ -175,6 +232,7 @@ func remove_screen(id: int) -> void:
     if feeds.info(id):
         feeds.release(id)
     var screen := screens[id]
+    flat.forget(id)
     screens.erase(id)
     screen.present({}, null)
     screen.queue_free()
@@ -203,6 +261,7 @@ func bind_window(id: int, token: String) -> Dictionary:
         return {"error":"Screen unavailable."}
     var result: Dictionary = feeds.bind_window(id, token)
     if not result.has("error"):
+        flat.forget(id)
         screens[id].present(feeds.info(id), feeds.texture(id))
         focus_screen(id)
     return result
@@ -222,16 +281,34 @@ func focus_screen(id: int, near_view := true) -> void:
         return
     _enter(Mode.USE, id)
     close_up = near_view
+    lens.restore()
     if close_up:
-        lens.frame_screen(screens[id], 0.)
+        screens[id].visible = false
+        flat.open(id, screens[id], info)
     else:
-        lens.restore()
-    controls.focus_bar(info)
+        controls.focus_bar(info)
     _pending_focus = info.get("state") == "starting"
     if info.get("state") == "live":
         _keyboard = feeds.focus(id)
 
+func await_resize() -> void:
+    var resume := _keyboard or _pending_focus
+    _blur()
+    _pending_focus = resume
+
+func point_for(id: int, pixel: Vector2) -> Vector2:
+    if flat.id == id:
+        return flat.point_for(pixel)
+    var screen := screens[id]
+    var uv := (pixel + Vector2(.5, .5) - Vector2(screen.region.position)) / Vector2(screen.region.size)
+    var xy := (uv - Vector2(.5, .5)) * screen.content
+    return get_viewport().get_camera_3d().unproject_position(screen.to_global(Vector3(xy.x, -xy.y, 0.)))
+
 func ray_at(point: Vector2) -> Dictionary:
+    if flat.visible:
+        var foreground := flat.hit(point)
+        if foreground:
+            return foreground
     var camera := get_viewport().get_camera_3d()
     var origin := camera.project_ray_origin(point)
     var direction := camera.project_ray_normal(point)
@@ -259,35 +336,30 @@ func hovering(point: Vector2) -> bool:
     var hit := {}
     if not screens.is_empty() and not app.moving_view and not app.blocks_pointer() and not app.carry.source:
         hit = ray_at(point)
-    controls.hint(hit, point)
+    spatial.hover(hit, point)
     return not hit.is_empty()
 
 # Interactive control events return false so Godot can dispatch them to its
 # GUI. The island skips its own shortcuts and unhandled actions while focused.
 func handle(event: InputEvent) -> bool:
     if mode == Mode.WALK:
+        if spatial.busy():
+            return spatial.handle(event, {})
         if screens.is_empty() or app.mode or app.moving_view or app.carry.source or app.blocks_pointer():
             return false
-        var point: Vector2
-        var picker := false
         if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E and not event.ctrl_pressed and not event.alt_pressed:
-            point = get_viewport().get_mouse_position()
+            var hit := ray_at(get_viewport().get_mouse_position())
+            if hit:
+                focus_screen(hit.id, not event.shift_pressed)
+                return true
         elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-            point = event.position
-            picker = event.button_index == MOUSE_BUTTON_RIGHT
-        else:
-            return false
-        var hit := ray_at(point)
-        if not hit:
-            return false
-        if picker:
-            pick_window(hit.id)
-        else:
-            focus_screen(hit.id)
-        return true
+            return spatial.handle(event, ray_at(event.position))
+        return false
     if event is InputEventKey:
         if event.keycode == KEY_ESCAPE:
             if event.pressed and not event.echo:
+                if flat.visible and flat.cancel():
+                    return true
                 if mode == Mode.EDIT:
                     reset_edits()
                 leave()
@@ -303,7 +375,7 @@ func handle(event: InputEvent) -> bool:
                     if event.pressed:
                         _pressed_keys[code] = true
                 elif event.pressed:
-                    controls.warning("Key unavailable. Open in Windows for system shortcuts.")
+                    controls.warning("This shortcut is unavailable inside the screen.")
             return true
         return false
     if not event is InputEventMouse:
@@ -311,10 +383,11 @@ func handle(event: InputEvent) -> bool:
     if not _held and not _grip and controls.accepts(event):
         return false
     if mode == Mode.USE:
-        # A walking click selects only. A second press uses the client visible
-        # under the cursor, even while the camera is still drawing closer.
-        if not lens.ready_for_input() and not _held and event is InputEventMouseMotion:
-            return false
+        if flat.visible and not _held:
+            if flat.wants_gui(event):
+                return false
+            if flat.handle(event):
+                return true
         return _app_input(event)
     if not lens.ready_for_input():
         return event is InputEventMouseButton
@@ -334,8 +407,11 @@ func handle(event: InputEvent) -> bool:
 func _app_input(event: InputEventMouse) -> bool:
     var hit: Dictionary
     if _held:
-        var camera := get_viewport().get_camera_3d()
-        hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
+        if flat.visible:
+            hit = flat.hit(event.position, true)
+        else:
+            var camera := get_viewport().get_camera_3d()
+            hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
         if hit.is_empty() or hit.pixel.x < 0:
             hit = {"id":selected, "pixel":_last_pixel}
     else:
@@ -360,7 +436,7 @@ func _app_input(event: InputEventMouse) -> bool:
         if pressed and not _keyboard:
             _keyboard = feeds.focus(selected)
             if not _keyboard:
-                controls.warning("Can’t focus this window. Open in Windows to continue.")
+                controls.warning("Can’t focus this window. Choose the app again with F8.")
                 return true
     if _keyboard:
         _last_pixel = hit.pixel
@@ -372,7 +448,7 @@ func _app_input(event: InputEventMouse) -> bool:
         if button:
             lens.hold(_held != 0)
         if not sent and pressed:
-            controls.warning("Can’t send input. Open in Windows to continue.")
+            controls.warning("Can’t send input to this window.")
     return button != null or _held != 0
 
 func edit() -> void:

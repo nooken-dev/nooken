@@ -5,7 +5,6 @@ use serde_json::{Value, json};
 use std::{
     fs,
     io::{ErrorKind, Read},
-    os::windows::fs::MetadataExt,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -14,7 +13,14 @@ const COUNT: usize = 20;
 const BUDGET: u64 = 32 * 1024 * 1024;
 const PREVIEW: usize = 48 * 1024;
 
+#[cfg(target_os = "linux")]
 fn local(meta: &fs::Metadata) -> bool {
+    !meta.is_symlink()
+}
+
+#[cfg(windows)]
+fn local(meta: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
     meta.file_attributes() & windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT.0
         == 0
 }

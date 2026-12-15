@@ -1,16 +1,20 @@
 # Puffin Bay · GameOS
 
-Puffin Bay is a third-person workspace for Windows. A computer opens a work corner. Its folder, browser tabs, editor, research board and Codex conversations follow the project. Photos, recordings, code and documents have their own places in the world.
+Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a work corner. Its folder, browser tabs, editor, research board and Codex conversations follow the project. Photos, recordings, code and documents have their own places in the world.
 
 ![The player at a sunny island desk with a computer, printer, television, storage chest and two neighbours](evidence/native/arrival.png)
 
 [Watch a minute in the game with sound](evidence/native/A-morning-in-Puffin-Bay.mp4) · [Listen to Cove Radio](evidence/native/Cove-Radio.mp3)
 
-## Play
+## Play on Linux
+
+[Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **F8** to open real applications on movable screens. Start with **T3 Code** and **Firefox**. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent inspect the scene, move displays, place decorations and notify you.
+
+## Play on Windows
 
 Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.
 
-**To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Click an empty screen or press **F8**, choose a numbered screen and select a running window. You can launch an app from the picker and choose it after returning to the game. Press **Esc** to walk again or **F9** to see performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
+**To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Click an empty screen or press **F8**, choose a numbered screen and select a running window. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **3D** or **Esc** returns you to the island. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
 The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web, contacting other devices and sending Codex prompts depend on your connections and accounts.
 
@@ -95,4 +99,3 @@ node tools/verify.mjs --public --compact
 - A packaged self-check is available by running `dist\GameOS.exe -- --verify-island`. It uses a disposable profile and exits. Append `--measure` for an uncapped walking benchmark and `--stress` to measure Ultra quality in rain. Performance depends on your graphics driver, resolution and scene.
 
 The game and UI live under [island](island/). [bridge](bridge/) contains native services for persistence, browser windows, playback, coding and hardware. [workbench](workbench/) is the embedded editor. [backup](backup/) contains the offline backup tool. The release includes notices and `SHA256SUMS.txt`.
-

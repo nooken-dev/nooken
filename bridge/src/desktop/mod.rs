@@ -1,8 +1,10 @@
 //! Session-local window bindings for virtual monitors. Nothing in a save,
 //! a script argument from an app, or a URL can select a raw HWND.
+mod foreground;
 mod gpu;
 mod input;
 mod isolation;
+mod placement;
 mod telemetry;
 mod windows_app;
 
@@ -28,6 +30,8 @@ const SLOT: &str = "Choose a monitor between 1 and 10.";
 #[derive(Default)]
 pub(crate) struct Desktop {
     catalog: windows_app::Catalog,
+    launching: Option<windows_app::CalculatorLaunch>,
+    staged: Option<placement::Placement>,
     input: input::Router,
     active: Option<i64>,
     feeds: BTreeMap<i64, Feed>,
@@ -45,6 +49,7 @@ impl Desktop {
         index: i64,
         argument: &str,
     ) -> Result<Value, String> {
+        let game = HWND(game as *mut _);
         match cmd {
             "shutdown" => {
                 self.blur();
@@ -67,7 +72,37 @@ impl Desktop {
                 return Ok(json!({}));
             }
             "list" => return Ok(json!({"windows":self.catalog.list()?})),
-            "launch" => return windows_app::launch(argument),
+            "launch" => {
+                self.launching = None;
+                self.staged = None;
+                if argument == "calculator" {
+                    self.launching = Some(windows_app::CalculatorLaunch::start(game)?);
+                    return Ok(json!({"started":true, "pending":true}));
+                }
+                return windows_app::launch(argument);
+            }
+            "launch_status" => {
+                let Some(mut launch) = self.launching.take() else {
+                    return Ok(json!({"pending":false}));
+                };
+                match launch.poll(game, &mut self.catalog) {
+                    Ok(Some((token, mut placement))) => {
+                        placement.begin_action();
+                        self.staged = Some(placement);
+                        return Ok(json!({"pending":false, "token":token}));
+                    }
+                    Ok(None) => {
+                        self.launching = Some(launch);
+                        return Ok(json!({"pending":true}));
+                    }
+                    Err(error) => return Ok(json!({"pending":false, "error":error})),
+                }
+            }
+            "cancel_launch" => {
+                self.launching = None;
+                self.staged = None;
+                return Ok(json!({"pending":false}));
+            }
             "info" => {
                 self.check_focus();
                 self.visibility.update(&self.feeds, self.active, false);
@@ -95,7 +130,6 @@ impl Desktop {
             }
             return Ok(json!({}));
         }
-        let game = HWND(game as *mut _);
         // SAFETY: never direct a focus transaction or placement at a game
         // handle unless it currently belongs to this process.
         if game.is_invalid() || windows_app::owner(game).0 != unsafe { GetCurrentProcessId() } {
@@ -103,6 +137,8 @@ impl Desktop {
         }
         match cmd {
             "bind" => {
+                self.launching = None;
+                let staged = self.staged.take();
                 let window = self.catalog.select(argument)?;
                 if self
                     .feeds
@@ -128,11 +164,20 @@ impl Desktop {
                 // Construct the new capture before releasing the old one so
                 // a refused permission or stale selection is non-destructive.
                 let device = self.device.as_ref().ok_or(UNBOUND)?.clone();
-                let feed = Feed::new(window, device, self.compatible.clone())?;
+                let placement = staged
+                    .filter(|p| Rc::ptr_eq(&p.window, &window))
+                    .unwrap_or_else(|| placement::Placement::new(game, window));
+                let mut feed = Feed::new(placement, device, self.compatible.clone())?;
                 let result = feed.describe(index);
                 if self.active == Some(index) {
                     self.blur()
                 }
+                if let Some(existing) = self.feeds.get_mut(&index)
+                    && Rc::ptr_eq(&existing.window, &feed.window)
+                {
+                    std::mem::swap(&mut existing.placement, &mut feed.placement);
+                }
+                feed.placement.attach();
                 self.feeds.insert(index, feed);
                 self.visibility.game = game;
                 self.visibility.update(&self.feeds, Some(index), true);
@@ -147,16 +192,27 @@ impl Desktop {
                 self.blur();
                 self.input.focus(game, target)?;
                 self.active = Some(index);
+                if let Some(feed) = self.feeds.get_mut(&index) {
+                    feed.placement.attach();
+                }
                 self.visibility.update(&self.feeds, Some(index), true);
                 Ok(json!({"active":index}))
             }
+            "resize" => {
+                let feed = self.feeds.get_mut(&index).ok_or(UNBOUND)?;
+                if matches!(feed.state, "closed" | "error") {
+                    return Err(UNBOUND.into());
+                }
+                let result = feed.placement.resize(argument)?;
+                feed.pending = None;
+                feed.next_check = Instant::now();
+                Ok(result)
+            }
             "desktop" => {
                 self.blur();
-                self.feeds
-                    .get(&index)
-                    .ok_or(UNBOUND)?
-                    .window
-                    .show_on_desktop(game)?;
+                let feed = self.feeds.get_mut(&index).ok_or(UNBOUND)?;
+                feed.window.show_on_desktop(game)?;
+                feed.placement.restore();
                 Ok(json!({}))
             }
             _ => Err("Unknown monitor action.".into()),
@@ -173,9 +229,32 @@ impl Desktop {
             self.blur();
         }
     }
-    pub(crate) fn pointer(&mut self, id: i64, action: i32, x: i32, y: i32, buttons: i32) -> bool {
+    fn dispatch(
+        &mut self,
+        id: i64,
+        action: bool,
+        send: impl FnOnce(&mut input::Router) -> bool,
+    ) -> bool {
         self.check_focus();
-        self.active == Some(id) && self.input.pointer(action, x, y, buttons)
+        if self.active != Some(id) {
+            return false;
+        }
+        let Some(feed) = self.feeds.get_mut(&id) else {
+            return false;
+        };
+        if action {
+            feed.placement.begin_action();
+        }
+        let sent = send(&mut self.input);
+        if action {
+            feed.placement.tick();
+        }
+        sent
+    }
+    pub(crate) fn pointer(&mut self, id: i64, action: i32, x: i32, y: i32, buttons: i32) -> bool {
+        self.dispatch(id, action != 0, |input| {
+            input.pointer(action, x, y, buttons)
+        })
     }
     pub(crate) fn key(
         &mut self,
@@ -186,12 +265,12 @@ impl Desktop {
         modifiers: i32,
         echo: bool,
     ) -> bool {
-        self.check_focus();
-        self.active == Some(id) && self.input.key(virtual_key, unicode, down, modifiers, echo)
+        self.dispatch(id, down, |input| {
+            input.key(virtual_key, unicode, down, modifiers, echo)
+        })
     }
     pub(crate) fn text(&mut self, id: i64, text: &str) -> bool {
-        self.check_focus();
-        self.active == Some(id) && self.input.text(text)
+        self.dispatch(id, true, |input| input.text(text))
     }
 
     pub(crate) fn frame(&mut self, index: i64) -> VarArray {
@@ -201,6 +280,7 @@ impl Desktop {
         if feed.error.is_some() || feed.state == "closed" {
             return VarArray::default();
         }
+        feed.placement.tick();
         match feed.advance() {
             Ok(Some(result)) => result,
             Ok(None) => VarArray::default(),
@@ -220,6 +300,7 @@ impl Drop for Desktop {
 
 struct Feed {
     window: Rc<Window>,
+    placement: placement::Placement,
     pending: Option<Captured>,
     gpu: Option<gpu::Surface>,
     surface: Option<Surface>,
@@ -242,15 +323,17 @@ struct Feed {
 
 impl Feed {
     fn new(
-        window: Rc<Window>,
+        placement: placement::Placement,
         device: Rc<Device>,
         compatible: Option<String>,
     ) -> Result<Self, String> {
         let now = Instant::now();
+        let window = placement.window.clone();
         let (width, height) = window.client_size();
         let mut feed = Self {
             chrome: windows_app::class_name(window.hwnd).starts_with("Chrome_WidgetWin_"),
             window,
+            placement,
             device,
             surface: None,
             frames: 0,
@@ -312,6 +395,7 @@ impl Feed {
     }
 
     fn finish(&mut self, state: &'static str) {
+        self.placement.restore();
         self.state = state;
         self.pending = None;
         self.gpu = None;
@@ -466,6 +550,13 @@ mod tests {
         assert!(desk.command(0, "bind", 0, "12345").is_err());
         assert!(desk.command(0, "release", LIMIT, "").is_err());
         assert!(desk.command(0, "release", -1, "").is_err());
+        assert!(desk.command(0, "resize", 0, "960x640").is_err());
+        for command in ["launch_status", "cancel_launch", "launch_status"] {
+            assert_eq!(
+                desk.command(0, command, -1, "").unwrap(),
+                json!({"pending":false})
+            );
+        }
         assert!(!desk.pointer(0, 1, 1, 1, 1));
         assert!(!desk.key(0, 65, 65, true, 0, false));
         assert!(desk.command(0, "shutdown", 0, "").is_ok());

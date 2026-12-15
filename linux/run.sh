@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Source launcher for native Linux and WSLg. Windows imports and saves are
+# deliberately separate. All runtime files are disposable except user://.
+set -euo pipefail
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$repo"
+if [[ ${1:-} == --mcp ]]; then
+  export PUFFIN_MCP=1
+  shift
+fi
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+export PUFFIN_PROJECT="$repo"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$cache/target}"
+game="$cache/island"
+godot="${GODOT:-godot}"
+profile="${PUFFIN_PROFILE:-release}"
+case "$profile" in
+  debug) build_flags=() ;;
+  release) build_flags=(--release) ;;
+  *) echo "Set PUFFIN_PROFILE to debug or release." >&2; exit 2 ;;
+esac
+if [[ -z "${WAYLAND_DISPLAY:-}" || -z "${XDG_RUNTIME_DIR:-}" ]]; then
+  echo "Start inside a Wayland desktop or a WSLg session." >&2
+  exit 2
+fi
+if ! command -v "$godot" >/dev/null; then
+  echo "Install Godot 4.8 or set GODOT to the Linux executable." >&2
+  exit 2
+fi
+mkdir -p "$cache"
+exec 9>"$cache/session.lock"
+flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
+
+# The Windows mount can be very slow for imports. Keep imported assets and
+# the Linux .so files in a dedicated, locally generated project.
+if [[ ! -d "$game" ]]; then
+  mkdir "$game"
+  touch "$game/.puffin-runtime"
+fi
+[[ -f "$game/.puffin-runtime" && ! -L "$game" && -d island && -f island/project.godot ]] || {
+  echo "Unexpected runtime folder at $game" >&2; exit 1;
+}
+rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
+  --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
+mkdir -p "$game/bin"
+cargo build --locked --manifest-path linux/bridge/Cargo.toml "${build_flags[@]}"
+install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
+make --no-print-directory -C linux/compositor OUT="$cache/compositor"
+export PUFFIN_COMPOSITOR_LIBRARY="$cache/compositor/libpuffin_wayland.so"
+
+# Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
+opts=(--path "$game")
+renderer="${PUFFIN_RENDERER:-auto}"
+wslg=0
+unset PUFFIN_WSLG PUFFIN_DOZEN
+if [[ -e /dev/dxg && -d /mnt/wslg ]]; then
+  wslg=1
+  export PUFFIN_WSLG=1
+  icd="$cache/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
+  if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$cache/dzn/local/lib/libvulkan_dzn.so" &&
+        -s "$cache/dzn/local/.puffin-revision" ]]; then
+    export VK_DRIVER_FILES="$icd" PUFFIN_DOZEN=1
+    opts+=(--gpu-index "${PUFFIN_GPU:-0}")
+  elif [[ $renderer == auto ]]; then
+    echo "Using WSLg OpenGL. For Forward+ run bash linux/build-dzn.sh." >&2
+    renderer=gl
+  fi
+fi
+case "$renderer" in
+  auto|forward|system) opts+=(--rendering-method forward_plus --rendering-driver vulkan) ;;
+  gl)
+    if [[ $wslg == 1 ]]; then export GALLIUM_DRIVER="${GALLIUM_DRIVER:-d3d12}"; fi
+    opts+=(--rendering-method gl_compatibility --rendering-driver opengl3)
+    ;;
+  *) echo "Set PUFFIN_RENDERER to auto, forward, system or gl." >&2; exit 2 ;;
+esac
+if [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 ]] ||
+   [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$cache/imported" -print -quit 2>/dev/null || :)" ]] ||
+   [[ ! -f "$cache/imported" ]]; then
+  echo "Importing island assets with Linux Godot…"
+  "$godot" "${opts[@]}" --headless --import >"$cache/import.log" 2>&1 || { tail -50 "$cache/import.log" >&2; exit 1; }
+  if grep -qE '^(SCRIPT ERROR|ERROR):' "$cache/import.log"; then
+    grep -m 12 -E '^(SCRIPT ERROR|ERROR):' "$cache/import.log" >&2
+    exit 1
+  fi
+  touch "$cache/imported"
+fi
+if [[ ${1:-} == --prepare ]]; then exit 0; fi
+if [[ ${1:-} == --verify-island ]]; then
+  exec "$godot" "${opts[@]}" --display-driver wayland -- "$@"
+fi
+if [[ ${1:-} == --test-workspace ]]; then
+  shift
+  umask 077
+  export PUFFIN_WORKSPACE_QA
+  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXX")
+  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  export PUFFIN_FIREFOX_PROFILE="$PUFFIN_WORKSPACE_QA/firefox"
+  export PUFFIN_PROJECT="$PUFFIN_WORKSPACE_QA/empty"
+  mkdir -p "$PUFFIN_PROJECT" "$PUFFIN_WORKSPACE_QA"/{t3-home,bin,config,cache,data}
+  /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, 'linux/compositor')
+from test_browser import PREFS, PAGE
+base = Path(sys.argv[1])
+profile = base / 'firefox'
+profile.mkdir()
+(base / 'page.html').write_text(PAGE)
+(base / 'second.html').write_text('<title>Puffin second</title>')
+(profile / 'user.js').write_text(PREFS + '\nuser_pref("browser.startup.page", 1);\nuser_pref("browser.startup.homepage", "' + (base / 'page.html').as_uri() + '");\n')
+PY
+  export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
+  export PUFFIN_VERIFY_AGENTS=0
+  if [[ ${1:-} == --agents ]]; then
+    shift
+    export PUFFIN_VERIFY_AGENTS=1
+    install -m 700 linux/check-agents.sh "$PUFFIN_WORKSPACE_QA/bin/puffincheck"
+  fi
+  opts+=(--script res://qa/linux_workspace.gd)
+fi
+if [[ ${1:-} == --test-wayland ]]; then
+  shift
+  export PUFFIN_WAYLAND_QA
+  PUFFIN_WAYLAND_QA=$(mktemp -d "$cache/wayland-check.XXXXXX")
+  echo "Test directory $PUFFIN_WAYLAND_QA"
+  export PUFFIN_WINDOWS_REFERENCE="$repo/evidence/desktop/three-apps.png"
+  export XDG_CONFIG_HOME="$PUFFIN_WAYLAND_QA/config"
+  mkdir -p "$XDG_CONFIG_HOME"
+  opts+=(--script res://qa/linux_desktop.gd)
+fi
+exec "$godot" "${opts[@]}" --display-driver wayland "$@" -- --desktop-lab

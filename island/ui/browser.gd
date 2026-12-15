@@ -99,7 +99,7 @@ func setup(controller):
     site_info.setup(self)
     landing.setup(self)
     data.merge({"provider":"DuckDuckGo","suggestions":true,"stars":[],"visits":[],"deliveries":[],"sessions":{},"closed":[],"history_on":true})
-    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+    host=DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) if OS.get_name()=="Windows" else 0
     command("provider",data.provider)
     if not data.has("zooms"):data.zooms={}
     activity=data
