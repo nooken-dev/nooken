@@ -1,14 +1,12 @@
 // Real native WGC sources with measured OnPaint rates. Each surface has an
 // independent HWND, capture item, pool, material, shared textures and fences.
-import { spawn, execFile } from 'node:child_process'
-import { promisify } from 'node:util'
+import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { basename, join } from 'node:path'
 import { once } from 'node:events'
-import { stat } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { base, out, directory, game, save } from './session.mjs'
-import { buildProbe, until, native } from './apps.mjs'
+import { directory, game, save } from './session.mjs'
+import { buildMotion, buildProbe, until, native } from './apps.mjs'
 
 const flag=(key,def)=>process.argv.find(a=>a.startsWith('--'+key+'='))?.split('=')[1]||def
 const cases=flag('counts','1,3,5,10').split(',').map(Number)
@@ -20,12 +18,7 @@ assert.ok(['vulkan','d3d12'].includes(driver))
 const root=await directory('perf')
 console.log('Benchmark',root)
 await buildProbe()
-const fixture=join(out,'DesktopMotion.exe')
-const src=join(base,'tools','desktop','DesktopMotion.cs')
-if((await stat(fixture).catch(()=>({mtimeMs:0}))).mtimeMs < (await stat(src)).mtimeMs){
-  const csc=join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
-  await promisify(execFile)(csc,['/nologo','/optimize+','/target:exe','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/out:'+fixture,src],{windowsHide:true})
-}
+const fixture=await buildMotion()
 
 async function measure(n){
   const path=await directory('motion'+n)

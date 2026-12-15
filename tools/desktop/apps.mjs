@@ -148,3 +148,13 @@ export async function codeWindow(path){
   await delay(1050)
   return {...w,a,b,token,child}
 }
+
+export async function buildMotion(){
+  const fixture=join(out,'DesktopMotion.exe')
+  const src=join(base,'tools','desktop','DesktopMotion.cs')
+  if((await stat(fixture).catch(()=>({mtimeMs:0}))).mtimeMs < (await stat(src)).mtimeMs){
+    const csc=join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
+    await execute(csc,['/nologo','/optimize+','/target:exe','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/out:'+fixture,src],{windowsHide:true})
+  }
+  return fixture
+}

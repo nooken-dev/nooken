@@ -217,7 +217,9 @@ impl Surface {
         let _ = self.session.SetIncludeSecondaryWindows(false);
         // Avoid quantizing a 60 Hz source down to every third refresh on a
         // 160 Hz display. Older systems use their native WGC scheduling.
-        let _ = self.session.SetMinUpdateInterval(windows::Foundation::TimeSpan { Duration: 10_000 });
+        let _ = self
+            .session
+            .SetMinUpdateInterval(windows::Foundation::TimeSpan { Duration: 10_000 });
         self.session.StartCapture()
     }
 

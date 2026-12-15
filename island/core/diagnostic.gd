@@ -14,6 +14,23 @@ func verify(pass_:bool,label:String):
     if not pass_:problems.append(label)
     print("OK " if pass_ else "FAILED ",label)
 
+func check_desktop():
+    # --verify-island disables discovery and launching in the native bridge.
+    # Exercise exported materials, camera, UI, and cleanup using empty screens.
+    app.monitors.prepare_screens()
+    await get_tree().process_frame
+    verify(app.monitors.screens.size()==3 and not app.monitors.is_focused(),"Three interactive monitors in walking view")
+    app.open_desktop()
+    await get_tree().create_timer(.38).timeout
+    verify(app.monitors.is_focused() and app.monitors.controls.available.is_empty() and app.feeds.last_problem.is_empty(),"Window picker isolated from Windows during verification")
+    app.monitors.edit()
+    await get_tree().create_timer(.29).timeout
+    verify(app.monitors.lens.current and app.monitors.controls.title.text.begins_with("Screen"),"Position monitors with the group camera")
+    app.monitors.leave()
+    for id in app.monitors.screens.keys():app.monitors.remove_screen(id)
+    await get_tree().process_frame
+    verify(not app.monitors.is_focused() and app.stage.camera.current and app.feeds.clients.is_empty(),"Desktop releases input and returns to the island")
+
 func run(game):
     app=game
     var db=app.db
@@ -56,6 +73,7 @@ func run(game):
     await RenderingServer.frame_post_draw
     get_viewport().get_texture().get_image().save_png(db.root.path_join("arrival.png"))
     if "--measure" in OS.get_cmdline_user_args():await measure()
+    await check_desktop()
     await check_music()
     await check_notepad()
     await check_postcard()

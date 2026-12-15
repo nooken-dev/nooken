@@ -445,7 +445,7 @@ impl Feed {
 
 fn rgba(pixels: &mut [u8]) {
     // The compatibility path only. Copy straight to Godot's PackedByteArray.
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
         pixel[3] = 255;
     }
