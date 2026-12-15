@@ -36,7 +36,9 @@ sealed class DesktopMotion : Form {
         Location=new Point(6000+slot*17,250);
         BackColor=Color.FromArgb(18+index*4,52+index*3,67+index*7);
         water=new SolidBrush(Color.FromArgb(25+slot*8,153+(slot%4)*12,159));
-        MouseDown+=(s,e)=>{clicks++;};
+        KeyPreview=true;
+        MouseDown+=(s,e)=>{clicks++;Text=title+" tap "+e.X+","+e.Y;};
+        KeyPress+=(s,e)=>{if(e.KeyChar=='g')Text=title+" key confirmed";};
     }
     protected override void Dispose(bool disposing){
         if(disposing){heading.Dispose();note.Dispose();sand.Dispose();water.Dispose();foam.Dispose();}

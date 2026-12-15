@@ -422,11 +422,10 @@ fn run(start: Start) -> Result<(), String> {
                 && !IsIconic(target).as_bool()
                 && !moving(home.app.thread)
                 && let Some(area) = rect(window)
+                && let Err(reason) = viewport.fit(area)
             {
-                if let Err(reason) = viewport.fit(area) {
-                    outcome = Err(reason);
-                    break;
-                }
+                outcome = Err(reason);
+                break;
             }
         }
         thread::sleep(Duration::from_millis(12));

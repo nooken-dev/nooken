@@ -1,0 +1,105 @@
+extends Node
+@onready var root=get_tree().root
+## External runner for a production export. No auxiliary code is added to
+## the package. No desktop screenshot, caption dump or physical OS input.
+var app
+var label:=""
+var owner_pid:=0
+
+func _ready():
+    call_deferred("run")
+
+func run():
+    var dir:=OS.get_environment("PUFFIN_EXPORT_CHECK").replace("\\","/")
+    label="Puffin-"+dir.get_file()
+    owner_pid=int(OS.get_environment("PUFFIN_MOTION_PID"))
+    if not dir.is_absolute_path() or not dir.get_file().begins_with("shipping-") or owner_pid<=0 or OS.is_debug_build():
+        get_tree().quit(2)
+        return
+    app=load("res://core/island.gd").new()
+    app.qa_path=dir.path_join("save")
+    root.add_child(app)
+    await app.started
+    await get_tree().create_timer(.88).timeout
+    var problem:String=await exercise()
+    if problem:printerr("RELEASE CHECK FAILED ",problem)
+    else:print("RELEASE CHECK PASS")
+    app.quittable=true
+    await app.shutdown()
+    get_tree().quit(1 if problem else 0)
+
+func key(k:int,u:=0):
+    for down:bool in [true,false]:
+        var e:=InputEventKey.new()
+        e.keycode=k as Key
+        e.physical_keycode=k as Key
+        e.pressed=down
+        e.unicode=u if down else 0
+        root.push_input(e,true)
+    await get_tree().process_frame
+
+func exercise()->String:
+    if RenderingServer.get_current_rendering_driver_name()!="d3d12":return "Expected D3D12."
+    var feeds=app.feeds
+    var screens=app.monitors
+    var token:=""
+    # The regular discovery path is used. Only the newly created PID,
+    # executable, and matching single-use title can ever become a source.
+    for w:Dictionary in feeds.windows():
+        if int(w.pid)==owner_pid and str(w.exe).to_lower()=="desktopmotion.exe" and w.title==label+" View 01":
+            token=w.token
+    if not token:return "Missing test surface."
+    var gate:=OS.get_environment("PUFFIN_EXPORT_CHECK").replace("\\","/")
+    var ready:=FileAccess.open(gate.path_join("ready.txt"),FileAccess.WRITE)
+    ready.store_string(str(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)))
+    ready.close()
+    var end:=Time.get_ticks_msec()+5000
+    while not FileAccess.file_exists(gate.path_join("go.txt")) and Time.get_ticks_msec()<end:
+        await get_tree().create_timer(.08).timeout
+    if not FileAccess.file_exists(gate.path_join("go.txt")):return "Native host readiness timed out."
+    screens.prepare_screens()
+    var result:Dictionary=screens.bind_window(0,token)
+    if result.has("error"):return result.error
+    for i in 100:
+        if feeds.info(0).get("frames",0)>5:break
+        await get_tree().create_timer(.05).timeout
+    await get_tree().create_timer(.48).timeout
+    var info:Dictionary=feeds.info(0)
+    if info.get("path")!="GPU" or info.get("frames",0)<6 or info.get("state")!="live":return "Expected live GPU transfer."
+    print("RELEASE CHECK real HWND enumerated, GPU frames ",info.frames)
+    var target:Node3D=screens.screens[0]
+    var center:=root.get_camera_3d().unproject_position(target.global_position)
+    var ray:Dictionary=screens.ray_at(center)
+    if ray.get("id",-1)!=0 or Vector2(ray.pixel).distance_to(Vector2(480,270))>1.5:return "Client ray mismatch."
+    if not root.has_focus():return "Foreground unavailable."
+    if feeds.active!=0:print("RELEASE CHECK focus message ",feeds.last_problem)
+    var motion:=InputEventMouseMotion.new()
+    motion.position=center
+    motion.global_position=center
+    root.push_input(motion,true)
+    await get_tree().process_frame
+    print("RELEASE CHECK before click ",root.has_focus()," active=",feeds.active," screen=",screens.mode," near=",center)
+    for down:bool in [true,false]:
+        var event:=InputEventMouseButton.new()
+        event.position=center
+        event.global_position=center
+        event.button_index=MOUSE_BUTTON_LEFT
+        event.pressed=down
+        root.push_input(event,true)
+        print("RELEASE CHECK mouse down=",down," held=",screens._held," routed=",feeds.active," native focus=",root.has_focus()," reason=",feeds.last_problem)
+        await get_tree().process_frame
+    await get_tree().create_timer(.55).timeout
+    feeds.refresh()
+    print("RELEASE CHECK after click ",root.has_focus()," active=",feeds.active," screen=",screens.mode," title change=",str(feeds.info(0).title).begins_with(label+" tap "))
+    if not str(feeds.info(0).title).begins_with(label+" tap "):return "Native click was not acknowledged."
+    if feeds.active!=0:return "Host lost focus to another window."
+    print("RELEASE CHECK native click confirmed via changed caption")
+    await key(KEY_G,103)
+    await get_tree().create_timer(.43).timeout
+    feeds.refresh()
+    if feeds.info(0).title!=label+" key confirmed":return "Native key was not acknowledged."
+    await key(KEY_ESCAPE)
+    if screens.is_focused() or feeds.active!=-1:return "Escape did not restore walking."
+    feeds.release(0)
+    print("RELEASE CHECK native key confirmed and focus returned to game")
+    return ""

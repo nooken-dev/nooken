@@ -18,6 +18,7 @@ class WindowProbe {
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h,Visit cb,IntPtr l);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -113,6 +114,19 @@ class WindowProbe {
         IntPtr h=(IntPtr)handle;
         if(pid<1||handle==0||!Matches(h,kind,marker,pid))throw new Exception("Window identity mismatch");
         if(action=="status")return ReadWindow(h,marker);
+        if(action=="gamefocus" && kind=="bench"){
+            var game=(IntPtr)long.Parse(args[5]);
+            if(Pid(game)!=int.Parse(args[6]))throw new Exception("QA PID mismatch");
+            var exe=Process.GetProcessById(Pid(game)).MainModule.FileName;
+            if(Path.GetFileName(exe)!="GameOS.exe" || !marker.StartsWith("Puffin-shipping-") ||
+                "Puffin-"+Path.GetFileName(Path.GetDirectoryName(exe))!=marker)throw new Exception("Not the test copy");
+            bool initial=GetForegroundWindow()==game;
+            if(!initial){
+                try{AutomationElement.FromHandle(game).SetFocus();}catch(InvalidOperationException){}
+                System.Threading.Thread.Sleep(180);
+            }
+            return new{wasActive=initial,gameActive=GetForegroundWindow()==game,gameVisible=IsWindowVisible(game),sourceEnabled=IsWindowEnabled(h),sourceActive=GetForegroundWindow()==h};
+        }
         if(action=="paired"){
             var game=(IntPtr)long.Parse(args[5]);
             if(!ProcessName(game).StartsWith("Godot",StringComparison.OrdinalIgnoreCase))throw new Exception("Expected test game");

@@ -44,9 +44,9 @@ function godot(label,args,engine=editor){
 }
 function compile(release) {
     cargo(['build',...(release?['--release']:[])])
-    copyFileSync(join(root,'bridge/target',release?'release':'debug',desktopHost),join(release?staging:join(root,'island/bin'),desktopHost))
     const out=join(root,'island/bin',extension+(release?'.release.dll':'.dll'))
     mkdirSync(dirname(out),{recursive:true})
+    copyFileSync(join(root,'bridge/target',release?'release':'debug',desktopHost),join(release?staging:dirname(out),desktopHost))
     const dll=join(root,'bridge/target',release?'release':'debug',extension+'.dll')
     if(!existsSync(out)||hash(dll)!==hash(out))copyFileSync(dll,out)
 }
@@ -73,7 +73,7 @@ function publish(){
         return
     }
     const running=command(ps,['-NoProfile','-NonInteractive','-Command',
-        'Get-Process -Name GameOS,PuffinBayBackup -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
+        'Get-Process -Name GameOS,PuffinBayBackup,puffin_desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }; exit 0'],root,true)
     if(running.split(/\r?\n/).some(s=>['GameOS.exe',desktopHost,backup].some(f=>s.toLowerCase()===join(dest,f).toLowerCase())))throw Error('Close the game and backup utility before replacing them. Run Setup.cmd --publish-only to retry.')
     mkdirSync(join(dest,'Notices'),{recursive:true})
     const names=[...readdirSync(join(staging,'Notices')).filter(name=>name.endsWith('.txt')).map(n=>join('Notices',n)), ...build]

@@ -10,7 +10,7 @@ Puffin Bay is a third-person workspace for Windows. A computer opens a work corn
 
 Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.
 
-**To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). Click an empty screen or press **F8**, choose a numbered screen and select a running window. You can launch an app from the picker and choose it after returning to the game. Press **Esc** to walk again or **F9** to see performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
+**To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Click an empty screen or press **F8**, choose a numbered screen and select a running window. You can launch an app from the picker and choose it after returning to the game. Press **Esc** to walk again or **F9** to see performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.
 
 The regular build uses Windows x64, Vulkan and Microsoft Edge WebView2. Desktop.cmd selects Direct3D 12 for GPU capture. Local movies and music use the libmpv runtime installed by Setup. The game can start offline. Browsing the web, contacting other devices and sending Codex prompts depend on your connections and accounts.
 

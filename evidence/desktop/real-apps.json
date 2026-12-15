@@ -1,0 +1,106 @@
+{
+  "client_mib_s": 117.668301663125,
+  "cpu_percent": {
+    "mean": 1.62919583386247,
+    "median": 1.58993408551207,
+    "n": 7,
+    "p95": 1.81849266801214,
+    "p99": 1.81849266801214
+  },
+  "driver": "d3d12",
+  "dropped": 0,
+  "frame_ms": {
+    "mean": 6.25020104166667,
+    "median": 6.225,
+    "n": 960,
+    "p95": 6.746,
+    "p99": 6.997
+  },
+  "game_fps": 160.020701117131,
+  "game_frames": 961,
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "gpu_percent": {
+    "mean": 13.9281703924763,
+    "median": 13.9153631442598,
+    "n": 7,
+    "p95": 14.0477609814108,
+    "p99": 14.0477609814108
+  },
+  "latency_estimate_ms": {
+    "mean": 1.53127083333333,
+    "median": 0.307,
+    "n": 192,
+    "p95": 6.564,
+    "p99": 6.62
+  },
+  "monitors": [
+    {
+      "busy": 0,
+      "capture_fps": 29.9726599386926,
+      "dropped": 0,
+      "height": 802,
+      "monitor": 1,
+      "path": "GPU",
+      "presented": 180,
+      "received": 180,
+      "state": "live",
+      "update_fps": 29.9726599386926,
+      "width": 1200
+    },
+    {
+      "busy": 0,
+      "capture_fps": 0,
+      "dropped": 0,
+      "height": 533,
+      "monitor": 2,
+      "path": "GPU",
+      "presented": 0,
+      "received": 0,
+      "state": "live",
+      "update_fps": 0,
+      "width": 320
+    },
+    {
+      "busy": 0,
+      "capture_fps": 1.99817732924617,
+      "dropped": 0,
+      "height": 792,
+      "monitor": 3,
+      "path": "GPU",
+      "presented": 12,
+      "received": 12,
+      "state": "live",
+      "update_fps": 1.99817732924617,
+      "width": 1264
+    }
+  ],
+  "presented": 192,
+  "processing_ms": {
+    "mean": 0.0879229166666667,
+    "median": 0.021,
+    "n": 960,
+    "p95": 0.367,
+    "p99": 0.459
+  },
+  "received": 192,
+  "seconds": 6.005473,
+  "size": [
+    1600,
+    960
+  ],
+  "transfer_ms": {
+    "mean": 0.287557291666667,
+    "median": 0.286,
+    "n": 192,
+    "p95": 0.377,
+    "p99": 0.535
+  },
+  "vram_mib": {
+    "mean": 784.77734375,
+    "median": 784.77734375,
+    "n": 7,
+    "p95": 784.77734375,
+    "p99": 784.77734375
+  },
+  "vsync": 1
+}
