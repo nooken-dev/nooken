@@ -24,6 +24,8 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Ad
 
 Use **F11** on the island or **Settings → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
 
+On a Linux integrated GPU, try **Settings → Light** for smoother movement or **Balanced** for more detail. Both keep the desktop and pointer at the window's full resolution. High and Ultra render the entire island at native resolution. See [4K performance on Intel graphics](LinuxPerformance.md#4k-on-integrated-intel-graphics).
+
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Dwindle** in the dock, then **+ New → Mousepad** to split the focused pane. Dwindle is the default on a new desk. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
@@ -150,7 +152,7 @@ The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region 
 
 ### Optional Godot 4.8 Wayland fixes
 
-If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build also [closes a file descriptor](../linux/godot-4.8-wayland-cursor.patch) after creating each custom cursor buffer. Rebuild once to pick up this fix if you have the older shutdown-only version.
+If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build also [closes a file descriptor](../linux/godot-4.8-wayland-cursor.patch) after creating each custom cursor buffer. Rebuild once to include the [fullscreen fix](../linux/godot-4.8-wayland-fullscreen.patch) for tilers that keep a window maximized. The [native Intel fix](../linux/godot-4.8-wayland-intel.patch) also keeps the same Vulkan presentation mode while switching VSync on an integrated GPU. Godot uses Wayland frame callbacks to synchronize. WSLg and discrete GPUs keep their previous presentation paths.
 
 With the patched engine Puffin Bay sends app-provided cursor images straight to the outer Wayland pointer. On stock Godot 4.8, the game draws these images in the viewport to avoid the descriptor leak. This temporarily pauses direct fullscreen presentation while a custom image is visible. Standard named cursors use the system pointer on both builds.
 
@@ -191,6 +193,7 @@ cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib
 bash linux/run.sh --verify-island --measure
 bash linux/run.sh --test-wayland
 bash linux/run.sh --test-fullscreen
+bash linux/run.sh --test-graphics
 bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
@@ -211,7 +214,9 @@ The **focus** test checks radio, rain, the record player, TV picture-in-picture,
 
 The **shortcuts** test drives the launcher, private Firefox page, Mousepad, Calculator, Terminal, visor, tiling, numbered workspaces and Focus with viewport input. It measures game CPU, process RSS, Godot render memory and frame updates. Add `--work-ultra` to match the [160 Hz run](LinuxPerformance.md#focus-with-live-apps).
 
-The **fullscreen** test switches the test game between windowed, maximized and fullscreen modes. Run it on a Wayland desktop that allows normal windows. It checks F11, Settings, the agent command, repeated transitions, restored window dimensions and WSLg frame visibility on a disposable island.
+The **fullscreen** test starts in a normal or tiled window. It checks F11, Settings, the agent command, changing VSync without leaving fullscreen, repeated transitions, restored window dimensions and WSLg frame visibility on a disposable island.
+
+The **graphics** test walks a repeatable route, checks the 3D and desktop resolutions, enters and leaves Focus and switches graphics presets. [The benchmark guide](LinuxPerformance.md#4k-on-integrated-intel-graphics) covers fullscreen, tiled and live app measurements.
 
 The native **apps** suite needs Chrome stable, Firefox, Galculator and Xwayland. It opens both browsers on local HTML, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
 

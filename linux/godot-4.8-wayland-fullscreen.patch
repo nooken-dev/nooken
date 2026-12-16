@@ -1,0 +1,11 @@
+diff --git a/platform/linuxbsd/wayland/wayland_thread.cpp b/platform/linuxbsd/wayland/wayland_thread.cpp
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -4957 +4957,6 @@
+-	if (ws.mode != DisplayServerEnums::WINDOW_MODE_WINDOWED) {
++	// Tilers can keep the maximized state after unset_maximized. xdg-shell
++	// still permits fullscreen. Preserve the normal roundtrip on compositors
++	// that release maximization and send new geometry.
++	const bool tiled_fullscreen = ws.mode == DisplayServerEnums::WINDOW_MODE_MAXIMIZED &&
++			(p_window_mode == DisplayServerEnums::WINDOW_MODE_FULLSCREEN || p_window_mode == DisplayServerEnums::WINDOW_MODE_EXCLUSIVE_FULLSCREEN);
++	if (ws.mode != DisplayServerEnums::WINDOW_MODE_WINDOWED && !tiled_fullscreen) {

@@ -1,0 +1,67 @@
+extends "res://qa/ui_test.gd"
+## Real viewport and walk on a disposable island. The elapsed time is a
+## measurement, never a universal FPS assertion across machines.
+const Walk = preload("res://core/diagnostic.gd")
+
+func exercise():
+    await boot()
+    var native_size := root.size
+    var screen := root.get_visible_rect()
+    var light = game.stage.light
+    var saved: int = db.settings.get("quality", 2)
+    print("GRAPHICS ",RenderingServer.get_video_adapter_name()," · ",native_size," · default ",saved)
+    if RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and OS.get_name()=="Linux":
+        check(saved==0,"A new island starts on Light on a Linux integrated GPU")
+    db.settings.quality = 0
+    game.apply_settings()
+    game.set_vsync(false)
+    for frame in 18: await process_frame
+    var scale := root.scaling_3d_scale
+    var lod := root.mesh_lod_threshold
+    var pixels := Vector2(native_size) * scale
+    var limit := 1153.*649. if light.compact_gpu() else 1921.*1081.
+    check(pixels.x*pixels.y <= limit, "Light limits 3D work at high display resolutions")
+    if native_size.x*native_size.y >= 3000000:
+        check(scale < 1. and lod > 1., "Large displays use simpler geometry at the lower internal resolution")
+    check(root.size == native_size and root.get_visible_rect() == screen, "The desktop keeps its full canvas")
+    check(light.daylight.shadow_enabled, "The sun still casts shadows on Light")
+    var walking_preset := 1 if OS.get_environment("PUFFIN_BENCH_BALANCED")=="1" else 0
+    if walking_preset:
+        db.settings.quality = walking_preset
+        game.apply_settings()
+        scale = root.scaling_3d_scale
+        for frame in 18: await process_frame
+    print("ISLAND ",Vector2i((Vector2(native_size)*scale).round())," · 3D scale ",scale,
+        " · mesh threshold ",root.mesh_lod_threshold)
+    var walk = Walk.new()
+    game.add_child(walk)
+    walk.app = game
+    await walk.measure()
+    check(walk.problems.is_empty(), "Movement and camera input cover the standard walking route")
+    await RenderingServer.frame_post_draw
+    var before := root.get_texture().get_image().get_size()
+    game.work_focus.enter()
+    check(root.disable_3d and is_equal_approx(root.scaling_3d_scale,.1), "Focus releases the island buffers")
+    game.apply_settings()
+    check(root.disable_3d and is_equal_approx(root.scaling_3d_scale,.1), "Settings changes leave Focus quiet")
+    game.work_focus.leave()
+    check(not root.disable_3d and is_equal_approx(root.scaling_3d_scale,scale), "Leaving Focus restores the 3D budget")
+    db.settings.quality = 1
+    game.apply_settings()
+    var balanced := root.scaling_3d_scale
+    check(balanced>=scale and root.msaa_3d==Viewport.MSAA_2X and light.env.glow_enabled,
+        "Balanced retains finer edges and glow")
+    if light.compact_gpu():
+        check(native_size.x*native_size.y*balanced*balanced <= 1441.*811. and
+            light.daylight.directional_shadow_mode==DirectionalLight3D.SHADOW_ORTHOGONAL,
+            "Balanced controls world pixels and sun passes on shared GPUs")
+    db.settings.quality = 2
+    game.apply_settings()
+    check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
+        root.msaa_3d == Viewport.MSAA_4X, "High restores native 3D, full geometry and 4× MSAA")
+    db.settings.quality = walking_preset
+    game.apply_settings()
+    await RenderingServer.frame_post_draw
+    check(root.get_texture().get_image().get_size()==before and before==native_size and
+        is_equal_approx(root.scaling_3d_scale,scale), "Changing presets preserves the output texture dimensions")
+    await done()

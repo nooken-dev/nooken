@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Godot 4.8 Wayland fixes for shutdown and custom cursor descriptor lifetime.
+# Godot 4.8 Wayland fixes for shutdown, cursor lifetime, tiled fullscreen and Intel VSync.
 # Keep the system Godot and the renderer of any open game untouched.
 set -euo pipefail
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || {
@@ -12,14 +12,15 @@ cd "$root"
 exec 8>build.lock
 flock -n 8 || { echo "The private engine is already building." >&2; exit 1; }
 
-# Pin the exact upstream source and the single changed source file.
+# Pin the exact upstream source and both changed source files.
 revision=6b1d9928daae3867beddb1110a99468b4b09cf34
 thread=platform/linuxbsd/wayland/wayland_thread.cpp
+display=platform/linuxbsd/wayland/display_server_wayland.cpp
 if [[ ! -d source ]]; then
   git clone --single-branch --depth 1 --branch 4.8-stable https://github.com/godotengine/godot.git source
 fi
 cd source
-if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread"; then
+if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$display"; then
   echo "Unexpected engine sources in $PWD. Use a clean cache." >&2
   exit 1
 fi
@@ -30,7 +31,15 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == e72f9e2490acae03eeaf8e82ce85b5a8dcc0ef15a48990e50659e7a073bdb539 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-cursor.patch"
 fi
-echo "78fb6cf3779899884dfe05033686407e87fb6033e85c2805d2922503df8bdcf1  $thread" | sha256sum -c -
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 78fb6cf3779899884dfe05033686407e87fb6033e85c2805d2922503df8bdcf1 ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-fullscreen.patch"
+fi
+echo "9e87d03f5a6a93067517519132144e5b76c0b11e3077a0ff3a226f7e1857dc88  $thread" | sha256sum -c -
+
+if git diff --quiet HEAD -- "$display"; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-intel.patch"
+fi
+echo "e20ee2a6c1fe242e8d87b967fc4b20b78abb39ac20df33bf53ffc9af71888759  $display" | sha256sum -c -
 
 # Retain screen reader support. The installer is part of the pinned source.
 if [[ ! -e bin/build_deps/accesskit/version ]]; then

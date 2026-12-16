@@ -2,6 +2,26 @@
 
 Use `bash linux/run.sh` from a [Linux checkout](Linux.md#build-on-linux). The island, Rust extension, compositor and applications all run on Linux. A regular Linux Wayland desktop uses its system Vulkan driver. [Play.cmd](../Play.cmd) and [Desktop.cmd](../Desktop.cmd) use Windows applications on Windows. The [split presenter](HighRefresh.md) is a separate development experiment. Neither native launcher requires it.
 
+## 4K on integrated Intel graphics
+
+For the fastest island movement, use **Light**. **Balanced** adds finer geometry, 2× MSAA, glow and ambient shading. A new Linux profile starts on Light for integrated GPUs and software rendering. Any saved choice takes precedence. The quality control affects the island, including screens viewed through the visor. Flat apps, text, the HUD and cursor keep their full pixel grid.
+
+On integrated Linux graphics, Light budgets as many pixels as a 1152 × 648 scene and Balanced as many as 1440 × 810. The shape follows the window, and the renderer never enlarges a small window's internal targets. Both presets switch to lower-detail distant meshes and one directional shadow map. The character and flowers keep more geometry. The waterfall and spray shaders draw once under the opening screen to avoid a hitch on first approach. Light on other GPUs caps the scene at the pixel count of 1920 × 1080. High and Ultra keep native 3D resolution.
+
+Use **F11** for game fullscreen. **Super + F** fills the game with the selected app and skips covered 3D rendering. **Super + P** also suspends island simulation and audio and releases most 3D render targets. Apps keep running. See [the Linux controls](DesktopKeys.md) for the WSLg equivalents.
+
+To reproduce, run these separately on the target desktop with the [patched Wayland engine](Linux.md#optional-godot-48-wayland-fixes). Each opens a disposable island. The browser measurements use a local scrolling page. The OpenCode test uses an offline draft and requires user and network namespaces.
+
+```sh
+bash linux/run.sh --test-graphics
+bash linux/run.sh --test-graphics --fullscreen
+PUFFIN_BENCH_BALANCED=1 bash linux/run.sh --test-graphics
+bash linux/run.sh --test-fullscreen
+PUFFIN_PACING_WINDOWED=1 bash linux/run.sh --test-pacing
+bash linux/run.sh --test-pacing
+bash linux/run.sh --test-opencode-pacing
+```
+
 ## On the PuffinBay development machine
 
 Open **Puffin Bay** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.

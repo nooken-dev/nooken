@@ -117,6 +117,9 @@ func leave() -> void:
     else:
         _game.stage.camera.make_current()
     _restore_engine()
+    _game.sync_world_render()
+    # The monitor or preset can change while the island is asleep.
+    _game.stage.light.resize_world()
     _resume_media()
 
 

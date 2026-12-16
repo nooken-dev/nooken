@@ -121,7 +121,7 @@ func preferences() -> void:
     check(not game.sound.placement.enabled,"Centre the directional sounds")
     await press("vsync")
     check(not game.stage.light.lens.dof_blur_far_enabled and not db.settings.focus, "Disable depth of field")
-    check(not db.settings.vsync and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "Disable VSync")
+    check(not db.settings.vsync and DisplayServer.window_get_vsync_mode() in [DisplayServer.VSYNC_DISABLED,DisplayServer.VSYNC_MAILBOX], "Disable VSync")
     check(control("fullscreen").text == "Off", "Reflect window state without changing the host monitor")
     await press("DoneSettings")
     var prefs: Dictionary = db.prefs("settings")

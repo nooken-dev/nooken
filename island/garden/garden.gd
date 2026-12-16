@@ -82,6 +82,7 @@ static func make(kind: String, style: int = 0) -> Node3D:
     if SHADOWS.has(kind):
         _shade(node, SHADOWS[kind])
     if kind == "rose_arch":
+        node.lod_bias = 3.
         var feet := Node3D.new()
         feet.name = "Contact"
         node.add_child(feet)

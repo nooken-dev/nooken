@@ -173,6 +173,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_part[node.name] = node
 		if node is MeshInstance3D:
 			node.material_override = _paint
+			# Keep facial features and fingertips intact on reduced-detail views.
+			node.lod_bias = 3.
 	if kind == "player":
 		# Include the head-mounted display in the head's wall clearance.
 		var visor := preload("res://people/visor.gd").new()

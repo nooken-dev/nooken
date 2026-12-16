@@ -96,13 +96,17 @@ func run_desks() -> void:
     game.apply_settings()
     var sync := OS.get_environment("PUFFIN_PACING_VSYNC")=="1"
     game.set_vsync(sync)
-    game.windows.fullscreen(true)
+    var windowed := OS.get_environment("PUFFIN_PACING_WINDOWED")=="1"
+    if not windowed: game.windows.fullscreen(true)
     await pause(.65)
     _viewport = root.get_viewport_rid()
     RenderingServer.viewport_set_measure_render_time(_viewport,true)
     print("APP_DISPLAY ",root.size," ",DisplayServer.screen_get_refresh_rate()," ",RenderingServer.get_video_adapter_name(),
         " quality=",game.stage.light.quality," vsync=",DisplayServer.window_get_vsync_mode())
-    check(root.mode==Window.MODE_FULLSCREEN, "Fullscreen Wayland player")
+    if windowed:
+        check(root.mode in [Window.MODE_WINDOWED,Window.MODE_MAXIMIZED], "Windowed Wayland player")
+    else:
+        check(root.mode==Window.MODE_FULLSCREEN, "Fullscreen Wayland player")
     space.set_layout("floating")
     check(space.launch("firefox",owner),"Launch isolated Firefox")
     var web := await ready_slot("firefox",owner)
