@@ -1,0 +1,569 @@
+{
+  "date": "2026-12-16",
+  "code": "d06c852",
+  "context": {
+    "common": "Disposable islands, private profiles, Linux Godot 4.8 Forward+, Light unless noted, VSync off. The walk lasts about 7 seconds. No real user documents, chats or browser profiles.",
+    "layout": "island = floating 1748 × 919 with the world visible, focus = floating in Work Focus, filled = app fills the display in Focus, filled-live = app fills the display with Focus off. These apps are native Linux processes.",
+    "typing": "key_to_visible_glyph_ms_p50_p95_p99 starts at a Godot test input sent after the feed poll and ends at the first private compositor buffer with the expected count of inked glyphs. This is not a measurement at the display. OpenCode drafts stayed offline and unsent. Transfer measurements include the game-side feed call, which can now wait for a new frame.",
+    "windows": "Additional Chrome check on WSLg. A local test field toggled a colored marker on input. Posted key down and up messages to the matching foreground test window only. Timed the echo with Windows GetPixel on that marker. Includes polling and host composition, excludes keyboard hardware and panel scanout. Matched baseline includes the GTK font fix, before latency changes. The standalone comparison runs Linux Chrome under WSLg. Times are milliseconds, nearest-rank percentiles.",
+    "aeon": "UHD 770, Mesa, Hyprland, 3840 × 2160 at 60 Hz. The isolated walk used the revised island with the previous bridge. Other desktop windows were present in later sessions, including the repeat with 14fbaaa graphics. All timed walks used a full display. The deployed build confirms the requested output after mapping. App runs used 96eed1f which has the same app code.",
+    "wslg": "RTX 5090, private Dozen, 3840 × 1600 at 160 Hz. WSLg presentation feedback describes the host protocol, not panel refresh. For app samples \"updates\" are frames received per second, \"draws\" are game renders per second."
+  },
+  "wslg": {
+    "windows_marker_ms": {
+      "standalone": {
+        "n": 25,
+        "median_ms": 8.97,
+        "p95_ms": 14.8,
+        "samples_ms": [27.24,8.62,8.92,8.83,8.81,14.6,8.85,8.49,9.05,8.61,8.97,14.62,14.4,14.21,14.42,14.69,8.71,14.8,14.44,8.67,8.93,8.33,14.59,8.73,13.07]
+      },
+      "before": {
+        "island": {
+          "n": 24,
+          "median_ms": 34.06,
+          "p95_ms": 39.63,
+          "samples_ms": [37.45,24.86,39.63,25.88,32.98,31.54,31.11,43.07,37.56,31.22,35.63,33.91,33.35,38.77,35.18,34.06,38.24,31.68,35.88,30.71,35.85,36.96,34.22,24.87]
+        },
+        "focus": {
+          "n": 24,
+          "median_ms": 26.86,
+          "p95_ms": 31.93,
+          "samples_ms": [21.38,21.22,21.49,27.24,26.98,21.01,21.78,26.86,27.41,21.16,21.41,21.42,27.33,21.42,21.29,21.52,31.34,31.33,31.52,31.63,31.84,31.51,37.24,31.93]
+        },
+        "filled": {
+          "n": 24,
+          "median_ms": 24.11,
+          "p95_ms": 30.28,
+          "samples_ms": [23.96,23.94,24.45,29.95,23.5,30.03,24.13,30.28,23.99,24.27,29.99,23.63,28.71,23.88,30.26,23.83,23.63,24.15,23.92,30.7,29.62,24.06,24.06,24.11]
+        },
+        "filled-live": {
+          "n": 24,
+          "median_ms": 30.01,
+          "p95_ms": 30.56,
+          "samples_ms": [29.72,30.53,30.2,30.37,29.92,29.77,30.01,30,30.17,30.33,30.44,29.86,29.48,30.03,30.54,29.47,29.77,30.57,30.56,29.87,29.89,29.8,30.08,30.27]
+        }
+      },
+      "revised1": {
+        "island": {
+          "n": 30,
+          "median_ms": 31.22,
+          "p95_ms": 37.76,
+          "samples_ms": [31.51,31.96,31.58,24.84,20.32,31.22,36.43,37.76,31.83,27.44,29.97,26.87,28.18,34.6,31.55,26.27,37.74,24.5,24.69,33.86,24.79,36.57,24.39,17.52,33.09,25.68,30.04,34.47,39.82,33.89]
+        },
+        "focus": {
+          "n": 30,
+          "median_ms": 21.21,
+          "p95_ms": 26.35,
+          "samples_ms": [21.32,15.16,15.13,15.1,15.15,20.86,15.27,21.21,18.57,15.23,15.21,18.55,20.72,18.25,20.97,19.4,24.87,24.39,24.14,23.82,26.35,24.06,24.82,24.01,29.25,24.13,24.37,24.35,24.53,24.31]
+        },
+        "filled": {
+          "n": 30,
+          "median_ms": 14.7,
+          "p95_ms": 17.57,
+          "samples_ms": [15.12,12.37,14.72,14.92,14.44,12.45,14.58,14.97,14.72,14.8,14.56,14.7,8.7,14.67,14.71,14.66,14.64,12.41,12.15,14.91,17.67,16.92,12.64,17.02,17.57,16.9,12.51,17.12,12.22,17.3]
+        },
+        "filled-live": {
+          "n": 30,
+          "median_ms": 22.04,
+          "p95_ms": 22.87,
+          "samples_ms": [22.96,22.66,22.27,16.49,22.87,21.51,22.04,21.98,22.68,22.35,22.42,21.85,22.02,22.28,21.97,22,17.05,22.02,22.25,21.87,22.12,22.12,21.88,16.8,22.76,22.57,21.62,22.22,22.02,22.45]
+        }
+      },
+      "revised2": {
+        "island": {
+          "n": 24,
+          "median_ms": 29.5,
+          "p95_ms": 33.46,
+          "samples_ms": [32.75,25.23,24.19,26.24,25.7,27.58,33.44,29.5,33.46,32.21,29.02,24.39,29.61,26.68,33.43,31.25,23.51,31.38,29.76,38.22,31.1,19.88,17.72,33.14]
+        },
+        "focus": {
+          "n": 24,
+          "median_ms": 21.01,
+          "p95_ms": 24.17,
+          "samples_ms": [15.05,15.05,15.3,15.18,15.56,20.4,21.03,15.49,15.13,21.17,18.59,21.01,15.16,21,21.14,24.17,24.06,23.66,23.96,23.81,23.88,23.96,23.9,24.31]
+        },
+        "filled": {
+          "n": 24,
+          "median_ms": 22.33,
+          "p95_ms": 23.15,
+          "samples_ms": [22.73,22.17,22.27,22.53,22.08,22.78,22,23.45,22.33,22.4,22.31,22.33,22.29,22.45,22.24,22.51,22.22,22.67,23.15,22.58,21.83,22.05,22.39,22.13]
+        },
+        "filled-live": {
+          "n": 24,
+          "median_ms": 22.24,
+          "p95_ms": 22.93,
+          "samples_ms": [23.03,22.08,21.81,22.57,22.28,21.93,19.94,22.09,21.83,21.98,22.33,22.05,22.93,22.63,22.29,21.81,22.29,22.37,22.54,21.88,22.35,22.36,22.24,21.87]
+        }
+      }
+    },
+    "chrome_before_latency": {
+      "TYPING_DISPLAY": "(3840, 1600) 160.0 Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) vsync=3",
+      "TYPING_TAB_SHADES": "137",
+      "island": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [7.66,8.83,9.05],
+        "transfer_median_ms": 1.268,
+        "transfer_p95_ms": 1.777
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [4.62,4.82,4.97],
+        "transfer_median_ms": 0.642,
+        "transfer_p95_ms": 0.773
+      },
+      "filled": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 24,
+        "key_to_visible_glyph_ms_p50_p95_p99": [4.06,4.14,4.19],
+        "transfer_median_ms": 0.113,
+        "transfer_p95_ms": 0.128
+      },
+      "filled-live": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 24,
+        "key_to_visible_glyph_ms_p50_p95_p99": [6.35,6.61,6.71],
+        "transfer_median_ms": 0.118,
+        "transfer_p95_ms": 0.146
+      },
+      "checks": "checks 26 issues 0"
+    },
+    "chrome": {
+      "TYPING_DISPLAY": "(3840, 1600) 160.0 Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) vsync=3",
+      "TYPING_TAB_SHADES": "137",
+      "island": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [7.03,8.36,8.41],
+        "transfer_median_ms": 0.575,
+        "transfer_p95_ms": 0.705
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [2.85,3.55,4.13],
+        "transfer_median_ms": 1.094,
+        "transfer_p95_ms": 1.555
+      },
+      "filled": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 24,
+        "key_to_visible_glyph_ms_p50_p95_p99": [2.58,2.86,2.87],
+        "transfer_median_ms": 1.071,
+        "transfer_p95_ms": 1.342
+      },
+      "filled-live": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 24,
+        "key_to_visible_glyph_ms_p50_p95_p99": [2.4,2.76,2.98],
+        "transfer_median_ms": 0.796,
+        "transfer_p95_ms": 1.331
+      },
+      "checks": "checks 41 issues 0"
+    },
+    "firefox_before_latency": {
+      "TYPING_DISPLAY": "(3840, 1600) 160.0 Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) vsync=3",
+      "island": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [9.97,26.52,29.37],
+        "transfer_median_ms": 1.175,
+        "transfer_p95_ms": 1.935
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [8.33,14.08,16.37],
+        "transfer_median_ms": 0.931,
+        "transfer_p95_ms": 1.508
+      },
+      "filled": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 199,
+        "key_to_visible_glyph_ms_p50_p95_p99": [8.14,8.57,14.2],
+        "transfer_median_ms": 0.151,
+        "transfer_p95_ms": 0.577
+      },
+      "filled-live": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 199,
+        "key_to_visible_glyph_ms_p50_p95_p99": [6.6,12.96,13.43],
+        "transfer_median_ms": 0.138,
+        "transfer_p95_ms": 0.365
+      },
+      "checks": "checks 24 issues 0"
+    },
+    "firefox": {
+      "TYPING_DISPLAY": "(3840, 1600) 160.0 Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) vsync=3",
+      "island": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [9.16,20.57,33.51],
+        "transfer_median_ms": 1.16,
+        "transfer_p95_ms": 1.905
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [8.99,13.33,14.22],
+        "transfer_median_ms": 0.967,
+        "transfer_p95_ms": 1.815
+      },
+      "filled": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 240,
+        "key_to_visible_glyph_ms_p50_p95_p99": [7.83,11.12,16.64],
+        "transfer_median_ms": 0.104,
+        "transfer_p95_ms": 0.452
+      },
+      "filled-live": {
+        "size": [3840,1600],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 236,
+        "key_to_visible_glyph_ms_p50_p95_p99": [7.96,13.87,15.13],
+        "transfer_median_ms": 0.098,
+        "transfer_p95_ms": 0.518
+      },
+      "checks": "checks 37 issues 0"
+    },
+    "opencode": {
+      "OPENCODE_DISPLAY": "(3840, 1600) 160.0 Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) quality=0 vsync=3",
+      "island": {
+        "size": [1748,919],
+        "sent": 20,
+        "echoed": 20,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [7.07,7.8,8.35],
+        "transfer_median_ms": 0.565,
+        "transfer_p95_ms": 0.767
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 20,
+        "echoed": 20,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [3.33,6.61,8.12],
+        "transfer_median_ms": 0.786,
+        "transfer_p95_ms": 2.177
+      },
+      "filled": {
+        "size": [3840,1600],
+        "sent": 20,
+        "echoed": 20,
+        "dropped": 0,
+        "direct_submissions": 39,
+        "key_to_visible_glyph_ms_p50_p95_p99": [2.73,3.1,3.15],
+        "transfer_median_ms": 0.855,
+        "transfer_p95_ms": 1.591
+      },
+      "checks": "checks 18 issues 0"
+    },
+    "firefox_scrolling": {
+      "APP_DISPLAY": "(3840, 1600) 160.0 Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) quality=0 vsync=3",
+      "rest": {
+        "size": [1748,919],
+        "dropped": 0,
+        "draws": 151.978,
+        "updates": 30.168,
+        "update_ms": [7.81,10.08,12.36],
+        "upload_ms": 0.773
+      },
+      "island_probes": [16.73,36.6,36.6],
+      "island": {
+        "size": [1748,919],
+        "dropped": 0,
+        "draws": 98.945,
+        "updates": 97.349,
+        "update_ms": [10.03,11.52,12.45],
+        "upload_ms": 1.748
+      },
+      "focus": {
+        "size": [1748,919],
+        "dropped": 0,
+        "draws": 133.83,
+        "updates": 133.431,
+        "update_ms": [7.45,9.24,9.66],
+        "upload_ms": 1.435
+      },
+      "filled": {
+        "size": [3840,1600],
+        "dropped": 0,
+        "draws": 0,
+        "updates": 159.582,
+        "update_ms": [6.25,6.33,6.39],
+        "upload_ms": 3.036
+      },
+      "filled_probes": [4.49,8.73,8.73],
+      "checks": "checks 14 issues 0",
+      "presented": {
+        "accepted": 303,
+        "discarded": 96,
+        "per_second": 120.976
+      }
+    },
+    "light": {
+      "GRAPHICS": "Microsoft Direct3D12 (NVIDIA GeForce RTX 5090) · (3840, 1600) · default 2",
+      "ISLAND": "(2231, 930) · 3D scale 0.58094751834869 · mesh threshold 3.44265174865723",
+      "walk": {
+        "fps": 129.3,
+        "median_ms": 6.531,
+        "p95_ms": 8.223,
+        "p99_ms": 8.953,
+        "gpu_median": 0.846,
+        "frames": 899,
+        "polygons": 2200485,
+        "quality": 0,
+        "walked_m": 14.19
+      },
+      "checks": "checks 14 issues 0"
+    }
+  },
+  "aeon": {
+    "previous_light_repeat": {
+      "GRAPHICS": "Intel(R) UHD Graphics 770 (ADL-S GT1) · (3840, 2160) · default 0",
+      "ISLAND": "(1152, 648) · 3D scale 0.30000001192093 · mesh threshold 18.3333339691162",
+      "walk": {
+        "fps": 57.1,
+        "median_ms": 17.574,
+        "p95_ms": 18.208,
+        "p99_ms": 22.922,
+        "gpu_median": 15.404,
+        "frames": 398,
+        "polygons": 864241,
+        "quality": 0,
+        "walked_m": 17.84
+      },
+      "checks": "checks 14 issues 0"
+    },
+    "light_isolated": {
+      "GRAPHICS": "Intel(R) UHD Graphics 770 (ADL-S GT1) · (3840, 2160) · default 0",
+      "ISLAND": "(1536, 864) · 3D scale 0.40000000596046 · mesh threshold 13.75",
+      "walk": {
+        "fps": 53.7,
+        "median_ms": 18.752,
+        "p95_ms": 19.385,
+        "p99_ms": 20.336,
+        "gpu_median": 16.968,
+        "frames": 374,
+        "polygons": 1062234,
+        "quality": 0,
+        "walked_m": 17.79
+      },
+      "checks": "checks 17 issues 0"
+    },
+    "balanced_isolated": {
+      "GRAPHICS": "Intel(R) UHD Graphics 770 (ADL-S GT1) · (3840, 2160) · default 0",
+      "ISLAND": "(1792, 1008) · 3D scale 0.46666666865349 · mesh threshold 8.5714282989502",
+      "walk": {
+        "fps": 29.7,
+        "median_ms": 33.881,
+        "p95_ms": 34.664,
+        "p99_ms": 35.103,
+        "gpu_median": 32.366,
+        "frames": 207,
+        "polygons": 1559454,
+        "quality": 1,
+        "walked_m": 17.89
+      },
+      "checks": "checks 17 issues 0"
+    },
+    "light": {
+      "GRAPHICS": "Intel(R) UHD Graphics 770 (ADL-S GT1) · (3840, 2160) · default 0",
+      "ISLAND": "(1536, 864) · 3D scale 0.40000000596046 · mesh threshold 13.75",
+      "walk": {
+        "fps": 47.1,
+        "median_ms": 21.22,
+        "p95_ms": 25.9,
+        "p99_ms": 27.336,
+        "gpu_median": 15.225,
+        "frames": 328,
+        "polygons": 1062821,
+        "quality": 0,
+        "walked_m": 17.83
+      },
+      "checks": "checks 18 issues 0"
+    },
+    "balanced": {
+      "GRAPHICS": "Intel(R) UHD Graphics 770 (ADL-S GT1) · (3840, 2160) · default 0",
+      "ISLAND": "(1792, 1008) · 3D scale 0.46666666865349 · mesh threshold 8.5714282989502",
+      "walk": {
+        "fps": 27.4,
+        "median_ms": 36.481,
+        "p95_ms": 38.547,
+        "p99_ms": 47.384,
+        "gpu_median": 34.935,
+        "frames": 191,
+        "polygons": 1567884,
+        "quality": 1,
+        "walked_m": 17.8
+      },
+      "checks": "checks 18 issues 0"
+    },
+    "firefox": {
+      "TYPING_DISPLAY": "(3840, 2160) 60.0 Intel(R) UHD Graphics 770 (ADL-S GT1) vsync=3",
+      "island": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [20.59,40.54,41.17],
+        "transfer_median_ms": 1.743,
+        "transfer_p95_ms": 2.037
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [24.26,31.94,32.7],
+        "transfer_median_ms": 1.41,
+        "transfer_p95_ms": 1.927
+      },
+      "filled": {
+        "size": [3840,2160],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [26.78,33.97,35.75],
+        "transfer_median_ms": 7.763,
+        "transfer_p95_ms": 9.529
+      },
+      "filled-live": {
+        "size": [3840,2160],
+        "sent": 24,
+        "echoed": 24,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [31.27,35.53,50.35],
+        "transfer_median_ms": 8.328,
+        "transfer_p95_ms": 9.47
+      },
+      "checks": "checks 40 issues 0"
+    },
+    "opencode": {
+      "OPENCODE_DISPLAY": "(3840, 2160) 60.0 Intel(R) UHD Graphics 770 (ADL-S GT1) quality=0 vsync=3",
+      "island": {
+        "size": [1748,919],
+        "sent": 20,
+        "echoed": 20,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [19.68,19.96,19.96],
+        "transfer_median_ms": 0.222,
+        "transfer_p95_ms": 0.267
+      },
+      "focus": {
+        "size": [1748,919],
+        "sent": 20,
+        "echoed": 20,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [2.99,3.33,3.39],
+        "transfer_median_ms": 1.247,
+        "transfer_p95_ms": 1.807
+      },
+      "filled": {
+        "size": [3840,2160],
+        "sent": 20,
+        "echoed": 20,
+        "dropped": 0,
+        "direct_submissions": 0,
+        "key_to_visible_glyph_ms_p50_p95_p99": [2.76,3.07,3.11],
+        "transfer_median_ms": 1.118,
+        "transfer_p95_ms": 1.684
+      },
+      "checks": "checks 18 issues 0"
+    },
+    "firefox_scrolling": {
+      "APP_DISPLAY": "(3840, 2160) 60.0 Intel(R) UHD Graphics 770 (ADL-S GT1) quality=0 vsync=3",
+      "rest": {
+        "size": [1748,919],
+        "dropped": 0,
+        "draws": 51.59,
+        "updates": 16.441,
+        "update_ms": [19.61,24.74,38.92],
+        "upload_ms": 1.507
+      },
+      "island_probes": [36.8,41.25,41.25],
+      "island": {
+        "size": [1748,919],
+        "dropped": 0,
+        "draws": 49.857,
+        "updates": 49.059,
+        "update_ms": [20.13,20.53,25.28],
+        "upload_ms": 2.667
+      },
+      "focus": {
+        "size": [1748,919],
+        "dropped": 0,
+        "draws": 60.308,
+        "updates": 59.909,
+        "update_ms": [16.66,16.75,16.77],
+        "upload_ms": 2.048
+      },
+      "filled": {
+        "size": [3840,2160],
+        "dropped": 0,
+        "draws": 60.212,
+        "updates": 59.813,
+        "update_ms": [16.67,16.73,18.16],
+        "upload_ms": 13.784
+      },
+      "filled_probes": [16.75,35.06,35.06],
+      "checks": "checks 14 issues 0"
+    }
+  }
+}

@@ -4,13 +4,29 @@ Use `bash linux/run.sh` from a [Linux checkout](Linux.md#build-on-linux). The is
 
 ## 4K on integrated Intel graphics
 
-For the fastest island movement, use **Light**. **Balanced** adds finer geometry, 2× MSAA, glow and ambient shading. A new Linux profile starts on Light for integrated GPUs and software rendering. Any saved choice takes precedence. The quality control affects the island, including screens viewed through the visor. Flat apps, text, the HUD and cursor keep their full pixel grid.
+Start with **Light** for walking and working at 4K. On integrated Linux hardware with Forward+, Light renders the island at up to 1536 × 864 pixels of detail. It uses FXAA and softer sun shadows. Balanced increases the budget to 1792 × 1008, adds ambient shading and glow, and uses SMAA. Both presets move some lighting calculations on scenery, paths and furniture to mesh vertices. The character, water, material textures and sun shadows keep per-pixel shading. Switching to High or Ultra restores per-pixel scenery shading, full geometry and native resolution.
 
-On integrated Linux graphics, Light budgets as many pixels as a 1152 × 648 scene and Balanced as many as 1440 × 810. Above 1080p, Light reduces the background to the pixel count of 960 × 540 while flat apps are open. This leaves bandwidth for live textures. Minimizing the last window or leaving the desktop restores the island budget. The shape follows the window, and the renderer never enlarges a small window's internal targets. Both presets switch to lower-detail distant meshes and one directional shadow map. The character and flowers keep more geometry. The waterfall and spray shaders draw once under the opening screen to avoid a hitch on first approach. Light on other GPUs caps the scene at the pixel count of 1920 × 1080. High and Ultra keep native 3D resolution.
+The pixel budget follows the shape of the window. On displays above 1080p, Light reserves bandwidth for active flat apps by rendering the world behind them at up to 1344 × 756 pixels of detail. Minimizing the last app restores the exploration budget. Flat apps, the HUD and cursor keep their full pixel grid. Screens viewed in 3D through the visor are part of the world.
+
+A saved quality preference takes precedence. New profiles start on Light for integrated GPUs and software rendering on Linux. Software rendering keeps the previous reduced budget. Discrete GPUs retain the 1920 × 1080 Light budget and 2× MSAA on Balanced.
 
 Use **F11** for game fullscreen. **Super + F** fills the game with the selected app and skips covered 3D rendering. **Super + P** also suspends island simulation and audio and releases most 3D render targets. Apps keep running. See [the Linux controls](DesktopKeys.md) for the WSLg equivalents.
 
-### Measurements on Intel UHD 770
+### Sharper Light and Balanced on Intel UHD 770
+
+These [December 16 tests](../evidence/desktop/linux-text-and-light.json) ran on AEON at 3840 × 2160 and 60 Hz, with VSync off. The same route covers about 18 metres in seven seconds. The game checked the mapped window size before the installed fullscreen run. Hyprland sometimes starts the player in a smaller tile even when fullscreen is requested.
+
+| Preset | World | Isolated walk | Walk with other desktop apps open | p95 with other apps |
+| --- | --- | ---: | ---: | ---: |
+| Previous Light | 1152 × 648 | 60.7 FPS | 57.1 FPS | 18.2 ms |
+| Revised Light | 1536 × 864 | 53.7 FPS | 47.1 FPS | 25.9 ms |
+| Revised Balanced | 1792 × 1008 | 29.7 FPS | 27.4 FPS | 38.5 ms |
+
+The isolated baseline is from the [earlier build](../evidence/desktop/intel-uhd770.json). The isolated revised tests used the new shaders with the previous bridge. The final column pair used the installed game and a repeat with the old island for comparison. System load varied. Light shades **78% more world pixels**, with a cost in frame time. Behind apps the increase is 96%. There is no guarantee of a locked 60 FPS.
+
+In the installed player, Firefox delivered 49.1 updates/s beside the live island, 59.9 in Focus and 59.8 filling the display in Focus. The offline OpenCode draft showed all 60 measured letters. Median time to detect the new letter in the app buffer was 19.7, 3.0 and 2.8 ms in those layouts. Use Focus for the most responsive editing.
+
+### Earlier 4K measurements before the visual revision
 
 [The measurements](../evidence/desktop/intel-uhd770.json) come from a Core i5-12500TE running Omarchy 4.6.0, Hyprland 0.57.2, Mesa 26.3.1 and Godot 4.8 Forward+ on 16 December 2026. Each run used a clean test island and the same seven-second sequence of walking, sprinting and rotating. VSync was off. The display refreshes at 60 Hz. Godot can finish more than 60 frames in a second.
 
@@ -66,7 +82,32 @@ For exploring the island on this RTX 5090 machine, the existing 1600 × 960 wind
 
 For a long session, press **F11** while on the island to make the game fullscreen. Open the desired app, press **Ctrl + left Alt + F** to let it fill the game, then **Ctrl + left Alt + P** for Focus. On Linux use **Super + F** and **Super + P**. Focus independently pauses the island and mutes game audio. Press **Esc** to return to the desk. Hide **F9** when comparing speeds. The diagnostics panel requires normal composition.
 
-### Scrolling in Firefox
+### Browser text and keyboard response
+
+The in-game settings portal now supplies GTK with grayscale antialiasing, slight hinting and normal text scale. A partial portal had caused Chromium's UI to rasterize with hard edges. The test reads the title from a private Chrome profile and compares the same 118 × 20 pixel area on the game's canvas. It found 137 green-channel shades and no pixels differing by more than two channel levels. These settings apply only to apps started inside the game.
+
+The [typing measurements](../evidence/desktop/linux-text-and-light.json) cover two different stages. First, a Windows diagnostic targeted a temporary WSLg test window and timed an input-driven change on a local page. It used a posted key message and sampled a single color marker. Results include Windows composition and pixel-sampling overhead. Keyboard hardware and panel scanout are outside the measurement. The comparison started after the font fix and before the keyboard and upload changes. There were 24 keys per layout in the first and last runs and 30 in the middle run.
+
+| Chrome layout | Earlier median | Revised median, run 1 | Revised median, run 2 | Revised p95, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Floating, live island | 34.06 ms | 31.22 ms | 29.50 ms | 33.46 ms |
+| Floating, Focus | 26.86 ms | 21.21 ms | 21.01 ms | 24.17 ms |
+| Filled, Focus | 24.11 ms | 14.70 ms | 22.33 ms | 23.15 ms |
+| Filled, Focus off | 30.01 ms | 22.04 ms | 22.24 ms | 22.93 ms |
+
+Standalone Linux Chrome on the same WSLg desktop had a median of 8.97 ms across 25 key messages. Host delivery varies by one or more refresh intervals. The player still adds latency, particularly with the live 3D world visible.
+
+Second, the repeatable in-game tests start with a synthetic key after a regular frame poll. They count the expected new glyph in the private compositor buffer. The test also checks the final texture, erasure and an idle Focus canvas outside the timed loop. The glyph measurements exclude the host window and its display latency.
+
+| Median to glyph in the revised player | Floating, live island | Floating, Focus | Filled, Focus | Filled, Focus off |
+| --- | ---: | ---: | ---: | ---: |
+| Chrome | 7.03 ms | 2.85 ms | 2.58 ms | 2.40 ms |
+| Firefox | 9.16 ms | 8.99 ms | 7.83 ms | 7.96 ms |
+| OpenCode in Foot | 7.07 ms | 3.33 ms | 2.73 ms | — |
+
+Both browsers displayed 96 of 96 timed letters each. OpenCode displayed 60 of 60. Firefox's improvement varied by mode. In the filled layout with Focus off, its earlier median was 6.60 ms. Its scrolling fixture now delivered 97.3, 133.4 and 159.6 updates/s in the first three layouts. WSLg reported 303 presentations and 96 discarded buffers during the direct sample, or about 121 presentations/s.
+
+### Earlier Firefox scrolling measurements
 
 These [recorded runs](../evidence/desktop/fullscreen-pacing.json) used the 3840 × 1600 WSLg output at 160 Hz on 16 December 2026. The same machine ran Godot 4.8, Forward+, the private Dozen driver on the RTX 5090, Light, VSync off (mailbox) and dummy audio. Each run used a separate Firefox profile and a local scrolling fixture. The previous build was `bbb504a` with test instrumentation. Its samples lasted 3 seconds. The new build used 3.5 seconds. These short runs measure changes within the game and can vary with system load.
 
@@ -78,7 +119,7 @@ These [recorded runs](../evidence/desktop/fullscreen-pacing.json) used the 3840 
 
 **What reached WSLg.** During the fullscreen sample, the test requested [Wayland presentation feedback](https://wayland.app/protocols/presentation-time) on all 558 direct commits. WSLg reported 440 presented and 118 discarded. That is **125.4 presentations/s** over the first to last timestamp, with median and p95 intervals of 7.99 and 9.55 ms. All flags were zero. There is no physical scanout timestamp or corresponding presentation count from the previous build. An app producing 159 updates/s therefore cannot establish 159 visible frames/s. Earlier 1600 × 960 tests below used a quarter as many pixels.
 
-### Typing in OpenCode
+### Earlier OpenCode measurements
 
 The same updated build ran OpenCode 2.5.1 in two different terminals on WSLg. For each layout the fixture typed 20 spaced letters into a disposable draft after six calibration letters. The clock started at a synthetic key inside Godot and stopped at the first delivered frame containing the expected additional glyph in the private compositor. Cursor repaints alone did not count. Both terminals showed all 60 measured characters. No messages were sent. This measures software response up to the game, excluding physical keyboard, final display and network latency.
 
@@ -94,16 +135,20 @@ The [per-user Foot installation](../linux/install-foot.sh) affects newly opened 
 
 At 3840 × 1600 one 32-bit frame is 24,576,000 bytes. The previous texture path converted and copied these pixels, uploaded them to Godot and presented the resulting GPU image through WSLg. Its median measured transfer work was 11.66 ms. One 160 Hz refresh lasts 6.25 ms.
 
-* Floating, tiled and 3D apps still use regular textures. Pixman now prefers the native BGRA layout. The bridge copies and swaps channels in one pass using AVX2 when available. It reuses a bounded staging array. Larger Godot upload tiles reduce the number of driver transfers. The private Dozen patch shortens large shared-memory transfers. Hidden windows continue receiving events without uploading covered images.
+* Floating, tiled and 3D apps use [native-resolution textures](../island/desktop/window_texture.gd). Small changes to consecutive frames upload only the affected rectangle when supported. A resize, lost frame or texture replacement forces a complete update. See the [damage contract](../linux/compositor/README.md#keyboard-and-texture-updates). Pixman now prefers the native BGRA layout. The bridge copies and swaps channels in one pass using AVX2 when available. It reuses a bounded staging array. Larger Godot upload tiles reduce the number of driver transfers. The private Dozen patch shortens large shared-memory transfers. Hidden windows continue receiving events without uploading covered images.
 * When a focused app exactly covers the fullscreen game, the [direct display](../island/desktop/direct_display.gd) can skip redundant Godot draws. The [compositor](../linux/compositor/flat_shm.c) lends its already painted shared-memory buffer to the same game surface. WSLg receives changed rectangles for consecutive frames and the whole frame after a skipped serial. The median time for dispatch, painting and submission was 2.48 ms. Godot can report zero draws while app updates continue. The frame still needs CPU composition and processing by the host.
-* Only the WSLg Wayland player with private Dozen uses this path by default. Both the game and the app must be fullscreen and match in pixels. Menus, notices, the picker, F9, PiP, unsupported sizes, slow buffer returns and rendering transitions restore texture composition. The same seat retains input. A key or click in Focus temporarily shortens polling to 2 ms for 32 ms. Unchanged frames need no redraw.
+* Only the WSLg Wayland player with private Dozen uses this path by default. Both the game and the app must be fullscreen and match in pixels. Menus, notices, the picker, F9, PiP, unsupported sizes, slow buffer returns and rendering transitions restore texture composition. The same seat retains input. Typing shortens the Focus polling interval to 1.5 ms for 150 ms, then idle pacing resumes. Direct display can also poll input faster between letters when no manual frame cap is set. The virtual monitor still uses its normal refresh. Unchanged frames need no redraw.
 * To isolate costs, set `PUFFIN_DIRECT_WAYLAND=0`, `PUFFIN_NATIVE_PIXELS=0` or `PUFFIN_DZN_FAST_PRESENT=0` independently before launch. The last flag applies to the private Dozen build. Native Linux keeps its system driver.
 
 ### Repeat the fullscreen checks
 
-These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and a local Firefox or OpenCode installation. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
+These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and the application being tested. The typing test defaults to Google Chrome for Linux. The Firefox variant uses the Puffin Bay Firefox launcher. Set `PUFFIN_REQUIRE_PATCH=1` to verify that Chrome used at least one partial upload on a compatible platform. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
 
 ```sh
+bash linux/run.sh --test-typing
+PUFFIN_TYPING_BROWSER=firefox bash linux/run.sh --test-typing
+PUFFIN_REQUIRE_PATCH=1 bash linux/run.sh --test-typing
+PUFFIN_WINDOW_DAMAGE=0 bash linux/run.sh --test-typing
 PUFFIN_PACING_SECONDS=3.5 bash linux/run.sh --test-pacing
 PUFFIN_OPENCODE_TERMINAL=xfce bash linux/run.sh --test-opencode-pacing
 bash linux/run.sh --test-opencode-pacing
@@ -112,7 +157,7 @@ PUFFIN_PACING_CHECK=1 PUFFIN_PACING_VSYNC=1 bash linux/run.sh --test-pacing
 bash linux/compositor/test_flat_shm.sh --sanitize
 ```
 
-The `APP_PACING` and `OPENCODE_PACING` records contain per-layout measurements. `APP_PRESENT` only appears during the direct scrolling sample when the host offers presentation feedback. A zero timestamp means the compositor discarded the frame. Regular play requests none of this timing feedback.
+The `APP_PACING`, `TYPING_PACING` and `OPENCODE_PACING` records contain per-layout measurements. `APP_PRESENT` only appears during the direct scrolling sample when the host offers presentation feedback. A zero timestamp means the compositor discarded the frame. Regular play requests none of this timing feedback.
 
 ## Configuring high refresh
 
