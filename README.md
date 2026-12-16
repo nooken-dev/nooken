@@ -8,8 +8,6 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 ## Play on Linux
 
-**Windows development with WSL2** · Use [HighRefresh.cmd](HighRefresh.cmd) or `bash linux/run.sh --high-refresh` for native Windows presentation with real Linux apps. The [high-refresh guide](docs/HighRefresh.md) covers setup, the shared Linux save, limitations and measurements on a 160 Hz display.
-
 [Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **F8** to open real Linux applications. Start with **T3 Code** and **Firefox**. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent inspect the scene, move displays, place decorations and notify you.
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Flat windows and the dock work either way. You can also try the headset in **Phone → Outfits**.
@@ -17,6 +15,8 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 **Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares and set Pip’s model and effort. Choose **Set up apps** to save a tiled or floating app set. **Ctrl + Alt + K** finds windows and Pip chats across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
 
 **Working with several windows** · Select a computer on the island, open Firefox, then choose **+ New** to put another app alongside it. Switch between **Tiled** and **Floating** in the dock. Minimize with **−** and restore from the dock, which stays visible on the island. See [window controls and session storage](docs/Linux.md#working-with-windows).
+
+**Develop on Windows with Linux apps** · Open [Wayland.cmd](Wayland.cmd) in the configured WSL2 environment. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 
 ## Agents on the island
 

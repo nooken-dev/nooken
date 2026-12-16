@@ -257,15 +257,24 @@ func exercise():
     await done()
 
 func close_demo_apps() -> void:
-    for id in feeds.clients.keys(): feeds.close_app(id)
-    # Closing Fishbowl can reveal its GTK demo launcher on the same socket.
-    # Only this disposable demo receives a second close request.
-    await pause(.45)
+    # Closing Fishbowl can reveal another GTK demo toplevel after an
+    # unpredictable delay. Only this disposable demo gets further requests.
+    var closed_titles := {}
+    feeds.refresh()
     for id in feeds.clients.keys():
         var info: Dictionary = feeds.info(id)
-        if info.get("kind") == "animation" and info.get("state") == "live":
-            feeds.close_app(id)
+        if info.get("kind") == "animation":
+            closed_titles[id] = [info.get("title", "")]
+        feeds.close_app(id)
     var deadline := Time.get_ticks_msec() + 6000
     while Time.get_ticks_msec() < deadline and feeds.windows():
         await pause(.1)
+        feeds.refresh()
+        for id in closed_titles:
+            var info: Dictionary = feeds.info(id)
+            if info.get("kind") != "animation" or info.get("state") != "live": continue
+            var title: String = info.get("title", "")
+            if title.is_empty() or title in closed_titles[id]: continue
+            closed_titles[id].append(title)
+            feeds.close_app(id)
     check(feeds.windows().is_empty(), "All test apps quit before the private display closes")

@@ -1,0 +1,68 @@
+--- a/src/microsoft/vulkan/dzn_cmd_buffer.c
++++ b/src/microsoft/vulkan/dzn_cmd_buffer.c
+@@ -467,7 +467,18 @@
+    cmdbuf->state.multiview.view_mask = 1;
+
+-   /* TODO: Return resources to the pool */
++   /* A reset command buffer cannot be pending on the GPU. Rewind a
++    * single normal-sized upload allocation for reuse until destruction
++    * or an explicit resources-release request. Other buckets and large
++    * one-off uploads still follow the normal release path. */
++   cmdbuf->cur_upload_buf = NULL;
++   cmdbuf->cur_upload_buf_offset = 0;
+    for (uint32_t bucket = 0; bucket < DZN_INTERNAL_BUF_BUCKET_COUNT; ++bucket) {
+       list_for_each_entry_safe(struct dzn_internal_resource, res, &cmdbuf->internal_bufs[bucket], link) {
++         if (!(flags & VK_COMMAND_BUFFER_RESET_RELEASE_RESOURCES_BIT) &&
++             bucket == DZN_INTERNAL_BUF_UPLOAD &&
++             !cmdbuf->cur_upload_buf && res->size <= 4 * 1024 * 1024) {
++            cmdbuf->cur_upload_buf = res;
++            continue;
++         }
+          list_del(&res->link);
+          ID3D12Resource_Release(res->res);
+@@ -475,5 +486,4 @@
+       }
+    }
+-   cmdbuf->cur_upload_buf = NULL;
+
+    util_dynarray_clear(&cmdbuf->events.signal);
+@@ -4559,4 +4569,20 @@
+    size &= ~3ULL;
+
++   /* The immutable, per-device query buffer already has a read-only zero
++    * region. Reuse it for zero fills, avoiding repeated writes to upload
++    * memory and fresh allocations every frame. */
++   if (data == 0) {
++      struct dzn_device *device = container_of(cmdbuf->vk.base.device, struct dzn_device, vk);
++      while (size > 0) {
++         VkDeviceSize bytes = MIN2(size, DZN_ZERO_FILL_SIZE);
++         ID3D12GraphicsCommandList1_CopyBufferRegion(cmdbuf->cmdlist,
++            buf->res, dstOffset, device->queries.refs,
++            DZN_QUERY_REFS_ALL_ZEROS_OFFSET, bytes);
++         dstOffset += bytes;
++         size -= bytes;
++      }
++      return;
++   }
++
+    ID3D12Resource *src_res;
+    uint64_t src_offset;
+--- a/src/microsoft/vulkan/dzn_device.c
++++ b/src/microsoft/vulkan/dzn_device.c
+@@ -2231,5 +2231,5 @@
+
+    memset(queries_ref + DZN_QUERY_REFS_ALL_ONES_OFFSET, 0xff, DZN_QUERY_REFS_SECTION_SIZE);
+-   memset(queries_ref + DZN_QUERY_REFS_ALL_ZEROS_OFFSET, 0x0, DZN_QUERY_REFS_SECTION_SIZE);
++   memset(queries_ref + DZN_QUERY_REFS_ALL_ZEROS_OFFSET, 0x0, DZN_ZERO_FILL_SIZE);
+    ID3D12Resource_Unmap(device->queries.refs, 0, NULL);
+
+--- a/src/microsoft/vulkan/dzn_private.h
++++ b/src/microsoft/vulkan/dzn_private.h
+@@ -298,5 +298,6 @@
+ #define DZN_QUERY_REFS_ALL_ONES_OFFSET 0
+ #define DZN_QUERY_REFS_ALL_ZEROS_OFFSET (DZN_QUERY_REFS_ALL_ONES_OFFSET + DZN_QUERY_REFS_SECTION_SIZE)
+-#define DZN_QUERY_REFS_RES_SIZE (DZN_QUERY_REFS_ALL_ZEROS_OFFSET + DZN_QUERY_REFS_SECTION_SIZE)
++#define DZN_ZERO_FILL_SIZE (2 * 1024 * 1024)
++#define DZN_QUERY_REFS_RES_SIZE (DZN_QUERY_REFS_ALL_ZEROS_OFFSET + DZN_ZERO_FILL_SIZE)
+       ID3D12Resource *refs;
+    } queries;

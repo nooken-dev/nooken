@@ -1,6 +1,8 @@
-# High-refresh development on Windows
+# Optional Windows presenter experiment
 
-The fast launch option presents Puffin Bay directly on the Windows display while the island save, file services, agents, Wayland compositor and applications run in Linux. This is a development option for WSL2. On a Linux desktop, use [the native Wayland player](Linux.md).
+For a Linux desktop, start with [the Linux player](LinuxPerformance.md). It runs the island and applications together, including during WSLg development.
+
+This optional comparison path presents Puffin Bay directly on the Windows display while the island save, file services, agents, Wayland compositor and applications run in Linux. This is a development option for WSL2. On a Linux desktop, use [the native Wayland player](Linux.md).
 
 ## Play on the configured PC
 
@@ -43,7 +45,7 @@ The launcher expects Windows Godot 4.8 at `%LOCALAPPDATA%\GameOSTools\Godot_v4.8
 
 All source, Cargo targets, imports and packing stay on the Linux filesystem. The presenter has its own disposable cache at `~/.cache/puffin-fast/puffin`. Godot generates a local developer pack with the current distribution's DLL path. The launcher stages one temporary copy of that pack on Windows to avoid thousands of slow cross-filesystem reads and unlinks it on exit. Set `PUFFIN_STAGE_PACK=0` to read it directly from Linux. Saves and app profiles are outside the pack. Launch logs stay in the per-session directory printed by the launcher. The renderer has a separate Godot cache from the original Windows player.
 
-## Measured results
+## Earlier measurements with WSLg at 60 Hz
 
 Windows 11 Pro, RTX 5090, Godot 4.8, Ubuntu 24.04 under WSL2. The active Windows display signal was 3840 × 1600 at 160 Hz. WSLg advertised 60 Hz. The [walking test](../island/qa/high_refresh.gd) walks the same lane using input events before and after opening Calculator, GTK Fishbowl and Mousepad on three visible screens. It checks that the character moves and Fishbowl updates. See the [recorded samples](../evidence/desktop/high-refresh.json).
 
