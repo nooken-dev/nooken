@@ -18,6 +18,8 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Ad
 
 ## Working with windows
 
+Use **F11** on the island or **Settings → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
+
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
@@ -75,7 +77,7 @@ There are ten concurrent Linux client slots across the island, including minimiz
 
 ## Build on Linux
 
-On the configured PuffinBay WSL development distribution the normal account is unprivileged. For package administration, run `wsl.exe -d PuffinBay -u root --cd /root` in PowerShell or an interop-enabled terminal. Run `apt update` and the install commands below without `sudo`. Type `exit` and return to the regular Linux account for all project builds and gameplay.
+Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d PuffinBay -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
 
 Use an x86-64 Linux Wayland session with wlroots **0.17.x**, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The compositor uses the unstable wlroots C API. Check the series before building on a rolling distribution. The packages below are for Ubuntu 24.04.
 
@@ -118,6 +120,17 @@ The [small texture fix](../linux/dzn-wsl-nvidia.patch) uses Mesa's existing alig
 
 The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash linux/build-dzn.sh` again after updating an older checkout. The script checks both patches before reusing a build.
 
+### Optional Godot 4.8 shutdown fix
+
+If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build is independent of the fullscreen fix.
+
+```sh
+sudo apt install git scons python3-zstandard
+JOBS=4 bash linux/build-godot.sh
+```
+
+The build uses a pinned Godot 4.8 source checkout in `${XDG_CACHE_HOME:-$HOME/.cache}/puffin/wayland-engine` on Linux x86-64. Allow several gigabytes for the build. The Linux launcher automatically selects the finished private binary on its next launch. Use `GODOT=godot bash linux/run.sh` to use your normal installation, or remove just the cached `wayland-engine/godot-4.8` executable to stop selecting it. The system Godot installation and any open game stay unchanged.
+
 ## Measurements
 
 For the current 160 Hz tests see [Linux performance](LinuxPerformance.md). The following numbers are the earlier baseline at 60 Hz.
@@ -147,6 +160,7 @@ Disable VSync in Settings to use mailbox presentation on Dozen. The game can pro
 cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib
 bash linux/run.sh --verify-island --measure
 bash linux/run.sh --test-wayland
+bash linux/run.sh --test-fullscreen
 bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
@@ -155,6 +169,8 @@ bash linux/run.sh --test-apps
 bash linux/run.sh --test-controls
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
+
+The **fullscreen** test switches the test game between windowed, maximized and fullscreen modes. Run it on a Wayland desktop that allows normal windows. It checks F11, Settings, the agent command, repeated transitions, restored window dimensions and WSLg frame visibility on a disposable island.
 
 The native **apps** suite needs Chrome stable, Firefox, Galculator and Xwayland. It opens both browsers on local HTML, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
 
