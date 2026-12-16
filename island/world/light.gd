@@ -13,6 +13,7 @@ var room:=false
 var compatibility := RenderingServer.get_current_rendering_method()=="gl_compatibility"
 var lamps:=Node3D.new()
 var contact: MeshInstance3D
+var _desktop := false
 
 # Discrete adapters keep the original defaults. On a shared-memory Linux
 # GPU the desktop compositor and the island compete for memory bandwidth.
@@ -116,6 +117,14 @@ func setup(camera: Camera3D) -> void:
     overlay.add_child(edge)
     apply(0.,false)
 
+# Change the budget only when opening or leaving the flat desktop. Repeated
+# focus and tile changes must not reallocate render targets.
+func set_desktop(showing: bool) -> void:
+    if _desktop == showing: return
+    _desktop = showing
+    if quality == 0 and compact_gpu(): resize_world()
+
+
 # Scale only the world. Godot still draws the HUD, native app textures and
 # pointer on the full-resolution canvas. LOD selection uses output pixels,
 # so increase its tolerance as the internal pixel grid becomes coarser.
@@ -128,6 +137,8 @@ func resize_world() -> void:
     var compact := compact_gpu()
     if quality == 0:
         budget = 1152*648 if compact else 1920*1080
+        if compact and _desktop and size.x*size.y > 1920*1080:
+            budget = 960*540 # Leave headroom for live texture uploads.
     elif quality == 1 and compact:
         budget = 1440*810
     var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.

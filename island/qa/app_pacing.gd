@@ -107,6 +107,7 @@ func run_desks() -> void:
         check(root.mode in [Window.MODE_WINDOWED,Window.MODE_MAXIMIZED], "Windowed Wayland player")
     else:
         check(root.mode==Window.MODE_FULLSCREEN, "Fullscreen Wayland player")
+    var exploring := root.scaling_3d_scale
     space.set_layout("floating")
     check(space.launch("firefox",owner),"Launch isolated Firefox")
     var web := await ready_slot("firefox",owner)
@@ -115,9 +116,16 @@ func run_desks() -> void:
         return
     if not space.showing: desk.focus_screen(web)
     var view = space.views[web]
-    var size := Vector2i(1748,919)
+    # Keep the reference window on large displays and leave room for the
+    # title and dock when testing a small laptop or tiled host window.
+    var size := Vector2i(1748,919).min(Vector2i(space.room().size) - Vector2i(0,36))
     check(view.place_floating((Vector2(root.size-size)*.5).floor(),size),"Resize the app to the reference size")
     await pause(.65)
+    var work_scale := root.scaling_3d_scale
+    var compact: bool = game.stage.light.compact_gpu() and root.size.x*root.size.y>1920*1080
+    check(work_scale < exploring if compact else is_equal_approx(work_scale,exploring),
+        "Only Light on a high-resolution shared GPU saves extra bandwidth behind apps")
+    check(feeds.texture(web) != null and feeds.texture(web).get_size()==Vector2(size),"The application texture keeps its native dimensions")
     feeds.stats.start(feeds.clients)
     feeds.stats.hide()
     await _measure("rest",web,minf(duration,1.75))
@@ -151,6 +159,11 @@ func run_desks() -> void:
     check(RenderingServer.render_loop_enabled and not _presenting(web) and feeds.active==web,
         "The same browser has keyboard focus and a regular texture after fullscreen")
     space.set_focus(false)
+    check(is_equal_approx(root.scaling_3d_scale,work_scale),"Focus returns to the desktop's 3D budget")
+    space.minimize(web)
+    await pause(.16)
+    check(not space.showing and is_equal_approx(root.scaling_3d_scale,exploring),
+        "Minimizing the last app restores island detail")
     if sync:
         check(DisplayServer.window_get_vsync_mode()==DisplayServer.VSYNC_ENABLED,
             "Returning to the game restores VSync")
