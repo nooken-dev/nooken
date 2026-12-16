@@ -2,7 +2,7 @@ extends RefCounted
 ## One set of names for the launcher, picker, dock, saved windows and search.
 const SHORTCUTS := [
     ["firefox", "Firefox", "desktop_browser"], ["chrome", "Chrome", "chrome"],
-    ["t3", "T3 Code", "t3"],
+    ["nautilus", "Files", "nautilus"], ["t3", "T3 Code", "t3"],
     ["codex", "Codex CLI", "agent"], ["opencode", "OpenCode", "work"],
     ["calculator", "Calculator", "calculator"], ["editor", "Mousepad", "mousepad"],
     ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
@@ -10,6 +10,7 @@ const SHORTCUTS := [
 const TERMS := {
     "firefox":"mozilla browser browsers internet web tabs websites research",
     "chrome":"google chrome browser browsers internet web tabs websites research chromium",
+    "nautilus":"gnome finder folders file manager explorer documents directories",
     "editor":"editor text code notes",
     "terminal":"console shell command line linux",
     "calculator":"calc maths",
@@ -18,6 +19,7 @@ const TERMS := {
     "opencode":"agent coding prompt terminal chat open code",
     "animation":"gtk demo"
 }
+const OPTIONAL := ["chrome","nautilus"]
 const AGENTS := ["t3","codex","opencode"]
 const FOLDER_APPS := ["terminal","codex","opencode","editor"]
 
@@ -46,7 +48,7 @@ static func update(rows: Array) -> void:
     revision += 1
 
 static func available(kind: String) -> bool:
-    return _installed.has(kind) or (TERMS.has(kind) and kind != "chrome")
+    return _installed.has(kind) or (TERMS.has(kind) and kind not in OPTIONAL)
 
 static func shortcuts() -> Array:
     return SHORTCUTS.filter(func(item): return available(item[0]))
@@ -66,8 +68,11 @@ static func choice(kind: String) -> Array:
 static func display_name(kind: String) -> String:
     return "Google Chrome" if kind == "chrome" else choice(kind)[1]
 
+static func uses_native_icon(key: String) -> bool:
+    return key in OPTIONAL or desktop_id(key)
+
 static func native_icon(key: String) -> Texture2D:
-    if key != "chrome" and not desktop_id(key): return null
+    if not uses_native_icon(key): return null
     if _textures.has(key): return _textures[key]
     var encoded: String = _installed.get(key,{}).get("icon","")
     if encoded and encoded.length() <= 65536:
@@ -79,6 +84,7 @@ static func native_icon(key: String) -> Texture2D:
     return null
 
 static func file_manager() -> String:
+    if available("nautilus"): return "nautilus"
     for kind: String in _installed:
         if _installed[kind].get("file_manager",false): return kind
     return ""
@@ -131,7 +137,7 @@ static func numbers_match(info: Dictionary, words: PackedStringArray) -> bool:
         if previous == "desk":
             var line: String = info.get("detail","").to_lower()
             if "desk "+words[i]+" " not in line+" ": return false
-        elif previous in ["profile","firefox","chrome","browser","mousepad","editor","calculator","terminal","opencode","codex","cli","t3","fishbowl"] and number >= 1 and number <= 10:
+        elif previous in ["profile","firefox","chrome","browser","files","nautilus","mousepad","editor","calculator","terminal","opencode","codex","cli","t3","fishbowl"] and number >= 1 and number <= 10:
             if int(info.instance)+1 != number: return false
     return true
 

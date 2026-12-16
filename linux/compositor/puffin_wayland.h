@@ -9,6 +9,9 @@ extern "C" {
  * Set WAYLAND_DISPLAY to pb_socket() only for children launched on this monitor.
  * The absolute socket name is borrowed until pb_destroy(). */
 void *pb_create(int width, int height);
+/* Same contract, except pb_frame() returns packed BGRA8 for this display.
+ * Consumers must opt in. Existing RGBA callers remain unchanged. */
+void *pb_create_bgra(int width, int height);
 const char *pb_socket(void *server);
 /* Optional Linux X11 compatibility. pb_xdisplay reserves the endpoint but
  * starts Xwayland only on the first connection. Pass both borrowed strings
@@ -21,13 +24,17 @@ int pb_poll(void *server); /* 0: starting, 1: mapped, -1: closed or failed */
  * pb_poll() again resumes normal pacing without a mode or focus change. */
 int pb_poll_covered(void *server);
 
-/* Packed RGBA8 at the client's actual size. No new frame if serial is
+/* Packed RGBA8 (BGRA8 for pb_create_bgra) at the client's actual size. No new frame if serial is
  * unchanged. The returned pointer is valid until the next poll or pb_destroy().
  * NULL means that no committed frame is available. */
 const unsigned char *pb_frame(void *server, int *width, int *height,
                               unsigned long long *serial);
+/* Main thread only, borrowed handles from the engine. No call from RPC.
+ * 1 submitted, 0 no damage, -1 use the regular renderer. NULL stops. */
+int pb_present(void *server, void *display, void *surface, int width, int height);
 const char *pb_title(void *server); /* borrowed until next poll */
 int pb_take_minimize(void *server); /* consume the app's request once */
+void pb_terminal_grid(void *server);
 void pb_resize(void *server, int width, int height);
 void pb_focus(void *server, int active);
 void pb_motion(void *server, double x, double y);

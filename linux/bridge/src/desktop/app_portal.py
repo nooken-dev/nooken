@@ -1,0 +1,377 @@
+"""Private FileChooser portal for one nested browser. Embedded by the Linux bridge."""
+
+import json
+import os
+import re
+import secrets
+import select
+import signal
+import stat
+import subprocess
+import sys
+
+DESKTOP = "org.freedesktop.portal.Desktop"
+PORTAL = "/org/freedesktop/portal/desktop"
+CHOOSER = "org.freedesktop.portal.FileChooser"
+REQUEST = "org.freedesktop.portal.Request"
+SETTINGS = "org.freedesktop.portal.Settings"
+OUT_LIMIT = 64 * 1024
+IN_LIMIT = 1024 * 1024
+
+# The public frontend returns a handle immediately. Only the matching private
+# caller receives the subsequent Response. All unrelated portals fail locally.
+XML = f"""<node>
+  <interface name="{CHOOSER}">
+    <property name="version" type="u" access="read"/>
+    <method name="OpenFile">
+      <arg type="s"/><arg type="s"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
+    </method>
+    <method name="SaveFile">
+      <arg type="s"/><arg type="s"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
+    </method>
+  </interface>
+  <interface name="{REQUEST}">
+    <method name="Close"/>
+    <signal name="Response"><arg type="u"/><arg type="a{{sv}}"/></signal>
+  </interface>
+  <interface name="{SETTINGS}">
+    <property name="version" type="u" access="read"/>
+    <method name="ReadAll"><arg type="as"/><arg type="a{{sa{{sv}}}}" direction="out"/></method>
+    <method name="Read"><arg type="s"/><arg type="s"/><arg type="v" direction="out"/></method>
+    <method name="ReadOne"><arg type="s"/><arg type="s"/><arg type="v" direction="out"/></method>
+  </interface>
+</node>"""
+
+
+def local_path(value):
+    if not value:
+        return ""
+    if not isinstance(value, list) or len(value) > 4097:
+        raise ValueError
+    raw = bytes(value).removesuffix(b"\0")
+    if b"\0" in raw or not raw.startswith(b"/"):
+        return ""
+    return raw.decode("utf-8")
+
+
+def godot_filters(opts):
+    groups = opts.get("filters", [])
+    current = opts.get("current_filter")
+    if not isinstance(groups, list) or len(groups) > 256:
+        raise ValueError
+    if current:
+        groups = [current] + [entry for entry in groups if entry != current]
+    result, originals = [], []
+    for label, rules in groups:
+        if not isinstance(label, str) or not isinstance(rules, list):
+            raise ValueError
+        fields = ([], [])
+        for kind, rule in rules:
+            # Godot uses semicolons between fields and commas within fields.
+            if (type(kind) is int and kind in (0, 1) and isinstance(rule, str)
+                    and rule.strip() and not re.search("[,;]", rule)):
+                fields[kind].append(rule)
+        if any(fields):
+            entry = ", ".join(fields[0]) + " ; " + label.replace(";", " ")
+            if fields[1]:
+                entry += " ; " + ", ".join(fields[1])
+            result.append(entry)
+            # Only return complete original browser filters, never reconstructed ones.
+            complete = sum(map(len, fields)) == len(rules)
+            originals.append((label, rules) if complete else None)
+    return result, originals
+
+
+def request_line(number, method, title, opts):
+    mode = ("save" if method == "SaveFile" else "folder" if opts.get("directory") is True
+            else "multiple" if opts.get("multiple") is True else "open")
+    current = local_path(opts.get("current_file"))
+    folder = os.path.dirname(current) or local_path(opts.get("current_folder")) or os.path.expanduser("~")
+    name = os.path.basename(current) or opts.get("current_name", "")
+    if not os.path.isabs(folder) or not isinstance(name, str):
+        raise ValueError
+    if name in (".", "..") or os.path.basename(name) != name:
+        name = ""
+    filters, originals = ([], []) if mode == "folder" else godot_filters(opts)
+    record = dict(id=number, mode=mode, title=title, folder=folder, name=name, filters=filters)
+    line = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+    if len(line) > OUT_LIMIT:
+        raise ValueError
+    return mode, line, originals
+
+
+def selected_uris(mode, paths):
+    if not isinstance(paths, list) or not paths or (mode != "multiple" and len(paths) != 1):
+        raise ValueError
+    uris = []
+    for path in paths:
+        if not isinstance(path, str) or "\0" in path or not os.path.isabs(path):
+            raise ValueError
+        path.encode("utf-8")
+        uris.append(GLib.filename_to_uri(path, None))
+    return uris
+
+
+class Portal:
+    def __init__(self, address, loop):
+        self.loop = loop
+        self.request = None
+        self.sequence = 0
+        self.incoming = bytearray()
+        self.discard = False
+        self.outgoing = bytearray()
+        self.writer = None
+        flags = Gio.DBusConnectionFlags
+        self.bus = Gio.DBusConnection.new_for_address_sync(
+            address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None)
+        self.bus.set_exit_on_close(False)
+        self.interfaces = Gio.DBusNodeInfo.new_for_xml(XML)
+        for name in (CHOOSER, SETTINGS):
+            self.bus.register_object(PORTAL, self.interfaces.lookup_interface(name),
+                                     self.called, self.get_property)
+        # DO_NOT_QUEUE prevents taking over if another service releases a name.
+        if self.dbus("RequestName", "(su)", (DESKTOP, 4)) != 1:
+            raise RuntimeError
+
+    def dbus(self, method, signature, args):
+        return self.bus.call_sync(
+            "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+            method, GLib.Variant(signature, args), GLib.VariantType.new("(u)"),
+            Gio.DBusCallFlags.NO_AUTO_START, 1000, None).unpack()[0]
+
+    @staticmethod
+    def get_property(_bus, _sender, _path, interface, _property):
+        return GLib.Variant("u", 4 if interface == CHOOSER else 1)
+
+    def called(self, _bus, sender, _path, interface, method, parameters, invocation):
+        if interface == SETTINGS:
+            if method == "ReadAll":
+                invocation.return_value(GLib.Variant("(a{sa{sv}})", ({},)))
+            else:
+                invocation.return_dbus_error("org.freedesktop.portal.Error.NotFound", "No override")
+            return
+        try:
+            # Browser helpers may use separate process groups, but must be
+            # in this launcher's dedicated session. Reject unrelated bus peers.
+            pid = self.dbus("GetConnectionUnixProcessID", "(s)", (sender,))
+            if os.getsid(pid) != self.browser_pid:
+                invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Wrong session")
+                return
+            if parameters.get_size() > 4 * OUT_LIMIT:
+                raise ValueError
+            _, title, opts = parameters.unpack()
+            token = opts["handle_token"] if "handle_token" in opts else secrets.token_hex(16)
+            if not isinstance(token, str) or not re.fullmatch("[a-zA-Z0-9_]{1,256}", token):
+                raise ValueError
+            path = f"{PORTAL}/request/{sender[1:].replace('.', '_')}/{token}"
+            if self.request or self.outgoing:
+                if self.request and path == self.request["path"]:
+                    raise ValueError
+                invocation.return_value(GLib.Variant("(o)", (path,)))
+                self.respond(sender, path, 1)
+                return
+            self.sequence += 1
+            mode, line, filters = request_line(self.sequence, method, title, opts)
+            obj = self.bus.register_object(path, self.interfaces.lookup_interface(REQUEST), self.close)
+            watch = Gio.bus_watch_name_on_connection(
+                self.bus, sender, Gio.BusNameWatcherFlags.NONE, None, self.vanished)
+            self.request = dict(id=self.sequence, mode=mode, sender=sender, path=path,
+                                obj=obj, watch=watch, filters=filters)
+        except (GLib.Error, OSError, TypeError, ValueError, OverflowError, RecursionError):
+            invocation.return_dbus_error("org.freedesktop.portal.Error.InvalidArgument",
+                                         "Cannot open the file chooser")
+            return
+        invocation.return_value(GLib.Variant("(o)", (path,)))
+        self.send(line)
+
+    def respond(self, sender, path, code, uris=None, current_filter=None):
+        values = {"uris": GLib.Variant("as", uris)} if uris else {}
+        if uris and current_filter is not None:
+            values["current_filter"] = GLib.Variant("(sa(us))", current_filter)
+        try:
+            self.bus.emit_signal(sender, path, REQUEST, "Response",
+                                 GLib.Variant("(ua{sv})", (code, values)))
+        except GLib.Error:
+            self.loop.quit()
+
+    def close(self, _bus, sender, path, _iface, _method, _args, invocation):
+        if not self.request or (sender, path) != (self.request["sender"], self.request["path"]):
+            invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Wrong request")
+            return
+        invocation.return_value(None)
+        self.finish()
+
+    def vanished(self, _bus, sender):
+        if self.request and sender == self.request["sender"]:
+            self.finish()
+
+    def finish(self, code=None, uris=None, current_filter=None):
+        request, self.request = self.request, None
+        if not request:
+            return
+        Gio.bus_unwatch_name(request["watch"])
+        self.bus.unregister_object(request["obj"])
+        if code is None:
+            # Request.Close does not produce a Response signal.
+            self.send(b'{"id":%d,"cancelled":true}\n' % request["id"])
+        else:
+            self.respond(request["sender"], request["path"], code, uris, current_filter)
+
+    def reply(self, raw):
+        if not self.request:
+            return
+        try:
+            result = json.loads(raw.decode("utf-8"))
+            if not isinstance(result, dict) or type(result.get("id")) is not int:
+                raise ValueError
+            if result["id"] != self.request["id"]:
+                return  # A reply can race a closed or replaced dialog.
+            if result.get("status") == "ok":
+                index = result.get("current_filter")
+                filters = self.request["filters"]
+                chosen = filters[index] if type(index) is int and 0 <= index < len(filters) else None
+                self.finish(0, selected_uris(self.request["mode"], result.get("paths")), chosen)
+            else:
+                self.finish(1 if result.get("status") == "cancelled" else 2)
+        except (GLib.Error, TypeError, ValueError, RecursionError):
+            self.finish(2)
+
+    def read(self, *_):
+        try:
+            chunk = os.read(0, 65536)
+        except BlockingIOError:
+            return True
+        except OSError:
+            chunk = b""
+        if not chunk:
+            self.loop.quit()
+            return False
+        for part in chunk.splitlines(keepends=True):
+            if not self.discard:
+                self.incoming.extend(part)
+                if len(self.incoming) > IN_LIMIT:
+                    self.discard = True
+                    self.incoming.clear()
+                    self.finish(2)
+            if part.endswith(b"\n"):
+                if not self.discard:
+                    self.reply(self.incoming)
+                self.discard = False
+                self.incoming.clear()
+        return True
+
+    def send(self, line):
+        # Do not block D-Bus or accumulate unbounded data if the game stops
+        # reading while a client repeatedly opens and closes requests.
+        if len(self.outgoing) + len(line) > 2 * OUT_LIMIT:
+            self.loop.quit()
+            return
+        self.outgoing.extend(line)
+        if self.writer is None and self.write():
+            self.writer = GLib.io_add_watch(1, GLib.PRIORITY_DEFAULT, GLib.IO_OUT, self.write)
+
+    def write(self, *_):
+        try:
+            count = os.write(1, self.outgoing)
+            del self.outgoing[:count]
+        except BlockingIOError:
+            return True
+        except OSError:
+            self.loop.quit()
+            return False
+        if self.outgoing:
+            return True
+        self.writer = None
+        return False
+
+
+def launch(argv):
+    display = os.environ.get("WAYLAND_DISPLAY", "")
+    if (not os.path.isabs(argv[0]) or not os.path.isabs(display)
+            or not re.search(r"/puffin-[A-Za-z0-9]{6}/wayland\Z", display)):
+        return 1
+    metadata = os.lstat(display)
+    if not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != os.getuid():
+        return 1
+    for key in ("DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN",
+                "G_DBUS_DEBUG", "DBUS_STARTER_ADDRESS", "DBUS_STARTER_BUS_TYPE"):
+        os.environ.pop(key, None)
+    os.environ["GDK_BACKEND"] = "wayland"
+    address = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
+    if not address.startswith("unix:"):
+        os.environ["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
+    portal = loop = None
+    global Gio, GLib
+    try:
+        from gi.repository import Gio, GLib
+        loop = GLib.MainLoop()
+        if address.startswith("unix:"):
+            portal = Portal(address, loop)
+    except Exception:
+        pass  # An unavailable portal must not prevent the browser opening.
+    if portal is None:
+        loop = None
+
+    os.environ["GTK_USE_PORTAL"] = "1" if portal else "0"
+    if portal:
+        os.environ.pop("NO_CHROME_XDG_PORTAL_FILE_DIALOG", None)
+    else:
+        os.environ["NO_CHROME_XDG_PORTAL_FILE_DIALOG"] = "1"
+    parent = os.getppid()
+
+    def stop(*_):
+        if loop:
+            loop.quit()
+            return False
+        raise SystemExit(0)
+
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if loop:
+            GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, stop)
+        else:
+            signal.signal(sig, stop)
+    child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        if portal:
+            portal.browser_pid = child.pid
+            os.set_blocking(0, False)
+            os.set_blocking(1, False)
+            lost = GLib.IO_ERR | GLib.IO_HUP | GLib.IO_NVAL
+            GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IO_IN | lost, portal.read)
+            GLib.io_add_watch(1, GLib.PRIORITY_HIGH, lost, stop)
+
+            def check():
+                if child.poll() is not None or parent != os.getppid() or portal.bus.is_closed():
+                    return stop()
+                return True
+
+            GLib.timeout_add(200, check)
+            loop.run()
+            portal.finish()
+        else:
+            poller = select.poll()
+            poller.register(0, select.POLLIN)
+            while parent == os.getppid() and child.poll() is None:
+                if poller.poll(200) and not os.read(0, 65536):
+                    break
+        return child.returncode or 0
+    finally:
+        if child.poll() is None:
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+                try:
+                    child.wait(timeout=1.5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            child.wait()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(launch(sys.argv[1:]))
+    except Exception:
+        # Avoid forwarding command lines, titles, private paths or URLs.
+        sys.exit(1)

@@ -4,6 +4,7 @@ extends Node
 const U=preload("res://ui/paint.gd")
 const Props=preload("res://world/props.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
+const Files=preload("res://desktop/file_picker.gd")
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
@@ -41,7 +42,7 @@ var power_time:=0.
 var wall_clock_mode:="Day"
 var last_rect:=Vector2.ZERO
 var startup:CanvasLayer
-var file_picker:FileDialog
+var file_picker
 signal screen_change(previous:String,next:String)
 signal started
 signal tick(delta:float)
@@ -235,7 +236,7 @@ func _process(dt:float):
     if power_time>30.:
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
-    var free:bool=not busy and not monitors.is_focused() and not (feeds.nested and monitors.workspace.palette.visible) and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
+    var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not (feeds.nested and monitors.workspace.palette.visible) and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
     if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
@@ -300,7 +301,7 @@ func open_desktop():
 
 func _input(event:InputEvent):
     if not initialized or busy:return
-    if is_instance_valid(file_picker) and file_picker.visible:return
+    if _choosing_file():return
     if feeds.nested:
         var workspace = monitors.workspace
         if workspace.keys.handle(event):
@@ -555,7 +556,7 @@ func consume():
     get_viewport().set_input_as_handled()
 
 func _unhandled_input(event:InputEvent):
-    if not initialized or busy or monitors.is_focused() or mode not in ["","build","camera","wire"]:return
+    if not initialized or busy or _choosing_file() or monitors.is_focused() or mode not in ["","build","camera","wire"]:return
     if work_focus.active or (feeds.nested and monitors.workspace.palette.visible):return
     if event is InputEventMouseButton and event.pressed:
         match event.button_index:
@@ -969,7 +970,7 @@ func receive_files(paths:PackedStringArray):
     _drop_at(paths,get_viewport().get_mouse_position())
 
 func _drop_at(paths:PackedStringArray,point:Vector2):
-    if not initialized or busy:return
+    if not initialized or busy or _choosing_file():return
     if mode=="browser" and modules.browser.tray.moving:return
     var landing:String=service.inbox()
     var target:=""
@@ -1002,10 +1003,33 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
     if dirs:modules.studio.link_folder(dirs.front())
     if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
 
-func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:=PackedStringArray()):
-    if is_instance_valid(file_picker):
-        if file_picker.visible:return
-        file_picker.queue_free()
+func _choosing_file()->bool:
+    # Native dialogs can be open while their Godot Window remains hidden.
+    return is_instance_valid(file_picker)
+
+func _native_picker_done(box:FileDialog):
+    if file_picker==box:file_picker=null
+    box.queue_free()
+
+func _stop_file_picker():
+    if is_instance_valid(file_picker) and file_picker is CanvasLayer:file_picker.shutdown()
+
+func portal_picker(request:Dictionary):
+    if feeds.running:Files.portal(self,request)
+
+func picker_home()->String:
+    var scratch:=OS.get_environment("PUFFIN_WORKSPACE_QA")
+    if OS.is_debug_build() and scratch.is_absolute_path() and qa_path==scratch.path_join("island"):
+        return scratch.path_join("home")
+    return OS.get_environment("HOME")
+
+func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:=PackedStringArray(),folder:="",portal:={}):
+    if _choosing_file():return
+    if OS.get_name()=="Linux":
+        file_picker=Files.new()
+        add_child(file_picker)
+        file_picker.open(self,action,title,callback,filename,filters,folder,portal)
+        return
     var box=FileDialog.new()
     file_picker=box
     box.title=title
@@ -1014,8 +1038,13 @@ func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:
     box.use_native_dialog=true
     box.force_native=true
     box.filters=filters
-    box.current_dir=OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+    box.current_dir=folder if folder else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
     if filename:box.current_file=filename
+    var cleanup:=_native_picker_done.bind(box)
+    box.canceled.connect(cleanup)
+    box.files_selected.connect(cleanup.unbind(1))
+    box.dir_selected.connect(cleanup.unbind(1))
+    box.file_selected.connect(cleanup.unbind(1))
     if action==FileDialog.FILE_MODE_OPEN_FILES:box.files_selected.connect(callback)
     elif action==FileDialog.FILE_MODE_OPEN_DIR:box.dir_selected.connect(callback)
     else:box.file_selected.connect(callback)
@@ -1051,6 +1080,7 @@ func _notification(what):
 
 func request_quit():
     if checking_quit:return
+    _stop_file_picker()
     if initialized and not quittable and modules.has("options"):
         if mode=="confirm_quit":return
         checking_quit=true
@@ -1065,6 +1095,7 @@ func request_quit():
 
 func shutdown():
     if not initialized:return
+    _stop_file_picker()
     carry.cancel()
     busy=true
     save()

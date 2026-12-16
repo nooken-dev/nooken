@@ -15,6 +15,8 @@ var _space_active := false
 var _physics_rate := 0
 var _low_power := false
 var _sleep_usec := 0
+var _normal_sleep := 0
+var _burst_until := 0
 var _mouse_mode := Input.MOUSE_MODE_VISIBLE
 var _muted := false
 var _modes := {}
@@ -33,6 +35,7 @@ func setup(game) -> void:
 func enter() -> void:
     if active: return
     active = true
+    _game.feeds.direct.focus_changed(true)
     _muted = AudioServer.is_bus_mute(0)
     # Master belongs to this Godot instance. Native Wayland clients have
     # their own audio connections, independent of the island mixer.
@@ -78,6 +81,23 @@ func enter() -> void:
     var hz := DisplayServer.screen_get_refresh_rate(_game.get_window().current_screen)
     OS.low_processor_usage_mode_sleep_usec = floori(1000000. / maxf(60., hz))
     OS.low_processor_usage_mode = true
+    _burst_until = 0
+
+
+# A key or click can reach an otherwise idle client just after a poll.
+# Briefly check its private socket more often, without redrawing unchanged
+# frames or increasing the virtual output refresh rate. Never boost motion.
+func input_burst() -> void:
+    if not active or not OS.low_processor_usage_mode: return
+    if not _burst_until: _normal_sleep = OS.low_processor_usage_mode_sleep_usec
+    _burst_until = Time.get_ticks_usec()+32000
+    OS.low_processor_usage_mode_sleep_usec = mini(2000,_normal_sleep)
+
+
+func end_burst(now := 0) -> void:
+    if not _burst_until or (now and now<_burst_until): return
+    _burst_until = 0
+    OS.low_processor_usage_mode_sleep_usec = _normal_sleep
 
 
 func leave() -> void:
@@ -101,6 +121,8 @@ func leave() -> void:
 
 
 func _restore_engine() -> void:
+    end_burst()
+    if is_instance_valid(_game.feeds): _game.feeds.direct.focus_changed(false)
     OS.low_processor_usage_mode = _low_power
     OS.low_processor_usage_mode_sleep_usec = _sleep_usec
     Engine.physics_ticks_per_second = _physics_rate

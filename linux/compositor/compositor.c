@@ -2,6 +2,7 @@
 // No screen recording, external window lookup or global seat.
 #define _POSIX_C_SOURCE 200809L
 #include "puffin_wayland.h"
+#include "flat_shm.h"
 #include "private_x11.h"
 
 #include <drm_fourcc.h>
@@ -71,7 +72,10 @@ struct server {
     struct wlr_seat *seat;
     struct wlr_keyboard keyboard;
     bool have_keyboard, focused, mapped_once, painting, failed, destroying;
-    bool minimize_requested, covered, deferred;
+    bool minimize_requested, covered, deferred, terminal_grid;
+    uint32_t render_format;
+    struct flat_shm *flat;
+    pixman_box32_t damage;
     uint64_t last_frame_ns;
     struct wl_listener new_xdg, decorate, selection, frame, presented;
     struct wl_list windows;
@@ -123,9 +127,9 @@ static bool set_mode(struct server *s, int width, int height) {
     wlr_output_state_init(&state);
     wlr_output_state_set_enabled(&state, true);
     wlr_output_state_set_custom_mode(&state, width, height, client_refresh());
-    // DRM names channels most-significant first. ABGR maps to RGBA bytes on
-    // little-endian hosts. Pixman writes directly to the final SHM swapchain.
-    wlr_output_state_set_render_format(&state, DRM_FORMAT_ABGR8888);
+    // On little endian, ARGB means BGRA bytes. Most Linux clients submit
+    // ARGB/XRGB. Avoid Pixman's expensive channel conversion on every pixel.
+    wlr_output_state_set_render_format(&state, s->render_format);
     bool ok = wlr_output_commit_state(s->output, &state);
     wlr_output_state_finish(&state);
     return ok;
@@ -149,6 +153,16 @@ static void presented(struct wl_listener *listener, void *data) {
     release_frame(s);
     s->front = wlr_buffer_lock(commit->state->buffer);
     s->serial++;
+    // Damage is relative to the immediately preceding scene commit, not to
+    // this particular swapchain image. The host falls back to full damage
+    // whenever presentation skipped a serial, switched modes or resized.
+    s->damage = (pixman_box32_t){0, 0, s->front->width, s->front->height};
+    if (commit->state->committed & WLR_OUTPUT_STATE_DAMAGE) {
+        const pixman_box32_t *box = pixman_region32_extents(&commit->state->damage);
+        if (box->x1 >= 0 && box->y1 >= 0 && box->x2 <= s->front->width &&
+            box->y2 <= s->front->height && box->x1 < box->x2 && box->y1 < box->y2)
+            s->damage = *box;
+    }
 }
 
 static void frame(struct wl_listener *listener, void *data) {
@@ -220,14 +234,22 @@ static void layout(struct window *win) {
         return;
     }
     if (win == s->main) {
-        // A fixed-size app or a minimum width can override configure. Use
-        // its actual window geometry, excluding any client-side shadows.
-        if ((box.width != s->output->width || box.height != s->output->height)
-            && !set_mode(s, box.width, box.height)) {
+        // Terminals round configure requests down to whole cells. Preserve
+        // the requested canvas for a sub-cell gap, without scaling text.
+        // Larger differences are real geometry changes (fixed/min sizes).
+        int width = box.width, height = box.height;
+        if (s->terminal_grid && s->width >= width && s->height >= height &&
+            s->width - width < 32 && s->height - height < 48) {
+            width = s->width;
+            height = s->height;
+        }
+        if ((width != s->output->width || height != s->output->height)
+            && !set_mode(s, width, height)) {
             s->failed = true;
             return;
         }
-        wlr_scene_node_set_position(&win->tree->node, 0, 0);
+        wlr_scene_node_set_position(&win->tree->node, (width - box.width) / 2,
+                                    (height - box.height) / 2);
     }
 #if PB_HAVE_X11
     else if (win->xsurface) {
@@ -521,13 +543,14 @@ static bool setup_socket(struct server *s) {
     return wl_display_add_socket(s->display, s->socket_path) == 0;
 }
 
-void *pb_create(int width, int height) {
+static void *create_display(int width, int height, uint32_t render_format) {
     if (!valid_size(width, height)) return NULL;
     struct server *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
     wl_list_init(&s->windows);
     s->width = width;
     s->height = height;
+    s->render_format = render_format;
     s->display = wl_display_create();
     if (!s->display) goto fail;
     struct wlr_backend *backend = wlr_headless_backend_create(s->display);
@@ -560,7 +583,7 @@ void *pb_create(int width, int height) {
         !set_mode(s, width, height)) goto fail;
     // Never hand out raw client buffers. Their format, stride, lifetime and
     // damage are under application control. Even single-plane clients are
-    // composited into the same RGBA target as popups and subsurfaces.
+    // composited into the same private target as popups and subsurfaces.
     wlr_output_lock_attach_render(s->output, true);
     wlr_output_create_global(s->output);
     s->scene_output = wlr_scene_output_create(s->scene, s->output);
@@ -572,6 +595,14 @@ void *pb_create(int width, int height) {
 fail:
     pb_destroy(s);
     return NULL;
+}
+
+void *pb_create(int width, int height) {
+    return create_display(width, height, DRM_FORMAT_ABGR8888);
+}
+
+void *pb_create_bgra(int width, int height) {
+    return create_display(width, height, DRM_FORMAT_ARGB8888);
 }
 
 const char *pb_socket(void *server) {
@@ -607,6 +638,7 @@ const char *pb_xauthority(void *server) {
 static int dispatch(struct server *s, bool covered) {
     if (!s || s->failed) return -1;
     s->covered = covered;
+    flat_shm_poll(&s->flat);
     uint64_t previous = s->last_frame_ns;
     if (wl_event_loop_dispatch(wl_display_get_event_loop(s->display), 0) < 0 &&
         errno != EINTR) s->failed = true;
@@ -655,7 +687,7 @@ const unsigned char *pb_frame(void *server, int *width, int *height,
             s->failed = true;
             return NULL;
         }
-        if (format != DRM_FORMAT_ABGR8888 || stride != (size_t)s->front->width * 4) {
+        if (format != s->render_format || stride != (size_t)s->front->width * 4) {
             wlr_buffer_end_data_ptr_access(s->front);
             s->failed = true;
             return NULL;
@@ -666,6 +698,18 @@ const unsigned char *pb_frame(void *server, int *width, int *height,
     *height = s->front->height;
     *serial = s->serial;
     return s->pixels;
+}
+
+int pb_present(void *server, void *display, void *surface, int width, int height) {
+    struct server *s = server;
+    if (!s) return -1;
+    int result = -1;
+    if (surface && display && s->render_format == DRM_FORMAT_ARGB8888 &&
+        s->focused && s->main && !s->covered && s->front && !s->failed &&
+        s->front->width == width && s->front->height == height)
+        result = flat_shm_submit(&s->flat, display, surface, width, height, s->serial, s->front, &s->damage);
+    if (result < 0) flat_shm_retire(&s->flat);
+    return result;
 }
 
 const char *pb_title(void *server) {
@@ -684,6 +728,11 @@ int pb_take_minimize(void *server) {
     if (!s || !s->minimize_requested) return 0;
     s->minimize_requested = false;
     return 1;
+}
+
+void pb_terminal_grid(void *server) {
+    struct server *s = server;
+    if (s) s->terminal_grid = true;
 }
 
 void pb_resize(void *server, int width, int height) {
@@ -716,6 +765,7 @@ void pb_motion(void *server, double x, double y) {
         wlr_seat_pointer_notify_clear_focus(s->seat);
     }
     wlr_seat_pointer_notify_frame(s->seat);
+    wl_display_flush_clients(s->display);
 }
 
 void pb_button(void *server, int code, int down) {
@@ -724,6 +774,7 @@ void pb_button(void *server, int code, int down) {
     wlr_seat_pointer_notify_button(s->seat, milliseconds(), (uint32_t)code,
         down ? WLR_BUTTON_PRESSED : WLR_BUTTON_RELEASED);
     wlr_seat_pointer_notify_frame(s->seat);
+    wl_display_flush_clients(s->display);
 }
 
 static void scroll_axis(struct server *s, enum wlr_axis_orientation orientation,
@@ -740,6 +791,7 @@ void pb_scroll(void *server, double dx, double dy) {
     scroll_axis(s, WLR_AXIS_ORIENTATION_HORIZONTAL, dx);
     scroll_axis(s, WLR_AXIS_ORIENTATION_VERTICAL, dy);
     wlr_seat_pointer_notify_frame(s->seat);
+    wl_display_flush_clients(s->display);
 }
 
 void pb_key(void *server, int code, int down) {
@@ -761,6 +813,9 @@ void pb_key(void *server, int code, int down) {
     wlr_seat_keyboard_notify_key(s->seat, event.time_msec, event.keycode, event.state);
     if (memcmp(&previous, &kb->modifiers, sizeof(previous)) != 0)
         wlr_seat_keyboard_notify_modifiers(s->seat, &kb->modifiers);
+    // Send the complete key + modifiers now so the client can paint while
+    // the island is being drawn, even if this frame's poll already ran.
+    wl_display_flush_clients(s->display);
 }
 
 void pb_focus(void *server, int active) {
@@ -774,6 +829,7 @@ void pb_focus(void *server, int active) {
     }
     s->focused = !!active;
     update_focus(s);
+    wl_display_flush_clients(s->display);
 }
 
 void pb_close(void *server) {
@@ -801,6 +857,7 @@ void pb_destroy(void *server) {
     if (s->have_keyboard) wlr_keyboard_finish(&s->keyboard);
     // Display destruction owns the headless backend, output and protocol globals.
     if (s->display) wl_display_destroy(s->display);
+    flat_shm_finish(&s->flat);
     if (s->allocator) wlr_allocator_destroy(s->allocator);
     if (s->renderer) wlr_renderer_destroy(s->renderer);
     if (s->directory[0]) rmdir(s->directory);

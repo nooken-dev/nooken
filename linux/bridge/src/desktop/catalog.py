@@ -8,6 +8,7 @@ import re
 import shutil
 import signal
 import stat
+import sys
 
 import gi
 
@@ -174,6 +175,20 @@ def entry(app):
                 binary=binary, args=args, cwd=cwd)
 
 
+def files_entry(binary):
+    # The private runtime deliberately installs no system .desktop entry.
+    # Its launcher is a symlink into the versioned package tree.
+    source_stamp = stamp(binary)
+    base = os.path.dirname(os.path.realpath(binary))
+    svg = os.path.join(base, "usr/share/icons/hicolor/scalable/apps/org.gnome.Nautilus.svg")
+    icon = (icon_for(Gio.FileIcon.new(Gio.File.new_for_path(svg)))
+            or icon_for(Gio.ThemedIcon.new("org.gnome.Nautilus"))
+            or icon_for(Gio.ThemedIcon.new("folder")))
+    return dict(id="nautilus", name="Files", icon=icon,
+                terms="GNOME Nautilus files folders directories file manager",
+                binary=binary, args=[], cwd=None, source=binary, source_stamp=source_stamp)
+
+
 entries = []
 # GIO resolves desktop IDs, user overrides, Hidden tombstones, TryExec,
 # localized keys, NoDisplay and desktop-specific visibility rules.
@@ -184,10 +199,20 @@ for app in Gio.AppInfo.get_all():
             entries.append(item)
     except (GLib.Error, ValueError, KeyError, OSError):
         continue
-# The user's registered handler takes priority if it passed the same
-# visibility, desktop-entry and Linux executable checks as the app picker.
-default = Gio.AppInfo.get_default_for_type("inode/directory", False)
-manager = next((item for item in entries if default and item["id"] == default.get_id()), None)
+# Only the bridge can supply the canonical Files executable. Keep all
+# desktop entries and the registered handler when it is unavailable.
+manager = None
+if len(sys.argv) == 2 and linux_program(sys.argv[1]):
+    try:
+        manager = files_entry(sys.argv[1])
+    except OSError:
+        pass  # Uninstalled during the scan.
+if manager:
+    entries = [item for item in entries if item["id"] != "org.gnome.Nautilus.desktop"]
+    entries.append(manager)
+else:
+    default = Gio.AppInfo.get_default_for_type("inode/directory", False)
+    manager = next((item for item in entries if default and item["id"] == default.get_id()), None)
 if not manager:
     manager = min((item for item in entries if item["file_manager"]),
                   key=lambda item: item["id"], default=None)

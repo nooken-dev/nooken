@@ -82,7 +82,7 @@ fn frame(this: &mut Gd<IslandBridge>, slot: usize, epoch: u64) -> Option<Frame> 
         width: commit.width as u32,
         height: commit.height as u32,
         sequence: commit.sequence,
-        pixels: commit.rgba.to_vec(),
+        pixels: commit.rgba_vec(),
         micros: start.elapsed().as_micros() as u64,
     })
 }

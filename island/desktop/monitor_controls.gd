@@ -196,7 +196,13 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     list = U.stretch(U.col(scroll, 5))
     var launch := U.row(page, 8)
     U.stretch(U.txt(launch, "New window" if nested else "Launch on PC", 21, U.DARK, 940))
-    U.txt(launch, "Ctrl + F8   ·   Switch apps" if nested else "Calculator opens on this screen", 15, U.SOFT, 750)
+    if nested:
+        # Keep the ten shortcuts in two rows, even with Chrome and Files.
+        U.txt(launch,"Ctrl + F8   ·   Switch apps",15,U.SOFT,750)
+        var all := U.button(launch,"All apps",_library,U.MINT,U.PINE,"grid",37,10,12,15)
+        all.name = "AllApps"
+        all.tooltip_text = "Search all installed Linux apps    Ctrl + Alt + A"
+    else: U.txt(launch,"Calculator opens on this screen",15,U.SOFT,750)
     _shortcut_grid = U.grid(page, 5 if nested else 4, 7)
     populate_shortcuts()
     if nested: desk.app.modules.app_library.refresh()
@@ -237,11 +243,6 @@ func populate_shortcuts() -> void:
         U.fill(slot)
         U.texture(slot, _icon(choice[2]), 30.).size_flags_horizontal = U.MID
         U.txt(slot, choice[1], 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
-    if nested:
-        var all := U.button(grid,"All apps",_library,U.MINT,U.PINE,"",68,0,16,16)
-        all.name = "AllApps"
-        all.tooltip_text = "Search all installed Linux apps    Ctrl + Alt + A"
-        U.stretch(all)
 
 func _library() -> void:
     desk.app.open("app_library",{"owner":desk.workspace.computer,"slot":desk.selected,"new":true,"query":search.text})
@@ -251,7 +252,7 @@ func _wear() -> void:
     desk.edit()
 
 func _icon(key: String) -> Texture2D:
-    if nested and (key == "chrome" or Apps.desktop_id(key)): return desk.app.ui.badge(key)
+    if nested and Apps.uses_native_icon(key): return desk.app.ui.badge(key)
     var resource := "res://badges/" + key + ".svg"
     return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
 

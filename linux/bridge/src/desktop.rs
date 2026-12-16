@@ -7,6 +7,13 @@ mod agent;
 mod catalog;
 #[path = "desktop/codex_events.rs"]
 mod codex_events;
+#[cfg(feature = "opencode-qa")]
+#[path = "desktop/draft_probe.rs"]
+mod draft_probe;
+#[path = "desktop/files.rs"]
+mod files;
+#[path = "desktop/pixels.rs"]
+mod pixels;
 #[path = "desktop/registry.rs"]
 mod registry;
 #[path = "session.rs"]
@@ -28,14 +35,19 @@ use std::{
 };
 
 type Server = *mut c_void;
+type Create = unsafe extern "C" fn(i32, i32) -> Server;
 type Action = unsafe extern "C" fn(Server);
+type Present = unsafe extern "C" fn(Server, *mut c_void, *mut c_void, i32, i32) -> i32;
 type Pair = unsafe extern "C" fn(Server, i32, i32);
 type Motion = unsafe extern "C" fn(Server, f64, f64);
 type Poll = unsafe extern "C" fn(Server) -> i32;
 type Label = unsafe extern "C" fn(Server) -> *const c_char;
 
 struct Api {
-    create: unsafe extern "C" fn(i32, i32) -> Server,
+    create: Create,
+    bgra: bool,
+    present: Option<Present>,
+    terminal_grid: Option<Action>,
     socket: Label,
     x11: Option<(Label, Label)>,
     title: Label,
@@ -72,8 +84,18 @@ impl Api {
                 };
             }
             let poll: Poll = sym!("poll");
+            // Keep the standard ABI for old compositors, the optional Windows
+            // presenter, and diagnostics that explicitly force RGBA.
+            let native = lib.get::<Create>(b"pb_create_bgra\0").ok().filter(|_| {
+                cfg!(target_endian = "little")
+                    && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1")
+                    && std::env::var("PUFFIN_NATIVE_PIXELS").as_deref() != Ok("0")
+            });
             Ok(Self {
-                create: sym!("create"),
+                bgra: native.is_some(),
+                terminal_grid: lib.get::<Action>(b"pb_terminal_grid\0").ok().map(|s| *s),
+                present: lib.get::<Present>(b"pb_present\0").ok().map(|s| *s),
+                create: native.as_deref().copied().unwrap_or(sym!("create")),
                 socket: sym!("socket"),
                 // Older compositor builds and Wayland-only systems remain usable.
                 x11: lib
@@ -110,7 +132,27 @@ pub(crate) struct Commit<'a> {
     pub width: i32,
     pub height: i32,
     pub sequence: u64,
-    pub rgba: &'a [u8],
+    pixels: &'a [u8],
+    bgra: bool,
+}
+
+impl Commit<'_> {
+    fn copy_rgba(&self, out: &mut [u8]) {
+        if !self.bgra {
+            out.copy_from_slice(self.pixels);
+            return;
+        }
+        pixels::swizzle(self.pixels, out);
+    }
+
+    pub(crate) fn rgba_vec(&self) -> Vec<u8> {
+        if !self.bgra {
+            return self.pixels.to_vec();
+        }
+        let mut out = vec![0; self.pixels.len()];
+        self.copy_rgba(&mut out);
+        out
+    }
 }
 
 struct Client {
@@ -124,6 +166,7 @@ struct Client {
     suspended: bool,
     covered: bool,
     child: Option<Child>,
+    portal: Option<files::Pipe>,
     created: Instant,
     unmapped_at: Option<Instant>,
     mapped: bool,
@@ -143,6 +186,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     // Separate processes are essential. A single-instance app could otherwise
     // ask an unrelated desktop session to open a new window over the island.
     Ok(match kind {
+        "nautilus" => ("Files", &["--new-window"], 1060, 710),
         "t3" => ("puffin-t3", &[], 1240, 810),
         "firefox" => ("puffin-firefox", &[], 1220, 790),
         "chrome" => (
@@ -177,7 +221,27 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     })
 }
 
+// Only the managed agent terminal opts in. Normal terminals, installed
+// launchers and Codex keep their existing emulator and shortcuts.
+fn opencode_terminal(home: &Path, preference: Option<&str>) -> Option<PathBuf> {
+    use rustix::fs::{Access, AtFlags, CWD, accessat};
+    if preference == Some("xfce") {
+        return None;
+    }
+    let managed = home.join(".local/opt/puffin/foot/launch");
+    let path = if !managed.is_file() && preference == Some("foot") {
+        PathBuf::from("/usr/bin/foot")
+    } else {
+        managed
+    };
+    (path.is_file() && accessat(CWD, &path, Access::EXEC_OK, AtFlags::EACCESS).is_ok())
+        .then_some(path)
+}
+
 fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
+    if kind == "nautilus" {
+        return files::executable(home);
+    }
     let (exe, ..) = application(kind).ok()?;
     let bin = if matches!(kind, "firefox" | "t3") {
         home.join(".local/bin")
@@ -211,31 +275,8 @@ fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8],
 }
 
 impl Client {
-    fn launch(
-        api: Rc<Api>,
-        launch: Launch,
-        entry: Option<&catalog::Entry>,
-        root: &Path,
-        token: &str,
-    ) -> Result<Self, String> {
-        let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
-        let (exe, args, w, h, mut command) = match entry {
-            Some(app) => (
-                app.name.as_str(),
-                &[][..],
-                960,
-                660,
-                registry::command(app)?,
-            ),
-            None => {
-                let (exe, args, w, h) = application(&launch.kind)?;
-                let binary = native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?;
-                if !binary.is_file() {
-                    return Err(format!("Install {exe} first. See docs/Linux.md."));
-                }
-                (exe, args, w, h, Command::new(binary))
-            }
-        };
+    // One private compositor for either a regular app or a modal request.
+    fn display(api: Rc<Api>, launch: Launch, exe: &str, w: i32, h: i32) -> Result<Self, String> {
         // SAFETY: arguments are fixed, and this object exclusively owns the
         // returned server until Drop. All calls stay on Godot's main thread.
         let server = unsafe { (api.create)(w, h) };
@@ -244,7 +285,13 @@ impl Client {
                 "Unable to start the private Wayland display. Check XDG_RUNTIME_DIR.".into(),
             );
         }
-        let mut client = Client {
+        if launch.uses_terminal()
+            && let Some(grid) = api.terminal_grid
+        {
+            // SAFETY: non-null private compositor, before the first map.
+            unsafe { grid(server) };
+        }
+        Ok(Client {
             api,
             server,
             exe: exe.to_owned(),
@@ -255,6 +302,7 @@ impl Client {
             suspended: false,
             covered: false,
             child: None,
+            portal: None,
             created: Instant::now(),
             unmapped_at: None,
             mapped: false,
@@ -268,7 +316,67 @@ impl Client {
             was_hidden: false,
             keys: BTreeSet::new(),
             buttons: BTreeSet::new(),
+        })
+    }
+
+    fn launch(
+        api: Rc<Api>,
+        launch: Launch,
+        entry: Option<&catalog::Entry>,
+        root: &Path,
+        token: &str,
+    ) -> Result<Self, String> {
+        let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
+        // The Windows presenter owns its own dialog handling and cannot
+        // display the Linux-only picker.
+        let private_browser = matches!(launch.kind.as_str(), "chrome" | "firefox")
+            && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
+        let browser = private_browser && files::browser_portal_available();
+        let terminal = if launch.kind == "opencode" {
+            opencode_terminal(
+                &home,
+                std::env::var("PUFFIN_OPENCODE_TERMINAL").ok().as_deref(),
+            )
+        } else {
+            None
         };
+        let (exe, args, w, h, mut command) = match (entry, terminal) {
+            (Some(app), _) => (
+                app.name.as_str(),
+                &[][..],
+                960,
+                660,
+                registry::command(app)?,
+            ),
+            (None, Some(terminal)) => {
+                let (_, _, w, h) = application(&launch.kind)?;
+                (
+                    "foot",
+                    &["--hold", "--", "opencode"][..],
+                    w,
+                    h,
+                    Command::new(terminal),
+                )
+            }
+            (None, None) => {
+                let (exe, args, w, h) = application(&launch.kind)?;
+                let binary = native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?;
+                if !binary.is_file() {
+                    return Err(format!("Install {exe} first. See docs/Linux.md."));
+                }
+                let command = if launch.kind == "nautilus" {
+                    let mut command = files::private_bus(&binary)?;
+                    command.arg(binary);
+                    command
+                } else if browser {
+                    files::browser_command(&binary)
+                } else {
+                    Command::new(binary)
+                };
+                (exe, args, w, h, command)
+            }
+        };
+        let mut client = Self::display(api, launch, exe, w, h)?;
         let socket = Self::label(&client.server, client.api.socket);
         if socket.is_empty() {
             return Err("The Wayland display has no socket.".into());
@@ -289,6 +397,10 @@ impl Client {
             .env_remove("MESA_LOADER_DRIVER_OVERRIDE")
             .env_remove("VK_DRIVER_FILES")
             .env_remove("PUFFIN_DOZEN")
+            .env_remove("PUFFIN_DIRECT_WAYLAND")
+            .env_remove("PUFFIN_DZN_FAST_PRESENT")
+            .env_remove("PUFFIN_PACING_FEEDBACK")
+            .env_remove("PUFFIN_PACING_SAMPLE")
             .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
             .env_remove("PUFFIN_SERVE")
             .env("GSK_RENDERER", "cairo")
@@ -297,6 +409,9 @@ impl Client {
             .env("NO_AT_BRIDGE", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::null());
+        if kind == "nautilus" {
+            files::environment(&mut command);
+        }
         let project = std::env::var_os("PUFFIN_PROJECT").map(PathBuf::from);
         let mut args = std::borrow::Cow::Borrowed(args);
         client.codex = codex_events::configure(kind, &home, &mut args);
@@ -308,6 +423,11 @@ impl Client {
             command.current_dir(cwd).env("PWD", cwd);
         }
         client.observer = agent::configure(&mut command, kind, &home, token);
+        if browser {
+            client.portal = Some(files::Pipe::attach(&mut command)?);
+        } else if private_browser {
+            files::disable_host_portal(&mut command);
+        }
         client.child = Some(
             command
                 .spawn()
@@ -466,7 +586,7 @@ impl Client {
             return None;
         }
         let (mut w, mut h, mut serial) = (0, 0, 0);
-        // SAFETY: the compositor lends one packed RGBA buffer of the reported
+        // SAFETY: the compositor lends one packed 32-bit buffer of the reported
         // size until its next dispatch. Copy it only once per new commit.
         unsafe {
             let pixels = (self.api.frame)(self.server, &mut w, &mut h, &mut serial);
@@ -494,9 +614,28 @@ impl Client {
                 width: w,
                 height: h,
                 sequence: self.frames,
-                rgba: std::slice::from_raw_parts(pixels, (w * h * 4) as usize),
+                bgra: self.api.bgra,
+                pixels: std::slice::from_raw_parts(pixels, (w * h * 4) as usize),
             })
         }
+    }
+
+    fn resize(&mut self, argument: &str) -> Result<Value, String> {
+        let (w, h) = argument
+            .split_once('x')
+            .and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?)))
+            .ok_or("Invalid dimensions.")?;
+        if !(64..=8192).contains(&w) || !(64..=8192).contains(&h) || w * h > 8192 * 4320 {
+            return Err("Size out of range.".into());
+        }
+        if self.closed {
+            return Err(GONE.into());
+        }
+        // SAFETY: validated dimensions and an owned, live xdg surface.
+        unsafe {
+            (self.api.resize)(self.server, w, h);
+        }
+        Ok(json!({"requested":true,"width":w,"height":h}))
     }
 
     fn focus(&mut self, active: bool) {
@@ -518,6 +657,10 @@ impl Client {
     }
 
     fn disconnect(&mut self) {
+        // Both helpers observe pipe closure. Let them finish their own
+        // children before reaping this session's private bus supervisor.
+        let private = self.portal.is_some() || self.launch.kind == "nautilus";
+        self.portal = None;
         let server = std::mem::replace(&mut self.server, std::ptr::null_mut());
         if !server.is_null() {
             // SAFETY: take the owned server once, including on early launch failure.
@@ -529,6 +672,18 @@ impl Client {
             let _ = std::thread::Builder::new()
                 .name("Wayland client exit".into())
                 .spawn(move || {
+                    if private {
+                        let start = Instant::now();
+                        while start.elapsed() < Duration::from_secs(4) {
+                            if matches!(child.try_wait(), Ok(Some(_))) {
+                                return;
+                            }
+                            std::thread::sleep(Duration::from_millis(40));
+                        }
+                        // Kill only our still-unreaped supervisor. Both Python
+                        // helpers also detect death of their parent process.
+                        let _ = child.kill();
+                    }
                     let _ = child.wait();
                 });
         }
@@ -544,9 +699,12 @@ impl Drop for Client {
 #[derive(Default)]
 pub(crate) struct Desktop {
     root: PathBuf,
+    upload: Option<PackedByteArray>,
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
     registry: registry::Registry,
+    picker: Option<files::Picker>,
+    prompt: Option<files::Prompt>,
     clients: BTreeMap<String, Client>,
     slots: BTreeMap<i64, String>,
     active: Option<i64>,
@@ -562,6 +720,11 @@ impl Desktop {
     }
 
     fn input(&mut self, id: i64) -> Option<&mut Client> {
+        if self.picker.is_some() {
+            let dialog = self.picker.as_mut()?;
+            return (id == files::SLOT && dialog.focused && dialog.client.has_window())
+                .then_some(&mut dialog.client);
+        }
         if self.active != Some(id) {
             return None;
         }
@@ -605,6 +768,9 @@ impl Desktop {
             }
             slot.is_some() || !c.closed
         });
+        if self.clients.is_empty() && self.picker.is_none() {
+            self.upload = None;
+        }
         covered
     }
 
@@ -616,11 +782,24 @@ impl Desktop {
         argument: &str,
     ) -> Result<Value, String> {
         match action {
+            #[cfg(feature = "opencode-qa")]
+            "qa_draft" if std::env::var_os("PUFFIN_QA_OPENCODE_EXE").is_some() => {
+                let c = self.input(slot).ok_or(GONE)?;
+                return Ok(json!({"cells":draft_probe::count(c).ok_or(GONE)?, "terminal":c.exe}));
+            }
+            "picker_start" | "picker_cancel" | "picker_result" | "picker_focus" | "picker_blur"
+                if slot == files::SLOT =>
+            {
+                return self.file_picker(action, argument);
+            }
             "shutdown" => {
+                self.picker = None;
+                self.prompt = None;
                 self.blur();
                 self.telemetry = None;
                 self.slots.clear();
                 self.clients.clear();
+                self.upload = None;
             }
             "blur" => self.blur(),
             "catalog" | "catalog_poll" => {
@@ -667,10 +846,16 @@ impl Desktop {
                     0
                 };
                 let covered = self.pump_hidden(Some(mask));
-                return Ok(
-                    json!({"count":self.clients.values().filter(|c|!c.closed).count(),
-                    "covered":covered}),
-                );
+                let mut reply = json!({"count":self.clients.values().filter(|c|!c.closed).count(),
+                                      "covered":covered});
+                // Legacy pump(-1) checks process liveness only. Never consume a
+                // request unless its frontend is polling the event channel.
+                if slot >= 0
+                    && let Some(event) = self.portal_event()
+                {
+                    reply["portal"] = event;
+                }
+                return Ok(reply);
             }
             "list" => {
                 self.pump_hidden(None);
@@ -714,7 +899,12 @@ impl Desktop {
                     .read());
             }
             "end_metrics" => self.telemetry = None,
+            "resize" if slot == files::SLOT => {
+                let c = &mut self.picker.as_mut().ok_or(GONE)?.client;
+                return c.resize(argument);
+            }
             _ if !(0..LIMIT as i64).contains(&slot) => return Err("Choose a screen.".into()),
+            "portal_reply" => return self.portal_reply(slot, argument),
             "bind" => {
                 if !self.clients.get(argument).is_some_and(|c| !c.closed) {
                     return Err(GONE.into());
@@ -729,6 +919,7 @@ impl Desktop {
                 if self.active == Some(slot) {
                     self.blur();
                 }
+                self.revoke_portal(slot);
                 if let Some(c) = self.clients.get_mut(argument) {
                     c.resume();
                 }
@@ -738,6 +929,7 @@ impl Desktop {
                 return Ok(v);
             }
             "suspend" => {
+                self.revoke_portal(slot);
                 if self.active == Some(slot) {
                     self.blur();
                 }
@@ -753,6 +945,9 @@ impl Desktop {
                     .resume();
             }
             "focus" => {
+                if self.picker.is_some() {
+                    return Err("Finish choosing a file first.".into());
+                }
                 self.blur();
                 let c = self
                     .client(slot)
@@ -761,26 +956,14 @@ impl Desktop {
                 c.focus(true);
                 self.active = Some(slot);
             }
-            "resize" => {
-                let (w, h) = argument
-                    .split_once('x')
-                    .and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?)))
-                    .ok_or("Invalid dimensions.")?;
-                if !(64..=8192).contains(&w) || !(64..=8192).contains(&h) || w * h > 8192 * 4320 {
-                    return Err("Size out of range.".into());
-                }
-                let c = self.client(slot).filter(|c| !c.closed).ok_or(GONE)?;
-                // SAFETY: validated dimensions and an owned, live xdg surface.
-                unsafe {
-                    (c.api.resize)(c.server, w, h);
-                }
-                return Ok(json!({"requested":true,"width":w,"height":h}));
-            }
+            "resize" => return self.client(slot).ok_or(GONE)?.resize(argument),
             "close" => {
+                self.revoke_portal(slot);
                 let c = self.client(slot).filter(|c| !c.closed).ok_or(GONE)?;
                 c.request_close();
             }
             "release" => {
+                self.revoke_portal(slot);
                 if self.active == Some(slot) {
                     self.blur();
                 }
@@ -792,24 +975,106 @@ impl Desktop {
         Ok(json!({"active":self.active.unwrap_or(-1)}))
     }
 
+    // This is a local GDExtension method, deliberately not a desktop command.
+    // Resolve both handles here. Neither scripts nor IPC ever supply a pointer.
+    pub(crate) fn present(&mut self, slot: i64, size: Vector2i) -> i64 {
+        let stop = size == Vector2i::ZERO;
+        if !stop && (self.picker.is_some() || self.active != Some(slot)) {
+            return -1;
+        }
+        let Some(c) = self.client(slot) else {
+            return -1;
+        };
+        let Some(present) = c.api.present else {
+            return -1;
+        };
+        if stop {
+            // SAFETY: NULL handles only release this client's private buffer pool.
+            unsafe {
+                present(c.server, std::ptr::null_mut(), std::ptr::null_mut(), 0, 0);
+            }
+            return 0;
+        }
+        if !c.api.bgra
+            || c.covered
+            || c.suspended
+            || c.minimized
+            || !c.has_window()
+            || c.size != (size.x, size.y)
+        {
+            return -1;
+        }
+        c.poll();
+        if !c.has_window() || c.minimized || c.suspended {
+            return -1;
+        }
+        let Some(mut ds) = godot::classes::Engine::singleton().get_singleton("DisplayServer")
+        else {
+            return -1;
+        };
+        if !ds
+            .call("get_name", &[])
+            .try_to::<GString>()
+            .is_ok_and(|name| name == "Wayland")
+        {
+            return -1;
+        }
+        // DisplayServer.HandleType.DISPLAY_HANDLE and WINDOW_HANDLE.
+        let mut handle = |kind: i32| {
+            ds.call("window_get_native_handle", &[kind.to_variant()])
+                .try_to::<i64>()
+                .unwrap_or_default() as *mut c_void
+        };
+        let display = handle(0);
+        let surface = handle(1);
+        if display.is_null() || surface.is_null() {
+            return -1;
+        }
+        // SAFETY: all calls are on the main thread. The current main window
+        // outlives the commit. The output stores no input, state or callback
+        // on either borrowed object and dispatches only its private queue.
+        let result = unsafe { present(c.server, display, surface, size.x, size.y) };
+        if result > 0 {
+            // Force a fresh texture after returning to normal rendering.
+            c.was_hidden = true;
+            c.frames += 1;
+            c.frames as i64
+        } else {
+            i64::from(result)
+        }
+    }
+
     pub(crate) fn changed(&mut self, slot: i64) -> Option<Commit<'_>> {
+        if slot == files::SLOT {
+            return self.picker.as_mut()?.client.update();
+        }
         self.client(slot)?.update()
     }
 
     pub(crate) fn frame(&mut self, slot: i64) -> VarArray {
         let start = Instant::now();
+        // One reusable staging array per desktop. Godot uses copy-on-write
+        // if a queued draw or another client still references these bytes.
+        let previous = self.upload.take();
         let Some(commit) = self.changed(slot) else {
+            self.upload = previous;
             return VarArray::default();
         };
-        let payload = PackedByteArray::from(commit.rgba);
+        let mut payload = previous.unwrap_or_default();
+        if payload.len() != commit.pixels.len() {
+            payload.resize(commit.pixels.len());
+        }
+        commit.copy_rgba(payload.as_mut_slice());
         // No presentation clock from the client. The overlay skips this sentinel.
-        varray![
+        let packet = varray![
             Vector2i::new(commit.width, commit.height),
             &payload,
             commit.sequence as i64,
             -2_000_000i64,
             start.elapsed().as_micros() as i64
-        ]
+        ];
+        self.upload = Some(payload);
+        packet
     }
 
     pub(crate) fn pointer(&mut self, slot: i64, code: i32, x: i32, y: i32, _buttons: i32) -> bool {
@@ -1144,6 +1409,21 @@ mod tests {
         assert_eq!(client.info("tray-test")["state"], "closed");
         // The UI can keep a closed status until rebind, but not an idle display.
         assert!(!socket.exists());
+    }
+
+    #[test]
+    fn private_terminal_is_optional_and_respects_opt_out() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join(".local/opt/puffin/foot/launch");
+        assert!(opencode_terminal(home.path(), None).is_none());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(opencode_terminal(home.path(), None).is_none());
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(opencode_terminal(home.path(), None), Some(path));
+        assert!(opencode_terminal(home.path(), Some("xfce")).is_none());
     }
 
     #[test]

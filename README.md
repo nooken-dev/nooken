@@ -18,7 +18,9 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 **Keyboard desktop** · **Super + Space** opens [Launcher](docs/DesktopKeys.md). Use **Super + arrows** to focus a neighbor, add **Shift** to move the window and press **Super + J** to flip its split. **Super + P** pauses the island and game audio while your apps run. In WSLg try **Ctrl + left Alt** in place of Super. **Ctrl + Alt + /** shows the shortcut guide.
 
-**Develop on Windows with Linux apps** · Open [Wayland.cmd](Wayland.cmd) in the configured WSL2 environment. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
+On Linux, **Super + Shift + F** opens [Files](docs/Linux.md#files-inside-the-game). For [fullscreen app work](docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600), use **F11** on the island, then **Super + F** on a window and **Super + P** for Focus.
+
+**Develop on Windows with Linux apps** · Launch **Puffin Bay** from Start on the configured PC or use [Wayland.cmd](Wayland.cmd) in WSL2. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 
 ## Agents on the island
 

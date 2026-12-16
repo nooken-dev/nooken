@@ -11,7 +11,9 @@ if [[ ! -e /dev/dxg || ! -d /mnt/wslg || "$(uname -m)" != x86_64 ]]; then
     exit 1
 fi
 patch_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-patches=("$patch_dir/dzn-wsl-nvidia.patch" "$patch_dir/dzn-wsl-uploads.patch")
+# PUFFIN_DZN_FAST_PRESENT=1 opts into the large-frame SHM copy at run time.
+patches=("$patch_dir/dzn-wsl-nvidia.patch" "$patch_dir/dzn-wsl-uploads.patch"
+         "$patch_dir/dzn-wsl-present.patch")
 revision=$(cat "${patches[@]}" | sha256sum | cut -d' ' -f1)
 root="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/dzn"
 mkdir -p "$root"

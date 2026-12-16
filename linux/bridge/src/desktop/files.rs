@@ -1,0 +1,680 @@
+//! Private GNOME Files displays and browser FileChooser requests.
+//! Only the rendering thread owns Wayland objects. Bounded, nonblocking
+//! pipes keep D-Bus and interactive dialogs out of its critical path.
+use super::{Api, Client, Desktop, Launch, display_environment};
+use rustix::fs::{Access, AtFlags, CWD, accessat};
+use serde_json::{Value, json};
+use std::{
+    ffi::OsString,
+    io::{self, Read, Write},
+    os::{fd::OwnedFd, unix::net::UnixStream},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+pub(super) const SLOT: i64 = 10;
+const REQUEST: usize = 64 * 1024;
+const RESULT: usize = 1024 * 1024;
+const DBUS: &str = "/usr/bin/dbus-run-session";
+const PYTHON: &str = "/usr/bin/python3";
+const NO_FILES: &str = "Install GNOME Files 47 or later to choose files.";
+const PIPE_ERROR: &str = "Lost contact with the file chooser.";
+const BAD_REQUEST: &str = "Invalid file chooser request.";
+const STALE: &str = "The browser no longer needs this selection.";
+
+fn runnable(path: &Path) -> bool {
+    path.is_file() && accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS).is_ok()
+}
+
+pub(super) fn executable(home: &Path) -> Option<PathBuf> {
+    if std::env::var("PUFFIN_DISABLE_NAUTILUS").as_deref() == Ok("1") {
+        return None;
+    }
+    let managed = home.join(".local/bin/puffin-nautilus");
+    if runnable(&managed) {
+        // A broken managed install must never use the host bus configuration.
+        return managed_config(&managed).is_ok().then_some(managed);
+    }
+    let system = PathBuf::from("/usr/bin/nautilus");
+    runnable(&system).then_some(system)
+}
+
+fn managed_config(binary: &Path) -> Result<PathBuf, String> {
+    let config = binary
+        .canonicalize()
+        .map_err(|_| NO_FILES)?
+        .with_file_name("session.conf");
+    if !config.is_file() || accessat(CWD, &config, Access::READ_OK, AtFlags::EACCESS).is_err() {
+        return Err("Repair the GNOME Files runtime to restore its private session.".into());
+    }
+    Ok(config)
+}
+
+pub(super) fn available(home: &Path) -> bool {
+    executable(home).is_some() && browser_portal_available()
+}
+
+pub(super) fn browser_portal_available() -> bool {
+    // Even without Nautilus, route requests to the game's embedded chooser.
+    // Never let the browser discover the surrounding desktop's portal.
+    runnable(Path::new(DBUS)) && runnable(Path::new(PYTHON))
+}
+
+pub(super) fn disable_host_portal(cmd: &mut Command) {
+    cmd.env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
+        .env_remove("DBUS_STARTER_ADDRESS")
+        .env_remove("DBUS_STARTER_BUS_TYPE")
+        .env("NO_CHROME_XDG_PORTAL_FILE_DIALOG", "1")
+        .env("GTK_USE_PORTAL", "0");
+}
+
+fn bus() -> Command {
+    let mut cmd = Command::new(DBUS);
+    for key in [
+        "DBUS_SESSION_BUS_ADDRESS",
+        "DBUS_STARTER_ADDRESS",
+        "DBUS_STARTER_BUS_TYPE",
+        "G_DBUS_DEBUG",
+    ] {
+        cmd.env_remove(key);
+    }
+    cmd.stderr(Stdio::null());
+    cmd
+}
+
+pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
+    let mut cmd = bus();
+    if binary
+        .file_name()
+        .is_some_and(|name| name == "puffin-nautilus")
+    {
+        // The versioned runtime intentionally excludes host D-Bus activation.
+        // Never silently fall back to the system configuration for this build.
+        let mut opt = OsString::from("--config-file=");
+        opt.push(managed_config(binary)?);
+        cmd.arg(opt);
+    }
+    cmd.arg("--");
+    Ok(cmd)
+}
+
+pub(super) fn browser_command(binary: &Path) -> Command {
+    let mut cmd = bus();
+    cmd.args([
+        "--",
+        PYTHON,
+        "-I",
+        "-B",
+        "-c",
+        include_str!("app_portal.py"),
+    ])
+    .arg(binary);
+    cmd
+}
+
+pub(super) fn environment(command: &mut Command) {
+    command
+        .env("GTK_USE_PORTAL", "0")
+        .env("GDK_BACKEND", "wayland")
+        .env("GSK_RENDERER", "cairo")
+        .env("NO_AT_BRIDGE", "1")
+        .env("GTK_A11Y", "none")
+        .env("GSETTINGS_BACKEND", "keyfile")
+        .env_remove("NAUTILUS_PERSIST")
+        .env_remove("GDK_DEBUG")
+        .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
+        .env_remove("PUFFIN_SERVE");
+}
+
+pub(super) struct Pipe {
+    input: Option<UnixStream>,
+    output: UnixStream,
+    pending: Vec<u8>,
+    sent: usize,
+    received: Vec<u8>,
+}
+
+impl Pipe {
+    // Keep stdin EOF independent of stdout. Unlike a ChildStdin pipe, Rust's
+    // UnixStream uses MSG_NOSIGNAL if a helper dies during a write. Godot
+    // owns the process signal handlers, so we cannot assume SIGPIPE is ignored.
+    fn channel() -> io::Result<(Self, UnixStream, UnixStream)> {
+        let (input, child_in) = UnixStream::pair()?;
+        let (output, child_out) = UnixStream::pair()?;
+        input.set_nonblocking(true)?;
+        output.set_nonblocking(true)?;
+        Ok((
+            Self {
+                input: Some(input),
+                output,
+                pending: vec![],
+                sent: 0,
+                received: vec![],
+            },
+            child_in,
+            child_out,
+        ))
+    }
+
+    pub(super) fn attach(command: &mut Command) -> Result<Self, String> {
+        let (pipe, child_in, child_out) = Self::channel().map_err(|_| PIPE_ERROR)?;
+        command
+            .stdin(Stdio::from(OwnedFd::from(child_in)))
+            .stdout(Stdio::from(OwnedFd::from(child_out)));
+        Ok(pipe)
+    }
+
+    fn queue(&mut self, value: &Value) -> Result<(), String> {
+        let line = serde_json::to_vec(value).map_err(|_| PIPE_ERROR)?;
+        if line.len() >= RESULT
+            || self.pending.len() + line.len() >= 2 * RESULT
+            || self.input.is_none()
+        {
+            return Err(PIPE_ERROR.into());
+        }
+        self.pending.extend(line);
+        self.pending.push(b'\n');
+        self.flush()
+    }
+
+    fn flush(&mut self) -> Result<(), String> {
+        if self.pending.is_empty() {
+            return Ok(());
+        }
+        match self
+            .input
+            .as_mut()
+            .ok_or(PIPE_ERROR)?
+            .write(&self.pending[self.sent..])
+        {
+            Ok(0) => return Err(PIPE_ERROR.into()),
+            Ok(n) => self.sent += n,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                ) =>
+            {
+                return Ok(());
+            }
+            Err(_) => return Err(PIPE_ERROR.into()),
+        }
+        if self.sent == self.pending.len() {
+            self.pending.clear();
+            self.sent = 0;
+        }
+        Ok(())
+    }
+
+    fn read(&mut self, once: bool) -> Result<Option<Value>, String> {
+        self.flush()?;
+        if once && self.pending.is_empty() {
+            self.input.take(); // EOF completes the one-shot helper's JSON request.
+        }
+        let limit = if once { RESULT } else { REQUEST };
+        // One read per tick. Preserve partial UTF-8 and coalesced JSON lines.
+        if !self.received.contains(&b'\n') {
+            let mut chunk = [0u8; 16384];
+            match self.output.read(&mut chunk) {
+                Ok(0) => return Err(PIPE_ERROR.into()),
+                Ok(n) => self.received.extend_from_slice(&chunk[..n]),
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                    ) =>
+                {
+                    return Ok(None);
+                }
+                Err(_) => return Err(PIPE_ERROR.into()),
+            }
+        }
+        let Some(end) = self.received.iter().position(|b| *b == b'\n') else {
+            return if self.received.len() >= limit {
+                Err(PIPE_ERROR.into())
+            } else {
+                Ok(None)
+            };
+        };
+        if end >= limit {
+            return Err(PIPE_ERROR.into());
+        }
+        let event = serde_json::from_slice(&self.received[..end]).map_err(|_| PIPE_ERROR)?;
+        self.received.drain(..=end);
+        Ok(Some(event))
+    }
+}
+
+fn local(path: &str) -> bool {
+    Path::new(path).is_absolute() && !path.contains('\0')
+}
+
+fn valid(request: &Value) -> bool {
+    matches!(
+        request["mode"].as_str(),
+        Some("open" | "multiple" | "folder" | "save")
+    ) && request["title"].as_str().is_some_and(|s| !s.contains('\0'))
+        && request["folder"].as_str().is_some_and(local)
+        && request["name"]
+            .as_str()
+            .is_some_and(|s| !s.contains(['/', '\0']) && !matches!(s, "." | ".."))
+        && request["filters"]
+            .as_array()
+            .is_some_and(|v| v.iter().all(Value::is_string))
+}
+
+fn selection(reply: &Value, multiple: bool) -> Result<Value, String> {
+    match reply["status"].as_str() {
+        Some("ok")
+            if reply["paths"].as_array().is_some_and(|paths| {
+                !paths.is_empty()
+                    && (multiple || paths.len() == 1)
+                    && paths.iter().all(|p| p.as_str().is_some_and(local))
+            }) =>
+        {
+            let mut result = json!({"status":"ok","paths":reply["paths"]});
+            if let Some(index) = reply["current_filter"].as_u64() {
+                result["current_filter"] = json!(index);
+            }
+            Ok(result)
+        }
+        Some("cancelled") => Ok(json!({"status":"cancelled"})),
+        Some("error") => {
+            Ok(json!({"status":"error","error":"Files could not complete this request."}))
+        }
+        _ => Err("Choose a local file or folder.".into()),
+    }
+}
+
+pub(super) struct Picker {
+    pipe: Pipe, // close both endpoints before dropping the private display
+    pub(super) client: Client,
+    pub(super) focused: bool,
+    multiple: bool,
+}
+
+impl Picker {
+    fn start(api: Rc<Api>, request: &Value) -> Result<Self, String> {
+        if !valid(request) {
+            return Err(BAD_REQUEST.into());
+        }
+        let dimension = |k: &str| {
+            request[k]
+                .as_i64()
+                .filter(|n| (1..=8192).contains(n))
+                .map(|n| n as i32)
+                .ok_or(BAD_REQUEST)
+        };
+        let (w, h) = (dimension("width")?, dimension("height")?);
+        if w * h > 8192 * 4320 {
+            return Err(BAD_REQUEST.into());
+        }
+        let home = dirs::home_dir().ok_or(NO_FILES)?;
+        let binary = executable(&home).ok_or(NO_FILES)?;
+        let mut cmd = private_bus(&binary)?;
+        cmd.args([PYTHON, "-I", "-B", "-c", include_str!("nautilus.py")])
+            .arg(binary);
+        let mut client = Client::display(api, Launch::parse("nautilus")?, "Files", w, h)?;
+        let socket = Client::label(&client.server, client.api.socket);
+        if socket.is_empty() {
+            return Err(PIPE_ERROR.into());
+        }
+        display_environment(&mut cmd, socket, None);
+        environment(&mut cmd);
+        client
+            .launch
+            .configure(&mut cmd, &[], &home, None, &home)
+            .map_err(|_| NO_FILES)?;
+        let mut pipe = Pipe::attach(&mut cmd)?;
+        client.child = Some(cmd.spawn().map_err(|_| NO_FILES)?);
+        pipe.queue(request)?;
+        if pipe.pending.is_empty() {
+            pipe.input.take();
+        }
+        Ok(Self {
+            client,
+            pipe,
+            focused: false,
+            multiple: request["mode"] == "multiple",
+        })
+    }
+}
+
+pub(super) struct Prompt {
+    token: String,
+    slot: i64,
+    id: u64,
+    multiple: bool,
+    started: Instant,
+    revoked: bool,
+}
+
+impl Desktop {
+    pub(super) fn file_picker(&mut self, action: &str, argument: &str) -> Result<Value, String> {
+        if action == "picker_start" {
+            if self.picker.is_some() {
+                return Err("Finish choosing a file first.".into());
+            }
+            if argument.len() > REQUEST + 1024 {
+                return Err(BAD_REQUEST.into());
+            }
+            let request: Value = serde_json::from_str(argument).map_err(|_| BAD_REQUEST)?;
+            if self.api.is_none() {
+                self.api = Some(Rc::new(Api::load()?));
+            }
+            let dialog = Picker::start(self.api.as_ref().unwrap().clone(), &request)?;
+            self.blur();
+            self.picker = Some(dialog);
+            return Ok(json!({"status":"pending"}));
+        }
+        if action == "picker_cancel" || self.picker.is_none() {
+            self.picker = None;
+            return Ok(json!({"status":"cancelled"}));
+        }
+        let dialog = self.picker.as_mut().unwrap();
+        match action {
+            "picker_focus" | "picker_blur" => {
+                if action == "picker_focus" && !dialog.client.has_window() {
+                    return Err(PIPE_ERROR.into());
+                }
+                dialog.focused = action == "picker_focus";
+                dialog.client.focus(dialog.focused);
+                Ok(json!({"status":"pending"}))
+            }
+            "picker_result" => match dialog.pipe.read(true) {
+                Ok(None) if !dialog.client.minimized => Ok(json!({"status":"pending"})),
+                result => {
+                    let dialog = self.picker.take().unwrap();
+                    match result? {
+                        Some(reply) => selection(&reply, dialog.multiple),
+                        None => Ok(json!({"status":"cancelled"})),
+                    }
+                }
+            },
+            _ => Err(BAD_REQUEST.into()),
+        }
+    }
+
+    fn prompt_valid(&self, prompt: &Prompt) -> bool {
+        !prompt.revoked
+            && self.slots.get(&prompt.slot) == Some(&prompt.token)
+            && self.active.is_none_or(|slot| slot == prompt.slot)
+            && self.clients.get(&prompt.token).is_some_and(|c| {
+                c.portal.is_some() && c.has_window() && !c.suspended && !c.covered && !c.minimized
+            })
+            && prompt.started.elapsed() < Duration::from_secs(1800)
+    }
+
+    pub(super) fn revoke_portal(&mut self, slot: i64) {
+        // A release and rebind can happen in a single frame. A matching slot
+        // number after that transition is not consent to a previous dialog.
+        if let Some(prompt) = &mut self.prompt
+            && prompt.slot == slot
+        {
+            prompt.revoked = true;
+        }
+    }
+
+    pub(super) fn portal_reply(&mut self, slot: i64, argument: &str) -> Result<Value, String> {
+        if argument.len() > RESULT {
+            return Err(BAD_REQUEST.into());
+        }
+        let value: Value = serde_json::from_str(argument).map_err(|_| BAD_REQUEST)?;
+        let prompt = self.prompt.as_ref().ok_or(STALE)?;
+        if prompt.slot != slot
+            || value["token"] != prompt.token
+            || value["id"].as_f64() != Some(prompt.id as f64)
+            || !self.prompt_valid(prompt)
+        {
+            return Err(STALE.into());
+        }
+        let mut response = selection(&value, prompt.multiple)?;
+        response["id"] = json!(prompt.id);
+        self.clients
+            .get_mut(&prompt.token)
+            .unwrap()
+            .portal
+            .as_mut()
+            .unwrap()
+            .queue(&response)?;
+        self.prompt = None;
+        Ok(json!({"sent":true}))
+    }
+
+    pub(super) fn portal_event(&mut self) -> Option<Value> {
+        let mut event = None;
+        for (token, client) in &mut self.clients {
+            let Some(channel) = &mut client.portal else {
+                continue;
+            };
+            let value = match channel.read(false) {
+                Ok(None) => continue,
+                Err(_) => {
+                    client.portal = None;
+                    continue;
+                }
+                Ok(Some(v)) => v,
+            };
+            let Some(id) = value["id"].as_u64() else {
+                continue;
+            };
+            if value["cancelled"] == true {
+                if self
+                    .prompt
+                    .as_ref()
+                    .is_some_and(|p| p.token == *token && p.id == id)
+                {
+                    let p = self.prompt.take().unwrap();
+                    return Some(json!({"slot":p.slot,"token":token,"id":id,"cancelled":true}));
+                }
+                continue;
+            }
+            let origin = self.active.filter(|s| self.slots.get(s) == Some(token));
+            if let Some(slot) = origin
+                && self.prompt.is_none()
+                && self.picker.is_none()
+                && !client.closed
+                && !client.suspended
+                && !client.minimized
+                && !client.covered
+                && client.mapped
+                && client.unmapped_at.is_none()
+                && valid(&value)
+            {
+                self.prompt = Some(Prompt {
+                    slot,
+                    token: token.clone(),
+                    id,
+                    multiple: value["mode"] == "multiple",
+                    started: Instant::now(),
+                    revoked: false,
+                });
+                let mut request = value;
+                request["slot"] = json!(slot);
+                request["token"] = json!(token);
+                event = Some(request);
+            } else {
+                let _ = channel.queue(&json!({"id":id,"status":"cancelled"}));
+            }
+        }
+        if self.prompt.as_ref().is_some_and(|p| !self.prompt_valid(p)) {
+            let p = self.prompt.take().unwrap();
+            if let Some(pipe) = self
+                .clients
+                .get_mut(&p.token)
+                .and_then(|c| c.portal.as_mut())
+            {
+                let _ = pipe.queue(&json!({"id":p.id,"status":"cancelled"}));
+            }
+            return Some(json!({"slot":p.slot,"token":p.token,"id":p.id,"cancelled":true}));
+        }
+        event
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, os::unix::fs::symlink};
+
+    fn pair() -> (Pipe, UnixStream, UnixStream) {
+        let (pipe, rx, tx) = Pipe::channel().unwrap();
+        rx.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+        (pipe, tx, rx)
+    }
+
+    #[test]
+    fn disconnected_helper_returns_an_error() {
+        let (mut pipe, tx, rx) = pair();
+        drop(rx);
+        assert!(pipe.queue(&json!({"mode":"save"})).is_err());
+        drop(tx);
+        assert!(pipe.read(false).is_err());
+    }
+
+    #[test]
+    fn large_reply_resumes_after_backpressure() {
+        let (mut pipe, _tx, mut rx) = pair();
+        let value = json!("x".repeat(900_000));
+        pipe.queue(&value).unwrap();
+        let mut bytes = Vec::new();
+        let mut chunk = [0; 16384];
+        for _ in 0..128 {
+            let n = rx.read(&mut chunk).unwrap();
+            bytes.extend_from_slice(&chunk[..n]);
+            if bytes.last() == Some(&b'\n') {
+                break;
+            }
+            pipe.flush().unwrap();
+        }
+        assert!(pipe.pending.is_empty());
+        assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), value);
+    }
+
+    #[test]
+    fn managed_runtime_requires_its_own_bus_config() {
+        let tmp = tempfile::tempdir().unwrap();
+        let release = tmp.path().join("Files version");
+        fs::create_dir(&release).unwrap();
+        fs::write(release.join("nautilus"), "").unwrap();
+        let bin = tmp.path().join("puffin-nautilus");
+        symlink(release.join("nautilus"), &bin).unwrap();
+        assert!(private_bus(&bin).is_err());
+        let config = release.join("session.conf");
+        fs::write(&config, "").unwrap();
+        let cmd = private_bus(&bin).unwrap();
+        let option = format!("--config-file={}", config.display());
+        assert_eq!(cmd.get_args().collect::<Vec<_>>(), [option.as_str(), "--"]);
+        let cmd = private_bus(Path::new("/usr/bin/nautilus")).unwrap();
+        assert_eq!(cmd.get_args().collect::<Vec<_>>(), ["--"]);
+    }
+
+    #[test]
+    fn split_lines_limits_and_one_shot_eof() {
+        let (mut pipe, mut tx, mut rx) = pair();
+        assert_eq!(pipe.read(false).unwrap(), None);
+        tx.write_all(b"{\"id\":").unwrap();
+        assert_eq!(pipe.read(false).unwrap(), None);
+        tx.write_all(b"1}\n{\"id\":2}\n").unwrap();
+        assert_eq!(pipe.read(false).unwrap(), Some(json!({"id":1})));
+        assert_eq!(pipe.read(false).unwrap(), Some(json!({"id":2})));
+        assert!(pipe.queue(&json!("a".repeat(RESULT))).is_err());
+        pipe.queue(&json!({"mode":"save"})).unwrap();
+        assert_eq!(pipe.read(true).unwrap(), None);
+        let mut line = String::new();
+        rx.read_to_string(&mut line).unwrap();
+        assert_eq!(line, "{\"mode\":\"save\"}\n");
+        pipe.received.resize(REQUEST - 1, b'a');
+        tx.write_all(b"s").unwrap();
+        assert!(pipe.read(false).is_err());
+    }
+
+    #[test]
+    fn accept_local_paths_only_and_hide_helper_diagnostics() {
+        let mut request = json!({"title":"Pick","mode":"save","folder":"/tmp/a","name":"雪.zip","filters":["*.zip ; ZIP"]});
+        assert!(valid(&request));
+        request["name"] = json!("../other");
+        assert!(!valid(&request));
+        let one = json!({"status":"ok","paths":["/tmp/Blue #1 雪"]});
+        assert_eq!(selection(&one, false).unwrap(), one);
+        for paths in [
+            json!([]),
+            json!(["file:///tmp/other"]),
+            json!(["/a", "relative"]),
+            json!(["/a\u{0}b"]),
+            json!([1]),
+        ] {
+            assert!(selection(&json!({"status":"ok","paths":paths}), true).is_err());
+        }
+        let two = json!({"status":"ok","paths":["/a","/b"]});
+        assert!(selection(&two, false).is_err());
+        assert_eq!(selection(&two, true).unwrap(), two);
+        assert!(
+            !selection(&json!({"status":"error","error":"private"}), false)
+                .unwrap()
+                .to_string()
+                .contains("private")
+        );
+    }
+
+    #[test]
+    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY and XDG_RUNTIME_DIR. No GUI clients launched."]
+    fn browser_prompt_requires_foreground_and_original_binding() {
+        let (channel, mut tx, mut rx) = pair();
+        let api = Rc::new(Api::load().unwrap());
+        let mut client =
+            Client::display(api, Launch::parse("chrome").unwrap(), "Browser", 640, 480).unwrap();
+        client.mapped = true;
+        client.portal = Some(channel);
+        let mut desktop = Desktop::default();
+        desktop.clients.insert("browser".into(), client);
+        desktop.slots.insert(3, "browser".into());
+        let mut send = |id| {
+            writeln!(
+                tx,
+                "{}",
+                json!({"id":id,"mode":"open","folder":"/tmp","name":"","title":"File","filters":[]})
+            )
+            .unwrap()
+        };
+        let mut read = || {
+            let mut bytes = [0; 512];
+            let n = rx.read(&mut bytes).unwrap();
+            serde_json::from_slice::<Value>(&bytes[..n]).unwrap()
+        };
+        send(1);
+        assert!(desktop.portal_event().is_none());
+        assert_eq!(read(), json!({"id":1,"status":"cancelled"}));
+        desktop.active = Some(3);
+        send(2);
+        assert!(
+            desktop
+                .command(0, "pump", -1, "")
+                .unwrap()
+                .get("portal")
+                .is_none()
+        );
+        let event = desktop.command(0, "pump", 0, "").unwrap();
+        assert_eq!(event["portal"]["token"], "browser");
+        assert_eq!(event["portal"]["slot"], 3);
+        assert!(desktop.portal_event().is_none());
+        desktop.blur();
+        let mut response = json!({"id":2.0,"token":"old","status":"ok","paths":["/tmp/Chosen"]});
+        assert!(desktop.portal_reply(3, &response.to_string()).is_err());
+        response["token"] = json!("browser");
+        assert!(desktop.portal_reply(3, &response.to_string()).is_ok());
+        assert_eq!(
+            read(),
+            json!({"id":2,"status":"ok","paths":["/tmp/Chosen"]})
+        );
+        assert!(desktop.portal_reply(3, &response.to_string()).is_err());
+        desktop.active = Some(3);
+        send(3);
+        assert_eq!(desktop.portal_event().unwrap()["id"], 3);
+        desktop.command(0, "suspend", 3, "").unwrap();
+        assert_eq!(desktop.portal_event().unwrap()["cancelled"], true);
+        assert_eq!(read(), json!({"id":3,"status":"cancelled"}));
+    }
+}

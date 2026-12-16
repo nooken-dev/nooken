@@ -55,6 +55,10 @@ func present(_args: Dictionary) -> void:
     U.button(body,"Back to all apps",app.back,U.MINT,U.PINE,"back",47).name = "BackToApps"
 
 func _pick() -> void:
+    if OS.get_name() == "Linux":
+        app.file_dialog(FileDialog.FILE_MODE_OPEN_FILE,"Choose a trusted Linux program",_choose,
+            "",PackedStringArray(),app.picker_home())
+        return
     if is_instance_valid(app.file_picker):
         if app.file_picker.visible: return
         app.file_picker.queue_free()

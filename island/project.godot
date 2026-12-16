@@ -33,6 +33,10 @@ common/physics_interpolation=true
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
 rendering_device/driver.windows="vulkan"
+; A desktop texture changes every frame. Larger upload tiles reduce copy
+; commands from 1500 to 32 at 3840x1600. Allow 512x512 RGBA float blocks.
+rendering_device/staging_buffer/block_size_kb.linux=4096
+rendering_device/staging_buffer/texture_upload_region_size_px.linux=512
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3

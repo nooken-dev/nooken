@@ -268,6 +268,11 @@ impl IslandBridge {
     fn desktop_frame(&mut self, slot: i64) -> VarArray {
         self.spatial_desktop.frame(slot)
     }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_present(&mut self, slot: i64, size: Vector2i) -> i64 {
+        self.spatial_desktop.present(slot, size)
+    }
     #[func]
     fn desktop_pointer(&mut self, slot: i64, code: i32, at: Vector2i, buttons: i32) -> bool {
         self.spatial_desktop

@@ -18,6 +18,7 @@ var active:=-1
 var clients:Dictionary={}
 var images:Dictionary={}
 var stats=Stats.new()
+var direct=preload("res://desktop/direct_display.gd").new()
 var running:=false
 var nested := preload("res://desktop/platform.gd").wayland()
 var _has_apps := false
@@ -36,6 +37,7 @@ func setup(controller):
             OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
     host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
     add_child(stats)
+    direct.setup(self)
     running=true
     set_process(false)
 
@@ -86,6 +88,7 @@ func resize_client(id:int,pixels:Vector2i)->Dictionary:
     return _call("resize",id,"%dx%d"%[pixels.x,pixels.y])
 
 func bind_window(id:int,token:String)->Dictionary:
+    if direct.slot==id: direct.stop()
     var response:=_call("bind",id,token)
     if response.has("error"):return response
     if active==id:active=-1
@@ -105,12 +108,15 @@ func release(id:int)->void:
 func focus(id:int)->bool:
     if not clients.has(id):return false
     if active==id:return true
+    direct.stop()
     var reply:=_call("focus",id)
     active=int(reply.get("active",-1))
     last_problem=reply.get("error","")
     return active==id
 
 func blur()->void:
+    if is_instance_valid(app) and nested: app.work_focus.end_burst()
+    direct.stop()
     if active!=-1:_call("blur")
     active=-1
 
@@ -126,6 +132,12 @@ func info(id:int)->Dictionary:
 
 func pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
     if active!=id:return false
+    if nested and event is InputEventMouseButton and event.pressed: app.work_focus.input_burst()
+    return _send_pointer(id,event,pixel)
+
+# A modal file chooser has a private seat outside the player's app slots.
+# It uses the same input codes once its own keyboard focus is confirmed.
+func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
     var code:=0
     if event is InputEventMouseButton:
         code=event.button_index
@@ -150,6 +162,10 @@ static func virtual_key(keycode:int)->int:
 
 func key(id:int,event:InputEventKey)->bool:
     if id!=active:return false
+    if nested and event.pressed and not event.echo: app.work_focus.input_burst()
+    return _send_key(id,event)
+
+func _send_key(id:int,event:InputEventKey)->bool:
     var keycode:=virtual_key(event.keycode)
     if not keycode:keycode=virtual_key(event.physical_keycode)
     var mods:=(1 if event.shift_pressed else 0)|(2 if event.ctrl_pressed else 0)|(4 if event.alt_pressed else 0)|(8 if event.meta_pressed else 0)
@@ -180,9 +196,21 @@ func refresh():
             images.erase(id)
     if nested:agent_snapshot.emit(result.monitors,result.get("detached_agents",[]))
 
+static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
+    if packet[1] is Texture2D:return packet[1]
+    if not packet[1] is PackedByteArray:return null
+    # Wayland SHM and the Windows Vulkan compatibility path supply RGBA.
+    var dimensions:Vector2i=packet[0]
+    var image:=Image.create_from_data(dimensions.x,dimensions.y,false,Image.FORMAT_RGBA8,packet[1])
+    if previous is ImageTexture and previous.get_size()==Vector2(dimensions):
+        previous.update(image)
+        return previous
+    return ImageTexture.create_from_image(image)
+
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
+    if nested: app.work_focus.end_burst(start)
     if stats.enabled:stats.begin(start)
     var covered := 0
     if _has_apps:
@@ -190,6 +218,7 @@ func _process(_dt:float):
         # Its private compositor must continue to dispatch client events.
         var mask: int = app.monitors.workspace.covered_mask() if nested and app.monitors.workspace else 0
         var reply := _call("pump",mask)
+        if reply.has("portal"): app.portal_picker.call_deferred(reply.portal)
         _has_apps = reply.get("count",0)>0
         # Older bridges need desktop_frame to service these clients. Only
         # skip an upload after the native pump acknowledges a covered slot.
@@ -197,7 +226,9 @@ func _process(_dt:float):
         if not _has_apps and clients.is_empty() and not stats.enabled:
             agent_snapshot.emit([],[])
             set_process(false)
+    var direct_id: int = direct.update(covered)
     for id:int in clients:
+        if id==direct_id: continue
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue
         if covered & (1 << id):continue
@@ -205,16 +236,9 @@ func _process(_dt:float):
         if packet.is_empty():continue
         var dimensions:Vector2i=packet[0]
         var stamp:=Time.get_ticks_usec()
-        if packet[1] is Texture2D:
-            images[id]=packet[1]
-        elif packet[1] is PackedByteArray:
-            # Wayland SHM and the Windows Vulkan compatibility path supply RGBA.
-            var image:=Image.create_from_data(dimensions.x,dimensions.y,false,Image.FORMAT_RGBA8,packet[1])
-            if images.get(id) is ImageTexture and images[id].get_size()==Vector2(dimensions):
-                images[id].update(image)
-            else:
-                images[id]=ImageTexture.create_from_image(image)
-        else:continue
+        var image := frame_texture(packet,images.get(id))
+        if not image:continue
+        images[id]=image
         record.frames=packet[2]
         record.width=dimensions.x
         record.height=dimensions.y

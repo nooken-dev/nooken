@@ -1,7 +1,7 @@
 # Ubuntu 24.04 ships wlroots 0.17. The public Puffin ABI is independent
 # of wlroots, whose compositor-facing headers differ between releases.
 OUT ?= build
-PKGS := wlroots wayland-server xkbcommon pixman-1 libdrm
+PKGS := wlroots wayland-server wayland-client xkbcommon pixman-1 libdrm
 # An X11 compatibility build also needs libXau to write per-display cookies.
 # The Wayland-only build exposes the same ABI and returns NULL for X11.
 XWAYLAND ?= $(shell pkg-config --exists xau && echo 1 || echo 0)
@@ -14,13 +14,23 @@ CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -Werror=implicit-function-declaratio
 CPPFLAGS += -DWLR_USE_UNSTABLE -I$(OUT) $(shell pkg-config --cflags $(PKGS))
 LDLIBS += $(shell pkg-config --libs $(PKGS)) -lm
 
+PRESENTATION := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/presentation-time/presentation-time.xml
+
 all: $(OUT)/libpuffin_wayland.so
 
-$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h private_x11.c private_x11.h $(OUT)/xdg-shell-protocol.h
-	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c private_x11.c $(LDLIBS)
+$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c flat_shm.c private_x11.c $(OUT)/presentation-time.c $(LDLIBS)
 
 $(OUT)/xdg-shell-protocol.h:
 	mkdir -p $(OUT)
 	wayland-scanner server-header $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml $@
+
+$(OUT)/presentation-time.h: $(PRESENTATION)
+	mkdir -p $(OUT)
+	wayland-scanner client-header $< $@
+
+$(OUT)/presentation-time.c: $(PRESENTATION)
+	mkdir -p $(OUT)
+	wayland-scanner private-code $< $@
 
 .PHONY: all

@@ -41,6 +41,9 @@ impl Entry {
         // Preserve existing app profiles and launch settings only for the
         // matching default shortcuts. Custom commands get their own identity.
         let alias = match self.kind.as_str() {
+            // This row is synthesized from our verified launcher. Desktop
+            // IDs end in .desktop and cannot claim this reserved name.
+            "nautilus" => return self.kind.clone(),
             "google-chrome.desktop" => "chrome",
             "org.xfce.mousepad.desktop" => "editor",
             "galculator.desktop" => "calculator",
@@ -96,7 +99,14 @@ fn read_catalog(command: &mut Command) -> Result<Vec<Entry>, String> {
 }
 
 pub(super) fn scan() -> Result<Vec<Entry>, String> {
-    read_catalog(&mut scanner())
+    let mut command = scanner();
+    if let Some(home) = dirs::home_dir()
+        && super::files::available(&home)
+        && let Some(binary) = super::files::executable(&home)
+    {
+        command.arg(binary);
+    }
+    read_catalog(&mut command)
 }
 
 #[cfg(test)]
@@ -141,8 +151,13 @@ mod tests {
     }
 
     fn fixture(dir: &Path) -> Vec<Entry> {
+        fixture_with_files(dir, None)
+    }
+
+    fn fixture_with_files(dir: &Path, files: Option<&Path>) -> Vec<Entry> {
         read_catalog(
             scanner()
+                .args(files)
                 .env("HOME", dir)
                 .env("LANG", "C.UTF-8")
                 .env("LANGUAGE", "fr")
@@ -260,6 +275,43 @@ mod tests {
         )
         .unwrap();
         assert_eq!(managers(), ["zulu"]);
+    }
+
+    #[test]
+    fn private_files_is_discoverable_without_a_desktop_entry_and_deduplicates_gnome_only() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let binary = dir.join("puffin-nautilus");
+        symlink("/usr/bin/true", &binary).unwrap();
+        let files = || fixture_with_files(dir, Some(&binary));
+        let row = files().pop().unwrap();
+        assert_eq!(row.kind, "nautilus");
+        assert_eq!(row.name, "Files");
+        assert_eq!(row.binary, binary);
+        assert!(row.file_manager && row.current());
+
+        let root = dir.join("user");
+        desktop(
+            &root,
+            "org.gnome.Nautilus",
+            "Exec=true\nCategories=FileManager;",
+        );
+        desktop(&root, "another", "Exec=true\nCategories=FileManager;");
+        let installed = files();
+        assert_eq!(installed.len(), 2);
+        assert!(installed.contains(&row));
+        assert!(
+            installed
+                .iter()
+                .any(|e| e.name == "another" && !e.file_manager)
+        );
+        let ordinary = fixture(dir);
+        assert_eq!(ordinary.len(), 2);
+        assert!(ordinary.iter().any(|e| e.name == "org.gnome.Nautilus"));
+        assert!(ordinary.iter().all(|e| e.kind.starts_with("xdg-")));
+        fs::remove_file(&binary).unwrap();
+        assert!(!row.current());
+        assert_eq!(files(), ordinary);
     }
 
     #[test]

@@ -756,6 +756,7 @@ func _sit(id:String):
     app.close_all()
 
 func _open_folder(path:String):
+    if workspaces:return
     if not DirAccess.dir_exists_absolute(path):app.toast("This folder isn’t available.","help");return
     if OS.shell_open(path)!=OK:app.toast("Couldn’t open the project folder.","help")
 
@@ -883,7 +884,7 @@ func _pick_path():app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR,"Choose a projec
 
 func _set_path(path:String):
     if not is_instance_valid(path_box) or app.mode!="corner_form":return
-    chosen_path=path.replace("\\","/")
+    chosen_path=path if preload("res://desktop/platform.gd").wayland() else path.replace("\\","/")
     path_box.text=chosen_path
     path_box.tooltip_text=chosen_path
     _explain_folder()

@@ -1,6 +1,7 @@
 extends "res://qa/managed_windows.gd"
 ## The Wayland clients run on private displays. Send keys only to this test
 ## viewport, never to a desktop application outside the disposable island.
+const Apps = preload("res://desktop/linux_apps.gd")
 const SUPER := KEY_MASK_META
 const SHIFT := KEY_MASK_SHIFT
 const CTRL := KEY_MASK_CTRL
@@ -105,7 +106,15 @@ func run_desks():
     check(space.layout_name=="dwindle" and space.pages.current()==1,"New desktop starts on Dwindle workspace 1")
     if not await tap_named(game.ui,"HudLauncher"):return
     await type_query("finder")
-    check(space.palette.visible and space.palette._entries and space.palette._entries[0].get("cmd")=="files","The island Launcher finds Files when searching for Finder")
+    var until := Time.get_ticks_msec()+10000
+    while game.modules.app_library.pending and Time.get_ticks_msec()<until: await pause(.05)
+    var rows: Array = space.palette._entries
+    if Apps.available("nautilus"):
+        check(Apps.file_manager()=="nautilus" and rows and rows[0].get("app")=="nautilus"
+            and not rows.any(func(row):return row.get("cmd")=="files"),
+            "Finder prefers GNOME Files without a duplicate launcher action")
+    else:
+        check(rows and rows[0].get("cmd")=="files","Finder keeps the Files action without Nautilus")
     await keyboard(KEY_ESCAPE)
     check(space.tiles.saved_mode({"tiled":false})=="floating" and space.tiles.saved_mode({"tiled":true})=="tiled","Legacy layout choices survive migration")
     _event(KEY_ALT,true,ALIAS,0,KEY_LOCATION_RIGHT)
@@ -434,15 +443,34 @@ func _palette_actions(web: int, owner: String) -> void:
     check(game.mode=="quick_find","Existing Ctrl+Alt+K still finds items across computers")
     if game.mode: game.close_all()
     await chord(KEY_F,SUPER|SHIFT)
-    check(game.mode=="drawer" or space.ids(owner).size()>3,"Super+Shift+F opens Files")
-    if game.mode: game.close_all()
+    var original := ""
+    if Apps.available("nautilus"):
+        var files := await ready_slot("nautilus",owner)
+        if files<0:return
+        original = feeds.info(files).token
+        check(space.views[files].visible and space.ids(owner).size()==4 and not game._choosing_file(),
+            "Super+Shift+F opens a real Files window in the current computer")
+        await keyboard(KEY_ESCAPE)
+        await chord(KEY_SPACE)
+        await type_query("finder")
+        await keyboard(KEY_ENTER)
+        check(feeds.active==files and feeds.info(files).get("token")==original and space.ids(owner).size()==4,
+            "Finder restores the existing Files window")
+        await keyboard(KEY_ESCAPE)
+    else:
+        check(game.mode=="drawer" or space.ids(owner).size()>3,"Super+Shift+F keeps the file manager or drawer fallback")
+        if game.mode: game.close_all()
     await chord(KEY_P)
     check(game.work_focus.active,"Focus is accessible without an app focused")
     if game.work_focus.active: space.set_focus(false)
     desk.focus_screen(web)
     await chord(KEY_P)
     await chord(KEY_F,ALIAS|SHIFT)
-    if game.mode=="drawer":
+    if original:
+        var second := await ready_slot("nautilus",owner)
+        check(second>=0 and game.work_focus.active and feeds.info(second).get("token")!=original,
+            "Ctrl+Alt+Shift+F opens a second independent Files window in Focus")
+    elif game.mode=="drawer":
         check(game.work_focus.active and game.args.return_window==feeds.info(web).token,"Files remembers the active app without waking the island")
         await keyboard(KEY_ESCAPE)
         await pause(.3)
