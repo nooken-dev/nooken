@@ -97,8 +97,10 @@ impl Launch {
             return Err("Choose a file inside a Mousepad project folder.".into());
         }
         if let Some(folder) = &request.folder {
-            if !request.uses_terminal() && request.kind != "editor" {
-                return Err("Choose a terminal app or Mousepad to open a project folder.".into());
+            if !request.uses_terminal() && !matches!(request.kind.as_str(), "editor" | "nautilus") {
+                return Err(
+                    "Choose Files, a terminal app or Mousepad to open a project folder.".into(),
+                );
             }
             if !folder.is_absolute() {
                 return Err("Choose an absolute Linux project folder.".into());
@@ -161,7 +163,7 @@ impl Launch {
         installed_id(&self.kind)
     }
 
-    fn uses_terminal(&self) -> bool {
+    pub(super) fn uses_terminal(&self) -> bool {
         matches!(self.kind.as_str(), "terminal" | "codex" | "opencode")
     }
 
@@ -207,7 +209,7 @@ impl Launch {
         // Installed apps get their own XDG directories even on Personal.
         if self.computer.is_empty()
             && self.instance == 0
-            && self.kind != "chrome"
+            && !matches!(self.kind.as_str(), "chrome" | "nautilus")
             && !self.installed()
         {
             return None;
@@ -245,7 +247,7 @@ impl Launch {
                 .env("PWD", cwd)
                 .env("PUFFIN_PROJECT", cwd);
             if self.uses_terminal() {
-                // Xfce treats everything after --execute as child arguments.
+                // Set the directory before Xfce's --execute or Foot's --.
                 let mut option = OsString::from("--working-directory=");
                 option.push(cwd);
                 command.arg(option);
@@ -264,6 +266,11 @@ impl Launch {
             .or_else(dirs::data_dir)
             .ok_or_else(|| std::io::Error::other("No Linux data directory."))?;
         self.set_profile(command, &data, qa.as_deref())?;
+        if self.kind == "nautilus"
+            && let Some(folder) = &self.folder
+        {
+            command.arg("--").arg(folder);
+        }
         // Chrome takes positional URLs after its options. Firefox keeps all
         // pages in one tab strip when each URL has its own -url option.
         for url in self.url.iter().chain(&self.extra_tabs) {
@@ -297,6 +304,14 @@ impl Launch {
         if let Some(base) = qa {
             if !base.is_absolute() {
                 return Err(std::io::Error::other("Expected an absolute QA directory."));
+            }
+            if self.kind == "nautilus" {
+                let home = base.join("home");
+                directory(&home)?;
+                command
+                    .env("HOME", &home)
+                    .env("PWD", &home)
+                    .current_dir(home);
             }
             if self.kind == "t3" {
                 let home = base.join("t3-home");
@@ -346,7 +361,9 @@ impl Launch {
                     .env("XDG_CACHE_HOME", profile.join("cache"))
                     .env("T3CODE_HOME", profile.join("state"));
             }
-            kind if matches!(kind, "editor" | "calculator" | "chrome") || self.installed() => {
+            kind if matches!(kind, "editor" | "calculator" | "chrome" | "nautilus")
+                || self.installed() =>
+            {
                 // A fresh desktop may have no GTK services to create this
                 // parent before Galculator calls mkdir on its own subfolder.
                 directory(&profile.join("config"))?;
@@ -363,9 +380,9 @@ impl Launch {
                 if self.installed() && std::env::var_os("FLATPAK_USER_DIR").is_none() {
                     command.env("FLATPAK_USER_DIR", data.join("flatpak"));
                 }
-                if kind == "chrome" || self.installed() {
+                if matches!(kind, "chrome" | "nautilus") || self.installed() {
                     command.env("XDG_STATE_HOME", profile.join("state"));
-                    if qa.is_some() {
+                    if qa.is_some() && kind != "nautilus" {
                         // Some applications also use dotfiles directly in HOME.
                         let home = profile.join("home");
                         directory(&home)?;
@@ -407,6 +424,37 @@ mod tests {
     fn scoped(kind: &str, computer: &str, instance: u8) -> Launch {
         Launch::parse(&json!({"kind":kind, "computer":computer, "instance":instance}).to_string())
             .unwrap()
+    }
+
+    #[test]
+    fn files_uses_private_preferences_and_disposable_qa_home() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("A folder #1");
+        fs::create_dir(&folder).unwrap();
+        let launch =
+            Launch::parse(&json!({"kind":"nautilus","folder":folder}).to_string()).unwrap();
+        assert_eq!(launch.folder.as_ref(), Some(&folder));
+        let data = tmp.path().join("data");
+        let profile = launch.profile(&data).unwrap();
+        let mut cmd = Command::new("never-spawned");
+        launch
+            .set_profile(&mut cmd, &data, Some(tmp.path()))
+            .unwrap();
+        assert_eq!(env(&cmd, "HOME"), Some(tmp.path().join("home")));
+        assert_eq!(
+            cmd.get_current_dir(),
+            Some(tmp.path().join("home").as_path())
+        );
+        for key in [
+            "XDG_DATA_HOME",
+            "XDG_STATE_HOME",
+            "XDG_CONFIG_HOME",
+            "XDG_CACHE_HOME",
+        ] {
+            assert!(env(&cmd, key).unwrap().starts_with(&profile));
+        }
+        assert!(Launch::parse(r#"{"kind":"nautilus","folder":"relative"}"#).is_err());
+        assert!(Launch::parse(r#"{"kind":"nautilus","url":"https://example.com"}"#).is_err());
     }
 
     #[test]

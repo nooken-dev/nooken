@@ -4,15 +4,69 @@ Use `bash linux/run.sh` from a [Linux checkout](Linux.md#build-on-linux). The is
 
 ## On the PuffinBay development machine
 
-Start [Wayland.cmd](../Wayland.cmd), or run this from PowerShell for the local agent interface.
+Open **Puffin Bay** from the Windows Start menu, or run this in PowerShell for the same committed build with MCP.
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh --mcp
+wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/play.sh
 ```
 
 Keep the source, Cargo targets, imports and Linux native libraries in the Linux filesystem. **F8** opens apps and **V** shows their 3D screens. **F9** reports game and application update rates separately. A static window may have no updates.
 
-For this RTX 5090 machine, use the existing 1600 × 960 window, Ultra and **VSync off**. On Dozen this selects mailbox presentation, which can discard a superseded frame. The other presentation modes and saved quality settings are unchanged.
+For exploring the island on this RTX 5090 machine, the existing 1600 × 960 window works well at Ultra with **VSync off**. For a fullscreen app, see the measurements below. On Dozen this selects mailbox presentation, which can discard a superseded frame. The other presentation modes and saved quality settings are unchanged.
+
+## Fullscreen apps at 3840 × 1600
+
+For a long session, press **F11** while on the island to make the game fullscreen. Open the desired app, press **Ctrl + left Alt + F** to let it fill the game, then **Ctrl + left Alt + P** for Focus. On Linux use **Super + F** and **Super + P**. Focus independently pauses the island and mutes game audio. Press **Esc** to return to the desk. Hide **F9** when comparing speeds. The diagnostics panel requires normal composition.
+
+### Scrolling in Firefox
+
+These [recorded runs](../evidence/desktop/fullscreen-pacing.json) used the 3840 × 1600 WSLg output at 160 Hz on 16 December 2026. The same machine ran Godot 4.8, Forward+, the private Dozen driver on the RTX 5090, Light, VSync off (mailbox) and dummy audio. Each run used a separate Firefox profile and a local scrolling fixture. The previous build was `bbb504a` with test instrumentation. Its samples lasted 3 seconds. The new build used 3.5 seconds. These short runs measure changes within the game and can vary with system load.
+
+| Browser layout | Previous app updates/s | New app updates/s | Previous p95 interval | New p95 interval |
+| --- | ---: | ---: | ---: | ---: |
+| 1748 × 919 over the live island | 71.6 | 86.3 | 14.76 ms | 12.83 ms |
+| 1748 × 919 in Focus | 106.5 | 134.0 | 10.19 ms | 9.07 ms |
+| 3840 × 1600 in Focus | 56.5 | 159.3 | 19.15 ms | 6.35 ms |
+
+**What reached WSLg.** During the fullscreen sample, the test requested [Wayland presentation feedback](https://wayland.app/protocols/presentation-time) on all 558 direct commits. WSLg reported 440 presented and 118 discarded. That is **125.4 presentations/s** over the first to last timestamp, with median and p95 intervals of 7.99 and 9.55 ms. All flags were zero. There is no physical scanout timestamp or corresponding presentation count from the previous build. An app producing 159 updates/s therefore cannot establish 159 visible frames/s. Earlier 1600 × 960 tests below used a quarter as many pixels.
+
+### Typing in OpenCode
+
+The same updated build ran OpenCode 2.5.1 in two different terminals on WSLg. For each layout the fixture typed 20 spaced letters into a disposable draft after six calibration letters. The clock started at a synthetic key inside Godot and stopped at the first delivered frame containing the expected additional glyph in the private compositor. Cursor repaints alone did not count. Both terminals showed all 60 measured characters. No messages were sent. This measures software response up to the game, excluding physical keyboard, final display and network latency.
+
+| Layout | Xfce median | Foot median | Xfce p95 | Foot p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 1748 × 919 over the live island | 18.04 ms | 8.78 ms | 20.35 ms | 15.53 ms |
+| 1748 × 919 in Focus | 9.02 ms | 4.68 ms | 11.03 ms | 4.78 ms |
+| 3840 × 1600 in Focus | 20.81 ms | 4.09 ms | 29.13 ms | 4.27 ms |
+
+The [per-user Foot installation](../linux/install-foot.sh) affects newly opened OpenCode windows. An existing session keeps its original terminal. Use `PUFFIN_OPENCODE_TERMINAL=xfce` for comparison.
+
+### How the fullscreen path works
+
+At 3840 × 1600 one 32-bit frame is 24,576,000 bytes. The previous texture path converted and copied these pixels, uploaded them to Godot and presented the resulting GPU image through WSLg. Its median measured transfer work was 11.66 ms. One 160 Hz refresh lasts 6.25 ms.
+
+* Floating, tiled and 3D apps still use regular textures. Pixman now prefers the native BGRA layout. The bridge copies and swaps channels in one pass using AVX2 when available. It reuses a bounded staging array. Larger Godot upload tiles reduce the number of driver transfers. The private Dozen patch shortens large shared-memory transfers. Hidden windows continue receiving events without uploading covered images.
+* When a focused app exactly covers the fullscreen game, the [direct display](../island/desktop/direct_display.gd) can skip redundant Godot draws. The [compositor](../linux/compositor/flat_shm.c) lends its already painted shared-memory buffer to the same game surface. WSLg receives changed rectangles for consecutive frames and the whole frame after a skipped serial. The median time for dispatch, painting and submission was 2.48 ms. Godot can report zero draws while app updates continue. The frame still needs CPU composition and processing by the host.
+* Only the WSLg Wayland player with private Dozen uses this path by default. Both the game and the app must be fullscreen and match in pixels. Menus, notices, the picker, F9, PiP, unsupported sizes, slow buffer returns and rendering transitions restore texture composition. The same seat retains input. A key or click in Focus temporarily shortens polling to 2 ms for 32 ms. Unchanged frames need no redraw.
+* To isolate costs, set `PUFFIN_DIRECT_WAYLAND=0`, `PUFFIN_NATIVE_PIXELS=0` or `PUFFIN_DZN_FAST_PRESENT=0` independently before launch. The last flag applies to the private Dozen build. Native Linux keeps its system driver.
+
+### Repeat the fullscreen checks
+
+These tests open temporary fullscreen windows. They require the [Linux setup](Linux.md#build-on-linux) and a local Firefox or OpenCode installation. The OpenCode fixture also requires Linux user/network namespaces and `iproute2`. It runs a standalone TUI with a fresh home and only loopback networking. The draft probe is compiled only when the dedicated Cargo feature is enabled.
+
+```sh
+PUFFIN_PACING_SECONDS=3.5 bash linux/run.sh --test-pacing
+PUFFIN_OPENCODE_TERMINAL=xfce bash linux/run.sh --test-opencode-pacing
+bash linux/run.sh --test-opencode-pacing
+# On a WSLg/Dozen display eligible for direct delivery
+PUFFIN_PACING_CHECK=1 PUFFIN_PACING_VSYNC=1 bash linux/run.sh --test-pacing
+bash linux/compositor/test_flat_shm.sh --sanitize
+```
+
+The `APP_PACING` and `OPENCODE_PACING` records contain per-layout measurements. `APP_PRESENT` only appears during the direct scrolling sample when the host offers presentation feedback. A zero timestamp means the compositor discarded the frame. Regular play requests none of this timing feedback.
+
+## Configuring high refresh
 
 ### WSLg setup
 
@@ -25,7 +79,7 @@ WESTON_RDP_MONITOR_REFRESH_RATE=160
 ```
 
 3. **Save work in all distributions** before running `wsl.exe --shutdown` in PowerShell. It ends all WSL sessions. After restarting, confirm `wayland-info | grep refresh` in Linux. On this installation the measured Wayland mode is 3840 × 1600 at 160.000 Hz. Remove just that entry and repeat the restart to restore the default.
-4. With the game closed, follow the [WSLg prerequisites](Linux.md#wslg-graphics) and run `bash linux/build-dzn.sh` from the Linux checkout. Rebuild after an update to either patch. Check the startup log for Forward+ and the intended GPU. `PUFFIN_RENDERER=system` bypasses the private driver, and `PUFFIN_RENDERER=gl` uses the OpenGL fallback.
+4. With the game closed, follow the [WSLg prerequisites](Linux.md#wslg-graphics) and run `bash linux/build-dzn.sh` from the Linux checkout. Rebuild after any of the three patches changes. Check the startup log for Forward+ and the intended GPU. `PUFFIN_RENDERER=system` bypasses the private driver, and `PUFFIN_RENDERER=gl` uses the OpenGL fallback.
 
 ### What changed
 

@@ -290,7 +290,11 @@ func _new_window() -> void:
     if not _menu("WindowLauncher"): return
     menu.set_meta("owner",space.computer)
     var list := U.col(menu,10)
-    U.txt(list,"New window",19,U.INK,920)
+    var header := U.row(list,9)
+    U.stretch(U.txt(header,"New window",19,U.INK,920))
+    var all := U.button(header,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":space.computer}),U.MINT,U.PINE,"grid",37,10,12,15)
+    all.name = "NewAllApps"
+    all.tooltip_text = "Open any installed Linux app in a new window"
     var grid := U.grid(list,5,6)
     for entry in Apps.shortcuts():
         var tile := U.button(grid,"",_launch.bind(entry[0]),U.WHITE,U.INK,"",74,0,15)
@@ -302,10 +306,6 @@ func _new_window() -> void:
         U.fill(items)
         U.texture(items,space.desk.controls._icon(entry[2]),32.).size_flags_horizontal = U.MID
         U.txt(items,entry[1],15,U.INK,870,HORIZONTAL_ALIGNMENT_CENTER)
-    var all := U.button(grid,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":space.computer}),U.MINT,U.PINE,"",74,0,15,16)
-    all.name = "NewAllApps"
-    all.tooltip_text = "Open any installed Linux app in a new window"
-    all.custom_minimum_size.x = 97
     _position_menu(bar.find_child("NewWindow",true,false))
 
 func _launch(kind: String) -> void:

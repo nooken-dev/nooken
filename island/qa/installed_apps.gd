@@ -1,6 +1,7 @@
 extends "res://qa/managed_windows.gd"
 ## Only disposable desktop entries, browser profiles and local HTML.
 const Apps = preload("res://desktop/linux_apps.gd")
+const Picker = preload("res://qa/picker_controls.gd")
 var library
 var desktops: String
 
@@ -35,11 +36,17 @@ func manual_shortcut() -> bool:
         return false
     if not await tap_named(game.ui,"ManageShortcuts"): return false
     if not await tap_named(game.ui,"SelectProgram"): return false
-    var picker: FileDialog = game.file_picker
-    check(picker.visible,"Open a player-controlled Linux file chooser")
-    picker.hide()
-    picker.file_selected.emit("/usr/bin/galculator")
+    if not await Picker.ready(self): return false
+    check(game.file_picker._request.folder == output.path_join("home"),"Program chooser starts in the private QA home")
+    if not await Picker.choose_path(self,"/usr/bin/galculator"): return false
+    var shortcut = library.shortcuts
     var field: LineEdit = game.ui.overlay.find_child("ShortcutName",true,false)
+    if game.mode != "app_shortcuts" or not is_instance_valid(field) or not is_instance_valid(shortcut.add):
+        check(false,"Choosing a program returns to the shortcut editor")
+        return false
+    var selected: bool = shortcut.path == "/usr/bin/galculator" and not shortcut.add.disabled
+    check(selected,"The live chooser supplied the selected executable")
+    if not selected: return false
     field.text = "My pocket calculator"
     await pause(.2)
     await shot("shortcut")

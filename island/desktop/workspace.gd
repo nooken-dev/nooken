@@ -650,9 +650,13 @@ func check_focus() -> void:
 
 
 func covered_mask() -> int:
-    if not desk.app.work_focus.active: return 0
+    # In flat mode the headset surfaces are already hidden. Avoid uploading
+    # other workspaces or windows underneath a fullscreen/zoomed client.
+    # Still deliver a first texture for new clients and keep seats responsive.
+    if not showing and not desk.app.work_focus.active: return 0
     var mask := 0
     for id: int in feeds.clients:
+        if not feeds.texture(id) and not desk.app.work_focus.active: continue
         if not showing or not views.has(id) or not views[id].visible:
             mask |= 1 << id
     return mask

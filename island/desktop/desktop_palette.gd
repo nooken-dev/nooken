@@ -168,7 +168,9 @@ func _index() -> void:
             ["Focus mode","focus","moon"],["Files","files","folder"],["Dwindle layout","dwindle","split"],
             ["Floating layout","floating","copy"],["Tiled layout","tiled","grid"]]:
         var terms: String = item[1]
-        if terms=="files": terms += " finder folders file manager explorer documents"
+        if terms=="files":
+            if Apps.available("nautilus"): continue
+            terms += " finder folders file manager explorer documents"
         if terms=="focus": terms += " quiet freeze performance work pause mute"
         if terms=="keys": terms += " hotkeys bindings guide"
         _candidates.append({"name":item[0],"cmd":item[1],"icon":item[2],"tag":"Action","terms":terms})
@@ -189,6 +191,7 @@ func _search(text: String) -> void:
             if not Array(parts).all(func(p):return p in both or p.is_subsequence_of(label)): continue
             var rank := 0 if not q or label.begins_with(q) else (1 if q in label else (2 if q in both else 3))
             if item.has("token") and str(Apps.display_name(item.app)).to_lower().begins_with(q): rank = 0
+            if q=="finder" and (item.get("app")=="nautilus" or item.get("cmd")=="files"): rank = -1
             item.rank = rank
             _entries.append(item)
         if q: _entries.sort_custom(_before)

@@ -108,6 +108,8 @@ func _call_tool(tool, args) -> Dictionary:
         _report(args)
         game.toast(sender + "   ·   " + NOTICES[status], "agent")
         return {"sent":true}
+    if "file_picker" in game and is_instance_valid(game.file_picker):
+        return {"error":"Finish choosing a file first."}
     # Non-spatial actions may run while an app has focus. Each extension
     # validates its arguments and interaction mode, returning {} for other tools.
     for extension in EXTENSIONS:

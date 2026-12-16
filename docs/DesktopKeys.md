@@ -33,7 +33,7 @@ The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hot
 | Open T3 Code | **Super + Shift + A** or **Super + Ctrl + Enter** |
 | See agent activity | **Super + Ctrl + X** |
 
-Search for `finder`, `files` or `file manager` for Files. Puffin Bay uses the registered Linux directory handler when it is an eligible desktop app. Otherwise it tries an installed file manager and finally the active corner's project file drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
+Search for `finder`, `files` or `file manager` for Files. On Linux, Puffin Bay prefers [GNOME Files](Linux.md#files-inside-the-game) inside the current computer. When Files is unavailable it can use an installed file manager or the active corner's project drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
 
 On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as Space, arrows, Shift + arrows, numbers, Shift + F, J, T and P. In the keyboard guide, toggle **Use Ctrl + Alt** to change this preference. Right Alt is reserved for AltGr. **Ctrl + Alt + K** and **Ctrl + Alt + A** retain Quick find and All apps. Bindings that need a further Ctrl or Alt, and app editing shortcuts, use Super. If a host shortcut takes precedence, use the dock or launcher.
 
@@ -61,6 +61,8 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 | Cycle workspaces or go back to the last one | **Super + Tab** or **Super + wheel**, add **Shift** to Tab to reverse. **Super + Ctrl + Tab** goes back. |
 | Escape in the app | **Shift + Esc** |
 | Leave app fullscreen, then return to the island | **Esc** |
+
+For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 
 **Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. These are desk preferences. The numbered workspaces hold separate live window arrangements. Moving between them keeps the same application, browser profile, project folder and account. The live split trees and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
 

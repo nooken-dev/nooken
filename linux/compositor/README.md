@@ -87,6 +87,34 @@ a deferred frame. The bridge skips pixel access and Godot texture uploads
 while hidden, even with older libraries providing only `pb_poll()`.
 F9 excludes intentional gaps in delivery from the dropped-frame count.
 
+## Direct presentation in fullscreen WSLg
+
+The Linux player uses `pb_create_bgra` when the compositor exports it.
+`pb_create` keeps the original RGBA ABI for other callers. The game's
+[eligibility checks](../../island/desktop/direct_display.gd) require an
+unobstructed 1:1 fullscreen view and a single-threaded render loop.
+A 3D monitor, launcher, notification, game UI or F9 uses normal textures.
+
+`pb_present` borrows Godot's own Wayland display and main surface on the
+main thread. Godot stops drawing to that surface during exclusive delivery.
+The host accepts only the private Pixman output. Scene composition stays
+locked on, including for a single opaque child. A client can never lend
+its own descriptor directly to the host.
+
+The host uses XRGB over black. A buffer remains locked until the outer
+compositor sends `wl_buffer.release`. A private queue handles those replies.
+At most two images are on loan. Under pressure the host presents the most
+recent image once space becomes available. If the stall persists the
+caller resumes ordinary Godot drawing. Resizing and any gap between
+commit serials require full damage. The first regular draw after a direct
+session picks up the most recent texture. See the [measurements and
+rollback options](../../docs/LinuxPerformance.md#fullscreen-apps-at-3840--1600).
+
+```sh
+bash linux/compositor/test_flat_shm.sh
+bash linux/compositor/test_flat_shm.sh --sanitize
+```
+
 ## Check two independent displays
 
 The optional test needs Python 3 with GTK 3 introspection bindings. It
@@ -203,10 +231,10 @@ when using a custom output directory.
   and [WSL development renderer](../../docs/HighRefresh.md) supply the
   display rate as described [above](#visible-and-covered-displays).
 * GTK clients supply Wayland shared-memory buffers. Pixman composites the
-  scene into an RGBA8 shared-memory swapchain. The host holds the submitted
+  scene into a BGRA8 or RGBA8 shared-memory swapchain. The host holds the submitted
   buffer until its successor is ready. `pb_frame` borrows the pixels, with a
-  serial so the engine can skip unchanged frames. Rust copies new pixels to
-  a Godot byte array and the engine uploads them to a texture. This path uses
+  serial so the engine can skip unchanged frames. For normal textures Rust
+  copies new pixels to a reusable Godot RGBA byte array, which the engine uploads. This path uses
   CPU compositing and a GPU upload. Its performance depends on window area,
   damage frequency and the GPU driver in the host session.
 * The root application's committed window geometry determines the texture

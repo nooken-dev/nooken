@@ -128,6 +128,9 @@ func exercise():
     desk = game.monitors
     feeds = game.feeds
     desk.prepare_screens()
+    # This scenario exercises manual placement. The shortcuts suite covers
+    # Dwindle as the initial layout and tests the same clients in its panes.
+    desk.workspace.set_layout("floating")
     if preload("res://desktop/platform.gd").hosted():
         check(DisplayServer.get_name()=="Windows" and feeds.nested, "Host renderer and private Linux app displays")
     else:

@@ -1,0 +1,41 @@
+--- a/src/vulkan/wsi/wsi_common_wayland.c
++++ b/src/vulkan/wsi/wsi_common_wayland.c
+@@ -54,6 +54,7 @@
+ #include <util/compiler.h>
+ #include <util/hash_table.h>
+ #include <util/timespec.h>
++#include <util/u_debug.h>
+ #include <util/u_endian.h>
+ #include <util/u_vector.h>
+ #include <util/u_dynarray.h>
+@@ -3343,6 +3344,10 @@
+    return true;
+ }
+
++#if defined(__x86_64__) && defined(__GNUC__)
++DEBUG_GET_ONCE_BOOL_OPTION(puffin_fast_present, "PUFFIN_DZN_FAST_PRESENT", false)
++#endif
++
+ static VkResult
+ wsi_wl_swapchain_queue_present(struct wsi_swapchain *wsi_chain,
+                                uint32_t image_index,
+@@ -3380,8 +3385,17 @@
+
+    if (chain->buffer_type == WSI_WL_BUFFER_SHM_MEMCPY) {
+       struct wsi_wl_image *image = &chain->images[image_index];
+-      memcpy(image->shm_ptr, image->base.cpu_map,
+-             image->base.row_pitches[0] * chain->extent.height);
++      size_t bytes = image->shm_size;
++#if defined(__x86_64__) && defined(__GNUC__)
++      /* Large WSLg readbacks on Zen 5 benefit from the CPU's string copy.
++       * Keep small frames on libc. Finish before committing the wl_buffer. */
++      if (bytes >= 12 * 1024 * 1024 && debug_get_option_puffin_fast_present()) {
++         void *dst = image->shm_ptr;
++         const void *src = image->base.cpu_map;
++         __asm__ volatile("rep movsb" : "+D"(dst), "+S"(src), "+c"(bytes) : : "memory");
++      } else
++#endif
++         memcpy(image->shm_ptr, image->base.cpu_map, bytes);
+    }
+
+    VkResult ret = wsi_wl_swapchain_update_colorspace(chain);

@@ -1,0 +1,16 @@
+<script>
+let probe = 0;
+addEventListener("keydown", event => {
+  if (event.code !== "KeyG" || event.repeat) return;
+  document.title = 'Puffin probe ' + (++probe) + ' acknowledged';
+  document.body.style.filter = probe % 2 ? 'invert(.5)' : 'none';
+});
+</script>
+<script>
+let cyan = false;
+addEventListener("keydown", event => {
+  if (event.code !== "KeyC" || event.repeat) return;
+  document.body.style.filter = 'none';
+  document.body.style.background = (cyan = !cyan) ? '#e7772a' : '#3386d9';
+});
+</script>

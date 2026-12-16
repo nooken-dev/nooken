@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Puffin Bay private Wayland Files
+set -euo pipefail
+umask 077
+
+base=$(dirname "$(readlink -f "$0")")/usr
+lib="$base/lib/x86_64-linux-gnu"
+if [[ $# == 1 && $1 == --version ]]; then
+  # Nautilus initializes GTK even for --version. Report the signed package
+  # version directly so a setup check can never open a desktop session.
+  version=$(sed -n 's|.*/nautilus_\([^_]*\)_amd64.deb$|\1|p' "$base/../.puffin-sha256")
+  [[ -n $version ]] || exit 1
+  printf 'GNOME Nautilus %s\n' "$version"
+  exit 0
+fi
+[[ ${WAYLAND_DISPLAY:-} == /*/puffin-??????/wayland && -S $WAYLAND_DISPLAY && -O $WAYLAND_DISPLAY &&
+   ${DBUS_SESSION_BUS_ADDRESS:-} == unix:* ]] || {
+  echo 'Open Files on an island monitor.' >&2
+  exit 2
+}
+
+unset DISPLAY WAYLAND_SOCKET XAUTHORITY SESSION_MANAGER GTK_MODULES GTK_PATH GI_TYPELIB_PATH
+unset LD_LIBRARY_PATH GIO_EXTRA_MODULES GIO_MODULE_DIR DBUS_STARTER_ADDRESS DBUS_STARTER_BUS_TYPE
+export XDG_SESSION_TYPE=wayland XDG_DATA_DIRS="$base/share:/usr/local/share:/usr/share"
+export GSETTINGS_SCHEMA_DIR="$base/share/glib-2.0/schemas" GSETTINGS_BACKEND=keyfile
+# The one-shot picker exits as soon as it replies, potentially mid-write.
+# Keep its defaults deterministic and persist only the Files app's preferences.
+if [[ ${1:-} == --gapplication-service ]]; then export GSETTINGS_BACKEND=memory; fi
+export GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix GDK_BACKEND=wayland
+export GSK_RENDERER=cairo GTK_A11Y=none GTK_USE_PORTAL=0 NO_AT_BRIDGE=1
+# Keep the newer loader and libraries local to Nautilus. The picker starts it
+# with --gapplication-service on the same private bus as the requesting helper.
+exec "$lib/ld-linux-x86-64.so.2" --library-path "$lib:$lib/libunity" \
+  --argv0 nautilus "$base/bin/nautilus" "$@"

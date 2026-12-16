@@ -14,7 +14,7 @@ if [[ ${1:-} == --mcp ]]; then
   shift
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-export PUFFIN_PROJECT="$repo"
+export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$repo}"
 export PUFFIN_CODEX_EVENTS="${PUFFIN_CODEX_EVENTS:-1}"
 export PUFFIN_OPENCODE_EVENTS="${PUFFIN_OPENCODE_EVENTS:-1}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
@@ -59,10 +59,12 @@ fi
 rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
   --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
 mkdir -p "$game/bin"
+if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
 cargo build --locked --manifest-path linux/bridge/Cargo.toml "${build_flags[@]}"
 install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
-make --no-print-directory -C linux/compositor OUT="$cache/compositor"
-export PUFFIN_COMPOSITOR_LIBRARY="$cache/compositor/libpuffin_wayland.so"
+compositor=${PUFFIN_COMPOSITOR_BUILD:-$cache/compositor}
+make --no-print-directory -C linux/compositor OUT="$compositor"
+export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
 
 # Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
 opts=(--path "$game")
@@ -79,6 +81,9 @@ elif [[ -e /dev/dxg && -d /mnt/wslg ]]; then
   if [[ $renderer != gl && $renderer != system && -s "$icd" && -s "$cache/dzn/local/lib/libvulkan_dzn.so" &&
         -s "$cache/dzn/local/.puffin-revision" ]]; then
     export VK_DRIVER_FILES="$icd" PUFFIN_DOZEN=1
+    # Only WSLg + the private Dozen build uses these shared-memory shortcuts.
+    export PUFFIN_DIRECT_WAYLAND="${PUFFIN_DIRECT_WAYLAND:-1}"
+    export PUFFIN_DZN_FAST_PRESENT="${PUFFIN_DZN_FAST_PRESENT:-1}"
     opts+=(--gpu-index "${PUFFIN_GPU:-0}")
   elif [[ $renderer == auto ]]; then
     echo "Using WSLg OpenGL. For Forward+ run bash linux/build-dzn.sh." >&2
@@ -113,7 +118,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -122,8 +127,8 @@ if [[ ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-a
   echo "Test directory $PUFFIN_WORKSPACE_QA"
   export PUFFIN_FIREFOX_PROFILE="$PUFFIN_WORKSPACE_QA/firefox"
   export PUFFIN_PROJECT="$PUFFIN_WORKSPACE_QA/empty"
-  mkdir -p "$PUFFIN_PROJECT" "$PUFFIN_WORKSPACE_QA"/{t3-home,bin,config,cache,data}
-  /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" <<'PY'
+  mkdir -p "$PUFFIN_PROJECT" "$PUFFIN_WORKSPACE_QA"/{t3-home,bin,config,cache,data,home}
+  /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" "$suite" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, 'linux/compositor')
@@ -131,6 +136,10 @@ from test_browser import PREFS, PAGE, SCROLL_PAGE
 base = Path(sys.argv[1])
 profile = base / 'firefox'
 profile.mkdir()
+if sys.argv[2] == '--test-pacing':
+    PAGE = SCROLL_PAGE + Path('linux/qa/pacing.html').read_text()
+elif sys.argv[2] == '--test-files':
+    PAGE = Path('linux/qa/upload.html').read_text()
 (base / 'page.html').write_text(PAGE)
 (base / 'second.html').write_text(SCROLL_PAGE)
 (profile / 'user.js').write_text(PREFS + '\nuser_pref("browser.startup.page", 1);\nuser_pref("browser.startup.homepage", "' + (base / 'page.html').as_uri() + '");\n')
@@ -146,10 +155,26 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
-    --test-apps|--test-controls|--test-shortcuts|--test-focus)
+    --test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-opencode-pacing|--test-files)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-      if [[ $suite == --test-focus ]]; then
+      if [[ $suite == --test-opencode-pacing ]]; then
+        PUFFIN_QA_OPENCODE_EXE=$(realpath "$(type -P opencode)") || exit 2
+        if [[ -x "$HOME/.local/opt/puffin/foot/launch" ]]; then
+          mkdir -p "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin"
+          ln -s "$HOME/.local/opt/puffin/foot" "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin/foot"
+        fi
+        export PUFFIN_QA_OPENCODE_EXE PUFFIN_OPENCODE_EVENTS=0 HOME="$PUFFIN_WORKSPACE_QA/home" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+        install -m 700 linux/qa/opencode_pacing.sh "$PUFFIN_WORKSPACE_QA/bin/opencode"
+        hash -r
+        [[ $(type -P opencode) == "$PUFFIN_WORKSPACE_QA/bin/opencode" ]] || exit 2
+        opts+=(--script res://qa/opencode_pacing.gd --audio-driver Dummy)
+      elif [[ $suite == --test-pacing ]]; then
+        export PUFFIN_PACING_FEEDBACK=1
+        opts+=(--script res://qa/app_pacing.gd --audio-driver Dummy)
+      elif [[ $suite == --test-files ]]; then
+        opts+=(--script res://qa/nautilus_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-focus ]]; then
         opts+=(--script res://qa/work_focus_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-shortcuts ]]; then
         opts+=(--script res://qa/desktop_shortcuts.gd --audio-driver Dummy)

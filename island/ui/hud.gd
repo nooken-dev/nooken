@@ -91,9 +91,9 @@ func setup(controller):
     refresh_bar()
 
 func badge(id:String)->Texture2D:
-    if id=="chrome" or Apps.desktop_id(id):
+    if Apps.uses_native_icon(id):
         var native := Apps.native_icon(id)
-        return native if native else Ink.line("grid",U.PINE)
+        return native if native else Ink.line("folder" if id=="nautilus" else "grid",U.PINE)
     var path="res://badges/"+id+".svg"
     return load(path) if ResourceLoader.exists(path) else Ink.line(id,U.PINE)
 

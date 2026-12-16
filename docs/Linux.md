@@ -8,11 +8,13 @@ The experiment turns the island into a spatial Linux workspace. The game owns th
 
 Use the Linux player on a Wayland desktop or inside WSLg. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [Wayland.cmd](../Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
 
-For the WSLg player on the configured development PC, open PowerShell and run
+On the configured Windows PC, open **Start** and search for **Puffin Bay**. The shortcut opens the last committed Linux build with MCP enabled. To launch the same build from PowerShell, run
 
 ```powershell
-wsl.exe -d PuffinBay --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh --mcp
+wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/play.sh
 ```
+
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The launcher keeps a private snapshot of the current local Git commit under `~/.cache/puffin/player`. It includes no uncommitted changes. Save work in your Linux apps before quitting to load a new build. For development, to run uncommitted code, use `bash linux/run.sh --mcp`.
 
 On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
@@ -77,6 +79,14 @@ Terminal, Codex CLI and OpenCode are separate processes started in the selected 
 
 There are ten concurrent Linux client slots across the island, including minimized and detached clients. Close an app to free one. Use **+ New** for another independently managed window. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
 
+## Files inside the game
+
+Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + Shift + F**. GNOME Files opens in the current computer and starts in its project folder. You can tile it, minimize it and find it again in Launcher. Its operating system actions, including moves and deletes, affect real files.
+
+For open, save and folder selections the game gives GNOME Files a separate, temporary Wayland display. It does not use one of the ten application slots. The managed Firefox and Chrome launchers forward their file requests over a private session bus. Completing or cancelling a request returns to the originating window. Choosing files in other installed apps depends on how those apps implement dialogs.
+
+The picker requires Nautilus 47 or newer. Ubuntu 24.04 users can run `bash linux/install-files.sh` as their regular user. This extracts a private Files runtime from authenticated Ubuntu archives into `~/.local/opt/puffin-files`. It leaves the system desktop handler unchanged. If the picker cannot start, choose **Use in-game chooser** when offered. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip the private integration. The in-game drawer is available when no managed file manager can open.
+
 ## Build on Linux
 
 Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d PuffinBay -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
@@ -90,17 +100,22 @@ sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libway
   libgl1 mesa-vulkan-drivers vulkan-tools wayland-utils galculator gtk-3-examples \
   mousepad xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
   python3-gi gir1.2-gtk-3.0 curl ca-certificates gnupg xz-utils libnss3 libnspr4 \
-  libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep
+  libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep \
+  libappstream5 libatomic1 libseccomp2
 bash linux/install-agents.sh
 bash linux/install-t3.sh
 bash linux/install-browser.sh
+bash linux/install-files.sh
+bash linux/install-foot.sh
 bash linux/run.sh --prepare
 bash linux/run.sh --mcp
 ```
 
 For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
 
-Install your normal hardware Vulkan driver on native Linux. The three optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261215.6275) runs with Electron's sandbox enabled. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
+Install your normal hardware Vulkan driver on native Linux. The optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261215.6275) runs with Electron's sandbox enabled. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
+
+[Foot](../linux/install-foot.sh) is an optional low-latency terminal for new OpenCode windows. The installer extracts three Ubuntu 24.04 packages under `~/.local/opt/puffin/foot` without changing PATH or the system terminal. Use `PUFFIN_OPENCODE_TERMINAL=xfce` for the previous Xfce terminal. On another distribution use `PUFFIN_OPENCODE_TERMINAL=foot` with `/usr/bin/foot` installed. Codex and general terminal shortcuts retain their original settings.
 
 Keep the checkout on the Linux filesystem. The launcher builds from `linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `PUFFIN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
 
@@ -120,7 +135,7 @@ bash linux/run.sh
 
 The [small texture fix](../linux/dzn-wsl-nvidia.patch) uses Mesa's existing aligned transfer fallback on NVIDIA. Without it, small uploads including the white texture used by Godot's UI could become transparent. An isolated test of 4×4 and 64×64 white textures reproduced the problem. The corrected images matched and the AMD control was unchanged. Dozen also rendered a 2×2 grid or a dark cast with layered SSAO. A [single-pass contact shader](../island/shaders/contact.gdshader) samples resolved depth and normals on this path. High retains 4× MSAA, soft shadows, ACES, glow and distance blur. Native Vulkan retains Godot's regular SSAO.
 
-The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash linux/build-dzn.sh` again after updating an older checkout. The script checks both patches before reusing a build.
+The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash linux/build-dzn.sh` again after updating an older checkout. The script checks all three patches, including the [large SHM transfer](../linux/dzn-wsl-present.patch), before reusing a build.
 
 ### Optional Godot 4.8 shutdown fix
 
@@ -171,6 +186,7 @@ bash linux/run.sh --test-shortcuts
 bash linux/run.sh --test-focus
 bash linux/run.sh --test-apps
 bash linux/run.sh --test-controls
+bash linux/run.sh --test-files
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
 

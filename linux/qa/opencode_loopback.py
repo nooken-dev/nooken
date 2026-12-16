@@ -108,6 +108,11 @@ def main():
     target.chmod(0o700)
     (home / ".local/bin").mkdir()
     (home / ".local/bin/opencode").symlink_to(target)
+    # Exercise the same optional per-user terminal as the player. The
+    # disposable home still has no agent settings or authentication.
+    foot = binary.parent.parent / "foot"
+    if (foot / "launch").is_file():
+        (target.parent.parent / "foot").symlink_to(foot, target_is_directory=True)
     for folder in ("run", "project", "config/opencode", "tmp"):
         (base / folder).mkdir(parents=True)
     os.chdir(base / "project")

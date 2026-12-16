@@ -461,13 +461,14 @@ func item(params:Dictionary):
         U.button(buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif file and o.get("filename","").get_extension().to_lower()=="pdf":
         U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52)
-        U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
+        if OS.get_name()=="Windows":
+            U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
         U.button(buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",52)
         U.button(buttons,"Open as text",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.MINT,U.PINE,"terminal")
     elif file and o.get("text",false):
         U.button(buttons,"Edit in Workbench",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.PINE,U.WHITE,"terminal",52)
-    elif file and o.get("filename","").get_extension().to_lower() in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:
+    elif file and OS.get_name()=="Windows" and o.get("filename","").get_extension().to_lower() in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:
         U.button(buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",52)
     elif spec.get("room",false):
         var here:bool=id==db.area
@@ -523,6 +524,7 @@ func item(params:Dictionary):
         U.stretch(U.button(foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.PINE,U.WHITE,"move",51))
 
 func _open_document(id:String):
+    if OS.get_name()!="Windows":return
     var entry:Dictionary=db.objects[id]
     var name:String=entry.filename
     if name.get_extension().to_lower() not in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:return
