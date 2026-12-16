@@ -15,6 +15,8 @@ static uint32_t milliseconds(void) {
 
 #define COVERED_INTERVAL_NS 100000000ULL
 #define FRAME_JITTER_NS 500000ULL
+#define KEY_REPLY_NS 4000000ULL
+#define KEY_COOLDOWN_NS 24000000ULL
 
 static bool valid_size(int width, int height) {
     return width > 0 && height > 0 && width <= 8192 && height <= 8192 &&
@@ -593,13 +595,40 @@ const char *pb_xauthority(void *server) {
 #endif
 }
 
+// A key can arrive immediately before the game's only poll for this frame.
+// Give an interactive editor a chance to return its new buffer before the
+// next GPU submission. The budget starts at key delivery, not at this poll.
+// Never spin, wait on covered views, or wait once per queued character.
+static void collect_key_reply(struct server *s, struct wl_event_loop *loop) {
+    uint64_t until = s->typing_until_ns;
+    s->typing_until_ns = 0;
+    if (!until || s->covered || !s->focused) return;
+    for (int i = 0; i < 8 && s->main && !s->failed && s->typing_serial == s->serial; ++i) {
+        uint64_t now = monotonic_ns();
+        if (now + 1000000ULL > until) break;
+        if (!i) {
+            if (now - s->last_wait_ns < KEY_COOLDOWN_NS) break;
+            s->last_wait_ns = now;
+        }
+        wl_display_flush_clients(s->display);
+        // Round down to whole milliseconds. Already submitted, delayed and
+        // unresponsive clients fall through to the regular frame scheduler.
+        int timeout = (int)((until - now) / 1000000ULL);
+        if (wl_event_loop_dispatch(loop, timeout) < 0) {
+            if (errno != EINTR) s->failed = true;
+            break;
+        }
+    }
+}
+
 static int dispatch(struct server *s, bool covered) {
     if (!s || s->failed) return -1;
     s->covered = covered;
     flat_shm_poll(&s->flat);
     uint64_t previous = s->last_frame_ns;
-    if (wl_event_loop_dispatch(wl_display_get_event_loop(s->display), 0) < 0 &&
-        errno != EINTR) s->failed = true;
+    struct wl_event_loop *loop = wl_display_get_event_loop(s->display);
+    if (wl_event_loop_dispatch(loop, 0) < 0 && errno != EINTR) s->failed = true;
+    collect_key_reply(s, loop);
     if (!s->failed && s->main && s->front && previous == s->last_frame_ns &&
         (s->deferred || (!covered && s->output->frame_pending))) {
         // wlroots 0.17 arms the headless output's next timer *after* the
@@ -631,6 +660,16 @@ int pb_poll(void *server) {
 
 int pb_poll_covered(void *server) {
     return dispatch(server, true);
+}
+
+int pb_damage(void *server, unsigned long long serial, int bounds[4]) {
+    const struct server *s = server;
+    if (!s || s->failed || !s->front || !bounds || serial != s->serial) return 0;
+    bounds[0] = s->damage.x1;
+    bounds[1] = s->damage.y1;
+    bounds[2] = s->damage.x2;
+    bounds[3] = s->damage.y2;
+    return 1;
 }
 
 const unsigned char *pb_frame(void *server, int *width, int *height,
@@ -826,6 +865,13 @@ void pb_key(void *server, int code, int down) {
         clipboard_shortcut(&s->root->clipboard);
     if (memcmp(&previous, &kb->modifiers, sizeof(previous)) != 0)
         wlr_seat_keyboard_notify_modifiers(s->seat, &kb->modifiers);
+    if (down && s->front && !s->typing_until_ns &&
+        !(wlr_keyboard_get_modifiers(kb) & (WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT | WLR_MODIFIER_LOGO)) &&
+        (code == KEY_BACKSPACE || code == KEY_DELETE ||
+         xkb_state_key_get_utf32(kb->xkb_state, (xkb_keycode_t)code + 8) >= 32)) {
+        s->typing_until_ns = monotonic_ns() + KEY_REPLY_NS;
+        s->typing_serial = s->serial;
+    }
     // Send the complete key + modifiers now so the client can paint while
     // the island is being drawn, even if this frame's poll already ran.
     wl_display_flush_clients(s->display);
@@ -835,6 +881,7 @@ void pb_focus(void *server, int active) {
     struct server *s = server;
     if (!s || s->focused == !!active) return;
     if (!active) {
+        s->typing_until_ns = 0;
         struct wlr_keyboard *kb = &s->root->keyboard;
         while (kb->num_keycodes) pb_key(s, kb->keycodes[kb->num_keycodes - 1], 0);
         struct wlr_seat_pointer_state *ps = &s->seat->pointer_state;

@@ -44,6 +44,13 @@ class Appearance:
             "org.gnome.desktop.interface": {
                 "color-scheme": GLib.Variant("s", name),
                 "gtk-theme": GLib.Variant("s", "Adwaita-dark" if theme == "dark" else "Adwaita"),
+                # With a partial Settings portal GTK reports zero Xft
+                # antialiasing and DPI. Chrome then rasterizes its tab labels
+                # with binary edges. A virtual screen has no fixed RGB stripe
+                # order, so use grayscale coverage at the default 96 dpi.
+                "font-antialiasing": GLib.Variant("s", "grayscale"),
+                "font-hinting": GLib.Variant("s", "slight"),
+                "text-scaling-factor": GLib.Variant("d", 1.0),
             },
         }
 

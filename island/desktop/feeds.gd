@@ -1,6 +1,7 @@
 extends Node
 ## A player-approved window lives only in this game session. Geometry and
 ## input are in the cropped client coordinate system, independent of DPI.
+const WindowTexture = preload("res://desktop/window_texture.gd")
 const Stats=preload("res://desktop/stats.gd")
 # Extra information for the nested Wayland keyboard (linux/bridge/src/desktop.rs).
 const VK_KP_ENTER := 0x10d
@@ -26,6 +27,7 @@ var direct=preload("res://desktop/direct_display.gd").new()
 var running:=false
 var nested := preload("res://desktop/platform.gd").wayland()
 var _has_apps := false
+var _patches := false
 var next_update:=0
 var next_counter:=0
 var last_problem:=""
@@ -34,6 +36,7 @@ signal agent_snapshot(monitors:Array,detached:Array)
 func setup(controller):
     app=controller
     native=app.db.native
+    _patches = nested and is_instance_valid(native) and native.has_method("desktop_texture_frame") and WindowTexture.supported()
     if nested and OS.get_environment("PUFFIN_APP_HZ").is_empty():
         # Give each private Wayland output the display's actual cadence.
         var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
@@ -175,8 +178,12 @@ static func virtual_key(keycode:int)->int:
 
 func key(id:int,event:InputEventKey)->bool:
     if id!=active:return false
-    if nested and event.pressed and not event.echo: app.work_focus.input_burst()
-    return _send_key(id,event)
+    var accepted := _send_key(id,event)
+    if accepted and nested and event.pressed and not event.echo:
+        var typing := not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) and \
+            (event.unicode >= 32 or event.keycode in [KEY_BACKSPACE,KEY_DELETE])
+        app.work_focus.input_burst(typing)
+    return accepted
 
 func _send_key(id:int,event:InputEventKey)->bool:
     var keycode:=virtual_key(event.keycode)
@@ -260,12 +267,26 @@ func _process(_dt:float):
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue
         if covered & (1 << id):continue
-        var packet:Array=native.desktop_frame(id)
+        var previous:Texture2D = images.get(id)
+        var version:int = previous.sequence if previous is WindowTexture else 0
+        var packet:Array = native.desktop_texture_frame(id,version) if _patches else native.desktop_frame(id)
         if packet.is_empty():continue
         var dimensions:Vector2i=packet[0]
         var stamp:=Time.get_ticks_usec()
-        var image := frame_texture(packet,images.get(id))
+        var image:Texture2D
+        if _patches:
+            image = previous if previous is WindowTexture and previous.get_size()==Vector2(dimensions) else WindowTexture.new()
+            if not image.upload(packet):
+                # Retry the entire current frame, even if the app is idle.
+                _patches = false
+                if packet.size()>5: packet = native.desktop_texture_frame(id,0)
+                if packet.is_empty(): continue
+                dimensions = packet[0]
+        if not _patches: image = frame_texture(packet,previous)
         if not image:continue
+        # The rendering device doesn't wake an idle canvas on its own.
+        if _patches and OS.low_processor_usage_mode and app.monitors.workspace:
+            app.monitors.workspace.queue_redraw()
         images[id]=image
         record.frames=packet[2]
         record.width=dimensions.x

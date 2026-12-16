@@ -69,3 +69,107 @@ mod tests {
         }
     }
 }
+
+/// A small change to the last delivered scene. A missed compositor commit
+/// invalidates the rectangle even when the host still has the right size.
+#[derive(Clone, Copy)]
+pub(super) struct Damage {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+impl Damage {
+    pub fn checked(
+        (width, height): (i32, i32),
+        [x, y, right, bottom]: [i32; 4],
+        previous: u64,
+        serial: u64,
+    ) -> Option<Self> {
+        if previous == 0
+            || previous.checked_add(1) != Some(serial)
+            || x < 0
+            || y < 0
+            || right <= x
+            || bottom <= y
+            || right > width
+            || bottom > height
+        {
+            return None;
+        }
+        // The extra GPU copy is only worthwhile for small updates.
+        let rect = Self {
+            x,
+            y,
+            width: right - x,
+            height: bottom - y,
+        };
+        (rect.width * rect.height <= width * height / 4).then_some(rect)
+    }
+
+    pub fn len(self) -> usize {
+        (self.width * self.height * 4) as usize
+    }
+
+    pub fn copy(self, src: &[u8], stride_px: i32, out: &mut [u8], bgra: bool) {
+        let start = ((self.y * stride_px + self.x) * 4) as usize;
+        let stride = (stride_px * 4) as usize;
+        for (row, dst) in out.chunks_exact_mut((self.width * 4) as usize).enumerate() {
+            let pos = start + stride * row;
+            let bytes = &src[pos..pos + dst.len()];
+            if bgra {
+                swizzle(bytes, dst);
+            } else {
+                dst.copy_from_slice(bytes);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod updates {
+    use super::*;
+
+    #[test]
+    fn copy_only_a_contiguous_clipped_window_update() {
+        let current = (19, 8);
+        let box_px = [8, 2, 19, 5];
+        let rect = Damage::checked(current, box_px, 6, 7).unwrap();
+        assert_eq!(rect.len(), 11 * 3 * 4);
+        let pixels: Vec<u8> = (0..19 * 8 * 4).map(|i| (i * 7) as u8).collect();
+        let mut out = vec![0; rect.len()];
+        for bgra in [true, false] {
+            rect.copy(&pixels, 19, &mut out, bgra);
+            let mut expected = Vec::new();
+            for row in 2..5 {
+                for col in 8..19 {
+                    let at = (row * 19 + col) * 4;
+                    let mut pixel = pixels[at..at + 4].to_vec();
+                    if bgra {
+                        pixel.swap(0, 2);
+                    }
+                    expected.extend(pixel);
+                }
+            }
+            assert_eq!(out, expected);
+        }
+        for previous in [0, 4, 7, u64::MAX] {
+            assert!(Damage::checked(current, box_px, previous, 7).is_none());
+        }
+        for invalid in [
+            [0, 0, 19, 8],
+            [0, 0, 19, 7],
+            [-1, 0, 1, 3],
+            [0, -1, 1, 3],
+            [0, 0, 0, 1],
+            [0, 1, 1, 0],
+            [0, 0, 20, 1],
+            [0, 0, 1, 9],
+            [0, 0, i32::MAX, i32::MAX],
+        ] {
+            assert!(Damage::checked(current, invalid, 6, 7).is_none());
+        }
+        assert!(Damage::checked(current, [18, 7, 19, 8], 6, 7).is_some());
+    }
+}

@@ -103,7 +103,11 @@ def browser(scenario):
             assert value.unpack() == (1,)
         for pattern in (["org.gnome.*"], [desktop]):
             values, = call(SETTINGS, "ReadAll", GLib.Variant("(as)", (pattern,)))
-            assert values == {desktop: {scheme: "prefer-dark", "gtk-theme": "Adwaita-dark"}}
+            assert values == {desktop: {
+                scheme: "prefer-dark", "gtk-theme": "Adwaita-dark",
+                "font-antialiasing": "grayscale", "font-hinting": "slight",
+                "text-scaling-factor": 1.0,
+            }}
         assert call(SETTINGS, "ReadAll", GLib.Variant("(as)", (["unknown"],))) == ({},)
         try:
             call(SETTINGS, "ReadOne", GLib.Variant("(ss)", (appearance, "unknown")))
@@ -120,6 +124,10 @@ def browser(scenario):
             assert changes == [(appearance, scheme, target)]
             changes.clear()
             assert call(SETTINGS, "ReadOne", query) == (target,)
+            for key, expected in (("font-antialiasing", "grayscale"), ("font-hinting", "slight"),
+                                  ("text-scaling-factor", 1.0)):
+                pref = GLib.Variant("(ss)", (desktop, key))
+                assert call(SETTINGS, "ReadOne", pref) == (expected,)
         return
     if scenario == "eof":
         choose("still_open")

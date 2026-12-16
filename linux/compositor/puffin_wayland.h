@@ -50,6 +50,9 @@ int pb_poll_covered(void *server);
  * NULL means that no committed frame is available. */
 const unsigned char *pb_frame(void *server, int *width, int *height,
                               unsigned long long *serial);
+/* Output-space [x1,y1,x2,y2) relative to the immediately preceding
+ * compositor serial. Only meaningful with the matching pb_frame buffer. */
+int pb_damage(void *server, unsigned long long serial, int bounds[4]);
 /* Main thread only, borrowed handles from the engine. No call from RPC.
  * 1 submitted, 0 no damage, -1 use the regular renderer. NULL stops. */
 int pb_present(void *server, void *display, void *surface, int width, int height);

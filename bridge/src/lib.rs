@@ -280,6 +280,11 @@ impl IslandBridge {
     }
     #[cfg(target_os = "linux")]
     #[func]
+    fn desktop_texture_frame(&mut self, slot: i64, previous: i64) -> VarArray {
+        self.spatial_desktop.texture_frame(slot, previous)
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
     fn set_app_theme(&mut self, theme: GString) -> GString {
         answer(self.spatial_desktop.set_app_theme(&theme.to_string()))
     }
