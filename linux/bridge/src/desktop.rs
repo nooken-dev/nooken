@@ -1,5 +1,5 @@
 //! Linux applications connect to a compositor owned by this game, never to
-//! the desktop's display. Each private display owns one top-level window.
+//! the desktop’s display. Each app has one display and a scene per window.
 //! Legacy X11 clients can use a private Xwayland on that same display.
 #[path = "desktop/agent.rs"]
 mod agent;
@@ -26,6 +26,8 @@ mod session;
 mod telemetry;
 #[path = "desktop/theme.rs"]
 mod theme;
+#[path = "desktop/windows.rs"]
+mod windows;
 use godot::prelude::*;
 use libloading::Library;
 use serde_json::{Value, json};
@@ -35,7 +37,7 @@ use std::{
     ffi::{CStr, OsStr, c_char, c_void},
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Command, Stdio},
     rc::Rc,
     time::{Duration, Instant},
 };
@@ -56,6 +58,7 @@ struct Api {
     present: Option<Present>,
     cursor: Option<cursor::Api>,
     clipboard: Option<clipboard::Clipboard>,
+    windows: Option<windows::Api>,
     terminal_grid: Option<Action>,
     socket: Label,
     x11: Option<(Label, Label)>,
@@ -105,6 +108,7 @@ impl Api {
                 bgra: native.is_some(),
                 cursor: cursor::Api::load(&lib),
                 clipboard: clipboard::Clipboard::load(&lib)?,
+                windows: windows::Api::load(&lib),
                 terminal_grid: lib.get::<Action>(b"pb_terminal_grid\0").ok().map(|s| *s),
                 present: lib.get::<Present>(b"pb_present\0").ok().map(|s| *s),
                 create: native.as_deref().copied().unwrap_or(sym!("create")),
@@ -178,13 +182,16 @@ struct Client {
     minimized: bool,
     suspended: bool,
     covered: bool,
-    child: Option<Child>,
-    portal: Option<files::Pipe>,
+    application: Option<Rc<windows::Application>>,
+    window_id: u64,
+    opener: Option<String>,
+    parent: Option<String>,
     created: Instant,
     unmapped_at: Option<Instant>,
     mapped: bool,
     close_when_mapped: bool,
     closed: bool,
+    report_close: bool,
     error: Option<String>,
     size: (i32, i32),
     serial: u64,
@@ -309,23 +316,41 @@ impl Client {
             // SAFETY: non-null private compositor, before the first map.
             unsafe { grid(server) };
         }
-        Ok(Client {
-            api,
+        let app = windows::Application::new(api, server, launch.kind == "nautilus");
+        Ok(Self::window(app, server, launch, exe.to_owned(), 1))
+    }
+
+    fn app(&self) -> &Rc<windows::Application> {
+        self.application.as_ref().expect("connected window")
+    }
+
+    fn window(
+        app: Rc<windows::Application>,
+        server: Server,
+        launch: Launch,
+        exe: String,
+        window_id: u64,
+    ) -> Self {
+        Client {
+            api: app.api.clone(),
             server,
-            exe: exe.to_owned(),
+            exe,
             launch,
             observer: None,
             codex: None,
             minimized: false,
             suspended: false,
             covered: false,
-            child: None,
-            portal: None,
+            application: Some(app),
+            window_id,
+            opener: None,
+            parent: None,
             created: Instant::now(),
             unmapped_at: None,
             mapped: false,
             close_when_mapped: false,
             closed: false,
+            report_close: false,
             error: None,
             size: (0, 0),
             serial: 0,
@@ -334,7 +359,7 @@ impl Client {
             was_hidden: false,
             keys: BTreeSet::new(),
             buttons: BTreeSet::new(),
-        })
+        }
     }
 
     fn launch(
@@ -396,6 +421,11 @@ impl Client {
             }
         };
         let mut client = Self::display(api, launch, exe, w, h)?;
+        if let Some(windows) = &client.api.windows {
+            // SAFETY: this is a fresh display. The dedicated picker does not
+            // opt in and therefore remains a single modal surface.
+            unsafe { (windows.enable)(client.server) };
+        }
         let socket = Self::label(&client.server, client.api.socket);
         if socket.is_empty() {
             return Err("The Wayland display has no socket.".into());
@@ -444,11 +474,11 @@ impl Client {
         client.observer = agent::configure(&mut command, kind, &home, token);
         theme.configure(&mut command, portal);
         if portal {
-            client.portal = Some(files::Pipe::attach(&mut command)?);
+            *client.app().portal.borrow_mut() = Some(files::Pipe::attach(&mut command)?);
         } else if private_browser {
             files::disable_host_portal(&mut command);
         }
-        client.child = Some(
+        *client.app().child.borrow_mut() = Some(
             command
                 .spawn()
                 .map_err(|e| format!("Cannot start {exe}: {e}"))?,
@@ -469,6 +499,17 @@ impl Client {
                 CStr::from_ptr(ptr).to_bytes()
             }
         }
+    }
+
+    fn window_flags(&self) -> i32 {
+        if self.server.is_null() {
+            return 0;
+        }
+        // SAFETY: only borrow the current view and its size constraints.
+        self.api
+            .windows
+            .as_ref()
+            .map_or(0, |a| unsafe { (a.flags)(self.server) })
     }
 
     fn poll(&mut self) {
@@ -492,19 +533,18 @@ impl Client {
         // SAFETY: same live display. Preserve a one-shot request until Godot
         // sees it in a snapshot and later explicitly restores the window.
         self.minimized |= unsafe { (self.api.take_minimize)(self.server) != 0 };
-        // A desktop shortcut can spawn a separate GUI process and exit
-        // successfully before its first frame. Reap the launcher, then use
-        // the private display to track that window for the rest of its life.
-        let mut exited = false;
-        if let Some(child) = &mut self.child
-            && let Ok(Some(status)) = child.try_wait()
-        {
-            exited = !self.launch.installed() || (!status.success() && !self.mapped && state == 0);
-            self.child = None;
-        }
+        let exited = self
+            .app()
+            .exited(self.launch.installed(), !self.mapped && state == 0);
         // Allow a client to replace its last window or finish flushing a
         // profile. Older compositors can report a hidden toplevel as starting.
-        if state <= 0 && !exited {
+        // A destroyed sibling needs no tray grace period. The other views
+        // keep its app and portal alive. Mere unmaps can still be temporary.
+        let gone = state <= 0
+            && Rc::strong_count(self.app()) > 1
+            && (self.mapped || self.window_id > 1)
+            && self.window_flags() & windows::GONE != 0;
+        if state <= 0 && !exited && !gone {
             if self.mapped {
                 let last = self.unmapped_at.get_or_insert_with(Instant::now);
                 if last.elapsed() < Duration::from_secs(2) {
@@ -518,9 +558,10 @@ impl Client {
             // Bound records keep their final status until the slot is reused.
             // Disconnect now, even if a tray process is still waiting for events.
             self.closed = true;
+            self.report_close = true;
             self.observer = None;
             self.disconnect();
-            if !self.mapped {
+            if !self.mapped && !gone {
                 self.error = Some(format!("{} did not open a Wayland window.", self.exe));
             }
         } else {
@@ -576,12 +617,20 @@ impl Client {
         } else {
             "starting"
         };
+        let flags = self.window_flags();
         let mut info = json!({"token":token, "exe":self.exe, "kind":self.launch.kind,
-            "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.child.as_ref().map(Child::id),
+            "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.application.as_ref().and_then(|a|a.pid()),
             "title":self.launch.title(name,&self.exe), "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
-            "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames,
+            "resizable":flags & windows::FIXED == 0, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames,
             "received":self.frames + self.dropped, "dropped":self.dropped});
+        if let Some(opener) = self.opener.as_ref() {
+            info["opener"] = json!(opener);
+            if let Some(parent) = self.parent.as_ref() {
+                info["parent"] = json!(parent);
+                info["modal"] = json!(flags & windows::MODAL != 0);
+            }
+        }
         if !self.closed
             && let Some(summary) = self
                 .observer
@@ -677,36 +726,15 @@ impl Client {
     }
 
     fn disconnect(&mut self) {
-        // Both helpers observe pipe closure. Let them finish their own
-        // children before reaping this session's private bus supervisor.
-        let private = self.portal.is_some() || self.launch.kind == "nautilus";
-        self.portal = None;
         let server = std::mem::replace(&mut self.server, std::ptr::null_mut());
-        if !server.is_null() {
-            // SAFETY: take the owned server once, including on early launch failure.
-            unsafe { (self.api.destroy)(server) };
-        }
-        if let Some(mut child) = self.child.take()
-            && !matches!(child.try_wait(), Ok(Some(_)))
+        if !server.is_null()
+            && let Some(windows) = &self.api.windows
         {
-            let _ = std::thread::Builder::new()
-                .name("Wayland client exit".into())
-                .spawn(move || {
-                    if private {
-                        let start = Instant::now();
-                        while start.elapsed() < Duration::from_secs(4) {
-                            if matches!(child.try_wait(), Ok(Some(_))) {
-                                return;
-                            }
-                            std::thread::sleep(Duration::from_millis(40));
-                        }
-                        // Kill only our still-unreaped supervisor. Both Python
-                        // helpers also detect death of their parent process.
-                        let _ = child.kill();
-                    }
-                    let _ = child.wait();
-                });
+            // SAFETY: relinquish this view exactly once while the application
+            // is still alive. Siblings keep the display and process connected.
+            unsafe { (windows.release)(server) };
         }
+        self.application = None;
     }
 }
 
@@ -868,8 +896,24 @@ impl Desktop {
                     0
                 };
                 let covered = self.pump_hidden(Some(mask));
+                let opened = if slot >= 0 {
+                    self.take_windows()
+                } else {
+                    Vec::new()
+                };
                 let mut reply = json!({"count":self.clients.values().filter(|c|!c.closed).count(),
                                       "covered":covered});
+                if slot >= 0
+                    && self
+                        .clients
+                        .values_mut()
+                        .any(|c| std::mem::take(&mut c.report_close))
+                {
+                    reply["refresh"] = json!(true);
+                }
+                if !opened.is_empty() {
+                    reply["opened"] = Value::Array(opened);
+                }
                 // Legacy pump(-1) checks process liveness only. Never consume a
                 // request unless its frontend is polling the event channel.
                 if slot >= 0
@@ -1521,7 +1565,17 @@ mod tests {
             Client::label(&c.server, c.api.title) == b"Remapped" && c.unmapped_at.is_none()
         });
         wait(client, |c| c.unmapped_at.is_some());
-        assert!(client.child.as_mut().unwrap().try_wait().unwrap().is_none());
+        assert!(
+            client
+                .app()
+                .child
+                .borrow_mut()
+                .as_mut()
+                .unwrap()
+                .try_wait()
+                .unwrap()
+                .is_none()
+        );
         wait(client, |c| c.closed);
         assert_eq!(client.info("tray-test")["state"], "closed");
         // The UI can keep a closed status until rebind, but not an idle display.

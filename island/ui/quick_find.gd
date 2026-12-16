@@ -136,7 +136,7 @@ func _state()->Array:
     return state
 
 func _identity(item:Dictionary)->Array:
-    if item.type=="window":return [item.type,item.owner,item.kind,item.instance]
+    if item.type=="window":return [item.type,item.owner,item.kind,item.instance,item.get("token","")]
     if item.type=="launcher":return [item.type,item.owner,item.kind]
     if item.type=="chat":return [item.type,item.key,item.chat]
     return [item.type,item.get("key"),item.get("id"),item.get("card"),item.title]

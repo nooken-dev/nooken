@@ -1,11 +1,13 @@
 #ifndef PUFFIN_WAYLAND_H
 #define PUFFIN_WAYLAND_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* Main thread only. A monitor owns its socket, scene, output and input seat.
+/* Main thread only. An app owns its socket, first scene, output and seat.
  * Set WAYLAND_DISPLAY to pb_socket() only for children launched on this monitor.
  * The absolute socket name is borrowed until pb_destroy(). */
 void *pb_create(int width, int height);
@@ -13,6 +15,19 @@ void *pb_create(int width, int height);
  * Consumers must opt in. Existing RGBA callers remain unchanged. */
 void *pb_create_bgra(int width, int height);
 const char *pb_socket(void *server);
+
+/* Opt into individual windows before launching a client. The original
+ * display doubles as window 1. Additional windows share the same seat
+ * and process, but accept separate poll, input, frame and close calls.
+ * Take each new view exactly once and release it after use. Only destroy
+ * the original display, after the last view is finished. A borrowed frame
+ * remains valid until the next poll of ANY view on that display. */
+struct pb_window_info { uint64_t id, parent; int width, height; };
+void pb_windows_enable(void *display);
+void *pb_window_take(void *view, struct pb_window_info *info);
+void pb_window_release(void *view);
+enum pb_window_flag { PB_GONE = 1, PB_FIXED = 2, PB_MODAL = 4 };
+int pb_window_flags(void *view);
 /* Optional, session-local Wayland clipboard. Join displays before launching
  * clients. pb_destroy leaves automatically. Destroying a session detaches any
  * remaining displays and discards its in-memory selection. No host access. */
@@ -60,6 +75,13 @@ struct pb_cursor_info {
  * Copy it before the next dispatch or destruction of this display. */
 unsigned long long pb_cursor(void *server, unsigned long long known,
                              struct pb_cursor_info *out);
+/* A client-supplied drag icon is distinct from the cursor. 0 means no
+ * drag, 1 a drag without an icon, otherwise a revision. Up to 1024x1024
+ * logical pixels. A drop can only cross views of this very same seat. */
+unsigned long long pb_drag_image(void *server, unsigned long long known,
+                                 struct pb_cursor_info *out);
+/* 0 unrelated, 1 motion sent, 2 destination accepts the drop. */
+int pb_drag_hover(void *server, void *target, double x, double y);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
 /* Match the host's keypad mode before delivering the physical key. */

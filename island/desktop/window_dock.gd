@@ -76,7 +76,12 @@ func refresh() -> void:
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
         key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])
-        if is_instance_valid(_tasks.get(id)): _tasks[id].tooltip_text = _tip(id)
+        if is_instance_valid(_tasks.get(id)):
+            var task: Button = _tasks[id]
+            task.tooltip_text = _tip(id)
+            task.accessibility_name = task.tooltip_text
+            var label = task.get_meta("window_label") if task.has_meta("window_label") else null
+            if is_instance_valid(label): label.text = _label(info,ids)
     if key == _last and is_instance_valid(bar): return
     _last = key
     # A task completing or a client mapping can rebuild the shelf while the
@@ -203,6 +208,18 @@ func _tip(id: int) -> String:
     var verb := "Restore" if space.hidden(id) else ("Minimize" if space.showing and id == space.desk.selected else "Focus")
     return verb + " " + space.sessions.window_title(info) + "    ·    Workspace "+str(space.pages.number(id)) + ("   ·   Needs your input" if _waiting(info) else "")
 
+func _label(info: Dictionary, ids: Array[int]) -> String:
+    var instance := int(info.get("instance",0))
+    for sibling in ids:
+        var item: Dictionary = space.feeds.info(sibling)
+        if item.token != info.token and item.kind == info.kind and int(item.instance) == instance:
+            var title := Apps.caption(info)
+            if title: return title
+    var alias: String = space.sessions.nickname(info)
+    if alias: return alias
+    return str(_choice(info.kind)[1]) + (" " + str(instance+1) if instance else "")
+
+
 func _task(row: Control, id: int, width: float) -> void:
     var info: Dictionary = space.feeds.info(id)
     var minimized: bool = space.hidden(id)
@@ -224,10 +241,10 @@ func _task(row: Control, id: int, width: float) -> void:
     if minimized: badge.modulate = Color("ffffffcb")
     var instance := int(info.get("instance",0))
     if width >= 117.:
-        var text: String = item[1] + (" " + str(instance+1) if instance else "")
-        var alias: String = space.sessions.nickname(info)
-        if alias: text = alias
-        U.trim(U.txt(group,text,16,INK if active else U.WHITE,850))
+        var text := _label(info,space.ids(space.computer))
+        var label := U.txt(group,text,16,INK if active else U.WHITE,850)
+        U.trim(label)
+        button.set_meta("window_label",label)
         if minimized: U.glyph(group,"up",16,U.MINT)
     elif instance and not _waiting(info):
         var number := U.badge(button,str(instance+1),U.SUN,U.INK,12)

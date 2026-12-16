@@ -66,8 +66,10 @@ impl Desktop {
         let mut notified = 0;
         if self.app_theme != theme {
             self.app_theme = theme;
-            for client in self.clients.values_mut().filter(|c| !c.closed) {
-                if let Some(pipe) = &mut client.portal
+            let mut sent = std::collections::BTreeSet::new();
+            for app in self.clients.values().filter_map(|c| c.application.as_ref()) {
+                if sent.insert(std::rc::Rc::as_ptr(app))
+                    && let Some(pipe) = &mut *app.portal.borrow_mut()
                     && pipe.queue(&message).is_ok()
                 {
                     notified += 1;

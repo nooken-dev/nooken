@@ -28,6 +28,12 @@ var _native
 var _hardware := false
 var _image: Image
 var _sprite: Sprite2D
+var _drag: Sprite2D
+var _drag_position := Vector2.ZERO
+var _drag_hotspot := Vector2i.ZERO
+var _drag_revision := 0
+var _dragging := false
+var _can_drag := false
 var _hidden := false
 var _prior_mode := Input.MOUSE_MODE_VISIBLE
 
@@ -45,6 +51,7 @@ func setup(native) -> void:
     layer = 120
     if not native or not native.has_method("desktop_cursor") or DisplayServer.get_name() != "Wayland": return
     _native = native
+    _can_drag = native.has_method("desktop_drag_image") and native.has_method("desktop_drag_to")
     enabled = true
     _hardware = OS.get_environment("PUFFIN_CURSOR_FD_FIXED") == "1"
     get_window().mouse_exited.connect(leave)
@@ -67,6 +74,7 @@ func hover(id: int, pixel: Vector2i) -> void:
 
 
 func leave() -> void:
+    end_drag()
     if slot < 0: return
     _native.desktop_hover(slot,Vector2i(-1,-1))
     slot = -1
@@ -91,7 +99,50 @@ func _restore() -> void:
 
 
 func needs_canvas() -> bool:
-    return _sprite != null and _sprite.visible
+    return (_sprite != null and _sprite.visible) or (_drag != null and _drag.visible)
+
+
+func drag_motion(point: Vector2) -> void:
+    if not _can_drag: return
+    _drag_position = point
+    _dragging = true
+
+
+func end_drag() -> void:
+    _dragging = false
+    _drag_revision = 0
+    if _drag:
+        _drag.hide()
+        _drag.texture = null
+
+
+func _preview() -> void:
+    var packet: Variant = _native.desktop_drag_image(slot,_drag_revision)
+    if packet is Array:
+        _drag_revision = packet[0]
+        if packet.size() < 5:
+            if _drag: _drag.hide()
+            return
+        if not _drag:
+            _drag = Sprite2D.new()
+            _drag.centered = false
+            _drag.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+            add_child(_drag)
+            move_child(_drag,0)
+        _drag_hotspot = packet[3]
+        var size_px: Vector2i = packet[2]
+        var image := Image.create_from_data(size_px.x,size_px.y,false,Image.FORMAT_RGBA8,packet[4])
+        if _drag.texture and Vector2i(_drag.texture.get_size()) == size_px:
+            (_drag.texture as ImageTexture).update(image)
+        else: _drag.texture = ImageTexture.create_from_image(image)
+        _drag.show()
+    elif packet != null:
+        _drag_revision = 0
+        if _drag: _drag.hide()
+    if _drag and _drag.visible:
+        var unit := get_viewport().get_visible_rect().size / Vector2(get_window().size).max(Vector2.ONE)
+        _drag.scale = unit
+        _drag.position = _drag_position - Vector2(_drag_hotspot) * unit
 
 
 func _apply(packet: Array) -> void:
@@ -143,7 +194,8 @@ func _process(_dt: float) -> void:
     elif packet != null:
         leave()
         return
-    if needs_canvas():
+    if _dragging: _preview()
+    if _sprite != null and _sprite.visible:
         var unit := get_viewport().get_visible_rect().size / Vector2(get_window().size).max(Vector2.ONE)
         _sprite.scale = unit
         _sprite.position = get_viewport().get_mouse_position() - Vector2(hotspot) * unit

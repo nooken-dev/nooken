@@ -56,6 +56,10 @@ func is_tile(id: int) -> bool:
     return space.tiled and not is_floated(id)
 
 
+func float_window(id: int) -> void:
+    _floating[id] = true
+
+
 func retile(id: int) -> void:
     _floating.erase(id)
 

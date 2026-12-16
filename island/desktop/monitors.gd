@@ -349,7 +349,7 @@ func pick_window(id: int) -> void:
         ids.sort()
     controls.picker(ids, feeds.info(id))
 
-func bind_window(id: int, token: String) -> Dictionary:
+func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
     if not screens.has(id):
         return {"error":"Screen unavailable."}
     var result: Dictionary = feeds.bind_window(id, token)
@@ -360,7 +360,7 @@ func bind_window(id: int, token: String) -> Dictionary:
             workspace.places.bind(id)
         else: flat.forget(id)
         screens[id].present(feeds.info(id), feeds.texture(id))
-        focus_screen(id)
+        if take_focus: focus_screen(id)
     return result
 
 func stop() -> void:
@@ -374,6 +374,7 @@ func stop() -> void:
     pick_window(selected)
 
 func focus_screen(id: int, near_view := true) -> void:
+    if workspace: id = workspace.native_windows.focus_target(id)
     if not screens.has(id):
         return
     var info: Dictionary = feeds.info(id)
@@ -498,7 +499,7 @@ func _handle(event: InputEvent) -> bool:
         return false
     if event is InputEventKey:
         if event.keycode == KEY_ESCAPE:
-            if workspace and mode == Mode.USE and event.shift_pressed and _keyboard:
+            if workspace and mode == Mode.USE and _keyboard and (event.shift_pressed or feeds.info(selected).has("parent")):
                 if event.pressed and not event.echo: _client_escape()
                 return true
             if event.pressed and not event.echo:
@@ -533,6 +534,9 @@ func _handle(event: InputEvent) -> bool:
                 var front: Dictionary = workspace.hit(event.position)
                 if front and front.id != selected:
                     if event is InputEventMouseButton and event.pressed:
+                        if workspace.native_windows.focus_target(front.id) != front.id:
+                            workspace.open_view(front.id)
+                            return true
                         workspace.open_view(front.id)
                     else:
                         if event is InputEventMouseMotion and front.inside and front.pixel.x >= 0:
@@ -577,13 +581,14 @@ func _client_escape() -> void:
 
 func _app_input(event: InputEventMouse) -> bool:
     var hit: Dictionary
+    var grabbed: bool = _held != 0 and flat.visible and feeds.nested
     if _held:
         if flat.visible:
             hit = flat.hit(event.position, true)
         else:
             var camera := get_viewport().get_camera_3d()
             hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
-        if hit.is_empty() or hit.pixel.x < 0:
+        if hit.is_empty() or (hit.pixel.x < 0 and not grabbed):
             hit = {"id":selected, "pixel":_last_pixel}
     else:
         hit = ray_at(event.position)
@@ -596,7 +601,7 @@ func _app_input(event: InputEventMouse) -> bool:
             elif not app.work_focus.active:
                 leave()
         return button != null
-    if hit.pixel.x < 0 or screens[selected].state != "live":
+    if (hit.pixel.x < 0 and not grabbed) or screens[selected].state != "live":
         return button != null
     var bit := 0
     if button:
@@ -611,10 +616,25 @@ func _app_input(event: InputEventMouse) -> bool:
                 return true
     if _keyboard:
         _last_pixel = hit.pixel
-        var sent: bool = feeds.pointer(selected, event, _last_pixel)
+        var sent := false
+        var left_drag: bool = grabbed and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
+        if left_drag and workspace and (not button or (not pressed and button.button_index == MOUSE_BUTTON_LEFT)):
+            var other: Dictionary = workspace.hit(event.position)
+            if other and other.id != selected and other.inside:
+                var result: int = feeds.native.desktop_drag_to(selected,other.id,other.pixel,button != null)
+                sent = result != 0
+                if sent: feeds.cursor.track(selected)
+                if result == 2 and button:
+                    workspace.native_windows.focus_drop.call_deferred(selected,other.id,feeds.info(other.id).token)
+        if not sent: sent = feeds.pointer(selected, event, _last_pixel)
+        if sent and left_drag and not button: feeds.cursor.drag_motion(event.position)
         if pressed and sent:
             _held |= bit
         elif button and not pressed:
+            if grabbed and button.button_index == MOUSE_BUTTON_LEFT and workspace:
+                if feeds.cursor._drag_revision:
+                    workspace.native_windows.released(selected,event.position)
+                feeds.cursor.end_drag()
             _held &= ~bit
         if button:
             lens.hold(_held != 0)

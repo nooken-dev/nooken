@@ -124,7 +124,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-cursor || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -144,7 +144,7 @@ profile = base / 'firefox'
 profile.mkdir()
 if sys.argv[2] == '--test-pacing':
     PAGE = SCROLL_PAGE + Path('linux/qa/pacing.html').read_text()
-elif sys.argv[2] == '--test-interapp':
+elif sys.argv[2] in ('--test-interapp', '--test-surfaces'):
     PAGE = Path('linux/qa/surfaces.html').read_text()
 elif sys.argv[2] == '--test-cursor':
     from test_browser import cursor_page
@@ -166,7 +166,7 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
-    --test-watch|--test-interapp|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-opencode-pacing|--test-files)
+    --test-watch|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-opencode-pacing|--test-files)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
       if [[ $suite == --test-opencode-pacing ]]; then
@@ -185,9 +185,9 @@ PY
         opts+=(--script res://qa/app_pacing.gd --audio-driver Dummy)
       elif [[ $suite == --test-watch ]]; then
         opts+=(--script res://qa/watch_test.gd --audio-driver Dummy)
-      elif [[ $suite == --test-interapp ]]; then
+      elif [[ $suite == --test-interapp || $suite == --test-surfaces ]]; then
         command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; }
-        opts+=(--script res://qa/interapp_test.gd --audio-driver Dummy)
+        opts+=(--script "res://qa/${suite#--test-}_test.gd" --audio-driver Dummy)
       elif [[ $suite == --test-cursor ]]; then
         command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-cursor." >&2; exit 2; }
         opts+=(--script res://qa/pointer_test.gd --audio-driver Dummy)

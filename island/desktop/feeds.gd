@@ -242,6 +242,10 @@ func _process(_dt:float):
         # Its private compositor must continue to dispatch client events.
         var mask: int = app.monitors.workspace.covered_mask() if nested and app.monitors.workspace else 0
         var reply := _call("pump",mask)
+        if reply.get("refresh",false):
+            next_update = 0
+            app.monitors.workspace._next_check = 0
+        if reply.has("opened"): app.monitors.workspace.native_windows.arrive(reply.opened)
         if reply.has("portal"): app.portal_picker.call_deferred(reply.portal)
         _has_apps = reply.get("count",0)>0
         # Older bridges need desktop_frame to service these clients. Only

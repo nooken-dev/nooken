@@ -61,7 +61,8 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Resume a project | **Ctrl + Space** from the island. **Ctrl + Shift + 1–6** jumps straight to an assigned project, even inside an app. |
 | Find another window or a chat | **Ctrl + Alt + K** or **Find** in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
 | Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
-| Open another window | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 get a separate profile for each additional window. Browser tabs in a single window share one profile. |
+| Use the same app profile | Press **Ctrl + N** inside the browser or pull a tab away from the tab strip and release. Both windows share your session and cookies. Move, resize, minimize or close them independently. Drag a tab to the other window’s tab strip to put it back. |
+| Open an isolated instance | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 use a separate profile for each instance. |
 | Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
@@ -194,6 +195,7 @@ bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
+bash linux/run.sh --test-surfaces
 bash linux/run.sh --test-watch
 bash linux/run.sh --test-interapp
 bash linux/run.sh --test-cursor
@@ -225,10 +227,10 @@ The optional live check `bash linux/run.sh --test-workspace --agents` sends two 
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. The browser uses software rendering inside this compositor. Dialogs can be clipped. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
+Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. The browser uses software rendering inside this compositor. Each top-level window uses its own screen slot, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. If all ten slots are in use, close a window to show the next one. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
 A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
 
 Native Wayland clients are preferred. On compatible builds a private, on-demand [Xwayland server](../linux/compositor/README.md#optional-x11-applications) also handles legacy X11 clients. Some apps need accelerated GLX, desktop portals, a system tray, a specific bus or a different sandbox setup. Single-instance programs may decline a new window. A client that unmaps its only surface has two seconds to remap before the game releases its display. Use the game’s minimize control to keep a window on the dock.
 
-For a standalone desktop, prioritize a shared seat with separate top-level surfaces and popups, explicit focus and clipboard policy, a notification service, and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use [local MCP tools](../linux/mcp/README.md) for settings, travel, construction, applications, windows and status notices. New meshes and mechanics go through normal source changes, testing and version control.
+For a standalone desktop, prioritize drag-and-drop between separate launches, a notification service and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use [local MCP tools](../linux/mcp/README.md) for settings, travel, construction, applications, windows and status notices. New meshes and mechanics go through normal source changes, testing and version control.
