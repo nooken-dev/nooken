@@ -70,7 +70,9 @@ func refresh() -> void:
     if not visible:
         dismiss()
         return
-    var key := str([size,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions])
+    var watch = desk.app.modules.get("watch")
+    var meter: bool = space.showing and watch != null and watch.worn
+    var key := str([size,meter,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
         key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])
@@ -132,6 +134,9 @@ func refresh() -> void:
         _mode(row,"tiled","Tiled","split","TileWindows",compact)
         _mode(row,"floating","Floating","copy","FloatWindows",compact)
         _line(row)
+        if meter:
+            var small := compact or size.x < 1370. + ids.size()*118. + (114. if _running + _unread else 0.)
+            watch.dock_button(row,self,small)
         var quiet: bool = desk.app.work_focus.active
         var focus := U.button(row,"Focus" if not compact else "",space.set_focus.bind(not quiet),U.SUN if quiet else U.GHOST,INK if quiet else U.WHITE,"moon",40,10 if not compact else 0,14,16)
         focus.custom_minimum_size.x = 40.

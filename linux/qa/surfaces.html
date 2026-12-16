@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Local app test</title>
+<style>
+:root {color-scheme: light dark}
+body {margin: 0; font: 20px system-ui}
+textarea {display: block; width: 100vw; height: 66vh; font: inherit; padding: 2em; box-sizing: border-box}
+a,button {box-sizing: border-box; display: inline-block; text-align: center; width: 48vw; line-height: 25vh; font: inherit; padding: 1em}
+</style>
+<textarea autofocus aria-label="Transfer">Bay ★ 海 123</textarea>
+<a href="#tab" target="_blank">Second tab</a>
+<button onclick="window.open('#extra', '_blank', 'popup,width=590,height=400')">New window</button>
+<script>
+const field = document.querySelector('textarea')
+const theme = matchMedia('(prefers-color-scheme: dark)')
+function update() {
+  document.title = [location.hash.slice(1) || 'Island', theme.matches ? 'dark' : 'light', field.value].join(' · ')
+}
+theme.onchange = field.oninput = window.onhashchange = update
+update()
+</script>
+</html>

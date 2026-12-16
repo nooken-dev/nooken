@@ -87,6 +87,12 @@ a deferred frame. The bridge skips pixel access and Godot texture uploads
 while hidden, even with older libraries providing only `pb_poll()`.
 F9 excludes intentional gaps in delivery from the dropped-frame count.
 
+## Clipboard and keypad
+
+Each game's Rust desktop creates one clipboard and attaches its own displays before launching clients. Standalone displays stay isolated until explicitly joined. Native Wayland selection offers carry the original MIME types. Transfers use file descriptors and stay out of the game scene, MCP and saves. A bounded, nonblocking text copy can survive the owner's exit. A new selection discards the previous copy. A password manager sensitivity hint disables the fallback. Nothing mirrors the host clipboard.
+
+Use `make -C linux/compositor check-clipboard CLIPBOARD_TEST_ARGS="--x11 --browser chrome --browser firefox"` for GTK, browser and Xwayland coverage. Use `bash linux/run.sh --test-interapp` for a round trip through the game. It also checks the appearance portal and numeric keypad. The input bridge uses the physical switch for keypad key-up and the logical symbol to align the guest XKB Num Lock modifier before key-down.
+
 ## App cursors
 
 Each private seat accepts a named `wp_cursor_shape_v1` request or a
@@ -265,7 +271,7 @@ when using a custom output directory.
   be clipped by the parent output. The app may enforce its own minimum size.
 * The game chooses the active seat. Surface hit testing uses the scene tree.
   Mouse buttons use Linux `BTN_*` codes, keys use evdev codes, and XKB tracks
-  modifiers. Each display has a local clipboard. Host clipboard integration,
+  modifiers. Participating displays share one selection. Host clipboard integration,
   native IME and hardware DMA-BUF clients remain outside this backend.
 * `pb_close` asks the active top-level window to close and allows save
   dialogs to appear. For legacy X11 clients without `WM_DELETE_WINDOW`,

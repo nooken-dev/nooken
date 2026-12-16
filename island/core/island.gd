@@ -117,6 +117,7 @@ func _boot():
     feeds.setup(self)
     add_child(monitors)
     monitors.setup(self,feeds)
+    install("watch","res://ui/watch.gd")
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
     install("pockets","res://ui/pockets.gd")
     install("postcards","res://ui/postcards.gd")
@@ -504,6 +505,11 @@ func _input(event:InputEvent):
         if mode=="" and event.alt_pressed and key>=KEY_0 and key<=KEY_9 and modules.has("keypad"):
             if key==KEY_0:open("keypad")
             else:modules.keypad.trigger(key-KEY_1)
+            consume()
+            return
+        if key==KEY_H and not event.get_modifiers_mask() and mode in ["","watch"] and not carry.source:
+            if mode=="watch":back()
+            else:open("watch")
             consume()
             return
         if key==KEY_TAB:
@@ -1101,6 +1107,7 @@ func shutdown():
     save()
     set_process(false)
     if mode=="codex" or modules.studio.prompt.desk.active():modules.studio.prompt.save_draft()
+    modules.watch.stop()
     monitors.shutdown()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()

@@ -16,6 +16,7 @@ const CHAPTERS := [
             ["Click / E", "Use a prop or talk to a neighbour."],
             ["Right click / F", "Inspect an object and see its actions."],
             ["Tab", "Open or put away your phone."],
+            ["H", "Check Puffin Watch for CPU, memory and disk space."],
             ["Esc", "Go back, free your hands or open settings."]
         ]
     },

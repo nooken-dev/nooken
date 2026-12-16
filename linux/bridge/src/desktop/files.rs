@@ -53,10 +53,10 @@ fn managed_config(binary: &Path) -> Result<PathBuf, String> {
 }
 
 pub(super) fn available(home: &Path) -> bool {
-    executable(home).is_some() && browser_portal_available()
+    executable(home).is_some() && app_portal_available()
 }
 
-pub(super) fn browser_portal_available() -> bool {
+pub(super) fn app_portal_available() -> bool {
     // Even without Nautilus, route requests to the game's embedded chooser.
     // Never let the browser discover the surrounding desktop's portal.
     runnable(Path::new(DBUS)) && runnable(Path::new(PYTHON))
@@ -100,18 +100,22 @@ pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
     Ok(cmd)
 }
 
-pub(super) fn browser_command(binary: &Path) -> Command {
-    let mut cmd = bus();
+pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
+    let mut cmd = private_bus(binary)?;
+    cmd.env_remove("PUFFIN_APP_INSTALLED");
     cmd.args([
-        "--",
         PYTHON,
         "-I",
         "-B",
         "-c",
-        include_str!("app_portal.py"),
+        concat!(
+            include_str!("appearance.py"),
+            "\n",
+            include_str!("app_portal.py")
+        ),
     ])
     .arg(binary);
-    cmd
+    Ok(cmd)
 }
 
 pub(super) fn environment(command: &mut Command) {
@@ -166,7 +170,7 @@ impl Pipe {
         Ok(pipe)
     }
 
-    fn queue(&mut self, value: &Value) -> Result<(), String> {
+    pub(super) fn queue(&mut self, value: &Value) -> Result<(), String> {
         let line = serde_json::to_vec(value).map_err(|_| PIPE_ERROR)?;
         if line.len() >= RESULT
             || self.pending.len() + line.len() >= 2 * RESULT
@@ -296,7 +300,7 @@ pub(super) struct Picker {
 }
 
 impl Picker {
-    fn start(api: Rc<Api>, request: &Value) -> Result<Self, String> {
+    fn start(api: Rc<Api>, request: &Value, theme: super::theme::Theme) -> Result<Self, String> {
         if !valid(request) {
             return Err(BAD_REQUEST.into());
         }
@@ -314,8 +318,18 @@ impl Picker {
         let home = dirs::home_dir().ok_or(NO_FILES)?;
         let binary = executable(&home).ok_or(NO_FILES)?;
         let mut cmd = private_bus(&binary)?;
-        cmd.args([PYTHON, "-I", "-B", "-c", include_str!("nautilus.py")])
-            .arg(binary);
+        cmd.args([
+            PYTHON,
+            "-I",
+            "-B",
+            "-c",
+            concat!(
+                include_str!("appearance.py"),
+                "\n",
+                include_str!("nautilus.py")
+            ),
+        ])
+        .arg(binary);
         let mut client = Client::display(api, Launch::parse("nautilus")?, "Files", w, h)?;
         let socket = Client::label(&client.server, client.api.socket);
         if socket.is_empty() {
@@ -323,6 +337,7 @@ impl Picker {
         }
         display_environment(&mut cmd, socket, None);
         environment(&mut cmd);
+        theme.configure(&mut cmd, true);
         client
             .launch
             .configure(&mut cmd, &[], &home, None, &home)
@@ -364,7 +379,8 @@ impl Desktop {
             if self.api.is_none() {
                 self.api = Some(Rc::new(Api::load()?));
             }
-            let dialog = Picker::start(self.api.as_ref().unwrap().clone(), &request)?;
+            let dialog =
+                Picker::start(self.api.as_ref().unwrap().clone(), &request, self.app_theme)?;
             self.blur();
             self.picker = Some(dialog);
             return Ok(json!({"status":"pending"}));

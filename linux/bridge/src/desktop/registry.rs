@@ -103,7 +103,12 @@ impl Registry {
     }
 }
 
-pub(super) fn command(entry: &Entry) -> Result<Command, String> {
+pub(super) fn command(entry: &Entry, portal: bool) -> Result<Command, String> {
+    if portal {
+        let mut cmd = super::files::app_command(&entry.binary)?;
+        cmd.env("PUFFIN_APP_INSTALLED", "1").args(&entry.args);
+        return Ok(cmd);
+    }
     // GApplication and other single-instance clients must register against a
     // private bus. Executable and argv come only from local desktop metadata.
     let dbus = Path::new("/usr/bin/dbus-run-session");

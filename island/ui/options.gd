@@ -5,6 +5,8 @@ const U = preload("res://ui/paint.gd")
 const Guide = preload("res://options/guide.gd")
 const WEATHER := ["Clear", "Rain", "Snow"]
 const LIGHTS := ["Day", "Sunset", "Night", "Local time"]
+const APP_THEMES := ["Dark", "Light", "Default"]
+const APP_MODES := ["dark", "light", "system"]
 const QUALITY := ["Light", "Balanced", "High", "Ultra"]
 const DETAIL := [
     "Fast anti-aliasing and simpler shadows",
@@ -38,6 +40,7 @@ func setup(controller) -> void:
     app = controller
     db = app.db
     ui = app.ui
+    if supports_themes(): set_theme_index(theme_index())
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail
@@ -126,6 +129,24 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
     return content
 
 
+func supports_themes() -> bool:
+    return db.native.has_method("set_app_theme")
+
+
+func theme_index() -> int:
+    return maxi(0,APP_MODES.find(db.settings.get("app_theme","dark")))
+
+
+func set_theme_index(index: int) -> bool:
+    if not supports_themes() or index < 0 or index >= APP_MODES.size(): return false
+    var mode: String = APP_MODES[index]
+    var result: Variant = JSON.parse_string(db.native.set_app_theme(mode))
+    if not result is Dictionary or result.get("theme") != mode:
+        return false
+    db.settings.app_theme = mode
+    return true
+
+
 func settings(_args: Dictionary) -> void:
     _banks.clear()
     _switches.clear()
@@ -149,7 +170,13 @@ func settings(_args: Dictionary) -> void:
     _switch(display, "fullscreen", "Full screen", "F11 toggles full screen.")
     var right := U.sheet(body, U.WHITE, 24, 18, 16, 0)
     U.stretch(right)
-    var sound := U.col(right, 10)
+    var sound := U.col(right, 9 if supports_themes() else 10)
+    if supports_themes():
+        _heading(sound, "moon", "App theme")
+        _choices(sound,"app_theme",APP_THEMES,theme_index())
+        for button in _banks.app_theme:
+            button.tooltip_text = "Apps and sites that follow the system use this theme. Default lets apps choose."
+        U.gap(sound)
     _heading(sound, "volume", "Sound")
     _level(sound, "effects", "Actions and footsteps")
     _level(sound, "ambience", "Sea, birds and weather")
@@ -225,6 +252,13 @@ func _paint_choices(key: String, selected: int) -> void:
 
 
 func _choose(key: String, index: int) -> void:
+    if key == "app_theme":
+        if not set_theme_index(index):
+            app.toast("Couldn’t update the app theme.","help")
+            return
+        _paint_choices(key,index)
+        db.remember()
+        return
     if key == "lighting":
         db.settings.lighting = LIGHTS[index]
     elif key == "weather":

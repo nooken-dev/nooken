@@ -19,8 +19,8 @@ PRESENTATION := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stab
 
 all: $(OUT)/libpuffin_wayland.so
 
-$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h $(OUT)/cursor-shape-v1-protocol.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c flat_shm.c private_x11.c private_cursor.c $(OUT)/presentation-time.c $(LDLIBS)
+$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h private_clipboard.c private_clipboard.h $(OUT)/cursor-shape-v1-protocol.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c flat_shm.c private_x11.c private_cursor.c private_clipboard.c $(OUT)/presentation-time.c $(LDLIBS)
 
 $(OUT)/xdg-shell-protocol.h:
 	mkdir -p $(OUT)
@@ -38,4 +38,12 @@ $(OUT)/presentation-time.c: $(PRESENTATION)
 	mkdir -p $(OUT)
 	wayland-scanner private-code $< $@
 
-.PHONY: all
+$(OUT)/test_clipboard_core: test_clipboard_core.c private_clipboard.c private_clipboard.h puffin_wayland.h
+	mkdir -p $(OUT)
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ test_clipboard_core.c private_clipboard.c $(LDLIBS)
+
+check-clipboard: $(OUT)/test_clipboard_core $(OUT)/libpuffin_wayland.so
+	$(OUT)/test_clipboard_core
+	/usr/bin/python3 test_clipboard.py $(OUT)/libpuffin_wayland.so $(CLIPBOARD_TEST_ARGS)
+
+.PHONY: all check-clipboard

@@ -43,6 +43,8 @@ static func _sky(game) -> Dictionary:
 static func _graphics(game) -> Dictionary:
     var quality := clampi(int(game.db.settings.get("quality",2)),0,Options.QUALITY.size()-1)
     var result := {"quality":Options.QUALITY[quality]}
+    if game.modules.options.supports_themes():
+        result.app_theme = Options.APP_THEMES[game.modules.options.theme_index()]
     for key in DISPLAY_FLAGS: result[key] = game.modules.options._flag(key)
     result.distance_blur_active = (quality >= 2 and result.focus and not game.stage.editing
         and not game.stage.light.compatibility and not game.stage.light.room)
@@ -57,8 +59,12 @@ static func _sound(game) -> Dictionary:
     result.switch = Switches.TITLES[maxi(0,index)]
     return result
 
+const Watch = preload("res://people/wristwatch.gd")
+
+
 static func _outfit(game) -> Dictionary:
-    var result := {"visor":game.stage.player.visor_equipped}
+    var result := {"visor":game.stage.player.visor_equipped,
+        "watch":game.modules.watch.worn, "watch_band":Watch.STRAPS[game.modules.watch.band]}
     for key in Wardrobe.NAMES:
         var options: Array = Wardrobe.NAMES[key]
         result[key] = options[posmod(int(game.db.settings.get(key,0)),options.size())]
@@ -79,8 +85,9 @@ static func _settings(game) -> Dictionary:
     result.outfit = _outfit(game)
     result.radio = _radio(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
-        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "stations":Deck.NAMES,
+        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "watch_band":Watch.STRAPS, "stations":Deck.NAMES,
         "playlists":Deck.LISTS, "tracks":Deck.TRACKS}
+    if game.modules.options.supports_themes(): result.choices.app_theme = Options.APP_THEMES
     return result
 
 static func _save(game, result: Dictionary) -> Dictionary:
@@ -113,15 +120,21 @@ static func _set_sky(game, args: Dictionary, weather: bool) -> Dictionary:
 
 static func _set_graphics(game, args: Dictionary) -> Dictionary:
     if not args: return {"error":"Supply one or more graphics settings."}
+    var theme := -1
     var quality := -1
     for key in args:
         if key == "quality":
             quality = _choice(args.quality,Options.QUALITY)
             if quality < 0: return {"error":"Choose Light, Balanced, High or Ultra."}
+        elif key == "app_theme":
+            theme = _choice(args.app_theme,Options.APP_THEMES)
+            if theme < 0: return {"error":"Choose Dark, Light or Default."}
         elif key not in DISPLAY_FLAGS or not args[key] is bool:
             return {"error":"Use a supported graphics switch and a boolean value."}
     # Each toggle has platform-specific side effects (VSync, F11, FPS label).
     var options = game.modules.options
+    if theme >= 0 and not options.set_theme_index(theme):
+        return {"error":"This desktop could not update the Linux app theme."}
     if quality >= 0: game.db.settings.quality = quality
     for key in DISPLAY_FLAGS:
         if args.has(key) and args[key] != options._flag(key): options._toggle(key)
@@ -153,7 +166,7 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
     return _save(game,_sound(game))
 
 static func _set_outfit(game, args: Dictionary) -> Dictionary:
-    if not args: return {"error":"Supply clothing, appearance or visor settings."}
+    if not args: return {"error":"Supply clothing, appearance, watch or visor settings."}
     if game.mode == "style" or game.trail.any(func(page): return page[0] == "style"):
         return {"error":"Finish the current outfit draft first."}
     var changes := {}
@@ -163,6 +176,11 @@ static func _set_outfit(game, args: Dictionary) -> Dictionary:
             if not args.visor and game.stage.player.visor_equipped and (desk.spatial.busy() or
                     desk.mode in [desk.Mode.EDIT,desk.Mode.PICK] or (desk.mode == desk.Mode.USE and not desk.close_up)):
                 return {"error":"Leave the spatial screen before removing the headset."}
+        elif key == "watch" and args.watch is bool: continue
+        elif key == "watch_band":
+            var strap := _choice(args.watch_band,Watch.STRAPS)
+            if strap < 0: return {"error":"Unknown watch band. Read puffin_settings for the available names."}
+            changes.watch_band = strap
         elif Wardrobe.NAMES.has(key):
             var index := _choice(args[key],Wardrobe.NAMES[key])
             if index < 0: return {"error":"Unknown appearance. Read puffin_settings for the available names."}
@@ -172,6 +190,9 @@ static func _set_outfit(game, args: Dictionary) -> Dictionary:
     if changes.has("outfit"): game.stage.player.set_style(changes.outfit)
     if changes: game.stage.features()
     if args.has("visor"): game.set_visor(args.visor,false)
+    if args.has("watch") or changes.has("watch_band"):
+        var watch = game.modules.watch
+        watch.equip(args.get("watch",watch.worn),changes.get("watch_band",-1),false)
     return _save(game,_outfit(game))
 
 static func _radio_key(value, entries: Dictionary) -> String:

@@ -4,6 +4,7 @@
 #include "puffin_wayland.h"
 #include "flat_shm.h"
 #include "private_cursor.h"
+#include "private_clipboard.h"
 #include "private_x11.h"
 
 #include <drm_fourcc.h>
@@ -72,6 +73,7 @@ struct server {
     struct wlr_scene_output *scene_output;
     struct wlr_seat *seat;
     struct private_cursor *cursor;
+    struct clipboard_peer clipboard;
     struct wlr_keyboard keyboard;
     bool have_keyboard, focused, mapped_once, painting, failed, destroying;
     bool minimize_requested, covered, deferred, terminal_grid;
@@ -505,8 +507,12 @@ static void decorate(struct wl_listener *listener, void *data) {
 static void selection(struct wl_listener *listener, void *data) {
     struct server *s = wl_container_of(listener, s, selection);
     struct wlr_seat_request_set_selection_event *ev = data;
-    // Local copy/paste only. No clipboard is shared with the host OS.
-    wlr_seat_set_selection(s->seat, ev->source, ev->serial);
+    clipboard_request(&s->clipboard, s->seat, ev, s->focused);
+}
+
+int pb_clipboard_join(void *server, void *clipboard) {
+    struct server *s = server;
+    return s && clipboard_join(&s->clipboard, s->seat, clipboard);
 }
 
 static bool setup_seat(struct server *s) {
@@ -659,6 +665,7 @@ static int dispatch(struct server *s, bool covered) {
                 elapsed + 500000 >= interval)
             wlr_output_send_frame(s->output);
     }
+    clipboard_dispatch(&s->clipboard);
     if (!covered) private_cursor_dispatch(s->cursor);
     wl_display_flush_clients(s->display);
     // A tray app can unmap without destroying its toplevel. Once the host
@@ -818,6 +825,21 @@ void pb_scroll(void *server, double dx, double dy) {
     wl_display_flush_clients(s->display);
 }
 
+void pb_set_num_lock(void *server, int enabled) {
+    struct server *s = server;
+    if (!s || !s->focused) return;
+    struct wlr_keyboard *kb = &s->keyboard;
+    xkb_mod_index_t index = xkb_keymap_mod_get_index(kb->keymap, XKB_MOD_NAME_NUM);
+    if (index >= 32) return;
+    uint32_t mask = UINT32_C(1) << index;
+    struct wlr_keyboard_modifiers mods = kb->modifiers;
+    if (!!(mods.locked & mask) == !!enabled) return;
+    // Send the modifier before the key, without injecting a Num Lock shortcut.
+    mods.locked = enabled ? mods.locked | mask : mods.locked & ~mask;
+    wlr_keyboard_notify_modifiers(kb, mods.depressed, mods.latched, mods.locked, mods.group);
+    wlr_seat_keyboard_notify_modifiers(s->seat, &kb->modifiers);
+}
+
 void pb_key(void *server, int code, int down) {
     struct server *s = server;
     if (!s || !s->focused || code <= 0 || code > KEY_MAX) return;
@@ -835,6 +857,9 @@ void pb_key(void *server, int code, int down) {
     struct wlr_keyboard_modifiers previous = kb->modifiers;
     wlr_keyboard_notify_key(kb, &event);
     wlr_seat_keyboard_notify_key(s->seat, event.time_msec, event.keycode, event.state);
+    if (down && (code == KEY_C || code == KEY_X || code == KEY_INSERT) &&
+            (wlr_keyboard_get_modifiers(kb) & WLR_MODIFIER_CTRL))
+        clipboard_shortcut(&s->clipboard);
     if (memcmp(&previous, &kb->modifiers, sizeof(previous)) != 0)
         wlr_seat_keyboard_notify_modifiers(s->seat, &kb->modifiers);
     // Send the complete key + modifiers now so the client can paint while
@@ -873,6 +898,7 @@ void pb_destroy(void *server) {
     s->destroying = true;
     s->main = s->top = NULL;
     release_frame(s);
+    clipboard_leave(&s->clipboard);
     private_cursor_destroy(s->cursor);
     if (s->display) wl_display_destroy_clients(s->display);
 #if PB_HAVE_X11

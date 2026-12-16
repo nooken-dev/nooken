@@ -13,6 +13,12 @@ void *pb_create(int width, int height);
  * Consumers must opt in. Existing RGBA callers remain unchanged. */
 void *pb_create_bgra(int width, int height);
 const char *pb_socket(void *server);
+/* Optional, session-local Wayland clipboard. Join displays before launching
+ * clients. pb_destroy leaves automatically. Destroying a session detaches any
+ * remaining displays and discards its in-memory selection. No host access. */
+void *pb_clipboard_create(void);
+int pb_clipboard_join(void *server, void *clipboard); /* 1 success, 0 failure */
+void pb_clipboard_destroy(void *clipboard);
 /* Optional Linux X11 compatibility. pb_xdisplay reserves the endpoint but
  * starts Xwayland only on the first connection. Pass both borrowed strings
  * to the child as DISPLAY and XAUTHORITY, or neither when unavailable. */
@@ -56,6 +62,8 @@ unsigned long long pb_cursor(void *server, unsigned long long known,
                              struct pb_cursor_info *out);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
+/* Match the host's keypad mode before delivering the physical key. */
+void pb_set_num_lock(void *server, int enabled);
 void pb_key(void *server, int evdev_code, int down);
 void pb_close(void *server); /* keep polling for save dialogs. Legacy X11 without WM_DELETE_WINDOW disconnects. */
 void pb_destroy(void *server);

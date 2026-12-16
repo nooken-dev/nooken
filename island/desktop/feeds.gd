@@ -2,6 +2,9 @@ extends Node
 ## A player-approved window lives only in this game session. Geometry and
 ## input are in the cropped client coordinate system, independent of DPI.
 const Stats=preload("res://desktop/stats.gd")
+# Extra information for the nested Wayland keyboard (linux/bridge/src/desktop.rs).
+const VK_KP_ENTER := 0x10d
+const MOD_KP_NAV := 1 << 4
 const VK={
     KEY_ESCAPE:27,KEY_TAB:9,KEY_BACKSPACE:8,KEY_ENTER:13,KEY_KP_ENTER:13,
     KEY_INSERT:45,KEY_DELETE:46,KEY_HOME:36,KEY_END:35,KEY_PAGEUP:33,KEY_PAGEDOWN:34,
@@ -179,6 +182,17 @@ func _send_key(id:int,event:InputEventKey)->bool:
     var keycode:=virtual_key(event.keycode)
     if not keycode:keycode=virtual_key(event.physical_keycode)
     var mods:=(1 if event.shift_pressed else 0)|(2 if event.ctrl_pressed else 0)|(4 if event.alt_pressed else 0)|(8 if event.meta_pressed else 0)
+    if nested:
+        # Godot reports the actual keypad switch separately from the logical
+        # symbol. Keep the switch stable if Num Lock changes before key-up.
+        var physical: int = event.physical_keycode if event.physical_keycode else event.keycode
+        if physical == KEY_KP_ENTER:
+            keycode = VK_KP_ENTER
+        elif (physical >= KEY_KP_0 and physical <= KEY_KP_9) or physical == KEY_KP_PERIOD:
+            keycode = virtual_key(physical)
+            if event.keycode in [KEY_INSERT, KEY_END, KEY_DOWN, KEY_PAGEDOWN, KEY_LEFT, KEY_CLEAR,
+                    KEY_RIGHT, KEY_HOME, KEY_UP, KEY_PAGEUP, KEY_DELETE]:
+                mods |= MOD_KP_NAV
     return native.desktop_key(id,keycode,event.unicode,event.pressed,mods,event.echo)
 
 func type_text(id:int,text:String)->bool:
