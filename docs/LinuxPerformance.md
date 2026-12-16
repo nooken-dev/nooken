@@ -10,6 +10,34 @@ On integrated Linux graphics, Light budgets as many pixels as a 1152 × 648 scen
 
 Use **F11** for game fullscreen. **Super + F** fills the game with the selected app and skips covered 3D rendering. **Super + P** also suspends island simulation and audio and releases most 3D render targets. Apps keep running. See [the Linux controls](DesktopKeys.md) for the WSLg equivalents.
 
+### Measurements on Intel UHD 770
+
+[The measurements](../evidence/desktop/intel-uhd770.json) come from a Core i5-12500TE running Omarchy 4.6.0, Hyprland 0.57.2, Mesa 26.3.1 and Godot 4.8 Forward+ on 16 December 2026. Each run used a clean test island and the same seven-second sequence of walking, sprinting and rotating. VSync was off. The display refreshes at 60 Hz. Godot can finish more than 60 frames in a second.
+
+| Walk | Window | Island | Game FPS | p95 frame | Median GPU |
+| --- | --- | --- | ---: | ---: | ---: |
+| Original Light | 3816 × 2110 | 3816 × 2110 | 11.6 | 87.5 ms | 84.4 ms |
+| Light, tiled | 3816 × 2110 | 1162 × 642 | 56.8 | 19.2 ms | 11.0 ms |
+| Light, fullscreen | 3840 × 2160 | 1152 × 648 | 60.7 | 17.1 ms | 11.0 ms |
+| Balanced, tiled | 3816 × 2110 | 1452 × 803 | 30.4 | 34.3 ms | 31.7 ms |
+
+The old Light preset shaded the full 8 million pixels and submitted about 2.7 million primitives per frame. The tiled Light run submitted 0.87 million. With a fresh Mesa shader cache, the longest frame during the walk went from 556 ms before preloading the falls to 25 ms in the installed build. This moves compilation into startup. The walking times exclude loading.
+
+| Firefox scrolling a local page | Browser updates/s | Median key response |
+| --- | ---: | ---: |
+| Original tiled player | 11.1 | 171.7 ms |
+| Updated tiled player | 55.0 | 31.7 ms |
+| Updated fullscreen player | 60.1 | 28.1 ms |
+| Fullscreen player, Focus and browser filling 4K | 59.9 | 18.4 ms |
+
+The first three runs used the same 1748 × 919 Firefox window beside the island. The old player stayed tiled when Hyprland kept its maximized state. The patched engine lets the compositor honor the fullscreen request. Firefox timing counts distinct app frames received by the game. Each key probe waits for a changed page title and a new frame. The median covers 12 probes per layout. The 95th percentile between app updates was 27.8 ms tiled and 30.4 ms fullscreen with the island visible. Focus reduced it to about 16.7 ms. The software timings exclude panel scanout.
+
+An independent test varied the background resolution in one scrolling session. With a 960 × 540 background the game ran at 68.5 FPS but delivered only 34.3 browser updates/s. Restarting a 60 Hz timer after each late frame lost every other tick. Preserving the output deadline delivered 59.8 updates/s at 66.6 game FPS. The [GTK test](../linux/compositor/test_coverage.py) also covers an output at 60 Hz polled 68 times/s, plus visible and covered windows at 160 Hz.
+
+In the offline OpenCode test, Foot displayed all 60 unsent characters. Median key-to-glyph times were 16.4 ms beside the island, 5.0 ms in Focus and 10.0 ms with the app filling 4K in Focus. No provider was contacted.
+
+### Repeat the Intel checks
+
 To reproduce, run these separately on the target desktop with the [patched Wayland engine](Linux.md#optional-godot-48-wayland-fixes). Each opens a disposable island. The browser measurements use a local scrolling page. The OpenCode test uses an offline draft and requires user and network namespaces.
 
 ```sh
