@@ -90,6 +90,7 @@ struct server {
     struct flat_shm *flat;
     pixman_box32_t damage;
     uint64_t last_frame_ns, next_frame_ns;
+    uint64_t typing_until_ns, typing_serial, last_wait_ns;
     struct wl_listener new_xdg, decorate, selection, frame, presented;
     struct wl_list windows;
     struct window *main, *top;

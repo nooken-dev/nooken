@@ -11,7 +11,7 @@ mod clipboard;
 mod codex_events;
 #[path = "desktop/cursor.rs"]
 mod cursor;
-#[cfg(feature = "opencode-qa")]
+#[cfg(any(feature = "opencode-qa", feature = "typing-qa"))]
 #[path = "desktop/draft_probe.rs"]
 mod draft_probe;
 #[path = "desktop/files.rs"]
@@ -49,6 +49,7 @@ type Present = unsafe extern "C" fn(Server, *mut c_void, *mut c_void, i32, i32) 
 type Flag = unsafe extern "C" fn(Server, i32);
 type Pair = unsafe extern "C" fn(Server, i32, i32);
 type Motion = unsafe extern "C" fn(Server, f64, f64);
+type Bounds = unsafe extern "C" fn(Server, u64, *mut i32) -> i32;
 type Poll = unsafe extern "C" fn(Server) -> i32;
 type Label = unsafe extern "C" fn(Server) -> *const c_char;
 
@@ -56,6 +57,7 @@ struct Api {
     create: Create,
     bgra: bool,
     present: Option<Present>,
+    bounds: Option<Bounds>,
     cursor: Option<cursor::Api>,
     clipboard: Option<clipboard::Clipboard>,
     windows: Option<windows::Api>,
@@ -125,6 +127,7 @@ impl Api {
                 poll_covered: lib.get::<Poll>(b"pb_poll_covered\0").map_or(poll, |f| *f),
                 take_minimize: sym!("take_minimize"),
                 frame: sym!("frame"),
+                bounds: lib.get::<Bounds>(b"pb_damage\0").ok().map(|s| *s),
                 resize: sym!("resize"),
                 focus: sym!("focus"),
                 set_num_lock: lib.get::<Flag>(b"pb_set_num_lock\0").ok().map(|s| *s),
@@ -150,6 +153,7 @@ pub(crate) struct Commit<'a> {
     pub height: i32,
     pub sequence: u64,
     pixels: &'a [u8],
+    damage: Option<pixels::Damage>,
     bgra: bool,
 }
 
@@ -685,6 +689,19 @@ impl Client {
             if self.serial != 0 && !restored {
                 self.dropped += serial.saturating_sub(self.serial).saturating_sub(1);
             }
+            let damage = self
+                .api
+                .bounds
+                .filter(|_| !restored && self.size == (w, h))
+                .and_then(|bounds| {
+                    let mut rect = [0; 4];
+                    // The same client still holds this frame. The optional ABI
+                    // writes exactly four bounds for the current output serial.
+                    if bounds(self.server, serial, rect.as_mut_ptr()) == 0 {
+                        return None;
+                    }
+                    pixels::Damage::checked((w, h), rect, self.serial, serial)
+                });
             self.size = (w, h);
             self.serial = serial;
             self.frames += 1;
@@ -692,6 +709,7 @@ impl Client {
                 width: w,
                 height: h,
                 sequence: self.frames,
+                damage,
                 bgra: self.api.bgra,
                 pixels: std::slice::from_raw_parts(pixels, (w * h * 4) as usize),
             })
@@ -840,6 +858,11 @@ impl Desktop {
         argument: &str,
     ) -> Result<Value, String> {
         match action {
+            #[cfg(feature = "typing-qa")]
+            "qa_letters" if std::env::var_os("PUFFIN_WORKSPACE_QA").is_some() => {
+                let c = self.input(slot).ok_or(GONE)?;
+                return Ok(json!({"letters":draft_probe::letters(c).ok_or(GONE)?}));
+            }
             #[cfg(feature = "opencode-qa")]
             "qa_draft" if std::env::var_os("PUFFIN_QA_OPENCODE_EXE").is_some() => {
                 let c = self.input(slot).ok_or(GONE)?;
@@ -1127,6 +1150,20 @@ impl Desktop {
     }
 
     pub(crate) fn frame(&mut self, slot: i64) -> VarArray {
+        self.packet(slot, None)
+    }
+
+    pub(crate) fn texture_frame(&mut self, slot: i64, previous: i64) -> VarArray {
+        if previous == 0
+            && let Some(client) = self.client(slot)
+        {
+            // Missing texture or failed GPU copy. Replay even a static buffer.
+            client.serial = 0;
+        }
+        self.packet(slot, Some(previous))
+    }
+
+    fn packet(&mut self, slot: i64, sequence: Option<i64>) -> VarArray {
         let start = Instant::now();
         // One reusable staging array per desktop. Godot uses copy-on-write
         // if a queued draw or another client still references these bytes.
@@ -1136,18 +1173,38 @@ impl Desktop {
             return VarArray::default();
         };
         let mut payload = previous.unwrap_or_default();
-        if payload.len() != commit.pixels.len() {
-            payload.resize(commit.pixels.len());
+        // Check both counters. Private Wayland output serials can skip
+        // independently of texture frames consumed by the game.
+        let damage = commit
+            .damage
+            .filter(|_| sequence.is_some_and(|n| n > 0 && n as u64 + 1 == commit.sequence));
+        let len = damage.map_or(commit.pixels.len(), pixels::Damage::len);
+        if payload.len() != len {
+            payload.resize(len);
         }
-        commit.copy_rgba(payload.as_mut_slice());
+        if let Some(area) = damage {
+            area.copy(
+                commit.pixels,
+                commit.width,
+                payload.as_mut_slice(),
+                commit.bgra,
+            );
+        } else {
+            commit.copy_rgba(payload.as_mut_slice());
+        }
         // No presentation clock from the client. The overlay skips this sentinel.
-        let packet = varray![
+        let mut packet = varray![
             Vector2i::new(commit.width, commit.height),
             &payload,
             commit.sequence as i64,
             -2_000_000i64,
             start.elapsed().as_micros() as i64
         ];
+        if let Some(area) = damage {
+            packet.push(
+                &Rect2i::from_components(area.x, area.y, area.width, area.height).to_variant(),
+            );
+        }
         self.upload = Some(payload);
         packet
     }

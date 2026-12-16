@@ -11,6 +11,7 @@ var _feeds
 var _enabled := true
 var _saved_limit := 0
 var _active_limit := 0
+var _typing_until := 0
 var _restore_sync := false
 
 func setup(feeds) -> void:
@@ -45,6 +46,7 @@ func _eligible(id: int) -> bool:
 # Focus only changes the clock. Releasing and reacquiring the same surface
 # would force a Vulkan redraw while its final Wayland buffer is still busy.
 func focus_changed(quiet: bool) -> void:
+    _typing_until = 0
     if slot<0: return
     if Engine.max_fps!=_active_limit: _saved_limit = Engine.max_fps
     var hz := DisplayServer.screen_get_refresh_rate(_feeds.get_window().current_screen)
@@ -54,7 +56,17 @@ func focus_changed(quiet: bool) -> void:
     if quiet: _active_limit = _saved_limit
     Engine.max_fps = _active_limit
 
+# While Direct owns the surface there is no GPU render loop. Sample the
+# seat sooner between letters, respecting any user-specified frame limit.
+func typing_burst(until: int) -> void:
+    if slot<0 or Engine.max_fps!=_active_limit or _saved_limit>0: return
+    _typing_until = until
+    _active_limit = 660
+    Engine.max_fps = _active_limit
+
+
 func stop() -> void:
+    _typing_until = 0
     if slot<0: return
     var last := slot
     slot = -1
@@ -67,6 +79,8 @@ func stop() -> void:
 
 func update(covered: int) -> int:
     if not _available: return -1
+    if _typing_until and Time.get_ticks_usec() >= _typing_until:
+        focus_changed(_feeds.app.work_focus.active)
     var id: int = _feeds.active
     if slot>=0 and slot!=id: stop()
     if Time.get_ticks_msec()<_retry or not _eligible(id) or covered & (1<<id):

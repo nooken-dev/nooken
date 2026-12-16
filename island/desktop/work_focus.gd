@@ -87,11 +87,16 @@ func enter() -> void:
 # A key or click can reach an otherwise idle client just after a poll.
 # Briefly check its private socket more often, without redrawing unchanged
 # frames or increasing the virtual output refresh rate. Never boost motion.
-func input_burst() -> void:
-    if not active or not OS.low_processor_usage_mode: return
+func input_burst(typing := false) -> void:
+    # Stay alert across a short gap between letters, then restore idle pacing.
+    var until := Time.get_ticks_usec() + (150000 if typing else 32000)
+    if not active:
+        if typing: _game.feeds.direct.typing_burst(until)
+        return
+    if not OS.low_processor_usage_mode: return
     if not _burst_until: _normal_sleep = OS.low_processor_usage_mode_sleep_usec
-    _burst_until = Time.get_ticks_usec()+32000
-    OS.low_processor_usage_mode_sleep_usec = mini(2000,_normal_sleep)
+    _burst_until = maxi(_burst_until, until)
+    OS.low_processor_usage_mode_sleep_usec = mini(1500,_normal_sleep)
 
 
 func end_burst(now := 0) -> void:

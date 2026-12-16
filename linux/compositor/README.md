@@ -59,6 +59,32 @@ removes its authority file, even when cancelled during startup. Set
 rapid GTK window destruction can produce XCB BadWindow (code 3) messages
 while the window manager handles pending property updates.
 
+## Keyboard and texture updates
+
+The seat flushes key events immediately. For a focused, visible editor the
+next poll can wait briefly for the buffer containing the new letter. The
+4 ms deadline starts when a printable key, Backspace or Delete is delivered.
+Polling the Wayland event loop uses only whole milliseconds left in that
+budget. It stops on a new output serial or after eight dispatches. The wait
+has a 24 ms cooldown. Rendering a buffer and callbacks can still take time.
+Shortcuts, releases and covered clients do not request this wait.
+
+`pb_damage(server, serial, bounds)` returns the bounding rectangle of
+the current composite, in output pixels. Right and bottom are exclusive.
+It is relative to the **previous scene commit**. Never reuse it across
+a skipped commit, a different output size, an unbound texture or a return
+from direct display. Missing bounds or an older library require a full copy.
+
+The Linux [bridge](../bridge/src/desktop.rs) checks that both the Wayland
+serial and the game's texture sequence are contiguous. For changes of at
+most a quarter of the surface it copies only the affected rows to RGBA.
+[WindowTexture](../../island/desktop/window_texture.gd) uploads that region
+and copies it into the persistent GPU texture. A full frame updates the
+storage directly. The game explicitly queues canvas redraws in Focus.
+Unsupported renderers and failed copies fall back to ImageTexture. Use
+`PUFFIN_WINDOW_DAMAGE=0` for comparison. These are CPU-composited
+Wayland buffers with GPU texture uploads. No desktop readback is needed.
+
 ## Visible and covered displays
 
 Each private output advertises `PUFFIN_APP_HZ` in the range 30–240 Hz.
