@@ -28,7 +28,9 @@ pub(super) fn configure(
     home: &Path,
     args: &mut Cow<'_, [&'static str]>,
 ) -> Option<Events> {
-    if kind != "codex" || !args.ends_with(&["--execute", "codex"]) {
+    if kind != "codex"
+        || !(args.ends_with(&["--execute", "codex"]) || args.ends_with(&["--", "codex"]))
+    {
         return None;
     }
     configure_terminal(
@@ -52,7 +54,9 @@ fn configure_terminal(
     // Follow the agent's lifetime, and remove the locale-dependent prefix.
     let args = args.to_mut();
     args.retain(|s| *s != "--hold");
-    args.insert(0, "--dynamic-title-mode=replace");
+    if args.ends_with(&["--execute", "codex"]) {
+        args.insert(0, "--dynamic-title-mode=replace");
+    }
     args.extend(["-c", r#"tui.terminal_title=["app-name","status"]"#]);
     Some(Events::default())
 }
@@ -119,6 +123,17 @@ mod tests {
             assert!(configure_terminal(&mut args, home, &search, OsStr::new("1")).is_none());
             assert_eq!(args.as_ref(), original);
         }
+        let mut foot = Cow::Borrowed(&["--hold", "--", "codex"][..]);
+        assert!(configure_terminal(&mut foot, home, bin.as_os_str(), OsStr::new("1")).is_some());
+        assert_eq!(
+            foot.as_ref(),
+            &[
+                "--",
+                "codex",
+                "-c",
+                r#"tui.terminal_title=["app-name","status"]"#
+            ]
+        );
         assert!(configure_terminal(&mut args, home, bin.as_os_str(), OsStr::new("1")).is_some());
         assert_eq!(
             args.as_ref(),
