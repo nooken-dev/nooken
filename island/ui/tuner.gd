@@ -267,6 +267,7 @@ func _tick(dt):
     if _check_save>0.:
         _check_save-=dt
         if _check_save<=0.:db.remember()
+    if app.work_focus.active:return
     _next_scan-=dt
     _wind_timer-=dt
     if _next_scan<=0.:

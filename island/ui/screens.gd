@@ -163,7 +163,7 @@ func _tick(dt:float):
             for id in flying:
                 if id!=linked and app.stage.nodes.has(id):_paint(id)
     if mirroring():
-        _live_tick(dt)
+        if not app.work_focus.active:_live_tick(dt)
         return
     if not pending:return
     var bytes:PackedByteArray=db.native.read_screen()

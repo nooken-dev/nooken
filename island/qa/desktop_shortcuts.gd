@@ -1,0 +1,452 @@
+extends "res://qa/managed_windows.gd"
+## The Wayland clients run on private displays. Send keys only to this test
+## viewport, never to a desktop application outside the disposable island.
+const SUPER := KEY_MASK_META
+const SHIFT := KEY_MASK_SHIFT
+const CTRL := KEY_MASK_CTRL
+const ALT := KEY_MASK_ALT
+const ALIAS := CTRL | ALT
+var _draw_gpu := PackedFloat64Array()
+var _viewport: RID
+
+
+func _event(code: int, down: bool, mask: int, letter := 0, location := KEY_LOCATION_UNSPECIFIED) -> void:
+    var event := InputEventKey.new()
+    event.pressed = down
+    event.keycode = code
+    event.physical_keycode = code
+    event.meta_pressed = mask & SUPER != 0
+    event.shift_pressed = mask & SHIFT != 0
+    event.ctrl_pressed = mask & CTRL != 0
+    event.alt_pressed = mask & ALT != 0
+    event.unicode = letter
+    event.location = location
+    root.push_input(event,true)
+
+
+func chord(code: int, mask := SUPER) -> void:
+    var mods := {SUPER:KEY_META, CTRL:KEY_CTRL, ALT:KEY_ALT, SHIFT:KEY_SHIFT}
+    var held := 0
+    for flag in mods:
+        if mask & flag:
+            held |= flag
+            _event(mods[flag],true,held,0,KEY_LOCATION_LEFT)
+    _event(code,true,held)
+    await process_frame
+    _event(code,false,held)
+    var order := mods.keys()
+    order.reverse()
+    for flag in order:
+        if mask & flag:
+            held &= ~flag
+            _event(mods[flag],false,held,0,KEY_LOCATION_LEFT)
+    await process_frame
+    await pause(.09)
+
+
+func type_query(query: String) -> void:
+    for i in query.length():
+        var code := query.to_upper().unicode_at(i)
+        _event(code,true,0,query.unicode_at(i))
+        _event(code,false,0)
+        await process_frame
+    await pause(.16)
+
+
+func _button(at: Vector2, button: MouseButton, down: bool, with_super := false) -> void:
+    var event := InputEventMouseButton.new()
+    event.pressed = down
+    event.button_index = button
+    event.meta_pressed = with_super
+    event.position = at
+    event.global_position = at
+    root.push_input(event,true)
+    await process_frame
+
+
+func _cycle_wheel(button: MouseButton) -> void:
+    for down in [true,false]:
+        await _button(root.get_visible_rect().get_center(),button,down,true)
+    await pause(.18)
+
+
+func modified_drag(start: Vector2, end: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.pressed = down
+        event.button_index = button
+        event.meta_pressed = down
+        event.position = start if down else end
+        event.global_position = event.position
+        root.push_input(event,true)
+        await process_frame
+        if down:
+            var move := InputEventMouseMotion.new()
+            move.position = end
+            move.global_position = end
+            move.relative = end-start
+            move.button_mask = MOUSE_BUTTON_MASK_LEFT if button==MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+            move.meta_pressed = true
+            root.push_input(move,true)
+            await process_frame
+    await pause(.4)
+
+
+func run_desks():
+    var owner: String = space.computer
+    if "--work-ultra" in OS.get_cmdline_user_args():
+        db.settings.quality = 3
+        game.apply_settings()
+        game.set_vsync(false)
+        check(root.msaa_3d==Viewport.MSAA_8X,"Ultra uses 8x MSAA")
+    _viewport = root.get_viewport_rid()
+    RenderingServer.viewport_set_measure_render_time(_viewport,true)
+    if not space.keys.alternate(): space.keys.toggle_alternate()
+    check(space.layout_name=="dwindle" and space.pages.current()==1,"New desktop starts on Dwindle workspace 1")
+    if not await tap_named(game.ui,"HudLauncher"):return
+    await type_query("finder")
+    check(space.palette.visible and space.palette._entries and space.palette._entries[0].get("cmd")=="files","The island Launcher finds Files when searching for Finder")
+    await keyboard(KEY_ESCAPE)
+    check(space.tiles.saved_mode({"tiled":false})=="floating" and space.tiles.saved_mode({"tiled":true})=="tiled","Legacy layout choices survive migration")
+    _event(KEY_ALT,true,ALIAS,0,KEY_LOCATION_RIGHT)
+    _event(KEY_P,true,ALIAS,0x40)
+    _event(KEY_P,false,ALIAS)
+    _event(KEY_ALT,false,0,0,KEY_LOCATION_RIGHT)
+    check(not game.work_focus.active and not space.palette.visible,"AltGr text does not invoke a desktop shortcut")
+    await chord(KEY_SPACE)
+    var palette = space.palette
+    check(palette.visible and palette.kind=="launcher" and palette._field.has_focus(),"Super+Space opens the keyboard launcher from the island")
+    if not palette.visible: return
+    await pause(.4)
+    await shot("launcher")
+    await type_query("firefox")
+    check(palette._field.text=="firefox" and palette._entries and palette._entries[0].get("app")=="firefox","Typing filters the installed app list")
+    await keyboard(KEY_ENTER)
+    var web := await ready_slot("firefox",owner)
+    if web < 0: return
+    check(await title_has(web,"Puffin ready"),"Launcher starts real Firefox with the local test page")
+    await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
+    await keyboard(KEY_B)
+    check(await title_has(web,"Puffin input b",3.),"Keyboard goes to browser text field")
+    await chord(KEY_K)
+    check(palette.visible and palette.kind=="keys" and feeds.active<0,"Super+K pauses app input while looking up bindings")
+    if not palette.visible: return
+    await shot("shortcuts")
+    await keyboard(KEY_PAGEDOWN)
+    check(palette._selected==7 and palette._offset>0,"Page down scrolls shortcut results")
+    await hit(palette._panel.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+    check(palette._selected==8,"Mouse wheel scrolls the shortcut guide")
+    await type_query("split")
+    check(palette._entries.size()>0 and "Super + J"==palette._entries[0].tag,"Search finds the split shortcut")
+    await keyboard(KEY_ESCAPE)
+    check(not palette.visible and feeds.active==web,"Escape returns the keyboard to the original client")
+    await chord(KEY_SLASH,ALIAS)
+    check(palette.visible and palette.kind=="keys","Ctrl+Alt+/ works when the host reserves Super")
+    if palette.visible: await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_C)
+    check(await title_has(web,"Puffin input bc",3.),"No launcher text or stray modifiers reach Firefox")
+    var center: Vector2 = desk.point_for(web,Vector2(desk.screens[web].pixels)*.5)
+    var before_selection: String = feeds.info(web).title
+    await _button(center,MOUSE_BUTTON_LEFT,true)
+    check(desk._held!=0,"Firefox holds the pointer during a text selection")
+    await chord(KEY_C)
+    await _button(center,MOUSE_BUTTON_LEFT,false)
+    await pause(.2)
+    check(desk._held==0 and feeds.info(web).title==before_selection,"A desktop chord during selection never types a stray C")
+    await chord(KEY_A)
+    await chord(KEY_C)
+    await keyboard(KEY_H)
+    check(await title_has(web,"Puffin input h",3.),"Super+A selects browser contents without typing a letter")
+    await chord(KEY_A)
+    await chord(KEY_V)
+    check(await title_has(web,"Puffin input bc",3.),"Super+C and Super+V use the app’s private clipboard")
+    await chord(KEY_N,SUPER|SHIFT)
+    var edit := await ready_slot("editor",owner)
+    if edit < 0: return
+    var a = space.views[web]
+    var b = space.views[edit]
+    var original: Rect2 = a.bounds
+    check(original.end.x<b.bounds.position.x and original.size.y==b.bounds.size.y,"New editor splits Firefox along the long axis")
+    await chord(KEY_LEFT,ALIAS)
+    check(feeds.active==web,"Ctrl+Alt+Left moves the Wayland keyboard focus")
+    await chord(KEY_Q,SUPER|SHIFT)
+    var calc := await ready_slot("calculator",owner)
+    if calc < 0: return
+    var c = space.views[calc]
+    check(a.bounds.end.y<c.bounds.position.y and a.bounds.position.x==c.bounds.position.x and b.bounds.size.y==original.size.y,"Third app splits only the previously focused pane")
+    check(space.tiles._bars.size()==2 and root.get_visible_rect().encloses(space.dock.bar.get_global_rect()),"Both nested dividers and all dock controls fit")
+    await shot("dwindle")
+    var first: Rect2 = a.bounds
+    var second: Rect2 = c.bounds
+    await chord(KEY_UP,ALIAS|SHIFT)
+    check(c.bounds==first and a.bounds==second and feeds.active==calc,"Shift+arrow swaps panes and keeps keyboard focus")
+    await chord(KEY_DOWN)
+    check(feeds.active==web,"Super+Down selects the lower pane")
+    await chord(KEY_J)
+    check(a.bounds.position.x>c.bounds.position.x and a.bounds.size.y==b.bounds.size.y,"Super+J flips the closest split")
+    await chord(KEY_J)
+    var h: float = a.bounds.size.y
+    await chord(KEY_EQUAL,SUPER|SHIFT)
+    check(a.bounds.size.y>h and c.bounds.size.y<second.size.y,"Shift+Equal grows the focused row")
+    var w: float = a.bounds.size.x
+    await chord(KEY_HOME,SUPER|ALT)
+    await chord(KEY_EQUAL)
+    check(a.bounds.size.x==w+100,"Equal grows the focused column by 100 pixels")
+    await chord(KEY_HOME)
+    check(a.bounds.size.x==w,"Home restores the stored width")
+    var split: Vector2 = Vector2(a.bounds.get_center().x,(c.bounds.end.y+a.bounds.position.y)*.5)/a.density
+    h = a.bounds.size.y
+    await drag(split,split + Vector2(0,36))
+    await pause(.45)
+    check(a.bounds.size.y<h and b.bounds.size.y==original.size.y,"A nested divider resizes only its two children")
+    var from: Vector2 = a.bounds.get_center()/a.density
+    await modified_drag(from,b.bounds.get_center()/b.density)
+    check(a.bounds.size.y==original.size.y and b.bounds.size.y<original.size.y and feeds.active==web,"Super+left drag swaps the leaf under the pointer")
+    from = (a.bounds.position+Vector2(65,81))/a.density
+    w = a.bounds.size.x
+    await modified_drag(from,from-Vector2(35,0),MOUSE_BUTTON_RIGHT)
+    check(a.bounds.size.x>w and not space._split,"Super+right drag adjusts the divider and releases the pointer")
+    await _floating_and_pages(web,edit,calc)
+    await _work(web,edit,calc)
+    await _visor_and_focus(web)
+    await _palette_actions(web,owner)
+
+
+func _floating_and_pages(web: int, edit: int, calc: int) -> void:
+    var a = space.views[web]
+    var b = space.views[edit]
+    var c = space.views[calc]
+    desk.focus_screen(web)
+    await chord(KEY_T)
+    await pause(.35)
+    check(not space.tiles.is_tile(web) and space.tiles.is_tile(edit) and c.visible,"Super+T floats just one pane")
+    var origin: Vector2 = a.bounds.position
+    var side := KEY_LEFT if origin.x>90. else KEY_RIGHT
+    await chord(side,SUPER|SHIFT)
+    await pause(.25)
+    check(a.bounds.position.x!=origin.x and space.room().encloses(a.bounds),"Shift+arrow nudges a floating window within the usable area")
+    await chord(KEY_T)
+    check(space.tiles.is_tile(web) and not a.bounds.intersects(b.bounds),"Toggling back returns to the original split")
+    await chord(KEY_F)
+    await pause(.4)
+    check(space.fullscreen_id==web and a.bounds==Rect2(Vector2.ZERO,Vector2(root.size)) and not b.visible and not space.dock.visible,"Super+F gives the app the entire viewport")
+    await keyboard(KEY_ESCAPE)
+    check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"Escape leaves fullscreen before leaving the workspace")
+    await chord(KEY_F,SUPER|ALT)
+    check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
+    await chord(KEY_F,SUPER|ALT)
+    await chord(KEY_M)
+    check(space.hidden(web) and not a.visible and space.dock._tasks[web].is_visible_in_tree(),"Super+M leaves a visible restore target")
+    await click(space.dock._tasks[web])
+    await pause(.4)
+    check(feeds.active==web and a.visible and not space.hidden(web),"A single dock click restores the minimized application")
+    var token: String = feeds.info(web).token
+    await chord(KEY_2,SUPER|SHIFT)
+    check(space.pages.current()==2 and space.pages.number(web)==2 and a.visible and not b.visible and not c.visible,"Move and follow changes only one window’s workspace")
+    check(space.pages.members()==[web] and feeds.active==web and feeds.info(web).token==token,"The live session survives a workspace move")
+    await chord(KEY_1)
+    check(b.visible and c.visible and not a.visible,"Workspace 1 retains both remaining windows")
+    await chord(KEY_TAB,SUPER|CTRL)
+    check(space.pages.current()==2 and feeds.active==web,"Super+Ctrl+Tab returns to the former workspace")
+    await chord(KEY_1,SUPER|ALT|SHIFT)
+    check(space.pages.current()==2 and space.pages.number(web)==1 and space.palette.visible,"Moving the last window silently opens the launcher on the empty workspace")
+    await chord(KEY_1,ALIAS)
+    check(a.visible and b.visible and c.visible and not space.palette.visible,"Ctrl+Alt+1 restores all three live windows")
+    await chord(KEY_0)
+    check(space.pages.current()==10 and space.palette.visible,"Zero opens workspace ten")
+    await chord(KEY_ENTER)
+    var term := await ready_slot("terminal",space.computer)
+    check(term>=0 and space.pages.current()==10 and not space.palette.visible and not a.visible,"Direct launch shortcuts also work on a new workspace")
+    if term>=0:
+        await chord(KEY_W)
+        await pause(.7)
+    await chord(KEY_1)
+    desk.focus_screen(web)
+    await chord(KEY_L)
+    check(space.layout_name=="floating","Cycle to floating windows")
+    await chord(KEY_L,SUPER|ALT)
+    check(space.layout_name=="dwindle","Reverse cycle to Dwindle")
+    await _cycle_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+    check(space.pages.current()==2 and space.palette.visible,"Super+wheel enters an empty workspace")
+    await _cycle_wheel(MOUSE_BUTTON_WHEEL_UP)
+    check(space.pages.current()==1 and not space.palette.visible and feeds.active==web,"Super+wheel works in the empty launcher too")
+    await chord(KEY_L)
+    await chord(KEY_T)
+    check(space.tiles.is_tile(web) and not space.tiles.is_tile(edit) and not space.tiles.is_tile(calc),"Super+T tiles only the selected window on a floating desk")
+    space.set_layout("dwindle")
+    check(space.tiles.is_tile(edit) and space.tiles.is_tile(calc),"Choosing Dwindle in the dock tidies up the page")
+    await chord(KEY_T)
+    await chord(KEY_4,SUPER|SHIFT)
+    check(space.pages.current()==4 and not space.tiles.is_tile(web),"Floating follows a window to its new workspace")
+    await chord(KEY_1)
+    space.set_layout("dwindle")
+    await chord(KEY_4)
+    check(not space.tiles.is_tile(web) and feeds.active==web,"Tidying another workspace preserves this window's layout")
+    await chord(KEY_1,SUPER|SHIFT)
+    await chord(KEY_T)
+    await pause(.5)
+    check(space.tiles.is_tile(web) and a.visible and b.visible and c.visible,"The three apps can be tiled together again")
+
+
+func _usage() -> Array:
+    # /proc includes every thread in this game process, excluding the clients.
+    var stats: Array = []
+    var probe := "import os,sys; p='/proc/'+sys.argv[1]; t=open(p+'/stat').read().rsplit(') ',1)[1].split(); print((int(t[11])+int(t[12]))/os.sysconf('SC_CLK_TCK'),int(open(p+'/statm').read().split()[1])*os.sysconf('SC_PAGE_SIZE'))"
+    if OS.execute("/usr/bin/python3",["-I","-c",probe,str(OS.get_process_id())],stats)!=0: return [0.,0.]
+    var values := str(stats[0]).strip_edges().split(" ")
+    return [values[0].to_float(),values[1].to_float()]
+
+
+func _draw_finished() -> void:
+    var ms := RenderingServer.viewport_get_measured_render_time_gpu(_viewport)
+    if is_finite(ms) and ms>0.: _draw_gpu.append(ms)
+
+
+func _sample(label: String, web: int, seconds := 4.) -> Dictionary:
+    await pause(.6)
+    _draw_gpu.clear()
+    var start := _usage()
+    RenderingServer.frame_post_draw.connect(_draw_finished)
+    var frame := Engine.get_frames_drawn()
+    var serial := int(feeds.info(web).frames)
+    var clock: float = game.stage.clock
+    var time := Time.get_ticks_usec()
+    var steps := 0
+    while Time.get_ticks_usec()-time < 1000000.*seconds:
+        await process_frame
+        steps += 1
+    var elapsed := .000001*float(Time.get_ticks_usec()-time)
+    RenderingServer.frame_post_draw.disconnect(_draw_finished)
+    var end := _usage()
+    var data := {
+        "condition":label,"duration":elapsed,"updates":steps/elapsed,
+        "draws":(Engine.get_frames_drawn()-frame)/elapsed,
+        "app_frames":(int(feeds.info(web).frames)-serial)/elapsed,
+        "game_cpu_cores":(end[0]-start[0])/elapsed,"rss_mib":end[1]/1048576.,
+        "render_mib":RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576.,
+        "gpu_draw_calls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+        "world_seconds":game.stage.clock-clock}
+    if not _draw_gpu.is_empty():
+        _draw_gpu.sort()
+        data.gpu_ms_median = _draw_gpu[ceili(_draw_gpu.size()*.50)-1]
+        data.gpu_ms_p95 = _draw_gpu[ceili(_draw_gpu.size()*.95)-1]
+    print("FOCUS_SAMPLE ",JSON.stringify(data))
+    return data
+
+
+func _work(web: int, edit: int, calc: int) -> void:
+    desk.focus_screen(web)
+    var original_scale: float = root.scaling_3d_scale
+    var muted := AudioServer.is_bus_mute(0)
+    var eco := OS.low_processor_usage_mode
+    print("FOCUS_DISPLAY ",root.size," ",DisplayServer.screen_get_refresh_rate()," ",RenderingServer.get_video_adapter_name(),
+        " quality=",game.stage.light.quality," vsync=",DisplayServer.window_get_vsync_mode())
+    var live := await _sample("island",web)
+    await chord(KEY_P,ALIAS)
+    check(game.work_focus.active and space._backdrop.visible and root.disable_3d and AudioServer.is_bus_mute(0),"Ctrl+Alt+P mutes the game and disables its 3D viewport")
+    check(not PhysicsServer3D.space_is_active(root.find_world_3d().space) and not game.stage.can_process(),"Island physics and process callbacks stop")
+    var quiet := await _sample("focus",web)
+    check(quiet.world_seconds==0 and live.world_seconds>1.,"The world clock freezes while applications remain active")
+    check(root.scaling_3d_scale<original_scale and space.views[edit].visible and space.views[calc].visible,"Only the 3D buffers shrink, other desktop windows remain visible")
+    await hit(desk.point_for(web,Vector2(desk.screens[web].pixels)*.5))
+    # The viewport click may land between the two centered letters.
+    await keyboard(KEY_END)
+    await keyboard(KEY_D)
+    check(await title_has(web,"Puffin input bcd",2.),"The same Firefox text field accepts typing with the island paused")
+    await keyboard(KEY_ENTER)
+    if await title_has(web,"Puffin second",4.):
+        await keyboard(KEY_S)
+        check(await title_has(web,"Puffin moving",3.),"The focused browser navigates and animates")
+        var moving := await _sample("focus_scroll",web)
+        check(moving.app_frames>5 and moving.draws>5 and moving.world_seconds==0,"Changing browser frames render while the world is still")
+        await chord(KEY_2,SUPER|SHIFT)
+        check(game.work_focus.active and (space.covered_mask() & (1<<edit))!=0 and (space.covered_mask() & (1<<web))==0,"Only the visible workspace receives full-rate updates")
+        await chord(KEY_1,SUPER|SHIFT)
+        await chord(KEY_P)
+        var normal := await _sample("island_scroll",web)
+        check(normal.app_frames>5 and normal.world_seconds>1.,"The world and browser both resume without reopening sessions")
+        await keyboard(KEY_S)
+        check(await title_has(web,"Puffin stopped",3.),"Keyboard input survives switching and unfreezing")
+    else:
+        check(false,"Navigate to second page in Focus mode")
+        space.set_focus(false)
+    check(not game.work_focus.active and not root.disable_3d and is_equal_approx(root.scaling_3d_scale,original_scale) and AudioServer.is_bus_mute(0)==muted and OS.low_processor_usage_mode==eco,"Previous rendering and audio state restored")
+    await chord(KEY_P)
+    await chord(KEY_L)
+    await pause(.45)
+    space.dock.bar.queue_redraw()
+    await shot("focus")
+    await keyboard(KEY_ESCAPE)
+    check(not game.work_focus.active and not space.showing and not space._backdrop.visible,"Escape returns to the running island with no backdrop")
+    space.set_layout("dwindle")
+
+
+func _visor_and_focus(web: int) -> void:
+    if not desk.wearing_visor(): await keyboard(KEY_V)
+    desk.focus_screen(web,false)
+    await pause(.25)
+    var screen = desk.screens[web]
+    var cam := root.get_camera_3d()
+    var before := cam.unproject_position(screen.global_position)
+    var side := KEY_LEFT if before.x>root.get_visible_rect().get_center().x else KEY_RIGHT
+    await chord(side,SUPER|SHIFT)
+    var after := cam.unproject_position(screen.global_position)
+    check(screen.visible and not space.showing and absf(before.x-after.x)>30.,"Shift+arrow nudges the focused 3D screen in camera space")
+    await chord(KEY_F)
+    check(space.fullscreen_id==web and space.showing and not screen.visible,"Super+F brings the visor app into flat fullscreen")
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_ESCAPE)
+    if desk.wearing_visor(): await keyboard(KEY_V)
+    desk.focus_screen(web)
+    await chord(KEY_P)
+    await chord(KEY_7,SUPER|SHIFT)
+    await chord(KEY_M)
+    check(space.hidden(web) and game.work_focus.active and space.palette.visible and root.disable_3d,"Minimizing the final window keeps the quiet desktop and launcher")
+    await type_query("firefox")
+    await keyboard(KEY_ENTER)
+    await pause(.35)
+    check(game.work_focus.active and feeds.active==web and not space.hidden(web),"Launcher restores a minimized app without resuming the island")
+    await chord(KEY_1,SUPER|SHIFT)
+    await keyboard(KEY_ESCAPE)
+    check(not game.work_focus.active and not space.showing,"Escape explicitly exits Focus")
+
+
+func _palette_actions(web: int, owner: String) -> void:
+    await chord(KEY_SPACE,ALIAS)
+    await type_query("firefox")
+    var palette = space.palette
+    check(palette.visible and palette._entries and palette._entries[0].has("token"),"A matching running window ranks above a new instance")
+    await keyboard(KEY_ENTER)
+    check(feeds.active==web and space.ids(owner).size()==3,"Enter resumes the existing window without a duplicate")
+    await chord(KEY_SPACE)
+    await type_query("calculator")
+    await keyboard(KEY_ENTER,false,true)
+    var extra := await ready_slot("calculator",owner)
+    if extra<0:return
+    check(space.ids(owner).size()==4,"Shift+Enter opens a separate application instance")
+    await chord(KEY_W)
+    await pause(.9)
+    check(extra not in space.ids(owner) and space.ids(owner).size()==3,"Super+W closes only the selected test window")
+    await chord(KEY_SPACE,SUPER|ALT)
+    check(game.mode=="app_library","Super+Alt+Space opens All apps")
+    if game.mode: game.close_all()
+    await chord(KEY_K,ALIAS)
+    check(game.mode=="quick_find","Existing Ctrl+Alt+K still finds items across computers")
+    if game.mode: game.close_all()
+    await chord(KEY_F,SUPER|SHIFT)
+    check(game.mode=="drawer" or space.ids(owner).size()>3,"Super+Shift+F opens Files")
+    if game.mode: game.close_all()
+    await chord(KEY_P)
+    check(game.work_focus.active,"Focus is accessible without an app focused")
+    if game.work_focus.active: space.set_focus(false)
+    desk.focus_screen(web)
+    await chord(KEY_P)
+    await chord(KEY_F,ALIAS|SHIFT)
+    if game.mode=="drawer":
+        check(game.work_focus.active and game.args.return_window==feeds.info(web).token,"Files remembers the active app without waking the island")
+        await keyboard(KEY_ESCAPE)
+        await pause(.3)
+        check(not game.mode and game.work_focus.active and feeds.active==web,"Esc from the project drawer restores keyboard input to the same app")
+    else:
+        check(game.work_focus.active and feeds.active!=web,"A Linux file manager starts on the quiet desktop")
+    space.set_focus(false)

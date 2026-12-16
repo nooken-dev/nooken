@@ -115,6 +115,8 @@ func _call_tool(tool, args) -> Dictionary:
         if result: return result
     if tool not in ["puffin_move_screen", "puffin_place_decor"]:
         return {"error":"Invalid tool or arguments."}
+    if "work_focus" in game and game.work_focus.active:
+        return {"error":"Leave Focus before changing the island."}
     if game.mode or game.carry.source or desk.spatial.busy() or desk.mode not in [desk.Mode.WALK, desk.Mode.USE]:
         return {"error":"Finish the current island action first."}
     var bounds: Vector2 = game.db.dimensions(game.db.area)

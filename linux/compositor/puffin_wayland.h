@@ -16,9 +16,13 @@ const char *pb_socket(void *server);
 const char *pb_xdisplay(void *server);
 const char *pb_xauthority(void *server);
 int pb_poll(void *server); /* 0: starting, 1: mapped, -1: closed or failed */
+/* Same event dispatch and lifecycle as pb_poll(). Limit already mapped,
+ * fully covered displays to 10 animation callbacks per second. Calling
+ * pb_poll() again resumes normal pacing without a mode or focus change. */
+int pb_poll_covered(void *server);
 
 /* Packed RGBA8 at the client's actual size. No new frame if serial is
- * unchanged. The returned pointer is valid until pb_poll() or pb_destroy().
+ * unchanged. The returned pointer is valid until the next poll or pb_destroy().
  * NULL means that no committed frame is available. */
 const unsigned char *pb_frame(void *server, int *width, int *height,
                               unsigned long long *serial);

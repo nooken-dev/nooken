@@ -29,6 +29,11 @@ signal agent_snapshot(monitors:Array,detached:Array)
 func setup(controller):
     app=controller
     native=app.db.native
+    if nested and OS.get_environment("PUFFIN_APP_HZ").is_empty():
+        # Give each private Wayland output the display's actual cadence.
+        var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+        if is_finite(hz) and hz >= 30.:
+            OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
     host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
     add_child(stats)
     running=true
@@ -179,16 +184,23 @@ func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
     if stats.enabled:stats.begin(start)
+    var covered := 0
     if _has_apps:
         # Disconnecting a monitor keeps its Linux app available in the picker.
         # Its private compositor must continue to dispatch client events.
-        _has_apps = has_nested_apps()
+        var mask: int = app.monitors.workspace.covered_mask() if nested and app.monitors.workspace else 0
+        var reply := _call("pump",mask)
+        _has_apps = reply.get("count",0)>0
+        # Older bridges need desktop_frame to service these clients. Only
+        # skip an upload after the native pump acknowledges a covered slot.
+        covered = int(reply.get("covered",0))
         if not _has_apps and clients.is_empty() and not stats.enabled:
             agent_snapshot.emit([],[])
             set_process(false)
     for id:int in clients:
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue
+        if covered & (1 << id):continue
         var packet:Array=native.desktop_frame(id)
         if packet.is_empty():continue
         var dimensions:Vector2i=packet[0]

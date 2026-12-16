@@ -66,14 +66,14 @@ func refresh() -> void:
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode
     var ids: Array[int] = space.ids(space.computer)
     var owners := _owners()
-    visible = space.showing or (walking and (not ids.is_empty() or space.has_windows()))
+    visible = space.fullscreen_id < 0 and (space.showing or (walking and (not ids.is_empty() or space.has_windows())))
     if not visible:
         dismiss()
         return
-    var key := str([size,space.computer,space.title(space.computer),space.tiled,space.showing,desk.selected,ids,owners,_running,_unread,_questions])
+    var key := str([size,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token,space.hidden(id),space.sessions.nickname(info),_waiting(info)])
+        key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])
         if is_instance_valid(_tasks.get(id)): _tasks[id].tooltip_text = _tip(id)
     if key == _last and is_instance_valid(bar): return
     _last = key
@@ -90,7 +90,7 @@ func refresh() -> void:
     var row := U.row(bar,6,BoxContainer.ALIGNMENT_CENTER)
     var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",40,0,15)
     switcher.name = "SwitchComputer"
-    switcher.custom_minimum_size.x = 226.
+    switcher.custom_minimum_size.x = 185. if space.showing else 211.
     switcher.tooltip_text = "Switch computer    ·    " + space.title(space.computer)
     switcher.accessibility_name = switcher.tooltip_text
     var identity := U.row(switcher,7)
@@ -98,11 +98,17 @@ func refresh() -> void:
     U.glyph(identity,"laptop" if space.computer else "phone",21.,U.MINT)
     U.trim(U.txt(identity,space.title(space.computer),16,U.WHITE,820))
     U.glyph(identity,"up" if space.showing else "down",15.,U.MINT)
+    if space.showing:
+        var picker := U.button(row,str(space.pages.current()),_workspaces,U.GHOST,U.MINT,"",40,10,13,17)
+        picker.custom_minimum_size.x = 40.
+        picker.name = "WorkspaceNumber"
+        picker.tooltip_text = "Workspaces on this computer    Super + 1–0"
+        picker.accessibility_name = "Workspace "+str(space.pages.current())
     if ids: _line(row)
-    var room := size.x - (881. if space.showing else 1230.)
-    if space.showing and _running + _unread: room -= 114.
-    var width := clampf(floorf(room / maxi(1,ids.size())),40.,164.)
-    for id in ids: _task(row,id,width)
+    var task_index := row.get_child_count()
+    _line(row)
+    var launcher := U.round_btn(row,"grid","Launcher    Super + Space",space.palette.open,40,U.GHOST,U.WHITE)
+    launcher.name = "QuickLauncher"
     var add := U.button(row,"New" if space.showing else "",_new_window,U.MINT,U.PINE,"plus",40,12 if space.showing else 0,14,16)
     add.name = "NewWindow"
     add.tooltip_text = "Open another window on " + space.title(space.computer)
@@ -121,21 +127,62 @@ func refresh() -> void:
             if _questions: pip.tooltip_text += "   ·   Needs your input"
             pip.accessibility_name = pip.tooltip_text
         _line(row)
-        _mode(row,true,"Tiled","split","TileWindows")
-        _mode(row,false,"Floating","copy","FloatWindows")
+        var compact := ids.size() > 5 or size.x < 1240. + ids.size()*46. + (114. if _running + _unread else 0.)
+        _mode(row,"dwindle","Dwindle","dwindle","DwindleWindows",compact)
+        _mode(row,"tiled","Tiled","split","TileWindows",compact)
+        _mode(row,"floating","Floating","copy","FloatWindows",compact)
         _line(row)
+        var quiet: bool = desk.app.work_focus.active
+        var focus := U.button(row,"Focus" if not compact else "",space.set_focus.bind(not quiet),U.SUN if quiet else U.GHOST,INK if quiet else U.WHITE,"moon",40,10 if not compact else 0,14,16)
+        focus.custom_minimum_size.x = 40.
+        focus.name = "WorkFocus"
+        focus.tooltip_text = ("Resume the island and game audio" if quiet else "Pause the island and mute game audio") + "    Super + P"
+        focus.accessibility_name = focus.tooltip_text
+        U.round_btn(row,"keyboard","Keyboard shortcuts    Super + K",space.palette.open.bind("keys"),40,U.GHOST,U.WHITE).name = "KeyboardShortcuts"
         var back := U.button(row,"Island",desk.leave,U.GHOST,U.WHITE,"island",40,12,14,16)
         back.tooltip_text = "Return to the island    Esc"
         back.name = "ReturnIsland"
+    # Measure the actual font, action labels and button padding. Reserve a
+    # gutter on both sides and one row separation per inserted task.
+    var room := size.x - bar.get_combined_minimum_size().x - 20.
+    var width := clampf(floorf(room / maxi(1,ids.size())) - row.get_theme_constant("separation"),40.,164.)
+    for id in ids:
+        _task(row,id,width)
+        row.move_child(_tasks[id],task_index)
+        task_index += 1
     _arrange()
     _arrange.call_deferred()
 
-func _mode(row: Control, tiled: bool, label: String, icon: String, key: String) -> void:
-    var active: bool = space.tiled == tiled
-    var button := U.button(row,label,space.set_tiled.bind(tiled),U.PAPER if active else U.CLEAR,INK if active else U.WHITE,icon,40,11,14,16)
+func _mode(row: Control, layout: String, label: String, icon: String, key: String, compact: bool) -> void:
+    var active: bool = space.layout_name == layout
+    var button := U.button(row,label if not compact else "",space.set_layout.bind(layout),U.PAPER if active else U.CLEAR,INK if active else U.WHITE,icon,40,0 if compact else 9,14,16)
     button.name = key
-    button.tooltip_text = "Fit side by side. Drag a title to swap, or the divider to resize." if tiled else "Move and resize freely. Drag to a screen edge to snap."
+    button.custom_minimum_size.x = 40.
+    var tip: String = {"dwindle":"Split the focused pane when opening an app. Super + J flips the split.",
+        "tiled":"Arrange an even group. Drag a title to swap panes.",
+        "floating":"Move and resize freely. Drag to an edge to snap."}[layout]
+    button.tooltip_text = label+"    ·    "+tip
     button.accessibility_name = label + (" selected" if active else "")
+
+func _workspaces() -> void:
+    if not _menu("Workspaces"): return
+    var list := U.col(menu,9)
+    U.txt(list,"Workspaces",19,U.INK,920)
+    var grid := U.grid(list,5,6)
+    var ids: Array[int] = space.ids(space.computer)
+    for index in range(1,11):
+        var count := ids.filter(func(id): return space.pages.number(id)==index).size()
+        var selected: bool = space.pages.current() == index
+        var tile := U.button(grid,str(index),_jump.bind(index),U.PINE if selected else (U.MINT if count else U.WHITE),U.WHITE if selected else U.PINE,"",44,7,13,17)
+        tile.name = "Workspace"+str(index)
+        tile.custom_minimum_size.x = 52.
+        tile.tooltip_text = "%d window%s    ·    Super + %d" % [count,"" if count==1 else "s",index%10]
+    U.txt(list,"Super + Shift + number moves this window",14,U.SOFT,770)
+    _position_menu(bar.find_child("WorkspaceNumber",true,false))
+
+func _jump(index: int) -> void:
+    dismiss()
+    space.pages.go(index)
 
 func _line(row: Control) -> void:
     var line := U.panel(row,Color("ffffff38"),0)
@@ -149,7 +196,7 @@ func _waiting(info: Dictionary) -> bool:
 func _tip(id: int) -> String:
     var info: Dictionary = space.feeds.info(id)
     var verb := "Restore" if space.hidden(id) else ("Minimize" if space.showing and id == space.desk.selected else "Focus")
-    return verb + " " + space.sessions.window_title(info) + ("   ·   Needs your input" if _waiting(info) else "")
+    return verb + " " + space.sessions.window_title(info) + "    ·    Workspace "+str(space.pages.number(id)) + ("   ·   Needs your input" if _waiting(info) else "")
 
 func _task(row: Control, id: int, width: float) -> void:
     var info: Dictionary = space.feeds.info(id)
@@ -165,6 +212,10 @@ func _task(row: Control, id: int, width: float) -> void:
     var group := U.row(button,6,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,7.)
     var badge := U.texture(group,space.desk.controls._icon(item[2]),25.)
+    if space.pages.number(id) != space.pages.current():
+        button.modulate = Color("ffffffaa")
+        var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,INK,12)
+        U.anchor(number_tag,PRESET_TOP_LEFT,Vector2.ZERO,Vector2(-1,-2))
     if minimized: badge.modulate = Color("ffffffcb")
     var instance := int(info.get("instance",0))
     if width >= 117.:

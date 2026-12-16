@@ -12,9 +12,11 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Flat windows and the dock work either way. You can also try the headset in **Phone → Outfits**.
 
-**Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares and set Pip’s model and effort. Choose **Set up apps** to save a tiled or floating app set. **Ctrl + Alt + K** finds windows and Pip chats across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
+**Work corners** · Press **M** to pick a project and its computer. Choose **Settings** to review what each desk shares and set Pip’s model and effort. Choose **Set up apps** to save a Dwindle, Tiled or Floating app set. **Ctrl + Alt + K** finds windows and Pip chats across projects, even from inside Firefox. See the [walkthrough](docs/Corners.md) and [what is isolated and tested](docs/CornerEvaluation.md).
 
-**Working with several windows** · Select a computer on the island, open Firefox, then choose **+ New** to put another app alongside it. Switch between **Tiled** and **Floating** in the dock. Minimize with **−** and restore from the dock, which stays visible on the island. See [window controls and session storage](docs/Linux.md#working-with-windows).
+**Working with several windows** · Select a computer on the island, open Firefox, then choose **+ New** to put another app alongside it. New desks use **Dwindle**. Click **Tiled** for a regular grid or **Floating** for free placement. Minimize with **−** and restore from the dock, which stays visible on the island. See [window controls and session storage](docs/Linux.md#working-with-windows).
+
+**Keyboard desktop** · **Super + Space** opens [Launcher](docs/DesktopKeys.md). Use **Super + arrows** to focus a neighbor, add **Shift** to move the window and press **Super + J** to flip its split. **Super + P** pauses the island and game audio while your apps run. In WSLg try **Ctrl + left Alt** in place of Super. **Ctrl + Alt + /** shows the shortcut guide.
 
 **Develop on Windows with Linux apps** · Open [Wayland.cmd](Wayland.cmd) in the configured WSL2 environment. The island, Rust bridge and apps run together in Linux. [Linux performance](docs/LinuxPerformance.md) covers the 160 Hz WSLg setup and measurements at each display stage. The [Windows presenter](docs/HighRefresh.md) remains available as a separate experiment.
 

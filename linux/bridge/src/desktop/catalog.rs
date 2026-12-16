@@ -12,6 +12,8 @@ pub(super) struct Entry {
     pub kind: String,
     pub name: String,
     pub terms: String,
+    #[serde(default)]
+    pub file_manager: bool,
     pub icon: String,
     pub source: PathBuf,
     pub source_stamp: Option<(u64, u64, i64, i64)>,
@@ -225,6 +227,39 @@ mod tests {
         assert_eq!(fallback.len(), 2);
         assert_eq!(fallback[0].kind, apps[0].kind);
         assert_eq!(fallback[0].binary, Path::new("/usr/bin/false"));
+    }
+
+    #[test]
+    fn files_shortcut_respects_desktop_roles_and_the_registered_handler() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let root = dir.join("user");
+        desktop(&root, "Files", "Exec=true\nCategories=Office;");
+        desktop(
+            &root,
+            "alpha",
+            "Exec=true\nName[fr]=Dossiers\nCategories=Utility;FileManager;",
+        );
+        desktop(
+            &root,
+            "zulu",
+            "Exec=true\nMimeType=inode/directory;\nCategories=FileManager;",
+        );
+        let managers = || {
+            fixture(dir)
+                .into_iter()
+                .filter(|entry| entry.file_manager)
+                .map(|entry| entry.name)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(managers(), ["Dossiers"]);
+        fs::create_dir_all(dir.join("config")).unwrap();
+        fs::write(
+            dir.join("config/mimeapps.list"),
+            "[Default Applications]\ninode/directory=zulu.desktop;\n",
+        )
+        .unwrap();
+        assert_eq!(managers(), ["zulu"]);
     }
 
     #[test]

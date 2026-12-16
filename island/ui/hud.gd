@@ -66,7 +66,17 @@ func setup(controller):
     action=U.layer(screen)
     overlay=U.layer(screen)
     floating=U.layer(screen)
-    notices=U.layer(screen)
+    if app.feeds.nested:
+        # Messages stay visible over live apps, even when Focus mutes the
+        # game mixer. No part of a notification can block a window click.
+        var updates=CanvasLayer.new()
+        updates.layer=29
+        add_child(updates)
+        notices=U.layer(updates)
+        notices.theme=screen.theme
+        notices.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED
+    else:
+        notices=U.layer(screen)
     _hud()
     fade=ColorRect.new()
     fade.color=U.DARK
@@ -107,6 +117,9 @@ func refresh_visor():
     visor_btn.tooltip_text=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    V"
     visor_btn.accessibility_name=visor_btn.tooltip_text
     _rich(visor_btn,U.MINT if on else U.PAPER,27)
+
+func _launcher():
+    app.monitors.workspace.palette.open()
 
 func _hud():
     var left=U.row(play,18)
@@ -149,6 +162,10 @@ func _hud():
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
     var quick_keys=U.row(play,11,BoxContainer.ALIGNMENT_END)
     U.anchor(quick_keys,Control.PRESET_BOTTOM_RIGHT,Vector2(375,52),Vector2(-34,-34))
+    if app.feeds.nested:
+        var launch=U.round_btn(quick_keys,"grid","Launcher    Super + Space",_launcher,53,U.PAPER,U.PINE)
+        launch.name="HudLauncher"
+        _rich(launch,U.PAPER,20,4)
     var shortcuts=[["camera","Take a picture    C","camera"],["radio","Cove Radio","tuner"],
         ["agent","Codex    Ctrl + J","codex"],["t3",Desktop.APPS.t3.tip,"t3"]]
     for button in shortcuts:
@@ -368,7 +385,7 @@ func wipe():
     current=""
     info.visible=false
     caller.visible=false
-    play.visible=app.mode.is_empty()
+    play.visible=app.mode.is_empty() and not app.work_focus.active
     agent_status(db.active)
 
 func dim(amount:=.31):

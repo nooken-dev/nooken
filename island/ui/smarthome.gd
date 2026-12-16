@@ -202,8 +202,7 @@ func _apply_light(part:Dictionary):
     if not is_equal_approx(bulb.light_energy,energy):bulb.light_energy=energy
     if bulb.visible!=(amount>0.):bulb.visible=amount>0.
 
-func _tick(dt:float):
-    if not site:return
+func _animate(dt:float):
     for id in spinners:
         var rotor:Node3D=driven[id].rotor
         if is_instance_valid(rotor):rotor.rotate_z(dt*float(spinners[id]))
@@ -213,6 +212,10 @@ func _tick(dt:float):
         var item:Dictionary=driven[id]
         if item.kind=="lamp" and item.has("amount") and is_instance_valid(item.bulb):
             _apply_light(item)
+
+func _tick(dt:float):
+    if not site:return
+    if not app.work_focus.active:_animate(dt)
     if busy or not checked:return
     var now:=Time.get_ticks_msec()
     if follow_entity and now>=follow_at:

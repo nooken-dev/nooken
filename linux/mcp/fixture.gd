@@ -44,6 +44,7 @@ class Stand extends Node3D:
     func is_focused(): return mode != Mode.WALK
     func altitude(_point): return 0.
 
+var windows = preload("res://core/window_layout.gd").new()
 var stage := Stand.new()
 var monitors := stage
 var feeds := Worker.new()
@@ -74,6 +75,7 @@ func apply_settings():
     sound.switches = db.settings.get("typing_switches",{})
 
 func setup_settings():
+    windows.setup(root,{},true)
     # Exercise the real display toggles, audio mixer and radio on a dummy audio
     # driver. This fixture never opens a real window or changes host VSync.
     sound = load("res://audio/sound.gd").new()

@@ -248,6 +248,7 @@ func _sing() -> void:
 
 
 func cue(kind: String) -> void:
+	if not can_process():return
 	setup()
 	if kind == "bird":
 		_sing()
@@ -309,6 +310,7 @@ func _apply_volume(voice:AudioStreamPlayer):
 
 
 func _play(stream: AudioStream, pitch: float, gain:=1., group:="") -> void:
+	if not can_process():return
 	for i in _voices.size():
 		var slot := (_cursor + i) % _voices.size()
 		var voice := _voices[slot]

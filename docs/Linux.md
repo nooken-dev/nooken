@@ -18,11 +18,13 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Ad
 
 ## Working with windows
 
+[Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. The four-square button on the island and in the dock opens Launcher by mouse.
+
 Use **F11** on the island or **Settings → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
-Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Dwindle** in the dock, then **+ New → Mousepad** to split the focused pane. Dwindle is the default on a new desk. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
 ### All apps
 
@@ -39,7 +41,7 @@ Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is 
 
 The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
 
-The headset reveals the selected computer’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
+The headset reveals the current workspace’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 
 | To | Use |
 | --- | --- |
@@ -51,15 +53,15 @@ The headset reveals the selected computer’s live, unminimized screens in the c
 | Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
 | Open another window | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 get a separate profile for each additional window. Browser tabs in a single window share one profile. |
 | Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
-| Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this computer's apps. Add **Shift** to reverse. |
-| Tile windows | Choose **Tiled**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
+| Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
+| Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
 | Leave an app | **Esc** returns to the island without changing your headset. Use **Shift + Esc** for an Escape inside the app. Click a dock icon to reopen a flat window. |
 | Work in 3D | Choose **VR** in the title bar to put on the headset. With it on, choose **3D** to see the screen on the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group, including empty slots. With the headset off, choose **F8 → Wear VR headset** to equip it and arrange screens. |
 | Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Detach** in the picker disconnects the display and leaves its app in that computer's **F8** list. |
 
-**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Live bindings, client processes, minimization and tile order belong to this play session. Island objects, headset choice, work corners, saved files, profile data, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. A client may choose a different size. Use Quick find to reopen a **Recent** profile. Each app controls whether it reopens documents and tabs.
+**Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Live bindings, client processes, workspace membership, minimization and tile order belong to this play session. Island objects, headset choice, work corners, saved files, profile data, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. A client may choose a different size. Use Quick find to reopen a **Recent** profile. Each app controls whether it reopens documents and tabs.
 
 ### What a computer owns
 
@@ -165,10 +167,16 @@ bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
+bash linux/run.sh --test-shortcuts
+bash linux/run.sh --test-focus
 bash linux/run.sh --test-apps
 bash linux/run.sh --test-controls
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
+
+The **focus** test checks radio, rain, the record player, TV picture-in-picture, agent notices, pause and resume, and shutdown while the island is frozen.
+
+The **shortcuts** test drives the launcher, private Firefox page, Mousepad, Calculator, Terminal, visor, tiling, numbered workspaces and Focus with viewport input. It measures game CPU, process RSS, Godot render memory and frame updates. Add `--work-ultra` to match the [160 Hz run](LinuxPerformance.md#focus-with-live-apps).
 
 The **fullscreen** test switches the test game between windowed, maximized and fullscreen modes. Run it on a Wayland desktop that allows normal windows. It checks F11, Settings, the agent command, repeated transitions, restored window dimensions and WSLg frame visibility on a disposable island.
 

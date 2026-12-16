@@ -151,6 +151,26 @@ func _motion(event: InputEventMouse) -> void:
         # Keep the exact point grabbed under the mouse at every depth.
         pose.origin = camera.project_position(at, _depth) + (_pose.origin - _grab)
         words = "Scroll for depth    ·    Esc to cancel"
+    _place(screen,camera,pose)
+    _display(_project(camera, screen), _edge, words)
+
+
+# A keyboard nudge uses camera axes, preserves depth and shares all the
+# near-plane, floor and readability constraints of a pointer drag.
+func nudge(id: int, direction: Vector2) -> void:
+    if busy() or not desk.screens.has(id) or not desk.screens[id].visible: return
+    var screen: Node3D = desk.screens[id]
+    var camera := get_viewport().get_camera_3d()
+    var center := camera.unproject_position(screen.global_position)
+    var area := get_viewport().get_visible_rect().grow(-32.)
+    var point := (center+direction*48.).clamp(area.position,area.end)
+    var pose := screen.global_transform
+    pose.origin = camera.project_position(point,-camera.to_local(pose.origin).z)
+    _place(screen,camera,pose)
+    desk.workspace.places.save_screen(id)
+
+
+func _place(screen: Node3D, camera: Camera3D, pose: Transform3D) -> void:
     # Do not let a screen disappear through the island floor or turn
     # completely edge-on and become impossible to grab again.
     var extent := _extent(screen)
@@ -165,7 +185,6 @@ func _motion(event: InputEventMouse) -> void:
     var nearest := depth - absf(span.x.z) * extent.x - absf(span.y.z) * extent.y
     if nearest > maxf(.25, camera.near) and pose.basis.z.normalized().dot(to_eye) > .08:
         screen.global_transform = pose
-    _display(_project(camera, screen), _edge, words)
 
 func _extent(screen) -> Vector2:
     return screen.aperture * .5 + Vector2.ONE * screen.RIM * .6

@@ -2,13 +2,15 @@ extends RefCounted
 ## Local game actions. Resolve every handle against current membership before
 ## acting. Never serialize native window titles, process tokens or paths.
 const Apps = preload("res://desktop/linux_apps.gd")
+const Tiles = preload("res://desktop/window_tiles.gd")
+const DIRECTIONS := {"left":Vector2.LEFT,"right":Vector2.RIGHT,"up":Vector2.UP,"down":Vector2.DOWN}
 const PAGE := ["offset","limit"]
 const FIELDS := {
     "puffin_workspace":PAGE,
     "puffin_list_apps":PAGE+["query","refresh"],
     "puffin_open_app":["app","desk","new_window","url"],
-    "puffin_set_workspace":["desk","browser","layout","ratio"],
-    "puffin_window":["window","action"],
+    "puffin_set_workspace":["desk","browser","layout","ratio","workspace","focus_mode"],
+    "puffin_window":["window","action","workspace","follow"],
     "puffin_position_window":["window","x","y","width","height"],
     "puffin_app_set":["action","apps","layout"],
     "puffin_close_window":["window"],
@@ -16,7 +18,7 @@ const FIELDS := {
     "puffin_ui":PAGE,
     "puffin_control":["id","value","search"]
 }
-const PANELS := ["island","back","phone","apps","windows","quick_find","projects","settings",
+const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","projects","settings",
     "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media",
     "keypad","chats","codex_tasks","help","patterns","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
@@ -39,7 +41,9 @@ static func _valid(tool: String, args: Dictionary) -> bool:
                 if key=="width" and not (160 <= v and v <= 8192): return false
                 if key=="height" and not (90 <= v and v <= 4320): return false
                 if key in ["x","y"] and not (0 <= v and v <= 32768): return false
-            "refresh","new_window":
+            "workspace":
+                if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(v) or v!=int(v) or not (1 <= v and v <= 10): return false
+            "focus_mode","follow","refresh","new_window":
                 if not v is bool: return false
             "limit","offset","ratio","value":
                 if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(v): return false
@@ -64,6 +68,8 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     var space = desk.workspace
     if tool == "puffin_workspace": return _workspace(game,space,args)
     if tool == "puffin_list_apps": return _apps(game,space,args)
+    if space.palette.visible and tool in ["puffin_ui","puffin_control"]:
+        return {"error":"Dismiss the launcher or shortcuts panel with puffin_open_panel back first."}
     if tool == "puffin_ui": return game.modules.agent_access.inspect(args)
     if is_instance_valid(game.file_picker) and game.file_picker.visible: return {"error":"Finish choosing a file first."}
     if (game.mode == "build" and game.builder.has_gesture()) or not desk._pressed_keys.is_empty():
@@ -76,6 +82,8 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if game.mode in ["build","patterns","keypad","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
         return {"error":"Return from the editor first."}
     if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
+    if space.palette.has_query():
+        return {"error":"Finish searching or dismiss the launcher with puffin_open_panel back first."}
     if tool == "puffin_app_set": return _app_set(game,space,args)
     if tool in ["puffin_window","puffin_close_window","puffin_position_window"]:
         return _window(game,space,args,tool)
@@ -114,11 +122,21 @@ static func _item(game,space,info: Dictionary) -> Dictionary:
         row.screen = slot+1
         row.spatial = game.monitors.screens[slot].is_visible_in_tree()
         row.maximized = space.showing and space.zoomed==slot
+        row.fullscreen = space.showing and space.fullscreen_id==slot
+        row.workspace = space.pages.number(slot)
+        row.floating = not space.tiles.is_tile(slot) if info.computer==space.computer else _layout(game,info.computer)=="floating" or space.tiles.is_floated(slot)
         row.resizable = info.get("resizable",false)
         if space.showing and space.views.has(slot) and space.views[slot].is_visible_in_tree():
             row.frame = _rect(space.views[slot].bounds)
             row.content = _rect(space.views[slot].display_rect)
     return row
+
+static func _layout(game, owner: String) -> String:
+    return Tiles.saved_mode(game.db.settings.get("window_layouts",{}).get(owner,{}))
+
+static func _current_panel(game,space) -> String:
+    if space.palette.visible: return "launcher" if space.palette.kind=="launcher" else "shortcuts"
+    return game.mode if game.mode else game.monitors.Mode.keys()[game.monitors.mode].to_lower()
 
 static func _workspace(game,space,args: Dictionary) -> Dictionary:
     var owners := _desks(game,space)
@@ -127,14 +145,15 @@ static func _workspace(game,space,args: Dictionary) -> Dictionary:
     var windows := []
     for info: Dictionary in space.all_windows(): windows.append(_item(game,space,info))
     var result := {"desk":_desk_id(game,space.computer),"desks":[],"total":owners.size(),
-        "panel":game.mode if game.mode else game.monitors.Mode.keys()[game.monitors.mode].to_lower(),
-        "layout":"tiled" if space.tiled else "floating","ratio":space.ratio,"work_area":_rect(space.room()),
+        "panel":_current_panel(game,space),"workspace":space.pages.current(),"focus_mode":game.work_focus.active,
+        "layout":space.layout_name,"ratio":space.ratio,"work_area":_rect(space.room()),
         "windows":windows,"capacity":game.monitors.LIMIT,"browser":space.browser(space.computer)}
     for owner in owners.slice(start,end):
         var key: String = space.sessions.corner(owner)
         var info := {"id":_desk_id(game,owner),"current":owner==space.computer,
             "corner":game.db.projects.keys().find(key)+1 if owner else 0,
-            "physical":space.sessions.linked(owner),"browser":space.browser(owner)}
+            "physical":space.sessions.linked(owner),"browser":space.browser(owner),
+            "workspace":space.pages.at_desk(owner),"layout":_layout(game,owner)}
         if key and game.db.projects.has(key):
             info.app_set = _saved_set(game,key)
         if game.modules.agent_access.enabled: info.label = space.title(owner).left(120)
@@ -175,36 +194,40 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
     return _item(game,space,info)
 
 static func _set_workspace(game,space,owner: String,args: Dictionary) -> Dictionary:
-    if not args or args.get("layout","tiled") not in ["tiled","floating"]: return INVALID
+    if not args or args.get("layout","dwindle") not in Tiles.MODES: return INVALID
     if args.has("browser") and (args.browser not in ["chrome","firefox"] or not Apps.available(args.browser)):
         return {"error":"Choose an installed browser, chrome or firefox."}
+    if game.mode and (args.has("workspace") or args.get("focus_mode",false)):
+        return {"error":"Return from the current panel before changing workspaces or entering Focus."}
     if owner!=space.computer:
         if game.mode: game.close_all()
-        game.monitors.leave()
-        if not space.select_computer(owner): return {"error":"Could not switch to this desk."}
-    if args.has("ratio"):
-        space.ratio = args.ratio
-        space._save_layout()
+        space.palette.dismiss(false)
+        game.monitors.leave(args.has("workspace") or args.get("focus_mode",false))
+        if not space.select_computer(owner):
+            space.check_focus()
+            return {"error":"Could not switch to this desk."}
+    if args.has("workspace"): space.pages.go(int(args.workspace))
     if args.has("browser"): space.set_browser(owner,args.browser)
-    if args.has("layout"): space.set_tiled(args.layout=="tiled")
-    elif args.has("ratio"): space.reflow()
+    if args.has("layout"): space.set_layout(args.layout)
+    if args.has("ratio"): space.set_ratio(args.ratio)
+    if args.has("focus_mode"): space.set_focus(args.focus_mode)
     return {"desk":_desk_id(game,space.computer),"browser":space.browser(space.computer),
-        "layout":"tiled" if space.tiled else "floating","ratio":space.ratio}
+        "layout":space.layout_name,"ratio":space.ratio,"workspace":space.pages.current(),"focus_mode":game.work_focus.active}
 
 static func _saved_set(game,key: String) -> Dictionary:
     var corner = game.modules.studio.workspaces
     var kinds: Array = corner._set_for(key)
     if not kinds: return {}
-    return {"apps":kinds,"layout":"tiled" if game.db.projects[key].app_set.get("tiled",true) else "floating"}
+    return {"apps":kinds,"layout":Tiles.saved_mode(game.db.projects[key].app_set)}
 
 static func _app_set(game,space,args: Dictionary) -> Dictionary:
     var key: String = space.sessions.corner(space.computer)
     if not key or not game.db.projects.has(key): return {"error":"Select a work corner desk first."}
     var corner = game.modules.studio.workspaces
     if args.get("action")=="save":
-        var layout: String = args.get("layout","tiled" if space.tiled else "floating")
-        if not args.has("apps") or layout not in ["tiled","floating"]: return INVALID
-        if not corner.store_set(key,args.apps,layout=="tiled"): return {"error":"Could not save the app set."}
+        var layout: String = args.get("layout",space.layout_name)
+        if not args.has("apps") or layout not in Tiles.MODES: return INVALID
+        if not corner.store_set(key,args.apps,layout): return {"error":"Could not save the app set."}
         if game.mode in ["computer","projects"]: game.redraw()
         return _saved_set(game,key)
     if args.get("action")!="open" or args.size()!=1: return INVALID
@@ -223,7 +246,12 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
         if not args.has("x") or not args.has("y") or args.has("width")!=args.has("height"): return INVALID
         if not space.room().has_point(Vector2(args.x,args.y)): return {"error":"Choose a point inside work_area."}
         action = "position"
-    elif action not in ["focus","minimize","maximize","restore","spatial","detach"] and action not in EDGES: return INVALID
+    elif action=="move_workspace":
+        if not args.has("workspace"): return INVALID
+    elif args.has("workspace") or args.has("follow"): return INVALID
+    elif action not in ["focus","minimize","maximize","restore","spatial","detach","toggle_float","toggle_split","fullscreen"] and action not in EDGES:
+        if not (action.begins_with("focus_") or action.begins_with("move_")) or action.get_slice("_",1) not in DIRECTIONS or action.count("_")!=1:
+            return INVALID
     var desk = game.monitors
     for info: Dictionary in space.all_windows():
         if str(info.token).sha256_text().left(24)!=args.get("window"): continue
@@ -246,6 +274,17 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
                 var result: Dictionary = game.feeds.close_app(id)
                 return {"error":"Could not request normal close."} if result.has("error") else {"close_requested":true}
             "spatial": desk.show_in_world(id)
+            "move_workspace":
+                space.pages.go(int(args.workspace),true,args.get("follow",true))
+            "toggle_float": space.tiles.toggle_float(id)
+            "toggle_split":
+                space.tiles.flip(id)
+            "fullscreen":
+                if space.fullscreen_id!=id: space.toggle_fullscreen(id)
+            "focus_left","focus_right","focus_up","focus_down","move_left","move_right","move_up","move_down":
+                if not space.tiles.direction(DIRECTIONS[action.get_slice("_",1)],action.begins_with("move_")):
+                    return {"error":"No available window or space in that direction."}
+                id = desk.selected
             "position":
                 if not space.showing or not space.views.has(id): return {"error":"Focus the window first."}
                 var pixels := Vector2i(args.get("width",0),args.get("height",0))
@@ -273,7 +312,15 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
 static func _panel(game,panel: String) -> Dictionary:
     if panel not in PANELS: return INVALID
     if game.mode == "keypad" and game.modules.keypad.dirty():return {"error":"Finish editing desk keys first."}
+    var space = game.monitors.workspace
+    if space.palette.visible and panel not in ["launcher","shortcuts"]:
+        space.palette.dismiss(panel=="back")
+        if panel=="back": return {"panel":_current_panel(game,space)}
     match panel:
+        "launcher","shortcuts":
+            if game.mode: game.close_all()
+            if game.monitors.mode == game.monitors.Mode.PICK: game.monitors.leave()
+            space.palette.open("keys" if panel=="shortcuts" else "launcher")
         "back":
             if game.mode: game.back()
             elif game.monitors.is_focused(): game.monitors.leave()
@@ -285,4 +332,4 @@ static func _panel(game,panel: String) -> Dictionary:
         _:
             if panel not in ["phone","build"] and not game.pages.has(panel): return {"error":"That panel is unavailable."}
             game.open(panel)
-    return {"panel":game.mode if game.mode else game.monitors.Mode.keys()[game.monitors.mode].to_lower()}
+    return {"panel":_current_panel(game,space)}

@@ -31,6 +31,7 @@ type Server = *mut c_void;
 type Action = unsafe extern "C" fn(Server);
 type Pair = unsafe extern "C" fn(Server, i32, i32);
 type Motion = unsafe extern "C" fn(Server, f64, f64);
+type Poll = unsafe extern "C" fn(Server) -> i32;
 type Label = unsafe extern "C" fn(Server) -> *const c_char;
 
 struct Api {
@@ -38,7 +39,8 @@ struct Api {
     socket: Label,
     x11: Option<(Label, Label)>,
     title: Label,
-    poll: unsafe extern "C" fn(Server) -> i32,
+    poll: Poll,
+    poll_covered: Poll,
     take_minimize: unsafe extern "C" fn(Server) -> i32,
     frame: unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64) -> *const u8,
     resize: Pair,
@@ -69,6 +71,7 @@ impl Api {
                         .map_err(|e| e.to_string())?
                 };
             }
+            let poll: Poll = sym!("poll");
             Ok(Self {
                 create: sym!("create"),
                 socket: sym!("socket"),
@@ -79,7 +82,9 @@ impl Api {
                     .zip(lib.get::<Label>(b"pb_xauthority\0").ok())
                     .map(|(display, authority)| (*display, *authority)),
                 title: sym!("title"),
-                poll: sym!("poll"),
+                poll,
+                // Legacy builds still dispatch every event without a pixel read.
+                poll_covered: lib.get::<Poll>(b"pb_poll_covered\0").map_or(poll, |f| *f),
                 take_minimize: sym!("take_minimize"),
                 frame: sym!("frame"),
                 resize: sym!("resize"),
@@ -117,6 +122,7 @@ struct Client {
     codex: Option<codex_events::Events>,
     minimized: bool,
     suspended: bool,
+    covered: bool,
     child: Option<Child>,
     created: Instant,
     unmapped_at: Option<Instant>,
@@ -127,6 +133,8 @@ struct Client {
     size: (i32, i32),
     serial: u64,
     frames: u64,
+    dropped: u64,
+    was_hidden: bool,
     keys: BTreeSet<i32>,
     buttons: BTreeSet<i32>,
 }
@@ -245,6 +253,7 @@ impl Client {
             codex: None,
             minimized: false,
             suspended: false,
+            covered: false,
             child: None,
             created: Instant::now(),
             unmapped_at: None,
@@ -255,6 +264,8 @@ impl Client {
             size: (0, 0),
             serial: 0,
             frames: 0,
+            dropped: 0,
+            was_hidden: false,
             keys: BTreeSet::new(),
             buttons: BTreeSet::new(),
         };
@@ -328,7 +339,13 @@ impl Client {
             observer.poll();
         }
         // SAFETY: only this thread owns and dispatches the live display.
-        let state = unsafe { (self.api.poll)(self.server) };
+        let poll = if self.suspended || self.covered {
+            self.was_hidden = true;
+            self.api.poll_covered
+        } else {
+            self.api.poll
+        };
+        let state = unsafe { poll(self.server) };
         if let Some(events) = &mut self.codex {
             events.observe(Self::label(&self.server, self.api.title));
         }
@@ -393,6 +410,7 @@ impl Client {
     fn resume(&mut self) {
         self.minimized = false;
         self.suspended = false;
+        self.covered = false;
         // A static client may never commit another frame after restoration.
         self.serial = 0;
     }
@@ -422,8 +440,8 @@ impl Client {
             "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.child.as_ref().map(Child::id),
             "title":self.launch.title(name,&self.exe), "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
-            "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames, "received":self.serial,
-            "dropped":self.serial.saturating_sub(self.frames)});
+            "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames,
+            "received":self.frames + self.dropped, "dropped":self.dropped});
         if !self.closed
             && let Some(summary) = self
                 .observer
@@ -440,7 +458,7 @@ impl Client {
     }
 
     fn update(&mut self) -> Option<Commit<'_>> {
-        if self.suspended {
+        if self.suspended || self.covered {
             return None;
         }
         self.poll();
@@ -453,12 +471,21 @@ impl Client {
         unsafe {
             let pixels = (self.api.frame)(self.server, &mut w, &mut h, &mut serial);
             if pixels.is_null()
-                || self.serial == serial
                 || !(1..=8192).contains(&w)
                 || !(1..=8192).contains(&h)
                 || w * h > 8192 * 4320
             {
                 return None;
+            }
+            // Hidden commits were deliberately never requested by the host.
+            // Rebaseline even on a static cached frame so F9 only reports
+            // gaps between consecutive visible samples as dropped frames.
+            let restored = std::mem::take(&mut self.was_hidden);
+            if self.serial == serial {
+                return None;
+            }
+            if self.serial != 0 && !restored {
+                self.dropped += serial.saturating_sub(self.serial).saturating_sub(1);
             }
             self.size = (w, h);
             self.serial = serial;
@@ -551,16 +578,34 @@ impl Desktop {
         }
     }
 
-    fn pump_hidden(&mut self) {
+    // The caller retains each covered texture. Keep the last delivered
+    // serial so a static window can reappear without any redundant upload.
+    // Only the per-frame pump changes coverage, never an incidental list().
+    fn pump_hidden(&mut self, mask: Option<i64>) -> i64 {
+        let mut covered = 0;
         self.clients.retain(|k, c| {
-            let bound = self.slots.values().any(|token| k == token);
-            if !bound || c.suspended {
-                // An invisible client still needs its Wayland display serviced
-                // while hidden. Leave bound records intact to report closure.
+            let slot = self
+                .slots
+                .iter()
+                .find_map(|(&id, token)| (k == token).then_some(id));
+            if let Some(id) = slot {
+                if let Some(mask) = mask {
+                    c.covered = c.serial != 0 && !c.closed && !c.suspended && mask & (1 << id) != 0;
+                }
+                if c.covered {
+                    covered |= 1 << id;
+                }
+            } else {
+                c.covered = true;
+            }
+            if c.suspended || c.covered {
+                // Continue processing input, lifecycle and agent events,
+                // but do not call pb_frame or allocate a Godot array.
                 c.poll();
             }
-            bound || !c.closed
+            slot.is_some() || !c.closed
         });
+        covered
     }
 
     pub(crate) fn command(
@@ -582,7 +627,7 @@ impl Desktop {
                 return Ok(self.registry.query(action == "catalog", argument));
             }
             "launch" => {
-                self.pump_hidden();
+                self.pump_hidden(None);
                 let mut launch = Launch::parse(argument)?;
                 let entry = launch
                     .installed()
@@ -614,11 +659,21 @@ impl Desktop {
                 return Ok(reply);
             }
             "pump" => {
-                self.pump_hidden();
-                return Ok(json!({"count":self.clients.values().filter(|c|!c.closed).count()}));
+                // The otherwise unused slot parameter carries an optional
+                // coverage mask. -1 (legacy) and invalid masks fail visible.
+                let mask = if (0..1 << LIMIT).contains(&slot) {
+                    slot
+                } else {
+                    0
+                };
+                let covered = self.pump_hidden(Some(mask));
+                return Ok(
+                    json!({"count":self.clients.values().filter(|c|!c.closed).count(),
+                    "covered":covered}),
+                );
             }
             "list" => {
-                self.pump_hidden();
+                self.pump_hidden(None);
                 return Ok(
                     json!({"windows":self.clients.iter().filter(|(_,c)|!c.closed).map(|(k,c)|c.info(k)).collect::<Vec<_>>()}),
                 );
@@ -730,7 +785,7 @@ impl Desktop {
                     self.blur();
                 }
                 self.slots.remove(&slot);
-                self.pump_hidden();
+                self.pump_hidden(None);
             }
             _ => return Err("This action isn't available on Wayland.".into()),
         }
@@ -899,25 +954,24 @@ mod tests {
         }
         assert_eq!(evdev(0), None);
     }
-    #[test]
-    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
-    fn close_during_remap_and_expire_hidden_window() {
-        if std::env::var_os("PUFFIN_TRAY_LOOPBACK").is_none() {
+
+    fn gtk_client(mode: &str, test_name: &str) -> Option<Client> {
+        if std::env::var_os("PUFFIN_GTK_LOOPBACK").is_none() {
             let root = tempfile::tempdir().unwrap();
             let status = Command::new(std::env::current_exe().unwrap())
-                .args([
-                    "--exact",
-                    "desktop::tests::close_during_remap_and_expire_hidden_window",
-                    "--ignored",
-                ])
-                .env("PUFFIN_TRAY_LOOPBACK", "1")
+                .args(["--exact", test_name, "--ignored"])
+                .env("PUFFIN_GTK_LOOPBACK", "1")
                 .env("PUFFIN_WORKSPACE_QA", root.path())
                 .env("HOME", root.path())
                 .env("XDG_RUNTIME_DIR", root.path())
+                .env("XDG_CONFIG_HOME", root.path().join("config"))
+                .env("XDG_CACHE_HOME", root.path().join("cache"))
+                .env("XDG_DATA_HOME", root.path().join("data"))
+                .env("XKB_DEFAULT_LAYOUT", "us")
                 .status()
                 .unwrap();
             assert!(status.success());
-            return;
+            return None;
         }
         let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../compositor/test_wayland.py");
         let entry = catalog::Entry {
@@ -930,20 +984,123 @@ mod tests {
                 "-I".into(),
                 "-B".into(),
                 script.to_str().unwrap().into(),
-                "--tray-client".into(),
+                mode.into(),
             ],
             cwd: None,
             icon: String::new(),
             terms: String::new(),
+            file_manager: false,
         };
-        let mut client = Client::launch(
-            Rc::new(Api::load().unwrap()),
-            Launch::parse(&entry.kind).unwrap(),
-            Some(&entry),
-            &dirs::home_dir().unwrap(),
-            "tray-test",
+        Some(
+            Client::launch(
+                Rc::new(Api::load().unwrap()),
+                Launch::parse(&entry.kind).unwrap(),
+                Some(&entry),
+                &dirs::home_dir().unwrap(),
+                "tray-test",
+            )
+            .unwrap(),
         )
-        .unwrap();
+    }
+
+    #[test]
+    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    fn covered_client_keeps_events_without_pixel_transfers() {
+        let Some(client) = gtk_client(
+            "--client",
+            "desktop::tests::covered_client_keeps_events_without_pixel_transfers",
+        ) else {
+            return;
+        };
+        let mut desk = Desktop::default();
+        desk.clients.insert("fixture".into(), client);
+        const SLOT: i64 = 9;
+        const MASK: i64 = 1 << SLOT;
+        desk.command(0, "bind", SLOT, "fixture").unwrap();
+        // Even a covered slot needs its initial texture before it can be skipped.
+        assert_eq!(desk.command(0, "pump", MASK, "").unwrap()["covered"], 0);
+        let until = |desk: &mut Desktop, ready: fn(&mut Desktop) -> bool| {
+            let start = Instant::now();
+            while !ready(desk) {
+                assert!(
+                    start.elapsed() < Duration::from_secs(5),
+                    "{:?}",
+                    desk.command(0, "info", -1, "")
+                );
+                std::thread::sleep(Duration::from_millis(4));
+            }
+        };
+        until(&mut desk, |d| d.changed(SLOT).is_some());
+        let first = desk.clients["fixture"].frames;
+        let dropped = desk.clients["fixture"].dropped;
+        desk.command(0, "focus", SLOT, "").unwrap();
+        let reply = desk.command(0, "pump", MASK | 1, "").unwrap();
+        assert_eq!(reply, json!({"covered":MASK, "count":1}));
+        // Check both channels. Input already in flight must still arrive,
+        // window events must reach the HUD, and no new pixels may escape.
+        for button in [1, -1] {
+            assert!(desk.pointer(SLOT, button, 160, 45, 0));
+        }
+        until(&mut desk, |d| {
+            d.command(0, "pump", MASK, "").unwrap();
+            assert!(d.changed(SLOT).is_none());
+            d.command(0, "info", -1, "").unwrap()["monitors"][0]["title"] == "Clicked"
+        });
+        desk.command(0, "resize", SLOT, "518x350").unwrap();
+        for down in [true, false] {
+            assert!(desk.key(SLOT, 65, 0, down, 0, false));
+        }
+        until(&mut desk, |d| {
+            d.command(0, "pump", MASK, "").unwrap();
+            let info = d.command(0, "list", -1, "").unwrap();
+            assert!(d.changed(SLOT).is_none());
+            info["windows"][0]["title"] == "Text:a"
+        });
+        assert_eq!(desk.clients["fixture"].frames, first);
+        assert_eq!(desk.active, Some(SLOT));
+        for fallback in [-1, -2, 1 << LIMIT, i64::MAX, 0] {
+            desk.command(0, "pump", MASK, "").unwrap();
+            assert_eq!(desk.command(0, "pump", fallback, "").unwrap()["covered"], 0);
+            assert!(!desk.clients["fixture"].covered);
+        }
+        until(&mut desk, |d| {
+            d.changed(SLOT)
+                .is_some_and(|f| (f.width, f.height) == (518, 350))
+        });
+        assert_eq!(desk.clients["fixture"].dropped, dropped);
+        // Minimize, resume, detach and rebind each have their own lifecycle.
+        desk.command(0, "pump", MASK, "").unwrap();
+        desk.command(0, "suspend", SLOT, "").unwrap();
+        assert_eq!(desk.command(0, "pump", MASK, "").unwrap()["covered"], 0);
+        assert!(desk.active.is_none() && desk.changed(SLOT).is_none());
+        desk.command(0, "resume", SLOT, "").unwrap();
+        assert_eq!(desk.command(0, "pump", MASK, "").unwrap()["covered"], 0);
+        assert!(desk.changed(SLOT).is_some());
+        desk.command(0, "release", SLOT, "").unwrap();
+        assert_eq!(desk.command(0, "pump", MASK, "").unwrap()["count"], 1);
+        desk.command(0, "bind", 0, "fixture").unwrap();
+        assert_eq!(desk.command(0, "pump", 1, "").unwrap()["covered"], 0);
+        assert!(desk.changed(0).is_some());
+        desk.command(0, "pump", 1, "").unwrap();
+        desk.command(0, "close", 0, "").unwrap();
+        until(&mut desk, |d| {
+            d.command(0, "pump", 1, "").unwrap()["count"] == 0
+        });
+        assert_eq!(
+            desk.command(0, "info", -1, "").unwrap()["monitors"][0]["state"],
+            "closed"
+        );
+    }
+
+    #[test]
+    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    fn close_during_remap_and_expire_hidden_window() {
+        let Some(mut client) = gtk_client(
+            "--tray-client",
+            "desktop::tests::close_during_remap_and_expire_hidden_window",
+        ) else {
+            return;
+        };
         let wait = |client: &mut Client, condition: fn(&Client) -> bool| {
             let start = Instant::now();
             loop {

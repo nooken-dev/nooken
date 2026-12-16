@@ -284,22 +284,22 @@ const CHAPTERS := [
 ]
 const WORKSPACE := {
     "name": "App windows", "badge": "desktop_browser", "icon": "computer", "title": "Work across several windows",
-    "tip": "The phone opens apps on the selected computer. Switch desks in the dock or use F8 for Personal apps. Save before quitting the game.",
+    "tip": "Super is the Windows key. In WSLg use Ctrl + left Alt instead. Ctrl + Alt + / shows shortcuts. Save work before quitting.",
     "action": ["All apps", "app_library"],
     "also": ["Browser", "browser"],
     "extra": ["T3 Code", "t3"],
     "keys": [
-        ["New", "Add an app or a separate browser profile."],
-        ["Tiled", "Drag titles to swap. Drag a divider to resize."],
-        ["Floating", "Drag a title to an edge or corner to snap."],
-        ["Minimize", "Press − and restore from the dock."],
-        ["Close", "Press × to ask the app to quit. Save first."],
-        ["Ctrl + F8", "Cycle through this computer’s windows."],
-        ["Esc", "Walk away. Shift + Esc sends Escape to the app."],
-        ["V", "Wear or remove the VR headset on the island."],
-        ["VR", "Wear the headset and see your app in 3D."],
-        ["F8", "Open apps. With the headset, arrange screens."],
-        ["F9", "Check game and app frame rates."]
+        ["Super + Space", "Find an app or window on this desk."],
+        ["Super + arrows", "Focus next pane. Add Shift to move it."],
+        ["Super + J", "Flip the split in Dwindle."],
+        ["Super + T", "Float a pane or return it to its tile."],
+        ["Super + 1–0", "Switch workspace. Add Shift to send a window."],
+        ["Super + M", "Minimize. Click its dock icon to restore."],
+        ["Super + P", "Pause the island and mute game audio."],
+        ["Super + K", "Search all the desktop shortcuts."],
+        ["Ctrl + F8", "Cycle apps on this workspace."],
+        ["Esc", "Walk away. Shift + Esc goes to the app."],
+        ["V   /   F8", "Wear your headset, then arrange 3D screens."]
     ]
 }
 

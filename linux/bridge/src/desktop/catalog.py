@@ -164,7 +164,11 @@ def entry(app):
         return None
     terms = [app.get_string("Name"), app.get_generic_name(),
              os.path.basename(binary), *app.get_keywords()]
+    # Resolve Files by desktop role. Translated labels, a folder icon or
+    # advertising support for directories alone do not imply a file manager.
+    categories = (app.get_categories() or "").split(";")
     return dict(id=app.get_id(), name=name[:160], icon=icon_for(app.get_icon()),
+                file_manager="FileManager" in categories,
                 terms=" ".join(filter(None, terms))[:512],
                 source=app.get_filename(), source_stamp=stamp(app.get_filename()),
                 binary=binary, args=args, cwd=cwd)
@@ -180,6 +184,15 @@ for app in Gio.AppInfo.get_all():
             entries.append(item)
     except (GLib.Error, ValueError, KeyError, OSError):
         continue
+# The user's registered handler takes priority if it passed the same
+# visibility, desktop-entry and Linux executable checks as the app picker.
+default = Gio.AppInfo.get_default_for_type("inode/directory", False)
+manager = next((item for item in entries if default and item["id"] == default.get_id()), None)
+if not manager:
+    manager = min((item for item in entries if item["file_manager"]),
+                  key=lambda item: item["id"], default=None)
+for item in entries:
+    item["file_manager"] = item is manager
 # A player may choose a portable program without a .desktop launcher.
 # Store a single private symlink, never shell source or argument strings.
 folder = os.path.join(GLib.get_user_data_dir(), "puffin-bay", "shortcuts")

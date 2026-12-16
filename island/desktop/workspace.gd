@@ -20,7 +20,15 @@ var _starting: Dictionary[String,int] = {}
 var views := {}
 var showing := false
 var computer := ""
-var tiled := false
+var layout_name := "dwindle"
+var tiled: bool:
+    get: return layout_name != "floating"
+var tiles := preload("res://desktop/window_tiles.gd").new()
+var fullscreen_id := -1
+var pages := preload("res://desktop/workspaces.gd").new()
+var keys = preload("res://desktop/desktop_keys.gd").new()
+var palette = preload("res://desktop/desktop_palette.gd").new()
+var _backdrop: CanvasLayer
 var ratio := .5
 var zoomed := -1
 var _blank
@@ -28,11 +36,8 @@ var _order: Array[int] = []
 var _front := {}
 # Store edges instead of pixel bounds so snaps survive DPI and display changes.
 var _snaps: Dictionary[int,Vector2] = {}
-var _gutter: Panel
 var _guide: Panel
 var _split := false
-var _split_hit: Control
-var _axis := -1
 var _next_check := 0
 var _membership := ""
 var _bound := {}
@@ -46,12 +51,12 @@ func setup(controller) -> void:
     U.fill(self)
     theme = U.theme()
     stack = U.layer(self)
-    _split_hit = Control.new()
-    _split_hit.name = "TileDivider"
-    _split_hit.hide()
-    add_child(_split_hit)
-    _gutter = U.panel(self,U.PAPER,3)
-    _gutter.hide()
+    tiles.setup(self)
+    pages.space = self
+    keys.setup(self)
+    add_child(palette)
+    palette.setup(self)
+    _setup_backdrop()
     _guide = U.panel(self,U.CLEAR)
     _guide.add_theme_stylebox_override("panel", U.plate(Color("6fe5c43a"),10,0,0,0,U.MINT,3))
     _guide.hide()
@@ -73,13 +78,14 @@ func room() -> Rect2:
 
 func _read_layout() -> void:
     var prefs: Dictionary = desk.app.db.settings.get("window_layouts",{}).get(computer,{})
-    tiled = prefs.get("tiled",false)
-    ratio = clampf(prefs.get("ratio",.5),.2,.8)
+    layout_name = tiles.saved_mode(prefs)
+    ratio = clampf(prefs.get("ratio",.5),0.,1.) if layout_name == "dwindle" else clampf(prefs.get("ratio",.5),.2,.8)
+    pages.select()
 
 func _save_layout() -> void:
     var settings: Dictionary = desk.app.db.settings
     var layouts: Dictionary = settings.get("window_layouts",{})
-    layouts[computer] = {"tiled":tiled,"ratio":ratio}
+    layouts[computer] = {"layout":layout_name,"tiled":tiled,"ratio":ratio}
     settings.window_layouts = layouts
     desk.app.db.remember()
 
@@ -266,6 +272,12 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
                         exact = int(recent.instance)
                         break
         if used.has(exact):
+            # Open set and paired desk keys explicitly request a single view
+            # of these profiles. A regular launch follows the window instead.
+            if target.get("together",false):
+                var existing := slot_for(used[exact])
+                pages.place(existing,pages.at_desk(owner))
+                tiles.retile(existing)
             return attach(used[exact],preferred)
     var slot := _free(preferred)
     if slot < 0:
@@ -305,6 +317,8 @@ func forget(id: int) -> void:
     _bound.erase(id)
     _snaps.erase(id)
     _order.erase(id)
+    tiles.remove(id)
+    pages.forget(id)
     if zoomed == id: zoomed = -1
     _next_check = 0
 
@@ -327,6 +341,7 @@ func _view(id: int):
     return window
 
 func open_view(id: int) -> void:
+    if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
     var owner: String = info.get("computer","")
     if hidden(id) or info.get("minimized",false):
@@ -345,6 +360,7 @@ func open_view(id: int) -> void:
         desk._blur()
     if zoomed != id: zoomed = -1
     desk.selected = id
+    pages.reveal(id)
     _front[computer] = id
     remember_focus(id)
     desk.flat = _view(id)
@@ -359,8 +375,9 @@ func hide_views() -> void:
     dock.dismiss()
     if not showing: return
     showing = false
-    _gutter.hide()
-    _split_hit.hide()
+    fullscreen_id = -1
+    zoomed = -1
+    tiles.hide_dividers()
     for view in views.values():
         view.cancel()
         view.hide()
@@ -388,7 +405,7 @@ func close_app(id: int) -> void:
 func _removed(id: int) -> void:
     if views.has(id): views[id].hide()
     if desk.selected == id and desk.mode == desk.Mode.USE:
-        var remaining := ids(computer,false)
+        var remaining := pages.members(false)
         if remaining and showing:
             var layers := stack.get_children()
             layers.reverse()
@@ -397,6 +414,9 @@ func _removed(id: int) -> void:
                     desk.focus_screen(other.id)
                     return
             desk.focus_screen(remaining[0])
+        elif desk.app.work_focus.active:
+            desk.leave(true)
+            if not palette.visible: palette.open()
         else: desk.leave()
     elif showing: reflow()
     refresh_dock()
@@ -446,54 +466,63 @@ func update_view(id: int, screen, info: Dictionary) -> void:
     if not showing or not views.has(id) or not views[id].visible: return
     var view = views[id]
     view.refresh(screen,info)
-    if not tiled and zoomed == -1:
+    if not tiles.is_tile(id) and zoomed == -1:
         if view.needs_offset():
             var offset := maxi(0,ids(computer,false).find(id)) % 6
             view.offset_initial(Vector2(52,46) * (offset if offset % 2 else -offset) * density())
 
 func reflow() -> void:
     cancel_preview()
-    _gutter.hide()
-    _split_hit.hide()
-    _axis = -1
+    tiles.hide_dividers()
     if not showing:
         refresh_dock()
         return
-    var slots := ids(computer,false)
-    if zoomed not in slots: zoomed = -1
-    var frames := Layout.tiles(room(),slots,GAP,ratio) if tiled else {}
+    var slots := pages.members(false)
+    if zoomed not in slots:
+        zoomed = -1
+        fullscreen_id = -1
+    if fullscreen_id != zoomed: fullscreen_id = -1
+    var frames := tiles.calculate(slots)
     for id: int in views:
         if id not in slots or (zoomed >= 0 and zoomed != id): views[id].hide()
     for id in slots:
         if zoomed >= 0 and zoomed != id: continue
         var view = _view(id)
         view.highlight(id == desk.selected)
-        var target: Rect2 = room() if zoomed == id else (frames[id] if tiled else _floating_frame(id))
+        var target: Rect2 = frames.get(id,_floating_frame(id))
+        if zoomed == id:
+            target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
         if view.allocated != target: view.assign(target)
         else: view.refit()
-    if tiled and zoomed < 0:
-        _axis = Layout.split_axis(room(),slots.size())
-        if _axis >= 0:
-            var bar := _divider(frames[slots[0]])
-            _split_hit.position = bar.position / density()
-            _split_hit.size = bar.size / density()
-            _split_hit.mouse_default_cursor_shape = CURSOR_HSIZE if _axis == 0 else CURSOR_VSIZE
-            _split_hit.tooltip_text = "Drag to resize both windows. Double-click to reset."
-            _split_hit.show()
-            var mid := bar.get_center()
-            bar.size[_axis] = 4.
-            bar.size[1-_axis] = 56.
-            bar.position = mid - bar.size*.5
-            _gutter.position = bar.position / density()
-            _gutter.size = bar.size / density()
-            _gutter.show()
+    if tiled:
+        # Preserve the z order of separate floating windows over the tiles.
+        for view in stack.get_children():
+            if view.visible and not tiles.is_tile(view.id): view.move_to_front()
+        if not tiles.is_tile(desk.selected) and views.has(desk.selected): views[desk.selected].move_to_front()
+    tiles.draw_dividers()
     refresh_dock()
 
-func set_tiled(value: bool) -> void:
+func set_layout(value: String, tidy := true) -> void:
+    if value not in tiles.MODES: return
     zoomed = -1
-    if tiled != value:
-        tiled = value
-        _save_layout()
+    if tidy and value!="floating": tiles.clear_exceptions()
+    layout_name = value
+    if value == "dwindle": ratio = tiles.tree.root_ratio
+    _save_layout()
+    reflow()
+
+func set_tiled(value: bool) -> void:
+    set_layout("tiled" if value else "floating")
+
+func set_ratio(value: float) -> void:
+    ratio = clampf(value,.2,.8)
+    tiles.tree.root_ratio = ratio
+    _save_layout()
+    reflow()
+
+func toggle_fullscreen(id: int) -> void:
+    fullscreen_id = -1 if fullscreen_id == id else id
+    zoomed = fullscreen_id
     reflow()
 
 func zoom(id: int) -> void:
@@ -526,13 +555,13 @@ func _guide_at(area: Rect2) -> void:
 
 func cancel_preview() -> bool:
     var was_split := _split
-    _split = false
+    tiles.cancel()
     _guide.hide()
     return was_split
 
 func _target(id: int, point: Vector2) -> int:
     for slot: int in views:
-        if slot != id and views[slot].visible and views[slot].bounds.has_point(point):
+        if slot != id and tiles.is_tile(slot) and views[slot].visible and views[slot].bounds.has_point(point):
             return slot
     return -1
 
@@ -552,11 +581,7 @@ func drop_title(id: int, point: Vector2, locked: bool) -> void:
     if locked:
         var other := _target(id,point)
         if other == -1: return
-        var first := _order.find(id)
-        var second := _order.find(other)
-        _order[first] = other
-        _order[second] = id
-        reflow()
+        tiles.swap(id,other)
     else:
         var frame := room()
         var snap := _snap_preview(point)
@@ -573,32 +598,61 @@ func drop_title(id: int, point: Vector2, locked: bool) -> void:
             unsnap(id)
             views[id].undock(point)
 
-func _divider(first: Rect2) -> Rect2:
-    var bar := room()
-    bar.position[_axis] = first.end[_axis]
-    bar.size[_axis] = GAP
-    return bar
-
 func split_input(event: InputEventMouse) -> bool:
-    if _axis < 0 or desk.flat._drag: return false
-    var slots := ids(computer,false)
-    if slots.is_empty(): return false
-    var point := event.position * density()
-    var gutter := _divider(views[slots[0]].bounds)
-    if not _split and not gutter.has_point(point): return false
-    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if event.double_click and event.pressed:
-            ratio = .5
-            _save_layout()
-            reflow()
-            return true
-        if event.pressed: _split = true
-        elif _split:
-            ratio = Layout.split_ratio(room(),slots.size(),point,GAP)
-            _save_layout()
-            reflow()
-            return true
-    if _split:
-        var pending_ratio := Layout.split_ratio(room(),slots.size(),point,GAP)
-        _guide_at(_divider(Layout.tiles(room(),slots,GAP,pending_ratio)[slots[0]]))
-    return true
+    return tiles.pointer(event)
+
+func _setup_backdrop() -> void:
+    # Below the HUD so game dialogs can still be used without waking 3D.
+    _backdrop = CanvasLayer.new()
+    _backdrop.name = "QuietBackground"
+    _backdrop.layer = 8
+    add_child(_backdrop)
+    var surface := TextureRect.new()
+    var ramp := GradientTexture2D.new()
+    ramp.gradient = Gradient.new()
+    ramp.gradient.colors = PackedColorArray([Color("194147"),Color("101d2c")])
+    ramp.fill_from = Vector2.ZERO
+    ramp.fill_to = Vector2.ONE
+    surface.texture = ramp
+    _backdrop.add_child(surface)
+    U.fill(surface)
+    surface.mouse_filter = MOUSE_FILTER_IGNORE
+    _backdrop.hide()
+
+
+func set_focus(value: bool) -> void:
+    var game = desk.app
+    if value and not showing and not palette.visible and not game.mode:
+        var choices := pages.members(false)
+        if choices:
+            var last: int = _front.get(computer,-1)
+            desk.focus_screen(last if last in choices else choices[0])
+        else:
+            palette.open("launcher")
+    if value == game.work_focus.active: return
+    if value:
+        game.carry.cancel()
+        game.moving_view = false
+        game.stage.footpath.cancel()
+        game.work_focus.enter()
+        game.ui.play.hide()
+    else:
+        game.work_focus.leave()
+        game.ui.play.visible = not desk.is_focused() and not game.mode
+    _backdrop.visible = value
+    desk.refresh_surfaces()
+    refresh_dock()
+
+
+func check_focus() -> void:
+    if not showing and not desk.app.mode and not palette.visible:
+        set_focus(false)
+
+
+func covered_mask() -> int:
+    if not desk.app.work_focus.active: return 0
+    var mask := 0
+    for id: int in feeds.clients:
+        if not showing or not views.has(id) or not views[id].visible:
+            mask |= 1 << id
+    return mask
