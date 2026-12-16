@@ -1,0 +1,445 @@
+{
+  "system": {
+    "test_date": "2026-12-16",
+    "linux": "Ubuntu 24.04.5, WSL2",
+    "wslg": "1.0.79",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "host": "Windows 11 Pro",
+    "desktop": "3840x1600 @ 160 Hz",
+    "godot": "4.8",
+    "wayland": "Vulkan Forward+, Mesa Dozen 26.3.2",
+    "window": "1600x960",
+    "apps": [
+      "Galculator",
+      "GTK Fishbowl",
+      "Mousepad"
+    ]
+  },
+  "notes": "Each walk measures Godot frame_post_draw. The optional Windows observer counts frame timestamps over a separate 12 second sample within each leg. WSLg feedback comes from an instrumented driver. No measure directly observes panel scanout.",
+  "walks": [
+    {
+      "runtime": "original",
+      "output_hz": 60.0,
+      "quality": "High",
+      "msaa": 4,
+      "presentation": "VSync",
+      "island": {
+        "seconds": 5.983698,
+        "frames": 362,
+        "fps": 60.497705599447,
+        "frame_ms": {
+          "median": 16.344,
+          "p95": 18.188,
+          "p99": 24.994,
+          "worst": 32.422
+        },
+        "client_updates": 0
+      },
+      "three_apps": {
+        "seconds": 5.987348,
+        "frames": 364,
+        "fps": 60.7948627672886,
+        "frame_ms": {
+          "median": 16.371,
+          "p95": 17.839,
+          "p99": 20.01,
+          "worst": 33.574
+        },
+        "client_updates": 271
+      }
+    },
+    {
+      "runtime": "original",
+      "output_hz": 160.0,
+      "quality": "High",
+      "msaa": 4,
+      "presentation": "VSync",
+      "island": {
+        "seconds": 5.995813,
+        "frames": 567,
+        "fps": 94.5659913009295,
+        "frame_ms": {
+          "median": 10.454,
+          "p95": 11.319,
+          "p99": 12.195,
+          "worst": 31.229
+        },
+        "client_updates": 0
+      },
+      "three_apps": {
+        "seconds": 6.001956,
+        "frames": 510,
+        "fps": 84.9722990305161,
+        "frame_ms": {
+          "median": 11.774,
+          "p95": 12.854,
+          "p99": 13.421,
+          "worst": 25.937
+        },
+        "client_updates": 255
+      }
+    },
+    {
+      "runtime": "reuse",
+      "output_hz": 160.0,
+      "quality": "High",
+      "msaa": 4,
+      "presentation": "VSync",
+      "island": {
+        "seconds": 29.996407,
+        "frames": 4719,
+        "fps": 157.318841553257,
+        "frame_ms": {
+          "median": 6.26,
+          "p95": 7.251,
+          "p99": 8.17,
+          "worst": 25.345
+        },
+        "client_updates": 0
+      },
+      "three_apps": {
+        "seconds": 29.995239,
+        "frames": 4236,
+        "fps": 141.222411996784,
+        "frame_ms": {
+          "median": 6.888,
+          "p95": 8.58,
+          "p99": 9.415,
+          "worst": 17.915
+        },
+        "client_updates": 1514
+      },
+      "shutdown": "Audio resource warnings during WSL clock corrections. See LinuxPerformance.md."
+    },
+    {
+      "runtime": "reuse",
+      "output_hz": 160.0,
+      "quality": "High",
+      "msaa": 4,
+      "presentation": "mailbox",
+      "island": {
+        "seconds": 29.99801,
+        "frames": 5287,
+        "fps": 176.245024253275,
+        "frame_ms": {
+          "median": 5.761,
+          "p95": 6.487,
+          "p99": 6.88,
+          "worst": 25.915
+        },
+        "client_updates": 0
+      },
+      "three_apps": {
+        "seconds": 30.000644,
+        "frames": 4794,
+        "fps": 159.796569700304,
+        "frame_ms": {
+          "median": 6.257,
+          "p95": 6.815,
+          "p99": 7.148,
+          "worst": 9.466
+        },
+        "client_updates": 1599
+      },
+      "shutdown": "Audio resource warnings during WSL clock corrections. See LinuxPerformance.md."
+    },
+    {
+      "runtime": "reuse",
+      "output_hz": 160.0,
+      "quality": "Ultra",
+      "msaa": 8,
+      "presentation": "mailbox",
+      "island": {
+        "seconds": 29.997977,
+        "frames": 5797,
+        "fps": 193.246364579852,
+        "frame_ms": {
+          "median": 5.097,
+          "p95": 6.145,
+          "p99": 6.554,
+          "worst": 25.556
+        },
+        "client_updates": 0
+      },
+      "three_apps": {
+        "seconds": 29.99893,
+        "frames": 4876,
+        "fps": 162.539130562323,
+        "frame_ms": {
+          "median": 6.172,
+          "p95": 6.862,
+          "p99": 7.281,
+          "worst": 10.588
+        },
+        "client_updates": 1599
+      }
+    },
+    {
+      "runtime": "reuse",
+      "output_hz": 160.0,
+      "quality": "Ultra",
+      "msaa": 8,
+      "presentation": "VSync",
+      "island": {
+        "seconds": 29.99896,
+        "frames": 4718,
+        "fps": 157.272118766784,
+        "frame_ms": {
+          "median": 6.303,
+          "p95": 7.021,
+          "p99": 7.638,
+          "worst": 26.539
+        },
+        "client_updates": 0,
+        "windows_capture": {
+          "count": 1614,
+          "duration": 12.0004,
+          "fps": 134.413,
+          "median_ms": 6.25,
+          "_ms": 12.501,
+          "max_ms": 31.251,
+          "errors": 0
+        }
+      },
+      "three_apps": {
+        "seconds": 29.997699,
+        "frames": 4290,
+        "fps": 143.010968941318,
+        "frame_ms": {
+          "median": 6.895,
+          "p95": 8.337,
+          "p99": 8.953,
+          "worst": 10.415
+        },
+        "client_updates": 1453,
+        "windows_capture": {
+          "count": 1674,
+          "duration": 12.0066,
+          "fps": 139.34,
+          "median_ms": 6.25,
+          "_ms": 12.5,
+          "max_ms": 18.75,
+          "errors": 0
+        }
+      }
+    },
+    {
+      "runtime": "reuse",
+      "output_hz": 160.0,
+      "quality": "Ultra",
+      "msaa": 8,
+      "presentation": "mailbox",
+      "island": {
+        "seconds": 29.998763,
+        "frames": 5646,
+        "fps": 188.207760433322,
+        "frame_ms": {
+          "median": 5.286,
+          "p95": 6.316,
+          "p99": 6.719,
+          "worst": 26.368
+        },
+        "client_updates": 0,
+        "windows_capture": {
+          "count": 1806,
+          "duration": 11.9941,
+          "fps": 150.491,
+          "median_ms": 6.25,
+          "_ms": 12.5,
+          "max_ms": 31.251,
+          "errors": 0
+        }
+      },
+      "three_apps": {
+        "seconds": 30.000317,
+        "frames": 4841,
+        "fps": 161.364961576906,
+        "frame_ms": {
+          "median": 6.206,
+          "p95": 6.856,
+          "p99": 7.222,
+          "worst": 18.533
+        },
+        "client_updates": 1599,
+        "windows_capture": {
+          "count": 1806,
+          "duration": 12.0066,
+          "fps": 150.334,
+          "median_ms": 6.25,
+          "_ms": 12.5,
+          "max_ms": 12.501,
+          "errors": 0
+        }
+      }
+    },
+    {
+      "runtime": "reuse",
+      "output_hz": 160.0,
+      "quality": "Ultra",
+      "msaa": 8,
+      "presentation": "mailbox",
+      "island": {
+        "seconds": 30.000174,
+        "frames": 4865,
+        "fps": 162.165726105455,
+        "frame_ms": {
+          "median": 6.209,
+          "p95": 6.706,
+          "p99": 6.973,
+          "worst": 11.892
+        },
+        "client_updates": 0,
+        "windows_capture": {
+          "count": 1811,
+          "duration": 12.0004,
+          "fps": 150.829,
+          "median_ms": 6.25,
+          "_ms": 12.5,
+          "max_ms": 12.502,
+          "errors": 0
+        }
+      },
+      "three_apps": {
+        "seconds": 29.996123,
+        "frames": 4770,
+        "fps": 159.020550755843,
+        "frame_ms": {
+          "median": 6.262,
+          "p95": 6.962,
+          "p99": 7.434,
+          "worst": 30.739
+        },
+        "client_updates": 1590,
+        "windows_capture": {
+          "count": 1799,
+          "duration": 11.9941,
+          "fps": 149.907,
+          "median_ms": 6.25,
+          "_ms": 12.5,
+          "max_ms": 12.501,
+          "errors": 0
+        }
+      }
+    }
+  ],
+  "wayland_presentation": [
+    {
+      "scene": "island",
+      "quality": "High",
+      "presentation": "VSync",
+      "clock": "CLOCK_MONOTONIC_RAW",
+      "commits": 951,
+      "presented": 951,
+      "discarded": 0,
+      "fps": 158.47449972362065,
+      "seconds": 5.994655302,
+      "median_ms": 6.1911265,
+      "p95_ms": 7.27991
+    },
+    {
+      "scene": "three_apps",
+      "quality": "High",
+      "presentation": "VSync",
+      "clock": "CLOCK_MONOTONIC_RAW",
+      "commits": 922,
+      "presented": 922,
+      "discarded": 0,
+      "fps": 153.48043280520173,
+      "seconds": 6.000764939,
+      "median_ms": 6.191935,
+      "p95_ms": 7.777611
+    },
+    {
+      "scene": "island",
+      "quality": "High",
+      "presentation": "mailbox",
+      "clock": "CLOCK_MONOTONIC_RAW",
+      "commits": 1115,
+      "presented": 958,
+      "discarded": 157,
+      "fps": 159.66748304667433,
+      "seconds": 5.993706306,
+      "median_ms": 6.22532,
+      "p95_ms": 6.475361
+    },
+    {
+      "scene": "three_apps",
+      "quality": "High",
+      "presentation": "mailbox",
+      "clock": "CLOCK_MONOTONIC_RAW",
+      "commits": 956,
+      "presented": 955,
+      "discarded": 1,
+      "fps": 158.99165773421728,
+      "seconds": 6.000314819,
+      "median_ms": 6.2023195,
+      "p95_ms": 7.298625
+    }
+  ],
+  "guest_comparison": [
+    {
+      "vm": "Ubuntu 24.04, nested QEMU/KVM, VirGL, OpenGL Compatibility, dummy audio",
+      "quality": "High",
+      "output_hz": 160,
+      "mode": "synced",
+      "samples": [
+        {
+          "case_name": "island",
+          "seconds": 5.983284,
+          "fps": 42.618735797933,
+          "frame_ms": {
+            "median": 22.415,
+            "p95": 29.502,
+            "p99": 35.519,
+            "worst": 36.201
+          },
+          "client_updates": 0
+        },
+        {
+          "case_name": "three_apps",
+          "seconds": 5.990478,
+          "fps": 39.228922967416,
+          "frame_ms": {
+            "median": 24.729,
+            "p95": 31.355,
+            "p99": 35.886,
+            "worst": 43.381
+          },
+          "client_updates": 235
+        }
+      ]
+    },
+    {
+      "vm": "Ubuntu 24.04, nested QEMU/KVM, VirGL, OpenGL Compatibility, dummy audio",
+      "quality": "High",
+      "output_hz": 160,
+      "mode": "unlocked",
+      "samples": [
+        {
+          "case_name": "island",
+          "seconds": 6.008077,
+          "fps": 44.7730613306055,
+          "frame_ms": {
+            "median": 21.894,
+            "p95": 40.124,
+            "p99": 44.042,
+            "worst": 49.95
+          },
+          "client_updates": 0
+        },
+        {
+          "case_name": "three_apps",
+          "seconds": 5.995042,
+          "fps": 40.7002986801427,
+          "frame_ms": {
+            "median": 23.748,
+            "p95": 34.74,
+            "p99": 43.161,
+            "worst": 45.089
+          },
+          "client_updates": 233
+        }
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ The experiment turns the island into a spatial Linux workspace. The game owns th
 
 ## Play
 
-On a high-refresh Windows display, try [the optional host renderer](HighRefresh.md) with `bash linux/run.sh --high-refresh`. It runs the island scene in Windows Godot and keeps the compositor, applications, jobs and save ownership in WSL. The regular launch below runs the entire game on Linux.
+Use the Linux player on a Wayland desktop or inside WSLg. [Linux performance](LinuxPerformance.md) describes the WSLg setup for a high-refresh display and measured frame delivery. [Wayland.cmd](../Wayland.cmd) starts the Linux player in the PuffinBay development distribution.
 
 For the WSLg player on the configured development PC, open PowerShell and run
 
@@ -62,6 +62,8 @@ There are ten concurrent Linux client slots across the island, including minimiz
 
 ## Build on Linux
 
+On the configured PuffinBay WSL development distribution the normal account is unprivileged. For package administration, run `wsl.exe -d PuffinBay -u root --cd /root` in PowerShell or an interop-enabled terminal. Run `apt update` and the install commands below without `sudo`. Type `exit` and return to the regular Linux account for all project builds and gameplay.
+
 Use an x86-64 Linux Wayland session with wlroots **0.17.x**, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The compositor uses the unstable wlroots C API. Check the series before building on a rolling distribution. The packages below are for Ubuntu 24.04.
 
 ```sh
@@ -99,7 +101,11 @@ bash linux/run.sh
 
 The [small texture fix](../linux/dzn-wsl-nvidia.patch) uses Mesa's existing aligned transfer fallback on NVIDIA. Without it, small uploads including the white texture used by Godot's UI could become transparent. An isolated test of 4×4 and 64×64 white textures reproduced the problem. The corrected images matched and the AMD control was unchanged. Dozen also rendered a 2×2 grid or a dark cast with layered SSAO. A [single-pass contact shader](../island/shaders/contact.gdshader) samples resolved depth and normals on this path. High retains 4× MSAA, soft shadows, ACES, glow and distance blur. Native Vulkan retains Godot's regular SSAO.
 
+The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash linux/build-dzn.sh` again after updating an older checkout. The script checks both patches before reusing a build.
+
 ## Measurements
+
+For the current 160 Hz tests see [Linux performance](LinuxPerformance.md). The following numbers are the earlier baseline at 60 Hz.
 
 See the [multitasking evaluation](CornerEvaluation.md#multitasking-performance) for the later one, three, five and ten-client comparison, including measured Firefox redraw rates on both display paths.
 

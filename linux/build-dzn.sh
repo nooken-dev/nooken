@@ -10,8 +10,9 @@ if [[ ! -e /dev/dxg || ! -d /mnt/wslg || "$(uname -m)" != x86_64 ]]; then
     echo "This optional Vulkan path requires x86_64 WSLg with GPU access." >&2
     exit 1
 fi
-fix="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/dzn-wsl-nvidia.patch"
-revision=$(sha256sum "$fix" | cut -d' ' -f1)
+patch_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+patches=("$patch_dir/dzn-wsl-nvidia.patch" "$patch_dir/dzn-wsl-uploads.patch")
+revision=$(cat "${patches[@]}" | sha256sum | cut -d' ' -f1)
 root="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/dzn"
 mkdir -p "$root"
 cd "$root"
@@ -54,7 +55,11 @@ fetch wayland-protocols-1.49.tar.xz \
 
 # Without this change, small texture uploads can be transparent on NVIDIA
 # under WSLg, including the white texture behind every Godot style box.
-patch --batch --forward -p1 -d mesa-26.3.2 < "$fix"
+# Also reuse upload memory on idle command buffers. This avoids writing
+# 17.28 MB of zeros per High frame on the 1600 x 960 test walk.
+for fix in "${patches[@]}"; do
+    patch --batch --forward -p1 -d mesa-26.3.2 < "$fix"
+done
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python3 -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r /dev/stdin <<'REQ'

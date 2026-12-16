@@ -332,7 +332,9 @@ impl Launch {
                     .env("T3CODE_HOME", profile.join("state"));
             }
             "editor" | "calculator" => {
-                directory(&profile)?;
+                // A fresh desktop may have no GTK services to create this
+                // parent before Galculator calls mkdir on its own subfolder.
+                directory(&profile.join("config"))?;
                 // Mousepad can restore another window's documents via dconf,
                 // even with its D-Bus single-instance mode disabled. Galculator
                 // also saves its settings in the user config directory.
@@ -772,6 +774,21 @@ mod tests {
                 assert_eq!(env(&cmd, "XDG_DATA_HOME"), None);
             }
         }
+    }
+
+    #[test]
+    fn calculator_can_create_settings_on_a_clean_desktop() {
+        let data = tempfile::tempdir().unwrap();
+        let mut cmd = Command::new("galculator");
+        let calc = scoped("calculator", "office", 0);
+        calc.set_profile(&mut cmd, data.path(), None).unwrap();
+        let config = env(&cmd, "XDG_CONFIG_HOME").unwrap();
+        // Galculator creates the final directory with mkdir, without parents.
+        fs::create_dir(config.join("galculator")).unwrap();
+        let settings = config.join("galculator/galculator.conf");
+        fs::write(&settings, "previous settings").unwrap();
+        calc.set_profile(&mut cmd, data.path(), None).unwrap();
+        assert_eq!(fs::read_to_string(settings).unwrap(), "previous settings");
     }
 
     #[test]

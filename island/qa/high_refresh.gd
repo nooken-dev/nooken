@@ -155,6 +155,7 @@ func exercise():
     RenderingServer.viewport_set_measure_render_time(_viewport, false)
     feeds.toggle_stats()
     game.force_input = false
+    await close_demo_apps()
     var report := FileAccess.open(output.path_join("high-refresh.json"), FileAccess.WRITE)
     check(report != null, "Write benchmark report")
     if report:
@@ -167,5 +168,4 @@ func exercise():
             "size": [root.size.x, root.size.y], "samples": samples, "failures": failures
         }, "  "))
         report.close()
-    await close_demo_apps()
     await done()
