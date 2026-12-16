@@ -1,7 +1,7 @@
 # Puffin Bay Wayland host
 
-Each monitor owns one headless wlroots display. Apps connect through its
-private `WAYLAND_DISPLAY` or an optional per-monitor Xwayland server.
+Each launch owns a headless wlroots display. Its windows share one Wayland
+seat and private `WAYLAND_DISPLAY` or an optional per-launch Xwayland server.
 Godot keeps its own connection to WSLg or the local Linux desktop. The game
 composites surfaces submitted by its clients without capturing the desktop.
 
@@ -33,7 +33,7 @@ make -B -C linux/compositor
 The launcher can request a private X11 endpoint for an installed application.
 `pb_xdisplay()` reserves a Linux abstract Unix socket and returns its display
 name. `pb_xauthority()` returns a path to a mode-0600 authority file in the
-monitor's private runtime directory. Set both `DISPLAY` and `XAUTHORITY` on
+launch's private runtime directory. Set both `DISPLAY` and `XAUTHORITY` on
 that child only. If either is unavailable, unset both and use Wayland.
 An absent `/usr/bin/Xwayland` leaves Wayland operational. A separate
 Wayland-only build can be produced with
@@ -235,8 +235,8 @@ launch can show Firefox's welcome and terms screen. Existing browser profiles
 are separate. The [launch service](../bridge/src/session.rs) sets
 `PUFFIN_FIREFOX_PROFILE` for each computer and extra instance. The profile
 root is `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
-The ID hash keeps raw object identifiers out of paths. Firefox tabs in a
-single window share that profile. T3 uses its own config and server data
+The ID hash keeps raw object identifiers out of paths. Tabs and windows
+created from within the same Firefox session share that profile. T3 uses its own config and server data
 under the same per-instance scheme.
 
 The optional integration check runs offline with a throwaway profile and
@@ -250,6 +250,14 @@ when using a custom output directory.
 /usr/bin/python3 linux/compositor/test_browser.py
 /usr/bin/python3 linux/compositor/test_browser.py --chrome
 ```
+
+## Multiple-window checks
+
+Run `make -C linux/compositor check-windows WINDOW_TEST_ARGS=--x11` for
+GTK windows, transient dialogs, menus and teardown on Wayland and Xwayland.
+Omit the argument for a Wayland-only build. The game-level test
+`bash linux/run.sh --test-surfaces` uses disposable Chrome and Mousepad
+sessions, a local fixture and the GNOME Files portal.
 
 ## Buffer and input ownership
 
@@ -265,10 +273,22 @@ when using a custom output directory.
   copies new pixels to a reusable Godot RGBA byte array, which the engine uploads. This path uses
   CPU compositing and a GPU upload. Its performance depends on window area,
   damage frequency and the GPU driver in the host session.
-* The root application's committed window geometry determines the texture
-  size. Client decoration shadows sit outside this region. Subsurfaces,
-  transient windows and xdg popups share the same scene. Large dialogs can
-  be clipped by the parent output. The app may enforce its own minimum size.
+* With `pb_windows_enable`, each mapped xdg toplevel or managed X11 window
+  gets a scene, headless output, geometry, damage and frame serial of its
+  own. `pb_window_take` transfers a pending view to the game. Releasing that
+  view leaves sibling windows and the shared process alive. Rust keeps the
+  display alive until its last owner exits. The first window can close first.
+  Legacy single-view clients retain the original API.
+* A transient gets a parent token for placement and focus. Modal hints use
+  xdg-dialog-v1 when its XML is installed at build time, X11 modal state or
+  a fixed-size parented dialog. Xdg popups, subsurfaces and X11 override-
+  redirect menus stay with their owner. Apps can enforce a minimum size.
+  A menu outside its output can still clip. Content that the app draws
+  inside an existing surface stays part of that surface.
+* Wayland drag-and-drop between sibling windows stays on their shared seat.
+  The compositor tracks the pointer grab and a bounded preview image.
+  A Chrome tab can detach on release or land on a sibling tab strip.
+  The host does not read the tab payload or export it to other displays.
 * The game chooses the active seat. Surface hit testing uses the scene tree.
   Mouse buttons use Linux `BTN_*` codes, keys use evdev codes, and XKB tracks
   modifiers. Participating displays share one selection. Host clipboard integration,

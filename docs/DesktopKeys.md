@@ -59,7 +59,7 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 | Move a window and follow it | **Super + Shift + 1–0** |
 | Move it and stay here | **Super + Shift + Alt + 1–0** |
 | Cycle workspaces or go back to the last one | **Super + Tab** or **Super + wheel**, add **Shift** to Tab to reverse. **Super + Ctrl + Tab** goes back. |
-| Escape in the app | **Shift + Esc** |
+| Escape in the app | **Shift + Esc** or **Esc** in a child dialog |
 | Leave app fullscreen, then return to the island | **Esc** |
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).

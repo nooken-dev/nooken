@@ -330,7 +330,7 @@ impl Picker {
             ),
         ])
         .arg(binary);
-        let mut client = Client::display(api, Launch::parse("nautilus")?, "Files", w, h)?;
+        let client = Client::display(api, Launch::parse("nautilus")?, "Files", w, h)?;
         let socket = Client::label(&client.server, client.api.socket);
         if socket.is_empty() {
             return Err(PIPE_ERROR.into());
@@ -343,7 +343,7 @@ impl Picker {
             .configure(&mut cmd, &[], &home, None, &home)
             .map_err(|_| NO_FILES)?;
         let mut pipe = Pipe::attach(&mut cmd)?;
-        client.child = Some(cmd.spawn().map_err(|_| NO_FILES)?);
+        *client.app().child.borrow_mut() = Some(cmd.spawn().map_err(|_| NO_FILES)?);
         pipe.queue(request)?;
         if pipe.pending.is_empty() {
             pipe.input.take();
@@ -358,6 +358,7 @@ impl Picker {
 }
 
 pub(super) struct Prompt {
+    application: std::rc::Weak<super::windows::Application>,
     token: String,
     slot: i64,
     id: u64,
@@ -418,7 +419,11 @@ impl Desktop {
             && self.slots.get(&prompt.slot) == Some(&prompt.token)
             && self.active.is_none_or(|slot| slot == prompt.slot)
             && self.clients.get(&prompt.token).is_some_and(|c| {
-                c.portal.is_some() && c.has_window() && !c.suspended && !c.covered && !c.minimized
+                c.has_window()
+                    && c.app().portal.borrow().is_some()
+                    && !c.suspended
+                    && !c.covered
+                    && !c.minimized
             })
             && prompt.started.elapsed() < Duration::from_secs(1800)
     }
@@ -451,7 +456,9 @@ impl Desktop {
         self.clients
             .get_mut(&prompt.token)
             .unwrap()
+            .app()
             .portal
+            .borrow_mut()
             .as_mut()
             .unwrap()
             .queue(&response)?;
@@ -461,14 +468,27 @@ impl Desktop {
 
     pub(super) fn portal_event(&mut self) -> Option<Value> {
         let mut event = None;
-        for (token, client) in &mut self.clients {
-            let Some(channel) = &mut client.portal else {
+        // One settings/file pipe per application. Resolve it to the active
+        // sibling only, even if the original top-level was closed.
+        let focused = self.active.and_then(|s| self.slots.get(&s));
+        let preferred = self.prompt.as_ref().map(|p| &p.token).or(focused);
+        let mut seen = std::collections::BTreeSet::new();
+        let foreground = preferred.and_then(|token| self.clients.get_key_value(token));
+        for (token, client) in foreground.into_iter().chain(&self.clients) {
+            let Some(app) = &client.application else {
+                continue;
+            };
+            if !seen.insert(Rc::as_ptr(app)) {
+                continue;
+            }
+            let mut pipe = app.portal.borrow_mut();
+            let Some(channel) = &mut *pipe else {
                 continue;
             };
             let value = match channel.read(false) {
                 Ok(None) => continue,
                 Err(_) => {
-                    client.portal = None;
+                    *pipe = None;
                     continue;
                 }
                 Ok(Some(v)) => v,
@@ -500,6 +520,7 @@ impl Desktop {
                 && valid(&value)
             {
                 self.prompt = Some(Prompt {
+                    application: Rc::downgrade(app),
                     slot,
                     token: token.clone(),
                     id,
@@ -517,10 +538,10 @@ impl Desktop {
         }
         if self.prompt.as_ref().is_some_and(|p| !self.prompt_valid(p)) {
             let p = self.prompt.take().unwrap();
-            if let Some(pipe) = self
-                .clients
-                .get_mut(&p.token)
-                .and_then(|c| c.portal.as_mut())
+            // Its requesting window may already be gone while another
+            // top-level keeps the same private portal alive.
+            if let Some(app) = p.application.upgrade()
+                && let Some(pipe) = &mut *app.portal.borrow_mut()
             {
                 let _ = pipe.queue(&json!({"id":p.id,"status":"cancelled"}));
             }
@@ -643,7 +664,7 @@ mod tests {
         let mut client =
             Client::display(api, Launch::parse("chrome").unwrap(), "Browser", 640, 480).unwrap();
         client.mapped = true;
-        client.portal = Some(channel);
+        *client.app().portal.borrow_mut() = Some(channel);
         let mut desktop = Desktop::default();
         desktop.clients.insert("browser".into(), client);
         desktop.slots.insert(3, "browser".into());

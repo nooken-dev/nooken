@@ -1,96 +1,7 @@
-// One private, headless Wayland display per in-world monitor.
+// One private Wayland display per app, with a scene per top-level.
 // No screen recording, external window lookup or global seat.
 #define _POSIX_C_SOURCE 200809L
-#include "puffin_wayland.h"
-#include "flat_shm.h"
-#include "private_cursor.h"
-#include "private_clipboard.h"
-#include "private_x11.h"
-
-#include <drm_fourcc.h>
-#include <errno.h>
-#include <linux/input-event-codes.h>
-#include <math.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/un.h>
-#include <time.h>
-#include <unistd.h>
-
-#include <wayland-server-core.h>
-#include <wlr/backend/headless.h>
-#include <wlr/interfaces/wlr_keyboard.h>
-#include <wlr/interfaces/wlr_output.h>
-#include <wlr/render/allocator.h>
-#include <wlr/render/pixman.h>
-#include <wlr/types/wlr_buffer.h>
-#include <wlr/types/wlr_compositor.h>
-#include <wlr/types/wlr_data_device.h>
-#include <wlr/types/wlr_pointer.h>
-#include <wlr/types/wlr_scene.h>
-#include <wlr/types/wlr_seat.h>
-#include <wlr/types/wlr_subcompositor.h>
-#include <wlr/types/wlr_viewporter.h>
-#include <wlr/types/wlr_xdg_decoration_v1.h>
-#include <wlr/types/wlr_server_decoration.h>
-#include <wlr/types/wlr_xdg_shell.h>
-#include <wlr/util/box.h>
-#include <wlr/version.h>
-#include <xkbcommon/xkbcommon.h>
-
-#if WLR_VERSION_MAJOR != 0 || WLR_VERSION_MINOR != 17
-#error "This backend requires wlroots 0.17.x development headers"
-#endif
-
-struct window {
-    struct server *server;
-    struct wlr_xdg_toplevel *toplevel;
-    struct wlr_surface *surface;
-#if PB_HAVE_X11
-    struct wlr_xwayland_surface *xsurface;
-    struct wl_listener associate, dissociate, configure, geometry;
-#endif
-    struct wlr_scene_tree *tree;
-    struct wl_listener map, unmap, commit, destroy;
-    struct wl_listener maximize, fullscreen, minimize;
-    struct wl_list link;
-};
-
-struct server {
-    struct wl_display *display;
-    struct wlr_compositor *compositor;
-#if PB_HAVE_X11
-    struct private_x11 *x11;
-    struct wl_listener new_x11;
-#endif
-    struct wlr_renderer *renderer;
-    struct wlr_allocator *allocator;
-    struct wlr_output *output;
-    struct wlr_scene *scene;
-    struct wlr_scene_output *scene_output;
-    struct wlr_seat *seat;
-    struct private_cursor *cursor;
-    struct clipboard_peer clipboard;
-    struct wlr_keyboard keyboard;
-    bool have_keyboard, focused, mapped_once, painting, failed, destroying;
-    bool minimize_requested, covered, deferred, terminal_grid;
-    uint32_t render_format;
-    struct flat_shm *flat;
-    pixman_box32_t damage;
-    uint64_t last_frame_ns;
-    struct wl_listener new_xdg, decorate, selection, frame, presented;
-    struct wl_list windows;
-    struct window *main, *top;
-    int width, height;
-    struct wlr_buffer *front;
-    const unsigned char *pixels;
-    unsigned long long serial;
-    char directory[sizeof(((struct sockaddr_un *)0)->sun_path)];
-    char socket_path[sizeof(((struct sockaddr_un *)0)->sun_path)];
-};
+#include "private_views.h"
 
 static uint64_t monotonic_ns(void) {
     struct timespec now;
@@ -139,7 +50,7 @@ static bool set_mode(struct server *s, int width, int height) {
     return ok;
 }
 
-static void release_frame(struct server *s) {
+void view_release_frame(struct server *s) {
     if (!s->front) return;
     if (s->pixels) wlr_buffer_end_data_ptr_access(s->front);
     wlr_buffer_unlock(s->front);
@@ -154,7 +65,7 @@ static void presented(struct wl_listener *listener, void *data) {
     // paint. Keep the last complete frame until the new geometry is ready.
     if (!s->painting || !(commit->state->committed & WLR_OUTPUT_STATE_BUFFER) ||
         !commit->state->buffer) return;
-    release_frame(s);
+    view_release_frame(s);
     s->front = wlr_buffer_lock(commit->state->buffer);
     s->serial++;
     // Damage is relative to the immediately preceding scene commit, not to
@@ -199,7 +110,7 @@ static void frame(struct wl_listener *listener, void *data) {
 }
 
 static void update_focus(struct server *s) {
-    if (s->destroying) return;
+    if (s->root->destroying || s->destroying) return;
     bool active = s->top && s->focused;
     struct window *win;
     wl_list_for_each(win, &s->windows, link) {
@@ -207,6 +118,10 @@ static void update_focus(struct server *s) {
         bool activate = active && win == s->top;
 #if PB_HAVE_X11
         if (win->xsurface) {
+            // Xwayland resolves mouse clicks against its own stacking order.
+            // Siblings occupy independent game scenes but may share X (0,0).
+            if (activate && !win->xsurface->override_redirect)
+                wlr_xwayland_surface_restack(win->xsurface, NULL, XCB_STACK_MODE_ABOVE);
             wlr_xwayland_surface_activate(win->xsurface, activate);
             continue;
         }
@@ -215,10 +130,10 @@ static void update_focus(struct server *s) {
             wlr_xdg_toplevel_set_activated(win->toplevel, activate);
     }
     if (active) {
-        struct wlr_keyboard *kb = &s->keyboard;
+        struct wlr_keyboard *kb = &s->root->keyboard;
         wlr_seat_keyboard_notify_enter(s->seat, s->top->surface,
             kb->keycodes, kb->num_keycodes, &kb->modifiers);
-    } else {
+    } else if (s->root->active == s) {
         wlr_seat_keyboard_notify_clear_focus(s->seat);
         wlr_seat_pointer_notify_clear_focus(s->seat);
     }
@@ -306,7 +221,11 @@ static bool is_popup(struct window *win) {
 static void window_map(struct wl_listener *listener, void *data) {
     (void)data;
     struct window *win = wl_container_of(listener, win, map);
-    struct server *s = win->server;
+    struct server *s = view_assign(win, is_popup(win));
+    if (!s) {
+        wl_client_post_no_memory(wl_resource_get_client(win->surface->resource));
+        return;
+    }
     if (s->main && is_popup(win)) {
         wlr_scene_node_raise_to_top(&win->tree->node);
         return;
@@ -326,7 +245,8 @@ static void window_unmap(struct wl_listener *listener, void *data) {
     (void)data;
     struct window *win = wl_container_of(listener, win, unmap);
     struct server *s = win->server;
-    if (s->destroying) return;
+    if (s->root->destroying || s->destroying) return;
+    if (s != s->root) wlr_surface_send_leave(win->surface, s->root->output);
     if (s->main == win) s->main = NULL;
     if (s->top == win) s->top = NULL;
     struct window *other;
@@ -335,7 +255,7 @@ static void window_unmap(struct wl_listener *listener, void *data) {
         if (!s->top) s->top = other;
         if (!s->main) s->main = other;
     }
-    if (!s->main) release_frame(s);
+    if (!s->main) view_release_frame(s);
     else layout(s->main);
     update_focus(s);
 }
@@ -394,9 +314,13 @@ static void new_xdg(struct wl_listener *listener, void *data) {
             wlr_xdg_surface_try_from_wlr_surface(xdg->popup->parent);
         if (!owner || !owner->data) return;
         parent = owner->data;
+        struct server *view = parent->node.data;
+        if (view) s = view;
         struct wlr_box bounds = { .width = s->output->width, .height = s->output->height };
         wlr_xdg_popup_unconstrain_from_box(xdg->popup, &bounds);
-        xdg->data = wlr_scene_xdg_surface_create(parent, xdg);
+        struct wlr_scene_tree *popup = wlr_scene_xdg_surface_create(parent, xdg);
+        if (popup) popup->node.data = s;
+        xdg->data = popup;
         return;
     }
     if (xdg->role != WLR_XDG_SURFACE_ROLE_TOPLEVEL) return;
@@ -465,6 +389,7 @@ static void x11_dissociate(struct wl_listener *listener, void *data) {
     wl_list_remove(&win->link);
     win->surface = NULL;
     win->tree = NULL;
+    win->server = win->server->root;
 }
 
 static void x11_window_destroy(struct wl_listener *listener, void *data) {
@@ -507,7 +432,7 @@ static void decorate(struct wl_listener *listener, void *data) {
 static void selection(struct wl_listener *listener, void *data) {
     struct server *s = wl_container_of(listener, s, selection);
     struct wlr_seat_request_set_selection_event *ev = data;
-    clipboard_request(&s->clipboard, s->seat, ev, s->focused);
+    clipboard_request(&s->clipboard, s->seat, ev, s->active != NULL);
 }
 
 int pb_clipboard_join(void *server, void *clipboard) {
@@ -534,6 +459,7 @@ static bool setup_seat(struct server *s) {
     wlr_seat_set_keyboard(s->seat, &s->keyboard);
     wlr_seat_set_capabilities(s->seat, WL_SEAT_CAPABILITY_POINTER |
         WL_SEAT_CAPABILITY_KEYBOARD);
+    listen_to(&s->seat->events.request_start_drag, &s->drag_request, view_start_drag);
     listen_to(&s->seat->events.request_set_selection, &s->selection, selection);
     s->cursor = private_cursor_create(s->seat);
     return s->cursor != NULL;
@@ -552,10 +478,34 @@ static bool setup_socket(struct server *s) {
     return wl_display_add_socket(s->display, s->socket_path) == 0;
 }
 
+bool view_start_output(struct server *s) {
+    s->scene = wlr_scene_create();
+    if (!s->scene) return false;
+    s->output = wlr_headless_add_output(s->backend, s->width, s->height);
+    if (!s->output || !wlr_output_init_render(s->output, s->allocator, s->renderer) ||
+        !set_mode(s, s->width, s->height)) return false;
+    // Never hand out raw client buffers. Their format, stride, lifetime and
+    // damage are under application control. Even single-plane clients are
+    // composited into the same private target as popups and subsurfaces.
+    wlr_output_lock_attach_render(s->output, true);
+    // One wl_output per display. Private render targets must not show up
+    // as extra physical monitors in applications.
+    if (s == s->root) wlr_output_create_global(s->output);
+    s->scene_output = wlr_scene_output_create(s->scene, s->output);
+    if (!s->scene_output) return false;
+    listen_to(&s->output->events.frame, &s->frame, frame);
+    listen_to(&s->output->events.commit, &s->presented, presented);
+    return true;
+}
+
 static void *create_display(int width, int height, uint32_t render_format) {
     if (!valid_size(width, height)) return NULL;
     struct server *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
+    s->root = s;
+    s->id = s->next_id = 1;
+    s->claimed = true;
+    wl_list_init(&s->views);
     wl_list_init(&s->windows);
     s->width = width;
     s->height = height;
@@ -564,6 +514,7 @@ static void *create_display(int width, int height, uint32_t render_format) {
     if (!s->display) goto fail;
     struct wlr_backend *backend = wlr_headless_backend_create(s->display);
     if (!backend) goto fail;
+    s->backend = backend;
     s->renderer = wlr_pixman_renderer_create();
     if (!s->renderer || !wlr_renderer_init_wl_display(s->renderer, s->display)) goto fail;
     s->allocator = wlr_allocator_autocreate(backend, s->renderer);
@@ -572,8 +523,6 @@ static void *create_display(int width, int height, uint32_t render_format) {
         !wlr_subcompositor_create(s->display) || !wlr_data_device_manager_create(s->display) ||
         !wlr_viewporter_create(s->display) || !setup_seat(s)) goto fail;
 
-    s->scene = wlr_scene_create();
-    if (!s->scene) goto fail;
     struct wlr_xdg_shell *shell = wlr_xdg_shell_create(s->display, 3);
     struct wlr_xdg_decoration_manager_v1 *decor =
         wlr_xdg_decoration_manager_v1_create(s->display);
@@ -581,24 +530,13 @@ static void *create_display(int width, int height, uint32_t render_format) {
     // frame when the application supports server-side decorations.
     struct wlr_server_decoration_manager *legacy =
         wlr_server_decoration_manager_create(s->display);
-    if (!shell || !decor || !legacy) goto fail;
+    if (!shell || !decor || !legacy || !view_dialog_protocol(s->display)) goto fail;
     wlr_server_decoration_manager_set_default_mode(legacy,
         WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
     listen_to(&shell->events.new_surface, &s->new_xdg, new_xdg);
     listen_to(&decor->events.new_toplevel_decoration, &s->decorate, decorate);
 
-    s->output = wlr_headless_add_output(backend, width, height);
-    if (!s->output || !wlr_output_init_render(s->output, s->allocator, s->renderer) ||
-        !set_mode(s, width, height)) goto fail;
-    // Never hand out raw client buffers. Their format, stride, lifetime and
-    // damage are under application control. Even single-plane clients are
-    // composited into the same private target as popups and subsurfaces.
-    wlr_output_lock_attach_render(s->output, true);
-    wlr_output_create_global(s->output);
-    s->scene_output = wlr_scene_output_create(s->scene, s->output);
-    if (!s->scene_output) goto fail;
-    listen_to(&s->output->events.frame, &s->frame, frame);
-    listen_to(&s->output->events.commit, &s->presented, presented);
+    if (!view_start_output(s)) goto fail;
     if (!wlr_backend_start(backend) || !setup_socket(s)) goto fail;
     return s;
 fail:
@@ -665,7 +603,8 @@ static int dispatch(struct server *s, bool covered) {
                 elapsed + 500000 >= interval)
             wlr_output_send_frame(s->output);
     }
-    clipboard_dispatch(&s->clipboard);
+    view_collect(s->root, false);
+    clipboard_dispatch(&s->root->clipboard);
     if (!covered) private_cursor_dispatch(s->cursor);
     wl_display_flush_clients(s->display);
     // A tray app can unmap without destroying its toplevel. Once the host
@@ -770,7 +709,9 @@ unsigned long long pb_cursor(void *server, unsigned long long known,
 
 void pb_pointer_leave(void *server) {
     struct server *s = server;
-    if (!s || !s->seat->pointer_state.focused_surface) return;
+    if (!s || s->root->hover != s) return;
+    s->root->hover = NULL;
+    if (!s->seat->pointer_state.focused_surface || s->seat->pointer_state.button_count) return;
     wlr_seat_pointer_notify_clear_focus(s->seat);
     wlr_seat_pointer_notify_frame(s->seat);
     wl_display_flush_clients(s->display);
@@ -784,6 +725,20 @@ void pb_motion(void *server, double x, double y) {
 void pb_hover(void *server, double x, double y) {
     struct server *s = server;
     if (!s || !s->main || !isfinite(x) || !isfinite(y)) return;
+    // An implicit pointer grab follows the surface that received the press.
+    // Motion may be outside its bounds while selecting text or lifting a tab.
+    struct wlr_seat_pointer_state *ps = &s->seat->pointer_state;
+    double dx = x - s->pointer_x, dy = y - s->pointer_y;
+    s->pointer_x = x;
+    s->pointer_y = y;
+    s->root->hover = s;
+    if (s->focused && ps->button_count && !s->seat->drag &&
+        ps->focused_surface && ps->grab == ps->default_grab) {
+        wlr_seat_pointer_notify_motion(s->seat, milliseconds(), ps->sx + dx, ps->sy + dy);
+        wlr_seat_pointer_notify_frame(s->seat);
+        wl_display_flush_clients(s->display);
+        return;
+    }
     double sx, sy;
     struct wlr_scene_node *node = wlr_scene_node_at(&s->scene->tree.node, x, y, &sx, &sy);
     struct wlr_scene_surface *surface = NULL;
@@ -828,7 +783,7 @@ void pb_scroll(void *server, double dx, double dy) {
 void pb_set_num_lock(void *server, int enabled) {
     struct server *s = server;
     if (!s || !s->focused) return;
-    struct wlr_keyboard *kb = &s->keyboard;
+    struct wlr_keyboard *kb = &s->root->keyboard;
     xkb_mod_index_t index = xkb_keymap_mod_get_index(kb->keymap, XKB_MOD_NAME_NUM);
     if (index >= 32) return;
     uint32_t mask = UINT32_C(1) << index;
@@ -843,7 +798,7 @@ void pb_set_num_lock(void *server, int enabled) {
 void pb_key(void *server, int code, int down) {
     struct server *s = server;
     if (!s || !s->focused || code <= 0 || code > KEY_MAX) return;
-    struct wlr_keyboard *kb = &s->keyboard;
+    struct wlr_keyboard *kb = &s->root->keyboard;
     bool held = false;
     for (size_t i = 0; i < kb->num_keycodes; i++) {
         if (kb->keycodes[i] == (uint32_t)code) held = true;
@@ -859,7 +814,7 @@ void pb_key(void *server, int code, int down) {
     wlr_seat_keyboard_notify_key(s->seat, event.time_msec, event.keycode, event.state);
     if (down && (code == KEY_C || code == KEY_X || code == KEY_INSERT) &&
             (wlr_keyboard_get_modifiers(kb) & WLR_MODIFIER_CTRL))
-        clipboard_shortcut(&s->clipboard);
+        clipboard_shortcut(&s->root->clipboard);
     if (memcmp(&previous, &kb->modifiers, sizeof(previous)) != 0)
         wlr_seat_keyboard_notify_modifiers(s->seat, &kb->modifiers);
     // Send the complete key + modifiers now so the client can paint while
@@ -871,13 +826,18 @@ void pb_focus(void *server, int active) {
     struct server *s = server;
     if (!s || s->focused == !!active) return;
     if (!active) {
-        struct wlr_keyboard *kb = &s->keyboard;
+        struct wlr_keyboard *kb = &s->root->keyboard;
         while (kb->num_keycodes) pb_key(s, kb->keycodes[kb->num_keycodes - 1], 0);
         struct wlr_seat_pointer_state *ps = &s->seat->pointer_state;
         while (ps->button_count) pb_button(s, ps->buttons[ps->button_count - 1], 0);
     }
+    if (active) {
+        if (s->root->active) pb_focus(s->root->active, 0);
+        s->root->active = s;
+    }
     s->focused = !!active;
     update_focus(s);
+    if (!active) s->root->active = NULL;
     wl_display_flush_clients(s->display);
 }
 
@@ -897,13 +857,14 @@ void pb_destroy(void *server) {
     if (!s) return;
     s->destroying = true;
     s->main = s->top = NULL;
-    release_frame(s);
+    view_release_frame(s);
     clipboard_leave(&s->clipboard);
     private_cursor_destroy(s->cursor);
     if (s->display) wl_display_destroy_clients(s->display);
 #if PB_HAVE_X11
     x11_destroy(s->x11);
 #endif
+    view_collect(s, true);
     if (s->scene) wlr_scene_node_destroy(&s->scene->tree.node);
     if (s->have_keyboard) wlr_keyboard_finish(&s->keyboard);
     // Display destruction owns the headless backend, output and protocol globals.

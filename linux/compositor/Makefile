@@ -17,10 +17,29 @@ LDLIBS += $(shell pkg-config --libs $(PKGS)) -lm
 CURSOR_SHAPE := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/staging/cursor-shape/cursor-shape-v1.xml
 PRESENTATION := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/presentation-time/presentation-time.xml
 
+DIALOG := $(wildcard $(shell pkg-config --variable=pkgdatadir wayland-protocols)/staging/xdg-dialog/xdg-dialog-v1.xml)
+ifneq ($(DIALOG),)
+CPPFLAGS += -DPB_XDG_DIALOG=1
+DIALOG_SRC := $(OUT)/xdg-dialog-v1.c $(OUT)/xdg-shell.c
+DIALOG_DEPS := $(DIALOG_SRC) $(OUT)/xdg-dialog-v1-protocol.h
+endif
+
 all: $(OUT)/libpuffin_wayland.so
 
-$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h private_clipboard.c private_clipboard.h $(OUT)/cursor-shape-v1-protocol.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c flat_shm.c private_x11.c private_cursor.c private_clipboard.c $(OUT)/presentation-time.c $(LDLIBS)
+$(OUT)/libpuffin_wayland.so: compositor.c private_views.c private_views.h private_dialog.c $(DIALOG_DEPS) puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h private_clipboard.c private_clipboard.h $(OUT)/cursor-shape-v1-protocol.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c private_views.c private_dialog.c $(DIALOG_SRC) flat_shm.c private_x11.c private_cursor.c private_clipboard.c $(OUT)/presentation-time.c $(LDLIBS)
+
+$(OUT)/xdg-dialog-v1-protocol.h: $(DIALOG)
+	mkdir -p $(OUT)
+	wayland-scanner server-header $< $@
+
+$(OUT)/xdg-dialog-v1.c: $(DIALOG)
+	mkdir -p $(OUT)
+	wayland-scanner private-code $< $@
+
+$(OUT)/xdg-shell.c: $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml
+	mkdir -p $(OUT)
+	wayland-scanner private-code $< $@
 
 $(OUT)/xdg-shell-protocol.h:
 	mkdir -p $(OUT)
@@ -46,4 +65,7 @@ check-clipboard: $(OUT)/test_clipboard_core $(OUT)/libpuffin_wayland.so
 	$(OUT)/test_clipboard_core
 	/usr/bin/python3 test_clipboard.py $(OUT)/libpuffin_wayland.so $(CLIPBOARD_TEST_ARGS)
 
-.PHONY: all check-clipboard
+check-windows: $(OUT)/libpuffin_wayland.so
+	/usr/bin/python3 -B test_windows.py $(OUT)/libpuffin_wayland.so $(WINDOW_TEST_ARGS)
+
+.PHONY: all check-clipboard check-windows

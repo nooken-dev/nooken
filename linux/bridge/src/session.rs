@@ -13,7 +13,7 @@ use std::{
 
 /// A computer is the persistent object identity, never a numbered monitor.
 /// An empty computer ID with instance zero keeps the original personal profile.
-#[derive(PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[cfg_attr(test, derive(Debug))]
 #[serde(deny_unknown_fields)]
 pub(super) struct Launch {

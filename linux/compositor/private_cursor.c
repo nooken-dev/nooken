@@ -14,6 +14,7 @@
 #include <wlr/types/wlr_buffer.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor_shape_v1.h>
+#include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_seat.h>
 #include <wlr/util/box.h>
@@ -31,6 +32,8 @@ struct private_cursor {
     struct pb_cursor_info info;
     unsigned long long revision;
     uint32_t pixels[EDGE * EDGE];
+    uint32_t *drag_pixels;
+    int drag_x, drag_y;
 };
 
 static void listen_to(struct wl_signal *signal, struct wl_listener *listener,
@@ -144,10 +147,21 @@ void private_cursor_destroy(struct private_cursor *c) {
     disconnect(&c->focus);
     disconnect(&c->set_cursor);
     disconnect(&c->set_shape);
+    free(c->drag_pixels);
     free(c);
 }
 
 void private_cursor_dispatch(struct private_cursor *c) {
+    struct wlr_drag *drag = c->seat->drag;
+    if (!drag && c->drag_pixels) {
+        free(c->drag_pixels);
+        c->drag_pixels = NULL;
+    }
+    if (drag && drag->icon && !wl_list_empty(&drag->icon->surface->current.frame_callback_list)) {
+        struct timespec time;
+        clock_gettime(CLOCK_MONOTONIC, &time);
+        wlr_surface_send_frame_done(drag->icon->surface, &time);
+    }
     // A progress cursor can animate even on a completely static app.
     if (!c->surface || wl_list_empty(&c->surface->current.frame_callback_list)) return;
     struct timespec now;
@@ -219,6 +233,49 @@ static int hotspot(int64_t value, int limit) {
     return value < 0 ? 0 : value >= limit ? limit - 1 : (int)value;
 }
 
+static void straight_alpha(uint32_t *pixels, int w, int h) {
+    // wl_shm colors are premultiplied. The game expects straight RGBA8.
+    unsigned char *p = (unsigned char *)pixels;
+    size_t size = (size_t)w * h * 4;
+    for (size_t i = 0; i < size; i += 4) {
+        unsigned a = p[i+3];
+        if (a == 255) continue;
+        for (int j = 0; j < 3; j++) {
+            unsigned v = p[i+j];
+            p[i+j] = a == 0 ? 0 : v >= a ? 255 : (v * 255 + a/2) / a;
+        }
+    }
+}
+
+unsigned long long private_drag_image(struct private_cursor *c,
+        unsigned long long known, struct pb_cursor_info *out) {
+    struct wlr_drag *drag = c->seat->drag;
+    if (!drag) return 0;
+    if (!drag->icon) return 1;
+    struct wlr_surface *surface = drag->icon->surface;
+    if (!surface->buffer) return 1;
+    int w = surface->current.width, h = surface->current.height;
+    if (w < 1 || h < 1 || w > 1024 || h > 1024) return 1;
+    unsigned long long revision = (unsigned long long)surface->current.seq + 2;
+    if (known == revision && c->drag_pixels) return revision;
+    // The client may provide a real tab snapshot. Keep no references to
+    // client memory. Only copy the separate icon when it has a new commit.
+    uint32_t *pixels = realloc(c->drag_pixels, (size_t)w * h * 4);
+    if (!pixels) return 1;
+    c->drag_pixels = pixels;
+    if (!copy_image(surface, pixels)) return 1;
+    straight_alpha(pixels, w, h);
+    int64_t x = known <= 1 ? 0 : c->drag_x;
+    int64_t y = known <= 1 ? 0 : c->drag_y;
+    c->drag_x = hotspot(x - surface->current.dx, w);
+    c->drag_y = hotspot(y - surface->current.dy, h);
+    *out = (struct pb_cursor_info){
+        .width = w, .height = h, .hotspot_x = c->drag_x, .hotspot_y = c->drag_y,
+        .rgba = (const unsigned char *)pixels,
+    };
+    return revision;
+}
+
 static void refresh(struct private_cursor *c) {
     c->dirty = false;
     struct wlr_surface *s = c->surface;
@@ -232,17 +289,8 @@ static void refresh(struct private_cursor *c) {
         shape(c, ARROW);
         return;
     }
-    // wl_shm colors are premultiplied. The game expects straight RGBA8.
-    unsigned char *p = (unsigned char *)pixels;
     size_t size = (size_t)w * h * 4;
-    for (size_t i = 0; i < size; i += 4) {
-        unsigned a = p[i+3];
-        if (a == 255) continue;
-        for (int j = 0; j < 3; j++) {
-            unsigned v = p[i+j];
-            p[i+j] = a == 0 ? 0 : v >= a ? 255 : (v * 255 + a/2) / a;
-        }
-    }
+    straight_alpha(pixels, w, h);
     int x = hotspot(c->hx, w), y = hotspot(c->hy, h);
     if (c->info.shape == 0 && c->info.width == w && c->info.height == h &&
         c->info.hotspot_x == x && c->info.hotspot_y == y &&

@@ -16,6 +16,7 @@ var stack: Control
 var dock := Dock.new()
 var sessions := Sessions.new()
 var places := preload("res://desktop/window_places.gd").new()
+var native_windows := preload("res://desktop/native_windows.gd").new()
 var _starting: Dictionary[String,int] = {}
 var views := {}
 var showing := false
@@ -52,6 +53,7 @@ func setup(controller) -> void:
     theme = U.theme()
     stack = U.layer(self)
     tiles.setup(self)
+    native_windows.space = self
     pages.space = self
     keys.setup(self)
     add_child(palette)
@@ -256,7 +258,8 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     var used := {}
     for item: Dictionary in windows_at(owner):
         if item.get("kind") == kind:
-            used[int(item.get("instance",0))] = item.token
+            var profile := int(item.get("instance",0))
+            if not used.has(profile) or not item.has("opener"): used[profile] = item.token
     if not fresh:
         # An explicit restore never opens a different profile, even if that
         # would be the only other running window of the same application.
@@ -341,6 +344,7 @@ func _view(id: int):
     return window
 
 func open_view(id: int) -> void:
+    id = native_windows.focus_target(id)
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
     var owner: String = info.get("computer","")
@@ -398,7 +402,9 @@ func minimize(id: int) -> void:
 
 func close_app(id: int) -> void:
     # Native clients decide whether to present an unsaved-changes dialog.
-    if desk.selected != id: desk.focus_screen(id)
+    var target := native_windows.focus_target(id)
+    if desk.selected != target: desk.focus_screen(target)
+    if target != id: return
     var reply: Dictionary = feeds.close_app(id)
     if reply.has("error"): _warn(reply.error)
 
@@ -407,6 +413,10 @@ func _removed(id: int) -> void:
     if desk.selected == id and desk.mode == desk.Mode.USE:
         var remaining := pages.members(false)
         if remaining and showing:
+            var owner := native_windows.restore_after(id,remaining)
+            if owner >= 0:
+                desk.focus_screen(owner)
+                return
             var layers := stack.get_children()
             layers.reverse()
             for other in layers:
@@ -449,6 +459,7 @@ func poll() -> void:
     var now := Time.get_ticks_msec()
     if now < _next_check: return
     _next_check = now + 125
+    native_windows.poll()
     if _starting: _remember_starts()
     var signature := str(desk.app.modules.crew.app_revision)
     for id: int in feeds.clients:
@@ -468,8 +479,7 @@ func update_view(id: int, screen, info: Dictionary) -> void:
     view.refresh(screen,info)
     if not tiles.is_tile(id) and zoomed == -1:
         if view.needs_offset():
-            var offset := maxi(0,ids(computer,false).find(id)) % 6
-            view.offset_initial(Vector2(52,46) * (offset if offset % 2 else -offset) * density())
+            view.offset_initial(native_windows.first_offset(view,info))
 
 func reflow() -> void:
     cancel_preview()

@@ -326,7 +326,10 @@ func hit(point: Vector2, drag := false) -> Dictionary:
     var inside := display_rect.has_point(at)
     var pixel := Vector2i(-1, -1)
     if source.has_area() and (inside or drag):
-        pixel = source.position + Vector2i((uv * Vector2(source.size)).floor()).clamp(Vector2i.ZERO, source.size - Vector2i.ONE)
+        var relative := Vector2i((uv * Vector2(source.size)).floor())
+        if not drag or not desk.feeds.nested:
+            relative = relative.clamp(Vector2i.ZERO, source.size - Vector2i.ONE)
+        pixel = source.position + relative
     return {"id":id, "uv":uv, "inside":inside, "pixel":pixel}
 
 func point_for(pixel: Vector2) -> Vector2:

@@ -11,7 +11,9 @@ func setup(manager) -> void:
 
 func _place(id: int, create := false) -> Dictionary:
     var info: Dictionary = space.feeds.info(id)
-    if not Apps.running(info) or not Apps.valid(info): return {}
+    # Extra top-levels have no stable identity after the app exits. Never
+    # replay or overwrite the original profile's saved position for them.
+    if info.has("opener") or not Apps.running(info) or not Apps.valid(info): return {}
     var key: String = space.sessions.profile_id(info)
     var places: Dictionary = db.settings.get("window_places",{})
     if create and not places.has(key):

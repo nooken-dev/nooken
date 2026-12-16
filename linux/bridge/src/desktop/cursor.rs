@@ -1,5 +1,5 @@
 //! Pointer feedback is independent of texture commits and keyboard focus.
-//! The only bytes that can cross this boundary are a bounded cursor image.
+//! Only bounded cursor and drag-icon images can cross this boundary.
 use super::{Action, Client, Desktop, Motion, Server, files};
 use godot::prelude::*;
 use libloading::Library;
@@ -19,6 +19,8 @@ type ReadCursor = unsafe extern "C" fn(Server, u64, *mut Info) -> u64;
 
 pub(super) struct Api {
     read: ReadCursor,
+    drag_image: Option<ReadCursor>,
+    drag_hover: Option<unsafe extern "C" fn(Server, Server, f64, f64) -> i32>,
     hover: Motion,
     leave: Action,
 }
@@ -30,6 +32,8 @@ impl Api {
         unsafe {
             Some(Self {
                 read: *lib.get(b"pb_cursor\0").ok()?,
+                drag_image: lib.get(b"pb_drag_image\0").ok().map(|f| *f),
+                drag_hover: lib.get(b"pb_drag_hover\0").ok().map(|f| *f),
                 hover: *lib.get(b"pb_hover\0").ok()?,
                 leave: *lib.get(b"pb_pointer_leave\0").ok()?,
             })
@@ -39,8 +43,12 @@ impl Api {
 
 impl Info {
     fn valid_image(&self) -> bool {
-        (1..=128).contains(&self.width)
-            && (1..=128).contains(&self.height)
+        self.within(128)
+    }
+
+    fn within(&self, limit: i32) -> bool {
+        (1..=limit).contains(&self.width)
+            && (1..=limit).contains(&self.height)
             && (0..self.width).contains(&self.hotspot_x)
             && (0..self.height).contains(&self.hotspot_y)
             && !self.rgba.is_null()
@@ -87,6 +95,61 @@ impl Desktop {
         true
     }
 
+    pub(crate) fn drag_to(&mut self, slot: i64, target: i64, at: Vector2i, release: bool) -> i32 {
+        // Only allow an existing Wayland DnD grab to move across two
+        // visible windows of the same private display. The native side
+        // validates the grab and seat before the destination sees motion.
+        if slot == target || self.picker.is_some() {
+            return 0;
+        }
+        let Some(dest) = self.hover_client(target).map(|c| c.server) else {
+            return 0;
+        };
+        let Some(c) = self.input(slot) else {
+            return 0;
+        };
+        let Some(hover) = c.api.cursor.as_ref().and_then(|a| a.drag_hover) else {
+            return 0;
+        };
+        if !c.buttons.contains(&0x110) {
+            return 0;
+        }
+        // SAFETY: both views are alive and polled only on this thread.
+        unsafe {
+            let result = hover(c.server, dest, f64::from(at.x) + 0.5, f64::from(at.y) + 0.5);
+            if result == 0 {
+                return 0;
+            }
+            if release {
+                c.buttons.remove(&0x110);
+                (c.api.button)(c.server, 0x110, 0);
+            }
+            result
+        }
+    }
+
+    pub(crate) fn drag_image(&mut self, slot: i64, known: i64) -> Variant {
+        let Some(c) = self.input(slot) else {
+            return false.to_variant();
+        };
+        let Some(read) = c.api.cursor.as_ref().and_then(|a| a.drag_image) else {
+            return false.to_variant();
+        };
+        let mut info = Info::default();
+        // SAFETY: this is the current client's icon, borrowed until dispatch.
+        let rev = unsafe { read(c.server, known as u64, &mut info) } as i64;
+        if rev == 0 {
+            return false.to_variant();
+        }
+        if rev == known {
+            return Variant::nil();
+        }
+        if rev == 1 || !info.within(1024) {
+            return varray![1].to_variant();
+        }
+        Self::image_packet(rev, &info)
+    }
+
     pub(crate) fn cursor(&mut self, slot: i64, known: i64) -> Variant {
         let Some(c) = self.hover_client(slot) else {
             return false.to_variant();
@@ -111,9 +174,13 @@ impl Desktop {
             };
             return varray![rev, shape].to_variant();
         }
+        Self::image_packet(rev, &info)
+    }
+
+    fn image_packet(rev: i64, info: &Info) -> Variant {
         let size = Vector2i::new(info.width, info.height);
         let hotspot = Vector2i::new(info.hotspot_x, info.hotspot_y);
-        // SAFETY: dimensions and pointer checked above. pb_cursor returns
+        // SAFETY: both readers check dimensions and pointers. They return
         // exactly width * height tightly packed straight-alpha RGBA pixels.
         let bytes = unsafe {
             std::slice::from_raw_parts(info.rgba, (info.width * info.height * 4) as usize)
