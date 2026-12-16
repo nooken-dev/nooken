@@ -1,13 +1,15 @@
 extends RefCounted
 ## One set of names for the launcher, picker, dock, saved windows and search.
-const APPS := [
-    ["t3", "T3 Code", "t3"], ["firefox", "Firefox", "desktop_browser"],
+const SHORTCUTS := [
+    ["firefox", "Firefox", "desktop_browser"], ["chrome", "Chrome", "chrome"],
+    ["t3", "T3 Code", "t3"],
     ["codex", "Codex CLI", "agent"], ["opencode", "OpenCode", "work"],
     ["calculator", "Calculator", "calculator"], ["editor", "Mousepad", "mousepad"],
     ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
 ]
 const TERMS := {
-    "firefox":"browser browsers internet web tabs websites research",
+    "firefox":"mozilla browser browsers internet web tabs websites research",
+    "chrome":"google chrome browser browsers internet web tabs websites research chromium",
     "editor":"editor text code notes",
     "terminal":"console shell command line linux",
     "calculator":"calc maths",
@@ -19,10 +21,71 @@ const TERMS := {
 const AGENTS := ["t3","codex","opencode"]
 const FOLDER_APPS := ["terminal","codex","opencode","editor"]
 
+# Desktop commands never leave the native launch registry. The game only
+# knows stable IDs, searchable names and small, normalized icons.
+static var revision := 0
+static var _installed := {}
+static var _textures := {}
+static var _labels := {}
+
+static func desktop_id(kind: String) -> bool:
+    return kind.length() == 36 and kind.begins_with("xdg-") and kind.substr(4).is_valid_hex_number(false)
+
+static func update(rows: Array) -> void:
+    var current := {}
+    for item: Dictionary in rows:
+        var kind: String = item.get("kind","")
+        if not TERMS.has(kind) and not desktop_id(kind): continue
+        if not item.get("name",""): continue
+        current[kind] = item
+        _labels[kind] = item.name
+    if current == _installed: return
+    for key in _textures.keys():
+        if current.get(key) != _installed.get(key): _textures.erase(key)
+    _installed = current
+    revision += 1
+
+static func available(kind: String) -> bool:
+    return _installed.has(kind) or (TERMS.has(kind) and kind != "chrome")
+
+static func shortcuts() -> Array:
+    return SHORTCUTS.filter(func(item): return available(item[0]))
+
+static func entries() -> Array:
+    var result := shortcuts()
+    for kind: String in _installed:
+        if desktop_id(kind): result.append(choice(kind))
+    return result
+
 static func choice(kind: String) -> Array:
-    for item in APPS:
+    for item in SHORTCUTS:
         if item[0] == kind: return item
+    if desktop_id(kind): return [kind,_labels.get(kind,"Linux app"),kind]
     return [kind,kind.capitalize(),"laptop"]
+
+static func display_name(kind: String) -> String:
+    return "Google Chrome" if kind == "chrome" else choice(kind)[1]
+
+static func native_icon(key: String) -> Texture2D:
+    if key != "chrome" and not desktop_id(key): return null
+    if _textures.has(key): return _textures[key]
+    var encoded: String = _installed.get(key,{}).get("icon","")
+    if encoded and encoded.length() <= 65536:
+        var png := Marshalls.base64_to_raw(encoded)
+        var image := Image.new()
+        if image.load_png_from_buffer(png) == OK and image.get_width() <= 128 and image.get_height() <= 128:
+            _textures[key] = ImageTexture.create_from_image(image)
+            return _textures[key]
+    return null
+
+static func matches(query: String) -> Array:
+    var words := query.strip_edges().to_lower().split(" ",false)
+    var result := []
+    for item in entries():
+        var terms := keywords({"kind":item[0]}).to_lower()
+        if Array(words).all(func(word):return word in terms): result.append(item)
+    result.sort_custom(func(a,b):return display_name(a[0]).naturalnocasecmp_to(display_name(b[0])) < 0)
+    return result
 
 static func name_of(info: Dictionary) -> String:
     var index := int(info.get("instance",0))
@@ -35,16 +98,18 @@ static func caption(info: Dictionary) -> String:
     if not text: return ""
     match info.get("kind",""):
         "firefox": text = text.trim_suffix(" — Mozilla Firefox")
+        "chrome": text = text.trim_suffix(" - Google Chrome")
         "editor": text = text.trim_suffix(" - Mousepad")
     if text.nocasecmp_to(info.get("exe","")) == 0 or text.nocasecmp_to(choice(info.kind)[1]) == 0: return ""
     if text.to_lower() in ["galculator","xfce4-terminal","mozilla firefox"]: return ""
     return text.left(180)
 
 static func valid(info: Dictionary) -> bool:
-    return TERMS.has(info.get("kind","")) and int(info.get("instance",0)) in range(10)
+    return available(info.get("kind","")) and int(info.get("instance",0)) in range(10)
 
 static func keywords(info: Dictionary) -> String:
-    var terms := "%s %s %s" % [name_of(info),info.get("kind",""),TERMS.get(info.get("kind",""),"")]
+    var kind: String = info.get("kind","")
+    var terms := "%s %s %s %s" % [name_of(info),"" if desktop_id(kind) else kind,TERMS.get(kind,""),_installed.get(kind,{}).get("terms","")]
     terms += " app apps applications"
     if info.kind in AGENTS: terms += " agents chats workers"
     if info.has("instance"): terms += " profile "+str(int(info.instance)+1)
@@ -60,7 +125,7 @@ static func numbers_match(info: Dictionary, words: PackedStringArray) -> bool:
         if previous == "desk":
             var line: String = info.get("detail","").to_lower()
             if "desk "+words[i]+" " not in line+" ": return false
-        elif previous in ["profile","firefox","browser","mousepad","editor","calculator","terminal","opencode","codex","cli","t3","fishbowl"] and number >= 1 and number <= 10:
+        elif previous in ["profile","firefox","chrome","browser","mousepad","editor","calculator","terminal","opencode","codex","cli","t3","fishbowl"] and number >= 1 and number <= 10:
             if int(info.instance)+1 != number: return false
     return true
 

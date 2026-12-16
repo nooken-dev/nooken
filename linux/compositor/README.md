@@ -1,9 +1,9 @@
 # Puffin Bay Wayland host
 
-Each monitor owns one headless wlroots display. Only processes started with
-that display's private `WAYLAND_DISPLAY` use it. The Godot process keeps its
-original connection to WSLg or the local Linux desktop. The host neither
-enumerates windows on that desktop nor captures its screen.
+Each monitor owns one headless wlroots display. Apps connect through its
+private `WAYLAND_DISPLAY` or an optional per-monitor Xwayland server.
+Godot keeps its own connection to WSLg or the local Linux desktop. The game
+composites surfaces submitted by its clients without capturing the desktop.
 
 ## Build
 
@@ -18,6 +18,46 @@ The default output is `linux/compositor/build/libpuffin_wayland.so`. Use
 `OUT=/absolute/directory` with make to choose another output directory.
 This code uses the unstable wlroots 0.17.x compositor API. A different
 wlroots series needs an adapter or a build against 0.17.x.
+
+## Optional X11 applications
+
+On Ubuntu 24.04, install the system Xwayland binary and the development
+headers for Xauthority. The nested compositor requires wlroots 0.17 with
+Xwayland enabled. This Linux build uses glibc's spawn and pidfd functions.
+
+```sh
+sudo apt install xwayland libxau-dev
+make -B -C linux/compositor
+```
+
+The launcher can request a private X11 endpoint for an installed application.
+`pb_xdisplay()` reserves a Linux abstract Unix socket and returns its display
+name. `pb_xauthority()` returns a path to a mode-0600 authority file in the
+monitor's private runtime directory. Set both `DISPLAY` and `XAUTHORITY` on
+that child only. If either is unavailable, unset both and use Wayland.
+An absent `/usr/bin/Xwayland` leaves Wayland operational. A separate
+Wayland-only build can be produced with
+`make -C linux/compositor XWAYLAND=0 OUT="$(mktemp -d)"`.
+
+A client connecting to the X11 socket triggers a rootless Xwayland process.
+An app that chooses native Wayland creates no helper process. The abstract
+socket works with libxcb even on WSLg's read-only `/tmp/.X11-unix` mount.
+Each endpoint requires a separate random MIT cookie and has TCP disabled.
+No host socket, user Xauthority file or display setting changes. As with
+Wayland, a process with the same user's filesystem access is trusted.
+
+wlroots associates X11 windows with Wayland surfaces. The existing scene
+tree composites the app and its popups, and the same seat sends input.
+Xwayland uses shared memory. Apps requiring accelerated GLX, a filesystem
+X socket or a separate network namespace may need additional support.
+The game respects fixed window sizes. Multiple independent application
+instances still require the application to support separate processes.
+
+`pb_destroy()` disconnects and reaps this monitor's Xwayland child and
+removes its authority file, even when cancelled during startup. Set
+`PUFFIN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.17.1,
+rapid GTK window destruction can produce XCB BadWindow (code 3) messages
+while the window manager handles pending property updates.
 
 ## Check two independent displays
 
@@ -36,7 +76,17 @@ sudo apt install python3-gi gir1.2-gtk-3.0
 ```
 
 Pass the library path as the first argument when using a custom output
-directory.
+directory. With optional X11 support enabled, also run the following test.
+
+```sh
+/usr/bin/python3 -B linux/compositor/test_xwayland.py
+```
+
+It runs GTK on two independent X11 monitors, checks focus, typing, pointer,
+scroll, minimize, resize and close, verifies that the other monitor's cookie
+is rejected, and checks process, socket and descriptor cleanup. A separate
+Wayland launch verifies lazy startup. The test also cancels Xwayland while
+its first connection is pending.
 
 To measure the headless compositor separately, run
 `/usr/bin/python3 linux/compositor/benchmark.py --counts 1 3 5 10`.
@@ -100,7 +150,8 @@ when using a custom output directory.
 
 ## Buffer and input ownership
 
-* `pb_poll` dispatches protocol traffic without blocking. A private output
+* `pb_poll` dispatches protocol traffic with a zero timeout. Starting a
+  new X11 session also performs the local XWM handshake. A private output
   schedules frames. Clients producing no damage can stay idle. The default
   rate is 60 Hz. Set `PUFFIN_APP_HZ` to an integer from 30 to 240 to override
   it. The [WSL development renderer](../../docs/HighRefresh.md) supplies the
@@ -119,8 +170,10 @@ when using a custom output directory.
 * The game chooses the active seat. Surface hit testing uses the scene tree.
   Mouse buttons use Linux `BTN_*` codes, keys use evdev codes, and XKB tracks
   modifiers. Each display has a local clipboard. Host clipboard integration,
-  native IME, hardware DMA-BUF clients and Xwayland are outside this backend.
+  native IME and hardware DMA-BUF clients remain outside this backend.
 * `pb_close` asks the active top-level window to close and allows save
-  dialogs to appear. Destroying the display disconnects all clients on it.
+  dialogs to appear. For legacy X11 clients without `WM_DELETE_WINDOW`,
+  wlroots disconnects the client. Save work in those apps before closing
+  their monitor. Destroying a display disconnects all clients on it.
   A separate socket limits which windows are composited together. Apps run
   with the current user's file and process privileges.

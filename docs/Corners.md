@@ -20,7 +20,7 @@ Choose **M → Settings** on any card. You can check the folder, change the app 
 | --- | --- |
 | Corner | Folder, note, color, research board, Pip conversations, drafts, model and effort, desk keys, selected computer, app set, last work surface and optional radio preferences |
 | Computer in a corner | App profiles and running windows, recent app slots, custom window names, manual placements, tiled or floating mode and main split ratio |
-| Numbered app | Firefox site data and bookmarks, T3 Code’s own app state, or the corresponding app’s local settings. Firefox tabs inside the same window share that profile. |
+| Numbered app | Chrome or Firefox site data and bookmarks, T3 Code’s own app state, or the corresponding app’s local settings. Browser tabs inside the same window share that profile. |
 | Personal apps | Your original separate app profiles. Use **F8 → Personal apps** or choose **Personal** in the dock. Pip, project files and the board still belong to the active corner. |
 | Linux account | File permissions, CLI logins, installed tools and the machine’s resources. Two corners linked to overlapping folders can change the same files. |
 
@@ -35,13 +35,15 @@ A computer can move or change its name without losing its profiles. Assigning it
 | Develop | T3 Code and Terminal | Tiled |
 | Review | Firefox and T3 Code | Tiled |
 
-Each corner has one editable set. Mix up to seven app types and choose **Tiled** or **Floating**. **Open set** applies the chosen mode to that desk, reuses open apps and starts missing ones. It keeps unrelated windows running. You can also assign **App set** to one of the corner’s nine desk keys. Changes to the set apply next time you open it.
+Each corner has one editable set. Mix up to ten app types from **All apps** and choose **Tiled** or **Floating**. **Open set** applies the chosen mode to that desk, reuses open apps and starts missing ones. It keeps unrelated windows running. You can also assign **App set** to one of the corner’s nine desk keys. Changes to the set apply next time you open it.
 
-The phone, **Ctrl + L** (Firefox), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. **+ New** starts another independently managed app. Use **Ctrl + T** inside Firefox to add a tab in the current profile.
+Choose **Ctrl + Alt + A → All apps** to change the default browser on one computer. Explicit presets above continue to use the named apps. Add Chrome or another installed application to a custom set. If a launcher disappears, **Open set** skips it and keeps the saved slot until you remove it from the set.
+
+The phone, **Ctrl + L** (this computer’s browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. **+ New** starts another independently managed app. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
 
 ## Quick find
 
-Use **Ctrl + Alt + K** from the island, a native app or Pip. The phone and dock also have search buttons. Choose **Windows** for running, minimized, detached and recently closed apps. Choose **Chats** for Pip threads and agent windows. **Web** filters to browsers and links pinned to the research board. Search terms work together. Try `seaside firefox 2`, `desk 2 firefox 1`, `terminal minimized`, or `unread` in Chats.
+Use **Ctrl + Alt + K** from the island, a native app or Pip. The phone and dock also have search buttons. Choose **Windows** for running, minimized, detached and recently closed apps. Choose **Chats** for Pip threads and agent windows. **Web** filters to browsers and links pinned to the research board. The app results include installed Linux launchers. Search terms work together. Try `seaside firefox 2`, `desk 2 firefox 1`, `terminal minimized`, or `unread` in Chats.
 
 - **↑ ↓** move the highlight. **Tab** and **Shift + Tab** cycle filters. Click a row or press **Enter** to switch to the match.
 - The **pencil** labels a numbered app slot. The name stays with that slot after a restart. Clear it to use the app title alone.

@@ -19,8 +19,21 @@ class Worker:
         reports.append(action)
         return true
 
+class Actor:
+    var visor_equipped := false
+    var style := 0
+    func set_style(index: int): style = index
+
 class Stand extends Node3D:
     var workspace
+    var night := 0.
+    var close_up := false
+    var player := Actor.new()
+    var weather := {"mode":"Clear"}
+    var editing := false
+    var light := {"room":false, "compatibility":false}
+    func features(): pass
+    func refresh_typing(): pass
     enum Mode { WALK, PICK, USE, EDIT }
     var screens := {}
     var mode := Mode.WALK
@@ -28,13 +41,17 @@ class Stand extends Node3D:
     var spatial
     var camera := Camera3D.new()
     func busy(): return false
-    func is_focused(): return false
+    func is_focused(): return mode != Mode.WALK
     func altitude(_point): return 0.
 
 var stage := Stand.new()
 var monitors := stage
 var feeds := Worker.new()
-var modules := {"crew":feeds}
+var modules := {"crew":feeds,"editor":stage}
+var sound
+var trail := []
+var args := {}
+var wall_clock_mode := "Day"
 var db
 var bridge
 var initialized := true
@@ -43,6 +60,44 @@ var mode := ""
 var carry := {"source":""}
 
 func toast(text, _icon): print(text)
+
+func set_vsync(_value): pass
+
+func set_visor(equipped, _save_now):
+    stage.player.visor_equipped = equipped
+    db.settings.visor = equipped
+
+func apply_settings():
+    stage.weather.mode = db.settings.get("weather","Clear")
+    wall_clock_mode = db.settings.get("lighting","Day")
+    sound.set_mix(db.settings.get("effects",.73),db.settings.get("ambience",.57),db.settings.get("music",.42))
+    sound.switches = db.settings.get("typing_switches",{})
+
+func setup_settings():
+    # Exercise the real display toggles, audio mixer and radio on a dummy audio
+    # driver. This fixture never opens a real window or changes host VSync.
+    sound = load("res://audio/sound.gd").new()
+    root.add_child(sound)
+    sound.setup()
+    var options = load("res://ui/options.gd").new()
+    options.app = self
+    options.db = db
+    options._fps = PanelContainer.new()
+    options._fps.hide()
+    options.add_child(options._fps)
+    options.add_child(options.photo)
+    root.add_child(options)
+    modules.options = options
+    apply_settings()
+    db.settings.radio_corners = {}
+    var tuner = load("res://ui/tuner.gd").new()
+    tuner.app = self
+    tuner.db = db
+    tuner.sound = sound
+    tuner.deck = sound.deck
+    root.add_child(tuner)
+    modules.tuner = tuner
+    tuner._listen(db.active)
 
 func _initialize():
     call_deferred("boot")
@@ -68,6 +123,7 @@ func boot():
     stage.add_child(screen)
     screen.position = Vector3(0,2,0)
     stage.screens[0] = screen
+    setup_settings()
     bridge = load(here.path_join("../../island/desktop/agent_bridge.gd").simplify_path()).new()
     root.add_child(bridge)
     bridge.setup(self)
@@ -91,10 +147,54 @@ func boot():
         if not bridge._call_tool("puffin_activity",body).has("error"):
             quit(2)
             return
-    for i in 300:
+    for invalid in [
+        ["puffin_set_weather",{"weather":"rain","lighting":"invalid"}],
+        ["puffin_set_lighting",{"lighting":"night","weather":"rain"}],
+        ["puffin_set_weather",{"weather":5}],
+        ["puffin_set_graphics",{"fps":1}],
+        ["puffin_set_sound",{"ambience":-2}],
+        ["puffin_set_sound",{"effects":97.2}],
+        ["puffin_set_outfit",{"hat":"invalid"}],
+        ["puffin_radio",{"action":"next","position":3.}]
+    ]:
+        if not bridge._call_tool(invalid[0],invalid[1]).has("error"):
+            quit(2)
+            return
+    var weather_test := OS.get_environment("PUFFIN_MCP_WEATHER_TEST") == "1"
+    if weather_test:
+        # Start from a snowy night to require both changes from the harness.
+        bridge._call_tool("puffin_set_weather",{"weather":"Snow","lighting":"Night"})
+    else:
+        stage.mode = Stand.Mode.USE
+        set_visor(true,false)
+        var sky = bridge._call_tool("puffin_set_weather",{"weather":"RAIN","lighting":"sunset"})
+        var blocked = bridge._call_tool("puffin_set_outfit",{"visor":false})
+        if not blocked.has("error") or stage.mode != Stand.Mode.USE or stage.weather.mode != "Rain" or sky.get("lighting") != "Sunset":
+            quit(2)
+            return
+        stage.mode = Stand.Mode.WALK
+        set_visor(false,false)
+        bridge._call_tool("puffin_set_weather",{"weather":"Clear","lighting":"Day"})
+    for i in (3600 if weather_test else 600):
         await create_timer(.05).timeout
         if FileAccess.file_exists(scratch.path_join("end")):
-            var good: bool = screen.position.is_equal_approx(Vector3(1.,2.,1.)) and db.undo_stack.size() == 1 and db.undo(true,db.area).is_empty()
+            # Like the real game, let the mixer release Ogg playback before exit.
+            sound.set_process(false)
+            for voice in sound.find_children("*","AudioStreamPlayer",true,false):
+                voice.stop()
+                voice.stream = null
+            await create_timer(.18).timeout
+            var saved: Dictionary = db.prefs("settings")
+            var sky_ok: bool = stage.weather.mode == "Rain" and wall_clock_mode == "Day" and saved.get("weather") == "Rain" and saved.get("lighting") == "Day"
+            if weather_test:
+                stage.spatial = null
+                quit(0 if sky_ok else 1)
+                return
+            var good: bool = sky_ok and stage.player.style == 2 and stage.player.visor_equipped
+            good = good and saved.get("quality") == 1 and saved.get("fps") == true and not db.vsync_enabled()
+            good = good and saved.get("typing_switches",{}).get(db.active) == "felt" and is_equal_approx(sound.deck.volume,.30)
+            good = good and saved.get("radio_paused") == true and saved.radio_corners.get(db.active,{}).get("song") == "lanterns"
+            good = good and screen.position.is_equal_approx(Vector3(1.,2.,1.)) and db.undo_stack.size() == 1 and db.undo(true,db.area).is_empty()
             good = good and feeds.reports == ["search","carry","command","question","done","idle","edit","done"]
             stage.spatial = null
             quit(0 if good else 1)

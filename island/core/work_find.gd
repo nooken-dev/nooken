@@ -45,9 +45,11 @@ static func rebuild(index, app) -> void:
     # even when neither the dock nor any Personal window is open.
     index.add({"type":"personal","tag":"Personal","symbol":"desktop_browser","title":"Personal apps",
         "detail":"Open the personal app picker outside work corners","action":"Choose app"},"personal computer profile browser t3 phone",16)
-    for item in Apps.APPS:
+    index.add({"type":"app","tag":"Tool","symbol":"desktop_browser","title":"All apps","page":"app_library",
+        "detail":"Find installed Linux applications on this computer","action":"Browse"},"app library launcher programs installed linux applications",23)
+    for item in Apps.entries():
         var owner: String = space.computer
-        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":item[1],"kind":item[0],"owner":owner,
+        index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),"kind":item[0],"owner":owner,
             "detail":space.title(owner)+"   ·   Open or resume","action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
     for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:
         index.add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",

@@ -429,6 +429,16 @@ func cancel() -> bool:
     queue_redraw()
     return true
 
+# Programmatic placement uses the same resize requests and per-profile storage
+# as an edge drag. The actual app may apply stricter minimum dimensions.
+func place_floating(at: Vector2, pixels: Vector2i) -> bool:
+    if not desk.workspace or not source.has_area() or _drag or allocated.has_area(): return false
+    if pixels != Vector2i.ZERO and (not _resize_ok or not _send_size(pixels)): return false
+    _places[id] = at
+    _place(at)
+    desk.workspace.places.save_flat(id,at,_requested if _requested != Vector2i.ZERO else _full)
+    return true
+
 func _client_size(frame: Rect2) -> Vector2i:
     return Vector2i(frame.size - Vector2(0., _header)) + _full - source.size
 

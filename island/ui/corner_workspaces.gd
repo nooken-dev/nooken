@@ -65,7 +65,7 @@ func details(parent: Control, key: String) -> void:
     var browse := count > 0 or _has_recent(key)
     var caption := "%d window%s" % [count,"" if count == 1 else "s"] if count else ("Recent" if browse else "Apps")
     var windows := U.button(row,caption,
-        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"linux_apps",{"owner":owner}),
+        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"app_library",{"owner":owner}),
         U.MINT,U.PINE,"split",58,14,17,17)
     windows.name = "CornerWindows"
     windows.tooltip_text = "Find open, minimized and recent apps across this corner’s desks"
@@ -114,7 +114,7 @@ func settings(params: Dictionary) -> void:
     var layout: Dictionary = db.settings.get("window_layouts",{}).get(owner,{})
     var mode_text := "Tiled" if layout.get("tiled",false) else "Floating"
     _setting(desk,space.title(owner),sessions.location(owner)+"  ·  "+mode_text+"  ·  Choose computer","laptop","Desk","corner_desks",{"key":key})
-    U.wrap(U.txt(desk,"Firefox and T3 Code keep separate profiles here. Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
+    U.wrap(U.txt(desk,"Your browsers and T3 Code keep separate profiles here. Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
     var note := U.sheet(root,U.SEA,17,15,12,0)
     U.wrap(U.txt(note,"All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files.",16,U.DARK,790))
 
@@ -144,7 +144,7 @@ func desks(params: Dictionary) -> void:
         var count := _snapshot.filter(func(i): return space.belongs(i,owner)).size()
         U.badge(row,"%d open" % count,U.WHITE if current == owner else U.FOG,U.PINE)
         U.glyph(row,"check" if current == owner else "right",23,U.PINE)
-    U.wrap(U.txt(root,"Each desk has its own Firefox, T3 Code and window layout. Switching desks keeps the same project folder, Pip chats and research board.",18,U.SOFT,730))
+    U.wrap(U.txt(root,"Each desk keeps its own browsers, T3 Code and window layout. Switching desks keeps the same project folder, Pip chats and research board.",18,U.SOFT,730))
     U.button(root,"Build another workstation",studio.build_corner.bind(key),U.MINT,U.PINE,"build",50)
 
 func _choose_desk(key: String, owner: String) -> void:
@@ -184,7 +184,7 @@ func plan(key: String, saved: Dictionary) -> Dictionary:
 func _set_for(key: String) -> Array:
     var kinds := []
     for kind in db.projects[key].get("app_set",{}).get("apps",[]):
-        if Apps.TERMS.has(kind) and kind not in kinds: kinds.append(kind)
+        if kind is String and (Apps.TERMS.has(kind) or Apps.desktop_id(kind)) and kind not in kinds: kinds.append(kind)
     return kinds
 
 func _set_label(kinds: Array) -> String:
@@ -211,6 +211,7 @@ func preset_bar(parent: Control, key: String) -> void:
 
 func preset(params: Dictionary) -> void:
     _preset_key = params.key
+    app.modules.app_library.refresh()
     var project: Dictionary = db.projects[_preset_key]
     _chosen = _set_for(_preset_key)
     _tile = project.get("app_set",{}).get("tiled",true)
@@ -227,6 +228,8 @@ func preset(params: Dictionary) -> void:
     _redraw()
 
 func _redraw() -> void:
+    var prior := _preview.find_child("AppSetList",true,false) as ScrollContainer
+    var offset := prior.scroll_vertical if prior else 0
     U.clear(_preview)
     U.txt(_preview,"Start with a preset",19,U.INK,910)
     var presets := U.row(_preview,7)
@@ -236,18 +239,25 @@ func _redraw() -> void:
         button.name = "Preset"+label
         U.stretch(button)
     U.txt(_preview,"Choose apps",19,U.INK,910)
-    var choices := U.grid(_preview,4,8)
-    for item in Apps.APPS:
+    var scroll := U.scroll(_preview,149.)
+    scroll.name = "AppSetList"
+    var choices := U.stretch(U.grid(scroll,4,8))
+    scroll.set_deferred("scroll_vertical",offset)
+    var choices_here := Apps.entries()
+    for kind: String in _chosen:
+        if not Apps.available(kind): choices_here.push_front(Apps.choice(kind))
+    for item in choices_here:
         if item[0] == "animation": continue
         var active: bool = item[0] in _chosen
-        var chip := U.button(choices,"",_toggle.bind(item[0]),U.MINT if active else U.WHITE,U.PINE,"",76,0,15)
+        var chip := U.button(choices,"",_toggle.bind(item[0]),U.MINT if active else U.WHITE,U.PINE,"",68,0,15)
         U.stretch(chip)
         chip.name = "Set"+item[0].capitalize()
         chip.accessibility_name = item[1]
+        chip.tooltip_text = item[1] if Apps.available(item[0]) else "Unavailable. Click to remove this saved shortcut."
         var row := U.row(chip,7)
         U.fill(row,10)
         U.texture(row,app.ui.badge(item[2]),35.)
-        U.trim(U.txt(row,item[1],16,U.INK,850))
+        U.trim(U.txt(row,item[1] if Apps.available(item[0]) else "Unavailable",16,U.INK,850))
         if active: U.glyph(row,"check",16,U.PINE)
     U.txt(_preview,"Window layout",19,U.INK,910)
     var modes := U.row(_preview,9)
@@ -260,7 +270,7 @@ func _redraw() -> void:
     var box := U.col(U.sheet(_preview,U.WHITE,20,16,13,0),5)
     U.trim(U.txt(box,"On "+space.title(owner),18,U.INK,900))
     var names := " + ".join(_chosen.map(func(kind): return Apps.choice(kind)[1]))
-    U.wrap(U.txt(box,names if names else "Choose at least one app.",18,U.PINE,810))
+    U.trim(U.txt(box,names if names else "Choose at least one app.",18,U.PINE,810)).tooltip_text = names
     U.wrap(U.txt(box,"Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner.",16,U.SOFT,720))
     _save_button.disabled = _chosen.is_empty()
 
@@ -275,27 +285,36 @@ func _mode(tiled: bool) -> void:
 
 func _toggle(kind: String) -> void:
     if kind in _chosen: _chosen.erase(kind)
-    else: _chosen.append(kind)
+    elif _chosen.size() < space.desk.LIMIT: _chosen.append(kind)
+    else:
+        app.toast("One set can open up to %d windows." % space.desk.LIMIT,"work")
+        return
     _redraw()
 
+func store_set(key: String, kinds: Array, tiled: bool) -> bool:
+    var before: Dictionary = db.projects[key].duplicate()
+    if kinds: db.projects[key].app_set = {"apps":kinds.duplicate(),"tiled":tiled}
+    else: db.projects[key].erase("app_set")
+    if db.persist("projects",db.projects): return true
+    db.projects[key] = before
+    return false
+
 func _save(remove: bool) -> void:
-    var before: Dictionary = db.projects[_preset_key].duplicate()
-    if remove: db.projects[_preset_key].erase("app_set")
-    else: db.projects[_preset_key].app_set = {"apps":_chosen.duplicate(),"tiled":_tile}
-    if not db.persist("projects",db.projects):
-        db.projects[_preset_key] = before
+    if not store_set(_preset_key,[] if remove else _chosen,_tile):
         app.toast(db.warning,"help")
         return
+    var title: String = db.projects[_preset_key].name
     app.back()
-    app.toast("App set removed" if remove else "App set saved for "+before.name,"work")
+    app.toast("App set removed" if remove else "App set saved for "+title,"work")
 
-# Linux desk keys can start one Firefox with several tabs and optionally
+# Linux desk keys can start one browser with several tabs and optionally
 # keep Mousepad beside it. Validate capacity before altering the layout.
 func open_web(key: String, links: PackedStringArray, paired: bool) -> bool:
     var owner: String = space.local_for(key)
     var active: Array = space.all_windows()
     var running := active.filter(func(w):return space.belongs(w,owner)).map(func(w):return w.kind)
-    var missing := int(not links.is_empty() or "firefox" not in running) + int(paired and "editor" not in running)
+    var browser: String = space.browser(owner)
+    var missing := int(not links.is_empty() or browser not in running) + int(paired and "editor" not in running)
     if not _fits(active.size()+missing):return false
     var target := {}
     if links:
@@ -304,7 +323,7 @@ func open_web(key: String, links: PackedStringArray, paired: bool) -> bool:
     if paired:
         space.set_tiled(true)
         if not space.launch("editor",owner):return false
-    return space.launch("firefox",owner,false,-1,target)
+    return space.launch(browser,owner,false,-1,target)
 
 func _fits(total: int) -> bool:
     var over: int = total - space.desk.LIMIT
@@ -312,15 +331,20 @@ func _fits(total: int) -> bool:
     app.toast("Close %d window%s first. Find them with Ctrl + Alt + K."%[over,"" if over == 1 else "s"],"work")
     return false
 
-func open_set(key: String) -> void:
-    var kinds := _set_for(key)
-    if not kinds: return
+func open_set(key: String) -> Array:
+    var saved := _set_for(key)
+    var kinds := saved.filter(Apps.available)
+    if saved.size()!=kinds.size(): app.toast("Some saved apps are unavailable. Refresh All apps or edit this set.","work")
+    if not kinds: return []
     var owner: String = sessions.preferred(key)
     var active: Array = space.all_windows()
     var missing := kinds.filter(func(kind): return not active.any(func(w): return space.belongs(w,owner) and w.kind == kind))
-    if not _fits(active.size() + missing.size()): return
-    if not studio._wake(key): return
+    if not _fits(active.size() + missing.size()): return []
+    if not studio._wake(key): return []
     studio.activate(key)
     space.set_tiled(db.project().app_set.tiled)
+    var opened := []
     for kind in kinds:
         if not space.launch(kind,owner): break
+        opened.append(kind)
+    return opened

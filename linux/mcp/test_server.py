@@ -1,5 +1,6 @@
 """Run the stdio server against a headless Godot fixture on an isolated island."""
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 
 HERE = Path(__file__).resolve().parent
@@ -16,11 +18,32 @@ RUNTIME = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puff
 
 
 class TestBridge(unittest.TestCase):
+    def test_restricted_environment(self):
+        spec = importlib.util.spec_from_file_location("adapter", HERE / "server.py")
+        server = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(server)
+        with patch.dict(os.environ, {}, clear=True), patch.object(server, "private", return_value=False) as check:
+            self.assertIsNone(server.active_session())
+            check.assert_called_once_with(Path(f"/run/user/{os.getuid()}"))
+            check.reset_mock()
+            os.environ["XDG_RUNTIME_DIR"] = "/tmp/custom"
+            self.assertIsNone(server.active_session())
+            check.assert_called_once_with(Path("/tmp/custom"))
+            check.reset_mock()
+            os.environ["XDG_RUNTIME_DIR"] = "relative"
+            self.assertIsNone(server.active_session())
+            check.assert_not_called()
+        with tempfile.TemporaryDirectory() as root, patch.object(server, "active_session", return_value=Path(root)):
+            result = server.submit("puffin_open_app", {"app": "chrome", "url": "https://example.org/" + "鳥" * 840})
+            self.assertIn("too large", result["error"])
+            self.assertEqual(list(Path(root).iterdir()), [])
+
     def test_session(self):
         with tempfile.TemporaryDirectory() as temp:
             env = dict(os.environ, PUFFIN_MCP="1", PUFFIN_MCP_TEST_ROOT=temp, XDG_RUNTIME_DIR=temp,
                        PUFFIN_CLIENT_TOKEN="b"*32,
                        XDG_DATA_HOME=temp, XDG_CONFIG_HOME=temp)
+            env.pop("PUFFIN_MCP_WEATHER_TEST", None)
             with subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env,
                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as rpc:
                 def call(method, params=None):
@@ -31,8 +54,8 @@ class TestBridge(unittest.TestCase):
                     self.assertEqual(response["id"], 11)
                     return response
 
-                def tool(name, **kwargs):
-                    result = call("tools/call", {"name": name, "arguments": kwargs})["result"]
+                def tool(tool_name, **kwargs):
+                    result = call("tools/call", {"name": tool_name, "arguments": kwargs})["result"]
                     data = json.loads(result["content"][0]["text"])
                     self.assertEqual(result["isError"], "error" in data)
                     return data
@@ -40,7 +63,19 @@ class TestBridge(unittest.TestCase):
                 self.assertEqual(call("initialize", {"protocolVersion":"2025-06-18"})["result"]["protocolVersion"], "2025-06-18")
                 self.assertIn("2026-07-28", call("server/discover")["result"]["supportedVersions"])
                 tools = call("tools/list")["result"]["tools"]
-                self.assertEqual(len(tools), 5)
+                names = {t["name"] for t in tools}
+                self.assertEqual(len(names), len(tools))
+                self.assertTrue({"puffin_scene", "puffin_activity", "puffin_notify",
+                                 "puffin_move_screen", "puffin_place_decor", "puffin_settings",
+                                 "puffin_set_weather", "puffin_set_lighting", "puffin_set_graphics",
+                                 "puffin_set_sound", "puffin_set_outfit", "puffin_radio"} <= names)
+                for spec in tools:
+                    schema = spec["inputSchema"]
+                    self.assertFalse(schema["additionalProperties"], spec["name"])
+                    self.assertTrue(set(schema["required"]) <= schema["properties"].keys(), spec["name"])
+                self.assertTrue({"puffin_workspace", "puffin_list_apps", "puffin_open_app",
+                                 "puffin_ui", "puffin_control", "puffin_app_set",
+                                 "puffin_position_window"} <= names)
                 self.assertNotIn(env["PUFFIN_CLIENT_TOKEN"], json.dumps(tools))
                 meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
                 for method in ("tools/list", "server/discover"):
@@ -72,6 +107,59 @@ class TestBridge(unittest.TestCase):
                         self.assertEqual(len(scene["screens"]), 1)
                         self.assertNotIn("filename", json.dumps(scene))
                         self.assertNotIn("title", json.dumps(scene))
+                        self.assertEqual(scene["weather"], "Clear")
+                        defaults = tool("puffin_settings")
+                        self.assertEqual(defaults["lighting"], "Day")
+                        self.assertEqual(defaults["graphics"]["quality"], "High")
+                        self.assertEqual(defaults["sound"]["switch"], "Off")
+                        self.assertEqual(defaults["sound"]["music"], 42)
+                        self.assertIn("Rain", defaults["choices"]["weather"])
+                        self.assertIn("Blueberry", defaults["choices"]["outfit"]["outfit"])
+                        self.assertIn("error", tool("puffin_set_weather", weather=True))
+                        self.assertIn("error", tool("puffin_set_weather", weather="x"*500))
+                        self.assertIn("error", tool("puffin_set_weather", weather="rain", lighting="mist"))
+                        self.assertEqual(tool("puffin_scene")["weather"], "Clear")
+                        self.assertEqual(tool("puffin_set_weather", weather="RaInY")["weather"], "Rain")
+                        self.assertEqual(tool("puffin_set_lighting", lighting="local")["lighting"], "Local time")
+                        self.assertEqual(tool("puffin_set_weather", weather="snow", lighting="night")["weather"], "Snow")
+                        self.assertEqual(tool("puffin_scene")["lighting"], "Night")
+                        day = tool("puffin_set_weather", weather="Rainy day")
+                        self.assertEqual((day["weather"], day["lighting"]), ("Rain", "Day"))
+                        self.assertIn("error", tool("puffin_set_graphics", wildlife=1))
+                        self.assertIn("error", tool("puffin_set_graphics", fps="on"))
+                        self.assertIn("error", tool("puffin_set_graphics"))
+                        graphics = tool("puffin_set_graphics", quality="balanced", focus=True,
+                                        wildlife=False, fps=True, vsync=False)
+                        self.assertEqual(graphics["quality"], "Balanced")
+                        self.assertFalse(graphics["distance_blur_active"])
+                        self.assertTrue(graphics["fps"])
+                        self.assertIn("error", tool("puffin_set_sound", music=52.3))
+                        self.assertIn("error", tool("puffin_set_sound", music=False))
+                        self.assertIn("error", tool("puffin_set_sound", music=-1))
+                        self.assertIn("error", tool("puffin_set_sound", footsteps=101))
+                        levels = tool("puffin_set_sound", footsteps=44, effects=76, ambience=25,
+                                      music=30, key_level=8, switch="felt", directional=False)
+                        self.assertEqual((levels["music"], levels["switch"]), (30, "Felt"))
+                        self.assertIn("error", tool("puffin_set_outfit", outfit="Not a real outfit"))
+                        outfit = tool("puffin_set_outfit", outfit="lemon soda", hat="Sun hat",
+                                      skin="Caramel", hair="Lilac", visor=True)
+                        self.assertTrue(outfit["visor"])
+                        self.assertEqual(outfit["outfit"], "Lemon Soda")
+                        self.assertIn("error", tool("puffin_radio", station="jazz", track="fog"))
+                        tune = tool("puffin_radio", station="jazz", track="low_tide",
+                                    play_at_work=True, separate=True)
+                        self.assertEqual((tune["station"], tune["track"]), ("jazz", "low_tide"))
+                        self.assertEqual(tool("puffin_radio", action="next")["track"], "lanterns")
+                        self.assertTrue(tool("puffin_radio", action="pause")["paused"])
+                        deadline = time.monotonic() + 2
+                        while not tool("puffin_settings")["radio"]["ready"]:
+                            self.assertLess(time.monotonic(), deadline, "radio did not load the song")
+                        self.assertTrue(tool("puffin_radio", position=1.5)["paused"])
+                        settings = tool("puffin_settings")
+                        self.assertEqual(settings["radio"]["track"], "lanterns")
+                        self.assertEqual(settings["sound"]["ambience"], 25)
+                        self.assertNotIn("token", json.dumps(settings))
+                        self.assertNotIn("where", json.dumps(settings))
                         self.assertIn("error", tool("puffin_activity", status="exec rm"))
                         self.assertIn("error", tool("puffin_activity", status="read", _client="b"*32))
                         self.assertIn("error", tool("puffin_activity", status="search", screen=2))
@@ -90,6 +178,15 @@ class TestBridge(unittest.TestCase):
                         self.assertIn("error", tool("puffin_place_decor", kind="table", x=-4, z=0))
                         placed = tool("puffin_place_decor", kind="flowers", x=0, z=8)
                         self.assertEqual(placed.get("placed"), "flowers", placed)
+                        if "puffin_area" in names:
+                            self.assertTrue(tool("puffin_area")["can_undo"])
+                            catalog = tool("puffin_build_catalog", section="Homes", limit=2)
+                            self.assertTrue(all(row["section"] == "Homes" for row in catalog["items"]))
+                            self.assertIn("items", tool("puffin_inventory"))
+                            houses = tool("puffin_objects", kind="house")
+                            self.assertTrue(all(len(row["id"]) == 24 for row in houses["items"]))
+                            self.assertTrue(tool("puffin_history", action="undo")["can_redo"])
+                            self.assertTrue(tool("puffin_history", action="redo")["can_undo"])
                     finally:
                         (Path(temp) / "end").touch()
                         gd.wait(timeout=4)

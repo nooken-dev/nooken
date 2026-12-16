@@ -1,10 +1,14 @@
 //! Linux applications connect to a compositor owned by this game, never to
 //! the desktop's display. Each private display owns one top-level window.
-//! No connection to X11, a portal, a remote desktop or an external HWND.
+//! Legacy X11 clients can use a private Xwayland on that same display.
 #[path = "desktop/agent.rs"]
 mod agent;
+#[path = "desktop/catalog.rs"]
+mod catalog;
 #[path = "desktop/codex_events.rs"]
 mod codex_events;
+#[path = "desktop/registry.rs"]
+mod registry;
 #[path = "session.rs"]
 mod session;
 #[path = "telemetry.rs"]
@@ -15,7 +19,8 @@ use serde_json::{Value, json};
 use session::Launch;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    ffi::{CStr, c_char, c_void},
+    ffi::{CStr, OsStr, c_char, c_void},
+    os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     rc::Rc,
@@ -31,6 +36,7 @@ type Label = unsafe extern "C" fn(Server) -> *const c_char;
 struct Api {
     create: unsafe extern "C" fn(i32, i32) -> Server,
     socket: Label,
+    x11: Option<(Label, Label)>,
     title: Label,
     poll: unsafe extern "C" fn(Server) -> i32,
     take_minimize: unsafe extern "C" fn(Server) -> i32,
@@ -66,6 +72,12 @@ impl Api {
             Ok(Self {
                 create: sym!("create"),
                 socket: sym!("socket"),
+                // Older compositor builds and Wayland-only systems remain usable.
+                x11: lib
+                    .get::<Label>(b"pb_xdisplay\0")
+                    .ok()
+                    .zip(lib.get::<Label>(b"pb_xauthority\0").ok())
+                    .map(|(display, authority)| (*display, *authority)),
                 title: sym!("title"),
                 poll: sym!("poll"),
                 take_minimize: sym!("take_minimize"),
@@ -99,7 +111,7 @@ pub(crate) struct Commit<'a> {
 struct Client {
     api: Rc<Api>,
     server: Server,
-    exe: &'static str,
+    exe: String,
     launch: Launch,
     observer: Option<agent::Activity>,
     codex: Option<codex_events::Events>,
@@ -125,6 +137,17 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     Ok(match kind {
         "t3" => ("puffin-t3", &[], 1240, 810),
         "firefox" => ("puffin-firefox", &[], 1220, 790),
+        "chrome" => (
+            "google-chrome-stable",
+            &[
+                "--ozone-platform=wayland",
+                "--disable-gpu",
+                "--no-first-run",
+                "--no-default-browser-check",
+            ],
+            1220,
+            790,
+        ),
         "codex" => (
             "xfce4-terminal",
             &["--disable-server", "--hold", "--execute", "codex"],
@@ -146,9 +169,65 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     })
 }
 
+fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
+    let (exe, ..) = application(kind).ok()?;
+    let bin = if matches!(kind, "firefox" | "t3") {
+        home.join(".local/bin")
+    } else {
+        PathBuf::from("/usr/bin")
+    };
+    Some(bin.join(exe))
+}
+
+fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8], &[u8])>) {
+    command
+        .env("WAYLAND_DISPLAY", OsStr::from_bytes(socket))
+        .env_remove("WAYLAND_SOCKET")
+        .env_remove("DISPLAY")
+        .env_remove("XAUTHORITY")
+        .env_remove("SESSION_MANAGER")
+        .env_remove("DESKTOP_STARTUP_ID")
+        .env_remove("XDG_ACTIVATION_TOKEN")
+        .env("GDK_BACKEND", "wayland")
+        .env("QT_QPA_PLATFORM", "wayland");
+    if let Some((display, authority)) = x11
+        && !display.is_empty()
+        && !authority.is_empty()
+    {
+        command
+            .env("DISPLAY", OsStr::from_bytes(display))
+            .env("XAUTHORITY", OsStr::from_bytes(authority))
+            .env("GDK_BACKEND", "wayland,x11")
+            .env("QT_QPA_PLATFORM", "wayland;xcb");
+    }
+}
+
 impl Client {
-    fn launch(api: Rc<Api>, launch: Launch, root: &Path, token: &str) -> Result<Self, String> {
-        let (exe, args, w, h) = application(&launch.kind)?;
+    fn launch(
+        api: Rc<Api>,
+        launch: Launch,
+        entry: Option<&catalog::Entry>,
+        root: &Path,
+        token: &str,
+    ) -> Result<Self, String> {
+        let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
+        let (exe, args, w, h, mut command) = match entry {
+            Some(app) => (
+                app.name.as_str(),
+                &[][..],
+                960,
+                660,
+                registry::command(app)?,
+            ),
+            None => {
+                let (exe, args, w, h) = application(&launch.kind)?;
+                let binary = native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?;
+                if !binary.is_file() {
+                    return Err(format!("Install {exe} first. See docs/Linux.md."));
+                }
+                (exe, args, w, h, Command::new(binary))
+            }
+        };
         // SAFETY: arguments are fixed, and this object exclusively owns the
         // returned server until Drop. All calls stay on Godot's main thread.
         let server = unsafe { (api.create)(w, h) };
@@ -160,7 +239,7 @@ impl Client {
         let mut client = Client {
             api,
             server,
-            exe,
+            exe: exe.to_owned(),
             launch,
             observer: None,
             codex: None,
@@ -179,22 +258,21 @@ impl Client {
             keys: BTreeSet::new(),
             buttons: BTreeSet::new(),
         };
-        let socket = String::from_utf8_lossy(Self::label(&client.server, client.api.socket));
+        let socket = Self::label(&client.server, client.api.socket);
         if socket.is_empty() {
             return Err("The Wayland display has no socket.".into());
         }
         let kind = client.launch.kind.as_str();
-        let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
-        let binary = if matches!(kind, "firefox" | "t3") {
-            home.join(".local/bin").join(exe)
-        } else {
-            PathBuf::from("/usr/bin").join(exe)
-        };
-        let mut command = Command::new(&binary);
+        // Reserve Xwayland only on displays that can need it. The display
+        // getter initializes the private cookie read by the second getter.
+        let x11 = entry.and(client.api.x11).map(|(display, authority)| {
+            (
+                Self::label(&client.server, display),
+                Self::label(&client.server, authority),
+            )
+        });
+        display_environment(&mut command, socket, x11);
         command
-            .env("WAYLAND_DISPLAY", socket.as_ref())
-            .env_remove("WAYLAND_SOCKET")
-            .env_remove("DISPLAY")
             .env_remove("GDK_DEBUG")
             .env_remove("GALLIUM_DRIVER")
             .env_remove("MESA_LOADER_DRIVER_OVERRIDE")
@@ -202,7 +280,6 @@ impl Client {
             .env_remove("PUFFIN_DOZEN")
             .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
             .env_remove("PUFFIN_SERVE")
-            .env("GDK_BACKEND", "wayland")
             .env("GSK_RENDERER", "cairo")
             .env("GTK_CSD", "0")
             .env("LIBGL_ALWAYS_SOFTWARE", "1")
@@ -210,15 +287,15 @@ impl Client {
             .stdin(Stdio::null())
             .stdout(Stdio::null());
         let project = std::env::var_os("PUFFIN_PROJECT").map(PathBuf::from);
-        if !binary.is_file() {
-            return Err(format!("Install {exe} first. See docs/Linux.md."));
-        }
         let mut args = std::borrow::Cow::Borrowed(args);
         client.codex = codex_events::configure(kind, &home, &mut args);
         client
             .launch
             .configure(&mut command, &args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+        if let Some(cwd) = entry.and_then(|app| app.cwd.as_ref()) {
+            command.current_dir(cwd).env("PWD", cwd);
+        }
         client.observer = agent::configure(&mut command, kind, &home, token);
         client.child = Some(
             command
@@ -229,7 +306,10 @@ impl Client {
     }
 
     fn label(server: &Server, get: Label) -> &[u8] {
-        // SAFETY: pb_title and pb_socket are borrowed strings valid until poll.
+        if server.is_null() {
+            return &[];
+        }
+        // SAFETY: all label getters lend strings valid until the next poll.
         unsafe {
             let ptr = get(*server);
             if ptr.is_null() {
@@ -255,29 +335,39 @@ impl Client {
         // SAFETY: same live display. Preserve a one-shot request until Godot
         // sees it in a snapshot and later explicitly restores the window.
         self.minimized |= unsafe { (self.api.take_minimize)(self.server) != 0 };
-        let exited = self
-            .child
-            .as_mut()
-            .is_some_and(|c| matches!(c.try_wait(), Ok(Some(_))));
-        // Firefox and Electron destroy their last toplevel before they
-        // flush profile databases and disconnect from Wayland. Continue
-        // dispatching without blocking the game or reusing a locked profile.
-        if state < 0 && self.mapped && !exited {
-            let last = self.unmapped_at.get_or_insert_with(Instant::now);
-            if last.elapsed() < Duration::from_secs(2) {
+        // A desktop shortcut can spawn a separate GUI process and exit
+        // successfully before its first frame. Reap the launcher, then use
+        // the private display to track that window for the rest of its life.
+        let mut exited = false;
+        if let Some(child) = &mut self.child
+            && let Ok(Some(status)) = child.try_wait()
+        {
+            exited = !self.launch.installed() || (!status.success() && !self.mapped && state == 0);
+            self.child = None;
+        }
+        // Allow a client to replace its last window or finish flushing a
+        // profile. Older compositors can report a hidden toplevel as starting.
+        if state <= 0 && !exited {
+            if self.mapped {
+                let last = self.unmapped_at.get_or_insert_with(Instant::now);
+                if last.elapsed() < Duration::from_secs(2) {
+                    return;
+                }
+            } else if state == 0 && self.created.elapsed() <= Duration::from_secs(20) {
                 return;
             }
-        } else {
-            self.unmapped_at = None;
         }
-        if state < 0 || exited || (!self.mapped && self.created.elapsed() > Duration::from_secs(20))
-        {
+        if state <= 0 || exited {
+            // Bound records keep their final status until the slot is reused.
+            // Disconnect now, even if a tray process is still waiting for events.
             self.closed = true;
             self.observer = None;
+            self.disconnect();
             if !self.mapped {
                 self.error = Some(format!("{} did not open a Wayland window.", self.exe));
             }
-        } else if state > 0 {
+        } else {
+            self.unmapped_at = None;
             self.mapped = true;
             if self.close_when_mapped {
                 self.request_close();
@@ -285,11 +375,15 @@ impl Client {
         }
     }
 
+    fn has_window(&self) -> bool {
+        self.mapped && self.unmapped_at.is_none() && !self.closed
+    }
+
     fn request_close(&mut self) {
-        // There is no xdg_toplevel to receive a close during startup.
-        // Deliver it once after mapping, never repeatedly against a save dialog.
-        self.close_when_mapped = !self.mapped;
-        if self.mapped {
+        // Startup and brief gaps between windows have no recipient. Send
+        // one pending close on map, never repeatedly against a save dialog.
+        self.close_when_mapped = !self.has_window();
+        if !self.close_when_mapped {
             // SAFETY: this client owns the mapped server and only this thread
             // dispatches its events. The app can decline the normal request.
             unsafe { (self.api.close)(self.server) };
@@ -311,9 +405,9 @@ impl Client {
             String::from_utf8_lossy(Self::label(&self.server, self.api.title))
         };
         let name = if name.contains(token) {
-            self.exe
+            &self.exe
         } else {
-            &name
+            name.as_ref()
         };
         let state = if self.error.is_some() {
             "error"
@@ -326,7 +420,7 @@ impl Client {
         };
         let mut info = json!({"token":token, "exe":self.exe, "kind":self.launch.kind,
             "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.child.as_ref().map(Child::id),
-            "title":self.launch.title(name,self.exe), "state":state,
+            "title":self.launch.title(name,&self.exe), "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
             "resizable":true, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames, "received":self.serial,
             "dropped":self.serial.saturating_sub(self.frames)});
@@ -350,7 +444,7 @@ impl Client {
             return None;
         }
         self.poll();
-        if self.closed || !self.mapped {
+        if !self.has_window() {
             return None;
         }
         let (mut w, mut h, mut serial) = (0, 0, 0);
@@ -395,14 +489,12 @@ impl Client {
             (self.api.focus)(self.server, i32::from(active));
         }
     }
-}
 
-impl Drop for Client {
-    fn drop(&mut self) {
-        // SAFETY: exactly one owner. Destroying the private display disconnects
-        // only the Linux client(s) launched into this game session.
-        unsafe {
-            (self.api.destroy)(self.server);
+    fn disconnect(&mut self) {
+        let server = std::mem::replace(&mut self.server, std::ptr::null_mut());
+        if !server.is_null() {
+            // SAFETY: take the owned server once, including on early launch failure.
+            unsafe { (self.api.destroy)(server) };
         }
         if let Some(mut child) = self.child.take()
             && !matches!(child.try_wait(), Ok(Some(_)))
@@ -416,11 +508,18 @@ impl Drop for Client {
     }
 }
 
+impl Drop for Client {
+    fn drop(&mut self) {
+        self.disconnect();
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Desktop {
     root: PathBuf,
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
+    registry: registry::Registry,
     clients: BTreeMap<String, Client>,
     slots: BTreeMap<i64, String>,
     active: Option<i64>,
@@ -439,6 +538,7 @@ impl Desktop {
         if self.active != Some(id) {
             return None;
         }
+        // Keep the seat's key and button state current across a brief remap.
         self.client(id)
             .filter(|c| !c.closed && c.mapped && !c.suspended)
     }
@@ -478,9 +578,16 @@ impl Desktop {
                 self.clients.clear();
             }
             "blur" => self.blur(),
+            "catalog" | "catalog_poll" => {
+                return Ok(self.registry.query(action == "catalog", argument));
+            }
             "launch" => {
                 self.pump_hidden();
                 let mut launch = Launch::parse(argument)?;
+                let entry = launch
+                    .installed()
+                    .then(|| self.registry.lookup(&launch.kind))
+                    .transpose()?;
                 let live = self
                     .clients
                     .iter()
@@ -497,6 +604,7 @@ impl Desktop {
                 let client = Client::launch(
                     self.api.as_ref().unwrap().clone(),
                     launch,
+                    entry,
                     &self.root,
                     &token,
                 )?;
@@ -792,6 +900,96 @@ mod tests {
         assert_eq!(evdev(0), None);
     }
     #[test]
+    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    fn close_during_remap_and_expire_hidden_window() {
+        if std::env::var_os("PUFFIN_TRAY_LOOPBACK").is_none() {
+            let root = tempfile::tempdir().unwrap();
+            let status = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "desktop::tests::close_during_remap_and_expire_hidden_window",
+                    "--ignored",
+                ])
+                .env("PUFFIN_TRAY_LOOPBACK", "1")
+                .env("PUFFIN_WORKSPACE_QA", root.path())
+                .env("HOME", root.path())
+                .env("XDG_RUNTIME_DIR", root.path())
+                .status()
+                .unwrap();
+            assert!(status.success());
+            return;
+        }
+        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../compositor/test_wayland.py");
+        let entry = catalog::Entry {
+            name: "Tray".into(),
+            kind: "xdg-0123456789abcdef0123456789abcdef".into(),
+            source: script.clone(),
+            source_stamp: None,
+            binary: "/usr/bin/python3".into(),
+            args: vec![
+                "-I".into(),
+                "-B".into(),
+                script.to_str().unwrap().into(),
+                "--tray-client".into(),
+            ],
+            cwd: None,
+            icon: String::new(),
+            terms: String::new(),
+        };
+        let mut client = Client::launch(
+            Rc::new(Api::load().unwrap()),
+            Launch::parse(&entry.kind).unwrap(),
+            Some(&entry),
+            &dirs::home_dir().unwrap(),
+            "tray-test",
+        )
+        .unwrap();
+        let wait = |client: &mut Client, condition: fn(&Client) -> bool| {
+            let start = Instant::now();
+            loop {
+                client.update();
+                assert!(
+                    start.elapsed() < Duration::from_secs(4),
+                    "{:?}",
+                    client.info("tray-test")
+                );
+                if condition(client) {
+                    break;
+                }
+                assert!(!client.closed, "{:?}", client.info("tray-test"));
+                std::thread::sleep(Duration::from_millis(4));
+            }
+        };
+        wait(&mut client, |c| c.frames > 0);
+        let socket = PathBuf::from(OsStr::from_bytes(Client::label(
+            &client.server,
+            client.api.socket,
+        )));
+        assert!(socket.exists());
+        let mut desktop = Desktop::default();
+        desktop.clients.insert("tray-test".into(), client);
+        desktop.command(0, "bind", 0, "tray-test").unwrap();
+        desktop.command(0, "focus", 0, "").unwrap();
+        assert!(desktop.key(0, 16, 0, true, 0, false));
+        desktop.command(0, "close", 0, "").unwrap();
+        wait(desktop.client(0).unwrap(), |c| c.unmapped_at.is_some());
+        // Releasing Shift during the gap must not leave a stuck modifier.
+        assert!(desktop.key(0, 16, 0, false, 0, false));
+        // The close during the gap must reach the next mapped window once.
+        desktop.command(0, "close", 0, "").unwrap();
+        let client = desktop.client(0).unwrap();
+        wait(client, |c| {
+            Client::label(&c.server, c.api.title) == b"Remapped" && c.unmapped_at.is_none()
+        });
+        wait(client, |c| c.unmapped_at.is_some());
+        assert!(client.child.as_mut().unwrap().try_wait().unwrap().is_none());
+        wait(client, |c| c.closed);
+        assert_eq!(client.info("tray-test")["state"], "closed");
+        // The UI can keep a closed status until rebind, but not an idle display.
+        assert!(!socket.exists());
+    }
+
+    #[test]
     fn launch_allowlist() {
         assert_eq!(application("calculator").unwrap().0, "galculator");
         assert_eq!(application("t3").unwrap().0, "puffin-t3");
@@ -805,3 +1003,7 @@ mod tests {
         assert!(application("/bin/sh").is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "desktop/launch_tests.rs"]
+mod launch_tests;

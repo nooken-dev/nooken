@@ -133,7 +133,8 @@ func resume(key:String,fallback:=""):
             workspaces.open_set(key)
             return
         if not slot:
-            activate(key,"linux_app",{"owner":workspaces.sessions.preferred(key),"kind":"firefox"})
+            var computer: String = workspaces.sessions.preferred(key)
+            activate(key,"linux_app",{"owner":computer,"kind":app.monitors.workspace.browser(computer)})
             return
     if not slot:
         activate(key,fallback if fallback in ["editor","codex","browser","t3"] else "browser")
@@ -147,7 +148,7 @@ func surface_title(slot:Dictionary)->String:
     if slot.get("page")=="linux_set":return "app set"
     if workspaces and slot.get("page")=="codex":return "Pip chat"
     if slot.get("page")=="t3":return Desktop.title(slot.get("native","t3"))
-    return SURFACES.get(slot.get("page",""),"Firefox" if workspaces else "Browser")
+    return SURFACES.get(slot.get("page",""),"Browser")
 
 func _resume_action(row:Control,key:String)->Button:
     var last:=last_view(key)
@@ -500,7 +501,7 @@ func _details(key:String,bind:String):
     var note=U.scroll(pad)
     var text:String=stack.get("notes","")
     if not text:
-        text="Firefox and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs, files and Codex chat will be waiting when you come back."
+        text="Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs, files and Codex chat will be waiting when you come back."
     U.wrap(U.txt(note,text,18,U.SOFT if not stack.get("notes","") else U.INK,710))
     var travel=U.row(content,8)
     if destinations:
@@ -592,7 +593,8 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     var row:=U.row(parent,8)
     if workspaces:
         var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.preferred(key)
-        for item in [["desktop_browser","Firefox","firefox","Browser"],["t3","T3 Code","t3","T3"],["mousepad","Mousepad","editor","Code"],["editor","Terminal","terminal","Terminal"],["agent","Codex CLI","codex","Codex"],["work","OpenCode","opencode","OpenCode"]]:
+        var web := Apps.choice(app.monitors.workspace.browser(owner))
+        for item in [[web[2],web[1],web[0],"Browser"],["t3","T3 Code","t3","T3"],["mousepad","Mousepad","editor","Code"],["editor","Terminal","terminal","Terminal"],["agent","Codex CLI","codex","Codex"],["work","OpenCode","opencode","OpenCode"]]:
             var params := {"kind":item[2],"owner":owner}
             var tile := _work_tile(row,item[0],item[1],activate.bind(key,"linux_app",params),U.WHITE,compact)
             tile.name = "Desk"+item[3]
@@ -658,10 +660,10 @@ func computer(params:Dictionary):
     screens.tooltip_text="Open Windows apps    F8"
     if app.feeds.nested:
         screens.pressed.disconnect(app.open_desktop)
-        screens.pressed.connect(app.open.bind("linux_apps",{"computer":id}))
+        screens.pressed.connect(app.open.bind("app_library",{"computer":id}))
         screens.text="All apps"
         screens.icon=U.Ink.line("grid",U.WHITE)
-        screens.tooltip_text="Open the window picker for this computer"
+        screens.tooltip_text="Search installed Linux apps on this computer"
     if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),48,U.WHITE)
     U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),49,U.WHITE)
     _work_apps(root,key,false,id)
@@ -721,7 +723,7 @@ func _desktop_choice(parent:Control,id:String,current:String):
         if app.feeds.nested and kind=="wechat":continue
         var active:=kind==current
         var title:=Desktop.title(kind) if kind else "Menu"
-        if app.feeds.nested and kind=="browser":title="Firefox"
+        if app.feeds.nested and kind=="browser":title=Apps.choice(app.monitors.workspace.browser(workspaces.sessions.for_desk(id)))[1]
         var button:=U.button(strip,title,_pin_desktop.bind(id,kind),U.PINE if active else U.FOG,
             U.WHITE if active else U.INK,"check" if active else "",44,10,15,16)
         button.name="PinDesktop"+(Desktop.APPS[kind].key if kind else "Menu")
@@ -745,7 +747,7 @@ func _pin_desktop(id:String,kind:String):
         app.toast(issue,"help")
         return
     app.redraw()
-    var label:="Firefox" if workspaces and kind=="browser" else Desktop.title(kind)
+    var label:String=Apps.choice(app.monitors.workspace.browser(workspaces.sessions.for_desk(id)))[1] if workspaces and kind=="browser" else Desktop.title(kind)
     app.toast(label+" opens first. Right-click for Computer menu." if kind else "This computer opens its menu.","laptop")
 
 func _sit(id:String):
@@ -833,7 +835,7 @@ func corner_form(params:Dictionary):
     if workspaces:
         var profiles=U.col(U.sheet(root,U.WHITE,20,15,12,0),5)
         U.txt(profiles,"What stays separate",18,U.INK,910)
-        U.wrap(U.txt(profiles,"Each computer has its own Firefox sign-ins, T3 history and window layout. The folder, Pip chats, model choice and app set belong to the corner.",16,U.PINE,740))
+        U.wrap(U.txt(profiles,"Each computer has its own browser sign-ins, T3 history and window layout. The folder, Pip chats, model choice and app set belong to the corner.",16,U.PINE,740))
         U.wrap(U.txt(profiles,"All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart.",16,U.SOFT,710))
     else:
         site_locked=updating and not app.modules.browser.can_change_profile(revised)

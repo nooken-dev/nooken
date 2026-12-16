@@ -115,6 +115,7 @@ func _boot():
     feeds.setup(self)
     add_child(monitors)
     monitors.setup(self,feeds)
+    if feeds.nested:install("app_library","res://desktop/app_library.gd")
     install("pockets","res://ui/pockets.gd")
     install("postcards","res://ui/postcards.gd")
     install("display","res://ui/display.gd")
@@ -145,6 +146,8 @@ func _boot():
     install("tuner","res://ui/tuner.gd")
     install("quick_find","res://ui/quick_find.gd")
     install("crew","res://world/crew.gd")
+    # Resolve saved app IDs before a shortcut or corner can open a profile.
+    if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
     initialized=true
@@ -291,6 +294,10 @@ func _input(event:InputEvent):
     if not initialized or busy:return
     if is_instance_valid(file_picker) and file_picker.visible:return
     if not mode and feeds.nested and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed:
+        if event.alt_pressed and not event.shift_pressed and event.keycode==KEY_A:
+            open("app_library")
+            consume()
+            return
         if event.alt_pressed and not event.shift_pressed and event.keycode==KEY_K:
             modules.quick_find.toggle()
             consume()
@@ -354,6 +361,9 @@ func _input(event:InputEvent):
         consume()
     if event is InputEventKey and event.pressed:
         var key=event.keycode
+        if mode=="app_library" and modules.app_library.shortcut(event):
+            consume()
+            return
         if mode=="quick_find" and modules.quick_find.shortcut(event):
             consume()
             return
@@ -565,7 +575,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
     if feeds.nested:
         var space = monitors.workspace
-        if page in ["quick_find","codex_tasks","window_name"] and monitors.is_focused():
+        if page in ["quick_find","codex_tasks","window_name","app_library"] and monitors.is_focused():
             params=params.duplicate()
             if monitors.mode==monitors.Mode.USE:
                 params.return_window=feeds.info(monitors.selected).get("token","")
@@ -581,6 +591,9 @@ func open(page:String,params:Dictionary={},remember:=true):
             owner = space.local_for(modules.board.project)
         elif mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative"):
             owner = space.local_for(db.active)
+        if page=="app_library":
+            params = params.duplicate()
+            params.owner = owner
         if page=="linux_apps":
             if mode:close_all()
             space.pick(owner)
@@ -592,7 +605,7 @@ func open(page:String,params:Dictionary={},remember:=true):
             space.launch("opencode" if page=="linux_agent" else "t3",owner)
             return
         if page=="browser" or (page=="t3" and params.get("native") in ["browser","edge","chrome"]):
-            space.launch("firefox",owner,false,-1,params)
+            space.launch("chrome" if params.get("native") == "chrome" else space.browser(owner),owner,false,-1,params)
             return
         if page=="editor" and not params.has("asset"):
             space.launch("editor",owner,false,-1,params)
@@ -635,7 +648,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","postcard","postcards"] else ""
+    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","postcard","postcards"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
@@ -658,7 +671,7 @@ func _navigate(page:String,params:Dictionary):
             if mode==page:modules.studio.remember(mode,args)
 
 func back():
-    if mode in ["quick_find","codex_tasks","window_name"] and feeds.nested and (args.has("return_window") or args.has("return_picker")):
+    if mode in ["quick_find","codex_tasks","window_name","app_library"] and feeds.nested and (args.has("return_window") or args.has("return_picker")):
         var from=args
         close_all()
         if from.has("return_picker"):
@@ -751,7 +764,10 @@ func label_for(id:String) -> String:
         "computer":
             var first:=Desktop.first(o)
             if feeds.nested and first=="wechat":first=""
-            var label:String="Firefox" if feeds.nested and first=="browser" else (Desktop.title(first) if first else "Work")
+            var label:String=Desktop.title(first) if first else "Work"
+            if feeds.nested and first=="browser":
+                var work=monitors.workspace
+                label=work.Apps.choice(work.browser(work.sessions.for_desk(id)))[1]
             return label+" · "+db.title(id)
         "link":return "Open "+db.title(id)
         "code_pin":return "Edit "+db.title(id)

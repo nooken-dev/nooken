@@ -58,6 +58,8 @@ func _arrange() -> void:
     if not is_instance_valid(bar): return
     var extent := bar.get_combined_minimum_size()
     _place(bar,Vector2((size.x - extent.x)*.5, size.y - extent.y - 10. if space.showing else 34.))
+    if is_instance_valid(menu) and menu.name=="WindowLauncher":
+        _position_menu(bar.find_child("NewWindow",true,false))
 
 func refresh() -> void:
     var desk = space.desk
@@ -75,7 +77,10 @@ func refresh() -> void:
         if is_instance_valid(_tasks.get(id)): _tasks[id].tooltip_text = _tip(id)
     if key == _last and is_instance_valid(bar): return
     _last = key
-    dismiss()
+    # A task completing or a client mapping can rebuild the shelf while the
+    # player is choosing an app. Keep the same menu and keyboard focus.
+    if is_instance_valid(menu) and (menu.name!="WindowLauncher" or menu.get_meta("owner","")!=space.computer):
+        dismiss()
     if is_instance_valid(bar):
         remove_child(bar)
         bar.queue_free()
@@ -232,19 +237,24 @@ func _computers() -> void:
 
 func _new_window() -> void:
     if not _menu("WindowLauncher"): return
+    menu.set_meta("owner",space.computer)
     var list := U.col(menu,10)
     U.txt(list,"New window",19,U.INK,920)
-    var grid := U.grid(list,4,6)
-    for entry in space.desk.controls.LINUX_APPS:
+    var grid := U.grid(list,5,6)
+    for entry in Apps.shortcuts():
         var tile := U.button(grid,"",_launch.bind(entry[0]),U.WHITE,U.INK,"",74,0,15)
         tile.name = "New"+str(entry[0]).capitalize()
         tile.accessibility_name = "New "+str(entry[1])+" window"
-        tile.tooltip_text = "Open a separate profile" if entry[0] in ["firefox","t3"] else tile.accessibility_name
+        tile.tooltip_text = "Open a separate profile" if entry[0] in ["firefox","chrome","t3"] else tile.accessibility_name
         tile.custom_minimum_size.x = 97
         var items := U.col(tile,1,BoxContainer.ALIGNMENT_CENTER)
         U.fill(items)
         U.texture(items,space.desk.controls._icon(entry[2]),32.).size_flags_horizontal = U.MID
         U.txt(items,entry[1],15,U.INK,870,HORIZONTAL_ALIGNMENT_CENTER)
+    var all := U.button(grid,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":space.computer}),U.MINT,U.PINE,"",74,0,15,16)
+    all.name = "NewAllApps"
+    all.tooltip_text = "Open any installed Linux app in a new window"
+    all.custom_minimum_size.x = 97
     _position_menu(bar.find_child("NewWindow",true,false))
 
 func _launch(kind: String) -> void:

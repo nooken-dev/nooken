@@ -167,6 +167,8 @@ func settings(_args: Dictionary) -> void:
     U.button(bottom, "Controls", app.open.bind("help"), U.FOG, U.INK, "help")
     U.button(bottom, "Outfits", app.open.bind("style"), U.FOG, U.INK, ui.badge("style"))
     U.button(bottom, "Backups", app.open.bind("backup"), U.FOG, U.INK, "history").name = "Backups"
+    if app.pages.has("agent_access"):
+        U.button(bottom,"Agent access",app.open.bind("agent_access"),U.MINT,U.PINE,"agent",46,12,17,17).name = "AgentAccess"
     U.gap(bottom)
     U.button(bottom, "Quit game", _ask_quit, U.CLEAR, DANGER).name = "QuitGame"
     U.button(bottom, "Done", app.close_all, U.PINE, U.WHITE, "check", 48, 24, 19).name = "DoneSettings"
@@ -243,6 +245,7 @@ func _switch(target: Control, key: String, title: String, explanation: String) -
     var toggle := U.button(row, "", _toggle.bind(key), U.FOG, U.PINE, "", 38, 12, 19, 17)
     toggle.name = key
     toggle.tooltip_text = explanation
+    toggle.set_meta("setting_title",title)
     toggle.custom_minimum_size.x = 90
     _switches[key] = toggle
     _paint_switch(key)
@@ -267,6 +270,7 @@ func _paint_switch(key: String) -> void:
     toggle.disabled = key == "focus" and int(db.settings.get("quality", 2)) < 2
     on = on and not toggle.disabled
     toggle.text = "On" if on else "Off"
+    toggle.accessibility_name = str(toggle.get_meta("setting_title")) + "   ·   " + toggle.text
     toggle.icon = U.Ink.line("check" if on else "minus", U.PINE if on else U.SOFT)
     toggle.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
     toggle.add_theme_constant_override("icon_max_width", 19)

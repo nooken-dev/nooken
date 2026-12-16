@@ -8,7 +8,7 @@ Puffin Bay is a third-person workspace for Linux and Windows. A computer opens a
 
 ## Play on Linux
 
-[Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **F8** to open real Linux applications. Start with **T3 Code** and **Firefox**. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent inspect the scene, move displays, place decorations and notify you.
+[Set up the Wayland build](docs/Linux.md) and run `bash linux/run.sh` in a Linux checkout. Press **Ctrl + Alt + A** for **All apps** or **F8** for open windows. Launch installed Linux applications, including **T3 Code**, **Firefox** and **Google Chrome**. Choose a browser for each computer at the bottom of All apps. Click to work at full resolution, press **Esc** to go back to the island and **Ctrl + F8** to switch apps. **F9** shows live performance. The [optional MCP server](linux/mcp/README.md) lets an agent change the weather, arrange windows, open apps, build, travel and report progress. Launch with `bash linux/run.sh --mcp` to enable it.
 
 **VR headset** · Press **V** while walking or click the headset in the upper right. With it on, your running apps appear as movable 3D screens. Take it off to clear the island while keeping your apps open. Flat windows and the dock work either way. You can also try the headset in **Phone → Outfits**.
 

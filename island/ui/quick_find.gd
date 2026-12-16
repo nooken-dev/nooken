@@ -62,6 +62,7 @@ func present(params:Dictionary):
     corner=params.get("corner","")
     if not db.projects.has(corner):corner=""
     if app.feeds.nested:
+        app.modules.app_library.refresh()
         filters=Index.WORK_FILTERS.filter(func(k):return not corner or k not in ["Tools","Island"])
     ui.dim(.38)
     var shell:=U.sheet(ui.overlay,U.PAPER,34,24,21,13)
@@ -129,12 +130,14 @@ func present(params:Dictionary):
 # must not move the keyboard selection to another conversation.
 func _state()->Array:
     var state:=[app.service.turns.size(),app.service.update_count(),app.service.question_count(),app.feeds._has_apps,app.modules.crew.app_revision]
+    if app.feeds.nested:state.append(preload("res://desktop/linux_apps.gd").revision)
     for item:Dictionary in app.feeds.clients.values():
         state.append([item.get("token"),item.get("state"),item.get("title"),item.get("suspended")])
     return state
 
 func _identity(item:Dictionary)->Array:
     if item.type=="window":return [item.type,item.owner,item.kind,item.instance]
+    if item.type=="launcher":return [item.type,item.owner,item.kind]
     if item.type=="chat":return [item.type,item.key,item.chat]
     return [item.type,item.get("key"),item.get("id"),item.get("card"),item.title]
 
