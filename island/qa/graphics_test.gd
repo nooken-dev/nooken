@@ -5,6 +5,16 @@ const Walk = preload("res://core/diagnostic.gd")
 
 func exercise():
     await boot()
+    if "--fullscreen" in OS.get_cmdline_user_args():
+        game.windows.fullscreen(true)
+        var deadline := Time.get_ticks_msec()+3500
+        var target := DisplayServer.screen_get_size(root.current_screen)
+        while (root.mode!=Window.MODE_FULLSCREEN or root.size!=target) and Time.get_ticks_msec()<deadline:
+            await process_frame
+        check(root.mode==Window.MODE_FULLSCREEN and root.size==target,"Walk fills the requested display")
+        if failures:
+            await done()
+            return
     var native_size := root.size
     var screen := root.get_visible_rect()
     var light = game.stage.light
