@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/scenery_lighting.gdshaderinc"
 render_mode diffuse_burley, specular_schlick_ggx;
 
 // UV is a pair of discrete material selectors. COLOR contains the linear

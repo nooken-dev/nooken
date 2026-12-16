@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/scenery_lighting.gdshaderinc"
 render_mode diffuse_burley, cull_disabled, specular_schlick_ggx;
 
 // A four-texel print per stitch and a mip chain keep small distant crests

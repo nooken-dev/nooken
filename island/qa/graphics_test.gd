@@ -19,12 +19,24 @@ func exercise():
     var scale := root.scaling_3d_scale
     var lod := root.mesh_lod_threshold
     var pixels := Vector2(native_size) * scale
-    var limit := 1153.*649. if light.compact_gpu() else 1921.*1081.
-    check(pixels.x*pixels.y <= limit, "Light limits 3D work at high display resolutions")
+    var compact: bool = light.compact_gpu()
+    var integrated: bool = light.integrated_scene()
+    var limit := 1152.*648. if compact else 1920.*1080.
+    if integrated: limit = 1536.*864.
+    var area := float(native_size.x) * native_size.y
+    check(is_equal_approx(pixels.x*pixels.y, minf(area,limit)), "Light preserves detail within the world pixel budget")
+    if compact and area > 1920.*1080.:
+        light.set_desktop(true)
+        var behind := 1344.*756. if integrated else 960.*540.
+        check(is_equal_approx(area * root.scaling_3d_scale**2, behind), "Desktop uses its separate world pixel budget")
+        light.set_desktop(false)
+        check(is_equal_approx(root.scaling_3d_scale, scale), "Closing the desktop recovers the full world budget")
     if native_size.x*native_size.y >= 3000000:
         check(scale < 1. and lod > 1., "Large displays use simpler geometry at the lower internal resolution")
     check(root.size == native_size and root.get_visible_rect() == screen, "The desktop keeps its full canvas")
     check(light.daylight.shadow_enabled, "The sun still casts shadows on Light")
+    var scenery := preload("res://shaders/scenery_lighting.gdshaderinc")
+    check(scenery.code.contains("vertex_lighting")==integrated,"Only integrated hardware switches scenery lighting on Light")
     var walking_preset := 1 if OS.get_environment("PUFFIN_BENCH_BALANCED")=="1" else 0
     if walking_preset:
         db.settings.quality = walking_preset
@@ -49,14 +61,17 @@ func exercise():
     db.settings.quality = 1
     game.apply_settings()
     var balanced := root.scaling_3d_scale
-    check(balanced>=scale and root.msaa_3d==Viewport.MSAA_2X and light.env.glow_enabled,
+    var aa := root.screen_space_aa==Viewport.SCREEN_SPACE_AA_SMAA if integrated else root.msaa_3d==Viewport.MSAA_2X
+    check(balanced>=scale and aa and light.env.glow_enabled,
         "Balanced retains finer edges and glow")
     if light.compact_gpu():
-        check(native_size.x*native_size.y*balanced*balanced <= 1441.*811. and
+        var budget := 1792.*1008. if integrated else 1440.*810.
+        check(is_equal_approx(area*balanced*balanced, minf(area,budget)) and
             light.daylight.directional_shadow_mode==DirectionalLight3D.SHADOW_ORTHOGONAL,
             "Balanced controls world pixels and sun passes on shared GPUs")
     db.settings.quality = 2
     game.apply_settings()
+    check(not scenery.code.contains("vertex_lighting"),"High restores per-pixel scenery shading")
     check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
         root.msaa_3d == Viewport.MSAA_4X, "High restores native 3D, full geometry and 4× MSAA")
     db.settings.quality = walking_preset
