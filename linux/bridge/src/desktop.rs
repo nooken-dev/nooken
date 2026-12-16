@@ -241,21 +241,38 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     })
 }
 
-// Only the managed agent terminal opts in. Normal terminals, installed
-// launchers and Codex keep their existing emulator and shortcuts.
-fn opencode_terminal(home: &Path, preference: Option<&str>) -> Option<PathBuf> {
+// Keep working Xfce shortcuts on existing desktops. A Wayland-only install
+// may have just Foot, in which case the plain shell and both CLIs can use it.
+fn foot_terminal(
+    kind: &str,
+    home: &Path,
+    bin: &Path,
+    preference: Option<&str>,
+) -> Option<(PathBuf, &'static [&'static str])> {
     use rustix::fs::{Access, AtFlags, CWD, accessat};
-    if preference == Some("xfce") {
+    let args: &'static [&'static str] = match kind {
+        "opencode" if preference == Some("xfce") => return None,
+        "opencode" => &["--hold", "--", "opencode"],
+        "codex" => &["--hold", "--", "codex"],
+        "terminal" => &[],
+        _ => return None,
+    };
+    let executable = |path: &Path| {
+        path.is_file() && accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS).is_ok()
+    };
+    let private = home.join(".local/opt/puffin/foot/launch");
+    if kind == "opencode" && executable(&private) {
+        return Some((private, args));
+    }
+    if !(kind == "opencode" && preference == Some("foot"))
+        && executable(&bin.join("xfce4-terminal"))
+    {
         return None;
     }
-    let managed = home.join(".local/opt/puffin/foot/launch");
-    let path = if !managed.is_file() && preference == Some("foot") {
-        PathBuf::from("/usr/bin/foot")
-    } else {
-        managed
-    };
-    (path.is_file() && accessat(CWD, &path, Access::EXEC_OK, AtFlags::EACCESS).is_ok())
-        .then_some(path)
+    [bin.join("foot"), private]
+        .into_iter()
+        .find(|p| executable(p))
+        .map(|p| (p, args))
 }
 
 fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
@@ -376,14 +393,12 @@ impl Client {
         let private_browser = matches!(launch.kind.as_str(), "chrome" | "firefox")
             && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
         let portal = theme::use_portal(&launch.kind, entry.is_some());
-        let terminal = if launch.kind == "opencode" {
-            opencode_terminal(
-                &home,
-                std::env::var("PUFFIN_OPENCODE_TERMINAL").ok().as_deref(),
-            )
-        } else {
-            None
-        };
+        let terminal = foot_terminal(
+            &launch.kind,
+            &home,
+            Path::new("/usr/bin"),
+            std::env::var("PUFFIN_OPENCODE_TERMINAL").ok().as_deref(),
+        );
         let (exe, args, w, h, mut command) = match (entry, terminal) {
             (Some(app), _) => (
                 app.name.as_str(),
@@ -392,15 +407,9 @@ impl Client {
                 660,
                 registry::command(app, portal)?,
             ),
-            (None, Some(terminal)) => {
+            (None, Some((terminal, args))) => {
                 let (_, _, w, h) = application(&launch.kind)?;
-                (
-                    "foot",
-                    &["--hold", "--", "opencode"][..],
-                    w,
-                    h,
-                    Command::new(terminal),
-                )
+                ("foot", args, w, h, Command::new(terminal))
             }
             (None, None) => {
                 let (exe, args, w, h) = application(&launch.kind)?;
@@ -1583,18 +1592,44 @@ mod tests {
     }
 
     #[test]
-    fn private_terminal_is_optional_and_respects_opt_out() {
+    fn terminal_fallback_uses_fixed_argv_and_preserves_preferences() {
         use std::os::unix::fs::PermissionsExt;
         let home = tempfile::tempdir().unwrap();
-        let path = home.path().join(".local/opt/puffin/foot/launch");
-        assert!(opencode_terminal(home.path(), None).is_none());
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, "").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
-        assert!(opencode_terminal(home.path(), None).is_none());
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
-        assert_eq!(opencode_terminal(home.path(), None), Some(path));
-        assert!(opencode_terminal(home.path(), Some("xfce")).is_none());
+        let bin = home.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let system = bin.join("foot");
+        let xfce = bin.join("xfce4-terminal");
+        let private = home.path().join(".local/opt/puffin/foot/launch");
+        let choose = |kind, preference| foot_terminal(kind, home.path(), &bin, preference);
+        let executable = |file: &Path| {
+            std::fs::write(file, "").unwrap();
+            std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o700)).unwrap();
+        };
+        assert!(choose("opencode", None).is_none());
+        std::fs::create_dir_all(private.parent().unwrap()).unwrap();
+        std::fs::write(&private, "").unwrap();
+        std::fs::set_permissions(&private, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(choose("opencode", None).is_none());
+        executable(&system);
+        for kind in ["codex", "opencode"] {
+            let (program, args) = choose(kind, None).unwrap();
+            assert_eq!(program, system);
+            assert_eq!(args, ["--hold", "--", kind]);
+        }
+        assert!(choose("terminal", None).unwrap().1.is_empty());
+        assert!(choose("opencode", Some("xfce")).is_none());
+        assert!(choose("editor", Some("foot")).is_none());
+        assert!(choose("codex --help", None).is_none());
+        executable(&xfce);
+        for kind in ["codex", "terminal", "opencode"] {
+            assert!(choose(kind, None).is_none());
+        }
+        assert_eq!(choose("opencode", Some("foot")).unwrap().0, system);
+        executable(&private);
+        assert_eq!(choose("opencode", None).unwrap().0, private);
+        assert!(choose("opencode", Some("xfce")).is_none());
+        assert!(choose("codex", Some("foot")).is_none());
+        assert!(choose("terminal", Some("foot")).is_none());
     }
 
     #[test]
