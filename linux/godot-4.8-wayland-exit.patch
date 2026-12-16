@@ -1,0 +1,13 @@
+diff --git a/platform/linuxbsd/wayland/wayland_thread.cpp b/platform/linuxbsd/wayland/wayland_thread.cpp
+index 242da79..94673e5 100644
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -3856,2 +3856,6 @@ void WaylandThread::_poll_events_thread(void *p_data) {
+-		// Wait for the event file descriptor to have new data.
+-		poll(&poll_fd, 1, -1);
++		// A shutdown roundtrip may have finished before prepare_read().
++		// Once prepared, a reader must read or cancel before another can
++		// finish the roundtrip. Never wait for an already consumed event.
++		if (!data->thread_done.is_set()) {
++			poll(&poll_fd, 1, -1);
++		}

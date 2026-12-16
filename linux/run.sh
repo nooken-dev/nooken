@@ -25,6 +25,9 @@ if (( host )); then
 fi
 game="$cache/island"
 godot="${GODOT:-godot}"
+if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
+  godot="$cache/wayland-engine/godot-4.8"
+fi
 profile="${PUFFIN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
@@ -94,7 +97,7 @@ if [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 ]] ||
    [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$cache/imported" -print -quit 2>/dev/null || :)" ]] ||
    [[ ! -f "$cache/imported" ]]; then
   echo "Importing island assets with Linux Godot…"
-  "$godot" "${opts[@]}" --headless --import 9</dev/null >"$cache/import.log" 2>&1 || { tail -50 "$cache/import.log" >&2; exit 1; }
+  "$godot" "${opts[@]}" --headless --import 9>&- >"$cache/import.log" 2>&1 || { tail -50 "$cache/import.log" >&2; exit 1; }
   if grep -qE '^(SCRIPT ERROR|ERROR):' "$cache/import.log"; then
     grep -m 12 -E '^(SCRIPT ERROR|ERROR):' "$cache/import.log" >&2
     exit 1
@@ -107,7 +110,7 @@ if (( host )); then
 fi
 if [[ ${1:-} == --prepare ]]; then exit 0; fi
 if (( !host )) && [[ ${1:-} == --verify-island ]]; then
-  "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9</dev/null
+  "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
 if [[ ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
@@ -178,7 +181,7 @@ PY
       ;;
   esac
 fi
-if [[ ${1:-} == --test-wayland || ${1:-} == --walk || ${1:-} == --test-link ]]; then
+if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --walk || ${1:-} == --test-link ]]; then
   mode=$1
   shift
   export PUFFIN_WAYLAND_QA
@@ -190,6 +193,10 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --walk || ${1:-} == --test-link ]]; 
   mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME"
   case "$mode" in
     --test-wayland) opts+=(--script res://qa/linux_desktop.gd);;
+    --test-fullscreen)
+      (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+      opts+=(--script res://qa/wayland_fullscreen.gd --audio-driver Dummy)
+      ;;
     --test-link) (( host )) || { echo "Use --high-refresh for the link test." >&2; exit 2; }
       export PUFFIN_MCP=1
       mkdir -m 700 "$PUFFIN_WAYLAND_QA/runtime"
@@ -213,15 +220,19 @@ if [[ ${suite:-} == --test-corners ]]; then
   for pass in initial restore; do
     if [[ $pass == restore ]]; then user_args+=(--restore-corners); fi
     if (( host )); then
-      ( run_presenter "$@" ) 9</dev/null
+      ( run_presenter "$@" ) 9>&-
     else
-      "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" -- "${user_args[@]}" 9</dev/null
+      "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" -- "${user_args[@]}" 9>&-
     fi
   done
   exit 0
 fi
+# Parse the exit with the launch so a source edit during play cannot make
+# Bash resume partway through a newer version of this file after shutdown.
 if (( host )); then
-  ( run_presenter "$@" ) 9</dev/null
+  ( run_presenter "$@" ) 9>&-
+  exit $?
+else
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&-
   exit $?
 fi
-"$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9</dev/null

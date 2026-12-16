@@ -2,6 +2,8 @@ extends RefCounted
 ## Native windows use client pixels, including on a high-DPI monitor.
 ## Keep the free space on each side as a fraction of the usable work area.
 ## No monitor name, absolute desktop position or content goes in the save.
+signal fullscreen_settled
+
 const MAIN = "island"
 const WEB = "web"
 const FILM = "film"
@@ -11,10 +13,16 @@ var enabled := false
 var positions: Dictionary = {}
 var main: Window
 var _was_maximized := false
+var _wayland := false
+var _changing := false
+var _target_fullscreen := false
+var _restore_frame := false
+var _window_size := Vector2i.ZERO
 
 
 func setup(window: Window, settings: Dictionary, isolated: bool) -> void:
     main = window
+    _wayland = not main.is_embedded() and DisplayServer.get_name() == "Wayland"
     if isolated or main.is_embedded() or DisplayServer.get_name() != "Windows":
         return
     if "--reset-windows" in OS.get_cmdline_user_args():
@@ -119,7 +127,20 @@ func restore(key: String, win: Window) -> void:
         win.mode = Window.MODE_MAXIMIZED
 
 
+func _actual_fullscreen() -> bool:
+    return main.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+
+
+func is_fullscreen() -> bool:
+    return _target_fullscreen if _changing else _actual_fullscreen()
+
+
 func fullscreen(value: bool) -> void:
+    if _wayland:
+        _target_fullscreen = value
+        if not _changing:
+            _switch_wayland()
+        return
     if value:
         _was_maximized = main.mode == Window.MODE_MAXIMIZED
         remember(MAIN, main)
@@ -130,3 +151,42 @@ func fullscreen(value: bool) -> void:
             restore(MAIN, main)
         elif _was_maximized:
             main.mode = Window.MODE_MAXIMIZED
+
+
+# xdg_toplevel.configure acknowledges a request asynchronously. A second F11
+# must reverse the pending request, even if the reported mode has not changed.
+func _switch_wayland() -> void:
+    _changing = true
+    while _target_fullscreen != _actual_fullscreen():
+        var entering := _target_fullscreen
+        if entering:
+            _was_maximized = main.mode == Window.MODE_MAXIMIZED
+            _window_size = main.size if main.mode == Window.MODE_WINDOWED else Vector2i.ZERO
+            # On WSLg, leaving libdecor's shadow and title subsurfaces alive
+            # with null buffers can leave the old window outline over the game.
+            # Destroy both before requesting the new fullscreen geometry.
+            _restore_frame = OS.get_environment("PUFFIN_WSLG") == "1" and not main.borderless
+            if _restore_frame:
+                main.borderless = true
+        main.mode = Window.MODE_FULLSCREEN if entering else Window.MODE_WINDOWED
+        var deadline := Time.get_ticks_msec() + 1800
+        # Wait at least one frame for the engine to apply queued size changes.
+        await main.get_tree().process_frame
+        while _actual_fullscreen() != entering and Time.get_ticks_msec() < deadline:
+            await main.get_tree().process_frame
+        var active := _actual_fullscreen()
+        if not active:
+            # A 0x0 configure lets us choose the windowed size. Otherwise
+            # Godot may reuse the fullscreen buffer dimensions for the window.
+            if main.mode == Window.MODE_WINDOWED and _window_size != Vector2i.ZERO:
+                main.size = _window_size
+            if _restore_frame:
+                main.borderless = false
+            if _was_maximized and main.mode == Window.MODE_WINDOWED:
+                main.mode = Window.MODE_MAXIMIZED
+            _restore_frame = false
+            _window_size = Vector2i.ZERO
+        if active != entering:
+            break # The compositor declined this request.
+    _changing = false
+    fullscreen_settled.emit()

@@ -46,6 +46,7 @@ func setup(controller) -> void:
     photo.setup(app)
     app.screen_change.connect(_changing_page)
     app.tick.connect(_tick)
+    app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play, Color("183c3be0"), 16, 13, 5, 2)
     _fps.name = "FrameRate"
     _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -252,7 +253,16 @@ func _switch(target: Control, key: String, title: String, explanation: String) -
 
 
 func _fullscreen() -> bool:
-    return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+    return app.windows.is_fullscreen()
+
+
+func _fullscreen_settled() -> void:
+    # Reconcile the switch if the host refused a request.
+    var actual := _fullscreen()
+    if db.settings.get("fullscreen", false) != actual:
+        db.settings.fullscreen = actual
+        _paint_switch("fullscreen")
+        db.remember()
 
 
 func _flag(key: String) -> bool:
