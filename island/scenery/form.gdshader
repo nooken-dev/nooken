@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/scenery_lighting.gdshaderinc"
 render_mode diffuse_burley, specular_schlick_ggx;
 
 instance uniform float door_open : hint_range(0.,1.) = 0.;

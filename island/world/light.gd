@@ -15,11 +15,26 @@ var lamps:=Node3D.new()
 var contact: MeshInstance3D
 var _desktop := false
 
+# Only scenery opts into this include. Switching it once per preset updates
+# shared materials, including already planted trees and furnished rooms.
+static var _scenery_lighting: ShaderInclude = preload("res://shaders/scenery_lighting.gdshaderinc")
+static var _pixel_lighting := _scenery_lighting.code
+const LIGHT_PIXELS := 1536*864
+const DESKTOP_PIXELS := 1344*756
+const BALANCED_PIXELS := 1792*1008
+
 # Discrete adapters keep the original defaults. On a shared-memory Linux
 # GPU the desktop compositor and the island compete for memory bandwidth.
 static func compact_gpu() -> bool:
     return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
         RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
+
+
+# A software renderer stays on its original, smaller target. The new
+# shader and antialiasing path is for hardware running Forward+.
+func integrated_scene() -> bool:
+    return OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
+        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 
 
 func _setup_contact(camera: Camera3D) -> void:
@@ -135,12 +150,15 @@ func resize_world() -> void:
     if size.x<=0 or size.y<=0: return
     var budget := 0
     var compact := compact_gpu()
-    if quality == 0:
-        budget = 1152*648 if compact else 1920*1080
-        if compact and _desktop and size.x*size.y > 1920*1080:
-            budget = 960*540 # Leave headroom for live texture uploads.
+    if compact and quality == 0:
+        if _desktop and size.x*size.y > 1920*1080:
+            budget = DESKTOP_PIXELS if integrated_scene() else 960*540
+        else:
+            budget = LIGHT_PIXELS if integrated_scene() else 1152*648
+    elif quality == 0:
+        budget = 1920*1080
     elif quality == 1 and compact:
-        budget = 1440*810
+        budget = BALANCED_PIXELS if integrated_scene() else 1440*810
     var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.
     vp.scaling_3d_scale = scale
     var detail := 1.
@@ -154,11 +172,19 @@ func set_quality(value:int):
     quality=value
     resize_world()
     var vp=get_viewport()
-    vp.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,Viewport.MSAA_8X][value]
-    # At reduced resolution FXAA also lets Forward+ finish tone mapping
-    # before upscaling. This cuts bandwidth on a 4K integrated display.
+    var compact := value <= 1 and integrated_scene()
+    var lighting := "render_mode vertex_lighting;" if compact else _pixel_lighting
+    if _scenery_lighting.code != lighting: _scenery_lighting.code = lighting
     var reduced := value == 0 or (value == 1 and compact_gpu())
-    vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if reduced and not compatibility else Viewport.SCREEN_SPACE_AA_DISABLED
+    # Screen-space AA lets Forward+ finish tone mapping before the 4K
+    # upscale. Spend the saved multisample bandwidth on a finer scene.
+    vp.msaa_3d = Viewport.MSAA_DISABLED if compact else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,Viewport.MSAA_8X][value]
+    if compact and value == 1:
+        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+    elif reduced and not compatibility:
+        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+    else:
+        vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
     env.ssao_enabled=value>0 and not compatibility and not contact
     if contact: contact.visible=value>0
     env.glow_enabled=value>0
@@ -169,6 +195,7 @@ func set_quality(value:int):
         # multiple cascades and filtering a 4096px atlas at desktop size.
         RenderingServer.directional_shadow_atlas_set_size(2048,true)
         var filtering := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if value==0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
+        if compact: filtering = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
         RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
         daylight.directional_shadow_max_distance=20. if value==0 else 24.
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -177,7 +204,7 @@ func set_quality(value:int):
         RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
         daylight.directional_shadow_max_distance=41.
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    daylight.shadow_blur=1. if value<2 else 1.22
+    daylight.shadow_blur=1.22 if compact or value>=2 else 1.
 
 func focus(distance:float,cinema:bool):
     if compatibility:return

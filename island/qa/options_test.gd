@@ -100,7 +100,11 @@ func preferences() -> void:
     await capture("settings")
     for level in [0, 1, 3, 2]:
         await press("quality" + str(level))
-        check(game.stage.light.quality == level and root.msaa_3d == level, "Apply real MSAA level " + str(level))
+        var light = game.stage.light
+        var smaa: bool = level == 1 and light.integrated_scene()
+        var aa: bool = root.msaa_3d == (Viewport.MSAA_DISABLED if smaa else level)
+        check(light.quality == level and aa and (not smaa or root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA),
+            "Apply anti-aliasing for preset " + str(level))
         check(control("focus").disabled == (level < 2), "Show when distance blur is available")
     for i in [1, 2, 3, 0]:
         await press("lighting" + str(i))
