@@ -7,7 +7,6 @@ import subprocess
 import sys
 import time
 
-PORTAL = "/org/freedesktop/portal/desktop"
 CHOOSER = "org.freedesktop.impl.portal.FileChooser"
 SERVICES = ("org.gnome.Nautilus", "org.gnome.Nautilus.Devel")
 CANCELLED = {"status": "cancelled"}
@@ -106,6 +105,9 @@ def run_picker(binary, request):
     bus = Gio.DBusConnection.new_for_address_sync(
         address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None)
     bus.set_exit_on_close(False)
+    # The modal Files process queries libadwaita's standard appearance hint.
+    Appearance(bus)
+    os.environ.pop("PUFFIN_APP_THEME", None)
     sender = bus.get_unique_name()[1:].replace(".", "_")
     handle = f"{PORTAL}/request/{sender}/puffin"
     params = GLib.Variant("(osssa{sv})", (handle, "io.github.milewski.PuffinBay", "", title, opts))

@@ -19,6 +19,7 @@ var overlay:Control
 var floating:Control
 var notices:Control
 var shade:ColorRect
+var clock:VBoxContainer
 var stamp:Label
 var date:Label
 var corner:Label
@@ -152,7 +153,7 @@ func _hud():
     U.texture(task_row,Art.icon("otter"),35)
     status_text=U.trim(U.txt(task_row,"Codex",18,U.PAPER,840))
     U.glyph(task_row,"right",17,U.MINT)
-    var clock=U.col(play,-5)
+    clock=U.col(play,-5)
     U.anchor(clock,Control.PRESET_BOTTOM_LEFT,Vector2(274,106),Vector2(38,-31))
     var top=U.row(clock,12)
     stamp=U.shadow(U.txt(top,"",45,U.WHITE,950),3)

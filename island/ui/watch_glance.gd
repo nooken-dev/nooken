@@ -1,0 +1,49 @@
+extends Control
+## A clock on the island, a smaller button in a working desktop. Hidden
+## windows and app fullscreen never get a floating overlay.
+const Face = preload("res://ui/watch_art.gd")
+const Data = Face.Data
+enum { CLOCK, DESK, COMPACT }
+var _watch
+var _mode: int
+
+
+func attach(watch, button: Button, mode: int) -> void:
+    _watch = watch
+    _mode = mode
+    name = "Glance"
+    mouse_filter = MOUSE_FILTER_IGNORE
+    button.add_child(self)
+    Face.U.fill(self)
+    _watch.updated.connect(_changed)
+    _changed()
+
+
+func _changed() -> void:
+    var data: Data = _watch.readings
+    var button: Button = get_parent()
+    var tip: String = "Puffin Watch" + ("    H" if _mode == CLOCK else "")
+    if data.system: tip += "    ·    " + data.system
+    button.tooltip_text = tip + "\n" + data.summary()
+    button.accessibility_name = button.tooltip_text
+    queue_redraw()
+
+
+func _draw() -> void:
+    var data: Data = _watch.readings
+    if _mode == COMPACT:
+        Face.rings(self,size*.5,13.,data.levels)
+        return
+    if _mode == CLOCK:
+        Face.rings(self, Vector2(48,52),32.,data.levels)
+        Face.text(self,Vector2(98,40),_watch.app.ui.stamp.text,30,Face.FOREGROUND,960)
+        Face.text(self,Vector2(189,37),_watch.app.ui.date.text,16,Face.SOFT)
+        draw_line(Vector2(98,49),Vector2(size.x-18.,49),Color("ffffff28"),1.)
+    else:
+        Face.rings(self, Vector2(21,20),13.,data.levels)
+    for i in 3:
+        var x: float = (98.+i*62.) if _mode == CLOCK else (43.+i*46.)
+        var y: float = 68. if _mode == CLOCK else 15.
+        Face.text(self, Vector2(x,y),Data.SHORT[i],13 if _mode == CLOCK else 11,Data.COLORS[i],940)
+        Face.text(self, Vector2(x,y+(21. if _mode == CLOCK else 17.)),data.value(i),
+            (17 if i == 2 else 19) if _mode == CLOCK else 14,Face.FOREGROUND,890)

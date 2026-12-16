@@ -17,6 +17,14 @@ House windows look out over a miniature of the region. The light, weather and an
 - **Ctrl + Shift + J** puts Codex beside a website or the editor. The palm tree button can show a live island view while you work. Take a seat or mirror the page on a nearby desk.
 - **Ctrl + J** on the island opens [Codex](Connections.md). A Draft key leaves the message unsent. Check the corner, attachments and edit permission before choosing **Send** or pressing **Ctrl + Enter**.
 
+## Puffin Watch
+
+Press **H** with empty hands, select the watch next to the clock or open **Phone → Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
+
+Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
+
+Take the watch off and close the preview to stop sampling and clear the graph. The island saves only the band and whether you wear it.
+
 ## Bring files into the world
 
 Drop a Windows file on open ground, a tabletop or a display shelf. The island copy takes that location and orientation. **Ctrl + Z** brings it back into Pockets and **Ctrl + Y** restores the placement. A blocked spot, a surface that moves during the copy or leaving the area sends the copy to Pockets. Press **Ctrl + O** to import straight to Pockets.

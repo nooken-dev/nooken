@@ -31,6 +31,7 @@ mod save;
 mod site;
 #[cfg(windows)]
 mod smarthome;
+mod system_watch;
 #[cfg(windows)]
 mod t3;
 mod table;
@@ -83,6 +84,7 @@ struct IslandBridge {
     desk: workbench::Workbench,
     t3_dock: t3::Dock,
     spatial_desktop: desktop::Desktop,
+    watch: system_watch::Watch,
     root: PathBuf,
     tasks: jobs::Jobs,
     movie: media::Media,
@@ -116,6 +118,14 @@ impl IslandBridge {
             self.lock = Some(file);
             json!({"ready":true})
         }))
+    }
+    #[func]
+    fn system_vitals(&mut self) -> GString {
+        answer(Ok(self.watch.poll(&self.root)))
+    }
+    #[func]
+    fn stop_system_vitals(&mut self) {
+        self.watch.stop();
     }
     #[func]
     fn catalog(&self) -> GString {
@@ -267,6 +277,11 @@ impl IslandBridge {
     #[func]
     fn desktop_frame(&mut self, slot: i64) -> VarArray {
         self.spatial_desktop.frame(slot)
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn set_app_theme(&mut self, theme: GString) -> GString {
+        answer(self.spatial_desktop.set_app_theme(&theme.to_string()))
     }
     #[cfg(target_os = "linux")]
     #[func]

@@ -13,6 +13,7 @@ import time
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bridge/src/desktop/nautilus.py"
+SOURCE = SCRIPT.with_name("appearance.py").read_text() + "\n" + SCRIPT.read_text()
 PORTAL = "/org/freedesktop/portal/desktop"
 
 
@@ -31,6 +32,12 @@ def serve():
     xml += '<method name="Close"/></interface></node>'
     info = Gio.DBusNodeInfo.new_for_xml(xml)
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    assert "PUFFIN_APP_THEME" not in os.environ
+    preference = bus.call_sync(
+        "org.freedesktop.portal.Desktop", PORTAL, "org.freedesktop.portal.Settings",
+        "ReadOne", GLib.Variant("(ss)", ("org.freedesktop.appearance", "color-scheme")),
+        None, Gio.DBusCallFlags.NO_AUTO_START, 2000)
+    assert preference.unpack() == (1,)
     pending = []
 
     def close(_bus, _sender, _path, _iface, _method, _args, invocation):
@@ -87,12 +94,13 @@ class Picker(unittest.TestCase):
         self.env = {"HOME": tmp.name, "XDG_RUNTIME_DIR": tmp.name,
                     "WAYLAND_DISPLAY": str(self.root / "no-display"), "DISPLAY": ":invalid",
                     "WAYLAND_SOCKET": "9999", "TEST_SERVICE": "org.gnome.Nautilus",
+                    "PUFFIN_APP_THEME": "dark",
                     "PATH": "/usr/bin:/bin", "LC_ALL": "C.UTF-8"}
 
     def start(self):
         self.proc = subprocess.Popen(
             ["/usr/bin/dbus-run-session", "--", "/usr/bin/python3", "-I", "-B",
-             "-c", SCRIPT.read_text(), str(self.wrapper)], env=self.env, cwd=self.root,
+             "-c", SOURCE, str(self.wrapper)], env=self.env, cwd=self.root,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.addCleanup(self.cleanup_process)
 

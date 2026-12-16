@@ -27,6 +27,7 @@ const _UNIFORMS := [
 	["db573b", "ffce83", "763129", "9fd279", "67a96e", "307267", "fff29e"],
 	["3373be", "83daf3", "213960", "f699c2", "d96c99", "983966", "ff9caa"]
 ]
+const _WATCH := preload("res://people/wristwatch.gd")
 const _FABRIC := preload("res://people/fabric.gdshader")
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
 const _MODELS := {
@@ -122,6 +123,10 @@ var hair := 0
 var skin := 0
 var hat := 0
 var visor_equipped := false
+var watch_equipped := false
+var watch_band := 0
+var _checking := .0
+var _watch_follow := .0
 
 var _model: Node3D
 var _rig: Node3D
@@ -174,8 +179,16 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_part.Head.add_child(visor)
 		_part[&"Visor"] = visor
 		visor.visible = visor_equipped
+		# The original left forearm includes a painted-on bracelet. Both arms
+		# have the same skin mesh and pivot, so use the bare arm on both sides.
+		(_part.ForearmL as MeshInstance3D).mesh = (_part.ForearmR as MeshInstance3D).mesh
+		var device := _WATCH.new()
+		_part.ForearmL.add_child(device)
+		_part[&"PuffinWatch"] = device
+		set_watch(watch_equipped, watch_band)
 	else:
 		visor_equipped = false
+		watch_equipped = false
 	_rng.seed = hash(kind) + get_instance_id()
 	_age = _rng.randf_range(.0, 30.0)
 	_blink = _age + _rng.randf_range(1.4, 4.5)
@@ -215,6 +228,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_seated = false
 	_wave = 0.0
 	_phone = 0.0
+	_checking = .0
+	_watch_follow = .0
 	_sit = 0.0
 	_carry = 0.0
 	_work = 0.0
@@ -250,6 +265,19 @@ func set_visor(equipped: bool) -> void:
 	visor_equipped = equipped and kind == "player"
 	if _part.has(&"Visor"):
 		_part.Visor.visible = visor_equipped
+
+
+func set_watch(equipped: bool, band: int = 0) -> void:
+	watch_equipped = equipped and kind == "player"
+	watch_band = clampi(band, 0, _WATCH.STRAPS.size()-1)
+	if _part.has(&"PuffinWatch"):
+		_part.PuffinWatch.visible = watch_equipped
+		_part.PuffinWatch.strap(watch_band)
+
+
+func watch_levels(values: Vector3) -> void:
+	if watch_equipped:
+		_part.PuffinWatch.levels(values)
 
 
 func show_phone_model(enabled: bool) -> void:
@@ -369,6 +397,9 @@ func _actions(action: String, seated: bool, dt: float) -> void:
 		float(face == "thinking"), float(face == "sleepy"))
 	tasks = go + (tasks - go + (_task_follow - go) * t) * damping
 	photos = look + (photos - look + (_photo_follow - look) * t) * damping
+	var glance := float(action == "watch" and watch_equipped)
+	_checking = glance + (_checking - glance + (_watch_follow - glance) * t) * damping
+	_watch_follow = lerpf(glance, _watch_follow, damping)
 	_task_follow = go.lerp(_task_follow, damping)
 	_photo_follow = look.lerp(_photo_follow, damping)
 	_remote = tasks.x
@@ -380,7 +411,7 @@ func _actions(action: String, seated: bool, dt: float) -> void:
 	_joy_time = _joy_time + dt if _joy > .001 else .0
 	_thinking = photos.z
 	_sleepy = photos.w
-	var available := 1. - minf(1., _work + _remote + _phone + _wave + _thinking + _sleepy + _joy)
+	var available := 1. - minf(1., _work + _remote + _phone + _wave + _thinking + _sleepy + _joy + _checking)
 	_pickup = lerpf(_pickup, float(_gesture == "pickup") * amount * available, quick)
 	_place = lerpf(_place, float(_gesture == "place") * amount * available, quick)
 	_stow = lerpf(_stow, float(_gesture == "stow") * amount * available, quick)
@@ -526,6 +557,8 @@ func _head(breath: float, idle: float) -> void:
 			- .051 * _sleepy + .064 * _gait.turn,
 		-.036 * _gait.sway + .041 * idle * sin(.92 * _age) + .037 * _wave
 			+ .127 * _thinking + .209 * _sleepy - .038 * _joy * sin(5.4 * _age - .38))
+	if _checking > .001:
+		head.rotation = head.rotation.lerp(Vector3(.293 + .017 * breath, -.20, -.057), _checking)
 	if _daily.active:
 		head.rotation += _daily.head
 	if _walls:
@@ -555,7 +588,7 @@ func _head(breath: float, idle: float) -> void:
 	var closed := maxf(maxf(blink, _daily.expression.y), maxf(_sleepy, _joy))
 	var smile := maxf(_daily.expression.x, _wave + _joy)
 	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
-	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone, -.006, .006)
+	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone - .005 * _checking, -.006, .006)
 	for i in 2:
 		var key: String = _SIDES[i]
 		var sign_x := 1. if i == 1 else -1.
@@ -689,11 +722,14 @@ func _arm(i: int, breath: float) -> void:
 
 	# Blend the palm destinations before the shoulder solve. Simultaneous
 	# transitions (phone while sitting, carry after pickup) keep their grip.
-	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy
+	var checking := _checking if not right else .0
+	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	# Fold dangling wrists as the hips meet the cushion, then settle on the lap.
 	var seated := maxf(_sit, .24) if _seated else _sit
 	var lap := maxf(.0, seated - amount - hello - _joy)
 	var target := Vector3(s * .156, .147, .228) * lap
+	if checking > .0001:
+		target += Vector3(.012, .261 + .006 * breath, .275) * checking
 	amount += lap
 	if _work > .0001:
 		target += _typing_target(s, typing) * _work
@@ -749,6 +785,11 @@ func _arm(i: int, breath: float) -> void:
 			* Basis(Vector3.RIGHT, -1.15 + .061 * typing) * Basis(Vector3.UP, -1.18 * s)
 		target -= desired * Vector3(.0, -.042, .006) * grip * amount
 	_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
+	if checking > .001:
+		# Twist around the forearm axis after IK so the face points toward
+		# the wearer's eyes while the palm stays at its solved position.
+		var toward := (upper.basis * lower.basis).transposed() * Vector3(.15, .86, -.52)
+		lower.basis *= Basis(Vector3.UP, atan2(toward.z, -toward.x) * checking)
 	if grip > .0:
 		var wrist := ((upper.basis * lower.basis).transposed() * desired).orthonormalized()
 		hand.basis = hand.basis.slerp(wrist, grip).orthonormalized()

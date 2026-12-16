@@ -66,7 +66,16 @@ fn chrome_and_installed_windows() {
         let root = temp.path();
         let apps = root.join("data/applications");
         fs::create_dir_all(&apps).unwrap();
-        fs::write(root.join("page.html"), "<title>Private browser QA</title>").unwrap();
+        fs::write(
+            root.join("page.html"),
+            r#"<script>
+const theme = matchMedia("(prefers-color-scheme: dark)");
+function update() { document.title = "Private browser QA " + (theme.matches ? "dark" : "light"); }
+theme.addEventListener("change", update);
+update();
+</script>"#,
+        )
+        .unwrap();
         let gtk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../compositor/test_wayland.py");
         fs::write(
             root.join("open.py"),
@@ -139,6 +148,7 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
         (app("QA GTK"), "Ready"),
         (app("QA X11"), "Ready"),
     ];
+    desktop.set_app_theme("dark").unwrap();
     for (slot, (kind, _)) in cases.iter().enumerate() {
         let result = desktop.command(0, "launch", -1, kind).unwrap();
         assert_eq!(result["started"], true);
@@ -146,7 +156,7 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
             .command(0, "bind", slot as i64, result["token"].as_str().unwrap())
             .unwrap();
     }
-    let wait = |desktop: &mut Desktop, closing: bool| {
+    let wait = |desktop: &mut Desktop, theme: Option<&str>| {
         let start = Instant::now();
         loop {
             let mut ready = true;
@@ -156,13 +166,14 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
                 let info = client.info("fixture");
                 assert!(start.elapsed() < Duration::from_secs(20), "{info}");
                 assert!(client.error.is_none(), "{info}");
-                ready &= if closing {
-                    client.closed
-                } else {
+                ready &= if let Some(mode) = theme {
+                    let actual = info["title"].as_str().unwrap();
                     !client.closed
                         && client.frames > 0
-                        && info["title"].as_str().unwrap().contains(title)
-                        && (!client.launch.installed() || client.child.is_none())
+                        && actual.contains(title)
+                        && (client.launch.installed() || actual.contains(mode))
+                } else {
+                    client.closed
                 };
             }
             if ready {
@@ -171,12 +182,23 @@ subprocess.Popen(["/usr/bin/python3", "-I", "-B", {:?}, "--client"])
             thread::sleep(Duration::from_millis(4));
         }
     };
-    wait(&mut desktop, false);
+    wait(&mut desktop, Some("dark"));
+    // Both short-lived .desktop launchers have left their windows running.
+    // Their private settings sessions must survive with all three browsers.
+    for name in ["light", "dark", "system"] {
+        let result = desktop.set_app_theme(name).unwrap();
+        assert_eq!(result["notified"], cases.len());
+        assert_eq!(desktop.set_app_theme(name).unwrap()["notified"], 0);
+        wait(
+            &mut desktop,
+            Some(if name == "dark" { "dark" } else { "light" }),
+        );
+    }
     let chrome = desktop.command(0, "launch", -1, "chrome").unwrap();
     assert_eq!(chrome["started"], false);
     assert_eq!(chrome["token"], desktop.slots[&0]);
     for slot in 0..cases.len() {
         desktop.command(0, "close", slot as i64, "").unwrap();
     }
-    wait(&mut desktop, true);
+    wait(&mut desktop, None);
 }

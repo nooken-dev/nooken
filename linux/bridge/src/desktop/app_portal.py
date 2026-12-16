@@ -1,4 +1,4 @@
-"""Private FileChooser portal for one nested browser. Embedded by the Linux bridge."""
+"""Private file chooser and appearance portal for one nested app. Embedded by the Linux bridge."""
 
 import json
 import os
@@ -9,12 +9,10 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 
-DESKTOP = "org.freedesktop.portal.Desktop"
-PORTAL = "/org/freedesktop/portal/desktop"
 CHOOSER = "org.freedesktop.portal.FileChooser"
 REQUEST = "org.freedesktop.portal.Request"
-SETTINGS = "org.freedesktop.portal.Settings"
 OUT_LIMIT = 64 * 1024
 IN_LIMIT = 1024 * 1024
 
@@ -33,12 +31,6 @@ XML = f"""<node>
   <interface name="{REQUEST}">
     <method name="Close"/>
     <signal name="Response"><arg type="u"/><arg type="a{{sv}}"/></signal>
-  </interface>
-  <interface name="{SETTINGS}">
-    <property name="version" type="u" access="read"/>
-    <method name="ReadAll"><arg type="as"/><arg type="a{{sa{{sv}}}}" direction="out"/></method>
-    <method name="Read"><arg type="s"/><arg type="s"/><arg type="v" direction="out"/></method>
-    <method name="ReadOne"><arg type="s"/><arg type="s"/><arg type="v" direction="out"/></method>
   </interface>
 </node>"""
 
@@ -126,12 +118,9 @@ class Portal:
             address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None)
         self.bus.set_exit_on_close(False)
         self.interfaces = Gio.DBusNodeInfo.new_for_xml(XML)
-        for name in (CHOOSER, SETTINGS):
-            self.bus.register_object(PORTAL, self.interfaces.lookup_interface(name),
-                                     self.called, self.get_property)
-        # DO_NOT_QUEUE prevents taking over if another service releases a name.
-        if self.dbus("RequestName", "(su)", (DESKTOP, 4)) != 1:
-            raise RuntimeError
+        self.bus.register_object(PORTAL, self.interfaces.lookup_interface(CHOOSER),
+                                 self.called, self.get_property)
+        self.appearance = Appearance(self.bus)
 
     def dbus(self, method, signature, args):
         return self.bus.call_sync(
@@ -140,21 +129,15 @@ class Portal:
             Gio.DBusCallFlags.NO_AUTO_START, 1000, None).unpack()[0]
 
     @staticmethod
-    def get_property(_bus, _sender, _path, interface, _property):
-        return GLib.Variant("u", 4 if interface == CHOOSER else 1)
+    def get_property(*_):
+        return GLib.Variant("u", 4)
 
     def called(self, _bus, sender, _path, interface, method, parameters, invocation):
-        if interface == SETTINGS:
-            if method == "ReadAll":
-                invocation.return_value(GLib.Variant("(a{sa{sv}})", ({},)))
-            else:
-                invocation.return_dbus_error("org.freedesktop.portal.Error.NotFound", "No override")
-            return
         try:
-            # Browser helpers may use separate process groups, but must be
+            # App helpers may use separate process groups, but must be
             # in this launcher's dedicated session. Reject unrelated bus peers.
             pid = self.dbus("GetConnectionUnixProcessID", "(s)", (sender,))
-            if os.getsid(pid) != self.browser_pid:
+            if os.getsid(pid) != self.app_pid:
                 invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Wrong session")
                 return
             if parameters.get_size() > 4 * OUT_LIMIT:
@@ -218,10 +201,13 @@ class Portal:
             self.respond(request["sender"], request["path"], code, uris, current_filter)
 
     def reply(self, raw):
-        if not self.request:
-            return
         try:
             result = json.loads(raw.decode("utf-8"))
+            if isinstance(result, dict) and set(result) == {"theme"}:
+                self.appearance.set_theme(result["theme"])
+                return
+            if not self.request:
+                return
             if not isinstance(result, dict) or type(result.get("id")) is not int:
                 raise ValueError
             if result["id"] != self.request["id"]:
@@ -285,6 +271,26 @@ class Portal:
         return False
 
 
+def gtk3_dark_alias():
+    # Minimal installations ship Adwaita inside libgtk-3, but omit its
+    # Adwaita-dark name. GTK_THEME would prevent live theme changes. Keep
+    # the resource alias private and remove it with this app's session.
+    dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    style = "themes/Adwaita-dark/gtk-3.0/gtk.css"
+    if any(os.path.isfile(os.path.join(path, style)) for path in dirs.split(":")):
+        return None
+    try:
+        root = tempfile.TemporaryDirectory(prefix="puffin-gtk-")
+        path = os.path.join(root.name, style)
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w", encoding="utf-8") as css:
+            css.write('@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");\n')
+        os.environ["XDG_DATA_DIRS"] = root.name + ":" + dirs
+        return root
+    except OSError:
+        return None  # Keep the app usable on a full or read-only filesystem.
+
+
 def launch(argv):
     display = os.environ.get("WAYLAND_DISPLAY", "")
     if (not os.path.isabs(argv[0]) or not os.path.isabs(display)
@@ -293,10 +299,16 @@ def launch(argv):
     metadata = os.lstat(display)
     if not stat.S_ISSOCK(metadata.st_mode) or metadata.st_uid != os.getuid():
         return 1
-    for key in ("DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN",
+    # Only the installed-app launcher supplies a private Xwayland pair.
+    # Browser and built-in commands remain Wayland-only.
+    installed = os.environ.pop("PUFFIN_APP_INSTALLED", "") == "1"
+    if not installed:
+        os.environ.pop("DISPLAY", None)
+        os.environ.pop("XAUTHORITY", None)
+        os.environ["GDK_BACKEND"] = "wayland"
+    for key in ("WAYLAND_SOCKET", "DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN",
                 "G_DBUS_DEBUG", "DBUS_STARTER_ADDRESS", "DBUS_STARTER_BUS_TYPE"):
         os.environ.pop(key, None)
-    os.environ["GDK_BACKEND"] = "wayland"
     address = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
     if not address.startswith("unix:"):
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
@@ -308,15 +320,18 @@ def launch(argv):
         if address.startswith("unix:"):
             portal = Portal(address, loop)
     except Exception:
-        pass  # An unavailable portal must not prevent the browser opening.
+        pass  # An unavailable portal must not prevent the app opening.
     if portal is None:
         loop = None
 
+    theme = os.environ.pop("PUFFIN_APP_THEME", "system")
     os.environ["GTK_USE_PORTAL"] = "1" if portal else "0"
     if portal:
         os.environ.pop("NO_CHROME_XDG_PORTAL_FILE_DIALOG", None)
     else:
         os.environ["NO_CHROME_XDG_PORTAL_FILE_DIALOG"] = "1"
+        if theme in ("dark", "light"):
+            os.environ["GTK_THEME"] = "Adwaita:" + theme
     parent = os.getppid()
 
     def stop(*_):
@@ -330,11 +345,19 @@ def launch(argv):
             GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, stop)
         else:
             signal.signal(sig, stop)
+    alias = gtk3_dark_alias() if portal else None
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def running():
+        # A .desktop launcher can exit immediately after spawning the window.
+        # In that case the compositor closes stdin when its last window exits.
+        status = child.poll()
+        return status is None or (installed and status == 0)
+
     try:
         if portal:
-            portal.browser_pid = child.pid
+            portal.app_pid = child.pid
             os.set_blocking(0, False)
             os.set_blocking(1, False)
             lost = GLib.IO_ERR | GLib.IO_HUP | GLib.IO_NVAL
@@ -342,7 +365,7 @@ def launch(argv):
             GLib.io_add_watch(1, GLib.PRIORITY_HIGH, lost, stop)
 
             def check():
-                if child.poll() is not None or parent != os.getppid() or portal.bus.is_closed():
+                if not running() or parent != os.getppid() or portal.bus.is_closed():
                     return stop()
                 return True
 
@@ -352,7 +375,7 @@ def launch(argv):
         else:
             poller = select.poll()
             poller.register(0, select.POLLIN)
-            while parent == os.getppid() and child.poll() is None:
+            while parent == os.getppid() and running():
                 if poller.poll(200) and not os.read(0, 65536):
                     break
         return child.returncode or 0
@@ -367,6 +390,8 @@ def launch(argv):
             except ProcessLookupError:
                 pass
             child.wait()
+        if alias:
+            alias.cleanup()
 
 
 if __name__ == "__main__":

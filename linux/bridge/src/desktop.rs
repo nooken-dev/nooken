@@ -5,6 +5,8 @@
 mod agent;
 #[path = "desktop/catalog.rs"]
 mod catalog;
+#[path = "desktop/clipboard.rs"]
+mod clipboard;
 #[path = "desktop/codex_events.rs"]
 mod codex_events;
 #[path = "desktop/cursor.rs"]
@@ -22,6 +24,8 @@ mod registry;
 mod session;
 #[path = "telemetry.rs"]
 mod telemetry;
+#[path = "desktop/theme.rs"]
+mod theme;
 use godot::prelude::*;
 use libloading::Library;
 use serde_json::{Value, json};
@@ -40,6 +44,7 @@ type Server = *mut c_void;
 type Create = unsafe extern "C" fn(i32, i32) -> Server;
 type Action = unsafe extern "C" fn(Server);
 type Present = unsafe extern "C" fn(Server, *mut c_void, *mut c_void, i32, i32) -> i32;
+type Flag = unsafe extern "C" fn(Server, i32);
 type Pair = unsafe extern "C" fn(Server, i32, i32);
 type Motion = unsafe extern "C" fn(Server, f64, f64);
 type Poll = unsafe extern "C" fn(Server) -> i32;
@@ -50,6 +55,7 @@ struct Api {
     bgra: bool,
     present: Option<Present>,
     cursor: Option<cursor::Api>,
+    clipboard: Option<clipboard::Clipboard>,
     terminal_grid: Option<Action>,
     socket: Label,
     x11: Option<(Label, Label)>,
@@ -59,7 +65,8 @@ struct Api {
     take_minimize: unsafe extern "C" fn(Server) -> i32,
     frame: unsafe extern "C" fn(Server, *mut i32, *mut i32, *mut u64) -> *const u8,
     resize: Pair,
-    focus: unsafe extern "C" fn(Server, i32),
+    focus: Flag,
+    set_num_lock: Option<Flag>,
     motion: Motion,
     button: Pair,
     scroll: Motion,
@@ -97,6 +104,7 @@ impl Api {
             Ok(Self {
                 bgra: native.is_some(),
                 cursor: cursor::Api::load(&lib),
+                clipboard: clipboard::Clipboard::load(&lib)?,
                 terminal_grid: lib.get::<Action>(b"pb_terminal_grid\0").ok().map(|s| *s),
                 present: lib.get::<Present>(b"pb_present\0").ok().map(|s| *s),
                 create: native.as_deref().copied().unwrap_or(sym!("create")),
@@ -115,6 +123,7 @@ impl Api {
                 frame: sym!("frame"),
                 resize: sym!("resize"),
                 focus: sym!("focus"),
+                set_num_lock: lib.get::<Flag>(b"pb_set_num_lock\0").ok().map(|s| *s),
                 motion: sym!("motion"),
                 button: sym!("button"),
                 scroll: sym!("scroll"),
@@ -289,6 +298,11 @@ impl Client {
                 "Unable to start the private Wayland display. Check XDG_RUNTIME_DIR.".into(),
             );
         }
+        if api.clipboard.as_ref().is_some_and(|c| !c.attach(server)) {
+            // SAFETY: display was just created above and has no client yet.
+            unsafe { (api.destroy)(server) };
+            return Err("Couldn’t connect the app to the in-game clipboard.".into());
+        }
         if launch.uses_terminal()
             && let Some(grid) = api.terminal_grid
         {
@@ -329,13 +343,14 @@ impl Client {
         entry: Option<&catalog::Entry>,
         root: &Path,
         token: &str,
+        theme: theme::Theme,
     ) -> Result<Self, String> {
         let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
         // The Windows presenter owns its own dialog handling and cannot
         // display the Linux-only picker.
         let private_browser = matches!(launch.kind.as_str(), "chrome" | "firefox")
             && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
-        let browser = private_browser && files::browser_portal_available();
+        let portal = theme::use_portal(&launch.kind, entry.is_some());
         let terminal = if launch.kind == "opencode" {
             opencode_terminal(
                 &home,
@@ -350,7 +365,7 @@ impl Client {
                 &[][..],
                 960,
                 660,
-                registry::command(app)?,
+                registry::command(app, portal)?,
             ),
             (None, Some(terminal)) => {
                 let (_, _, w, h) = application(&launch.kind)?;
@@ -368,12 +383,12 @@ impl Client {
                 if !binary.is_file() {
                     return Err(format!("Install {exe} first. See docs/Linux.md."));
                 }
-                let command = if launch.kind == "nautilus" {
+                let command = if portal {
+                    files::app_command(&binary)?
+                } else if launch.kind == "nautilus" {
                     let mut command = files::private_bus(&binary)?;
                     command.arg(binary);
                     command
-                } else if browser {
-                    files::browser_command(&binary)
                 } else {
                     Command::new(binary)
                 };
@@ -427,7 +442,8 @@ impl Client {
             command.current_dir(cwd).env("PWD", cwd);
         }
         client.observer = agent::configure(&mut command, kind, &home, token);
-        if browser {
+        theme.configure(&mut command, portal);
+        if portal {
             client.portal = Some(files::Pipe::attach(&mut command)?);
         } else if private_browser {
             files::disable_host_portal(&mut command);
@@ -707,6 +723,7 @@ pub(crate) struct Desktop {
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
     registry: registry::Registry,
+    app_theme: theme::Theme,
     picker: Option<files::Picker>,
     prompt: Option<files::Prompt>,
     clients: BTreeMap<String, Client>,
@@ -835,6 +852,7 @@ impl Desktop {
                     entry,
                     &self.root,
                     &token,
+                    self.app_theme,
                 )?;
                 let reply = json!({"started":true, "token":token,
                     "computer":client.launch.computer, "instance":client.launch.instance});
@@ -1123,7 +1141,7 @@ impl Desktop {
         key: i32,
         _unicode: i32,
         down: bool,
-        _mods: i32,
+        mods: i32,
         echo: bool,
     ) -> bool {
         let Some(c) = self.input(slot) else {
@@ -1140,6 +1158,16 @@ impl Desktop {
         }
         // SAFETY: a supported evdev key is sent to the active local seat.
         unsafe {
+            // New seats start unlocked and can miss toggles while unfocused.
+            // Shift temporarily selects navigation on a PC keypad regardless
+            // of Num Lock, so that event alone cannot tell us its lock state.
+            if down
+                && matches!(key, 96..=105 | 110)
+                && mods & MOD_SHIFT == 0
+                && let Some(set_num_lock) = c.api.set_num_lock
+            {
+                set_num_lock(c.server, i32::from(mods & MOD_KP_NAV == 0));
+            }
             (c.api.key)(c.server, k, i32::from(down));
         }
         true
@@ -1148,6 +1176,11 @@ impl Desktop {
         false
     }
 }
+
+// See island/desktop/feeds.gd. The extended Return code preserves keypad Enter.
+const VK_KP_ENTER: i32 = 0x10d;
+const MOD_SHIFT: i32 = 1;
+const MOD_KP_NAV: i32 = 1 << 4;
 
 // The game already normalizes physical key events to these numeric codes on
 // all platforms. Translate once at the protocol boundary, including modifiers.
@@ -1166,6 +1199,7 @@ fn evdev(key: i32) -> Option<i32> {
         8 => 14,
         9 => 15,
         13 => 28,
+        VK_KP_ENTER => 96,
         16 => 42,
         17 => 29,
         18 => 56,
@@ -1217,9 +1251,21 @@ mod tests {
             (37, 105),
             (13, 28),
             (187, 13),
-            (96, 82),
+            (VK_KP_ENTER, 96),
+            (106, 55),
+            (107, 78),
+            (109, 74),
+            (110, 83),
+            (111, 98),
+            (144, 69),
         ] {
             assert_eq!(evdev(key), Some(value));
+        }
+        for (digit, code) in [82, 79, 80, 81, 75, 76, 77, 71, 72, 73]
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(evdev(96 + digit as i32), Some(code));
         }
         assert_eq!(evdev(0), None);
     }
@@ -1267,9 +1313,76 @@ mod tests {
                 Some(&entry),
                 &dirs::home_dir().unwrap(),
                 "tray-test",
+                theme::Theme::default(),
             )
             .unwrap(),
         )
+    }
+
+    #[test]
+    #[ignore = "Requires PUFFIN_COMPOSITOR_LIBRARY, GTK 3 and dbus-run-session"]
+    fn keypad_follows_host_on_independent_seats() {
+        const TEST: &str = "desktop::tests::keypad_follows_host_on_independent_seats";
+        let Some(first) = gtk_client("--client", TEST) else {
+            return;
+        };
+        let mut desk = Desktop::default();
+        let wait = |desk: &mut Desktop, slot, expected: &str| {
+            let start = Instant::now();
+            let client = desk.client(slot).unwrap();
+            loop {
+                client.update();
+                if client.frames > 0
+                    && Client::label(&client.server, client.api.title) == expected.as_bytes()
+                {
+                    return;
+                }
+                assert!(
+                    !client.closed && start.elapsed() < Duration::from_secs(4),
+                    "expected {expected}, got {:?}",
+                    client.info("keypad")
+                );
+                std::thread::sleep(Duration::from_millis(4));
+            }
+        };
+        let tap = |desk: &mut Desktop, slot, key, mods| {
+            assert!(desk.key(slot, key, 0, true, mods, false));
+            assert!(desk.key(slot, key, 0, true, mods, true));
+            assert!(desk.key(slot, key, 0, false, mods, false));
+        };
+        for (slot, client) in [(0, first), (1, gtk_client("--client", TEST).unwrap())] {
+            let token = format!("keypad-{slot}");
+            desk.clients.insert(token.clone(), client);
+            desk.command(0, "bind", slot, &token).unwrap();
+            wait(&mut desk, slot, "Ready");
+            desk.command(0, "focus", slot, "").unwrap();
+            for button in [1, -1] {
+                assert!(desk.pointer(slot, button, 160, 45, 0));
+            }
+            wait(&mut desk, slot, "Clicked");
+            for key in (96..=105).chain([110, 107, 109, 106, 111]) {
+                tap(&mut desk, slot, key, 0);
+            }
+            wait(&mut desk, slot, "Text:0123456789.+-*/");
+        }
+
+        // Host lock changed while seat 0 wasn't focused. KP4 now moves
+        // left, KP decimal deletes and a numeric KP7 inserts a digit again.
+        desk.command(0, "focus", 0, "").unwrap();
+        tap(&mut desk, 0, 100, MOD_KP_NAV);
+        tap(&mut desk, 0, 110, MOD_KP_NAV);
+        tap(&mut desk, 0, 103, 0);
+        wait(&mut desk, 0, "Text:0123456789.+-*7");
+        // Changing the lock with Ctrl held must preserve the modifier and
+        // its subsequent release. Ctrl+Home and Ctrl+A select all for KP2.
+        assert!(desk.key(0, 17, 0, true, 0, false));
+        tap(&mut desk, 0, 103, MOD_KP_NAV | 2);
+        tap(&mut desk, 0, 65, 2);
+        assert!(desk.key(0, 17, 0, false, 0, false));
+        tap(&mut desk, 0, 98, 0);
+        wait(&mut desk, 0, "Text:2");
+        wait(&mut desk, 1, "Text:0123456789.+-*/");
+        assert!(desk.clients.values().all(|client| client.keys.is_empty()));
     }
 
     #[test]

@@ -62,6 +62,7 @@ If you quit with unsaved code, **Keep drafts and quit** preserves Workbench tabs
 | Click or E · right click or F | Use a prop or inspect its other actions |
 | Drag an item · R · Esc | Move a [portable item](docs/IslandGuide.md#drag-a-file), rotate it or cancel the move. Ctrl + Z / Y undoes or redoes a move. |
 | Tab · F1 · Esc | Open your phone, see the guide or go back. Esc on the island opens Settings with empty hands. |
+| H | Check [Puffin Watch](docs/IslandGuide.md#puffin-watch) and wear it to show CPU, memory and free disk space |
 | I · 1–6 · X | Open Pockets, hold a quick item or place it |
 | Ctrl + Alt + K | [Quick find](docs/Corners.md#quick-find) searches across projects. It also works inside the browser and editor. |
 | Ctrl + O · Ctrl + F | Bring in real files or find things anywhere in the world |

@@ -27,6 +27,7 @@ def tools(tool):
         tool("puffin_set_graphics", "Update one or more in-game display settings. Unspecified options "
              "stay unchanged. Use puffin_settings to check the resulting settings.",
              {"quality": text("Light, Balanced, High or Ultra."),
+              "app_theme": text("Linux app appearance. Dark, Light or Default to leave it up to the app."),
               "focus": switch("Distance blur. Effective at High and Ultra only."),
               "vsync": switch("Synchronize game frames with the display."),
               "fullscreen": switch("Toggle the game window's full-screen mode."),
@@ -58,5 +59,7 @@ def tools(tool):
              {"outfit": text("Outfit name, such as Citrus Post or Blueberry."),
               "hat": text("Headwear, such as Sun hat, Natural or Auto."),
               "hair": text("Hair color or Auto."), "skin": text("Skin tone or Auto."),
+              "watch": switch("Wear the system monitor on the wrist and show readings in the HUD."),
+              "watch_band": text("Watch band name from puffin_settings, such as Lagoon."),
               "visor": switch("Wear the VR headset to see virtual screens.")}, []),
     ]

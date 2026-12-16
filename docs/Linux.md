@@ -28,6 +28,14 @@ Press **M** for [Work corners](Corners.md). Each project links to a real folder 
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Dwindle** in the dock, then **+ New → Mousepad** to split the focused pane. Dwindle is the default on a new desk. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
+### App theme and typing
+
+Open **Settings → App theme**. **Dark** is the initial preference. Choose **Light** for a bright interface or **Default** to let apps choose. Supported Linux applications and websites that follow the system update while open. Some toolkits read a preference only on launch. An app’s own theme or terminal color scheme can take precedence. This setting stays within Puffin Bay and is independent of island lighting.
+
+Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Puffin Bay can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history and is separate from the host clipboard. As on a desktop, the focused app can request the selection.
+
+The numeric keypad follows Num Lock. Turn it on for numbers and off for navigation. The operators and keypad Enter have their own key codes.
+
 ### All apps
 
 Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also on the phone, each computer, **F8** and the **+ New** menu. The heading shows where your app will run.
@@ -186,6 +194,8 @@ bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
+bash linux/run.sh --test-watch
+bash linux/run.sh --test-interapp
 bash linux/run.sh --test-cursor
 bash linux/run.sh --test-shortcuts
 bash linux/run.sh --test-focus
@@ -215,7 +225,7 @@ The optional live check `bash linux/run.sh --test-workspace --agents` sends two 
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. The browser uses software rendering inside this compositor. Dialogs can be clipped and clipboard contents stay per display. IME and transparent OS-wide notification routing still need work.
+Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. The browser uses software rendering inside this compositor. Dialogs can be clipped. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
 A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
 

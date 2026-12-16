@@ -23,6 +23,7 @@ const TOOLS=[
     ["Photo album","album","album","images gallery photographs"],
     ["Project postcards","camera","postcards","print work corner photo collection milestones"],
     ["Devices","devices","devices","3D printer home assistant lights fan"],
+    ["Puffin Watch","watch","watch","wear smartwatch CPU RAM memory storage disk space health system monitor"],
     ["Desk keys","keypad","keypad","keyboard shortcuts macros"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Cove Radio","tuner","tuner","songs music stations mix soundtrack ambient sound stereo"],

@@ -166,7 +166,7 @@ func exercise():
     await pause(.3)
     check(feeds.texture(0).get_image().get_region(readout).get_data() == initial, "Clear restores zero")
     var before := int(feeds.info(0).frames)
-    for code in [KEY_4, KEY_2, KEY_KP_ADD, KEY_8, KEY_ENTER]:
+    for code in [KEY_KP_4, KEY_KP_2, KEY_KP_ADD, KEY_KP_8, KEY_KP_ENTER]:
         await keyboard(code)
         await pause(.12)
     await pause(.45)

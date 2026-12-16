@@ -13,6 +13,7 @@ import time
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bridge/src/desktop/app_portal.py"
+SOURCE = SCRIPT.with_name("appearance.py").read_text() + "\n" + SCRIPT.read_text()
 NAME = "org.freedesktop.portal.Desktop"
 ROOT = "/org/freedesktop/portal/desktop"
 CHOOSER = "org.freedesktop.portal.FileChooser"
@@ -45,6 +46,8 @@ def browser(scenario):
     print("browser diagnostics are private", file=sys.stderr)
     Path("pid").write_text(str(os.getpid()))
     if scenario == "fallback":
+        assert "PUFFIN_APP_THEME" not in os.environ
+        assert os.environ.get("GTK_THEME") == "Adwaita:dark"
         assert os.environ["GTK_USE_PORTAL"] == "0"
         assert os.environ["NO_CHROME_XDG_PORTAL_FILE_DIALOG"] == "1"
         return
@@ -59,7 +62,12 @@ def browser(scenario):
 
     version = call("org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (CHOOSER, "version")))
     assert version == (4,)
-    assert call(SETTINGS, "ReadAll", GLib.Variant("(as)", ([],))) == ({},)
+    assert "PUFFIN_APP_THEME" not in os.environ
+    appearance = "org.freedesktop.appearance"
+    desktop = "org.gnome.desktop.interface"
+    scheme = "color-scheme"
+    all_values, = call(SETTINGS, "ReadAll", GLib.Variant("(as)", ([],)))
+    assert all_values[appearance][scheme] == (1 if scenario == "theme" else 0)
     replies = {}
 
     def response(_conn, _sender, path, _iface, _signal, value):
@@ -85,6 +93,34 @@ def browser(scenario):
             time.sleep(.002)
         return replies.pop(token)
 
+    if scenario == "theme":
+        props = "org.freedesktop.DBus.Properties"
+        assert call(props, "Get", GLib.Variant("(ss)", (SETTINGS, "version"))) == (2,)
+        query = GLib.Variant("(ss)", (appearance, scheme))
+        for method, kind in (("Read", "v"), ("ReadOne", "u")):
+            value = conn.call_sync(NAME, ROOT, SETTINGS, method, query, None, flags, 3000)
+            assert value.get_child_value(0).get_variant().get_type_string() == kind
+            assert value.unpack() == (1,)
+        for pattern in (["org.gnome.*"], [desktop]):
+            values, = call(SETTINGS, "ReadAll", GLib.Variant("(as)", (pattern,)))
+            assert values == {desktop: {scheme: "prefer-dark", "gtk-theme": "Adwaita-dark"}}
+        assert call(SETTINGS, "ReadAll", GLib.Variant("(as)", (["unknown"],))) == ({},)
+        try:
+            call(SETTINGS, "ReadOne", GLib.Variant("(ss)", (appearance, "unknown")))
+        except GLib.Error as exc:
+            assert "NotFound" in str(exc)
+        else:
+            raise AssertionError
+        changes = []
+        conn.signal_subscribe(None, SETTINGS, "SettingChanged", ROOT, appearance,
+                              Gio.DBusSignalFlags.NONE, lambda *args: changes.append(args[5].unpack()))
+        for token, target in (("light", 2), ("system", 0)):
+            choose(token)
+            assert wait(token) == (1, {})
+            assert changes == [(appearance, scheme, target)]
+            changes.clear()
+            assert call(SETTINGS, "ReadOne", query) == (target,)
+        return
     if scenario == "eof":
         choose("still_open")
         time.sleep(10)
@@ -182,7 +218,9 @@ class AppPortal(unittest.TestCase):
         self.python = ["/usr/bin/python3", "-I", "-B"]
 
     def start(self, scenario, collision=False, no_gio=False):
-        helper = [*self.python, "-c", SCRIPT.read_text(), *self.python, str(Path(__file__).resolve()),
+        if scenario == "fallback":
+            self.env["PUFFIN_APP_THEME"] = "dark"
+        helper = [*self.python, "-c", SOURCE, *self.python, str(Path(__file__).resolve()),
                   "--browser", scenario, "--profile=example path", "about:blank"]
         if no_gio:
             helper.insert(1, "-S")  # Only the supervisor loses site-packages.
@@ -232,6 +270,16 @@ class AppPortal(unittest.TestCase):
         current = self.read()
         self.assertEqual((current["folder"], current["name"]), ("/tmp", "report.zip"))
         self.write(5, "ok", ["/tmp/report.zip"])
+        self.finished()
+
+    def test_live_appearance_during_dialog(self):
+        self.env["PUFFIN_APP_THEME"] = "dark"
+        self.start("theme")
+        for name in ("light", "system"):
+            request = self.read()
+            for value in ("bogus", name, name):
+                self.proc.stdin.write((json.dumps({"theme": value}) + "\n").encode())
+            self.write(request["id"], "cancelled")
         self.finished()
 
     def test_filter_round_trip(self):
