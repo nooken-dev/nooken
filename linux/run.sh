@@ -272,6 +272,12 @@ if [[ ${mode:-} == --walk ]]; then
     shift
   done
 fi
+if [[ ${suite:-} == --test-graphics && ${1:-} == --fullscreen ]]; then
+  # A tiling compositor can give a starting fullscreen window a tile first.
+  # Enter fullscreen via the player after the Wayland window has mapped.
+  user_args+=("--fullscreen")
+  shift
+fi
 if [[ ${suite:-} == --test-shortcuts && ${1:-} == --work-ultra ]]; then
   user_args+=("$1")
   shift
