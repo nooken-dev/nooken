@@ -11,8 +11,8 @@ const MODES := {
     FileDialog.FILE_MODE_OPEN_DIR: "folder",
     FileDialog.FILE_MODE_SAVE_FILE: "save"
 }
-const HEADER := 58.
-const PAD := 10.
+const HEADER := 38.
+const PAD := 7.
 const MARGIN := 24.
 const START_TIMEOUT := 20000
 
@@ -45,6 +45,14 @@ var _detail: Label
 var _actions: HBoxContainer
 var _fallback: Button
 var _box: FileDialog
+var _cancel: Button
+var _grip: Control
+var _placed := Vector2.INF
+var _custom := Vector2.ZERO
+var _move := false
+var _sizing := false
+var _drag_start := Vector2.ZERO
+var _drag_origin := Vector2.ZERO
 
 
 # Requests come from a private app channel. The client token protects against
@@ -135,17 +143,19 @@ func _build(title: String) -> void:
     shade.mouse_force_pass_scroll_events = false
     shade.gui_input.connect(_outside)
 
-    _frame = U.panel(self,U.PAPER,21,16)
+    _frame = U.panel(self,U.PAPER,13,8)
     _frame.theme = U.theme()
     _frame.mouse_filter = Control.MOUSE_FILTER_STOP
     _frame.mouse_force_pass_scroll_events = false
     _header = U.row(_frame,11)
-    U.glyph(_header,"folder",24.,U.PINE)
-    _title = U.trim(U.txt(_header,title,20,U.INK,910))
-    _location = U.txt(_header,"Ctrl + L    Location",15,U.SOFT,760)
-    var cancel_button := U.button(_header,"Cancel",cancel,U.FOG,U.PINE,"close",38,14,14,16)
-    cancel_button.name = "CancelPicker"
-    cancel_button.accessibility_name = "Cancel file selection"
+    _header.mouse_default_cursor_shape = Control.CURSOR_MOVE
+    _header.mouse_filter = Control.MOUSE_FILTER_STOP
+    U.glyph(_header,"folder",18.,U.PINE)
+    _title = U.trim(U.txt(_header,title,16,U.INK,840))
+    _location = U.txt(_header,"Ctrl + L    Location",13,U.SOFT,760)
+    _cancel = U.button(_header,"Cancel",cancel,U.FOG,U.PINE,"close",28,9,10,14)
+    _cancel.name = "CancelPicker"
+    _cancel.accessibility_name = "Cancel file selection"
 
     _status = U.col(_frame,10,BoxContainer.ALIGNMENT_CENTER)
     _heading = U.txt(_status,"",23,U.DARK,920,HORIZONTAL_ALIGNMENT_CENTER)
@@ -164,6 +174,17 @@ func _build(title: String) -> void:
     surface.mouse_filter = Control.MOUSE_FILTER_STOP
     surface.mouse_force_pass_scroll_events = false
     _frame.add_child(surface)
+    _grip = Control.new()
+    _grip.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
+    _grip.size = Vector2(16,16)
+    _grip.draw.connect(_draw_grip)
+    _frame.add_child(_grip)
+
+
+func _draw_grip() -> void:
+    var corner := _grip.size - Vector2(3,3)
+    for n in [5.,9.]:
+        _grip.draw_line(corner-Vector2(0,n),corner-Vector2(n,0),U.PINE,1.6,true)
 
 
 func _start() -> void:
@@ -194,6 +215,8 @@ func _room() -> Vector2:
 
 
 func _target() -> Vector2i:
+    if _custom != Vector2.ZERO:
+        return Vector2i(_custom.round().clamp(Vector2(640,420),Vector2(4096,2400)).min(_room()))
     var ideal := (Vector2(get_window().size) * .8).round()
     return Vector2i(ideal.clamp(Vector2(960,620),Vector2(1800,1200)).min(_room()))
 
@@ -202,9 +225,9 @@ func _layout() -> void:
     var canvas := get_viewport().get_visible_rect().size
     var density := _density()
     var loaded := surface.texture != null
+    _grip.visible = loaded
     _status.visible = not loaded
     surface.visible = loaded
-    _location.visible = loaded
     _title.text = _caption if loaded or _portal else _request.title
     if loaded:
         # Align the shared texture to the physical pixel grid, including on
@@ -222,13 +245,18 @@ func _layout() -> void:
         _status.size = _frame.size - Vector2(48,HEADER+20)
     var center := (canvas - _frame.size) * .5
     var top := Vector2(PAD,HEADER)
-    _frame.position = ((center + top) * density).round() / density - top
-    _header.position = Vector2(18,0)
-    _header.size = Vector2(_frame.size.x-30,HEADER)
+    var at := _placed if loaded and _placed.is_finite() else center
+    at = at.clamp(Vector2.ONE*PAD,canvas-_frame.size-Vector2.ONE*PAD)
+    _frame.position = ((at + top) * density).round() / density - top
+    _location.visible = loaded and _frame.size.x >= 420.
+    _header.position = Vector2(11,0)
+    _header.size = Vector2(_frame.size.x-18,HEADER)
+    _grip.position = _frame.size - _grip.size
 
 
 func _resized() -> void:
     if _closing or _box: return
+    _end_drag()
     _layout()
     if _pending: _resize_at = Time.get_ticks_msec()+110
 
@@ -306,12 +334,48 @@ func _focus() -> void:
 
 
 func _blur() -> void:
+    _end_drag()
     _foreground = false
     if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
     if _pending and _focused: _feeds._call("picker_blur",SLOT)
     _focused = false
     _held = 0
     _keys.clear()
+
+
+func _end_drag() -> void:
+    if _sizing: _resize_at = Time.get_ticks_msec()
+    _move = false
+    _sizing = false
+
+
+# Only take drags starting in game chrome. A press inside Files always
+# keeps its Wayland grab, even when dragged beyond the client rectangle.
+func _drag_frame(event: InputEventMouse) -> bool:
+    if _held: return false
+    if _move or _sizing:
+        var delta := event.position - _drag_start
+        if _move:
+            _placed = _drag_origin + delta
+            _layout()
+        elif _sizing:
+            _custom = _drag_origin + delta * _density()
+            # Coalesce configure requests while dragging a native dialog.
+            if not _resize_at: _resize_at = Time.get_ticks_msec()+42
+        if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+            _end_drag()
+        return true
+    if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+        return false
+    if _cancel.get_global_rect().has_point(event.position): return false
+    _sizing = _grip.get_global_rect().has_point(event.position) and not surface.get_global_rect().has_point(event.position)
+    _move = _header.get_global_rect().has_point(event.position)
+    if not _move and not _sizing: return false
+    if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
+    _drag_start = event.position
+    _placed = _frame.position
+    _drag_origin = Vector2(pixels) if _sizing else _placed
+    return true
 
 
 # A press that opened the chooser need not have been delivered to Files.
@@ -338,6 +402,9 @@ func _input(event: InputEvent) -> void:
         elif not _keys.erase(code): return
         _feeds._send_key(SLOT,event)
     elif event is InputEventMouse and ready_for_input():
+        if _drag_frame(event):
+            get_viewport().set_input_as_handled()
+            return
         var area := surface.get_global_rect()
         if not _held and not area.has_point(event.position):
             if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
@@ -362,6 +429,7 @@ func _outside(event: InputEvent) -> void:
 
 
 func _stop() -> void:
+    _end_drag()
     if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
     # An embedded fallback still belongs to the same requesting client.
     set_process(not _closing and not _portal.is_empty())
