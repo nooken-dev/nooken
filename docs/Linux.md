@@ -63,6 +63,8 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Work in 3D | Choose **VR** in the title bar to put on the headset. With it on, choose **3D** to see the screen on the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group, including empty slots. With the headset off, choose **F8 → Wear VR headset** to equip it and arrange screens. |
 | Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Detach** in the picker disconnects the display and leaves its app in that computer's **F8** list. |
 
+Window titles take 28 to 32 physical pixels, even when the island UI scales up. App fullscreen hides the entire bar. On Wayland, hover over a link, text field or resize handle to see the app's cursor. Moving across tiles leaves the keyboard with the current app until you click another one.
+
 **Save work before quitting Puffin Bay.** Quitting disconnects the hosted clients. Live bindings, client processes, workspace membership, minimization and tile order belong to this play session. Island objects, headset choice, work corners, saved files, profile data, named app slots, the selected desk, app sets, layout mode, split ratio, manual floating positions, snaps and 3D placements survive a restart. A client may choose a different size. Use Quick find to reopen a **Recent** profile. Each app controls whether it reopens documents and tabs.
 
 ### What a computer owns
@@ -137,9 +139,11 @@ The [small texture fix](../linux/dzn-wsl-nvidia.patch) uses Mesa's existing alig
 
 The [upload changes](../linux/dzn-wsl-uploads.patch) reuse a zero-filled region and one upload buffer per eligible command buffer. Run `bash linux/build-dzn.sh` again after updating an older checkout. The script checks all three patches, including the [large SHM transfer](../linux/dzn-wsl-present.patch), before reusing a build.
 
-### Optional Godot 4.8 shutdown fix
+### Optional Godot 4.8 Wayland fixes
 
-If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build is independent of the fullscreen fix.
+If the Linux player sometimes stays running after closing the window, see [Godot issue 123059](https://github.com/godotengine/godot/issues/123059). The optional build below applies a [small change](../linux/godot-4.8-wayland-exit.patch) to the Wayland event loop. It checks for shutdown before blocking on the next display event. This build also [closes a file descriptor](../linux/godot-4.8-wayland-cursor.patch) after creating each custom cursor buffer. Rebuild once to pick up this fix if you have the older shutdown-only version.
+
+With the patched engine Puffin Bay sends app-provided cursor images straight to the outer Wayland pointer. On stock Godot 4.8, the game draws these images in the viewport to avoid the descriptor leak. This temporarily pauses direct fullscreen presentation while a custom image is visible. Standard named cursors use the system pointer on both builds.
 
 ```sh
 sudo apt install git scons python3-zstandard
@@ -182,6 +186,7 @@ bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
+bash linux/run.sh --test-cursor
 bash linux/run.sh --test-shortcuts
 bash linux/run.sh --test-focus
 bash linux/run.sh --test-apps
@@ -197,6 +202,8 @@ The **shortcuts** test drives the launcher, private Firefox page, Mousepad, Calc
 The **fullscreen** test switches the test game between windowed, maximized and fullscreen modes. Run it on a Wayland desktop that allows normal windows. It checks F11, Settings, the agent command, repeated transitions, restored window dimensions and WSLg frame visibility on a disposable island.
 
 The native **apps** suite needs Chrome stable, Firefox, Galculator and Xwayland. It opens both browsers on local HTML, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
+
+The cursor test uses Chrome and Firefox with disposable profiles and a local page. Use a Wayland session with a pointer. It checks both cursor protocols, hidden pointers, custom image hotspots, title controls, scrolling, focus across tiles and fullscreen transitions.
 
 The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests exclude the Windows-only WebView2 and Workbench integrations.
 

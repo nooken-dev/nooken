@@ -87,6 +87,23 @@ a deferred frame. The bridge skips pixel access and Godot texture uploads
 while hidden, even with older libraries providing only `pb_poll()`.
 F9 excludes intentional gaps in delivery from the dropped-frame count.
 
+## App cursors
+
+Each private seat accepts a named `wp_cursor_shape_v1` request or a
+`wl_pointer.set_cursor` surface from the current pointer client with the
+matching enter serial. A null surface hides the pointer. `pb_hover` sends
+motion to a visible client without granting keyboard or button focus.
+`pb_pointer_leave` ends the hover when the pointer moves to another app or
+the game takes over.
+
+`pb_cursor` reports a revision independent of the app frame. The client
+can change the hotspot or animate a busy indicator over a static page.
+Only a changed image crosses into Godot, as straight-alpha RGBA8 with a
+hotspot in logical pixels. Images above 128 × 128 logical pixels and
+unreadable buffers fall back to the arrow. The game uses the closest system
+shape for names with no exact Godot equivalent. This pathway is local to
+the Linux Wayland player.
+
 ## Direct presentation in fullscreen WSLg
 
 The Linux player uses `pb_create_bgra` when the compositor exports it.
@@ -100,6 +117,10 @@ main thread. Godot stops drawing to that surface during exclusive delivery.
 The host accepts only the private Pixman output. Scene composition stays
 locked on, including for a single opaque child. A client can never lend
 its own descriptor directly to the host.
+
+When the app image is unchanged, the presenter still flushes queued cursor
+requests on the shared connection. This needs no extra surface commit,
+frame upload or roundtrip.
 
 The host uses XRGB over black. A buffer remains locked until the outer
 compositor sends `wl_buffer.release`. A private queue handles those replies.
@@ -221,6 +242,7 @@ when using a custom output directory.
 
 ```sh
 /usr/bin/python3 linux/compositor/test_browser.py
+/usr/bin/python3 linux/compositor/test_browser.py --chrome
 ```
 
 ## Buffer and input ownership

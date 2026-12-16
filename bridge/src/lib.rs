@@ -273,6 +273,16 @@ impl IslandBridge {
     fn desktop_present(&mut self, slot: i64, size: Vector2i) -> i64 {
         self.spatial_desktop.present(slot, size)
     }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_hover(&mut self, slot: i64, at: Vector2i) -> bool {
+        self.spatial_desktop.hover(slot, at)
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_cursor(&mut self, slot: i64, known: i64) -> Variant {
+        self.spatial_desktop.cursor(slot, known)
+    }
     #[func]
     fn desktop_pointer(&mut self, slot: i64, code: i32, at: Vector2i, buttons: i32) -> bool {
         self.spatial_desktop

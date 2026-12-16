@@ -7,6 +7,8 @@ mod agent;
 mod catalog;
 #[path = "desktop/codex_events.rs"]
 mod codex_events;
+#[path = "desktop/cursor.rs"]
+mod cursor;
 #[cfg(feature = "opencode-qa")]
 #[path = "desktop/draft_probe.rs"]
 mod draft_probe;
@@ -47,6 +49,7 @@ struct Api {
     create: Create,
     bgra: bool,
     present: Option<Present>,
+    cursor: Option<cursor::Api>,
     terminal_grid: Option<Action>,
     socket: Label,
     x11: Option<(Label, Label)>,
@@ -93,6 +96,7 @@ impl Api {
             });
             Ok(Self {
                 bgra: native.is_some(),
+                cursor: cursor::Api::load(&lib),
                 terminal_grid: lib.get::<Action>(b"pb_terminal_grid\0").ok().map(|s| *s),
                 present: lib.get::<Present>(b"pb_present\0").ok().map(|s| *s),
                 create: native.as_deref().copied().unwrap_or(sym!("create")),

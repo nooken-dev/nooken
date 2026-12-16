@@ -156,9 +156,15 @@ func nickname(info: Dictionary) -> String:
 func window_title(info: Dictionary) -> String:
     var label := nickname(info)
     var app := Apps.name_of(info)
-    if label: app = label + "  ·  " + app
     var caption := Apps.caption(info)
-    if caption and caption.nocasecmp_to(label) != 0: app += "  ·  " + caption
+    if caption and caption.nocasecmp_to(label) != 0:
+        # Keep the instance number and show the release channel only once.
+        var base: String = Apps.choice(info.kind)[1]
+        if caption.begins_with(base + " (") and caption.ends_with(")"):
+            app += caption.trim_prefix(base)
+        else:
+            app += "  ·  " + caption
+    if label: app = label + "  ·  " + app
     return app
 
 func name_app(info: Dictionary, text: String) -> bool:

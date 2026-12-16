@@ -3,8 +3,13 @@ extends Control
 ## game-window pixels, independent of both canvas stretch and the 3D camera.
 const U = preload("res://ui/paint.gd")
 const GRIP := 8.
-const BAR := 40.
-const INK := Color("153b40")
+# The desktop canvas can be twice the scale of the apps it hosts. Keep
+# decorations near the client's pixel density, even on ultrawide displays.
+const BAR := 28.
+const MAX_BAR := 32.
+const BUTTON_WIDTH := 30.
+const INK := Color("192f35")
+const GLYPH := Color("d7e5e5")
 const MARGIN := 10.
 
 var desk
@@ -24,10 +29,9 @@ var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
-var _plate := U.plate(INK, 12, 0, 0, 12)
+var _plate := U.plate(INK, 7, 0, 0, 7)
 var _outline := U.plate(Color("49d8bf22"), 10, 0, 0, 0, U.MINT, 2)
 var _resize_ok := false
-var _title_scale := 1.
 var _header := BAR
 var _drag := false
 var _drag_button := MOUSE_BUTTON_LEFT
@@ -51,6 +55,14 @@ var _grabbing_tile := false
 var _moved := false
 var _free_drag := Rect2()
 
+# The whole cell is clickable. Only the hovered control gets a fill.
+func _action(icon: String, hint: String, action: Callable) -> Button:
+    var button := U.button(self,"",action,U.CLEAR,GLYPH,icon,0,0,5,12)
+    button.add_theme_constant_override("icon_max_width", 16)
+    button.tooltip_text = hint
+    button.accessibility_name = hint
+    return button
+
 func setup(controller) -> void:
     desk = controller
     name = "FlatWindow"
@@ -58,20 +70,18 @@ func setup(controller) -> void:
     mouse_filter = MOUSE_FILTER_STOP
     _plate.corner_radius_bottom_left = 1
     _plate.corner_radius_bottom_right = 1
-    _choose = U.round_btn(self, "grid", "Choose a window    F8", _pick, 30, U.GHOST, U.WHITE)
-    _caption = U.trim(U.txt(self, "", 16, U.WHITE, 860))
-    _caption.mouse_filter = MOUSE_FILTER_IGNORE
-    _world = U.button(self, "VR", _spatial_view, U.MINT, U.PINE, "", 28, 8, 12, 14)
+    _choose = _action("grid", "Choose a window    F8", _pick)
+    _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
+    _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
     _world.name = "ShowInWorld"
     visibility_changed.connect(_update_world_button)
-    _minimize = U.round_btn(self, "minus", "Minimize to dock", _minimize_app, 30, U.GHOST, U.WHITE)
+    _minimize = _action("minus", "Minimize to dock", _minimize_app)
     _minimize.name = "Minimize"
     _minimize.visible = desk.workspace != null
-    _maximize = U.round_btn(self, "full", "Maximize or restore", _toggle_size, 30, U.GHOST, U.WHITE)
-    _close = U.round_btn(self, "close", "Disconnect and keep the app open", _disconnect, 30, U.GHOST, U.WHITE)
-    if desk.workspace:
-        _close.tooltip_text = "Close this app"
-        _choose.tooltip_text = "Choose a window    F8"
+    _maximize = _action("full", "Maximize or restore", _toggle_size)
+    _close = _action("close", "Close this app" if desk.workspace else "Disconnect and keep the app open", _disconnect)
+    _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),5))
+    _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),5))
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
     _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6, 3))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
@@ -200,48 +210,43 @@ func refit() -> void:
         return
     cancel()
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
-    _title_scale = clampf(roundf(density.y * 4.) / 4., 1., 1.75)
     var fixed := allocated.has_area()
-    # Reserve enough space for a full app name and its instance number in
-    # the smallest ten-tile grid, including when the canvas is downscaled.
-    if fixed: _title_scale = minf(_title_scale,allocated.size.x / 304.)
+    var bar_height := clampf(roundf(BAR * density.y), BAR, MAX_BAR)
     _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
     for item: Control in [_choose,_close,_world]: item.visible = not _frameless
     _minimize.visible = not _frameless and desk.workspace != null
-    _header = 0. if _frameless else roundf(BAR * _title_scale)
+    _header = 0. if _frameless else bar_height
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if ratio == 1. else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
-    _title_scale = minf(_title_scale, frame.x / (304. if desk.workspace else 144.))
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     display_rect.size = extent
     size = frame + Vector2.ONE * GRIP * 2.
     scale = Vector2.ONE / density
     _place(bounds.position)
-    var unit := _title_scale
-    var line := Vector2(GRIP, GRIP + (_header - 30. * unit) * .5)
-    var x := frame.x - 35. * unit
-    _close.position = line + Vector2(x, 0)
+    # Narrow tiles still need room for the app name and instance number.
+    var unit := minf(1., frame.x / (256. if desk.workspace else 180.))
+    var height := bar_height - 4.
+    var line := Vector2(GRIP, GRIP + roundf((_header - height * unit) * .5))
+    var x := frame.x - 3. * unit
     _maximize.visible = not _frameless and (_resize_ok or desk.workspace != null)
     if _maximize.visible:
-        x -= 32. * unit
-        _maximize.position = line + Vector2(x, 0)
         var maximized: bool = desk.workspace.zoomed == id if desk.workspace else _restore.has(id)
-        _maximize.icon = U.Ink.line("collapse" if maximized else "full", U.WHITE)
-    if _minimize.visible:
-        x -= 32. * unit
-        _minimize.position = line + Vector2(x, 0)
-    x -= 48. * unit
-    _world.position = line + Vector2(x, unit)
-    _world.size = Vector2(42, 28)
-    _choose.position = line + Vector2(5. * unit, 0.)
-    _caption.position = line + Vector2(39. * unit, 0.)
-    _caption.size = Vector2(maxf(0., x / unit - 45.), 30.)
-    _caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        _maximize.icon = U.Ink.line("collapse" if maximized else "full", GLYPH)
+    for button: Button in [_close,_maximize,_minimize,_world]:
+        if not button.visible: continue
+        var width := BUTTON_WIDTH + (4. if button == _world else 0.)
+        x -= width * unit
+        button.position = line + Vector2(x, 0.)
+        button.size = Vector2(width, height)
+    _choose.position = line + Vector2(3. * unit, 0.)
+    _choose.size = Vector2(BUTTON_WIDTH, height)
+    _caption.position = line + Vector2(36. * unit, 0.)
+    _caption.size = Vector2(maxf(0., x / unit - 44.), height)
     _caption.visible = not _frameless and _caption.size.x >= 20.
     _notice.position = Vector2(GRIP + 7., GRIP + _header + 7.)
     _notice.size = Vector2((frame.x - 14.) / unit, 0.)
@@ -257,7 +262,7 @@ func refit() -> void:
 func highlight(active: bool) -> void:
     if _selected == active: return
     _selected = active
-    _plate.bg_color = INK if active else Color("40595a")
+    _plate.bg_color = INK if active else Color("354448")
     _caption.modulate = Color.WHITE if active else Color("c4dcda")
     queue_redraw()
 
@@ -360,6 +365,17 @@ func _edge_at(at: Vector2) -> Vector2:
         edge.y = signf(at.y - bounds.get_center().y)
     return edge
 
+# Resolve in local pixels. Changing a Control's default cursor during
+# _input would recursively update hover, including on inactive windows.
+func _get_cursor_shape(point: Vector2) -> Control.CursorShape:
+    var at := point + bounds.position - Vector2.ONE * GRIP
+    var edge := _edge if _drag else _edge_at(at)
+    if edge.x and edge.y: return CURSOR_FDIAGSIZE if edge.x == edge.y else CURSOR_BDIAGSIZE
+    if edge.x: return CURSOR_HSIZE
+    if edge.y: return CURSOR_VSIZE
+    if _drag or (bounds.has_point(at) and at.y < bounds.position.y + _header): return CURSOR_MOVE
+    return CURSOR_ARROW
+
 func handle(event: InputEventMouse) -> bool:
     var at := event.position * density
     if _drag:
@@ -386,11 +402,6 @@ func handle(event: InputEventMouse) -> bool:
         return true
     var edge := _edge_at(at)
     var bar := bounds.has_point(at) and at.y < bounds.position.y + _header
-    if edge.x and edge.y:
-        mouse_default_cursor_shape = CURSOR_FDIAGSIZE if edge.x == edge.y else CURSOR_BDIAGSIZE
-    elif edge.x: mouse_default_cursor_shape = CURSOR_HSIZE
-    elif edge.y: mouse_default_cursor_shape = CURSOR_VSIZE
-    else: mouse_default_cursor_shape = CURSOR_MOVE if bar else CURSOR_ARROW
     if not bar and edge == Vector2.ZERO:
         return false
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:

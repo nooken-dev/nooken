@@ -35,6 +35,14 @@ func exercise():
     await pause(2.5)
     check(t3 and feeds.texture(0) and desk.flat.id == 0, "Native T3 Code on a free monitor")
     if t3 and feeds.active == 0:
+        if feeds.cursor.enabled:
+            await shot("t3-window")
+            var motion := InputEventMouseMotion.new()
+            motion.position = desk.point_for(0,Vector2(desk.screens[0].pixels) * .5)
+            motion.global_position = motion.position
+            root.push_input(motion,true)
+            await pause(.25)
+            check(feeds.cursor.slot == 0 and feeds.cursor.revision > 0,"T3 Code receives hover on the focused monitor")
         var n := int(feeds.info(0).frames)
         var ctrl := InputEventKey.new()
         ctrl.pressed = true

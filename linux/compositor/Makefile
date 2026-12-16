@@ -14,16 +14,21 @@ CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -Werror=implicit-function-declaratio
 CPPFLAGS += -DWLR_USE_UNSTABLE -I$(OUT) $(shell pkg-config --cflags $(PKGS))
 LDLIBS += $(shell pkg-config --libs $(PKGS)) -lm
 
+CURSOR_SHAPE := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/staging/cursor-shape/cursor-shape-v1.xml
 PRESENTATION := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/presentation-time/presentation-time.xml
 
 all: $(OUT)/libpuffin_wayland.so
 
-$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c flat_shm.c private_x11.c $(OUT)/presentation-time.c $(LDLIBS)
+$(OUT)/libpuffin_wayland.so: compositor.c puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h $(OUT)/cursor-shape-v1-protocol.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c flat_shm.c private_x11.c private_cursor.c $(OUT)/presentation-time.c $(LDLIBS)
 
 $(OUT)/xdg-shell-protocol.h:
 	mkdir -p $(OUT)
 	wayland-scanner server-header $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml $@
+
+$(OUT)/cursor-shape-v1-protocol.h: $(CURSOR_SHAPE)
+	mkdir -p $(OUT)
+	wayland-scanner server-header $< $@
 
 $(OUT)/presentation-time.h: $(PRESENTATION)
 	mkdir -p $(OUT)

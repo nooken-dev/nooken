@@ -38,6 +38,22 @@ void pb_terminal_grid(void *server);
 void pb_resize(void *server, int width, int height);
 void pb_focus(void *server, int active);
 void pb_motion(void *server, double x, double y);
+/* Pointer-only hit testing. An unfocused app may receive passive hover events
+ * but only the active seat accepts buttons, scroll or keys. */
+void pb_hover(void *server, double x, double y);
+void pb_pointer_leave(void *server);
+
+struct pb_cursor_info {
+    int shape; /* wp_cursor_shape_device_v1 shapes 1..34, 0 image, -1 hidden */
+    int width, height, hotspot_x, hotspot_y;
+    const unsigned char *rgba;
+};
+/* Cursor revisions are per display and independent of pb_frame(). Start with
+ * known=0. Returns 0 on error. On change, out contains the new shape or a
+ * borrowed, tightly packed straight-alpha RGBA8 image (at most 128x128).
+ * Copy it before the next dispatch or destruction of this display. */
+unsigned long long pb_cursor(void *server, unsigned long long known,
+                             struct pb_cursor_info *out);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
 void pb_key(void *server, int evdev_code, int down);

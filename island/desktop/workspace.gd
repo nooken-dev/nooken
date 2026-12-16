@@ -484,7 +484,9 @@ func reflow() -> void:
     if fullscreen_id != zoomed: fullscreen_id = -1
     var frames := tiles.calculate(slots)
     for id: int in views:
-        if id not in slots or (zoomed >= 0 and zoomed != id): views[id].hide()
+        if id not in slots or (zoomed >= 0 and zoomed != id):
+            if feeds.cursor.slot == id: feeds.cursor.leave()
+            views[id].hide()
     for id in slots:
         if zoomed >= 0 and zoomed != id: continue
         var view = _view(id)
@@ -492,7 +494,11 @@ func reflow() -> void:
         var target: Rect2 = frames.get(id,_floating_frame(id))
         if zoomed == id:
             target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
-        if view.allocated != target: view.assign(target)
+        if view.allocated != target:
+            # The pixel under a stationary pointer can change on e.g. Esc.
+            # Release the previous surface, especially a hidden cursor.
+            if feeds.cursor.slot == id: feeds.cursor.leave()
+            view.assign(target)
         else: view.refit()
     if tiled:
         # Preserve the z order of separate floating windows over the tiles.

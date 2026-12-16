@@ -307,6 +307,7 @@ func _focus() -> void:
 
 func _blur() -> void:
     _foreground = false
+    if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
     if _pending and _focused: _feeds._call("picker_blur",SLOT)
     _focused = false
     _held = 0
@@ -338,7 +339,9 @@ func _input(event: InputEvent) -> void:
         _feeds._send_key(SLOT,event)
     elif event is InputEventMouse and ready_for_input():
         var area := surface.get_global_rect()
-        if not _held and not area.has_point(event.position): return
+        if not _held and not area.has_point(event.position):
+            if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
+            return
         get_viewport().set_input_as_handled()
         var uv: Vector2 = (event.position - area.position) / area.size
         var pixel := Vector2i((uv * Vector2(pixels)).floor()).clamp(Vector2i.ZERO,pixels-Vector2i.ONE)
@@ -359,6 +362,7 @@ func _outside(event: InputEvent) -> void:
 
 
 func _stop() -> void:
+    if _feeds.cursor.slot == SLOT: _feeds.cursor.leave()
     # An embedded fallback still belongs to the same requesting client.
     set_process(not _closing and not _portal.is_empty())
     if _pending:

@@ -15,6 +15,7 @@ class Island extends Node:
     var carry = self
     var stage = self
     var footpath = self
+    var work_focus := preload("res://desktop/work_focus.gd").new()
     var db := {"area":"island"}
     var light := {"env":Environment.new()}
     var player := Avatar.new()

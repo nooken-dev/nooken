@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Optional Linux development engine for the Godot 4.8 Wayland shutdown race.
+# Godot 4.8 Wayland fixes for shutdown and custom cursor descriptor lifetime.
 # Keep the system Godot and the renderer of any open game untouched.
 set -euo pipefail
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || {
@@ -26,7 +26,11 @@ fi
 if git diff --quiet HEAD -- "$thread"; then
   git apply --unidiff-zero "$patch_file"
 fi
-echo "e72f9e2490acae03eeaf8e82ce85b5a8dcc0ef15a48990e50659e7a073bdb539  $thread" | sha256sum -c -
+# Also recognize an existing cache containing the earlier exit patch alone.
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == e72f9e2490acae03eeaf8e82ce85b5a8dcc0ef15a48990e50659e7a073bdb539 ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-cursor.patch"
+fi
+echo "78fb6cf3779899884dfe05033686407e87fb6033e85c2805d2922503df8bdcf1  $thread" | sha256sum -c -
 
 # Retain screen reader support. The installer is part of the pinned source.
 if [[ ! -e bin/build_deps/accesskit/version ]]; then
@@ -46,4 +50,5 @@ version="$("$engine" --version)"
 # A newer build only takes effect at the next launch.
 install -m 755 "$engine" "$root/godot-4.8.new"
 mv -fT -- "$root/godot-4.8.new" "$root/godot-4.8"
+touch "$root/godot-4.8.cursor-fd-fixed"
 echo "Ready for the next Puffin Bay launch at $root/godot-4.8"

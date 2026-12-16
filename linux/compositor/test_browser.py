@@ -1,6 +1,7 @@
 #!/usr/bin/python3
-"""Validate native Firefox over a private display, using an offline local page."""
+"""Validate native Firefox or Chrome on a private display and offline page."""
 
+import argparse
 import ctypes as c
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import sys
 import tempfile
 import time
 
-from test_wayland import bind
+from test_wayland import Cursor, bind, cursor
 
 PAGE = """<!doctype html><title>Puffin ready</title>
 <style>
@@ -78,12 +79,35 @@ user_pref("network.proxy.socks_remote_dns", true);
 """
 
 
-def exercise(lib, path):
+# Both the compositor and the game exercise the same local browser targets.
+MARKER = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
+          '<rect width="16" height="16" fill="red" fill-opacity=".5"/></svg>')
+CURSOR_TARGETS = """
+<style>
+#targets { display:flex; position:fixed; left:40vw; top:20vh }
+#targets div { width:12vw; height:75vh }
+</style>
+<div id="targets">
+  <div style="cursor:pointer">Link</div>
+  <div style="cursor:none">Hidden</div>
+  <div style="cursor:ew-resize">Resize</div>
+  <div style="cursor:crosshair">Cross</div>
+  <div style="cursor:url(marker.svg) 3 5, auto"
+       onclick="this.style.cursor='url(marker.svg) 8 9, auto'">Custom</div>
+</div>"""
+
+
+def cursor_page(path):
+    (path / "marker.svg").write_text(MARKER)
+    return PAGE + CURSOR_TARGETS
+
+
+def exercise(lib, path, chrome=False):
     profile = path / "check-profile"
     profile.mkdir()
     (profile / "user.js").write_text(PREFS)
     page = path / "check.html"
-    page.write_text(PAGE)
+    page.write_text(cursor_page(path))
     (path / "second.html").write_text("<title>Puffin second</title>Second local page")
     d = lib.pb_create(1000, 720)
     assert d
@@ -97,7 +121,13 @@ def exercise(lib, path):
                MOZ_CRASHREPORTER_DISABLE="1", LIBGL_ALWAYS_SOFTWARE="1")
     env.pop("DISPLAY", None)
     env.pop("WAYLAND_SOCKET", None)
-    browser = Path.home() / ".local/bin/puffin-firefox"
+    command = [Path.home() / ".local/bin/puffin-firefox", page.as_uri()]
+    if chrome:
+        env["HOME"] = str(path)
+        command = ["/usr/bin/google-chrome-stable", "--ozone-platform=wayland",
+                   "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                   "--disable-background-networking", "--proxy-server=127.0.0.1:9",
+                   "--user-data-dir=" + str(profile), page.as_uri()]
     proc = None
 
     def wait(test, description):
@@ -121,14 +151,40 @@ def exercise(lib, path):
                 and c.string_at(pixels + at, 4) == bytes.fromhex("173e59ff"))
 
     try:
-        proc = subprocess.Popen([browser, page.as_uri()], env=env, cwd=path)
+        proc = subprocess.Popen(command, env=env, cwd=path)
         wait(rendered, "Rendered local page")
         lib.pb_resize(d, 1080, 768)
         wait(lambda p: (args[0].value, args[1].value) == (1080, 768) and rendered(p),
              "Resized browser")
         settle = time.monotonic() + 1.4
         wait(lambda p: time.monotonic() >= settle and rendered(p), "Browser UI ready")
-        lib.pb_motion(d, 300., 380.)
+        # Firefox uses cursor images. Chrome uses named wp_cursor_shape_v1
+        # requests. Both should respond to passive pointer motion.
+        styles = []
+        targets = [(300, 9), (450, 4), (600, -1), (710, 26), (830, 8), (960, 0), (300, 9)]
+        for x, shape in targets:
+            lib.pb_motion(d, x, 380.)
+            expected = [shape] if chrome or shape == -1 else [shape, 0]
+            settle = time.monotonic() + .12
+            wait(lambda _: time.monotonic() >= settle and cursor(lib, d)[1] in expected,
+                 f"Cursor {shape}")
+            styles.append(cursor(lib, d)[1:])
+            if shape == 0:
+                info = Cursor()
+                lib.pb_cursor(d, 0, c.byref(info))
+                assert (info.x, info.y, info.width, info.height) == (3, 5, 16, 16)
+                assert styles[-1][1] == bytes.fromhex("ff000080") * 256
+                serial = lib.pb_cursor(d, 0, c.byref(info))
+                lib.pb_button(d, 272, 1)
+                lib.pb_button(d, 272, 0)
+
+                def moved(_):
+                    current = lib.pb_cursor(d, serial, c.byref(info))
+                    return current != serial and info.shape == 0 and (info.x, info.y) == (8, 9)
+
+                wait(moved, "Hotspot changes without motion")
+        assert styles[0] == styles[-1] and len(set(styles)) == 6
+        print("PASS text, link, hidden, resize, crosshair, custom and restored text cursor")
         lib.pb_button(d, 272, 1)
         lib.pb_button(d, 272, 0)
         wait(lambda _: lib.pb_title(d).startswith(b"Puffin focused"), "Clicked input")
@@ -155,7 +211,11 @@ def exercise(lib, path):
 
 
 if __name__ == "__main__":
-    so = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "build/libpuffin_wayland.so"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("library", type=Path, nargs="?",
+                        default=Path(__file__).parent / "build/libpuffin_wayland.so")
+    parser.add_argument("--chrome", action="store_true", help="Run in Google Chrome in place of Firefox")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="browser-") as folder:
-        exercise(bind(so), Path(folder))
-    print("PASS private Wayland Firefox")
+        exercise(bind(args.library), Path(folder), args.chrome)
+    print("PASS private Wayland", "Chrome" if args.chrome else "Firefox")
