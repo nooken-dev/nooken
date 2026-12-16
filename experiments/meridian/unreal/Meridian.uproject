@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Description": "Meridian native survey camera for the shared landscape",
+  "DisableEnginePluginsByDefault": true,
+  "Modules": [
+    { "Name": "Meridian", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "Plugins": [
+    { "Name": "ProceduralMeshComponent", "Enabled": true },
+    { "Name": "ACLPlugin", "Enabled": true },
+    { "Name": "Cascade", "Enabled": true }
+  ]
+}

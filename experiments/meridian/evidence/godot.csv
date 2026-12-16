@@ -1,0 +1,85 @@
+run,case,resolution,scenario,gpu,scale,vsync,scene_paused,frames,seconds,fps,p50_ms,p95_ms,p99_ms,cpu_cores,gpu_p50_ms,gpu_p95_ms,app_updates_per_s,draws,primitives
+1,economy,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,481,6.01,80.0,12.26,13.99,14.63,0.11,9.58,10.91,0.0,182,395707
+1,economy,1600x940,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,608,6.0,101.3,9.74,10.63,10.9,0.16,6.72,7.39,60.0,210,435978
+1,economy,1600x940,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,364,6.004,60.6,16.45,18.13,18.44,0.17,0.86,1.09,60.3,115,4200
+1,economy,1600x940,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,372,6.001,62.0,16.2,18.06,18.37,0.16,0.95,1.17,60.5,129,4372
+1,economy,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,371,6.0,61.8,16.11,17.44,18.39,0.13,10.22,11.38,0.0,190,460906
+1,economy,3840x1600,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,405,6.006,67.4,14.69,16.18,16.68,0.17,8.12,8.61,59.1,214,472199
+1,economy,3840x1600,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,363,6.002,60.5,16.74,18.06,18.88,0.2,2.4,2.84,60.1,115,4200
+1,economy,3840x1600,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,371,6.004,61.8,16.32,18.02,18.45,0.21,2.38,2.7,60.1,129,4372
+1,evening,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,469,6.003,78.1,12.7,14.19,14.45,0.11,9.87,11.14,0.0,193,428761
+1,evening,1600x940,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,592,6.001,98.6,10.04,11.07,11.47,0.16,6.91,7.57,59.8,221,469032
+1,evening,1600x940,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,365,6.001,60.8,16.31,18.1,18.62,0.16,0.84,1.06,60.5,115,4200
+1,evening,1600x940,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,374,6.002,62.3,16.25,18.14,18.45,0.17,0.96,1.2,60.5,129,4372
+1,evening,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,366,6.013,60.9,16.4,17.57,18.29,0.13,10.55,11.55,0.0,205,517650
+1,evening,3840x1600,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,394,6.01,65.6,15.17,16.68,17.48,0.18,8.38,8.91,57.1,228,526037
+1,evening,3840x1600,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,363,6.009,60.4,16.93,17.87,18.11,0.19,2.37,2.73,60.1,115,4200
+1,evening,3840x1600,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,371,6.005,61.8,16.5,17.94,18.54,0.2,2.35,2.69,60.1,129,4372
+1,high,1600x940,walk,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,4070,6.001,678.2,1.43,1.82,2.01,0.73,0.2,0.22,0.0,191,565337
+1,high,1600x940,chrome,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,3666,6.002,610.8,1.52,2.35,2.68,0.77,0.16,0.17,60.2,220,617028
+1,high,1600x940,focus,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,364,6.002,60.7,16.44,17.99,18.29,0.24,0.05,0.06,60.3,115,4200
+1,high,1600x940,tiles,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,371,6.002,61.8,16.24,17.99,18.37,0.24,0.06,0.06,60.2,129,4372
+1,high,3840x1600,walk,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,2146,6.001,357.6,2.7,3.25,3.58,0.64,0.46,0.5,0.0,198,630580
+1,high,3840x1600,chrome,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,2089,6.0,348.2,2.65,3.79,4.21,0.69,0.32,0.33,60.0,224,657865
+1,high,3840x1600,focus,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,361,6.001,60.2,16.66,17.64,18.61,0.28,0.06,0.07,60.0,115,4200
+1,high,3840x1600,tiles,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,373,6.002,62.2,16.5,17.31,18.11,0.29,0.07,0.07,60.3,129,4372
+1,matched,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.939,3,False,497,6.01,82.7,11.99,13.4,13.97,0.12,9.23,10.37,0.0,182,395707
+1,matched,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.465,3,False,347,6.004,57.8,17.24,18.8,19.45,0.13,11.21,12.42,0.0,190,460906
+1,original,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.9394,3,,232,5.978,38.81,25.58,27.446,28.178,0.11,20.973,22.639,,,
+1,original,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.4648,3,,200,5.978,33.45,29.91,31.105,31.607,0.12,21.884,22.984,,,
+2,economy,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,479,6.002,79.8,12.51,13.77,14.4,0.11,9.72,10.96,0.0,182,395707
+2,economy,1600x940,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,604,6.006,100.6,9.84,10.82,11.21,0.16,6.72,7.38,59.9,210,435978
+2,economy,1600x940,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,365,6.003,60.8,16.43,18.03,18.71,0.16,0.87,1.09,60.5,115,4200
+2,economy,1600x940,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,372,6.003,62.0,16.33,18.1,18.69,0.17,0.97,1.18,60.5,129,4372
+2,economy,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,373,6.009,62.1,16.03,17.4,18.2,0.13,10.29,11.41,0.0,190,460906
+2,economy,3840x1600,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,408,6.009,67.9,14.61,16.07,16.52,0.17,8.13,8.6,59.4,214,472199
+2,economy,3840x1600,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,363,6.0,60.5,16.54,18.2,18.71,0.21,2.41,2.84,60.0,115,4200
+2,economy,3840x1600,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,371,6.007,61.8,16.59,18.02,18.5,0.21,2.39,2.79,60.1,129,4372
+2,evening,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,470,6.004,78.3,12.71,14.13,14.34,0.1,9.97,11.15,0.0,193,428761
+2,evening,1600x940,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,594,6.007,98.9,10.02,11.0,11.46,0.15,6.91,7.58,59.9,221,469032
+2,evening,1600x940,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,365,6.004,60.8,16.39,18.06,18.73,0.16,0.85,1.07,60.5,115,4200
+2,evening,1600x940,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,371,6.005,61.8,16.17,18.13,18.33,0.17,0.96,1.17,60.5,129,4372
+2,evening,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,360,6.01,59.9,16.65,18.13,19.32,0.14,10.61,11.67,0.0,205,517650
+2,evening,3840x1600,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,396,6.006,65.9,15.09,16.39,17.19,0.18,8.39,8.91,58.1,228,526037
+2,evening,3840x1600,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,362,6.0,60.3,16.93,17.87,18.15,0.19,2.39,2.72,60.0,115,4200
+2,evening,3840x1600,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,370,6.002,61.7,16.32,17.97,18.52,0.2,2.39,2.74,60.2,129,4372
+2,high,1600x940,walk,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,4040,6.001,673.2,1.44,1.83,2.02,0.72,0.2,0.22,0.0,191,565337
+2,high,1600x940,chrome,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,3685,6.001,614.1,1.51,2.55,2.78,0.77,0.16,0.17,60.2,220,617028
+2,high,1600x940,focus,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,363,6.0,60.5,16.52,17.9,18.37,0.23,0.05,0.06,60.2,115,4200
+2,high,1600x940,tiles,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,370,6.0,61.7,16.22,17.99,18.34,0.24,0.06,0.07,60.2,129,4372
+2,high,3840x1600,walk,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,2149,6.003,358.0,2.7,3.2,3.55,0.64,0.46,0.5,0.0,198,630580
+2,high,3840x1600,chrome,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,2025,6.001,337.5,2.81,3.76,4.21,0.7,0.32,0.33,60.0,224,657865
+2,high,3840x1600,focus,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,364,6.001,60.7,16.59,17.59,18.3,0.28,0.06,0.07,60.3,115,4200
+2,high,3840x1600,tiles,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,371,6.006,61.8,16.53,17.3,17.84,0.29,0.07,0.07,60.3,129,4372
+2,matched,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.939,3,False,502,6.004,83.6,11.9,13.1,13.61,0.11,9.15,10.21,0.0,182,395707
+2,matched,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.465,3,False,346,6.003,57.6,17.24,19.07,20.21,0.13,11.26,12.45,0.0,190,460906
+2,original,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.9394,3,,228,5.984,38.1,26.224,28.042,28.508,0.11,21.562,22.648,,,
+2,original,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.4648,3,,202,5.999,33.67,29.655,30.958,31.341,0.12,21.714,23.023,,,
+3,economy,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,477,6.001,79.5,12.53,13.84,14.22,0.11,9.73,10.86,0.0,182,395707
+3,economy,1600x940,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,609,6.009,101.4,9.75,10.7,11.06,0.15,6.72,7.4,59.9,210,435978
+3,economy,1600x940,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,365,6.002,60.8,16.27,18.09,18.39,0.16,0.84,1.06,60.5,115,4200
+3,economy,1600x940,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,373,6.002,62.2,16.3,18.1,18.35,0.18,0.98,1.2,60.3,129,4372
+3,economy,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,372,6.014,61.9,16.07,17.58,19.07,0.13,10.27,11.37,0.0,188,439586
+3,economy,3840x1600,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,401,6.002,66.8,14.78,16.44,16.99,0.18,8.11,8.65,58.5,214,472199
+3,economy,3840x1600,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,363,6.0,60.5,16.84,18.03,18.52,0.19,2.39,2.76,60.0,115,4200
+3,economy,3840x1600,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,372,6.009,61.9,16.92,17.79,18.82,0.2,2.35,2.75,60.1,129,4372
+3,evening,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,469,6.006,78.1,12.8,14.06,14.32,0.11,9.97,11.21,0.0,193,428761
+3,evening,1600x940,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,False,584,6.002,97.3,10.22,11.29,11.86,0.17,6.94,7.57,60.0,221,469032
+3,evening,1600x940,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,364,6.003,60.6,16.55,17.92,18.67,0.17,0.89,1.08,60.3,115,4200
+3,evening,1600x940,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),1.0,3,True,372,6.0,62.0,16.24,18.11,18.54,0.17,0.95,1.18,60.3,129,4372
+3,evening,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,362,6.01,60.2,16.53,17.99,18.87,0.14,10.57,11.68,0.0,205,517650
+3,evening,3840x1600,chrome,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,False,393,6.001,65.5,15.13,16.74,17.2,0.18,8.36,8.88,57.3,228,526037
+3,evening,3840x1600,focus,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,362,6.007,60.3,16.94,17.84,18.18,0.19,2.39,2.7,60.1,115,4200
+3,evening,3840x1600,tiles,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.427,3,True,371,6.002,61.8,16.3,18.21,18.66,0.22,2.38,2.79,60.2,129,4372
+3,high,1600x940,walk,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,3940,6.001,656.6,1.47,1.89,2.11,0.73,0.2,0.22,0.0,191,565337
+3,high,1600x940,chrome,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,3695,6.001,615.7,1.51,2.34,2.64,0.76,0.16,0.17,60.3,220,617028
+3,high,1600x940,focus,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,363,6.005,60.5,16.5,17.8,18.31,0.23,0.05,0.06,60.1,115,4200
+3,high,1600x940,tiles,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,370,6.001,61.7,16.34,17.89,18.43,0.24,0.06,0.07,60.2,129,4372
+3,high,3840x1600,walk,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,2126,6.001,354.3,2.73,3.27,3.58,0.64,0.46,0.51,0.0,198,630580
+3,high,3840x1600,chrome,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,False,2005,6.001,334.1,2.8,4.0,4.51,0.7,0.32,0.33,60.0,224,657865
+3,high,3840x1600,focus,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,356,6.0,59.3,16.67,18.75,21.15,0.27,0.06,0.08,59.2,115,4200
+3,high,3840x1600,tiles,Microsoft Direct3D12 (NVIDIA GeForce RTX 5090),1.0,3,True,372,6.007,61.9,16.49,17.3,18.2,0.28,0.07,0.08,60.4,129,4372
+3,matched,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.939,3,False,505,6.004,84.1,11.79,13.08,13.91,0.11,9.1,10.23,0.0,182,395707
+3,matched,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.465,3,False,348,6.013,57.9,17.16,18.92,21.0,0.13,11.26,12.43,0.0,190,460906
+3,original,1600x940,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.9394,3,,230,5.983,38.44,26.131,27.822,28.306,0.11,21.468,22.571,,,
+3,original,3840x1600,walk,Microsoft Direct3D12 (AMD Radeon(TM) Graphics),0.4648,3,,199,5.982,33.26,30.016,31.291,32.237,0.12,21.92,23.191,,,

@@ -1,0 +1,9 @@
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+/.vs/
+/Content/Meridian/*.mrd
+/Content/Meridian/alpine.png
+*.sln
+*.slnx

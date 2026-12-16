@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>West ridge · Field notes</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.6 "Ubuntu Sans",sans-serif;color:#223337;background:#f5f1e7;margin:0}main{max-width:980px;margin:0 auto;padding:clamp(16px,5vw,58px)}
+header,footer{display:flex;justify-content:space-between;gap:20px;font-size:12px;letter-spacing:.1em;font-weight:600;color:#345f5c;text-transform:uppercase}
+header{border-bottom:1px solid #8f9c8c;padding-bottom:15px}h1{font:normal clamp(36px,7vw,76px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:.65em 0 .27em}
+.scape{height:clamp(130px,20vw,218px);background:#468895 url(alpine.png) center 63% / cover;box-shadow:inset 0 0 60px #0f38302d}
+p{max-width:42em;color:#435154;line-height:1.62}label{font-size:.83em;text-transform:uppercase;letter-spacing:.13em;font-weight:600;color:#284e4d}
+input{font:16px inherit;font-family:inherit;font-size:17px;padding:9px 0;border:none;background:transparent;width:100%;border-bottom:1px solid #71897e;outline:none;color:#152e30}
+input:focus{border-color:#b2611b}footer{margin-top:32px}b{color:#a25321}::selection{background:#e3c599}
+</style>
+<main>
+<header><span>Meridian &nbsp; / &nbsp; Field journal</span><b>No. 04</b></header>
+<h1>The western pass</h1><div class="scape"></div>
+<p>From the lookout you can see the last band of snow on the ridge. We crossed the old aqueduct just after sunrise, when the brass rings were still cold.</p>
+<label for="note">Observation</label><input id="note" autofocus spellcheck="false" placeholder="Write a note…">
+<footer><span>West ridge</span><span>Survey log &nbsp; / &nbsp; Autumn</span></footer>
+</main>
+<script>
+const note=document.querySelector("input")
+const scheme=matchMedia("(prefers-color-scheme: dark)")
+const updateScheme=()=>document.title="West ridge · "+(scheme.matches?"dark":"light")
+scheme.addEventListener("change",updateScheme)
+updateScheme()
+note.oninput=()=>document.title=note.value || "West ridge · Field notes"
+document.addEventListener("keydown",e=>{
+ if(e.key==="F2"){ localStorage.setItem("field.marker",note.value);document.title="Stored "+note.value }
+ if(e.key==="F4"){ document.title="Read "+(localStorage.getItem("field.marker") || "empty") }
+ if(e.key==="F7"){
+   let i=0
+   const tick=()=>{document.querySelector(".scape").style.backgroundPosition="center "+(50+40*Math.sin(i++*.026))+"%";requestAnimationFrame(tick)}
+   tick()
+ }
+})
+document.addEventListener("click",()=>{note.focus();document.title="Click · "+note.value})
+</script>
+</html>

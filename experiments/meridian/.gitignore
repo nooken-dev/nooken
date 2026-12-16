@@ -1,0 +1,14 @@
+game/.godot/
+game/bin/
+game/desktop/
+unreal/Binaries/
+unreal/DerivedDataCache/
+unreal/Intermediate/
+unreal/Saved/
+unreal/.vs/
+unreal/Content/Meridian/*.mrd
+*.sln
+*.suo
+*.user
+*.vcxproj*
+.taste-skill/
