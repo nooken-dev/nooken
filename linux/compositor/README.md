@@ -70,7 +70,10 @@ does not force static pages, video or a busy browser to repaint faster.
 On wlroots 0.17 the headless output arms its next timer after the scene
 commit. A 6 ms timer following a 0.6 ms paint misses a 160 Hz game's
 6.25 ms tick. The private output can finish a pending frame on that next
-tick, with a 0.5 ms tolerance for jitter. Idle outputs stay idle.
+tick, with a 0.5 ms tolerance for jitter. Each output advances its deadline
+by one refresh period, preserving the timing difference when a poll is
+late. This keeps a 60 Hz client near 60 updates/s at 68 game ticks/s. A
+pause discards stale deadlines. Idle outputs stay idle.
 
 For each tick, the Linux bridge's `pump` command accepts a mask of fully
 covered windows in the slot argument, with bit `1 << id` per window. Pass

@@ -14,6 +14,7 @@ static uint32_t milliseconds(void) {
 }
 
 #define COVERED_INTERVAL_NS 100000000ULL
+#define FRAME_JITTER_NS 500000ULL
 
 static bool valid_size(int width, int height) {
     return width > 0 && height > 0 && width <= 8192 && height <= 8192 &&
@@ -95,6 +96,16 @@ static void frame(struct wl_listener *listener, void *data) {
     }
     s->deferred = false;
     s->last_frame_ns = now_ns;
+    // Keep the virtual monitor's phase. At 68 game ticks/s a 60 Hz timer
+    // expires on tick 2. Starting a new interval from that late tick would
+    // keep missing every odd tick and cap a busy client at 34 updates/s.
+    // Rebase after a pause or an early modeset. Never accumulate a backlog.
+    uint64_t interval = 1000000000000ULL / (s->output->refresh > 0 ?
+        s->output->refresh : 60000);
+    if (s->covered || now_ns >= s->next_frame_ns + interval ||
+        now_ns + FRAME_JITTER_NS < s->next_frame_ns)
+        s->next_frame_ns = now_ns;
+    s->next_frame_ns += interval;
     // wlroots skips undamaged scenes. Frame callbacks pace animations and
     // allow the client to reuse its submitted buffers.
     s->painting = true;
@@ -596,11 +607,9 @@ static int dispatch(struct server *s, bool covered) {
         // next 6.25 ms game tick. Complete this virtual output's pending
         // frame at its nominal interval instead, allowing 0.5 ms of jitter.
         // Never drive idle outputs or send two frames in the same dispatch.
-        uint64_t elapsed = monotonic_ns() - previous;
-        uint64_t interval = 1000000000000ULL / (s->output->refresh > 0 ?
-            s->output->refresh : 60000);
-        if (covered ? elapsed >= COVERED_INTERVAL_NS : s->deferred ||
-                elapsed + 500000 >= interval)
+        uint64_t now = monotonic_ns();
+        if (covered ? now - previous >= COVERED_INTERVAL_NS : s->deferred ||
+                now + FRAME_JITTER_NS >= s->next_frame_ns)
             wlr_output_send_frame(s->output);
     }
     view_collect(s->root, false);

@@ -190,7 +190,9 @@ func sync_world_render() -> void:
     # A frameless app draws an opaque backing over the entire canvas,
     # including any letterboxing. Only Work Focus pauses audio and simulation.
     var space = monitors.workspace
-    var covered: bool = space != null and space.showing and space.fullscreen_id >= 0
+    var showing: bool = space != null and space.showing
+    stage.light.set_desktop(showing)
+    var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
         "browser","editor","t3","reader","cinema","table","web_photo"]
 

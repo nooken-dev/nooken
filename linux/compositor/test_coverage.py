@@ -24,18 +24,18 @@ def check(lib, refresh=160):
     def serial():
         return args[2].value if lib.pb_frame(server, *refs) else 0
 
-    def sample(hidden, seconds):
+    def sample(hidden, seconds, poll_hz=refresh):
         poll = lib.pb_poll_covered if hidden else lib.pb_poll
         before = serial()
         start = time.perf_counter()
         cpu = time.process_time()
-        for tick in range(1, round(seconds * refresh) + 1):
+        for tick in range(1, round(seconds * poll_hz) + 1):
             assert poll(server) == 1, "Lost mapped GTK client"
-            time.sleep(max(0, start + tick / refresh - time.perf_counter()))
+            time.sleep(max(0, start + tick / poll_hz - time.perf_counter()))
         elapsed = time.perf_counter() - start
         fps = (serial() - before) / elapsed
         usage = (time.process_time() - cpu) / elapsed * 100
-        print(f"{refresh} Hz, {'covered' if hidden else 'visible'}: "
+        print(f"{refresh} Hz at {poll_hz} polls/s, {'covered' if hidden else 'visible'}: "
               f"{fps:.1f} frames/s, {usage:.1f}% of one compositor core", flush=True)
         return fps
 
@@ -63,6 +63,11 @@ def check(lib, refresh=160):
         # timer would stall completely until the next external damage event.
         assert 2 < hidden <= 11, hidden
         assert min(before, after) > hidden * 2, (before, hidden, after)
+        if refresh == 60:
+            # On a 60 Hz virtual monitor a slightly faster game must not
+            # force every other tick to miss (68 draws/s used to give 34).
+            faster = sample(False, 2, 68)
+            assert min(before, after) * .8 < faster <= 62, (before, after, faster)
         lib.pb_close(server)
         deadline = time.monotonic() + 3
         while app.poll() is None:
@@ -87,3 +92,4 @@ if __name__ == "__main__":
                           XDG_CONFIG_HOME=runtime, XDG_DATA_HOME=runtime)
         os.environ.pop("DBUS_SESSION_BUS_ADDRESS", None)
         check(lib)
+        check(lib, 60)
