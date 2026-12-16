@@ -291,6 +291,7 @@ func _compiled():
     }
 
 func measure():
+    var sync := DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED
     app.set_vsync(false)
     var stage=app.stage
     var previous=app.force_input
@@ -372,4 +373,4 @@ func measure():
     verify(distance>8.,"Movement with keyboard input")
     app.force_input=previous
     stage.home()
-    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+    app.set_vsync(sync)

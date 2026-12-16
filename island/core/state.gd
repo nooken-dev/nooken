@@ -59,6 +59,8 @@ func setup(folder: String) -> String:
     revision = int(load_result.revision)
     if load_result.recovered: warning = "Recovered the last good save. Check your pockets for recovered files."
     settings = prefs("settings")
+    if not settings.has("quality") and preload("res://world/light.gd").compact_gpu():
+        settings.quality = 0
     # WSLg double-paces OpenGL. Vulkan needs its regular presentation interval.
     if OS.get_environment("PUFFIN_WSLG") == "1" and RenderingServer.get_current_rendering_method() == "gl_compatibility":
         if not settings.has("vsync"): settings.vsync = false

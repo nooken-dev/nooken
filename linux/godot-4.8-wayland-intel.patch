@@ -1,0 +1,28 @@
+diff --git a/platform/linuxbsd/wayland/display_server_wayland.cpp b/platform/linuxbsd/wayland/display_server_wayland.cpp
+--- a/platform/linuxbsd/wayland/display_server_wayland.cpp
++++ b/platform/linuxbsd/wayland/display_server_wayland.cpp
+@@ -1473,0 +1474,10 @@
++#ifdef RD_ENABLED
++// On Intel integrated GPUs changing a live FIFO swapchain to MAILBOX
++// can block on a Wayland release fence. Keep one MAILBOX swapchain and
++// use Godot's existing frame callbacks for the synchronized mode.
++static bool use_intel_frame_callbacks(RenderingDevice *p_device) {
++	return p_device && p_device->get_device_type() == RenderingDeviceEnums::DEVICE_TYPE_INTEGRATED_GPU &&
++			p_device->get_device_vendor_name() == "Intel" && OS::get_singleton()->get_environment("PUFFIN_WSLG") != "1";
++}
++#endif
++
+@@ -1484,0 +1495,7 @@
++		if (use_intel_frame_callbacks(rendering_device) && (p_vsync_mode == DisplayServerEnums::VSYNC_ENABLED || p_vsync_mode == DisplayServerEnums::VSYNC_MAILBOX)) {
++			wd.emulate_vsync = p_vsync_mode == DisplayServerEnums::VSYNC_ENABLED;
++			if (rendering_context->window_get_vsync_mode(p_window_id) != DisplayServerEnums::VSYNC_MAILBOX) {
++				rendering_context->window_set_vsync_mode(p_window_id, DisplayServerEnums::VSYNC_MAILBOX);
++			}
++			return;
++		}
+@@ -2546,0 +2564,5 @@
++		// The GPU is only known after showing the main window. Select the
++		// presentation mode before creating its very first swapchain.
++		if (use_intel_frame_callbacks(rendering_device)) {
++			window_set_vsync_mode(p_vsync_mode, DisplayServerEnums::MAIN_WINDOW_ID);
++		}

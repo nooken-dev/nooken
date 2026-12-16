@@ -135,6 +135,21 @@ func is_fullscreen() -> bool:
     return _target_fullscreen if _changing else _actual_fullscreen()
 
 
+func set_vsync(enabled: bool) -> void:
+    # WSLg's Dozen falls back to FIFO when asked for immediate presentation.
+    # Our Wayland build uses MAILBOX for Intel iGPUs and gates it with
+    # frame callbacks when synchronized. Both modes keep the same swapchain.
+    var intel := _wayland and OS.get_environment("PUFFIN_WSLG") != "1" and \
+        RenderingServer.get_current_rendering_driver_name().to_lower() == "vulkan" and \
+        RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU and \
+        RenderingServer.get_video_adapter_vendor() == "Intel"
+    var mailbox := intel or OS.get_environment("PUFFIN_DOZEN") == "1"
+    var fast := DisplayServer.VSYNC_MAILBOX if mailbox else DisplayServer.VSYNC_DISABLED
+    var target := DisplayServer.VSYNC_ENABLED if enabled else fast
+    if target != DisplayServer.window_get_vsync_mode():
+        DisplayServer.window_set_vsync_mode(target)
+
+
 func fullscreen(value: bool) -> void:
     if _wayland:
         _target_fullscreen = value

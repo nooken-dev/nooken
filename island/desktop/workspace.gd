@@ -381,6 +381,7 @@ func hide_views() -> void:
     showing = false
     fullscreen_id = -1
     zoomed = -1
+    desk.app.sync_world_render()
     tiles.hide_dividers()
     for view in views.values():
         view.cancel()
@@ -492,6 +493,7 @@ func reflow() -> void:
         zoomed = -1
         fullscreen_id = -1
     if fullscreen_id != zoomed: fullscreen_id = -1
+    desk.app.sync_world_render()
     var frames := tiles.calculate(slots)
     for id: int in views:
         if id not in slots or (zoomed >= 0 and zoomed != id):

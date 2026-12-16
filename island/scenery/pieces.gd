@@ -99,6 +99,7 @@ static func make(kind: String, style: int = 0) -> Node3D:
 	var shape := MeshInstance3D.new()
 	shape.name = kind.to_pascal_case()
 	shape.mesh = mesh_for(kind)
+	if kind == "flowers": shape.lod_bias = 3.
 	shape.material_override = material_for(style)
 	if kind in ["pear_tree","bush","fir"]:
 		shape.set_instance_shader_parameter("canopy",2. if kind == "fir" else 1.)

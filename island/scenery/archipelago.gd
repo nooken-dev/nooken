@@ -151,7 +151,13 @@ func _landmark() -> void:
 	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var foot := HEADLAND+Vector3(0.,_tide,1.52)
 	_wake(foot,Vector2(3.66,2.214),.012,true)
-	_spray(foot)
+	# The first walk north reveals all three effects at once. Let Godot
+	# build their pipelines behind the loading screen, even if the camera
+	# starts just south of the falls. Restore normal culling after the draw.
+	for effect: GeometryInstance3D in [wash,fall,_spray(foot)]:
+		RenderingServer.frame_post_draw.connect(
+			effect.set_extra_cull_margin.bind(effect.extra_cull_margin),CONNECT_ONE_SHOT)
+		effect.extra_cull_margin = 96.
 
 
 func _spring_mesh() -> ArrayMesh:
@@ -195,7 +201,7 @@ func _spring_mesh() -> ArrayMesh:
 	return mesh
 
 
-func _spray(foot: Vector3) -> void:
+func _spray(foot: Vector3) -> MultiMeshInstance3D:
 	var puffs := MultiMesh.new()
 	puffs.transform_format = MultiMesh.TRANSFORM_3D
 	puffs.use_custom_data = true
@@ -218,6 +224,7 @@ func _spray(foot: Vector3) -> void:
 	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	spray.extra_cull_margin = 1.
 	add_child(spray)
+	return spray
 
 
 func _horizon() -> void:

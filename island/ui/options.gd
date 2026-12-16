@@ -9,7 +9,7 @@ const APP_THEMES := ["Dark", "Light", "Default"]
 const APP_MODES := ["dark", "light", "system"]
 const QUALITY := ["Light", "Balanced", "High", "Ultra"]
 const DETAIL := [
-    "Fast anti-aliasing and simpler shadows",
+    "Lighter 3D, full-resolution desktop and HUD",
     "Soft shading, glow and 2× anti-aliasing",
     "Soft shadows and 4× anti-aliasing",
     "Soft shadows and 8× anti-aliasing"

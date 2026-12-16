@@ -5,12 +5,21 @@ var env:=Environment.new()
 var atmosphere:=ShaderMaterial.new()
 var lens:=CameraAttributesPractical.new()
 var vignette:=ShaderMaterial.new()
-var quality:=2
+var quality := -1
+var edge := ColorRect.new()
+
 var evening:=0.
 var room:=false
 var compatibility := RenderingServer.get_current_rendering_method()=="gl_compatibility"
 var lamps:=Node3D.new()
 var contact: MeshInstance3D
+
+# Discrete adapters keep the original defaults. On a shared-memory Linux
+# GPU the desktop compositor and the island compete for memory bandwidth.
+static func compact_gpu() -> bool:
+    return OS.get_name()=="Linux" and RenderingServer.get_video_adapter_type() in [
+        RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU]
+
 
 func _setup_contact(camera: Camera3D) -> void:
     # Dozen's layered SSAO produces a checkerboard or a uniform dark tint.
@@ -100,7 +109,6 @@ func setup(camera: Camera3D) -> void:
     var overlay=CanvasLayer.new()
     overlay.layer=1
     add_child(overlay)
-    var edge=ColorRect.new()
     edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     edge.mouse_filter=Control.MOUSE_FILTER_IGNORE
     vignette.shader=preload("res://shaders/lens.gdshader")
@@ -108,17 +116,56 @@ func setup(camera: Camera3D) -> void:
     overlay.add_child(edge)
     apply(0.,false)
 
+# Scale only the world. Godot still draws the HUD, native app textures and
+# pointer on the full-resolution canvas. LOD selection uses output pixels,
+# so increase its tolerance as the internal pixel grid becomes coarser.
+func resize_world() -> void:
+    if not can_process(): return # Work Focus owns the render targets.
+    var vp := get_viewport()
+    var size := get_window().size
+    if size.x<=0 or size.y<=0: return
+    var budget := 0
+    var compact := compact_gpu()
+    if quality == 0:
+        budget = 1152*648 if compact else 1920*1080
+    elif quality == 1 and compact:
+        budget = 1440*810
+    var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.
+    vp.scaling_3d_scale = scale
+    var detail := 1.
+    if quality == 0: detail = (5.5 if compact else 2.)/scale
+    elif quality == 1 and compact: detail = 4./scale
+    vp.mesh_lod_threshold = detail
+
+
 func set_quality(value:int):
+    if quality == value: return
     quality=value
+    resize_world()
     var vp=get_viewport()
     vp.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,Viewport.MSAA_8X][value]
-    vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if value==0 and not compatibility else Viewport.SCREEN_SPACE_AA_DISABLED
+    # At reduced resolution FXAA also lets Forward+ finish tone mapping
+    # before upscaling. This cuts bandwidth on a 4K integrated display.
+    var reduced := value == 0 or (value == 1 and compact_gpu())
+    vp.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA if reduced and not compatibility else Viewport.SCREEN_SPACE_AA_DISABLED
     env.ssao_enabled=value>0 and not compatibility and not contact
     if contact: contact.visible=value>0
     env.glow_enabled=value>0
     daylight.light_angular_distance=0. if value<2 else .53
-    daylight.directional_shadow_max_distance=27. if value==0 else 41.
-    daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value<=1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    edge.visible = not reduced
+    if reduced:
+        # One short, 16-bit shadow map instead of drawing every caster in
+        # multiple cascades and filtering a 4096px atlas at desktop size.
+        RenderingServer.directional_shadow_atlas_set_size(2048,true)
+        var filtering := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if value==0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
+        RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
+        daylight.directional_shadow_max_distance=20. if value==0 else 24.
+        daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+    else:
+        RenderingServer.directional_shadow_atlas_set_size(4096,false)
+        RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+        daylight.directional_shadow_max_distance=41.
+        daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     daylight.shadow_blur=1. if value<2 else 1.22
 
 func focus(distance:float,cinema:bool):

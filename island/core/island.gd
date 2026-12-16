@@ -186,18 +186,25 @@ func install(key:String,path:String):
     add_child(instance)
     instance.setup(self)
 
+func sync_world_render() -> void:
+    # A frameless app draws an opaque backing over the entire canvas,
+    # including any letterboxing. Only Work Focus pauses audio and simulation.
+    var space = monitors.workspace
+    var covered: bool = space != null and space.showing and space.fullscreen_id >= 0
+    get_viewport().disable_3d = covered or work_focus.active or mode in [
+        "browser","editor","t3","reader","cinema","table","web_photo"]
+
+
 func _resized():
     if not initialized:return
+    stage.light.resize_world()
     last_rect=get_viewport().get_visible_rect().size
     carry.cancel()
     if mode=="display":modules.display.cancel()
     if mode=="build":build_ui.queue()
 
 func set_vsync(enabled: bool) -> void:
-    # WSLg offers FIFO and mailbox. Requesting immediate instead falls back
-    # to FIFO, making the off switch ineffective on Dozen.
-    var fast := DisplayServer.VSYNC_MAILBOX if OS.get_environment("PUFFIN_DOZEN") == "1" else DisplayServer.VSYNC_DISABLED
-    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if enabled else fast)
+    windows.set_vsync(enabled)
 
 func apply_settings():
     wall_clock_mode=db.settings.get("lighting","Day")
@@ -671,9 +678,7 @@ func _navigate(page:String,params:Dictionary):
         monitors.workspace.set_focus(false)
     mode=page
     args=params
-    # Native work surfaces cover the whole window. Keep the simulation and
-    # sound running but save GPU time while the world is out of sight.
-    get_viewport().disable_3d=work_focus.active or mode in ["browser","editor","t3","reader","cinema","table","web_photo"]
+    sync_world_render()
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
