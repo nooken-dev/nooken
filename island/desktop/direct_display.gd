@@ -24,7 +24,7 @@ func setup(feeds) -> void:
         and int(ProjectSettings.get_setting("rendering/driver/threads/thread_model",1))!=2
 
 func _eligible(id: int) -> bool:
-    if not _available or id<0 or _feeds.stats.visible: return false
+    if not _available or id<0 or _feeds.stats.visible or _feeds.cursor.needs_canvas(): return false
     var app = _feeds.app
     var root: Window = app.get_window()
     if root.mode!=Window.MODE_FULLSCREEN or not root.visible or not app.initialized: return false

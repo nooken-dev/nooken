@@ -18,6 +18,7 @@ var active:=-1
 var clients:Dictionary={}
 var images:Dictionary={}
 var stats=Stats.new()
+var cursor=preload("res://desktop/app_cursor.gd").new()
 var direct=preload("res://desktop/direct_display.gd").new()
 var running:=false
 var nested := preload("res://desktop/platform.gd").wayland()
@@ -37,6 +38,9 @@ func setup(controller):
             OS.set_environment("PUFFIN_APP_HZ",str(clampi(roundi(hz),30,240)))
     host=0 if nested else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
     add_child(stats)
+    add_child(cursor)
+    if nested: cursor.setup(native)
+    else: cursor.set_process(false)
     direct.setup(self)
     running=true
     set_process(false)
@@ -67,6 +71,7 @@ func has_nested_apps()->bool:
 
 func suspend(id: int, hidden: bool) -> Dictionary:
     if not nested or not clients.has(id): return {"error":"No Linux app on this screen."}
+    if hidden and cursor.slot == id: cursor.leave()
     if hidden and active == id: blur()
     var result := _call("suspend" if hidden else "resume",id)
     if not result.has("error"):
@@ -88,6 +93,7 @@ func resize_client(id:int,pixels:Vector2i)->Dictionary:
     return _call("resize",id,"%dx%d"%[pixels.x,pixels.y])
 
 func bind_window(id:int,token:String)->Dictionary:
+    if cursor.slot==id: cursor.leave()
     if direct.slot==id: direct.stop()
     var response:=_call("bind",id,token)
     if response.has("error"):return response
@@ -99,6 +105,7 @@ func bind_window(id:int,token:String)->Dictionary:
     return response
 
 func release(id:int)->void:
+    if cursor.slot==id: cursor.leave()
     if active==id:blur()
     images.erase(id)
     clients.erase(id)
@@ -115,6 +122,7 @@ func focus(id:int)->bool:
     return active==id
 
 func blur()->void:
+    cursor.leave()
     if is_instance_valid(app) and nested: app.work_focus.end_burst()
     direct.stop()
     if active!=-1:_call("blur")
@@ -152,7 +160,9 @@ func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
     if event.button_mask&MOUSE_BUTTON_MASK_MIDDLE or code in [3,13]:buttons|=16
     if event.button_mask&(1 << (MOUSE_BUTTON_XBUTTON1-1)):buttons|=32
     if event.button_mask&(1 << (MOUSE_BUTTON_XBUTTON2-1)):buttons|=64
-    return native.desktop_pointer(id,code,pixel,buttons)
+    var sent:bool = native.desktop_pointer(id,code,pixel,buttons)
+    if sent: cursor.track(id)
+    return sent
 
 static func virtual_key(keycode:int)->int:
     if (keycode>=KEY_0 and keycode<=KEY_9) or (keycode>=KEY_A and keycode<=KEY_Z):return keycode

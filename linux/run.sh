@@ -28,6 +28,12 @@ godot="${GODOT:-godot}"
 if [[ $host == 0 && -z ${GODOT:-} && -x "$cache/wayland-engine/godot-4.8" ]]; then
   godot="$cache/wayland-engine/godot-4.8"
 fi
+# Stock Godot 4.8 retains an fd for every new Wayland cursor image.
+# Our private build fixes that leak. Other builds use a sprite for bitmaps.
+unset PUFFIN_CURSOR_FD_FIXED
+if [[ -f "$godot.cursor-fd-fixed" && ! "$godot" -nt "$godot.cursor-fd-fixed" ]]; then
+  export PUFFIN_CURSOR_FD_FIXED=1
+fi
 profile="${PUFFIN_PROFILE:-release}"
 case "$profile" in
   debug) build_flags=() ;;
@@ -118,7 +124,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-cursor || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -138,6 +144,9 @@ profile = base / 'firefox'
 profile.mkdir()
 if sys.argv[2] == '--test-pacing':
     PAGE = SCROLL_PAGE + Path('linux/qa/pacing.html').read_text()
+elif sys.argv[2] == '--test-cursor':
+    from test_browser import cursor_page
+    PAGE = cursor_page(base)
 elif sys.argv[2] == '--test-files':
     PAGE = Path('linux/qa/upload.html').read_text()
 (base / 'page.html').write_text(PAGE)
@@ -155,7 +164,7 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
-    --test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-opencode-pacing|--test-files)
+    --test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-opencode-pacing|--test-files)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
       if [[ $suite == --test-opencode-pacing ]]; then
@@ -172,6 +181,9 @@ PY
       elif [[ $suite == --test-pacing ]]; then
         export PUFFIN_PACING_FEEDBACK=1
         opts+=(--script res://qa/app_pacing.gd --audio-driver Dummy)
+      elif [[ $suite == --test-cursor ]]; then
+        command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-cursor." >&2; exit 2; }
+        opts+=(--script res://qa/pointer_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-files ]]; then
         opts+=(--script res://qa/nautilus_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-focus ]]; then

@@ -284,7 +284,14 @@ int flat_shm_submit(struct flat_shm **state, void *display, void *surface,
     }
     if (surface != p->surface || width != p->width || height != p->height ||
         p->flush_retries > 5) return -1;
-    if (p->flush_pending || p->serial == serial) return 0;
+    if (p->flush_pending) return 0;
+    if (p->serial == serial) {
+        // With the GPU swapchain paused there is no frame-end flush. A
+        // stationary app can still change its cursor on the host display.
+        // Drain queued requests only, without another commit or roundtrip.
+        flush_output(p);
+        return p->failed ? -1 : 0;
+    }
     // Leave room for our front buffer and the next local paint even if
     // Weston is slow to release the prior surface. Never wait for a buffer.
     // A host release can arrive during the local Pixman paint.

@@ -3,6 +3,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "puffin_wayland.h"
 #include "flat_shm.h"
+#include "private_cursor.h"
 #include "private_x11.h"
 
 #include <drm_fourcc.h>
@@ -70,6 +71,7 @@ struct server {
     struct wlr_scene *scene;
     struct wlr_scene_output *scene_output;
     struct wlr_seat *seat;
+    struct private_cursor *cursor;
     struct wlr_keyboard keyboard;
     bool have_keyboard, focused, mapped_once, painting, failed, destroying;
     bool minimize_requested, covered, deferred, terminal_grid;
@@ -527,7 +529,8 @@ static bool setup_seat(struct server *s) {
     wlr_seat_set_capabilities(s->seat, WL_SEAT_CAPABILITY_POINTER |
         WL_SEAT_CAPABILITY_KEYBOARD);
     listen_to(&s->seat->events.request_set_selection, &s->selection, selection);
-    return true;
+    s->cursor = private_cursor_create(s->seat);
+    return s->cursor != NULL;
 }
 
 static bool setup_socket(struct server *s) {
@@ -656,6 +659,7 @@ static int dispatch(struct server *s, bool covered) {
                 elapsed + 500000 >= interval)
             wlr_output_send_frame(s->output);
     }
+    if (!covered) private_cursor_dispatch(s->cursor);
     wl_display_flush_clients(s->display);
     // A tray app can unmap without destroying its toplevel. Once the host
     // has seen a frame, signal the absence of a mapped window even when the
@@ -750,9 +754,29 @@ void pb_resize(void *server, int width, int height) {
     wlr_xdg_toplevel_set_size(s->main->toplevel, width, height);
 }
 
+unsigned long long pb_cursor(void *server, unsigned long long known,
+                             struct pb_cursor_info *out) {
+    struct server *s = server;
+    if (!s || s->failed || !out) return 0;
+    return private_cursor_read(s->cursor, known, out);
+}
+
+void pb_pointer_leave(void *server) {
+    struct server *s = server;
+    if (!s || !s->seat->pointer_state.focused_surface) return;
+    wlr_seat_pointer_notify_clear_focus(s->seat);
+    wlr_seat_pointer_notify_frame(s->seat);
+    wl_display_flush_clients(s->display);
+}
+
 void pb_motion(void *server, double x, double y) {
     struct server *s = server;
-    if (!s || !s->focused || !s->main || !isfinite(x) || !isfinite(y)) return;
+    if (s && s->focused) pb_hover(s, x, y);
+}
+
+void pb_hover(void *server, double x, double y) {
+    struct server *s = server;
+    if (!s || !s->main || !isfinite(x) || !isfinite(y)) return;
     double sx, sy;
     struct wlr_scene_node *node = wlr_scene_node_at(&s->scene->tree.node, x, y, &sx, &sy);
     struct wlr_scene_surface *surface = NULL;
@@ -849,6 +873,7 @@ void pb_destroy(void *server) {
     s->destroying = true;
     s->main = s->top = NULL;
     release_frame(s);
+    private_cursor_destroy(s->cursor);
     if (s->display) wl_display_destroy_clients(s->display);
 #if PB_HAVE_X11
     x11_destroy(s->x11);

@@ -208,10 +208,13 @@ static void run_tests(void) {
     bool dispatched = false;
     struct wl_callback *callback = wl_display_sync(display);
     assert(callback && wl_callback_add_listener(callback, &engine_events, &dispatched) == 0);
-    // Startup must paint everything. A repeated serial is a no-op.
+    // Repeated frames must flush engine cursor requests without submitting
+    // a new application buffer or dispatching the engine queue.
     assert(submit(1, &a) == 1);
     assert(!dispatched);
+    unsigned first = flushes;
     assert(submit(1, &a) == 0);
+    assert(flushes > first && !dispatched);
     check(1, &a, full);
     assert(dispatched);
     unsigned initial_registries = atomic_load(&registries);

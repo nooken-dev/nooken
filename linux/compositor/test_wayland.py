@@ -91,6 +91,31 @@ def gtk_tray_client():
     Gtk.main()
 
 
+class Cursor(c.Structure):
+    _fields_ = [(key, c.c_int) for key in ("shape", "width", "height", "x", "y")] + [
+        ("rgba", c.c_void_p)
+    ]
+
+
+def cursor(lib, display, known=0):
+    info = Cursor()
+    serial = lib.pb_cursor(display, known, c.byref(info))
+    assert serial
+    if serial == known:
+        assert not info.rgba
+        return None
+    image = None
+    if info.shape == 0:
+        assert 0 <= info.x < info.width <= 128 and 0 <= info.y < info.height <= 128
+        assert info.rgba
+        image = c.string_at(info.rgba, info.width * info.height * 4)
+        assert any(image[3::4])
+    else:
+        assert info.shape == -1 or 1 <= info.shape <= 34
+        assert not info.rgba
+    return serial, info.shape, image
+
+
 def bind(path):
     lib = c.CDLL(str(path.resolve()))
     args = c.c_void_p
@@ -106,6 +131,8 @@ def bind(path):
         ("button", None, (args, i, i)), ("motion", None, (args, f, f)),
         ("scroll", None, (args, f, f)), ("resize", None, (args, i, i)),
         ("close", None, (args,)),
+        ("cursor", u64, (args, u64, c.POINTER(Cursor))),
+        ("hover", None, (args, f, f)), ("pointer_leave", None, (args,)),
     ]:
         fn = getattr(lib, "pb_" + name)
         fn.restype, fn.argtypes = result, types
@@ -183,6 +210,24 @@ def main():
             children.pop()
             lib.pb_destroy(displays.pop())
             print("GTK surfaces", size(a), size(b))
+            assert cursor(lib, a)[1] == cursor(lib, b)[1] == 1
+            # Hover without activating. GTK 3 submits an image surface for
+            # its text caret. No click or key is allowed on this seat yet.
+            lib.pb_hover(b, 150, 150)
+            # Wait for the GTK widget to replace the window's initial arrow.
+            settle = time.monotonic() + .08
+            wait(lambda _: time.monotonic() >= settle and cursor(lib, b)[1] == 0,
+                 "native GTK caret")
+            serial, _, text = cursor(lib, b)
+            assert cursor(lib, b, serial) is None and cursor(lib, a)[1] == 1
+            lib.pb_hover(b, 150, 50)
+            lib.pb_button(b, 272, 1)
+            lib.pb_button(b, 272, 0)
+            wait(lambda _: cursor(lib, b)[2] != text, "native GTK arrow")
+            assert lib.pb_title(b) == b"Ready"
+            lib.pb_pointer_leave(b)
+            assert cursor(lib, b)[1] == 1
+            print("PASS GTK pointer-only hover, native cursor images, seat isolation and leave")
             lib.pb_focus(a, 1)
             lib.pb_resize(a, 517, 321)
             wait(lambda _: size(a) == (517, 321), "resize")

@@ -73,8 +73,8 @@ func enter() -> void:
     _physics_rate = Engine.physics_ticks_per_second
     Engine.physics_ticks_per_second = mini(_physics_rate, 30)
 
-    _mouse_mode = Input.mouse_mode
-    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    _mouse_mode = _game.feeds.cursor.base_mouse_mode
+    _game.feeds.cursor.base_mouse_mode = Input.MOUSE_MODE_VISIBLE
     _low_power = OS.low_processor_usage_mode
     _sleep_usec = OS.low_processor_usage_mode_sleep_usec
     # Skip unchanged frames. A live window can still update at display rate.
@@ -129,7 +129,10 @@ func _restore_engine() -> void:
     if _space_active: PhysicsServer3D.space_set_active(_space, true)
     _viewport.scaling_3d_scale = _scale
     _viewport.disable_3d = _disabled_3d
-    Input.mouse_mode = _mouse_mode
+    if is_instance_valid(_game.feeds) and is_instance_valid(_game.feeds.cursor):
+        _game.feeds.cursor.base_mouse_mode = _mouse_mode
+    else:
+        Input.mouse_mode = _mouse_mode
     AudioServer.set_bus_mute(0, _muted)
 
 

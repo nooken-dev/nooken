@@ -98,6 +98,7 @@ func _blur() -> void:
     _return_token = ""
     spatial.clear()
     if workspace:
+        feeds.cursor.leave()
         workspace.cancel_preview()
         workspace.dock.dismiss()
     flat.cancel()
@@ -456,6 +457,23 @@ func hovering(point: Vector2) -> bool:
 # Interactive control events return false so Godot can dispatch them to its
 # GUI. The island skips its own shortcuts and unhandled actions while focused.
 func handle(event: InputEvent) -> bool:
+    if not workspace or not event is InputEventMouse or not feeds.cursor.enabled:
+        return _handle(event)
+    var pointer = feeds.cursor
+    pointer.claimed = false
+    var handled := _handle(event)
+    if not pointer.claimed:
+        # Godot sends a synthetic release for every wheel step. Wayland
+        # has no corresponding button release and the pointer hasn't left.
+        if event is InputEventMouseButton and not event.pressed and event.button_index in [4,5,6,7]:
+            return handled
+        pointer.leave()
+        return handled
+    # The app owns this motion. Godot would otherwise select the surrounding
+    # Control's arrow after our input handler, even for a stationary cursor.
+    return true
+
+func _handle(event: InputEvent) -> bool:
     if workspace:
         if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
             return false
@@ -516,7 +534,10 @@ func handle(event: InputEvent) -> bool:
                 if front and front.id != selected:
                     if event is InputEventMouseButton and event.pressed:
                         workspace.open_view(front.id)
-                    else: return false
+                    else:
+                        if event is InputEventMouseMotion and front.inside and front.pixel.x >= 0:
+                            feeds.cursor.hover(front.id,front.pixel)
+                        return false
             if flat.wants_gui(event):
                 return false
             if flat.handle(event): return true
