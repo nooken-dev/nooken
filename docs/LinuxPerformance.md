@@ -84,3 +84,22 @@ WSLgCadence.exe
 During long tests in the PuffinBay distribution, PulseAudio stalled after about 30 seconds. The regular Linux monotonic clock ran several percent faster than the raw clock. WSL already synchronized to the host through PHC0, and Ubuntu also ran `systemd-timesyncd`. After stopping the duplicate service, the clock settled, a 70-second sound check completed, and long walks exited without audio resource warnings. See the [WSL clock discussion](https://github.com/microsoft/WSL/issues/12583) for related observations.
 
 Only this configured WSL distribution has the Ubuntu service disabled. The game never changes time services. Before considering a similar change on another WSL setup, verify the built-in clock source with `wsl.exe -d PuffinBay --system --exec /usr/bin/chronyc tracking`. To restore the previous Ubuntu setting on this machine, run `wsl.exe -d PuffinBay -u root -- systemctl enable --now systemd-timesyncd.service`. A regular Linux install needs its own time service.
+
+## Focus with live apps
+
+The [keyboard desktop](DesktopKeys.md) runs inside the Linux game. **Super + P** switches off the island's 3D viewport and physics, pauses its audio and reduces its render buffers. The native clients and the desktop input loop continue. Godot can skip unchanged redraws. Hidden workspaces still dispatch Wayland events and skip pixel delivery. The bridge leaves the last texture available and rechecks the surface when it becomes visible.
+
+On 16 December 2026, a fresh 1600 × 960 test window ran under WSLg at 160 Hz with Godot 4.8, Forward+, Ultra, 8× MSAA, mailbox presentation and Dozen on an RTX 5090. Firefox, Mousepad and Calculator shared a desk. The test used a local page and a dummy game audio driver. Each [recorded sample](../evidence/desktop/focus.json) lasted four seconds after settling.
+
+| Workload | Game CPU, % of one core | Median GPU time per viewport draw | Godot video memory | Firefox updates/s | Island time elapsed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mostly idle, island running | 70.5% | 1.192 ms | 445 MiB | 22.0 | 4.01 s |
+| Mostly idle, Focus | 5.2% | 0.039 ms | 281 MiB | 9.7 | 0 s |
+| Scrolling Firefox, Focus | 45.2% | 0.055 ms | 281 MiB | 159.6 | 0 s |
+| Scrolling Firefox, island running | 75.9% | 1.221 ms | 445 MiB | 147.6 | 4.01 s |
+
+With mostly idle apps, Focus polled input at 160 updates per second and drew about ten frames per second. Continuous scrolling produced 159.9 viewport draws per second. Firefox updates count new frames in the running game's Wayland bridge. The test did not sample physical scanout, RDP presentation, input-to-photon latency or total system GPU utilization. These short samples describe this machine and workload.
+
+CPU is measured from the game process, including its in-process Wayland servers. Application processes are separate. Godot reports its own rendering allocations. Resident process memory stayed close to 3.2 GiB in both modes because the island's assets stay loaded. The [standalone compositor check](../linux/compositor/README.md#visible-and-covered-displays) isolates callback pacing from game rendering.
+
+To reproduce, run `bash linux/run.sh --test-shortcuts --work-ultra` on the Linux machine with the regular player closed. The test creates a disposable island and app profiles. Look for `FOCUS_DISPLAY`, `FOCUS_SAMPLE` and the final check count. The same suite without `--work-ultra` uses default graphics settings.

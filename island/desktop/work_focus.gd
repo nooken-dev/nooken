@@ -1,0 +1,141 @@
+extends RefCounted
+## Suspend just the island. The root, compositor, desktop controls, services
+## and agents keep processing input and updates on the regular scene tree.
+const RETURN_PANELS := ["app_library","quick_find","window_name","codex_tasks","drawer"]
+const DESKTOP_PANELS := RETURN_PANELS + ["app_shortcuts","confirm_quit"]
+
+var active := false
+var _game
+var _viewport: Viewport
+var _camera: Camera3D
+var _disabled_3d := false
+var _scale := 1.
+var _space: RID
+var _space_active := false
+var _physics_rate := 0
+var _low_power := false
+var _sleep_usec := 0
+var _mouse_mode := Input.MOUSE_MODE_VISIBLE
+var _muted := false
+var _modes := {}
+var _layers: Array[CanvasLayer] = []
+var _paused: Array[AudioStreamPlayer] = []
+var _recording := ""
+var _picture: Window
+
+
+func setup(game) -> void:
+    _game = game
+    _viewport = game.get_viewport()
+    game.tree_exiting.connect(shutdown)
+
+
+func enter() -> void:
+    if active: return
+    active = true
+    _muted = AudioServer.is_bus_mute(0)
+    # Master belongs to this Godot instance. Native Wayland clients have
+    # their own audio connections, independent of the island mixer.
+    AudioServer.set_bus_mute(0, true)
+    _pause_media()
+
+    # Re-enabling a branch unpauses even streams paused by the player.
+    # Record those separately, without modifying the saved radio settings.
+    for branch in [_game.sound, _game.stage.weather]:
+        for child in branch.get_children():
+            if child is AudioStreamPlayer and child.stream_paused:
+                _paused.append(child)
+
+    var lens = _game.monitors.lens
+    lens.restore()
+    _camera = _viewport.get_camera_3d()
+    for branch: Node in [_game.stage, _game.builder, _game.sound, lens]:
+        _modes[branch] = branch.process_mode
+        branch.process_mode = Node.PROCESS_MODE_DISABLED
+    # The camera vignette is a full-window canvas even with 3D disabled.
+    for child in _game.stage.light.get_children():
+        if child is CanvasLayer and child.visible:
+            child.hide()
+            _layers.append(child)
+
+    _disabled_3d = _viewport.disable_3d
+    _scale = _viewport.scaling_3d_scale
+    _viewport.disable_3d = true
+    # Godot retains its full-size depth, color and MSAA buffers on disable.
+    # Reconfigure just those targets at 1% area. The 2D canvas stays native.
+    _viewport.scaling_3d_scale = .1
+    _space = _viewport.find_world_3d().space
+    _space_active = PhysicsServer3D.space_is_active(_space)
+    if _space_active: PhysicsServer3D.space_set_active(_space, false)
+    _physics_rate = Engine.physics_ticks_per_second
+    Engine.physics_ticks_per_second = mini(_physics_rate, 30)
+
+    _mouse_mode = Input.mouse_mode
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    _low_power = OS.low_processor_usage_mode
+    _sleep_usec = OS.low_processor_usage_mode_sleep_usec
+    # Skip unchanged frames. A live window can still update at display rate.
+    var hz := DisplayServer.screen_get_refresh_rate(_game.get_window().current_screen)
+    OS.low_processor_usage_mode_sleep_usec = floori(1000000. / maxf(60., hz))
+    OS.low_processor_usage_mode = true
+
+
+func leave() -> void:
+    if not active: return
+    active = false
+    for branch: Node in _modes:
+        branch.process_mode = _modes[branch]
+    _modes.clear()
+    for voice in _paused:
+        if is_instance_valid(voice): voice.stream_paused = true
+    _paused.clear()
+    for layer in _layers:
+        if is_instance_valid(layer): layer.show()
+    _layers.clear()
+    if is_instance_valid(_camera) and _camera.is_inside_tree():
+        _camera.make_current()
+    else:
+        _game.stage.camera.make_current()
+    _restore_engine()
+    _resume_media()
+
+
+func _restore_engine() -> void:
+    OS.low_processor_usage_mode = _low_power
+    OS.low_processor_usage_mode_sleep_usec = _sleep_usec
+    Engine.physics_ticks_per_second = _physics_rate
+    if _space_active: PhysicsServer3D.space_set_active(_space, true)
+    _viewport.scaling_3d_scale = _scale
+    _viewport.disable_3d = _disabled_3d
+    Input.mouse_mode = _mouse_mode
+    AudioServer.set_bus_mute(0, _muted)
+
+
+# The in-game TV and record player use a native decoder outside AudioServer.
+# Only resume the same recording if we were the ones to pause it.
+func _pause_media() -> void:
+    var media = _game.modules.media
+    if media.pip_visible and is_instance_valid(media.pip_window) and media.pip_window.visible:
+        _picture = media.pip_window
+        _picture.hide()
+    if media.source and not media.waiting():
+        _recording = media.source
+        media.pause()
+
+
+func _resume_media() -> void:
+    var media = _game.modules.media
+    if _recording and media.source == _recording and media.waiting() and not media.player.has("error") and not media.player.get("ended", false):
+        media.pause()
+    _recording = ""
+    if is_instance_valid(_picture) and media.pip_visible and media.pip_window == _picture:
+        _picture.show()
+    _picture = null
+
+
+func shutdown() -> void:
+    # A scene can close directly from work. Restore shared engine state
+    # without restarting a decoder or touching children already torn down.
+    if active:
+        active = false
+        _restore_engine()

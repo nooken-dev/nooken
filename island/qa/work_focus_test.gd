@@ -1,0 +1,151 @@
+extends "res://qa/managed_windows.gd"
+## Reuse the disposable Wayland launcher and the real island's media devices.
+## No user files, side effects on the host mixer or external app windows.
+var _before: Array
+var _reactivated_pip := false
+
+
+func _engine() -> Array:
+    return [Engine.physics_ticks_per_second,OS.low_processor_usage_mode,
+        OS.low_processor_usage_mode_sleep_usec,Input.mouse_mode,
+        AudioServer.is_bus_mute(0),root.disable_3d,root.scaling_3d_scale]
+
+
+func _until(ready: Callable, timeout := 4.) -> bool:
+    var until := Time.get_ticks_msec()+int(timeout*1000.)
+    while Time.get_ticks_msec()<until:
+        if ready.call(): return true
+        await pause(.04)
+    return false
+
+
+func run_desks():
+    db.settings.weather = "Rain"
+    game.apply_settings()
+    var deck = game.sound.deck
+    var rain = game.stage.weather._audio
+    # Changing the weather retunes the island station asynchronously. Wait for
+    # the incoming track, since the outgoing track can still be playing.
+    check(await _until(func(): return rain.playing and deck.ready() and deck._players[deck._active].playing),"Rain and radio play before Focus")
+    var radio = deck._players[deck._active]
+    var camera := root.get_camera_3d()
+    var clock: float = game.stage.clock
+    var age: float = game.ui.age
+    _before = _engine()
+    var mode = game.work_focus
+    mode.enter()
+    mode.enter()
+    var radio_at: float = radio.get_playback_position()
+    var rain_at: float = rain.get_playback_position()
+    await pause(.36)
+    check(game.stage.clock==clock and game.ui.age>age,"Simulation stops while the desktop keeps ticking")
+    check(not game.stage.weather.can_process() and not game.stage.ecology.can_process() and not game.sound.can_process(),"Weather, wildlife and the game mixer pause")
+    check(radio.stream_paused and absf(radio_at-radio.get_playback_position())<.04,"Radio playhead stops")
+    check(rain.stream_paused and absf(rain_at-rain.get_playback_position())<.04,"Weather playhead stops")
+    for voice in game.sound._voices: voice.stop()
+    game.sound.cue("click")
+    check(game.sound._voices.all(func(v): return not v.has_stream_playback()),"No click waits to play after resume")
+    mode.leave()
+    mode.leave()
+    check(_engine()==_before and root.get_camera_3d()==camera,"Repeated calls restore the original camera and engine settings")
+    check(await _until(func(): return game.stage.clock>clock and radio.playing and rain.playing),"Weather, radio and island resume")
+    game.modules.tuner._toggle()
+    AudioServer.set_bus_mute(0,true)
+    check(await _until(func(): return radio.stream_paused),"Manual radio pause is active")
+    for i in 8:
+        mode.enter()
+        await process_frame
+        mode.leave()
+        await process_frame
+    check(radio.stream_paused and deck.paused and db.settings.radio_paused and AudioServer.is_bus_mute(0),"Repeated toggles preserve manual pauses and mute")
+    AudioServer.set_bus_mute(0,_before[4])
+    game.modules.tuner._toggle()
+    await _media(false)
+    await _media(true)
+    await _reports()
+
+
+func _media(movie: bool) -> void:
+    var focus = game.work_focus
+    var media = game.modules.media
+    game.equip("gift_tape" if movie else "gift_record")
+    game.use("telly" if movie else "wireless")
+    var ready := await _until(func(): return media.ready() and not media.waiting() and media.position()>.1)
+    var label := "TV" if movie else "Record"
+    check(ready,label+" starts playing")
+    if not ready:
+        media.stop()
+        game.close_all()
+        return
+    if movie:
+        media._floating()
+        await process_frame
+        check(media.pip_visible and media.pip_window.visible,"The floating TV is visible")
+    game.close_all()
+    focus.enter()
+    if movie: check(not media.pip_window.visible,"Focus hides the floating TV")
+    check(await _until(func(): return media.native("status").get("paused",false) and media.waiting()),label+" pauses at the decoder")
+    var point: float = media.native("status").get("position",-1.)
+    await pause(.24)
+    check(point>=0. and absf(float(media.native("status").get("position",-2.))-point)<.02,label+" keeps its place")
+    focus.leave()
+    check(await _until(func(): return not media.waiting() and media.position()>point+.05),label+" continues from the paused position")
+    if movie: check(media.pip_window.visible,"The same floating TV reappears")
+    media.pause()
+    check(await _until(func(): return media.native("status").get("paused",false)),"Manual pause reaches the "+label)
+    focus.enter()
+    await process_frame
+    focus.leave()
+    check(media.waiting() and media.native("status").get("paused",false),"An existing "+label+" pause is preserved")
+    media.pause()
+    await _until(func(): return not media.waiting())
+    focus.enter()
+    if movie:
+        media._close_pip()
+        await process_frame
+        focus.leave()
+        check(not media.pip_visible and not media.pip_window,"A closed PiP stays closed")
+        media.stop()
+    else:
+        media.stop()
+        focus.leave()
+        check(not media.source and not media.device,"A stopped record stays stopped")
+
+
+func _reports() -> void:
+    var crew = game.modules.crew
+    var mock := {"token":"disposable","kind":"t3","computer":space.computer,"state":"live"}
+    space.set_focus(true)
+    check(space.palette.visible and game.work_focus.active and not game.ui.play.visible,"Focus starts at Launcher when no application is open")
+    var accepted: bool = crew.external(mock,"question",true)
+    check(accepted and crew.reported_activity(mock.token)=="question","The dock receives an agent question during Focus")
+    if accepted:
+        var worker = crew.workers["app:"+mock.token]
+        worker.reported_until = Time.get_ticks_msec()+120
+        check(await _until(func(): return crew.reported_activity(mock.token)==""),"A disconnected agent no longer requests attention")
+        check(not worker.name,"An expired worker never spawns in a frozen scene")
+    game.toast("Update ready","agent")
+    check(game.ui.notices.get_parent().layer>space.palette.layer and game.ui.notices.mouse_behavior_recursive==Control.MOUSE_BEHAVIOR_DISABLED,
+        "Notices remain visible without intercepting app input")
+    space.palette.dismiss()
+    check(_engine()==_before and not game.work_focus.active,"Dismissing the empty launcher restores the island")
+
+
+func done():
+    # Leave a real playing TV hidden at quit. The shutdown path must not
+    # make the PiP visible between the desktop and media shutdown calls.
+    var media = game.modules.media
+    media.play("telly",false)
+    if await _until(func(): return media.ready() and not media.waiting()):
+        media._floating()
+        await process_frame
+        space.set_focus(true)
+        if is_instance_valid(media.pip_window):
+            media.pip_window.visibility_changed.connect(func():
+                if is_instance_valid(media.pip_window) and media.pip_window.visible: _reactivated_pip=true)
+    check(game.work_focus.active and media.pip_visible,"Shutdown starts with a hidden TV")
+    game.quittable=true
+    await game.shutdown()
+    check(not _reactivated_pip and not game.work_focus.active and _engine()==_before,"Quitting in Focus restores the engine without flashing PiP")
+    print("QA checks ",checks," issues ",failures)
+    quit(1 if failures else 0)

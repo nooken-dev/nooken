@@ -89,6 +89,8 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
         "puffin_inventory": return _inventory(db, args)
         "puffin_home_plots": return _plots(db, args)
     var desk = game.monitors
+    if "work_focus" in game and game.work_focus.active:
+        return {"error":"Leave Focus before changing the island."}
     if (game.busy or game.mode or game.carry.source or desk.spatial.busy()
             or desk.mode not in [desk.Mode.WALK, desk.Mode.USE]
             or ("moving_view" in game and game.moving_view)

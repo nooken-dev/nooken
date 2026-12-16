@@ -11,6 +11,7 @@ def tools(tool):
         return item
 
     flag = {"type": "boolean"}
+    workspace = {"type": "integer", "minimum": 1, "maximum": 10}
     desk = {"type": "string", "minLength": 1, "maxLength": 24,
             "description": "current (default), personal or a desk ID from puffin_workspace."}
     handle = {"type": "string", "minLength": 24, "maxLength": 24}
@@ -33,17 +34,20 @@ def tools(tool):
                  {"app": app, "desk": desk, "new_window": flag,
                   "url": {"type": "string", "minLength": 8, "maxLength": 1000}}, ["app"]),
         tool("puffin_set_workspace", "Switch the game computer or work corner, choose its default "
-             "browser, or arrange its windows. A divider ratio applies to tiled layouts. "
+             "browser or layout, jump to a numbered workspace on that desk, or toggle focus_mode "
+             "to pause the island and game audio while apps run. Dwindle splits the focused tile. "
+             "A divider ratio applies to the outer split. "
              "Omit unchanged settings. Does not change Linux defaults.",
              {"desk": desk, "browser": choice("chrome", "firefox"),
-              "layout": choice("tiled", "floating"),
+              "layout": choice("dwindle", "tiled", "floating"),
+              "workspace": workspace, "focus_mode": flag,
               "ratio": {"type": "number", "minimum": 0.2, "maximum": 0.8}}, []),
         external("puffin_app_set", "Save or open the app set shared by the current work corner. "
                  "Choose a desk other than personal using puffin_set_workspace. See the existing "
                  "app_set in puffin_workspace. Save replaces the list using unique IDs from "
                  "puffin_list_apps and optional layout, without launching. Open takes only "
                  "action and reuses existing instances without closing other apps.",
-                 {"action": choice("save", "open"), "layout": choice("tiled", "floating"),
+                 {"action": choice("save", "open"), "layout": choice("dwindle", "tiled", "floating"),
                   "apps": {"type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": True,
                            "items": {"type": "string", "minLength": 1, "maxLength": 36}}}, ["action"], True),
         tool("puffin_position_window", "Move a live app into floating mode and place its top-left "
@@ -57,11 +61,16 @@ def tools(tool):
               "height": {"type": "integer", "minimum": 90, "maximum": 4320}}, ["window", "x", "y"]),
         tool("puffin_window", "Use a window ID from puffin_workspace. Focus reattaches and "
              "restores it. Detach releases the screen and keeps its app alive. Maximize "
-             "enlarges its flat view. Snap left/right or to a corner "
+             "enlarges its flat view. Fullscreen also hides the dock. Use move_workspace with "
+             "workspace 1–10 and optional follow (default true). Directional move swaps tiles or "
+             "nudges floating windows. Toggle_split flips the nearest split. Snap left/right or to a corner "
              "in floating mode. Spatial mode places it in the world with the visor on. "
              "Use puffin_move_screen to adjust a visible spatial screen.",
-             {"window": handle,
+             {"window": handle, "workspace": workspace, "follow": flag,
               "action": choice("focus", "minimize", "maximize", "restore", "spatial", "detach",
+                               "fullscreen", "toggle_float", "toggle_split", "move_workspace",
+                               "focus_left", "focus_right", "focus_up", "focus_down",
+                               "move_left", "move_right", "move_up", "move_down",
                                "left", "right", "top_left", "top_right", "bottom_left",
                                "bottom_right")}, ["window", "action"]),
         external("puffin_close_window", "Request normal close for this specific game window only "
@@ -70,7 +79,7 @@ def tools(tool):
                  {"window": handle}, ["window"], True),
         tool("puffin_open_panel", "Open a Puffin Bay game panel, go back, or return to the island. "
              "Use puffin_settings or puffin_set_weather for settings changes without moving focus.",
-             {"panel": choice("island", "back", "phone", "apps", "windows", "quick_find",
+             {"panel": choice("island", "back", "phone", "apps", "windows", "quick_find", "launcher", "shortcuts",
                               "projects", "settings", "style", "tuner", "sound_detail", "bag",
                               "build", "camera", "album", "islands", "devices", "media",
                               "keypad", "chats", "codex_tasks", "help", "patterns", "board",

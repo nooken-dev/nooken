@@ -69,7 +69,11 @@ impl Registry {
         // The UI already has this revision, including its decoded icon cache.
         if (refresh || !pending) && known.parse::<u64>().ok() != Some(self.revision) {
             response["apps"] = Value::Array(self.entries.iter().map(|entry| {
-                json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon})
+                let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
+                if entry.file_manager {
+                    row["file_manager"] = Value::Bool(true);
+                }
+                row
             }).collect());
         }
         if let Some(error) = &self.error {
@@ -132,6 +136,7 @@ mod tests {
             kind: "xdg-0123456789abcdef0123456789abcdef".into(),
             name: "Notebook".into(),
             terms: "open notes".into(),
+            file_manager: false,
             icon: "icon".into(),
             source: root.join("launcher.desktop"),
             source_stamp: None,

@@ -19,7 +19,8 @@ Choose **M → Settings** on any card. You can check the folder, change the app 
 | Scope | What it remembers |
 | --- | --- |
 | Corner | Folder, note, color, research board, Pip conversations, drafts, model and effort, desk keys, selected computer, app set, last work surface and optional radio preferences |
-| Computer in a corner | App profiles and running windows, recent app slots, custom window names, manual placements, tiled or floating mode and main split ratio |
+| Computer in a corner | App profiles and running windows, recent app slots, custom window names, manual placements, layout and main split ratio |
+| Numbered workspace | Current group of windows and split tree on this computer. These last for the session. |
 | Numbered app | Chrome or Firefox site data and bookmarks, T3 Code’s own app state, or the corresponding app’s local settings. Browser tabs inside the same window share that profile. |
 | Personal apps | Your original separate app profiles. Use **F8 → Personal apps** or choose **Personal** in the dock. Pip, project files and the board still belong to the active corner. |
 | Linux account | File permissions, CLI logins, installed tools and the machine’s resources. Two corners linked to overlapping folders can change the same files. |
@@ -31,15 +32,19 @@ A computer can move or change its name without losing its profiles. Assigning it
 | Preset | Apps | Initial layout |
 | --- | --- | --- |
 | Browse | Firefox | Floating |
-| Research | Firefox and Mousepad | Tiled |
-| Develop | T3 Code and Terminal | Tiled |
-| Review | Firefox and T3 Code | Tiled |
+| Research | Firefox and Mousepad | Dwindle |
+| Develop | T3 Code and Terminal | Dwindle |
+| Review | Firefox and T3 Code | Dwindle |
 
-Each corner has one editable set. Mix up to ten app types from **All apps** and choose **Tiled** or **Floating**. **Open set** applies the chosen mode to that desk, reuses open apps and starts missing ones. It keeps unrelated windows running. You can also assign **App set** to one of the corner’s nine desk keys. Changes to the set apply next time you open it.
+Each corner has one editable set. Mix up to ten app types from **All apps** and choose **Dwindle**, **Tiled** or **Floating**. **Open set** applies the chosen mode to that desk, brings existing members of the set to the selected workspace and starts missing ones. It keeps unrelated windows running. You can also assign **App set** to one of the corner’s nine desk keys. Changes to the set apply next time you open it.
 
 Choose **Ctrl + Alt + A → All apps** to change the default browser on one computer. Explicit presets above continue to use the named apps. Add Chrome or another installed application to a custom set. If a launcher disappears, **Open set** skips it and keeps the saved slot until you remove it from the set.
 
 The phone, **Ctrl + L** (this computer’s browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. **+ New** starts another independently managed app. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
+
+## Numbered workspaces
+
+Use **Super + 1–0** on a computer for up to ten views of the same project. Add **Shift** to move an app and follow it. Profiles, directories and permissions stay with that computer. Use **Ctrl + Shift + 1–6** when you want to change projects. [Desktop shortcuts](DesktopKeys.md) explains the WSLg alternatives and how to find an app on another workspace.
 
 ## Quick find
 

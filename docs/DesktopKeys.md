@@ -1,0 +1,77 @@
+# The Linux desktop in Puffin Bay
+
+Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. You can also click the four squares next to the camera on the island or in the dock.
+
+![Launcher on a new island showing the search field, workspace number, installed apps and keyboard hints](../evidence/desktop/launcher.png)
+
+## Try a three-window desk
+
+1. Search for Firefox and press **Enter**. Open the launcher again, type `editor`, and press **Enter**. New desks start in **Dwindle**. On an existing desk, click **Dwindle** once to change the saved layout.
+2. Use **Super + Left** to focus Firefox, then **Super + Shift + Q** to start Calculator. The new app splits Firefox's pane. The editor keeps its full height.
+3. Press **Super + J** to turn the split. Drag a divider to resize both sides. Double-click the divider to center it. **Super + Shift + arrow** swaps panes without moving keyboard focus to the other application.
+4. Send the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. A small number on a dock icon marks an app on another workspace. Clicking the icon takes you there.
+5. Press **Super + P** to start Focus. Keep scrolling or typing, or open another app. Press the same keys to bring the island back behind your work.
+
+The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Puffin Bay receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
+
+## Find things
+
+| Action | Keys |
+| --- | --- |
+| Open the launcher | **Super + Space** |
+| Open or resume a result | **Enter** |
+| Request a separate app instance | **Shift + Enter** |
+| Move through results | **Up / Down**, **Tab / Shift + Tab**, **Page Up / Down** or the wheel |
+| Return from the launcher | **Esc** |
+| Browse all installed apps | **Super + Alt + Space** or **Ctrl + Alt + A** |
+| Find windows, recent apps and chats across computers | **Ctrl + Alt + K** |
+| Search keyboard shortcuts | **Super + K** or **Ctrl + Alt + /** in WSLg |
+| Open a terminal | **Super + Enter** |
+| Open the selected computer's browser | **Super + Shift + B** or **Super + Shift + Enter** |
+| Open Files | **Super + Shift + F** |
+| Start the editor or calculator | **Super + Shift + N** or **Super + Shift + Q** |
+| Open T3 Code | **Super + Shift + A** or **Super + Ctrl + Enter** |
+| See agent activity | **Super + Ctrl + X** |
+
+Search for `finder`, `files` or `file manager` for Files. Puffin Bay uses the registered Linux directory handler when it is an eligible desktop app. Otherwise it tries an installed file manager and finally the active corner's project file drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
+
+On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as Space, arrows, Shift + arrows, numbers, Shift + F, J, T and P. In the keyboard guide, toggle **Use Ctrl + Alt** to change this preference. Right Alt is reserved for AltGr. **Ctrl + Alt + K** and **Ctrl + Alt + A** retain Quick find and All apps. Bindings that need a further Ctrl or Alt, and app editing shortcuts, use Super. If a host shortcut takes precedence, use the dock or launcher.
+
+## Arrange windows
+
+| Action | Keys or gesture |
+| --- | --- |
+| Focus a neighbor | **Super + arrow** |
+| Swap tiles or nudge the focused floating window | **Super + Shift + arrow** |
+| Move or resize from inside a window | **Super + left drag** or **Super + right drag** |
+| Flip the nearest split or choose the next split with one window | **Super + J** |
+| Float or retile one window | **Super + T** |
+| Cycle Dwindle, Floating and the even Tiled grid | **Super + L**, add **Alt** to reverse |
+| Decrease or increase width | **Super + − / =** using the two physical keys after 0 |
+| Adjust height | Add **Shift** to the width keys |
+| Resize by 25 or 300 pixels instead of 100 | Add **Alt** or **Ctrl** |
+| Save or restore width for this session | **Super + Alt + Home** or **Super + Home** |
+| Fill the viewport or maximize with the dock | **Super + F** or **Super + Alt + F** |
+| Send F11 to the app | **Super + Ctrl + F** |
+| Cycle windows on this workspace | **Alt + Tab** or **Ctrl + F8**, add **Shift** to reverse |
+| Minimize or ask the app to close | **Super + M** or **Super + W / Q** |
+| Switch workspace, 0 selects 10 | **Super + 1–0** |
+| Move a window and follow it | **Super + Shift + 1–0** |
+| Move it and stay here | **Super + Shift + Alt + 1–0** |
+| Cycle workspaces or go back to the last one | **Super + Tab** or **Super + wheel**, add **Shift** to Tab to reverse. **Super + Ctrl + Tab** goes back. |
+| Escape in the app | **Shift + Esc** |
+| Leave app fullscreen, then return to the island | **Esc** |
+
+**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. These are desk preferences. The numbered workspaces hold separate live window arrangements. Moving between them keeps the same application, browser profile, project folder and account. The live split trees and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
+
+On the island, wear the visor with **V**. Use **Shift + E** to type directly on a screen under the pointer. **Super + Shift + arrows** nudges that screen in the camera plane and **Super + F** brings it into flat fullscreen. Removing the visor hides the screens. See [virtual screens](Linux.md#virtual-screens) for mouse gestures.
+
+**Super + A / C / X / V** use select all, copy, cut and paste within an app's private clipboard. The built-in Terminal, Codex CLI and OpenCode launchers use Ctrl + Shift + C / V for copy and paste and skip select all and cut. Each client keeps its own clipboard.
+
+## Focus
+
+**Super + P** and the moon in the dock toggle Focus. The game pauses island motion, 3D drawing, physics, radio and in-game media, mutes the game mixer and scales down its 3D targets. Native windows keep their full 2D resolution, input and audio. The desktop can skip redraws when nothing changes. Inactive workspaces get slower animation callbacks and skip image transfers. Background tasks, agent messages, notifications and autosaves continue.
+
+Minimizing the last window in Focus opens the launcher without waking the island. Esc from an empty launcher, leaving the desktop or entering a 3D activity restores the island. The scene remains in memory to avoid a reload. **Save in your apps before quitting Puffin Bay.** Quitting ends the nested Linux sessions.
+
+This is a subset of Omarchy's desktop controls. The third layout is Puffin Bay's grid. Physical monitor routing, scrolling layouts, grouped tabs, scratchpads and OS power actions remain outside this nested desktop. See [measurements and reproduction](LinuxPerformance.md#focus-with-live-apps).

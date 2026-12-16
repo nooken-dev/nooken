@@ -20,6 +20,7 @@
 #include <wayland-server-core.h>
 #include <wlr/backend/headless.h>
 #include <wlr/interfaces/wlr_keyboard.h>
+#include <wlr/interfaces/wlr_output.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/pixman.h>
 #include <wlr/types/wlr_buffer.h>
@@ -70,7 +71,8 @@ struct server {
     struct wlr_seat *seat;
     struct wlr_keyboard keyboard;
     bool have_keyboard, focused, mapped_once, painting, failed, destroying;
-    bool minimize_requested;
+    bool minimize_requested, covered, deferred;
+    uint64_t last_frame_ns;
     struct wl_listener new_xdg, decorate, selection, frame, presented;
     struct wl_list windows;
     struct window *main, *top;
@@ -82,11 +84,17 @@ struct server {
     char socket_path[sizeof(((struct sockaddr_un *)0)->sun_path)];
 };
 
-static uint32_t milliseconds(void) {
+static uint64_t monotonic_ns(void) {
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
-    return (uint32_t)(now.tv_sec * 1000 + now.tv_nsec / 1000000);
+    return (uint64_t)now.tv_sec * 1000000000 + now.tv_nsec;
 }
+
+static uint32_t milliseconds(void) {
+    return (uint32_t)(monotonic_ns() / 1000000);
+}
+
+#define COVERED_INTERVAL_NS 100000000ULL
 
 static bool valid_size(int width, int height) {
     return width > 0 && height > 0 && width <= 8192 && height <= 8192 &&
@@ -147,6 +155,17 @@ static void frame(struct wl_listener *listener, void *data) {
     (void)data;
     struct server *s = wl_container_of(listener, s, frame);
     if (s->destroying || !s->main || s->failed) return;
+    // Keep wl_display dispatch running at full speed. Only defer expensive
+    // scene painting and animation callbacks, never input, titles, close or
+    // the initial frame. Headless frame timers are one-shot. Remember a
+    // skipped frame so dispatch() can explicitly service it when due.
+    uint64_t now_ns = monotonic_ns();
+    if (s->covered && s->front && now_ns - s->last_frame_ns < COVERED_INTERVAL_NS) {
+        s->deferred = true;
+        return;
+    }
+    s->deferred = false;
+    s->last_frame_ns = now_ns;
     // wlroots skips undamaged scenes. Frame callbacks pace animations and
     // allow the client to reuse its submitted buffers.
     s->painting = true;
@@ -585,11 +604,26 @@ const char *pb_xauthority(void *server) {
 #endif
 }
 
-int pb_poll(void *server) {
-    struct server *s = server;
+static int dispatch(struct server *s, bool covered) {
     if (!s || s->failed) return -1;
+    s->covered = covered;
+    uint64_t previous = s->last_frame_ns;
     if (wl_event_loop_dispatch(wl_display_get_event_loop(s->display), 0) < 0 &&
         errno != EINTR) s->failed = true;
+    if (!s->failed && s->main && s->front && previous == s->last_frame_ns &&
+        (s->deferred || (!covered && s->output->frame_pending))) {
+        // wlroots 0.17 arms the headless output's next timer *after* the
+        // pixman commit. At 160 Hz a 0.6 ms paint + 6 ms timer misses the
+        // next 6.25 ms game tick. Complete this virtual output's pending
+        // frame at its nominal interval instead, allowing 0.5 ms of jitter.
+        // Never drive idle outputs or send two frames in the same dispatch.
+        uint64_t elapsed = monotonic_ns() - previous;
+        uint64_t interval = 1000000000000ULL / (s->output->refresh > 0 ?
+            s->output->refresh : 60000);
+        if (covered ? elapsed >= COVERED_INTERVAL_NS : s->deferred ||
+                elapsed + 500000 >= interval)
+            wlr_output_send_frame(s->output);
+    }
     wl_display_flush_clients(s->display);
     // A tray app can unmap without destroying its toplevel. Once the host
     // has seen a frame, signal the absence of a mapped window even when the
@@ -598,6 +632,14 @@ int pb_poll(void *server) {
     if (!s->main || !s->front) return 0;
     s->mapped_once = true;
     return 1;
+}
+
+int pb_poll(void *server) {
+    return dispatch(server, false);
+}
+
+int pb_poll_covered(void *server) {
+    return dispatch(server, true);
 }
 
 const unsigned char *pb_frame(void *server, int *width, int *height,

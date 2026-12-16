@@ -15,7 +15,7 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 | Level | Follows you | How to change it |
 | --- | --- | --- |
 | Corner | Folder, name, color, board, notes, Pip chats and agent settings, drafts, desk keys, app set, preferred computer and last work surface | **M → Settings**. The folder is chosen at creation. Create another corner for a different folder. |
-| Computer within a corner | Its own app profiles and live windows, tiled or floating mode, split ratio, recent apps and window placements | Choose a computer on the card. Use the dock or drag a window. |
+| Computer within a corner | Its own app profiles and live windows, Dwindle, Tiled or Floating mode, split ratio, recent apps and window placements | Choose a computer on the card. Use the dock or drag a window. |
 | Numbered app on that computer | A name you choose, its own saved position and whatever that application persists in its profile | **Ctrl + Alt + K → Windows → pencil**. Use **New** to open another instance. |
 | Personal desktop | Existing Personal profiles, separate from the desks | **F8 → Personal apps**. **Back to corner** restores the project desktop. |
 | Linux account | Credentials for CLI tools, filesystem access, installed tools and machine resources | Outside the corner. Overlapping folder locations refer to the same underlying files. |
@@ -24,7 +24,7 @@ Linux and the high-refresh development build, evaluated 16 December 2026
 
 ![Settings showing what is shared between desks, which profiles are local and what uses the Linux account](../evidence/desktop/corner-settings.png)
 
-**One saved set per corner.** Browse opens Firefox. Research pairs it with Mousepad, Develop pairs T3 Code with Terminal, and Review pairs Firefox with T3 Code. A custom set holds up to seven app types. Choose Tiled or Floating. Saving a set starts nothing. **Open set** reuses running clients on that computer, starts missing ones and applies the saved layout. Extra windows stay open. A capacity check runs before changing the desktop. Individual application startup can still fail independently.
+**One saved set per corner.** Browse opens Firefox. Research pairs it with Mousepad, Develop pairs T3 Code with Terminal, and Review pairs Firefox with T3 Code. A custom set holds up to ten app types. Choose Dwindle, Tiled or Floating. Saving a set starts nothing. **Open set** reuses running clients on that computer, starts missing ones and applies the saved layout. Extra windows stay open. A capacity check runs before changing the desktop. Individual application startup can still fail independently.
 
 ## Can I find what I left open?
 

@@ -179,7 +179,8 @@ func _header(column: Control) -> void:
     path_label.tooltip_text = Tray.tooltip(path)
     path_label.mouse_filter = Control.MOUSE_FILTER_PASS
     U.button(bar, "Work corners", app.open.bind("projects"), U.FOG, U.INK, "work", 46)
-    U.round_btn(bar, "close", "Close drawer", app.close_all, 46)
+    var on_desktop: bool = app.args.has("return_window") or app.args.has("return_launcher") or app.args.has("return_picker")
+    U.round_btn(bar, "close", "Close drawer", app.back if on_desktop else app.close_all, 46)
 
 func _toolbar(parent: Control) -> void:
     var row := U.row(parent, 9)

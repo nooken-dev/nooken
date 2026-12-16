@@ -48,6 +48,15 @@ def exercise(client, runtime):
         desks = call("workspace")["desks"]
         call("set_workspace", desk=next(d["id"] for d in desks if d["id"] != "personal"))
         state = call("workspace")
+    assert call("workspace")["layout"] == "dwindle"
+    for bad in (False, 0, 11, 1.5):
+        call("set_workspace", True, workspace=bad)
+    call("set_workspace", True, focus_mode="false")
+    for panel in ("launcher", "shortcuts"):
+        assert call("open_panel", panel=panel)["panel"] == panel
+        assert call("workspace")["panel"] == panel
+        call("open_panel", panel="back")
+    assert call("app_set", action="save", apps=["calculator"], layout="dwindle")["layout"] == "dwindle"
     call("set_workspace", browser="firefox", layout="tiled", ratio=.6)
     for invalid in ([], ["unknown"], ["calculator"]*2, ["calculator", False], ["/usr/bin/sh"]):
         call("app_set", True, action="save", apps=invalid)
@@ -71,6 +80,25 @@ def exercise(client, runtime):
     opened = call("app_set", action="open")
     assert opened["complete"] and opened["opened"] == ["calculator"]
     assert [w["id"] for w in call("workspace")["windows"]] == [first["id"]]
+    quiet = call("set_workspace", layout="dwindle", focus_mode=True, ratio=.55)
+    assert quiet["layout"] == "dwindle" and quiet["focus_mode"] and quiet["workspace"] == 1
+    assert call("workspace")["focus_mode"]
+    error = call("place_decor", True, kind="flowers", x=0, z=8)
+    assert "Focus" in error["error"]
+    handle = first["id"]
+    call("window", True, action="move_workspace", window=handle)
+    call("window", True, action="move_workspace", window=handle, workspace=0)
+    call("window", True, action="focus", window=handle, follow=False)
+    assert call("window", action="move_workspace", window=handle, workspace=3)["workspace"] == 3
+    assert call("workspace")["workspace"] == 3
+    assert call("window", action="toggle_float", window=handle)["floating"]
+    assert not call("window", action="toggle_float", window=handle)["floating"]
+    assert call("window", action="fullscreen", window=handle)["fullscreen"]
+    assert not call("window", action="restore", window=handle)["fullscreen"]
+    assert call("window", action="move_workspace", window=handle, workspace=1, follow=False)["workspace"] == 1
+    assert call("workspace")["panel"] == "launcher"
+    assert call("set_workspace", workspace=1, focus_mode=False, layout="tiled")["workspace"] == 1
+    assert not call("workspace")["focus_mode"]
     call("set_lighting", lighting="night")
     call("set_weather", weather="Snow")
     result = call("set_weather", weather="rainy day")

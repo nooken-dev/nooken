@@ -178,7 +178,7 @@ func activate(key:String,dest:="",values:={}):
     if not db.projects.has(key) or not _wake(key):return
     var different:bool=db.active!=key
     # Clear the old navigation trail before reopening the corner's app.
-    if workspaces and app.monitors.is_focused():app.monitors.leave()
+    if workspaces and app.monitors.is_focused():app.monitors.leave(true)
     app.close_all()
     db.active=key
     if workspaces:app.monitors.workspace.select_computer(workspaces.sessions.preferred(key))

@@ -59,6 +59,34 @@ removes its authority file, even when cancelled during startup. Set
 rapid GTK window destruction can produce XCB BadWindow (code 3) messages
 while the window manager handles pending property updates.
 
+## Visible and covered displays
+
+Each private output advertises `PUFFIN_APP_HZ` in the range 30–240 Hz.
+The game uses the current display's refresh at startup unless this variable
+is already set. The library falls back to 60 Hz for an absent or invalid
+value. A client decides how often to produce new content. A faster output
+does not force static pages, video or a busy browser to repaint faster.
+
+On wlroots 0.17 the headless output arms its next timer after the scene
+commit. A 6 ms timer following a 0.6 ms paint misses a 160 Hz game's
+6.25 ms tick. The private output can finish a pending frame on that next
+tick, with a 0.5 ms tolerance for jitter. Idle outputs stay idle.
+
+For each tick, the Linux bridge's `pump` command accepts a mask of fully
+covered windows in the slot argument, with bit `1 << id` per window. Pass
+zero for normal operation. Skip `desktop_frame(id)` only for bits in the
+reply's `covered` mask. Keep those textures cached. Binding and resuming
+require a first frame before a window becomes eligible. The legacy
+`pump(-1)` call and out-of-range masks request no coverage.
+
+Covered, suspended and detached clients still process Wayland events,
+agent activity, title changes, resize requests and close dialogs. The
+optional `pb_poll_covered()` entry point limits scene commits and frame
+callbacks for mapped hidden clients to 10 Hz. The next visible poll wakes
+a deferred frame. The bridge skips pixel access and Godot texture uploads
+while hidden, even with older libraries providing only `pb_poll()`.
+F9 excludes intentional gaps in delivery from the dropped-frame count.
+
 ## Check two independent displays
 
 The optional test needs Python 3 with GTK 3 introspection bindings. It
@@ -94,6 +122,25 @@ The benchmark drives independent GTK windows with animation callbacks.
 CPU time includes the compositor and Python polling loop, excluding the
 GTK child processes. Timings are per poll that delivered at least one
 new buffer across all of the displays. They exclude Godot and the GPU.
+
+The coverage checks use an isolated GTK process. The Python test drives
+a fixed 160 Hz host loop and samples commit counts on either side of each
+interval. The Rust test verifies input, title updates, skipped transfers,
+resize, restore, suspend, detach, rebind and close.
+
+```sh
+export PUFFIN_COMPOSITOR_LIBRARY="$PWD/linux/compositor/build/libpuffin_wayland.so"
+/usr/bin/python3 -B linux/compositor/test_coverage.py "$PUFFIN_COMPOSITOR_LIBRARY"
+cargo test --locked --manifest-path linux/bridge/Cargo.toml --lib \
+  desktop::tests::covered_client_keeps_events_without_pixel_transfers -- --ignored
+```
+
+On 16 December 2026, a 960 × 540 GTK animation on Ubuntu 24.04 under WSL2
+produced 159.5, 9.5 and 160.0 frames/s over consecutive two-second visible,
+covered and restored intervals. Compositor process CPU was 15.2%, 1.5% and
+13.9% of one core. Before the timer adjustment the same fixed-rate loop
+measured 80 frames/s visible. These are compositor measurements only.
+They exclude the GTK process, Godot uploads and physical display timing.
 
 ### Local measurements
 
@@ -152,10 +199,9 @@ when using a custom output directory.
 
 * `pb_poll` dispatches protocol traffic with a zero timeout. Starting a
   new X11 session also performs the local XWM handshake. A private output
-  schedules frames. Clients producing no damage can stay idle. The default
-  rate is 60 Hz. Set `PUFFIN_APP_HZ` to an integer from 30 to 240 to override
-  it. The [WSL development renderer](../../docs/HighRefresh.md) supplies the
-  host display rate. Client and transport limits can reduce actual updates.
+  schedules frames. Clients producing no damage can stay idle. The game
+  and [WSL development renderer](../../docs/HighRefresh.md) supply the
+  display rate as described [above](#visible-and-covered-displays).
 * GTK clients supply Wayland shared-memory buffers. Pixman composites the
   scene into an RGBA8 shared-memory swapchain. The host holds the submitted
   buffer until its successor is ready. `pb_frame` borrows the pixels, with a

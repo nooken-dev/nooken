@@ -56,19 +56,26 @@ func setup(controller, service) -> void:
     set_process(false)
 
 func shutdown() -> void:
+    # A normal quit goes through leave() before the scene exits. Do not
+    # resume the radio, video decoder or PiP on the way out.
+    app.work_focus.shutdown()
     leave()
     set_process(false)
     for id in screens.keys():
         remove_screen(id)
 
 func _changed(_before: String, after: String) -> void:
-    if after: leave()
+    if after:
+        if workspace: workspace.palette.dismiss(false)
+        leave(after in app.work_focus.DESKTOP_PANELS)
+    elif workspace and app.work_focus.active: workspace.check_focus.call_deferred()
     if workspace: workspace.refresh_dock()
 
 func is_focused() -> bool:
     return mode != Mode.WALK
 
 func _focus_out() -> void:
+    if workspace: workspace.keys.reset()
     # Release held keys immediately. A slot may be reused while the game's
     # outer window is inactive, so restore only its exact live client token.
     var token := ""
@@ -80,7 +87,7 @@ func _focus_out() -> void:
 func _focus_in() -> void:
     var token := _return_token
     _return_token = ""
-    if not token or not workspace or mode != Mode.USE or app.mode: return
+    if not token or not workspace or mode != Mode.USE or app.mode or workspace.palette.visible: return
     var info: Dictionary = feeds.info(selected)
     if info.get("token") != token or workspace.hidden(selected) or info.get("minimized",false): return
     if not workspace.belongs(info,workspace.computer): return
@@ -109,10 +116,12 @@ func wearing_visor() -> bool:
 # An app slot keeps its texture and transform even when it has no presence
 # on the island. Only the headset can make a world surface interactive.
 func _in_world(screen: Surface, info: Dictionary) -> bool:
+    if workspace and app.work_focus.active: return false
     if not wearing_visor() or screen.area != app.db.area or flat.visible:
         return false
     if info.get("suspended",false) or (workspace and workspace.showing):
         return false
+    if workspace and workspace.pages.number(screen.id) != workspace.pages.current(): return false
     if workspace and info.get("state") in ["live","starting"] and not workspace.belongs(info,workspace.computer):
         return false
     if mode == Mode.EDIT or (mode == Mode.PICK and screen.id == selected):
@@ -145,6 +154,7 @@ func _restore_screen() -> void:
     spatial.clear()
 
 func _enter(next: Mode, id: int) -> void:
+    if workspace and next != Mode.USE: workspace.set_focus(false)
     _restore_screen()
     if app.mode:
         app.close_all()
@@ -163,7 +173,8 @@ func _enter(next: Mode, id: int) -> void:
     controls.clear()
     if workspace: workspace.refresh_dock()
 
-func leave() -> void:
+func leave(keep_focus := false) -> void:
+    if workspace and not keep_focus: workspace.set_focus(false)
     if mode == Mode.EDIT and workspace:
         var changed := false
         for id: int in _saved:
@@ -182,7 +193,7 @@ func leave() -> void:
     refresh_surfaces()
     if workspace: workspace.refresh_dock()
     lens.restore()
-    app.ui.play.visible = app.mode == ""
+    app.ui.play.visible = app.mode == "" and not app.work_focus.active
     _saved.clear()
 
 func _resize() -> void:
@@ -251,7 +262,7 @@ func open_linux(kind: String, computer := "") -> void:
 
 func cycle_app(direction: int) -> void:
     var live: Array[int] = []
-    var ids: Array[int] = workspace.ids(workspace.computer) if workspace else _local_ids()
+    var ids: Array[int] = workspace.pages.members() if workspace else _local_ids()
     for id in ids:
         if feeds.info(id).get("state") == "live": live.append(id)
     if live.is_empty():
@@ -344,6 +355,7 @@ func bind_window(id: int, token: String) -> Dictionary:
     if not result.has("error"):
         if workspace:
             workspace.forget(id)
+            workspace.pages.bind(id,feeds.info(id).get("computer",""))
             workspace.places.bind(id)
         else: flat.forget(id)
         screens[id].present(feeds.info(id), feeds.texture(id))
@@ -372,8 +384,10 @@ func focus_screen(id: int, near_view := true) -> void:
         if near_view:
             workspace.open_view(id)
             return
+        workspace.set_focus(false)
         if workspace.hidden(id): feeds.suspend(id,false)
         if not workspace.select_computer(info.get("computer","")): return
+        workspace.pages.reveal(id)
         workspace.remember_focus(id)
     _enter(Mode.USE, id)
     close_up = near_view
@@ -447,6 +461,9 @@ func handle(event: InputEvent) -> bool:
             return false
         if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
             if workspace.dock.dismiss() or workspace.cancel_preview(): return true
+            if workspace.fullscreen_id >= 0 and not event.shift_pressed:
+                workspace.toggle_fullscreen(workspace.fullscreen_id)
+                return true
     if mode == Mode.WALK:
         if not wearing_visor(): return false
         if spatial.busy():
@@ -555,7 +572,7 @@ func _app_input(event: InputEventMouse) -> bool:
         if pressed:
             if hit:
                 focus_screen(hit.id, close_up)
-            else:
+            elif not app.work_focus.active:
                 leave()
         return button != null
     if hit.pixel.x < 0 or screens[selected].state != "live":

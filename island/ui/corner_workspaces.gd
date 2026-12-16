@@ -3,6 +3,7 @@ extends Node
 ## changes the active one. Opening an app or choosing a desk does.
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
+const Tiles = preload("res://desktop/window_tiles.gd")
 const PRESETS = {
     "Browse":["firefox"],
     "Research":["firefox","editor"],
@@ -18,7 +19,7 @@ var _snapshot := []
 var _with_apps := {}
 var _preset_key := ""
 var _chosen: Array = []
-var _tile := true
+var _layout := "dwindle"
 var _preview: VBoxContainer
 var _save_button: Button
 
@@ -100,7 +101,7 @@ func settings(params: Dictionary) -> void:
     var kinds := _set_for(key)
     var group := "Choose apps to open together"
     if kinds:
-        var mode := "Tiled" if project.app_set.tiled else "Floating"
+        var mode := Tiles.saved_mode(project.app_set).capitalize()
         group = _set_label(kinds)+"  ·  "+mode+"  ·  "+" + ".join(kinds.map(func(k):return Apps.choice(k)[1]))
     _setting(shared,"App set",group,"split","Preset","corner_preset",{"key":key})
     _setting(shared,"Desk keys","Customize the nine shortcuts on this corner’s keypads","grid","Keys","keypad",{"corner":key,"edit":true})
@@ -112,7 +113,7 @@ func settings(params: Dictionary) -> void:
     var desk := U.col(root,7)
     U.txt(desk,"On this computer",20,U.DARK,910)
     var layout: Dictionary = db.settings.get("window_layouts",{}).get(owner,{})
-    var mode_text := "Tiled" if layout.get("tiled",false) else "Floating"
+    var mode_text := Tiles.saved_mode(layout).capitalize()
     _setting(desk,space.title(owner),sessions.location(owner)+"  ·  "+mode_text+"  ·  Choose computer","laptop","Desk","corner_desks",{"key":key})
     U.wrap(U.txt(desk,"Your browsers and T3 Code keep separate profiles here. Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
     var note := U.sheet(root,U.SEA,17,15,12,0)
@@ -214,7 +215,7 @@ func preset(params: Dictionary) -> void:
     app.modules.app_library.refresh()
     var project: Dictionary = db.projects[_preset_key]
     _chosen = _set_for(_preset_key)
-    _tile = project.get("app_set",{}).get("tiled",true)
+    _layout = Tiles.saved_mode(project.get("app_set",{}))
     var root = app.ui.window("App set",785,806,project.name+"  ·  Choose what opens together on this corner’s selected desk.")
     _preview = U.col(root,12)
     U.stretch(_preview,true)
@@ -261,9 +262,10 @@ func _redraw() -> void:
         if active: U.glyph(row,"check",16,U.PINE)
     U.txt(_preview,"Window layout",19,U.INK,910)
     var modes := U.row(_preview,9)
-    for tiled in [true,false]:
-        var name_text := "Tiled" if tiled else "Floating"
-        var mode := U.button(modes,name_text,_mode.bind(tiled),U.MINT if tiled == _tile else U.WHITE,U.PINE,"split" if tiled else "copy",46,14,16,17)
+    for layout: String in ["dwindle","tiled","floating"]:
+        var name_text := layout.capitalize()
+        var icon: String = {"dwindle":"dwindle","tiled":"split","floating":"copy"}[layout]
+        var mode := U.button(modes,name_text,_mode.bind(layout),U.MINT if layout == _layout else U.WHITE,U.PINE,icon,46,10,16,17)
         mode.name = "Preset"+name_text
         U.stretch(mode)
     var owner: String = sessions.preferred(_preset_key)
@@ -276,11 +278,11 @@ func _redraw() -> void:
 
 func _use(label: String) -> void:
     _chosen = PRESETS[label].duplicate()
-    _tile = _chosen.size() > 1
+    _layout = "dwindle" if _chosen.size()>1 else "floating"
     _redraw()
 
-func _mode(tiled: bool) -> void:
-    _tile = tiled
+func _mode(layout: String) -> void:
+    _layout = layout
     _redraw()
 
 func _toggle(kind: String) -> void:
@@ -291,16 +293,17 @@ func _toggle(kind: String) -> void:
         return
     _redraw()
 
-func store_set(key: String, kinds: Array, tiled: bool) -> bool:
+func store_set(key: String, kinds: Array, layout: String) -> bool:
+    if layout not in Tiles.MODES: return false
     var before: Dictionary = db.projects[key].duplicate()
-    if kinds: db.projects[key].app_set = {"apps":kinds.duplicate(),"tiled":tiled}
+    if kinds: db.projects[key].app_set = {"apps":kinds.duplicate(),"layout":layout,"tiled":layout!="floating"}
     else: db.projects[key].erase("app_set")
     if db.persist("projects",db.projects): return true
     db.projects[key] = before
     return false
 
 func _save(remove: bool) -> void:
-    if not store_set(_preset_key,[] if remove else _chosen,_tile):
+    if not store_set(_preset_key,[] if remove else _chosen,_layout):
         app.toast(db.warning,"help")
         return
     var title: String = db.projects[_preset_key].name
@@ -321,8 +324,10 @@ func open_web(key: String, links: PackedStringArray, paired: bool) -> bool:
         target.url = links[0]
         if links.size()>1:target.extra_tabs = Array(links.slice(1))
     if paired:
+        if owner!=space.computer and not space.select_computer(owner): return false
         space.set_tiled(true)
-        if not space.launch("editor",owner):return false
+        target.together = true
+        if not space.launch("editor",owner,false,-1,{"together":true}):return false
     return space.launch(browser,owner,false,-1,target)
 
 func _fits(total: int) -> bool:
@@ -342,9 +347,9 @@ func open_set(key: String) -> Array:
     if not _fits(active.size() + missing.size()): return []
     if not studio._wake(key): return []
     studio.activate(key)
-    space.set_tiled(db.project().app_set.tiled)
+    space.set_layout(Tiles.saved_mode(db.project().app_set))
     var opened := []
     for kind in kinds:
-        if not space.launch(kind,owner): break
+        if not space.launch(kind,owner,false,-1,{"together":true}): break
         opened.append(kind)
     return opened

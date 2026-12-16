@@ -179,7 +179,7 @@ func _routes(order: Array) -> void:
         _route_order = (idx+1)%order.size()
         return
 
-func advance(dt: float) -> void:
+func advance(dt: float, animate := true) -> void:
     if not workers: return
     for identity: String in workers.keys():
         var work: Runner = workers[identity]
@@ -191,12 +191,14 @@ func advance(dt: float) -> void:
             if work.retire<=0.:
                 _release(identity)
                 continue
+        # External reports must still expire while the island is paused.
+        if not animate: continue
         if not work.name: _appoint(work)
         if not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         var guest: Dictionary = world.visitors[work.name]
         if _place(work,guest,dt): work.tick(world,guest,minf(dt,.1))
-    if workers: _routes(workers.keys())
+    if animate and workers: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
     return work.source+"   ·   "+db.projects.get(work.project,{}).get("name","Personal")

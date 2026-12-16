@@ -78,6 +78,12 @@ static func native_icon(key: String) -> Texture2D:
             return _textures[key]
     return null
 
+static func file_manager() -> String:
+    for kind: String in _installed:
+        if _installed[kind].get("file_manager",false): return kind
+    return ""
+
+
 static func matches(query: String) -> Array:
     var words := query.strip_edges().to_lower().split(" ",false)
     var result := []

@@ -2,6 +2,8 @@ extends RefCounted
 ## Small monochrome strokes for keyboard and mouse controls, and layered
 ## illustrations for the pocket phone. Rasterized once at 3x for UI scaling.
 const STROKES={
+    "dwindle":"M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM12 4V20M12 12H21M16.5 12V20",
+    "keyboard":"M4 5H20Q22 5 22 7V17Q22 19 20 19H4Q2 19 2 17V7Q2 5 4 5ZM6 9H6.1M10 9H10.1M14 9H14.1M18 9H18.1M6 12H6.1M10 12H10.1M14 12H14.1M18 12H18.1M8 15H16",
     "close":"M6 6L18 18M18 6L6 18",
     "back":"M20 12H4M11 5L4 12L11 19",
     "forward":"M4 12H20M13 5L20 12L13 19",

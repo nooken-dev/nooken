@@ -59,14 +59,16 @@ Open the island before building. Read `puffin_area` and `puffin_build_catalog`, 
 | Tools | Use |
 | --- | --- |
 | `puffin_list_apps`, `puffin_open_app` | Discover Linux GUI apps and game launchers by name or keyword. Open or resume one on a chosen desk. Chrome and Firefox also accept HTTP or HTTPS URLs. |
-| `puffin_workspace`, `puffin_set_workspace` | List desks and windows, switch computers, select a browser, choose tiled or floating windows, and set the split ratio. |
-| `puffin_app_set` | Save a list of app IDs with a tiled or floating layout, or open a work corner’s saved set on its selected desk. |
+| `puffin_workspace`, `puffin_set_workspace` | List desks and windows, switch computers, select a browser, set a layout and ratio, jump to workspace 1–10 or toggle Focus. |
+| `puffin_app_set` | Save a list of app IDs with Dwindle, Tiled or Floating layout, or open a work corner’s saved set on its selected desk. |
 | `puffin_position_window` | Move a window into floating mode and place it inside `work_area`. Optionally request a new width and height. Read `frame` and `content` in the workspace after resizing. |
-| `puffin_window`, `puffin_close_window` | Focus, minimize, maximize, restore, detach, snap or take a window into 3D. Request normal close only when asked. Check for a save prompt in the app. |
+| `puffin_window`, `puffin_close_window` | Focus, minimize, maximize, enter fullscreen, restore, detach, snap, toggle a split, float a window, move to another workspace or take a window into 3D. Request normal close only when asked. Check for a save prompt in the app. |
 | `puffin_move_screen` | Update a visible unfocused screen’s center, pitch, yaw, roll or scale. |
-| `puffin_open_panel` | Open a game panel such as settings, apps or help. Use `back` or `island` to return. |
+| `puffin_open_panel` | Open a game panel such as settings, apps, launcher, shortcuts or help. Use `back` or `island` to return. |
 | `puffin_ui`, `puffin_control` | Inspect and activate supported game buttons, sliders and app search with the player's session permission. |
 | `puffin_activity`, `puffin_notify` | Animate a worker or send a brief status to the player without taking keyboard focus. |
+
+To arrange a quiet desk, use `puffin_set_workspace` with `{"layout":"dwindle","workspace":2,"focus_mode":true}`. Read `puffin_workspace` to find window IDs. Use `puffin_window` with `action` set to `toggle_split`, `toggle_float`, a direction such as `focus_right` or `move_up`, or `move_workspace` with `workspace` and an optional `follow` boolean. Moving a window keeps its computer and profile. An empty workspace shows Launcher. The player can resume the island with **Super + P** or you can send `{"focus_mode":false}`.
 
 For example, to open Chrome beside an editor, call `puffin_list_apps` with `{"query":"chrome"}`, `puffin_open_app` with `{"app":"chrome"}`, then `puffin_set_workspace` with `{"layout":"tiled","ratio":0.6}`. Check `puffin_workspace` for the window to finish starting. Use the window ID for actions on an app and the numbered screen for 3D positioning. `new_window=true` starts another instance with its own browser profile. When refreshing the launcher, send `refresh=true` once, then poll without it until `pending` is false. Follow `next_offset` on paginated results.
 

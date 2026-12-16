@@ -30,6 +30,8 @@ var _resize_ok := false
 var _title_scale := 1.
 var _header := BAR
 var _drag := false
+var _drag_button := MOUSE_BUTTON_LEFT
+var _frameless := false
 var _edge := Vector2.ZERO
 var _start := Vector2.ZERO
 var _from := Rect2()
@@ -203,7 +205,10 @@ func refit() -> void:
     # Reserve enough space for a full app name and its instance number in
     # the smallest ten-tile grid, including when the canvas is downscaled.
     if fixed: _title_scale = minf(_title_scale,allocated.size.x / 304.)
-    _header = roundf(BAR * _title_scale)
+    _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
+    for item: Control in [_choose,_close,_world]: item.visible = not _frameless
+    _minimize.visible = not _frameless and desk.workspace != null
+    _header = 0. if _frameless else roundf(BAR * _title_scale)
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
@@ -221,7 +226,7 @@ func refit() -> void:
     var line := Vector2(GRIP, GRIP + (_header - 30. * unit) * .5)
     var x := frame.x - 35. * unit
     _close.position = line + Vector2(x, 0)
-    _maximize.visible = _resize_ok or desk.workspace != null
+    _maximize.visible = not _frameless and (_resize_ok or desk.workspace != null)
     if _maximize.visible:
         x -= 32. * unit
         _maximize.position = line + Vector2(x, 0)
@@ -237,7 +242,7 @@ func refit() -> void:
     _caption.position = line + Vector2(39. * unit, 0.)
     _caption.size = Vector2(maxf(0., x / unit - 45.), 30.)
     _caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    _caption.visible = _caption.size.x >= 20.
+    _caption.visible = not _frameless and _caption.size.x >= 20.
     _notice.position = Vector2(GRIP + 7., GRIP + _header + 7.)
     _notice.size = Vector2((frame.x - 14.) / unit, 0.)
     for child: Control in get_children():
@@ -285,13 +290,14 @@ func offset_initial(delta: Vector2) -> void:
 
 func _place(at: Vector2) -> void:
     var room := _room()
-    bounds.position = at.round().clamp(Vector2.ONE * MARGIN, room - bounds.size + Vector2.ONE * MARGIN)
+    bounds.position = Vector2.ZERO if _frameless else at.round().clamp(Vector2.ONE * MARGIN, room - bounds.size + Vector2.ONE * MARGIN)
     position = (bounds.position - Vector2.ONE * GRIP) / density
     display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
 
 func _draw() -> void:
     var panel := Rect2(Vector2.ONE * GRIP, bounds.size)
-    draw_style_box(_plate, panel)
+    if _frameless: draw_rect(panel,Color.BLACK)
+    else: draw_style_box(_plate, panel)
     if _texture and source.has_area():
         draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position + panel.position, display_rect.size), Rect2(source))
     if _resize_ok and not _locked():
@@ -337,7 +343,7 @@ func wants_gui(event: InputEventMouse) -> bool:
     return false
 
 func _locked() -> bool:
-    return desk.workspace != null and (desk.workspace.tiled or desk.workspace.zoomed == id)
+    return desk.workspace != null and (desk.workspace.tiles.is_tile(id) or desk.workspace.zoomed == id)
 
 func _edge_at(at: Vector2) -> Vector2:
     if _locked() or not _resize_ok or not bounds.grow(GRIP).has_point(at):
@@ -359,7 +365,7 @@ func handle(event: InputEventMouse) -> bool:
     if _drag:
         if event is InputEventMouseMotion:
             _motion(at)
-        if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+        if event is InputEventMouseButton and event.button_index == _drag_button and not event.pressed:
             _motion(at)
             _drag = false
             if _edge == Vector2.ZERO:
@@ -391,16 +397,20 @@ func handle(event: InputEventMouse) -> bool:
         if bar and event.double_click and _resize_ok:
             _toggle_size()
         else:
-            _drag = true
-            _edge = edge
-            _start = at
-            _grabbing_tile = _locked()
-            _moved = false
-            _free_drag = allocated
-            _from = bounds
-            _preview = bounds
+            begin_drag(at,edge,MOUSE_BUTTON_LEFT)
     # Let Godot update the cursor on motion, without forwarding to Windows.
     return event is InputEventMouseButton
+
+func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
+    _drag = true
+    _drag_button = button
+    _edge = edge
+    _start = at
+    _grabbing_tile = _locked()
+    _moved = false
+    _free_drag = allocated
+    _from = bounds
+    _preview = bounds
 
 func _motion(at: Vector2) -> void:
     var delta := (at - _start).round()

@@ -8,6 +8,7 @@ var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
 var windows=preload("res://core/window_layout.gd").new()
+var work_focus=preload("res://desktop/work_focus.gd").new()
 var stage=preload("res://world/stage.gd").new()
 var ui=preload("res://ui/hud.gd").new()
 var carry=preload("res://core/carry.gd").new()
@@ -146,6 +147,7 @@ func _boot():
     install("tuner","res://ui/tuner.gd")
     install("quick_find","res://ui/quick_find.gd")
     install("crew","res://world/crew.gd")
+    work_focus.setup(self)
     # Resolve saved app IDs before a shortcut or corner can open a profile.
     if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
     get_window().files_dropped.connect(receive_files)
@@ -153,7 +155,10 @@ func _boot():
     initialized=true
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
-        toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
+        if feeds.nested:
+            toast("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts" if monitors.workspace.keys.alternate() else "Super + Space opens Launcher    ·    Super + K shows shortcuts", "keyboard")
+        else:
+            toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
     if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland() and OS.get_environment("PUFFIN_MCP")=="1":
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
@@ -224,13 +229,16 @@ func _process(dt:float):
     if auto_save>18.:
         save()
         auto_save=0.
+    if work_focus.active:
+        modules.crew.advance(dt,false)
+        return
     if power_time>30.:
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
-    var free:bool=not busy and not monitors.is_focused() and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
+    var free:bool=not busy and not monitors.is_focused() and not (feeds.nested and monitors.workspace.palette.visible) and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
-    if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT):
+    if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
         move=Vector2(
             float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
             float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
@@ -293,7 +301,16 @@ func open_desktop():
 func _input(event:InputEvent):
     if not initialized or busy:return
     if is_instance_valid(file_picker) and file_picker.visible:return
+    if feeds.nested:
+        var workspace = monitors.workspace
+        if workspace.keys.handle(event):
+            consume()
+            return
+        if workspace.palette.visible or (work_focus.active and not mode and not monitors.is_focused()):return
     if not mode and feeds.nested and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed:
+        if monitors.workspace.keys.altgr(event):
+            if monitors.is_focused() and monitors.handle(event):consume()
+            return
         if event.alt_pressed and not event.shift_pressed and event.keycode==KEY_A:
             open("app_library")
             consume()
@@ -374,7 +391,7 @@ func _input(event:InputEvent):
             consume()
             return
         if event.echo and key not in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:return
-        if event.ctrl_pressed and event.alt_pressed and key==KEY_K and not event.shift_pressed:
+        if event.ctrl_pressed and event.alt_pressed and key==KEY_K and not event.shift_pressed and (not feeds.nested or not monitors.workspace.keys.altgr(event)):
             modules.quick_find.toggle()
             consume()
             return
@@ -539,6 +556,7 @@ func consume():
 
 func _unhandled_input(event:InputEvent):
     if not initialized or busy or monitors.is_focused() or mode not in ["","build","camera","wire"]:return
+    if work_focus.active or (feeds.nested and monitors.workspace.palette.visible):return
     if event is InputEventMouseButton and event.pressed:
         match event.button_index:
             MOUSE_BUTTON_RIGHT:
@@ -575,9 +593,11 @@ func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
     if feeds.nested:
         var space = monitors.workspace
-        if page in ["quick_find","codex_tasks","window_name","app_library"] and monitors.is_focused():
+        if page in work_focus.RETURN_PANELS and (monitors.is_focused() or (work_focus.active and not mode)):
             params=params.duplicate()
-            if monitors.mode==monitors.Mode.USE:
+            if not monitors.is_focused():
+                params.return_launcher=true
+            elif monitors.mode==monitors.Mode.USE:
                 params.return_window=feeds.info(monitors.selected).get("token","")
                 params.return_flat=monitors.close_up
             elif monitors.mode==monitors.Mode.PICK:params.return_picker=space.computer
@@ -640,11 +660,13 @@ func _navigate(page:String,params:Dictionary):
     if was=="camera":
         stage.free_cam=false
     if was=="storage":stage.open_case("")
+    if work_focus.active and page and page not in work_focus.DESKTOP_PANELS:
+        monitors.workspace.set_focus(false)
     mode=page
     args=params
     # Native work surfaces cover the whole window. Keep the simulation and
     # sound running but save GPU time while the world is out of sight.
-    get_viewport().disable_3d=mode in ["browser","editor","t3","reader","cinema","table","web_photo"]
+    get_viewport().disable_3d=work_focus.active or mode in ["browser","editor","t3","reader","cinema","table","web_photo"]
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
@@ -671,9 +693,12 @@ func _navigate(page:String,params:Dictionary):
             if mode==page:modules.studio.remember(mode,args)
 
 func back():
-    if mode in ["quick_find","codex_tasks","window_name","app_library"] and feeds.nested and (args.has("return_window") or args.has("return_picker")):
+    if mode in work_focus.RETURN_PANELS and feeds.nested and (args.has("return_window") or args.has("return_picker") or args.has("return_launcher")):
         var from=args
         close_all()
+        if from.has("return_launcher"):
+            monitors.workspace.palette.open()
+            return
         if from.has("return_picker"):
             monitors.workspace.pick(from.return_picker)
             return
@@ -706,7 +731,7 @@ func _arrival(_message:String,glyph:String):
     if now-_last_arrival<1600:return
     _last_arrival=now
     if not sound.deck.media:sound.cue("notification")
-    if not db.hand and not carry.dragging:stage.player.gesture("message")
+    if not work_focus.active and not db.hand and not carry.dragging:stage.player.gesture("message")
 
 func toast(text:String,glyph:="check"):
     if is_instance_valid(ui) and ui.is_inside_tree():ui.toast(text,glyph)

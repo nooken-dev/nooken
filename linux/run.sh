@@ -113,7 +113,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -146,10 +146,14 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
-    --test-apps|--test-controls)
+    --test-apps|--test-controls|--test-shortcuts|--test-focus)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-      if [[ $suite == --test-apps ]]; then
+      if [[ $suite == --test-focus ]]; then
+        opts+=(--script res://qa/work_focus_test.gd --audio-driver Dummy)
+      elif [[ $suite == --test-shortcuts ]]; then
+        opts+=(--script res://qa/desktop_shortcuts.gd --audio-driver Dummy)
+      elif [[ $suite == --test-apps ]]; then
         command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-apps." >&2; exit 2; }
         opts+=(--script res://qa/installed_apps.gd --audio-driver Dummy)
       else
@@ -213,6 +217,10 @@ if [[ ${mode:-} == --walk ]]; then
     esac
     shift
   done
+fi
+if [[ ${suite:-} == --test-shortcuts && ${1:-} == --work-ultra ]]; then
+  user_args+=("$1")
+  shift
 fi
 if [[ ${suite:-} == --test-corners ]]; then
   # Restart the real engine on the same disposable island. An in-memory
