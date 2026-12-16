@@ -1,0 +1,205 @@
+//! Desktop IDs are opaque. Keep executable paths, arguments and working
+//! directories on the Linux side, including when using the Windows presenter.
+use super::catalog::{self, Entry};
+use rustix::fs::{Access, AtFlags, CWD, accessat};
+use serde_json::{Value, json};
+use std::{
+    path::Path,
+    process::Command,
+    thread::{self, JoinHandle},
+};
+
+pub(super) fn installed_id(kind: &str) -> bool {
+    kind.strip_prefix("xdg-").is_some_and(|id| {
+        id.len() == 32
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+}
+
+type Scan = Result<Vec<Entry>, String>;
+
+#[derive(Default)]
+pub(super) struct Registry {
+    entries: Vec<Entry>,
+    revision: u64,
+    scanning: Option<JoinHandle<Scan>>,
+    error: Option<String>,
+}
+
+impl Drop for Registry {
+    fn drop(&mut self) {
+        // Finish the bounded scanner before Godot unloads the extension.
+        if let Some(scan) = self.scanning.take() {
+            let _ = scan.join();
+        }
+    }
+}
+
+impl Registry {
+    /// One scan per picker open. Polling never starts a worker or retransmits
+    /// icons while a scan is running. Reopening can use the previous results.
+    pub(super) fn query(&mut self, refresh: bool, known: &str) -> Value {
+        if let Some(scan) = self.scanning.take_if(|scan| scan.is_finished()) {
+            match scan.join() {
+                Ok(Ok(entries)) => {
+                    if self.entries != entries {
+                        self.revision += 1;
+                        self.entries = entries;
+                    }
+                    self.error = None;
+                }
+                Ok(Err(error)) => self.error = Some(error),
+                Err(_) => self.error = Some("Could not read installed apps.".into()),
+            }
+        }
+        if refresh && self.scanning.is_none() {
+            self.error = None;
+            match thread::Builder::new()
+                .name("Installed apps".into())
+                .spawn(catalog::scan)
+            {
+                Ok(scan) => self.scanning = Some(scan),
+                Err(_) => self.error = Some("Could not start the installed apps scan.".into()),
+            }
+        }
+        let pending = self.scanning.is_some();
+        let mut response = json!({"pending": pending, "revision": self.revision});
+        // The UI already has this revision, including its decoded icon cache.
+        if (refresh || !pending) && known.parse::<u64>().ok() != Some(self.revision) {
+            response["apps"] = Value::Array(self.entries.iter().map(|entry| {
+                json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon})
+            }).collect());
+        }
+        if let Some(error) = &self.error {
+            response["error"] = json!(error);
+        }
+        response
+    }
+
+    pub(super) fn lookup(&self, kind: &str) -> Result<&Entry, String> {
+        // A launcher or its package can be removed while the picker is open.
+        self.entries
+            .iter()
+            .find(|e| e.kind == kind)
+            .filter(|e| {
+                e.source.is_absolute()
+                    && e.current()
+                    && e.binary.is_absolute()
+                    && e.binary.is_file()
+                    && accessat(CWD, &e.binary, Access::EXEC_OK, AtFlags::EACCESS).is_ok()
+                    && e.cwd
+                        .as_deref()
+                        .is_none_or(|dir| dir.is_absolute() && dir.is_dir())
+            })
+            .ok_or_else(|| {
+                "This app is unavailable. Reopen the app picker to refresh installed apps.".into()
+            })
+    }
+}
+
+pub(super) fn command(entry: &Entry) -> Result<Command, String> {
+    // GApplication and other single-instance clients must register against a
+    // private bus. Executable and argv come only from local desktop metadata.
+    let dbus = Path::new("/usr/bin/dbus-run-session");
+    if !dbus.is_file() {
+        return Err("Install dbus-run-session to open installed apps.".into());
+    }
+    let mut command = Command::new(dbus);
+    command
+        .arg("--")
+        .arg(&entry.binary)
+        .args(&entry.args)
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .env_remove("DBUS_STARTER_ADDRESS")
+        .env_remove("DBUS_STARTER_BUS_TYPE");
+    Ok(command)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        fs,
+        os::unix::fs::PermissionsExt,
+        sync::mpsc,
+        time::{Duration, Instant},
+    };
+
+    fn fixture(root: &Path) -> Entry {
+        Entry {
+            kind: "xdg-0123456789abcdef0123456789abcdef".into(),
+            name: "Notebook".into(),
+            terms: "open notes".into(),
+            icon: "icon".into(),
+            source: root.join("launcher.desktop"),
+            source_stamp: None,
+            binary: root.join("app"),
+            args: vec!["$HOME; a single literal argument".into()],
+            cwd: Some(root.to_owned()),
+        }
+    }
+
+    #[test]
+    fn pending_polls_skip_icons_and_refresh_replaces_the_registry() {
+        let root = tempfile::tempdir().unwrap();
+        let (tx, rx) = mpsc::channel();
+        let mut registry = Registry {
+            entries: vec![fixture(root.path())],
+            revision: 2,
+            scanning: Some(thread::spawn(move || rx.recv().unwrap())),
+            error: None,
+        };
+        // Release the worker before asserting so a failure cannot block Drop.
+        let cached = registry.query(true, "");
+        let known = registry.query(true, "2");
+        let polling = registry.query(false, "2");
+        tx.send(Ok(vec![])).unwrap();
+        assert_eq!(
+            cached,
+            json!({"pending":true, "revision":2, "apps":[{
+                "kind":"xdg-0123456789abcdef0123456789abcdef",
+                "name":"Notebook", "terms":"open notes", "icon":"icon"
+            }]})
+        );
+        assert_eq!(known, json!({"pending":true, "revision":2}));
+        assert_eq!(polling, known);
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while registry
+            .scanning
+            .as_ref()
+            .is_some_and(|scan| !scan.is_finished())
+        {
+            assert!(Instant::now() < deadline);
+            thread::yield_now();
+        }
+        assert_eq!(
+            registry.query(false, "2"),
+            json!({"pending":false, "revision":3, "apps":[]})
+        );
+        assert_eq!(
+            registry.query(false, "3"),
+            json!({"pending":false, "revision":3})
+        );
+    }
+
+    #[test]
+    fn stale_desktop_entries_and_non_executables_are_rejected() {
+        let root = tempfile::tempdir().unwrap();
+        let entry = fixture(root.path());
+        let mut registry = Registry::default();
+        registry.entries.push(entry.clone());
+        std::os::unix::fs::symlink(&entry.binary, &entry.source).unwrap();
+        fs::write(&entry.binary, "test").unwrap();
+        fs::set_permissions(&entry.binary, fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(registry.lookup(&entry.kind).is_ok());
+        fs::remove_file(&entry.source).unwrap();
+        assert!(registry.lookup(&entry.kind).is_err());
+        std::os::unix::fs::symlink(&entry.binary, &entry.source).unwrap();
+        fs::set_permissions(&entry.binary, fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(registry.lookup(&entry.kind).is_err());
+        fs::remove_file(&entry.binary).unwrap();
+        assert!(registry.lookup(&entry.kind).is_err());
+    }
+}

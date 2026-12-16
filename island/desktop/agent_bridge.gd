@@ -2,6 +2,11 @@ extends Node
 ## Private local input for the optional Puffin MCP server. Validate every
 ## operation here as well as in the stdio adapter. No native app data leaves.
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
+const EXTENSIONS := [
+    preload("res://desktop/agent_game.gd"),
+    preload("res://desktop/agent_world.gd"),
+    preload("res://desktop/agent_workspace.gd")
+]
 var game
 var inbox
 var next_poll := 0
@@ -15,6 +20,7 @@ func setup(controller) -> void:
     if not port.open_inbox(): return
     inbox = port
     game = controller
+    if game.modules.has("app_library"): game.install("agent_access","res://desktop/agent_access.gd")
     set_process(true)
     print("Puffin MCP ready")
 
@@ -53,7 +59,8 @@ func _scene() -> Dictionary:
             props.append({"kind":item.kind,"x":item.x,"z":item.z})
             if props.size() == 128: break
     var size: Vector2 = db.dimensions(db.area)
-    return {"screens":screens,"decor":props,"player":{"x":db.player.x,"z":db.player.y},
+    return {"weather":db.settings.get("weather","Clear"),"lighting":db.settings.get("lighting","Day"),
+        "screens":screens,"decor":props,"player":{"x":db.player.x,"z":db.player.y},
         "bounds":{"x":[-size.x,size.x],"z":[-size.y,size.y]}}
 
 const REPORTS := ["think","plan","search","read","carry","edit","command","web","tool","reply","needs_input","ready","failed","idle"]
@@ -75,7 +82,7 @@ func _report(args: Dictionary) -> bool:
     return not info.is_empty() and game.modules.crew.external(info,EVENTS.get(args.status,args.status),true)
 
 func _call_tool(tool, args) -> Dictionary:
-    if not args is Dictionary or not game.initialized or game.busy:
+    if not tool is String or not args is Dictionary or not game.initialized or game.busy:
         return {"error":"Island unavailable."}
     if tool == "puffin_scene" and args.is_empty(): return _scene()
     var desk = game.monitors
@@ -101,6 +108,13 @@ func _call_tool(tool, args) -> Dictionary:
         _report(args)
         game.toast(sender + "   ·   " + NOTICES[status], "agent")
         return {"sent":true}
+    # Non-spatial actions may run while an app has focus. Each extension
+    # validates its arguments and interaction mode, returning {} for other tools.
+    for extension in EXTENSIONS:
+        var result: Dictionary = extension.call_tool(game,tool,args)
+        if result: return result
+    if tool not in ["puffin_move_screen", "puffin_place_decor"]:
+        return {"error":"Invalid tool or arguments."}
     if game.mode or game.carry.source or desk.spatial.busy() or desk.mode not in [desk.Mode.WALK, desk.Mode.USE]:
         return {"error":"Finish the current island action first."}
     var bounds: Vector2 = game.db.dimensions(game.db.area)
@@ -110,7 +124,7 @@ func _call_tool(tool, args) -> Dictionary:
     if tool != "puffin_place_decor" or args.get("kind") not in DECOR or args.size() != 3:
         return {"error":"Invalid tool or arguments."}
     var prop: Dictionary = game.db.create(args.kind, "", Vector2(args.x,args.z))
-    var error: String = game.db.direct_move({"put":[prop]},[])
+    var error: String = game.db.change({"put":[prop]},true,false,false,{"direct":true,"agent":true})
     if error: return {"error":"Placement blocked. Try an open spot on the ground."}
     game.toast("Agent placed %s   ·   Ctrl + Z to undo" % args.kind, "check")
     return {"placed":args.kind,"x":prop.x,"z":prop.z}

@@ -1,0 +1,62 @@
+"""Closed, user-facing controls for the island, avatar and Cove Radio."""
+
+
+def tools(tool):
+    def text(description):
+        return {"type": "string", "minLength": 1, "maxLength": 48, "description": description}
+
+    def switch(description):
+        return {"type": "boolean", "description": description}
+
+    def level(description):
+        return {"type": "integer", "minimum": 0, "maximum": 100, "description": description}
+
+    lighting = text("Day, Sunset, Night or Local time. Local follows the computer clock.")
+    return [
+        tool("puffin_settings", "Read island weather, lighting, graphics, audio levels, radio, "
+             "outfit and headset. Includes available stations, songs, clothing and setting names. "
+             "No personal data or system settings.", {}, [], True),
+        tool("puffin_set_weather", "Change and save island weather immediately, including from a "
+             "focused app. For a rainy day set weather to rain and lighting to day. Weather is "
+             "visible outdoors. Clear stops rain or snow. Names are case-insensitive.",
+             {"weather": text("Clear, Rain or Snow. Also accepts sunny, rainy, rainy day and snowy."),
+              "lighting": lighting}, ["weather"]),
+        tool("puffin_set_lighting", "Change and save the island light or time of day. Does not "
+             "change the system clock or weather. Names are case-insensitive.",
+             {"lighting": lighting}, ["lighting"]),
+        tool("puffin_set_graphics", "Update one or more in-game display settings. Unspecified options "
+             "stay unchanged. Use puffin_settings to check the resulting settings.",
+             {"quality": text("Light, Balanced, High or Ultra."),
+              "focus": switch("Distance blur. Effective at High and Ultra only."),
+              "vsync": switch("Synchronize game frames with the display."),
+              "fullscreen": switch("Toggle the game window's full-screen mode."),
+              "fps": switch("Show the frame rate while exploring."),
+              "wildlife": switch("Show birds, butterflies and fish.")}, []),
+        tool("puffin_set_sound", "Set one or more island audio levels (integer percentages, "
+             "0 is silent), directional sound or the active corner's Workbench typing sound. "
+             "Does not alter the system mixer or listen to input.",
+             {"effects": level("Game actions, including footsteps and typing."),
+              "ambience": level("Sea, birds and weather."),
+              "music": level("Cove Radio volume."),
+              "footsteps": level("Footsteps relative to effects."),
+              "key_level": level("Typing relative to effects."),
+              "directional": switch("Pan sounds according to their location."),
+              "switch": text("Off, Felt, Maple, Porcelain or Ink.")}, []),
+        tool("puffin_radio", "Control Cove Radio. Supply a station or track ID from puffin_settings, "
+             "playback action, position in seconds, or a per-corner preference. Selecting a station "
+             "or song starts playback. A song without a station uses Island mix when needed. "
+             "Use position alone to seek. Playing media takes priority.",
+             {"action": {"type": "string", "enum": ["play", "pause", "next", "previous"]},
+              "station": text("Station ID or name. Choose island, sun, jazz, studio or quiet."),
+              "track": text("Song ID or title. Must belong to the station if both are specified."),
+              "position": {"type": "number", "minimum": 0, "maximum": 86400},
+              "play_at_work": switch("Keep playing while using apps in this corner."),
+              "separate": switch("Keep this corner's station and playhead separate.")}, []),
+        tool("puffin_set_outfit", "Wear a saved look immediately. Supply one or more names from "
+             "puffin_settings, or set visor to show or hide spatial screens. Names ignore case. "
+             "Cannot remove the visor during active spatial interaction.",
+             {"outfit": text("Outfit name, such as Citrus Post or Blueberry."),
+              "hat": text("Headwear, such as Sun hat, Natural or Auto."),
+              "hair": text("Hair color or Auto."), "skin": text("Skin tone or Auto."),
+              "visor": switch("Wear the VR headset to see virtual screens.")}, []),
+    ]

@@ -11,7 +11,7 @@ const APPS := [
     ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
 ]
 const Apps = preload("res://desktop/linux_apps.gd")
-const LINUX_APPS := Apps.APPS
+var _shortcut_grid: GridContainer
 var desk
 var nested := preload("res://desktop/platform.gd").wayland()
 var _launch_name := ""
@@ -197,17 +197,9 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var launch := U.row(page, 8)
     U.stretch(U.txt(launch, "New window" if nested else "Launch on PC", 21, U.DARK, 940))
     U.txt(launch, "Ctrl + F8   ·   Switch apps" if nested else "Calculator opens on this screen", 15, U.SOFT, 750)
-    var grid := U.grid(page, 4, 7)
-    for choice in (LINUX_APPS if nested else APPS):
-        var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
-        U.stretch(tile)
-        tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
-        tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
-        tile.accessibility_name = tile.tooltip_text
-        var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
-        U.fill(slot)
-        U.texture(slot, _icon(choice[2]), 30.).size_flags_horizontal = U.MID
-        U.txt(slot, choice[1], 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
+    _shortcut_grid = U.grid(page, 5 if nested else 4, 7)
+    populate_shortcuts()
+    if nested: desk.app.modules.app_library.refresh()
     var footer := U.row(page, 10)
     if desk.wearing_visor():
         U.stretch(U.button(footer, "Arrange screens", desk.edit, U.PINE, U.WHITE, "move", 47, 14, 17, 18)).name = "ArrangeScreens"
@@ -231,11 +223,35 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     search.grab_focus()
     U.pop(body, Vector2(17, 0))
 
+func populate_shortcuts() -> void:
+    if not is_instance_valid(_shortcut_grid): return
+    var grid := _shortcut_grid
+    U.clear(grid)
+    for choice in (Apps.shortcuts() if nested else APPS):
+        var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
+        U.stretch(tile)
+        tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
+        tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
+        tile.accessibility_name = tile.tooltip_text
+        var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
+        U.fill(slot)
+        U.texture(slot, _icon(choice[2]), 30.).size_flags_horizontal = U.MID
+        U.txt(slot, choice[1], 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
+    if nested:
+        var all := U.button(grid,"All apps",_library,U.MINT,U.PINE,"",68,0,16,16)
+        all.name = "AllApps"
+        all.tooltip_text = "Search all installed Linux apps    Ctrl + Alt + A"
+        U.stretch(all)
+
+func _library() -> void:
+    desk.app.open("app_library",{"owner":desk.workspace.computer,"slot":desk.selected,"new":true,"query":search.text})
+
 func _wear() -> void:
     desk.app.set_visor(true)
     desk.edit()
 
 func _icon(key: String) -> Texture2D:
+    if nested and (key == "chrome" or Apps.desktop_id(key)): return desk.app.ui.badge(key)
     var resource := "res://badges/" + key + ".svg"
     return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
 
@@ -295,7 +311,7 @@ func picker_key(event: InputEventKey) -> bool:
     var options := []
     var index := -1
     for child in list.get_children():
-        if child is Button and not child.disabled:
+        if child is Button and child.has_meta("window_token") and not child.disabled:
             if child.get_meta("window_token") == _cursor:
                 index = options.size()
             options.append(child)
@@ -321,9 +337,12 @@ func _mark_row(button: Button) -> void:
 
 func _submit(_words: String) -> void:
     for child in list.get_children():
-        if child is Button and not child.disabled and (child.get_meta("window_token") == _cursor or list.get_child_count() == 1):
+        if child is Button and child.has_meta("window_token") and not child.disabled and (child.get_meta("window_token") == _cursor or list.get_child_count() == 1):
             _bind(child.get_meta("window_token"))
             return
+    if nested and search.text.strip_edges() and not _filtered():
+        _library()
+        return
     warning("Use ↑ ↓ to choose a window, then press Enter.")
 
 func _rows(reset: bool) -> void:
@@ -335,7 +354,9 @@ func _rows(reset: bool) -> void:
     count.text = "Open windows   ·   %d" % matches.size()
     if not matches:
         var empty := "No matches. Try a different title or app." if search.text else "Open an app below to use it on this screen."
-        U.wrap(U.txt(list, empty, 17, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER))
+        if nested and search.text.strip_edges():
+            U.button(list,"Search all installed apps",_library,U.MINT,U.PINE,"find",48,12,14,16).name = "SearchLibrary"
+        else: U.wrap(U.txt(list, empty, 17, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER))
     var bindings := {}
     for id in desk.screens:
         var info: Dictionary = desk.feeds.info(id)
@@ -354,7 +375,8 @@ func _rows(reset: bool) -> void:
         U.fill(row, 10.)
         var exe := str(item.exe).get_file()
         var key := "laptop"
-        for choice in (LINUX_APPS if nested else APPS):
+        if nested: key = Apps.choice(item.kind)[2]
+        for choice in ([] if nested else APPS):
             if choice[0] == item.get("kind", "") or str(choice[0]) in exe.to_lower() or (choice[0] == "calculator" and "calc" in exe.to_lower()):
                 key = choice[2]
                 break

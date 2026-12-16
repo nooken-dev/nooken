@@ -20,7 +20,20 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Ad
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
-Use a computer on the island and select **Firefox** or **T3 Code**. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. To work in two apps, choose **+ New** on the dock, select **Mousepad**, then choose **Tiled**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+
+### All apps
+
+Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also on the phone, each computer, **F8** and the **+ New** menu. The heading shows where your app will run.
+
+- Search by name or keyword. Press **Enter** for the selected tile. Use **↑ / ↓** for rows, **Alt + ← / →** for columns and **Page Up / Page Down** for pages. **Esc** goes back to your window.
+- **Open or resume** returns to an existing instance on this computer. Choose **New window** or **Shift + Enter** for a separate instance. The **+ New** menu starts in this mode.
+- At the bottom, choose **Google Chrome** or **Firefox** to handle web shortcuts on this computer. Firefox is the initial choice. This affects the phone, **Ctrl + L** on the island, research links and desk keys. The browser keeps its own tab, bookmark, login and cookie data. New Linux profiles start separately from Windows profiles.
+- Open the list again or press **F5** after installing or removing a program. Puffin Bay reads Linux desktop launchers and icons on a background thread. It skips hidden, disabled, terminal-only and unusable entries. The desktop metadata stays in Linux. A selected program runs with the permissions of your Linux account.
+- For a trusted program with no menu entry, choose **Add app → Choose program**, select a Linux executable, name it and click **Add shortcut**. This creates a link under `$XDG_DATA_HOME/puffin-bay/shortcuts` (normally `~/.local/share/puffin-bay/shortcuts`). Remove it from **Add app** to delete the link. The executable stays in place. Custom arguments belong in an installed desktop entry.
+- Press **Ctrl + Alt + K** to jump between live windows, launchers and saved profiles across desks. **M → Set up apps** saves a group, including installed applications. Reinstall or refresh a missing item, or remove its **Unavailable** tile from the set.
+
+### Virtual screens
 
 The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
 
@@ -29,12 +42,12 @@ The headset reveals the selected computer’s live, unminimized screens in the c
 | To | Use |
 | --- | --- |
 | Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the computer name in the dock to switch between running workspaces. |
-| Open the selected computer’s apps | The phone follows this computer. From the island, **Ctrl + L** opens Firefox, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
+| Open the selected computer’s apps | The phone follows this computer. From the island, **Ctrl + L** opens its selected browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
 | Use the original personal profiles | Choose **F8 → Personal apps** or **Personal** in the dock. Use **Back to corner** in the picker to switch back. |
 | Resume a project | **Ctrl + Space** from the island. **Ctrl + Shift + 1–6** jumps straight to an assigned project, even inside an app. |
 | Find another window or a chat | **Ctrl + Alt + K** or **Find** in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
 | Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
-| Open another window | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox and T3 get a separate profile for each additional window. Use tabs inside Firefox to share one profile. |
+| Open another window | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 get a separate profile for each additional window. Browser tabs in a single window share one profile. |
 | Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this computer's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Tiled**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
@@ -50,7 +63,7 @@ The headset reveals the selected computer’s live, unminimized screens in the c
 
 The computer and corner together determine a stable app profile. Moving or renaming a computer keeps its apps. If you reassign it, the old project retains its original profiles under **Saved desk**. Choose them in **M** or assign the computer back. A new project without a computer gets its own **Portable** profile.
 
-Firefox, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. You may need to sign in to new profiles. The original Personal Firefox and T3 profiles stay in place. T3 manages its own projects and conversations. The game does not import Windows conversations or open a project inside T3 on your behalf.
+Firefox, Chrome, T3 Code, Mousepad and Calculator use separate app data for each computer and numbered instance. You may need to sign in to new profiles. The original Personal Firefox and T3 profiles stay in place. T3 manages its own projects and conversations. The game does not import Windows conversations or open a project inside T3 on your behalf.
 
 Terminal, Codex CLI and OpenCode are separate processes started in the selected project directory. A missing folder produces an error. In Personal, they start in a separate Personal directory. Credentials and OS permissions are shared. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. These checks do not constrain independent terminals or T3 sessions.
 
@@ -71,7 +84,7 @@ sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libway
   wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libmpv2 libpulse0 \
   libasound2t64 libdecor-0-plugin-1-cairo libwayland-egl1 libegl1 libgl1-mesa-dri \
   libgl1 mesa-vulkan-drivers vulkan-tools wayland-utils galculator gtk-3-examples \
-  mousepad xfce4-terminal dbus-x11 fonts-dejavu-core fonts-liberation rsync \
+  mousepad xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
   python3-gi gir1.2-gtk-3.0 curl ca-certificates gnupg xz-utils libnss3 libnspr4 \
   libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep
 bash linux/install-agents.sh
@@ -80,6 +93,8 @@ bash linux/install-browser.sh
 bash linux/run.sh --prepare
 bash linux/run.sh --mcp
 ```
+
+For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
 
 Install your normal hardware Vulkan driver on native Linux. The three optional app installers use verified downloads under the current user's home. [T3 Nightly](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261215.6275) runs with Electron's sandbox enabled. [OpenCode](https://github.com/anomalyco/opencode/releases/tag/v2.5.1) and Codex require a login on a fresh machine. Use `opencode auth login` and `codex login`. The [OpenCode configuration](https://opencode.ai/v2/docs/config/) can select a default model. Credentials, test responses and user configuration stay outside this repository.
 
@@ -136,8 +151,12 @@ bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
-GODOT="$HOME/.local/bin/godot" python3 linux/mcp/test_server.py
+bash linux/run.sh --test-apps
+bash linux/run.sh --test-controls
+GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
+
+The native **apps** suite needs Chrome stable, Firefox, Galculator and Xwayland. It opens both browsers on local HTML, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
 
 The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests exclude the Windows-only WebView2 and Workbench integrations.
 
@@ -149,6 +168,10 @@ The optional live check `bash linux/run.sh --test-workspace --agents` sends two 
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Dialogs can be clipped, clipboard contents stay per display, and Xwayland, IME, arbitrary installed applications and transparent OS-wide notification routing remain future work. Apps have the normal Linux user's file permissions. The socket isolates display traffic only.
+Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. The browser uses software rendering inside this compositor. Dialogs can be clipped and clipboard contents stay per display. IME and transparent OS-wide notification routing still need work.
 
-For a standalone desktop, prioritize a shared seat with separate top-level surfaces and popups, explicit focus and clipboard policy, a notification service, and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use the [local MCP tools](../linux/mcp/README.md) for bounded world edits and status notices. New meshes and mechanics go through normal source changes, testing and version control.
+A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
+
+Native Wayland clients are preferred. On compatible builds a private, on-demand [Xwayland server](../linux/compositor/README.md#optional-x11-applications) also handles legacy X11 clients. Some apps need accelerated GLX, desktop portals, a system tray, a specific bus or a different sandbox setup. Single-instance programs may decline a new window. A client that unmaps its only surface has two seconds to remap before the game releases its display. Use the game’s minimize control to keep a window on the dock.
+
+For a standalone desktop, prioritize a shared seat with separate top-level surfaces and popups, explicit focus and clipboard policy, a notification service, and session recovery with saved tile order. Measure DMA-BUF import with synchronization on native Linux before attempting a direct DRM/KMS login session. Use [local MCP tools](../linux/mcp/README.md) for settings, travel, construction, applications, windows and status notices. New meshes and mechanics go through normal source changes, testing and version control.

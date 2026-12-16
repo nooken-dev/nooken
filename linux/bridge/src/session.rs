@@ -1,6 +1,6 @@
 //! Linux app identity and launch settings. A Wayland socket isolates display
 //! traffic, while the profile determines which documents and cookies reopen.
-use super::{LIMIT, application};
+use super::{LIMIT, application, registry::installed_id};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde::Deserialize;
 use std::{
@@ -71,19 +71,23 @@ impl Launch {
                 relative: None,
             }
         };
-        application(&request.kind)?;
+        // The desktop registry must also resolve an installed ID before
+        // launch. A well-formed ID alone never authorizes an executable.
+        if !request.installed() {
+            application(&request.kind)?;
+        }
         if usize::from(request.instance) >= LIMIT {
             return Err("Choose a valid app instance.".into());
         }
         if (request.url.is_none() && !request.extra_tabs.is_empty())
             || request.extra_tabs.len() > 3
-            || request
-                .url
-                .iter()
-                .chain(&request.extra_tabs)
-                .any(|link| request.kind != "firefox" || !web_link(link))
+            || request.url.iter().chain(&request.extra_tabs).any(|link| {
+                !matches!(request.kind.as_str(), "firefox" | "chrome") || !web_link(link)
+            })
         {
-            return Err("Choose an HTTP or HTTPS link without credentials for Firefox.".into());
+            return Err(
+                "Choose an HTTP or HTTPS link without credentials for Firefox or Chrome.".into(),
+            );
         }
         if let Some(relative) = &request.relative
             && (request.kind != "editor"
@@ -153,13 +157,17 @@ impl Launch {
         }
     }
 
+    pub(super) fn installed(&self) -> bool {
+        installed_id(&self.kind)
+    }
+
     fn uses_terminal(&self) -> bool {
         matches!(self.kind.as_str(), "terminal" | "codex" | "opencode")
     }
 
     fn reuse(&self, other: &Self) -> bool {
         self.url.is_none()
-            && matches!(self.kind.as_str(), "firefox" | "t3")
+            && matches!(self.kind.as_str(), "firefox" | "chrome" | "t3")
             && self.kind == other.kind
             && self.computer == other.computer
             && self.instance == other.instance
@@ -195,11 +203,17 @@ impl Launch {
     }
 
     fn profile(&self, data: &Path) -> Option<PathBuf> {
-        if self.computer.is_empty() && self.instance == 0 {
+        // Chrome must never hand Personal launches to the desktop browser.
+        // Installed apps get their own XDG directories even on Personal.
+        if self.computer.is_empty()
+            && self.instance == 0
+            && self.kind != "chrome"
+            && !self.installed()
+        {
             return None;
         }
         // Object IDs can contain separators, Unicode and arbitrary project names.
-        // Only the fixed-length digest and allowlisted app enter the pathname.
+        // Only the digest and a fixed app kind or validated desktop ID enter the path.
         let digest = blake3::hash(self.computer.as_bytes()).to_hex();
         Some(
             data.join("puffin-bay/sessions")
@@ -240,21 +254,6 @@ impl Launch {
             command.current_dir(home);
         }
         command.args(args);
-        if let Some(url) = &self.url {
-            // Mixing -url and -new-tab during a cold start can produce two
-            // toplevels. Repeated -url keeps the set in one tab strip.
-            command.arg("-url").arg(url);
-            for next in &self.extra_tabs {
-                command.arg("-url").arg(next);
-            }
-        }
-        if let (Some(folder), Some(relative)) = (&self.folder, &self.relative) {
-            // Apply the drawer's registered-project, link, file and privacy
-            // checks immediately before handing the absolute path to Mousepad.
-            let path = crate::drawer::project_text(root, folder, relative)
-                .map_err(std::io::Error::other)?;
-            command.arg("--").arg(path);
-        }
         let qa = std::env::var_os("PUFFIN_WORKSPACE_QA")
             .filter(|p| !p.is_empty())
             .or_else(|| std::env::var_os("PUFFIN_WAYLAND_QA").filter(|p| !p.is_empty()))
@@ -264,7 +263,23 @@ impl Launch {
             .map(|p| p.join("data"))
             .or_else(dirs::data_dir)
             .ok_or_else(|| std::io::Error::other("No Linux data directory."))?;
-        self.set_profile(command, &data, qa.as_deref())
+        self.set_profile(command, &data, qa.as_deref())?;
+        // Chrome takes positional URLs after its options. Firefox keeps all
+        // pages in one tab strip when each URL has its own -url option.
+        for url in self.url.iter().chain(&self.extra_tabs) {
+            if self.kind == "firefox" {
+                command.arg("-url");
+            }
+            command.arg(url);
+        }
+        if let (Some(folder), Some(relative)) = (&self.folder, &self.relative) {
+            // Apply the drawer's registered-project, link, file and privacy
+            // checks immediately before handing the absolute path to Mousepad.
+            let path = crate::drawer::project_text(root, folder, relative)
+                .map_err(std::io::Error::other)?;
+            command.arg("--").arg(path);
+        }
+        Ok(())
     }
 
     fn set_profile(
@@ -331,7 +346,7 @@ impl Launch {
                     .env("XDG_CACHE_HOME", profile.join("cache"))
                     .env("T3CODE_HOME", profile.join("state"));
             }
-            "editor" | "calculator" => {
+            kind if matches!(kind, "editor" | "calculator" | "chrome") || self.installed() => {
                 // A fresh desktop may have no GTK services to create this
                 // parent before Galculator calls mkdir on its own subfolder.
                 directory(&profile.join("config"))?;
@@ -343,6 +358,40 @@ impl Launch {
                     .env("XDG_DATA_HOME", profile.join("data"))
                     .env("XDG_CACHE_HOME", profile.join("cache"))
                     .env("GSETTINGS_BACKEND", "keyfile");
+                // Preserve discovery of the user's installed Flatpaks even
+                // with an isolated XDG_DATA_HOME for the app itself.
+                if self.installed() && std::env::var_os("FLATPAK_USER_DIR").is_none() {
+                    command.env("FLATPAK_USER_DIR", data.join("flatpak"));
+                }
+                if kind == "chrome" || self.installed() {
+                    command.env("XDG_STATE_HOME", profile.join("state"));
+                    if qa.is_some() {
+                        // Some applications also use dotfiles directly in HOME.
+                        let home = profile.join("home");
+                        directory(&home)?;
+                        command
+                            .env("HOME", &home)
+                            .env("PWD", &home)
+                            .current_dir(home);
+                    }
+                }
+                if kind == "chrome" {
+                    let mut option = OsString::from("--user-data-dir=");
+                    option.push(profile.join("chrome"));
+                    command.env_remove("CHROME_USER_DATA_DIR").arg(option);
+                    if let Some(base) = qa {
+                        command
+                            .stderr(Stdio::null())
+                            .args(["--disable-sync", "--disable-background-networking"]);
+                        let fixture = base.join("page.html");
+                        if self.url.is_none()
+                            && fixture.is_file()
+                            && let Ok(url) = url::Url::from_file_path(fixture)
+                        {
+                            command.arg(url.as_str());
+                        }
+                    }
+                }
             }
             _ => {}
         }
@@ -401,7 +450,7 @@ mod tests {
 
     #[test]
     fn reuse_only_matching_single_instance_clients() {
-        for kind in ["t3", "firefox"] {
+        for kind in ["t3", "firefox", "chrome"] {
             let first = scoped(kind, "a", 0);
             assert!(first.reuse(&first));
             assert!(!first.reuse(&scoped(kind, "a", 1)));
@@ -435,6 +484,86 @@ mod tests {
             .find(|(key, _)| *key == name)?
             .1
             .map(PathBuf::from)
+    }
+
+    #[test]
+    fn chrome_and_installed_apps_scope_personal_and_computer_data() {
+        let qa = tempfile::tempdir().unwrap();
+        let data = qa.path().join("data");
+        let mut used = std::collections::BTreeSet::new();
+        let fixture = qa.path().join("page.html");
+        fs::write(&fixture, "test").unwrap();
+        for kind in ["chrome", "xdg-0123456789abcdef0123456789abcdef"] {
+            for (computer, instance) in [("", 0), ("a", 0), ("b", 0), ("b", 1)] {
+                let launch = scoped(kind, computer, instance);
+                let profile = launch.profile(&data).unwrap();
+                assert!(used.insert(profile.clone()));
+                let mut cmd = Command::new("app");
+                launch
+                    .set_profile(&mut cmd, &data, Some(qa.path()))
+                    .unwrap();
+                for key in [
+                    "HOME",
+                    "XDG_CONFIG_HOME",
+                    "XDG_DATA_HOME",
+                    "XDG_CACHE_HOME",
+                    "XDG_STATE_HOME",
+                ] {
+                    assert!(env(&cmd, key).unwrap().starts_with(&profile));
+                }
+                if kind == "chrome" {
+                    let dir = format!("--user-data-dir={}", profile.join("chrome").display());
+                    assert!(cmd.get_args().any(|a| a == dir.as_str()));
+                    assert_eq!(
+                        cmd.get_args().last().unwrap(),
+                        url::Url::from_file_path(&fixture).unwrap().as_str()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn chrome_links_require_a_free_profile_and_skip_the_qa_homepage() {
+        let qa = tempfile::tempdir().unwrap();
+        fs::write(qa.path().join("page.html"), "test").unwrap();
+        let (exe, args, ..) = application("chrome").unwrap();
+        assert_eq!(exe, "google-chrome-stable");
+        for option in [
+            "--ozone-platform=wayland",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ] {
+            assert!(args.contains(&option));
+        }
+        let link = "https://example.org/a?query=$HOME";
+        let tab = "http://localhost:8080/second";
+        let valid = json!({"kind":"chrome","url":link,"extra_tabs":[tab]});
+        let mut launch = Launch::parse(&valid.to_string()).unwrap();
+        let previous = Launch::parse("chrome").unwrap();
+        assert_eq!(
+            launch
+                .select([("existing", &previous)].into_iter())
+                .unwrap(),
+            None
+        );
+        assert_eq!(launch.instance, 1);
+        assert_eq!(launch.title(tab, "Chrome"), "Chrome");
+        let mut cmd = Command::new(exe);
+        launch
+            .set_profile(&mut cmd, &qa.path().join("data"), Some(qa.path()))
+            .unwrap();
+        assert!(
+            !cmd.get_args()
+                .any(|arg| arg.to_string_lossy().contains("page.html"))
+        );
+        for invalid in [
+            json!({"kind":"chrome","extra_tabs":[tab]}),
+            json!({"kind":"chrome","url":link,"extra_tabs":["--user-data-dir=/tmp"]}),
+            json!({"kind":"chrome","url":link,"extra_tabs":[tab,tab,tab,tab]}),
+        ] {
+            assert!(Launch::parse(&invalid.to_string()).is_err());
+        }
     }
 
     #[test]
@@ -492,7 +621,7 @@ mod tests {
     }
 
     #[test]
-    fn firefox_only_accepts_web_links_without_credentials_or_commands() {
+    fn browsers_only_accept_web_links_without_credentials_or_commands() {
         for url in [
             json!(null),
             json!(42),
@@ -506,9 +635,10 @@ mod tests {
             json!("http://example.org/ -profile x"),
             json!("http://example.org/\0"),
         ] {
-            let error =
-                Launch::parse(&json!({"kind":"firefox","url":url}).to_string()).unwrap_err();
-            assert!(!error.contains("example.org") && !error.contains("/etc/"));
+            for kind in ["firefox", "chrome"] {
+                let error = Launch::parse(&json!({"kind":kind,"url":url}).to_string()).unwrap_err();
+                assert!(!error.contains("example.org") && !error.contains("/etc/"));
+            }
         }
         for invalid in [
             json!({"kind":"editor","url":"https://example.org/"}),
@@ -713,7 +843,7 @@ mod tests {
         let request = |kind: &str, value: serde_json::Value| {
             Launch::parse(&json!({"kind":kind, "folder":value}).to_string())
         };
-        for kind in ["firefox", "t3", "calculator", "demo", "animation"] {
+        for kind in ["firefox", "chrome", "t3", "calculator", "demo", "animation"] {
             assert!(request(kind, json!(folder)).is_err(), "{kind}");
         }
         let file = base.path().join("file");

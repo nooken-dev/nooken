@@ -285,8 +285,8 @@ const CHAPTERS := [
 const WORKSPACE := {
     "name": "App windows", "badge": "desktop_browser", "icon": "computer", "title": "Work across several windows",
     "tip": "The phone opens apps on the selected computer. Switch desks in the dock or use F8 for Personal apps. Save before quitting the game.",
-    "action": ["Open apps", "linux_apps"],
-    "also": ["Firefox", "browser"],
+    "action": ["All apps", "app_library"],
+    "also": ["Browser", "browser"],
     "extra": ["T3 Code", "t3"],
     "keys": [
         ["New", "Add an app or a separate browser profile."],
@@ -325,19 +325,19 @@ const LINUX_TOPICS := {
         ]
     },
     "Browser": {
-        "name":"Firefox", "badge":"browser", "icon":"link", "title":"Pick up your browser again",
-        "tip":"Firefox remembers sign-ins on this computer. Use a tab to share a login. A new window from the dock has a separate profile.",
-        "action":["Firefox","browser"], "also":["Find windows","quick_find",{"filter":"Web"}],
+        "name":"Browsers", "badge":"browser", "icon":"link", "title":"Choose a browser for each desk",
+        "tip":"Choose Firefox or Google Chrome in All apps. Set a browser for links on each desk. Tabs share a login, new windows have separate profiles.",
+        "action":["Browser","browser"], "also":["All apps","app_library"],
         "keys":[
-            ["Ctrl + L","On the island, open or resume Firefox."],
-            ["Ctrl + L","In Firefox, select the address bar."],
-            ["Ctrl + T","In Firefox, make a tab in the same profile."],
-            ["Ctrl + D","Bookmark the page inside Firefox."],
+            ["Ctrl + L","On the island, resume your chosen browser."],
+            ["Ctrl + L","In either browser, select the address bar."],
+            ["Ctrl + T","Open a tab in the same profile."],
+            ["Ctrl + D","Bookmark this page in your browser."],
             ["Ctrl + Alt + K","Find a browser by name, title or desk."],
-            ["New","Start another Firefox on this computer."],
+            ["Ctrl + Alt + A","Search installed apps or add a shortcut."],
             ["F8","Choose Personal apps for your original login."],
             ["−","Keep the browser in the dock."],
-            ["Esc","Return to the island and leave Firefox open."]
+            ["Esc","Return to the island. The browser stays open."]
         ]
     },
     "Web tools": {

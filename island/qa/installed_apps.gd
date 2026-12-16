@@ -1,0 +1,234 @@
+extends "res://qa/managed_windows.gd"
+## Only disposable desktop entries, browser profiles and local HTML.
+const Apps = preload("res://desktop/linux_apps.gd")
+var library
+var desktops: String
+
+func finished_scan() -> bool:
+    var deadline := Time.get_ticks_msec() + 10000
+    while library.pending and Time.get_ticks_msec() < deadline: await pause(.05)
+    await pause(.13)
+    check(not library.pending and not library.problem, "Linux application list refreshed")
+    return not library.pending and not library.problem
+
+func fixture(file: String, label: String, command: String, extra := "") -> void:
+    var handle := FileAccess.open(desktops.path_join(file+".desktop"),FileAccess.WRITE)
+    handle.store_string("[Desktop Entry]\nType=Application\nIcon=galculator\nName="+label+"\nExec="+command+"\n"+extra)
+    handle.close()
+
+func type_word(word: String) -> void:
+    for c in word:
+        for pressed in [true,false]:
+            var key := InputEventKey.new()
+            key.keycode = c.to_upper().unicode_at(0)
+            key.physical_keycode = key.keycode
+            key.unicode = c.unicode_at(0)
+            key.pressed = pressed
+            root.push_input(key,true)
+            await process_frame
+
+func manual_shortcut() -> bool:
+    # Use the test computer's file picker and a real, already installed
+    # program. A shortcut must only ever affect this scratch data home.
+    if OS.get_data_dir()!=output.path_join("data"):
+        check(false,"Refuse a persistent shortcut outside the disposable profile")
+        return false
+    if not await tap_named(game.ui,"ManageShortcuts"): return false
+    if not await tap_named(game.ui,"SelectProgram"): return false
+    var picker: FileDialog = game.file_picker
+    check(picker.visible,"Open a player-controlled Linux file chooser")
+    picker.hide()
+    picker.file_selected.emit("/usr/bin/galculator")
+    var field: LineEdit = game.ui.overlay.find_child("ShortcutName",true,false)
+    field.text = "My pocket calculator"
+    await pause(.2)
+    await shot("shortcut")
+    if not await tap_named(game.ui,"AddShortcut"): return false
+    if not await finished_scan():return false
+    var custom := Apps.matches("my pocket calculator")
+    if custom.size()!=1:
+        check(false,"Manual shortcut joins All apps")
+        return false
+    var kind: String = custom[0][0]
+    await type_word("pocket")
+    await keyboard(KEY_ENTER)
+    var id := await ready_slot(kind,"shore")
+    if id<0:return false
+    check(Apps.desktop_id(kind) and feeds.texture(id)!=null,"Chosen executable opens inside its own game display")
+    feeds.close_app(id)
+    await pause(.45)
+    game.open("app_library",{"owner":"shore"})
+    await pause(.3)
+    if not await tap_named(game.ui,"ManageShortcuts"): return false
+    if not await tap_named(game.ui,"RemoveShortcut"): return false
+    if not await tap_named(game.ui,"BackToApps"): return false
+    if not await finished_scan(): return false
+    check(not Apps.available(kind) and FileAccess.file_exists("/usr/bin/galculator"),"Removing a private shortcut leaves the installed program intact")
+    return true
+
+func run_desks():
+    library = game.modules.app_library
+    desktops = output.path_join("data/applications")
+    if OS.get_environment("XDG_DATA_HOME") != desktops.get_base_dir():
+        check(false,"Refuse to edit anything outside the QA desktop")
+        return
+    DirAccess.make_dir_recursive_absolute(desktops)
+    if not await finished_scan(): return
+    check(Apps.available("chrome") and Apps.native_icon("chrome") != null, "Linux Chrome with its desktop icon")
+    check(Apps.available("firefox") and Apps.entries().filter(func(a):return a[0] == "chrome").size() == 1,"Both browsers, no duplicate Chrome")
+    game.open("computer",{"id":"shore"})
+    await pause(.32)
+    if not await tap_named(game.ui,"OpenMonitors"):return
+    if not await finished_scan():return
+    check(game.mode == "app_library" and library._owner == "shore","All apps belongs to the selected desk")
+    await shot("apps")
+    if not await manual_shortcut(): return
+    if not await tap_named(game.ui,"DefaultChrome"):return
+    check(space.browser("shore") == "chrome" and space.browser("") == "firefox","Browser preference stays with one desk")
+    if not await tap_named(game.ui,"App_chrome"):return
+    var chrome := await ready_slot("chrome","shore")
+    if chrome < 0:return
+    check(await title_has(chrome,"Puffin ready"),"Game opens native Chrome on the local page")
+    await shot("chrome")
+    var center: Vector2 = Vector2(desk.screens[chrome].pixels)*.5
+    await hit(desk.point_for(chrome,center))
+    await keyboard(KEY_O)
+    await keyboard(KEY_K)
+    check(await title_has(chrome,"Puffin input ok",3.),"Mouse and text input reach Chrome's page")
+    await keyboard(KEY_ENTER)
+    check(await title_has(chrome,"Puffin second",3.),"Chrome navigates to the next local page")
+    await hit(desk.point_for(chrome,center),MOUSE_BUTTON_WHEEL_DOWN)
+    check(await title_has(chrome,"Puffin scrolled",3.),"Chrome scroll changes the underlying page")
+    var token: String = feeds.info(chrome).token
+    if not await tap_named(space,"Window"+str(chrome)):return
+    check(space.hidden(chrome),"Chrome minimizes to the shelf")
+    game.open("phone")
+    await pause(.34)
+    if not await tap_named(game.ui,"PhoneWeb"):return
+    check(desk.selected == chrome and feeds.active == chrome and feeds.info(chrome).token == token,"Phone resumes the same Chrome session")
+    for down in [true,false]:
+        var chord := InputEventKey.new()
+        chord.keycode = KEY_A
+        chord.physical_keycode = KEY_A
+        chord.ctrl_pressed = true
+        chord.alt_pressed = true
+        chord.pressed = down
+        root.push_input(chord,true)
+        await process_frame
+    if not await finished_scan(): return
+    check(game.mode=="app_library" and library._owner=="shore" and not library._extra,"Ctrl + Alt + A opens this desk's launcher from Chrome")
+    await keyboard(KEY_ESCAPE)
+    await pause(.22)
+    check(feeds.active==chrome and feeds.info(chrome).token==token,"Esc from All apps restores Chrome's keyboard focus")
+    await keyboard(KEY_ESCAPE)
+    await pause(.22)
+    await keyboard(KEY_L,true)
+    await pause(.3)
+    check(feeds.active==chrome and feeds.info(chrome).token==token and space.all_windows().size()==1,"Ctrl + L on the island reuses this desk's chosen browser")
+    if not await tap_named(space,"NewWindow"):return
+    if not await tap_named(space,"NewFirefox"):return
+    var firefox := await ready_slot("firefox","shore")
+    if firefox < 0:return
+    check(await title_has(firefox,"Puffin ready"),"Firefox is still a separate browser")
+    if not await tap_named(space,"TileWindows"):return
+    await pause(.5)
+    check(space.views[firefox].visible and space.views[chrome].visible,"The two browsers tile together")
+    await shot("browsers")
+    if not await tap_named(space,"NewWindow"):return
+    # A background worker can finish while the launcher is open. That
+    # refreshes the shelf, and should leave the current choice untouched.
+    var picker = space.dock.menu
+    space.dock._unread += 1
+    space.dock.refresh()
+    await pause(.12)
+    check(is_instance_valid(picker) and space.dock.menu==picker,"A background status change leaves the new-window chooser open")
+    space.dock._unread -= 1
+    space.dock.refresh()
+    if not await tap_named(space,"NewAllApps"):
+        await shot("missing-new-apps")
+        return
+    if not await finished_scan():return
+    check(library._extra and library._owner=="shore","Dock All apps creates a new window here")
+    await keyboard(KEY_ESCAPE)
+    await pause(.2)
+    check(feeds.active == firefox and desk.selected == firefox,"Escape returns to the exact app")
+    await keyboard(KEY_F8)
+    await pause(.32)
+    if not await tap_named(desk.controls.root,"AllApps"):return
+    if not await finished_scan():return
+    check(library._extra,"F8 opens the full launcher")
+    fixture("puffin-launcha","QA Tide Calculator","/usr/bin/galculator","Keywords=lobster;\n")
+    fixture("puffin-launchb","QA Reef Calculator","/usr/bin/env GDK_BACKEND=x11 /usr/bin/galculator","Keywords=mussel;\n")
+    fixture("puffin-hidden","QA Hidden","/usr/bin/galculator","Hidden=true\n")
+    fixture("puffin-missing","QA Missing","/no/such/tool")
+    for i in 12: fixture("item-"+str(i),"Another installed app %02d"%i,"/usr/bin/galculator")
+    if not await tap_named(game.ui,"RefreshApps"):return
+    if not await finished_scan():return
+    check(Apps.matches("QA Hidden").is_empty() and Apps.matches("QA Missing").is_empty(),"Unavailable desktop entries are omitted")
+    check(library._results.size()>library.PAGE,"New desktop entries appear while playing")
+    if not await tap_named(game.ui,"NextApps"):return
+    check(library._selected >= library.PAGE and library._cards.size() > 0,"Second page of installed apps")
+    await shot("apps-many")
+    await type_word("lobster")
+    if library._results.size()!=1:
+        check(false,"Keyword search selected one installed app")
+        return
+    var kind: String = library._results[0][0]
+    check(Apps.desktop_id(kind) and Apps.native_icon(kind)!=null,"Real launcher icon and opaque desktop ID")
+    await shot("apps-search")
+    await keyboard(KEY_ENTER)
+    var dynamic := await ready_slot(kind,"shore")
+    if dynamic<0:return
+    check(feeds.active==dynamic and feeds.texture(dynamic) != null,"Native app discovered after startup renders inside the game")
+    await keyboard(KEY_7)
+    await pause(.32)
+    await shot("installed")
+    game.open("quick_find",{"query":"tide calculator"})
+    await pause(.35)
+    var palette = game.modules.quick_find
+    check(palette.results.any(func(row):return row.type=="window" and row.kind==kind) and palette.results.any(func(row):return row.type=="launcher" and row.kind==kind),"Quick find sees the launcher and live app")
+    await keyboard(KEY_ESCAPE)
+    await pause(.2)
+    if not await tap_named(space,"Window"+str(dynamic)):return
+    check(space.hidden(dynamic),"Discovered app can minimize")
+    if not await tap_named(space,"Window"+str(dynamic)):return
+    check(feeds.active==dynamic,"Discovered app restores from dock")
+    await keyboard(KEY_ESCAPE)
+    game.open("phone")
+    await pause(.3)
+    if not await tap_named(game.ui,"PhoneApps"):return
+    if not await finished_scan():return
+    await type_word("mussel")
+    if library._results.size()!=1:
+        check(false,"Second dynamic entry searchable")
+        return
+    var reef: String = library._results[0][0]
+    await keyboard(KEY_ENTER)
+    var x11 := await ready_slot(reef,"shore")
+    if x11<0:return
+    check(feeds.texture(x11)!=null and x11!=dynamic,"Legacy X11 and Wayland windows coexist")
+    await keyboard(KEY_9)
+    await pause(.4)
+    await shot("x11")
+    feeds.close_app(dynamic)
+    await pause(.4)
+    game.open("app_library")
+    if not await finished_scan():return
+    DirAccess.remove_absolute(desktops.path_join("puffin-launcha.desktop"))
+    await keyboard(KEY_F5)
+    if not await finished_scan():return
+    check(not Apps.available(kind) and feeds.launch(kind,"shore").has("error"),"Refresh removes a deleted app and rejects a stale ID")
+    check(feeds.launch("xdg-"+"a".repeat(32),"shore").has("error"),"No forged app ID")
+    check(feeds.info(chrome).token==token and await title_has(chrome,"Puffin scrolled",2.),"The first browser session survived every switch")
+    game.close_all()
+    # Re-saving a layout must preserve installed-app references even when a
+    # program is temporarily missing (e.g. a removable development volume).
+    var project: String = game.db.projects.keys()[0]
+    game.db.projects[project].app_set = {"apps":["chrome",kind],"tiled":true}
+    game.open("corner_preset",{"key":project})
+    if not await finished_scan():return
+    if not await tap_named(game.ui,"PresetFloating"):return
+    if not await tap_named(game.ui,"SaveSet"):return
+    var saved: Dictionary = game.db.projects[project].app_set
+    check(saved.apps == ["chrome",kind] and not saved.tiled,"Re-saving a preset preserves references to missing programs")
+    game.close_all()

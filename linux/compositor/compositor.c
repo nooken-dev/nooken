@@ -1,7 +1,8 @@
 // One private, headless Wayland display per in-world monitor.
-// No screen recording, X11 window lookup, global seat or child process control.
+// No screen recording, external window lookup or global seat.
 #define _POSIX_C_SOURCE 200809L
 #include "puffin_wayland.h"
+#include "private_x11.h"
 
 #include <drm_fourcc.h>
 #include <errno.h>
@@ -43,6 +44,11 @@
 struct window {
     struct server *server;
     struct wlr_xdg_toplevel *toplevel;
+    struct wlr_surface *surface;
+#if PB_HAVE_X11
+    struct wlr_xwayland_surface *xsurface;
+    struct wl_listener associate, dissociate, configure, geometry;
+#endif
     struct wlr_scene_tree *tree;
     struct wl_listener map, unmap, commit, destroy;
     struct wl_listener maximize, fullscreen, minimize;
@@ -51,6 +57,11 @@ struct window {
 
 struct server {
     struct wl_display *display;
+    struct wlr_compositor *compositor;
+#if PB_HAVE_X11
+    struct private_x11 *x11;
+    struct wl_listener new_x11;
+#endif
     struct wlr_renderer *renderer;
     struct wlr_allocator *allocator;
     struct wlr_output *output;
@@ -135,7 +146,7 @@ static void presented(struct wl_listener *listener, void *data) {
 static void frame(struct wl_listener *listener, void *data) {
     (void)data;
     struct server *s = wl_container_of(listener, s, frame);
-    if (!s->main || s->failed) return;
+    if (s->destroying || !s->main || s->failed) return;
     // wlroots skips undamaged scenes. Frame callbacks pace animations and
     // allow the client to reuse its submitted buffers.
     s->painting = true;
@@ -155,14 +166,20 @@ static void update_focus(struct server *s) {
     bool active = s->top && s->focused;
     struct window *win;
     wl_list_for_each(win, &s->windows, link) {
-        if (!win->toplevel->base->surface->mapped) continue;
+        if (!win->surface->mapped) continue;
         bool activate = active && win == s->top;
+#if PB_HAVE_X11
+        if (win->xsurface) {
+            wlr_xwayland_surface_activate(win->xsurface, activate);
+            continue;
+        }
+#endif
         if (win->toplevel->scheduled.activated != activate)
             wlr_xdg_toplevel_set_activated(win->toplevel, activate);
     }
     if (active) {
         struct wlr_keyboard *kb = &s->keyboard;
-        wlr_seat_keyboard_notify_enter(s->seat, s->top->toplevel->base->surface,
+        wlr_seat_keyboard_notify_enter(s->seat, s->top->surface,
             kb->keycodes, kb->num_keycodes, &kb->modifiers);
     } else {
         wlr_seat_keyboard_notify_clear_focus(s->seat);
@@ -173,7 +190,12 @@ static void update_focus(struct server *s) {
 static void layout(struct window *win) {
     struct server *s = win->server;
     struct wlr_box box = {0};
-    wlr_xdg_surface_get_geometry(win->toplevel->base, &box);
+    if (win->toplevel) {
+        wlr_xdg_surface_get_geometry(win->toplevel->base, &box);
+    } else {
+        box.width = win->surface->current.width;
+        box.height = win->surface->current.height;
+    }
     if (!valid_size(box.width, box.height)) {
         s->failed = true;
         return;
@@ -187,7 +209,14 @@ static void layout(struct window *win) {
             return;
         }
         wlr_scene_node_set_position(&win->tree->node, 0, 0);
-    } else {
+    }
+#if PB_HAVE_X11
+    else if (win->xsurface) {
+        // X11 popups have absolute coordinates in this private screen.
+        wlr_scene_node_set_position(&win->tree->node, win->xsurface->x, win->xsurface->y);
+    }
+#endif
+    else {
         int x = (s->output->width - box.width) / 2;
         int y = (s->output->height - box.height) / 2;
         wlr_scene_node_set_position(&win->tree->node, x > 0 ? x : 0, y > 0 ? y : 0);
@@ -197,16 +226,53 @@ static void layout(struct window *win) {
 static void window_commit(struct wl_listener *listener, void *data) {
     (void)data;
     struct window *win = wl_container_of(listener, win, commit);
-    if (win->toplevel->base->surface->mapped) layout(win);
+    if (win->surface->mapped) layout(win);
+}
+
+#if PB_HAVE_X11
+static void x11_configure(struct window *win, int x, int y, int w, int h) {
+    struct wlr_xwayland_surface *surface = win->xsurface;
+    const xcb_size_hints_t *hints = surface->size_hints;
+    if (win == win->server->main && !surface->override_redirect) {
+        x = y = 0;
+        // Honor fixed-size applications such as calculators.
+        if (hints && (hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE)) {
+            if (w < hints->min_width) w = hints->min_width;
+            if (h < hints->min_height) h = hints->min_height;
+        }
+        if (hints && (hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE)) {
+            if (w > hints->max_width) w = hints->max_width;
+            if (h > hints->max_height) h = hints->max_height;
+        }
+    }
+    if (valid_size(w, h)) wlr_xwayland_surface_configure(surface, x, y, w, h);
+}
+#endif
+
+static bool is_popup(struct window *win) {
+#if PB_HAVE_X11
+    return win->xsurface && win->xsurface->override_redirect;
+#else
+    (void)win;
+    return false;
+#endif
 }
 
 static void window_map(struct wl_listener *listener, void *data) {
     (void)data;
     struct window *win = wl_container_of(listener, win, map);
     struct server *s = win->server;
-    if (!s->main) s->main = win;
+    if (s->main && is_popup(win)) {
+        wlr_scene_node_raise_to_top(&win->tree->node);
+        return;
+    }
+    if (!s->main || is_popup(s->main)) {
+        s->main = win;
+#if PB_HAVE_X11
+        if (win->xsurface && !is_popup(win)) x11_configure(win, 0, 0, s->width, s->height);
+#endif
+    }
     s->top = win;
-    s->mapped_once = true;
     wlr_scene_node_raise_to_top(&win->tree->node);
     update_focus(s);
 }
@@ -220,7 +286,7 @@ static void window_unmap(struct wl_listener *listener, void *data) {
     if (s->top == win) s->top = NULL;
     struct window *other;
     wl_list_for_each(other, &s->windows, link) {
-        if (other == win || !other->toplevel->base->surface->mapped) continue;
+        if (other == win || !other->surface->mapped || is_popup(other)) continue;
         if (!s->top) s->top = other;
         if (!s->main) s->main = other;
     }
@@ -246,6 +312,13 @@ static void window_destroy(struct wl_listener *listener, void *data) {
 static void minimize(struct wl_listener *listener, void *data) {
     (void)data;
     struct window *win = wl_container_of(listener, win, minimize);
+#if PB_HAVE_X11
+    if (win->xsurface) {
+        if (!((struct wlr_xwayland_minimize_event *)data)->minimize) return;
+        // The game owns the shelf. Keep X11 mapped, like native Wayland.
+        wlr_xwayland_surface_set_minimized(win->xsurface, false);
+    }
+#endif
     // A monitor owns the main toplevel and its transient dialogs. Leave
     // them mapped so a restore never has to relaunch the application.
     if (win == win->server->main || win == win->server->top)
@@ -291,6 +364,7 @@ static void new_xdg(struct wl_listener *listener, void *data) {
     xdg->data = win->tree;
     win->server = s;
     win->toplevel = xdg->toplevel;
+    win->surface = xdg->surface;
     wl_list_insert(&s->windows, &win->link);
     listen_to(&xdg->surface->events.map, &win->map, window_map);
     listen_to(&xdg->surface->events.unmap, &win->unmap, window_unmap);
@@ -303,6 +377,81 @@ static void new_xdg(struct wl_listener *listener, void *data) {
         wlr_xdg_toplevel_set_size(win->toplevel, s->width, s->height);
     wlr_xdg_toplevel_set_activated(win->toplevel, s->focused);
 }
+
+#if PB_HAVE_X11
+static void x11_geometry(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct window *win = wl_container_of(listener, win, geometry);
+    if (win->surface && win->surface->mapped) layout(win);
+}
+
+static void x11_request(struct wl_listener *listener, void *data) {
+    struct window *win = wl_container_of(listener, win, configure);
+    struct wlr_xwayland_surface_configure_event *ev = data;
+    x11_configure(win, ev->x, ev->y, ev->width, ev->height);
+}
+
+static void x11_associate(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct window *win = wl_container_of(listener, win, associate);
+    struct server *s = win->server;
+    struct wlr_surface *surface = win->xsurface->surface;
+    win->tree = wlr_scene_subsurface_tree_create(&s->scene->tree, surface);
+    if (!win->tree) {
+        s->failed = true;
+        return;
+    }
+    win->surface = surface;
+    wl_list_insert(&s->windows, &win->link);
+    listen_to(&surface->events.map, &win->map, window_map);
+    listen_to(&surface->events.unmap, &win->unmap, window_unmap);
+    listen_to(&surface->events.commit, &win->commit, window_commit);
+}
+
+static void x11_dissociate(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct window *win = wl_container_of(listener, win, dissociate);
+    if (!win->surface) return;
+    // An X11 window can acquire a different wl_surface after a remap.
+    // wlroots unmaps first and owns the scene tree until surface release.
+    wl_list_remove(&win->map.link);
+    wl_list_remove(&win->unmap.link);
+    wl_list_remove(&win->commit.link);
+    wl_list_remove(&win->link);
+    win->surface = NULL;
+    win->tree = NULL;
+}
+
+static void x11_window_destroy(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct window *win = wl_container_of(listener, win, destroy);
+    wl_list_remove(&win->associate.link);
+    wl_list_remove(&win->dissociate.link);
+    wl_list_remove(&win->configure.link);
+    wl_list_remove(&win->geometry.link);
+    wl_list_remove(&win->minimize.link);
+    wl_list_remove(&win->destroy.link);
+    free(win);
+}
+
+static void new_x11(struct wl_listener *listener, void *data) {
+    struct server *s = wl_container_of(listener, s, new_x11);
+    struct wlr_xwayland_surface *surface = data;
+    struct window *win = calloc(1, sizeof(*win));
+    if (!win) {
+        s->failed = true;
+        return;
+    }
+    win->server = s;
+    win->xsurface = surface;
+    listen_to(&surface->events.associate, &win->associate, x11_associate);
+    listen_to(&surface->events.dissociate, &win->dissociate, x11_dissociate);
+    listen_to(&surface->events.request_configure, &win->configure, x11_request);
+    listen_to(&surface->events.set_geometry, &win->geometry, x11_geometry);
+    listen_to(&surface->events.request_minimize, &win->minimize, minimize);
+    listen_to(&surface->events.destroy, &win->destroy, x11_window_destroy);
+}
+#endif
 
 static void decorate(struct wl_listener *listener, void *data) {
     (void)listener;
@@ -367,7 +516,8 @@ void *pb_create(int width, int height) {
     s->renderer = wlr_pixman_renderer_create();
     if (!s->renderer || !wlr_renderer_init_wl_display(s->renderer, s->display)) goto fail;
     s->allocator = wlr_allocator_autocreate(backend, s->renderer);
-    if (!s->allocator || !wlr_compositor_create(s->display, 5, s->renderer) ||
+    s->compositor = wlr_compositor_create(s->display, 5, s->renderer);
+    if (!s->allocator || !s->compositor ||
         !wlr_subcompositor_create(s->display) || !wlr_data_device_manager_create(s->display) ||
         !wlr_viewporter_create(s->display) || !setup_seat(s)) goto fail;
 
@@ -410,14 +560,44 @@ const char *pb_socket(void *server) {
     return s ? s->socket_path : NULL;
 }
 
+const char *pb_xdisplay(void *server) {
+#if PB_HAVE_X11
+    struct server *s = server;
+    if (!s || s->failed || s->destroying) return NULL;
+    if (!s->x11) {
+        s->new_x11.notify = new_x11;
+        s->x11 = x11_create(s->display, s->compositor, s->seat, s->directory, &s->new_x11);
+    }
+    return x11_display(s->x11);
+#else
+    (void)server;
+    return NULL;
+#endif
+}
+
+const char *pb_xauthority(void *server) {
+#if PB_HAVE_X11
+    struct server *s = server;
+    return s ? x11_authority(s->x11) : NULL;
+#else
+    (void)server;
+    return NULL;
+#endif
+}
+
 int pb_poll(void *server) {
     struct server *s = server;
     if (!s || s->failed) return -1;
     if (wl_event_loop_dispatch(wl_display_get_event_loop(s->display), 0) < 0 &&
         errno != EINTR) s->failed = true;
     wl_display_flush_clients(s->display);
-    if (s->failed || (s->mapped_once && wl_list_empty(&s->windows))) return -1;
-    return s->main && s->front ? 1 : 0;
+    // A tray app can unmap without destroying its toplevel. Once the host
+    // has seen a frame, signal the absence of a mapped window even when the
+    // surface still exists. Keep dispatching so a short-lived gap can remap.
+    if (s->failed || (s->mapped_once && !s->main)) return -1;
+    if (!s->main || !s->front) return 0;
+    s->mapped_once = true;
+    return 1;
 }
 
 const unsigned char *pb_frame(void *server, int *width, int *height,
@@ -449,6 +629,10 @@ const unsigned char *pb_frame(void *server, int *width, int *height,
 const char *pb_title(void *server) {
     struct server *s = server;
     if (!s || !s->top) return "";
+#if PB_HAVE_X11
+    if (s->top->xsurface)
+        return s->top->xsurface->title ? s->top->xsurface->title : "";
+#endif
     const char *title = s->top->toplevel->title;
     return title ? title : "";
 }
@@ -465,7 +649,14 @@ void pb_resize(void *server, int width, int height) {
     if (!s || !valid_size(width, height)) return;
     s->width = width;
     s->height = height;
-    if (s->main) wlr_xdg_toplevel_set_size(s->main->toplevel, width, height);
+    if (!s->main) return;
+#if PB_HAVE_X11
+    if (s->main->xsurface) {
+        x11_configure(s->main, 0, 0, width, height);
+        return;
+    }
+#endif
+    wlr_xdg_toplevel_set_size(s->main->toplevel, width, height);
 }
 
 void pb_motion(void *server, double x, double y) {
@@ -546,7 +737,10 @@ void pb_focus(void *server, int active) {
 void pb_close(void *server) {
     struct server *s = server;
     if (s && s->top) {
-        wlr_xdg_toplevel_send_close(s->top->toplevel);
+        if (s->top->toplevel) wlr_xdg_toplevel_send_close(s->top->toplevel);
+#if PB_HAVE_X11
+        else wlr_xwayland_surface_close(s->top->xsurface);
+#endif
         wl_display_flush_clients(s->display);
     }
 }
@@ -555,8 +749,12 @@ void pb_destroy(void *server) {
     struct server *s = server;
     if (!s) return;
     s->destroying = true;
+    s->main = s->top = NULL;
     release_frame(s);
     if (s->display) wl_display_destroy_clients(s->display);
+#if PB_HAVE_X11
+    x11_destroy(s->x11);
+#endif
     if (s->scene) wlr_scene_node_destroy(&s->scene->tree.node);
     if (s->have_keyboard) wlr_keyboard_finish(&s->keyboard);
     // Display destruction owns the headless backend, output and protocol globals.

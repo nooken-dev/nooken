@@ -1,0 +1,62 @@
+extends "res://qa/managed_windows.gd"
+## Run the real stdio adapter alongside the entire Linux game. The running
+## player's session cannot be selected: tests have a fresh private runtime.
+func run_desks():
+    var runtime := OS.get_environment("PUFFIN_MCP_TEST_ROOT")
+    var driver := OS.get_environment("PUFFIN_MCP_TEST_SCRIPT")
+    if not runtime.begins_with("/tmp/puffin-ui.") or runtime.get_base_dir()!="/tmp" or not FileAccess.file_exists(driver):
+        check(false,"Only run via --test-controls")
+        return
+    var original := OS.get_environment("XDG_RUNTIME_DIR")
+    OS.set_environment("XDG_RUNTIME_DIR",runtime)
+    OS.set_environment("PUFFIN_MCP","1")
+    var bridge = load("res://desktop/agent_bridge.gd").new()
+    game.add_child(bridge)
+    bridge.setup(game)
+    check(bridge.inbox != null and game.modules.has("agent_access"),"Private test bridge ready")
+    if not bridge.inbox: return
+    var pid := OS.create_process("/usr/bin/python3",["-I","-B",driver])
+    check(pid>0,"Start MCP client")
+    var deadline := Time.get_ticks_msec()+80000
+    var finished := false
+    while pid>0 and Time.get_ticks_msec()<deadline:
+        if FileAccess.file_exists(runtime+"/completed"):
+            finished=true
+            break
+        if not OS.is_process_running(pid): break
+        if FileAccess.file_exists(runtime+"/checkpoint"):
+            var marker := FileAccess.get_file_as_string(runtime+"/checkpoint")
+            await pause(.32)
+            match marker:
+                "rain":
+                    var weather = game.stage.weather
+                    check(game.wall_clock_mode=="Day" and weather.mode=="Rain","MCP switched from snowy night to rainy day")
+                    check(weather._drops and weather._drops.visible and weather._ripples.visible,"Rain and water ripples are active in the renderer")
+                    check(db.prefs("settings").get("weather")=="Rain","Rain persisted to the real test island index")
+                    check(feeds.active>=0 and feeds.info(feeds.active).kind=="calculator","Setting rain preserves application focus")
+                    await keyboard(KEY_7)
+                "world":
+                    check(not desk.is_focused() and game.stage.weather.mode=="Rain","Island weather after leaving work")
+                    await shot("mcp-weather")
+                "access":
+                    check(game.mode=="agent_access","Agent can show the access panel")
+                    await shot("mcp-access")
+                    if await tap_named(game.ui,"TogglePanelAccess"):check(game.modules.agent_access.enabled,"Player grants widget control for one session")
+                "settings":
+                    check(game.mode=="settings" and game.stage.weather.mode=="Snow","Widget automation uses the real weather button")
+                    await shot("mcp-settings")
+                "revoke":
+                    if await tap_named(game.ui,"TogglePanelAccess"):check(not game.modules.agent_access.enabled,"Player can revoke panel access")
+                _:check(false,"Unknown MCP test checkpoint")
+            DirAccess.remove_absolute(runtime+"/checkpoint")
+        await pause(.05)
+    check(finished,"All live stdio MCP checks completed")
+    if not finished and pid>0 and OS.is_process_running(pid): OS.kill(pid)
+    if game.mode:game.close_all()
+    desk.leave()
+    bridge.inbox.close_inbox()
+    bridge.queue_free()
+    OS.set_environment("XDG_RUNTIME_DIR",original)
+    OS.unset_environment("PUFFIN_MCP")
+    for file in ["checkpoint","completed"]: DirAccess.remove_absolute(runtime.path_join(file))
+    DirAccess.remove_absolute(runtime)

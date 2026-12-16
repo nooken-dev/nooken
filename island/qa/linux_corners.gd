@@ -181,6 +181,10 @@ func verify_directory(program: String, key: String):
     var data = await fixture(program+".json")
     var target: String = db.projects[key].path
     if preload("res://desktop/platform.gd").hosted(): target = db.native._linux(target)
+    if not data:
+        await shot("missing-"+program)
+        check(false,program+" wrote no working-directory evidence")
+        return
     var evidence = JSON.parse_string(data)
     check(evidence is Dictionary and evidence.cwd == target and evidence.project == target and evidence.pwd == target and evidence.args == 0, program+" runs in the selected project with no task arguments")
 

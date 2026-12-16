@@ -40,6 +40,7 @@ if ! command -v "$godot" >/dev/null; then
   exit 2
 fi
 mkdir -p "$cache"
+# Keep the lock in this shell. An app or tray process may outlive the game.
 exec 9>"$cache/session.lock"
 flock -n 9 || { echo "Puffin Bay is already building or running."; exit 1; }
 
@@ -93,7 +94,7 @@ if [[ ! -s "$game/.godot/extension_list.cfg" || "${PUFFIN_IMPORT:-}" == 1 ]] ||
    [[ -n "$(find "$game" -name .godot -prune -o -name bin -prune -o -type f -newer "$cache/imported" -print -quit 2>/dev/null || :)" ]] ||
    [[ ! -f "$cache/imported" ]]; then
   echo "Importing island assets with Linux Godot…"
-  "$godot" "${opts[@]}" --headless --import >"$cache/import.log" 2>&1 || { tail -50 "$cache/import.log" >&2; exit 1; }
+  "$godot" "${opts[@]}" --headless --import 9</dev/null >"$cache/import.log" 2>&1 || { tail -50 "$cache/import.log" >&2; exit 1; }
   if grep -qE '^(SCRIPT ERROR|ERROR):' "$cache/import.log"; then
     grep -m 12 -E '^(SCRIPT ERROR|ERROR):' "$cache/import.log" >&2
     exit 1
@@ -106,9 +107,10 @@ if (( host )); then
 fi
 if [[ ${1:-} == --prepare ]]; then exit 0; fi
 if (( !host )) && [[ ${1:-} == --verify-island ]]; then
-  exec "$godot" "${opts[@]}" --display-driver wayland -- "$@"
+  "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9</dev/null
+  exit $?
 fi
-if [[ ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -141,6 +143,19 @@ PY
     --test-workspace) opts+=(--script res://qa/linux_workspace.gd);;
     --test-profiles) opts+=(--script res://qa/computer_profiles.gd);;
     --test-windows) opts+=(--script res://qa/managed_windows.gd);;
+    --test-apps|--test-controls)
+      (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+      export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+      if [[ $suite == --test-apps ]]; then
+        command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-apps." >&2; exit 2; }
+        opts+=(--script res://qa/installed_apps.gd --audio-driver Dummy)
+      else
+        export PUFFIN_MCP_TEST_SCRIPT="$repo/linux/mcp/test_controls.py"
+        export PUFFIN_MCP_TEST_ROOT
+        PUFFIN_MCP_TEST_ROOT=$(mktemp -d /tmp/puffin-ui.XXXXXXXX)
+        opts+=(--script res://qa/agent_controls.gd --audio-driver Dummy)
+      fi
+      ;;
     --test-crew)
       PUFFIN_QA_CODEX_EXE=$(type -P codex) || { echo "The crew test needs the installed Codex CLI." >&2; exit 2; }
       export PUFFIN_QA_CODEX_EXE
@@ -198,15 +213,15 @@ if [[ ${suite:-} == --test-corners ]]; then
   for pass in initial restore; do
     if [[ $pass == restore ]]; then user_args+=(--restore-corners); fi
     if (( host )); then
-      ( run_presenter "$@" )
+      ( run_presenter "$@" ) 9</dev/null
     else
-      "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" -- "${user_args[@]}"
+      "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" -- "${user_args[@]}" 9</dev/null
     fi
   done
   exit 0
 fi
 if (( host )); then
-  run_presenter "$@"
+  ( run_presenter "$@" ) 9</dev/null
   exit $?
 fi
-exec "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}"
+"$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9</dev/null

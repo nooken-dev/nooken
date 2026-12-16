@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Exercise real GTK clients in two private displays without host input or capture."""
+"""Exercise real GTK clients in private displays without host input or capture."""
 
 import ctypes as c
 import os
@@ -42,6 +42,52 @@ def gtk_client():
     button.connect("scroll-event", scroll)
     entry.connect("changed", lambda widget: win.set_title("Text:" + widget.get_text()))
     win.show_all()
+    Gtk.main()
+
+
+def gtk_tray_client():
+    """Hide on close, remap once, then stay in the tray with the same process."""
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk, GLib
+
+    Gtk.Settings.get_default().props.gtk_enable_animations = False
+    win = Gtk.Window(title="Ready")
+    win.set_default_size(320, 200)
+    gdk = c.CDLL("libgdk-3.so.0")
+    gdk.gdk_wayland_window_get_wl_surface.argtypes = [c.c_void_p]
+    gdk.gdk_wayland_window_get_wl_surface.restype = c.c_void_p
+    wl = c.CDLL("libwayland-client.so.0")
+    wl.wl_proxy_marshal.restype = None
+
+    def remap():
+        win.hide()
+        win.get_window().thaw_updates()
+        win.set_title("Remapped")
+        win.show_all()
+        return False
+
+    def hide(_window, _event):
+        # Gtk.Window.hide() destroys the xdg_toplevel. Commit a null buffer
+        # instead to exercise an unmapped, still allocated Wayland toplevel.
+        # A focus change can have a pending configure. Acknowledge it
+        # before the null commit invalidates the old configure serials.
+        win.get_display().sync()
+        native = win.get_window()
+        native.freeze_updates()
+        surface = c.c_void_p(gdk.gdk_wayland_window_get_wl_surface(hash(native)))
+        assert surface
+        wl.wl_proxy_marshal(surface, 1, None, 0, 0)  # wl_surface.attach
+        wl.wl_proxy_marshal(surface, 6)              # wl_surface.commit
+        win.get_display().flush()
+        if win.get_title() == "Ready":
+            GLib.timeout_add(350, remap)
+        return True
+
+    win.connect("delete-event", hide)
+    win.show_all()
+    GLib.timeout_add_seconds(10, Gtk.main_quit)
     Gtk.main()
 
 
@@ -112,7 +158,7 @@ def main():
                         assert info.returncode == 0 and f"refresh: {expected} Hz" in description, value
                     lib.pb_destroy(displays.pop())
                 del os.environ["PUFFIN_APP_HZ"]
-            for _ in range(2):
+            for mode in ("--client", "--client", "--tray-client"):
                 server = lib.pb_create(320, 200)
                 assert server
                 displays.append(server)
@@ -121,10 +167,21 @@ def main():
                            GSETTINGS_BACKEND="memory", XKB_DEFAULT_LAYOUT="us")
                 env.pop("DISPLAY", None)
                 env.pop("WAYLAND_SOCKET", None)
-                children.append(subprocess.Popen([sys.executable, __file__, "--client"], env=env))
-            a, b = displays
+                children.append(subprocess.Popen([sys.executable, __file__, mode], env=env))
+            a, b, tray = displays
             assert lib.pb_socket(a) != lib.pb_socket(b)
-            wait(lambda states: states == [1, 1], "map")
+            wait(lambda states: states == [1, 1, 1], "map")
+            lib.pb_close(tray)
+            wait(lambda states: states == [1, 1, -1], "unmap without destruction")
+            assert size(tray) is None and children[2].poll() is None
+            wait(lambda states: states[2] == 1 and lib.pb_title(tray) == b"Remapped", "remap")
+            lib.pb_close(tray)
+            wait(lambda states: states[2] == -1, "permanent hide")
+            assert children[2].poll() is None
+            children[2].terminate()
+            children[2].wait(timeout=3)
+            children.pop()
+            lib.pb_destroy(displays.pop())
             print("GTK surfaces", size(a), size(b))
             lib.pb_focus(a, 1)
             lib.pb_resize(a, 517, 321)
@@ -162,11 +219,13 @@ def main():
                     p.terminate()
                     p.wait(timeout=3)
         assert not list(Path(runtime).glob("puffin-*"))
-    print("PASS native map, frame, resize, button, typing, wheel, focus, close and cleanup")
+    print("PASS native map, frame, resize, button, typing, wheel, focus, unmap, remap, close and cleanup")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--client"]:
         gtk_client()
+    elif sys.argv[1:] == ["--tray-client"]:
+        gtk_tray_client()
     else:
         main()

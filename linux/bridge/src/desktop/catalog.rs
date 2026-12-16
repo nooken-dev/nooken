@@ -1,0 +1,300 @@
+//! Resolve installed applications locally. Only the opaque kind, name, search
+//! terms and scaled icon belong in a picker response. Keep argv in the bridge.
+use serde::Deserialize;
+use std::{
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub(super) struct Entry {
+    #[serde(rename = "id")]
+    pub kind: String,
+    pub name: String,
+    pub terms: String,
+    pub icon: String,
+    pub source: PathBuf,
+    pub source_stamp: Option<(u64, u64, i64, i64)>,
+    pub binary: PathBuf,
+    pub args: Vec<String>,
+    pub cwd: Option<PathBuf>,
+}
+
+impl Entry {
+    pub(super) fn current(&self) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        match self.source_stamp {
+            Some(stamp) => self.source.metadata().is_ok_and(|meta| {
+                meta.is_file() && stamp == (meta.dev(), meta.ino(), meta.ctime(), meta.ctime_nsec())
+            }),
+            // A private shortcut is a direct link to the selected executable.
+            None => self
+                .source
+                .read_link()
+                .is_ok_and(|path| path == self.binary),
+        }
+    }
+
+    fn identifier(&self, home: &Path) -> String {
+        // Preserve existing app profiles and launch settings only for the
+        // matching default shortcuts. Custom commands get their own identity.
+        let alias = match self.kind.as_str() {
+            "google-chrome.desktop" => "chrome",
+            "org.xfce.mousepad.desktop" => "editor",
+            "galculator.desktop" => "calculator",
+            "xfce4-terminal.desktop" => "terminal",
+            "firefox.desktop" => "firefox",
+            "com.t3tools.T3Code.desktop" => "t3",
+            _ => "",
+        };
+        if !alias.is_empty()
+            && self.args.is_empty()
+            && self.cwd.is_none()
+            && super::native_binary(alias, home).as_ref() == Some(&self.binary)
+        {
+            return alias.to_owned();
+        }
+        // The desktop ID survives an override, translation or binary upgrade.
+        let digest = blake3::hash(self.kind.as_bytes()).to_hex();
+        format!("xdg-{}", &digest[..32])
+    }
+}
+
+fn scanner() -> Command {
+    // Isolate GTK from Godot, the host display and Python user startup files.
+    let mut command = Command::new("/usr/bin/python3");
+    command
+        .args(["-I", "-B", "-c", include_str!("catalog.py")])
+        .env_remove("DISPLAY")
+        .env_remove("WAYLAND_DISPLAY")
+        .env_remove("WAYLAND_SOCKET")
+        .env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
+        .env("GDK_BACKEND", "none")
+        .env("GIO_USE_VFS", "local")
+        .env("NO_AT_BRIDGE", "1")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null());
+    command
+}
+
+fn read_catalog(command: &mut Command) -> Result<Vec<Entry>, String> {
+    let output = command
+        .output()
+        .map_err(|_| "Install /usr/bin/python3 to find Linux applications.")?;
+    if !output.status.success() {
+        return Err("Could not list Linux apps. Check python3-gi and gir1.2-gtk-3.0.".into());
+    }
+    let mut entries: Vec<Entry> =
+        serde_json::from_slice(&output.stdout).map_err(|_| "Invalid Linux app list.")?;
+    let home = dirs::home_dir().unwrap_or_default();
+    for entry in &mut entries {
+        entry.kind = entry.identifier(&home);
+    }
+    Ok(entries)
+}
+
+pub(super) fn scan() -> Result<Vec<Entry>, String> {
+    read_catalog(&mut scanner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use std::{fs, os::unix::fs::symlink};
+
+    #[test]
+    fn personal_shortcuts_only_resolve_executable_file_links() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("user/puffin-bay/shortcuts");
+        fs::create_dir_all(&dir).unwrap();
+        symlink("/usr/bin/true", dir.join("Open Example.app")).unwrap();
+        symlink("/tmp", dir.join("Not a program.app")).unwrap();
+        symlink("/missing/no-app", dir.join("Removed.app")).unwrap();
+        symlink("/usr/bin/false", dir.join("Ignored")).unwrap();
+        fs::write(dir.join("Text.app"), "/usr/bin/true").unwrap();
+        let mut apps = fixture(root.path());
+        assert_eq!(apps.len(), 1);
+        let item = apps.pop().unwrap();
+        assert_eq!(item.name, "Open Example");
+        assert_eq!(item.binary, Path::new("/usr/bin/true"));
+        assert!(item.args.is_empty());
+        assert!(super::super::registry::installed_id(&item.kind));
+        assert_eq!(item.source, dir.join("Open Example.app"));
+        assert!(item.current());
+        fs::remove_file(&item.source).unwrap();
+        symlink("/usr/bin/false", &item.source).unwrap();
+        assert!(!item.current());
+    }
+
+    fn desktop(root: &Path, id: &str, keys: &str) -> PathBuf {
+        let file = root.join(format!("applications/{id}.desktop"));
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(
+            &file,
+            format!("[Desktop Entry]\nType=Application\nName={id}\n{keys}\n"),
+        )
+        .unwrap();
+        file
+    }
+
+    fn fixture(dir: &Path) -> Vec<Entry> {
+        read_catalog(
+            scanner()
+                .env("HOME", dir)
+                .env("LANG", "C.UTF-8")
+                .env("LANGUAGE", "fr")
+                .env("LC_ALL", "C.UTF-8")
+                .env("PATH", "/usr/bin:/bin")
+                .env("XDG_CURRENT_DESKTOP", "Test")
+                .env("XDG_DATA_HOME", dir.join("user"))
+                .env("XDG_DATA_DIRS", dir.join("system"))
+                .env("XDG_CONFIG_HOME", dir.join("config"))
+                .env("XDG_CACHE_HOME", dir.join("cache")),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn skip_windows_interop_but_keep_literal_env_arguments() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let windows = root.join("native.EXE");
+        symlink("/usr/bin/true", &windows).unwrap();
+        let program = windows.display();
+        desktop(&root.join("user"), "direct", &format!("Exec={program}"));
+        desktop(
+            &root.join("user"),
+            "wrapped",
+            &format!("Exec=env NAME=yes {program}"),
+        );
+        desktop(
+            &root.join("user"),
+            "linux",
+            "Exec=env LANG=C true --file=example.exe",
+        );
+        let apps = fixture(root);
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].name, "linux");
+        assert_eq!(apps[0].args[0], "LANG=C");
+        assert_eq!(apps[0].args[2], "--file=example.exe");
+        assert!(apps[0].current());
+        fs::rename(&apps[0].source, root.join("previous.desktop")).unwrap();
+        desktop(&root.join("user"), "linux", "Exec=false");
+        assert!(!apps[0].current());
+    }
+
+    #[test]
+    fn visibility_and_user_overrides() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let system = dir.join("system");
+        let user = dir.join("user");
+        desktop(&system, "masked", "Exec=false");
+        desktop(&user, "masked", "Hidden=true");
+        desktop(&system, "example", "Exec=false");
+        desktop(&user, "example", "Exec=true\nOnlyShowIn=Test;");
+        for (i, keys) in [
+            "Exec=true\nNoDisplay=true",
+            "Exec=true\nOnlyShowIn=Other;",
+            "Exec=true\nNotShowIn=Test;",
+            "Exec=true\nTryExec=missing-test-application",
+            "Exec=missing-test-application",
+            "Exec=true\nTerminal=true",
+            "Exec=true %Z",
+            "Exec=true \"unclosed",
+            "Exec=true\nPath=relative",
+            "Exec=env DISPLAY=:0 true",
+            "Exec=env FOO=1 no-such-program",
+            "Exec=env --unset=WAYLAND_DISPLAY true",
+            "DBusActivatable=true",
+        ]
+        .iter()
+        .enumerate()
+        {
+            desktop(&system, &format!("unavailable-{i}"), keys);
+        }
+        let apps = fixture(dir);
+        assert_eq!(apps.len(), 1, "{apps:?}");
+        assert_eq!(apps[0].binary, Path::new("/usr/bin/true"));
+        assert_eq!(apps[0].name, "example");
+        assert!(super::super::registry::installed_id(&apps[0].kind));
+
+        fs::remove_dir_all(user.join("applications")).unwrap();
+        let fallback = fixture(dir);
+        assert_eq!(fallback.len(), 2);
+        assert_eq!(fallback[0].kind, apps[0].kind);
+        assert_eq!(fallback[0].binary, Path::new("/usr/bin/false"));
+    }
+
+    #[test]
+    fn literal_arguments_localization_and_icons() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let exe = dir.join("app with spaces");
+        symlink("/usr/bin/true", &exe).unwrap();
+        let icon = dir.join("app icon.png");
+        image::RgbaImage::from_pixel(128, 128, image::Rgba([10, 20, 30, 255]))
+            .save(&icon)
+            .unwrap();
+        let file = desktop(
+            &dir.join("user"),
+            "tools/example",
+            &format!(
+                "Name[fr]=Éditeur %u\nGenericName[fr]=Texte\nKeywords[fr]=papier;lettre;\n\
+                 Exec=\"{}\" \"two words\" %c %i %k %% %%u %f %U %F %u %d \"$(echo hello)\" \"\"\n\
+                 Path={}\nIcon={}",
+                exe.display(),
+                dir.display(),
+                icon.display()
+            ),
+        );
+        // GdkPixbuf uses the shared MIME database to identify PNGs. Expose
+        // only this data, keeping all system launchers out of the fixture.
+        symlink("/usr/share/mime", dir.join("user/mime")).unwrap();
+        let apps = fixture(dir);
+        assert_eq!(apps.len(), 1);
+        let app = &apps[0];
+        assert_eq!(app.name, "Éditeur %u");
+        assert!(app.terms.contains("Texte"));
+        assert!(app.terms.contains("papier"));
+        assert!(!app.terms.contains(dir.to_str().unwrap()));
+        assert_eq!(app.source, file);
+        assert_eq!(app.binary, exe);
+        assert_eq!(app.cwd.as_deref(), Some(dir));
+        assert_eq!(
+            app.args,
+            [
+                "two words",
+                "Éditeur %u",
+                "--icon",
+                icon.to_str().unwrap(),
+                file.to_str().unwrap(),
+                "%",
+                "%u",
+                "$(echo hello)",
+                ""
+            ]
+        );
+        let png = STANDARD.decode(&app.icon).unwrap();
+        let image = image::load_from_memory_with_format(&png, image::ImageFormat::Png).unwrap();
+        assert_eq!((image.width(), image.height()), (48, 48));
+    }
+
+    #[test]
+    fn native_profile_matches_only_the_default_shortcut() {
+        let mut app: Entry = serde_json::from_value(serde_json::json!({
+            "id":"google-chrome.desktop", "name":"Google Chrome", "terms":"browser",
+            "source":"/apps/google-chrome.desktop", "icon":"",
+            "binary":"/usr/bin/google-chrome-stable", "args":[], "cwd":null
+        }))
+        .unwrap();
+        let home = Path::new("/home/example");
+        assert_eq!(app.identifier(home), "chrome");
+        app.args.push("--custom".into());
+        assert!(app.identifier(home).starts_with("xdg-"));
+        app.args.clear();
+        app.binary = "/opt/other-app".into();
+        assert!(app.identifier(home).starts_with("xdg-"));
+    }
+}

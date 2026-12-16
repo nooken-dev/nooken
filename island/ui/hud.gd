@@ -3,6 +3,7 @@ const U=preload("res://ui/paint.gd")
 const Art=U.Art
 const Ink=U.Ink
 const Desktop=preload("res://ui/desktop_apps.gd")
+const Apps=preload("res://desktop/linux_apps.gd")
 const APPS=[
     ["work","Corners","projects"],["browser","Browser","browser"],["agent","Codex","codex"],
     ["editor","Code","editor"],["devices","Devices","devices"],["find","Locate","search"],
@@ -80,6 +81,9 @@ func setup(controller):
     refresh_bar()
 
 func badge(id:String)->Texture2D:
+    if id=="chrome" or Apps.desktop_id(id):
+        var native := Apps.native_icon(id)
+        return native if native else Ink.line("grid",U.PINE)
     var path="res://badges/"+id+".svg"
     return load(path) if ResourceLoader.exists(path) else Ink.line(id,U.PINE)
 
@@ -403,7 +407,10 @@ func _phone_app(matrix:GridContainer,icon:String,title:String,page:String,native
         tile.tooltip_text=Desktop.APPS[native].tip
     elif page=="browser":
         tile.name="PhoneWeb"
-        tile.tooltip_text="Open Firefox    Ctrl + L" if preload("res://desktop/platform.gd").wayland() else "Island browser for this work corner    Ctrl + L"
+        tile.tooltip_text="Open "+title+"    Ctrl + L" if preload("res://desktop/platform.gd").wayland() else "Island browser for this work corner    Ctrl + L"
+    elif page=="app_library":
+        tile.name="PhoneApps"
+        tile.tooltip_text="All installed apps    Ctrl + Alt + A"
     elif page=="editor":tile.name="PhoneCode"
     var slot:=U.col(tile,2,BoxContainer.ALIGNMENT_CENTER)
     U.fill(slot)
@@ -447,7 +454,7 @@ func phone():
         if i==3 and preload("res://desktop/platform.gd").wayland():
             _phone_app(matrix,"t3","T3 Code","t3","t3")
             _phone_app(matrix,"work","OpenCode","linux_agent")
-            _phone_app(matrix,"desktop_browser","Apps","linux_apps")
+            _phone_app(matrix,"desktop_browser","All apps","app_library")
         elif i==3:
             for native:String in Desktop.APPS:
                 var desktop:Dictionary=Desktop.APPS[native]
@@ -458,7 +465,8 @@ func phone():
         elif app.feeds.nested and entry[2]=="search":
             _phone_app(matrix,"find","Quick find","quick_find")
         elif preload("res://desktop/platform.gd").wayland() and entry[2]=="browser":
-            _phone_app(matrix,"browser","Firefox","browser")
+            var web: String = app.monitors.workspace.browser(app.monitors.workspace.computer)
+            _phone_app(matrix,"chrome" if web=="chrome" else "browser",Apps.choice(web)[1],"browser")
         elif preload("res://desktop/platform.gd").wayland() and entry[2]=="editor":
             _phone_app(matrix,"editor","Mousepad","editor")
         else:

@@ -10,6 +10,11 @@ extern "C" {
  * The absolute socket name is borrowed until pb_destroy(). */
 void *pb_create(int width, int height);
 const char *pb_socket(void *server);
+/* Optional Linux X11 compatibility. pb_xdisplay reserves the endpoint but
+ * starts Xwayland only on the first connection. Pass both borrowed strings
+ * to the child as DISPLAY and XAUTHORITY, or neither when unavailable. */
+const char *pb_xdisplay(void *server);
+const char *pb_xauthority(void *server);
 int pb_poll(void *server); /* 0: starting, 1: mapped, -1: closed or failed */
 
 /* Packed RGBA8 at the client's actual size. No new frame if serial is
@@ -25,7 +30,7 @@ void pb_motion(void *server, double x, double y);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
 void pb_key(void *server, int evdev_code, int down);
-void pb_close(void *server); /* polite close request, keep polling for dialogs */
+void pb_close(void *server); /* keep polling for save dialogs. Legacy X11 without WM_DELETE_WINDOW disconnects. */
 void pb_destroy(void *server);
 
 #ifdef __cplusplus

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local-only Puffin Bay MCP stdio server. No game data on stdout except RPC replies."""
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import time
 
 MODERN = "2026-07-28"
 LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-INFO = {"name": "puffin-bay", "version": "1.1.0"}
+INFO = {"name": "puffin-bay", "version": "1.3.0"}
 CAPABILITIES = {"tools": {}}
 X = {"type": "number", "minimum": -19, "maximum": 19}
 Z = {"type": "number", "minimum": -15, "maximum": 15}
@@ -31,7 +32,7 @@ def tool(name, description, fields, required, read_only=False):
 
 
 TOOLS = [
-    tool("puffin_scene", "Read the current area bounds, player location, visible screen poses "
+    tool("puffin_scene", "Read island weather, lighting, area bounds, player location, visible screen poses "
          "and up to 128 floor decorations. Coordinates are world metres, Y points up. "
          "Angles are degrees. No filenames, window titles or pixels.", {}, [], True),
     tool("puffin_activity", "Show what your live agent is doing on the island. Use one status "
@@ -58,6 +59,17 @@ TOOLS = [
 ]
 
 
+# Load only the fixed modules installed beside this adapter. A working directory
+# supplied by a client must never select a plugin or shadow these names.
+sys.dont_write_bytecode = True
+for group in ("game_tools", "world_tools", "workspace_tools"):
+    path = Path(__file__).resolve().with_name(group + ".py")
+    spec = importlib.util.spec_from_file_location(group, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    TOOLS.extend(module.tools(tool))
+
+
 def valid(schema, args):
     if not isinstance(args, dict) or not set(schema["required"]) <= args.keys():
         return False
@@ -65,12 +77,30 @@ def valid(schema, args):
         rule = schema["properties"].get(k)
         if not rule:
             return False
-        if "enum" in rule:
-            if value not in rule["enum"]:
+        kind = rule["type"]
+        if kind == "boolean":
+            if type(value) is not bool:
                 return False
-        elif type(value) not in (int, float) or not rule["minimum"] <= value <= rule["maximum"]:
+        elif kind == "array":
+            if not isinstance(value, list) or not rule["minItems"] <= len(value) <= rule["maxItems"]:
+                return False
+            item_rule = rule["items"]
+            if not all(isinstance(v, str) and item_rule["minLength"] <= len(v) <= item_rule["maxLength"]
+                       and v.isprintable() for v in value) or len(set(value)) != len(value):
+                return False
+        elif kind == "string":
+            if not isinstance(value, str) or not rule.get("minLength", 0) <= len(value) <= rule.get("maxLength", 256):
+                return False
+            if any(not ch.isprintable() for ch in value):
+                return False
+        elif kind in ("integer", "number"):
+            if type(value) not in (int, float) or not rule["minimum"] <= value <= rule["maximum"]:
+                return False
+            if kind == "integer" and value != int(value):
+                return False
+        else:
             return False
-        elif rule["type"] == "integer" and value != int(value):
+        if "enum" in rule and value not in rule["enum"]:
             return False
     return True
 
@@ -81,8 +111,14 @@ def private(path):
 
 
 def active_session():
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", ""))
-    if not runtime.is_absolute() or not private(runtime):
+    # Codex can start a stdio adapter with a restricted environment. The
+    # standard same-user runtime is safe only after the same checks as XDG.
+    # Never replace an explicitly configured (including invalid) directory.
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+    try:
+        if not runtime.is_absolute() or not private(runtime):
+            return None
+    except OSError:
         return None
     active = []
     for folder in runtime.glob("puffin-mcp-*-*"):
@@ -107,8 +143,12 @@ def submit(name, args):
     key = secrets.token_hex(16)
     temp, request, result = [folder / (key + ext) for ext in [".tmp", ".req", ".res"]]
     try:
-        with temp.open("x", encoding="utf-8") as f:
-            json.dump({"name": name, "arguments": args, "expiry": time.time() + 3}, f)
+        data = json.dumps({"name": name, "arguments": args, "expiry": time.time() + 3},
+                          ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+        if len(data) > 2048:
+            return {"error": "Request is too large for the island inbox."}
+        with temp.open("xb") as f:
+            f.write(data)
         temp.replace(request)
         deadline = time.monotonic() + 3.5
         while time.monotonic() < deadline:

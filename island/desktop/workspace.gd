@@ -86,6 +86,18 @@ func _save_layout() -> void:
 func title(owner: String) -> String:
     return sessions.title(owner)
 
+func browser(owner: String) -> String:
+    var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(owner,"firefox")
+    return "chrome" if preferred == "chrome" and Apps.available("chrome") else "firefox"
+
+func set_browser(owner: String, kind: String) -> void:
+    if kind not in ["chrome","firefox"] or not Apps.available(kind): return
+    var settings: Dictionary = desk.app.db.settings
+    var chosen: Dictionary = settings.get("desk_browsers",{})
+    chosen[owner] = kind
+    settings.desk_browsers = chosen
+    desk.app.db.remember()
+
 func has_windows() -> bool:
     return feeds._has_apps or feeds.clients.values().any(Apps.running)
 
@@ -221,8 +233,8 @@ func switch_to(owner: String) -> void:
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
     var key := sessions.corner(owner)
-    if not Apps.TERMS.has(kind) or (owner and not key):
-        _warn("Choose an available app and computer.")
+    if not Apps.available(kind) or (owner and not key):
+        _warn("This app or computer is unavailable. Refresh All apps and try again.")
         return false
     var args := {}
     if kind in Apps.FOLDER_APPS:
