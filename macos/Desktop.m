@@ -32,38 +32,43 @@ static NSDictionary *problem(NSString *message) {
     return @{@"error":message ?: @"Could not connect to this window."};
 }
 
-// An explicit app dialog is still available when macOS has already asked
-// once and won't display a second system prompt. Only the user can grant
-// either permission. Never capture the display to test for access.
-static void explainAccess(BOOL screen, BOOL settings) {
-    if (screen ? CGPreflightScreenCaptureAccess() : AXIsProcessTrusted()) return;
-    NSString *panel = screen ? @"Screen & System Audio Recording" : @"Accessibility";
-    NSString *why = screen ? @"Show selected Mac windows inside Puffin Bay?"
-                           : @"Use the mouse and keyboard inside a Mac window?";
-    NSString *tip = screen ? @"Puffin Bay uses Screen Recording to draw the Mac windows you choose on island screens. It does not request audio."
-                           : @"Accessibility lets Puffin Bay send clicks and keystrokes to the Mac window selected in the game.";
+// Remember only whether the introduction was shown. Always ask macOS for
+// the actual permission state. Never start a stream just to check a grant.
+static void openPrivacy(BOOL screen) {
+    NSString *section = screen ? @"Privacy_ScreenCapture" : @"Privacy_Accessibility";
+    NSString *url = [@"x-apple.systempreferences:com.apple.preference.security?" stringByAppendingString:section];
+    [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:url]];
+}
+
+static void requestControl(void) {
+    if (!AXIsProcessTrusted())
+        AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)@{(__bridge NSString *)kAXTrustedCheckOptionPrompt:@YES});
+}
+
+static void requestScreen(BOOL includeControl) {
+    [SCShareableContent getShareableContentExcludingDesktopWindows:YES onScreenWindowsOnly:YES
+        completionHandler:^(SCShareableContent *content, NSError *error) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (error || !content) openPrivacy(YES);
+                if (includeControl) requestControl();
+            });
+        }];
+}
+
+static void introduceAccess(void) {
+    NSUserDefaults *prefs = NSUserDefaults.standardUserDefaults;
+    NSString *key = @"PBWindowAccessIntroductionShown";
+    if ([prefs boolForKey:key]) return;
+    [prefs setBool:YES forKey:key];
+    if (CGPreflightScreenCaptureAccess() && AXIsProcessTrusted()) return;
     NSAlert *prompt = [NSAlert new];
-    prompt.messageText = settings ? [@"Allow Puffin Bay in " stringByAppendingString:panel] : why;
-    prompt.informativeText = settings ?
-        [NSString stringWithFormat:@"In Privacy & Security → %@, turn on Puffin Bay Preview and reopen it. If it’s missing, press +, then ⌘⇧G and enter this path:\n\n%@",panel,NSBundle.mainBundle.bundlePath] : tip;
-    [prompt addButtonWithTitle:settings ? @"Open Settings" : @"Request Access"];
+    prompt.messageText = @"Use Mac apps in Puffin Bay?";
+    prompt.informativeText = @"Screen Recording shows the windows you choose. Accessibility sends clicks and keystrokes to the selected window. macOS manages these permissions separately. You can also set them up later in Mac apps (F8).";
+    [prompt addButtonWithTitle:@"Request Access"];
     [prompt addButtonWithTitle:@"Later"];
     if ([prompt runModal] != NSAlertFirstButtonReturn) return;
-    if (settings) {
-        NSString *section = screen ? @"Privacy_ScreenCapture" : @"Privacy_Accessibility";
-        NSString *url = [@"x-apple.systempreferences:com.apple.preference.security?" stringByAppendingString:section];
-        [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:url]];
-    } else if (screen) {
-        [SCShareableContent getShareableContentExcludingDesktopWindows:YES onScreenWindowsOnly:YES
-            completionHandler:^(SCShareableContent *content, NSError *error) {
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    if (error || !content) explainAccess(YES,YES);
-                    else explainAccess(NO,NO);
-                });
-            }];
-    } else {
-        AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)@{(__bridge NSString *)kAXTrustedCheckOptionPrompt:@YES});
-    }
+    if (!CGPreflightScreenCaptureAccess()) requestScreen(YES);
+    else requestControl();
 }
 
 @implementation PBSession {
@@ -79,6 +84,8 @@ static void explainAccess(BOOL screen, BOOL settings) {
     NSSet *_previous;
     CFTimeInterval _deadline;
     NSString *_launchError;
+    __weak NSWindow *_gameWindow;
+    BOOL _restoredLaunch;
 }
 
 - (instancetype)init {
@@ -190,7 +197,8 @@ static void explainAccess(BOOL screen, BOOL settings) {
             NSString *token = NSUUID.UUID.UUIDString;
             _apps[token] = url;
             NSString *name = url.lastPathComponent.stringByDeletingPathExtension;
-            [rows addObject:@{@"title":name,@"exe":@"Open on Mac",@"token":token,@"launch":@YES}];
+            [rows addObject:@{@"title":name,@"exe":@"Open on Mac",@"token":token,
+                              @"bundle":identifier,@"launch":@YES}];
         }
     }
     _catalog = [rows sortedArrayUsingDescriptors:@[[NSSortDescriptor sortDescriptorWithKey:@"title"
@@ -202,9 +210,30 @@ static void explainAccess(BOOL screen, BOOL settings) {
     _launchError = nil;
     _opening = nil;
     _previous = nil;
+    _gameWindow = nil;
+    _restoredLaunch = NO;
+}
+
+- (void)restoreLaunchFocus {
+    if (!_gameWindow || !_opening || _restoredLaunch) return;
+    NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+    if ([front isEqual:_opening]) {
+        // Some apps explicitly activate themselves despite activates=NO.
+        // Restore the initiating game window once, only during this launch.
+        _restoredLaunch = YES;
+        [NSApp activate];
+        [_gameWindow makeKeyAndOrderFront:nil];
+    } else if (front && front.processIdentifier != getpid()) {
+        // The player switched to a different application. Respect that.
+        _gameWindow = nil;
+    }
 }
 
 - (NSDictionary *)launch:(NSString *)choice {
+    if (!CGPreflightScreenCaptureAccess())
+        return problem(@"Choose Allow viewing to open a Mac window here.");
+    if (!AXIsProcessTrusted())
+        return problem(@"Choose Allow control to send clicks and keystrokes.");
     NSURL *page = nil;
     if ([choice hasPrefix:@"{"]) {
         NSDictionary *request = [NSJSONSerialization JSONObjectWithData:[choice dataUsingEncoding:NSUTF8StringEncoding]
@@ -225,13 +254,22 @@ static void explainAccess(BOOL screen, BOOL settings) {
     }
     if (!url) return problem(@"This app is unavailable on this Mac.");
     [self cancel];
+    if (!page) {
+        NSString *bundle = [NSBundle bundleWithURL:url].bundleIdentifier;
+        NSMutableArray *matches = [NSMutableArray array];
+        for (PBWindow *w in _windows.allValues)
+            if (w.valid && w.source.isOnScreen && [w.app.bundleIdentifier isEqual:bundle])
+                [matches addObject:w.token];
+        if (matches.count == 1) return @{@"token":matches.firstObject};
+        if (matches.count > 1) return problem(@"Choose an open window from the list.");
+    }
+    _gameWindow = NSApp.keyWindow ?: NSApp.mainWindow;
     NSString *request = NSUUID.UUID.UUIDString;
     _launchID = request;
     _deadline = CACurrentMediaTime() + 15.;
     _previous = [NSSet setWithArray:_windows.allKeys];
     NSWorkspaceOpenConfiguration *config = NSWorkspaceOpenConfiguration.configuration;
-    BOOL embed = CGPreflightScreenCaptureAccess();
-    config.activates = !embed;
+    config.activates = NO;
     __weak PBSession *weak = self;
     void (^completion)(NSRunningApplication *, NSError *) = ^(NSRunningApplication *app, NSError *error) {
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -239,19 +277,17 @@ static void explainAccess(BOOL screen, BOOL settings) {
                 if (!s || s->_stopped || ![request isEqual:s->_launchID]) return;
                 s->_opening = app;
                 s->_launchError = error.localizedDescription;
+                [s restoreLaunchFocus];
             });
         };
     if (page) [NSWorkspace.sharedWorkspace openURLs:@[page] withApplicationAtURL:url configuration:config completionHandler:completion];
     else [NSWorkspace.sharedWorkspace openApplicationAtURL:url configuration:config completionHandler:completion];
-    if (!embed) {
-        [self cancel];
-        return @{@"external":@YES};
-    }
     return @{@"started":@YES,@"pending":@YES};
 }
 
 - (NSDictionary *)poll {
     if (!_launchID) return @{@"pending":@NO};
+    [self restoreLaunchFocus];
     [self refresh];
     NSMutableArray *fresh = [NSMutableArray array], *existing = [NSMutableArray array];
     for (NSNumber *n in _windows) {
@@ -280,11 +316,9 @@ static void explainAccess(BOOL screen, BOOL settings) {
     if ([action isEqual:@"launch_status"]) return [self poll];
     if ([action isEqual:@"metrics"] || [action isEqual:@"end_metrics"]) return @{};
     if ([action isEqual:@"onboard"] || [action isEqual:@"permissions"]) {
-        if ([action isEqual:@"onboard"] || arg.length) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                explainAccess(!CGPreflightScreenCaptureAccess(), arg.length != 0);
-            });
-        }
+        if ([action isEqual:@"onboard"]) dispatch_async(dispatch_get_main_queue(), ^{ introduceAccess(); });
+        if ([arg isEqual:@"screen"]) dispatch_async(dispatch_get_main_queue(), ^{ requestScreen(NO); });
+        if ([arg isEqual:@"control"]) dispatch_async(dispatch_get_main_queue(), ^{ requestControl(); openPrivacy(NO); });
         return @{@"screen":@(CGPreflightScreenCaptureAccess()), @"control":@(AXIsProcessTrusted() != 0)};
     }
     if ([action isEqual:@"info"]) {

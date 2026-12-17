@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puffin Browser</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; display: grid; place-items: center; min-height: 100vh; font: 16px system-ui;
+         background: linear-gradient(#c0efeb, #f3fbeb); color: #123c3e }
+  main { width: min(86vw, 540px); text-align: center; margin-top: max(-90px, 160px - 100vh) }
+  h1 { font-size: 28px; letter-spacing: -.8px; margin: 0 0 18px }
+  form { display: flex; border: 2px solid #accfc4; padding: 5px; border-radius: 25px;
+         background: white; box-shadow: 0 6px 20px #164e4810 }
+  form:focus-within { border-color: #147469 }
+  input { width: 100%; min-width: 0; padding: 0 12px; background: transparent; border: 0;
+          outline: 0; font: inherit; color: inherit }
+  button { color: white; background: #145453; border: 0; padding: 10px 18px;
+           font: 650 16px system-ui; border-radius: 20px; cursor: pointer }
+  p { font-size: 13px; color: #426763; margin: 15px 5px 0 }
+</style>
+<main>
+  <h1>Puffin Browser</h1>
+  <form>
+    <input type="text" required aria-label="Search or enter a web address" placeholder="Search or enter a web address"
+           spellcheck="false" autocapitalize="none" autocomplete="off">
+    <button>Go</button>
+  </form>
+  <p>Search with DuckDuckGo. This session ends when you quit Puffin Browser.</p>
+</main>
+<script>
+  const field = document.querySelector("input")
+  document.querySelector("form").onsubmit = event => {
+    event.preventDefault()
+    const value = field.value.trim()
+    if (!value) return
+    let url
+    if (/^https?:\/\//i.test(value) || /^[^\s/:]+\.[^\s/:]+(?::\d+)?(?:\/|$)/.test(value)) {
+      try { url = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value) } catch {}
+      if (!url || !url.hostname || url.username || url.password) {
+        document.querySelector("p").textContent = "Enter a valid web address without a username or password."
+        return
+      }
+    } else {
+      url = new URL("https://duckduckgo.com/")
+      url.searchParams.set("q", value)
+    }
+    location.assign(url.href)
+  }
+</script>
+</html>

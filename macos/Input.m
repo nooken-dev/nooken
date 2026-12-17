@@ -1,4 +1,5 @@
 #import "Window.h"
+#import <dlfcn.h>
 
 // Match a public AX window by process, bounds and (when needed) title.
 // Never use a private WindowServer API or guess between overlapping windows.
@@ -75,14 +76,35 @@ static bool deliver(PBFeed *feed, CGEventRef event, CGEventFlags flags) {
     return ok;
 }
 
+// Process-targeted events do not pass through WindowServer hit testing.
+// AppKit needs a second point, measured downwards from the window's top
+// left. Quartz otherwise delivers (-1, -1) even with a correct screen point.
+// This SPI is optional. Never fall back to a system-wide event or cursor warp.
+typedef void (*SetWindowLocation)(CGEventRef, CGPoint);
+static SetWindowLocation windowLocationSetter(void) {
+    static SetWindowLocation setter;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        setter = (SetWindowLocation)dlsym(RTLD_DEFAULT, "CGEventSetWindowLocation");
+    });
+    return setter;
+}
+
 static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
+    SetWindowLocation setLocation = windowLocationSetter();
+    if (!setLocation || !f.target.valid) return false;
     CGEventRef event;
     CGEventFlags flags = (mask&4 ? kCGEventFlagMaskShift : 0) | (mask&8 ? kCGEventFlagMaskControl : 0);
     if (code >= 4 && code <= 7) {
         int y = code == 4 ? 3 : code == 5 ? -3 : 0;
         int x = code == 6 ? 3 : code == 7 ? -3 : 0;
         event = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitLine, 2, y, x);
-        if (event) CGEventSetLocation(event, p);
+        if (event) {
+            CGEventSetLocation(event, p);
+            // Wheel events have no NSEvent constructor taking a window.
+            const CGEventField windowNumber = (CGEventField)51;
+            CGEventSetIntegerValueField(event, windowNumber, f.target.source.windowID);
+        }
     } else {
         int button = abs(code) % 10;
         if (button > 3) return false;
@@ -115,6 +137,8 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     if (!event) return false;
     CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointer, f.target.source.windowID);
     CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent, f.target.source.windowID);
+    CGPoint origin = f.target.source.frame.origin;
+    setLocation(event, CGPointMake(p.x - origin.x, p.y - origin.y));
     f.lastPoint = p;
     return deliver(f, event, flags);
 }

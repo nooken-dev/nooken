@@ -447,9 +447,6 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
         return
     var request := JSON.stringify({"kind":kind,"url":url}) if mac and url else kind
     var result: Dictionary = desk.feeds.launch(request)
-    if result.get("external",false):
-        warning("Opened on your Mac. Allow viewing to show it here.")
-        return
     if result.has("error"):
         warning(result.error)
         return

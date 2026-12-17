@@ -35,21 +35,32 @@ func mac_window(game):
     var initial: Dictionary = feeds._call("permissions")
     print("Mac access ", initial)
     if not initial.get("screen",false) or not initial.get("control",false):
-        app.open_desktop()
-        feeds._call("onboard")
+        printerr("Missing Mac permissions. Configure them in the F8 window picker.")
+        await app.shutdown()
+        get_tree().quit(2)
+        return
+    if "--check-mac-access" in OS.get_cmdline_user_args():
+        await app.shutdown()
+        get_tree().quit()
         return
     desk.prepare_screens()
     desk.pick_window(0)
+    var launch := "--launch-fixture" in OS.get_cmdline_user_args()
+    if launch:
+        for item: Dictionary in feeds.windows():
+            if item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
+                desk.controls._bind(item.token)
+                break
     var fixture := ""
     var limit := Time.get_ticks_msec() + 10000
     while not fixture and Time.get_ticks_msec() < limit:
         for item: Dictionary in feeds.windows():
-            if item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
+            if not item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
                 fixture = item.token
         if not fixture: await get_tree().create_timer(.3).timeout
     verify(fixture != "", "Find the separate test window")
     if fixture:
-        desk.controls._bind(fixture)
+        if not launch: desk.controls._bind(fixture)
         limit = Time.get_ticks_msec() + 10000
         while not feeds.texture(0) and Time.get_ticks_msec() < limit:
             await get_tree().create_timer(.1).timeout
@@ -58,7 +69,7 @@ func mac_window(game):
         print("Mac stream ",detail.get("state","missing")," ",detail.get("capture",{})," ",detail.get("error",""))
         if feeds.texture(0):
             await get_tree().create_timer(.6).timeout
-            verify(feeds.active == 0, "Focus on the in-game screen")
+            verify(feeds.active == 0 and get_window().has_focus(), "Focus on the in-game screen")
             var windowed := get_window().size
             await _mac_toggle()
             verify(app.windows.is_fullscreen() and get_window().size==DisplayServer.screen_get_size(get_window().current_screen)

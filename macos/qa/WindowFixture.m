@@ -17,10 +17,15 @@
 - (void)mouseDown:(NSEvent *)event {
     NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
     self.clicked = NSPointInRect(p, NSInsetRect(self.bounds, self.bounds.size.width*.25, self.bounds.size.height*.25));
+    if (self.clicked) fprintf(stderr, "Click dispatch %.2f ms\n",
+        1000 * (NSProcessInfo.processInfo.systemUptime - event.timestamp));
     [self update];
 }
 - (void)keyDown:(NSEvent *)event {
-    if ([event.charactersIgnoringModifiers.lowercaseString isEqual:@"p"]) self.typed = YES;
+    if ([event.charactersIgnoringModifiers.lowercaseString isEqual:@"p"]) {
+        self.typed = YES;
+        fprintf(stderr, "Key dispatch %.2f ms\n", 1000 * (NSProcessInfo.processInfo.systemUptime - event.timestamp));
+    }
     [self update];
 }
 - (void)drawRect:(NSRect)rect {
@@ -49,6 +54,7 @@ int main(void) {
         [w makeFirstResponder:view];
         [w makeKeyAndOrderFront:nil];
         [NSApp activate];
+        dispatch_async(dispatch_get_main_queue(), ^{ fprintf(stderr,"Window ready\n"); });
         [NSTimer scheduledTimerWithTimeInterval:120. repeats:NO block:^(NSTimer *timer){ [NSApp terminate:nil]; }];
         [NSApp run];
     }

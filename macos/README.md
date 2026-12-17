@@ -4,11 +4,15 @@ This Apple Silicon preview runs as a regular macOS application. Choose **Mac app
 
 The picker uses an opaque token to attach one window to an island screen. Select **Flat** to interact in a floating window. The VR headset also lets you place the screen in the world. The game’s close button disconnects capture and keeps the Mac application running. F8 lets you return to a connected screen.
 
+For browsing in the game, press **F8**, search for **Puffin Browser** and click its entry. Click the address field to enter a site or a DuckDuckGo search. Use **+** to return to the address field. This optional WebKit client recognizes clicks sent by the active preview while the client is in the background. It uses a temporary browsing session and leaves the system default browser alone. A third-party window can ignore background clicks, even with both grants enabled.
+
 ## Access
 
-The game requests access through the macOS privacy controls. Allow **Screen & System Audio Recording** to see the windows you select and **Accessibility** to control them. After changing access, quit and reopen the game. The access button in the picker reopens the relevant settings. A local ad hoc build can need fresh grants when the application changes.
+The game explains access once. Allow **Screen & System Audio Recording** to see the windows you select and **Accessibility** to control them. After changing access, quit and reopen the game. The access button in the picker reopens the relevant settings. A local ad hoc build can need fresh grants when the application changes.
 
-ScreenCaptureKit only streams a selected window, with audio and cursor capture turned off. Input uses process-targeted events while the game is active. The original app remains on the Mac desktop. A minimized, protected or nonstandard window can pause or reject capture or input. Without screen permission a shortcut opens the Mac application externally. Without Accessibility the stream is view-only.
+ScreenCaptureKit only streams a selected window, with audio and cursor capture turned off. Input uses process-targeted events while the game is active. The original app remains on the Mac desktop. A minimized, protected or nonstandard window can pause or reject capture or input. Launching requires both permissions. You can still view existing windows without Accessibility. F11 fills the current display without moving the game into a separate macOS Space.
+
+Mouse forwarding uses the optional CoreGraphics SPI `CGEventSetWindowLocation` to supply window-relative coordinates. This local preview is unsuitable for Mac App Store distribution. If the symbol is unavailable, pointer forwarding fails without sending a system-wide click.
 
 ## Local build
 
@@ -17,6 +21,7 @@ Use an Apple Silicon Mac with macOS 14 or newer, Xcode Command Line Tools, Rust 
 ```sh
 mkdir -p "$HOME/Applications"
 bash macos/build.sh "$HOME/Applications/Puffin Bay Preview.app"
+bash macos/browser/build.sh
 open "$HOME/Applications/Puffin Bay Preview.app"
 ```
 
@@ -24,4 +29,6 @@ Use an unused destination. Saves are stored in `~/Library/Application Support/Pu
 
 ## Window test
 
-Grant both permissions and quit the preview. Run `bash macos/qa/check.sh` from the repository root. Optionally pass the full app path. The test launches a separate Cocoa fixture, selects it using the same picker as the player, validates the received mouse click and keystroke via the fixture’s title, resizes the window, checks the 3D screen and disconnects. It uses a fresh diagnostic profile with a result file and an image of the fixture in the game. The fixture closes automatically after two minutes.
+Grant both permissions and quit the preview. Run `bash macos/qa/check.sh` from the repository root for a native Cocoa client. Run `bash macos/qa/check.sh --browser` for the WebKit client. Optionally append the full path to the preview. The browser test temporarily places its test copy in the user’s Applications folder, launches it from the in-game picker and verifies a real click and text edit in the address field. It stays on the local start page.
+
+Both tests verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and disconnecting. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
