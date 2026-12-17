@@ -44,18 +44,24 @@ if [[ -e /dev/dxg && -z ${VK_DRIVER_FILES:-} ]]; then
   # Keep Unreal's intermediate backbuffer for reliable screenshot readback.
   engine_opts+=',[SystemSettings]:r.Vulkan.RHIThread=1'
 fi
-opts+=("$engine_opts")
 if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
   source "$repo/linux/unreal-refresh.sh"
   export SDL_VIDEO_DRIVER=wayland SDL_VIDEODRIVER=wayland
   opts+=(-sdlvideodriver=wayland)
+  # UE 5.9's Linux Vulkan CPU pacer assumes 60 Hz. Keep the game's VSync
+  # setting and pace normal play at the Wayland output's refresh rate.
+  if [[ ( -z $mode || $mode == --editor ) && ${PUFFIN_APP_HZ:-} =~ ^[0-9]{2,3}$ ]] &&
+     (( 10#$PUFFIN_APP_HZ > 60 && 10#$PUFFIN_APP_HZ <= 240 )); then
+    engine_opts+=',[SystemSettings]:r.Vulkan.CPURHIThreadFramePacer=0'
+    opts+=("-ExecCmds=t.MaxFPS $((10#$PUFFIN_APP_HZ))")
+  fi
   if [[ -d /mnt/wslg && "$mode" != --measure && "$mode" != --verify ]]; then
     # Keep the original client height below the WSLg window controls.
     opts+=(-BayWaylandFrame)
     height=992
   fi
 fi
-opts+=("-ResY=$height")
+opts+=("$engine_opts" "-ResY=$height")
 if [[ ! -s Content/Bay/Island.json || ! -s Content/Bay/Meshes.bin ]]; then bash Tools/BakeLinux.sh; fi
 if [[ "$mode" == --build || "$mode" == --package || ! -s Binaries/Linux/libUnrealEditor-PuffinBay.so ]]; then
   bash "$repo/linux/unreal-backend.sh" --build
