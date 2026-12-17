@@ -6,7 +6,7 @@ const Art = preload("res://options/guide_icons.gd")
 const CHAPTERS := [
     {
         "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
-        "tip": "Click the ground to walk. Choose an action on a distant object and Kitt will run over first. Move or press Esc to cancel.",
+        "tip": "Click to walk or hold the left button and draw a path on the ground. Kitt runs to distant objects before acting. Move or press Esc to cancel.",
         "action": ["Open phone", "phone"],
         "also": ["Find a prop", "search"],
         "keys": [

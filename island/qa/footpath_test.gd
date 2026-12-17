@@ -17,6 +17,8 @@ func exercise():
     if scratch.ends_with("/target/footpath"):
         OUT = scratch + "/"
     gallery = OS.get_cmdline_user_args().has("gallery")
+    if gallery and OS.get_environment("PUFFIN_WORKSPACE_QA").is_absolute_path():
+        OUT = OS.get_environment("PUFFIN_WORKSPACE_QA") + "/"
     await boot()
     game.force_input = true
     stage = game.stage
@@ -31,6 +33,7 @@ func exercise():
     var sound = stage.sound
     stage.sound = null
     game.set_process(false)
+    await _draw_walk()
     await _yard()
     await _shore()
     await _indoors()
@@ -124,6 +127,142 @@ func _interaction():
     stage.arrive(land, Vector2(1,4), 0.)
     check(not path.active, "Same-area teleport cancels")
     await create_timer(.35).timeout
+    var end := Vector2(2.5,3.8)
+    _button(_screen(Vector2(2.,4.8)),true)
+    for i in range(1,9):
+        _motion(_screen(Vector2(2.,4.8).lerp(end,i/8.)))
+        await process_frame
+    check(path.held and path._trail.visible and db.player.x > 1.,"Draw and walk through the live input loop")
+    _button(_screen(end),false)
+    await wait_for_walk()
+    check(not path.held and db.player.distance_to(end)<.02,"Finish the live drag after mouse up")
+
+
+func _button(pixel: Vector2, down: bool) -> void:
+    var event := InputEventMouseButton.new()
+    event.position = pixel
+    event.global_position = pixel
+    event.button_index = MOUSE_BUTTON_LEFT
+    event.pressed = down
+    event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+    root.push_input(event,true)
+
+
+func _motion(pixel: Vector2) -> void:
+    var event := InputEventMouseMotion.new()
+    event.position = pixel
+    event.global_position = pixel
+    event.button_mask = MOUSE_BUTTON_MASK_LEFT
+    root.push_input(event,true)
+
+
+func _draw_walk() -> void:
+    var start := Vector2(.0,6.25)
+    var first := Vector2(-1.1,4.85)
+    var last := Vector2(3.26,2.46)
+    stage.arrive(land,start,0.)
+    var press_at := _screen(first)
+    _button(press_at,true)
+    _motion(press_at+Vector2(3.,-1.))
+    stage.walk(1./60.,Vector2.ZERO,false)
+    check(path.held and not path._drawing and not path._trail.visible,"Small hand jitter stays a click")
+    var close_tip := first + Vector2.LEFT * .16
+    _motion(_screen(close_tip))
+    for i in 6: stage.walk(1./60.,Vector2.ZERO,false)
+    check(path._marker.distance_to(close_tip)<.02 and path._route.size()==1,
+        "The compass follows fine movements between path samples")
+    # Feed a winding line through the viewport, finishing to the right of
+    # the player. The first turn is deliberately well to the left.
+    var points := PackedVector2Array([Vector2(-1.65,4.3),Vector2(-1.74,3.94),
+        Vector2(-1.57,3.49),Vector2(-1.12,3.24),Vector2(-.61,3.3),
+        Vector2(.46,3.99),Vector2(.96,4.12),Vector2(1.41,4.0),Vector2(1.83,3.53),
+        Vector2(2.05,2.99),Vector2(2.42,2.6),Vector2(2.91,2.43),last])
+    for p in points:
+        _motion(_screen(p))
+        stage.walk(1./60.,Vector2.ZERO,false)
+    check(path.held and path._trail.visible and path.target.distance_to(last)<.01,"Dragging draws a terrain trail to the pointer")
+    check(db.player.x < -.1,"Start following the stroke before release")
+    var end_pixel := _screen(last)
+    for i in 15: stage.tick(1./60.,Vector2.ZERO,false)
+    _button(end_pixel,false)
+    check(not path.held and path.active and path.target.distance_to(last)<.01,"Release keeps the world endpoint as the camera follows")
+    if gallery: await capture("drawn_route")
+    var corner := 0
+    var bends := [first,points[2],points[6],last]
+    for i in 500:
+        if not path.active: break
+        stage.walk(1./60.,Vector2.ZERO,false)
+        if corner < bends.size() and db.player.distance_to(bends[corner]) < .21: corner+=1
+    check(corner == bends.size() and not path.active and db.player.distance_to(last)<.02,
+        "Visit the bends in order without cutting across to the endpoint")
+    check(not path._trail.visible and path._trail.mesh == null,"Release the trail on arrival")
+
+    stage.arrive(land,start,0.)
+    path.press(_screen(first))
+    for i in 130: stage.walk(1./60.,Vector2.ZERO,false)
+    check(path.held and db.player.distance_to(first)<.02,"Pause with the button held")
+    path.drag(_screen(Vector2(-2,4.8)))
+    stage.walk(1./60.,Vector2.ZERO,false)
+    check(path._trail.visible and stage.velocity.x<0.,"Resume the same stroke after catching up")
+    stage.walk(1./60.,Vector2.DOWN,false)
+    check(not path.active and not path.held and not path._trail.visible,"Manual movement interrupts the stroke")
+
+    stage.arrive(land,start,0.)
+    path.press(_screen(first))
+    path.drag(_screen(last))
+    await keyboard(KEY_ESCAPE)
+    _motion(_screen(first))
+    check(not path.active and not path.held and not path._trail.visible,"Escape ignores further motion until a new press")
+
+    stage.arrive(land,Vector2(0,4),0.)
+    stage.toggle("swing")
+    path.press(_screen(Vector2(0,2)))
+    path.drag(_screen(Vector2.ZERO))
+    path.drag(_screen(Vector2(2.,2.)))
+    path.release()
+    stage.walk(1./60.,Vector2.ZERO,false)
+    stage.toggle("swing")
+    var crossed := false
+    var bent := false
+    for i in 550:
+        if not path.active: break
+        stage.walk(1./60.,Vector2.ZERO,false)
+        if path._pending_since >= 0: await process_frame
+        if db.player.y < 1.4: crossed=true
+        if db.player.distance_to(Vector2(0,2))<.21: bent=true
+    check(bent and not crossed and not path.active and db.player.distance_to(Vector2(2,2))<.025,
+        "A closing gate skips an unreachable bend and keeps the rest of the stroke")
+
+    stage.arrive(land,Vector2(-5.4,4.),0.)
+    path.press(_screen(Vector2(-5.,2.)))
+    path.drag(_screen(Vector2(-3,2)))
+    check(path.target.distance_to(Vector2(-5,2)) < .01,"Drawing over a bench does not target the solid seat")
+    path.drag(_screen(Vector2(-1.5,2.)))
+    path.release()
+    var safe := true
+    for i in 500:
+        if not path.active: break
+        stage.walk(1./60.,Vector2.ZERO,false)
+        if path._pending_since >= 0: await process_frame
+        if not db.native.can_stand(land,db.player,stage.RADIUS): safe=false
+    check(safe and not path.active and db.player.distance_to(Vector2(-1.5,2))<.025,
+        "Rejoin the drawn route around a solid obstacle")
+    path.cancel()
+    for dt in [1./144., 1./60., 1./30., .066]:
+        stage.arrive(land,Vector2(.0,8.2),0.)
+        var center := Vector2(0,6.35)
+        var finish := center+Vector2.DOWN*1.4
+        path.press(_screen(finish))
+        for i in range(1,97):
+            path.drag(_screen(center+Vector2.DOWN.rotated(i*TAU/96.)*1.4))
+        path.release(_screen(finish))
+        var visited := false
+        for i in 1200:
+            if not path.active: break
+            stage.walk(dt,Vector2.ZERO,true)
+            if db.player.y < 5.15: visited=true
+        check(visited and not path.active and db.player.distance_to(finish)<.02,
+            "Follow a dense loop all the way around at %d FPS" % roundi(1./dt))
 
 
 func _wait_path():
