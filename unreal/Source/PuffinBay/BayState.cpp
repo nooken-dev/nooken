@@ -167,7 +167,7 @@ bool FIsland::LoadState()
     Weather = Stress ? TEXT("Rain") : Str(Settings, TEXT("weather"), TEXT("Clear"));
     Light = Stress ? TEXT("Sunset") : Str(Settings, TEXT("lighting"), TEXT("Day"));
     Quality = Stress ? 3 : FMath::Clamp(int(Num(Settings, TEXT("quality"), 2)), 0, 3);
-    Vsync = !Testing && Flag(Settings, TEXT("vsync"), true);
+    Vsync = !Testing && !WaylandTest && Flag(Settings, TEXT("vsync"), true);
     Stats = !Testing && Flag(Settings, TEXT("fps"));
     Station = Str(Settings, TEXT("station"), TEXT("island"));
     RefreshQuick();

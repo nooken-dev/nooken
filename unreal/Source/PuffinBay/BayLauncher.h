@@ -30,7 +30,7 @@ struct FIsland::FLauncher
     static FString BrowserFor(const FIsland& G, const FString& ComputerId);
     void Refresh(FIsland& G, bool Force = false);
     void FilterRows(bool Reset = true);
-    void Show(EPage Page, const FString& Program = {});
+    void Show(EPage NewPage, const FString& Program = {});
     void Move(int Delta);
     void Choose(FIsland& G, const FString& Program, bool AlwaysNew);
     void Connect(FIsland& G, const FString& Token);

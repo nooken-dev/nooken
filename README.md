@@ -30,7 +30,7 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 ## Play on Windows
 
-**Unreal Engine 5.9** · [Unreal.cmd](Unreal.cmd) renders on Windows with Linux apps running on the private Wayland compositor in PuffinBay WSL2. [UnrealWayland.cmd](UnrealWayland.cmd) targets a native Linux Unreal installation. **F8** opens apps and manages windows, **Tab** opens the phone, **H** the watch and **V** the headset. See the [Unreal guide](docs/Unreal.md) for [Wayland setup](docs/Unreal.md#run-with-wayland), Windows capture, controls and performance measurements.
+**Unreal Engine 5.9** · [UnrealWayland.cmd](UnrealWayland.cmd) runs the Linux game, private Wayland compositor and apps together inside PuffinBay WSL2. [Unreal.cmd](Unreal.cmd) runs the Windows renderer. **F8** opens apps and manages windows, **Tab** opens the phone, **H** the watch and **V** the headset. See the [Unreal guide](docs/Unreal.md) for [Wayland setup](docs/Unreal.md#run-with-wayland), Windows capture, controls and performance measurements.
 
 Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.
 

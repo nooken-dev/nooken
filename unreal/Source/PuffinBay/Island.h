@@ -63,9 +63,14 @@ struct FIsland
     int NextPoint = 0;
     bool Waiting = false, Ready = false, Testing = false, Stress = false, Measuring = false;
     bool Wayland = false, WaylandTest = false;
+#if PLATFORM_LINUX
+    FDelegateHandle IslandWarmup;
+    void FinishIslandWarmup();
+#endif
     struct FWaylandProbe;
     TSharedPtr<FWaylandProbe> WaylandProbe;
     void CheckWayland();
+    void ObserveWaylandFrame(int Slot);
     int SamplesForQuality() const
     {
         // WSL's Dozen driver advertises only 1x and 4x for color and depth.
