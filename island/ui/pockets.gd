@@ -264,9 +264,19 @@ func _result(o:Dictionary):
     item_buttons[o.id]=button
 
 func visit(id:String):
+    if app.busy:return
+    var target:Dictionary=app.stage.destination(id)
+    if not target:return
+    if app.work_focus.active:app.monitors.workspace.set_focus(false)
     app.close_all()
-    app.stage.go_to(id)
-    app.toast(db.title(id)+" · "+db.location(id),"location")
+    app.busy=true
+    app.ui.play.hide()
+    app.stage.flight.start(app,id,target)
+    await app.stage.flight.finished
+    app.busy=false
+    app.ui.play.show()
+    if app.feeds.nested:app.monitors.workspace.refresh_dock()
+    if db.objects.has(id):app.toast(db.title(id)+" · "+db.location(id),"location")
 
 func storage(params:Dictionary):
     holder=params.get("id","")
@@ -515,7 +525,7 @@ func item(params:Dictionary):
     if file or o.kind=="usb":U.button(buttons,"Export a copy" if file else "Export as ZIP",_export.bind(id),U.FOG,U.INK,"upload")
     if not file and not spec.get("room",false):U.button(buttons,"Customize" if o.kind!="keyboard" else "Mix keycaps",app.open.bind("customize",{"id":id}),U.FOG,U.INK,"paint")
     if on_island and o.area==db.area and not o.holder and spec.get("seat",false):U.button(buttons,"Sit here",_use.bind(id),U.FOG,U.INK,"right")
-    if on_island:U.button(buttons,"Go there",visit.bind(id),U.FOG,U.INK,"location")
+    if on_island:U.button(buttons,"Go there",visit.bind(id),U.FOG,U.INK,"location").name="GoThere"
     var foot=U.row(shell,10)
     U.button(foot,"Rename" if o.kind!="link" else "Edit link",app.open.bind("rename",{"id":id}),U.FOG,U.INK,"edit",51)
     if db.file_or_link(o) and not o.group:

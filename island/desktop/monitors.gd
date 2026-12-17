@@ -139,7 +139,7 @@ func _assigned(id: int, info: Dictionary) -> bool:
 # it or the user explicitly previews a new neighbour.
 func _in_world(screen: Surface, info: Dictionary) -> bool:
     if workspace and app.work_focus.active: return false
-    if not wearing_visor() or screen.area != app.db.area or flat.visible:
+    if not wearing_visor() or screen.area != app.db.area or flat.visible or app.stage.flight.active:
         return false
     if workspace and workspace.showing: return false
     if screen.preview: return mode in [Mode.EDIT, Mode.PICK]

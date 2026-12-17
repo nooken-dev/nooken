@@ -24,6 +24,7 @@ class Island extends Node:
     var velocity := Vector2.ZERO
     var yaw := .0
     var screen_view := {}
+    var flight := {"active":false}
     var mode := ""
     var moving_view := false
     var interest := ""

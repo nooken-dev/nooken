@@ -1,24 +1,26 @@
 # Islander workshop
 
-The three glTF characters in `island/people` are original models generated with Blender. Node names and joint pivots form the contract with `actor.gd`. All modelling coordinates are metres, with +Y up and +Z forward.
+The game uses metres, with +Y up and +Z forward. Part names, joint pivots and the second UV channel are shared with `actor.gd`.
 
-## Rebuild
+## Kitt
 
-From the repository root, run Blender 5.2 in a fresh background process. The script starts from an empty scene and writes the GLBs and the generated palette script to `island/people`.
+Open [Kitt.blend](../../art/people/Kitt.blend) in Blender 5.2. The default action `GoThere` runs from frames 1–73 at 30 FPS. Timeline markers identify anticipation, reach, portal entry, exit and recovery. Toggle viewport overlays to see the controls. The Action Editor also holds `Courier studies`, with poses at frames 1, 11, 21, 31, 41, 51, 61 and 71. Select `GoThere` again before saving for export.
 
-```powershell
-& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --factory-startup --background --disable-autoexec --python-exit-code 1 --python tools/people/craft.py
+* **Wardrobe** contains the named meshes for everyday movement, gestures, seated work, the phone, and all headwear options. Enable it in the Outliner while hiding Performance to inspect these parts.
+* **Performance** contains the armature, weighted courier and two head fittings. Both collections are editable. Keep matching costume geometry and palette coordinates in sync when changing a mesh. The game reuses the equipped hair and hat on the exported head joint.
+* **Materials** use vertex colors to preview the Citrus Post outfit in Blender. The game shader reads the swatch index and baked shading from UV2. Preserve both UV layers when editing.
+
+Run the following from the repository root. Omit `-- export` to validate topology, weights, grounding and the evaluated poses without writing assets.
+
+```sh
+blender --background --disable-autoexec art/people/Kitt.blend --python-exit-code 1 --python tools/people/export_kitt.py -- export
 ```
 
-Append `-- player`, `-- otter` or `-- puffin` for a single model. Appending `fast` after the separator skips the vertex occlusion bake for development. Reimport the GLBs in Godot after rebuilding.
+The exporter writes `player.glb` and `kitt_portal.glb` under `island/people`. It bakes the active Blender action to global joint transforms to keep independent head and sleeve scales through glTF export. Reimport both assets in Godot. Run `bash linux/run.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
-The mesh workshop batches each rigid segment into one surface. The primary UV set follows each shape. The secondary UV set packs a palette coordinate and a baked shade. Vertex colors preserve the default outfit in other glTF viewers. Keep lightmap baking off for these moving models.
+## Neighbors
 
-## Kitt, Puffin Bay’s courier
-
-The default player wears Citrus Post. In `player.py`, `post_cap()` fits the paper-plane badge, swept feather and flight stripes to the same tilted crown. The forelock has two fits. `Locks` sits under both brims and `LocksFree` keeps its volume for the other hairstyles. The scarf and sling ride on `Body`, while the sealed satchel moves on the existing `Bag` pivot.
-
-When changing the silhouette, check both directions at the island camera's 31° pitch. The badge and loose curl should stay clear of the eyes from the front. The feather, forked scarf and envelope flap should remain distinct from behind. Check the visor and raised arms in motion, and keep the shoe soles aligned with the gait samples.
+Run `blender --factory-startup --background --disable-autoexec --python-exit-code 1 --python tools/people/craft.py` for the otter, puffin and palette script. Append `-- otter` or `-- puffin` for a single neighbor. Append `-- fast` to skip vertex occlusion during development. Reimport the GLBs in Godot.
 
 ## Runtime
 

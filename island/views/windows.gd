@@ -23,8 +23,8 @@ class Observer extends Node:
             glass.set_shader_parameter("weather", 2 if last_mode == "Snow" else int(last_mode == "Rain"))
 
 
-static func fit(stage:Node3D) -> void:
-    var shell:Node3D = stage.room_shell
+static func fit(stage:Node3D, shell:Node3D = null) -> void:
+    if shell == null: shell = stage.room_shell
     var watcher:Observer
     for wall:Node3D in shell.get_children():
         if wall.get_meta("section","") != "window":

@@ -50,7 +50,7 @@ func check():
 			triangles
 		)
 		require(absf(rest_min) < .003, "foot at rest")
-		require(absf(rest_max - (1.62 if kind == "player" else 1.4)) < .059, "height")
+		require(absf(rest_max - (1.785 if kind == "player" else 1.4)) < .059, "height including plume")
 		if kind == "player":
 			for style in Actor.STYLE_NAMES.size():
 				actor.set_style(style)
