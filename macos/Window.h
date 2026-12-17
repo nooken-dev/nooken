@@ -14,6 +14,7 @@
 
 @interface PBWindow (Accessibility)
 - (AXUIElementRef)copyElement CF_RETURNS_RETAINED;
+- (AXUIElementRef)copyElementForFrame:(CGRect)expected CF_RETURNS_RETAINED;
 @end
 
 @interface PBFeed : NSObject <SCStreamOutput, SCStreamDelegate>
@@ -29,10 +30,16 @@
 @property(nonatomic, strong) NSMutableSet<NSNumber *> *keys;
 @property(nonatomic) int held;
 @property(nonatomic) CGPoint lastPoint;
+@property(nonatomic) CGRect inputFrame;
+@property(nonatomic, strong) id resizeElement;
+@property(nonatomic) CGSize pendingSize;
+@property(nonatomic) BOOL resizeBusy;
+@property(nonatomic) CFTimeInterval resizedAt;
 - (void)start;
 - (void)updateSize;
 - (void)stop;
-- (CVPixelBufferRef)takeFrame:(int64_t *)info CF_RETURNS_RETAINED;
+- (void)applyFrame:(CGRect)frame;
+- (CVPixelBufferRef)takeFrame:(int64_t *)info since:(int64_t)previous CF_RETURNS_RETAINED;
 - (NSDictionary *)snapshot:(NSNumber *)slot;
 @end
 

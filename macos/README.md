@@ -1,6 +1,6 @@
 # Puffin Bay on macOS
 
-This Apple Silicon preview runs as a regular macOS application. Choose **Mac apps** on the phone, click the grid on the HUD or use **F8** (Fn-F8 on some keyboards). Select a window, launch a shortcut or type an application name. The Browser shortcut uses Safari. Chrome has a separate tile.
+This Apple Silicon preview runs as a regular macOS application. Choose **Mac apps** on the phone, click the grid on the HUD or use **F8** (Fn-F8 on some keyboards). Select a window, launch a shortcut or type an application name. The Browser shortcut opens Puffin Browser when installed in the home Applications folder. Explicit web links and the Safari tile use Safari. Chrome has a separate tile.
 
 The picker uses an opaque token to attach one window to an island screen. Select **Flat** to interact in a floating window. The VR headset also lets you place the screen in the world. The game’s close button disconnects capture and keeps the Mac application running. F8 lets you return to a connected screen.
 
@@ -11,6 +11,8 @@ For browsing in the game, press **F8**, search for **Puffin Browser** and click 
 The game explains access once. Allow **Screen & System Audio Recording** to see the windows you select and **Accessibility** to control them. After changing access, quit and reopen the game. The access button in the picker reopens the relevant settings. A local ad hoc build can need fresh grants when the application changes.
 
 ScreenCaptureKit only streams a selected window, with audio and cursor capture turned off. Input uses process-targeted events while the game is active. The original app remains on the Mac desktop. A minimized, protected or nonstandard window can pause or reject capture or input. Launching requires both permissions. You can still view existing windows without Accessibility. F11 fills the current display without moving the game into a separate macOS Space.
+
+Chrome can stop rendering video when a fully opaque window covers it. While a stream is live, the preview sets its own window to 99.9% opacity so Chrome continues to draw. It restores full opacity when all streams pause or disconnect. Menus drawn inside a web page are part of the stream. A separate native popup window is outside the selected window.
 
 Mouse forwarding uses the optional CoreGraphics SPI `CGEventSetWindowLocation` to supply window-relative coordinates. This local preview is unsuitable for Mac App Store distribution. If the symbol is unavailable, pointer forwarding fails without sending a system-wide click.
 
@@ -32,3 +34,11 @@ Use an unused destination. Saves are stored in `~/Library/Application Support/Pu
 Grant both permissions and quit the preview. Run `bash macos/qa/check.sh` from the repository root for a native Cocoa client. Run `bash macos/qa/check.sh --browser` for the WebKit client. Optionally append the full path to the preview. The browser test temporarily places its test copy in the user’s Applications folder, launches it from the in-game picker and verifies a real click and text edit in the address field. It stays on the local start page.
 
 Both tests verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and disconnecting. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
+
+Run `bash macos/qa/chrome.sh` with Google Chrome installed in Applications. The script opens a temporary Chrome profile and plays the bundled Tour video on a local page. The game checks the process ID, bundle ID and random page title before connecting. It covers Chrome in full screen, checks that both video frames and captured frames continue advancing and toggles a settings menu over the video. A color marker tied to the menu verifies the closed and reopened states in the game texture.
+
+## Responsiveness
+
+Dragging an edge scales the current view immediately. Puffin Bay coalesces native size requests on a worker and keeps keyboard focus during a resize. The capture thread compares pixel rows. The game can update only changed rows when it has the preceding texture. It falls back to a complete frame on skipped updates, size changes or unsupported renderers.
+
+On macOS 14.4 or later, `bash macos/qa/timing.sh` runs a 60 Hz capture timing check against its own window. It reports the wait for readable pixels and the cost of copying those pixels. The game tests measure the time from the start of a drag to the final resized texture. The Chrome test also times each menu toggle from a simulated mouse press through reading back the changed texture. These measurements exclude the physical display’s scanout.

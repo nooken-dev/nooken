@@ -18,12 +18,14 @@ static BOOL geometry(AXUIElementRef element, CGRect *frame) {
 
 @implementation PBWindow (Accessibility)
 - (AXUIElementRef)copyElement {
+    return [self copyElementForFrame:self.source.frame];
+}
+- (AXUIElementRef)copyElementForFrame:(CGRect)expected {
     if (!self.valid || !AXIsProcessTrusted()) return NULL;
     AXUIElementRef app = AXUIElementCreateApplication(self.app.processIdentifier);
     AXUIElementSetMessagingTimeout(app, .12);
     NSArray *windows = attribute(app, kAXWindowsAttribute);
     CFRelease(app);
-    CGRect expected = self.source.frame;
     NSMutableArray *same = [NSMutableArray array], *named = [NSMutableArray array];
     for (id window in windows) {
         AXUIElementRef candidate = (__bridge AXUIElementRef)window;
@@ -137,7 +139,7 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     if (!event) return false;
     CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointer, f.target.source.windowID);
     CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent, f.target.source.windowID);
-    CGPoint origin = f.target.source.frame.origin;
+    CGPoint origin = f.inputFrame.origin;
     setLocation(event, CGPointMake(p.x - origin.x, p.y - origin.y));
     f.lastPoint = p;
     return deliver(f, event, flags);
@@ -145,7 +147,9 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
 
 @implementation PBFeed (Input)
 - (BOOL)selectWindow {
-    AXUIElementRef element = [self.target copyElement];
+    // A resized texture can arrive before the next shareable-window list.
+    // Use the geometry reported by AX for this exact stream during that gap.
+    AXUIElementRef element = [self.target copyElementForFrame:self.inputFrame];
     if (!element) return NO;
     Boolean allowed = false;
     AXUIElementIsAttributeSettable(element, kAXSizeAttribute, &allowed);
@@ -162,6 +166,10 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
         selected = focused && CFEqual(element,(__bridge CFTypeRef)focused);
         CFRelease(app);
     }
+    if (selected && allowed) {
+        AXUIElementSetMessagingTimeout(element,.12);
+        self.resizeElement = (__bridge id)element;
+    }
     CFRelease(element);
     return selected;
 }
@@ -174,23 +182,54 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     self.held = 0;
 }
 
+- (void)flushResize {
+    if (self.resizeBusy || CGSizeEqualToSize(self.pendingSize,CGSizeZero) || !self.stream) return;
+    CGSize size = self.pendingSize;
+    self.pendingSize = CGSizeZero;
+    self.resizeBusy = YES;
+    id element = self.resizeElement;
+    __weak PBFeed *weak = self;
+    // An AX setter waits for the other app to handle it. Keep one request
+    // in flight per window and skip superseded drag positions.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
+        AXUIElementRef window = (__bridge AXUIElementRef)element;
+        CGSize requested = size;
+        AXValueRef value = AXValueCreate(kAXValueCGSizeType, &requested);
+        AXError result = AXUIElementSetAttributeValue(window,kAXSizeAttribute,value);
+        CFRelease(value);
+        CGRect frame = CGRectZero;
+        BOOL ok = result == kAXErrorSuccess && geometry(window,&frame) && !CGRectIsEmpty(frame);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            PBFeed *feed = weak;
+            if (!feed || !feed.stream || feed.closed) return;
+            feed.resizeBusy = NO;
+            if (ok) {
+                feed.resizedAt = CACurrentMediaTime();
+                [feed applyFrame:frame];
+            } else if (result == kAXErrorInvalidUIElement) {
+                feed.resizeElement = nil;
+                feed.resizable = NO;
+                feed.pendingSize = CGSizeZero;
+            }
+            [feed flushResize];
+        });
+    });
+}
+
 - (BOOL)resizeTo:(CGSize)pixels {
-    AXUIElementRef window = [self.target copyElement];
-    if (!window) return NO;
-    CGSize size = CGSizeMake(MAX(100., round(pixels.width * self.pointSize.width / MAX(1., self.pixels.width))),
-                             MAX(80., round(pixels.height * self.pointSize.height / MAX(1., self.pixels.height))));
-    AXValueRef value = AXValueCreate(kAXValueCGSizeType, &size);
-    AXError result = AXUIElementSetAttributeValue(window, kAXSizeAttribute, value);
-    CFRelease(value);
-    CFRelease(window);
-    return result == kAXErrorSuccess;
+    if (!self.resizeElement || !self.resizable || !self.stream) return NO;
+    // Window dimensions are in points, even while the last Retina frame
+    // has a different size or has hit the stream's upload limit.
+    self.pendingSize = CGSizeMake(MAX(100.,round(pixels.width*.5)),MAX(80.,round(pixels.height*.5)));
+    [self flushResize];
+    return YES;
 }
 @end
 
 bool pb_pointer(void *session, int64_t slot, int code, int x, int y, int buttons) {
     PBFeed *f = [(__bridge PBSession *)session keyboardTarget:slot];
     if (!f || !f.delivered || !f.pixels.width || !f.pixels.height) return false;
-    CGRect bounds = f.target.source.frame;
+    CGRect bounds = f.inputFrame;
     CGPoint p = CGPointMake(bounds.origin.x + (MIN(f.pixels.width-1, MAX(0,x))+.5) * bounds.size.width/f.pixels.width,
                             bounds.origin.y + (MIN(f.pixels.height-1, MAX(0,y))+.5) * bounds.size.height/f.pixels.height);
     return mouse(f, code, p, buttons);

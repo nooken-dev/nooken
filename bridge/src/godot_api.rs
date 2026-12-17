@@ -221,7 +221,7 @@ impl IslandBridge {
     fn desktop_frame(&mut self, slot: i64) -> VarArray {
         self.spatial_desktop.frame(slot)
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[func]
     fn desktop_texture_frame(&mut self, slot: i64, previous: i64) -> VarArray {
         self.spatial_desktop.texture_frame(slot, previous)
