@@ -12,6 +12,8 @@ path = "../../bridge/src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
 [features]
+default = ["godot"]
+godot = []
 opencode-qa = []
 typing-qa = []
 

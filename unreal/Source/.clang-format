@@ -1,0 +1,9 @@
+BasedOnStyle: Microsoft
+ColumnLimit: 120
+SortIncludes: Never
+NamespaceIndentation: None
+AccessModifierOffset: -4
+PointerAlignment: Left
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortFunctionsOnASingleLine: InlineOnly
+StatementMacros: [UCLASS, UPROPERTY, GENERATED_BODY, USTRUCT, UFUNCTION, UENUM, IMPLEMENT_PRIMARY_GAME_MODULE]

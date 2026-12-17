@@ -30,6 +30,8 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 ## Play on Windows
 
+**Unreal Engine 5.9** · [Unreal.cmd](Unreal.cmd) starts the Windows C++ port with its own save. Before the first launch, see the [Unreal guide](docs/Unreal.md) for build requirements, the optional island copy, performance measurements and remaining differences.
+
 Open **[Play.cmd](Play.cmd)**. It starts **[dist/GameOS.exe](dist/GameOS.exe)** or builds it on the first launch in a source checkout. Keep the executable, PCK and Rust extension together. This edition runs locally as a Windows application. It has no game server or browser URL. The earlier [Three.js game](docs/Mossfall.md) and [Bevy project](native/Cargo.toml) have separate saves.
 
 **To try real Windows apps on 3D monitors**, launch [Desktop.cmd](Desktop.cmd). See [controls, test results and limits](docs/WindowsDesktop.md). Press **F8**, choose a numbered slot and select a running window. Use **VR** to wear the headset and show the window in 3D. Choose **Calculator** to launch and connect a fresh instance. Drag a screen to move it, scroll during the drag for depth, drag its edges to scale and right-drag to rotate. Click for a flat window. Drag its title bar or resize from the outline. **Esc** returns you to the island without changing your headwear. **F9** shows performance. Keep source windows restored on a connected display. Edits and saves affect the real app. Closing a screen leaves its app running.

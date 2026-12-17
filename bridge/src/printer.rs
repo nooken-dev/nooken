@@ -51,7 +51,7 @@ pub fn known() -> Vec<Value> {
     saved
 }
 
-fn base_url(input: &str) -> Result<Url, String> {
+pub(crate) fn base_url(input: &str) -> Result<Url, String> {
     let (ip, port) = input
         .trim()
         .split_once(':')

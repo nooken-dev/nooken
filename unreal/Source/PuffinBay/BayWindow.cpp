@@ -1,0 +1,533 @@
+#include "Island.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericApplication.h"
+#include "HAL/FileManager.h"
+#include "Input/DragAndDrop.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
+#include "Styling/CoreStyle.h"
+#include "UnrealClient.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/SCompoundWidget.h"
+#include "Widgets/SWindow.h"
+#include "Widgets/Text/STextBlock.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#endif
+
+namespace Bay
+{
+#if PLATFORM_WINDOWS
+namespace
+{
+// Same record as the original game: monitor slot, fraction of free space on
+// each axis, client width/height in pixels, and the maximized state.
+bool ValidPlacement(const List& Row)
+{
+    if (Row.Num() != 6 || !Row[5] || Row[5]->Type != EJson::Boolean) return false;
+    for (int I = 0; I < 5; ++I)
+        if (!Row[I] || Row[I]->Type != EJson::Number || !FMath::IsFinite(At(Row, I))) return false;
+    const double Slot = At(Row, 0);
+    return Slot >= 0. && Slot <= 256. && Slot == int(Slot) && At(Row, 1) >= 0. && At(Row, 1) <= 1. &&
+           At(Row, 2) >= 0. && At(Row, 2) <= 1. && At(Row, 3) >= 1. && At(Row, 3) <= 65536. && At(Row, 4) >= 1. &&
+           At(Row, 4) <= 65536.;
+}
+
+bool CanDrop(const FIsland& Game)
+{
+    return Game.Ready && !Game.Testing && !Game.Busy && !Game.Entry && !Game.Dragging && Game.Focused < 0 &&
+           Game.WindowState.IsValid();
+}
+
+FString DropHolder(FIsland& Game, Point AtPoint)
+{
+    FString Target;
+    FString Destination = Str(Child(Game.Projects, Game.Corner), TEXT("inbox"));
+    if (Game.KindOf(Destination) != TEXT("sorter") || Str(Game.Item(Destination), TEXT("holder")) == TEXT("bag"))
+        Destination = TEXT("bag");
+    if (Game.Panel == TEXT("Pockets") || Game.Panel == TEXT("Album")) return TEXT("bag");
+    if (Game.Panel == TEXT("Contents"))
+        Target = Game.Selected;
+    else if (Game.Panel.IsEmpty())
+    {
+        if ((Game.Mouse - AtPoint).SizeSquared() < 36.) Target = Game.Hover;
+        for (const Button& ActionButton : Game.Buttons)
+        {
+            if (!ActionButton.Box.IsInside(AtPoint)) continue;
+            if (ActionButton.Command == TEXT("Pockets")) return TEXT("bag");
+            if (ActionButton.Command.StartsWith(TEXT("quick:")))
+            {
+                Destination = TEXT("bag");
+                const int Index = FCString::Atoi(*ActionButton.Command.Mid(6));
+                Target = Game.QuickSlots.IsValidIndex(Index) ? Game.QuickSlots[Index] : FString();
+            }
+            break;
+        }
+    }
+    const FString Kind = Game.KindOf(Target);
+    if (Kind == TEXT("computer"))
+    {
+        const auto Drives = Game.Inside(Target);
+        return Drives.IsEmpty() ? TEXT("bag") : Drives[0];
+    }
+    return Num(Game.Spec(Kind), TEXT("capacity")) > 0. ? Target : Destination;
+}
+} // namespace
+
+struct FIsland::FWindowState
+{
+    TWeakObjectPtr<UGameViewportClient> Viewport;
+    TWeakPtr<SWindow> Window;
+    TSharedPtr<SWidget> DropTarget;
+    Obj Layout;
+    HWND Handle = nullptr;
+    double NextCheck = 0.;
+    bool Fullscreen = false;
+    TArray<FString> Files;
+    int NextFile = 0;
+    FString Folder, Holder;
+    FString LandingArea, Support;
+    FVector Origin, Direction;
+    FTransform SupportPose;
+    Point GroundPoint;
+    double Rotation = 0.;
+
+    void Remember()
+    {
+        const auto Win = Window.Pin();
+        if (!Win || !Win->GetNativeWindow() || !Win->IsVisible() || Win->IsWindowMinimized() ||
+            Win->GetWindowMode() != EWindowMode::Windowed || !Viewport.IsValid() || !Viewport->Viewport)
+            return;
+        const auto& Displays = FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo;
+        const int Slot = Viewport->Viewport->GetCurrentMonitorIndex();
+        if (!Displays.IsValidIndex(Slot)) return;
+        const List& Previous = Array(Layout, TEXT("island"));
+        const bool Valid = ValidPlacement(Previous);
+        const bool Maximized = Win->IsWindowMaximized();
+        double X = .5, Y = .5;
+        int Width = 1600, Height = 960;
+        if (Maximized)
+        {
+            if (Valid)
+            {
+                X = At(Previous, 1);
+                Y = At(Previous, 2);
+                Width = int(At(Previous, 3));
+                Height = int(At(Previous, 4));
+            }
+        }
+        else
+        {
+            WINDOWINFO Info{};
+            Info.cbSize = sizeof(Info);
+            if (!::GetWindowInfo(Handle, &Info)) return;
+            const auto& Work = Displays[Slot].WorkArea;
+            const RECT& Frame = Info.rcWindow;
+            Width = Info.rcClient.right - Info.rcClient.left;
+            Height = Info.rcClient.bottom - Info.rcClient.top;
+            if (Width < 1 || Height < 1 || Frame.right <= Work.Left || Frame.bottom <= Work.Top ||
+                Frame.left >= Work.Right || Frame.top >= Work.Bottom)
+                return;
+            const int FreeX = Work.Right - Work.Left - (Frame.right - Frame.left);
+            const int FreeY = Work.Bottom - Work.Top - (Frame.bottom - Frame.top);
+            if (FreeX > 0) X = FMath::Clamp(double(Frame.left - Work.Left) / FreeX, 0., 1.);
+            if (FreeY > 0) Y = FMath::Clamp(double(Frame.top - Work.Top) / FreeY, 0., 1.);
+        }
+        if (Valid && At(Previous, 0) == Slot && At(Previous, 1) == X && At(Previous, 2) == Y &&
+            At(Previous, 3) == Width && At(Previous, 4) == Height && Previous[5]->AsBool() == Maximized)
+            return;
+        Layout->SetArrayField(TEXT("island"), Rows({Slot, X, Y, Width, Height, Maximized}));
+    }
+
+    void Restore()
+    {
+        const auto Win = Window.Pin();
+        if (!Win || !Win->GetNativeWindow() || Win->GetWindowMode() != EWindowMode::Windowed || !Viewport.IsValid() ||
+            !Viewport->Viewport)
+            return;
+        const auto& Displays = FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo;
+        if (Displays.IsEmpty()) return;
+        const List& Saved = Array(Layout, TEXT("island"));
+        const bool Valid = ValidPlacement(Saved);
+        const int Current = Viewport->Viewport->GetCurrentMonitorIndex();
+        const int Slot = Valid && Displays.IsValidIndex(int(At(Saved, 0)))
+                             ? int(At(Saved, 0))
+                             : FMath::Clamp(Current, 0, Displays.Num() - 1);
+        const auto Work = Displays[Slot].WorkArea;
+        const int W = Work.Right - Work.Left, H = Work.Bottom - Work.Top;
+        if (W <= 0 || H <= 0) return;
+        if (Win->IsWindowMaximized()) Win->Restore();
+        // Move to the target monitor before measuring its non-client frame.
+        // DPI and taskbar insets can differ on adjacent monitors.
+        constexpr uint32 Flags = SWP_NOZORDER | SWP_NOACTIVATE;
+        if (Current != Slot) ::SetWindowPos(Handle, nullptr, Work.Left, Work.Top, 0, 0, Flags | SWP_NOSIZE);
+        WINDOWINFO Info{};
+        Info.cbSize = sizeof(Info);
+        if (!::GetWindowInfo(Handle, &Info)) return;
+        const int ClientW = Info.rcClient.right - Info.rcClient.left,
+                  ClientH = Info.rcClient.bottom - Info.rcClient.top;
+        const int BorderW = Info.rcWindow.right - Info.rcWindow.left - ClientW;
+        const int BorderH = Info.rcWindow.bottom - Info.rcWindow.top - ClientH;
+        const int MaxW = FMath::Max(W - BorderW, 1), MaxH = FMath::Max(H - BorderH, 1);
+        const int MinW = FMath::Min(1000, MaxW), MinH = FMath::Min(654, MaxH);
+        FWindowSizeLimits Limits = Win->GetSizeLimits();
+        Win->SetSizeLimits(Limits.SetMinWidth(float(MinW)).SetMinHeight(float(MinH)));
+        const int Width = FMath::Clamp(Valid ? int(At(Saved, 3)) : ClientW, MinW, MaxW);
+        const int Height = FMath::Clamp(Valid ? int(At(Saved, 4)) : ClientH, MinH, MaxH);
+        const int Left = Work.Left + FMath::RoundToInt32((MaxW - Width) * (Valid ? At(Saved, 1) : .5));
+        const int Top = Work.Top + FMath::RoundToInt32((MaxH - Height) * (Valid ? At(Saved, 2) : .5));
+        ::SetWindowPos(Handle, nullptr, Left, Top, Width + BorderW, Height + BorderH, Flags);
+        if (Valid && Saved[5]->AsBool()) Win->Maximize();
+    }
+
+    void Accept(FIsland& Game, const TArray<FString>& Paths, Point Position)
+    {
+        Holder = DropHolder(Game, Position);
+        int Folders = 0;
+        for (const FString& Path : Paths)
+        {
+            if (Path.IsEmpty() || FPaths::IsRelative(Path)) continue;
+            if (IFileManager::Get().DirectoryExists(*Path))
+            {
+                if (++Folders == 1) Folder = Path;
+            }
+            else
+                Files.Add(Path);
+        }
+        if (Folders > 1) Game.Toast(TEXT("Link one folder at a time. Drop the next folder when ready."));
+        LandingArea.Reset();
+        if (Files.Num() != 1 || Holder != TEXT("bag") || !Game.Panel.IsEmpty()) return;
+        for (const Button& B : Game.Buttons)
+            if (B.Box.IsInside(Position)) return;
+        if (!Game.PC->DeprojectScreenPositionToWorld(Position.X, Position.Y, Origin, Direction) || Direction.Z >= -.001)
+            return;
+        // Keep the ray and support at release, independent of later camera or
+        // object movement while the service is copying and decoding the file.
+        const FString Target = (Game.Mouse - Position).SizeSquared() < 36. ? Game.Hover : FString();
+        const FString Kind = Game.KindOf(Target);
+        Support.Reset();
+        if (Flag(Game.Spec(Kind), TEXT("surface")))
+        {
+            Support = Target;
+            SupportPose = Game.Transform(Game.Item(Target));
+        }
+        else
+        {
+            if (!Target.IsEmpty() && Kind != TEXT("rug") && Kind != TEXT("crest_rug") &&
+                Kind != TEXT("stepping_stones"))
+                return;
+            GroundPoint = Flat(Origin - Direction * (Origin.Z / Direction.Z));
+            if (Game.Outside())
+                for (int I = 0; I < 3; ++I)
+                    GroundPoint =
+                        Flat(Origin + Direction * ((100. * Game.Height(GroundPoint) - Origin.Z) / Direction.Z));
+            GroundPoint = Point(FMath::GridSnap(GroundPoint.X, .05), FMath::GridSnap(GroundPoint.Y, .05));
+        }
+        LandingArea = Game.Area;
+        Rotation = Game.Yaw;
+    }
+
+    void DeliverNext(FIsland& Game)
+    {
+        if (!CanDrop(Game)) return;
+        if (NextFile < Files.Num())
+        {
+            // The service copies up to 64 files in one inventory transaction.
+            // Wait for each result before assigning the next set of slots.
+            List Paths;
+            while (NextFile < Files.Num() && Paths.Num() < 64)
+                Paths.Add(Field(Files[NextFile++]).Value);
+            Game.Task(
+                TEXT("file_set"),
+                Json({{TEXT("paths"), Paths}, {TEXT("holder"), Holder}, {TEXT("landing"), !LandingArea.IsEmpty()}}));
+            if (NextFile == Files.Num())
+            {
+                Files.Empty();
+                NextFile = 0;
+            }
+        }
+        else if (!Folder.IsEmpty())
+        {
+            Game.Ask(TEXT("folder"), Folder);
+            Folder.Reset();
+        }
+    }
+};
+
+// The viewport overlay only exists during an external file drag. Normal mouse
+// input, camera capture and Slate keyboard focus stay with the game.
+class SBayDropTarget final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SBayDropTarget) {}
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments&, const TSharedPtr<FIsland>& Game)
+    {
+        Island = Game;
+        ChildSlot[SNew(SBorder)
+                      .BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+                      .BorderBackgroundColor(FLinearColor(.02f, .12f, .11f, .45f))
+                      .HAlign(HAlign_Center)
+                      .VAlign(VAlign_Center)[SNew(SBorder)
+                                                 .BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+                                                 .BorderBackgroundColor(Dye(TEXT("115851")))
+                                                 .Padding(FMargin(26.f, 18.f))
+                                                     [SNew(STextBlock)
+                                                          .Text(FText::FromString(
+                                                              TEXT("Drop to copy files or link a work folder")))
+                                                          .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 17))
+                                                          .ColorAndOpacity(FLinearColor::White)]]];
+    }
+
+    FReply OnDragOver(const FGeometry&, const FDragDropEvent& Event) override
+    {
+        const auto Operation = Event.GetOperationAs<FExternalDragOperation>();
+        const auto Game = Island.Pin();
+        return Game && CanDrop(*Game) && Operation && Operation->HasFiles() ? FReply::Handled() : FReply::Unhandled();
+    }
+
+    FReply OnDrop(const FGeometry& Geometry, const FDragDropEvent& Event) override
+    {
+        const auto Operation = Event.GetOperationAs<FExternalDragOperation>();
+        const auto Game = Island.Pin();
+        if (!Game || !CanDrop(*Game) || !Operation || !Operation->HasFiles()) return FReply::Unhandled();
+        const auto Viewport = Game->WindowState->Viewport.Get();
+        if (!Viewport || !Viewport->Viewport) return FReply::Unhandled();
+        const FVector2f Local = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+        const FVector2f Size = Geometry.GetLocalSize();
+        const FIntPoint Pixels = Viewport->Viewport->GetSizeXY();
+        if (Size.X <= 0.f || Size.Y <= 0.f) return FReply::Unhandled();
+        Game->WindowState->Accept(*Game, Operation->GetFiles(),
+                                  Point(Local.X * Pixels.X / Size.X, Local.Y * Pixels.Y / Size.Y));
+        return FReply::Handled();
+    }
+
+private:
+    TWeakPtr<FIsland> Island;
+};
+#endif
+
+void FIsland::InitWindow()
+{
+#if PLATFORM_WINDOWS
+    if (Testing || !Native.Window || !FSlateApplication::IsInitialized() ||
+        Owner->GetWorld()->WorldType == EWorldType::PIE)
+        return;
+    auto* Viewport = Owner->GetWorld()->GetGameViewport();
+    const auto Win = Viewport->GetWindow();
+    if (!Win || !Win->GetNativeWindow()) return;
+    WindowState = MakeShared<FWindowState>();
+    WindowState->Viewport = Viewport;
+    WindowState->Window = Win;
+    WindowState->Handle = reinterpret_cast<HWND>(Native.Window);
+    TArray<FString> Arguments;
+    FString(FCommandLine::Get()).ParseIntoArrayWS(Arguments);
+    if (Arguments.Contains(TEXT("--reset-windows")) || FParse::Param(FCommandLine::Get(), TEXT("reset-windows")))
+    {
+        Settings->RemoveField(TEXT("window_layout"));
+        Settings->SetBoolField(TEXT("fullscreen"), false);
+    }
+    WindowState->Layout = Child(Settings, TEXT("window_layout"));
+    if (!WindowState->Layout)
+    {
+        WindowState->Layout = Json();
+        Settings->SetObjectField(TEXT("window_layout"), WindowState->Layout);
+    }
+    WindowState->Fullscreen = Win->GetWindowMode() != EWindowMode::Windowed;
+    if (!WindowState->Fullscreen)
+    {
+        WindowState->Restore();
+        WindowState->Remember();
+    }
+#endif
+}
+
+void FIsland::PollWindow()
+{
+#if PLATFORM_WINDOWS
+    if (!WindowState || !FSlateApplication::IsInitialized()) return;
+    auto& StateRef = *WindowState;
+    auto* Viewport = StateRef.Viewport.Get();
+    if (!Viewport) return;
+    if (Elapsed >= StateRef.NextCheck)
+    {
+        const auto Win = StateRef.Window.Pin();
+        if (!Win || !Win->GetNativeWindow()) return;
+        StateRef.NextCheck = Elapsed + .2;
+        const bool Full = Win->GetWindowMode() != EWindowMode::Windowed;
+        if (Full != StateRef.Fullscreen)
+        {
+            // F11 and Alt+Enter are handled by the Unreal viewport.
+            StateRef.Fullscreen = Full;
+            Settings->SetBoolField(TEXT("fullscreen"), Full);
+            if (!Full) StateRef.Restore();
+        }
+        else if (Full != Flag(Settings, TEXT("fullscreen")))
+        {
+            if (!Full) StateRef.Remember();
+            Viewport->HandleToggleFullscreenCommand();
+        }
+        else if (!Full)
+            StateRef.Remember();
+    }
+    auto& Slate = FSlateApplication::Get();
+    const bool Drag = Slate.IsDragDropping() && CanDrop(*this) && StateRef.Files.IsEmpty() && StateRef.Folder.IsEmpty();
+    if (Drag && !StateRef.DropTarget)
+    {
+        const auto Operation = Slate.GetDragDroppingContent();
+        if (Operation && Operation->IsOfType<FExternalDragOperation>() &&
+            StaticCastSharedPtr<FExternalDragOperation>(Operation)->HasFiles())
+        {
+            StateRef.DropTarget = SNew(SBayDropTarget, Owner->Game);
+            Viewport->AddViewportWidgetContent(StateRef.DropTarget.ToSharedRef(), 90);
+        }
+    }
+    else if (!Drag && StateRef.DropTarget)
+    {
+        Viewport->RemoveViewportWidgetContent(StateRef.DropTarget.ToSharedRef());
+        StateRef.DropTarget.Reset();
+    }
+    if (!StateRef.Files.IsEmpty() || !StateRef.Folder.IsEmpty()) StateRef.DeliverNext(*this);
+#endif
+}
+
+void FIsland::CloseWindow()
+{
+#if PLATFORM_WINDOWS
+    if (!WindowState) return;
+    if (FSlateApplication::IsInitialized())
+    {
+        WindowState->Remember();
+        if (auto* Viewport = WindowState->Viewport.Get(); Viewport && WindowState->DropTarget)
+            Viewport->RemoveViewportWidgetContent(WindowState->DropTarget.ToSharedRef());
+    }
+    WindowState.Reset();
+#endif
+}
+
+bool FIsland::LandDroppedFile(const Obj& Pocket)
+{
+#if PLATFORM_WINDOWS
+    if (!WindowState || !Flag(ReplyParams, TEXT("landing")) || WindowState->LandingArea != Area) return false;
+    const auto& Drop = *WindowState;
+    const auto Info = Spec(Str(Pocket, TEXT("kind")));
+    if (!Flag(Info, TEXT("file")) || !Flag(Info, TEXT("small"))) return false;
+    Point Position = Point::ZeroVector;
+    double Level = 0., Angle = Drop.Rotation;
+    if (Drop.Support.IsEmpty())
+        Position = Drop.GroundPoint;
+    else
+    {
+        const auto Base = Item(Drop.Support);
+        const auto Surface = Spec(KindOf(Drop.Support));
+        if (!Base || !Flag(Surface, TEXT("surface")) || !Str(Base, TEXT("holder")).IsEmpty() ||
+            Str(Base, TEXT("area")) != Area || !Transform(Base).Equals(Drop.SupportPose))
+            return false;
+        const FVector Start = Drop.SupportPose.InverseTransformPosition(Drop.Origin);
+        const FVector Direction = Drop.SupportPose.InverseTransformVectorNoScale(Drop.Direction);
+        const auto& Size = Array(Info, TEXT("size"));
+        const auto& Dimensions = Array(Surface, TEXT("size"));
+        const Obj Shelves = Child(Surface, TEXT("shelves"));
+        const auto& ShelfLevels = Array(Shelves, TEXT("levels"));
+        const double Width = Num(Shelves, TEXT("width"), At(Dimensions, 0));
+        const double Depth = Num(Shelves, TEXT("depth"), At(Dimensions, 1));
+        Level = ShelfLevels.IsEmpty() ? At(Dimensions, 2) : ShelfLevels.Last()->AsNumber();
+        double Time = (100. * Level - Start.Z) / Direction.Z;
+        if (Time < 0.) return false;
+        Position = Flat(Start + Direction * Time);
+        if (!ShelfLevels.IsEmpty() && (FMath::Abs(Position.X) > Width * .5 || FMath::Abs(Position.Y) > Depth * .5))
+        {
+            // Pick through the middle of the rack to reach its lower shelves.
+            const bool Edge = FMath::Abs(Direction.X) < .12;
+            const double Axis = Edge ? Direction.Y : Direction.X;
+            if (FMath::Abs(Axis) < .00001) return false;
+            Time = -(Edge ? Start.Y : Start.X) / Axis;
+            if (Time < 0.) return false;
+            const auto Hit = Start + Direction * Time;
+            const double AimHeight = Hit.Z * .01 - (Edge ? At(Size, 2) * .33 : FMath::Min(.29, At(Size, 2) * .36));
+            for (const Val& Row : ShelfLevels)
+                if (FMath::Abs(Row->AsNumber() - AimHeight) < FMath::Abs(Level - AimHeight)) Level = Row->AsNumber();
+            Position = Flat(Hit);
+        }
+        Angle = FMath::UnwindRadians(Angle - Num(Base, TEXT("yaw")));
+        const double Aligned = FMath::GridSnap(Angle, UE_DOUBLE_HALF_PI);
+        if (FMath::Abs(Angle - Aligned) < (Shelves ? .245 : .26)) Angle = Aligned;
+        const double Sin = FMath::Abs(FMath::Sin(Angle)), Cos = FMath::Abs(FMath::Cos(Angle));
+        const double Dx = FMath::Max(0., (Width - At(Size, 0) * Cos - At(Size, 1) * Sin) * .5);
+        const double Dz = FMath::Max(0., (Depth - At(Size, 0) * Sin - At(Size, 1) * Cos) * .5);
+        Position.X = FMath::Clamp(FMath::GridSnap(Position.X, .025), -Dx, Dx);
+        Position.Y = FMath::Clamp(FMath::GridSnap(Position.Y, .025), -Dz, Dz);
+    }
+    const Obj Placed = Copy(Pocket);
+    Placed->SetStringField(TEXT("on"), Drop.Support);
+    Placed->SetNumberField(TEXT("x"), Position.X);
+    Placed->SetNumberField(TEXT("y"), Level);
+    Placed->SetNumberField(TEXT("z"), Position.Y);
+    Placed->SetNumberField(TEXT("yaw"), Angle);
+    const Obj Patch = Json({{TEXT("put"), Rows({Placed})}});
+    if (!Commit(Patch)) return false;
+    // Undo returns the managed copy to Pockets, preserving the imported asset.
+    if (!Undo.IsEmpty() && Undo.Last().Value == Patch)
+    {
+        TSet<int> Used;
+        for (const FString& Key : Inside(TEXT("bag")))
+            Used.Add(int(Num(Item(Key), TEXT("slot"))));
+        int Slot = 0;
+        while (Used.Contains(Slot))
+            ++Slot;
+        const Obj Stored = Copy(Pocket);
+        Stored->SetStringField(TEXT("area"), TEXT("bay"));
+        Stored->SetStringField(TEXT("holder"), TEXT("bag"));
+        Stored->SetNumberField(TEXT("slot"), Slot);
+        Undo.Last().Key = Json({{TEXT("put"), Rows({Stored})}});
+    }
+    Toast(Str(Placed, TEXT("name")) + TEXT(" placed. Ctrl + Z to return it to Pockets."));
+    return true;
+#else
+    return false;
+#endif
+}
+
+void FIsland::LinkDroppedFolder(const FString& Folder)
+{
+    if (Testing) return;
+    FString Path = Folder.TrimStartAndEnd().TrimQuotes();
+    FPaths::NormalizeDirectoryName(Path);
+    if (Path.IsEmpty() || FPaths::IsRelative(Path) || !FPaths::CollapseRelativeDirectories(Path) ||
+        !IFileManager::Get().DirectoryExists(*Path))
+    {
+        Toast(TEXT("Choose an existing work folder."));
+        return;
+    }
+    for (const auto& PairIt : Projects->Values)
+    {
+        const FString Existing = Str(PairIt.Value->AsObject(), TEXT("path"));
+        if (!Existing.IsEmpty() && FPaths::IsSamePath(Existing, Path))
+        {
+            Corner = PairIt.Key;
+            Save();
+            Open(TEXT("Corners"));
+            return;
+        }
+    }
+    // Link only after the player accepts the path. No directory is copied,
+    // created or edited when a folder is dropped into the game.
+    const FString Key = Id();
+    const FString Name = FPaths::GetCleanFilename(Path);
+    const Obj Next = Copy(Projects);
+    Next->SetObjectField(Key, Json({{TEXT("name"), Name.IsEmpty() ? Path : Name.Left(72)},
+                                    {TEXT("path"), Path},
+                                    {TEXT("thread"), TEXT("")},
+                                    {TEXT("files"), List()},
+                                    {TEXT("notes"), TEXT("")}}));
+    if (Command(TEXT("prefs"), TEXT("projects"), Write(Next))->HasField(TEXT("error"))) return;
+    Projects = Next;
+    Corner = Key;
+    Save();
+    Open(TEXT("Corners"));
+}
+} // namespace Bay
