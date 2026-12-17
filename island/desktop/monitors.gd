@@ -617,6 +617,15 @@ func _handle(event: InputEvent) -> bool:
                     controls.warning("This shortcut is unavailable inside the screen.")
             return true
         return false
+    # macOS reports two-finger scrolling and momentum as pan gestures.
+    # Never switch focus, move the camera or scroll through the title bar.
+    if event is InputEventPanGesture and OS.get_name() == "macOS":
+        if mode != Mode.USE or not _keyboard or _held or flat._drag or flat._button_down or controls.accepts(event):
+            return false
+        var target := ray_at(event.position)
+        if not target or target.id != selected or target.pixel.x < 0 or screens[selected].state != "live":
+            return false
+        return feeds.scroll(selected, event, target.pixel, event.delta)
     if not event is InputEventMouse:
         return false
     if not _held and not _grip and controls.accepts(event):
