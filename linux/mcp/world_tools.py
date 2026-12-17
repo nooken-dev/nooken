@@ -30,11 +30,12 @@ def tools(tool):
              "Use puffin_build for pieces and sets, puffin_paint for brushes.",
              {**page, "section": choice("Homes", "Garden", "Studio", "Storage", "Media",
                                        "Homeware", "Sets")}, [], True),
-        tool("puffin_objects", "Inspect one page of placed objects or painted tiles in the current "
-             "area. Default layer is objects. Filter by catalog kind. Mounted pieces have local "
+        tool("puffin_objects", "Inspect placed objects and bounds, or painted tiles. Defaults to your "
+             "current location. Pass an island or house/shop ID as area to plan remotely. "
+             "Default layer is objects. Filter by catalog kind. Mounted pieces have local "
              "coordinates relative to their support as well as world coordinates. Personal "
              "files, links, labels and documents stay private.",
-             {**page, "layer": choice("objects", "tiles"), "kind": kind}, [], True),
+             {**page, "layer": choice("objects", "tiles"), "kind": kind, "area": item}, [], True),
         tool("puffin_inventory", "List non-file items in pockets or a storage container by its "
              "object ID. Use puffin_edit_object to place one or puffin_store to transfer it.",
              {**page, "container": item}, [], True),

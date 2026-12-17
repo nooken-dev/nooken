@@ -81,7 +81,7 @@ def tools(tool):
              "Use puffin_settings or puffin_set_weather for settings changes without moving focus.",
              {"panel": choice("island", "back", "phone", "apps", "windows", "quick_find", "launcher", "shortcuts",
                               "projects", "settings", "style", "tuner", "sound_detail", "bag",
-                              "build", "camera", "album", "islands", "devices", "media",
+                              "build", "camera", "album", "islands", "devices", "media", "meetings",
                               "keypad", "chats", "codex_tasks", "help", "patterns", "board",
                               "agent_access")}, ["panel"]),
         tool("puffin_ui", "Discover available in-game panel controls. The player can enable "

@@ -8,6 +8,7 @@ const Cabinet=preload("res://archive/cabinet.gd")
 const Keypads=preload("res://keypad/kit.gd")
 const Patterns=preload("res://patterns/kit.gd")
 const Boards=preload("res://board/kit.gd")
+const Meetings=preload("res://meeting/kit.gd")
 const Workshop=preload("res://workshop/kit.gd")
 const SURFACE=preload("res://shaders/surface.gdshader")
 const CONTACT=preload("res://scenery/contact.gdshader")
@@ -17,7 +18,8 @@ static var _images:Dictionary={}
 
 static func make(kind:String,style:int=0) -> Node3D:
     if kind=="wall_cinema":return Cinema.make(style)
-    if kind=="cabinet":
+    if kind in Meetings.IDS:return Meetings.make(kind,style)
+    if kind in ["cabinet","files_drawer"]:
         var cabinet=Node3D.new()
         Cabinet.build(cabinet,style)
         return cabinet
@@ -84,6 +86,8 @@ static func update_model(db,node:Node3D,o:Dictionary):
         "keypad": Keypads.update_model(db,node,o)
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))
+        "pdf":
+            if o.get("filename","").get_extension().to_lower()=="pptx":Meetings.deck_cover(node)
         "model":preload("res://models/miniature.gd").apply(db,node,o)
         "wall_light":Interiors.set_lit(node,o.get("lit",true))
         "book_divider","workbench","tea_table":Interiors.set_contents(node,db.inside(o.id).size())
@@ -109,7 +113,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
             for i in mini(slots.size(),6 if o.kind=="shelf" else 3):
                 var stored:Dictionary=slots[i]
                 var prop:=make(stored.kind,int(stored.style))
-                if stored.kind in ["photo","keyboard","keypad","model"]:update_model(db,prop,stored)
+                if stored.kind in ["photo","keyboard","keypad","model","pdf"]:update_model(db,prop,stored)
                 var dims:Array=db.catalog[stored.kind].size
                 var factor:=minf(1.,minf(.37/dims[0],minf(.50/dims[2],.365/dims[1])))
                 prop.scale=Vector3.ONE*factor

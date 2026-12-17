@@ -503,9 +503,10 @@ func phone():
         else:
             _phone_app(matrix,entry[0],entry[1],entry[2])
     app.modules.tuner.phone_strip(contents)
-    var tray=U.row(contents,12)
-    U.stretch(U.button(tray,"Now playing",app.open.bind("media"),Color("ece5d2"),U.INK,"note",51,13,19,17))
-    U.stretch(U.button(tray,"Islands",app.open.bind("islands"),Color("ece5d2"),U.INK,"location",51,13,19,17))
+    var tray=U.row(contents,7)
+    U.round_btn(tray,"note","Now playing",app.open.bind("media"),49,Color("ece5d2"))
+    U.stretch(U.button(tray,"Islands",app.open.bind("islands"),Color("ece5d2"),U.INK,"location",51,9,19,16))
+    U.stretch(U.button(tray,"Meetings",app.open.bind("meetings"),Color("ece5d2"),U.INK,"board",51,9,19,16)).name="Meetings"
     U.round_btn(tray,"help","Guide",app.open.bind("help"),49,Color("ece5d2"))
     var swipe=U.button(contents,"",app.close_all,U.CLEAR,U.INK,"",28,0)
     var line=U.panel(swipe,U.DARK,5)

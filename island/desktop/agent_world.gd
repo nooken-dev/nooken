@@ -10,7 +10,7 @@ const POSE := ["x", "y", "z", "yaw", "style", "on", "preview"]
 const FIELDS := {
     "puffin_area": PAGE,
     "puffin_build_catalog": PAGE + ["section"],
-    "puffin_objects": PAGE + ["kind", "layer"],
+    "puffin_objects": PAGE + ["kind", "layer", "area"],
     "puffin_inventory": PAGE + ["container"],
     "puffin_home_plots": PAGE + ["yaw"],
     "puffin_build": POSE + ["kind", "plan", "width", "depth", "roof"],
@@ -42,7 +42,7 @@ static func _valid(tool: String, args: Dictionary) -> bool:
         if key not in FIELDS[tool]: return false
         var value = args[key]
         match key:
-            "id", "on", "container":
+            "id", "on", "container", "area":
                 if not value is String or value.length() != 24 or not value.is_valid_hex_number(false): return false
             "action", "kind":
                 if not value is String or value.is_empty() or value.length() > 48: return false
@@ -118,6 +118,24 @@ static func _token(db, key: String) -> String:
 static func _public(db, kind: String) -> bool:
     var spec: Dictionary = db.catalog.get(kind, {})
     return kind not in ["link", "code_pin"] and not spec.get("file", false) and spec.get("section") in SECTIONS
+
+
+# Explicit area tokens allow inspection and furnishing without moving the player.
+# Preserve the local-only scope of existing interactive edits via _find below.
+static func placed(db, token) -> Dictionary:
+    if not token is String or token.length() != 24: return {}
+    for obj: Dictionary in db.objects.values():
+        if not obj.holder and _public(db, obj.kind) and _token(db, obj.id) == token:
+            return obj
+    return {}
+
+
+static func area_id(db, token) -> String:
+    if token == null: return db.area
+    for where in ["bay"] + db.islands.keys():
+        if token == _token(db, where): return where
+    var obj := placed(db, token)
+    return obj.id if obj and db.spec(obj.id).get("room", false) else ""
 
 
 static func _find(db, token) -> Dictionary:
@@ -226,20 +244,25 @@ static func _item_page(db, items: Array, args: Dictionary) -> Dictionary:
 
 
 static func _objects(db, args: Dictionary) -> Dictionary:
+    var area := area_id(db, args.get("area"))
+    if not area: return {"error":"Choose an existing island or room."}
     var rows := []
     if args.get("layer") == "tiles":
         for key: String in db.tiles:
-            if not key.begins_with(db.area + ":"): continue
+            if not key.begins_with(area + ":"): continue
             var tile: Dictionary = db.tiles[key]
             if args.has("kind") and args.kind != tile.kind: continue
             var coords := key.split(":")
             rows.append({"kind":tile.kind, "style":int(tile.style), "x":int(coords[1]), "z":int(coords[2])})
         return _page(rows, args)
     for o: Dictionary in db.objects.values():
-        if o.holder or db.objects.get(o.on, o).area != db.area or not _public(db, o.kind): continue
+        if o.holder or db.objects.get(o.on, o).area != area or not _public(db, o.kind): continue
         if args.has("kind") and args.kind != o.kind: continue
         rows.append(o)
-    return _item_page(db, rows, args)
+    var result := _item_page(db, rows, args)
+    var size: Vector2 = db.dimensions(area)
+    result.bounds = {"x":[-size.x, size.x], "z":[-size.y, size.y]}
+    return result
 
 
 static func _inventory(db, args: Dictionary) -> Dictionary:
@@ -359,13 +382,16 @@ static func _template(db, args: Dictionary, at: Vector2, yaw: float, style: int)
 
 # Positions are absolute unless a support is explicitly supplied. In that
 # case they use the support's local coordinates, just like the island index.
-static func _position(db, item: Dictionary, args: Dictionary) -> String:
+static func _position(db, item: Dictionary, args: Dictionary, area := "", support := {}) -> String:
     var spec: Dictionary = db.catalog[item.kind]
-    var support := _find(db, args.get("on"))
+    if not area:
+        area = db.area
+        support = _find(db, args.get("on"))
     if args.has("on") and (not support or support.holder or support.on or support.id == item.id):
         return "Choose a placed tabletop, shelf or wall."
     var at := Vector2(args.x, args.z)
-    var size: Vector2 = db.dimensions(db.area)
+    # New rooms in a batch have no persisted dimensions until the patch lands.
+    var size: Vector2 = db.dimensions(area) if db.outdoors(area) or db.objects.has(area) else Vector2(6, 5)
     if at.abs().x > size.x or at.abs().y > size.y: return "Choose a point inside the area."
     var y := 2.64 if spec.get("roof", false) else 0.
     if spec.get("wall", false):
@@ -387,7 +413,7 @@ static func _position(db, item: Dictionary, args: Dictionary) -> String:
         elif not args.has("yaw") and not spec.get("wall", false):
             # Preserve its world orientation when changing support frames.
             item.yaw += db.objects.get(item.on, {}).get("yaw", 0.) - support.get("yaw", 0.)
-    item.merge({"x":at.x, "y":args.get("y", y), "z":at.y, "area":db.area,
+    item.merge({"x":at.x, "y":args.get("y", y), "z":at.y, "area":area,
         "on":destination, "holder":"", "slot":0}, true)
     return ""
 

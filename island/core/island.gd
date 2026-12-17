@@ -134,6 +134,7 @@ func _boot():
     install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
+    install("meeting","res://meeting/meeting.gd")
     install("patterns","res://ui/patterns.gd")
     install("keypad","res://ui/keypad.gd")
     install("travel","res://ui/travel.gd")
@@ -470,6 +471,9 @@ func _input(event:InputEvent):
             consume()
             return
         if mode in ["cinema","media","photo"] and modules.has("media") and modules.media.shortcut(event):
+            consume()
+            return
+        if mode=="meeting" and modules.meeting.shortcut(event):
             consume()
             return
         var focused=get_viewport().gui_get_focus_owner()
@@ -836,6 +840,10 @@ func label_for(id:String) -> String:
         "chair","sofa","bed","garden_bench","desk_chair":return "Sit down"
         "mailbox":return "Deliveries"
         "board":return "Research board"
+        "whiteboard":return "Draw on whiteboard"
+        "meeting_tv":return "Present"
+        "meeting_banner":return "Edit banner"
+        "handout":return "Read handout"
         "computer":
             var first:=Desktop.first(o)
             if feeds.nested and first=="wechat":first=""
@@ -969,6 +977,8 @@ func use(id:String):
             if stage.sit==id:stage.stand()
             else:stage.settle(id)
             ui.current=""
+        "whiteboard","meeting_tv","meeting_banner","handout":
+            open("meeting",{"id":id})
         "board":
             if modules.has("board") and db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):
                 if modules.board.pin_item(db.hand,Props.Boards.project_for(db,o)):stage.player.gesture("place")
@@ -996,7 +1006,7 @@ func use(id:String):
         "link":open("browser",{"url":o.get("url","https://duckduckgo.com/")})
         "code_pin":open_source(o)
         "mailbox":open("bag",{"deliver":true})
-        "usb","shelf","basket","case","tea_table","workbench","book_divider":open("storage",{"id":id})
+        "usb","shelf","basket","case","tea_table","workbench","book_divider","files_drawer":open("storage",{"id":id})
         "tv","wall_cinema","radio":
             if db.inside(id):modules.media.play(id,true)
             else:open("storage",{"id":id})

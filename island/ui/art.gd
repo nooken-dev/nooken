@@ -1,5 +1,6 @@
 extends RefCounted
-const IDS=[
+const MEETING=preload("res://meeting/kit.gd").IDS+["files_drawer"]
+const BASE=[
     "house","shop","wall","window","door","arch","roof","floor",
     "path","fence","gate","pear_tree","fir","bush","flowers","rock",
     "lamp","mailbox","desk","computer","keyboard","printer","usb","lamp_desk",
@@ -7,6 +8,7 @@ const IDS=[
     "plant","sofa","chair","bed","table","rug","photo","tape",
     "disc","paper","code","archive","fan","hub","otter","puffin",
 ]+preload("res://garden/garden.gd").IDS+preload("res://workshop/kit.gd").IDS+preload("res://interiors/interiors.gd").IDS+preload("res://board/kit.gd").IDS+preload("res://streams/streams.gd").KINDS+preload("res://patterns/kit.gd").IDS+preload("res://keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
+const IDS=BASE+MEETING
 const CELL=224
 static var bank:Dictionary={}
 static var icons:Dictionary={}
@@ -14,20 +16,25 @@ static func icon(kind:String,style:int=0)->Texture2D:
     style=posmod(style,6)
     var key=kind+str(style)
     if icons.has(key):return icons[key]
-    if not bank.has(style):
-        var name="res://art/miniatures%d.png"%style
+    var meeting:=kind in MEETING
+    var atlas:=-1 if meeting else style
+    if not bank.has(atlas):
+        var name="res://meeting/miniatures.png" if meeting else "res://art/miniatures%d.png"%style
         if not ResourceLoader.exists(name):return null
-        bank[style]=load(name)
-    var slot:=IDS.find(kind)
+        bank[atlas]=load(name)
+    var slot:=MEETING.find(kind) if meeting else BASE.find(kind)
     if slot<0:return null
     var t:=AtlasTexture.new()
-    t.atlas=bank[style]
-    t.region=Rect2((slot%8)*CELL,floori(slot/8.)*CELL,CELL,CELL)
+    t.atlas=bank[atlas]
+    var cell:=Vector2(slot,style) if meeting else Vector2(slot%8,floori(slot/8.))
+    t.region=Rect2(cell*CELL,Vector2.ONE*CELL)
     t.filter_clip=true
     icons[key]=t
     return t
 
 static func item(db,o:Dictionary)->Texture2D:
+    if o.kind=="pdf" and o.get("filename","").get_extension().to_lower()=="pptx":
+        return icon("slide_deck",int(o.style))
     if o.has("pattern") and o.kind in preload("res://patterns/kit.gd").IDS:
         var custom=preload("res://patterns/kit.gd").pocket(o)
         if custom:return custom

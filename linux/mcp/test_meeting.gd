@@ -1,0 +1,59 @@
+extends "res://qa/ui_test.gd"
+## Isolated game used by test_meeting.py. Use ordinary file import and
+## placement so that the room can be checked again on a second boot.
+var waiting := false
+var drawer: Dictionary
+var file_count := 0
+
+
+func imported(result: Dictionary):
+    if result.has("error"):
+        printerr(result.error)
+    else:
+        var item: Dictionary = db.at_slot(db.file_item(result),drawer.id)
+        var issue: String = db.change({"put":[item]})
+        check(not issue, "Import " + item.filename + " " + issue)
+        file_count += 1
+    waiting = false
+
+
+func exercise():
+    var scratch := OS.get_environment("PUFFIN_QA_PROFILES")
+    if not scratch.is_absolute_path() or scratch != OS.get_environment("XDG_RUNTIME_DIR"):
+        quit(2)
+        return
+    await boot(scratch.path_join("profile"))
+    if OS.get_environment("READ_BACK") == "yes":
+        var decks := 0
+        for obj: Dictionary in db.objects.values():
+            if obj.kind != "meeting_tv": continue
+            decks += 1
+            check(obj.get("meeting",{}).get("slides",[]).size() == 2, "Deck survived restart")
+            check(db.objects.has(obj.area) and obj.meeting.slides[0].notes.length() == 3000, "Room and notes persisted")
+            check(not game.modules.meeting.authored(obj), "A new session cannot read prior notes")
+        check(decks == 1, "One studio persisted")
+        await done()
+        return
+    var plots = db.native.home_plots("bay",db.player,0.)
+    var shell: Dictionary = db.create("shop","test_office",plots[-1])
+    drawer = db.create("files_drawer","test_drawer",Vector2(-2,-1),0.,0,shell.id)
+    drawer.name = "Client ABC"
+    check(not db.change({"put":[shell,drawer]}), "Create office and labelled drawer")
+    for file in ["brief.md","scope.pdf","concept.png","demo.mp4"]:
+        waiting = true
+        game.service.request("import",{"path":scratch.path_join(file)},imported)
+        while waiting: await process_frame
+    check(file_count == 4, "Imported four sources")
+    var bridge := preload("res://desktop/agent_bridge.gd").new()
+    game.add_child(bridge)
+    bridge.setup(game)
+    if not game.modules.has("agent_access"): game.install("agent_access","res://desktop/agent_access.gd")
+    game.open("agent_access")
+    for button in ["ChooseMeetingSources","ReviewMeetingSources","ShareMeetingSources"]:
+        game.ui.overlay.find_child(button,true,false).pressed.emit()
+    game.close_all()
+    FileAccess.open(scratch.path_join("ready"),FileAccess.WRITE).close()
+    var until := Time.get_ticks_msec() + 35000
+    while not FileAccess.file_exists(scratch.path_join("done")) and Time.get_ticks_msec() < until:
+        await create_timer(.08).timeout
+    await done()

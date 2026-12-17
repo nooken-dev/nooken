@@ -5,6 +5,8 @@ const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "ta
 const EXTENSIONS := [
     preload("res://desktop/agent_game.gd"),
     preload("res://desktop/agent_world.gd"),
+    preload("res://meeting/agent.gd"),
+    preload("res://meeting/sources.gd"),
     preload("res://desktop/agent_workspace.gd")
 ]
 var game

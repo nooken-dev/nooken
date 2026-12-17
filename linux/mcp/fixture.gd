@@ -48,7 +48,7 @@ var windows = preload("res://core/window_layout.gd").new()
 var stage := Stand.new()
 var monitors := stage
 var feeds := Worker.new()
-var modules := {"crew":feeds,"editor":stage}
+var modules := {"crew":feeds,"editor":stage,"watch":{"worn":true,"band":0}}
 var sound
 var trail := []
 var args := {}

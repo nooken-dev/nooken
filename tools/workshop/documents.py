@@ -2,7 +2,7 @@
 from details import *
 
 
-def pdf():
+def pdf(format_label="PDF", band=RED):
     # A leather tape binding with a weighted spine, five cream signatures
     # and a dog-ear cut through the full stack of leaves.
     page=[(-.175,-.244),(.191,-.244),(.191,.158),(.111,.244),(-.175,.244)]
@@ -12,7 +12,7 @@ def pdf():
     badge((.007,.26,.057),page,.015,CREAM)
     # The rolled binding stands proud of the printed sheet.
     box((-.161,.26,.001),(.093,.52,.168),DARK_RED,.022,.014,n=4)
-    box((-.157,.26,.075),(.081,.509,.019),RED,.018,.007,n=3)
+    box((-.157,.26,.075),(.081,.509,.019),band,.018,.007,n=3)
     for sign in [-1,1]:
         for i in range(17):
             print_bar(-.157+.032*sign,.028+i*.029,.0848,.0025,.013,PAPER)
@@ -23,12 +23,12 @@ def pdf():
     with at((-.206,.26,0),LEFT):
         for y in [-.198,-.165,.165,.198]:
             small((0,y,.001),(.14,.011,.007),BRASS,.004,.002)
-        label((0,0,.003),"PDF",.036,PAPER,.126,rz(pi/2))
+        label((0,0,.003),format_label,.036,PAPER,.126,rz(pi/2))
     badge((.007,.26,.067),[(.112,.244),(.191,.158),(.108,.156)],.009,MANILA)
     badge((.007,.26,.071),[(.111,.244),(.19,.159),(.112,.16)],.005,paint('ffce78','felt'))
     # An enameled report band, abstract landscape graphic and typesetting.
-    box((.029,.345,.068),(.265,.119,.009),RED,.018,.003,n=4)
-    label((.029,.345,.0735),"PDF",.067,WHITE,.201,weight=.021)
+    box((.029,.345,.068),(.265,.119,.009),band,.018,.003,n=4)
+    label((.029,.345,.0735),format_label,.067,WHITE,.201,weight=.021)
     print_bar(-.018,.446,.066,.146,.014,SHADE)
     print_bar(-.049,.472,.066,.084,.006,BRASS)
     print_bar(.04,.247,.066,.254,.012,'96634e')

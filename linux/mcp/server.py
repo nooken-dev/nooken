@@ -13,8 +13,8 @@ import time
 
 MODERN = "2026-07-28"
 LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-INFO = {"name": "puffin-bay", "version": "1.3.0"}
-CAPABILITIES = {"tools": {}}
+INFO = {"name": "puffin-bay", "version": "1.4.0"}
+CAPABILITIES = {"tools": {}, "prompts": {}}
 X = {"type": "number", "minimum": -19, "maximum": 19}
 Z = {"type": "number", "minimum": -15, "maximum": 15}
 ANGLE = {"type": "number", "minimum": -180, "maximum": 180}
@@ -62,47 +62,46 @@ TOOLS = [
 # Load only the fixed modules installed beside this adapter. A working directory
 # supplied by a client must never select a plugin or shadow these names.
 sys.dont_write_bytecode = True
-for group in ("game_tools", "world_tools", "workspace_tools"):
+for group in ("game_tools", "world_tools", "workspace_tools", "meeting_tools", "source_tools"):
     path = Path(__file__).resolve().with_name(group + ".py")
     spec = importlib.util.spec_from_file_location(group, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     TOOLS.extend(module.tools(tool))
+    if group == "meeting_tools":
+        meetings = module
 
 
 def valid(schema, args):
     if not isinstance(args, dict) or not set(schema["required"]) <= args.keys():
         return False
-    for k, value in args.items():
-        rule = schema["properties"].get(k)
-        if not rule:
+    fields = schema["properties"]
+    return all(k in fields and valid_value(fields[k], v) for k, v in args.items())
+
+
+def valid_value(rule, value):
+    kind = rule["type"]
+    if "enum" in rule and value not in rule["enum"]:
+        return False
+    if kind == "object":
+        return valid(rule, value)
+    if kind == "array":
+        if not isinstance(value, list) or not rule["minItems"] <= len(value) <= rule["maxItems"]:
             return False
-        kind = rule["type"]
-        if kind == "boolean":
-            if type(value) is not bool:
-                return False
-        elif kind == "array":
-            if not isinstance(value, list) or not rule["minItems"] <= len(value) <= rule["maxItems"]:
-                return False
-            item_rule = rule["items"]
-            if not all(isinstance(v, str) and item_rule["minLength"] <= len(v) <= item_rule["maxLength"]
-                       and v.isprintable() for v in value) or len(set(value)) != len(value):
-                return False
-        elif kind == "string":
-            if not isinstance(value, str) or not rule.get("minLength", 0) <= len(value) <= rule.get("maxLength", 256):
-                return False
-            if any(not ch.isprintable() for ch in value):
-                return False
-        elif kind in ("integer", "number"):
-            if type(value) not in (int, float) or not rule["minimum"] <= value <= rule["maximum"]:
-                return False
-            if kind == "integer" and value != int(value):
-                return False
-        else:
+        if not all(valid_value(rule["items"], v) for v in value):
             return False
-        if "enum" in rule and value not in rule["enum"]:
+        return not rule.get("uniqueItems") or len(set(value)) == len(value)
+    if kind == "boolean":
+        return type(value) is bool
+    if kind == "string":
+        if not isinstance(value, str) or not rule.get("minLength", 0) <= len(value) <= rule.get("maxLength", 256):
             return False
-    return True
+        whitespace = "\n\r\t" if rule.get("contentMediaType") == "text/plain" else ""
+        return all(ch.isprintable() or ch in whitespace for ch in value)
+    if kind in ("integer", "number"):
+        return (type(value) in (int, float) and rule["minimum"] <= value <= rule["maximum"]
+                and (kind != "integer" or value == int(value)))
+    return False
 
 
 def private(path):
@@ -145,7 +144,8 @@ def submit(name, args):
     try:
         data = json.dumps({"name": name, "arguments": args, "expiry": time.time() + 3},
                           ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
-        if len(data) > 2048:
+        limit = 131072 if name in ("puffin_prepare_meeting", "puffin_meeting_material", "puffin_furnish") else 2048
+        if len(data) > limit:
             return {"error": "Request is too large for the island inbox."}
         with temp.open("xb") as f:
             f.write(data)
@@ -154,7 +154,7 @@ def submit(name, args):
         while time.monotonic() < deadline:
             if result.is_file() and not result.is_symlink():
                 with result.open("rb") as f:
-                    return json.loads(f.read(65536))
+                    return json.loads(f.read(1048576))
             time.sleep(.025)
         return {"error": "Island did not reply. Inspect the scene before retrying."}
     finally:
@@ -178,7 +178,8 @@ def handle(req):
     if method == "initialize":
         preferred = params.get("protocolVersion")
         result = {"protocolVersion": preferred if preferred in LEGACY else LEGACY[0],
-                  "serverInfo": INFO, "capabilities": CAPABILITIES}
+                  "serverInfo": INFO, "capabilities": CAPABILITIES,
+                  "instructions": meetings.INSTRUCTIONS}
     elif method == "server/discover":
         result = {"resultType": "complete", "supportedVersions": [MODERN, *LEGACY],
                   "_meta": {"io.modelcontextprotocol/serverInfo": INFO}, "capabilities": CAPABILITIES}
@@ -186,6 +187,12 @@ def handle(req):
         result = {}
     elif method == "tools/list":
         result = {"tools": TOOLS}
+    elif method == "prompts/list":
+        result = {"prompts": [meetings.PROMPT]}
+    elif method == "prompts/get":
+        result = meetings.prompt(params.get("name"), params.get("arguments"))
+        if not result:
+            return {"error": {"code": -32602, "message": "Choose prepare_meeting and supply a brief."}}
     elif method == "tools/call":
         name, args = params.get("name"), params.get("arguments", {})
         spec = next((t for t in TOOLS if t["name"] == name), None)
@@ -200,9 +207,17 @@ def handle(req):
                     if token:
                         args = dict(args, _client=token)
                 payload = submit(name, args)
+                if name == "puffin_read_source":
+                    deadline = time.monotonic() + 5
+                    while payload.get("pending") and time.monotonic() < deadline:
+                        time.sleep(.15)
+                        payload = submit(name, args)
             except (ValueError, OSError):
                 payload = {"error": "Island communication failed. Inspect the scene before retrying."}
+        image = payload.pop("image", None) if name == "puffin_read_source" else None
         result = {"isError": "error" in payload, "content": [{"type": "text", "text": json.dumps(payload)}]}
+        if image:
+            result["content"].append(image)
     else:
         return {"error": {"code": -32601, "message": "Unknown method"}}
     if version == MODERN:

@@ -515,6 +515,8 @@ func item(params:Dictionary):
         U.button(buttons,app.label_for(id),_use.bind(id),U.PINE,U.WHITE,"right",52)
     if file and o.get("text",false) and app.pages.has("versions"):
         _item_action(id,buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
+    if app.pages.has("meeting") and o.kind in ["whiteboard","meeting_tv","meeting_banner","handout"]:
+        _item_action(id,buttons,app.modules.meeting.action(o.kind),app.open.bind("meeting",{"id":id}),U.PINE,U.WHITE,"edit",52)
     if app.pages.has("board"):
         if file or o.kind=="link":_item_action(id,buttons,"Pin to research board",app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
         elif o.kind=="board" and on_island:_item_action(id,buttons,"Open board",app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",52)
