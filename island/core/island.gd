@@ -167,11 +167,9 @@ func _boot():
         add_child(agent_bridge)
         agent_bridge.setup(self)
     started.emit()
-    if OS.get_name()=="macOS" and qa_path.is_empty():
-        # A borderless Retina window can sit above a macOS consent panel.
-        # Keep the game windowed until both grants are active.
-        var access:Dictionary=feeds._call("onboard")
-        if access.get("screen",false) and access.get("control",false) and db.settings.get("fullscreen",false):
+    if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
+        monitors.start_mac_desktop()
+        if qa_path.is_empty() and db.settings.get("fullscreen",true):
             windows.fullscreen(true)
     if diagnostic:
         var test=load("res://core/diagnostic.gd").new()

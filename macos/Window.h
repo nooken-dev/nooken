@@ -2,9 +2,21 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 
+// The desktop uses real AppKit windows. Only the separate screen picker
+// creates PBFeeds or delivers synthetic input.
+@interface PBMacDesktop : NSObject
+- (NSDictionary *)sync:(NSInteger)mode;
+- (NSDictionary *)diagnostic:(BOOL)openPicker;
+- (NSDictionary *)list;
+- (NSDictionary *)select:(NSString *)token placement:(NSInteger)placement;
+- (NSDictionary *)open:(NSURL *)url page:(NSURL *)page placement:(NSInteger)placement;
+- (void)shutdown;
+@end
+
 // Only the Chrome process launched by this instance of the game owns
 // these pipes. A regular Chrome window still uses the normal Mac path.
 @interface PBChrome : NSObject
++ (NSURL *)profileDirectory;
 @property(nonatomic, readonly) pid_t pid;
 @property(nonatomic, readonly) BOOL testing;
 - (BOOL)start:(NSURL *)app page:(NSURL *)page;

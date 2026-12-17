@@ -27,24 +27,33 @@ typedef void (^Reply)(NSDictionary *);
     NSDictionary *_test;
 }
 
++ (NSURL *)profileDirectory {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSURL *root = [fm URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
+                   appropriateForURL:nil create:YES error:nil];
+    NSURL *directory = [root URLByAppendingPathComponent:@"Puffin Bay Chrome" isDirectory:YES];
+    if (!directory || ![fm createDirectoryAtURL:directory withIntermediateDirectories:YES
+            attributes:@{NSFilePosixPermissions:@0700} error:nil]) return nil;
+    NSNumber *link = nil;
+    if (![directory getResourceValue:&link forKey:NSURLIsSymbolicLinkKey error:nil] || link.boolValue) return nil;
+    return directory;
+}
+
 - (BOOL)start:(NSURL *)app page:(NSURL *)page {
     NSBundle *bundle = [NSBundle bundleWithURL:app];
     if (_pid || ![bundle.bundleIdentifier isEqual:@"com.google.Chrome"] || !bundle.executableURL) return NO;
     NSArray *args = NSProcessInfo.processInfo.arguments;
     _testing = [args containsObject:@"--verify-mac-window"] && [args containsObject:@"--youtube-hover"];
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSURL *root = [fm URLForDirectory:NSApplicationSupportDirectory inDomain:NSUserDomainMask
-                   appropriateForURL:nil create:YES error:nil];
-    NSURL *directory = [root URLByAppendingPathComponent:@"Puffin Bay Chrome" isDirectory:YES];
+    NSURL *directory = nil;
     if (_testing) {
         NSString *name = [@"puffin-chrome-check-" stringByAppendingString:NSUUID.UUID.UUIDString];
         directory = [fm.temporaryDirectory URLByAppendingPathComponent:name isDirectory:YES];
         NSLog(@"Chrome test directory %@",directory.path);
-    }
-    if (!directory || ![fm createDirectoryAtURL:directory withIntermediateDirectories:YES
-            attributes:@{NSFilePosixPermissions:@0700} error:nil]) return NO;
-    NSNumber *link = nil;
-    if (![directory getResourceValue:&link forKey:NSURLIsSymbolicLinkKey error:nil] || link.boolValue) return NO;
+        if (![fm createDirectoryAtURL:directory withIntermediateDirectories:NO
+                attributes:@{NSFilePosixPermissions:@0700} error:nil]) return NO;
+    } else directory = [PBChrome profileDirectory];
+    if (!directory) return NO;
     NSString *profile = [@"--user-data-dir=" stringByAppendingString:directory.path];
     const char *arguments[] = {bundle.executablePath.fileSystemRepresentation, profile.fileSystemRepresentation,
         "--remote-debugging-pipe","--no-first-run","--no-default-browser-check",

@@ -160,6 +160,10 @@ func mac_window(game):
     var desk = app.monitors
     var viewport = get_viewport()
     var result: String = app.db.root.path_join("mac-check.json")
+    if "--native-desktop" in OS.get_cmdline_user_args():
+        await preload("res://core/mac_desktop_check.gd").new().run(self)
+        await _finish_mac(result)
+        return
     var initial: Dictionary = feeds._call("permissions")
     print("Mac access ", initial)
     if not initial.get("screen",false) or not initial.get("control",false):
