@@ -1,4 +1,4 @@
-"""Build the neighbors. The playable courier is authored in art/people/Kitt.blend."""
+"""Build the neighbors. The playable courier is authored in art/people/Courier.blend."""
 
 from pathlib import Path
 import sys

@@ -8,8 +8,9 @@ const AIR := .009
 # Match the inner panel's closed and open centres in Kit.set_open.
 const LEAF_CLOSED := .698 / 6.
 const LEAF_OPEN := .827
-# Upper animation envelope measured from the floor, in wardrobe order.
-const CROWNS := [1.70, 1.73, 1.77, 1.69, 1.70]
+# Allow room for a lifted chin and swaying accessories below a shelf.
+# Heights are measured from the floor in wardrobe order.
+const CROWNS := [1.85, 1.68, 1.72, 1.70, 1.63]
 const PANELS := ["wall", "window", "arch", "door", "fence", "gate", "rose_arch"]
 const TALL := ["house", "shop", "board", "book_divider", "shelf", "cabinet", "printer", "tv", "display_rack"]
 

@@ -1,4 +1,4 @@
-"""Validate the Blender master and export the two Godot assets with -- export."""
+"""Validate the island control rig and fit the layered courier with -- export."""
 
 from math import isfinite
 from pathlib import Path
@@ -87,7 +87,9 @@ def export(name, objects, animated):
         export_yup=True,
         use_selection=True,
         export_materials="NONE",
-        export_vertex_color="NONE",
+        export_vertex_color="ACTIVE",
+        export_all_vertex_colors=True,
+        export_try_sparse_sk=True,
         export_animations=animated,
         export_animation_mode="ACTIVE_ACTIONS",
         export_nla_strips_merged_animation_name="GoThere",
@@ -104,10 +106,8 @@ if __name__ == "__main__":
     validate()
     SCENE.frame_set(1)
     if "--" in sys.argv and "export" in sys.argv[sys.argv.index("--") + 1:]:
-        # The game attaches the current hair and headwear to the Head bone.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import courier
+        parts = courier.fit(OUTPUT, RIG, WARDROBE)
         export("kitt_portal", [RIG, SKIN], True)
-        WARDROBE.hide_viewport = False
-        WARDROBE.hide_render = False
-        bpy.context.view_layer.update()
-        export("player", [o for o in WARDROBE.objects
-                          if o.name not in {"Worry", "Frown", "Surprised"}], False)
+        export("player", parts, False)

@@ -4,19 +4,24 @@ The game uses metres, with +Y up and +Z forward. Part names, joint pivots and th
 
 ## Kitt
 
-Open [Kitt.blend](../../art/people/Kitt.blend) in Blender 5.2. The default action `GoThere` runs from frames 1–73 at 30 FPS. Timeline markers identify anticipation, reach, portal entry, exit and recovery. Toggle viewport overlays to see the controls. The Action Editor also holds `Courier studies`, with poses at frames 1, 11, 21, 31, 41, 51, 61 and 71. Select `GoThere` again before saving for export.
+Edit the playable courier in [Courier.blend](../../art/people/Courier.blend) using Blender 5.2. It contains the layered outfit, curls, cap, shoes, face paintings, four-digit hands and the source animation rig. Keep its image textures packed. The collection numbers, bone names, material names, shape keys and action prefixes are used by [courier.py](courier.py).
 
-* **Wardrobe** contains the named meshes for everyday movement, gestures, seated work, the phone, and all headwear options. Enable it in the Outliner while hiding Performance to inspect these parts.
-* **Performance** contains the armature, weighted courier and two head fittings. Both collections are editable. Keep matching costume geometry and palette coordinates in sync when changing a mesh. The game reuses the equipped hair and hat on the exported head joint.
-* **Materials** use vertex colors to preview the Citrus Post outfit in Blender. The game shader reads the swatch index and baked shading from UV2. Preserve both UV layers when editing.
+[Kitt.blend](../../art/people/Kitt.blend) supplies the island joint pivots, the phone and alternate headwear, and the portal action. Keep `GoThere` active on frames 1–73 at 30 FPS. Its timeline markers identify anticipation, reach, portal entry, exit and recovery. The exporter fits the layered character to these controls in memory. It leaves both source files untouched.
 
-Run the following from the repository root. Omit `-- export` to validate topology, weights, grounding and the evaluated poses without writing assets.
+Run the following from the repository root. Omit `-- export` to check the original island control rig and its portal action alone. A full export also validates the fitted meshes, skin weights and finger poses.
 
 ```sh
-blender --background --disable-autoexec art/people/Kitt.blend --python-exit-code 1 --python tools/people/export_kitt.py -- export
+blender --background --factory-startup --disable-autoexec art/people/Kitt.blend --python-exit-code 1 --python tools/people/export_kitt.py -- export
 ```
 
-The exporter writes `player.glb` and `kitt_portal.glb` under `island/people`. It bakes the active Blender action to global joint transforms to keep independent head and sleeve scales through glTF export. Reimport both assets in Godot. Run `bash linux/run.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
+Reimport the output under `island/people` in Godot.
+
+* `player.glb` carries the head with twelve facial controls, curls, hats, sneakers and phone. The joint meshes on the torso and limbs are convex contact surfaces. The game excludes those from drawing and shadows.
+* `kitt_portal.glb` provides the continuous weighted body for ordinary play and travel, including a separate grip for each hand. The flattened skeleton preserves the independent torso and head scales in the portal. The island drives these same joints after fitting the feet, hands, chair and room clearance.
+* `courier_run.tres` and `courier_wave.tres` hold the Blender arm rotations and facial tracks. Running follows the planted foot's phase. The greeting is mirrored to the island's waving hand. Phone, watch, typing and carrying targets can override the sampled arms.
+* `courier_face.png`, `courier_left.jpg` and `courier_right.jpg` contain the original face and iris paintings. Vertex colors hold linear albedo. The second UV layer selects the wardrobe dye and material finish in `courier.gdshader`.
+
+Run `bash linux/run.sh --test-gust` for a real-time trip, including an indoor destination and an Escape interruption. Add `--record-gust` for a separate 48 FPS capture in the printed disposable test folder.
 
 ## Neighbors
 
@@ -67,6 +72,7 @@ From the repository root, run the following in an imported Godot 4.8 project.
 godot --headless --path island --script ../tools/people/check.gd
 godot --headless --path island --script res://qa/people_test.gd
 godot --headless --path island --script ../tools/people/desk_test.gd
+godot --headless --path island --script ../tools/people/gestures/check.gd
 ```
 
 The workshop check reports visible mesh bounds, outfit selection, blink and attachment behaviour, plus CPU time per pose. The regression test moves all three rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and the otter's pencil grip. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift.

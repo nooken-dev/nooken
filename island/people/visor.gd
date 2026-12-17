@@ -13,7 +13,9 @@ func _init() -> void:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		# Rings run from the middle of the lens, over its rolled lip and
 		# back into the dark face cushion. Finish applies between rings.
-		_pad(tool, .0, .253, .39, .115, [
+		# The courier's pupils sit at .211 m above the neck pivot. Seat
+		# the shield over both eyes and let the strap rise to the temples.
+		_pad(tool, .0, .211, .39, .124, [
 			[.0, .465], [.28, .464, GLASS], [.55, .461, GLASS],
 			[.76, .456, GLASS], [.85, .452, GLASS], [.89, .446, GLASS],
 			[.91, .44, SEAL], [.966, .44, SHELL], [1., .432, SHELL],
@@ -61,7 +63,7 @@ static func _pad(tool: SurfaceTool, yaw: float, level: float, width: float,
 			if yaw == .0:
 				# Stand clear of the temples. The light seal dips around
 				# each cheek and arches over the bridge of the nose.
-				radius += .038 * uv.x * uv.x
+				radius += lerpf(-.035, .038, uv.x * uv.x)
 				y += .024 * exp(-32. * uv.x * uv.x) * maxf(.0, -uv.y)
 				y -= .026 * uv.x * uv.x * uv.y
 			row.append(Vector3(sin(theta) * radius, y, cos(theta) * radius))

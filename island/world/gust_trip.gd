@@ -2,7 +2,7 @@ extends Node3D
 ## User-requested travel is a visual flight. The saved player never occupies
 ## a roof, pond or wall along the way. Only the normal Go to resolver lands it.
 signal finished
-const Kitt = preload("res://people/kitt_portal.glb")
+const Courier = preload("res://people/courier.gd")
 const Effects = preload("res://world/gust_effects.gd")
 var active := false
 var duration := 0.
@@ -28,6 +28,9 @@ var _actor: Node3D
 var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
 var _fittings: Array[MeshInstance3D] = []
+var _face: MeshInstance3D
+var _surprise: int
+var _worry: int
 var _was_visible := true
 
 
@@ -36,39 +39,47 @@ var _was_visible := true
 func prepare(player) -> void:
     add_child(_wind)
     _wind.gust(0.,0.,false,player.position)
-    _actor = Kitt.instantiate()
+    _actor = Courier.MODEL.instantiate()
     add_child(_actor)
     _animation = _actor.get_node("AnimationPlayer")
     _animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     _skeleton = _actor.get_node("Kitt/Skeleton3D")
     var courier: MeshInstance3D = _skeleton.get_node("Courier")
-    courier.material_override = player._paint
+    courier.material_override = player._courier.material
     courier.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
     courier.lod_bias = 3.
-    # Wear the actual island outfit. Hair, alternate hats and the daisy follow
-    # the Blender head joint, including the scale change inside the vortex.
-    var attachment := BoneAttachment3D.new()
-    _skeleton.add_child(attachment)
-    attachment.bone_name = "Head"
-    var fitting := Node3D.new()
-    attachment.add_child(fitting)
-    fitting.basis = _skeleton.get_bone_global_rest(attachment.bone_idx).basis.inverse()
-    for key in ["HatPost","HatBow","HatSprout","HatStraw","Locks","LocksFree","Daisy"]:
-        var source: MeshInstance3D = player._part[key]
-        var item := MeshInstance3D.new()
-        item.name = key
-        item.mesh = source.mesh
-        item.material_override = player._paint
-        item.lod_bias = 3.
-        fitting.add_child(item)
-        item.transform = player._part.Head.global_transform.affine_inverse() * source.global_transform
-        item.visible = source.is_visible_in_tree()
-        _fittings.append(item)
+    _surprise = _skeleton.find_bone("Surprised")
+    _worry = _skeleton.find_bone("Worry")
+    _face = _attach(player, "Head", ["Head","HatPost","HatBow","HatSprout","HatStraw","Locks","LocksFree","Daisy"])
+    _attach(player, "FootL", ["FootL"])
+    _attach(player, "FootR", ["FootR"])
     _actor.position = player.position + Vector3.UP*.7
     _actor.scale = Vector3.ONE*.002
     _animation.play("GoThere")
     _animation.advance(0.)
     RenderingServer.frame_post_draw.connect(_primed,CONNECT_ONE_SHOT)
+
+
+func _attach(player, joint: String, keys: Array) -> MeshInstance3D:
+    var attachment := BoneAttachment3D.new()
+    _skeleton.add_child(attachment)
+    attachment.bone_name = joint
+    var fitting := Node3D.new()
+    attachment.add_child(fitting)
+    fitting.basis = _skeleton.get_bone_global_rest(attachment.bone_idx).basis.inverse()
+    var root: Node3D = player._part[joint]
+    for key in keys:
+        var source: MeshInstance3D = player._part[key]
+        var item := MeshInstance3D.new()
+        item.name = key
+        item.mesh = source.mesh
+        item.material_override = source.material_override
+        item.lod_bias = 3.
+        fitting.add_child(item)
+        item.transform = root.global_transform.affine_inverse() * source.global_transform
+        item.visible = source.is_visible_in_tree()
+        _fittings.append(item)
+    return fitting.get_child(0)
 
 
 func _primed() -> void:
@@ -151,6 +162,14 @@ func advance(dt: float) -> void:
     _actor.position = anchor
     _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t))
     _animation.seek(t*_clip_length,true)
+    # The original action keys these expression joints to reveal each mouth.
+    # Drive the painted lips, tongue and brows on the new face in sync.
+    var shock := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_surprise).x)
+    var worry := smoothstep(.02,1.,_skeleton.get_bone_pose_scale(_worry).x)
+    _face.set_blend_shape_value(Courier.OOH,shock * (1.-worry))
+    _face.set_blend_shape_value(Courier.WORRY,worry)
+    _face.set_blend_shape_value(Courier.LIFT_L,.66 * maxf(shock,worry))
+    _face.set_blend_shape_value(Courier.LIFT_R,.66 * maxf(shock,worry))
     # The spread hands and portal are wider than the usual walking pose.
     focus = anchor + Vector3.UP*lerpf(.88,1.62,pull)
     _left = focus - forward*1.91*pull

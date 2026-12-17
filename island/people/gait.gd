@@ -16,6 +16,9 @@ class Foot:
 	var heading := 0.0
 	var target := Vector3.ZERO
 	var sole := Basis.IDENTITY
+	var profile := PackedVector2Array()
+	var toe: float
+	var heel: float
 	var side := 1.0
 	var pitch := 0.0
 	var in_air := .0
@@ -34,11 +37,9 @@ var _cycle := 0.0
 var _period := .0
 var _initialized := false
 var _previous: Transform3D
-var _sole_yz := PackedVector2Array()
-var _toe := .13
-var _heel := -.08
 var _bird := false
 var _seat_depth := .009
+var _seat_height := .458
 var _hip := Vector3.ZERO
 
 
@@ -46,40 +47,42 @@ func setup(parts: Dictionary, species: String) -> void:
 	_bird = species == "puffin"
 	# Keep the courier's curls and the heels of the high-tops clear of the chair.
 	_seat_depth = .065 if species == "player" else .009
+	# The rolled denim cuffs sit 24 mm farther below the hip in a seated pose.
+	_seat_height = .482 if species == "player" else .458
 	for suffix in ["L", "R"]:
 		var foot := Foot.new()
 		foot.thigh = parts["Thigh" + suffix]
 		foot.calf = parts["Calf" + suffix]
 		foot.shoe = parts["Foot" + suffix]
 		foot.side = -1. if suffix == "L" else 1.
+		# The two sneakers have independently fitted soles and tread. Sample
+		# each once so the lower edge stays on the ground throughout a roll.
+		var shoe := foot.shoe as MeshInstance3D
+		var outline := PackedVector2Array()
+		for vertex: Vector3 in shoe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if vertex.y < -.035:
+				outline.append(Vector2(-vertex.y, vertex.z))
+		foot.profile = Geometry2D.convex_hull(outline)
+		foot.toe = _pivot(foot, .39)
+		foot.heel = _pivot(foot, -.23)
 		feet.append(foot)
-	# Reduce the entire sole to a convex 2D outline once at load. Its support
-	# function gives exact height at arbitrary shoe pitch, even for webbed toes.
-	var mesh: MeshInstance3D = parts["FootL"]
-	var profile := PackedVector2Array()
-	for vertex: Vector3 in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-		if vertex.y < -.035:
-			profile.append(Vector2(-vertex.y, vertex.z))
-	_sole_yz = Geometry2D.convex_hull(profile)
-	_toe = _pivot(.39)
-	_heel = _pivot(-.23)
 
 
-func _pivot(pitch: float) -> float:
+func _pivot(foot: Foot, pitch: float) -> float:
 	var edge := Vector2(cos(pitch), sin(pitch))
 	var best := Vector2.ZERO
-	for v in _sole_yz:
+	for v in foot.profile:
 		if v.dot(edge) > best.dot(edge):
 			best = v
 	return best.y
 
 
-func _clearance(pitch: float) -> float:
+func _clearance(foot: Foot, pitch: float) -> float:
 	if absf(pitch) < .00001:
 		return SHIN
 	var extent := 0.0
 	var edge := Vector2(cos(pitch), sin(pitch))
-	for p in _sole_yz:
+	for p in foot.profile:
 		extent = maxf(extent, p.dot(edge))
 	return extent
 
@@ -139,7 +142,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 			floor_height, tiptoe, scale)
 		foot.planted = contact and move > .04
 	if seated:
-		_hip = Vector3(.0, .458, _seat_depth)
+		_hip = Vector3(.0, _seat_height, _seat_depth)
 	for foot in feet:
 		_bend(foot, seated, age)
 	return _hip
@@ -191,10 +194,10 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		foot.mark = frame * footprint
 		foot.heading = heading
 	var yaw := Basis(Vector3.UP, foot_yaw)
-	var roll := SHIN * sin(pitch) + (_toe if pitch > 0. else _heel) * (1. - cos(pitch))
+	var roll := SHIN * sin(pitch) + (foot.toe if pitch > 0. else foot.heel) * (1. - cos(pitch))
 	foot.target = footprint + yaw.z * roll
 	foot.sole = yaw * Basis(Vector3.RIGHT, pitch)
-	var clearance := _clearance(pitch)
+	var clearance := _clearance(foot, pitch)
 	var normal := Vector3.UP
 	if floor_height.is_valid():
 		var xz := frame * foot.target
@@ -204,17 +207,21 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var side := Vector2(frame.basis.x.x, frame.basis.x.z)
 		var ahead := Vector2(frame.basis.z.x, frame.basis.z.z)
 		var across: float = floor_height.call(world + side * .083)
-		var along: float = floor_height.call(world + ahead * .123)
-		var n := Vector3((y - across) / (.083 * scale), 1., (y - along) / (.123 * scale))
+		# Sample the actual length of the sole. The high-top's toe extends
+		# well beyond the ankle on the curved ground near the water.
+		var front := maxf(.123, foot.toe)
+		var back := maxf(.084, -foot.heel)
+		var along: float = floor_height.call(world + ahead * front)
+		var n := Vector3((y - across) / (.083 * scale), 1., (y - along) / (front * scale))
 		# On the curved bank, support the heel as well as the toe. A flat
 		# path needs only the three samples above. Ignore actual drop-offs.
 		var rise := .0
 		if n.length_squared() > 1.002:
 			var inside: float = floor_height.call(world - side * .083)
-			var rear: float = floor_height.call(world - ahead * .084)
+			var rear: float = floor_height.call(world - ahead * back)
 			n.x = (inside - across) / (.166 * scale)
-			n.z = (rear - along) / (.207 * scale)
-			rise = maxf((inside + across) * .5, lerpf(rear, along, .084 / .207)) - y
+			n.z = (rear - along) / ((front + back) * scale)
+			rise = maxf((inside + across) * .5, lerpf(rear, along, back / (front + back))) - y
 		if n.length_squared() <= 2.21:
 			base += maxf(.0, rise / scale)
 			normal = n
@@ -229,10 +236,10 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var point := foot.target
 		if not contact and move > .04:
 			var edge_angle := heel if arriving else behind
-			var edge := _heel if arriving else _toe
+			var edge := foot.heel if arriving else foot.toe
 			point.z = span * (.5 if arriving else -.5)
 			point.z += SHIN * sin(edge_angle) + edge * (1. - cos(edge_angle))
-			point.y += _clearance(edge_angle) * normal.length() - lift - clearance
+			point.y += _clearance(foot, edge_angle) * normal.length() - lift - clearance
 			point.y += normal.z * (foot.target.z - point.z)
 		var dx := _hip.x + foot.side * .098 - point.x
 		var dy := sqrt(maxf(.024, STRAIGHT * STRAIGHT - dx * dx - point.z * point.z))

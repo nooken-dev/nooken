@@ -62,12 +62,47 @@ func run() -> void:
 			field_notes()
 		high_rate()
 		if kind == "player":
+			courier()
 			visor()
 		else:
 			actor.set_visor(true)
 			check(not actor.visor_equipped and not actor._part.has(&"Visor"), "visitors do not inherit player equipment")
 	print("People • ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
+
+
+func courier() -> void:
+	var skin := actor._courier
+	var rig := skin.skeleton
+	var face := skin.face
+	var suit := skin.suit
+	var features := ["BlinkL", "BlinkR", "LiftL", "LiftR", "AimXPos", "AimXNeg",
+		"AimZPos", "AimZNeg", "Laugh", "Ooh", "Focus", "Worry"]
+	for i in features.size():
+		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
+	check(suit.find_blend_shape_by_name("GripL") == 0 and suit.find_blend_shape_by_name("GripR") == 1,
+		"independent four-finger grips")
+	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
+		"draw the continuous skin without the contact hulls")
+	settle("")
+	for frame in 100:
+		actor.position.z += 5.46 * DT
+		actor.pose(5.46, "", DT)
+	check(suit.get_blend_shape_value(0) > .95 and suit.get_blend_shape_value(1) > .95,
+		"close the fingers while running")
+	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.RUN.rotation_track_interpolate(0, skin._run_at)) < .005,
+		"running arms follow the Blender action at the current footfall phase")
+	for key in ["HandL", "HandR", "CalfL", "CalfR", "Head", "FootL", "FootR"]:
+		var joint := rig.get_bone_global_pose(rig.find_bone(key))
+		check(rig.to_global(joint.origin).distance_to(actor._part[key].global_position) < .0001,
+			"skin follows the fitted joint " + key)
+	settle("wave")
+	check(suit.get_blend_shape_value(1) < .05 and face.get_blend_shape_value(Actor.Courier.LAUGH) > .4,
+		"open palm and smile during a greeting")
+	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.WAVE.rotation_track_interpolate(3, skin._wave_at)) < .005,
+		"greeting uses the mirrored arm track")
+	actor.position = Vector3.ZERO
+	settle("")
 
 
 func visor() -> void:
@@ -187,7 +222,9 @@ func portraits() -> void:
 			"wave": check(actor._palms[1].y > .73 and actor._palms[0].y < .58, "one hand raised")
 			"joy": check(actor._palms[0].y > .76 and actor._palms[1].y > .76, "both arms raised")
 			"thinking": check(actor._palms[1].y > .79 and actor._palms[0].y > .54, "chin and chest")
-			"sleepy": check(actor._part[&"LashR"].visible and actor._palms[0].distance_to(actor._palms[1]) < .19, "eyes closed and palms together")
+			"sleepy":
+				var closed: bool = head.get_blend_shape_value(Actor.Courier.BLINK_R) > .95 if actor.kind == "player" else actor._part[&"LashR"].visible
+				check(closed and actor._palms[0].distance_to(actor._palms[1]) < .19, "eyes closed and palms together")
 	actor.set_interest()
 	settle("")
 
