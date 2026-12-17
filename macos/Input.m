@@ -122,6 +122,17 @@ static bool scroll(PBFeed *f, CGPoint p, int dx, int dy, CGEventFlags flags) {
 
 static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     if (!windowLocationSetter() || !f.target.valid) return false;
+    if (!code && !f.held) {
+        f.hovering = YES;
+        PBChrome *browser = f.target.chrome;
+        if (browser.pid) {
+            CGPoint origin = f.inputFrame.origin;
+            int modifiers = (mask&4 ? 8 : 0) | (mask&8 ? 2 : 0);
+            [browser move:CGPointMake(p.x-origin.x,p.y-origin.y) frame:f.inputFrame modifiers:modifiers];
+            f.lastPoint = p;
+            return true;
+        }
+    }
     CGEventRef event;
     CGEventFlags flags = (mask&4 ? kCGEventFlagMaskShift : 0) | (mask&8 ? kCGEventFlagMaskControl : 0);
     if (code >= 4 && code <= 7) {
@@ -188,12 +199,25 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     return selected;
 }
 
+- (void)leavePointer {
+    if (!self.hovering || self.held) return;
+    self.hovering = NO;
+    if (self.target.chrome) { [self.target.chrome leave]; return; }
+    if (!self.target.valid || self.closed || !NSApp.active) return;
+    // AppKit runs the destination window's tracking logic using this local
+    // coordinate. Never warp the actual pointer or send a button transition.
+    CGPoint outside = CGPointMake(self.inputFrame.origin.x-2, self.inputFrame.origin.y-2);
+    mouse(self, 0, outside, 0);
+    self.hovering = NO;
+}
+
 - (void)releaseInput {
     for (NSNumber *key in self.keys)
         deliver(self, CGEventCreateKeyboardEvent(NULL, key.unsignedShortValue, false), 0);
     [self.keys removeAllObjects];
     for (int i=0; i<3; ++i) if (self.held & (1 << i)) mouse(self, -1-i, self.lastPoint, 0);
     self.held = 0;
+    [self leavePointer];
 }
 
 - (void)flushResize {

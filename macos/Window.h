@@ -2,11 +2,25 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 
+// Only the Chrome process launched by this instance of the game owns
+// these pipes. A regular Chrome window still uses the normal Mac path.
+@interface PBChrome : NSObject
+@property(nonatomic, readonly) pid_t pid;
+@property(nonatomic, readonly) BOOL testing;
+- (BOOL)start:(NSURL *)app page:(NSURL *)page;
+- (void)openWindow:(NSURL *)page;
+- (void)move:(CGPoint)point frame:(CGRect)frame modifiers:(int)mods;
+- (void)leave;
+- (void)stop;
+- (NSDictionary *)testState;
+@end
+
 // PBWindow instances are issued only from the shareable window list. A new
 // process or a reused window number gets a new, session-local token.
 @interface PBWindow : NSObject
 @property(nonatomic, strong) SCWindow *source;
 @property(nonatomic, strong) NSRunningApplication *app;
+@property(nonatomic, weak) PBChrome *chrome;
 @property(nonatomic, copy) NSString *token;
 @property(nonatomic, readonly) NSDictionary *descriptionForPicker;
 @property(nonatomic, readonly) BOOL valid;
@@ -30,6 +44,7 @@
 @property(nonatomic, strong) NSMutableSet<NSNumber *> *keys;
 @property(nonatomic) int held;
 @property(nonatomic) CGPoint lastPoint;
+@property(nonatomic) BOOL hovering;
 @property(nonatomic) CGRect inputFrame;
 @property(nonatomic, strong) id resizeElement;
 @property(nonatomic) CGSize pendingSize;
@@ -46,6 +61,7 @@
 @interface PBFeed (Input)
 - (BOOL)selectWindow;
 - (void)releaseInput;
+- (void)leavePointer;
 - (BOOL)resizeTo:(CGSize)pixels;
 @end
 

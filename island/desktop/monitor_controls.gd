@@ -260,7 +260,10 @@ func populate_shortcuts() -> void:
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
         tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
-        if mac: tile.tooltip_text = "Open %s on this screen" % choice[1]
+        if mac:
+            tile.tooltip_text = "Open %s on this screen" % choice[1]
+            if choice[0] == "chrome":
+                tile.tooltip_text = "Open Chrome with the separate Puffin Bay profile. Choose a regular window from the list above."
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)

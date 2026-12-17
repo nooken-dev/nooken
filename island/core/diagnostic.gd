@@ -174,6 +174,10 @@ func mac_window(game):
     desk.prepare_screens()
     desk.pick_window(0)
     var args := OS.get_cmdline_user_args()
+    if "--youtube-hover" in args:
+        await preload("res://core/mac_browser_check.gd").new().run(self)
+        await _finish_mac(result)
+        return
     var launch := "--launch-fixture" in args
     var youtube := args.size()==9 and args[1]=="--youtube-fixture"
     var chrome := (youtube or (args.size()==4 and args[1]=="--chrome-fixture")) and args[2].is_valid_int() and args[3].length()==36
@@ -274,8 +278,11 @@ func mac_window(game):
         desk.leave()
         feeds.release(0)
         verify(feeds.active == -1 and not feeds.texture(0) and not feeds.type_text(0,"ignored"),"Disconnect and drop input")
+    await _finish_mac(result)
+
+func _finish_mac(result: String):
     var file = FileAccess.open(result,FileAccess.WRITE)
-    file.store_string(JSON.stringify({"checks":checks,"issues":problems,"problem":feeds.last_problem}))
+    file.store_string(JSON.stringify({"checks":checks,"issues":problems,"problem":app.feeds.last_problem}))
     file.close()
     print("Mac check ", checks, "  ", problems)
     await app.shutdown()
