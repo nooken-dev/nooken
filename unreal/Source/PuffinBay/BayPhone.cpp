@@ -1,4 +1,5 @@
 #include "BayUI.h"
+#include "BayLauncher.h"
 
 namespace Bay
 {
@@ -24,6 +25,27 @@ constexpr PhoneApp HomeScreen[] = {{TEXT("work"), TEXT("Corners"), TEXT("Corners
                                    {TEXT("build"), TEXT("Build"), TEXT("Build")},
                                    {TEXT("style"), TEXT("Outfits"), TEXT("Outfits")},
                                    {TEXT("settings"), TEXT("Settings"), TEXT("Settings")}};
+PhoneApp PhoneTile(const FIsland& G, int Index)
+{
+    if (G.Wayland) switch (Index)
+        {
+        case 1:
+            return {TEXT("browser"),
+                    FIsland::FLauncher::BrowserFor(G, G.Corner) == TEXT("chrome") ? TEXT("Chrome") : TEXT("Firefox"),
+                    TEXT("launcher:open:web")};
+        case 2:
+            return {TEXT("agent"), TEXT("Pip chat"), TEXT("Pip")};
+        case 4:
+            return {TEXT("work"), TEXT("OpenCode"), TEXT("launcher:open:opencode")};
+        case 5:
+            return {TEXT("desktop_browser"), TEXT("All apps"), TEXT("launcher:apps")};
+        case 6:
+            return {TEXT("mousepad"), TEXT("Mousepad"), TEXT("launcher:open:editor")};
+        case 8:
+            return {TEXT("find"), TEXT("Quick find"), TEXT("Find")};
+        }
+    return HomeScreen[Index];
+}
 } // namespace
 
 void FIsland::DrawPhone(Painter& D)
@@ -53,7 +75,7 @@ void FIsland::DrawPhone(Painter& D)
     D.Round(TEXT("right"), TEXT("Corners"), X + 360, Y + 85, 41, White);
     for (int I = 0; I < UE_ARRAY_COUNT(HomeScreen); ++I)
     {
-        const auto& Tile = HomeScreen[I];
+        const auto Tile = PhoneTile(*this, I);
         const double CX = X + 100 + (I % 3) * 127, CY = Y + 191 + (I / 3) * 101;
         const bool Hot = D.Hit(CX - 59, CY - 43, 118, 101, Tile.Command);
         if (Hot) D.Box(CX - 56, CY - 40, 112, 98, Mint, 25);

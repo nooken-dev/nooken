@@ -1,4 +1,4 @@
-//! Windows C ABI for the Unreal game thread. No engine-owned pointers are
+//! C ABI for the Unreal game thread. No engine-owned pointers are
 //! stored. Reentrant window messages cannot take a second mutable borrow.
 use crate::{desktop, files, jobs, layout, media, reader, save, system_watch, t3, web, workbench};
 use glam::Vec2;
@@ -11,6 +11,8 @@ use std::{
 };
 
 type Reply = Result<Value, String>;
+#[cfg(windows)]
+mod wayland;
 
 struct Session {
     root: PathBuf,
@@ -21,6 +23,8 @@ struct Session {
     editor: workbench::Workbench,
     reader: reader::Reader,
     desktop: desktop::Desktop,
+    #[cfg(windows)]
+    wayland: Option<wayland::Wayland>,
     dock: t3::Dock,
     movie: media::Media,
     photo: crate::display::Display,
@@ -63,6 +67,9 @@ impl Session {
             editor: Default::default(),
             reader: Default::default(),
             desktop: Default::default(),
+            #[cfg(windows)]
+            wayland: (args["wayland"] == true)
+                .then(|| wayland::Wayland::new(args["wayland_qa"] == true)),
             dock: Default::default(),
             movie: Default::default(),
             photo: Default::default(),
@@ -177,6 +184,10 @@ impl Session {
             "editor" => self.editor.command(root, hwnd, cmd, arg, rect),
             "reader" => self.reader.command(root, hwnd, cmd, arg, rect),
             "dock" => self.dock.command(hwnd, cmd, arg, rect),
+            #[cfg(windows)]
+            "desktop" | "pointer" | "key" | "text" if self.wayland.is_some() => {
+                self.wayland.as_mut().unwrap().command(op, v)
+            }
             "desktop" => self.desktop.command(hwnd, cmd, slot, arg),
             "pointer" => {
                 Ok(json!({"sent":self.desktop.pointer(slot,rect[0],rect[1],rect[2],rect[3])}))
@@ -200,6 +211,8 @@ fn execute(op: &str, v: Value, hwnd: i64) -> Reply {
                     return Err("This process already has an open island.".into());
                 }
                 let mut session = Session::open(&v)?;
+                #[cfg(target_os = "linux")]
+                session.desktop.set_root(&session.root);
                 let data = session.land.read(&session.root)?;
                 *current = Some(session);
                 Ok(data)
@@ -288,11 +301,15 @@ struct Pixels {
     bytes: usize,
     width: i32,
     height: i32,
+    damage: [i32; 4],
 }
 
-// The caller copies the returned buffer before another frame or close call.
+// The caller copies the returned buffer before any other bridge call.
+// On Linux a full BGRA frame borrows the compositor's current output.
+// Version 2 extends the returned struct with an optional damage rectangle.
+// A stale player must fail symbol lookup before it allocates a smaller return.
 #[unsafe(no_mangle)]
-extern "C" fn bay_frame(slot: i32) -> Pixels {
+extern "C" fn bay_frame_v2(slot: i32) -> Pixels {
     catch_unwind(|| {
         GAME.with(|game| {
             let Ok(mut session) = game.try_borrow_mut() else {
@@ -301,6 +318,7 @@ extern "C" fn bay_frame(slot: i32) -> Pixels {
             let Some(s) = session.as_mut() else {
                 return Pixels::default();
             };
+            let mut damage = [0; 4];
             let (width, height) = match slot {
                 -1 => {
                     s.frame = s.movie.take_frame(|bytes| bytes.to_vec());
@@ -313,6 +331,19 @@ extern "C" fn bay_frame(slot: i32) -> Pixels {
                     s.frame = data;
                     (w, h)
                 }
+                #[cfg(windows)]
+                _ if s.wayland.is_some() => {
+                    let Some(size) =
+                        s.wayland
+                            .as_mut()
+                            .unwrap()
+                            .frame(slot, &mut s.frame, &mut damage)
+                    else {
+                        return Pixels::default();
+                    };
+                    size
+                }
+                #[cfg(windows)]
                 _ => {
                     let Some(frame) = s.desktop.frame(slot as i64) else {
                         return Pixels::default();
@@ -320,12 +351,28 @@ extern "C" fn bay_frame(slot: i32) -> Pixels {
                     s.frame = frame.bgra;
                     (frame.width, frame.height)
                 }
+                #[cfg(target_os = "linux")]
+                _ => {
+                    let Some(commit) = s.desktop.changed(slot as i64) else {
+                        return Pixels::default();
+                    };
+                    let (bytes, region) = commit.unreal_pixels(&mut s.frame, true);
+                    damage = region;
+                    return Pixels {
+                        data: bytes.as_ptr(),
+                        bytes: bytes.len(),
+                        width: commit.width,
+                        height: commit.height,
+                        damage,
+                    };
+                }
             };
             Pixels {
                 data: s.frame.as_ptr(),
                 bytes: s.frame.len(),
                 width,
                 height,
+                damage,
             }
         })
     })
@@ -375,7 +422,7 @@ mod tests {
         GAME.with(|game| {
             let _borrow = game.borrow_mut();
             assert!(request(c"close", c"{}")["error"].is_string());
-            assert_eq!(bay_frame(0).bytes, 0);
+            assert_eq!(bay_frame_v2(0).bytes, 0);
             let at = Pair { x: 3., y: -7. };
             // SAFETY: the area identifier is static.
             let moved = unsafe { bay_walk(c"bay".as_ptr(), at, at, 0.366) };

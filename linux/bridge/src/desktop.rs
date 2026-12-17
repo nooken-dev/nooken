@@ -9,6 +9,7 @@ mod catalog;
 mod clipboard;
 #[path = "desktop/codex_events.rs"]
 mod codex_events;
+#[cfg(feature = "godot")]
 #[path = "desktop/cursor.rs"]
 mod cursor;
 #[cfg(any(feature = "opencode-qa", feature = "typing-qa"))]
@@ -26,8 +27,12 @@ mod session;
 mod telemetry;
 #[path = "desktop/theme.rs"]
 mod theme;
+#[cfg(any(feature = "unreal", not(feature = "godot")))]
+#[path = "desktop/unreal.rs"]
+pub(super) mod unreal;
 #[path = "desktop/windows.rs"]
 mod windows;
+#[cfg(feature = "godot")]
 use godot::prelude::*;
 use libloading::Library;
 use serde_json::{Value, json};
@@ -45,6 +50,7 @@ use std::{
 type Server = *mut c_void;
 type Create = unsafe extern "C" fn(i32, i32) -> Server;
 type Action = unsafe extern "C" fn(Server);
+#[cfg(feature = "godot")]
 type Present = unsafe extern "C" fn(Server, *mut c_void, *mut c_void, i32, i32) -> i32;
 type Flag = unsafe extern "C" fn(Server, i32);
 type Pair = unsafe extern "C" fn(Server, i32, i32);
@@ -56,8 +62,10 @@ type Label = unsafe extern "C" fn(Server) -> *const c_char;
 struct Api {
     create: Create,
     bgra: bool,
+    #[cfg(feature = "godot")]
     present: Option<Present>,
     bounds: Option<Bounds>,
+    #[cfg(feature = "godot")]
     cursor: Option<cursor::Api>,
     clipboard: Option<clipboard::Clipboard>,
     windows: Option<windows::Api>,
@@ -108,10 +116,12 @@ impl Api {
             });
             Ok(Self {
                 bgra: native.is_some(),
+                #[cfg(feature = "godot")]
                 cursor: cursor::Api::load(&lib),
                 clipboard: clipboard::Clipboard::load(&lib)?,
                 windows: windows::Api::load(&lib),
                 terminal_grid: lib.get::<Action>(b"pb_terminal_grid\0").ok().map(|s| *s),
+                #[cfg(feature = "godot")]
                 present: lib.get::<Present>(b"pb_present\0").ok().map(|s| *s),
                 create: native.as_deref().copied().unwrap_or(sym!("create")),
                 socket: sym!("socket"),
@@ -157,6 +167,7 @@ pub(crate) struct Commit<'a> {
     bgra: bool,
 }
 
+#[cfg(feature = "godot")]
 impl Commit<'_> {
     fn copy_rgba(&self, out: &mut [u8]) {
         if !self.bgra {
@@ -396,7 +407,10 @@ impl Client {
         // display the Linux-only picker.
         let private_browser = matches!(launch.kind.as_str(), "chrome" | "firefox")
             && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
-        let portal = theme::use_portal(&launch.kind, entry.is_some());
+        // The Unreal client has no Godot file picker. Let apps open their
+        // own dialogs on the private display, still isolated by a local bus.
+        let use_bus = theme::use_portal(&launch.kind, entry.is_some());
+        let portal = use_bus && !cfg!(feature = "unreal");
         let terminal = foot_terminal(
             &launch.kind,
             &home,
@@ -423,7 +437,7 @@ impl Client {
                 }
                 let command = if portal {
                     files::app_command(&binary)?
-                } else if launch.kind == "nautilus" {
+                } else if launch.kind == "nautilus" || use_bus {
                     let mut command = files::private_bus(&binary)?;
                     command.arg(binary);
                     command
@@ -774,6 +788,7 @@ impl Drop for Client {
 #[derive(Default)]
 pub(crate) struct Desktop {
     root: PathBuf,
+    #[cfg(feature = "godot")]
     upload: Option<PackedByteArray>,
     telemetry: Option<telemetry::Counters>,
     api: Option<Rc<Api>>,
@@ -844,6 +859,7 @@ impl Desktop {
             }
             slot.is_some() || !c.closed
         });
+        #[cfg(feature = "godot")]
         if self.clients.is_empty() && self.picker.is_none() {
             self.upload = None;
         }
@@ -880,7 +896,10 @@ impl Desktop {
                 self.telemetry = None;
                 self.slots.clear();
                 self.clients.clear();
-                self.upload = None;
+                #[cfg(feature = "godot")]
+                {
+                    self.upload = None;
+                }
             }
             "blur" => self.blur(),
             "catalog" | "catalog_poll" => {
@@ -1075,6 +1094,7 @@ impl Desktop {
 
     // This is a local GDExtension method, deliberately not a desktop command.
     // Resolve both handles here. Neither scripts nor IPC ever supply a pointer.
+    #[cfg(feature = "godot")]
     pub(crate) fn present(&mut self, slot: i64, size: Vector2i) -> i64 {
         let stop = size == Vector2i::ZERO;
         if !stop && (self.picker.is_some() || self.active != Some(slot)) {
@@ -1149,10 +1169,12 @@ impl Desktop {
         self.client(slot)?.update()
     }
 
+    #[cfg(feature = "godot")]
     pub(crate) fn frame(&mut self, slot: i64) -> VarArray {
         self.packet(slot, None)
     }
 
+    #[cfg(feature = "godot")]
     pub(crate) fn texture_frame(&mut self, slot: i64, previous: i64) -> VarArray {
         if previous == 0
             && let Some(client) = self.client(slot)
@@ -1163,6 +1185,7 @@ impl Desktop {
         self.packet(slot, Some(previous))
     }
 
+    #[cfg(feature = "godot")]
     fn packet(&mut self, slot: i64, sequence: Option<i64>) -> VarArray {
         let start = Instant::now();
         // One reusable staging array per desktop. Godot uses copy-on-write

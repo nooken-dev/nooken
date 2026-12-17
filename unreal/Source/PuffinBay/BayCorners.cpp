@@ -40,11 +40,17 @@ void AppsRow(Painter& D, double X, double Y, double Width)
                                      {TEXT("browser"), TEXT("Browser"), TEXT("app:web")},
                                      {TEXT("editor"), TEXT("Code"), TEXT("app:editor")},
                                      {TEXT("agent"), TEXT("Codex"), TEXT("Pip")}};
+    static constexpr Tile LinuxItems[] = {{TEXT("browser"), TEXT("Browser"), TEXT("launcher:open:web")},
+                                          {TEXT("t3"), TEXT("T3 Code"), TEXT("launcher:open:t3")},
+                                          {TEXT("mousepad"), TEXT("Mousepad"), TEXT("launcher:open:editor")},
+                                          {TEXT("editor"), TEXT("Terminal"), TEXT("launcher:open:terminal")},
+                                          {TEXT("agent"), TEXT("Codex CLI"), TEXT("launcher:open:codex")},
+                                          {TEXT("work"), TEXT("OpenCode"), TEXT("launcher:open:opencode")}};
     const double Cell = (Width + 8) / 6;
     for (int I = 0; I < 6; ++I)
     {
         const double Left = X + Cell * I, Mid = Left + (Cell - 8) * .5;
-        const auto& Item = Items[I];
+        const auto& Item = D.G.Wayland ? LinuxItems[I] : Items[I];
         const bool Hot = D.Hit(Left, Y, Cell - 8, 96, FString(TEXT("hub:run:")) + Item.Command);
         D.Box(Left, Y, Cell - 8, 96, Hot ? Sun : I < 3 ? Dye(TEXT("d3eee0")) : Fog, 20);
         D.Badge(Item.Badge, Mid - 26, Y + 10, 52);
@@ -68,7 +74,7 @@ void Workstation(FIsland& G, Painter& D)
     const auto& Machine = G.Selected;
     const auto Pc = G.Item(Machine);
     const auto Project = Child(G.Projects, G.Corner);
-    const FString Default = FIsland::FLauncher::DefaultFor(Pc);
+    const FString Default = FIsland::FLauncher::DefaultFor(Pc, G.Wayland);
     D.Hit(X, Y, 736, 812, TEXT("block"));
     D.Shadow(X, Y, 736, 812, 35, 12);
     D.Box(X, Y, 736, 812, Paper, 35);
@@ -81,7 +87,8 @@ void Workstation(FIsland& G, Painter& D)
     D.Label(Str(Project, TEXT("name")), L + 118, Y + 164, 23, Dark, false, 281);
     D.Label(FolderName(G, Project), L + 118, Y + 192, 16, Soft, false, 281, false);
     D.Tip(Str(Project, TEXT("path")), L + 118, Y + 176, 281, 31);
-    Chip(D, TEXT("PC apps"), TEXT("laptop"), TEXT("launcher:computer:") + Machine, L + 410, Y + 142, 135, 46, Pine);
+    Chip(D, G.Wayland ? TEXT("Linux apps") : TEXT("PC apps"), TEXT("laptop"), TEXT("launcher:computer:") + Machine,
+         L + 410, Y + 142, 135, 46, Pine);
     D.Round(TEXT("pin"), TEXT("Board"), L + 557, Y + 141, 48, White);
     D.Tip(TEXT("Research board"), L + 557, Y + 141, 48, 48);
     D.Round(TEXT("work"), TEXT("hub:assign"), L + 617, Y + 141, 48, White);
@@ -98,9 +105,16 @@ void Workstation(FIsland& G, Painter& D)
                                          {TEXT("t3"), TEXT("T3 Code")},
                                          {TEXT("browser"), TEXT("Web on PC")},
                                          {TEXT("wechat"), TEXT("WeChat")}};
+    static constexpr Preset LinuxDefaults[] = {{TEXT("none"), TEXT("Menu")},
+                                               {TEXT("t3"), TEXT("T3 Code")},
+                                               {TEXT("browser"), TEXT("Browser")},
+                                               {TEXT("editor"), TEXT("Mousepad")}};
     for (int I = 0; I < 4; ++I)
-        D.Key(Presets[I].Name, FString(TEXT("hub:default:")) + Presets[I].Id, L + 15 + I * 130, Y + 401, 122, 44,
-              Default == Presets[I].Id);
+    {
+        const auto& Choice = G.Wayland ? LinuxDefaults[I] : Presets[I];
+        D.Key(Choice.Name, FString(TEXT("hub:default:")) + Choice.Id, L + 15 + I * 130, Y + 401, 122, 44,
+              Default == Choice.Id);
+    }
     Chip(D, TEXT("More"), TEXT("more"), TEXT("launcher:manage:") + Machine, L + 536, Y + 401, 131, 44);
     const auto Drives = G.Inside(Machine);
     const bool Inserted = !Drives.IsEmpty();
@@ -115,7 +129,8 @@ void Workstation(FIsland& G, Painter& D)
          Inserted ? TEXT("contents:") + Drives[0] : TEXT("hub:drives"), L + 535, Y + 501, 130, 45);
     Chip(D, TEXT("Work corners"), TEXT("work"), TEXT("hub:assign"), L, Y + 588, 222);
     Chip(D, TEXT("Desk keys"), TEXT("keyboard"), TEXT("Keypad"), L + 230, Y + 588, 222);
-    Chip(D, TEXT("Project files"), TEXT("folder"), TEXT("app:editor"), L + 460, Y + 588, 222);
+    Chip(D, G.Wayland ? TEXT("Files") : TEXT("Project files"), TEXT("folder"),
+         G.Wayland ? TEXT("launcher:open:nautilus") : TEXT("app:editor"), L + 460, Y + 588, 222);
     Chip(D, TEXT("Devices"), TEXT("laptop"), TEXT("Devices"), L, Y + 648, 222);
     Chip(D, TEXT("Bring in a file"), TEXT("download"), TEXT("app:import"), L + 230, Y + 648, 222);
     Chip(D, TEXT("Home Assistant"), TEXT("home"), TEXT("device:home"), L + 460, Y + 648, 222);
@@ -381,7 +396,7 @@ void FIsland::HubAction(const FString& Value)
     }
     if (Op == TEXT("default") && KindOf(Machine) == TEXT("computer"))
     {
-        FLauncher Defaults;
+        FLauncher Defaults(Wayland);
         Defaults.Computer = Machine;
         Defaults.SetDefault(*this, Arg);
         return;

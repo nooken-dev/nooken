@@ -3,6 +3,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformProcess.h"
+#include <array>
 
 namespace Bay
 {
@@ -89,8 +90,8 @@ constexpr Chapter Guide[] = {{TEXT("Explore"),
                                {TEXT("Ctrl + 1 to 6"), TEXT("Switch to an assigned corner.")},
                                {TEXT("Add Shift"), TEXT("Switch corners and resume the last task.")},
                                {TEXT("Ctrl + Space"), TEXT("Resume this corner.")},
-                               {TEXT("Ctrl + L"), TEXT("Go to the browser address bar.")},
-                               {TEXT("Ctrl + K"), TEXT("Open Workbench in this project.")},
+                               {TEXT("Ctrl + L"), TEXT("Open or resume your browser.")},
+                               {TEXT("Ctrl + K"), TEXT("Open your editor.")},
                                {TEXT("Ctrl + J"), TEXT("Start a Codex conversation.")},
                                {TEXT("Ctrl + T"), TEXT("Open T3 Code.")}}},
                              {TEXT("Media"),
@@ -223,7 +224,7 @@ constexpr Chapter Guide[] = {{TEXT("Explore"),
                                {TEXT("I"), TEXT("Check the contents of your pockets.")},
                                {TEXT("USB drive"), TEXT("Move island files from one computer to another.")},
                                {TEXT("M"), TEXT("Choose a project for your work.")},
-                               {TEXT("Ctrl + K"), TEXT("Open the project folder in Workbench.")}}},
+                               {TEXT("Ctrl + K"), TEXT("Open the editor.")}}},
                              {TEXT("Desk keys"),
                               TEXT("keyboard"),
                               TEXT("keypad"),
@@ -252,7 +253,7 @@ constexpr Chapter Guide[] = {{TEXT("Explore"),
                               {{TEXT("Ctrl + J"), TEXT("Open Codex from the island.")},
                                {TEXT("New chat"), TEXT("Start a separate conversation.")},
                                {TEXT("Pip"), TEXT("Check the status of work in progress.")},
-                               {TEXT("Ctrl + K"), TEXT("Review project files in Workbench.")},
+                               {TEXT("Ctrl + K"), TEXT("Open the editor.")},
                                {TEXT("Ctrl + T"), TEXT("Open T3 Code from the island.")}}},
                              {TEXT("Pinboard"),
                               TEXT("album"),
@@ -320,6 +321,57 @@ constexpr Chapter Guide[] = {{TEXT("Explore"),
                                {TEXT("+ / -"), TEXT("Adjust the split. Add Shift to change height.")},
                                {TEXT("A / Enter"), TEXT("Open All apps. Esc returns to the island.")},
                                {TEXT("P / slash"), TEXT("Pause the island or show all desktop shortcuts.")}}}};
+
+// Keep page numbers stable when a player switches desktop backends.
+const Chapter& GuideTopic(bool Wayland, int Page)
+{
+    static const auto LinuxGuide = [] {
+        auto Topics = std::to_array(Guide);
+        for (auto& Topic : Topics)
+        {
+            const FString Name = Topic.Name;
+            if (Name == TEXT("Browser"))
+            {
+                Topic.First = TEXT("Choose a browser in All apps. Each computer remembers");
+                Topic.Second = TEXT("which browser to use for links and desk keys.");
+                Topic.Secondary = TEXT("Choose browser");
+                Topic.Keys[0] = {TEXT("Ctrl + L"), TEXT("Open your preferred browser from the island.")};
+                Topic.Keys[4] = {TEXT("New window"), TEXT("Open a separate browser profile.")};
+            }
+            else if (Name == TEXT("Web tools"))
+            {
+                Topic.Second = TEXT("Open Files to browse your Linux home folder.");
+                Topic.Primary = TEXT("Open browser");
+                Topic.Action = TEXT("app:web");
+                Topic.Secondary = TEXT("All apps");
+                Topic.Also = TEXT("launcher:apps");
+                Topic.Keys[3] = {TEXT("Ctrl + J"), TEXT("Show downloads in the active browser.")};
+            }
+            else if (Name == TEXT("Workbench"))
+            {
+                Topic.Name = Topic.Primary = TEXT("Mousepad");
+                Topic.First = TEXT("Open a document in Mousepad and keep your terminal");
+                Topic.Second = TEXT("or browser beside it on the same desktop.");
+                Topic.Keys[0] = {TEXT("Ctrl + K"), TEXT("Open Mousepad from the island.")};
+                Topic.Keys[3] = {TEXT("Ctrl + O"), TEXT("Choose a document in Mousepad.")};
+            }
+            else if (Name == TEXT("PC apps"))
+            {
+                Topic.Name = TEXT("Linux apps");
+                Topic.First = TEXT("Open a Linux app on your desk. Select Windows to find");
+                Topic.Second = TEXT("an app you left running in this session.");
+                Topic.Keys[7] = {TEXT("Disconnect"), TEXT("Keep an app running in the Windows list.")};
+            }
+            else if (Name == TEXT("Windows"))
+            {
+                Topic.Keys[2] = {TEXT("M / W"), TEXT("Minimize a window or ask the app to close.")};
+                Topic.Keys[6] = {TEXT("A / Enter"), TEXT("Open All apps or launch a terminal.")};
+            }
+        }
+        return Topics;
+    }();
+    return Wayland ? LinuxGuide[Page] : Guide[Page];
+}
 
 struct PanelArt
 {
@@ -429,7 +481,10 @@ struct PanelArt
         constexpr const TCHAR* Detail[] = {
             TEXT("Shorter shadows and full-resolution menus"), TEXT("Soft shadows and 2x anti-aliasing"),
             TEXT("Soft shadows and 4x anti-aliasing"), TEXT("Detailed shadows and 8x anti-aliasing")};
-        D.Label(Detail[FMath::Clamp(G.Quality, 0, 3)], A, Y + 421, 16, Soft, false, 438);
+        const FString CurrentDetail = G.SamplesForQuality() == (1 << G.Quality) ? Detail[FMath::Clamp(G.Quality, 0, 3)]
+                                      : G.Quality == 3 ? TEXT("Detailed shadows and 4x anti-aliasing")
+                                                       : TEXT("Soft shadows and full-resolution menus");
+        D.Label(CurrentDetail, A, Y + 421, 16, Soft, false, 438);
         Switch(TEXT("Island shadows"), TEXT("pref:shadows"), Flag(G.Settings, TEXT("shadows"), true), A, Y + 475, 438,
                TEXT("Turn off sun shadows to reduce GPU load"));
         Switch(TEXT("VSync"), TEXT("toggle:vsync"), G.Vsync, A, Y + 525, 438,
@@ -469,7 +524,7 @@ struct PanelArt
         D.Label(TEXT("At your desk"), L + 246, Top + 26, 18, Pine);
         for (int I = 0; I < Count; ++I)
         {
-            const auto& Topic = Guide[I];
+            const auto& Topic = GuideTopic(G.Wayland, I);
             const bool Island = I < 8, Active = I == G.Page;
             const double A = L + 11 + (Island ? 0. : 187.);
             const double Step = Island ? 64. : 51.4;
@@ -479,7 +534,7 @@ struct PanelArt
             D.Badge(Topic.Badge, A + 10, B + Height * .5 - 16, 32);
             D.Label(Topic.Name, A + 54, B + Height * .5, 18, Active && !Hot ? White : Ink, false, 118);
         }
-        const auto& C = Guide[G.Page];
+        const auto& C = GuideTopic(G.Wayland, G.Page);
         D.Box(R + 15, Top + 15, 746, 122, Mint, 20);
         if (G.Icons.Contains(C.Icon))
             D.Icon(C.Icon, 0, R + 35, Top + 28, 96);

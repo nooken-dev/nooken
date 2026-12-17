@@ -11,14 +11,20 @@ publish = false
 path = "../../bridge/src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "puffin-wayland"
+path = "src/bin/puffin-wayland.rs"
+required-features = ["unreal"]
+
 [features]
 default = ["godot"]
-godot = []
+godot = ["dep:godot"]
+unreal = []
 opencode-qa = []
 typing-qa = []
 
 [dependencies]
-godot = { version = "=0.5.6", default-features = false, features = ["api-4-7"] }
+godot = { version = "=0.5.6", optional = true, default-features = false, features = ["api-4-7"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }

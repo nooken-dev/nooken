@@ -7,14 +7,19 @@ namespace Bay
 {
 bool Services::Bind()
 {
+#if PLATFORM_LINUX
+    const FString Dll =
+        FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Binaries/Linux/libBayServices.so"));
+#else
     const FString Dll =
         FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Binaries/Win64/BayServices.dll"));
+#endif
     Library = FPlatformProcess::GetDllHandle(*Dll);
     if (!Library) return false;
     Send = reinterpret_cast<decltype(Send)>(FPlatformProcess::GetDllExport(Library, TEXT("bay_call")));
     Free = reinterpret_cast<decltype(Free)>(FPlatformProcess::GetDllExport(Library, TEXT("bay_free")));
     Sweep = reinterpret_cast<decltype(Sweep)>(FPlatformProcess::GetDllExport(Library, TEXT("bay_walk")));
-    Frame = reinterpret_cast<decltype(Frame)>(FPlatformProcess::GetDllExport(Library, TEXT("bay_frame")));
+    Frame = reinterpret_cast<decltype(Frame)>(FPlatformProcess::GetDllExport(Library, TEXT("bay_frame_v2")));
     return Send && Free && Sweep && Frame;
 }
 
@@ -41,12 +46,19 @@ void FIsland::Toast(const FString& Line)
 
 bool FIsland::LoadState()
 {
-    Profile = Testing
-                  ? FPaths::ProjectSavedDir() / TEXT("QA") / Id()
-                  : FPlatformMisc::GetEnvironmentVariable(TEXT("APPDATA")) / TEXT("GameOS") / TEXT("Puffin Bay Unreal");
+#if PLATFORM_LINUX
+    FString DataHome = FPlatformMisc::GetEnvironmentVariable(TEXT("XDG_DATA_HOME"));
+    if (DataHome.IsEmpty()) DataHome = FPlatformMisc::GetEnvironmentVariable(TEXT("HOME")) / TEXT(".local/share");
+    Profile = DataHome / TEXT("puffin-bay/island-unreal");
+#else
+    Profile = FPlatformMisc::GetEnvironmentVariable(TEXT("APPDATA")) / TEXT("GameOS") / TEXT("Puffin Bay Unreal");
+#endif
+    if (Testing || WaylandTest) Profile = FPaths::ProjectSavedDir() / TEXT("QA") / Id();
     Profile = FPaths::ConvertRelativePathToFull(Profile);
-    State =
-        Native.Request(TEXT("open"), Json({{TEXT("root"), Profile}, {TEXT("outline"), Array(Meta, TEXT("outline"))}}));
+    State = Native.Request(TEXT("open"), Json({{TEXT("root"), Profile},
+                                               {TEXT("outline"), Array(Meta, TEXT("outline"))},
+                                               {TEXT("wayland"), Wayland},
+                                               {TEXT("wayland_qa"), WaylandTest}}));
     Error = Str(State, TEXT("error"));
     if (!Error.IsEmpty()) return false;
     Opened = true;

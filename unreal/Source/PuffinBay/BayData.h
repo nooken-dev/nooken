@@ -133,6 +133,7 @@ struct Pixels
     const uint8* Data;
     SIZE_T Bytes;
     int32 Width, Height;
+    int32 X, Y, PatchWidth, PatchHeight;
 };
 struct Services
 {

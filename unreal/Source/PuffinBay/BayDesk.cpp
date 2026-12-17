@@ -1,4 +1,5 @@
 #include "Island.h"
+#include "BayLauncher.h"
 #include "BayTiles.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Engine/Texture2D.h"
@@ -154,6 +155,18 @@ Obj FIsland::DeskBinding(int Index) const
     static const TCHAR* Labels[] = {TEXT("Resume"), TEXT("Browser"), TEXT("Code"),    TEXT("Pip"), TEXT("Pinboard"),
                                     TEXT("Drawer"), TEXT("Corners"), TEXT("Pockets"), TEXT("Find")};
     if (Index < 0 || Index >= 9) return Json();
+    if (Wayland)
+    {
+        if (Index == 1)
+            return Json({{TEXT("action"), Defaults[Index]},
+                         {TEXT("label"),
+                          FLauncher::BrowserFor(*this, Corner) == TEXT("chrome") ? TEXT("Chrome") : TEXT("Firefox")},
+                         {TEXT("hue"), Index}});
+        if (Index == 2)
+            return Json({{TEXT("action"), Defaults[Index]}, {TEXT("label"), TEXT("Mousepad")}, {TEXT("hue"), Index}});
+        if (Index == 5)
+            return Json({{TEXT("action"), Defaults[Index]}, {TEXT("label"), TEXT("Files")}, {TEXT("hue"), Index}});
+    }
     return Json({{TEXT("action"), Defaults[Index]}, {TEXT("label"), Labels[Index]}, {TEXT("hue"), Index % 8}});
 }
 
@@ -163,6 +176,13 @@ void FIsland::DeskKey(int Index)
     const FString Name = Str(Binding, TEXT("action")), Target = Str(Binding, TEXT("target"));
     if (Name == TEXT("resume"))
         ResumeCorner();
+    else if (Wayland && Name == TEXT("drawer"))
+        LauncherAction(TEXT("open:nautilus"));
+    else if (Wayland && Name == TEXT("split"))
+    {
+        StartApp(TEXT("web"));
+        StartApp(TEXT("editor"));
+    }
     else if (Name == TEXT("browser") || Name == TEXT("split"))
         StartApp(TEXT("web"));
     else if (Name == TEXT("editor") || Name == TEXT("drawer"))
@@ -219,6 +239,12 @@ void FIsland::DeskKey(int Index)
     {
         TArray<FString> Sites;
         Str(Binding, TEXT("addresses")).ParseIntoArrayWS(Sites);
+        if (Wayland && !Sites.IsEmpty())
+        {
+            LauncherAction(TEXT("apps"));
+            Launcher->OpenLinux(*this, TEXT("web"), true, Sites);
+            return;
+        }
         for (int I = 0; I < 4 && Sites.IsValidIndex(I); ++I)
         {
             if (I == 0)

@@ -45,6 +45,7 @@ pub mod web {
             None
         }
 
+        #[cfg(feature = "godot")]
         pub fn photo_view(&self, _: &str, _: i64, _: &str) -> Option<Infallible> {
             None
         }
@@ -119,6 +120,7 @@ pub mod t3 {
             None
         }
 
+        #[cfg(feature = "godot")]
         pub fn pointer(&mut self, _: i32, _: i32, _: i32, _: i32) -> bool {
             false
         }
@@ -132,6 +134,7 @@ pub mod display {
     pub struct Display;
 
     impl Display {
+        #[cfg(feature = "godot")]
         pub fn submit(&mut self, _: Option<Infallible>) -> Result<Value, String> {
             Err(DESK.into())
         }
@@ -145,14 +148,6 @@ pub mod display {
         }
 
         pub fn cancel(&mut self) {}
-    }
-}
-
-pub mod handoff {
-    use super::*;
-
-    pub fn send(_: &Path, _: &str, _: &str) -> Result<Value, String> {
-        Err("Drag-out to Windows is unavailable. Use Export to save a copy.".into())
     }
 }
 

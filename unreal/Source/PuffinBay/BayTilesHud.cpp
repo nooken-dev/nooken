@@ -74,12 +74,14 @@ void DrawHeader(Painter& D, WM& M, int Slot, const Obj& Info, FBox2D Box)
         }
         D.Glyph(Symbol, X + 7. * Scale, Mid - 8. * Scale, 16. * Scale, Color);
     };
-    Tool(TEXT("close"), TEXT("release"), TEXT("Disconnect from Puffin Bay    Ctrl + Alt + W"), true);
+    Tool(TEXT("close"), TEXT("release"),
+         D.G.Wayland ? TEXT("Close window    Ctrl + Alt + W") : TEXT("Disconnect from Puffin Bay    Ctrl + Alt + W"),
+         true);
     Tool(M.Max == Slot ? TEXT("collapse") : TEXT("full"), TEXT("max"),
          M.Max == Slot ? TEXT("Restore layout") : TEXT("Maximize"));
     Tool(TEXT("minus"), TEXT("min"), TEXT("Minimize to dock    Ctrl + Alt + M"));
     Tool(TEXT("visor"), TEXT("vr"), TEXT("View this screen on the island"));
-    if (Width > 244.) Tool(TEXT("launch"), TEXT("pc"), TEXT("Show on the Windows desktop"));
+    if (!D.G.Wayland && Width > 244.) Tool(TEXT("launch"), TEXT("pc"), TEXT("Show on the Windows desktop"));
     if (Width > 338.)
         Tool(M.Floating(Slot) ? TEXT("split") : TEXT("copy"), TEXT("free"),
              M.Floating(Slot) ? TEXT("Tile window") : TEXT("Float window    Ctrl + Alt + T"));
@@ -127,16 +129,26 @@ void DrawMenus(Painter& D, WM& M)
             TEXT("T"),     TEXT("J"),         TEXT("-  /  +"),   TEXT("Shift + -  /  +"), TEXT("F"),
             TEXT("M"),     TEXT("W  /  Q"),   TEXT("1 to 0"),    TEXT("Shift + 1 to 0"),  TEXT("[  /  ]"),
             TEXT("P"),     TEXT("Shift + B"), TEXT("Shift + N"), TEXT("Shift + F"),       TEXT("Shift + Q")};
-        const TCHAR* Labels[] = {TEXT("Open apps"),        TEXT("Choose window\u00b9"),
-                                 TEXT("Focus pane"),       TEXT("Swap panes"),
-                                 TEXT("Cycle layouts"),    TEXT("Float pane"),
-                                 TEXT("Flip split"),       TEXT("Resize width"),
-                                 TEXT("Resize height"),    TEXT("Full screen"),
-                                 TEXT("Minimize"),         TEXT("Disconnect"),
-                                 TEXT("Switch workspace"), TEXT("Move to workspace"),
-                                 TEXT("Cycle apps"),       TEXT("Focus mode"),
-                                 TEXT("Browser"),          TEXT("Notepad"),
-                                 TEXT("File Explorer"),    TEXT("Calculator")};
+        const TCHAR* Labels[] = {TEXT("Open apps"),
+                                 TEXT("Choose window\u00b9"),
+                                 TEXT("Focus pane"),
+                                 TEXT("Swap panes"),
+                                 TEXT("Cycle layouts"),
+                                 TEXT("Float pane"),
+                                 TEXT("Flip split"),
+                                 TEXT("Resize width"),
+                                 TEXT("Resize height"),
+                                 TEXT("Full screen"),
+                                 TEXT("Minimize"),
+                                 D.G.Wayland ? TEXT("Close window") : TEXT("Disconnect"),
+                                 TEXT("Switch workspace"),
+                                 TEXT("Move to workspace"),
+                                 TEXT("Cycle apps"),
+                                 TEXT("Focus mode"),
+                                 TEXT("Browser"),
+                                 D.G.Wayland ? TEXT("Mousepad") : TEXT("Notepad"),
+                                 D.G.Wayland ? TEXT("Files") : TEXT("File Explorer"),
+                                 TEXT("Calculator")};
         for (int I = 0; I < UE_ARRAY_COUNT(Combos); ++I)
         {
             const double L = X + 20. + (I / 10) * 307., T = Y + 65. + (I % 10) * 35.;

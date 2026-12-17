@@ -1,4 +1,5 @@
 #include "Island.h"
+#include "BayLauncher.h"
 #include "Components/AudioComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -127,6 +128,15 @@ void FIsland::StartApp(const FString& Name, const FString& Value)
 {
     const FString Requested = Name, Target = Value;
     if (Testing) return;
+    if (Wayland && (Requested == TEXT("web") || (Requested == TEXT("editor") && Target.IsEmpty())))
+    {
+        LauncherAction(TEXT("apps"));
+        if (Target.IsEmpty())
+            Launcher->Choose(*this, Requested, false);
+        else
+            Launcher->OpenLinux(*this, TEXT("web"), true, {Target});
+        return;
+    }
     if (Requested == TEXT("desktop") || Requested == TEXT("windows"))
     {
         LauncherAction(Requested == TEXT("windows") ? TEXT("windows") : TEXT("apps"));

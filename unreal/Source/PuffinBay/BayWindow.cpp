@@ -1,9 +1,11 @@
 #include "Island.h"
+#include "Engine/GameEngine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericApplication.h"
+#include "GenericPlatform/GenericWindow.h"
 #include "HAL/FileManager.h"
 #include "Input/DragAndDrop.h"
 #include "Misc/CommandLine.h"
@@ -20,9 +22,15 @@
 
 namespace Bay
 {
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_LINUX
 namespace
 {
+#if PLATFORM_WINDOWS
+using FGameWindowHandle = HWND;
+#else
+using FGameWindowHandle = void*;
+#endif
+
 // Same record as the original game: monitor slot, fraction of free space on
 // each axis, client width/height in pixels, and the maximized state.
 bool ValidPlacement(const List& Row)
@@ -83,7 +91,7 @@ struct FIsland::FWindowState
     TWeakPtr<SWindow> Window;
     TSharedPtr<SWidget> DropTarget;
     Obj Layout;
-    HWND Handle = nullptr;
+    FGameWindowHandle Handle = nullptr;
     double NextCheck = 0.;
     bool Fullscreen = false;
     TArray<FString> Files;
@@ -98,12 +106,17 @@ struct FIsland::FWindowState
     void Remember()
     {
         const auto Win = Window.Pin();
-        if (!Win || !Win->GetNativeWindow() || !Win->IsVisible() || Win->IsWindowMinimized() ||
-            Win->GetWindowMode() != EWindowMode::Windowed || !Viewport.IsValid() || !Viewport->Viewport)
+        if (!Win || !Win->GetNativeWindow() || Win->GetNativeWindow()->GetOSWindowHandle() != Handle ||
+            !Win->IsVisible() || Win->IsWindowMinimized() || Win->GetWindowMode() != EWindowMode::Windowed ||
+            !Viewport.IsValid() || !Viewport->Viewport)
             return;
+#if PLATFORM_WINDOWS
         const auto& Displays = FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo;
         const int Slot = Viewport->Viewport->GetCurrentMonitorIndex();
         if (!Displays.IsValidIndex(Slot)) return;
+#else
+        const int Slot = FMath::Max(Viewport->Viewport->GetCurrentMonitorIndex(), 0);
+#endif
         const List& Previous = Array(Layout, TEXT("island"));
         const bool Valid = ValidPlacement(Previous);
         const bool Maximized = Win->IsWindowMaximized();
@@ -121,6 +134,7 @@ struct FIsland::FWindowState
         }
         else
         {
+#if PLATFORM_WINDOWS
             WINDOWINFO Info{};
             Info.cbSize = sizeof(Info);
             if (!::GetWindowInfo(Handle, &Info)) return;
@@ -135,6 +149,14 @@ struct FIsland::FWindowState
             const int FreeY = Work.Bottom - Work.Top - (Frame.bottom - Frame.top);
             if (FreeX > 0) X = FMath::Clamp(double(Frame.left - Work.Left) / FreeX, 0., 1.);
             if (FreeY > 0) Y = FMath::Clamp(double(Frame.top - Work.Top) / FreeY, 0., 1.);
+#else
+            // Wayland owns the toplevel position. Save the client dimensions
+            // in the same Slate units that Resize takes, including at high DPI.
+            const FVector2f Client = Win->GetClientSizeInScreen();
+            Width = FMath::RoundToInt(Client.X);
+            Height = FMath::RoundToInt(Client.Y);
+            if (Width <= 0 || Height <= 0) return;
+#endif
         }
         if (Valid && At(Previous, 0) == Slot && At(Previous, 1) == X && At(Previous, 2) == Y &&
             At(Previous, 3) == Width && At(Previous, 4) == Height && Previous[5]->AsBool() == Maximized)
@@ -153,6 +175,7 @@ struct FIsland::FWindowState
         const List& Saved = Array(Layout, TEXT("island"));
         const bool Valid = ValidPlacement(Saved);
         const int Current = Viewport->Viewport->GetCurrentMonitorIndex();
+#if PLATFORM_WINDOWS
         const int Slot = Valid && Displays.IsValidIndex(int(At(Saved, 0)))
                              ? int(At(Saved, 0))
                              : FMath::Clamp(Current, 0, Displays.Num() - 1);
@@ -181,6 +204,21 @@ struct FIsland::FWindowState
         const int Top = Work.Top + FMath::RoundToInt32((MaxH - Height) * (Valid ? At(Saved, 2) : .5));
         ::SetWindowPos(Handle, nullptr, Left, Top, Width + BorderW, Height + BorderH, Flags);
         if (Valid && Saved[5]->AsBool()) Win->Maximize();
+#else
+        if (!Valid) return;
+        const auto& Work = Displays[FMath::Clamp(Current, 0, Displays.Num() - 1)].WorkArea;
+        const int W = Work.Right - Work.Left, H = Work.Bottom - Work.Top;
+        if (W <= 0 || H <= 0) return;
+        if (Win->IsWindowMaximized())
+        {
+            if (Saved[5]->AsBool()) return;
+            Win->Restore();
+        }
+        const int Width = FMath::Clamp(int(At(Saved, 3)), FMath::Min(1000, W), W);
+        const int Height = FMath::Clamp(int(At(Saved, 4)), FMath::Min(654, H), H);
+        Win->Resize(FVector2f(float(Width), float(Height)));
+        if (Saved[5]->AsBool()) Win->Maximize();
+#endif
     }
 
     void Accept(FIsland& Game, const TArray<FString>& Paths, Point Position)
@@ -313,17 +351,35 @@ private:
 
 void FIsland::InitWindow()
 {
-#if PLATFORM_WINDOWS
-    if (Testing || !Native.Window || !FSlateApplication::IsInitialized() ||
-        Owner->GetWorld()->WorldType == EWorldType::PIE)
-        return;
+    if (!FSlateApplication::IsInitialized()) return;
     auto* Viewport = Owner->GetWorld()->GetGameViewport();
-    const auto Win = Viewport->GetWindow();
+    if (!Viewport) return;
+    auto Win = Viewport->GetWindow();
+    // Packaged games can enter BeginPlay while the loading screen still owns
+    // the Slate content. Only the matching game engine can supply that window.
+    if (!Win)
+    {
+        const auto* Engine = Cast<UGameEngine>(GEngine);
+        if (Engine && Engine->GameViewport == Viewport) Win = Engine->GameViewportWindow.Pin();
+    }
     if (!Win || !Win->GetNativeWindow()) return;
+    void* Handle = Win->GetNativeWindow()->GetOSWindowHandle();
+    if (!Handle) return;
+#if PLATFORM_WINDOWS
+    unsigned long ProcessId = 0;
+    if (!::GetWindowThreadProcessId(static_cast<HWND>(Handle), &ProcessId) || ProcessId != ::GetCurrentProcessId())
+        return;
+#endif
+    Native.Window = reinterpret_cast<int64>(Handle);
+#if PLATFORM_WINDOWS || PLATFORM_LINUX
+    if (Testing || Owner->GetWorld()->WorldType == EWorldType::PIE) return;
+#if PLATFORM_WINDOWS
+    UE_LOG(LogTemp, Display, TEXT("Bay attached to game window in process %lu"), ProcessId);
+#endif
     WindowState = MakeShared<FWindowState>();
     WindowState->Viewport = Viewport;
     WindowState->Window = Win;
-    WindowState->Handle = reinterpret_cast<HWND>(Native.Window);
+    WindowState->Handle = static_cast<FGameWindowHandle>(Handle);
     TArray<FString> Arguments;
     FString(FCommandLine::Get()).ParseIntoArrayWS(Arguments);
     if (Arguments.Contains(TEXT("--reset-windows")) || FParse::Param(FCommandLine::Get(), TEXT("reset-windows")))
@@ -348,15 +404,43 @@ void FIsland::InitWindow()
 
 void FIsland::PollWindow()
 {
-#if PLATFORM_WINDOWS
-    if (!WindowState || !FSlateApplication::IsInitialized()) return;
+#if PLATFORM_WINDOWS || PLATFORM_LINUX
+    if (Testing || !FSlateApplication::IsInitialized()) return;
+#if PLATFORM_WINDOWS && !UE_BUILD_SHIPPING
+    static const bool TestHandle = FParse::Param(FCommandLine::Get(), TEXT("BayTestWindowHandle"));
+    if (TestHandle && Elapsed >= .25 && (WindowState || Elapsed >= 5.))
+    {
+        // The bridge checks the caller's HWND and PID before looking up a
+        // selection token. An unissued token must reach that second check.
+        const Obj Reply = Command(TEXT("desktop"), TEXT("bind"), TEXT("unissued-qa-token"));
+        if (!WindowState ||
+            Str(Reply, TEXT("error")) != TEXT("That window is no longer available. Choose another window."))
+            Fail(TEXT("The Windows desktop bridge did not accept the game window."));
+        else
+        {
+            UE_LOG(LogTemp, Display, TEXT("Bay HWND guard passed"));
+            FPlatformMisc::RequestExitWithStatus(false, 0);
+        }
+        return;
+    }
+#endif
+    if (!WindowState)
+    {
+        if (Owner->GetWorld()->WorldType != EWorldType::PIE) InitWindow();
+        return;
+    }
     auto& StateRef = *WindowState;
     auto* Viewport = StateRef.Viewport.Get();
-    if (!Viewport) return;
-    if (Elapsed >= StateRef.NextCheck)
+    if (!Viewport || Elapsed >= StateRef.NextCheck)
     {
         const auto Win = StateRef.Window.Pin();
-        if (!Win || !Win->GetNativeWindow()) return;
+        if (!Viewport || Viewport != Owner->GetWorld()->GetGameViewport() || !Win || !Win->GetNativeWindow() ||
+            Win->GetNativeWindow()->GetOSWindowHandle() != StateRef.Handle)
+        {
+            CloseWindow();
+            InitWindow();
+            return;
+        }
         StateRef.NextCheck = Elapsed + .2;
         const bool Full = Win->GetWindowMode() != EWindowMode::Windowed;
         if (Full != StateRef.Fullscreen)
@@ -397,7 +481,7 @@ void FIsland::PollWindow()
 
 void FIsland::CloseWindow()
 {
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_LINUX
     if (!WindowState) return;
     if (FSlateApplication::IsInitialized())
     {
@@ -406,12 +490,13 @@ void FIsland::CloseWindow()
             Viewport->RemoveViewportWidgetContent(WindowState->DropTarget.ToSharedRef());
     }
     WindowState.Reset();
+    Native.Window = 0;
 #endif
 }
 
 bool FIsland::LandDroppedFile(const Obj& Pocket)
 {
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_LINUX
     if (!WindowState || !Flag(ReplyParams, TEXT("landing")) || WindowState->LandingArea != Area) return false;
     const auto& Drop = *WindowState;
     const auto Info = Spec(Str(Pocket, TEXT("kind")));

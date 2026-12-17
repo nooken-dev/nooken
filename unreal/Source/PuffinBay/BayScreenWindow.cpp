@@ -118,7 +118,9 @@ bool FIsland::RestoreLauncherSeat()
 void FIsland::AddWindow(int Slot)
 {
     auto& M = WindowManager();
-    const FString Computer = LauncherOwner();
+    const auto ViewInfo = ScreenViews.FindRef(Slot).Info;
+    const FString Computer =
+        Wayland && !Str(ViewInfo, TEXT("computer")).IsEmpty() ? Str(ViewInfo, TEXT("computer")) : LauncherOwner();
     if (!M.Computers.Contains(Computer))
     {
         auto& Desk = M.Computers.Add(Computer);
@@ -194,12 +196,19 @@ bool FIsland::FocusWindow(int Slot, bool Direct)
         if (!Testing) Command(TEXT("desktop"), TEXT("blur"));
     }
     auto& View = ScreenViews.FindOrAdd(Slot);
+    if (Wayland && M.Panels[Slot].Hidden)
+    {
+        Command(TEXT("desktop"), TEXT("resume"), {}, Slot);
+        View.Info->SetBoolField(TEXT("minimized"), false);
+    }
     M.Select(Slot);
     Focused = DeskSlot = Slot;
     SpatialFocus = Direct ? Slot : -1;
     Buttons.Reset();
     if (Testing)
         View.Active = true;
+    else if (Wayland && !View.Active && (!FApp::HasFocus() || !Frames.FindRef(Slot)))
+        View.Resume = true;
     else if (!View.Active && FApp::HasFocus() && Frames.FindRef(Slot))
     {
         if (View.ResizePending)
@@ -208,6 +217,7 @@ bool FIsland::FocusWindow(int Slot, bool Direct)
         {
             auto Info = Command(TEXT("desktop"), TEXT("focus"), {}, Slot);
             View.Active = int(Num(Info, TEXT("active"), -1)) == Slot;
+            View.Resume = false;
         }
     }
     return View.Active;
@@ -256,6 +266,9 @@ void FIsland::ResizeWindows()
         const Obj Result =
             Command(TEXT("desktop"), TEXT("resize"), FString::Printf(TEXT("%dx%d"), Pixels.X, Pixels.Y), Slot);
         if (!Flag(Result, TEXT("requested"))) continue;
+        // Wayland resizes configure a surface on its existing seat. Keep the
+        // keyboard focus and held buttons until the new buffer arrives.
+        if (Wayland) continue;
         const bool WasActive = View->Active;
         if (WasActive) Command(TEXT("desktop"), TEXT("blur"));
         View->ResetInput();
@@ -367,7 +380,10 @@ void FIsland::WindowAction(const FString& Value)
         if (!M.Panels.Contains(Id)) return;
         if (Op == TEXT("release"))
         {
-            ForgetWindow(Id);
+            if (Wayland)
+                Command(TEXT("desktop"), TEXT("close"), {}, Id);
+            else
+                ForgetWindow(Id);
             return;
         }
         if (Op == TEXT("vr") || Op == TEXT("pc"))
@@ -379,6 +395,7 @@ void FIsland::WindowAction(const FString& Value)
         if (Op == TEXT("min") || (Op == TEXT("task") && Id == M.Front && Focused == Id && M.Here(Id)))
         {
             M.Panels[Id].Hidden = true;
+            if (Wayland) Command(TEXT("desktop"), TEXT("suspend"), {}, Id);
             if (M.Max == Id) M.Max = -1;
             if (M.Full == Id) M.Full = -1;
             M.Changed = true;
