@@ -13,6 +13,39 @@ func tap_named(parent: Node, key: String) -> bool:
     await pause(.24)
     return true
 
+func choose_layout(button: String) -> bool:
+    if not await tap_named(space,"WindowOptions"): return false
+    if not await tap_named(space,button): return false
+    check(not is_instance_valid(space.dock.menu),"Choosing a layout closes the menu")
+    return true
+
+func check_dock(web: int) -> bool:
+    var bar: Control = space.dock.bar
+    check(bar.size.y <= 46 and bar.size.x < 650 and not bar.find_child("TileWindows",true,false),
+        "One app leaves room for more tasks and keeps layouts in a menu")
+    if not await tap_named(space,"WindowOptions"): return false
+    await shot("window-layout")
+    if not await tap_named(space,"FloatWindows"): return false
+    if not await tap_named(space,"WindowOptions"): return false
+    if not await tap_named(space,"WorkFocus"): return false
+    check(game.work_focus.active and feeds.active == web,"Focus from the menu keeps the app active")
+    if not await tap_named(space,"WindowOptions"): return false
+    if not await tap_named(space,"WindowSettings"): return false
+    if not await tap_named(game.ui,"DefaultTiled"): return false
+    check(space.layout_for("shore") == "floating" and space.layout_for("cove") == "tiled",
+        "A new default applies only to desks without a saved layout")
+    if not await tap_named(game.ui,"UseDefaultLayout"): return false
+    check(space.follows_default and space.layout_name == "tiled","The current desk can rejoin the default")
+    space.set_ratio(.5)
+    if not await tap_named(game.ui,"DefaultDwindle"): return false
+    check(space.layout_name == "dwindle" and space.layout_for("shore") == "dwindle",
+        "Saving a split ratio preserves layout inheritance")
+    if not await tap_named(game.ui,"DoneWindowSettings"): return false
+    check(feeds.active == web and space.showing and game.work_focus.active,"Settings returns to the focused app")
+    if not await tap_named(space,"ExitFocus"): return false
+    check(not game.work_focus.active and feeds.active == web,"The moon resumes the island in one click")
+    return true
+
 func ready_slot(kind: String, computer: String) -> int:
     var deadline := Time.get_ticks_msec() + 16000
     while Time.get_ticks_msec() < deadline:
@@ -140,13 +173,14 @@ func run_desks():
     if web < 0: return
     var original: String = feeds.info(web).token
     check(await title_has(web,"Puffin ready"), "Computer opens its own Firefox")
+    if not await check_dock(web): return
     if not await tap_named(space,"NewWindow"): return
     await shot("new-window")
     if not await tap_named(space,"NewEditor"): return
     var edit := await ready_slot("editor","shore")
     if edit < 0: return
     check(web != edit and space.views[web].visible and space.views[edit].visible,"Opening a second app keeps Firefox visible")
-    if not await tap_named(space, "TileWindows"): return
+    if not await choose_layout("TileWindows"): return
     await pause(.65)
     var a = space.views[web]
     var b = space.views[edit]
@@ -197,7 +231,7 @@ func run_desks():
     check(feeds.active == web and feeds.info(web).token == original and await title_has(web,"Puffin input wr",2.),"Restore from island shelf keeps the same live tab")
     if not await tap_named(space, "Window"+str(edit)): return
     await pause(.45)
-    if not await tap_named(space, "FloatWindows"): return
+    if not await choose_layout("FloatWindows"): return
     await pause(.65)
     check(not space.tiled and a.visible and b.visible,"Floating mode opens both")
     var bar: Vector2 = (b.bounds.position + Vector2(92.,20.)) / b.density
@@ -243,7 +277,7 @@ func run_desks():
     check(feeds.active == web and feeds.info(web).token == original and b.visible and not space.tiled,"Returning to computer resumes exact browser and layout")
     if not await tap_named(space, "Window"+str(edit)): return
     check(feeds.active == edit, "Dock raises an occluded floating window")
-    if not await tap_named(space, "TileWindows"): return
+    if not await choose_layout("TileWindows"): return
     await keyboard(KEY_F8)
     await pause(.5)
     check(desk.controls.available.size() == 2, "F8 only shows this computer's apps")
@@ -318,6 +352,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
         await pause(.85)
         var fits:=true
         var identified:=true
+        var numbered:=true
         var accessible:=root.get_visible_rect().encloses(space.dock.bar.get_global_rect())
         for id in slots:
             var view=space.views[id]
@@ -332,8 +367,12 @@ func full_desk(second:int, web:int, extra:int) -> void:
                 if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
             var target:Control=space.find_child("Window"+str(id),true,false)
             if not target or not target.is_visible_in_tree() or not root.get_visible_rect().encloses(target.get_global_rect()):accessible=false
+            elif number>1 and target.has_meta("window_label"):
+                var counter: Label = target.find_child("Instance",true,false)
+                if not counter or counter.text != str(number) or not target.get_global_rect().encloses(counter.get_global_rect()): numbered=false
         check(fits,"All ten tiles fit without overlap at "+str(root.size))
         check(identified,"Numbered tiles show their complete short names at "+str(root.size))
+        check(numbered,"App numbers remain readable when dock names shorten at "+str(root.size))
         check(accessible,"Ten dock targets remain accessible at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))
         if not await tap_named(space,"Window"+str(slots.back())):return

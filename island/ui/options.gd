@@ -3,6 +3,7 @@ extends Node
 ## Keep the current island and native jobs alive while switching between pages.
 const U = preload("res://ui/paint.gd")
 const Guide = preload("res://options/guide.gd")
+const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const WEATHER := ["Clear", "Rain", "Snow"]
 const LIGHTS := ["Day", "Sunset", "Night", "Local time"]
 const APP_THEMES := ["Dark", "Light", "Default"]
@@ -49,6 +50,7 @@ func setup(controller) -> void:
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
         "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw
     })
+    if app.feeds.nested: app.pages["window_settings"] = window_settings
     connections.setup(app)
     system.setup(app)
     shortcut_editor.setup(self)
@@ -146,7 +148,8 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
             U.button(header, "System", app.open.bind("system_panel"), U.PINE, U.WHITE, "sliders", 44, 14, 16, 17).name = "OpenSystem"
     if app.mode in ["settings", "system_panel"]:
         U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
-    U.round_btn(header, "close", "Close", app.close_all, 43, U.FOG).name = "CloseOptions"
+    var close: Callable = app.back if app.mode == "window_settings" and app.args.has("return_window") else app.close_all
+    U.round_btn(header, "close", "Close", close, 43, U.FOG).name = "CloseOptions"
     panel.modulate.a = 0.
     panel.create_tween().tween_property(panel, "modulate:a", 1., .145)
     return content
@@ -193,9 +196,15 @@ func settings(_args: Dictionary) -> void:
     _choices(display, "quality", QUALITY, quality)
     _quality_text = U.txt(display, DETAIL[quality], 16, U.SOFT, 760)
     var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
-    if bindings:
-        var shortcuts := U.button(display,"Keyboard shortcuts    " + bindings.hint("keys"),_edit_keys,U.MINT,U.PINE,"keyboard",42,13,15,17)
+    if app.feeds.nested:
+        var tools := U.row(display,7)
+        var layouts := U.button(tools,"Window layout",app.open.bind("window_settings"),U.MINT,U.PINE,app.monitors.workspace.default_layout(),42,12,15,16)
+        layouts.name = "OpenWindowSettings"
+        U.stretch(layouts)
+        var shortcuts := U.button(tools,"Keyboard shortcuts",_edit_keys,U.MINT,U.PINE,"keyboard",42,12,15,16)
         shortcuts.name = "EditKeybindings"
+        shortcuts.tooltip_text = app.monitors.workspace.keys.prefix_hint("keys","K","/")
+        U.stretch(shortcuts)
     U.gap(display)
     _switch(display, "focus", "Distance blur", "Softens distant scenery at High and Ultra quality.")
     _switch(display, "vsync", "VSync", "Synchronise with your display to prevent tearing.")
@@ -232,6 +241,44 @@ func settings(_args: Dictionary) -> void:
     U.gap(bottom)
     U.button(bottom, "Quit game", _ask_quit, U.CLEAR, DANGER).name = "QuitGame"
     U.button(bottom, "Done", app.close_all, U.PINE, U.WHITE, "check", 48, 24, 19).name = "DoneSettings"
+
+
+func window_settings(_args: Dictionary) -> void:
+    var box := _page("Window layout", "Applies to all desks without a custom layout.", "settings", 694, 400)
+    _layout_choices(U.col(box,15))
+    var footer := U.row(box,12)
+    U.stretch(U.txt(footer,"Choose a different layout for this desk from the app bar.",15,U.SOFT,750))
+    U.button(footer,"Done",app.back,U.PINE,U.WHITE,"check",43,21,16,17).name = "DoneWindowSettings"
+
+
+func _layout_choices(box: Control) -> void:
+    U.clear(box)
+    var space = app.monitors.workspace
+    var mode: String = space.default_layout()
+    var heading := U.row(box,10)
+    U.txt(heading,"Default layout",20,U.INK,910)
+    U.trim(U.txt(heading,LayoutPicker.CHOICES[mode][1],15,U.SOFT,740,HORIZONTAL_ALIGNMENT_RIGHT))
+    LayoutPicker.draw(box,mode,_pick_default.bind(box),true)
+    var desk := U.row(U.sheet(box,U.WHITE,18,15,12,0),12)
+    U.glyph(desk,"laptop" if space.computer else "phone",25.,U.PINE)
+    var title := U.stretch(U.col(desk,0))
+    U.trim(U.txt(title,space.title(space.computer),18,U.INK,900))
+    U.txt(title,("Follows default" if space.follows_default else "Desk layout") + "   ·   " + space.layout_name.capitalize(),15,U.SOFT,760)
+    if space.follows_default:
+        U.glyph(desk,"check",22.,U.PINE)
+    else:
+        U.button(desk,"Use default",_follow_default.bind(box),U.MINT,U.PINE,"reload",40,13,14,16).name = "UseDefaultLayout"
+
+
+func _pick_default(mode: String, box: Control) -> void:
+    if mode == app.monitors.workspace.default_layout(): return
+    app.monitors.workspace.set_default_layout(mode)
+    _layout_choices(box)
+
+
+func _follow_default(box: Control) -> void:
+    app.monitors.workspace.set_layout("default")
+    _layout_choices(box)
 
 
 func sound_detail(args: Dictionary) -> void:

@@ -42,7 +42,7 @@ Run `bash linux/run.sh --test-system` to exercise the panel in a private test pr
 
 ## Working with windows
 
-[Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. The four-square button on the island and in the dock opens Launcher by mouse.
+[Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. Click the four squares on the island or choose **+ → Launcher** in the dock.
 
 On native Linux, Super defaults to the Windows logo key. Use **Settings → Keyboard shortcuts** to [change Super, search bindings, or reassign and clear shortcuts](DesktopKeys.md#change-shortcuts-on-native-linux).
 
@@ -54,7 +54,7 @@ On a Linux integrated GPU, try **Settings → Light** for smoother movement or *
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
-Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Dwindle** in the dock, then **+ New → Mousepad** to split the focused pane. Dwindle is the default on a new desk. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Open the layout menu beside the island icon, choose **Dwindle**, then choose **+ → Mousepad** to split the focused pane. Set the default for desks in **Settings → Window layout**. Desks with a saved choice keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
 ### App theme and typing
 
@@ -66,10 +66,10 @@ The numeric keypad follows Num Lock. Turn it on for numbers and off for navigati
 
 ### All apps
 
-Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also on the phone, each computer, **F8** and the **+ New** menu. The heading shows where your app will run.
+Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also on the phone, each computer, **F8** and the **+** menu in the dock. The heading shows where your app will run.
 
 - Search by name or keyword. Press **Enter** for the selected tile. Use **↑ / ↓** for rows, **Alt + ← / →** for columns and **Page Up / Page Down** for pages. **Esc** goes back to your window.
-- **Open or resume** returns to an existing instance on this computer. Choose **New window** or **Shift + Enter** for a separate instance. The **+ New** menu starts in this mode.
+- **Open or resume** returns to an existing instance on this computer. Choose **New window** or **Shift + Enter** for a separate instance. The dock’s **+** menu starts in this mode.
 - At the bottom, choose **Google Chrome** or **Firefox** to handle web shortcuts on this computer. Firefox is the initial choice. This affects the phone, **Ctrl + L** on the island, research links and desk keys. The browser keeps its own tab, bookmark, login and cookie data. New Linux profiles start separately from Windows profiles.
 - Open the list again or press **F5** after installing or removing a program. Puffin Bay reads Linux desktop launchers and icons on a background thread. It skips hidden, disabled, terminal-only and unusable entries. The desktop metadata stays in Linux. A selected program runs with the permissions of your Linux account.
 - For a trusted program with no menu entry, choose **Add app → Choose program**, select a Linux executable, name it and click **Add shortcut**. This creates a link under `$XDG_DATA_HOME/puffin-bay/shortcuts` (normally `~/.local/share/puffin-bay/shortcuts`). Remove it from **Add app** to delete the link. The executable stays in place. Custom arguments belong in an installed desktop entry.
@@ -83,14 +83,14 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 
 | To | Use |
 | --- | --- |
-| Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the computer name in the dock to switch between running workspaces. |
+| Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the desk name in the dock to pick a workspace or switch computers. |
 | Open the selected computer’s apps | The phone follows this computer. From the island, **Ctrl + L** opens its selected browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
 | Use the original personal profiles | Choose **F8 → Personal apps** or **Personal** in the dock. Use **Back to corner** in the picker to switch back. |
 | Resume a project | **Ctrl + Space** from the island. **Ctrl + Shift + 1–6** jumps straight to an assigned project, even inside an app. |
-| Find another window or a chat | **Ctrl + Alt + K** or **Find** in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
+| Find another window or a chat | **Ctrl + Alt + K** or the magnifying glass in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
 | Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
 | Use the same app profile | Press **Ctrl + N** inside the browser or pull a tab away from the tab strip and release. Both windows share your session and cookies. Move, resize, minimize or close them independently. Drag a tab to the other window’s tab strip to put it back. |
-| Open an isolated instance | Choose **+ New**, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 use a separate profile for each instance. |
+| Open an isolated instance | Choose **+** in the dock, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 use a separate profile for each instance. |
 | Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
@@ -118,7 +118,7 @@ Terminal, Codex CLI and OpenCode are separate processes started in the selected 
 
 **M → Files** opens the project drawer. Select a supported text file and choose **Open in Mousepad** to edit the original. Copying to Pockets or USB creates a separate island item. Quick find can open a folder by project name without listing its contents.
 
-There are ten concurrent Linux client slots across the island, including minimized and detached clients. Close an app to free one. Use **+ New** for another independently managed window. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
+There are ten concurrent Linux client slots across the island, including minimized and detached clients. Close an app to free one. Use **+** in the dock for another independently managed window. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
 
 ## Files inside the game
 

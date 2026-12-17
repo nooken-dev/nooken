@@ -285,19 +285,19 @@ const CHAPTERS := [
 ]
 const WORKSPACE := {
     "name": "App windows", "badge": "desktop_browser", "icon": "computer", "title": "Work across several windows",
-    "tip": "Super is the Windows key. In WSLg use Ctrl + left Alt instead. Ctrl + Alt + / shows shortcuts. Save work before quitting.",
+    "tip": "Super is the Windows key. WSLg also accepts Ctrl + left Alt. Use the layout icon beside the island button for layouts and Focus.",
     "action": ["All apps", "app_library"],
     "also": ["Browser", "browser"],
     "extra": ["T3 Code", "t3"],
     "keys": [
         ["Super + Space", "Find an app or window on this desk."],
         ["Super + arrows", "Focus next pane. Add Shift to move it."],
-        ["Super + J", "Flip the split in Dwindle."],
+        ["Super + L", "Cycle layouts. Super + J flips a Dwindle split."],
         ["Super + T", "Float a pane or return it to its tile."],
         ["Super + 1–0", "Switch workspace. Add Shift to send a window."],
         ["Super + M", "Minimize. Click its dock icon to restore."],
         ["Super + P", "Pause the island and mute game audio."],
-        ["Super + K", "Search all the desktop shortcuts."],
+        ["Super + K", "Search shortcuts. In WSLg try Ctrl + Alt + /."],
         ["Ctrl + F8", "Cycle apps on this workspace."],
         ["Esc", "Walk away. Shift + Esc goes to the app."],
         ["V   /   F8", "Wear your headset, then arrange 3D screens."]
@@ -398,7 +398,7 @@ static func _topic(app, chapter: int) -> Dictionary:
     if not model: return topic
     topic = topic.duplicate(true)
     if item.name == "PC apps":
-        topic.tip = "Super uses %s. Open Settings → Keyboard shortcuts to search or reassign any of these controls." % model.PREFIXES[model.prefix]
+        topic.tip = "Super uses %s. Set your default in Settings → Window layout or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
         topic.keys = []
         for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","escape","back"]:
             topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])

@@ -40,7 +40,7 @@ Each corner has one editable set. Mix up to ten app types from **All apps** and 
 
 Choose **Ctrl + Alt + A → All apps** to change the default browser on one computer. Explicit presets above continue to use the named apps. Add Chrome or another installed application to a custom set. If a launcher disappears, **Open set** skips it and keeps the saved slot until you remove it from the set.
 
-The phone, **Ctrl + L** (this computer’s browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. **+ New** starts another independently managed app. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
+The phone, **Ctrl + L** (this computer’s browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. Choose **+** in the dock to start another independently managed app. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
 
 ## Numbered workspaces
 

@@ -132,7 +132,7 @@ static func _item(game,space,info: Dictionary) -> Dictionary:
     return row
 
 static func _layout(game, owner: String) -> String:
-    return Tiles.saved_mode(game.db.settings.get("window_layouts",{}).get(owner,{}))
+    return game.monitors.workspace.layout_for(owner)
 
 static func _current_panel(game,space) -> String:
     if space.palette.visible: return "launcher" if space.palette.kind=="launcher" else "shortcuts"
