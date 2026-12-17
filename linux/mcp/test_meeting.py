@@ -89,9 +89,17 @@ class TestMeeting(unittest.TestCase):
             plan = dict(topic=topic, video=docs["demo.mp4"], slides=[{"title":heading, "notes":"x"*3000, "photo":docs["concept.png"]},
                                             {"title":"Pilot", "elements":diagram}],
                         elements=diagram, markdown="# " + topic + "\n\n- [ ] Approve pilot")
-            self.assertFalse(call("prepare_meeting", preview=True, **plan)["saved"])
+            other = next(i["id"] for i in call("area")["islands"] if not i["current"])
+            pose = call("prepare_meeting", preview=True, island=other, yaw=90, **plan)
+            self.assertFalse(pose["saved"])
+            self.assertTrue(pose["other_island"])
+            self.assertEqual(pose["island"], other)
+            self.assertEqual(pose["yaw"], 90)
+            call("prepare_meeting", error=True, area=box["area"], island=other, **plan)
             self.assertEqual(call("meetings")["total"], 0)
-            result = call("prepare_meeting", **plan)
+            result = call("prepare_meeting", **plan, **{k:pose[k] for k in ("island","x","z","yaw")})
+            self.assertTrue(result["other_island"])
+            self.assertTrue(next(i["current"] for i in call("area")["islands"] if i["home"]))
             ids = result["objects"]
             self.assertEqual(call("objects", area=ids["room"], kind="whiteboard")["items"][0]["id"], ids["board"])
             self.assertEqual(call("meetings")["total"], 4)

@@ -7,7 +7,7 @@ const INVALID := {"error":"Check meeting parameters."}
 const MISSING := {"error":"Choose a placed meeting object from puffin_meetings."}
 const FIELDS := {
     "puffin_prepare_meeting":["topic","subtitle","accent","slides","elements","markdown","photo","video",
-        "x","z","yaw","style","area","preview"],
+        "x","z","yaw","style","area","island","preview"],
     "puffin_furnish":["items","area","preview"],
     "puffin_meeting_material":["id","content","preview"],
     "puffin_meetings":["id","offset","limit"],

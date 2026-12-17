@@ -20,19 +20,42 @@ static func prepare(game, args: Dictionary) -> Dictionary:
     if args.has("x") != args.has("z") or not _pose(args.merged({"x":0, "z":0})): return INVALID
     var db = game.db
     var build := not args.has("area")
-    var area: String = db.region_of(db.area) if build else World.area_id(db, args.area)
+    var current: String = db.region_of(db.area)
+    var area: String = current if build else World.area_id(db, args.area)
+    if args.has("island"):
+        if not build or not args.island is String: return INVALID
+        area = World.area_id(db, args.island)
+        if not db.outdoors(area): return {"error":"Choose an island ID from puffin_area."}
     if not area: return UNKNOWN
     var style := int(args.get("style", 0))
     var at := Vector2(args.get("x", 0), args.get("z", 0))
     var yaw := deg_to_rad(args.get("yaw", 0))
     var items := []
     if build:
+        var turn: float = args.get("yaw", 0.)
         if not args.has("x"):
-            var plots = db.native.home_plots(area, db.player, yaw)
-            if not plots: return {"error":"No open plot. Choose an existing room or clear a site outdoors."}
-            at = plots[0]
+            # Try the current island first. Never clear scenery or silently
+            # move a requested site. Preview returns a reproducible pose.
+            var islands := [area]
+            if not args.has("island"):
+                for id in ["bay"] + db.islands.keys():
+                    if id != area: islands.append(id)
+            var turns := [turn] if args.has("yaw") else [0.,90.,-90.,180.]
+            var found := false
+            for id: String in islands:
+                var near: Vector2 = db.player if db.area == id else Vector2.ZERO
+                for angle: float in turns:
+                    var plots = db.native.home_plots(id, near, deg_to_rad(angle))
+                    if plots.is_empty(): continue
+                    area = id
+                    turn = angle
+                    at = plots[0]
+                    found = true
+                    break
+                if found: break
+            if not found: return {"error":"No open plot. Choose an existing room or clear a site outdoors."}
         items.append({"kind":"shop", "label":args.topic.left(60), "key":"room",
-            "style":style, "x":at.x, "z":at.y, "yaw":args.get("yaw", 0)})
+            "style":style, "x":at.x, "z":at.y, "yaw":turn})
         at = Vector2.ZERO
         yaw = 0.
     var art := Content.materials(args)
@@ -56,7 +79,12 @@ static func prepare(game, args: Dictionary) -> Dictionary:
         items.append(piece)
     items.append({"kind":"handout","key":"handout","on":"table","x":.36,"z":.27,
         "yaw":-8,"style":style,"content":art.handout})
-    return furnish(game, args, area, items, true)
+    var reply := furnish(game, args, area, items, true)
+    if build and not reply.has("error"):
+        reply.island = World._token(db,area)
+        reply.other_island = area != current
+        reply.yaw = items[0].yaw
+    return reply
 
 
 static func furnish(game, args: Dictionary, area: String, items, recipe := false) -> Dictionary:
