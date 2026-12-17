@@ -92,8 +92,11 @@ func exercise():
     _check_pick("door",true)
     await capture("through_door")
     await hit(stage.camera.unproject_position(stage.boxes.qa_stick.center))
+    check(stage.footpath.approaching() and not game.mode,"Clicking through the opening starts an approach")
+    await wait_for_walk()
     check(game.mode=="storage" and game.args.get("id","")=="qa_stick","Click through the opening to use the drive")
     game.close_all()
+    _view(Vector2(2.2,2.98),0.,29.,ROOM,8.7)
     game.force_input=true
     await hit(stage.camera.unproject_position(Vector3(1.,.014,-.95)))
     check(stage.footpath.active and game.mode=="" and db.objects[SLOT].open,"Click the floor and start walking through the opening")

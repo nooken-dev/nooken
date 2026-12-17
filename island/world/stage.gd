@@ -262,8 +262,9 @@ func _resolve_pose():
     player.rotation.y=db.heading
 
 func _hold(force:=false):
-    if not force and db.hand==held:return
-    held=db.hand
+    var item_id:String=footpath.carried if footpath.carried else db.hand
+    if not force and item_id==held:return
+    held=item_id
     if hands:
         hands.free()
         hands=null
@@ -396,6 +397,7 @@ func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
 
 func walk(delta:float,move:Vector2,running:bool) -> void:
     var dt:=minf(delta,.066)
+    if not move and footpath.approaching():running=true
     move=footpath.steer(dt,move,running)
     var input_vector:=move.rotated(-yaw).limit_length()
     var rate:=5.45 if running else 2.94
@@ -684,7 +686,7 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
     var closest:=1e10
     var found:=""
     for id:String in boxes:
-        if id in skip or float(hidden.get(id,0.))>.48:continue
+        if id==footpath.carried or id in skip or float(hidden.get(id,0.))>.48:continue
         var data:Dictionary=boxes[id]
         if data.kind=="roof" and hide_roofs:continue
         # Mounting needs the nearest solid, even when it cannot accept
@@ -810,8 +812,7 @@ func settle(id:String):
             if delta<closest and feet.z>pos.z:
                 desk_keys=key
                 closest=delta
-    # A seat can be selected from across the room. Stand up at its
-    # nearest free edge, never in a table gap or back at the old cursor.
+    # Stand up at a free edge, never in a table gap.
     var outward:=Vector2.DOWN.rotated(-seat.rotation.y)
     db.player=free_spot(db.area,Vector2(seat.position.x,seat.position.z)+outward*(db.spec(id).size[1]*.5+.52))
     db.heading=seat.rotation.y

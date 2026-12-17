@@ -102,16 +102,19 @@ func _click(at:Vector2):
     if not close:return
     if is_instance_valid(tile):
         if tile.is_visible_in_tree() and tile.get_global_rect().has_point(at):tile.pressed.emit()
-    elif stage.pick(at)==id:app.use(id)
+    elif stage.pick(at)==id:app.use_world(id)
 
 func _begin():
     if not _current():cancel();return
     dragging=true
     stage.footpath.cancel()
-    app.sound.cue("pickup")
+    # A drag previews the destination. Distant objects stay in the
+    # scene until the courier actually reaches them.
+    var local:bool=db.outermost(source)=="bag" or db.native.in_reach(area,db.player,source,Vector2.ZERO)
+    if local:app.sound.cue("pickup")
     var basis:Basis=db.world_transform(origin).basis
     angle=basis.get_euler().y if not origin.holder else stage.orbit
-    if stage.nodes.has(source):
+    if local and stage.nodes.has(source):
         stage.carried_by_builder[source]=true
         stage.nodes[source].visible=false
     previous_legend=ui.legend.visible
@@ -145,7 +148,7 @@ func cancel():
         ui.overlay.visible=true
         ui.play.visible=app.mode==""
         ui.legend.visible=previous_legend and not db.settings.get("intro",false)
-        if stage.nodes.has(source):stage.nodes[source].visible=true
+        if stage.carried_by_builder.has(source) and stage.nodes.has(source):stage.nodes[source].visible=true
         stage.carried_by_builder.erase(source)
         app.builder._unghost()
         ui.current=""
@@ -337,10 +340,19 @@ func _release(at:Vector2):
     if plan.has("error"):
         app.toast(plan.error,"help")
         return
+    var into:String=plan.target
+    var point:=Vector2.INF
+    if plan.kind=="place":
+        var where:Vector3=db.world_transform(plan.patch.put[0]).origin
+        into="@drop:"+into if into else "@drop"
+        point=Vector2(where.x,where.z)
+    app.deliver(id,into,_commit.bind(id,plan,had_overlay),point)
+
+func _commit(id:String,plan:Dictionary,had_overlay:bool):
     var action:String=plan.kind
     var target:String=plan.target
     if action=="board":
-        if had_overlay:app.close_all()
+        if had_overlay and app.mode:app.close_all()
         if app.modules.board.pin_item(id,Props.Boards.project_for(db,db.objects[target])):
             stage.player.gesture("place")
         return
@@ -356,7 +368,7 @@ func _release(at:Vector2):
     if error:
         app.toast(error,"help")
         return
-    if had_overlay:app.close_all()
+    if had_overlay and app.mode:app.close_all()
     if action=="store" and target!="bag":
         app.inserted(id,target,true)
         return

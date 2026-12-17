@@ -11,6 +11,7 @@ const RIPPLE := .34
 
 var active := false
 var target := Vector2.ZERO
+var carried := ""
 
 var _stage
 var _db
@@ -23,6 +24,12 @@ var _remaining := INF
 var _stationary := 0.
 var _retries := 0
 var _pending_since := 0
+var _subject := ""
+var _action := Callable()
+var _hand := ""
+var _aim := Vector2.INF
+var _elapsed := 0.
+var _arrived := false
 var _cursor := MeshInstance3D.new()
 var _ink := ShaderMaterial.new()
 var _age := 0.
@@ -105,6 +112,90 @@ func click(mouse: Vector2) -> bool:
     return go(ground(mouse))
 
 
+func approaching() -> bool:
+    return not _subject.is_empty()
+
+
+func carry(id: String) -> void:
+    carried = id
+    if _stage.nodes.has(id):
+        _stage.carried_by_builder[id] = true
+        _stage.nodes[id].visible = false
+    _stage._hold()
+    _stage.player.gesture("pickup")
+
+
+func _position(id: String, point: Vector2) -> Vector2:
+    if id == "@drop" or id.begins_with("@drop:"):
+        return point
+    if id == "@exit":
+        return Vector2(0., _db.dimensions(_db.area).y) if not _db.outdoors(_db.area) else Vector2.INF
+    var pos: Vector3
+    if id.begins_with("@"):
+        var guest: Dictionary = _stage.visitors.get(id.substr(1), {})
+        if not guest or not guest.actor.visible or not guest.passing.selectable():
+            return Vector2.INF
+        pos = guest.actor.position
+    elif _stage.boxes.has(id):
+        pos = _stage.boxes[id].center
+    else:
+        return Vector2.INF
+    return Vector2(pos.x, pos.z)
+
+
+func _face(at: Vector2) -> void:
+    var delta: Vector2 = at - _db.player
+    if delta.length_squared() > .001 and not _stage.sit:
+        _db.heading = atan2(delta.x, delta.y)
+        _stage.player.rotation.y = _db.heading
+
+
+## Menu actions and direct clicks use the same test, including line of sight.
+## Leave the menu in place for immediate actions such as taking a second file.
+func interact(id: String, action: Callable, leave_menu: Callable, point := Vector2.INF) -> void:
+    cancel()
+    var at := _position(id, point)
+    if not at.is_finite():
+        blocked.emit("Visit that location first.")
+        return
+    if _db.native.in_reach(_db.area, _db.player, id, at):
+        _face(at)
+        action.call()
+        return
+    if leave_menu.is_valid():
+        leave_menu.call()
+    _stage.stand()
+    _area = _db.area
+    _subject = id
+    _action = action
+    _hand = _db.hand
+    _aim = at
+    _elapsed = 0.
+    _retries = 0
+    active = true
+    _request()
+
+
+## Dispatch only after the final collision sweep. An action can rebuild the
+## scene, open a menu or immediately start another leg of a delivery.
+func perform() -> void:
+    if not _arrived:
+        return
+    var at := _position(_subject, _aim)
+    if not at.is_finite() or _db.area != _area or _hand != _db.hand:
+        cancel()
+        return
+    if not _db.native.in_reach(_area, _db.player, _subject, at):
+        _aim = at
+        _retry()
+        return
+    var action := _action
+    _finish()
+    _face(at)
+    if action.is_valid():
+        action.call()
+
+
 func go(at: Vector2) -> bool:
     if _stage.editing or _stage.free_cam or _db.hand:
         return false
@@ -133,6 +224,7 @@ func go(at: Vector2) -> bool:
 
 func _request() -> void:
     _route.clear()
+    _arrived = false
     _step = 0
     _remaining = INF
     _stationary = 0.
@@ -140,7 +232,15 @@ func _request() -> void:
     _pending_since = Time.get_ticks_msec()
     _stage.velocity = Vector2.ZERO
     var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
-    _db.native.request_path(_area, _db.player, target, _stage.RADIUS, coast)
+    if approaching():
+        _aim = _position(_subject, _aim)
+        if not _aim.is_finite():
+            _finish("That’s no longer here.")
+            return
+        target = _aim
+        _db.native.request_approach(_area, _db.player, _subject, _aim, _stage.RADIUS, coast)
+    else:
+        _db.native.request_path(_area, _db.player, target, _stage.RADIUS, coast)
     _poll()
 
 
@@ -153,9 +253,21 @@ func _poll() -> void:
     _route = result
     if _route.is_empty():
         _finish("No clear route to that spot.")
+    elif approaching():
+        target = _route[-1]
+        _place(target)
 
 
 func _stop() -> void:
+    if carried:
+        _stage.carried_by_builder.erase(carried)
+        if _stage.nodes.has(carried):
+            _stage.nodes[carried].visible = true
+        carried = ""
+        _stage._hold()
+    _subject = ""
+    _action = Callable()
+    _arrived = false
     if active:
         active = false
         _stage.velocity = Vector2.ZERO
@@ -192,8 +304,16 @@ func _turn_speed(pos: Vector2, rate: float) -> float:
     return lerpf(rate, 1.22, smoothstep(.025, 1.22, theta))
 
 
+func _retry() -> void:
+    if _retries < 2:
+        _retries += 1
+        _request()
+    else:
+        _finish("No clear route to that spot.")
+
+
 func steer(dt: float, move: Vector2, running: bool) -> Vector2:
-    if active and (_db.area != _area or _db.hand or _stage.editing or _stage.free_cam or _stage.sit):
+    if active and (_db.area != _area or _db.hand != (_hand if approaching() else "") or _stage.editing or _stage.free_cam or _stage.sit):
         cancel()
     if active and move:
         var prior: Vector2 = _stage.velocity
@@ -204,6 +324,23 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
         _animate(dt)
     if not active:
         return move
+    if approaching():
+        _elapsed += dt
+        if _elapsed > 25.:
+            _finish("No clear route to that spot.")
+            return Vector2.ZERO
+        if _subject.begins_with("@") and _subject != "@exit" and not _subject.begins_with("@drop"):
+            var at := _position(_subject, _aim)
+            if not at.is_finite():
+                _finish("They’ve moved on.")
+                return Vector2.ZERO
+            if _db.native.in_reach(_area, _db.player, _subject, at):
+                _arrived = true
+                _stage.velocity = Vector2.ZERO
+                return Vector2.ZERO
+            if at.distance_squared_to(_aim) > .45 * .45:
+                _request()
+                return Vector2.ZERO
     if _revision != _db.revision:
         _request()
     elif _route.is_empty():
@@ -221,7 +358,11 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
         dist = pos.distance_to(_route[_step])
         turn = _turn_speed(pos, rate)
     if dist < CLOSE:
-        _finish()
+        if approaching():
+            _arrived = true
+            _stage.velocity = Vector2.ZERO
+        else:
+            _finish()
         return Vector2.ZERO
 
     if dist < _remaining - .002:
@@ -232,11 +373,7 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
     # A door can still be sliding, or a grazing step may have been
     # redirected by walk(). Replan from the real position if needed.
     if _stationary > .48:
-        if _retries < 2:
-            _retries += 1
-            _request()
-        else:
-            _finish("No clear route to that spot.")
+        _retry()
         return Vector2.ZERO
 
     var brake := 12. * dt

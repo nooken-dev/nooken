@@ -272,6 +272,7 @@ func _process(dt:float):
                 stage.orbit+=dt*1.92*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
     modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
+    stage.footpath.perform()
     modules.crew.render()
     if carry.dragging:
         carry.follow()
@@ -576,7 +577,7 @@ func _input(event:InputEvent):
                 KEY_B:open("build")
                 KEY_X:
                     if db.hand:open("build",{"id":db.hand,"only":true})
-                    elif db.objects.has(mouse_id):open("build",{"id":mouse_id})
+                    elif db.objects.has(mouse_id):approach(mouse_id,open.bind("build",{"id":mouse_id}))
                 KEY_C:open("camera")
                 KEY_SPACE:
                     if db.hand:open("item",{"id":db.hand})
@@ -621,7 +622,7 @@ func _unhandled_input(event:InputEvent):
                 elif mode=="":
                     var hit=stage.pick(event.position)
                     if hit:
-                        if not carry.arm_world(hit,event.position):use(hit)
+                        if not carry.arm_world(hit,event.position):use_world(hit)
                     elif db.hand:open("build",{"id":db.hand,"only":true})
                     else:stage.footpath.click(event.position)
             _:return
@@ -863,7 +864,7 @@ func interaction_target()->String:
 
 func use_hover():
     var id=interaction_target()
-    if id:use(id)
+    if id:use_world(id)
     elif db.hand:open("item",{"id":db.hand})
     else:open("phone")
 
@@ -882,6 +883,51 @@ func inserted(current:String,id:String,dragged:=false):
     elif kind=="sorter":service.arrived.emit(id,[db.objects[current]])
     elif kind=="plotter":open("machine",{"id":id})
     elif kind in ["frame","wall_frame"] and not dragged:open("photo",{"id":current,"frame":id})
+
+# Physical interaction belongs to the island. Desktop commands and files
+# already in Pockets have their own direct entry points.
+func approach(id:String,action:Callable,point:=Vector2.INF):
+    if busy:return
+    stage.footpath.cancel()
+    if not id.begins_with("@"):
+        if not db.objects.has(id):return
+        if db.outermost(id)=="bag" or stage.sit==id or db.area==id:
+            action.call()
+            return
+        while db.objects[id].holder:
+            action=_while_held.bind(id,db.objects[id].holder,action)
+            id=db.objects[id].holder
+    var leave_menu:=close_all if mode and not modules.island_view.showing else Callable()
+    stage.footpath.interact(id,action,leave_menu,point)
+
+func _while_held(id:String,holder:String,action:Callable):
+    if db.objects.get(id,{}).get("holder","")==holder:action.call()
+    else:toast("That item has moved.","help")
+
+# Preserve the single atomic move and its undo record. A cancelled trip
+# leaves the source and any items it would have replaced exactly as they were.
+func deliver(id:String,into:String,action:Callable,point:=Vector2.INF):
+    var commit:=_finish_delivery.bind(db.revision,action)
+    if into=="bag":
+        approach(id,commit)
+        return
+    approach(id,_deliver_to.bind(id,into,point,db.revision,commit))
+
+func _deliver_to(id:String,into:String,point:Vector2,revision:int,commit:Callable):
+    if db.revision!=revision:
+        toast("Move cancelled. The island changed.","help")
+        return
+    approach(into,commit,point)
+    if stage.footpath.approaching():stage.footpath.carry(id)
+
+func _finish_delivery(revision:int,action:Callable):
+    if db.revision!=revision:
+        toast("Move cancelled. The island changed.","help")
+        return
+    action.call()
+
+func use_world(id:String):
+    approach(id,use.bind(id))
 
 func use(id:String):
     stage.footpath.cancel()
@@ -920,7 +966,7 @@ func use(id:String):
                 stage.player.gesture("tap",stage.boxes.get(id,{}).get("center",Vector3.INF))
             ui.current=""
         "chair","sofa","bed","garden_bench","desk_chair":
-            if stage.sit:stage.stand()
+            if stage.sit==id:stage.stand()
             else:stage.settle(id)
             ui.current=""
         "board":

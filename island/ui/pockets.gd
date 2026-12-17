@@ -338,6 +338,9 @@ func _play(target:String):
 
 func _insert(id:String,into:String):
     if not db.objects.has(into):return
+    app.deliver(id,into,_store.bind(id,into))
+
+func _store(id:String,into:String):
     var kind:String=db.objects[into].kind
     var note:String=db.transfer(id,into,true)
     if note:app.toast(note,"help");return
@@ -358,9 +361,13 @@ func _insert(id:String,into:String):
 
 func _take(id:String,leave:bool):
     if not db.objects.has(id):return
+    app.approach(id,_pocket.bind(id,leave))
+
+func _pocket(id:String,leave:bool):
     var msg:String=db.transfer(id,"bag")
     if msg:app.toast(msg,"help");return
     app.sound.cue("pickup")
+    app.stage.player.gesture("pickup")
     if leave:app.close_all()
     else:app.redraw()
     app.toast(db.title(id)+" · Pockets","bag")
@@ -419,6 +426,9 @@ func send_to(params:Dictionary):
     U.button(frame,"Open builder",app.open.bind("build"),U.FOG,U.INK,"build")
 
 func _hold(id:String):
+    app.approach(id,_equip.bind(id))
+
+func _equip(id:String):
     if db.objects[id].holder!="bag":
         var error:String=db.transfer(id,"bag")
         if error:app.toast(error,"help");return
@@ -426,8 +436,13 @@ func _hold(id:String):
 
 func _use(id:String):
     app.close_all()
-    app.use(id)
+    app.use_world(id)
 
+
+# Right-click and Find can inspect an object from anywhere. Only the
+# explicit "Go there" control bypasses walking to a physical item.
+func _item_action(id:String,parent:Control,label:String,action:Callable,bg:Color,fg:Color,icon:String,height:=46,pad:=17)->Button:
+    return U.button(parent,label,app.approach.bind(id,action),bg,fg,icon,height,pad)
 
 func item(params:Dictionary):
     var id:String=params.get("id","")
@@ -461,77 +476,77 @@ func item(params:Dictionary):
     if o.kind in ["tape","disc"]:
         var device:String="tv" if o.kind=="tape" else "radio"
         var label:String="Play on a TV" if o.kind=="tape" else "Play on a stereo"
-        U.button(buttons,label,app.open.bind("send_to",{"id":id,"device":device}),U.PINE,U.WHITE,"play",52)
+        _item_action(id,buttons,label,app.open.bind("send_to",{"id":id,"device":device}),U.PINE,U.WHITE,"play",52)
     elif o.kind=="photo":
-        U.button(buttons,"View photo",app.open.bind("photo",{"id":id}),U.PINE,U.WHITE,"eye",52)
+        _item_action(id,buttons,"View photo",app.open.bind("photo",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif o.kind=="code_pin":
-        U.button(buttons,"Open live file",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",52).name="OpenSource"
+        _item_action(id,buttons,"Open live file",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",52).name="OpenSource"
         U.wrap(U.txt(buttons,"Saves go to the project file. Moving or removing this pin leaves that file in place.",17,U.SOFT,760))
     elif file and o.kind=="model" and app.pages.has("model") and o.get("filename","").get_extension().to_lower() in ["stl","obj","3mf"]:
-        U.button(buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
+        _item_action(id,buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif file and o.get("filename","").get_extension().to_lower()=="pdf":
-        U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52)
+        _item_action(id,buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52)
         if OS.get_name()=="Windows":
-            U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
+            _item_action(id,buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
-        U.button(buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",52)
-        U.button(buttons,"Open as text",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.MINT,U.PINE,"terminal")
+        _item_action(id,buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",52)
+        _item_action(id,buttons,"Open as text",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.MINT,U.PINE,"terminal")
     elif file and o.get("text",false):
-        U.button(buttons,"Edit in Workbench",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.PINE,U.WHITE,"terminal",52)
+        _item_action(id,buttons,"Edit in Workbench",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.PINE,U.WHITE,"terminal",52)
     elif file and OS.get_name()=="Windows" and o.get("filename","").get_extension().to_lower() in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:
-        U.button(buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",52)
+        _item_action(id,buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",52)
     elif spec.get("room",false):
         var here:bool=id==db.area
         U.button(buttons,"Step outside" if here else "Step inside",_use.bind("@exit" if here else id),U.PINE,U.WHITE,"home",52).name="UseEntrance"
-        U.button(buttons,"Room finishes and size",app.open.bind("customize",{"id":id}),U.MINT,U.PINE,"paint")
+        _item_action(id,buttons,"Room finishes and size",app.open.bind("customize",{"id":id}),U.MINT,U.PINE,"paint")
     elif o.kind=="computer" and on_island:
-        U.button(buttons,"Computer menu" if app.modules.screens.default_app(id) else "Work here",app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",52).name="ComputerMenu"
-        U.button(buttons,"USB port",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
+        _item_action(id,buttons,"Computer menu" if app.modules.screens.default_app(id) else "Work here",app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",52).name="ComputerMenu"
+        _item_action(id,buttons,"USB port",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
     elif o.kind=="tuner":
-        U.button(buttons,"Tune Cove Radio",app.open.bind("tuner",{"id":id}),U.PINE,U.WHITE,"note",52)
+        _item_action(id,buttons,"Tune Cove Radio",app.open.bind("tuner",{"id":id}),U.PINE,U.WHITE,"note",52)
     elif o.kind=="cabinet":
-        U.button(buttons,"Island archive",app.open.bind("archive"),U.PINE,U.WHITE,"folder",52)
+        _item_action(id,buttons,"Island archive",app.open.bind("archive"),U.PINE,U.WHITE,"folder",52)
     elif o.kind in ["sorter","plotter","nas","toolbox"]:
-        U.button(buttons,app.label_for(id),app.open.bind("machine",{"id":id}),U.PINE,U.WHITE,"settings",52)
-        if o.kind!="toolbox":U.button(buttons,"Manage contents",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
+        _item_action(id,buttons,app.label_for(id),app.open.bind("machine",{"id":id}),U.PINE,U.WHITE,"settings",52)
+        if o.kind!="toolbox":_item_action(id,buttons,"Manage contents",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
     elif spec.get("capacity",0)>0 and (on_island or o.kind in ["case","basket","shelf","usb"]):
-        U.button(buttons,"Manage contents" if o.kind!="usb" else "Open drive",app.open.bind("storage",{"id":id}),U.PINE,U.WHITE,"folder",52)
+        _item_action(id,buttons,"Manage contents" if o.kind!="usb" else "Open drive",app.open.bind("storage",{"id":id}),U.PINE,U.WHITE,"folder",52)
     elif o.kind in ["printer","link","fan","hub","lamp_desk","wall_light","door","gate"] and not o.holder:
         U.button(buttons,app.label_for(id),_use.bind(id),U.PINE,U.WHITE,"right",52)
     if file and o.get("text",false) and app.pages.has("versions"):
-        U.button(buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
+        _item_action(id,buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
     if app.pages.has("board"):
-        if file or o.kind=="link":U.button(buttons,"Pin to research board",app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
-        elif o.kind=="board" and on_island:U.button(buttons,"Open board",app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",52)
+        if file or o.kind=="link":_item_action(id,buttons,"Pin to research board",app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
+        elif o.kind=="board" and on_island:_item_action(id,buttons,"Open board",app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",52)
     if (o.kind=="photo" or o.kind in Props.Patterns.IDS) and app.pages.has("patterns"):
-        U.button(buttons,"Make a pattern" if o.kind=="photo" else "Edit pattern",app.open.bind("patterns",{"id":id}),U.MINT,U.PINE,"paint")
+        _item_action(id,buttons,"Make a pattern" if o.kind=="photo" else "Edit pattern",app.open.bind("patterns",{"id":id}),U.MINT,U.PINE,"paint")
     if o.kind in ["keypad","keyboard"] and app.pages.has("keypad"):
-        U.button(buttons,"Desk keys",app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"terminal")
+        _item_action(id,buttons,"Desk keys",app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"terminal")
     if file and o.has("asset") and app.pages.has("browser"):
-        U.button(buttons,"Use on a website",app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
+        _item_action(id,buttons,"Use on a website",app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
     if file and (o.kind=="photo" or o.get("text",false)):
-        U.button(buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.MINT,U.PINE,"agent")
-    if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",52)
+        _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.MINT,U.PINE,"agent")
+    if o.kind=="link" and o.holder:_item_action(id,buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",52)
     if o.kind in ["lamp","lamp_desk","wall_light","fan"] and app.pages.has("home_assistant"):
-        U.button(buttons,"Home Assistant",app.open.bind("home_assistant",{"id":id}),U.MINT,U.PINE,"wifi")
-    if o.kind in ["hub","printer"]:U.button(buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")
+        _item_action(id,buttons,"Home Assistant",app.open.bind("home_assistant",{"id":id}),U.MINT,U.PINE,"wifi")
+    if o.kind in ["hub","printer"]:_item_action(id,buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
     if can_carry and not o.group:
         var pair=U.row(buttons,9)
         U.stretch(U.button(pair,"Hold" if db.hand!=id else "Free hands",_hold.bind(id) if db.hand!=id else app.equip.bind(""),U.MINT,U.PINE,"bag"))
         if not in_bag:U.stretch(U.button(pair,"Pocket",_take.bind(id,true),U.MINT,U.PINE,"download"))
         else:U.stretch(U.button(pair,"Pin to slot 1",_quick.bind(id),U.MINT,U.PINE,"pin"))
-    if spec.get("small",false) and not o.group:U.button(buttons,"Send to a container or device",app.open.bind("send_to",{"id":id}),U.FOG,U.INK,"send")
+    if spec.get("small",false) and not o.group:_item_action(id,buttons,"Send to a container or device",app.open.bind("send_to",{"id":id}),U.FOG,U.INK,"send")
     if file or o.kind=="usb":U.button(buttons,"Export a copy" if file else "Export as ZIP",_export.bind(id),U.FOG,U.INK,"upload")
-    if not file and not spec.get("room",false):U.button(buttons,"Customize" if o.kind!="keyboard" else "Mix keycaps",app.open.bind("customize",{"id":id}),U.FOG,U.INK,"paint")
+    if not file and not spec.get("room",false):_item_action(id,buttons,"Customize" if o.kind!="keyboard" else "Mix keycaps",app.open.bind("customize",{"id":id}),U.FOG,U.INK,"paint")
     if on_island and o.area==db.area and not o.holder and spec.get("seat",false):U.button(buttons,"Sit here",_use.bind(id),U.FOG,U.INK,"right")
     if on_island:U.button(buttons,"Go there",visit.bind(id),U.FOG,U.INK,"location").name="GoThere"
     var foot=U.row(shell,10)
-    U.button(foot,"Rename" if o.kind!="link" else "Edit link",app.open.bind("rename",{"id":id}),U.FOG,U.INK,"edit",51)
+    _item_action(id,foot,"Rename" if o.kind!="link" else "Edit link",app.open.bind("rename",{"id":id}),U.FOG,U.INK,"edit",51)
     if db.file_or_link(o) and not o.group:
-        U.button(foot,"Archive",app.modules.archive.single.bind(id),U.FOG,U.INK,"folder",51,13).name="Shelve"
+        _item_action(id,foot,"Archive",app.modules.archive.single.bind(id),U.FOG,U.INK,"folder",51,13).name="Shelve"
     if not spec.get("yard",false) or db.outdoors(db.area):
-        U.stretch(U.button(foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.PINE,U.WHITE,"move",51))
+        U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.PINE,U.WHITE,"move",51))
 
 func _open_document(id:String):
     if OS.get_name()!="Windows":return

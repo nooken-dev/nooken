@@ -751,9 +751,8 @@ func _pin_desktop(id:String,kind:String):
     app.toast(label+" opens first. Right-click for Computer menu." if kind else "This computer opens its menu.","laptop")
 
 func _sit(id:String):
-    if app.stage.sit==id:app.stage.stand()
-    else:app.stage.settle(id)
     app.close_all()
+    app.use_world(id)
 
 func _open_folder(path:String):
     if workspaces:return
