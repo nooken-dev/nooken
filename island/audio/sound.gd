@@ -266,6 +266,12 @@ func cue(kind: String) -> void:
 	_play(_FX[key], pitch, gain)
 
 
+func gust(seconds: float) -> void:
+	if _effects > .001 and can_process():
+		setup()
+		_play(preload("res://audio/fx/gust.ogg"), 1.84 / seconds, .72)
+
+
 func _take(label:String)->AudioStream:
 	var group:Array=_takes[label]
 	var pick:=_rng.randi_range(0,group.size()-1)

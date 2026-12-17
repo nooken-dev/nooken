@@ -13,7 +13,7 @@ func _init() -> void:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		# Rings run from the middle of the lens, over its rolled lip and
 		# back into the dark face cushion. Finish applies between rings.
-		_pad(tool, .0, .319, .39, .115, [
+		_pad(tool, .0, .253, .39, .115, [
 			[.0, .465], [.28, .464, GLASS], [.55, .461, GLASS],
 			[.76, .456, GLASS], [.85, .452, GLASS], [.89, .446, GLASS],
 			[.91, .44, SEAL], [.966, .44, SHELL], [1., .432, SHELL],
@@ -22,12 +22,12 @@ func _init() -> void:
 		], 80)
 		_band(tool)
 		for side in [-1., 1.]:
-			_pad(tool, side * 1.034, .33, .066, .046, [
+			_pad(tool, side * 1.034, .264, .066, .046, [
 				[.0, .48], [.36, .479, LIGHT], [.58, .478, SEAL],
 				[.70, .475, BRASS], [.9, .476, SHELL], [1., .468, SHELL],
 				[1., .44, SHELL], [.88, .41, SEAL]
 			], 28)
-		_pad(tool, PI, .301, .12, .058, [
+		_pad(tool, PI, .235, .12, .058, [
 			[.0, .491], [.4, .49, LIGHT], [.65, .49, SEAL],
 			[.73, .488, BRASS], [.9, .488, SHELL], [1., .48, SHELL],
 			[1., .45, SHELL], [.9, .428, SEAL]
@@ -85,7 +85,7 @@ static func _band(tool: SurfaceTool) -> void:
 	for i in 81:
 		var theta := lerpf(.71, TAU - .71, i / 80.)
 		var back := smoothstep(.0, .94, -cos(theta))
-		var y := .33 - .029 * back
+		var y := .264 - .029 * back
 		var row := PackedVector3Array()
 		for p: Array in section:
 			var r := float(p[0]) + .015 * back

@@ -101,6 +101,7 @@ func _boot():
     stage.sound=sound
     add_child(stage)
     stage.setup(db)
+    if DisplayServer.get_name()!="headless":stage.prepare_travel()
     stage.player.set_visor(db.settings.get("visor",false))
     stage.footpath.blocked.connect(func(message:String):toast(message,"location"))
     add_child(service)
@@ -243,7 +244,7 @@ func _process(dt:float):
     tick.emit(dt)
     auto_save+=dt
     power_time+=dt
-    if auto_save>18.:
+    if auto_save>18. and not stage.flight.active:
         save()
         auto_save=0.
     if work_focus.active:
@@ -323,6 +324,11 @@ func open_desktop():
     monitors.open_desktop()
 
 func _input(event:InputEvent):
+    if initialized and stage.flight.active:
+        if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+            stage.flight.finish()
+        consume()
+        return
     if not initialized or busy:return
     if _choosing_file():return
     var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
@@ -1137,6 +1143,7 @@ func request_quit():
 
 func shutdown():
     if not initialized:return
+    if stage.flight.active:stage.flight.finish()
     _stop_file_picker()
     carry.cancel()
     busy=true

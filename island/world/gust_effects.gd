@@ -1,0 +1,137 @@
+extends Node3D
+## Particles are local to the moving column of air. Two draw calls for the
+## streaks and tumbling leaves, with no emitters left ticking on the island.
+const FLOW = preload("res://world/gust.gdshader")
+const LEAVES := 42
+const PLANTS := ["pear_tree","fir","cherry_tree","flowers","bush","hedge","sunflowers","palm"]
+var _flow := ShaderMaterial.new()
+var _leaves := MultiMesh.new()
+var _glow := OmniLight3D.new()
+var _fill := OmniLight3D.new()
+var _plants := []
+
+
+func _ready() -> void:
+    var stream := SurfaceTool.new()
+    stream.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var index := 0
+    # Strip geometry is swept into spirals in the vertex shader.
+    for spec in [[5,1,1],[0,16,44],[1,6,42],[2,70,1],[3,2,52],[4,3,1]]:
+        var segments: int = spec[2]
+        for i in spec[1]:
+            for j in segments+1:
+                for edge in [-1.,1.]:
+                    stream.set_uv(Vector2(float(j)/segments,edge))
+                    stream.set_uv2(Vector2(maxi(0,spec[0]-3),0.))
+                    stream.add_vertex(Vector3(spec[0],i,0.))
+                if j:
+                    for offset in [-2,-1,0,0,-1,1]: stream.add_index(index+offset)
+                index += 2
+    _flow.shader = FLOW
+    var trails := MeshInstance3D.new()
+    trails.mesh = stream.commit()
+    trails.material_override = _flow
+    var leaves := MultiMeshInstance3D.new()
+    _leaves.transform_format = MultiMesh.TRANSFORM_3D
+    _leaves.use_colors = true
+    _leaves.mesh = _leaf()
+    _leaves.instance_count = LEAVES
+    leaves.multimesh = _leaves
+    for node in [trails,leaves]:
+        node.custom_aabb = AABB(Vector3(-5.,-5.,-7.),Vector3(10.,10.,12.))
+        node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(node)
+    _glow.light_color = Color("5ff9ef")
+    _glow.omni_range = 3.2
+    _glow.shadow_enabled = false
+    add_child(_glow)
+    _fill.light_color = Color("ffdaac")
+    _fill.omni_range = 3.8
+    _fill.shadow_enabled = false
+    add_child(_fill)
+
+
+func _leaf() -> ArrayMesh:
+    var leaf := SurfaceTool.new()
+    leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.vertex_color_use_as_albedo = true
+    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+    leaf.set_material(mat)
+    for side in [-1.,1.]:
+        var base := Vector3.ZERO
+        var rim := Vector3.ZERO
+        for j in 6:
+            var f := float(j)/5.
+            var curve := sin(f*PI)
+            var spine := Vector3(0.,.18*curve,2.*f-1.)
+            var tip := spine + Vector3(.49*side,.24,0.)*curve
+            if j:
+                for v in [base,rim,tip,tip,spine,base]:
+                    leaf.set_color(Color("faffac") if v.x==0. else (Color("448c44") if side<0 else Color("80ba50")))
+                    leaf.add_vertex(v)
+            base = spine
+            rim = tip
+    return leaf.commit()
+
+
+func gather(stage) -> void:
+    for id in stage.nodes:
+        if stage.boxes[id].kind in PLANTS:
+            var tree: Node3D = stage.nodes[id]
+            _plants.append([tree,tree.basis])
+
+
+func reset() -> void:
+    for entry in _plants:
+        if is_instance_valid(entry[0]): entry[0].basis = entry[1]
+    _plants.clear()
+
+
+func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
+    var air := smoothstep(.012,.182,t) * (1.-smoothstep(.67,.835,t))
+    var landing := clampf((t-.773)*4.5,0.,1.)
+    var burst := sin(PI*landing)
+    var side := -1. if exiting else 1.
+    var direction := basis.z*side
+    for entry in _plants:
+        var tree: Node3D = entry[0]
+        if not is_instance_valid(tree): continue
+        var delta: Vector3 = anchor-tree.position
+        delta.y = 0.
+        var d := delta.length()
+        var base: Basis = entry[1]
+        if d > 7.6:
+            if tree.basis != base: tree.basis = base
+            continue
+        var wave := (1.-smoothstep(1.2,7.6,d))*(1.-through)
+        # A shear increases displacement up the trunk while the roots
+        # and their contact shadow remain fixed to the ground.
+        var wind := (direction*.77+delta.normalized()*.46)*air*(.26+.053*sin(34.*t-d))
+        wind -= delta.normalized()*.19*burst*sin(landing*6.8-d*.32)
+        base.y += wind*wave
+        tree.basis = base
+    _flow.set_shader_parameter("phase",t)
+    _flow.set_shader_parameter("through",through)
+    _flow.set_shader_parameter("bank",side)
+    _glow.position = Vector3(0.,.13,1.46)
+    _glow.light_energy = air*1.65 + burst*.66
+    _fill.position = Vector3(-1.8*side,.24,-1.05*side)
+    _fill.light_energy = air*2.1
+    for i in LEAVES:
+        var seed := fposmod(i*.618034,1.)
+        var spin := i*2.4 + side*(t*7.2+seed*4.)
+        var f := fposmod(i*.337+side*t*(1.92+seed*.79),1.)
+        var radius := (1.-f)*(.9+2.1*seed)
+        var pos := Vector3(radius*cos(spin),radius*sin(spin),lerpf(-4.7,1.62,f))
+        var size := (.055+.106*seed)*sin(PI*f)*air
+        if i%3==0:
+            var a := i*2.4+landing*1.1
+            var r := .32+landing*(1.9+seed*1.59)
+            pos = Vector3(cos(a)*r,-1.74+burst*(.49+seed*.86),sin(a)*r)
+            size = (.06+.08*seed)*burst
+        pos.y = maxf(pos.y, -1.74)
+        var axes := Basis.from_euler(Vector3(t*19.+i,i*3.+t*8.,spin)).scaled(Vector3.ONE*maxf(.0001,size))
+        _leaves.set_instance_transform(i,Transform3D(axes,pos))
+        _leaves.set_instance_color(i,Color("ffbc43") if i%5==0 else Color("9af855"))

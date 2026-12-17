@@ -1,0 +1,207 @@
+extends Node3D
+## User-requested travel is a visual flight. The saved player never occupies
+## a roof, pond or wall along the way. Only the normal Go to resolver lands it.
+signal finished
+const Kitt = preload("res://people/kitt_portal.glb")
+const Effects = preload("res://world/gust_effects.gd")
+var active := false
+var duration := 0.
+var elapsed := 0.
+var _world
+var _item := ""
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
+var _start_look := Vector3.ZERO
+var _initial := Vector3.ZERO
+var _final := Vector3.ZERO
+var _heading := 0.
+var _landed := false
+var _exit := false
+var _clip_length := 0.
+var _veil: ColorRect
+var _veil_color: Color
+var _left := Vector3.ZERO
+var _right := Vector3.ZERO
+var focus := Vector3.ZERO
+var _wind := Effects.new()
+var _actor: Node3D
+var _skeleton: Skeleton3D
+var _animation: AnimationPlayer
+var _fittings: Array[MeshInstance3D] = []
+var _was_visible := true
+
+
+# Load the skinned mesh, shader and leaf buffers once while the island opens.
+# One tiny draw inside the player primes the pipelines before the first trip.
+func prepare(player) -> void:
+    add_child(_wind)
+    _wind.gust(0.,0.,false,player.position)
+    _actor = Kitt.instantiate()
+    add_child(_actor)
+    _animation = _actor.get_node("AnimationPlayer")
+    _animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    _skeleton = _actor.get_node("Kitt/Skeleton3D")
+    var courier: MeshInstance3D = _skeleton.get_node("Courier")
+    courier.material_override = player._paint
+    courier.custom_aabb = AABB(Vector3(-3.,-.4,-2.),Vector3(6.,4.,4.))
+    courier.lod_bias = 3.
+    # Wear the actual island outfit. Hair, alternate hats and the daisy follow
+    # the Blender head joint, including the scale change inside the vortex.
+    var attachment := BoneAttachment3D.new()
+    _skeleton.add_child(attachment)
+    attachment.bone_name = "Head"
+    var fitting := Node3D.new()
+    attachment.add_child(fitting)
+    fitting.basis = _skeleton.get_bone_global_rest(attachment.bone_idx).basis.inverse()
+    for key in ["HatPost","HatBow","HatSprout","HatStraw","Locks","LocksFree","Daisy"]:
+        var source: MeshInstance3D = player._part[key]
+        var item := MeshInstance3D.new()
+        item.name = key
+        item.mesh = source.mesh
+        item.material_override = player._paint
+        item.lod_bias = 3.
+        fitting.add_child(item)
+        item.transform = player._part.Head.global_transform.affine_inverse() * source.global_transform
+        item.visible = source.is_visible_in_tree()
+        _fittings.append(item)
+    _actor.position = player.position + Vector3.UP*.7
+    _actor.scale = Vector3.ONE*.002
+    _animation.play("GoThere")
+    _animation.advance(0.)
+    RenderingServer.frame_post_draw.connect(_primed,CONNECT_ONE_SHOT)
+
+
+func _primed() -> void:
+    if active: return
+    _animation.stop()
+    hide()
+
+
+func start(game, id: String, target: Dictionary) -> void:
+    _world = game.stage
+    _item = id
+    elapsed = 0.
+    active = true
+    _exit = false
+    _landed = false
+    _world.stand()
+    _world.velocity = Vector2.ZERO
+    _world.interest = ""
+    _from = _world.player.position
+    _heading = _world.player.rotation.y
+    _initial = Vector3(_world.yaw,_world.current_pitch,_world.distance)
+    _start_look = _world.look
+    var outside: bool = game.db.outdoors(target.area)
+    _final = Vector3(target.yaw,31. if outside else 36.,10.72 if outside else 9.45)
+    _veil = game.ui.fade
+    _veil_color = _veil.color
+    _veil.color = Color("bffff7")
+    _to = Vector3.INF
+    _clip_length = _animation.get_animation("GoThere").length
+    duration = _clip_length
+    if game.db.area == target.area:
+        var spot: Vector2 = _world.free_spot(target.area,target.spot)
+        _to = Vector3(spot.x,_world.altitude(spot),spot.y)
+        duration *= lerpf(.82,1.,smoothstep(0.,7.,_from.distance_to(_to)))
+    _was_visible = _world.player.visible
+    for item in _fittings:
+        item.visible = _world.player._part[item.name].is_visible_in_tree()
+    _world.player.hide()
+    _actor.scale = Vector3.ONE
+    _animation.play("GoThere")
+    _wind.gather(_world)
+    if game.feeds.nested: game.monitors.workspace.refresh_dock()
+    game.sound.gust(duration)
+    show()
+    advance(0.)
+
+
+func _transfer() -> void:
+    _exit = true
+    if _to.is_finite(): return
+    _wind.reset()
+    _world.go_to(_item)
+    _landed = true
+    _to = _world.player.position
+    _world.player.hide()
+    _wind.gather(_world)
+
+
+func advance(dt: float) -> void:
+    elapsed += dt
+    if elapsed >= duration or not _world.db.objects.has(_item):
+        finish()
+        return
+    var t := elapsed/duration
+    # The camera passes through the eye, so even a room change is hidden.
+    var through := smoothstep(.399,.495,t)*(1.-smoothstep(.506,.608,t))
+    _veil.modulate.a = smoothstep(.466,.495,t)*(1.-smoothstep(.506,.547,t))
+    if t>=.5 and not _exit: _transfer()
+    var anchor := _to if _exit else _from
+    var orbit := _final.x if _exit else _initial.x
+    var forward := Vector3.RIGHT.rotated(Vector3.UP,orbit)
+    var inward := -forward if _exit else forward
+    var gate := anchor + inward*1.82 + Vector3.UP*2.03
+    var pull := smoothstep(.04,.23,t)*(1.-smoothstep(.66,.825,t))
+    # Camera settles on the final landing beats of the action.
+    var aft := maxf(0.,t-.795)
+    var spring := exp(-aft*17.)*sin(49.*aft)*(1.-smoothstep(.95,1.,t))
+    # Only stage the clip at the departure / arrival anchors. Its bones,
+    # expression, squash and stretch all come from the Blender action.
+    _actor.position = anchor
+    _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t))
+    _animation.seek(t*_clip_length,true)
+    # The spread hands and portal are wider than the usual walking pose.
+    focus = anchor + Vector3.UP*lerpf(.88,1.62,pull)
+    _left = focus - forward*1.91*pull
+    _right = focus + forward*1.91*pull
+    _wind.position = anchor + inward*.27 + Vector3.UP*1.84
+    _wind.rotation.y = atan2(inward.x,inward.z)
+    _wind.gust(t,through,_exit,anchor)
+    _camera(t,dt,anchor,gate,forward,pull,spring,through)
+
+
+func obscured(data: Dictionary, eye: Vector3) -> bool:
+    if elapsed > duration*.85: return false
+    if eye.distance_squared_to(data.center) > 184.: return false
+    var inv: Transform3D = data.inv
+    var box: AABB = data.occluder.grow(.58)
+    var local := inv*eye
+    return box.intersects_segment(local,inv*eye.lerp(_left,.94))!=null or box.intersects_segment(local,inv*eye.lerp(_right,.94))!=null
+
+
+func _camera(t: float, dt: float, anchor: Vector3, gate: Vector3, forward: Vector3,
+        pull: float, spring: float, through: float) -> void:
+    var approach := smoothstep(.0,.233,t)
+    var release := smoothstep(.657,.984,t)
+    var shake := .007*pull+.012*absf(spring)
+    var orbit := _final.x if _exit else _initial.x
+    var bank := .18 if _exit else -.38
+    _world.yaw = orbit+bank*pull*(1.-through)+shake*sin(127.*t)
+    _world.current_pitch = lerpf(lerpf(_initial.y,9.,approach),_final.y,release)+shake*42.*sin(156.*t)
+    var aspect: float = _world.camera.get_viewport().get_visible_rect().size.aspect()
+    var close := maxf(4.64,7.74/aspect) + .12*sin(t*17.)
+    _world.distance = lerpf(lerpf(_initial.z,lerpf(close,1.15,through),approach),_final.z,release)+spring*.45
+    var framing := anchor + Vector3.UP*1.61 + forward*(-.21 if not _exit else -.19)
+    var end_look := anchor+Vector3.UP*1.21+Vector3.FORWARD.rotated(Vector3.UP,_final.x)*.67
+    _world.look = _start_look.lerp(framing,approach).lerp(gate,through).lerp(end_look,release)
+    _world.place_camera(dt)
+    _world.camera.rotate_object_local(Vector3.BACK,.038*pull*sin(t*10.)+.021*spring+shake*.59*sin(t*101.))
+
+
+func finish() -> void:
+    if not active: return
+    active = false
+    hide()
+    _wind.reset()
+    _animation.stop()
+    _world.player.visible = _was_visible
+    _veil.modulate.a = 0.
+    _veil.color = _veil_color
+    if not _landed and _world.destination(_item):
+        _world.go_to(_item)
+    else:
+        _world._resolve_pose()
+        _world.snap_view()
+    _world.walk(0.,Vector2.ZERO,false)
+    finished.emit()

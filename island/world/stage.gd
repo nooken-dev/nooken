@@ -8,6 +8,7 @@ const Courtesy=preload("res://world/courtesy.gd")
 const Passage=preload("res://world/passage.gd")
 var db
 var footpath:=preload("res://world/footpath.gd").new()
+var flight:=preload("res://world/gust_trip.gd").new()
 var work_view:Dictionary={}
 var screen_view:Dictionary={}
 var ecology:=preload("res://ecology/ecology.gd").new()
@@ -97,7 +98,39 @@ func setup(database) -> void:
     ecology.setup(self)
     add_child(footpath)
     footpath.setup(self)
+    add_child(flight)
+    flight.prepare(player)
     snap_view()
+
+func prepare_travel() -> void:
+    # On the first render of a room, the driver can synchronously compile
+    # several new pipelines. Submit one sample of each missing furnishing
+    # under the opaque startup curtain. Do not open files or alter the save.
+    var here := {}
+    for id in nodes:here[db.objects[id].kind]=true
+    var samples := {}
+    for obj:Dictionary in db.objects.values():
+        if obj.holder or here.has(obj.kind) or samples.has(obj.kind):continue
+        samples[obj.kind]=int(obj.style)
+    if db.outdoors(db.area):
+        for kind in ["window","wall","arch"]:samples[kind]=0
+    var rack:=Node3D.new()
+    camera.add_child(rack)
+    rack.position.z=-1.
+    for kind in samples:
+        var preview:=Props.make(kind,samples[kind])
+        var slot:=rack.get_child_count()
+        rack.add_child(preview)
+        preview.scale*=.008
+        preview.position=Vector3(slot%10-5,slot/10-3,0)*.037
+        if kind=="window":preview.set_meta("section",kind)
+    if samples.has("window"):preload("res://views/windows.gd").fit(self,rack)
+    if db.outdoors(db.area):
+        # The untextured foundation uses a separate pipeline from the props.
+        var floor_sample := _foundation(Vector3.ONE*.032)
+        rack.add_child(floor_sample)
+        floor_sample.position=Vector3(.27,.16,0.)
+    RenderingServer.frame_post_draw.connect(rack.queue_free,CONNECT_ONE_SHOT)
 
 func add_visitor(id:String,kind:String,start:Vector2) -> Dictionary:
     var actor:=Actor.new()
@@ -173,17 +206,21 @@ func _locate_visitors():
             v.actor.hide()
         else:v.passing.place(self,v,free_spot(db.area,at))
 
-func _interior():
-    var ext:Vector2=db.dimensions(db.area)
-    var obj:Dictionary=db.objects[db.area]
-    var style:=int(obj.get("wall_style",obj.style))
+func _foundation(size:Vector3) -> MeshInstance3D:
     var outside:=MeshInstance3D.new()
     var block=BoxMesh.new()
-    block.size=Vector3(ext.x*2.+.29,.38,ext.y*2.+.24)
+    block.size=size
     outside.mesh=block
     var oak=StandardMaterial3D.new()
     oak.albedo_color=Color("ae603b")
     outside.material_override=oak
+    return outside
+
+func _interior():
+    var ext:Vector2=db.dimensions(db.area)
+    var obj:Dictionary=db.objects[db.area]
+    var style:=int(obj.get("wall_style",obj.style))
+    var outside:=_foundation(Vector3(ext.x*2.+.29,.38,ext.y*2.+.24))
     outside.position.y=-.19
     room_shell.add_child(outside)
     for sign_dir in [1,-1]:
@@ -423,6 +460,9 @@ func update_view(dt:float):
     current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch)),ease)
     distance=lerpf(distance,plan_zoom if editing else work_view.get("distance",screen_view.get("distance",zoom)),ease)
     look=look.lerp(_look_target(),1.-exp(-13.*dt))
+    place_camera(dt)
+
+func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
     camera.look_at(look)
@@ -511,7 +551,7 @@ func _occlusion(dt:float):
         _actor_mask(player,eye)
         for guest:Dictionary in visitors.values():
             _actor_mask(guest.actor,eye,smoothstep(0.,1.,guest.passing._fade))
-    var heart=player.position+Vector3.UP*.88
+    var heart=flight.focus if flight.active else player.position+Vector3.UP*.88
     var open:={}
     if not editing:
         for cluster in canopies:
@@ -520,7 +560,7 @@ func _occlusion(dt:float):
                 var object:Dictionary=blocks[id]
                 var local:Vector3=object.inv*heart
                 var footprint:bool=maxf(absf(local.x),absf(local.z))<1.1
-                if footprint or object.occluder.intersects_segment(object.inv*eye,local)!=null:
+                if footprint or object.occluder.intersects_segment(object.inv*eye,local)!=null or (flight.active and flight.obscured(object,eye)):
                     reveal=true
                     break
             if reveal:
@@ -535,6 +575,7 @@ func _occlusion(dt:float):
             cut=hide_roofs or open.has(id)
         if not editing and not roof and id!=sit and not cut:
             cut=_in_sightline(data,eye,heart)
+            if flight.active and not cut:cut=flight.obscured(data,eye)
             # A fitting can also hide on its own, but must never float
             # above a cutaway wall. Resolve independently of load order.
             if not cut and data.has("panel") and blocks.has(data.panel):
@@ -546,7 +587,8 @@ func _occlusion(dt:float):
                 lens=maxf(lens,_lens_mask(blocks[data.panel],eye))
         if cut or lens>.0 or hidden.has(id):
             # Move out of the way before a quick pan reaches the mesh.
-            var value:=maxf(lens,move_toward(float(hidden.get(id,0.)),1. if cut else 0.,dt*5.5))
+            var rate:=32. if flight.active and cut else 5.5
+            var value:=maxf(lens,move_toward(float(hidden.get(id,0.)),1. if cut else 0.,dt*rate))
             var target:Node3D=nodes[id]
             if value>0.:hidden[id]=value
             else:hidden.erase(id)
@@ -558,6 +600,10 @@ func tick(dt:float,move:Vector2,running:bool):
     if floori(clock-dt)!=floori(clock):Props.Interiors.tick()
     for k in rotating:
         rotating[k].rotate_z(dt*10.6)
+    if flight.active:
+        flight.advance(dt)
+        for id in visitors:_visit(id,dt)
+        return
     if editing:
         var pan=move.rotated(-yaw).limit_length()*dt*plan_zoom*(1.27 if running else .647)
         var size:Vector2=db.dimensions(db.area)
@@ -580,7 +626,9 @@ func _visit(id:String,dt:float):
         facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
     if facing.length()>.08:a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
     a.set_interest(gaze)
-    a.pose(v.passing.speed,"wave" if v.wave>0. else "",dt)
+    # A pending task can precede its first detailed crew assignment.
+    var idle := "work" if id=="otter" and actor_busy and not v.has("work") else ""
+    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt)
 
 
 func point(mouse:Vector2,y:=0.) -> Variant:
@@ -772,14 +820,19 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     snap_view()
     db.remember()
 
-func go_to(id:String):
-    if not db.objects.has(id):return
+func destination(id:String)->Dictionary:
+    if not db.objects.has(id):return {}
     var anchor_id:String=db.outermost(id)
-    if not db.objects.has(anchor_id):return
+    if not db.objects.has(anchor_id):return {}
     var anchor:Dictionary=db.objects[anchor_id]
     var spot=Vector2(anchor.x,anchor.z)+Vector2(0.,db.spec(anchor_id).size[1]*.5+.85).rotated(-anchor.yaw)
-    arrive(anchor.area,spot,anchor.yaw+PI)
-    orbit=anchor.yaw
+    return {"area":anchor.area,"spot":spot,"yaw":anchor.yaw}
+
+func go_to(id:String):
+    var target:=destination(id)
+    if not target:return
+    arrive(target.area,target.spot,target.yaw+PI)
+    orbit=target.yaw
     snap_view()
 
 func home():

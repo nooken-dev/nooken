@@ -38,11 +38,14 @@ var _sole_yz := PackedVector2Array()
 var _toe := .13
 var _heel := -.08
 var _bird := false
+var _seat_depth := .009
 var _hip := Vector3.ZERO
 
 
 func setup(parts: Dictionary, species: String) -> void:
 	_bird = species == "puffin"
+	# Keep the courier's curls and the heels of the high-tops clear of the chair.
+	_seat_depth = .065 if species == "player" else .009
 	for suffix in ["L", "R"]:
 		var foot := Foot.new()
 		foot.thigh = parts["Thigh" + suffix]
@@ -136,7 +139,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 			floor_height, tiptoe, scale)
 		foot.planted = contact and move > .04
 	if seated:
-		_hip = Vector3(.0, .458, .009)
+		_hip = Vector3(.0, .458, _seat_depth)
 	for foot in feet:
 		_bend(foot, seated, age)
 	return _hip

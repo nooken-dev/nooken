@@ -181,9 +181,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_part.Head.add_child(visor)
 		_part[&"Visor"] = visor
 		visor.visible = visor_equipped
-		# The original left forearm includes a painted-on bracelet. Both arms
-		# have the same skin mesh and pivot, so use the bare arm on both sides.
-		(_part.ForearmL as MeshInstance3D).mesh = (_part.ForearmR as MeshInstance3D).mesh
 		var device := _WATCH.new()
 		_part.ForearmL.add_child(device)
 		_part[&"PuffinWatch"] = device
@@ -506,7 +503,9 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 	var torso := _part[&"Body"]
 	var snug := sin(23. * _seat_time) * exp(-11. * _seat_time)
 	_rise = pelvis.y - .437
-	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036 - .017 * snug, _work * .017)
+	# Lean from the back of the cushion while reaching over the desk lip.
+	var reach_offset := -.038 if _desk.view and kind == "player" else .017
+	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036 - .017 * snug, _work * reach_offset)
 	torso.rotation = Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .052 * snug
 			+ .208 * (_motion - _pickup + stoop) - .178 * uphill * move * _carry
@@ -657,7 +656,7 @@ func _write_note(breath: float) -> void:
 
 func _typing_target(sign_x: float, tap: float) -> Vector3:
 	if _desk.view:
-		var strike := .1492 + .024 * smoothstep(-.78, .94, tap)
+		var strike := .077 + .03 * smoothstep(-.78, .94, tap)
 		var row := .058 + .017 * sin(_age * 2.93 + sign_x * 1.55) * _focus
 		var lateral := .164 * sign_x + .036 * sin(_age * 3.83 + sign_x * .72) * _focus
 		var point := _desk.keyboard.to_global(Vector3(-lateral, strike, row))
@@ -672,7 +671,7 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 		anchor.z = clampf(_look_point.z, .331, .392)
 	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
 	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
-	var y := .015 + .015 * tap
+	var y := (.046 if kind == "player" else .015) + .015 * tap
 	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
 
 
@@ -699,13 +698,15 @@ func _arm(i: int, breath: float) -> void:
 	var shake := _age * 9.81 + sin(2.37 * _age)
 	var flap := .23 if kind == "puffin" else .0
 	var typing := _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
+	var spread := lerpf(.52, .32, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
-		.0, s * (.276 + .029 * breath + .068 * _gait.move))
+		.0, s * (spread + .029 * breath))
 	var idle_elbow := Vector3(-.152 - .132 * _gait.move - .52 * _gait.run, .0, .055 * s)
 	# Stop the paw's backswing before bringing out the notebook.
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
-	var sleeve := idle_arm.lerp(Vector3(.244, -.124, 1.772 + .096 * sin(shake)), hello) \
+	var wave_angle := 1.579 if kind == "player" else 1.772
+	var sleeve := idle_arm.lerp(Vector3(.244, -.124, wave_angle + .096 * sin(shake)), hello) \
 		.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
 	var cuff := idle_elbow.lerp(Vector3(.127, .0, .895 - flap + (.422 - .39 * flap) * sin(shake + .53)), hello) \
 		.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
@@ -718,6 +719,8 @@ func _arm(i: int, breath: float) -> void:
 	lower.basis = Basis.from_euler(cuff)
 	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
 		.217 * hello * sin(shake + .053) + s * .145 * _joy))
+	if kind == "player":
+		hand.rotate_object_local(Vector3.BACK, -.18 * s * (1. - maxf(_gait.move, maxf(hello, _joy))))
 
 	if _daily.active:
 		_daily.arm(i, upper, lower, hand)
@@ -780,12 +783,13 @@ func _arm(i: int, breath: float) -> void:
 		amount = lerpf(amount, 1., _field.amount[i])
 	# On keys, solve to the wrist with a fixed palm orientation. This
 	# keeps the fingertip on the letter row and the watch above the caps.
-	var grip := smoothstep(.84, .998, _work) if _desk.view else .0
+	var grip := smoothstep(.7, .95, _work) if _desk.view else .0
 	var desired := Basis.IDENTITY
 	if grip > .0:
 		desired = _part[&"Body"].basis.transposed() * Basis(Vector3.UP, -.168 * s) \
-			* Basis(Vector3.RIGHT, -1.15 + .061 * typing) * Basis(Vector3.UP, -1.18 * s)
-		target -= desired * Vector3(.0, -.042, .006) * grip * amount
+			* Basis(Vector3.RIGHT, -.83 + .043 * typing)
+		# Follow the pad of the extended finger, measured in the hand mesh.
+		target -= desired * Vector3(.014715 * s, -.126728, .014691) * grip * amount
 	_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
 	if checking > .001:
 		# Twist around the forearm axis after IK so the face points toward
