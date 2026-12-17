@@ -23,11 +23,11 @@ func setup(manager) -> void:
     space = manager
 
 
-static func saved_mode(data: Dictionary) -> String:
+static func saved_mode(data: Dictionary, fallback := "dwindle") -> String:
     var named = data.get("layout","")
     if named in MODES: return named
     if data.has("tiled"): return "tiled" if data.tiled else "floating"
-    return "dwindle"
+    return fallback
 
 
 func select(owner: String, ratio: float) -> void:

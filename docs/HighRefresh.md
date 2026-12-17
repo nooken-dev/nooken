@@ -16,7 +16,7 @@ Omit `--mcp` to keep the local agent tools off. See [MCP permissions and setup](
 
 - Press **F8** to open a Linux app. Click it to focus. Use **Esc** to walk away, **Ctrl + T** for T3 Code, **Ctrl + L** for Firefox and **Ctrl + F8** to switch.
 - Press **V** on the island or click the headset button to show or hide virtual screens. **VR** in a window title puts on the headset. **Esc** leaves the headset as it was. Apps and their dock still work with it off.
-- Use **+ New** to add another window, **Tiled** or **Floating** to arrange the group and **−** to minimize. Click the computer name to switch workspaces. See the [window controls](Linux.md#working-with-windows).
+- Use **+** to add another window and **−** to minimize. Click the layout icon beside the island button to arrange windows. Click the desk name to switch workspaces. See the [window controls](Linux.md#working-with-windows).
 - Press **F9** for game FPS and individual app updates. A static window can show zero updates while the island is moving smoothly.
 - The host view starts with VSync enabled. Its toggle is independent of the WSLg setting. Both players share graphics quality and island data. Keep VSync on for a paced comparison with the physical display.
 - Save documents before quitting. Quitting disconnects the private Wayland clients. A detached screen remains available in the app picker for this session.

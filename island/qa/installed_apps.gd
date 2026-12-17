@@ -137,7 +137,7 @@ func run_desks():
     var firefox := await ready_slot("firefox","shore")
     if firefox < 0:return
     check(await title_has(firefox,"Puffin ready"),"Firefox is still a separate browser")
-    if not await tap_named(space,"TileWindows"):return
+    if not await choose_layout("TileWindows"):return
     await pause(.5)
     check(space.views[firefox].visible and space.views[chrome].visible,"The two browsers tile together")
     await shot("browsers")

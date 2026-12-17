@@ -1,22 +1,22 @@
 # The Linux desktop in Puffin Bay
 
-Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. You can also click the four squares next to the camera on the island or in the dock.
+Press **Super + Space** to find an app or a running window on the current computer. In WSLg, try **Ctrl + left Alt + Space** first. For mouse access, click the four squares beside the camera on the island or choose **+ → Launcher** in the dock.
 
 ![Launcher on a new island showing the search field, workspace number, installed apps and keyboard hints](../evidence/desktop/launcher.png)
 
 ## Try a three-window desk
 
-1. Search for Firefox and press **Enter**. Open the launcher again, type `editor`, and press **Enter**. New desks start in **Dwindle**. On an existing desk, click **Dwindle** once to change the saved layout.
+1. Search for Firefox and press **Enter**. Open the launcher again, type `editor`, and press **Enter**. Click the layout icon next to the island button in the dock and choose **Dwindle**.
 2. Use **Super + Left** to focus Firefox, then **Super + Shift + Q** to start Calculator. The new app splits Firefox's pane. The editor keeps its full height.
 3. Press **Super + J** to turn the split. Drag a divider to resize both sides. Double-click the divider to center it. **Super + Shift + arrow** swaps panes without moving keyboard focus to the other application.
-4. Send the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. A small number on a dock icon marks an app on another workspace. Clicking the icon takes you there.
+4. Send the active app to workspace 2 with **Super + Shift + 2**. Use **Super + 1** to return. Click the desk name in the dock to see all ten workspaces. A small number on a dock icon marks an app on another workspace. Clicking the icon takes you there.
 5. Press **Super + P** to start Focus. Keep scrolling or typing, or open another app. Press the same keys to bring the island back behind your work.
 
 The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Puffin Bay receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
 
 ## Change shortcuts on native Linux
 
-Press **Windows + K** or choose **Settings → Keyboard shortcuts**. The dock’s keyboard button opens the same editor. You can always reach Settings with **Esc** while walking on the island with your hands free.
+Press **Windows + K** or choose **Settings → Keyboard shortcuts**. The dock’s layout menu also includes **Keyboard shortcuts**. You can always reach Settings with **Esc** while walking on the island with your hands free.
 
 - Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Puffin Bay’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
 - Search by action or combination, or pick a category. Click a row or use the arrow keys and **Enter**, then press the new combination. For a drag or wheel action, hold a modifier and click or scroll. Movement takes a single key so you can still hold Shift to run.
@@ -77,7 +77,9 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 
-**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. These are desk preferences. The numbered workspaces hold separate live window arrangements. Moving between them keeps the same application, browser profile, project folder and account. The live split trees and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
+Choose a default under **Settings → Window layout**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Window defaults → Use default** in the dock’s layout menu.
+
+**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. The numbered workspaces hold separate live window arrangements. Moving between them keeps the same application, browser profile, project folder and account. The live split trees and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
 
 On the island, wear the visor with **V**. Use **Shift + E** to type directly on a screen under the pointer. **Super + Shift + arrows** nudges that screen in the camera plane and **Super + F** brings it into flat fullscreen. Removing the visor hides the screens. See [virtual screens](Linux.md#virtual-screens) for mouse gestures.
 
@@ -85,7 +87,7 @@ On the island, wear the visor with **V**. Use **Shift + E** to type directly on 
 
 ## Focus
 
-**Super + P** and the moon in the dock toggle Focus. The game pauses island motion, 3D drawing, physics, radio and in-game media, mutes the game mixer and scales down its 3D targets. Native windows keep their full 2D resolution, input and audio. The desktop can skip redraws when nothing changes. Inactive workspaces get slower animation callbacks and skip image transfers. Background tasks, agent messages, notifications and autosaves continue.
+Use **Super + P** or **Focus mode** in the dock’s layout menu. While Focus is on, a gold moon appears in the dock. Click it to resume the island. The game pauses island motion, 3D drawing, physics, radio and in-game media, mutes the game mixer and scales down its 3D targets. Native windows keep their full 2D resolution, input and audio. The desktop can skip redraws when nothing changes. Inactive workspaces get slower animation callbacks and skip image transfers. Background tasks, agent messages, notifications and autosaves continue.
 
 Minimizing the last window in Focus opens the launcher without waking the island. Esc from an empty launcher, leaving the desktop or entering a 3D activity restores the island. The scene remains in memory to avoid a reload. **Save in your apps before quitting Puffin Bay.** Quitting ends the nested Linux sessions.
 

@@ -28,6 +28,11 @@ func hint(id: String, fallback: String) -> String:
     return bindings.hint(id) if bindings else fallback
 
 
+func prefix_hint(id: String, key: String, alias := "") -> String:
+    if alternate(): return "Ctrl + Alt + " + (alias if alias else key)
+    return hint(id,"Super + " + key)
+
+
 func alternate() -> bool:
     if bindings: return false
     return game.db.settings.get(ALIAS,OS.get_environment("PUFFIN_WSLG")=="1" or OS.get_name()=="Windows")

@@ -113,9 +113,9 @@ func _page(_args: Dictionary) -> void:
 
 
 func dock_button(row: Control, dock, compact: bool) -> void:
-    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",40,0,14)
+    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",dock.ITEM,0,12)
     button.name = "DockWatch"
-    button.custom_minimum_size.x = 42. if compact else 213.
+    button.custom_minimum_size.x = dock.ITEM if compact else 213.
     Glance.new().attach(self,button,Glance.COMPACT if compact else Glance.DESK)
 
 

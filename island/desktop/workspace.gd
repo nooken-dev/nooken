@@ -22,6 +22,7 @@ var views := {}
 var showing := false
 var computer := ""
 var layout_name := "dwindle"
+var follows_default := true
 var tiled: bool:
     get: return layout_name != "floating"
 var tiles := preload("res://desktop/window_tiles.gd").new()
@@ -78,16 +79,31 @@ func room() -> Rect2:
     extent.y -= ceilf(dock.HEIGHT * density().y)
     return Rect2(Vector2.ONE*MARGIN,extent.max(Vector2(160,120)))
 
+func default_layout() -> String:
+    var value = desk.app.db.settings.get("default_window_layout","dwindle")
+    return value if value in tiles.MODES else "dwindle"
+
+func layout_for(owner: String) -> String:
+    var prefs: Dictionary = desk.app.db.settings.get("window_layouts",{}).get(owner,{})
+    return tiles.saved_mode(prefs,default_layout())
+
 func _read_layout() -> void:
     var prefs: Dictionary = desk.app.db.settings.get("window_layouts",{}).get(computer,{})
-    layout_name = tiles.saved_mode(prefs)
+    var saved := tiles.saved_mode(prefs,"")
+    follows_default = saved.is_empty()
+    layout_name = default_layout() if follows_default else saved
     ratio = clampf(prefs.get("ratio",.5),0.,1.) if layout_name == "dwindle" else clampf(prefs.get("ratio",.5),.2,.8)
     pages.select()
 
 func _save_layout() -> void:
     var settings: Dictionary = desk.app.db.settings
     var layouts: Dictionary = settings.get("window_layouts",{})
-    layouts[computer] = {"layout":layout_name,"tiled":tiled,"ratio":ratio}
+    # Resizing a split should not pin an inherited layout to this desk.
+    var prefs := {"ratio":ratio}
+    if not follows_default:
+        prefs.layout = layout_name
+        prefs.tiled = tiled
+    layouts[computer] = prefs
     settings.window_layouts = layouts
     desk.app.db.remember()
 
@@ -533,12 +549,19 @@ func reflow() -> void:
     tiles.draw_dividers()
     refresh_dock()
 
+func set_default_layout(value: String) -> void:
+    if value not in tiles.MODES or value == default_layout(): return
+    desk.app.db.settings.default_window_layout = value
+    if follows_default: set_layout("default",false)
+    else: desk.app.db.remember()
+
 func set_layout(value: String, tidy := true) -> void:
-    if value not in tiles.MODES: return
+    if value != "default" and value not in tiles.MODES: return
+    follows_default = value == "default"
+    layout_name = default_layout() if follows_default else value
     zoomed = -1
-    if tidy and value!="floating": tiles.clear_exceptions()
-    layout_name = value
-    if value == "dwindle": ratio = tiles.tree.root_ratio
+    if tidy and layout_name!="floating": tiles.clear_exceptions()
+    if layout_name == "dwindle": ratio = tiles.tree.root_ratio
     _save_layout()
     reflow()
 
