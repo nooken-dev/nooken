@@ -35,6 +35,7 @@ var caller:Button
 var pocket_btn:Button
 var phone_btn:Button
 var visor_btn:Button
+var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var clipboard:Control
 var _ticks:=0.
 var quick:Array=[]
@@ -109,18 +110,21 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     _rich(b,U.PAPER,27)
     var pic=U.texture(b,badge(app_id),50)
     U.anchor(pic,Control.PRESET_CENTER,Vector2(50,50),Vector2(-1,-2))
-    var keycap=U.key(b,key_text,U.DARK,U.WHITE)
-    U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(26,25),Vector2(6,6))
+    if key_text:
+        var keycap=U.key(b,key_text,U.DARK,U.WHITE)
+        U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(26,25),Vector2(6,6))
     return b
 
-func refresh_visor():
-    var on:bool=app.stage.player.visor_equipped
-    visor_btn.tooltip_text=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    V"
-    visor_btn.accessibility_name=visor_btn.tooltip_text
-    _rich(visor_btn,U.MINT if on else U.PAPER,27)
+func pocket_rect(margin:=6.) -> Rect2:
+    if not is_instance_valid(pocket_btn) or not pocket_btn.is_visible_in_tree():return Rect2()
+    return pocket_btn.get_global_rect().grow(margin)
 
-func _launcher():
-    app.monitors.workspace.palette.open()
+func refresh_visor():
+    if not is_instance_valid(visor_btn):return
+    var on:bool=app.stage.player.visor_equipped
+    visor_btn.accessibility_name=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    V"
+    visor_btn.tooltip_text=visor_btn.accessibility_name+shortcuts.EDIT_HINT
+    _rich(visor_btn,U.MINT if on else U.PAPER,27 if visor_btn.custom_minimum_size.x>53 else 20)
 
 func _hud():
     var left=U.row(play,18)
@@ -136,15 +140,7 @@ func _hud():
     U.glyph(body,"work",29,U.PINE)
     corner=U.trim(U.txt(body,"Seaside Studio",20,U.INK,880),136.)
     U.glyph(body,"down",20,U.PINE)
-    var right=U.row(play,20,BoxContainer.ALIGNMENT_END)
-    U.anchor(right,Control.PRESET_TOP_RIGHT,Vector2(320,74),Vector2(-36,30))
-    var guide=U.round_btn(right,"help","Controls and shortcuts",app.open.bind("help"),46,U.PAPER,U.PINE)
-    _rich(guide,U.PAPER,23)
-    visor_btn=_shortcut(right,"visor","V",app.toggle_visor,"")
-    visor_btn.name="ToggleVisor"
-    refresh_visor()
-    pocket_btn=_shortcut(right,"bag","I",app.open.bind("bag"),"Pockets")
-    _shortcut(right,"build","B",app.open.bind("build"),"Arrange and build")
+    shortcuts.setup(app)
     task_bar=U.button(play,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
     U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(34,124))
     _rich(task_bar,U.DARK,25)
@@ -161,23 +157,6 @@ func _hud():
     date=U.shadow(U.txt(clock,"",20,U.WHITE,840))
     quickbar=U.row(play,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
-    var quick_keys=U.row(play,11,BoxContainer.ALIGNMENT_END)
-    U.anchor(quick_keys,Control.PRESET_BOTTOM_RIGHT,Vector2(375,52),Vector2(-34,-34))
-    if app.feeds.nested:
-        var launch=U.round_btn(quick_keys,"grid","Launcher    Super + Space",_launcher,53,U.PAPER,U.PINE)
-        launch.name="HudLauncher"
-        _rich(launch,U.PAPER,20,4)
-    var shortcuts=[["camera","Take a picture    C","camera"],["radio","Cove Radio","tuner"],
-        ["agent","Codex    Ctrl + J","codex"],["t3",Desktop.APPS.t3.tip,"t3"]]
-    if OS.get_name()=="macOS": shortcuts[3]=["grid","Mac apps and windows    F8","app_library"]
-    for button in shortcuts:
-        var b=U.button(quick_keys,"",app.open.bind(button[2]),Color("fff8e6f4"),U.DARK,"",53,0,21)
-        b.custom_minimum_size.x=53
-        _rich(b,U.PAPER,20,4)
-        b.tooltip_text=button[1]
-        if button[2]=="t3":b.name="HudT3"
-        var icon=U.texture(b,badge(button[0]),40)
-        U.anchor(icon,Control.PRESET_CENTER,Vector2(40,40))
     legend=U.sheet(play,Color("183c3bdb"),22,16,9,4)
     legend.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var keys=U.row(legend,9,BoxContainer.ALIGNMENT_CENTER)

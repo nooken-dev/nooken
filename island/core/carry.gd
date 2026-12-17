@@ -200,7 +200,7 @@ func _into(target:String)->Dictionary:
 
 func _aim(p:Vector2)->Dictionary:
     if not Rect2(Vector2.ZERO,ui.screen.size).has_point(p):return {"error":"Outside the island view"}
-    if ui.pocket_btn.get_global_rect().grow(7.).has_point(p):return _into("bag")
+    if ui.pocket_rect(7.).has_point(p):return _into("bag")
     var slot:=_quick_at(p)
     if slot!=-1:
         if slot<ui.quick.size():
@@ -270,7 +270,7 @@ func _paint():
 func _receiver(target:String)->Rect2:
     var slot:=_quick_at(pointer)
     if slot>=0:return ui.quickbar.get_child(slot).get_global_rect().grow(5.)
-    if target=="bag":return ui.pocket_btn.get_global_rect().grow(6.)
+    if target=="bag":return ui.pocket_rect()
     if not stage.boxes.has(target):return Rect2()
     var entry:Dictionary=stage.boxes[target]
     var local:AABB=entry.box
