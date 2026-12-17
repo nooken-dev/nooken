@@ -77,6 +77,9 @@ func exercise():
                 "The imported action leads with the boots, stretches the jacket and changes expression")
             check(face.basis.get_scale().is_equal_approx(Vector3.ONE) or face.basis.get_scale().distance_to(Vector3.ONE)<.01,
                 "The head maintains its dimensions during the pull")
+            check(flight._face.mesh == world.player._part.Head.mesh and
+                flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Worry")) > .9,
+                "The portal uses the equipped courier's face and animates its worried expression")
         if t>.495 and t<.513 and game.ui.fade.modulate.a > .94 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:
             inside = true
         if t>.605 and t<.69:
@@ -113,7 +116,7 @@ func exercise():
         "The visor stays clear of the expression and portal")
     await keyboard(KEY_ESCAPE)
     check(not flight.active and not game.busy and plant.basis.is_equal_approx(still)
-        and world.player._part.Visor.is_visible_in_tree() and world.player._part.HandR.layers != 0,
+        and world.player._part.Visor.is_visible_in_tree() and world.player._courier.suit.is_visible_in_tree(),
         "Escape restores Kitt, the visor, hands and trees")
     game.set_visor(false,false)
     samples.clear()

@@ -7,7 +7,7 @@ const State = preload("res://core/state.gd")
 const DT := 1. / 60.
 const PARTS := ["Body", "ArmL", "ArmR", "ForearmL", "ForearmR", "HandL", "HandR",
 	"FootL", "FootR", "ThighL", "ThighR", "Head", "HatPost", "HatStraw", "Phone",
-	"Bag", "Locks", "LocksFree", "CalfL", "CalfR"]
+	"Locks", "LocksFree", "CalfL", "CalfR"]
 
 var db := State.new()
 var passed := 0

@@ -1,5 +1,5 @@
 extends Node3D
-## Pose-driven rigid character. The owner supplies heading and distance per second.
+## Pose-driven character. The owner supplies heading and distance per second.
 ## Local +Z points forward, +Y points up, (0,0,0) is centered on the ground.
 
 const STYLE_NAMES := ["Citrus Post", "Blueberry", "Lemon Soda", "Tidepool"]
@@ -28,6 +28,7 @@ const _UNIFORMS := [
 	["3373be", "83daf3", "213960", "f699c2", "d96c99", "983966", "ff9caa"]
 ]
 const _WATCH := preload("res://people/wristwatch.gd")
+const Courier = preload("res://people/courier.gd")
 const _FABRIC := preload("res://people/fabric.gdshader")
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
 const _MODELS := {
@@ -132,6 +133,7 @@ var _model: Node3D
 var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
 var _paint := ShaderMaterial.new()
+var _courier: Courier
 var _show_device := true
 var _rng := RandomNumberGenerator.new()
 var _age := 0.0
@@ -163,6 +165,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		add_child(hand_socket)
 		add_child(phone_socket)
 	kind = which if _MODELS.has(which) else "player"
+	_courier = null
 	_model = _MODELS[kind].instantiate()
 	add_child(_model)
 	_rig = _model.get_node("Root")
@@ -176,6 +179,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 			# Keep facial features and fingertips intact on reduced-detail views.
 			node.lod_bias = 3.
 	if kind == "player":
+		_courier = Courier.new(_rig, _part)
 		# Include the head-mounted display in the head's wall clearance.
 		var visor := preload("res://people/visor.gd").new()
 		_part.Head.add_child(visor)
@@ -198,8 +202,9 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_pen_rest = _part[&"Pencil"].transform
 	for i in 2:
 		_arm_rest[i] = _part["Arm" + _SIDES[i]].position
-		_eye_rest[i] = _part["Eye" + _SIDES[i]].position
-		_brow_rest[i] = _part["Brow" + _SIDES[i]].position
+		if not _courier:
+			_eye_rest[i] = _part["Eye" + _SIDES[i]].position
+			_brow_rest[i] = _part["Brow" + _SIDES[i]].position
 	_point = Vector3.INF
 	_goal = Vector3.INF
 	_look_point = Vector3.INF
@@ -299,8 +304,8 @@ func _dress() -> void:
 			_part[_HATS[i]].visible = i == headdress
 		if _part.has(&"Daisy"):
 			_part[&"Daisy"].visible = headdress == 2
-		_part[&"Locks"].visible = headdress == 0 or headdress == 3
-		_part[&"LocksFree"].visible = not _part[&"Locks"].visible
+		_part[&"LocksFree"].visible = headdress != 0 and headdress != 3
+		_courier.dress(row)
 	elif kind == "otter" and style:
 		for i in _UNIFORM_SLOTS.size():
 			row[_UNIFORM_SLOTS[i]] = _UNIFORMS[style][i]
@@ -524,6 +529,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 		_part[&"Tail"].rotation = Vector3(.083 * breath + .18 * move + .087 * _remote,
 			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
 	if on_assignment: _field.prepare(self, torso, assignment)
+	if _courier:
+		_courier.advance(self, dt)
 	_head(breath, idle)
 	if on_assignment: _field.face(self, _part.Head, assignment)
 	_prepare_hands(breath, stoop, uphill)
@@ -533,6 +540,8 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
+	if _courier:
+		_courier.pose(self)
 
 
 func _head(breath: float, idle: float) -> void:
@@ -590,6 +599,9 @@ func _head(breath: float, idle: float) -> void:
 	var smile := maxf(_daily.expression.x, _wave + _joy)
 	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
 	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone - .005 * _checking, -.006, .006)
+	if _courier:
+		_courier.expression(self, closed, smile, gaze_x * 90., gaze_y * 110.)
+		return
 	for i in 2:
 		var key: String = _SIDES[i]
 		var sign_x := 1. if i == 1 else -1.
@@ -671,7 +683,7 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 		anchor.z = clampf(_look_point.z, .331, .392)
 	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
 	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
-	var y := (.046 if kind == "player" else .015) + .015 * tap
+	var y := (.032 if kind == "player" else .015) + .015 * tap
 	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
 
 
@@ -719,8 +731,9 @@ func _arm(i: int, breath: float) -> void:
 	lower.basis = Basis.from_euler(cuff)
 	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
 		.217 * hello * sin(shake + .053) + s * .145 * _joy))
-	if kind == "player":
+	if _courier:
 		hand.rotate_object_local(Vector3.BACK, -.18 * s * (1. - maxf(_gait.move, maxf(hello, _joy))))
+		_courier.arms(i, upper, lower, hand)
 
 	if _daily.active:
 		_daily.arm(i, upper, lower, hand)
@@ -789,7 +802,8 @@ func _arm(i: int, breath: float) -> void:
 		desired = _part[&"Body"].basis.transposed() * Basis(Vector3.UP, -.168 * s) \
 			* Basis(Vector3.RIGHT, -.83 + .043 * typing)
 		# Follow the pad of the extended finger, measured in the hand mesh.
-		target -= desired * Vector3(.014715 * s, -.126728, .014691) * grip * amount
+		var pad := Vector3(-.0274 * s, -.1178, -.0279) if _courier else Vector3(.014715 * s, -.126728, .014691)
+		target -= desired * pad * grip * amount
 	_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
 	if checking > .001:
 		# Twist around the forearm axis after IK so the face points toward

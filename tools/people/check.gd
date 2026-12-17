@@ -34,12 +34,15 @@ func check():
 			var p: MeshInstance3D = actor._part[key]
 			var arr = p.mesh.surface_get_arrays(0)
 			verts[key] = arr[Mesh.ARRAY_VERTEX]
-			if p.is_visible_in_tree():
+			if p.is_visible_in_tree() and p.layers != 0:
 				visible += 1
 				triangles += arr[Mesh.ARRAY_INDEX].size() / 3
 				for v in p.global_transform * verts[key]:
 					rest_min = minf(rest_min, v.y)
 					rest_max = maxf(rest_max, v.y)
+		if kind == "player":
+			visible += 1
+			triangles += actor._courier.suit.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3
 		print(
 			kind,
 			" rest ",
@@ -71,7 +74,7 @@ func check():
 			var low_tail = 1.
 			for i in range(212):
 				actor.pose(speed, "", 1. / 60.)
-				if not actor._part["EyeR"].visible:
+				if (head.get_blend_shape_value(Actor.Courier.BLINK_R) > .8 if kind == "player" else not actor._part["EyeR"].visible):
 					swings += 1
 				if i < 32:
 					continue
