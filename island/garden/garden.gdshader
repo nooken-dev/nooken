@@ -87,7 +87,12 @@ void fragment() {
     float rough=.784;
     float fill=.073;
     vec3 glow=vec3(0.);
-    if (tag>=1 && tag<=3) {
+    if (tag==29) {
+        // The cherry shares the orchard's baked bark and shaded trunk lighting.
+        fill=.13;
+        glow=color*vec3(.049,.061,.078)*evening;
+        gloss=.13;
+    } else if (tag>=1 && tag<=3) {
         vec2 g=tag==1 ? vec2(p.x,p.y+p.z) : (tag==2 ? vec2(p.y,p.x+p.z) : vec2(p.z,p.x+p.y));
         float curve=grain(g*vec2(2.7,13.));
         float streak=sin(g.y*97.+curve*6.+sin(g.x*5.13));

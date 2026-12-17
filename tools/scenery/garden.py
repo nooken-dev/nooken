@@ -30,53 +30,7 @@ from craft import (
     tint,
 )
 from mathutils import Matrix
-
-
-def bark():
-    stages = [
-        (0.002, 0.41, 0.39, 0.0, 0.01, 0.72),
-        (0.09, 0.304, 0.29, 0.01, 0, 0.82),
-        (0.22, 0.237, 0.222, 0.008, 0, 0.94),
-        (0.53, 0.207, 0.197, -0.011, 0.009, 1),
-        (0.88, 0.191, 0.182, 0.026, -0.008, 1.0),
-        (1.21, 0.161, 0.152, 0.029, -0.038, 0.84),
-        (1.71, 0.113, 0.132, -0.083, -0.037, 0.71),
-    ]
-    lathe((0, 0, 0), stages, "A76332", WOOD_Y, n=15, motion=[0.0, 0.0, 0.0, 0.03, 0.13, 0.28, 0.51])
-    for i in range(6):
-        a = T * i / 6
-        with place((0, 0, 0), a):
-            path(
-                [(0.15, 0.22, 0), (0.222, 0.119, 0.019), (0.393, 0.036, -0.012), (0.472, 0.013, -0.038)],
-                [0.107, 0.13, 0.058, 0.018],
-                ["B66F34", "A36030", "8A4B2B", "8E4B27"],
-                WOOD_Y,
-                n=7,
-            )
-    for i in range(3):
-        with place((0, 0, 0), i * 2.09 + 0.37):
-            path(
-                [(0.015, 0.81, 0), (0.212, 1.15, 0.014), (0.433, 1.302, 0), (0.52, 1.59, -0.035)],
-                [0.076, 0.128, 0.126, 0.084],
-                "9B562F",
-                WOOD_Y,
-                n=8,
-                motion=[0.1, 0.29, 0.44, 0.65],
-            )
-    for i in range(4):
-        with (
-            place((0, 0, 0), i * pi * 0.5 + 0.32),
-            place((0, 0.481 + 0.093 * cos(i * 2.3), 0.173), 0.0, 1.0, rot("Z", 0.24)),
-        ):
-            orb((0, 0, 0), (0.06, 0.101, 0.025), "87431D", WOOD_Y, n=9, m=4)
-            orb((0, 0.012, 0.018), (0.026, 0.044, 0.014), "B9783C", WOOD_Y, n=9, m=4)
-            for j in range(2):
-                coords = [
-                    (r * cos(w), r * 1.4 * sin(w), 0.019 + (r - 0.092) * 0.09)
-                    for w in (k * 0.29 for k in range(11))
-                    for r in [0.088 + j * 0.021]
-                ]
-                path(coords, 0.006, "D39151", WOOD_Y, n=4)
+from trees import trunk, wind
 
 
 def almond(start, end, normal, width, c, flex):
@@ -184,7 +138,7 @@ def pear(pos, facing, scale=0.12, stem_color="714629"):
 def orchard():
     name = "pear_tree"
     reset(name)
-    bark()
+    trunk(name)
     puffs = [((0, 1.903, 0), (1.007, 0.906, 0.92)), ((0.02, 2.803, -0.046), (0.814, 0.672, 0.794))]
     for i in range(5):
         a = T * i / 5 + 0.386
@@ -196,7 +150,7 @@ def orchard():
         bright, shade = ("A0C73F", "498B3C") if i == 1 or i >= 7 else ("90BE3E", "287142")
         if i == 1:
             bright = "B6D842"
-        puff(pt, span, shade, bright, i, 42, puffs[:i] + puffs[i + 1 :], 17, 12, flex=0.77)
+        puff(pt, span, shade, bright, i, 36, puffs[:i] + puffs[i + 1 :], 16, 10, flex=0.77)
     for i in range(5):
         t = T * i / 5 + 0.386
         for level in range(2):
@@ -212,75 +166,90 @@ def orchard():
                 if discr >= 0:
                     r = max(r, v + sqrt(discr))
             pear(d * (r + 0.084) + Y * h, pi * 0.5 - angle, 0.156 if not level else 0.137)
+    wind()
     bake(name, 7, 0.26, 0.42)
+
+
+def _boughs(tier, base, radius, count):
+    """A softly rolled skirt. Each low point is the end of a sweeping bough."""
+    crown = tier == 4
+    # Height above the skirt, spread, influence of the pendant tips, light.
+    profile = [
+        (0.085, 0.28, 0.00, 0.05),
+        (0.050, 0.76, 0.59, 0.20),
+        (0.074, 0.94, 0.92, 0.36),
+        (0.147, 0.99, 1.00, 0.58),
+        (0.262, 0.95, 0.84, 0.76),
+        (0.408, 0.82, 0.51, 0.83),
+        (0.588, 0.64, 0.27, 0.62),
+        (0.788, 0.41, 0.08, 0.50),
+    ]
+    if crown:
+        profile += [(0.953, 0.288, 0.07, 0.88), (1.135, 0.159, 0.04, 0.99), (1.223, 0.083, 0., 1.0)]
+    turn = tier * 2.39
+    shade = lerp("0E4847", "145847", tier / 4)
+    light = lerp("448F57", "6CB356", tier / 4)
+    verts, faces, colors = [], [], []
+    n = count * 8
+    for j, (height, spread, influence, value) in enumerate(profile):
+        for i in range(n):
+            t = T * i / n
+            a = t + turn + 0.069 * sin(3 * t + tier) + height * 0.164
+            lobe = (0.5 + 0.5 * cos(t * count)) ** 0.79
+            fall = lobe * (0.122 + 0.032 * sin(t * 4 + turn) + 0.021 * cos(t * 3))
+            stagger = 0.042 * sin(t * 2 + turn) + 0.021 * sin(t * 5)
+            y = base + height + influence * (stagger - fall)
+            r = radius * (spread + influence * (lobe * 0.134 - 0.073 - stagger * 0.57))
+            # A curved leader replaces a straight spike on the highest tier.
+            x = 0.046 * sin(base * 3.9) + (0.054 * height**4 if crown else 0.)
+            verts.append(V((x + r * cos(a), y, r * sin(a))))
+            bright = value + 0.24 * (lobe - 0.53) + 0.069 * sin(t * 3 + tier)
+            if crown:
+                bright += height * 0.14
+            colors.append(lerp(shade, light, min(1., max(0., bright))))
+            if j:
+                k = j * n + i
+                nxt = j * n + (i + 1) % n
+                faces.append([k - n, nxt - n, nxt, k])
+    for j in (0, len(profile) - 1):
+        cap = len(verts)
+        center = sum(verts[j * n : (j + 1) * n], V()) / n
+        verts.append(center + (V((0.019, 0.027, 0)) if j and crown else V()))
+        colors.append(light if j else shade)
+        for i in range(n):
+            faces.append([j * n + i, j * n + (i + 1) % n, cap])
+    solid(verts, faces, colors, LEAF, smooth=True)
+
+    # Grown-in sprays catch the light near the tips. Alternate their handedness
+    # and leave some boughs plain so the silhouette reads from the high camera.
+    for i in range(0, n, 8):
+        if rand() < 0.18:
+            continue
+        middle = verts[3 * n + i]
+        d = V((middle.x, 0, middle.z)).normalized()
+        side = d.cross(Y) * (1 if rand() < 0.5 else -1)
+        scale = (0.39 + 0.47 * radius) * (1. + 0.11 * sin(i + tier))
+        start = verts[5 * n + i] - d * 0.068 + side * 0.041
+        tip = middle + d * 0.038 - Y * rand(0.014, 0.081)
+        hue = lerp("296E49", "6CB458", rand(0.15, 0.53) + tier * 0.085)
+        almond(start, tip, d + Y * 0.85, scale * 0.101, hue, 1.)
+        edge = tip + (side * 0.147 - d * 0.069 + Y * 0.082) * scale
+        almond(start + side * 0.036, edge, d + Y * 0.8, scale * 0.079, tint(hue, 0.87), 1.)
+        if i % 3 == 0:
+            edge = tip - (side * 0.146 + d * 0.041 - Y * 0.129) * scale
+            almond(start - side * 0.092, edge, d + Y * 0.7, scale * 0.072, tint(hue, 1.08), 1.)
+        if crown and i % 3 != 0:
+            bud = verts[8 * n + i] - d * 0.038
+            almond(bud, verts[6 * n + i] + d * 0.041, d + Y * 0.53, 0.068, tint(hue, 1.12), 1.)
 
 
 def pine():
     name = "fir"
     reset(name)
-    bark()
-    for i in range(5):
-        base = 0.695 + i * 0.476
-        radius = 1.226 - 0.187 * i
-        height = 1.73 - 0.113 * i
-        segs = 13 - i
-        n = segs * 5
-        ys = [
-            (0.05, 0.33, 0.05),
-            (0.03, 0.79, 0.18),
-            (0.10, 0.98, 0.39),
-            (0.147, 1.0, 0.5),
-            (0.236, 0.92, 0.63),
-            (0.411, 0.73, 0.74),
-            (0.72, 0.385, 0.86),
-            (1.0, 0.118, 0.97),
-            (1.028, 0.012, 1.0),
-        ]
-        v = []
-        f = []
-        colors = []
-        weights = []
-        pattern = rand(0, pi)
-        for j, (h, r, bright) in enumerate(ys):
-            for k in range(n):
-                a = k * T / n
-                scallop = cos(a * segs + pattern - 0.376 * h)
-                wav = 0.12 * scallop + 0.033 * sin(3 * a + 1.34 * i)
-                vert = height * (h - r * (0.058 * scallop + 0.027 * cos(3 * a)) * (1 - h))
-                rad = radius * r * (1 + wav * 0.54)
-                v.append((rad * cos(a), base + vert, rad * sin(a)))
-                tint_factor = min(1.0, bright + 0.13 * scallop + 0.18 * i / 5)
-                colors.append(lerp("17594B", "6DA545", tint_factor))
-                weights.append(0.35 + 0.157 * i)
-                if j > 0:
-                    nxt = (k + 1) % n
-                    f.append([(j - 1) * n + k, (j - 1) * n + nxt, j * n + nxt, j * n + k])
-        f.extend([list(range(n)), list(range(len(v) - n, len(v)))])
-        solid(v, f, colors, LEAF, smooth=True, motion=weights)
-        # Individual spindles follow the droop of each branch. Soft staggered
-        # needle scales break up the radial scallops, especially from above.
-        for k in range(segs):
-            a = (T * k - pattern + 0.13) / segs
-            d = V((cos(a), 0, sin(a)))
-            side = d.cross(Y)
-            h = rand(0.251, 0.391)
-            start = d * radius * (1.097 - h) * 0.955 + Y * (base + h * height) + side * rand(-0.053, 0.053)
-            tip = d * radius * (1.046 + 0.018 * sin(a * 3 + 1.34 * i)) + Y * (
-                base + height * (rand(0.067, 0.129) - 0.022 * cos(a * 3.0))
-            )
-            shade = lerp("32774E", "82AE4E", 0.316 + 0.047 * i + rand(-0.133, 0.147))
-            almond(start, tip, d + Y * 0.41, 0.115 * (1.0 - i * 0.129), shade, 0.35 + 0.157 * i)
-            for j in (-1.0, 1.0):
-                q = tip * 1.0
-                q += side * (0.103 * (1.0 - 0.149 * i)) * j - d * 0.041 + Y * rand(0.047, 0.167)
-                almond(
-                    start + Y * 0.086,
-                    q,
-                    d + Y * 0.29,
-                    0.074 * (1.0 - i * 0.121),
-                    tint(shade, rand(0.792, 1.216)),
-                    0.35 + 0.157 * i,
-                )
+    trunk(name)
+    for i, radius in enumerate((1.197, 1.048, 0.882, 0.695, 0.494)):
+        _boughs(i, 0.874 + i * 0.441, radius, 11 - i)
+    wind()
     bake(name, 7, 0.282, 0.38)
 
 

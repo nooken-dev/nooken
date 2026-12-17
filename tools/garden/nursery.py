@@ -18,7 +18,6 @@ from craft import (
     axis,
     box,
     choose,
-    lathe,
     lerp,
     orb,
     path,
@@ -32,10 +31,10 @@ from craft import (
     yf,
 )
 from garden import almond
+from trees import BARK, trunk, wind
 
 # See garden.gdshader. The UV.x tag and UV.y flex are preserved by the baker.
 PETAL, CHERRY, SUNFLOWER, LIGHT_BLOOM = 26, 27, 28, 31
-DARK_WOOD = "8A482F"
 HONEY = "E3A254"
 SKY = "FFF9E9"
 
@@ -83,42 +82,7 @@ def blossom(center, normal, size, tone, tag=BLOOM, motion=0.54, count=5, detaile
 
 
 def _root():
-    stages = [
-        (0.001, 0.405, 0.368, 0.0, 0.0, 0.708),
-        (0.048, 0.365, 0.302, 0.0, 0.0, 0.777),
-        (0.167, 0.271, 0.246, 0.01, 0.0, 0.83),
-        (0.416, 0.209, 0.21, -0.024, 0.011, 0.96),
-        (0.815, 0.179, 0.19, -0.043, -0.042, 1.03),
-        (1.147, 0.172, 0.163, -0.08, -0.022, 0.931),
-        (1.421, 0.167, 0.147, 0.01, 0.005, 0.812),
-        (1.795, 0.132, 0.138, 0.039, -0.031, 0.72),
-        (2.23, 0.071, 0.073, 0.228, 0.0, 0.578),
-    ]
-    flex = [0.0, 0.0, 0.0, 0.0, 0.02, 0.075, 0.11, 0.186, 0.39]
-    lathe((0.0, 0.0, 0.0), stages, DARK_WOOD, WOOD_Y, n=17, motion=flex)
-    for i in range(7):
-        with place((0, 0, 0), T * i / 7.0 + 0.201):
-            path(
-                [
-                    (0.119, 0.365, 0.0),
-                    (0.193, 0.191, 0.012),
-                    (0.275, 0.084, 0.029),
-                    (0.389, 0.038, 0.041),
-                    (0.497, 0.008, 0.058),
-                ],
-                [0.094, 0.108, 0.114, 0.076, 0.02],
-                ["92543A", "894C34", "783F2B", "6C3E30", "7C5030"],
-                WOOD_Y,
-                n=8,
-            )
-            if i % 3:
-                path(
-                    [(0.201, 0.05, 0.0), (0.247, 0.056, 0.17), (0.354, 0.031, 0.206), (0.421, 0.008, 0.169)],
-                    [0.073, 0.073, 0.033, 0.008],
-                    "7D482B",
-                    WOOD_Y,
-                    n=6,
-                )
+    trunk("cherry_tree")
     for i in range(5):
         a = i * T / 5.0 + 0.46
         with place((0.0, 0.0, 0.0), a):
@@ -126,55 +90,28 @@ def _root():
             lean = rand(0.061, 0.213)
             path(
                 [
-                    (-0.02, 1.332, -0.01),
+                    (0.0, 1.391, 0.0),
+                    (0.042, 1.575 + 0.054 * sin(i * 2), 0.0),
                     (0.117, y, 0.0),
                     (0.317, y + 0.248, lean * 0.72),
                     (0.731, y + 0.382, lean),
                     (0.945, y + 0.594, lean * 0.013),
                 ],
-                [0.131, 0.127, 0.126, 0.099, 0.059],
-                DARK_WOOD,
-                WOOD_Y,
+                [0.083, 0.097, 0.104, 0.108, 0.087, 0.059],
+                ["683127", "71362B", "743D32", "713B30", "63302A", "582F2A"],
+                BARK,
                 n=10,
-                motion=[0.04, 0.093, 0.105, 0.188, 0.34],
             )
             path(
                 [(0.408, y + 0.26, lean), (0.563, y + 0.477, -0.051), (0.663, y + 0.722, -0.23)],
                 [0.069, 0.08, 0.053],
                 "83422C",
-                WOOD_Y,
+                BARK,
                 n=8,
-                motion=0.205,
-            )
-    # Trace lenticels across the tapered, winding bark, segment by segment.
-    for k in range(4):
-        for j in range(5):
-            y = 0.44 + j * 0.157 + rand(-0.041, 0.027)
-            middle = T * k / 4 + 0.34 + rand(-0.47, 0.42)
-            length = rand(0.206, 0.53)
-            points = []
-            wind = []
-            for t in (-1.0, -0.68, -0.31, 0.0, 0.33, 0.64, 1.0):
-                height = y + 0.009 * t * t + 0.003 * sin(5 * t)
-                i = next(i for i in range(1, len(stages)) if stages[i][0] > height)
-                lo, hi = stages[i - 1], stages[i]
-                q = (height - lo[0]) / (hi[0] - lo[0])
-                _, rx, rz, dx, dz, _ = [a + (b - a) * q for a, b in zip(lo, hi)]
-                theta = middle + t * length
-                radius = 0.995 * cos(pi / 17) / cos(theta % (T / 17) - pi / 17)
-                points.append((dx + radius * rx * cos(theta), height, dz + radius * rz * sin(theta)))
-                wind.append(flex[i - 1] + q * (flex[i] - flex[i - 1]))
-            path(
-                points,
-                [0.001, 0.004, 0.007, 0.008, 0.006, 0.004, 0.001],
-                choose(("AB623D", "C97C49", "C27141")),
-                WOOD_Y,
-                n=5,
-                motion=wind,
             )
 
 
-def _cloud(at, extent, tone, shift, n=19, m=11):
+def _cloud(at, extent, tone, shift, n=17, m=10):
     """Scalloped, irregular bloom masses. Surface samples follow the lobes."""
     center = V(at)
     size = V(extent)
@@ -222,11 +159,11 @@ def cherry_tree():
     for i, (at, size) in enumerate(clusters):
         shift = rand(0, T)
         sample = _cloud(at, size, 0.884 if i < 5 else 1.0, shift)
-        count = 56 if i > 4 else 43
+        count = 46 if i > 4 else 36
         for j in range(count):
             a = j * 2.399963 + shift
             center, normal = sample(a, -0.849 + 1.827 * (j + rand(0.13, 0.91)) / count)
-            if any(((center - other) / max(d)).length < 0.92 for other, d in clusters if other != at):
+            if any(((center - other) / max(d)).length < 0.97 for other, d in clusters if other != at):
                 continue
             if rand() < 0.36:
                 leaf_axis = normal.cross(X).normalized()
@@ -270,6 +207,7 @@ def cherry_tree():
         point_leaf(
             start, start + n * rand(0.133, 0.22) + Y * rand(0.04, 0.133), 0.057, "94BD44", curve=0.29, motion=0.15
         )
+    wind(falling_petals=PETAL)
 
 
 def _shoot(base, head, count=3, scale=1.0):

@@ -34,7 +34,12 @@ void fragment() {
 	float shine = .24;
 	float bounce = .045;
 	vec3 self_light = vec3(0.);
-	if (pigment >= 1 && pigment <= 3) {
+	if (pigment == 29) {
+		// Bark ridges are baked. Keep some reflected sky light under the boughs.
+		bounce = .13;
+		self_light = color * vec3(.049, .061, .078) * evening;
+		shine = .13;
+	} else if (pigment >= 1 && pigment <= 3) {
 		vec2 grain = pigment == 1 ? vec2(p.x,p.y+p.z) : (pigment == 2 ? vec2(p.y,p.x+p.z) : vec2(p.z,p.x+p.y));
 		float warp = soft_noise(grain*vec2(2.2,10.));
 		float ring = sin(grain.y*109.+warp*5.8 + sin(grain.x*6.1));
