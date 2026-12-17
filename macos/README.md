@@ -1,12 +1,16 @@
 # Puffin Bay on macOS
 
-This Apple Silicon preview runs as a regular macOS application. Choose **Mac apps** on the phone, click the grid on the HUD or use **F8** (Fn-F8 on some keyboards). Select a window, launch a shortcut or type an application name. The Browser shortcut opens Puffin Browser when installed in the home Applications folder. Explicit web links and the Safari tile use Safari. Chrome has a separate tile.
+This Apple Silicon preview runs as a regular macOS application. Choose **Mac apps** on the phone, click the grid on the HUD or use **F8** (Fn-F8 on some keyboards). Select a window, launch a shortcut or type an application name.
+
+**Browser** and **Chrome** both open Google Chrome with a separate game profile. It stores its own cookies, logins and history in `~/Library/Application Support/Puffin Bay Chrome`. Closing the game also ends that browser session. Select an existing Chrome window in F8 to work with your usual profile. The Safari tile still opens Safari.
 
 The picker uses an opaque token to attach one window to an island screen. Select **Flat** to interact in a floating window. The VR headset also lets you place the screen in the world. The game’s close button disconnects capture and keeps the Mac application running. F8 lets you return to a connected screen.
 
 Move the pointer over the selected app’s content to scroll with two fingers or a mouse wheel. The preview forwards the trackpad’s horizontal and vertical movement together, including momentum. Scrolling over the game’s own controls stays in the game.
 
-For browsing in the game, press **F8**, search for **Puffin Browser** and click its entry. Click the address field to enter a site or a DuckDuckGo search. Use **+** to return to the address field. This optional WebKit client recognizes clicks sent by the active preview while the client is in the background. It uses a temporary browsing session and leaves the system default browser alone. A third-party window can ignore background clicks, even with both grants enabled.
+The optional **Puffin Browser** is still available through F8. It uses a temporary WebKit session. Click the address field to enter a site or a DuckDuckGo search. Use **+** to return to the address field. Both browsers leave your system default browser alone.
+
+For web page hover, the game sends pointer motion to the visible page in the selected game Chrome window over a private DevTools pipe. The pipe uses no network listener. It only connects to the browser process the game started. Regular Chrome windows, Puffin Browser and other Mac apps receive native pointer events. Some apps ignore hover or clicks while in the background, even with both permissions enabled.
 
 ## Access
 
@@ -37,7 +41,9 @@ Grant both permissions and quit the preview. Run `bash macos/qa/check.sh` from t
 
 Both tests verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and disconnecting. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
 
-The Cocoa test also checks that a wheel step and a diagonal trackpad gesture arrive at the expected point with the correct direction and distance.
+The Cocoa test checks movement before a click, leaving the window, a wheel step and a diagonal trackpad gesture. The test window records the cursor position and scroll distances.
+
+Run `bash macos/qa/hover.sh` to launch Chrome from the game with a disposable test profile. It loads YouTube, tests the player’s hover state before clicking, moves away and out of the window, opens and closes the settings menu, and scrolls the page while playback continues. The script uses the same launch and input code as the Chrome shortcut. The browser tests below also exercise the separate route for attaching a running window.
 
 Run `python3 macos/qa/youtube.py` for an online playback and scrolling test. This opens the public [Blender Foundation video](https://www.youtube.com/watch?v=aqz-KE-bpKQ) in a muted, disposable Google Chrome profile. The game sends the clicks and gestures. A private debugging pipe reads player state, the settings menu and page offsets in that profile. The test temporarily labels the tab for identification and removes the profile on exit. It needs access to YouTube without signing in.
 

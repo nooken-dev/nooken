@@ -7,6 +7,7 @@
 @property(nonatomic) BOOL typed;
 @property(nonatomic) BOOL wheeled;
 @property(nonatomic) BOOL panned;
+@property(nonatomic) BOOL hovered;
 @end
 @implementation Probe
 - (BOOL)acceptsFirstResponder { return YES; }
@@ -23,6 +24,13 @@
     if (self.clicked) fprintf(stderr, "Click dispatch %.2f ms\n",
         1000 * (NSProcessInfo.processInfo.systemUptime - event.timestamp));
     [self update];
+}
+- (void)mouseMoved:(NSEvent *)event {
+    NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
+    self.hovered = NSPointInRect(p, NSInsetRect(self.bounds, self.bounds.size.width*.25, self.bounds.size.height*.25));
+    if (self.hovered && !self.clicked && !NSApp.active)
+        fprintf(stderr,"Background hover before click\n");
+    self.needsDisplay = YES;
 }
 - (void)keyDown:(NSEvent *)event {
     if ([event.charactersIgnoringModifiers.lowercaseString isEqual:@"p"]) {
@@ -42,7 +50,7 @@
     [self update];
 }
 - (void)drawRect:(NSRect)rect {
-    [[NSColor colorWithSRGBRed:.04 green:.24 blue:.25 alpha:1.] setFill];
+    [[NSColor colorWithSRGBRed:.04 green:self.hovered ? .48 : .24 blue:.25 alpha:1.] setFill];
     NSRectFill(self.bounds);
     NSString *message = self.clicked && self.typed ? @"Click and key received" : @"Mac window check";
     NSDictionary *font = @{ NSFontAttributeName:[NSFont boldSystemFontOfSize:26],
@@ -64,6 +72,14 @@ int main(void) {
         w.releasedWhenClosed = NO;
         Probe *view = [[Probe alloc] initWithFrame:w.contentView.bounds];
         w.contentView = view;
+        w.acceptsMouseMovedEvents = YES;
+        [view addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect
+            options:NSTrackingMouseMoved | NSTrackingActiveAlways | NSTrackingInVisibleRect owner:view userInfo:nil]];
+        [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskMouseMoved handler:^NSEvent *(NSEvent *event) {
+            if (event.window == w && event.locationInWindow.x < 0 && view.clicked)
+                fprintf(stderr,"Pointer left selected window\n");
+            return event;
+        }];
         [w makeFirstResponder:view];
         [w makeKeyAndOrderFront:nil];
         [NSApp activate];

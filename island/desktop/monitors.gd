@@ -30,6 +30,7 @@ var _settings_screen := ""
 var _held := 0
 var _pressed_keys := {}
 var _last_pixel := Vector2i.ZERO
+var _mac_hover := -1
 var _saved := {}
 var _grip := 0
 var _start := Vector2.ZERO
@@ -549,6 +550,13 @@ func hovering(point: Vector2) -> bool:
 # Interactive control events return false so Godot can dispatch them to its
 # GUI. The island skips its own shortcuts and unhandled actions while focused.
 func handle(event: InputEvent) -> bool:
+    if event is InputEventMouseMotion and OS.get_name() == "macOS":
+        var previous := _mac_hover
+        _mac_hover = -1
+        var used := _handle(event)
+        if previous >= 0 and previous != _mac_hover:
+            feeds._call("leave_pointer",previous)
+        return used
     if not workspace or not event is InputEventMouse or not feeds.cursor.enabled:
         return _handle(event)
     var pointer = feeds.cursor
@@ -730,6 +738,8 @@ func _app_input(event: InputEventMouse) -> bool:
                 if result == 2 and button:
                     workspace.native_windows.focus_drop.call_deferred(selected,other.id,feeds.info(other.id).token)
         if not sent: sent = feeds.pointer(selected, event, _last_pixel)
+        if sent and not button and OS.get_name() == "macOS":
+            _mac_hover = selected
         if sent and left_drag and not button: feeds.cursor.drag_motion(event.position)
         if pressed and sent:
             _held |= bit

@@ -72,5 +72,10 @@ cat "$profile/mac-check.json"
 echo
 echo "Test profile at $profile"
 checks=13
-if $web; then checks=11; fi
+if $web; then
+    checks=11
+else
+    grep -Fq 'Background hover before click' "$stage/client.log"
+    grep -Fq 'Pointer left selected window' "$stage/client.log"
+fi
 grep -Fq "Mac check $checks  []" "$stage/check.log"

@@ -6,7 +6,7 @@ static NSDictionary<NSString *,NSString *> *shortcuts(void) {
     dispatch_once(&once, ^{
         items = @{@"textedit":@"com.apple.TextEdit", @"calculator":@"com.apple.calculator",
             @"finder":@"com.apple.finder", @"code":@"com.microsoft.VSCode", @"safari":@"com.apple.Safari",
-            @"browser":@"local.puffinbay.browser", @"chrome":@"com.google.Chrome",
+            @"chrome":@"com.google.Chrome",
             @"terminal":@"com.apple.Terminal", @"notes":@"com.apple.Notes",
             @"edge":@"com.microsoft.edgemac", @"wechat":@"com.tencent.xinWeChat"};
     });
@@ -15,11 +15,14 @@ static NSDictionary<NSString *,NSString *> *shortcuts(void) {
 
 @implementation PBWindow
 - (NSDictionary *)descriptionForPicker {
-    NSString *name = self.app.localizedName ?: self.source.owningApplication.applicationName ?: @"Mac app";
+    NSString *name = self.chrome ? @"Chrome · Puffin Bay" :
+        (self.app.localizedName ?: self.source.owningApplication.applicationName ?: @"Mac app");
+    NSString *kind = [shortcuts() allKeysForObject:self.app.bundleIdentifier ?: @""].firstObject ?: @"";
+    if ([kind isEqual:@"chrome"] && !self.chrome) kind = @"mac_chrome";
     return @{@"title":self.source.title.length ? self.source.title : name,
              @"exe":name, @"token":self.token, @"pid":@(self.app.processIdentifier),
              @"bundle":self.app.bundleIdentifier ?: @"",
-             @"kind":[shortcuts() allKeysForObject:self.app.bundleIdentifier ?: @""].firstObject ?: @"",
+             @"kind":kind,
              @"width":@((int)self.source.frame.size.width), @"height":@((int)self.source.frame.size.height)};
 }
 - (BOOL)valid {
@@ -88,6 +91,8 @@ static void introduceAccess(void) {
     __weak NSWindow *_gameWindow;
     __weak NSWindow *_compositeWindow;
     BOOL _restoredLaunch;
+    PBChrome *_chrome;
+    BOOL _openingChrome;
 }
 
 - (instancetype)init {
@@ -136,6 +141,8 @@ static void introduceAccess(void) {
     [self blur];
     for (PBFeed *f in _feeds.allValues) [f stop];
     [_feeds removeAllObjects];
+    [_chrome stop];
+    _chrome = nil;
     [self updateCompositing];
     [_windows removeAllObjects];
 }
@@ -156,6 +163,7 @@ static void introduceAccess(void) {
             item.token = NSUUID.UUID.UUIDString;
         }
         item.source = w;
+        item.chrome = owner.processID == _chrome.pid ? _chrome : nil;
         available[number] = item;
     }
     _windows = available;
@@ -233,6 +241,7 @@ static void introduceAccess(void) {
     _launchID = nil;
     _launchError = nil;
     _opening = nil;
+    _openingChrome = NO;
     _previous = nil;
     _gameWindow = nil;
     _restoredLaunch = NO;
@@ -270,11 +279,7 @@ static void introduceAccess(void) {
             ![@[@"http",@"https"] containsObject:page.scheme.lowercaseString]) return problem(@"Choose an HTTP or HTTPS address.");
     }
     NSURL *url = _apps[choice];
-    if ([choice isEqual:@"browser"]) {
-        NSURL *local = [NSURL fileURLWithPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Applications/Puffin Browser.app"]];
-        if ([[NSBundle bundleWithURL:local].bundleIdentifier isEqual:shortcuts()[choice]]) url = local;
-        else choice = @"safari";
-    }
+    if ([choice isEqual:@"browser"]) choice = @"chrome";
     if (!url && shortcuts()[choice]) url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:shortcuts()[choice]];
     if (!url && [choice isEqual:@"t3"]) {
         [self loadCatalog];
@@ -283,11 +288,13 @@ static void introduceAccess(void) {
     }
     if (!url) return problem(@"This app is unavailable on this Mac.");
     [self cancel];
+    NSString *bundle = [NSBundle bundleWithURL:url].bundleIdentifier;
+    BOOL managed = [bundle isEqual:@"com.google.Chrome"];
     if (!page) {
-        NSString *bundle = [NSBundle bundleWithURL:url].bundleIdentifier;
         NSMutableArray *matches = [NSMutableArray array];
         for (PBWindow *w in _windows.allValues)
-            if (w.valid && w.source.isOnScreen && [w.app.bundleIdentifier isEqual:bundle])
+            if (w.valid && w.source.isOnScreen && [w.app.bundleIdentifier isEqual:bundle] &&
+                (!managed || (w.chrome && w.app.processIdentifier == _chrome.pid)))
                 [matches addObject:w.token];
         if (matches.count == 1) return @{@"token":matches.firstObject};
         if (matches.count > 1) return problem(@"Choose an open window from the list.");
@@ -297,6 +304,19 @@ static void introduceAccess(void) {
     _launchID = request;
     _deadline = CACurrentMediaTime() + 15.;
     _previous = [NSSet setWithArray:_windows.allKeys];
+    if (managed) {
+        if (!_chrome.pid) {
+            _chrome = [PBChrome new];
+            if (![_chrome start:url page:page]) {
+                [self cancel];
+                return problem(@"Could not start the Puffin Bay Chrome profile.");
+            }
+        } else {
+            [_chrome openWindow:page];
+        }
+        _openingChrome = YES;
+        return @{@"started":@YES,@"pending":@YES};
+    }
     NSWorkspaceOpenConfiguration *config = NSWorkspaceOpenConfiguration.configuration;
     config.activates = NO;
     __weak PBSession *weak = self;
@@ -316,6 +336,13 @@ static void introduceAccess(void) {
 
 - (NSDictionary *)poll {
     if (!_launchID) return @{@"pending":@NO};
+    if (_openingChrome) {
+        if (!_chrome.pid) {
+            [self cancel];
+            return problem(@"The game’s Chrome profile has closed.");
+        }
+        if (!_opening) _opening = [NSRunningApplication runningApplicationWithProcessIdentifier:_chrome.pid];
+    }
     [self restoreLaunchFocus];
     [self refresh];
     NSMutableArray *fresh = [NSMutableArray array], *existing = [NSMutableArray array];
@@ -324,7 +351,7 @@ static void introduceAccess(void) {
         if (!w.valid || !w.source.isOnScreen || ![w.app isEqual:_opening]) continue;
         [( [_previous containsObject:n] ? existing : fresh ) addObject:w.token];
     }
-    if (fresh.count == 1 || (!fresh.count && existing.count == 1 && _deadline - CACurrentMediaTime() < 14.)) {
+    if (fresh.count == 1 || (!_openingChrome && !fresh.count && existing.count == 1 && _deadline - CACurrentMediaTime() < 14.)) {
         NSString *token = fresh.firstObject ?: existing.firstObject;
         [self cancel];
         return @{@"token":token,@"pending":@NO};
@@ -373,6 +400,12 @@ static void introduceAccess(void) {
     }
     if (slot.integerValue < 0 || slot.integerValue >= 10) return problem(@"Unknown screen.");
     PBFeed *feed = _feeds[slot];
+    if ([action isEqual:@"leave_pointer"]) {
+        if (_active == slot.integerValue) [feed leavePointer];
+        return @{};
+    }
+    if ([action isEqual:@"youtube_hover"] && _chrome.testing && feed.target.chrome == _chrome)
+        return [_chrome testState];
     if ([action isEqual:@"release"]) {
         if (_active == slot.integerValue) [self blur];
         [feed stop];
