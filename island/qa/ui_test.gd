@@ -47,6 +47,12 @@ func click(c:Control):
     var pos=c.get_global_rect().get_center()
     await hit(pos,MOUSE_BUTTON_LEFT,c is BaseButton)
 
+func wait_for_walk():
+    var deadline:=Time.get_ticks_msec()+7500
+    while game.stage.footpath.active and Time.get_ticks_msec()<deadline:
+        await process_frame
+    if game.stage.footpath.active:check(false,"Finish the approach without getting stuck")
+
 func hit(pos:Vector2,button:=MOUSE_BUTTON_LEFT,tap:=false):
     var e=InputEventMouseMotion.new()
     e.position=pos;e.global_position=pos

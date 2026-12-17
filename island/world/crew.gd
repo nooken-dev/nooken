@@ -249,7 +249,7 @@ func render() -> void:
 
 func _talk(name_: String) -> void:
     if by_visitor.has(name_) and not app.mode and not app.busy:
-        app.use("@"+name_)
+        app.use_world("@"+name_)
 
 func open(name_: String) -> bool:
     var worker: Runner = by_visitor.get(name_)

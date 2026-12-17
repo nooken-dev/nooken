@@ -114,6 +114,97 @@ impl Layout {
             .request(self.path_map(area, from, to, radius, coast));
     }
 
+    /// Resolve the same physical target for planning and for the final reach
+    /// check. Visitors, the interior exit and floor drops supply a live point.
+    fn interaction(&self, area: &str, id: &str, point: Vec2) -> Option<Reach> {
+        if id.starts_with('@') {
+            // A tabletop drop must reach the chosen spot, even when Kitt
+            // can already touch a different edge of the same table.
+            let support = if let Some(key) = id.strip_prefix("@drop:") {
+                let base = self.data.objects.get(key)?;
+                if base.area != area || !base.stand() || !base.spec().surface {
+                    return None;
+                }
+                Some(base.bounds(false))
+            } else {
+                None
+            };
+            return point.is_finite().then_some(Reach {
+                shape: Obb {
+                    center: point,
+                    half: Vec2::ZERO,
+                    axes: glam::Mat2::IDENTITY,
+                },
+                range: if support.is_some() {
+                    1.28
+                } else if matches!(id, "@exit" | "@drop") {
+                    0.94
+                } else {
+                    1.34
+                },
+                support,
+            });
+        }
+        let item = self.data.objects.get(id)?;
+        if !item.holder.is_empty() {
+            return None;
+        }
+        let mut shape = item.bounds(false);
+        let mut support = None;
+        let mut range = 0.9;
+        if !item.on.is_empty() {
+            let base = self.data.objects.get(&item.on)?;
+            if base.area != area || !base.stand() {
+                return None;
+            }
+            let pose = base.bounds(true);
+            shape.center = pose.center + pose.axes * shape.center;
+            shape.axes = pose.axes * shape.axes;
+            // Reach over the supporting tabletop, never through a wall.
+            if base.spec().surface && !item.spec().wall {
+                support = Some(base.bounds(false));
+                range = 1.28;
+            }
+        } else if item.area != area {
+            return None;
+        } else if item.spec().room {
+            // Only the front door is an entrance, even on a rotated house.
+            shape.center += shape.axes.y_axis * shape.half.y;
+            shape.half = Vec2::new(0.32, 0.);
+        }
+        Some(Reach {
+            shape,
+            range,
+            support,
+        })
+    }
+
+    pub fn in_reach(&self, area: &str, from: Vec2, id: &str, point: Vec2) -> bool {
+        let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
+        self.interaction(area, id, point)
+            .is_some_and(|reach| reach.allows(from, blocks, 0.))
+    }
+
+    pub fn request_approach(
+        &mut self,
+        area: &str,
+        from: Vec2,
+        id: &str,
+        point: Vec2,
+        radius: f32,
+        coast: Vec<Vec2>,
+    ) {
+        let map = self.interaction(area, id, point).and_then(|reach| {
+            // The centre of a solid target isn't a walkable path endpoint.
+            let mut map = self.path_map(area, from, from, radius, coast)?;
+            let edge = reach.nearest(from);
+            map.to = edge + (from - edge).clamp_length_max(reach.range - MARGIN);
+            map.reach = Some(reach);
+            Some(map)
+        });
+        self.planner.request(map);
+    }
+
     fn path_map(
         &self,
         area: &str,
@@ -143,6 +234,7 @@ impl Layout {
         let map = Map {
             from,
             to,
+            reach: None,
             radius,
             extent,
             outline,
@@ -173,7 +265,10 @@ impl Planner {
             self.ready = Some(vec![]);
             return;
         };
-        if map.clear(map.from, map.to, 0.) {
+        let valid = map
+            .reach
+            .is_none_or(|r| map.contains(map.to) && r.allows(map.to, &map.blocks, 0.));
+        if valid && map.clear(map.from, map.to, 0.) {
             self.ready = Some(vec![map.to]);
         } else {
             self.submit(map);
@@ -197,10 +292,50 @@ impl Planner {
 struct Map {
     from: Vec2,
     to: Vec2,
+    reach: Option<Reach>,
     radius: f32,
     extent: Vec2,
     outline: Vec<Vec2>,
     blocks: Vec<Obb>,
+}
+
+// Leave room for steering tolerance without allowing an action at a distance.
+const MARGIN: f32 = 0.06;
+
+#[derive(Clone, Copy)]
+struct Reach {
+    shape: Obb,
+    range: f32,
+    support: Option<Obb>,
+}
+
+impl Reach {
+    fn nearest(self, p: Vec2) -> Vec2 {
+        let b = self.shape;
+        let local = b.axes.transpose() * (p - b.center);
+        b.center + b.axes * local.clamp(-b.half, b.half)
+    }
+
+    fn allows(self, p: Vec2, blocks: &[Obb], margin: f32) -> bool {
+        let delta = self.nearest(p) - p;
+        let distance = delta.length();
+        if distance > self.range - margin {
+            return false;
+        }
+        if distance < 0.025 {
+            return true;
+        }
+        // Stop just shy of the object's own surface. Even a thin fence
+        // or a closed door between the hands and the object blocks use.
+        let segment = delta * (1. - 0.02 / distance);
+        let inv = segment.length_squared().recip();
+        !blocks.iter().any(|b| {
+            !self
+                .support
+                .is_some_and(|s| s.center == b.center && s.half == b.half && s.axes == b.axes)
+                && obstacle(b, p, segment, inv, 0.008, 0.)
+        })
+    }
 }
 
 fn edges(polygon: &[Vec2]) -> impl Iterator<Item = (Vec2, Vec2)> + '_ {
@@ -522,11 +657,25 @@ impl Grid {
 
     fn find(&self, map: &Map, cancelled: &impl Fn() -> bool) -> Option<Vec<Vec2>> {
         let start = self.closest(map.from, map)?;
-        let end = self.closest(map.to, map)?;
+        // Search for any clear standing spot in one A* pass. Distance to
+        // the reachable region is a lower bound even on diagonal steps.
+        let end = if map.reach.is_some() {
+            None
+        } else {
+            Some(self.closest(map.to, map)?)
+        };
+        let estimate_cost = |i| match map.reach {
+            Some(reach) => {
+                let p = self.position(i);
+                let remaining = p.distance(reach.nearest(p)) - (reach.range - MARGIN);
+                (remaining.max(0.) * (14. / std::f32::consts::SQRT_2) / self.pitch) as u32
+            }
+            None => self.distance(i, end.unwrap()),
+        };
         let mut g = vec![u32::MAX; self.cost.len()];
         let mut parent = vec![usize::MAX; self.cost.len()];
         let mut open = BinaryHeap::new();
-        let h = self.distance(start, end);
+        let h = estimate_cost(start);
         g[start] = 0;
         open.push(Reverse((h, h, start)));
         let stride = self.cols;
@@ -539,12 +688,21 @@ impl Grid {
                 continue;
             }
             expanded += 1;
-            if expanded == 1024 && self.enclosed(start, end) {
+            if expanded == 1024 && end.is_some_and(|end| self.enclosed(start, end)) {
                 return None;
             }
-            if i == end {
-                let mut raw = vec![map.to, self.position(end)];
-                let mut k = end;
+            if end == Some(i)
+                || (estimate == 0
+                    && map
+                        .reach
+                        .is_some_and(|r| r.allows(self.position(i), &map.blocks, MARGIN)))
+            {
+                let mut raw = Vec::new();
+                if end.is_some() {
+                    raw.push(map.to);
+                }
+                raw.push(self.position(i));
+                let mut k = i;
                 while k != start {
                     k = parent[k];
                     raw.push(self.position(k));
@@ -572,7 +730,7 @@ impl Grid {
                 if cost < g[next] {
                     parent[next] = i;
                     g[next] = cost;
-                    let h = self.distance(next, end);
+                    let h = estimate_cost(next);
                     open.push(Reverse((cost + h, h, next)));
                 }
             }
@@ -689,6 +847,57 @@ mod tests {
             assert!(trail.len() > 1 && trail.len() <= 10, "{trail:?}");
             sweep(&l, from, &trail, to);
         }
+    }
+
+    #[test]
+    fn approach_searches_alternate_sides_and_cannot_reach_through_fences() {
+        let mut l = Layout::default();
+        let stone: super::super::Item =
+            serde_json::from_str(r#"{"kind":"rock","id":"stone","area":"bay","x":0,"z":0}"#)
+                .unwrap();
+        let shape = stone.bounds(false);
+        l.data.objects.insert(stone.id.clone(), stone);
+        let from = Vec2::new(0., 1.22);
+        let fence = block(0., 0.71, 3., 0.16);
+        l.blocks.insert("bay".into(), vec![shape, fence]);
+        // Straight-line distance to the rock is less than an arm's length.
+        assert!(!l.in_reach("bay", from, "stone", Vec2::ZERO));
+        l.request_approach("bay", from, "stone", Vec2::ZERO, R, land());
+        let trail = wait(&mut l);
+        let end = *trail.last().unwrap();
+        assert!(end.x.abs() > shape.half.x);
+        assert!(l.in_reach("bay", end, "stone", Vec2::ZERO));
+        sweep(&l, from, &trail, end);
+
+        l.blocks.get_mut("bay").unwrap().extend([
+            block(0., -1.5, 3., 0.16),
+            block(-1.5, -0.4, 0.16, 2.3),
+            block(1.5, -0.4, 0.16, 2.3),
+        ]);
+        l.request_approach("bay", from, "stone", Vec2::ZERO, R, land());
+        assert!(wait(&mut l).is_empty());
+    }
+
+    #[test]
+    fn direct_approach_stops_at_the_near_edge_and_tracks_a_rotated_entrance() {
+        let mut l = Layout::default();
+        let house: super::super::Item =
+            serde_json::from_str(r#"{"kind":"house","area":"bay","id":"home","yaw":1.57079633}"#)
+                .unwrap();
+        l.blocks.insert("bay".into(), vec![house.bounds(false)]);
+        l.data.objects.insert(house.id.clone(), house);
+        let front = Vec2::new(5., 0.);
+        l.request_approach("bay", front, "home", Vec2::ZERO, R, land());
+        let direct = l.poll_path().unwrap();
+        assert_eq!(direct.len(), 1);
+        assert!(direct[0].distance(Vec2::new(3.04, 0.)) < 0.01);
+        let back = Vec2::new(-3., 0.);
+        assert!(!l.in_reach("bay", back, "home", Vec2::ZERO));
+        l.request_approach("bay", back, "home", Vec2::ZERO, R, land());
+        let detour = wait(&mut l);
+        let end = *detour.last().unwrap();
+        sweep(&l, back, &detour, end);
+        assert!(end.x > 2.5 && l.in_reach("bay", end, "home", Vec2::ZERO));
     }
 
     #[test]

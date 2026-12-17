@@ -234,8 +234,16 @@ func _reset():
     stage.work_view={"yaw":direction,"pitch":24. if seated else 19.,"distance":6.28 if seated else 6.45}
 
 func _seat():
-    if stage.sit:stage.stand()
-    elif seat and stage.nodes.has(seat):stage.settle(seat)
+    if stage.sit:
+        stage.stand()
+        _seat_view()
+    elif seat and stage.nodes.has(seat):app.approach(seat,_sit_here.bind(seat))
+
+func _sit_here(id:String):
+    stage.settle(id)
+    _seat_view()
+
+func _seat_view():
     _choose_desk()
     _reset()
     stage.snap_view()
@@ -284,7 +292,7 @@ func _input_view(event:InputEvent):
             elif drag_at.distance_to(event.position)<6.:
                 drag_at=Vector2.INF
                 var id=_pick(event.position)
-                if id:app.use(id)
+                if id:app.use_world(id)
         elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
             profile.distance=clampf(profile.distance*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else .89),3.15,18.)
         elif event.pressed and event.button_index==MOUSE_BUTTON_MIDDLE:_reset()

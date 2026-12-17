@@ -172,6 +172,7 @@ func restart():
     var at=game.stage.camera.unproject_position(game.stage.nodes[pin].to_global(Vector3(0,.25,0)))
     check(game.stage.pick(at)==pin,"Pick the restored marker through the world")
     await hit(at)
+    await wait_for_walk()
     await settle(.52)
     check(game.mode=="editor" and db.active==key,"Clicking the desk marker switches corner and opens Workbench")
     if game.mode!="editor":await done();return

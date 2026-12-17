@@ -116,6 +116,7 @@ func parallel():
     var chosen = a if a.badge.is_visible_in_tree() else b
     if chosen.badge.is_visible_in_tree():
         await click(chosen.badge)
+        await wait_for_walk()
         await advance(.21)
         check(game.mode=="codex" and db.active==chosen.project and db.project().chat==chosen.chat,"Pressing a moving nameplate opens exactly that conversation")
         game.close_all()
@@ -249,6 +250,7 @@ func travel():
     await photo("approach")
     print("KEY distance=",position_of(worker).distance_to(db.player)," near=",stage.nearby()," focus=",game.focus_id," other hover=",game.mouse_id!=""," goal=",crew.by_visitor[worker].goal)
     await keyboard(KEY_E)
+    await wait_for_walk()
     await advance(.21)
     if game.mode!="pip_activity": print("KEY mode=",game.mode)
     check(game.mode=="pip_activity" and chat.activity.ticket=="walk","Press E to talk to the worker at your shoulder")

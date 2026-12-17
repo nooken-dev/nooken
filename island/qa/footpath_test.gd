@@ -96,7 +96,9 @@ func _interaction():
     var gate: Vector2 = stage.camera.unproject_position(stage.boxes.swing.center)
     check(stage.pick(gate)=="swing", "Gate is under the pointer")
     await hit(gate)
-    check(not path.active and db.objects.swing.open, "Immediate object activation still wins")
+    check(path.approaching() and not db.objects.swing.open, "Selecting the gate replaces the ground route without opening it remotely")
+    await wait_for_walk()
+    check(db.objects.swing.open and db.player.distance_to(Vector2(0,1)) < 1.4, "Reach the gate before opening it")
     await create_timer(.39).timeout
     if db.objects.swing.open:
         stage.toggle("swing")

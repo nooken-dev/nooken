@@ -64,6 +64,7 @@ func drag(a:Vector2,b:Vector2):
 
 func finish():
     await button(tip,false)
+    await wait_for_walk()
     await create_timer(.18).timeout
 
 func title(name:String):
@@ -141,8 +142,11 @@ func exercise():
     var nearby=c._aim(drift)
     check(nearby.get("target")=="deck" and nearby.get("patch",{})!=c.preview.patch,"A few pixels change the snapped projection but stay on the table")
     await button(drift,false)
+    await wait_for_walk()
     await create_timer(.18).timeout
     check(db.objects.gift_code==expected and db.objects.gift_code.on=="deck" and not game.mode,"Drop uses the displayed rotated pose")
+    var placed:Vector3=db.world_transform(expected).origin
+    check(db.player.distance_to(Vector2(placed.x,placed.z))<=1.28,"Walk within reach of the exact tabletop position")
     if failures:await done();return
     var mark=db.revision
     await drag(pixel("gift_code"),pixel("telly"))
@@ -173,6 +177,7 @@ func exercise():
     check(db.revision==mark and db.objects.gift_code==expected,"A long unrendered movement never drops on a stale preview")
     await drag(pixel("gift_code"),empty)
     await button(tip+Vector2(-5,2),false)
+    await wait_for_walk()
     await create_timer(.18).timeout
     check(db.objects.gift_code==last_ground,"Small release drift lands on the displayed ground tile")
     check(db.revision==mark+1 and not db.objects.gift_code.on and not db.objects.gift_code.holder and is_zero_approx(db.objects.gift_code.y),"Place directly on the ground")

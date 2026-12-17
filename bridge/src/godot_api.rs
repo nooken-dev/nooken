@@ -132,6 +132,38 @@ impl IslandBridge {
         );
     }
     #[func]
+    fn in_reach(&self, area: GString, from: Vector2, id: GString, point: Vector2) -> bool {
+        self.land.in_reach(
+            &area.to_string(),
+            glam::Vec2::new(from.x, from.y),
+            &id.to_string(),
+            glam::Vec2::new(point.x, point.y),
+        )
+    }
+    #[func]
+    fn request_approach(
+        &mut self,
+        area: GString,
+        from: Vector2,
+        id: GString,
+        point: Vector2,
+        radius: f32,
+        coast: PackedVector2Array,
+    ) {
+        self.land.request_approach(
+            &area.to_string(),
+            glam::Vec2::new(from.x, from.y),
+            &id.to_string(),
+            glam::Vec2::new(point.x, point.y),
+            radius,
+            coast
+                .as_slice()
+                .iter()
+                .map(|p| glam::Vec2::new(p.x, p.y))
+                .collect(),
+        );
+    }
+    #[func]
     fn poll_path(&mut self) -> Variant {
         let Some(path) = self.land.poll_path() else {
             return Variant::nil();

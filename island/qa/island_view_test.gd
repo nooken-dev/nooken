@@ -52,6 +52,7 @@ func exercise():
     await Native.save(game,desk,"workbench.png",OUT+"island_look.png")
     check(island.active_desk=="shore" and island.seat=="shore_seat","Closest workstation found for this corner")
     await click(island.seat_button)
+    await wait_for_walk()
     await pause(.68)
     check(stage.sit=="shore_seat" and stage.desk_keys=="shore_keys","Work from the seat with actual keyboard")
     await click(island.mirror)
