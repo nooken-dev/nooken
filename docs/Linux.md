@@ -18,6 +18,15 @@ To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/insta
 
 On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
+## Wi-Fi and Bluetooth
+
+Open **Settings → Wi-Fi & Bluetooth** or select the Wi-Fi symbol on the phone. The Linux player reads the current state when you open a tab. Choose **Scan** to update the list. Scanning and connection requests run in the background.
+
+- **Wi-Fi** uses NetworkManager with `nmcli` on a managed Wi-Fi interface, or standalone iwd with `busctl` and libsystemd. The player prefers a connected interface. Select **Connect** to join a network or reuse its saved profile. Configure new enterprise and WEP profiles with the system tools first. The system manages saved passwords. The game keeps passwords out of island saves, command arguments and logs.
+- **Bluetooth** uses BlueZ and `bluetoothctl` from `bluez-utils` on Arch. Put the accessory in pairing mode, scan, check its address and choose **Pair**. Select **Connect** if it stays disconnected. Devices that need a PIN or a code comparison may require the system’s pairing agent. The player uses the default controller.
+
+These controls use the signed-in user’s permissions. Turning off a radio, disconnecting or forgetting a connection can also interrupt remote sessions and input devices. WSLg uses the host’s Wi-Fi and Bluetooth settings.
+
 ## Working with windows
 
 [Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. The four-square button on the island and in the dock opens Launcher by mouse.

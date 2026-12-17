@@ -6,7 +6,7 @@ const Art = preload("res://options/guide_icons.gd")
 const CHAPTERS := [
     {
         "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
-        "tip": "Click on empty ground to walk there. Click a cottage door to go inside or leave.",
+        "tip": "You’re Kitt, the bay’s courier. Click the ground to walk or a cottage door to enter or leave.",
         "action": ["Open phone", "phone"],
         "also": ["Find a prop", "search"],
         "keys": [

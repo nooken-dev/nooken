@@ -22,6 +22,7 @@ var app
 var db
 var ui
 var wardrobe := preload("res://options/wardrobe.gd").new()
+var connections := preload("res://options/connections.gd").new()
 var photo := preload("res://options/photo.gd").new()
 var _fps: PanelContainer
 var _reading: Label
@@ -43,8 +44,10 @@ func setup(controller) -> void:
     if supports_themes(): set_theme_index(theme_index())
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
-        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail
+        "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
+        "connections": connections.draw
     })
+    connections.setup(app)
     add_child(photo)
     photo.setup(app)
     app.screen_change.connect(_changing_page)
@@ -75,6 +78,8 @@ func _tick(delta: float) -> void:
 
 
 func _changing_page(previous: String, next: String) -> void:
+    if previous == "connections":
+        connections.leave()
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
     if previous in ["settings","sound_detail"]:
@@ -94,7 +99,9 @@ func _input(event: InputEvent) -> void:
         return
     if is_instance_valid(app.file_picker) and app.file_picker.visible:
         return
-    if event.keycode == KEY_F11 and app.mode != "browser":
+    if event.keycode == KEY_ESCAPE and app.mode == "connections" and connections.cancel_prompt():
+        app.consume()
+    elif event.keycode == KEY_F11 and app.mode != "browser":
         _toggle("fullscreen")
         app.consume()
     elif app.mode == "help" and event.keycode in [KEY_LEFT, KEY_RIGHT]:
@@ -123,6 +130,8 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
     U.trim(U.txt(text, subtitle, 17, U.SOFT, 730))
     if badge == "style" and app.pages.has("patterns"):
         U.button(header, "Patterns", app.open.bind("patterns"), U.MINT, U.PINE, "paint", 42, 12, 16, 17)
+    if app.mode == "settings":
+        U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
     U.round_btn(header, "close", "Close", app.close_all, 43, U.FOG).name = "CloseOptions"
     panel.modulate.a = 0.
     panel.create_tween().tween_property(panel, "modulate:a", 1., .145)
@@ -428,7 +437,7 @@ func _chapter(index: int) -> void:
 
 
 func style(_args: Dictionary) -> void:
-    var body := _page("Outfits", "Turn your character to see each detail.", "style", 958, 619)
+    var body := _page("Kitt’s outfits", "Choose a look for the bay’s courier.", "style", 958, 619)
     wardrobe.draw(app, body)
 
 
