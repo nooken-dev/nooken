@@ -18,6 +18,11 @@
 #include "Widgets/Text/STextBlock.h"
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
+#elif PLATFORM_LINUX
+#include "Rendering/DrawElements.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
 #endif
 
 namespace Bay
@@ -29,6 +34,114 @@ namespace
 using FGameWindowHandle = HWND;
 #else
 using FGameWindowHandle = void*;
+
+// WSLg has no server-side decorations and the engine's SDL build omits
+// libdecor. A Slate title zone lets SDL issue the native Wayland move
+// request with the press serial, without guessing the host window position.
+constexpr float CaptionHeight = 32.f;
+
+class SBayTitle final : public SBorder
+{
+public:
+    EWindowZone::Type GetWindowZoneOverride() const override { return EWindowZone::TitleBar; }
+};
+
+enum class ECaptionButton
+{
+    Minimize,
+    Maximize,
+    Close
+};
+
+class SBayCaptionButton final : public SButton
+{
+public:
+    SLATE_BEGIN_ARGS(SBayCaptionButton) {}
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments&, TWeakPtr<SWindow> InWindow, ECaptionButton InAction)
+    {
+        Window = InWindow;
+        Control = InAction;
+        SButton::Construct(SButton::FArguments()
+                               .IsFocusable(false)
+                               .ButtonStyle(FCoreStyle::Get(), "NoBorder")
+                               .OnClicked(this, &SBayCaptionButton::Activate));
+    }
+
+    FVector2D ComputeDesiredSize(float) const override { return {46., CaptionHeight}; }
+
+    int32 OnPaint(const FPaintArgs&, const FGeometry& Area, const FSlateRect&, FSlateWindowElementList& Out,
+                  int32 Layer, const FWidgetStyle&, bool) const override
+    {
+        const auto Geometry = Area.ToPaintGeometry();
+        if (IsHovered())
+            FSlateDrawElement::MakeBox(Out, Layer, Geometry, FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")),
+                                       ESlateDrawEffect::None, Control == ECaptionButton::Close ? Dye(TEXT("cb4548"))
+                                                                                                : Dye(TEXT("326766")));
+        auto Stroke = [&](TArray<FVector2f> Points) {
+            FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry, MoveTemp(Points), ESlateDrawEffect::None,
+                                         FLinearColor::White, true, 1.35f);
+        };
+        const auto Win = Window.Pin();
+        if (Control == ECaptionButton::Close)
+        {
+            Stroke({{18, 11}, {28, 21}});
+            Stroke({{18, 21}, {28, 11}});
+        }
+        else if (Control == ECaptionButton::Minimize)
+            Stroke({{17, 19}, {29, 19}});
+        else if (Win && Win->IsWindowMaximized())
+        {
+            Stroke({{20, 13}, {20, 10}, {29, 10}, {29, 19}, {26, 19}});
+            Stroke({{17, 13}, {26, 13}, {26, 22}, {17, 22}, {17, 13}});
+        }
+        else
+            Stroke({{18, 11}, {28, 11}, {28, 21}, {18, 21}, {18, 11}});
+        return Layer + 1;
+    }
+
+private:
+    TWeakPtr<SWindow> Window;
+    ECaptionButton Control;
+    FReply Activate()
+    {
+        const auto Win = Window.Pin();
+        if (!Win || !Win->GetNativeWindow()) return FReply::Handled();
+        if (Control == ECaptionButton::Close)
+            Win->RequestDestroyWindow();
+        else if (Control == ECaptionButton::Minimize)
+            Win->Minimize();
+        else if (Win->IsWindowMaximized())
+            Win->Restore();
+        else
+            Win->Maximize();
+        return FReply::Handled();
+    }
+};
+
+TSharedRef<SWidget> MakeCaption(TWeakPtr<SWindow> Window)
+{
+    const auto* White = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
+    auto Title = SNew(SBayTitle)
+                     .Padding(FMargin(14.f, 0.f))
+                     .VAlign(VAlign_Center)
+                     .BorderImage(White)
+                     .BorderBackgroundColor(FLinearColor::Transparent)
+                         [SNew(STextBlock)
+                              .Visibility(EVisibility::HitTestInvisible)
+                              .Text(FText::FromString(TEXT("Puffin Bay")))
+                              .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 10))
+                              .ColorAndOpacity(FLinearColor::White)];
+    auto Row = SNew(SHorizontalBox);
+    Row->AddSlot().FillWidth(1.f)[Title];
+    for (const auto Button : {ECaptionButton::Minimize, ECaptionButton::Maximize, ECaptionButton::Close})
+        Row->AddSlot().AutoWidth()[SNew(SBayCaptionButton, Window, Button)];
+    return SNew(SBox).HeightOverride(CaptionHeight)[SNew(SBorder)
+                                                       .BorderImage(White)
+                                                       .BorderBackgroundColor(Dye(TEXT("153f40")))
+                                                       .Padding(0.f)[Row]];
+}
 #endif
 
 // Same record as the original game: monitor slot, fraction of free space on
@@ -90,6 +203,16 @@ struct FIsland::FWindowState
     TWeakObjectPtr<UGameViewportClient> Viewport;
     TWeakPtr<SWindow> Window;
     TSharedPtr<SWidget> DropTarget;
+#if PLATFORM_LINUX
+    TSharedPtr<SWidget> Caption;
+    void UpdateCaption(FIsland& Game, const TSharedPtr<SWindow>& Win)
+    {
+        if (!Caption) return;
+        Caption->SetVisibility(Fullscreen ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible);
+        const float Scale = FSlateApplication::Get().GetApplicationScale() * Win->GetDPIScaleFactor();
+        Game.CaptionPixels = Fullscreen ? 0 : FMath::RoundToInt(CaptionHeight * Scale);
+    }
+#endif
     Obj Layout;
     FGameWindowHandle Handle = nullptr;
     double NextCheck = 0.;
@@ -240,7 +363,7 @@ struct FIsland::FWindowState
         if (Files.Num() != 1 || Holder != TEXT("bag") || !Game.Panel.IsEmpty()) return;
         for (const Button& B : Game.Buttons)
             if (B.Box.IsInside(Position)) return;
-        if (!Game.PC->DeprojectScreenPositionToWorld(Position.X, Position.Y, Origin, Direction) || Direction.Z >= -.001)
+        if (!Game.ProjectRay(Position.X, Position.Y, Origin, Direction) || Direction.Z >= -.001)
             return;
         // Keep the ray and support at release, independent of later camera or
         // object movement while the service is copying and decoding the file.
@@ -339,8 +462,9 @@ public:
         const FVector2f Size = Geometry.GetLocalSize();
         const FIntPoint Pixels = Viewport->Viewport->GetSizeXY();
         if (Size.X <= 0.f || Size.Y <= 0.f) return FReply::Unhandled();
-        Game->WindowState->Accept(*Game, Operation->GetFiles(),
-                                  Point(Local.X * Pixels.X / Size.X, Local.Y * Pixels.Y / Size.Y));
+        const Point AtPixel(Local.X * Pixels.X / Size.X, Local.Y * Pixels.Y / Size.Y - Game->CaptionPixels);
+        if (AtPixel.Y < 0.) return FReply::Unhandled();
+        Game->WindowState->Accept(*Game, Operation->GetFiles(), AtPixel);
         return FReply::Handled();
     }
 
@@ -394,6 +518,14 @@ void FIsland::InitWindow()
         Settings->SetObjectField(TEXT("window_layout"), WindowState->Layout);
     }
     WindowState->Fullscreen = Win->GetWindowMode() != EWindowMode::Windowed;
+#if PLATFORM_LINUX
+    if (FParse::Param(FCommandLine::Get(), TEXT("BayWaylandFrame")) && Win->HasOverlay())
+    {
+        WindowState->Caption = MakeCaption(WindowState->Window);
+        Win->AddOverlaySlot().VAlign(VAlign_Top)[WindowState->Caption.ToSharedRef()];
+        WindowState->UpdateCaption(*this, Win);
+    }
+#endif
     if (!WindowState->Fullscreen)
     {
         WindowState->Restore();
@@ -457,6 +589,9 @@ void FIsland::PollWindow()
         }
         else if (!Full)
             StateRef.Remember();
+#if PLATFORM_LINUX
+        StateRef.UpdateCaption(*this, Win);
+#endif
     }
     auto& Slate = FSlateApplication::Get();
     const bool Drag = Slate.IsDragDropping() && CanDrop(*this) && StateRef.Files.IsEmpty() && StateRef.Folder.IsEmpty();
@@ -483,8 +618,13 @@ void FIsland::CloseWindow()
 {
 #if PLATFORM_WINDOWS || PLATFORM_LINUX
     if (!WindowState) return;
+    CaptionPixels = 0;
     if (FSlateApplication::IsInitialized())
     {
+#if PLATFORM_LINUX
+        if (auto Win = WindowState->Window.Pin(); Win && WindowState->Caption)
+            Win->RemoveOverlaySlot(WindowState->Caption.ToSharedRef());
+#endif
         WindowState->Remember();
         if (auto* Viewport = WindowState->Viewport.Get(); Viewport && WindowState->DropTarget)
             Viewport->RemoveViewportWidgetContent(WindowState->DropTarget.ToSharedRef());

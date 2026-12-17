@@ -421,6 +421,13 @@ struct FIsland
     bool DrawStudio(UCanvas* Canvas, double Left, double Top, double Scale);
     void CloseStudio(const FString& Next);
     bool VerifyStudio();
+    // Island coordinates start below the Wayland window caption. The
+    // camera and Unreal viewport still address the full render target.
+    int CaptionPixels = 0;
+    void ClientSize(int& Width, int& HeightPixels) const;
+    bool ProjectPoint(const FVector& WorldPoint, Point& Pixel) const;
+    bool ProjectRay(double X, double Y, FVector& Origin, FVector& Direction) const;
+    bool UpdatePointer();
     void Aim();
     void Input(double Dt);
     void Tick(double Dt);

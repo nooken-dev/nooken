@@ -327,7 +327,7 @@ static void FocusFilter(FIsland& G, bool Destination)
     // The field is a real Slate edit control for selection, paste and IME.
     // Convert from the canvas' physical coordinates to the viewport's units.
     FIntPoint Size;
-    G.PC->GetViewportSize(Size.X, Size.Y);
+    G.ClientSize(Size.X, Size.Y);
     const auto Surface = Viewport->GetGameViewportWidget();
     const double Ratio = Surface && Size.X > 0 ? Surface->GetCachedGeometry().GetLocalSize().X / Size.X : 1.;
     const double Height = Box.GetSize().Y * Ratio;

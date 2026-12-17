@@ -7,8 +7,8 @@ repo="$(dirname "$PWD")"
 cache="$HOME/.cache/puffin/unreal"
 engine="${UE_5_9_ROOT:-$HOME/.local/opt/UnrealEngine-5.9.0}/Engine"
 case "${1:-}" in
-  --build|--verify|--test-wayland|--measure-wayland|--measure|--package|--editor|'') mode=${1:-} ;;
-  *) echo 'Usage: bash unreal/RunLinux.sh [--build|--verify|--test-wayland|--measure-wayland|--measure|--package|--editor]' >&2; exit 2 ;;
+  --build|--verify|--test-window|--test-wayland|--measure-wayland|--measure|--package|--editor|'') mode=${1:-} ;;
+  *) echo 'Usage: bash unreal/RunLinux.sh [--build|--verify|--test-window|--test-wayland|--measure-wayland|--measure|--package|--editor]' >&2; exit 2 ;;
 esac
 for dir in "$repo" "$engine" "$HOME"; do
   if [[ ! -d "$dir" || "$(realpath "$dir")" == /mnt/[a-z]/* || "$(stat -f -c %T "$dir")" == 9p ]]; then
@@ -25,7 +25,8 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/sbin:/usr/local/bin:/u
 export PUFFIN_COMPOSITOR_LIBRARY="$cache/compositor/libpuffin_wayland.so"
 export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$HOME}" GTK_USE_PORTAL=0 NO_CHROME_XDG_PORTAL_FILE_DIALOG=1
 mkdir -p "$cache" Binaries/Linux
-opts=(-vulkan -sm5 -nosplash -nop4 -NoLiveCoding -ddc=PuffinBay -windowed -ResX=1600 -ResY=960 -NoScreenMessages -trace=none
+height=960
+opts=(-vulkan -sm5 -nosplash -nop4 -NoLiveCoding -ddc=PuffinBay -windowed -ResX=1600 -NoScreenMessages -trace=none
   '-ini:EditorSettings:[/Script/UnrealEd.CrashReportsPrivacySettings]:bSendUnattendedBugReports=False')
 engine_opts='-ini:Engine:[CrashReportClient]:bAgreeToCrashUpload=False'
 if [[ -e /dev/dxg && -z ${VK_DRIVER_FILES:-} ]]; then
@@ -48,7 +49,13 @@ if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
   source "$repo/linux/unreal-refresh.sh"
   export SDL_VIDEO_DRIVER=wayland SDL_VIDEODRIVER=wayland
   opts+=(-sdlvideodriver=wayland)
+  if [[ -d /mnt/wslg && "$mode" != --measure && "$mode" != --verify ]]; then
+    # Keep the original client height below the WSLg window controls.
+    opts+=(-BayWaylandFrame)
+    height=992
+  fi
 fi
+opts+=("-ResY=$height")
 if [[ ! -s Content/Bay/Island.json || ! -s Content/Bay/Meshes.bin ]]; then bash Tools/BakeLinux.sh; fi
 if [[ "$mode" == --build || "$mode" == --package || ! -s Binaries/Linux/libUnrealEditor-PuffinBay.so ]]; then
   bash "$repo/linux/unreal-backend.sh" --build
@@ -82,17 +89,24 @@ if [[ -s "$cache/package" && "$mode" != --editor ]]; then
   fi
 fi
 case "$mode" in
-  --verify|--measure|--test-wayland|--measure-wayland)
+  --verify|--measure|--test-window|--test-wayland|--measure-wayland)
     qa=$(mktemp -d "$cache/check.XXXXXXXX")
     echo "Captures and log in $qa"
     opts+=(-nosound -unattended -NoCrashDialog -NoVSync -forceres -stdout -FullStdOutLogOutput "-BayCapture=$qa/Island.png")
     if [[ "$mode" == --measure* ]]; then opts+=(-vulkanpresentmode=1); fi
-    if [[ "$mode" == *-wayland ]]; then
+    if [[ "$mode" == *-wayland || "$mode" == --test-window ]]; then
       mkdir -p "$qa"/{home,empty,config,data,state,cache}
       export HOME="$qa/home" PUFFIN_PROJECT="$qa/empty" PUFFIN_WORKSPACE_QA="$qa"
       export XDG_CONFIG_HOME="$qa/config" XDG_DATA_HOME="$qa/data" XDG_CACHE_HOME="$qa/cache" XDG_STATE_HOME="$qa/state"
       export GSETTINGS_BACKEND=keyfile
       unset DBUS_SESSION_BUS_ADDRESS DBUS_STARTER_ADDRESS DBUS_STARTER_BUS_TYPE
+      if [[ "$mode" == --test-window ]]; then
+        # Real viewport and mouse. The Windows test drives the matching
+        # WSLg window from outside Unreal, with no injected game events.
+        [[ ${2:-} =~ ^host-[a-f0-9]{16}$ ]] || { echo 'Use UnrealWayland.cmd --test-window' >&2; exit 2; }
+        exec "${game[@]}" "${opts[@]}" "-UserDir=$qa/local" "-abslog=$qa/game.log" \
+          "-ini:Game:[/Script/EngineSettings.GeneralProjectSettings]:ProjectDebugTitleInfo=$2"
+      fi
       opts+=(-BayWaylandTest)
       if [[ "$mode" == --measure-wayland ]]; then opts+=(-BayWaylandMeasure); fi
     elif [[ "$mode" == --measure ]]; then

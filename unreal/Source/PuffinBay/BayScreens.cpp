@@ -504,7 +504,7 @@ void FIsland::DesktopInput()
     }
     if (WindowKeys()) return;
     int W = 0, H = 0;
-    PC->GetViewportSize(W, H);
+    ClientSize(W, H);
     if (W <= 0 || H <= 64) return;
     auto Down = [this](const FKey& Key) { return PC->IsInputKeyDown(Key); };
     auto Press = [this](const FKey& Key) { return PC->WasInputKeyJustPressed(Key); };
@@ -512,9 +512,7 @@ void FIsland::DesktopInput()
     const bool Shift = Down(EKeys::LeftShift) || Down(EKeys::RightShift);
     const bool Ctrl = Down(EKeys::LeftControl) || Down(EKeys::RightControl);
     const bool Alt = Down(EKeys::LeftAlt) || Down(EKeys::RightAlt);
-    float X = 0.f, Y = 0.f;
-    const bool Pointing = WaylandTest || PC->GetMousePosition(X, Y);
-    if (Pointing && !WaylandTest) Mouse = Point(X, Y);
+    const bool Pointing = UpdatePointer();
     FIntPoint Pixel(-1, -1);
     if (SpatialFocus != Focused && FlatInput({double(W), double(H)}, Pixel, Pointing)) return;
     // A press may have switched the keyboard seat. Read the active slot

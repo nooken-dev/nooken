@@ -9,7 +9,7 @@ namespace Bay
 List FIsland::AppRect() const
 {
     int W = 0, H = 0;
-    PC->GetViewportSize(W, H);
+    ClientSize(W, H);
     const int Top = App == TEXT("web") && WebTheater ? 0 : 64;
     return Rows({0, Top, FMath::Max(SplitView ? W / 2 : W, 1), FMath::Max(H - Top, 1)});
 }
@@ -17,7 +17,7 @@ List FIsland::AppRect() const
 List FIsland::EditorRect() const
 {
     int W = 0, H = 0;
-    PC->GetViewportSize(W, H);
+    ClientSize(W, H);
     const int Top = WebTheater ? 0 : 64;
     return Rows({W / 2, Top, FMath::Max(W - W / 2, 1), FMath::Max(H - Top, 1)});
 }
@@ -528,7 +528,7 @@ void FIsland::Poll()
         if (!App.IsEmpty() && !Entry)
         {
             FIntPoint Size;
-            PC->GetViewportSize(Size.X, Size.Y);
+            ClientSize(Size.X, Size.Y);
             const bool Resize = Size != AppSize;
             AppSize = Size;
             const FString Source = App;
