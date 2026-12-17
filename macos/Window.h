@@ -1,4 +1,5 @@
 #import <Cocoa/Cocoa.h>
+#import "VirtualDisplay.h"
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 
@@ -45,6 +46,10 @@
 
 @interface PBFeed : NSObject <SCStreamOutput, SCStreamDelegate>
 @property(nonatomic, strong) PBWindow *target;
+@property(nonatomic, strong) PBVirtualDisplay *appDisplay;
+@property(nonatomic, strong) id appWindow;
+@property(nonatomic) CGRect returnFrame;
+@property(nonatomic) BOOL movedToDisplay;
 @property(nonatomic, strong) SCStream *stream;
 @property(nonatomic, copy) NSString *failure;
 @property(nonatomic) CGSize pointSize;
@@ -71,6 +76,8 @@
 @end
 
 @interface PBFeed (Input)
+- (NSString *)moveToDisplay:(PBVirtualDisplay *)display;
+- (void)returnToMac;
 - (BOOL)selectWindow;
 - (void)releaseInput;
 - (void)leavePointer;

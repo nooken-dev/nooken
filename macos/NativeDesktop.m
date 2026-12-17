@@ -85,6 +85,8 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
     BOOL _scanning;
     BOOL _firstView;
     BOOL _inPanel;
+    BOOL _presenting;
+    NSApplicationPresentationOptions _savedPresentation;
     NSArray<PBDesktopItem *> *_items;
     NSArray<PBDesktopItem *> *_windows;
     NSRunningApplication *_chrome;
@@ -114,6 +116,19 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
     [_window makeKeyAndOrderFront:nil];
 }
 
+// A display-sized window still sits under the menu bar and Dock. Request
+// presentation only while the game is foreground, leaving Cmd-Tab enabled.
+- (void)presentGame:(BOOL)enabled {
+    if (enabled == _presenting) return;
+    if (enabled) {
+        _savedPresentation = NSApp.presentationOptions;
+        NSApp.presentationOptions = NSApplicationPresentationHideMenuBar | NSApplicationPresentationHideDock;
+    } else {
+        NSApp.presentationOptions = _savedPresentation;
+    }
+    _presenting = enabled;
+}
+
 // The borderless island shares the current Space with regular windows.
 // Let the player see the island on first launch. After the first handoff
 // the island stays underneath apps, even when the player clicks the ground.
@@ -121,6 +136,7 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
 - (NSDictionary *)sync:(NSInteger)mode {
     if (!_window) _window = NSApp.mainWindow ?: NSApp.keyWindow;
     if (!NSApp.active) _firstView = NO;
+    [self presentGame:mode >= 0 && NSApp.active && _window && !_window.miniaturized];
     NSWindowLevel level = mode < 0 || (NSApp.active && (mode > 0 || _requested || _firstView))
         ? NSNormalWindowLevel : NSNormalWindowLevel-1;
     if (_window && _window.level != level) _window.level = level;
@@ -138,11 +154,15 @@ static BOOL placeWindow(AXUIElementRef window, NSInteger placement, CGRect area)
 - (NSDictionary *)diagnostic:(BOOL)openPicker {
     if (openPicker) [_button.button performClick:nil];
     NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
-    return @{@"level":@(_window.level),@"ready":@(_window != nil),@"menu":@(_button.button != nil),
+    NSApplicationPresentationOptions flags = NSApp.currentSystemPresentationOptions;
+    return @{@"dock_hidden":@((flags & NSApplicationPresentationHideDock) != 0),
+             @"menu_hidden":@((flags & NSApplicationPresentationHideMenuBar) != 0),
+             @"level":@(_window.level),@"ready":@(_window != nil),@"menu":@(_button.button != nil),
         @"front":front.bundleIdentifier ?: @"",@"front_pid":@(front.processIdentifier)};
 }
 
 - (void)shutdown {
+    [self presentGame:NO];
     _stopped = YES;
     _generation++;
     if (_button) [NSStatusBar.systemStatusBar removeStatusItem:_button];

@@ -57,6 +57,21 @@ static void requestScreen(void) {
         }];
 }
 
+static void introduceVirtualApps(void) {
+    NSUserDefaults *settings = NSUserDefaults.standardUserDefaults;
+    if ([settings boolForKey:@"PBVirtualDisplayExplained"]) return;
+    [settings setBool:YES forKey:@"PBVirtualDisplayExplained"];
+    if (CGPreflightScreenCaptureAccess() && AXIsProcessTrusted()) return;
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = @"Open Mac apps inside Puffin Bay?";
+    alert.informativeText = @"Puffin Bay moves selected windows to a temporary virtual display. Accessibility moves and controls them. Screen & System Audio Recording lets the game show them. No audio is captured. You can also choose Mac desktop in F8 without granting access.";
+    [alert addButtonWithTitle:@"Request Access"];
+    [alert addButtonWithTitle:@"Later"];
+    if ([alert runModal] != NSAlertFirstButtonReturn) return;
+    if (!CGPreflightScreenCaptureAccess()) requestScreen();
+    if (!AXIsProcessTrusted()) requestControl();
+}
+
 @implementation PBSession {
     NSMutableDictionary<NSNumber *,PBWindow *> *_windows;
     NSMutableDictionary<NSString *,NSURL *> *_apps;
@@ -76,6 +91,8 @@ static void requestScreen(void) {
     PBChrome *_chrome;
     BOOL _openingChrome;
     PBMacDesktop *_desktop;
+    __weak PBVirtualDisplay *_appDisplay;
+    PBVirtualDisplay *_preparingDisplay;
 }
 
 - (instancetype)init {
@@ -99,7 +116,7 @@ static void requestScreen(void) {
 - (void)updateCompositing {
     BOOL live = NO;
     for (PBFeed *feed in _feeds.allValues) {
-        if (feed.stream && !feed.closed && !feed.failure && !feed.paused) { live = YES; break; }
+        if (!feed.appDisplay && feed.stream && !feed.closed && !feed.failure && !feed.paused) { live = YES; break; }
     }
     if (!live) {
         if (fabs(_compositeWindow.alphaValue-.999) < .0001) _compositeWindow.alphaValue = 1.;
@@ -121,6 +138,7 @@ static void requestScreen(void) {
 
 - (void)shutdown {
     _stopped = YES;
+    _preparingDisplay = nil;
     [_desktop shutdown];
     _desktop = nil;
     [self blur];
@@ -155,6 +173,12 @@ static void requestScreen(void) {
     for (NSNumber *key in _feeds) {
         PBFeed *f = _feeds[key];
         if (f.closed) continue;
+        if (f.failure || (f.appDisplay && CGRectIsEmpty(f.appDisplay.bounds))) {
+            if (!f.failure) f.failure = @"The app display disconnected. Reopen the app from F8.";
+            if (_active == key.integerValue) [self blur];
+            [f stop];
+            continue;
+        }
         if (!f.target.valid || _windows[@(f.target.source.windowID)] != f.target) {
             f.closed = YES;
             [f stop];
@@ -356,6 +380,10 @@ static void requestScreen(void) {
 
 - (NSDictionary *)command:(NSString *)action slot:(NSNumber *)slot argument:(NSString *)arg {
     if ([action isEqual:@"shutdown"]) { [self shutdown]; return @{}; }
+    if ([action isEqual:@"virtual_intro"]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ introduceVirtualApps(); });
+        return @{};
+    }
     if ([action isEqual:@"native_sync"]) {
         if (!_desktop) _desktop = [PBMacDesktop new];
         return [_desktop sync:slot.integerValue];
@@ -380,6 +408,27 @@ static void requestScreen(void) {
     if ([action isEqual:@"cancel_launch"]) { [self cancel]; return @{}; }
     if ([action isEqual:@"launch_status"]) return [self poll];
     if ([action isEqual:@"metrics"] || [action isEqual:@"end_metrics"]) return @{};
+    if ([action isEqual:@"prepare_display"]) {
+        if (![_appDisplay ready]) {
+            if (!_appDisplay) {
+                _preparingDisplay = [PBVirtualDisplay create];
+                _appDisplay = _preparingDisplay;
+                if (!_appDisplay) return problem(@"Cannot create an app display on this version of macOS.");
+            }
+            return @{@"pending":@YES};
+        }
+        return @{@"pending":@NO};
+    }
+    if ([action isEqual:@"cancel_display"]) {
+        _preparingDisplay = nil;
+        return @{};
+    }
+    if ([action isEqual:@"virtual_display"] && [NSProcessInfo.processInfo.arguments containsObject:@"--verify-mac-window"]) {
+        CGDirectDisplayID ids[32];
+        uint32_t count = 0;
+        CGGetActiveDisplayList(32,ids,&count);
+        return @{@"screens":@(count),@"main":@(CGMainDisplayID()),@"extra":@(_appDisplay.identifier)};
+    }
     if ([action isEqual:@"permissions"]) {
         if ([arg isEqual:@"screen"]) dispatch_async(dispatch_get_main_queue(), ^{ requestScreen(); });
         if ([arg isEqual:@"control"]) dispatch_async(dispatch_get_main_queue(), ^{ requestControl(); openPrivacy(NO); });
@@ -428,9 +477,14 @@ static void requestScreen(void) {
         if (!selected.valid || !selected.source.isOnScreen) return problem(@"Refresh and choose a visible window.");
         for (PBFeed *other in _feeds.allValues)
             if (other != feed && other.target == selected) return problem(@"Already connected to another screen.");
-        if (_active == slot.integerValue) [self blur];
+        if (feed.target == selected && feed.stream && !feed.closed && !feed.failure)
+            return [feed snapshot:slot];
         PBFeed *replacement = [PBFeed new];
         replacement.target = selected;
+        NSString *failure = [replacement moveToDisplay:_appDisplay];
+        if (failure) return problem(failure);
+        _preparingDisplay = nil;
+        if (_active == slot.integerValue) [self blur];
         [replacement start];
         if (replacement.failure) {
             [replacement stop];
@@ -444,8 +498,13 @@ static void requestScreen(void) {
     if (!feed.target.valid || feed.closed) return problem(@"That window has closed.");
     if ([action isEqual:@"desktop"]) {
         [self blur];
+        AXUIElementRef ax = feed.appWindow ? (AXUIElementRef)CFRetain((__bridge CFTypeRef)feed.appWindow)
+                                           : [feed.target copyElement];
+        [feed stop];
+        [_feeds removeObjectForKey:slot];
+        [self updateCompositing];
+        [NSApp yieldActivationToApplication:feed.target.app];
         [feed.target.app activateWithOptions:0];
-        AXUIElementRef ax = [feed.target copyElement];
         if (ax) { AXUIElementPerformAction(ax,kAXRaiseAction); CFRelease(ax); }
         return @{};
     }

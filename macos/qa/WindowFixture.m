@@ -1,7 +1,7 @@
 #import <Cocoa/Cocoa.h>
 
 // Standalone, disposable client. The test observes the title and color via
-// ScreenCaptureKit. Nothing outside this window is read or modified.
+// ScreenCaptureKit. Only the test windows are touched.
 @interface Probe : NSView
 @property(nonatomic) BOOL clicked;
 @property(nonatomic) BOOL typed;
@@ -80,6 +80,24 @@ int main(void) {
                 fprintf(stderr,"Pointer left selected window\n");
             return event;
         }];
+        if ([NSProcessInfo.processInfo.arguments containsObject:@"--pair"]) {
+            NSWindow *second = [[NSWindow alloc] initWithContentRect:NSMakeRect(570,140,340,238)
+                styleMask:w.styleMask backing:NSBackingStoreBuffered defer:NO];
+            second.title = @"Puffin Bay Companion Check";
+            second.releasedWhenClosed = NO;
+            [second orderFront:nil];
+            NSRect original = second.frame;
+            __block BOOL moved = NO;
+            [[NSNotificationCenter defaultCenter] addObserverForName:NSWindowDidMoveNotification
+                object:second queue:nil usingBlock:^(NSNotification *note) {
+                    NSWindow *win = note.object;
+                    if (moved && NSEqualRects(win.frame,original)) {
+                        fprintf(stderr,"Companion returned to original frame\n");
+                        moved = NO;
+                    }
+                    if ([win.screen.localizedName containsString:@"Puffin Bay"]) moved = YES;
+                }];
+        }
         [w makeFirstResponder:view];
         [w makeKeyAndOrderFront:nil];
         [NSApp activate];

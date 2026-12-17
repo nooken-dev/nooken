@@ -24,6 +24,19 @@ func _mac_toggle():
         await get_tree().process_frame
     await get_tree().create_timer(.8).timeout
 
+func _mac_fills_screen() -> bool:
+    var win := get_window()
+    var state: Dictionary = app.feeds._call("native_check")
+    return app.windows.is_fullscreen() and win.borderless and \
+        win.size == DisplayServer.screen_get_size(win.current_screen) and \
+        win.position == DisplayServer.screen_get_position(win.current_screen) and \
+        state.get("menu_hidden",false) and state.get("dock_hidden",false)
+
+func _mac_restored(windowed: Vector2i) -> bool:
+    var state: Dictionary = app.feeds._call("native_check")
+    return not app.windows.is_fullscreen() and get_window().size == windowed and \
+        not state.get("menu_hidden",true) and not state.get("dock_hidden",true)
+
 # The isolated Chrome page changes a marker at the bottom right with the
 # actual menu. A title change alone cannot show that new pixels arrived.
 func _mac_video_menu(pos: Vector2, show_menu: bool) -> bool:
@@ -152,6 +165,37 @@ func _mac_video_check(pos: Vector2):
     verify(await _mac_video_menu(pos,true),"Video menu opens again on the captured page")
     verify(get_window().has_focus() and feeds.active==0,"Video gestures keep the game focused")
 
+func _mac_pair(token: String):
+    var desk = app.monitors
+    var feeds = app.feeds
+    var companion := ""
+    for row: Dictionary in feeds.windows():
+        if row.get("bundle") == "local.puffinbay.windowfixture" and row.get("pid") == feeds.info(0).pid \
+                and row.get("title") == "Puffin Bay Companion Check":
+            companion = row.token
+            break
+    if companion:
+        desk.open_desktop()
+        desk.controls._bind(companion)
+    var end := Time.get_ticks_msec() + 4200
+    while companion and Time.get_ticks_msec() < end:
+        if feeds.active > 0 and feeds.info(feeds.active).get("on_app_display",false): break
+        await get_tree().create_timer(.1).timeout
+    var second: int = feeds.active
+    verify(second > 0 and feeds.info(second).get("token") == companion and feeds.texture(second) != null
+        and feeds.info(second).get("on_app_display",false) and feeds.info(0).get("on_app_display",false)
+        and feeds.info(0).app_display == feeds.info(second).app_display, "Two windows share the app display")
+    if second <= 0: return
+    desk.open_desktop()
+    desk.controls._bind(token)
+    await get_tree().create_timer(.4).timeout
+    verify(feeds.active == 0 and feeds.info(0).token == token and feeds.texture(second) != null,
+        "Switch to the original window without replacing the second")
+    feeds.release(second)
+    await get_tree().create_timer(.6).timeout
+    verify(feeds.active == 0 and feeds.texture(0) != null and feeds._call("virtual_display").extra == feeds.info(0).app_display,
+        "Detaching a window keeps the other window live")
+
 # The macOS fixture is a separate signed Cocoa application. Never choose
 # personal windows, save the picker contents, or send to a fallback target.
 func mac_window(game):
@@ -162,6 +206,32 @@ func mac_window(game):
     var result: String = app.db.root.path_join("mac-check.json")
     if "--native-desktop" in OS.get_cmdline_user_args():
         await preload("res://core/mac_desktop_check.gd").new().run(self)
+        await _finish_mac(result)
+        return
+    if "--check-virtual-display" in OS.get_cmdline_user_args():
+        # Verify the real display handshake and teardown inside the
+        # packaged Metal game without opening or inspecting any user app.
+        var before: Dictionary = feeds._call("virtual_display")
+        var timeout := Time.get_ticks_msec()+5000
+        var response: Dictionary = feeds._call("prepare_display")
+        while response.get("pending",false) and Time.get_ticks_msec()<timeout:
+            await get_tree().create_timer(.05).timeout
+            response = feeds._call("prepare_display")
+        var current: Dictionary = feeds._call("virtual_display")
+        print("Display setup ", before, " -> ",current," ",response)
+        verify(not response.get("pending",true) and current.screens == before.screens + 1 and
+            current.main == before.main and current.extra != 0, "Game sees a usable independent display")
+        desk.start_mac_desktop()
+        var original := get_window().size
+        await _mac_toggle()
+        verify(_mac_fills_screen(), "F11 covers the whole display and hides the Dock and menu bar")
+        await _mac_toggle()
+        verify(_mac_restored(original), "F11 restores the window and system controls")
+        feeds._call("cancel_display")
+        await get_tree().create_timer(1.).timeout
+        var final: Dictionary = feeds._call("virtual_display")
+        verify(final.screens == before.screens and final.main == before.main and final.extra == 0,
+            "Cancelling display setup restores a single Mac desktop")
         await _finish_mac(result)
         return
     var initial: Dictionary = feeds._call("permissions")
@@ -175,8 +245,9 @@ func mac_window(game):
         await app.shutdown()
         get_tree().quit()
         return
-    desk.prepare_screens()
-    desk.pick_window(0)
+    var displays: Dictionary = feeds._call("virtual_display")
+    desk.start_mac_desktop()
+    desk.open_desktop()
     var args := OS.get_cmdline_user_args()
     if "--youtube-hover" in args:
         await preload("res://core/mac_browser_check.gd").new().run(self)
@@ -212,13 +283,19 @@ func mac_window(game):
             await get_tree().create_timer(.1).timeout
         verify(feeds.texture(0) != null, "Capture a native Mac window")
         var detail: Dictionary = feeds.info(0)
-        print("Mac stream ",detail.get("state","missing")," ",detail.get("capture",{})," ",detail.get("error",""))
+        print("Mac stream ",detail.get("state","missing")," ",detail.get("capture",{})," ",detail.get("error","")," ",desk.controls._message)
         if feeds.texture(0):
             await get_tree().create_timer(.6).timeout
             verify(feeds.active == 0 and get_window().has_focus(), "Focus on the in-game screen")
+            var live: Dictionary = feeds._call("virtual_display")
+            feeds.refresh()
+            print("Mac displays ", displays, " to ",live)
+            verify(live.screens == displays.screens + 1 and live.main == displays.main and
+                live.extra != live.main and live.extra != 0 and feeds.info(0).get("on_app_display",false),
+                "Source window is entirely on the extra display")
             var windowed := get_window().size
             await _mac_toggle()
-            verify(app.windows.is_fullscreen() and get_window().size==DisplayServer.screen_get_size(get_window().current_screen)
+            verify(_mac_fills_screen()
                 and desk.flat.visible and feeds.info(0).get("state")=="live" and feeds.texture(0)!=null,"F11 fills the display and keeps the selected Mac app")
             if not feeds.texture(0):
                 await _mac_toggle()
@@ -252,7 +329,7 @@ func mac_window(game):
                 await RenderingServer.frame_post_draw
                 viewport.get_texture().get_image().save_png(app.db.root.path_join("window.png"))
             if app.windows.is_fullscreen():await _mac_toggle()
-            verify(not app.windows.is_fullscreen() and get_window().size==windowed and desk.flat.visible
+            verify(_mac_restored(windowed) and desk.flat.visible
                 and feeds.texture(0)!=null,"F11 restores the window and keeps the Mac app")
             var flat = desk.flat
             var first: Rect2 = flat.bounds
@@ -279,9 +356,17 @@ func mac_window(game):
             await get_tree().create_timer(.3).timeout
             verify(desk.screens[0].visible and desk.screens[0].video.albedo_texture == feeds.texture(0) and feeds.active==0,
                 "Project the same window onto a 3D screen with keyboard focus")
+            if "--pair" in args:
+                app.set_visor(false)
+                await _mac_pair(fixture)
         desk.leave()
         feeds.release(0)
         verify(feeds.active == -1 and not feeds.texture(0) and not feeds.type_text(0,"ignored"),"Disconnect and drop input")
+        await get_tree().create_timer(1.).timeout
+        var finished: Dictionary = feeds._call("virtual_display")
+        print("Mac displays after release ",finished)
+        verify(finished.screens == displays.screens and finished.main == displays.main and finished.extra == 0,
+            "Last disconnect removes the virtual display")
     await _finish_mac(result)
 
 func _finish_mac(result: String):

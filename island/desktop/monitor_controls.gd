@@ -18,6 +18,8 @@ const MAC_APPS := [
 ]
 var mac := OS.get_name() == "macOS"
 var _native := false
+var _display_request := 0
+var _preparing := false
 var shortcuts: Array = MAC_APPS if mac else WINDOWS_APPS
 var _access: Button
 const Apps = preload("res://desktop/linux_apps.gd")
@@ -56,6 +58,10 @@ func setup(owner_node) -> void:
     root.theme = U.theme()
 
 func clear() -> void:
+    if _preparing:
+        _display_request += 1
+        _preparing = false
+        desk.feeds._call("cancel_display")
     _native = false
     if _waiting:
         _waiting = false
@@ -180,12 +186,12 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var header := U.row(page, 11)
     U.texture(header, U.Art.icon("computer"), 55.)
     var label: String = desk.workspace.title(desk.workspace.computer) if nested else ("Mac screens" if mac else "Desktop screens")
-    if _native: label = "Mac apps"
+    if mac: label = "Mac desktop" if _native else "In-game apps"
     U.trim(U.txt(header,label,21 if nested else 28,U.DARK,960)).tooltip_text = label
     if mac and desk.mac_desktop and desk.layout.pending < 0:
-        var toggle := U.button(header,"VR screens" if _native else "Mac apps",desk.mac_desktop.switch_picker,U.MINT,U.PINE,"",39,10,11,15)
+        var toggle := U.button(header,"In-game apps" if _native else "Mac desktop",desk.mac_desktop.switch_picker,U.MINT,U.PINE,"",39,10,11,15)
         toggle.name = "MacPickerMode"
-        toggle.tooltip_text = "Project a window onto an island screen" if _native else "Switch to native Mac windows"
+        toggle.tooltip_text = "Open apps inside the island" if _native else "Return connected windows to the Mac desktop"
     if nested:
         U.round_btn(header,"find","Find a window or chat across corners    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
         U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),43,U.FOG,U.PINE).name = "PickerCorners"
@@ -210,7 +216,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     show_native = _platform_action(row, 36, U.FOG, U.PINE)
     in_place = U.round_btn(row, "collapse", "Use in the world", desk.focus_screen.bind(desk.selected, false), 36, U.FOG, U.PINE)
     switcher = U.button(row, "Flat", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", 40, 11, 15, 16)
-    stop = U.round_btn(row, "minus" if nested else "stop", "Minimize to dock" if nested else "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
+    stop = U.round_btn(row, "minus" if nested else "stop", "Minimize to dock" if nested else ("Return the window to the Mac" if mac else "Stop capture and keep the app open"), desk.stop, 40, U.FOG, U.PINE)
     if _native:
         for button in [show_native,in_place,switcher,stop]: button.hide()
         desk.mac_desktop.layout_buttons(page)
@@ -229,7 +235,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     scroll = U.scroll(page, 105.)
     list = U.stretch(U.col(scroll, 5))
     var launch := U.row(page, 8)
-    U.stretch(U.txt(launch, "New window" if nested else ("Open on Mac" if mac else "Launch on PC"), 21, U.DARK, 940))
+    U.stretch(U.txt(launch, "New window" if nested else (("Open on Mac" if _native else "Open in game") if mac else "Launch on PC"), 21, U.DARK, 940))
     if nested:
         # Keep the ten shortcuts in two rows, even with Chrome and Files.
         var cycle: String = desk.workspace.keys.hint("cycle","Ctrl + F8")
@@ -459,7 +465,7 @@ func _rows(reset: bool) -> void:
             button.tooltip_text = caption
             button.accessibility_name = caption
         U.trim(U.txt(names, caption, 17, U.INK, 880))
-        var detail := exe
+        var detail := "Open in game" if mac and not _native and item.get("launch",false) else exe
         if item.get("native",false):
             if not item.get("window",false): detail = "Switch to app"
         elif not item.get("launch",false):
@@ -472,7 +478,7 @@ func _rows(reset: bool) -> void:
             elif item.width and item.height: detail += "   ·   %d × %d" % [item.width,item.height]
         U.trim(U.txt(names, detail, 15, U.SOFT, 740))
         if owner_id >= 0 and not active:
-            button.disabled = not nested or owner_id == desk.layout.anchor
+            button.disabled = (not nested and not mac) or (desk.layout.pending >= 0 and owner_id == desk.layout.anchor)
             button.tooltip_text = ("Focus screen %d" if nested else "Stop capture on screen %d before moving this window.") % (owner_id + 1)
             if nested and desk.layout.pending >= 0:
                 button.tooltip_text = "Already on the original screen" if button.disabled else "Move this window here"
@@ -492,7 +498,7 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     if nested:
         desk.workspace.launch(kind,desk.workspace.computer,true,desk.selected)
         return
-    if _waiting:
+    if _waiting or _preparing:
         return
     var request := JSON.stringify({"kind":kind,"url":url}) if mac and url else kind
     var result: Dictionary = desk.feeds.launch(request)
@@ -516,6 +522,7 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     warning("Choose the window when it appears in the list.")
 
 func _bind(token: String) -> void:
+    if _preparing: return
     if _native:
         desk.mac_desktop.open(token)
         return
@@ -531,7 +538,43 @@ func _bind(token: String) -> void:
     if current.get("token", "") == token and current.get("state", "") not in ["closed", "error"]:
         desk.focus_screen(desk.selected)
         return
-    var result: Dictionary = desk.bind_window(desk.selected, token)
+    # Keep connected Mac apps on the virtual display when opening another.
+    # An existing window always returns to its original in-game slot.
+    var slot: int = desk.selected
+    if mac and desk.layout.pending < 0:
+        for id in desk.screens:
+            if desk.assigned(id) and desk.feeds.info(id).get("token") == token:
+                desk.focus_screen(id)
+                return
+        if desk.assigned(slot):
+            slot = desk.layout.free_slot()
+            if slot < 0: slot = desk.add_screen()
+            if slot < 0:
+                warning("Return a window to the Mac to free a screen.")
+                return
+            desk.screens[slot].area = desk.app.db.area
+    if mac:
+        var access: Dictionary = desk.feeds._call("permissions")
+        if not access.get("screen") or not access.get("control"):
+            warning("Allow viewing and control before connecting a window.")
+            return
+        _preparing = true
+        var stamp := _display_request
+        var end := Time.get_ticks_msec()+5000
+        while true:
+            var state: Dictionary = desk.feeds._call("prepare_display")
+            if state.has("error") or Time.get_ticks_msec() > end:
+                _preparing = false
+                desk.feeds._call("cancel_display")
+                warning(state.get("error","The app display did not become ready. Try Mac desktop."))
+                return
+            if not state.get("pending",false): break
+            warning("Connecting the app display…")
+            await get_tree().create_timer(.05).timeout
+            if stamp != _display_request: return
+        _preparing = false
+    var result: Dictionary = desk.bind_window(slot, token)
+    if mac: desk.feeds._call("cancel_display")
     if result.has("error"):
         warning(result.error)
         refresh()

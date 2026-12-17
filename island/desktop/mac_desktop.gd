@@ -1,15 +1,17 @@
 extends Node
-## The island is a window beneath regular Mac apps. The old stream and
-## synthetic input path is only entered explicitly in the VR screen picker.
+## Mac apps open on the game’s virtual display by default. The picker
+## can switch back to the host desktop without recreating the island.
 const U = preload("res://ui/paint.gd")
 var desk
-var projecting := false
+var projecting := true
 var placement := 0
 var _placements: HBoxContainer
 var _next := 0
 
 func setup(monitors):
     desk = monitors
+    projecting = "--native-desktop" not in OS.get_cmdline_user_args()
+    if desk.app.qa_path.is_empty(): desk.feeds._call("virtual_intro")
     desk.mode_changed.connect(sync)
     desk.app.windows.fullscreen_settled.connect(sync)
     sync()
@@ -22,7 +24,7 @@ func sync():
     if not desk.feeds.running: return
     var state := -1
     if desk.app.windows.is_fullscreen():
-        state = 1 if desk.is_focused() or desk.app.mode else 0
+        state = 1 if projecting or desk.is_focused() or desk.app.mode else 0
     var result: Dictionary = desk.feeds._call("native_sync",state)
     if result.get("picker",false):
         get_window().grab_focus()
@@ -31,6 +33,9 @@ func sync():
 
 func switch_picker():
     projecting = not projecting
+    if not projecting:
+        for id in desk.feeds.clients.keys():
+            desk.feeds.release(id)
     desk.pick_window(desk.selected)
 
 func open(kind: String, url := ""):

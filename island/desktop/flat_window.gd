@@ -88,6 +88,7 @@ func setup(controller) -> void:
     if OS.get_name() == "macOS": _minimize.tooltip_text = "Back to the island    ·    F8 to return"
     _maximize = _action("full", "Maximize or restore", _toggle_size)
     _close = _action("close", "Close this app" if desk.workspace else "Disconnect and keep the app open", _disconnect)
+    if OS.get_name() == "macOS": _close.tooltip_text = "Return window to Mac desktop"
     _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),5))
     _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),5))
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))

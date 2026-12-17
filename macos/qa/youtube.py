@@ -178,7 +178,7 @@ def check(browser, root, app):
 
     text = log.read_text() if log.is_file() else ""
     print(text)
-    if run.returncode or "Mac check 11  []" not in text:
+    if run.returncode or "Mac check 13  []" not in text:
         raise RuntimeError("Game diagnostic failed")
     playing = [s for s in samples if s.get("video") == VIDEO and not s["ad"] and s.get("state") == 1]
     if (len(playing) < 2 or playing[-1]["time"] - playing[0]["time"] < 4

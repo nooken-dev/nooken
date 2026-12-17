@@ -58,8 +58,10 @@ if $web || $native; then
 fi
 cleanup() {
     [[ -d $fixture && ! -L $fixture && $(stat -f '%d:%i' "$fixture") == "$identity" ]] || return 0
+    expected="$fixture/Contents/MacOS/WindowFixture"
+    if ! $web && ! $native; then expected+=" --pair"; fi
     for pid in $(pgrep -x WindowFixture || true); do
-        if [[ $(ps -p "$pid" -o command=) == "$fixture/Contents/MacOS/WindowFixture" ]]; then
+        if [[ $(ps -p "$pid" -o command=) == "$expected" ]]; then
             kill -TERM "$pid" || true
         fi
     done
@@ -67,7 +69,8 @@ cleanup() {
 }
 trap cleanup EXIT
 if ! $web && ! $native; then
-    open -n --stderr "$stage/client.log" "$fixture"
+    args+=(--pair)
+    open -n --stderr "$stage/client.log" "$fixture" --args --pair
     for attempt in {1..60}; do
         if grep -q 'Window ready' "$stage/client.log" 2>/dev/null; then break; fi
         sleep .1
@@ -85,15 +88,16 @@ fi
 cat "$profile/mac-check.json"
 echo
 echo "Test profile at $profile"
-checks=13
+checks=18
 if $native; then
     grep -q '^Mac check [1-9][0-9]*  \[\]$' "$stage/check.log"
     grep -Fq 'OK Native Mac desktop complete' "$stage/check.log"
     exit
 elif $web; then
-    checks=11
+    checks=13
 else
     grep -Fq 'Background hover before click' "$stage/client.log"
     grep -Fq 'Pointer left selected window' "$stage/client.log"
+    grep -Fq 'Companion returned to original frame' "$stage/client.log"
 fi
 grep -Fq "Mac check $checks  []" "$stage/check.log"
