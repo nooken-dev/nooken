@@ -71,6 +71,10 @@ func open_app(slot: int, kind: String) -> bool:
     var deadline := Time.get_ticks_msec() + 20000
     while Time.get_ticks_msec() < deadline:
         var info: Dictionary = feeds.info(slot)
+        # GTK can open Fishbowl as a second top-level over its demo chooser.
+        if kind == "animation" and feeds.active >= 0 and info.has("token") and feeds.info(feeds.active).get("opener") == info.token:
+            slot = feeds.active
+            info = feeds.info(slot)
         if desk.flat.id == slot and info.get("state") == "live" and feeds.active == slot and feeds.texture(slot):
             print("WAYLAND ", kind, " ", info.exe, " ", info.width, "x", info.height, " ", info.path)
             await pause(.45)
@@ -193,16 +197,18 @@ func exercise():
         await done()
         return
     await keyboard(KEY_ESCAPE)
-    ok = await open_app(2,"editor")
+    var demo_count: int = feeds.windows().filter(func(item): return item.get("kind") == "animation").size()
+    var editor: int = desk.workspace._free(2)
+    ok = await open_app(editor,"editor")
     check(ok, "Launch Mousepad")
     if not ok:
         await done()
         return
-    await hit(desk.point_for(2, Vector2(128, 160)))
+    await hit(desk.point_for(editor, Vector2(128, 160)))
     for code in [KEY_P,KEY_U,KEY_F,KEY_F,KEY_I,KEY_N,KEY_SPACE,KEY_B,KEY_A,KEY_Y]:
         await keyboard(code)
     await pause(.6)
-    check(str(feeds.info(2).title).contains("*"), "Typing changes Mousepad's native document")
+    check(str(feeds.info(editor).title).contains("*"), "Typing changes Mousepad's native document")
     await shot("editor")
     # Undo the test keystrokes while our disposable document still has
     # focus so the client can quit cleanly without a save dialog.
@@ -215,7 +221,7 @@ func exercise():
     ctrl.pressed = false
     root.push_input(ctrl,true)
     await pause(.4)
-    check(not str(feeds.info(2).title).contains("*"),"Undo reaches the Linux editor")
+    check(not str(feeds.info(editor).title).contains("*"),"Undo reaches the Linux editor")
     await keyboard(KEY_ESCAPE)
     await pause(.3)
     await shot("world")
@@ -236,7 +242,7 @@ func exercise():
     var saved_token: String = feeds.info(0).token
     feeds.release(0)
     await pause(.3)
-    check(feeds.windows().size() == 3, "Hidden Linux clients stay alive")
+    check(feeds.windows().size() == 2 + demo_count, "Hidden Linux clients stay alive")
     desk.bind_window(0, saved_token)
     await pause(.5)
     check(feeds.texture(0) != null and flat.visible, "Static app rebind repaints")
@@ -263,6 +269,13 @@ func close_demo_apps() -> void:
     # Closing Fishbowl can reveal another GTK demo toplevel after an
     # unpredictable delay. Only this disposable demo gets further requests.
     var closed_titles := {}
+    feeds.refresh()
+    # Dismiss the child before its owner so GTK can finish the demo.
+    for id in feeds.clients.keys():
+        var child: Dictionary = feeds.info(id)
+        if child.get("kind") == "animation" and child.has("opener"):
+            feeds.close_app(id)
+            await pause(.35)
     feeds.refresh()
     for id in feeds.clients.keys():
         var info: Dictionary = feeds.info(id)

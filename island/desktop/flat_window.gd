@@ -2,12 +2,14 @@ extends Control
 ## A second view of the existing GPU feed. The geometry here is in physical
 ## game-window pixels, independent of both canvas stretch and the 3D camera.
 const U = preload("res://ui/paint.gd")
+const CORNERS = preload("res://desktop/window_corners.gdshader")
 const GRIP := 8.
 # The desktop canvas can be twice the scale of the apps it hosts. Keep
 # decorations near the client's pixel density, even on ultrawide displays.
 const BAR := 28.
 const MAX_BAR := 32.
 const BUTTON_WIDTH := 30.
+const BUTTON_INSET := 7.
 const INK := Color("192f35")
 const GLYPH := Color("d7e5e5")
 const MARGIN := 10.
@@ -29,8 +31,12 @@ var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
-var _plate := U.plate(INK, 7, 0, 0, 7)
-var _outline := U.plate(Color("49d8bf22"), 10, 0, 0, 0, U.MINT, 2)
+var _shadow: Panel
+var _surface := Node2D.new()
+var _corners := ShaderMaterial.new()
+var _radius := 0.
+var _plate := U.plate(INK, 10, 0, 0, 7)
+var _outline := U.plate(Color("49d8bf22"), 16, 0, 0, 0, U.MINT, 2)
 var _resize_ok := false
 var _header := BAR
 var _drag := false
@@ -64,7 +70,7 @@ var _free_drag := Rect2()
 
 # The whole cell is clickable. Only the hovered control gets a fill.
 func _action(icon: String, hint: String, action: Callable) -> Button:
-    var button := U.button(self,"",action,U.CLEAR,GLYPH,icon,0,0,5,12)
+    var button := U.button(self,"",action,U.CLEAR,GLYPH,icon,0,0,8,12)
     button.add_theme_constant_override("icon_max_width", 16)
     button.tooltip_text = hint
     button.accessibility_name = hint
@@ -75,8 +81,6 @@ func setup(controller) -> void:
     name = "FlatWindow"
     hide()
     mouse_filter = MOUSE_FILTER_STOP
-    _plate.corner_radius_bottom_left = 1
-    _plate.corner_radius_bottom_right = 1
     _choose = _action("grid", "Choose a window    F8", _pick)
     _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
     _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
@@ -89,14 +93,28 @@ func setup(controller) -> void:
     _maximize = _action("full", "Maximize or restore", _toggle_size)
     _close = _action("close", "Close this app" if desk.workspace else "Disconnect and keep the app open", _disconnect)
     if OS.get_name() == "macOS": _close.tooltip_text = "Return window to Mac desktop"
-    _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),5))
-    _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),5))
+    _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
+    _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
     _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6, 3))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
     _notice.hide()
     for child: Control in get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
+    # Only the frame and live feed share the mask. The shadow, grip and
+    # resize preview must be free to extend beyond the outline.
+    _shadow = U.panel(self, U.CLEAR, 16, 8)
+    # Render just the soft rim, avoiding another fill of every app pixel.
+    var rim: StyleBoxFlat = _shadow.get_theme_stylebox("panel")
+    rim.draw_center = false
+    rim.shadow_offset = Vector2.ZERO
+    _shadow.show_behind_parent = true
+    _shadow.position = Vector2.ONE * GRIP
+    _corners.shader = CORNERS
+    _surface.position = _shadow.position
+    _surface.show_behind_parent = true
+    _surface.draw.connect(_draw_surface)
+    add_child(_surface)
     refresh_keys()
 
 func refresh_keys() -> void:
@@ -167,7 +185,7 @@ func clear() -> void:
     source = Rect2i()
     _resize_ok = false
     _notice.hide()
-    queue_redraw()
+    _surface.queue_redraw()
 
 func warn(words: String) -> void:
     _warn_until = Time.get_ticks_msec() + 3700
@@ -181,7 +199,7 @@ func refresh(screen, info: Dictionary) -> void:
     var changed: bool = screen.pixels != _full or screen.region != source
     if _texture != screen.video.albedo_texture:
         _texture = screen.video.albedo_texture
-        queue_redraw()
+        _surface.queue_redraw()
     var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
     if desk.workspace and desk.workspace.sessions and info.has("kind"):
         if _caption.size.x < 162.:
@@ -253,9 +271,17 @@ func refit(keep_drag := false) -> void:
     _place(bounds.position)
     # Narrow tiles still need room for the app name and instance number.
     var unit := minf(1., frame.x / (256. if desk.workspace else 180.))
+    _shadow.visible = not _frameless
+    _shadow.size = frame
+    _radius = minf(bar_height * .8 * unit, frame.y * .5)
+    _surface.material = null if _frameless else _corners
+    _corners.set_shader_parameter("half_size", frame * .5)
+    _corners.set_shader_parameter("radius", _radius)
+    _surface.queue_redraw()
     var height := bar_height - 4.
     var line := Vector2(GRIP, GRIP + roundf((_header - height * unit) * .5))
-    var x := frame.x - 3. * unit
+    var inset := BUTTON_INSET * unit
+    var x := frame.x - inset
     _maximize.visible = not _frameless and (_resize_ok or desk.workspace != null)
     if _maximize.visible:
         var maximized: bool = desk.workspace.zoomed == id if desk.workspace else _restore.has(id)
@@ -266,14 +292,15 @@ func refit(keep_drag := false) -> void:
         x -= width * unit
         button.position = line + Vector2(x, 0.)
         button.size = Vector2(width, height)
-    _choose.position = line + Vector2(3. * unit, 0.)
+    _choose.position = line + Vector2(inset, 0.)
     _choose.size = Vector2(BUTTON_WIDTH, height)
-    _caption.position = line + Vector2(36. * unit, 0.)
-    _caption.size = Vector2(maxf(0., x / unit - 44.), height)
+    var caption_start := BUTTON_INSET + BUTTON_WIDTH + 3.
+    _caption.position = line + Vector2(caption_start * unit, 0.)
+    _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
     _caption.visible = not _frameless and _caption.size.x >= 20.
     _notice.position = Vector2(GRIP + 7., GRIP + _header + 7.)
     _notice.size = Vector2((frame.x - 14.) / unit, 0.)
-    for child: Control in get_children():
+    for child: Control in [_choose,_caption,_world,_minimize,_maximize,_close,_notice]:
         child.scale = Vector2.ONE * unit
     if fixed and _resize_ok and source.has_area():
         var target := _client_size(bounds).clamp(Vector2i(64,64),Vector2i(8192,4320))
@@ -287,6 +314,7 @@ func highlight(active: bool) -> void:
     _selected = active
     _plate.bg_color = INK if active else Color("354448")
     _caption.modulate = Color.WHITE if active else Color("c4dcda")
+    _surface.queue_redraw()
     queue_redraw()
 
 func assign(frame: Rect2) -> void:
@@ -322,17 +350,18 @@ func _place(at: Vector2) -> void:
     position = (bounds.position - Vector2.ONE * GRIP) / density
     display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
 
+func _draw_surface() -> void:
+    _surface.draw_rect(Rect2(Vector2.ZERO, bounds.size), Color.BLACK if _frameless else _plate.bg_color)
+    if _texture and source.has_area():
+        _surface.draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position, display_rect.size), Rect2(source))
+
 func _draw() -> void:
     var panel := Rect2(Vector2.ONE * GRIP, bounds.size)
-    if _frameless: draw_rect(panel,Color.BLACK)
-    else: draw_style_box(_plate, panel)
-    if _texture and source.has_area():
-        draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position + panel.position, display_rect.size), Rect2(source))
     if _resize_ok and not _locked():
-        # The grip sits outside the sampled pixels.
-        for length in [5., 10.]:
-            var corner := panel.end + Vector2(4., 4.)
-            draw_line(corner - Vector2(length, 0.), corner - Vector2(0., length), U.MINT, 2., true)
+        # Trace the curve in the resize gutter, outside the sampled pixels.
+        var r := _radius * .7
+        for extra in [3., 6.]:
+            draw_arc(panel.end - Vector2.ONE * r, r + extra, PI * .14, PI * .36, 12, U.MINT, 1.6, true)
     if _drag and _edge != Vector2.ZERO and not _mac:
         var outline := Rect2(_preview.position - bounds.position + panel.position, _preview.size)
         draw_style_box(_outline, outline)
@@ -341,12 +370,25 @@ func _draw() -> void:
         draw_style_box(_plate, chip)
         draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.WHITE)
 
+# Match window_corners.gdshader without changing the app's rectangular UVs.
+func _cut_corner(at: Vector2) -> bool:
+    if _frameless or _radius <= 0.: return false
+    var inset := (at - bounds.position).min(bounds.end - at)
+    if inset.x >= _radius or inset.y >= _radius: return false
+    var q := Vector2.ONE - inset / _radius
+    return (q * q).dot(q) > 1.
+
+func _on_bar(at: Vector2) -> bool:
+    return at.y < bounds.position.y + _header and bounds.has_point(at) and not _cut_corner(at)
+
 func hit(point: Vector2, drag := false) -> Dictionary:
     var at := point * density
     if not drag and not bounds.grow(0. if _locked() else GRIP).has_point(at):
         return {}
+    var clipped := not drag and _cut_corner(at)
+    if clipped and (not _resize_ok or _locked()): return {}
     var uv := (at - display_rect.position) / display_rect.size
-    var inside := display_rect.has_point(at)
+    var inside := not clipped and display_rect.has_point(at)
     var pixel := Vector2i(-1, -1)
     if source.has_area() and (inside or drag):
         var relative := Vector2i((uv * Vector2(source.size)).floor())
@@ -366,6 +408,7 @@ func wants_gui(event: InputEventMouse) -> bool:
         if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
             _button_down = false
         return true
+    if not _on_bar(event.position * density): return false
     for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         if button.visible and button.get_global_rect().has_point(event.position):
             if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -379,6 +422,8 @@ func _locked() -> bool:
 func _edge_at(at: Vector2) -> Vector2:
     if _locked() or not _resize_ok or not bounds.grow(GRIP).has_point(at):
         return Vector2.ZERO
+    if _cut_corner(at):
+        return (at - bounds.get_center()).sign()
     var edge := Vector2.ZERO
     # Do not steal the first or last row of actual app pixels.
     if at.x < bounds.position.x: edge.x = -1.
@@ -399,7 +444,7 @@ func _get_cursor_shape(point: Vector2) -> Control.CursorShape:
     if edge.x and edge.y: return CURSOR_FDIAGSIZE if edge.x == edge.y else CURSOR_BDIAGSIZE
     if edge.x: return CURSOR_HSIZE
     if edge.y: return CURSOR_VSIZE
-    if _drag or (bounds.has_point(at) and at.y < bounds.position.y + _header): return CURSOR_MOVE
+    if _drag or _on_bar(at): return CURSOR_MOVE
     return CURSOR_ARROW
 
 func handle(event: InputEventMouse) -> bool:
@@ -427,7 +472,7 @@ func handle(event: InputEventMouse) -> bool:
             queue_redraw()
         return true
     var edge := _edge_at(at)
-    var bar := bounds.has_point(at) and at.y < bounds.position.y + _header
+    var bar := _on_bar(at)
     if not bar and edge == Vector2.ZERO:
         return false
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
