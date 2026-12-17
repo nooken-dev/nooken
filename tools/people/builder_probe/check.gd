@@ -97,6 +97,7 @@ func run() -> void:
 	under_shelf()
 	aisle()
 	cutaway()
+	scenery()
 	builder_eye()
 	print("Builder probe ", checks, " checks, ", failures, " failures")
 	quit(1 if failures else 0)
@@ -358,6 +359,18 @@ func aisle() -> void:
 	check(actor._walls._scale > .9999, "Recovered after moving one obstacle")
 
 
+func faint(id: String) -> bool:
+	var node: Node3D = stage.nodes[id]
+	var fade: float = stage.hidden.get(id, 0.)
+	if not node.visible or fade < .75 or fade > .95:
+		return false
+	var parts := meshes(node)
+	for part in parts:
+		if not is_equal_approx(part.transparency, fade):
+			return false
+	return not parts.is_empty()
+
+
 func cutaway() -> void:
 	db.hand = ""
 	stage._hold()
@@ -389,7 +402,7 @@ func cutaway() -> void:
 	stage.pitch = 49.
 	stage.snap_view()
 	var pixel := stage.camera.unproject_position(stage.boxes[tile.id].center)
-	check(not stage.nodes[tile.id].visible and stage.pick(pixel) != tile.id, "Turning a roof keeps the whole room visible and clickable")
+	check(faint(tile.id) and stage.pick(pixel) != tile.id, "Turning a roof keeps the whole room visible and clickable")
 
 	# Saved groups are positioned on the furniture grid. Centres on opposite
 	# sides of zero can round apart despite sharing a full edge.
@@ -412,16 +425,53 @@ func cutaway() -> void:
 	stage.pitch = 49.
 	stage.snap_view()
 	for index in 4:
-		check(not stage.nodes["copy_" + str(index)].visible, "Off-grid roof cuts away together")
-	check(stage.nodes.separate.visible, "A nearby roof across a gap stays visible")
+		check(faint("copy_" + str(index)), "Off-grid roof tiles fade together")
+	check(stage.nodes.separate.visible and not stage.hidden.has("separate"), "A nearby roof across a gap stays opaque")
 
 	stage.arrive("bay", Vector2(5., 3.42), PI)
 	pixel = stage.camera.unproject_position(stage.boxes.clock.center)
-	check(not stage.nodes.panel.visible and not stage.nodes.clock.visible, "Clock follows cutaway even when loaded before its wall")
+	check(faint("panel") and faint("clock"), "Clock follows cutaway even when loaded before its wall")
 	check(stage.pick(pixel) != "clock" and stage.nearby() != "clock", "No floating clock hit or prompt")
 	stage.arrive("bay", Vector2(5., 5.), PI)
 	pixel = stage.camera.unproject_position(stage.boxes.clock.center)
 	check(stage.nodes.clock.visible and stage.pick(pixel) == "clock", "Clock can be used from the front of its wall")
+
+
+func scenery() -> void:
+	var tree := db.create("fir", "pine", Vector2(-11., 5.), .0, 0, "bay")
+	var problem := db.change({"put": [tree]})
+	check(not problem, "Place a tree in the walking path " + problem)
+	if problem:
+		return
+	for id in ["pine", "home"]:
+		var prop := stage.nodes[id] as MeshInstance3D
+		var paint := prop.material_override
+		var behind := Vector2(prop.position.x, prop.position.z - (1.3 if id == "pine" else 2.8))
+		stage.arrive("bay", behind, .0)
+		check(faint(id) and prop.material_overlay != null, id + " keeps a faint silhouette")
+		var pixel := stage.camera.unproject_position(stage.boxes[id].center)
+		check(stage.pick(pixel) != id, id + " lets clicks reach the scene")
+		# Look back at the player from the opposite side, then reverse the
+		# camera before the mesh has finished returning to full opacity.
+		var view := stage.camera.transform
+		stage.camera.position = stage.player.position - Vector3.BACK * 6. + Vector3.UP * 3.
+		for i in 9:
+			stage._occlusion(DT)
+		var partial := prop.transparency
+		stage.camera.transform = view
+		stage._occlusion(DT)
+		check(partial > .1 and partial < .7 and absf(prop.transparency - partial) < .08, id + " eases through reversals")
+		for i in 90:
+			stage._occlusion(DT)
+		check(faint(id), id + " settles after a reversal")
+		stage.camera.position = stage.player.position - Vector3.BACK * 6. + Vector3.UP * 3.
+		for i in 100:
+			stage._occlusion(DT)
+		check(not stage.hidden.has(id) and prop.visible and is_zero_approx(prop.transparency)
+			and prop.material_overlay == null and prop.material_override == paint, id + " restores the original paint")
+		stage.camera.transform = view
+		stage._occlusion(DT)
+		check(prop.transparency > 0. and prop.transparency < .05, id + " fades from opaque without popping")
 
 
 func builder_eye() -> void:

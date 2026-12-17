@@ -80,10 +80,12 @@ func start():
     stage.velocity=Vector2.ZERO
     await capture("cutaway")
     ok(stage.nearby()==door,"Closed cutaway door can still be opened from inside")
-    var all_hidden=true
+    var all_faint=true
     for o in patch.put:
-        if o.kind=="roof" and stage.nodes[o.id].visible:all_hidden=false
-    ok(all_hidden,"Connected roof tiles reveal the entire room")
+        if o.kind=="roof":
+            var fade:float=stage.hidden.get(o.id,0.)
+            if not stage.nodes[o.id].visible or fade<.75 or fade>.95:all_faint=false
+    ok(all_faint,"Connected roof tiles stay faint while revealing the entire room")
     stage.arrive("cottage",Vector2(0,3.95),PI)
     await capture("interior")
     for i in 126:stage.walk(1./120.,Vector2.DOWN,true)

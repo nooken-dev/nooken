@@ -2,8 +2,10 @@ extends Node3D
 ## The rendered room is a view of the Rust-validated save. Absolute X/Z are
 ## window-independent. All picking, carrying and assembly use the same poses.
 const Props=preload("res://world/props.gd")
+const Cutaway=preload("res://world/cutaway.gd")
 const Actor=preload("res://people/actor.gd")
 const RADIUS=.366
+const SCENERY_FADE=.84 # Keep 16% of the painted surface over the player.
 const Courtesy=preload("res://world/courtesy.gd")
 const Passage=preload("res://world/passage.gd")
 var db
@@ -125,6 +127,13 @@ func prepare_travel() -> void:
         preview.position=Vector3(slot%10-5,slot/10-3,0)*.037
         if kind=="window":preview.set_meta("section",kind)
     if samples.has("window"):preload("res://views/windows.gd").fit(self,rack)
+    # Compile both passes of each cutaway before walking behind scenery.
+    for kind in ["fir","cherry_tree","wall"]:
+        var sample:=Props.make(kind)
+        sample.scale*=.008
+        sample.position=Vector3(-.27+.035*(rack.get_child_count()%3),.16,0.)
+        Cutaway.apply(sample,SCENERY_FADE,0.)
+        rack.add_child(sample)
     if db.outdoors(db.area):
         # The untextured foundation uses a separate pipeline from the props.
         var floor_sample := _foundation(Vector3.ONE*.032)
@@ -518,10 +527,18 @@ func _connect_roofs():
                 _roof_neighbor(cells,pending,center+axis*2.)
         canopies.append(cluster)
 
-func _in_sightline(data:Dictionary,eye:Vector3,heart:Vector3)->bool:
+func _in_sightline(data:Dictionary,eye:Vector3,heart:Vector3,shoulder:Vector3)->bool:
     if eye.distance_squared_to(data.center)>(distance+4.)*(distance+4.):return false
     var inv:Transform3D=data.inv
-    return data.occluder.intersects_segment(inv*eye,inv*heart)!=null
+    var origin:=inv*eye
+    var middle:=inv*heart
+    var box:AABB=data.occluder
+    if box.intersects_segment(origin,middle)!=null:return true
+    # Give broad scenery a head start as the edge reaches Kitt's shoulder.
+    # Widen the ray across the image, never toward a doorway in front of him.
+    if box.size.x<1.8 or box.size.z<1.8:return false
+    var edge:=inv.basis*shoulder
+    return box.intersects_segment(origin,middle+edge)!=null or box.intersects_segment(origin,middle-edge)!=null
 
 # The builder pans freely through structures. Clear only the immediate
 # foreground so ordinary walls and roof panels stay available for picking.
@@ -543,10 +560,42 @@ func _actor_mask(actor:Node3D,eye:Vector3,base:=0.):
         _masked_actors[actor]=amount if base<=0. else -1.
         Props.alpha(actor,maxf(base,amount))
 
+# Critically damped response in seconds. Keep velocity when the camera turns
+# back mid-fade, and let the scenery return more slowly than it clears.
+func _fade_blocker(id:String,data:Dictionary,goal:float,lens:float,dt:float):
+    var initial:=float(hidden.get(id,0.))
+    var speed:=float(data.get("fade_speed",0.))
+    if initial==goal and speed==0. and lens<=initial:return
+    var rate:=21. if goal>initial else 15.
+    if flight.active:rate=130.
+    var change:=speed+rate*(initial-goal)
+    var decay:=exp(-rate*dt)
+    var value:=goal+(initial-goal+change*dt)*decay
+    speed=(speed-rate*change*dt)*decay
+    if value>maxf(initial,SCENERY_FADE) and goal<=SCENERY_FADE:
+        # A camera cut can release a much faster portal fade mid-flight.
+        value=maxf(initial,SCENERY_FADE)
+        speed=0.
+    if value<lens:
+        value=lens
+        speed=0.
+    elif absf(value-goal)<.001 and absf(speed)<.03:
+        value=goal
+        speed=0.
+    data.fade_speed=speed
+    if value==initial:return
+    var target:Node3D=nodes[id]
+    if value>0.:hidden[id]=value
+    else:hidden.erase(id)
+    target.visible=value<.995
+    Cutaway.apply(target,value if target.visible else 0.,initial if initial<.995 else 0.)
+
 func _occlusion(dt:float):
     # Arrange can pull the lens back and to the side of the regular orbit.
     var lens_camera:=get_viewport().get_camera_3d()
-    var eye:=lens_camera.global_position if lens_camera else camera.global_position
+    if not lens_camera:lens_camera=camera
+    var eye:=lens_camera.global_position
+    var shoulder:=lens_camera.global_basis.x*.32
     if editing or _masked_actors:
         _actor_mask(player,eye)
         for guest:Dictionary in visitors.values():
@@ -569,31 +618,23 @@ func _occlusion(dt:float):
         if carried_by_builder.has(id):continue
         var data:Dictionary=blocks[id]
         var roof:bool=data.kind=="roof"
-        var cut:=false
-        if data.has("facing"):cut=cut_faces.has(data.facing.round())
-        if roof:
-            cut=hide_roofs or open.has(id)
+        # Deliberate builder and interior shell cuts still clear completely.
+        var removed:bool=(roof and hide_roofs) or (data.has("facing") and cut_faces.has(data.facing.round()))
+        var cut:bool=removed or (roof and open.has(id))
         if not editing and not roof and id!=sit and not cut:
-            cut=_in_sightline(data,eye,heart)
+            cut=_in_sightline(data,eye,heart,shoulder)
             if flight.active and not cut:cut=flight.obscured(data,eye)
             # A fitting can also hide on its own, but must never float
             # above a cutaway wall. Resolve independently of load order.
             if not cut and data.has("panel") and blocks.has(data.panel):
-                cut=_in_sightline(blocks[data.panel],eye,heart)
+                cut=_in_sightline(blocks[data.panel],eye,heart,shoulder)
         var lens:=.0
         if editing and not cut:
             lens=_lens_mask(data,eye)
             if data.has("panel") and blocks.has(data.panel):
                 lens=maxf(lens,_lens_mask(blocks[data.panel],eye))
         if cut or lens>.0 or hidden.has(id):
-            # Move out of the way before a quick pan reaches the mesh.
-            var rate:=32. if flight.active and cut else 5.5
-            var value:=maxf(lens,move_toward(float(hidden.get(id,0.)),1. if cut else 0.,dt*rate))
-            var target:Node3D=nodes[id]
-            if value>0.:hidden[id]=value
-            else:hidden.erase(id)
-            target.visible=value<.995
-            if target.visible:Props.alpha(target,value)
+            _fade_blocker(id,data,1. if removed else (SCENERY_FADE if cut else 0.),lens,dt)
 
 func tick(dt:float,move:Vector2,running:bool):
     clock+=dt
