@@ -35,6 +35,9 @@ void FIsland::Frame(int Slot)
     if (!Native.Frame) return;
     Pixels Image = Native.Frame(Slot);
     if (!Image.Data || !Image.Bytes) return;
+#if !UE_BUILD_SHIPPING
+    if (WaylandTest) ObserveWaylandFrame(Slot);
+#endif
     if (Slot >= 0 && Wayland && Image.PatchWidth > 0)
     {
         auto* Texture = Frames.FindRef(Slot);
@@ -582,13 +585,13 @@ void FIsland::DesktopInput()
     {
         // wl_keyboard needs physical modifier transitions. Modifier flags
         // on a printable key alone don't produce a capital or a shortcut.
-        auto Modifier = [&](int Code, bool Held) {
-            if (Held == View.Keys.Contains(Code)) return;
-            if (Held)
+        auto Modifier = [&](int Code, bool IsDown) {
+            if (IsDown == View.Keys.Contains(Code)) return;
+            if (IsDown)
                 View.Keys.Add(Code);
             else
                 View.Keys.Remove(Code);
-            Command(TEXT("key"), {}, {}, Focused, Rows({Code, 0, int(Held), 0}));
+            Command(TEXT("key"), {}, {}, Focused, Rows({Code, 0, int(IsDown), 0}));
         };
         Modifier(16, Shift);
         Modifier(17, Ctrl);

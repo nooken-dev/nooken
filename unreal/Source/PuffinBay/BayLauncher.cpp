@@ -227,9 +227,9 @@ void FIsland::FLauncher::FilterRows(bool Reset)
     }
 }
 
-void FIsland::FLauncher::Show(EPage Page, const FString& Program)
+void FIsland::FLauncher::Show(EPage NewPage, const FString& Program)
 {
-    Mode = Page;
+    Mode = NewPage;
     Match = Program;
     Filter.Reset();
     FilterRows();

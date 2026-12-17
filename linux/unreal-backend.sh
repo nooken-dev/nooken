@@ -42,6 +42,9 @@ if [[ ${1:-} == --build || ! -x $host || ! -s $PUFFIN_COMPOSITOR_LIBRARY ]]; the
 fi
 if [[ ${1:-} == --build ]]; then exit 0; fi
 
+if [[ -f "$cache/source/linux/unreal-refresh.sh" ]]; then
+  source "$cache/source/linux/unreal-refresh.sh"
+fi
 # A private nested display never needs access to the host's display sockets.
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XAUTHORITY PUFFIN_SERVE
 export GTK_USE_PORTAL=0 NO_CHROME_XDG_PORTAL_FILE_DIALOG=1

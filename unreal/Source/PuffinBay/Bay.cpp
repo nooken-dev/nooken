@@ -149,6 +149,23 @@ bool FIsland::Init(ABayPlayer* PlayerPawn)
         MixAmbience();
         TuneRadio();
     }
+#if PLATFORM_LINUX
+    // Dozen cannot compile all of Unreal's speculative PSOs. Submit the
+    // island's real draw states once, including objects outside the starting
+    // view, so their first appearance during a camera turn doesn't stall.
+    if (FParse::Param(FCommandLine::Get(), TEXT("BayDozen")))
+    {
+        auto* Cull = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Visibility.FrustumCull.Enabled"));
+        if (Cull && Cull->GetBool())
+        {
+            Cull->SetWithCurrentPriority(0);
+            IslandWarmup = UGameViewportClient::OnViewportRendered().AddWeakLambda(
+                Owner, [this, Viewport](FViewport* Source) {
+                    if (Viewport->Viewport == Source) FinishIslandWarmup();
+                });
+        }
+    }
+#endif
     Ready = true;
     InitWindow();
     UE_LOG(LogTemp, Display, TEXT("Bay ready: %d props, %d citizens, %d catalogue entries"), Props.Num(), People.Num(),
@@ -156,8 +173,25 @@ bool FIsland::Init(ABayPlayer* PlayerPawn)
     return true;
 }
 
+#if PLATFORM_LINUX
+void FIsland::FinishIslandWarmup()
+{
+    if (!IslandWarmup.IsValid()) return;
+    if (auto* Cull = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Visibility.FrustumCull.Enabled")))
+    {
+        Cull->SetWithCurrentPriority(1);
+        UE_LOG(LogTemp, Display, TEXT("Bay island warmup finished, frustum culling=%d"), int(Cull->GetBool()));
+    }
+    UGameViewportClient::OnViewportRendered().Remove(IslandWarmup);
+    IslandWarmup.Reset();
+}
+#endif
+
 void FIsland::Close()
 {
+#if PLATFORM_LINUX
+    FinishIslandWarmup();
+#endif
     if (!Opened) return;
     CloseWindow();
     CloseStudio(TEXT(""));

@@ -14,6 +14,24 @@
 
 namespace Bay
 {
+static bool HasDesktopImage(const FString& Path)
+{
+    FImage Image;
+    if (!FImageUtils::LoadImage(*Path, Image) || Image.Format != ERawImageFormat::BGRA8) return false;
+    // A successful readback can still return a cleared swapchain image.
+    // Every scene under test includes both dark and light interface elements.
+    const auto Pixels = Image.AsBGRA8();
+    int Dark = 0, Light = 0;
+    for (int64 I = 0; I < Pixels.Num(); I += 47)
+    {
+        const int Level = Pixels[I].R + Pixels[I].G + Pixels[I].B;
+        if (Level < 280) ++Dark;
+        if (Level > 500) ++Light;
+        if (Dark >= 20 && Light >= 20) return true;
+    }
+    return false;
+}
+
 // The controller receives ordinary key and button edges on successive frames.
 // Only cursor coordinates are virtual, so this never moves the user's mouse.
 // UI actions, textures, client metadata and the input seat all use production code.
@@ -26,7 +44,21 @@ struct FIsland::FWaylandProbe
     int InitialFrames = 0;
     TArray<FString> Pictures;
     Point Origin = Point::ZeroVector;
+    FString DemoWindow;
+    int Animation = -1;
+    double LastTick = 0., LastUpdate = 0.;
+    TArray<double> TickMs, UpdateMs;
 };
+
+// Time the real game-thread deliveries without requesting extra client frames.
+void FIsland::ObserveWaylandFrame(int Slot)
+{
+    if (!WaylandProbe || WaylandProbe->Step != 31 || WaylandProbe->Animation != Slot) return;
+    auto& Q = *WaylandProbe;
+    const double Now = FPlatformTime::Seconds();
+    if (Q.LastUpdate > 0.) Q.UpdateMs.Add((Now - Q.LastUpdate) * 1000.);
+    Q.LastUpdate = Now;
+}
 
 void FIsland::CheckWayland()
 {
@@ -94,6 +126,12 @@ void FIsland::CheckWayland()
                Num(View->Info, TEXT("pid")) > 0;
     };
     auto Tool = [&](const FString& Op, int Id) { Hit(FString::Printf(TEXT("wm:%s:%d"), *Op, Id)); };
+    auto Pass = [] {
+        UE_LOG(LogTemp, Display,
+               TEXT("BAY WAYLAND PASS opened=2 input=1 resize=1 maximize=1 minimize=1 restore=1 switch=1 close=1 "
+                    "drag=1 visor=1 reuse=1"));
+        FPlatformMisc::RequestExitWithStatus(false, 0);
+    };
     const int E = Q.Editor, C = Q.Calculator;
     switch (Q.Step)
     {
@@ -240,7 +278,11 @@ void FIsland::CheckWayland()
         if (ReadyClient(E, TEXT("editor"))) Tool(TEXT("release"), C);
         break;
     case 17:
-        if (BoundSlots.Contains(C) || !ReadyClient(E, TEXT("editor"))) return;
+        // Poll can report the close before the HUD redraws. Wait for the
+        // editor to commit its full-width buffer before using its title bar.
+        if (BoundSlots.Contains(C) || !ReadyClient(E, TEXT("editor")) || PaneManager->Changed ||
+            ScreenViews[E].Full != Q.SingleSize)
+            return;
         Tool(TEXT("free"), E);
         break;
     case 18:
@@ -275,16 +317,99 @@ void FIsland::CheckWayland()
             !Str(ScreenViews[E].Info, TEXT("title")).Contains(TEXT("*")))
             return;
         for (const auto& Path : Q.Pictures)
-            if (IFileManager::Get().FileSize(*Path) <= 0)
+            if (!HasDesktopImage(Path))
             {
-                Fail(TEXT("Missing desktop capture"));
+                Fail(TEXT("Missing or blank desktop capture ") + Path);
                 return;
             }
-        UE_LOG(LogTemp, Display,
-               TEXT("BAY WAYLAND PASS opened=2 input=1 resize=1 maximize=1 minimize=1 restore=1 switch=1 close=1 "
-                    "drag=1 visor=1 reuse=1"));
-        FPlatformMisc::RequestExitWithStatus(false, 0);
+        if (FParse::Param(FCommandLine::Get(), TEXT("BayWaylandMeasure")))
+            Hit(TEXT("wm:add"));
+        else
+            Pass();
         break;
+    case 25:
+        Hit(TEXT("launcher:open:animation"));
+        break;
+    case 26: {
+        if (Delay < .75 || !ReadyClient(Focused, TEXT("animation"))) return;
+        // GTK may expose the demo browser first. Its Fishbowl toplevel can
+        // arrive before the browser gains focus, leaving it in F8 > Windows.
+        const FString Parent = Str(ScreenViews[Focused].Info, TEXT("token"));
+        const Obj Clients = Command(TEXT("desktop"), TEXT("list"));
+        for (const auto& Item : Array(Clients, TEXT("windows")))
+        {
+            const Obj Client = Item->AsObject();
+            if (Str(Client, TEXT("kind")) != TEXT("animation") || Str(Client, TEXT("opener")) != Parent) continue;
+            Q.DemoWindow = Str(Client, TEXT("token"));
+            LauncherAction(TEXT("windows"));
+            break;
+        }
+        Advance(TEXT("GTK demo live"));
+        break;
+    }
+    case 27:
+        if (!Q.DemoWindow.IsEmpty())
+            Hit(TEXT("launcher:pick:") + Q.DemoWindow);
+        else
+            Advance(TEXT("Fishbowl already attached"));
+        break;
+    case 28:
+        if (!ReadyClient(Focused, TEXT("animation")) ||
+            (!Q.DemoWindow.IsEmpty() && Str(ScreenViews[Focused].Info, TEXT("token")) != Q.DemoWindow))
+            return;
+        Q.Animation = Focused;
+        Tool(TEXT("max"), Q.Animation);
+        break;
+    case 29:
+        if (Delay < .35 || !ReadyClient(Q.Animation, TEXT("animation")) || PaneManager->Max != Q.Animation ||
+            ScreenViews[Q.Animation].ResizePending)
+            return;
+        Shot(TEXT("Fishbowl"));
+        Advance(TEXT("Maximized Fishbowl warmup"), .6);
+        break;
+    case 30:
+        if (!ReadyClient(Q.Animation, TEXT("animation")) || PaneManager->Max != Q.Animation ||
+            ScreenViews[Q.Animation].ResizePending)
+            return;
+        Q.SingleSize = ScreenViews[Q.Animation].Full;
+        Q.TickMs.Reserve(8192);
+        Q.UpdateMs.Reserve(512);
+        Q.LastTick = Now;
+        Advance(TEXT("Measure visible Wayland updates for five seconds"), 0.);
+        break;
+    case 31: {
+        if (!ReadyClient(Q.Animation, TEXT("animation")) || PaneManager->Max != Q.Animation ||
+            ScreenViews[Q.Animation].Full != Q.SingleSize)
+        {
+            Fail(TEXT("Fishbowl lost focus, visibility or its measured resolution"));
+            return;
+        }
+        Q.TickMs.Add((Now - Q.LastTick) * 1000.);
+        Q.LastTick = Now;
+        if (Delay < 5.) return;
+        if (!HasDesktopImage(Q.Pictures.Last()))
+        {
+            Fail(TEXT("Missing or blank Fishbowl capture"));
+            return;
+        }
+        if (Q.UpdateMs.Num() < 20)
+        {
+            Fail(TEXT("Fishbowl did not produce enough visible updates for a p95 sample"));
+            return;
+        }
+        auto P95 = [](TArray<double>& Times) {
+            Times.Sort();
+            return Times[FMath::CeilToInt(Times.Num() * .95) - 1];
+        };
+        const int Updates = Q.UpdateMs.Num() + 1;
+        UE_LOG(LogTemp, Display,
+               TEXT("BAY WAYLAND MEASURE app=fishbowl size=%dx%d seconds=%.3f game_fps=%.2f game_p95_ms=%.3f "
+                    "updates=%d app_updates_s=%.2f app_interval_p95_ms=%.3f"),
+               Q.SingleSize.X, Q.SingleSize.Y, Delay, Q.TickMs.Num() / Delay, P95(Q.TickMs), Updates, Updates / Delay,
+               P95(Q.UpdateMs));
+        Pass();
+        break;
+    }
     }
 }
 } // namespace Bay

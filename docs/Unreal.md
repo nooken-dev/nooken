@@ -1,37 +1,36 @@
 # Puffin Bay in Unreal Engine 5.9
 
-The [Windows launcher](../Unreal.cmd) runs the Win64 Unreal renderer with Linux apps on the private Wayland compositor in the PuffinBay WSL2 distribution. It prefers the most recent verified Development package. Use `-WindowsApps` to select Windows capture explicitly. The [native Linux launcher](../UnrealWayland.cmd) requires a separate Linux Unreal Engine installation. The [original game](../Play.cmd) remains available.
+Use [UnrealWayland.cmd](../UnrealWayland.cmd) to run the Linux game and its desktop together inside PuffinBay WSL2. After setup, launch it without arguments and press **F8** to open apps. The [Windows renderer](../Unreal.cmd) and [original Godot game](../Play.cmd) remain available.
 
 ## Run with Wayland
 
 The Unreal clients use the same [wlroots compositor](../linux/compositor/README.md), [app registry](../linux/bridge/src/desktop/registry.rs) and [session profiles](../linux/bridge/src/session.rs) as the Linux Godot game. Each launched app gets a private display. The game receives the app's submitted buffers, dispatches input to its Wayland seat and handles new top-level windows. Save documents before quitting. Exiting the game disconnects the session.
 
-Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.17, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. From Windows, these commands prepare and launch the Windows renderer with a Linux desktop.
-
-```powershell
-.\Unreal.cmd -SetupWayland
-.\Unreal.cmd
-```
-
-The setup tool sends a tar stream of tracked game sources and assets into `~/.cache/puffin/unreal/source` on ext4. It preserves the existing Linux checkout, saves and local Linux build directories. The Windows renderer loads its own cooked Windows assets. Its private stdin/stdout connection to WSL sends changed BGRA rectangles and full buffers after a resize or rebind. There is no TCP listener or Windows window capture for Linux apps. The two renderers use separate island profiles.
-
-The native Linux renderer is experimental. The WSL compositor and Linux shared library have been tested with live clients. The end-to-end Unreal tests so far used the Windows renderer.
+Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.17, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. On WSLg, install the dependencies listed in [build-dzn.sh](../linux/build-dzn.sh) and `wayland-utils` for display refresh detection.
 
 Extract Epic's `Linux_Unreal_Engine_5.9.0.zip` into `~/.local/opt/UnrealEngine-5.9.0` in WSL, or set `UE_5_9_ROOT` in the Linux shell. Fab and Bridge are optional. The directory must contain `Engine/Binaries/Linux/UnrealEditor`. The following commands import assets with Linux Godot, build the Rust shared library, compile the Unreal module inside WSL and run the game. The Linux renderer receives buffers directly from wlroots in the same process.
 
 ```powershell
 .\UnrealWayland.cmd --setup
-.\UnrealWayland.cmd --build
+.\UnrealWayland.cmd --package
 .\UnrealWayland.cmd --verify
 .\UnrealWayland.cmd --test-wayland
 .\UnrealWayland.cmd
 ```
 
-Run `--setup` and `--build` again after changing tracked sources. Use `--package` to cook a Linux Development package. The launcher uses the latest local package when it is newer than the editor module. To force the editor game, use `--editor`. The [Linux script](../unreal/RunLinux.sh) selects Vulkan SM5 and the project's private Dozen driver when available on WSLg. Dozen supports 1× and 4× MSAA here, so Light and Balanced use 1×, and High and Ultra use 4×. Linux saves live under `$XDG_DATA_HOME/puffin-bay/island-unreal` or `~/.local/share/puffin-bay/island-unreal` by default.
+The [setup tool](../unreal/Tools/SetupWayland.mjs) streams tracked sources and assets into `~/.cache/puffin/unreal/source` on ext4. Imports, compilation, packaging and gameplay run on the Linux filesystem. Keep edits in the checkout. Running `--setup` again replaces this snapshot while preserving build directories and saves. Follow it with `--package` for a Linux Development build or `--build` for the editor module alone. The launcher uses the latest local package when it is newer than the editor module. Use `--editor` to run the editor game. Linux saves live under `$XDG_DATA_HOME/puffin-bay/island-unreal` or `~/.local/share/puffin-bay/island-unreal` by default.
+
+On WSLg the [Linux launcher](../unreal/RunLinux.sh) selects Vulkan SM5 and builds a [private Mesa Dozen driver](../unreal/Tools/BuildDozen.sh) under `~/.cache/puffin/unreal/driver`. System Mesa and Godot keep their own drivers. The [Unreal patch](../linux/dzn-wsl-unreal.patch) exposes host query reset to Vulkan 1.1 clients and fixes alignment for device-address buffers. Dozen is experimental. The launcher disables speculative pipeline creation, GPU crash markers and dynamic global uniform buffers on this path. Dozen supports 1× and 4× MSAA here. Light and Balanced use 1×, High and Ultra use 4×. The compositor follows the current display mode reported by `wayland-info`, up to 240 Hz, with a 60 Hz fallback. Set `PUFFIN_APP_HZ` in Linux to override it.
+
+Keep the game in focus for `--test-wayland`. The test launches Mousepad and Galculator, types and clicks, resizes the windows, exercises title bars and the dock, moves a live window into the headset and resumes the unsaved editor. It uses temporary client profiles and checks the captured images for blank frames. Logs and PNGs go to the per-run directory printed by the launcher.
 
 To test the Linux library alone after setup, run `python3 ~/.cache/puffin/unreal/source/linux/bridge/test_unreal.py` in the distribution. It checks two private app sockets, input, full and partial frames, resize, suspension, resume and teardown with temporary user data.
 
-## Choose your island before first play
+### Windows renderer with Linux apps
+
+Run `.\Unreal.cmd -SetupWayland` followed by `.\Unreal.cmd` from Windows. This renderer prefers the most recent verified Windows Development package, loads its own cooked assets and exchanges changed BGRA rectangles with the WSL backend over a private stdin/stdout connection. It receives full buffers on resize or rebind. There is no TCP listener or Windows window capture for Linux apps. Use `-WindowsApps` to select Windows capture explicitly. The renderers use separate island profiles.
+
+## Choose your Windows island before first play
 
 The Windows renderer saves its island in `%APPDATA%\GameOS\Puffin Bay Unreal`. Verification and benchmarks create a separate profile under the game's `Saved/QA` directory.
 
@@ -133,6 +132,33 @@ Media verification checks a silent movie frame, GPU upload, pause and release. T
 The island MCP interface remains in the original game. Some browser and editor layouts, picture-in-picture, Pip and board controls, table selections, playlist editing and decorative animation still differ. WebView2, Windows file drag-out and Windows credential-store integration are platform-specific. Linux apps use their own dialogs. The test suite does not cover every installed app, logged-in accounts, external agents, audio output or hardware control.
 
 ## Performance
+
+### Native WSL2
+
+Run these separately after packaging. Keep the game in the foreground. The walk measures a 6.95-second route at 1600 × 960, High quality, full resolution and 4× MSAA. The desktop test requires `gtk3-demo` and measures five seconds of maximized Fishbowl animation after the window tests. It counts new Wayland buffers received by the game thread. Both tests disable sound and VSync. Normal play honors the saved VSync setting.
+
+```powershell
+.\UnrealWayland.cmd --measure
+.\UnrealWayland.cmd --measure-wayland
+```
+
+On Dozen the first frame submits the island's draw states even for objects outside the camera view. This prepares materials that would otherwise compile on the first camera turn. The game restores frustum culling immediately after that frame. A single Vulkan RHI thread submits work to the WSL graphics queue. Unreal keeps its intermediate backbuffer for screenshots.
+
+The following results are medians of three completed runs per engine on 17 December 2026 with WSLg, a GeForce RTX 5090 and a 160 Hz display. Both games ran from ext4. The walk covered 17.77–17.78 metres. Two extra Unreal desktop tests were interrupted during focus and visibility checks and produced no timing results.
+
+| Measurement | Godot 4.8 | Unreal 5.9 |
+| --- | ---: | ---: |
+| Island walk, frames/s | 199.80 | 230.24 |
+| Median frame time, ms | 4.918 | 4.298 |
+| 95th percentile frame time, ms | 5.984 | 5.154 |
+| 99th percentile frame time, ms | 6.456 | 5.701 |
+| Desktop with Fishbowl, game frames/s | 112.92 | 168.59 |
+| Live app updates/s | 112.72 | 147.99 |
+| 95th percentile app update interval, ms | 9.669 | 10.606 |
+
+The single longest walk frame across all runs was 11.522 ms in Godot and 14.481 ms in Unreal. Unreal received more app updates per second, with a slightly longer tail between updates. The dock left 1580 × 842 pixels for the Godot client and 1580 × 838 for Unreal. These counters measure game rendering and buffer delivery. Visible refresh is limited by WSLg and the display. The engines differ in shading and how they time the end of the walk.
+
+### Windows comparison
 
 Use the full Development package for measurements. With a verified package and the Godot build from Setup, run the following commands from PowerShell.
 
