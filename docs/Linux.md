@@ -46,6 +46,8 @@ Run `bash linux/run.sh --test-system` to exercise the panel in a private test pr
 
 Use **F11** on the island or **Settings → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
 
+Right-click a shortcut in either right-hand corner or choose **Settings → Edit HUD**. Select **Top right** or **Bottom right** and search for island tools or installed apps. **+** adds a shortcut. An arrow on an app tile moves it from the other corner. Use the arrows in the list to reorder shortcuts and **×** to remove one. **Clear corner** empties the selected corner. **Remove all** clears both and hides the frame rate. Changes save automatically. Even with both corners empty, you can press **Esc** on the island to open Settings and choose **Edit HUD → Restore defaults**.
+
 On a Linux integrated GPU, try **Settings → Light** for smoother movement or **Balanced** for more detail. Both keep the desktop and pointer at the window's full resolution. High and Ultra render the entire island at native resolution. See [4K performance on Intel graphics](LinuxPerformance.md#4k-on-integrated-intel-graphics).
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
@@ -223,6 +225,7 @@ bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
 bash linux/run.sh --test-screen-layout
+bash linux/run.sh --test-hud
 bash linux/run.sh --test-surfaces
 bash linux/run.sh --test-watch
 bash linux/run.sh --test-interapp

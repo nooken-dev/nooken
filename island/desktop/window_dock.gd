@@ -58,6 +58,7 @@ func _arrange() -> void:
     if not is_instance_valid(bar): return
     var extent := bar.get_combined_minimum_size()
     _place(bar,Vector2((size.x - extent.x)*.5, size.y - extent.y - 10. if space.showing else 34.))
+    if visible and not space.showing: space.desk.app.ui.shortcuts.position_top()
     if is_instance_valid(menu) and menu.name=="WindowLauncher":
         _position_menu(bar.find_child("NewWindow",true,false))
 

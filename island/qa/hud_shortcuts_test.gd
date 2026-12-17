@@ -1,0 +1,128 @@
+extends "res://qa/ui_test.gd"
+## Use an isolated profile and real viewport inputs. The second pass starts
+## a fresh engine with the same profile to check an intentionally empty HUD.
+
+func control(id: String) -> Control:
+    return game.ui.screen.find_child(id, true, false)
+
+func press(id: String) -> bool:
+    await RenderingServer.frame_post_draw
+    var node := control(id)
+    if not node or not node.is_visible_in_tree():
+        check(false, "Visible control " + id)
+        return false
+    await click(node)
+    await RenderingServer.frame_post_draw
+    return true
+
+func search(text: String) -> void:
+    var field := control("FindHudShortcut") as LineEdit
+    field.text = text
+    field.text_changed.emit(text)
+    await process_frame
+
+func exercise() -> void:
+    var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
+    if not OS.is_debug_build() or not folder.is_absolute_path() or not folder.get_file().begins_with("workspace."):
+        quit(2)
+        return
+    OUT = folder + "/"
+    await boot(folder.path_join("hud-test"))
+    if "--restore-hud" in OS.get_cmdline_user_args():
+        await restore()
+    else:
+        await customize()
+    await done()
+
+func customize() -> void:
+    var visor := control("ToggleVisor")
+    check(visor != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
+    await hit(visor.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    await create_timer(.3).timeout
+    check(game.mode == "hud_shortcuts" and not game.stage.player.visor_equipped,
+        "Right-click edits the top corner without activating the headset")
+    if game.mode != "hud_shortcuts": return
+    await capture("editor")
+    if not await press("HudRemove_bag"): return
+    if not await press("HudRemove_visor"): return
+    await search("album")
+    if not await press("HudAdd_album"): return
+    if not await press("HudEarlier_album"): return
+    check(db.prefs("settings").hud_shortcuts.top == ["help","album","build"], "Save custom order by action ID")
+    await press("fps")
+    if not await press("HudTab_bottom"): return
+    if game.feeds.nested:
+        if not await press("HudRemove_launcher"): return
+        await search("calculator")
+        if not await press("HudAdd_app_calculator"): return
+    if not await press("HudDone"): return
+    check(not game.ui.pocket_rect().has_area() and not control("ToggleVisor"), "Removed icons leave no invisible targets")
+    check(game.modules.options._fps.visible, "FPS can be enabled from the editor")
+    await keyboard(KEY_V)
+    check(game.stage.player.visor_equipped, "Headset key works without its shortcut")
+    await keyboard(KEY_I)
+    check(game.mode == "bag", "Pockets key works without its drop target")
+    game.close_all()
+    if not await press("Hud_album"): return
+    check(game.mode == "album", "New shortcut opens its page")
+    game.close_all()
+    if game.feeds.nested:
+        check(control("HudSystemTray") != null and not control("HudLauncher"), "Tray and launcher are independent")
+        if not await press("Hud_app_calculator"): return
+        for i in 150:
+            if game.feeds.info(game.monitors.selected).get("state") == "live": break
+            await create_timer(.05).timeout
+        var slot: int = game.monitors.selected
+        var info: Dictionary = game.feeds.info(slot)
+        check(info.get("kind") == "calculator" and info.get("state") == "live", "Pinned Linux app opens in the current desk")
+        if info.get("kind") == "calculator": game.feeds.close_app(slot)
+        await create_timer(.65).timeout
+        game.monitors.leave()
+    await capture("custom")
+    await hit(control("HudT3").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    await create_timer(.25).timeout
+    if not await press("HudClearCorner"): return
+    check(db.settings.hud_shortcuts.bottom.is_empty() and db.settings.hud_shortcuts.top.size() == 3,
+        "Clear only the right-clicked corner")
+    await press("HudClearAll")
+    await press("HudDone")
+    check(empty_hud(), "Remove all hides both shortcut groups and frame rate")
+    await capture("empty")
+
+func empty_hud() -> bool:
+    return not control("HudTop").visible and not control("HudBottom").visible \
+        and not game.modules.options._fps.visible and game.ui.quickbar.visible and game.ui.phone_btn.visible
+
+func restore() -> void:
+    check(empty_hud(), "A deliberate empty layout survives a new process")
+    await keyboard(KEY_ESCAPE)
+    await capture("settings")
+    if not await press("EditHud"): return
+    await capture("empty-editor")
+    await press("fps")
+    await press("HudClearCorner")
+    check(not game.modules.options._fps.visible, "Clear top right can remove a standalone frame counter")
+    await press("HudDefaults")
+    await press("HudDone")
+    check(game.ui.visor_btn.tooltip_text.begins_with("Take off") and game.ui.pocket_rect().has_area(),
+        "Reset restores the current visor state and Pockets drop target")
+    if game.feeds.nested:
+        check(control("HudLauncher") != null and control("HudSystemTray") != null, "Restore both system buttons")
+    await hit(game.ui.visor_btn.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    await create_timer(.25).timeout
+    for id in ["album","watch","style","settings","devices"]:
+        await search(id)
+        if not await press("HudAdd_" + id): return
+    await press("HudTab_bottom")
+    for id in ["settings","album","watch"]:
+        await search(id)
+        if not await press("HudAdd_" + id): return
+    await press("HudDone")
+    await capture("expanded")
+    var bounds := root.get_visible_rect()
+    var top := control("HudTop").get_global_rect()
+    var bottom := control("HudBottom").get_global_rect()
+    check(bounds.encloses(top) and bounds.encloses(bottom) and not top.intersects(bottom)
+        and not bottom.intersects(game.ui.quickbar.get_global_rect()), "Extra rows fit without covering the inventory")
+    check(control("Hud_album").get_global_rect().get_center().y > bounds.get_center().y,
+        "Pinning in the other corner moves the existing shortcut")

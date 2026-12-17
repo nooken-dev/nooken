@@ -1012,7 +1012,7 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
     elif mode in ["bag","album"]:landing="bag"
     elif mode=="" and Rect2(Vector2.ZERO,ui.screen.size).has_point(point):
         var slot:int=carry._quick_at(point)
-        if ui.pocket_btn.get_global_rect().grow(6.).has_point(point):landing="bag"
+        if ui.pocket_rect().has_point(point):landing="bag"
         elif slot>=0:
             landing="bag"
             if slot<ui.quick.size():target=ui.quick[slot]

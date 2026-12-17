@@ -24,6 +24,7 @@ var ui
 var wardrobe := preload("res://options/wardrobe.gd").new()
 var connections := preload("res://options/connections.gd").new()
 var system := preload("res://options/system_panel.gd").new()
+var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
 var photo := preload("res://options/photo.gd").new()
 var _fps: PanelContainer
 var _reading: Label
@@ -46,10 +47,11 @@ func setup(controller) -> void:
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
-        "connections": connections.draw, "system_panel": system.draw
+        "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw
     })
     connections.setup(app)
     system.setup(app)
+    shortcut_editor.setup(self)
     add_child(photo)
     photo.setup(app)
     app.screen_change.connect(_changing_page)
@@ -88,7 +90,7 @@ func _changing_page(previous: String, next: String) -> void:
         connections.leave()
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
-    if previous in ["settings","sound_detail"]:
+    if previous in ["settings","sound_detail","hud_shortcuts"]:
         _switches.clear()
         _banks.clear()
         if _save_delay > 0.:
@@ -138,8 +140,10 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
     U.trim(U.txt(text, subtitle, 17, U.SOFT, 730))
     if badge == "style" and app.pages.has("patterns"):
         U.button(header, "Patterns", app.open.bind("patterns"), U.MINT, U.PINE, "paint", 42, 12, 16, 17)
-    if app.mode == "settings" and system.supported():
-        U.button(header, "System", app.open.bind("system_panel"), U.PINE, U.WHITE, "sliders", 44, 14, 16, 17).name = "OpenSystem"
+    if app.mode == "settings":
+        U.button(header, "Edit HUD", app.open.bind("hud_shortcuts"), U.MINT, U.PINE, "grid", 44, 14, 16, 17).name = "EditHud"
+        if system.supported():
+            U.button(header, "System", app.open.bind("system_panel"), U.PINE, U.WHITE, "sliders", 44, 14, 16, 17).name = "OpenSystem"
     if app.mode in ["settings", "system_panel"]:
         U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
     U.round_btn(header, "close", "Close", app.close_all, 43, U.FOG).name = "CloseOptions"
@@ -169,7 +173,7 @@ func set_theme_index(index: int) -> bool:
 func settings(_args: Dictionary) -> void:
     _banks.clear()
     _switches.clear()
-    var box := _page("Settings", "Changes save automatically on this computer.", "settings", 944, 682)
+    var box := _page("Settings", "Changes save automatically.", "settings", 944, 682)
     var body := U.row(box, 14)
     U.stretch(body, true)
     var left := U.sheet(body, U.WHITE, 24, 18, 16, 0)
@@ -341,6 +345,14 @@ func _paint_switch(key: String) -> void:
     toggle.add_theme_stylebox_override("hover", U.plate(U.SEA if on else Color("fae4b2"), 19, 13, 0))
 
 
+func set_frame_rate_visible(value: bool) -> void:
+    _fps.visible = value
+    _timer = 0.
+    db.settings.fps = value
+    _paint_switch("fps")
+    if app.mode == "hud_shortcuts": shortcut_editor.update_clear_button()
+
+
 func _toggle(key: String) -> void:
     var value := not _flag(key)
     match key:
@@ -352,8 +364,9 @@ func _toggle(key: String) -> void:
         "directional":
             app.sound.placement.enabled = value
         "fps":
-            _fps.visible = value
-            _timer = 0.
+            set_frame_rate_visible(value)
+            db.remember()
+            return
     if key == "vsync": db.store_vsync(value)
     else: db.settings[key] = value
     _paint_switch(key)

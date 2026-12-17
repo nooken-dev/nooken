@@ -43,13 +43,6 @@ func setup(controller) -> void:
             # Register before apps can publish icons. No polling with the tray closed.
             if OS.get_environment("XDG_CURRENT_DESKTOP") == "PuffinBay" or OS.get_environment("PUFFIN_SYSTEM_TRAY") == "1":
                 request("tray", {"action":"status"}, Callable())
-    var launcher := app.ui.play.find_child("HudLauncher", true, false) as Button
-    if launcher:
-        var bar := launcher.get_parent()
-        var button := U.round_btn(bar, "sliders", "System tray and controls",
-            app.open.bind("system_panel"), 53, U.PINE, U.WHITE)
-        button.name = "HudSystemTray"
-        bar.move_child(button, 0)
 
 
 func request(job: String, args: Dictionary, callback: Callable) -> void:
