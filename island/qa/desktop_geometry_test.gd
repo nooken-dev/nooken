@@ -437,6 +437,16 @@ func flat_checks():
     check(screen.source_rect({"dpi":144}, Vector2i(480, 800)).position == Vector2i.ZERO, "Other apps retain their tabs")
     check(flat.display_rect.size == Vector2(314, 498) and flat.texture_filter == Control.TEXTURE_FILTER_NEAREST, "Small Calculator displays one native pixel per physical pixel")
     check(desk.ray_at(point(1, Vector2(.001, .001))).pixel == Vector2i(3, 32), "Flat hit testing includes caption offset")
+    for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+        var tip := flat.bounds.get_center() + side * (flat.bounds.size * .5 - Vector2.ONE * 2.)
+        var clipped := flat.hit(tip / flat.density)
+        check(flat._edge_at(tip) == side and not clipped.inside and clipped.pixel == Vector2i(-1,-1),
+            "Curved corner %s resizes without sending an app click" % side)
+    var last := flat.bounds.end - Vector2(28, .5)
+    check(flat._edge_at(last) == Vector2.ZERO and flat.hit(last / flat.density).pixel.y == screen.region.end.y - 1,
+        "Straight bottom edge keeps the last row of app pixels")
+    var captured := (flat.bounds.end - Vector2.ONE) / flat.density
+    check(flat.hit(captured, true).pixel == screen.region.end - Vector2i.ONE, "A captured app drag can cross a clipped corner")
     var before := sources.events.size()
     var origin := flat.bounds.position
     var at := (origin + Vector2(80, 16)) / flat.density

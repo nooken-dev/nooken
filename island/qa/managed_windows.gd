@@ -109,6 +109,28 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if desk.is_focused(): desk.leave()
     if actor.visor_equipped: await keyboard(KEY_V)
 
+# A bright backing makes the test independent of the island and time of day.
+# Sample both the title bar and the live client, which are separate draws.
+func check_corners(view) -> void:
+    var backing := ColorRect.new()
+    backing.color = Color.MAGENTA
+    backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    backing.position = Vector2.ONE * view.GRIP
+    backing.size = view.bounds.size
+    backing.show_behind_parent = true
+    view.add_child(backing)
+    view.move_child(backing, 0)
+    await RenderingServer.frame_post_draw
+    var frame := root.get_texture().get_image()
+    backing.queue_free()
+    for side: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(-1,1), Vector2(1,1)]:
+        var tip: Vector2 = view.bounds.get_center() + side * (view.bounds.size * .5 - Vector2.ONE * 1.5)
+        var outside := frame.get_pixelv(Vector2i(tip))
+        var inside := frame.get_pixelv(Vector2i(tip - side * 7.))
+        var exposed := outside.r > .6 and outside.b > .6 and outside.g < .2
+        check(exposed and not (inside.r > .6 and inside.b > .6 and inside.g < .2),
+            "App frame curves at %s without exposing the backing inside" % side)
+
 func run_desks():
     game.open("computer",{"id":"shore"})
     await pause(.35)
@@ -132,6 +154,7 @@ func run_desks():
     check(absf(a.bounds.position.y - b.bounds.position.y) < .1 and a.bounds.size.y == b.bounds.size.y, "Tiles align along their top and bottom edges")
     check(a.display_rect.size == Vector2(desk.screens[web].pixels),"Tiled Firefox paints at native pixel size")
     await shot("tiles")
+    await check_corners(a)
     var left: Rect2 = a.bounds
     var right: Rect2 = b.bounds
     await drag((b.bounds.position+Vector2(112,20))/b.density,a.bounds.get_center()/a.density)
