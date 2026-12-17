@@ -21,6 +21,15 @@ unsafe extern "C" {
     fn pb_acquire(session: *mut c_void, id: i64, info: *mut i64, previous: i64) -> *mut c_void;
     fn pb_copy(frame: *mut c_void, data: *mut u8, len: usize, y: usize, rows: usize) -> bool;
     fn pb_pointer(session: *mut c_void, id: i64, code: i32, x: i32, y: i32, mask: i32) -> bool;
+    fn pb_scroll(
+        session: *mut c_void,
+        id: i64,
+        x: i32,
+        y: i32,
+        dx: i32,
+        dy: i32,
+        mods: i32,
+    ) -> bool;
     fn pb_key(
         session: *mut c_void,
         id: i64,
@@ -106,6 +115,10 @@ impl Desktop {
 
     pub(crate) fn pointer(&mut self, id: i64, code: i32, x: i32, y: i32, buttons: i32) -> bool {
         unsafe { pb_pointer(self.0, id, code, x, y, buttons) }
+    }
+
+    pub(crate) fn scroll(&mut self, id: i64, at: Vector2i, delta: Vector2i, mods: i32) -> bool {
+        unsafe { pb_scroll(self.0, id, at.x, at.y, delta.x, delta.y, mods) }
     }
 
     pub(crate) fn key(

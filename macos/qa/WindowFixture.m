@@ -5,13 +5,16 @@
 @interface Probe : NSView
 @property(nonatomic) BOOL clicked;
 @property(nonatomic) BOOL typed;
+@property(nonatomic) BOOL wheeled;
+@property(nonatomic) BOOL panned;
 @end
 @implementation Probe
 - (BOOL)acceptsFirstResponder { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 - (void)update {
-    self.window.title = [NSString stringWithFormat:@"Puffin Bay Window Check%@%@",
-        self.clicked ? @" · Clicked" : @"", self.typed ? @" · Typed" : @""];
+    self.window.title = [NSString stringWithFormat:@"Puffin Bay Window Check%@%@%@%@",
+        self.clicked ? @" · Clicked" : @"", self.typed ? @" · Typed" : @"",
+        self.wheeled ? @" · Wheel" : @"", self.panned ? @" · Pan" : @""];
     self.needsDisplay = YES;
 }
 - (void)mouseDown:(NSEvent *)event {
@@ -26,6 +29,16 @@
         self.typed = YES;
         fprintf(stderr, "Key dispatch %.2f ms\n", 1000 * (NSProcessInfo.processInfo.systemUptime - event.timestamp));
     }
+    [self update];
+}
+- (void)scrollWheel:(NSEvent *)event {
+    NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
+    BOOL inside = NSPointInRect(p, NSInsetRect(self.bounds, self.bounds.size.width*.25, self.bounds.size.height*.25));
+    fprintf(stderr,"Scroll at %.1f %.1f delta %.2f %.2f precise %d inside %d\n",
+        p.x, p.y, event.scrollingDeltaX, event.scrollingDeltaY, event.hasPreciseScrollingDeltas, inside);
+    if (!inside) return;
+    if (event.scrollingDeltaY < 0 && !event.scrollingDeltaX) self.wheeled = YES;
+    if (event.hasPreciseScrollingDeltas && event.scrollingDeltaX == -13 && event.scrollingDeltaY == 27) self.panned = YES;
     [self update];
 }
 - (void)drawRect:(NSRect)rect {

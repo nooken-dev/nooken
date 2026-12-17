@@ -75,7 +75,7 @@ func clear() -> void:
     _choose_app = null
     _launched = 0.
 
-func accepts(event: InputEventMouse) -> bool:
+func accepts(event: InputEvent) -> bool:
     # The GUI owns gestures that start on a button or scroll bar, even if the
     # cursor leaves the sheet while the user is holding the mouse down.
     if _ui_pressed:

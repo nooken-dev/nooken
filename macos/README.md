@@ -4,6 +4,8 @@ This Apple Silicon preview runs as a regular macOS application. Choose **Mac app
 
 The picker uses an opaque token to attach one window to an island screen. Select **Flat** to interact in a floating window. The VR headset also lets you place the screen in the world. The game’s close button disconnects capture and keeps the Mac application running. F8 lets you return to a connected screen.
 
+Move the pointer over the selected app’s content to scroll with two fingers or a mouse wheel. The preview forwards the trackpad’s horizontal and vertical movement together, including momentum. Scrolling over the game’s own controls stays in the game.
+
 For browsing in the game, press **F8**, search for **Puffin Browser** and click its entry. Click the address field to enter a site or a DuckDuckGo search. Use **+** to return to the address field. This optional WebKit client recognizes clicks sent by the active preview while the client is in the background. It uses a temporary browsing session and leaves the system default browser alone. A third-party window can ignore background clicks, even with both grants enabled.
 
 ## Access
@@ -34,6 +36,10 @@ Use an unused destination. Saves are stored in `~/Library/Application Support/Pu
 Grant both permissions and quit the preview. Run `bash macos/qa/check.sh` from the repository root for a native Cocoa client. Run `bash macos/qa/check.sh --browser` for the WebKit client. Optionally append the full path to the preview. The browser test temporarily places its test copy in the user’s Applications folder, launches it from the in-game picker and verifies a real click and text edit in the address field. It stays on the local start page.
 
 Both tests verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and disconnecting. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
+
+The Cocoa test also checks that a wheel step and a diagonal trackpad gesture arrive at the expected point with the correct direction and distance.
+
+Run `python3 macos/qa/youtube.py` for an online playback and scrolling test. This opens the public [Blender Foundation video](https://www.youtube.com/watch?v=aqz-KE-bpKQ) in a muted, disposable Google Chrome profile. The game sends the clicks and gestures. A private debugging pipe reads player state, the settings menu and page offsets in that profile. The test temporarily labels the tab for identification and removes the profile on exit. It needs access to YouTube without signing in.
 
 Run `bash macos/qa/chrome.sh` with Google Chrome installed in Applications. The script opens a temporary Chrome profile and plays the bundled Tour video on a local page. The game checks the process ID, bundle ID and random page title before connecting. It covers Chrome in full screen, checks that both video frames and captured frames continue advancing and toggles a settings menu over the video. A color marker tied to the menu verifies the closed and reopened states in the game texture.
 

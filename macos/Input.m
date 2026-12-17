@@ -92,21 +92,41 @@ static SetWindowLocation windowLocationSetter(void) {
     return setter;
 }
 
-static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
+static bool postPointer(PBFeed *f, CGEventRef event, CGPoint p, CGEventFlags flags) {
+    if (!event) return false;
     SetWindowLocation setLocation = windowLocationSetter();
-    if (!setLocation || !f.target.valid) return false;
+    if (!setLocation || !f.target.valid) {
+        CFRelease(event);
+        return false;
+    }
+    CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointer, f.target.source.windowID);
+    CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent, f.target.source.windowID);
+    CGPoint origin = f.inputFrame.origin;
+    setLocation(event, CGPointMake(p.x - origin.x, p.y - origin.y));
+    f.lastPoint = p;
+    return deliver(f, event, flags);
+}
+
+static bool scroll(PBFeed *f, CGPoint p, int dx, int dy, CGEventFlags flags) {
+    // Godot's pan direction is the inverse of AppKit's scrolling deltas.
+    // Submit both axes at once, including the momentum events from Godot.
+    if ((!dx && !dy) || dx == INT_MIN || dy == INT_MIN) return false;
+    CGEventRef event = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitPixel, 2, -dy, -dx);
+    if (!event) return false;
+    CGEventSetLocation(event, p);
+    // Wheel events have no NSEvent constructor taking a window.
+    const CGEventField windowNumber = (CGEventField)51;
+    CGEventSetIntegerValueField(event, windowNumber, f.target.source.windowID);
+    return postPointer(f, event, p, flags);
+}
+
+static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
+    if (!windowLocationSetter() || !f.target.valid) return false;
     CGEventRef event;
     CGEventFlags flags = (mask&4 ? kCGEventFlagMaskShift : 0) | (mask&8 ? kCGEventFlagMaskControl : 0);
     if (code >= 4 && code <= 7) {
-        int y = code == 4 ? 3 : code == 5 ? -3 : 0;
-        int x = code == 6 ? 3 : code == 7 ? -3 : 0;
-        event = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitLine, 2, y, x);
-        if (event) {
-            CGEventSetLocation(event, p);
-            // Wheel events have no NSEvent constructor taking a window.
-            const CGEventField windowNumber = (CGEventField)51;
-            CGEventSetIntegerValueField(event, windowNumber, f.target.source.windowID);
-        }
+        return scroll(f, p, code == 6 ? -32 : code == 7 ? 32 : 0,
+                      code == 4 ? -32 : code == 5 ? 32 : 0, flags);
     } else {
         int button = abs(code) % 10;
         if (button > 3) return false;
@@ -136,13 +156,7 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
             else f.held &= ~(1 << (button-1));
         }
     }
-    if (!event) return false;
-    CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointer, f.target.source.windowID);
-    CGEventSetIntegerValueField(event, kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent, f.target.source.windowID);
-    CGPoint origin = f.inputFrame.origin;
-    setLocation(event, CGPointMake(p.x - origin.x, p.y - origin.y));
-    f.lastPoint = p;
-    return deliver(f, event, flags);
+    return postPointer(f, event, p, flags);
 }
 
 @implementation PBFeed (Input)
@@ -226,13 +240,24 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
 }
 @end
 
+static CGPoint pointerLocation(PBFeed *f, int x, int y) {
+    CGRect bounds = f.inputFrame;
+    return CGPointMake(bounds.origin.x + (MIN(f.pixels.width-1, MAX(0,x))+.5) * bounds.size.width/f.pixels.width,
+                       bounds.origin.y + (MIN(f.pixels.height-1, MAX(0,y))+.5) * bounds.size.height/f.pixels.height);
+}
+
 bool pb_pointer(void *session, int64_t slot, int code, int x, int y, int buttons) {
     PBFeed *f = [(__bridge PBSession *)session keyboardTarget:slot];
     if (!f || !f.delivered || !f.pixels.width || !f.pixels.height) return false;
-    CGRect bounds = f.inputFrame;
-    CGPoint p = CGPointMake(bounds.origin.x + (MIN(f.pixels.width-1, MAX(0,x))+.5) * bounds.size.width/f.pixels.width,
-                            bounds.origin.y + (MIN(f.pixels.height-1, MAX(0,y))+.5) * bounds.size.height/f.pixels.height);
-    return mouse(f, code, p, buttons);
+    return mouse(f, code, pointerLocation(f,x,y), buttons);
+}
+
+bool pb_scroll(void *session, int64_t slot, int x, int y, int dx, int dy, int mods) {
+    PBFeed *f = [(__bridge PBSession *)session keyboardTarget:slot];
+    if (!f || !f.delivered || !f.pixels.width || !f.pixels.height) return false;
+    CGEventFlags flags = (mods&1 ? kCGEventFlagMaskShift : 0) | (mods&2 ? kCGEventFlagMaskControl : 0) |
+                         (mods&4 ? kCGEventFlagMaskAlternate : 0) | (mods&8 ? kCGEventFlagMaskCommand : 0);
+    return scroll(f, pointerLocation(f,x,y), dx, dy, flags);
 }
 
 static bool keyEvent(PBFeed *f, int key, bool down, int mods, bool echo, const UniChar *text, int count) {

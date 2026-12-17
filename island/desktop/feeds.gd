@@ -19,6 +19,7 @@ var app
 var native
 var host:int
 var active:=-1
+var _scroll_remainder := Vector2.ZERO
 var clients:Dictionary={}
 var images:Dictionary={}
 var stats=Stats.new()
@@ -103,7 +104,9 @@ func bind_window(id:int,token:String)->Dictionary:
     if direct.slot==id: direct.stop()
     var response:=_call("bind",id,token)
     if response.has("error"):return response
-    if active==id:active=-1
+    if active==id:
+        _scroll_remainder = Vector2.ZERO
+        active=-1
     clients[id]=response
     images.erase(id)
     next_update=0
@@ -121,6 +124,7 @@ func release(id:int)->void:
 func focus(id:int)->bool:
     if not clients.has(id):return false
     if active==id:return true
+    _scroll_remainder = Vector2.ZERO
     direct.stop()
     var reply:=_call("focus",id)
     active=int(reply.get("active",-1))
@@ -128,6 +132,7 @@ func focus(id:int)->bool:
     return active==id
 
 func blur()->void:
+    _scroll_remainder = Vector2.ZERO
     cursor.leave()
     if is_instance_valid(app) and nested: app.work_focus.end_burst()
     direct.stop()
@@ -149,6 +154,18 @@ func pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
     if nested and event is InputEventMouseButton and event.pressed: app.work_focus.input_burst()
     return _send_pointer(id,event,pixel)
 
+func scroll(id: int, event: InputEventWithModifiers, pixel: Vector2i, delta: Vector2) -> bool:
+    if active != id or id < 0 or not native.has_method("desktop_scroll") or not delta.is_finite():
+        return false
+    # Quartz takes whole pixels. Carry fractional input only within this focus.
+    var amount := delta + _scroll_remainder
+    var pixels := Vector2i(amount.round())
+    _scroll_remainder = amount - Vector2(pixels)
+    if pixels == Vector2i.ZERO: return true
+    var mods := (1 if event.shift_pressed else 0) | (2 if event.ctrl_pressed else 0) | \
+        (4 if event.alt_pressed else 0) | (8 if event.meta_pressed else 0)
+    return native.desktop_scroll(id, pixel, pixels, mods)
+
 # A modal file chooser has a private seat outside the player's app slots.
 # It uses the same input codes once its own keyboard focus is confirmed.
 func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
@@ -158,6 +175,10 @@ func _send_pointer(id:int,event:InputEventMouse,pixel:Vector2i)->bool:
         if not event.pressed:
             if code in [4,5,6,7]:return true
             code=-code
+        elif code in [4,5,6,7] and OS.get_name()=="macOS" and native.has_method("desktop_scroll"):
+            # Godot converts precise, unphased Mac wheel input to 32 px units.
+            var direction: Vector2 = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][code-4]
+            return scroll(id,event,pixel,direction * event.factor * 32.)
         elif event.double_click and code<=3:code+=10
     elif not event is InputEventMouseMotion:return false
     var buttons:=(4 if event.shift_pressed else 0)|(8 if event.ctrl_pressed else 0)

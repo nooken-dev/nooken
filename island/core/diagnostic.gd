@@ -52,6 +52,85 @@ func _mac_video_menu(pos: Vector2, show_menu: bool) -> bool:
             return true
     return false
 
+func _mac_wheel(pos: Vector2, direction: MouseButton):
+    for pressed in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.position = pos
+        event.global_position = pos
+        event.button_index = direction
+        event.pressed = pressed
+        get_viewport().push_input(event, true)
+
+func _mac_pan(pos: Vector2, delta: Vector2):
+    var event := InputEventPanGesture.new()
+    event.position = pos
+    event.delta = delta
+    get_viewport().push_input(event, true)
+
+func _mac_scroll_check(pos: Vector2):
+    _mac_wheel(pos, MOUSE_BUTTON_WHEEL_DOWN)
+    await get_tree().process_frame
+    _mac_pan(pos, Vector2(13, -27))
+    var deadline := Time.get_ticks_msec() + 1800
+    var title := ""
+    while Time.get_ticks_msec() < deadline:
+        title = app.feeds.info(0).get("title", "")
+        if "Wheel" in title and "Pan" in title: break
+        await get_tree().process_frame
+    verify("Wheel" in title, "Mouse wheel scrolls the selected Mac window at the cursor")
+    verify("Pan" in title, "Trackpad scroll preserves both pixel deltas at the cursor")
+
+func _mac_click(pos: Vector2):
+    var motion := InputEventMouseMotion.new()
+    motion.position = pos
+    motion.global_position = pos
+    get_viewport().push_input(motion, true)
+    await get_tree().create_timer(.24).timeout
+    for pressed in [true,false]:
+        var e := InputEventMouseButton.new()
+        e.button_index = MOUSE_BUTTON_LEFT
+        e.pressed = pressed
+        e.position = pos
+        e.global_position = pos
+        get_viewport().push_input(e,true)
+        await get_tree().process_frame
+
+# macos/qa/youtube.py observes the real player, menu and page offset in a
+# disposable Chrome profile. All input still goes through the game viewport.
+func _mac_youtube(args: PackedStringArray, size: Vector2):
+    var desk = app.monitors
+    var center := Vector2(args[4].to_float(), args[5].to_float())
+    var gear := Vector2(args[6].to_float(), args[7].to_float())
+    if not Rect2(0,0,1,1).has_point(center) or not Rect2(0,0,1,1).has_point(gear):
+        verify(false,"YouTube controls are inside the test window")
+        return
+    var play: Vector2 = desk.point_for(0, size * center)
+    var settings: Vector2 = desk.point_for(0, size * gear)
+    if args[8] == "paused": await _mac_click(play)
+    await get_tree().create_timer(2.5).timeout
+    var start := int(app.feeds.info(0).get("frames",0))
+    await get_tree().create_timer(3.).timeout
+    var frames := int(app.feeds.info(0).get("frames",0)) - start
+    print("YouTube capture updates in three seconds ", frames)
+    verify(frames > 30 and app.windows.is_fullscreen(), "YouTube updates behind the full-screen game")
+    await _mac_click(settings)
+    await get_tree().create_timer(.85).timeout
+    await RenderingServer.frame_post_draw
+    get_viewport().get_texture().get_image().save_png(app.db.root.path_join("youtube-menu.png"))
+    await _mac_click(settings)
+    await get_tree().create_timer(.7).timeout
+    for way in [1,-1]:
+        for i in 8:
+            _mac_pan(play,Vector2(0,way * 40))
+            await get_tree().process_frame
+        await get_tree().create_timer(.8).timeout
+    for direction in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+        for i in 5:
+            _mac_wheel(play, direction)
+            await get_tree().process_frame
+        await get_tree().create_timer(.8).timeout
+    verify(get_window().has_focus() and app.feeds.active == 0, "YouTube keeps game focus while scrolling")
+
 func _mac_video_check(pos: Vector2):
     var feeds = app.feeds
     # Hold full screen beyond the browser's occlusion timer. Both the
@@ -96,7 +175,8 @@ func mac_window(game):
     desk.pick_window(0)
     var args := OS.get_cmdline_user_args()
     var launch := "--launch-fixture" in args
-    var chrome := args.size()==4 and args[1]=="--chrome-fixture" and args[2].is_valid_int() and args[3].length()==36
+    var youtube := args.size()==9 and args[1]=="--youtube-fixture"
+    var chrome := (youtube or (args.size()==4 and args[1]=="--chrome-fixture")) and args[2].is_valid_int() and args[3].length()==36
     if chrome:
         app.db.settings.quality = 0
         app.apply_settings()
@@ -140,29 +220,26 @@ func mac_window(game):
                 return
             var size: Vector2 = feeds.texture(0).get_size()
             var pos: Vector2 = desk.point_for(0, size * .5)
-            for pressed in [true,false]:
-                var e := InputEventMouseButton.new()
-                e.button_index = MOUSE_BUTTON_LEFT
-                e.pressed = pressed
-                e.position = pos
-                e.global_position = pos
-                viewport.push_input(e, true)
-                await get_tree().process_frame
-            for pressed in [true,false]:
-                var k := InputEventKey.new()
-                k.keycode = KEY_P
-                k.physical_keycode = KEY_P
-                k.unicode = 112
-                k.pressed = pressed
-                viewport.push_input(k, true)
-                await get_tree().process_frame
-            await get_tree().create_timer(.85).timeout
-            feeds.refresh()
-            var snap: Dictionary = feeds.info(0)
-            print("Mac capture counters ",snap.get("capture",{})," texture patches ",feeds._patches)
-            verify("Clicked" in snap.get("title",""), "Mouse click arrived at the Mac window")
-            verify("Typed" in snap.get("title",""), "Keystroke arrived at the Mac window")
-            if chrome: await _mac_video_check(pos)
+            if youtube:
+                await _mac_youtube(args, size)
+            else:
+                await _mac_click(pos)
+                for pressed in [true,false]:
+                    var k := InputEventKey.new()
+                    k.keycode = KEY_P
+                    k.physical_keycode = KEY_P
+                    k.unicode = 112
+                    k.pressed = pressed
+                    viewport.push_input(k, true)
+                    await get_tree().process_frame
+                await get_tree().create_timer(.85).timeout
+                feeds.refresh()
+                var snap: Dictionary = feeds.info(0)
+                print("Mac capture counters ",snap.get("capture",{})," texture patches ",feeds._patches)
+                verify("Clicked" in snap.get("title",""), "Mouse click arrived at the Mac window")
+                verify("Typed" in snap.get("title",""), "Keystroke arrived at the Mac window")
+                if chrome: await _mac_video_check(pos)
+                elif not launch: await _mac_scroll_check(pos)
             if desk.flat.visible and feeds.texture(0):
                 await RenderingServer.frame_post_draw
                 viewport.get_texture().get_image().save_png(app.db.root.path_join("window.png"))

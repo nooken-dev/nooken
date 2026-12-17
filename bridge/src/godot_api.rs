@@ -261,6 +261,11 @@ impl IslandBridge {
         self.spatial_desktop
             .pointer(slot, code, at.x, at.y, buttons)
     }
+    #[cfg(target_os = "macos")]
+    #[func]
+    fn desktop_scroll(&mut self, slot: i64, at: Vector2i, delta: Vector2i, mods: i32) -> bool {
+        self.spatial_desktop.scroll(slot, at, delta, mods)
+    }
     #[func]
     fn desktop_key(
         &mut self,
