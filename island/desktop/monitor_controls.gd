@@ -17,6 +17,7 @@ const MAC_APPS := [
     ["terminal", "Terminal", "laptop"], ["notes", "Notes", "edit"]
 ]
 var mac := OS.get_name() == "macOS"
+var _native := false
 var shortcuts: Array = MAC_APPS if mac else WINDOWS_APPS
 var _access: Button
 const Apps = preload("res://desktop/linux_apps.gd")
@@ -55,6 +56,7 @@ func setup(owner_node) -> void:
     root.theme = U.theme()
 
 func clear() -> void:
+    _native = false
     if _waiting:
         _waiting = false
         desk.feeds.cancel_launch()
@@ -119,6 +121,10 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
     if not is_instance_valid(status):
         return
     _message_time -= dt
+    if _native:
+        title.text = "Mac desktop"
+        status.text = _message if _message_time > 0. else "Open real windows above the island."
+        return
     var name_text: String = info.get("title", "")
     if name_text.is_empty():
         name_text = info.get("exe", "Screen %d" % (desk.selected + 1))
@@ -160,6 +166,7 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
         if nested: switcher.text = "Restore" if info.get("suspended",false) else "Flat"
 
 func picker(ids: Array[int], info: Dictionary) -> void:
+    _native = mac and desk.mac_desktop != null and not desk.mac_desktop.projecting
     var body := U.sheet(root, U.PAPER, 32, 22, 20, 12)
     body.name = "WindowPicker"
     body.anchor_left = 1.
@@ -173,13 +180,19 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var header := U.row(page, 11)
     U.texture(header, U.Art.icon("computer"), 55.)
     var label: String = desk.workspace.title(desk.workspace.computer) if nested else ("Mac screens" if mac else "Desktop screens")
+    if _native: label = "Mac apps"
     U.trim(U.txt(header,label,21 if nested else 28,U.DARK,960)).tooltip_text = label
+    if mac and desk.mac_desktop and desk.layout.pending < 0:
+        var toggle := U.button(header,"VR screens" if _native else "Mac apps",desk.mac_desktop.switch_picker,U.MINT,U.PINE,"",39,10,11,15)
+        toggle.name = "MacPickerMode"
+        toggle.tooltip_text = "Project a window onto an island screen" if _native else "Switch to native Mac windows"
     if nested:
         U.round_btn(header,"find","Find a window or chat across corners    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
         U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),43,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
     U.round_btn(header, "close", "Back to layout    Esc" if adding else "Back to the island    Esc", desk.cancel_picker, 44, U.FOG)
     var tabs := U.row(page, 6)
+    tabs.visible = not _native
     for id in ids:
         var selected: bool = desk.selected == id
         var tab := U.button(tabs, str(id + 1), desk.pick_window.bind(id), U.PINE if selected else U.FOG, U.WHITE if selected else U.DARK, "", 39, 6, 14, 18)
@@ -198,6 +211,9 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     in_place = U.round_btn(row, "collapse", "Use in the world", desk.focus_screen.bind(desk.selected, false), 36, U.FOG, U.PINE)
     switcher = U.button(row, "Flat", desk.focus_screen.bind(desk.selected), U.PINE, U.WHITE, "full", 40, 11, 15, 16)
     stop = U.round_btn(row, "minus" if nested else "stop", "Minimize to dock" if nested else "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
+    if _native:
+        for button in [show_native,in_place,switcher,stop]: button.hide()
+        desk.mac_desktop.layout_buttons(page)
     var heading := U.row(page, 10)
     count = U.stretch(U.txt(heading, "Open windows", 21, U.INK, 940))
     if mac:
@@ -227,6 +243,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     populate_shortcuts()
     if nested: desk.app.modules.app_library.refresh()
     var footer := U.row(page, 10)
+    footer.visible = not _native
     if adding:
         U.stretch(U.button(footer, "Back to layout", desk.cancel_picker, U.PINE, U.WHITE, "back", 47, 14, 17, 18))
     elif desk.wearing_visor():
@@ -263,6 +280,7 @@ func populate_shortcuts() -> void:
         tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
         if mac:
             tile.tooltip_text = "Open %s on this screen" % choice[1]
+            if _native: tile.tooltip_text = "Open %s on the Mac desktop" % choice[1]
             if choice[0] == "chrome":
                 tile.tooltip_text = "Open Chrome with the separate Puffin Bay profile. Choose a regular window from the list above."
         tile.accessibility_name = tile.tooltip_text
@@ -300,6 +318,10 @@ func _remove() -> void:
     if ids: desk.pick_window(ids[0])
 
 func _mac_access() -> void:
+    if _native:
+        desk.feeds._call("permissions",-1,"control")
+        warning("Allow Accessibility for window placement.")
+        return
     if desk.app.windows.is_fullscreen(): desk.app.windows.fullscreen(false)
     var state: Dictionary = desk.feeds._call("permissions")
     var screen := not bool(state.get("screen", false))
@@ -309,13 +331,16 @@ func _mac_access() -> void:
 
 func refresh(force := false) -> void:
     _refresh = .6 if _launched > 0. else 1.8
-    if mac and is_instance_valid(_access):
+    if mac and not _native and is_instance_valid(_access):
         var access: Dictionary = desk.feeds._call("permissions")
         _access.visible = not (access.get("screen",false) and access.get("control",false))
         _access.text = "Allow control" if access.get("screen",false) else "Allow viewing"
         _access.tooltip_text = "Use Accessibility to send input to the selected Mac window." if access.get("screen",false) else "Screen Recording lets Puffin Bay show windows you select."
-    var choices: Array = desk.workspace.windows_at(desk.workspace.computer) if nested else desk.feeds.windows()
-    if "last_problem" in desk.feeds and desk.feeds.last_problem:
+    var choices: Array
+    if _native: choices = desk.mac_desktop.windows(_access)
+    elif nested: choices = desk.workspace.windows_at(desk.workspace.computer)
+    else: choices = desk.feeds.windows()
+    if not _native and "last_problem" in desk.feeds and desk.feeds.last_problem:
         warning(desk.feeds.last_problem)
     if choices == available and not force:
         return
@@ -332,6 +357,7 @@ func _filtered() -> Array:
     for item: Dictionary in available:
         if mac and item.get("launch", false) and query.is_empty(): continue
         var terms := str(item.title) + " " + str(item.exe)
+        if _native: terms += " " + str(item.get("appName",""))
         if nested:
             if not Apps.numbers_match(item,words): continue
             var slot: int = desk.workspace.slot_for(item.token)
@@ -395,6 +421,7 @@ func _rows(reset: bool) -> void:
     U.clear(list)
     var matches := _filtered()
     count.text = "Open windows   ·   %d" % matches.size()
+    if _native: count.text = "Running   ·   %d" % matches.size()
     if mac and not search.text.is_empty(): count.text = "Results   ·   %d" % matches.size()
     if not matches:
         var empty := "No matches. Try a different title or app." if search.text else "Open an app below to use it on this screen."
@@ -432,7 +459,11 @@ func _rows(reset: bool) -> void:
             button.tooltip_text = caption
             button.accessibility_name = caption
         U.trim(U.txt(names, caption, 17, U.INK, 880))
-        var detail := exe if item.get("launch",false) else "%s   ·   %d × %d" % [exe, item.width, item.height]
+        var detail := exe
+        if item.get("native",false):
+            if not item.get("window",false): detail = "Switch to app"
+        elif not item.get("launch",false):
+            detail = "%s   ·   %d × %d" % [exe, item.width, item.height]
         if item.get("minimized", false) or item.get("suspended",false):
             detail = exe + "   ·   Minimized"
         if nested:
@@ -455,6 +486,9 @@ func _rows(reset: bool) -> void:
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
 
 func _launch(kind: String, display_name: String = "", url: String = "") -> void:
+    if _native:
+        desk.mac_desktop.open(kind,url)
+        return
     if nested:
         desk.workspace.launch(kind,desk.workspace.computer,true,desk.selected)
         return
@@ -482,6 +516,9 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     warning("Choose the window when it appears in the list.")
 
 func _bind(token: String) -> void:
+    if _native:
+        desk.mac_desktop.open(token)
+        return
     if nested:
         desk.workspace.attach(token,desk.selected)
         return

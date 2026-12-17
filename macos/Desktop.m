@@ -36,8 +36,7 @@ static NSDictionary *problem(NSString *message) {
     return @{@"error":message ?: @"Could not connect to this window."};
 }
 
-// Remember only whether the introduction was shown. Always ask macOS for
-// the actual permission state. Never start a stream just to check a grant.
+// Only an explicit request in the picker may ask for permission.
 static void openPrivacy(BOOL screen) {
     NSString *section = screen ? @"Privacy_ScreenCapture" : @"Privacy_Accessibility";
     NSString *url = [@"x-apple.systempreferences:com.apple.preference.security?" stringByAppendingString:section];
@@ -49,30 +48,13 @@ static void requestControl(void) {
         AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)@{(__bridge NSString *)kAXTrustedCheckOptionPrompt:@YES});
 }
 
-static void requestScreen(BOOL includeControl) {
+static void requestScreen(void) {
     [SCShareableContent getShareableContentExcludingDesktopWindows:YES onScreenWindowsOnly:YES
         completionHandler:^(SCShareableContent *content, NSError *error) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (error || !content) openPrivacy(YES);
-                if (includeControl) requestControl();
             });
         }];
-}
-
-static void introduceAccess(void) {
-    NSUserDefaults *prefs = NSUserDefaults.standardUserDefaults;
-    NSString *key = @"PBWindowAccessIntroductionShown";
-    if ([prefs boolForKey:key]) return;
-    [prefs setBool:YES forKey:key];
-    if (CGPreflightScreenCaptureAccess() && AXIsProcessTrusted()) return;
-    NSAlert *prompt = [NSAlert new];
-    prompt.messageText = @"Use Mac apps in Puffin Bay?";
-    prompt.informativeText = @"Screen Recording shows the windows you choose. Accessibility sends clicks and keystrokes to the selected window. macOS manages these permissions separately. You can also set them up later in Mac apps (F8).";
-    [prompt addButtonWithTitle:@"Request Access"];
-    [prompt addButtonWithTitle:@"Later"];
-    if ([prompt runModal] != NSAlertFirstButtonReturn) return;
-    if (!CGPreflightScreenCaptureAccess()) requestScreen(YES);
-    else requestControl();
 }
 
 @implementation PBSession {
@@ -93,6 +75,7 @@ static void introduceAccess(void) {
     BOOL _restoredLaunch;
     PBChrome *_chrome;
     BOOL _openingChrome;
+    PBMacDesktop *_desktop;
 }
 
 - (instancetype)init {
@@ -138,6 +121,8 @@ static void introduceAccess(void) {
 
 - (void)shutdown {
     _stopped = YES;
+    [_desktop shutdown];
+    _desktop = nil;
     [self blur];
     for (PBFeed *f in _feeds.allValues) [f stop];
     [_feeds removeAllObjects];
@@ -262,10 +247,10 @@ static void introduceAccess(void) {
     }
 }
 
-- (NSDictionary *)launch:(NSString *)choice {
-    if (!CGPreflightScreenCaptureAccess())
+- (NSDictionary *)launch:(NSString *)choice native:(BOOL)native placement:(NSInteger)placement {
+    if (!native && !CGPreflightScreenCaptureAccess())
         return problem(@"Choose Allow viewing to open a Mac window here.");
-    if (!AXIsProcessTrusted())
+    if (!native && !AXIsProcessTrusted())
         return problem(@"Choose Allow control to send clicks and keystrokes.");
     NSURL *page = nil;
     if ([choice hasPrefix:@"{"]) {
@@ -285,6 +270,10 @@ static void introduceAccess(void) {
         [self loadCatalog];
         for (NSDictionary *item in _catalog)
             if ([item[@"title"] isEqual:@"T3 Code"]) url = _apps[item[@"token"]];
+    }
+    if (native) {
+        if (!url) return [_desktop select:choice placement:placement];
+        return [_desktop open:url page:page placement:placement];
     }
     if (!url) return problem(@"This app is unavailable on this Mac.");
     [self cancel];
@@ -367,13 +356,32 @@ static void introduceAccess(void) {
 
 - (NSDictionary *)command:(NSString *)action slot:(NSNumber *)slot argument:(NSString *)arg {
     if ([action isEqual:@"shutdown"]) { [self shutdown]; return @{}; }
+    if ([action isEqual:@"native_sync"]) {
+        if (!_desktop) _desktop = [PBMacDesktop new];
+        return [_desktop sync:slot.integerValue];
+    }
+    if ([action isEqual:@"native_check"] && _desktop &&
+        [NSProcessInfo.processInfo.arguments containsObject:@"--verify-mac-window"]) {
+        NSMutableDictionary *status = [[_desktop diagnostic:[arg isEqual:@"picker"]] mutableCopy];
+        status[@"streams"] = @(_feeds.count);
+        return status;
+    }
+    if ([action isEqual:@"native_list"] && _desktop) {
+        [self loadCatalog];
+        NSDictionary *list = [_desktop list];
+        return @{@"windows":[list[@"windows"] arrayByAddingObjectsFromArray:_catalog],
+                 @"control":list[@"control"]};
+    }
+    if ([action isEqual:@"native_open"] && _desktop) {
+        if (slot.integerValue < 0 || slot.integerValue > 4) return problem(@"Unknown window placement.");
+        return [self launch:arg native:YES placement:slot.integerValue];
+    }
     if ([action isEqual:@"blur"]) { [self blur]; return @{}; }
     if ([action isEqual:@"cancel_launch"]) { [self cancel]; return @{}; }
     if ([action isEqual:@"launch_status"]) return [self poll];
     if ([action isEqual:@"metrics"] || [action isEqual:@"end_metrics"]) return @{};
-    if ([action isEqual:@"onboard"] || [action isEqual:@"permissions"]) {
-        if ([action isEqual:@"onboard"]) dispatch_async(dispatch_get_main_queue(), ^{ introduceAccess(); });
-        if ([arg isEqual:@"screen"]) dispatch_async(dispatch_get_main_queue(), ^{ requestScreen(NO); });
+    if ([action isEqual:@"permissions"]) {
+        if ([arg isEqual:@"screen"]) dispatch_async(dispatch_get_main_queue(), ^{ requestScreen(); });
         if ([arg isEqual:@"control"]) dispatch_async(dispatch_get_main_queue(), ^{ requestControl(); openPrivacy(NO); });
         return @{@"screen":@(CGPreflightScreenCaptureAccess()), @"control":@(AXIsProcessTrusted() != 0)};
     }
@@ -396,7 +404,7 @@ static void introduceAccess(void) {
         return @{@"windows":list};
     }
     if ([action isEqual:@"launch"]) {
-        return [self launch:arg];
+        return [self launch:arg native:NO placement:0];
     }
     if (slot.integerValue < 0 || slot.integerValue >= 10) return problem(@"Unknown screen.");
     PBFeed *feed = _feeds[slot];

@@ -19,6 +19,7 @@ var lens := Lens.new()
 var controls := Controls.new()
 var flat := FlatWindow.new()
 var workspace
+var mac_desktop
 var spatial := Spatial.new()
 var layout := preload("res://desktop/monitor_layout.gd").new()
 var close_up := true
@@ -269,7 +270,14 @@ func prepare_screens() -> void:
         add_screen()
     selected = 0
 
+func start_mac_desktop() -> void:
+    mac_desktop = preload("res://desktop/mac_desktop.gd").new()
+    add_child(mac_desktop)
+    app.windows.mac_desktop = true
+    mac_desktop.setup(self)
+
 func open_desktop() -> void:
+    if mac_desktop: mac_desktop.projecting = false
     if workspace:
         workspace.pick(workspace.computer)
         return
@@ -288,6 +296,9 @@ func open_desktop() -> void:
     pick_window(selected)
 
 func open_mac(kind: String, url: String = "") -> void:
+    if mac_desktop:
+        mac_desktop.open(kind,url)
+        return
     prepare_screens()
     var free := -1
     for id in _local_ids():

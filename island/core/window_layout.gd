@@ -20,6 +20,7 @@ var _restore_frame := false
 var _window_size := Vector2i.ZERO
 var _mac_frame := Rect2i()
 var _mac_borderless := false
+var mac_desktop := false
 
 
 func setup(window: Window, settings: Dictionary, isolated: bool) -> void:
@@ -180,6 +181,9 @@ func _mac_fullscreen(value: bool) -> void:
     if value:
         var screen := main.current_screen
         var target := Rect2i(DisplayServer.screen_get_position(screen), DisplayServer.screen_get_size(screen))
+        # Keep menu bar, Dock and the launcher reachable. A window covering
+        # the whole display also gets promoted above normal apps by Godot.
+        if mac_desktop: target = DisplayServer.screen_get_usable_rect(screen)
         if not target.has_area(): return
         _was_maximized = main.mode == Window.MODE_MAXIMIZED
         if _was_maximized: main.mode = Window.MODE_WINDOWED
