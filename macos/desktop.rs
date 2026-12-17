@@ -18,8 +18,8 @@ unsafe extern "C" {
         arg: *const c_char,
     ) -> *mut c_char;
     fn pb_free(data: *mut c_char);
-    fn pb_acquire(session: *mut c_void, id: i64, info: *mut i64) -> *mut c_void;
-    fn pb_copy(frame: *mut c_void, data: *mut u8, len: usize) -> bool;
+    fn pb_acquire(session: *mut c_void, id: i64, info: *mut i64, previous: i64) -> *mut c_void;
+    fn pb_copy(frame: *mut c_void, data: *mut u8, len: usize, y: usize, rows: usize) -> bool;
     fn pb_pointer(session: *mut c_void, id: i64, code: i32, x: i32, y: i32, mask: i32) -> bool;
     fn pb_key(
         session: *mut c_void,
@@ -63,28 +63,45 @@ impl Desktop {
     }
 
     pub(crate) fn frame(&mut self, id: i64) -> VarArray {
+        self.texture_frame(id, 0)
+    }
+
+    pub(crate) fn texture_frame(&mut self, id: i64, previous: i64) -> VarArray {
         let start = Instant::now();
-        let mut info = [0i64; 4];
+        let mut info = [0i64; 6];
         // SAFETY: pb_acquire retains one complete, size-checked BGRA buffer.
         // pb_copy bounds-checks, converts directly to Godot RGBA and releases
         // the buffer even on failure. There is no unsynchronized size query.
-        let frame = unsafe { pb_acquire(self.0, id, info.as_mut_ptr()) };
+        let frame = unsafe { pb_acquire(self.0, id, info.as_mut_ptr(), previous) };
         if frame.is_null() {
             return VarArray::default();
         }
-        let [w, h, number, age] = info;
+        let [w, h, number, age, y, rows] = info;
         let mut data = PackedByteArray::new();
-        data.resize((w * h * 4) as usize);
-        if !unsafe { pb_copy(frame, data.as_mut_slice().as_mut_ptr(), data.len()) } {
+        data.resize((w * rows * 4) as usize);
+        let len = data.len();
+        if !unsafe {
+            pb_copy(
+                frame,
+                data.as_mut_slice().as_mut_ptr(),
+                len,
+                y as usize,
+                rows as usize,
+            )
+        } {
             return VarArray::default();
         }
-        varray![
+        let mut packet = varray![
             Vector2i::new(w as i32, h as i32),
             &data,
             number,
             age,
             start.elapsed().as_micros() as i64
-        ]
+        ];
+        if rows != h {
+            packet.push(&Rect2i::from_components(0, y as i32, w as i32, rows as i32).to_variant());
+        }
+        packet
     }
 
     pub(crate) fn pointer(&mut self, id: i64, code: i32, x: i32, y: i32, buttons: i32) -> bool {

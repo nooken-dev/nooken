@@ -619,9 +619,9 @@ func open(page:String,params:Dictionary={},remember:=true):
         if page=="app_library":
             open_desktop()
             return
-        var kind: String = {"browser":"safari","mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
+        var kind: String = {"browser":"browser","mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
         if page=="t3":kind=params.get("native","t3")
-        if kind=="browser":kind="safari"
+        if kind=="browser" and params.get("url",""):kind="safari"
         if page=="editor" and not params.has("asset"):kind="code"
         if kind:
             if mode:close_all()

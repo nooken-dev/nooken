@@ -1,6 +1,6 @@
 extends Texture2DRD
-## A native-resolution RGBA texture, shared by flat and 3D views. Only the
-## local Linux compositor can supply a delta. Other backends use ImageTexture.
+## A native-resolution RGBA texture, shared by flat and 3D views.
+## Linux and macOS can upload a changed region into the existing texture.
 const USAGE := RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT
 const DEST := USAGE | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
 

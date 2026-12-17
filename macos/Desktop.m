@@ -6,7 +6,8 @@ static NSDictionary<NSString *,NSString *> *shortcuts(void) {
     dispatch_once(&once, ^{
         items = @{@"textedit":@"com.apple.TextEdit", @"calculator":@"com.apple.calculator",
             @"finder":@"com.apple.finder", @"code":@"com.microsoft.VSCode", @"safari":@"com.apple.Safari",
-            @"chrome":@"com.google.Chrome", @"terminal":@"com.apple.Terminal", @"notes":@"com.apple.Notes",
+            @"browser":@"local.puffinbay.browser", @"chrome":@"com.google.Chrome",
+            @"terminal":@"com.apple.Terminal", @"notes":@"com.apple.Notes",
             @"edge":@"com.microsoft.edgemac", @"wechat":@"com.tencent.xinWeChat"};
     });
     return items;
@@ -85,6 +86,7 @@ static void introduceAccess(void) {
     CFTimeInterval _deadline;
     NSString *_launchError;
     __weak NSWindow *_gameWindow;
+    __weak NSWindow *_compositeWindow;
     BOOL _restoredLaunch;
 }
 
@@ -103,6 +105,26 @@ static void introduceAccess(void) {
     _active = -1;
 }
 
+// An opaque window covering a Chrome window tells its renderer to stop
+// producing frames, even while ScreenCaptureKit is streaming that window.
+// Change only our own window, and only while it is displaying a stream.
+- (void)updateCompositing {
+    BOOL live = NO;
+    for (PBFeed *feed in _feeds.allValues) {
+        if (feed.stream && !feed.closed && !feed.failure && !feed.paused) { live = YES; break; }
+    }
+    if (!live) {
+        if (fabs(_compositeWindow.alphaValue-.999) < .0001) _compositeWindow.alphaValue = 1.;
+        _compositeWindow = nil;
+        return;
+    }
+    NSWindow *window = _compositeWindow ?: NSApp.mainWindow ?: NSApp.keyWindow;
+    if (window && window.alphaValue == 1.) {
+        _compositeWindow = window;
+        window.alphaValue = .999;
+    }
+}
+
 - (PBFeed *)keyboardTarget:(int64_t)slot {
     PBFeed *f = _feeds[@(slot)];
     if (_active != slot || !NSApp.active || !f.target.valid || f.closed || f.paused || f.failure) return nil;
@@ -114,6 +136,7 @@ static void introduceAccess(void) {
     [self blur];
     for (PBFeed *f in _feeds.allValues) [f stop];
     [_feeds removeAllObjects];
+    [self updateCompositing];
     [_windows removeAllObjects];
 }
 
@@ -161,6 +184,7 @@ static void introduceAccess(void) {
         }
         if ((f.paused || f.closed || f.failure) && _active == key.integerValue) [self blur];
     }
+    [self updateCompositing];
 }
 
 - (void)refresh {
@@ -246,6 +270,11 @@ static void introduceAccess(void) {
             ![@[@"http",@"https"] containsObject:page.scheme.lowercaseString]) return problem(@"Choose an HTTP or HTTPS address.");
     }
     NSURL *url = _apps[choice];
+    if ([choice isEqual:@"browser"]) {
+        NSURL *local = [NSURL fileURLWithPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Applications/Puffin Browser.app"]];
+        if ([[NSBundle bundleWithURL:local].bundleIdentifier isEqual:shortcuts()[choice]]) url = local;
+        else choice = @"safari";
+    }
     if (!url && shortcuts()[choice]) url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:shortcuts()[choice]];
     if (!url && [choice isEqual:@"t3"]) {
         [self loadCatalog];
@@ -348,6 +377,7 @@ static void introduceAccess(void) {
         if (_active == slot.integerValue) [self blur];
         [feed stop];
         [_feeds removeObjectForKey:slot];
+        [self updateCompositing];
         return @{};
     }
     if ([action isEqual:@"bind"]) {
@@ -367,6 +397,7 @@ static void introduceAccess(void) {
         }
         [feed stop];
         _feeds[slot] = replacement;
+        [self updateCompositing];
         return [replacement snapshot:slot];
     }
     if (!feed.target.valid || feed.closed) return problem(@"That window has closed.");
@@ -389,8 +420,6 @@ static void introduceAccess(void) {
         if (sscanf(arg.UTF8String, "%dx%d", &width, &height) != 2 || width < 1 || height < 1 ||
             width > 8192 || height > 8192 || ![feed resizeTo:CGSizeMake(width,height)])
             return problem(@"This Mac window cannot be resized.");
-        _lastScan = 0;
-        [self refresh];
         return @{@"width":@(width),@"height":@(height)};
     }
     return problem(@"Unknown Mac window command.");

@@ -71,4 +71,4 @@ fi
 cat "$profile/mac-check.json"
 echo
 echo "Test profile at $profile"
-grep -Fq 'Mac check 10  []' "$stage/check.log"
+grep -Fq 'Mac check 11  []' "$stage/check.log"

@@ -36,7 +36,7 @@ signal agent_snapshot(monitors:Array,detached:Array)
 func setup(controller):
     app=controller
     native=app.db.native
-    _patches = nested and is_instance_valid(native) and native.has_method("desktop_texture_frame") and WindowTexture.supported()
+    _patches = (nested or OS.get_name()=="macOS") and is_instance_valid(native) and native.has_method("desktop_texture_frame") and WindowTexture.supported()
     if nested and OS.get_environment("PUFFIN_APP_HZ").is_empty():
         # Give each private Wayland output the display's actual cadence.
         var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)

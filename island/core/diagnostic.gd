@@ -24,6 +24,55 @@ func _mac_toggle():
         await get_tree().process_frame
     await get_tree().create_timer(.8).timeout
 
+# The isolated Chrome page changes a marker at the bottom right with the
+# actual menu. A title change alone cannot show that new pixels arrived.
+func _mac_video_menu(pos: Vector2, show_menu: bool) -> bool:
+    var feeds = app.feeds
+    var before := int(feeds.info(0).get("frames",0))
+    var start := Time.get_ticks_usec()
+    for pressed in [true,false]:
+        var e := InputEventMouseButton.new()
+        e.button_index = MOUSE_BUTTON_LEFT
+        e.pressed = pressed
+        e.position = pos
+        e.global_position = pos
+        get_viewport().push_input(e,true)
+        await get_tree().process_frame
+    while Time.get_ticks_usec()-start < 1350000:
+        await RenderingServer.frame_post_draw
+        var current := int(feeds.info(0).get("frames",0))
+        if current==before or not feeds.texture(0): continue
+        before=current
+        var image: Image = feeds.texture(0).get_image()
+        if not image or image.get_width()<100 or image.get_height()<100: continue
+        var p := image.get_pixel(image.get_width()-56,image.get_height()-56)
+        var match_pixel := (p.r>.75 and p.g<.3) if show_menu else (p.g>.7 and p.r<.3)
+        if match_pixel:
+            print("Mac video menu ", "opened" if show_menu else "closed"," in texture (ms) ",(Time.get_ticks_usec()-start)*.001)
+            return true
+    return false
+
+func _mac_video_check(pos: Vector2):
+    var feeds = app.feeds
+    # Hold full screen beyond the browser's occlusion timer. Both the
+    # decoder and the game must still be receiving frames near the end.
+    await get_tree().create_timer(2.).timeout
+    var begin: Dictionary = feeds.info(0)
+    var start := Time.get_ticks_usec()
+    var drawn := Engine.get_frames_drawn()
+    await get_tree().create_timer(3.).timeout
+    var seconds := (Time.get_ticks_usec()-start)*.000001
+    var finish: Dictionary = feeds.info(0)
+    var first_frame := str(begin.get("title","")).get_slice("#",1).to_int()
+    var last_frame := str(finish.get("title","")).get_slice("#",1).to_int()
+    var uploaded := int(finish.get("capture",{}).get("delivered",0))-int(begin.get("capture",{}).get("delivered",0))
+    print("Mac Chrome fps source ",(last_frame-first_frame)/seconds," uploaded ",uploaded/seconds," game ",(Engine.get_frames_drawn()-drawn)/seconds)
+    verify(first_frame>0 and last_frame-first_frame>seconds*15 and uploaded>seconds*10,
+        "Chrome keeps playing video behind a full-screen game")
+    verify(await _mac_video_menu(pos,false),"Video menu closes on the captured page")
+    verify(await _mac_video_menu(pos,true),"Video menu opens again on the captured page")
+    verify(get_window().has_focus() and feeds.active==0,"Video gestures keep the game focused")
+
 # The macOS fixture is a separate signed Cocoa application. Never choose
 # personal windows, save the picker contents, or send to a fallback target.
 func mac_window(game):
@@ -45,7 +94,12 @@ func mac_window(game):
         return
     desk.prepare_screens()
     desk.pick_window(0)
-    var launch := "--launch-fixture" in OS.get_cmdline_user_args()
+    var args := OS.get_cmdline_user_args()
+    var launch := "--launch-fixture" in args
+    var chrome := args.size()==4 and args[1]=="--chrome-fixture" and args[2].is_valid_int() and args[3].length()==36
+    if chrome:
+        app.db.settings.quality = 0
+        app.apply_settings()
     if launch:
         for item: Dictionary in feeds.windows():
             if item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
@@ -55,7 +109,11 @@ func mac_window(game):
     var limit := Time.get_ticks_msec() + 10000
     while not fixture and Time.get_ticks_msec() < limit:
         for item: Dictionary in feeds.windows():
-            if not item.get("launch",false) and item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
+            if item.get("launch",false): continue
+            if chrome:
+                if item.get("bundle")=="com.google.Chrome" and int(item.get("pid",0))==args[2].to_int() and item.title.begins_with("Puffin Bay Window Check "+args[3]):
+                    fixture = item.token
+            elif item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
                 fixture = item.token
         if not fixture: await get_tree().create_timer(.3).timeout
     verify(fixture != "", "Find the separate test window")
@@ -98,23 +156,44 @@ func mac_window(game):
                 k.pressed = pressed
                 viewport.push_input(k, true)
                 await get_tree().process_frame
-            await get_tree().create_timer(1.4).timeout
+            await get_tree().create_timer(.85).timeout
+            feeds.refresh()
             var snap: Dictionary = feeds.info(0)
+            print("Mac capture counters ",snap.get("capture",{})," texture patches ",feeds._patches)
             verify("Clicked" in snap.get("title",""), "Mouse click arrived at the Mac window")
             verify("Typed" in snap.get("title",""), "Keystroke arrived at the Mac window")
+            if chrome: await _mac_video_check(pos)
             if desk.flat.visible and feeds.texture(0):
                 await RenderingServer.frame_post_draw
                 viewport.get_texture().get_image().save_png(app.db.root.path_join("window.png"))
             if app.windows.is_fullscreen():await _mac_toggle()
             verify(not app.windows.is_fullscreen() and get_window().size==windowed and desk.flat.visible
                 and feeds.texture(0)!=null,"F11 restores the window and keeps the Mac app")
-            var resize: Dictionary = feeds.resize_client(0,Vector2i(size)+Vector2i(80,60))
-            await get_tree().create_timer(1.2).timeout
-            verify(not resize.has("error") and feeds.texture(0) and feeds.texture(0).get_size()!=size,"Resize the native window and update its texture")
+            var flat = desk.flat
+            var first: Rect2 = flat.bounds
+            var change := Vector2(-86,-62)
+            var start := Time.get_ticks_usec()
+            flat.begin_drag(first.end,Vector2.ONE,MOUSE_BUTTON_LEFT)
+            flat._motion(first.end + change*.5)
+            var follows: bool = flat.bounds.size == first.size+change*.5 and flat._drag
+            await get_tree().process_frame
+            var release := InputEventMouseButton.new()
+            release.button_index = MOUSE_BUTTON_LEFT
+            release.position = (first.end+change)/flat.density
+            flat.handle(release)
+            verify(follows and flat.bounds.size==first.size+change and not flat._drag and feeds.active==0 and desk._keyboard,
+                "Live edge drag follows the cursor and keeps keyboard focus")
+            var target: Vector2 = first.size + change - Vector2(0,flat._header)
+            limit = Time.get_ticks_msec()+1600
+            while feeds.texture(0) and feeds.texture(0).get_size().distance_to(target)>3. and Time.get_ticks_msec()<limit:
+                await get_tree().process_frame
+            print("Mac resize to final texture (ms) ",(Time.get_ticks_usec()-start)*.001)
+            verify(feeds.texture(0) and feeds.texture(0).get_size().distance_to(target)<=3.,"Resize the native window and update its texture")
             app.set_visor(true)
             desk.focus_screen(0,false)
             await get_tree().create_timer(.3).timeout
-            verify(desk.screens[0].visible and desk.screens[0].video.albedo_texture == feeds.texture(0),"Project the same window onto a 3D screen")
+            verify(desk.screens[0].visible and desk.screens[0].video.albedo_texture == feeds.texture(0) and feeds.active==0,
+                "Project the same window onto a 3D screen with keyboard focus")
         desk.leave()
         feeds.release(0)
         verify(feeds.active == -1 and not feeds.texture(0) and not feeds.type_text(0,"ignored"),"Disconnect and drop input")

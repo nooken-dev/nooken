@@ -44,6 +44,13 @@ var _button_down := false
 var _warn_until := 0
 var _requested := Vector2i.ZERO
 var _waiting_until := 0
+# Mac windows resize in another process. Keep the local frame and pointer
+# mapping live even when the client is still rendering its previous size.
+var _mac := OS.get_name() == "macOS"
+var _mac_size := Vector2i.ZERO
+var _mac_original := Vector2i.ZERO
+var _mac_sent := Vector2i.ZERO
+var _mac_next := 0
 # In a workspace the layout owns the frame, the application owns its buffer.
 # A fixed-size client is fitted without distorting its aspect or its input.
 var allocated := Rect2()
@@ -128,6 +135,8 @@ func forget(slot: int) -> void:
 
 func open(slot: int, screen, info: Dictionary) -> void:
     id = slot
+    _mac_size = Vector2i.ZERO
+    _mac_sent = Vector2i.ZERO
     _warn_until = 0
     _requested = Vector2i.ZERO
     show()
@@ -178,7 +187,7 @@ func refresh(screen, info: Dictionary) -> void:
             if _restore_float and _restore_float.pixels == Vector2i.ZERO:
                 _restore_float.pixels = _full
                 _restore_float.at = ((_room() - Vector2(source.size) - Vector2(0,_header))*.5).max(Vector2.ZERO) + Vector2.ONE * MARGIN
-        refit()
+        refit(_mac and _drag)
     # Wait until the client supplies real geometry. A tiled or snapped app
     # should keep its preferred free position for a later switch to Floating.
     if pending_place and live and source.has_area():
@@ -207,10 +216,10 @@ func _room() -> Vector2:
     if desk.workspace: return desk.workspace.room().size
     return (Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.).max(Vector2(160, 120))
 
-func refit() -> void:
+func refit(keep_drag := false) -> void:
     if id < 0:
         return
-    cancel()
+    if not keep_drag: cancel()
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     var fixed := allocated.has_area()
     var bar_height := clampf(roundf(BAR * density.y), BAR, MAX_BAR)
@@ -219,13 +228,15 @@ func refit() -> void:
     _minimize.visible = not _frameless and (desk.workspace != null or OS.get_name() == "macOS")
     _header = 0. if _frameless else bar_height
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
+    if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
-    texture_filter = TEXTURE_FILTER_NEAREST if ratio == 1. else TEXTURE_FILTER_LINEAR
+    texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
+    if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else _from.position
     display_rect.size = extent
     size = frame + Vector2.ONE * GRIP * 2.
     scale = Vector2.ONE / density
@@ -312,7 +323,7 @@ func _draw() -> void:
         for length in [5., 10.]:
             var corner := panel.end + Vector2(4., 4.)
             draw_line(corner - Vector2(length, 0.), corner - Vector2(0., length), U.MINT, 2., true)
-    if _drag and _edge != Vector2.ZERO:
+    if _drag and _edge != Vector2.ZERO and not _mac:
         var outline := Rect2(_preview.position - bounds.position + panel.position, _preview.size)
         draw_style_box(_outline, outline)
         var px := _client_size(_preview)
@@ -395,7 +406,7 @@ func handle(event: InputEventMouse) -> bool:
                 if not allocated.has_area(): _places[id] = bounds.position
                 if desk.workspace and _moved and not _grabbing_tile and not _locked():
                     desk.workspace.places.save_flat(id,bounds.position,_requested if _requested != Vector2i.ZERO else _full)
-            elif _preview != _from:
+            elif _preview != _from or (_mac and _mac_sent != Vector2i.ZERO):
                 if desk.workspace: desk.workspace.unsnap(id)
                 allocated = Rect2()
                 _restore_float.clear()
@@ -418,6 +429,9 @@ func handle(event: InputEventMouse) -> bool:
     return event is InputEventMouseButton
 
 func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
+    _mac_original = _mac_size
+    _mac_sent = Vector2i.ZERO
+    _mac_next = 0
     _drag = true
     _drag_button = button
     _edge = edge
@@ -442,6 +456,13 @@ func _motion(at: Vector2) -> void:
     var first := (_from.position + _edge.min(Vector2.ZERO).abs() * delta).clamp(margin, _from.end - min_size)
     var last := (_from.end + _edge.max(Vector2.ZERO) * delta).clamp(first + min_size, margin + _room())
     _preview = Rect2(first, last - first)
+    if _mac and (_preview != _from or _mac_sent != Vector2i.ZERO):
+        _mac_size = _client_size(_preview)
+        refit(true)
+        var now := Time.get_ticks_msec()
+        if now >= _mac_next and _mac_size != _mac_sent:
+            _mac_next = now + 50
+            _send_size(_mac_size)
     queue_redraw()
 
 func cancel() -> bool:
@@ -451,6 +472,10 @@ func cancel() -> bool:
     _drag = false
     allocated = _free_drag
     if desk.workspace: desk.workspace.cancel_preview()
+    if _mac and _edge != Vector2.ZERO:
+        _mac_size = _mac_original
+        if _mac_sent != Vector2i.ZERO: _send_size(_client_size(_from))
+        refit()
     _place(_from.position)
     queue_redraw()
     return true
@@ -477,15 +502,24 @@ func _toggle_size() -> void:
         _restore.erase(id)
         _request(old.pixels, old.at)
     else:
-        _restore[id] = {"pixels": _full, "at": bounds.position}
+        _restore[id] = {"pixels": _mac_size if _mac_size != Vector2i.ZERO else _full, "at": bounds.position}
         _request(_client_size(Rect2(Vector2.ZERO, _room())), Vector2.ONE * MARGIN)
 
 func _request(pixels: Vector2i, at: Vector2) -> void:
     if not _send_size(pixels): return
+    if _mac: _mac_size = pixels
     _places[id] = at
     refit()
 
 func _send_size(pixels: Vector2i) -> bool:
+    if _mac:
+        if pixels == _mac_sent: return true
+        var result: Dictionary = desk.feeds.resize_client(id,pixels)
+        if result.has("error"):
+            warn(result.error)
+            return false
+        _mac_sent = pixels
+        return true
     if pixels != _full or (_requested != Vector2i.ZERO and _requested != pixels):
         var reply: Dictionary = desk.feeds.resize_client(id, pixels)
         if reply.has("error"):
