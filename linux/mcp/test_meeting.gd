@@ -34,6 +34,8 @@ func exercise():
         check(decks == 1, "One studio persisted")
         await done()
         return
+    var other: String = "bay_" + db.native.uid()
+    check(not db.change({"islands":{other:{"name":"Arrivals","style":"alpine"}}}), "Add a second island")
     var plots = db.native.home_plots("bay",db.player,0.)
     var shell: Dictionary = db.create("shop","test_office",plots[-1])
     drawer = db.create("files_drawer","test_drawer",Vector2(-2,-1),0.,0,shell.id)

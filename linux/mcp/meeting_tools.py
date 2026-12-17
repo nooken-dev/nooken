@@ -94,11 +94,12 @@ def tools(tool):
              "Build and furnish a meeting studio in one undoable edit. Topic alone creates a generic "
              "agenda. For a real proposal, supply the topic and your own "
              "researched deck, diagram, handout and theme. Read player-shared sources first if needed. "
-             "By default finds a plot or uses x,z,yaw for the new building. To furnish an existing space "
+             "Finds a plot on the current island first, then other islands. Pin island from puffin_area "
+             "to restrict the search. Use the preview's island,x,z,yaw for an exact site. To furnish an existing space "
              "pass area from puffin_area, puffin_objects (a house/shop ID) or puffin_meetings; x,z then "
              "center the furniture. Preview before saving. Returns display, board and table IDs. Once "
              "finished use puffin_present ready. " + board,
-             {"topic": text(100), **recipe, **pose, "area": token, "preview": flag}, ["topic"]),
+             {"topic": text(100), **recipe, **pose, "area": token, "island": token, "preview": flag}, ["topic"]),
         tool("puffin_furnish",
              "Place 1–64 catalog pieces atomically in an island or house/shop room without moving the "
              "player. Defaults to current area. To create a room include a shop or house with key, "
