@@ -169,6 +169,7 @@ func _hud():
         _rich(launch,U.PAPER,20,4)
     var shortcuts=[["camera","Take a picture    C","camera"],["radio","Cove Radio","tuner"],
         ["agent","Codex    Ctrl + J","codex"],["t3",Desktop.APPS.t3.tip,"t3"]]
+    if OS.get_name()=="macOS": shortcuts[3]=["grid","Mac apps and windows    F8","app_library"]
     for button in shortcuts:
         var b=U.button(quick_keys,"",app.open.bind(button[2]),Color("fff8e6f4"),U.DARK,"",53,0,21)
         b.custom_minimum_size.x=53
@@ -428,7 +429,7 @@ func _phone_app(matrix:GridContainer,icon:String,title:String,page:String,native
         tile.tooltip_text="Open "+title+"    Ctrl + L" if preload("res://desktop/platform.gd").wayland() else "Island browser for this work corner    Ctrl + L"
     elif page=="app_library":
         tile.name="PhoneApps"
-        tile.tooltip_text="All installed apps    Ctrl + Alt + A"
+        tile.tooltip_text="Mac apps and windows    F8" if OS.get_name()=="macOS" else "All installed apps    Ctrl + Alt + A"
     elif page=="editor":tile.name="PhoneCode"
     var slot:=U.col(tile,2,BoxContainer.ALIGNMENT_CENTER)
     U.fill(slot)
@@ -469,7 +470,11 @@ func phone():
     var matrix:=U.grid(contents,3,8)
     U.stretch(matrix,true)
     for i in APPS.size():
-        if i==3 and preload("res://desktop/platform.gd").wayland():
+        if i==3 and OS.get_name()=="macOS":
+            _phone_app(matrix,"folder","Finder","mac_finder")
+            _phone_app(matrix,"laptop","Terminal","mac_terminal")
+            _phone_app(matrix,"grid","Mac apps","app_library")
+        elif i==3 and preload("res://desktop/platform.gd").wayland():
             _phone_app(matrix,"t3","T3 Code","t3","t3")
             _phone_app(matrix,"work","OpenCode","linux_agent")
             _phone_app(matrix,"desktop_browser","All apps","app_library")

@@ -14,6 +14,106 @@ func verify(pass_:bool,label:String):
     if not pass_:problems.append(label)
     print("OK " if pass_ else "FAILED ",label)
 
+func _mac_toggle():
+    for pressed in [true,false]:
+        var key := InputEventKey.new()
+        key.keycode = KEY_F11
+        key.physical_keycode = KEY_F11
+        key.pressed = pressed
+        get_viewport().push_input(key, true)
+        await get_tree().process_frame
+    await get_tree().create_timer(.8).timeout
+
+# The macOS fixture is a separate signed Cocoa application. Never choose
+# personal windows, save the picker contents, or send to a fallback target.
+func mac_window(game):
+    app = game
+    var feeds = app.feeds
+    var desk = app.monitors
+    var viewport = get_viewport()
+    var result: String = app.db.root.path_join("mac-check.json")
+    var initial: Dictionary = feeds._call("permissions")
+    print("Mac access ", initial)
+    if not initial.get("screen",false) or not initial.get("control",false):
+        app.open_desktop()
+        feeds._call("onboard")
+        return
+    desk.prepare_screens()
+    desk.pick_window(0)
+    var fixture := ""
+    var limit := Time.get_ticks_msec() + 10000
+    while not fixture and Time.get_ticks_msec() < limit:
+        for item: Dictionary in feeds.windows():
+            if item.get("bundle") == "local.puffinbay.windowfixture" and item.title == "Puffin Bay Window Check":
+                fixture = item.token
+        if not fixture: await get_tree().create_timer(.3).timeout
+    verify(fixture != "", "Find the separate test window")
+    if fixture:
+        desk.controls._bind(fixture)
+        limit = Time.get_ticks_msec() + 10000
+        while not feeds.texture(0) and Time.get_ticks_msec() < limit:
+            await get_tree().create_timer(.1).timeout
+        verify(feeds.texture(0) != null, "Capture a native Mac window")
+        var detail: Dictionary = feeds.info(0)
+        print("Mac stream ",detail.get("state","missing")," ",detail.get("capture",{})," ",detail.get("error",""))
+        if feeds.texture(0):
+            await get_tree().create_timer(.6).timeout
+            verify(feeds.active == 0, "Focus on the in-game screen")
+            var windowed := get_window().size
+            await _mac_toggle()
+            verify(app.windows.is_fullscreen() and get_window().size==DisplayServer.screen_get_size(get_window().current_screen)
+                and desk.flat.visible and feeds.info(0).get("state")=="live" and feeds.texture(0)!=null,"F11 fills the display and keeps the selected Mac app")
+            if not feeds.texture(0):
+                await _mac_toggle()
+            if not feeds.texture(0):
+                await app.shutdown()
+                get_tree().quit(1)
+                return
+            var size: Vector2 = feeds.texture(0).get_size()
+            var pos: Vector2 = desk.point_for(0, size * .5)
+            for pressed in [true,false]:
+                var e := InputEventMouseButton.new()
+                e.button_index = MOUSE_BUTTON_LEFT
+                e.pressed = pressed
+                e.position = pos
+                e.global_position = pos
+                viewport.push_input(e, true)
+                await get_tree().process_frame
+            for pressed in [true,false]:
+                var k := InputEventKey.new()
+                k.keycode = KEY_P
+                k.physical_keycode = KEY_P
+                k.unicode = 112
+                k.pressed = pressed
+                viewport.push_input(k, true)
+                await get_tree().process_frame
+            await get_tree().create_timer(1.4).timeout
+            var snap: Dictionary = feeds.info(0)
+            verify("Clicked" in snap.get("title",""), "Mouse click arrived at the Mac window")
+            verify("Typed" in snap.get("title",""), "Keystroke arrived at the Mac window")
+            if desk.flat.visible and feeds.texture(0):
+                await RenderingServer.frame_post_draw
+                viewport.get_texture().get_image().save_png(app.db.root.path_join("window.png"))
+            if app.windows.is_fullscreen():await _mac_toggle()
+            verify(not app.windows.is_fullscreen() and get_window().size==windowed and desk.flat.visible
+                and feeds.texture(0)!=null,"F11 restores the window and keeps the Mac app")
+            var resize: Dictionary = feeds.resize_client(0,Vector2i(size)+Vector2i(80,60))
+            await get_tree().create_timer(1.2).timeout
+            verify(not resize.has("error") and feeds.texture(0) and feeds.texture(0).get_size()!=size,"Resize the native window and update its texture")
+            app.set_visor(true)
+            desk.focus_screen(0,false)
+            await get_tree().create_timer(.3).timeout
+            verify(desk.screens[0].visible and desk.screens[0].video.albedo_texture == feeds.texture(0),"Project the same window onto a 3D screen")
+        desk.leave()
+        feeds.release(0)
+        verify(feeds.active == -1 and not feeds.texture(0) and not feeds.type_text(0,"ignored"),"Disconnect and drop input")
+    var file = FileAccess.open(result,FileAccess.WRITE)
+    file.store_string(JSON.stringify({"checks":checks,"issues":problems,"problem":feeds.last_problem}))
+    file.close()
+    print("Mac check ", checks, "  ", problems)
+    await app.shutdown()
+    get_tree().quit(1 if problems else 0)
+
 func check_desktop():
     # --verify-island disables discovery and launching in the native bridge.
     # Exercise exported materials, camera, UI, and cleanup using empty screens.

@@ -13,7 +13,7 @@ const COUNT: usize = 20;
 const BUDGET: u64 = 32 * 1024 * 1024;
 const PREVIEW: usize = 48 * 1024;
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn local(meta: &fs::Metadata) -> bool {
     !meta.is_symlink()
 }

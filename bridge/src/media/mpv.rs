@@ -87,6 +87,8 @@ impl Api {
         }
         #[cfg(target_os = "linux")]
         let path = "libmpv.so.2";
+        #[cfg(target_os = "macos")]
+        let path = "/opt/homebrew/lib/libmpv.2.dylib";
         // SAFETY: use the verified bootstrap on Windows or the system's
         // libmpv v2 SONAME on Linux. Verify the ABI before using the symbols.
         // Keep the library alive for at least as long as every function pointer.

@@ -25,6 +25,7 @@ var close_up := true
 var _keyboard := false
 var _pending_focus := false
 var _return_token := ""
+var _settings_screen := ""
 var _held := 0
 var _pressed_keys := {}
 var _last_pixel := Vector2i.ZERO
@@ -65,6 +66,14 @@ func shutdown() -> void:
         remove_screen(id)
 
 func _changed(_before: String, after: String) -> void:
+    if OS.get_name() == "macOS":
+        if after == "settings" and mode == Mode.USE:
+            _settings_screen = feeds.info(selected).get("token","")
+        elif not after and _settings_screen:
+            var restore := _settings_screen
+            _settings_screen = ""
+            if screens.has(selected) and feeds.info(selected).get("token") == restore:
+                focus_screen.call_deferred(selected,close_up)
     if after:
         if workspace: workspace.palette.dismiss(false)
         leave(after in app.work_focus.DESKTOP_PANELS)
@@ -79,7 +88,7 @@ func _focus_out() -> void:
     # Release held keys immediately. A slot may be reused while the game's
     # outer window is inactive, so restore only its exact live client token.
     var token := ""
-    if workspace and mode == Mode.USE and (_keyboard or _pending_focus):
+    if (workspace or OS.get_name() == "macOS") and mode == Mode.USE and (_keyboard or _pending_focus):
         token = feeds.info(selected).get("token","")
     _blur()
     _return_token = token
@@ -87,10 +96,10 @@ func _focus_out() -> void:
 func _focus_in() -> void:
     var token := _return_token
     _return_token = ""
-    if not token or not workspace or mode != Mode.USE or app.mode or workspace.palette.visible: return
+    if not token or mode != Mode.USE or app.mode: return
     var info: Dictionary = feeds.info(selected)
-    if info.get("token") != token or workspace.hidden(selected) or info.get("minimized",false): return
-    if not workspace.belongs(info,workspace.computer): return
+    if info.get("token") != token or info.get("minimized",false): return
+    if workspace and (workspace.palette.visible or workspace.hidden(selected) or not workspace.belongs(info,workspace.computer)): return
     _pending_focus = info.state == "starting" or flat.resizing()
     if not _pending_focus: _keyboard = feeds.focus(selected)
 
@@ -255,6 +264,24 @@ func open_desktop() -> void:
             present = _local_ids()
         selected = present[0]
     pick_window(selected)
+
+func open_mac(kind: String, url: String = "") -> void:
+    prepare_screens()
+    var free := -1
+    for id in _local_ids():
+        var current: Dictionary = feeds.info(id)
+        if not current or current.get("state") in ["closed","error"]:
+            if free < 0: free = id
+        elif current.get("kind") == kind and not url:
+            focus_screen(id)
+            return
+    if free < 0: free = add_screen()
+    if free < 0:
+        open_desktop()
+        controls.warning("Disconnect a screen to make room for this app.")
+        return
+    pick_window(free)
+    controls._launch(kind,kind.capitalize(),url)
 
 # A shortcut resumes a running app or finds a free screen. A new app should
 # never displace an existing workspace without the user choosing a slot.
@@ -612,7 +639,7 @@ func _app_input(event: InputEventMouse) -> bool:
         if pressed and not _keyboard:
             _keyboard = feeds.focus(selected)
             if not _keyboard:
-                controls.warning("Can’t focus this window. Choose the app again with F8.")
+                controls.warning(feeds.last_problem if feeds.last_problem else "Can’t focus this window. Choose the app again with F8.")
                 return true
     if _keyboard:
         _last_pixel = hit.pixel

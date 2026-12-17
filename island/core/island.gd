@@ -71,7 +71,8 @@ func _ready():
 
 func _boot():
     if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
-    var diagnostic:bool=qa_path.is_empty() and "--verify-island" in OS.get_cmdline_user_args()
+    var mac_check:bool=OS.get_name()=="macOS" and "--verify-mac-window" in OS.get_cmdline_user_args()
+    var diagnostic:bool=qa_path.is_empty() and (mac_check or "--verify-island" in OS.get_cmdline_user_args())
     if diagnostic:
         var temp=OS.get_environment("PUFFIN_WAYLAND_QA") if preload("res://desktop/platform.gd").hosted() else OS.get_environment("TEMP")
         if temp.is_empty():temp=OS.get_user_data_dir()
@@ -166,10 +167,17 @@ func _boot():
         add_child(agent_bridge)
         agent_bridge.setup(self)
     started.emit()
+    if OS.get_name()=="macOS" and qa_path.is_empty():
+        # A borderless Retina window can sit above a macOS consent panel.
+        # Keep the game windowed until both grants are active.
+        var access:Dictionary=feeds._call("onboard")
+        if access.get("screen",false) and access.get("control",false) and db.settings.get("fullscreen",false):
+            windows.fullscreen(true)
     if diagnostic:
         var test=load("res://core/diagnostic.gd").new()
         add_child(test)
-        test.run.call_deferred(self)
+        if mac_check: test.mac_window.call_deferred(self)
+        else: test.run.call_deferred(self)
     if db.warning:toast(db.warning,"help")
     for i in 4:await get_tree().process_frame
     if is_instance_valid(startup):
@@ -607,6 +615,18 @@ func _unhandled_input(event:InputEvent):
 
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
+    if OS.get_name()=="macOS":
+        if page=="app_library":
+            open_desktop()
+            return
+        var kind: String = {"browser":"safari","mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
+        if page=="t3":kind=params.get("native","t3")
+        if kind=="browser":kind="safari"
+        if page=="editor" and not params.has("asset"):kind="code"
+        if kind:
+            if mode:close_all()
+            monitors.open_mac(kind,params.get("url",""))
+            return
     if feeds.nested:
         var space = monitors.workspace
         if page in work_focus.RETURN_PANELS and (monitors.is_focused() or (work_focus.active and not mode)):
