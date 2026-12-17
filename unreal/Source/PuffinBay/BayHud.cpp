@@ -1,167 +1,62 @@
-#include "Island.h"
-#include "CanvasItem.h"
-#include "CanvasTypes.h"
-#include "UnrealClient.h"
+#include "BayUI.h"
 #include "Engine/Canvas.h"
-#include "Engine/Engine.h"
-#include "Engine/Font.h"
 #include "Engine/Texture2D.h"
-#include "Styling/CoreStyle.h"
+#include "Misc/ScopeExit.h"
 
 namespace Bay
 {
 namespace
 {
-const FLinearColor Paper = Dye(TEXT("fff9e9")), Ink = Dye(TEXT("234441")), Pine = Dye(TEXT("115851"));
-const FLinearColor Fog = Dye(TEXT("f2eada")), Mint = Dye(TEXT("ccf2df")), Gold = Dye(TEXT("ffda82"));
-const FLinearColor Sea = Dye(TEXT("208479")), Coral = Dye(TEXT("f9875d")), White = FLinearColor::White;
-
-// A reusable alpha mask keeps panel corners smooth at fractional DPI. Masks
-// are keyed by logical size, independently of the game's resolution.
-UTexture2D* Mask(FIsland& Game, int W, int H, int R)
-{
-    const uint32 Key = W | (H << 10) | (R << 20);
-    if (auto* Found = Game.HudMasks.Find(Key)) return *Found;
-    TArray<uint8> Pixels;
-    Pixels.Init(255, W * H * 4);
-    for (int Y = 0; Y < R; ++Y)
-        for (int X = 0; X < R; ++X)
-        {
-            uint8 Alpha = uint8(FMath::Clamp(R + .5 - Point(X + .5 - R, Y + .5 - R).Size(), 0., 1.) * 255.);
-            for (int Row : {Y, H - 1 - Y})
-                for (int Col : {X, W - 1 - X})
-                    Pixels[(Row * W + Col) * 4 + 3] = Alpha;
-        }
-    auto* Texture = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8, NAME_None, Pixels);
-    Texture->AddressX = Texture->AddressY = TA_Clamp;
-    Texture->UpdateResource();
-    Game.Owner->Resources.Add(Texture);
-    Game.HudMasks.Add(Key, Texture);
-    return Texture;
-}
-
-struct Painter
-{
-    FIsland& G;
-    UCanvas* Canvas;
-    double Scale, W, H;
-    // The independent walking controls don't overlap. Group their backplates,
-    // icons, keycaps and text to keep each texture in one canvas batch.
-    bool Batch = false;
-    bool Badge = false;
-    Painter(FIsland& Game, UCanvas* Target) : G(Game), Canvas(Target)
-    {
-        Scale = FMath::Max(.35, FMath::Min(Canvas->SizeY / 900., Canvas->SizeX / 1280.));
-        W = Canvas->SizeX / Scale;
-        H = Canvas->SizeY / Scale;
-        G.Buttons.Reset();
-    }
-    bool Hit(double X, double Y, double Width, double Height, const FString& Command)
-    {
-        FBox2D Box(Point(X, Y) * Scale, Point(X + Width, Y + Height) * Scale);
-        if (!Command.IsEmpty()) G.Buttons.Add({Box, Command});
-        return Box.IsInside(G.Mouse);
-    }
-    void Box(double X, double Y, double Width, double Height, FLinearColor Color, int Radius = 0)
-    {
-        UTexture2D* Shape = nullptr;
-        if (Radius > 0)
-        {
-            const int MW = FMath::Clamp(int(Width), 2, 520), MH = FMath::Clamp(int(Height), 2, 760);
-            Shape = Mask(G, MW, MH, FMath::Min3(Radius, MW / 2, MH / 2));
-        }
-        if (Batch) Canvas->Canvas->PushDepthSortKey((Badge ? 5 : 40) + int(Width) % 11);
-        Canvas->K2_DrawTexture(Shape, Point(X, Y) * Scale, Point(Width, Height) * Scale, Point(0, 0), Point(1, 1),
-                               Color);
-        if (Batch) Canvas->Canvas->PopDepthSortKey();
-    }
-    void Label(const FString& Text, double X, double Y, double Size, FLinearColor Color = Ink, bool Center = false,
-               double Width = 0, bool Bold = true)
-    {
-        if (Text.IsEmpty()) return;
-        const double Fit = Width > 0 ? FMath::Min(Size, Width / FMath::Max(1., Text.Len() * .60)) : Size;
-        const FSlateFontInfo Font(GEngine->GetMediumFont(), FMath::Max(7, FMath::RoundToInt32(Fit * Scale * .78)),
-                                  Bold ? TEXT("Bold") : TEXT("Regular"));
-        FCanvasTextStringViewItem Item(Point(X, Y) * Scale, FStringView(Text), Font, Color);
-        Item.bCentreX = Center;
-        Item.bCentreY = true;
-        if (Batch) Canvas->Canvas->PushDepthSortKey(2);
-        Canvas->DrawItem(Item);
-        if (Batch) Canvas->Canvas->PopDepthSortKey();
-    }
-    void Icon(const FString& Kind, int Style, double X, double Y, double Size)
-    {
-        const int* Slot = G.Icons.Find(Kind);
-        if (!Slot) return;
-        Style = FMath::Clamp(Style, 0, 5);
-        auto*& Atlas = G.Atlases[Style];
-        if (!Atlas) Atlas = G.Picture(DataPath(FString::Printf(TEXT("miniatures%d.png"), Style)));
-        if (!Atlas) return;
-        Point Span(224. / Atlas->GetSizeX(), 224. / Atlas->GetSizeY());
-        if (Batch) Canvas->Canvas->PushDepthSortKey(20 + Style);
-        Canvas->K2_DrawTexture(Atlas, Point(X, Y) * Scale, Point(Size, Size) * Scale,
-                               Point((*Slot) % 8, (*Slot) / 8) * Span, Span, White);
-        if (Batch) Canvas->Canvas->PopDepthSortKey();
-    }
-    void FitImage(UTexture2D* Texture, double X, double Y, double Width, double Height)
-    {
-        if (!Texture) return;
-        Point Size(Texture->GetSizeX(), Texture->GetSizeY());
-        Size *= FMath::Min(Width / Size.X, Height / Size.Y);
-        Canvas->K2_DrawTexture(Texture, (Point(X, Y) + (Point(Width, Height) - Size) * .5) * Scale, Size * Scale,
-                               Point(0, 0), Point(1, 1), White, BLEND_Opaque);
-    }
-    void Key(const FString& Text, const FString& Command, double X, double Y, double Width, double Height = 44,
-             bool Selected = false)
-    {
-        const bool Hot = Hit(X, Y, Width, Height, Command);
-        Box(X, Y, Width, Height, Hot ? Gold : Selected ? Pine : Mint, 15);
-        Label(Text, X + Width * .5, Y + Height * .5, 18, Selected && !Hot ? Paper : Ink, true, Width - 14);
-    }
-    void Tool(const FString& Kind, const FString& Command, const FString& Letter, double X, double Y, int Style = 0,
-              bool Active = false)
-    {
-        const bool Hot = Hit(X, Y, 62, 62, Command);
-        Box(X, Y + 4, 62, 62, FLinearColor(0, 0, 0, .22f), 24);
-        Box(X, Y, 62, 62, Hot || Active ? Gold : Paper, 24);
-        Icon(Kind, Style, X + 4, Y + 4, 54);
-        if (!Letter.IsEmpty())
-        {
-            int Width = Letter.Len() > 1 ? 42 : 25;
-            Badge = true;
-            Box(X + 66 - Width, Y + 44, Width, 24, Pine, 9);
-            Badge = false;
-            Label(Letter, X + 66 - Width * .5, Y + 56, 14, Paper, true, Width - 3);
-        }
-    }
-    void Lines(const FString& Text, double X, double Y, int Limit, int Rows)
-    {
-        TArray<FString> Words;
-        Text.ParseIntoArrayWS(Words);
-        FString Row;
-        for (auto& Word : Words)
-        {
-            if (Row.Len() + Word.Len() + 1 > Limit)
-            {
-                Label(Row, X, Y, 17, Ink, false, 394, false);
-                Y += 25;
-                Row.Reset();
-                if (--Rows == 0) return;
-            }
-            if (!Row.IsEmpty()) Row += TEXT(" ");
-            Row += Word.Left(Limit);
-        }
-        Label(Row, X, Y, 17, Ink, false, 394, false);
-    }
-};
+using Tone::Coral;
+using Tone::Fog;
+using Tone::Ink;
+using Tone::Mint;
+using Tone::Paper;
+using Tone::Pine;
+using Tone::White;
+const FLinearColor Gold = Tone::Sun, Sea = Tone::Pine;
 } // namespace
 
 void FIsland::Draw(UCanvas* Canvas)
 {
     Painter D(*this, Canvas);
     const double W = D.W, H = D.H;
+    Buttons.Reset();
+    UiTip.Reset();
     if (ShutterTime > 0.) return;
-    if ((!Monitors.IsEmpty() || Panel == TEXT("Arrange")) && DrawSpatial(Canvas)) return;
+    ON_SCOPE_EXIT
+    {
+        DrawNotices(D);
+    };
+    UpdateClock();
+    if ((!Monitors.IsEmpty() || Focused >= 0 || Panel == TEXT("Arrange")) && DrawSpatial(Canvas)) return;
+    if (DrawLauncher(Canvas)) return;
+    if (DrawSettings(D)) return;
+    if (Panel == TEXT("Radio"))
+    {
+        DrawRadio(D);
+        return;
+    }
+    if (Panel == TEXT("Watch"))
+    {
+        DrawWatch(Canvas);
+        return;
+    }
+    if (Panel == TEXT("Phone"))
+    {
+        DrawPhone(D);
+        return;
+    }
+    if (Panel == TEXT("Pockets") || Panel == TEXT("Organize") || Panel == TEXT("Find"))
+    {
+        DrawBag(D);
+        return;
+    }
+    if (Panel == TEXT("Corners") || Panel == TEXT("Apps") || Panel == TEXT("Desks") || Panel == TEXT("Drives"))
+    {
+        DrawCorners(D);
+        return;
+    }
     if (!App.IsEmpty() || Focused >= 0 || Panel == TEXT("Media"))
     {
         const double Bar = 64. / D.Scale;
@@ -262,72 +157,16 @@ void FIsland::Draw(UCanvas* Canvas)
     }
     if (Panel.IsEmpty() || Editing() || Panel == TEXT("Camera"))
     {
-        if (Panel.IsEmpty())
-        {
-            D.Batch = true;
-            D.Tool(TEXT("keypad"), TEXT("Phone"), TEXT("Tab"), 30, 28);
-            double CW = 228;
-            bool Hot = D.Hit(110, 34, CW, 49, TEXT("Corners"));
-            D.Box(110, 38, CW, 49, FLinearColor(0, 0, 0, .18f), 24);
-            D.Box(110, 34, CW, 49, Hot ? Gold : Paper, 24);
-            D.Icon(TEXT("toolbox"), 0, 121, 39, 40);
-            D.Label(Str(Child(Projects, Corner), TEXT("name")).Left(24), 165, 59, 19, Ink, false, 155);
-            D.Tool(TEXT("paper"), TEXT("Guide"), TEXT("F1"), W - 318, 28);
-            D.Tool(TEXT("computer"), TEXT("app:windows"), TEXT("F8"), W - 240, 28);
-            D.Tool(TEXT("basket"), TEXT("Pockets"), TEXT("I"), W - 162, 28);
-            D.Tool(TEXT("workbench"), TEXT("Build"), TEXT("B"), W - 86, 28, 1);
-            if (Elapsed < 15. && !Stats)
-            {
-                D.Box(W * .5 - 230, 36, 460, 43, FLinearColor(.006f, .042f, .04f, .87f), 20);
-                D.Label(TEXT("WASD   Walk       Right drag   Orbit       Wheel   Zoom"), W * .5, 57, 16, Paper, true,
-                        440);
-            }
-            if (!Outside())
-                D.Key(TEXT("Leave room"), TEXT("travel:") + Str(Item(Area), TEXT("area")), 32, 113, 161, 43);
-            if (Elapsed >= NextClock)
-            {
-                const auto Time = FDateTime::Now();
-                ClockText = Time.ToString(TEXT("%H:%M"));
-                DayText = Time.ToFormattedString(TEXT("%a   %b %d"));
-                NextClock = Elapsed + 1.;
-            }
-            D.Label(ClockText, 34, H - 85, 40, Paper);
-            D.Label(DayText, 36, H - 47, 17, Paper);
-            for (int I = 0; I < QuickSlots.Num(); ++I)
-            {
-                auto Key = QuickSlots[I];
-                D.Tool(KindOf(Key), TEXT("quick:") + FString::FromInt(I), FString::FromInt(I + 1),
-                       W * .5 - 38 * QuickSlots.Num() + 76 * I, H - 96, Num(Item(Key), TEXT("style")), Hand == Key);
-            }
-            D.Tool(TEXT("link"), TEXT("app:web"), TEXT(""), W - 246, H - 96);
-            D.Tool(TEXT("otter"), TEXT("Pip"), TEXT(""), W - 168, H - 96);
-            D.Tool(TEXT("code"), TEXT("app:editor"), TEXT(""), W - 90, H - 96);
-            D.Batch = false;
-            if (!Nearby.IsEmpty())
-            {
-                D.Box(W * .5 + 69, H * .70, 188, 43, Pine, 21);
-                D.Label(TEXT("E    ") + Title(Nearby).Left(25), W * .5 + 163, H * .70 + 21, 17, Paper, true, 165);
-                D.Hit(W * .5 + 69, H * .70, 188, 43, TEXT("use:") + Nearby);
-            }
-            if (!Hover.IsEmpty() && !Hover.StartsWith(TEXT("monitor:")) && !UiHover && Mouse.X > 0 && Mouse.Y > 0)
-            {
-                const double HX = FMath::Min(W - 205, Mouse.X / D.Scale + 16),
-                             HY = FMath::Min(H - 50, Mouse.Y / D.Scale + 20);
-                D.Box(HX, HY, 188, 36, Pine, 14);
-                D.Label(Title(Hover).Left(25), HX + 94, HY + 18, 17, Paper, true, 170);
-            }
-            if (!Hand.IsEmpty())
-                D.Key(TEXT("Put away   ") + Title(Hand).Left(21), TEXT("hold:") + Hand, W * .5 - 133, H - 159, 266, 40,
-                      true);
-        }
-        if (Stats || Flag(Settings, TEXT("watch")))
+        if (Panel.IsEmpty()) DrawPlay(D);
+        if (Stats)
         {
             FString Line = FString::Printf(TEXT("%.0f FPS     %.2f ms"), FPS, 1000. / FMath::Max(FPS, 1.));
             if (Vitals)
                 Line += FString::Printf(TEXT("    CPU %.0f%%    %.1f GB free"), Num(Vitals, TEXT("cpu_percent")),
                                         Num(Vitals, TEXT("memory_available_bytes")) / 1073741824.);
-            D.Box(W * .5 - 202, 30, 404, 40, Pine, 17);
-            D.Label(Line, W * .5, 50, 17, Paper, true, 380);
+            const double Top = BoundSlots.IsEmpty() ? 30. : 100.;
+            D.Box(W * .5 - 202, Top, 404, 40, Pine, 17);
+            D.Label(Line, W * .5, Top + 20, 17, Paper, true, 380);
         }
     }
 
@@ -336,15 +175,20 @@ void FIsland::Draw(UCanvas* Canvas)
         const double X = W - 468, Y = H * .5 - 392, L = X + 24;
         const bool Inspect = Panel == TEXT("Inspect");
         const FString Caption = Inspect || Panel == TEXT("Contents") ? Title(Selected)
-                                : Panel == TEXT("Phone")             ? TEXT("Puffin Bay")
-                                : Panel == TEXT("Radio")             ? TEXT("Cove Radio")
-                                : Panel == TEXT("Corners")           ? TEXT("Work corners")
-                                                                     : Panel;
+
+                                : Panel == TEXT("Radio") ? TEXT("Cove Radio")
+
+                                                         : Panel;
+        if (!Editing())
+        {
+            D.Box(0, 0, W, H, FLinearColor(.01f, .04f, .05f, .2f));
+            D.Hit(0, 0, W, H, TEXT("back"));
+        }
         D.Hit(X, Y, 444, 784, TEXT("block"));
-        D.Box(X + 4, Y + 8, 444, 784, FLinearColor(0, 0, 0, .2f), 34);
+        D.Shadow(X, Y, 444, 784, 34, 9);
         D.Box(X, Y, 444, 784, Paper, 34);
         D.Label(Caption.Left(34), L + 5, Y + 45, 31, Pine, false, 320);
-        D.Key(TEXT("X"), TEXT("back"), X + 377, Y + 23, 44, 44);
+        D.Round(Navigation.IsEmpty() ? TEXT("close") : TEXT("back"), TEXT("back"), X + 377, Y + 23, 44);
         double T = Y + 95;
         auto Row = [&](const FString& Text, const FString& Command, bool Active = false) {
             D.Key(Text, Command, L, T, 396, 43, Active);
@@ -390,32 +234,7 @@ void FIsland::Draw(UCanvas* Canvas)
                 D.Label(Name.Len() > 19 ? Name.Left(17) + TEXT("..") : Name, Left + 63.5, Top + 84, 16, Ink, true, 117);
             }
         };
-        if (Panel == TEXT("Phone"))
-        {
-            TArray<FString> Names = {TEXT("Pockets"), TEXT("Build"),   TEXT("Travel"), TEXT("Corners"),
-                                     TEXT("Radio"),   TEXT("Outfits"), TEXT("Find"),   TEXT("Pip"),
-                                     TEXT("Watch"),   TEXT("Camera"),  TEXT("Apps"),   TEXT("Archive")};
-            TArray<FString> Art = {TEXT("basket"),     TEXT("workbench"), TEXT("link"),   TEXT("computer"),
-                                   TEXT("radio"),      TEXT("crest_rug"), TEXT("tuner"),  TEXT("otter"),
-                                   TEXT("wall_clock"), TEXT("photo"),     TEXT("keypad"), TEXT("cabinet")};
-            Sub(Title(Area));
-            for (int I = 0; I < Names.Num(); ++I)
-            {
-                double Left = L + (I % 3) * 134, Top = T + (I / 3) * 121;
-                const bool Hot = D.Hit(Left, Top, 126, 112, Names[I]);
-                D.Box(Left, Top, 126, 112, Hot ? Gold : Fog, 22);
-                D.Icon(Art[I], I % 3, Left + 24, Top + 4, 78);
-                D.Label(Names[I], Left + 63, Top + 94, 17, Ink, true, 106);
-            }
-            T += 489;
-            Two(TEXT("Field guide"), TEXT("Guide"), TEXT("Settings"), TEXT("Settings"));
-            Row(TEXT("Cove Radio     ") + (TrackName.IsEmpty()
-                                               ? TEXT("Choose music")
-                                               : Array(Child(Meta, TEXT("tracks")), TrackName)[0]->AsString()),
-                TEXT("Radio"), true);
-        }
-        else if (Panel == TEXT("Pockets") || Panel == TEXT("Contents") || Panel == TEXT("Archive") ||
-                 Panel == TEXT("Find"))
+        if (Panel == TEXT("Contents") || Panel == TEXT("Archive"))
         {
             TArray<FString> Keys;
             if (Panel == TEXT("Archive"))
@@ -424,18 +243,9 @@ void FIsland::Draw(UCanvas* Canvas)
                     Keys.Add(FString(It.Key));
                 Sub(TEXT("Choose a file to restore it to your pockets"));
             }
-            else if (Panel == TEXT("Find"))
-            {
-                Row(Query.IsEmpty() ? TEXT("Search the island") : Query.Left(34), TEXT("ask:search"));
-                for (const auto& It : Objects->Values)
-                {
-                    FString Key(It.Key);
-                    if (Query.IsEmpty() || Title(Key).Contains(Query) || KindOf(Key).Contains(Query)) Keys.Add(Key);
-                }
-            }
             else
             {
-                Keys = Inside(Panel == TEXT("Pockets") ? TEXT("bag") : Selected);
+                Keys = Inside(Selected);
                 if (Panel == TEXT("Contents") && KindOf(Selected) == TEXT("display_rack"))
                     for (const auto& Child : Objects->Values)
                         if (Str(Child.Value->AsObject(), TEXT("on")) == Selected) Keys.AddUnique(FString(Child.Key));
@@ -449,11 +259,32 @@ void FIsland::Draw(UCanvas* Canvas)
                 if (!Hand.IsEmpty()) Row(TEXT("Store ") + Title(Hand).Left(30), TEXT("store:") + Selected);
                 Row(TEXT("Inspect container"), TEXT("inspect:") + Selected);
             }
-            else if (Panel == TEXT("Pockets"))
+        }
+        else if (Panel == TEXT("Playing"))
+        {
+            if (!MovieId.IsEmpty())
             {
-                Two(TEXT("Bring in a file"), TEXT("app:import"), TEXT("New note"), TEXT("app:note"));
-                Two(TEXT("Web link"), TEXT("app:link"), TEXT("Archive"), TEXT("Archive"));
+                Sub(TEXT("Now playing"));
+                Row(Title(MovieId), TEXT("Media"), true);
+                Two(MoviePaused ? TEXT("Play") : TEXT("Pause"), TEXT("app:pause"), TEXT("Stop"), TEXT("app:stop"));
             }
+            Sub(TEXT("Cove Radio"));
+            const auto& Track = Array(Child(Meta, TEXT("tracks")), TrackName);
+            Row(Track.IsEmpty() ? TEXT("Choose a station") : Track[0]->AsString(), TEXT("Radio"));
+            Two(TEXT("Previous song"), TEXT("previousSong"), TEXT("Next song"), TEXT("nextSong"));
+            Two(Flag(Settings, TEXT("paused")) ? TEXT("Play") : TEXT("Pause"), TEXT("toggle:paused"), TEXT("Stations"),
+                TEXT("Radio"));
+            Sub(TEXT("Movies and music"));
+            TArray<FString> MediaKeys;
+            for (const auto& Pair : Objects->Values)
+            {
+                const auto Kind = Str(Pair.Value->AsObject(), TEXT("kind"));
+                if (Kind == TEXT("tape") || Kind == TEXT("disc")) MediaKeys.Add(FString(Pair.Key));
+            }
+            MediaKeys.Sort();
+            const int Start = Pages(MediaKeys.Num(), 5);
+            for (int I = Start; I < FMath::Min(Start + 5, MediaKeys.Num()); ++I)
+                Row(Title(MediaKeys[I]), TEXT("app:media:") + MediaKeys[I], MediaKeys[I] == MovieId);
         }
         else if (Inspect)
         {
@@ -604,7 +435,12 @@ void FIsland::Draw(UCanvas* Canvas)
                     Row(TEXT("Export files as ZIP"), TEXT("app:export:") + Selected);
                 if (Kind == TEXT("sheet")) Row(TEXT("Edit table"), TEXT("app:table:") + Selected);
                 if (Kind == TEXT("computer") || Kind == TEXT("keyboard"))
+                {
                     Two(TEXT("Web browser"), TEXT("app:web"), TEXT("Workbench"), TEXT("app:editor"));
+                    if (Kind == TEXT("computer"))
+                        Two(TEXT("Computer"), TEXT("hub:computer:") + Selected, TEXT("Startup app"),
+                            TEXT("launcher:manage:") + Selected);
+                }
             }
         }
         else if (Editing())
@@ -669,41 +505,6 @@ void FIsland::Draw(UCanvas* Canvas)
             if (!PlacementError.IsEmpty()) D.Label(PlacementError.Left(60), 45, H - 172, 17, Ink, false, 475);
         }
 
-        else if (Panel == TEXT("Settings"))
-        {
-            Sub(TEXT("Time of day"));
-            int I = 0;
-            for (FString Key : {TEXT("Day"), TEXT("Sunset"), TEXT("Night"), TEXT("Local time")})
-            {
-                D.Key(Key, TEXT("light:") + Key, L + 100 * I++, T, 94, 43, Light == Key);
-            }
-            T += 54;
-            Sub(TEXT("Weather"));
-            I = 0;
-            for (FString Key : {TEXT("Clear"), TEXT("Rain"), TEXT("Snow")})
-            {
-                D.Key(Key, TEXT("weather:") + Key, L + 134 * I++, T, 127, 43, Weather == Key);
-            }
-            T += 54;
-            Sub(TEXT("Graphics"));
-            I = 0;
-            for (FString Key : {TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Ultra")})
-            {
-                D.Key(Key, TEXT("quality:") + FString::FromInt(I), L + 100 * I, T, 94, 43, Quality == I);
-                ++I;
-            }
-            T += 54;
-            Two(Vsync ? TEXT("VSync on") : TEXT("VSync off"), TEXT("toggle:vsync"), TEXT("Outfits"), TEXT("Outfits"));
-            Sub(TEXT("Sound"));
-            for (FString Key : {TEXT("music"), TEXT("effects"), TEXT("ambience"), TEXT("footsteps")})
-                Row(Key.ToUpper() + FString::Printf(TEXT("    %d%%"), int(100 * Num(Settings, Key,
-                                                                                    Key == TEXT("music")       ? .30
-                                                                                    : Key == TEXT("ambience")  ? .57
-                                                                                    : Key == TEXT("footsteps") ? 1.
-                                                                                                               : .73))),
-                    TEXT("volume:") + Key);
-            Two(TEXT("Back to island"), TEXT("close"), TEXT("Save and quit"), TEXT("quit"));
-        }
         else if (Panel == TEXT("Outfits"))
         {
             auto Option = [&](const FString& Name, const FString& Key, const FString& Choices) {
@@ -738,26 +539,6 @@ void FIsland::Draw(UCanvas* Canvas)
         }
         else if (DrawDesk(Canvas, L, T, D.Scale))
         {
-        }
-        else if (Panel == TEXT("Corners") || Panel == TEXT("Apps"))
-        {
-            Sub(Str(Child(Projects, Corner), TEXT("name")));
-            Two(TEXT("Project settings"), TEXT("Project"), TEXT("Desk keys"), TEXT("Keypad"));
-            Two(TEXT("Browser"), TEXT("app:web"), TEXT("Workbench"), TEXT("app:editor"));
-            Two(TEXT("Windows"), TEXT("app:windows"), TEXT("Pip"), TEXT("Pip"));
-            Two(TEXT("Find"), TEXT("Find"), TEXT("Bring in a file"), TEXT("app:import"));
-            Two(TEXT("Devices"), TEXT("Devices"), TEXT("Home Assistant"), TEXT("device:home"));
-            Sub(TEXT("Switch project"));
-            int Start = Pages(Projects->Values.Num(), 4), I = 0;
-            for (const auto& It : Projects->Values)
-            {
-                int Index = I++;
-                if (Index >= Start && Index < Start + 4)
-                    Row(Str(It.Value->AsObject(), TEXT("name")), TEXT("corner:") + FString(It.Key),
-                        FString(It.Key) == Corner);
-            }
-            T = Y + 656;
-            Row(TEXT("+ New work corner"), TEXT("newcorner"));
         }
         else if (Panel == TEXT("Devices"))
         {
@@ -841,59 +622,6 @@ void FIsland::Draw(UCanvas* Canvas)
             {
                 Sub(TEXT("Pair your Home Assistant server to see lights and fans."));
                 Row(TEXT("Connect a server"), TEXT("device:address"));
-            }
-        }
-        else if (Panel == TEXT("Watch"))
-        {
-            if (Vitals)
-            {
-                Sub(FString::Printf(TEXT("CPU %.1f%%    %d logical cores"), Num(Vitals, TEXT("cpu_percent")),
-                                    int(Num(Vitals, TEXT("logical_cpus")))));
-                Sub(FString::Printf(TEXT("%.1f GB available of %.1f GB RAM"),
-                                    Num(Vitals, TEXT("memory_available_bytes")) / 1073741824.,
-                                    Num(Vitals, TEXT("memory_total_bytes")) / 1073741824.));
-                Sub(FString::Printf(TEXT("%.1f GB disk space free"),
-                                    Num(Vitals, TEXT("disk_available_bytes")) / 1073741824.));
-            }
-            Row(Flag(Settings, TEXT("watch")) ? TEXT("Take off watch") : TEXT("Wear watch"), TEXT("toggle:watch"));
-        }
-        else if (Panel == TEXT("Radio"))
-        {
-            const auto& TrackInfo = Array(Child(Meta, TEXT("tracks")), TrackName);
-            if (TrackInfo.Num()) Sub(TrackInfo[0]->AsString());
-            D.Key(TEXT("Previous"), TEXT("previousSong"), L, T, 128);
-            D.Key(Flag(Settings, TEXT("paused")) ? TEXT("Play") : TEXT("Pause"), TEXT("toggle:paused"), L + 134, T, 128,
-                  44, true);
-            D.Key(TEXT("Next"), TEXT("nextSong"), L + 268, T, 128);
-            T += 62;
-            for (const auto& It : Child(Meta, TEXT("stationNames"))->Values)
-                Row(It.Value->AsString(), TEXT("station:") + FString(It.Key), FString(It.Key) == Station);
-            Sub(TEXT("Track list"));
-            const auto& Tracks = Array(Child(Meta, TEXT("stations")), Station);
-            int Start = Pages(Tracks.Num(), 4);
-            for (int I = Start; I < FMath::Min(Tracks.Num(), Start + 4); ++I)
-            {
-                auto Id = Tracks[I]->AsString();
-                Row(Array(Child(Meta, TEXT("tracks")), Id)[0]->AsString(), TEXT("song:") + Id, Id == TrackName);
-            }
-        }
-        else if (Panel == TEXT("Desktop"))
-        {
-            Sub(TEXT("Screen"));
-            for (int I = 0; I < 10; ++I)
-                D.Key(FString::FromInt(I + 1), TEXT("app:slot:") + FString::FromInt(I), L + 40 * I, T, 36, 39,
-                      I == DeskSlot);
-            T += 52;
-            Two(TEXT("Focus"), TEXT("app:focus"), TEXT("Release"), TEXT("app:release"));
-            Two(TEXT("Refresh"), TEXT("app:windows"), TEXT("Calculator"), TEXT("app:launch:calculator"));
-            Two(Flag(Settings, TEXT("visor")) ? TEXT("Take headset off") : TEXT("Wear VR headset"),
-                TEXT("toggle:visor"), TEXT("Arrange screen"), TEXT("monitor:edit"));
-            const auto& Windows = Array(Listing, TEXT("windows"));
-            int Start = Pages(Windows.Num(), 7);
-            for (int I = Start; I < FMath::Min(Windows.Num(), Start + 7); ++I)
-            {
-                auto O = Windows[I]->AsObject();
-                Row(Str(O, TEXT("title")).Left(44), TEXT("app:bind:") + Str(O, TEXT("token")));
             }
         }
         else if (Panel == TEXT("Pip"))
@@ -1013,21 +741,6 @@ void FIsland::Draw(UCanvas* Canvas)
             Two(TEXT("Design from photo"), TEXT("studio:fromphoto"), TEXT("Make postcard"), TEXT("studio:postcard"));
             if (Child(Item(Selected), TEXT("postcard"))) Row(TEXT("Resume this corner"), TEXT("studio:resume"));
         }
-        else if (Panel == TEXT("Guide"))
-        {
-            Sub(TEXT("Walking and working"));
-            for (const FString Line :
-                 {TEXT("WASD or arrow keys    Walk      Shift    Run"), TEXT("Click ground    Walk to a spot"),
-                  TEXT("Right drag    Orbit      Wheel    Zoom"), TEXT("Middle click    Reset camera"),
-                  TEXT("E    Use      F    Inspect      I    Pockets"),
-                  TEXT("1 to 6    Hold      X    Place      Esc    Back"), TEXT("Tab    Phone      M    Work corners"),
-                  TEXT("Ctrl + L    Browser      Ctrl + K    Workbench"),
-                  TEXT("F8    Windows      V    Headset      F9    Stats"),
-                  TEXT("B    Builder      G    Grid      H    Roofs"),
-                  TEXT("R    Rotate      Shift + R    Fine rotation"), TEXT("Ctrl + Z    Undo      Ctrl + Y    Redo"),
-                  TEXT("T    Travel      C    Camera      Ctrl + J    Pip")})
-                Sub(Line);
-        }
     }
     if (Panel == TEXT("Camera"))
     {
@@ -1041,31 +754,61 @@ void FIsland::Draw(UCanvas* Canvas)
                 Canvas->K2_DrawLine(Point(0, Y), Point(Canvas->SizeX, Y), 1., Guide);
             }
         }
-        D.Key(TEXT("Grid   G"), TEXT("guides"), 30, 30, 98, 44, Lens.Guides);
-        D.Key(TEXT("Reset view"), TEXT("resetLens"), 138, 30, 135);
-        D.Key(Lens.Hidden ? TEXT("Show me") : TEXT("Hide me"), TEXT("hideMe"), W - 293, 30, 140, 44, Lens.Hidden);
-        D.Key(TEXT("Album"), TEXT("Album"), W - 143, 30, 113);
-        const TCHAR* Factors[] = {TEXT("0.6x"), TEXT("1x"), TEXT("2x"), TEXT("3x")};
+        const FLinearColor LensBar(.008f, .052f, .054f, .93f);
+        auto Pill = [&](double X, double Y, double Width) {
+            D.Shadow(X, Y, Width, 60, 30);
+            D.Box(X, Y, Width, 60, LensBar, 30);
+        };
+        D.Round(TEXT("close"), TEXT("close"), 32, 30, 51, Paper, Ink);
+        D.Box(94, 31, 138, 48, LensBar, 24);
+        D.Badge(TEXT("camera"), 108, 40, 30);
+        D.Label(TEXT("Camera"), 147, 55, 20, White);
+        D.Round(TEXT("grid"), TEXT("guides"), W - 277, 30, 49, Lens.Guides ? Gold : LensBar, Lens.Guides ? Ink : White);
+        D.Tip(TEXT("Toggle thirds grid    G"), W - 277, 30, 49, 49);
+        D.Round(TEXT("undo"), TEXT("resetLens"), W - 218, 30, 49, LensBar, White);
+        D.Tip(TEXT("Reset view"), W - 218, 30, 49, 49);
+        const bool AlbumHot = D.Hit(W - 159, 30, 127, 51, TEXT("Album"));
+        D.Box(W - 159, 30, 127, 51, AlbumHot ? Gold : Paper, 25);
+        D.Badge(TEXT("album"), W - 143, 42, 27);
+        D.Label(TEXT("Album"), W - 107, 55, 18, Pine);
+        const double C = W * .5, Y = H - 144;
+        Pill(C - 328, Y, 268);
+        const TCHAR* Factors[] = {TEXT("0.6×"), TEXT("1×"), TEXT("2×"), TEXT("3×")};
         for (int J = 0; J < 4; ++J)
-            D.Key(Factors[J], TEXT("lens:") + FString::FromInt(J), W * .5 - 148 + 76 * J, H - 150, 68, 42,
-                  Zoom == PhotoView::Lenses[J]);
-        D.Box(W * .5 - 254, 30, 508, 44, FLinearColor(.006f, .042f, .04f, .87f), 20);
-        D.Label(TEXT("Drag to pan      Right drag to orbit      Wheel to zoom"), W * .5, 51, 17, Paper, true, 489);
-        D.Box(W * .5 - 351, H - 94, 702, 69, Paper, 28);
-        int I = 0;
-        for (FString Pose : {TEXT("wave"), TEXT("joy"), TEXT("thinking"), TEXT("sleepy")})
         {
-            D.Key(Pose, TEXT("pose:") + Pose, W * .5 - 337 + 106 * I++, H - 81, 100, 44,
-                  Gesture == Pose && GestureTime > Elapsed);
+            const double Left = C - 321 + 64 * J;
+            const bool Hot = D.Hit(Left, Y + 7, 61, 46, TEXT("lens:") + FString::FromInt(J));
+            const bool Used = FMath::IsNearlyEqual(Zoom, PhotoView::Lenses[J], .05);
+            if (Hot || Used) D.Box(Left, Y + 7, 61, 46, Hot ? Mint : Gold, 23);
+            D.Label(Factors[J], Left + 30, Y + 30, 18, Hot || Used ? Ink : White, true);
         }
-        D.Key(TEXT("Take photo"), TEXT("capture"), W * .5 + 91, H - 81, 157, 44, true);
-        D.Key(TEXT("Exit"), TEXT("close"), W * .5 + 254, H - 81, 83);
-    }
-    if (!Message.IsEmpty() && Elapsed < ToastTime)
-    {
-        const double X = Panel.IsEmpty() ? W * .5 : (W - 466) * .5;
-        D.Box(X - 295, 108, 590, 49, Pine, 23);
-        D.Label(Message.Left(82), X, 132, 18, Paper, true, 559);
+        D.Shadow(C - 44, Y - 14, 88, 88, 44, 8);
+        D.Box(C - 44, Y - 14, 88, 88, White, 44);
+        D.Round(TEXT("camera"), TEXT("capture"), C - 38, Y - 8, 76, Paper, Pine);
+        D.Tip(TEXT("Take photo    Space"), C - 44, Y - 14, 88, 88);
+        Pill(C + 60, Y, 268);
+        auto Choice = [&](const FString& Name, const FString& Glyph, const FString& Command, double X,
+                          bool SelectedChoice) {
+            const bool Hot = D.Hit(X, Y + 5, 126, 50, Command);
+            if (Hot || SelectedChoice) D.Box(X, Y + 6, 126, 48, Hot ? Gold : Mint, 24);
+            const auto Color = Hot || SelectedChoice ? Ink : White;
+            D.Glyph(Glyph, X + 12, Y + 18, 24, Color);
+            D.Label(Name, X + 44, Y + 30, 18, Color, false, 76);
+        };
+        const bool Posing = GestureTime > Elapsed && !Lens.Hidden;
+        const FString Pose = Posing ? Gesture.Left(1).ToUpper() + Gesture.Mid(1) : TEXT("Wave");
+        Choice(Pose, TEXT("heart"), TEXT("photoPose"), C + 68, Posing);
+        D.Tip(TEXT("Cycle poses    Wave, joy, thinking, sleepy"), C + 68, Y, 126, 60);
+        Choice(Lens.Hidden ? TEXT("Show me") : TEXT("Hide me"), TEXT("eye"), TEXT("hideMe"), C + 195, Lens.Hidden);
+        D.Box(C - 286, H - 61, 572, 41, LensBar, 21);
+        auto Hint = [&](double X, double Width, const FString& Key, const FString& Label) {
+            D.KeyCap(Key, C + X, H - 54, Width, 26, Paper);
+            D.Label(Label, C + X + Width + 9, H - 41, 16, White);
+        };
+        Hint(-270, 53, TEXT("Drag"), TEXT("Pan"));
+        Hint(-168, 95, TEXT("Right drag"), TEXT("Orbit"));
+        Hint(-13, 65, TEXT("Wheel"), TEXT("Zoom"));
+        Hint(115, 60, TEXT("Space"), TEXT("Take photo"));
     }
 }
 } // namespace Bay

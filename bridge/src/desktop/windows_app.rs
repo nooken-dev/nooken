@@ -37,6 +37,12 @@ use windows::{
 
 const GONE: &str = "That window is no longer available. Choose another window.";
 
+#[cfg(not(feature = "godot"))]
+#[path = "library.rs"]
+mod library;
+#[cfg(not(feature = "godot"))]
+pub(super) use library::Library;
+
 // Keep the package check local to this Windows module. The bridge does not
 // otherwise depend on the Appx deployment APIs.
 #[link(name = "kernel32")]
@@ -74,7 +80,7 @@ pub(super) fn class_name(hwnd: HWND) -> String {
     String::from_utf16_lossy(&class[..len.max(0) as usize])
 }
 
-fn process_name(process: HANDLE) -> Option<String> {
+fn process_path(process: HANDLE) -> Option<PathBuf> {
     let mut name = vec![0u16; 32768];
     let mut len = name.len() as u32;
     // SAFETY: the handle is open for query, and len counts UTF-16 elements.
@@ -87,7 +93,11 @@ fn process_name(process: HANDLE) -> Option<String> {
         )
         .ok()?;
     }
-    let path = PathBuf::from(OsString::from_wide(&name[..len as usize]));
+    Some(PathBuf::from(OsString::from_wide(&name[..len as usize])))
+}
+
+fn process_name(process: HANDLE) -> Option<String> {
+    let path = process_path(process)?;
     Some(path.file_name()?.to_string_lossy().into_owned())
 }
 
@@ -95,6 +105,8 @@ fn blocked_executable(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
         "gameos.exe"
+            | "puffinbay.exe"
+            | "puffinbay-win64-shipping.exe"
             | "puffin_desk.exe"
             | "puffinbaybackup.exe"
             | "shellexperiencehost.exe"
@@ -285,7 +297,11 @@ fn test_session() -> bool {
     ]
     .iter()
     .any(|name| std::env::var_os(name).is_some())
-        || std::env::args_os().any(|s| s == "--verify-island")
+        || std::env::args_os().any(|s| {
+            s == "--verify-island"
+                || s.eq_ignore_ascii_case("-BayVerify")
+                || s.eq_ignore_ascii_case("-BayMeasure")
+        })
 }
 
 // A test run never enumerates the desktop. A missing, malformed or stale

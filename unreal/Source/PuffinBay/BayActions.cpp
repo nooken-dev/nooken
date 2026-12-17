@@ -192,6 +192,8 @@ void FIsland::Interact(const FString& ItemKey, bool Inspect)
         if (Child(Projects, Project)) Corner = Project;
         if (Kind == TEXT("code_pin"))
             StartApp(TEXT("editor"), Key);
+        else if (Flag(O, TEXT("open_t3")) || !Str(O, TEXT("open_native")).IsEmpty())
+            LauncherAction(TEXT("computer:") + Key);
         else
             Open(TEXT("Apps"), Key);
     }
@@ -323,6 +325,9 @@ void FIsland::GameplaySubmit(const FString& Mode, const FString& Text)
         if (Command(TEXT("prefs"), TEXT("projects"), Write(Next))->HasField(TEXT("error"))) return;
         Projects = Next;
         Corner = Key;
+        CornerQuery.Reset();
+        CornerDetail = Key;
+        ShowStored = false;
         Save();
         Open(TEXT("Corners"));
     }
@@ -338,6 +343,25 @@ void FIsland::Action(const FString& CommandLine)
 {
     FString Name = CommandLine, Value;
     CommandLine.Split(TEXT(":"), &Name, &Value);
+    if (Name == TEXT("wm"))
+    {
+        WindowAction(Value);
+        return;
+    }
+    if (Name == TEXT("launcher"))
+    {
+        LauncherAction(Value);
+        return;
+    }
+    if (SettingsAction(Name, Value)) return;
+    if (RadioAction(Name, Value)) return;
+    if (Name == TEXT("hub"))
+    {
+        HubAction(Value);
+        return;
+    }
+    if (WearAction(Name, Value)) return;
+    if (BagAction(Name, Value)) return;
     if (Name == TEXT("studio"))
     {
         StudioAction(Value);
@@ -570,6 +594,19 @@ void FIsland::Action(const FString& CommandLine)
         People[0].Root->SetHiddenInGame(Lens.Hidden, true);
         GestureTime = 0.;
     }
+    else if (Name == TEXT("photoPose") && Lens.Active && !Lens.Hidden && Seat.IsEmpty())
+    {
+        if (GestureTime <= Elapsed)
+            Action(TEXT("pose:wave"));
+        else if (Gesture == TEXT("wave"))
+            Action(TEXT("pose:joy"));
+        else if (Gesture == TEXT("joy"))
+            Action(TEXT("pose:thinking"));
+        else if (Gesture == TEXT("thinking"))
+            Action(TEXT("pose:sleepy"));
+        else
+            GestureTime = 0.;
+    }
     else if (Name == TEXT("pose") && !Lens.Hidden && Seat.IsEmpty())
     {
         GestureTime = Lens.Active ? (Gesture == Value && GestureTime > Elapsed ? 0. : TNumericLimits<double>::Max())
@@ -609,7 +646,6 @@ void FIsland::Action(const FString& CommandLine)
             Environment();
         }
         if (Value == TEXT("watch") || Value == TEXT("visor")) Dress();
-        if (Value == TEXT("paused") && Music) Music->SetPaused(Enabled);
         Save();
     }
     else if (Name == TEXT("cycle"))
@@ -637,19 +673,6 @@ void FIsland::Action(const FString& CommandLine)
         }
         if (Value == TEXT("ambience")) NextMix = 0.;
         if (Value == TEXT("effects")) Audio(TEXT("fx/click"), Gain);
-        Save();
-    }
-    else if (Name == TEXT("station") || Name == TEXT("song") || Name == TEXT("nextSong") ||
-             Name == TEXT("previousSong"))
-    {
-        if (Name == TEXT("station"))
-        {
-            Station = Value;
-            TrackName.Reset();
-        }
-        if (Name == TEXT("song")) TrackName = Value;
-        Settings->SetBoolField(TEXT("paused"), false);
-        Song(Name == TEXT("nextSong") ? 1 : Name == TEXT("previousSong") ? -1 : 0);
         Save();
     }
     else if (Name == TEXT("quit"))

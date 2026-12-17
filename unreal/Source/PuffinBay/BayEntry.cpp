@@ -55,6 +55,9 @@ static bool FilePicker(int64 Window, List& Paths)
 
 static FString PromptTitle(const FString& Mode)
 {
+    if (Mode == TEXT("appsearch")) return TEXT("Search installed apps");
+    if (Mode == TEXT("cornersearch")) return TEXT("Search work corners");
+    if (Mode == TEXT("cornernotes")) return TEXT("For next time");
     if (Mode == TEXT("address") || Mode == TEXT("web") || Mode == TEXT("new"))
         return TEXT("Search or enter a web address");
     if (Mode == TEXT("webfind")) return TEXT("Find on this page");
@@ -230,6 +233,27 @@ void FIsland::Submit(const FString& Text)
 {
     const FString Mode = Prompt, Raw = Text, Value = Text.TrimStartAndEnd();
     CancelEntry();
+    if (Mode == TEXT("appsearch"))
+    {
+        LauncherAction(TEXT("search:") + Value);
+        return;
+    }
+    if (Mode == TEXT("cornersearch"))
+    {
+        CornerQuery = Value;
+        Page = 0;
+        return;
+    }
+    if (Mode == TEXT("cornernotes"))
+    {
+        if (!Child(Projects, CornerDetail)) return;
+        Obj Next = Copy(Projects);
+        Obj Project = Copy(Child(Next, CornerDetail));
+        Project->SetStringField(TEXT("notes"), Value.Left(32768));
+        Next->SetObjectField(CornerDetail, Project);
+        if (!Command(TEXT("prefs"), TEXT("projects"), Write(Next))->HasField(TEXT("error"))) Projects = Next;
+        return;
+    }
     if (Mode.StartsWith(TEXT("device-")))
     {
         DeviceSubmit(Mode, Raw);

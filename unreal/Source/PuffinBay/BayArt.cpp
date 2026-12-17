@@ -34,6 +34,16 @@ bool FIsland::LoadArt()
         !FFileHelper::LoadFileToArray(Terrain, *DataPath(TEXT("Coast.bin"))) || Terrain.Num() != 521 * 511 * 4)
         return false;
 
+    InterfaceAtlas = Picture(DataPath(TEXT("Interface.png")));
+    const Obj Tileset = Child(Meta, TEXT("ui"));
+    if (!InterfaceAtlas || !Tileset) return false;
+    for (const auto& Pair : Tileset->Values)
+    {
+        const auto& Rect = Pair.Value->AsArray();
+        if (Rect.Num() != 3) return false;
+        InterfaceTiles.Add(FString(Pair.Key), FVector3d(At(Rect, 0) / InterfaceAtlas->GetSizeX(),
+                                                        At(Rect, 1) / InterfaceAtlas->GetSizeY(), At(Rect, 2)));
+    }
     auto* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Paint/Island.Island"));
     Display = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Paint/Screen.Screen"));
     if (!Base || !Display) return false;
@@ -222,9 +232,7 @@ bool FIsland::Append(FProcMeshSection& Target, const Obj& PartData, const FTrans
             }
         }
         else if (Shader == TEXT("visor"))
-            Pigment = U < .5 ? FLinearColor(.012f, .055f, .098f) : FLinearColor(.88f, .82f, .68f);
-        else if (Shader == TEXT("wristwatch"))
-            Pigment = FLinearColor(.02f, .48f, .43f);
+            Pigment = VisorFinish(FMath::RoundToInt32(U), P);
         else if (Shader == TEXT("fall"))
         {
             Pigment = FLinearColor(.36f, .85f, 1);
@@ -315,6 +323,8 @@ void FIsland::BuildActor(Citizen& Person)
             return;
         }
         Person.Parts.Add({Str(Data, TEXT("name")), Rest(Data), SectionMesh(Person.Root, Piece)});
+        if (Person.Parts.Last().Name == TEXT("PuffinWatch") && Flag(Settings, TEXT("watch")))
+            RefreshWrist(Person.Parts.Last().Node);
     }
     if (Person.Kind == TEXT("player")) DyeOutfit();
     const Obj Clips = Child(Child(Meta, TEXT("clips")), Person.Kind);

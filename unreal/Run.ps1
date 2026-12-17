@@ -120,6 +120,8 @@ function Build-BayContent {
     Copy-Item -LiteralPath "$repo\bridge\catalog.json" -Destination $stage
     Get-ChildItem -LiteralPath "$repo\island\art" -File -Filter 'miniatures*.png' | Copy-Item -Destination $stage
     $source = Join-Path $repo 'island'
+    [void][IO.Directory]::CreateDirectory("$stage\audio\art")
+    Get-ChildItem -LiteralPath "$source\audio\art" -File -Filter '*.png' | Copy-Item -Destination "$stage\audio\art"
     foreach ($audio in Get-ChildItem -LiteralPath "$source\audio" -File -Recurse -Filter '*.ogg') {
         $target = Join-Path $stage $audio.FullName.Substring($source.Length + 1)
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
@@ -216,9 +218,9 @@ function Build-BayPackage([string]$SdkRoot) {
 }
 
 $assets = @(
-    'Meshes.bin','Coast.bin','Island.json','catalog.json','Welcome\Tidepool.ogg',
+    'Meshes.bin','Coast.bin','Island.json','Interface.png','catalog.json','Welcome\Tidepool.ogg',
     'Welcome\North Point.jpg','Welcome\South pier.jpg','Welcome\Welcome to Puffin Bay.mp4',
-    'audio\songs\sprout.ogg','stamp0.png','stamp1.png','stamp2.png'
+    'audio\songs\sprout.ogg','audio\art\sprout.png','stamp0.png','stamp1.png','stamp2.png'
 ) + (0..5 | ForEach-Object { "miniatures$_.png" })
 $required = @(
     "$bin\BayServices.dll", "$bin\puffin_desk.exe", "$bin\UnrealEditor-PuffinBay.dll", "$bin\UnrealEditor.modules",

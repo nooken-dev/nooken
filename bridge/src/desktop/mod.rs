@@ -36,6 +36,8 @@ const SLOT: &str = "Choose a monitor between 1 and 10.";
 #[derive(Default)]
 pub(crate) struct Desktop {
     catalog: windows_app::Catalog,
+    #[cfg(not(feature = "godot"))]
+    library: windows_app::Library,
     launching: Option<windows_app::CalculatorLaunch>,
     staged: Option<placement::Placement>,
     input: input::Router,
@@ -78,16 +80,29 @@ impl Desktop {
                 return Ok(json!({}));
             }
             "list" => return Ok(json!({"windows":self.catalog.list()?})),
+            #[cfg(not(feature = "godot"))]
+            "catalog" | "catalog_poll" => return self.library.catalog(cmd == "catalog"),
+            #[cfg(not(feature = "godot"))]
+            "catalog_icon" => return self.library.icon(argument),
             "launch" => {
                 self.launching = None;
                 self.staged = None;
+                #[cfg(not(feature = "godot"))]
+                self.library.cancel();
                 if argument == "calculator" {
                     self.launching = Some(windows_app::CalculatorLaunch::start(game)?);
                     return Ok(json!({"started":true, "pending":true}));
                 }
+                #[cfg(not(feature = "godot"))]
+                return self.library.launch(game, argument);
+                #[cfg(feature = "godot")]
                 return windows_app::launch(argument);
             }
             "launch_status" => {
+                #[cfg(not(feature = "godot"))]
+                if self.launching.is_none() {
+                    return self.library.poll(game, &mut self.catalog);
+                }
                 let Some(mut launch) = self.launching.take() else {
                     return Ok(json!({"pending":false}));
                 };
@@ -105,6 +120,8 @@ impl Desktop {
                 }
             }
             "cancel_launch" => {
+                #[cfg(not(feature = "godot"))]
+                self.library.cancel();
                 self.launching = None;
                 self.staged = None;
                 return Ok(json!({"pending":false}));
@@ -143,6 +160,8 @@ impl Desktop {
         }
         match cmd {
             "bind" => {
+                #[cfg(not(feature = "godot"))]
+                self.library.cancel();
                 self.launching = None;
                 let staged = self.staged.take();
                 let window = self.catalog.select(argument)?;

@@ -6,6 +6,7 @@ const Deck = preload("res://audio/deck.gd")
 const Region = preload("res://regions/region.gd")
 const Bay = preload("res://scenery/bay.gd")
 const Art = preload("res://ui/art.gd")
+const Ink = preload("res://ui/ink.gd")
 
 class SeedIds:
     var next := 0
@@ -23,9 +24,52 @@ var clips := {}
 func _initialize():
     compile.call_deferred()
 
+# Keep the original app illustrations and line glyphs in one padded UI atlas.
+# Glyphs are white so Unreal can tint them without loading another texture.
+func interface_atlas() -> Dictionary:
+    var tiles := {}
+    var keys: Array = Ink.STROKES.keys()
+    keys.sort()
+    for key in keys:
+        var glyph = Ink.line(key).get_image()
+        glyph.clear_mipmaps()
+        tiles["line/" + key] = glyph
+    for file in DirAccess.get_files_at("res://badges"):
+        if not file.ends_with(".svg"): continue
+        var badge := Image.new()
+        if badge.load_svg_from_string(FileAccess.get_file_as_string("res://badges/" + file), 2.) != OK:
+            return {}
+        tiles[file.get_basename()] = badge
+    for key in Deck.TRACKS:
+        var cover := Deck.art(key)
+        if not cover: continue
+        var sleeve := cover.get_image()
+        if sleeve.is_compressed() and sleeve.decompress() != OK: continue
+        sleeve.clear_mipmaps()
+        tiles["art/" + key] = sleeve
+    var atlas := Image.create(1024, ceili(tiles.size()/8.)*128, false, Image.FORMAT_RGBA8)
+    var table := {}
+    for key in tiles:
+        var image: Image = tiles[key]
+        image.convert(Image.FORMAT_RGBA8)
+        image.fix_alpha_edges()
+        var size := 72 if key.begins_with("line/") else 120
+        if image.get_size() != Vector2i(size, size):
+            image.resize(size, size, Image.INTERPOLATE_LANCZOS)
+        var cell := Vector2i(table.size()%8, floori(table.size()/8.))*128 + Vector2i(4,4)
+        atlas.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), cell)
+        table[key] = [cell.x, cell.y, size]
+    if atlas.save_png(out.path_join("Interface.png")) != OK: return {}
+    return table
+
 func compile():
     out = OS.get_cmdline_user_args()[0]
     DirAccess.make_dir_recursive_absolute(out)
+    var interface_tiles := interface_atlas()
+    if interface_tiles.is_empty():
+        push_error("Cannot export the Puffin Bay interface.")
+        quit(1)
+        return
     var db = preload("res://core/state.gd").new()
     db.root = out
     db.native = SeedIds.new()
@@ -82,7 +126,7 @@ func compile():
     for line in Props.Kit.DYES:
         kit.append(Array(line.split(" ")))
     var meta := {
-        "format":2, "models":models, "meshes":meshes, "clips":clips,
+        "format":2, "models":models, "meshes":meshes, "clips":clips, "ui":interface_tiles,
         "seed":seed_data, "welcome":welcome, "icons":Art.IDS, "outline":outline,
         "outfits":Actor._SWATCHES, "hair":Actor._HAIR, "skin":Actor._SKIN,
         "hats":Actor.HAT_NAMES, "styles":Actor.STYLE_NAMES,

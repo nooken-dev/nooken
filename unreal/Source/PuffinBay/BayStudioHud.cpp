@@ -1,8 +1,6 @@
 #include "BayStudio.h"
-#include "CanvasItem.h"
+#include "BayUI.h"
 #include "Engine/Canvas.h"
-#include "Engine/Engine.h"
-#include "Engine/Font.h"
 #include "Engine/Texture2D.h"
 
 namespace Bay
@@ -13,29 +11,19 @@ bool FIsland::DrawStudio(UCanvas* Canvas, double Left, double Top, double Scale)
     using Mode = StudioState::Page;
     auto& S = *Studio;
     const auto Paper = Dye(TEXT("fff9e9")), Ink = Dye(TEXT("164841")), Sea = Dye(TEXT("196f68")),
-               Mint = Dye(TEXT("caf1de")), Sunlight = Dye(TEXT("ffda82"));
+               Sunlight = Dye(TEXT("ffda82"));
     const Point Center((Left - 20) * .5, Top + 295.);
     const double Side = FMath::Min(600., Left - 114.);
     const Point Base = Center - Point(Side, Side) * .5;
     auto Fill = [&](Point P, Point Size, FLinearColor Tint) {
         Canvas->K2_DrawTexture(nullptr, P * Scale, Size * Scale, {0, 0}, {1, 1}, Tint);
     };
+    Painter UI(*this, Canvas, Scale);
     auto Text = [&](Point P, double Max, const FString& Caption, FLinearColor Tint, double Size = 17.) {
-        auto Font = FSlateFontInfo(
-            GEngine->GetMediumFont(),
-            FMath::Max(7,
-                       FMath::RoundToInt32(FMath::Min(Size, Max / FMath::Max(1., .64 * Caption.Len())) * Scale * .78)),
-            TEXT("Bold"));
-        FCanvasTextItem Line(P * Scale, FText::FromString(Caption), Font, Tint);
-        Line.bCentreX = Line.bCentreY = true;
-        Canvas->DrawItem(Line);
+        UI.Label(Caption, P.X, P.Y, Size, Tint, true, Max);
     };
     auto Key = [&](double X, double Y, double W, const FString& Label, const FString& Cmd, bool Active = false) {
-        const FBox2D Bounds(Point(X, Y) * Scale, Point(X + W, Y + 40) * Scale);
-        Buttons.Add({Bounds, TEXT("studio:") + Cmd});
-        const bool Hot = Bounds.IsInside(Mouse);
-        Fill({X, Y}, {W, 40}, Hot ? Sunlight : Active ? Sea : Mint);
-        Text({X + W * .5, Y + 20}, W - 9, Label, Active && !Hot ? Paper : Ink);
+        UI.Key(Label, TEXT("studio:") + Cmd, X, Y, W, 40, Active);
     };
     auto Two = [&](double Y, const FString& A, const FString& Ac, const FString& B, const FString& Bc,
                    bool First = false, bool Second = false) {

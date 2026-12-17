@@ -12,7 +12,7 @@ To start from your existing Windows island, close both games and run the followi
 .\Unreal.cmd -CopyIsland
 ```
 
-The [copy tool](../unreal/Tools/CopyIsland.ps1) reads the closed Godot profile under `%APPDATA%\GameOS\Puffin Bay`. It copies the island index, previous revision, managed objects and versions, patterns, journal, and selected gameplay and audio settings. It refuses an existing destination, a locked source or links inside copied folders. The original and the copy then evolve independently. The copy includes private managed files. Browser data, accounts, device connections, project folders, conversations, and files outside the managed store stay behind. Reconnect work corners as needed. The original backup and restore commands target the Godot profile.
+The [copy tool](../unreal/Tools/CopyIsland.ps1) reads the closed Godot profile under `%APPDATA%\GameOS\Puffin Bay`. It copies the island index, previous revision, managed objects and versions, patterns, journal, and selected gameplay and audio settings, including the watch band, headset, tutorial hints and radio positions. It refuses an existing destination, a locked source or links inside copied folders. The original and the copy then evolve independently. The copy includes private managed files. Browser data, accounts, device connections, project folders, conversations, and files outside the managed store stay behind. Reconnect work corners as needed. The original backup and restore commands target the Godot profile.
 
 ## Build from a checkout
 
@@ -24,6 +24,8 @@ Use Windows x64 with the [Windows development prerequisites](../README.md), Visu
 ```
 
 Setup prepares the Godot tools, game assets, Workbench and local video runtime. The Unreal build compiles the shared [Rust services](../bridge/src/unreal.rs) without the Godot feature, [exports the original art](../unreal/Tools/Bake.gd) using headless Godot, compiles Unreal C++, generates materials, cooks content, and verifies the packaged game. The package runs independently of Godot and the Unreal editor. WebView2 and the libmpv runtime from Setup are needed for the corresponding apps.
+
+The interface uses the [Godot app illustrations](../island/badges) and the [line icons](../island/ui/ink.gd). The exporter packs them and the record covers into a shared texture. The two [Nunito faces](../unreal/Content/Interface) are static weights 700 and 900 from the [original variable font](../island/art/fonts/Nunito.ttf), distributed with its [license](../unreal/Content/Interface/Nunito-OFL.txt).
 
 The launcher prints the location of `Package\Windows\PuffinBay.exe` under `unreal\Saved\Runs`. Keep the Windows directory together. Builds, generated content, profiles and captures are local. A new checkout needs its own build.
 
@@ -50,19 +52,47 @@ On a Ryzen 9 9950X3D with all 32 logical processors available, the launcher star
 | Phone, pockets, building, travel | Tab, I, B, T |
 | Work corners, browser, Workbench, Pip | M, Ctrl+L, Ctrl+K, Ctrl+J |
 | Import, system watch, help | Ctrl+O, H, F1 |
-| Connect Windows apps, wear headset | F8, V |
+| All apps, T3 Code, VR headset | F8, Ctrl+T, V |
+| Switch work corner, resume its last app, desk keys | Ctrl+1–6, Ctrl+Shift+1–6, Alt+0 |
 | Camera | C, left drag to pan, G for guides, Space for a snapshot |
 | Frame rate, fullscreen, back | F9, F11, Esc |
 
-Desktop input goes to real applications. Bind only windows you want to control. Screen placement and bindings last for the current session.
+## Open apps and arrange windows
+
+Press **F8** on the island or use the grid button beside the camera. Type to filter the app library. Choose **Open or resume** or **New window** before selecting an app. The **Windows** tab lets you attach a running window by its title. If several windows match, select the one you want. The launcher can discover traditional Windows programs through local, argument-free Start Menu shortcuts. Programs that reuse a single instance may require selection from the Windows tab.
+
+**Tab** opens the phone. Its second row opens T3 Code, the PC browser picker and WeChat. Browser and Code use the island’s project tools. Use the computer at a desk to open its own menu, assign a work corner or change its startup app. Inspect the computer with **F** to change a saved startup choice.
+
+Drag a title bar to move a floating window or swap tiles. Drag between tiles to adjust a split. Double-click a title to maximize or restore. In the dock, select a window to bring it forward or click its active icon to minimize it. The title bar’s **×** disconnects the window and leaves the Windows app running. Clicking and typing inside a connected window controls the real application.
+
+| While working at a desktop | Shortcut |
+| --- | --- |
+| Open the app library or choose a running window | Ctrl+Left Alt+A or F8 |
+| Cycle Dwindle, Floating and Tiled layouts | Ctrl+Left Alt+L |
+| Flip a split, float one pane, minimize | Ctrl+Left Alt+J, T or M |
+| Select a neighbor, swap places | Ctrl+Left Alt+arrow, add Shift to swap |
+| Adjust a split | Ctrl+Left Alt+minus or equals, add Shift for height |
+| Switch workspace, move the active pane | Ctrl+Left Alt+1–0, add Shift to move |
+| Cycle panes | Ctrl+Left Alt+[ or ] |
+| Fullscreen, quiet mode, shortcuts | Ctrl+Left Alt+F, P or / |
+| Disconnect a window | Ctrl+Left Alt+W |
+| Dismiss an overlay, leave fullscreen or return to the island | Esc |
+
+The desktop remembers layout preferences per computer. Live connections last for the session. Wear the headset with **V** to place screens around the island. **H** opens the watch, which can also be worn for a live view of system activity.
 
 ## What has been exercised
 
 The [island checks](../unreal/Source/PuffinBay/BayChecks.cpp) run in the Unreal renderer with fresh saves. They check catalogue models, shoreline, collision, invalid placements, pockets, storage, archive, undo, redo, room travel, save revisions, camera, audio decoding, quick slots, lamps and the menu sequence. Builder checks cover furnished houses, sets, layouts, wall pieces and tile strokes. Studio checks cover patterns, clothing and PNG exports.
 
-[Workspace checks](../unreal/Source/PuffinBay/BayWorkspaceChecks.cpp) exercise managed files, spreadsheet changes, version recovery, offline tabs, simulated Pip questions, OBJ previews and miniatures, storage routing, the file tray, ZIP round trips and photo printing. Screen tests use synthetic images. Media verification checks a silent movie frame, GPU upload, pause and release.
+[Workspace checks](../unreal/Source/PuffinBay/BayWorkspaceChecks.cpp) exercise managed files, spreadsheet changes, version recovery, offline tabs, simulated Pip questions, OBJ previews and miniatures, storage routing, the file tray, ZIP round trips and photo printing. Unreal checks use synthetic windows for title bars, tiling, focus, the dock and keyboard navigation. An opt-in Windows test starts two isolated processes and checks capture, resizing, input isolation, and restoration of both windows on disconnect.
 
-This is a Windows port. The Linux Wayland desktop and the island MCP tool interface remain in the original game. The two versions differ in some advanced browser and editor layouts, picture-in-picture, Pip and board controls, table selections, playlist editing and decorative animation. Windows capture currently moves frames through CPU memory. Live app input, logged-in browsing, external agent sessions, audio output, hardware control and the full set of desktop workflows have not been verified here. Automated checks do not contact personal accounts or control real devices.
+```powershell
+cargo test --manifest-path bridge/Cargo.toml --lib --no-default-features --locked two_window_launch -- --ignored
+```
+
+Media verification checks a silent movie frame, GPU upload, pause and release. To review the rendered menus, pass `-BayGallery` alongside `-BayVerify` and `-BayCapture="<absolute path to a PNG>"` to the Development executable. Use `-BayPanel=Windows` to render a three-pane desktop with sample images at the end. The test writes one PNG per menu beside the requested capture and checks that the main buttons receive clicks at their centers.
+
+This is a Windows port. The Linux Wayland desktop and the island MCP tool interface remain in the original game. The two versions differ in some advanced browser and editor layouts, picture-in-picture, Pip and board controls, table selections, playlist editing and decorative animation. Windows capture currently moves frames through CPU memory. Third-party app compatibility, logged-in browsing, external agent sessions, audio output, hardware control and the full set of desktop workflows have not been verified here. Automated checks do not contact personal accounts or control real devices.
 
 ## Performance
 
@@ -93,12 +123,12 @@ The packaged build passed all four scenarios on a Ryzen 9 9950X3D and GeForce RT
 
 | Pixels | Weather and MSAA | Godot FPS | Unreal FPS | Median ms | 95th ms | 99th ms |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 1600 × 960 | Clear day, 4× | 764.7 | 949.4 | 1.239 / 1.033 | 1.791 / 1.277 | 2.009 / 1.394 |
-| 1600 × 960 | Sunset rain, 8× | 708.3 | 897.7 | 1.367 / 1.087 | 1.781 / 1.365 | 1.969 / 1.561 |
-| 3840 × 1581 | Clear day, 4× | 409.9 | 708.5 | 2.442 / 1.400 | 2.754 / 1.728 | 2.949 / 1.946 |
-| 3840 × 1581 | Sunset rain, 8× | 341.7 | 459.8 | 2.937 / 2.145 | 3.285 / 2.726 | 3.508 / 3.055 |
+| 1600 × 960 | Clear day, 4× | 727.6 | 960.05 | 1.295 / 1.025 | 1.862 / 1.312 | 2.094 / 1.462 |
+| 1600 × 960 | Sunset rain, 8× | 697.3 | 900.32 | 1.372 / 1.079 | 1.865 / 1.425 | 2.108 / 1.644 |
+| 3840 × 1581 | Clear day, 4× | 408.7 | 710.54 | 2.436 / 1.396 | 2.767 / 1.781 | 3.123 / 1.956 |
+| 3840 × 1581 | Sunset rain, 8× | 339.4 | 453.69 | 2.943 / 2.176 | 3.274 / 2.868 | 3.398 / 3.136 |
 
-Across the twelve final runs per engine, the single longest frame was 9.33 ms in Unreal and 12.23 ms in Godot. Individual peaks varied. In clear ultrawide runs Unreal peaked at 5.90 ms and Godot at 5.38 ms. All paired routes differed by at most 0.02 metres.
+Across the twelve matched runs per engine, the longest frame was 11.315 ms in Unreal and 5.119 ms in Godot. In the first ultrawide rain run, the 99th percentile was 3.535 ms in Unreal and 3.409 ms in Godot. The other eleven pairs favored Unreal at that percentile. All paired routes differed by at most 0.02 metres. A separate attempt was rejected because the Godot route was shorter than the Unreal route. The table uses a complete new set of runs with the same checks.
 
 The native renderer uses cached mesh draw commands, grouped HUD draws, forward shading and full resolution. Rendering the small passes serially reduces task scheduling overhead. Visibility results are buffered for two frames. With queries disabled, the CPU could run far ahead of the GPU during offscreen ultrawide rain tests, including a 106 ms stall that shortened one walk enough for the comparison to reject it.
 

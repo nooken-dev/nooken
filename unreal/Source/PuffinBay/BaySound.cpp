@@ -48,12 +48,14 @@ void FIsland::Audio(const FString& Name, double Volume, UAudioComponent** Loop)
     Sound->Duration = Stream->Loop ? INDEFINITELY_LOOPING_DURATION : Info.Duration;
     Sound->OnSoundWaveProceduralUnderflow.BindLambda(
         [Stream](USoundWaveProcedural* Wave, int32 Needed) { Stream->Fill(Wave, Needed); });
-    Stream->Fill(Sound, 4096);
     if (Loop == &Music)
     {
         SongLength = Info.Duration;
-        SongTime = 0.;
+        SongTime = FMath::Clamp(RadioSeek, 0., SongLength);
+        if (SongTime > 0.) Stream->Decoder.SeekToTime(float(SongTime));
+        LastAudio = Elapsed;
     }
+    Stream->Fill(Sound, 4096);
     auto* Component = UGameplayStatics::SpawnSound2D(Owner, Sound, Volume, 1.f, 0.f, nullptr, false, Loop == nullptr);
     if (Loop)
         *Loop = Component;
@@ -72,7 +74,10 @@ void FIsland::MixAmbience()
     const bool Playing =
         Flag(BrowserState, TEXT("audible")) || (!MovieId.IsEmpty() && !MoviePaused && !Flag(Movie, TEXT("ended")));
     const bool Working = !App.IsEmpty() || Focused >= 0;
-    const double Gain = Num(Settings, TEXT("ambience"), .57) * (Playing ? .055 : Working ? .085 : 1.);
+    const double Gain = DesktopQuiet() ? 0.
+                                       : Num(Settings, TEXT("ambience"), .57) * (Playing   ? .055
+                                                                                 : Working ? .085
+                                                                                           : 1.);
     const double Coast =
         Outside() ? FMath::Clamp(.12 * FMath::Max(FMath::Abs(Player.X) - 15., FMath::Abs(Player.Y) - 11.), 0., 1.) : 0.;
     double Water = 0., Motor = 0.;
@@ -100,7 +105,7 @@ void FIsland::MixAmbience()
         else
             Ambience[I]->AdjustVolume(Playing ? .09f : .21f, float(Target));
     }
-    if (Elapsed >= NextBird)
+    if (Flag(Settings, TEXT("wildlife"), true) && Elapsed >= NextBird)
     {
         NextBird = Elapsed + Rng.FRandRange(9.1, 26.5);
         if (!Outside() || Playing || Working || Night >= .87 || Gain < .001) return;
@@ -137,8 +142,11 @@ void FIsland::Song(int Direction)
     int Index = Tracks.IndexOfByPredicate([&](const Val& V) { return V->AsString() == TrackName; });
     Index = Index < 0 ? 0 : (Index + Direction + Tracks.Num()) % Tracks.Num();
     TrackName = Tracks[Index]->AsString();
+    SongLength = 0.;
+    SongTime = RadioSeek;
     Audio(TrackName == TEXT("tidepool") ? TrackName : TEXT("songs/") + TrackName, Num(Settings, TEXT("music"), .3),
           &Music);
-    if (Music) Music->SetPaused(Flag(Settings, TEXT("paused")));
+    RadioSeek = 0.;
+    if (Music) Music->SetPaused(Flag(Settings, TEXT("paused")) || RadioQuiet());
 }
 } // namespace Bay

@@ -49,6 +49,7 @@ struct Button
     FBox2D Box;
     FString Command;
 };
+struct Painter;
 struct FIsland
 {
     ABayPlayer* Owner = nullptr;
@@ -74,6 +75,28 @@ struct FIsland
     TMap<FString, UTexture2D*> Images;
     UTexture2D* Atlases[6]{};
     TMap<uint32, UTexture2D*> HudMasks;
+    UTexture2D* InterfaceAtlas = nullptr;
+    TMap<FString, FVector3d> InterfaceTiles;
+    FString UiTip, LastTip;
+    double TipSince = 0., HintElapsed = 0.;
+    bool FirstInput = false;
+    void DrawPlay(Painter& D);
+    void DrawPhone(Painter& D);
+    void DrawNotices(Painter& D);
+    void DrawCorners(Painter& D);
+    void UpdateClock();
+    void HubAction(const FString& Value);
+    FString CornerQuery, CornerDetail;
+    bool ShowStored = false;
+    bool VerifyInterface();
+    bool DrawSettings(Painter& D);
+    bool SettingsInput();
+    bool SettingsAction(const FString& Name, const FString& Value);
+    bool VerifySettings();
+    FString AdjustingVolume;
+    FBox2D VolumeBar = FBox2D(ForceInit);
+    bool AppliedShadows = false;
+    void SetSoundLevel(double Position, bool Finish);
     FString ClockText, DayText;
     double NextClock = 0.;
     TArray<Citizen> People;
@@ -93,6 +116,44 @@ struct FIsland
     TSharedPtr<SEditableTextBox> Entry;
     FString Prompt, Query, App, TrackName, Station, MovieId;
     Obj AppInfo, Movie, Vitals;
+    struct FWrist
+    {
+        struct Sample
+        {
+            double Seconds;
+            FVector Levels;
+        };
+        TArray<Sample> History;
+        FVector Levels{-1., -1., -1.};
+        int Serial = 0, Metric = 0, Preview = -1;
+        UTexture2D* Dial = nullptr;
+        bool Dirty = true, Dock = false;
+    } Wrist;
+    void DrawWatch(UCanvas* Canvas);
+    void DrawWatchGlance(UCanvas* Canvas, Point Origin, double Scale, int Mode = 0);
+    void DrawVisorTools(UCanvas* Canvas);
+    bool WearAction(const FString& Name, const FString& Value);
+    void PollWatch();
+    bool ReadWatch(const Obj& Packet, double Seconds);
+    void RefreshWrist(Mesh* Body);
+    static FLinearColor VisorFinish(int Tag, FVector P);
+    UTexture2D* WatchDial();
+    bool VerifyWearables();
+    TSharedPtr<struct FBagState> Bag;
+    void DrawBag(Painter& D);
+    bool BagAction(const FString& Name, const FString& Value);
+    bool BagInput();
+    bool VerifyBag();
+    FString RadioCorner;
+    double RadioSeek = 0.;
+    TSharedPtr<struct FRadioState> Radio;
+    void DrawRadio(Painter& D);
+    bool RadioAction(const FString& Name, const FString& Value);
+    bool RadioInput();
+    bool RadioQuiet() const;
+    void TuneRadio();
+    void RememberRadio();
+    bool VerifyRadio();
     double NextPoll = 0., NextVital = 0., SongTime = 0., SongLength = 0.;
     TMap<int, FString> Jobs;
     TMap<FString, TArray<uint8>> Sounds;
@@ -136,31 +197,54 @@ struct FIsland
     {
         Obj Info;
         FIntPoint Full = FIntPoint::ZeroValue, Offset = FIntPoint::ZeroValue;
-        FIntPoint RestorePixels = FIntPoint::ZeroValue;
-        Point At = Point(-1., -1.), RestoreAt = Point::ZeroVector;
-        bool Active = false, ResizePending = false, Resume = false, Drag = false;
-        double Deadline = 0., Tap = -1.;
-        Point LastTap = Point::ZeroVector, Start = Point::ZeroVector, Edge = Point::ZeroVector;
-        FBox2D Original = FBox2D(ForceInit), Preview = FBox2D(ForceInit);
+        FIntPoint LastTarget = FIntPoint::ZeroValue;
+        bool Active = false, ResizePending = false, Resume = false;
+        double Deadline = 0.;
         int Held = 0;
         TSet<int> Keys;
         void ResetInput()
         {
-            Active = ResizePending = Resume = Drag = false;
+            Active = Resume = false;
             Held = 0;
             Keys.Reset();
-            Tap = -1.;
         }
     };
     TMap<int, FScreenView> ScreenViews;
     int AwaitingDesk = -1;
+    struct FLauncher;
+    TSharedPtr<FLauncher> Launcher;
+    bool LauncherVR = false;
+    bool DrawLauncher(UCanvas* Canvas);
+    void LauncherAction(const FString& Value);
+    bool LauncherInput();
+    bool VerifyLauncher();
+    FString LauncherBadge(const Obj& Info) const;
+    FString LauncherOwner() const;
+    TSharedPtr<struct FWindowManager> PaneManager;
+    FWindowManager& WindowManager();
+    void ResetDesktopFocus();
+    void OpenLauncherDesk();
+    void SaveLauncherSeat();
+    bool RestoreLauncherSeat();
+    bool DesktopQuiet() const;
+    bool ScreenShown(int Slot) const;
+    bool WindowBelongsTo(int Slot, const FString& Computer) const;
+    FString ActiveLauncherOwner() const;
+    void PreviewWindows();
+    void DrawWindowShelf(UCanvas* Canvas);
+    void WindowAction(const FString& Value);
+    bool WindowKeys();
+    void AddWindow(int Slot);
+    void ForgetWindow(int Slot);
+    bool FocusWindow(int Slot, bool Direct = false);
+    void EnterWorkspace();
+    void ResizeWindows();
     bool CancelFlatDrag();
     void ToggleFlatSize();
-    bool FlatInput(Point Viewport, FIntPoint Size, FIntPoint& Pixel, bool Pointing);
+    bool FlatInput(Point Viewport, FIntPoint& Pixel, bool Pointing);
     bool DrawFlat(UCanvas* Canvas);
     bool VerifyFlat() const;
     FIntRect ScreenRegion(int Slot, FIntPoint Size);
-    void ResizeFlat(FScreenView& View, Point At, FIntPoint Pixels);
     void UpdateMonitors();
     bool PickMonitor();
     void MonitorAction(const FString& Value);
@@ -177,6 +261,7 @@ struct FIsland
     double PlanPitch = 54., PlanZoom = 13.;
     TSharedPtr<SWidget> InputLayer;
     int ProbeStep = 0, Draws = 0;
+    int LastPanelCapture = -1;
     double ProbeStart = 0., LastFrame = 0., Travelled = 0.;
     double GameMS = 0., RenderMS = 0., RhiMS = 0., GpuMS = 0.;
     bool VerifySound();
@@ -268,6 +353,7 @@ struct FIsland
     bool DrawDesk(UCanvas* Canvas, double Left, double Top, double Scale);
     void ResumeCorner();
     TArray<FString> CornerKeys() const;
+    void AssignCornerSlot(const FString& Id, int Index);
     void DeskKey(int Index);
     bool DeskAction(const FString& Name, const FString& Value);
     bool DeskSubmit(const FString& Mode, const FString& Text);
@@ -360,7 +446,7 @@ struct FIsland
     void ShutdownApps();
     bool ScreenAction(const FString& Name, const FString& Value);
     TWeakObjectPtr<Mesh> PlaybackScreen;
-    double NextPreview = 0., LastDeskClick = -1.;
+    double NextPreview = 0., NextDormant = 0., LastDeskClick = -1.;
     FIntPoint ClickPoint = FIntPoint(-1, -1);
     int ClickButton = 0;
     FString WebMenu, VisitedUrl;

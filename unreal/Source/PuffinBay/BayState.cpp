@@ -156,6 +156,7 @@ bool FIsland::LoadState()
     Light = Stress ? TEXT("Sunset") : Str(Settings, TEXT("lighting"), TEXT("Day"));
     Quality = Stress ? 3 : FMath::Clamp(int(Num(Settings, TEXT("quality"), 2)), 0, 3);
     Vsync = !Testing && Flag(Settings, TEXT("vsync"), true);
+    Stats = !Testing && Flag(Settings, TEXT("fps"));
     Station = Str(Settings, TEXT("station"), TEXT("island"));
     RefreshQuick();
     if (Flag(State, TEXT("recovered"))) Toast(TEXT("Recovered the last good island revision"));
@@ -168,7 +169,7 @@ void FIsland::Save()
     Settings->SetArrayField(TEXT("where"), Rows({Area, Player.X, Player.Y, Heading}));
     Settings->SetStringField(TEXT("corner"), Corner);
     Settings->SetStringField(TEXT("hand"), Hand);
-    Settings->SetStringField(TEXT("station"), Station);
+    RememberRadio();
     Settings->SetNumberField(TEXT("view"), Lens.Active ? Lens.Orbit : Orbit);
     Settings->SetNumberField(TEXT("pitch"), Lens.Active ? Lens.Pitch : Pitch);
     Settings->SetNumberField(TEXT("zoom"), Lens.Active ? Lens.Zoom : Zoom);
