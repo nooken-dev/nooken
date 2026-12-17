@@ -45,7 +45,7 @@ func take_request() -> Dictionary:
             continue
         var f := FileAccess.open(inbox.path_join(file), FileAccess.READ)
         if not f: continue
-        var body = JSON.parse_string(f.get_as_text()) if f.get_length() <= 2048 else null
+        var body = JSON.parse_string(f.get_as_text()) if f.get_length() <= 131072 else null
         f.close()
         if dir.remove(file) != OK: continue
         if not body is Dictionary: continue

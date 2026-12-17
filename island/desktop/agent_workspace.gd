@@ -19,7 +19,7 @@ const FIELDS := {
     "puffin_control":["id","value","search"]
 }
 const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","projects","settings",
-    "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media",
+    "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media","meetings",
     "keypad","chats","codex_tasks","help","patterns","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
     "top_right":Vector2.RIGHT,"bottom_left":Vector2.DOWN,"bottom_right":Vector2.ONE}

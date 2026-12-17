@@ -1,0 +1,249 @@
+extends RefCounted
+## Player controls. No host file paths or browser credentials are accepted here.
+const U := preload("res://ui/paint.gd")
+const Editor := preload("res://meeting/whiteboard.gd")
+const Board := preload("res://meeting/whiteboard_data.gd")
+const TITLES := {"meeting_tv":"Presentation","whiteboard":"Whiteboard","meeting_banner":"Banner","handout":"Handout"}
+
+var app
+var db
+var room
+
+
+func setup(controller) -> void:
+    room = controller
+    app = room.app
+    db = room.db
+
+
+func _title(item: Dictionary) -> String:
+    var title: String = item.get("meeting",{}).get("title","")
+    return title if title else (item.name if item.name else TITLES[item.kind])
+
+
+func library(params: Dictionary) -> void:
+    room.dismiss()
+    var box = app.ui.window("Meetings",720,675,"Present a deck, review a board or visit a room")
+    var list := U.col(U.stretch(U.scroll(box),true),12)
+    U.stretch(list)
+    var groups := {}
+    for o: Dictionary in db.objects.values():
+        if o.holder or not TITLES.has(o.kind): continue
+        var key: String = o.get("meeting_group",o.id)
+        if not groups.has(key): groups[key] = []
+        if o.kind == "meeting_tv" or o.id == params.get("id"): groups[key].push_front(o)
+        else: groups[key].append(o)
+    if not groups:
+        U.wrap(U.txt(list,"No meetings yet. Place a whiteboard or a meeting TV in Build, or ask an agent to prepare the room.",20,U.SOFT))
+    var pick: Dictionary = db.objects.get(params.get("id",""),{})
+    var first: String = pick.get("meeting_group",params.get("id",""))
+    var order := groups.keys()
+    if first in order:
+        order.erase(first)
+        order.push_front(first)
+    for key in order:
+        var group: Array = groups[key]
+        var main: Dictionary = group[0]
+        var card := U.col(U.sheet(list,U.WHITE,20,16,15,3),12)
+        var header := U.row(card)
+        var info := U.col(header,2)
+        U.stretch(info)
+        U.trim(U.txt(info,_title(main),23))
+        var place: String = db.objects.get(main.area,{}).get("name","")
+        if not place: place = "Outdoors" if db.outdoors(main.area) else "Studio"
+        U.trim(U.txt(info,"Here" if db.area == main.area else place,16,U.SOFT))
+        if db.area != main.area and not db.outdoors(main.area):
+            U.button(header,"Visit room",app.enter_room.bind(main.area),U.MINT,U.DARK,"location",42).name = "VisitRoom"
+        var row := HFlowContainer.new()
+        card.add_child(row)
+        row.add_theme_constant_override("h_separation",8)
+        for item: Dictionary in group:
+            var active: bool = item.kind == "meeting_tv"
+            var jump: Callable = app.open.bind("meeting",{"id":item.id})
+            U.button(row,TITLES[item.kind],jump,U.PINE if active else U.FOG,
+                U.WHITE if active else U.INK,"",44,14,15,17).name = "Open_" + item.kind
+
+
+func open(params: Dictionary) -> void:
+    var item: Dictionary = db.objects.get(params.get("id"),{})
+    if not item or item.kind not in TITLES:
+        app.back()
+        return
+    var tv: bool = item.kind == "meeting_tv"
+    if tv and params.get("sources",false):
+        _sources(item)
+        return
+    var full: bool = tv and params.get("full",false)
+    app.ui.dim(.75)
+    var panel := U.sheet(app.ui.overlay, U.DARK if full else U.PAPER, 23, 18, 14, 6)
+    U.fill(panel, 6 if full else 31)
+    var body := U.col(panel,11)
+    var bar := U.row(body,10)
+    if app.trail: U.round_btn(bar,"back","Back",app.back,42)
+    U.trim(U.txt(bar,_title(item),24,U.WHITE if full else U.INK,950))
+    if tv: _tv(item,bar,body,full)
+    elif item.kind == "whiteboard": _board(item,bar,body)
+    else: _print(item,bar,body)
+    U.round_btn(bar,"close","Close    Esc",app.back,42).name = "CloseMeeting"
+
+
+func _board(item: Dictionary, bar: Control, body: Control) -> void:
+    var editor := Editor.new()
+    editor.name = "BoardEditor"
+    editor.setup(item.get("meeting",{}).get("elements",[]))
+    body.add_child(editor)
+    U.stretch(editor,true)
+    var save := func():
+        var data: Dictionary = item.get("meeting",{}).duplicate(true)
+        data.elements = editor.elements()
+        var problem := Board.validate(data.elements)
+        if problem: app.toast(problem,"help")
+        else: _save(item,data)
+    U.button(bar,"Save board",save,U.PINE,U.WHITE,"check").name = "SaveBoard"
+
+
+func _save(item: Dictionary, content: Dictionary) -> void:
+    if db.objects.get(item.id,{}) != item:
+        app.toast("This item changed. Reopen it to continue.","help")
+        return
+    var copy := item.duplicate(true)
+    copy.meeting = content
+    if content.get("title",""): copy.name = content.title.left(60)
+    var issue: String = db.change({"put":[copy]},true,false,false,{"direct":true})
+    if issue:
+        app.toast(issue,"help")
+        return
+    app.back()
+    app.toast("Saved to the island","check")
+
+
+func _toggle(key: String) -> void:
+    app.args[key] = not app.args.get(key,false)
+    app.redraw()
+
+
+func _tv(item: Dictionary, bar: Control, body: Control, full: bool) -> void:
+    var id: String = item.id
+    var count: int = room.count(item)
+    var page: int = room.index(item)
+    var source: String = room.av.source(id)
+    var notes: String = item.meeting.slides[page].get("notes","") if count else ""
+    if not full:
+        if count and not source:
+            if notes: U.button(bar,"Notes",_toggle.bind("notes"),U.MINT if app.args.get("notes",false) else U.FOG)
+            U.button(bar,"Export PPTX",_export.bind(item)).name = "ExportPPTX"
+        if app.stage.nodes.has(id):
+            var recording: String = item.get("meeting",{}).get("video","")
+            if not source and db.objects.has(recording):
+                U.button(bar,"Play video",_share.bind(id,recording,false),U.PINE,U.WHITE).name = "PlayRecording"
+            U.button(bar,"Share screen",_toggle.bind("sources"),U.MINT,U.DARK).name = "TVSources"
+    U.button(bar,"Exit full screen" if full else "Full screen",_toggle.bind("full")).name = "Fullscreen"
+    var frame := U.sheet(body,Color("10292f"),15,6,6,0)
+    U.stretch(frame,true)
+    if source:
+        var feed := TextureRect.new()
+        feed.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        feed.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        feed.texture = room.av.texture(id)
+        frame.add_child(feed)
+    elif count:
+        var fit := AspectRatioContainer.new()
+        fit.ratio = 16./9.
+        frame.add_child(fit)
+        fit.add_child(room.artwork(item.kind,item.meeting,page))
+    else:
+        var msg := "Play the attached recording." if item.get("meeting",{}).has("video") else "Share an open app or video here, or ask your agent to prepare slides."
+        if not app.stage.nodes.has(id): msg = "Visit this room to share an open app or video."
+        var label := U.txt(frame,msg,22,U.WHITE,800,HORIZONTAL_ALIGNMENT_CENTER)
+        label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    if notes and not source and not full and app.args.get("notes",false):
+        var strip := U.scroll(U.sheet(body,U.WHITE,15,16,8,1),84)
+        U.wrap(U.txt(strip,notes,18,U.INK,660))
+    var nav := U.row(body,18,BoxContainer.ALIGNMENT_CENTER)
+    if source:
+        if source == "video":
+            U.button(nav,"Play" if room.av.paused(id) else "Pause",room.av.toggle_pause.bind(id),U.MINT)
+        U.button(nav,"Stop sharing",room.av.stop.bind(id),U.PINE,U.WHITE)
+    elif count:
+        var prev := U.button(nav,"Previous",room.go.bind(id,page-1))
+        prev.disabled = page == 0
+        prev.name = "PreviousSlide"
+        U.txt(nav,"%d   /   %d" % [page+1,count],18,U.WHITE if full else U.INK)
+        var next := U.button(nav,"Next slide",room.go.bind(id,page+1),U.PINE,U.WHITE)
+        next.disabled = page+1 >= count
+        next.name = "NextSlide"
+
+
+func _sources(item: Dictionary) -> void:
+    var body = app.ui.window("Share on the TV",660,650,"This room only  ·  Sharing stops when you leave")
+    var list := U.col(U.stretch(U.scroll(body),true),9)
+    U.stretch(list)
+    U.txt(list,"Open apps",22)
+    U.wrap(U.txt(list,"For a live call, open Meet in your browser and choose that window here. Anyone viewing this TV can see the window.",17,U.SOFT))
+    var windows: Array = room.av.windows()
+    if not windows: U.txt(list,"No open app on this desk.",17,U.SOFT)
+    for row in windows:
+        U.button(list,row.name,_share.bind(item.id,row.id,true),U.MINT,U.DARK)
+    U.txt(list,"Island videos",22)
+    var found := false
+    for file: Dictionary in db.objects.values():
+        if file.kind != "tape": continue
+        found = true
+        var button := U.button(list,file.name if file.name else "Video",_share.bind(item.id,file.id,false))
+        button.clip_text = true
+    if not found: U.txt(list,"Import a video to play it here.",17,U.SOFT)
+    U.button(body,"Back to presentation",_toggle.bind("sources"),U.PINE,U.WHITE)
+
+
+func _share(id: String, source: String, window: bool) -> void:
+    app.args.sources = false
+    var issue: String = room.av.bind_window(id,source) if window else room.av.play_video(id,db.objects.get(source,{}))
+    if issue:
+        app.args.sources = true
+        app.toast(issue,"help")
+
+
+func _export(item: Dictionary) -> void:
+    var issue: String = room.exporter.start(item)
+    if issue: app.toast(issue,"help")
+    else: app.toast("Preparing a copy for Pockets…","check")
+
+
+func _print(item: Dictionary, bar: Control, body: Control) -> void:
+    var data: Dictionary = item.get("meeting",{}).duplicate(true)
+    var handout: bool = item.kind == "handout"
+    var split := U.row(body,24)
+    U.stretch(split,true)
+    var preview: Control = room.artwork(item.kind,data,0)
+    U.stretch(preview,true)
+    split.add_child(preview)
+    var fields := U.col(split,10,BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(fields,true)
+    for key: String in ["title","subtitle"]:
+        U.txt(fields,key.capitalize(),17,U.SOFT)
+        var edit := U.input(fields,key.capitalize(),data.get(key,""))
+        edit.max_length = 140 if key == "title" else 280
+        edit.text_changed.connect(func(value):
+            data[key] = value
+            preview.queue_redraw())
+    if handout:
+        U.txt(fields,"Markdown",17,U.SOFT)
+        var copy := U.text_box(fields,"Write an agenda, checklist or proposal…")
+        copy.name = "HandoutText"
+        copy.text = data.get("markdown","")
+        U.stretch(copy,true)
+        copy.text_changed.connect(func():
+            data.markdown = copy.text
+            preview.queue_redraw())
+        var export_draft := func():
+            if data.get("markdown","").length() > 48000:
+                app.toast("Use up to 48,000 characters.","help")
+                return
+            _export(item.merged({"meeting":data},true))
+        U.button(bar,"Export Markdown",export_draft).name = "ExportMarkdown"
+    var save := func():
+        if data.get("markdown","").length() > 48000:
+            app.toast("Use up to 48,000 characters.","help")
+            return
+        _save(item,data)
+    U.button(bar,"Save",save,U.PINE,U.WHITE,"check").name = "SavePrint"
