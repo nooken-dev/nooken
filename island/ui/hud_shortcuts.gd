@@ -35,6 +35,7 @@ func _start() -> void:
         app.modules.app_library.indexed.connect(_catalog)
         app.monitors.workspace.dock.visibility_changed.connect(position_top)
     _catalog()
+    ui.refresh_keys()
 
 
 func defaults() -> Dictionary:
@@ -142,7 +143,8 @@ func _group(box: VBoxContainer, corner: String) -> void:
             button = U.round_btn(row,icon,title,action,size,U.PAPER,U.PINE)
             ui._rich(button,U.PAPER,23 if size == 46 else 20,4)
         elif top:
-            button = ui._shortcut(row,icon,KEYS.get(id,""),action,title)
+            var key: String = ui.key_hint(id,KEYS.get(id,""))
+            button = ui._shortcut(row,icon,key if key.length()<=3 else "",action,title)
         else:
             button = U.button(row,"",action,U.PAPER,U.DARK,"",53,0,21)
             button.custom_minimum_size.x = 53
@@ -150,6 +152,9 @@ func _group(box: VBoxContainer, corner: String) -> void:
             U.anchor(U.texture(button,ui.badge(icon),40),Control.PRESET_CENTER,Vector2(40,40))
         button.name = NAMES.get(id,"Hud_" + id)
         button.accessibility_name = TIPS.get(id,title)
+        if app.monitors.workspace and app.monitors.workspace.keys.bindings:
+            var binding: String = ui.key_hint(id,"")
+            button.accessibility_name = title + ("    " + binding if binding else "")
         button.tooltip_text = button.accessibility_name + EDIT_HINT
         button.gui_input.connect(_edit.bind(corner,id))
         if id == "visor": ui.visor_btn = button

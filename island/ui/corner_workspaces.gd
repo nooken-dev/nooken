@@ -333,7 +333,7 @@ func open_web(key: String, links: PackedStringArray, paired: bool) -> bool:
 func _fits(total: int) -> bool:
     var over: int = total - space.desk.LIMIT
     if over <= 0: return true
-    app.toast("Close %d window%s first. Find them with Ctrl + Alt + K."%[over,"" if over == 1 else "s"],"work")
+    app.toast("Close %d window%s first. Quick find    %s"%[over,"" if over == 1 else "s",app.ui.key_hint("quick_find","Ctrl + Alt + K")],"work")
     return false
 
 func open_set(key: String) -> Array:

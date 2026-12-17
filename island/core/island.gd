@@ -258,12 +258,19 @@ func _process(dt:float):
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
     if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
-        move=Vector2(
-            float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-            float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
-        )
-        if not stage.editing:
-            stage.orbit+=dt*1.92*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
+        var bindings = monitors.workspace.keys.bindings if feeds.nested else null
+        if bindings:
+            move = Vector2(float(bindings.walking("right")) - float(bindings.walking("left")),
+                float(bindings.walking("backward")) - float(bindings.walking("forward")))
+            if not stage.editing:
+                stage.orbit += dt * 1.92 * (float(bindings.held("orbit_left")) - float(bindings.held("orbit_right")))
+        else:
+            move=Vector2(
+                float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+                float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+            )
+            if not stage.editing:
+                stage.orbit+=dt*1.92*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
     modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
     modules.crew.render()
@@ -308,7 +315,7 @@ func toggle_visor():
     sound.cue("switch")
     if stage.player.visor_equipped:
         var visible_here:bool=monitors.screens.values().any(func(s):return s.visible)
-        toast("Headset on    ·    Drag a screen to move it" if visible_here else "Headset on    ·    F8 opens apps and screen layout","visor")
+        toast("Headset on    ·    Drag a screen to move it" if visible_here else "Headset on    ·    Apps and screen layout    "+ui.key_hint("screens","F8"),"visor")
     else:
         toast("Headset off","check")
 
@@ -320,13 +327,17 @@ func open_desktop():
 func _input(event:InputEvent):
     if not initialized or busy:return
     if _choosing_file():return
+    var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     if feeds.nested:
         var workspace = monitors.workspace
         if workspace.keys.handle(event):
             consume()
             return
         if workspace.palette.visible or (work_focus.active and not mode and not monitors.is_focused()):return
-    if not mode and feeds.nested and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed:
+        if custom and event is InputEventKey:
+            event = workspace.keys.island_event(event)
+            if not event: return
+    if not custom and not mode and feeds.nested and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed:
         if monitors.workspace.keys.altgr(event):
             if monitors.is_focused() and monitors.handle(event):consume()
             return
@@ -342,7 +353,7 @@ func _input(event:InputEvent):
             modules.studio.activate_index(event.keycode-KEY_1,true)
             consume()
             return
-    if not mode and feeds.nested and event is InputEventKey and event.keycode==KEY_F8 and event.ctrl_pressed:
+    if not custom and not mode and feeds.nested and event is InputEventKey and event.keycode==KEY_F8 and event.ctrl_pressed:
         if event.pressed and not event.echo:
             monitors.cycle_app(-1 if event.shift_pressed else 1)
         consume()
@@ -354,11 +365,11 @@ func _input(event:InputEvent):
             toggle_visor()
             consume()
             return
-        if event.keycode==KEY_F8:
+        if not custom and event.keycode==KEY_F8:
             open_desktop()
             consume()
             return
-        if event.keycode==KEY_F9:
+        if not custom and event.keycode==KEY_F9:
             feeds.toggle_stats()
             consume()
             return
@@ -410,7 +421,7 @@ func _input(event:InputEvent):
             consume()
             return
         if event.echo and key not in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:return
-        if event.ctrl_pressed and event.alt_pressed and key==KEY_K and not event.shift_pressed and (not feeds.nested or not monitors.workspace.keys.altgr(event)):
+        if not custom and event.ctrl_pressed and event.alt_pressed and key==KEY_K and not event.shift_pressed and (not feeds.nested or not monitors.workspace.keys.altgr(event)):
             modules.quick_find.toggle()
             consume()
             return

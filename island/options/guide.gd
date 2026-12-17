@@ -392,7 +392,27 @@ const LINUX_TOPICS := {
 
 static func _topic(app, chapter: int) -> Dictionary:
     var item: Dictionary = CHAPTERS[chapter]
-    return LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item
+    if not app.feeds.nested: return item
+    var topic: Dictionary = LINUX_TOPICS.get(item.name,item)
+    var model = app.monitors.workspace.keys.bindings
+    if not model: return topic
+    topic = topic.duplicate(true)
+    if item.name == "PC apps":
+        topic.tip = "Super uses %s. Open Settings → Keyboard shortcuts to search or reassign any of these controls." % model.PREFIXES[model.prefix]
+        topic.keys = []
+        for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","escape","back"]:
+            topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])
+    else:
+        var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
+            "F8":"screens","F9":"stats","V":"visor","Ctrl + Space":"resume","Ctrl + J":"codex"}
+        if item.name == "Explore":
+            ids.merge({"Tab":"phone","H":"watch"})
+            topic.keys[2][1] = "Reset your view."
+            topic.keys[3][0] = "Click / " + model.hint("interact")
+            topic.keys[4][0] = "Right click / " + model.hint("inspect")
+        for entry in topic.keys:
+            if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
+    return topic
 
 const INDEX_SIZE := 8
 const TONES := [

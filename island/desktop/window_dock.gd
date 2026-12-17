@@ -110,12 +110,12 @@ func refresh() -> void:
         var picker := U.button(row,str(space.pages.current()),_workspaces,U.GHOST,U.MINT,"",40,10,13,17)
         picker.custom_minimum_size.x = 40.
         picker.name = "WorkspaceNumber"
-        picker.tooltip_text = "Workspaces on this computer    Super + 1–0"
+        picker.tooltip_text = "Workspaces on this computer" if space.keys.bindings else "Workspaces on this computer    Super + 1–0"
         picker.accessibility_name = "Workspace "+str(space.pages.current())
     if ids: _line(row)
     var task_index := row.get_child_count()
     _line(row)
-    var launcher := U.round_btn(row,"grid","Launcher    Super + Space",space.palette.open,40,U.GHOST,U.WHITE)
+    var launcher := U.round_btn(row,"grid","Launcher    " + space.keys.hint("launcher","Super + Space"),space.palette.open,40,U.GHOST,U.WHITE)
     launcher.name = "QuickLauncher"
     if OS.get_name() in ["Linux", "Windows"]:
         U.round_btn(row, "sliders", "System tray and controls", desk.app.open.bind("system_panel"),
@@ -128,7 +128,7 @@ func refresh() -> void:
     var find := U.button(row,"Find" if space.showing else "",desk.app.open.bind("quick_find"),U.GHOST,U.WHITE,"find",40,10 if space.showing else 0,14,16)
     find.name = "FindWindows"
     find.custom_minimum_size.x = 40.
-    find.tooltip_text = "Find windows, apps and chats in all corners    Ctrl + Alt + K"
+    find.tooltip_text = "Find windows, apps and chats in all corners    " + space.keys.hint("quick_find","Ctrl + Alt + K")
     find.accessibility_name = find.tooltip_text
     if space.showing:
         if _running + _unread:
@@ -150,11 +150,11 @@ func refresh() -> void:
         var focus := U.button(row,"Focus" if not compact else "",space.set_focus.bind(not quiet),U.SUN if quiet else U.GHOST,INK if quiet else U.WHITE,"moon",40,10 if not compact else 0,14,16)
         focus.custom_minimum_size.x = 40.
         focus.name = "WorkFocus"
-        focus.tooltip_text = ("Resume the island and game audio" if quiet else "Pause the island and mute game audio") + "    Super + P"
+        focus.tooltip_text = ("Resume the island and game audio" if quiet else "Pause the island and mute game audio") + "    " + space.keys.hint("focus","Super + P")
         focus.accessibility_name = focus.tooltip_text
-        U.round_btn(row,"keyboard","Keyboard shortcuts    Super + K",space.palette.open.bind("keys"),40,U.GHOST,U.WHITE).name = "KeyboardShortcuts"
+        U.round_btn(row,"keyboard","Keyboard shortcuts    " + space.keys.hint("keys","Super + K"),space.palette.open.bind("keys"),40,U.GHOST,U.WHITE).name = "KeyboardShortcuts"
         var back := U.button(row,"Island",desk.leave,U.GHOST,U.WHITE,"island",40,12,14,16)
-        back.tooltip_text = "Return to the island    Esc"
+        back.tooltip_text = "Return to the island    " + space.keys.hint("back","Esc")
         back.name = "ReturnIsland"
     # Measure the actual font, action labels and button padding. Reserve a
     # gutter on both sides and one row separation per inserted task.
@@ -172,7 +172,7 @@ func _mode(row: Control, layout: String, label: String, icon: String, key: Strin
     var button := U.button(row,label if not compact else "",space.set_layout.bind(layout),U.PAPER if active else U.CLEAR,INK if active else U.WHITE,icon,40,0 if compact else 9,14,16)
     button.name = key
     button.custom_minimum_size.x = 40.
-    var tip: String = {"dwindle":"Split the focused pane when opening an app. Super + J flips the split.",
+    var tip: String = {"dwindle":"Split the focused pane when opening an app. Flip the split    " + space.keys.hint("split","Super + J"),
         "tiled":"Arrange an even group. Drag a title to swap panes.",
         "floating":"Move and resize freely. Drag to an edge to snap."}[layout]
     button.tooltip_text = label+"    ·    "+tip
@@ -190,8 +190,10 @@ func _workspaces() -> void:
         var tile := U.button(grid,str(index),_jump.bind(index),U.PINE if selected else (U.MINT if count else U.WHITE),U.WHITE if selected else U.PINE,"",44,7,13,17)
         tile.name = "Workspace"+str(index)
         tile.custom_minimum_size.x = 52.
-        tile.tooltip_text = "%d window%s    ·    Super + %d" % [count,"" if count==1 else "s",index%10]
-    U.txt(list,"Super + Shift + number moves this window",14,U.SOFT,770)
+        tile.tooltip_text = "%d window%s    ·    %s" % [count,"" if count==1 else "s",space.keys.hint("page%d"%index,"Super + %d"%(index%10))]
+        if space.keys.bindings:
+            tile.tooltip_text += "\nMove here    " + space.keys.hint("move%d"%index,"")
+    U.txt(list,"Hover a workspace to see its shortcuts" if space.keys.bindings else "Super + Shift + number moves this window",14,U.SOFT,770)
     _position_menu(bar.find_child("WorkspaceNumber",true,false))
 
 func _jump(index: int) -> void:

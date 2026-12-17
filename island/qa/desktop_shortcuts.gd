@@ -9,6 +9,7 @@ const ALT := KEY_MASK_ALT
 const ALIAS := CTRL | ALT
 var _draw_gpu := PackedFloat64Array()
 var _viewport: RID
+var prefix := SUPER
 
 
 func _event(code: int, down: bool, mask: int, letter := 0, location := KEY_LOCATION_UNSPECIFIED) -> void:
@@ -102,7 +103,9 @@ func run_desks():
         check(root.msaa_3d==Viewport.MSAA_8X,"Ultra uses 8x MSAA")
     _viewport = root.get_viewport_rid()
     RenderingServer.viewport_set_measure_render_time(_viewport,true)
-    if not space.keys.alternate(): space.keys.toggle_alternate()
+    var legacy: bool = space.keys.bindings == null
+    prefix = ALIAS if legacy else SUPER
+    if legacy and not space.keys.alternate(): space.keys.toggle_alternate()
     check(space.layout_name=="dwindle" and space.pages.current()==1,"New desktop starts on Dwindle workspace 1")
     if not await tap_named(game.ui,"HudLauncher"):return
     await type_query("finder")
@@ -142,15 +145,19 @@ func run_desks():
     if not palette.visible: return
     await shot("shortcuts")
     await keyboard(KEY_PAGEDOWN)
-    check(palette._selected==7 and palette._offset>0,"Page down scrolls shortcut results")
+    check((palette._selected==7 and palette._offset>0) if legacy else palette.editor._selected==8,"Page down scrolls shortcut results")
     await hit(palette._panel.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
-    check(palette._selected==8,"Mouse wheel scrolls the shortcut guide")
+    check(palette._selected==8 if legacy else palette.editor._selected==16,"Mouse wheel scrolls the shortcut guide")
     await type_query("split")
-    check(palette._entries.size()>0 and "Super + J"==palette._entries[0].tag,"Search finds the split shortcut")
+    check((palette._entries.size()>0 and "Super + J"==palette._entries[0].tag) if legacy else "split" in palette.editor._matches,"Search finds the split shortcut")
     await keyboard(KEY_ESCAPE)
     check(not palette.visible and feeds.active==web,"Escape returns the keyboard to the original client")
-    await chord(KEY_SLASH,ALIAS)
-    check(palette.visible and palette.kind=="keys","Ctrl+Alt+/ works when the host reserves Super")
+    if legacy:
+        await chord(KEY_SLASH,ALIAS)
+        check(palette.visible and palette.kind=="keys","Ctrl+Alt+/ works when the host reserves Super")
+    else:
+        await chord(KEY_K)
+        check(palette.visible and palette.editor != null,"Win + K reopens the binding editor")
     if palette.visible: await keyboard(KEY_ESCAPE)
     await keyboard(KEY_C)
     check(await title_has(web,"Puffin input bc",3.),"No launcher text or stray modifiers reach Firefox")
@@ -176,8 +183,8 @@ func run_desks():
     var b = space.views[edit]
     var original: Rect2 = a.bounds
     check(original.end.x<b.bounds.position.x and original.size.y==b.bounds.size.y,"New editor splits Firefox along the long axis")
-    await chord(KEY_LEFT,ALIAS)
-    check(feeds.active==web,"Ctrl+Alt+Left moves the Wayland keyboard focus")
+    await chord(KEY_LEFT,prefix)
+    check(feeds.active==web,"Move the Wayland keyboard focus left")
     await chord(KEY_Q,SUPER|SHIFT)
     var calc := await ready_slot("calculator",owner)
     if calc < 0: return
@@ -187,7 +194,7 @@ func run_desks():
     await shot("dwindle")
     var first: Rect2 = a.bounds
     var second: Rect2 = c.bounds
-    await chord(KEY_UP,ALIAS|SHIFT)
+    await chord(KEY_UP,prefix|SHIFT)
     check(c.bounds==first and a.bounds==second and feeds.active==calc,"Shift+arrow swaps panes and keeps keyboard focus")
     await chord(KEY_DOWN)
     check(feeds.active==web,"Super+Down selects the lower pane")
@@ -264,8 +271,8 @@ func _floating_and_pages(web: int, edit: int, calc: int) -> void:
     check(space.pages.current()==2 and feeds.active==web,"Super+Ctrl+Tab returns to the former workspace")
     await chord(KEY_1,SUPER|ALT|SHIFT)
     check(space.pages.current()==2 and space.pages.number(web)==1 and space.palette.visible,"Moving the last window silently opens the launcher on the empty workspace")
-    await chord(KEY_1,ALIAS)
-    check(a.visible and b.visible and c.visible and not space.palette.visible,"Ctrl+Alt+1 restores all three live windows")
+    await chord(KEY_1,prefix)
+    check(a.visible and b.visible and c.visible and not space.palette.visible,"Workspace 1 restores all three live windows")
     await chord(KEY_0)
     check(space.pages.current()==10 and space.palette.visible,"Zero opens workspace ten")
     await chord(KEY_ENTER)
@@ -356,8 +363,8 @@ func _work(web: int, edit: int, calc: int) -> void:
     print("FOCUS_DISPLAY ",root.size," ",DisplayServer.screen_get_refresh_rate()," ",RenderingServer.get_video_adapter_name(),
         " quality=",game.stage.light.quality," vsync=",DisplayServer.window_get_vsync_mode())
     var live := await _sample("island",web)
-    await chord(KEY_P,ALIAS)
-    check(game.work_focus.active and space._backdrop.visible and root.disable_3d and AudioServer.is_bus_mute(0),"Ctrl+Alt+P mutes the game and disables its 3D viewport")
+    await chord(KEY_P,prefix)
+    check(game.work_focus.active and space._backdrop.visible and root.disable_3d and AudioServer.is_bus_mute(0),"Focus mutes the game and disables its 3D viewport")
     check(not PhysicsServer3D.space_is_active(root.find_world_3d().space) and not game.stage.can_process(),"Island physics and process callbacks stop")
     var quiet := await _sample("focus",web)
     check(quiet.world_seconds==0 and live.world_seconds>1.,"The world clock freezes while applications remain active")
@@ -426,7 +433,7 @@ func _visor_and_focus(web: int) -> void:
 
 
 func _palette_actions(web: int, owner: String) -> void:
-    await chord(KEY_SPACE,ALIAS)
+    await chord(KEY_SPACE,prefix)
     await type_query("firefox")
     var palette = space.palette
     check(palette.visible and palette._entries and palette._entries[0].has("token"),"A matching running window ranks above a new instance")
@@ -470,11 +477,11 @@ func _palette_actions(web: int, owner: String) -> void:
     if game.work_focus.active: space.set_focus(false)
     desk.focus_screen(web)
     await chord(KEY_P)
-    await chord(KEY_F,ALIAS|SHIFT)
+    await chord(KEY_F,prefix|SHIFT)
     if original:
         var second := await ready_slot("nautilus",owner)
         check(second>=0 and game.work_focus.active and feeds.info(second).get("token")!=original,
-            "Ctrl+Alt+Shift+F opens a second independent Files window in Focus")
+            "Open a second independent Files window in Focus")
     elif game.mode=="drawer":
         check(game.work_focus.active and game.args.return_window==feeds.info(web).token,"Files remembers the active app without waking the island")
         await keyboard(KEY_ESCAPE)

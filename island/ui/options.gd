@@ -111,7 +111,7 @@ func _input(event: InputEvent) -> void:
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode == "connections" and connections.cancel_prompt():
         app.consume()
-    elif event.keycode == KEY_F11 and app.mode != "browser":
+    elif event.keycode == KEY_F11 and app.mode != "browser" and not (app.feeds.nested and app.monitors.workspace.keys.bindings):
         _toggle("fullscreen")
         app.consume()
     elif app.mode == "help" and event.keycode in [KEY_LEFT, KEY_RIGHT]:
@@ -170,6 +170,11 @@ func set_theme_index(index: int) -> bool:
     return true
 
 
+func _edit_keys() -> void:
+    app.close_all()
+    app.monitors.workspace.palette.open("keys")
+
+
 func settings(_args: Dictionary) -> void:
     _banks.clear()
     _switches.clear()
@@ -187,10 +192,14 @@ func settings(_args: Dictionary) -> void:
     var quality := clampi(int(db.settings.get("quality", 2)), 0, QUALITY.size() - 1)
     _choices(display, "quality", QUALITY, quality)
     _quality_text = U.txt(display, DETAIL[quality], 16, U.SOFT, 760)
+    var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
+    if bindings:
+        var shortcuts := U.button(display,"Keyboard shortcuts    " + bindings.hint("keys"),_edit_keys,U.MINT,U.PINE,"keyboard",42,13,15,17)
+        shortcuts.name = "EditKeybindings"
     U.gap(display)
     _switch(display, "focus", "Distance blur", "Softens distant scenery at High and Ultra quality.")
     _switch(display, "vsync", "VSync", "Synchronise with your display to prevent tearing.")
-    _switch(display, "fullscreen", "Full screen", "F11 toggles full screen.")
+    _switch(display, "fullscreen", "Full screen", "Toggle full screen    " + bindings.hint("fullscreen") if bindings else "F11 toggles full screen.")
     var right := U.sheet(body, U.WHITE, 24, 18, 16, 0)
     U.stretch(right)
     var sound := U.col(right, 9 if supports_themes() else 10)

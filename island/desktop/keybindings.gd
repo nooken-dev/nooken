@@ -1,0 +1,297 @@
+extends RefCounted
+## Linux desktop shortcuts. A binding is a key plus Godot modifier bits, in
+## logical Super coordinates. Translate once when reading input or drawing a
+## label, so saved custom shortcuts follow a later change of Super.
+const WIN := KEY_MASK_META
+const CTRL := KEY_MASK_CTRL
+const ALT := KEY_MASK_ALT
+const SHIFT := KEY_MASK_SHIFT
+const MODS := WIN | CTRL | ALT | SHIFT
+const PREFIXES := {WIN:"Windows", ALT:"Alt", CTRL:"Ctrl", CTRL | ALT:"Ctrl + Alt"}
+const SAVE := "linux_keybindings"
+# Private values between Unicode and Godot special key codes.
+const MOUSE := 0x300000
+const BUTTONS := {MOUSE_BUTTON_LEFT:"Left drag", MOUSE_BUTTON_RIGHT:"Right drag",
+    MOUSE_BUTTON_WHEEL_UP:"Wheel up", MOUSE_BUTTON_WHEEL_DOWN:"Wheel down"}
+const LABELS := {KEY_ESCAPE:"Esc", KEY_ENTER:"Enter", KEY_TAB:"Tab", KEY_LEFT:"Left", KEY_RIGHT:"Right",
+    KEY_UP:"Up", KEY_DOWN:"Down", KEY_MINUS:"−", KEY_EQUAL:"=", KEY_BRACKETLEFT:"[", KEY_BRACKETRIGHT:"]"}
+const GROUPS := {"Desktop":"grid", "Apps":"laptop", "Windows":"split", "Resize":"full",
+    "Workspaces":"dwindle", "System":"settings", "Island":"location", "Movement":"move",
+    "Build":"build", "Corners":"work"}
+var rows := {}
+var prefix := WIN
+var bindings := {}
+var _index := {}
+var _build := {}
+var _db
+var _group := "Desktop"
+
+
+func _add(id: String, title: String, code: int, scope := "desktop") -> void:
+    rows[id] = {"id":id, "title":title, "group":_group, "code":code, "scope":scope}
+
+
+func _init() -> void:
+    _add("launcher","Open launcher",WIN | KEY_SPACE)
+    _add("keys","Keyboard shortcuts",WIN | KEY_K)
+    _add("app_library","Browse all apps",WIN | ALT | KEY_SPACE)
+    _add("all_apps","All apps · alternate",CTRL | ALT | KEY_A)
+    _add("quick_find","Find windows and chats",CTRL | ALT | KEY_K)
+    _add("focus","Toggle Focus mode",WIN | KEY_P)
+    _add("screens","Apps and screen layout",KEY_F8)
+    _add("stats","Show desktop statistics",KEY_F9)
+    _add("fullscreen","Full screen · Puffin Bay",KEY_F11)
+    _add("back","Leave the focused window",KEY_ESCAPE)
+    _add("escape","Send Escape to the app",SHIFT | KEY_ESCAPE)
+    _group = "Apps"
+    _add("terminal","Terminal",WIN | KEY_ENTER)
+    _add("browser","Web browser",WIN | SHIFT | KEY_B)
+    _add("browser_enter","Web browser · alternate",WIN | SHIFT | KEY_ENTER)
+    _add("files","File manager",WIN | SHIFT | KEY_F)
+    _add("editor","Text editor",WIN | SHIFT | KEY_N)
+    _add("calculator","Calculator",WIN | SHIFT | KEY_Q)
+    _add("agent","T3 Code",WIN | SHIFT | KEY_A)
+    _add("agent_enter","T3 Code · alternate",WIN | CTRL | KEY_ENTER)
+    _add("default_agent","Default agent · T3 Code",WIN | CTRL | SHIFT | KEY_A)
+    _add("codex_tasks","Agent activity",WIN | CTRL | KEY_X)
+    _add("select_all","Select all in app",WIN | KEY_A)
+    _add("copy","Copy in app",WIN | KEY_C)
+    _add("cut","Cut in app",WIN | KEY_X)
+    _add("paste","Paste in app",WIN | KEY_V)
+    _group = "Windows"
+    _add("close","Close window",WIN | KEY_W)
+    _add("close_q","Close window · alternate",WIN | KEY_Q)
+    _add("minimize","Minimize to dock",WIN | KEY_M)
+    _add("fill","Full screen · window",WIN | KEY_F)
+    _add("maximize","Maximize with dock",WIN | ALT | KEY_F)
+    _add("app_fullscreen","Full screen inside app",WIN | CTRL | KEY_F)
+    _add("float","Toggle floating window",WIN | KEY_T)
+    _add("split","Flip split direction",WIN | KEY_J)
+    _add("layout","Next layout",WIN | KEY_L)
+    _add("layout_prev","Previous layout",WIN | ALT | KEY_L)
+    _add("next","Next window",ALT | KEY_TAB)
+    _add("prev","Previous window",ALT | SHIFT | KEY_TAB)
+    _add("cycle","Next window · alternate",CTRL | KEY_F8)
+    _add("reverse","Previous window · alternate",CTRL | SHIFT | KEY_F8)
+    _add("drag","Move window",WIN | (MOUSE + MOUSE_BUTTON_LEFT),"drag")
+    _add("size","Resize window",WIN | (MOUSE + MOUSE_BUTTON_RIGHT),"drag")
+    for k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
+        var direction: String = LABELS[k].to_lower()
+        _add("focus_" + direction,"Focus window " + direction,WIN | k)
+        _add("swap_" + direction,"Swap or move " + direction,WIN | SHIFT | k)
+    _group = "Resize"
+    _add("save_width","Save width",WIN | ALT | KEY_HOME)
+    _add("restore_width","Restore width",WIN | KEY_HOME)
+    for mod in [0, ALT, CTRL]:
+        var step := "25" if mod == ALT else ("300" if mod == CTRL else "100")
+        for axis in ["width","height"]:
+            var mask: int = WIN | mod | (SHIFT if axis == "height" else 0)
+            _add("grow_" + axis + step,"Increase %s · %s px" % [axis,step],mask | KEY_EQUAL)
+            _add("shrink_" + axis + step,"Decrease %s · %s px" % [axis,step],mask | KEY_MINUS)
+    _group = "Workspaces"
+    _add("page_next","Next workspace",WIN | KEY_TAB)
+    _add("page_prev","Previous workspace",WIN | SHIFT | KEY_TAB)
+    _add("page_last","Last used workspace",WIN | CTRL | KEY_TAB)
+    _add("wheel_next","Scroll to next workspace",WIN | (MOUSE + MOUSE_BUTTON_WHEEL_DOWN),"wheel")
+    _add("wheel_prev","Scroll to previous workspace",WIN | (MOUSE + MOUSE_BUTTON_WHEEL_UP),"wheel")
+    for n in range(1,11):
+        var number := WIN | (KEY_0 + n % 10)
+        _add("page%d" % n,"Go to workspace %d" % n,number)
+        _add("move%d" % n,"Move to workspace %d" % n,number | SHIFT)
+        _add("send%d" % n,"Send to workspace %d and stay" % n,number | SHIFT | ALT)
+    _group = "System"
+    _add("system_panel","System and power menu",WIN | KEY_ESCAPE)
+    _add("lock","Lock this computer",WIN | CTRL | KEY_L)
+    _add("sound","Audio controls",WIN | CTRL | KEY_A)
+    _add("bluetooth","Bluetooth",WIN | CTRL | KEY_B)
+    _add("wifi","Wi-Fi",WIN | CTRL | KEY_N)
+    _add("power","Power controls",WIN | CTRL | KEY_P)
+    _add("settings","Display and settings",WIN | CTRL | KEY_D)
+    _add("clock","Date and time",WIN | CTRL | ALT | KEY_E)
+    _add("capture","Camera controls",WIN | CTRL | KEY_C)
+    _group = "Island"
+    for item in [
+        ["phone","Phone",KEY_TAB], ["watch","Watch",KEY_H], ["visor","VR headset",KEY_V],
+        ["bag","Pockets",KEY_I], ["build","Build",KEY_B], ["camera","Camera",KEY_C],
+        ["help","Controls",KEY_F1], ["interact","Interact",KEY_E], ["inspect","Inspect item",KEY_F],
+        ["spatial_focus","Focus a screen in 3D",SHIFT | KEY_E],
+        ["place","Place item",KEY_X], ["use","Use held item or interact",KEY_SPACE],
+        ["home","Return home",KEY_HOME], ["projects","Work corners",KEY_M], ["islands","Islands",KEY_T],
+        ["t3","T3 Code on the island",CTRL | KEY_T], ["codex","Pip chat",CTRL | KEY_J],
+        ["address","Browser address",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
+        ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
+        ["paste_note","Paste as a note",CTRL | KEY_V], ["resume","Resume project",CTRL | KEY_SPACE],
+        ["keypad","Keypad",ALT | KEY_0], ["undo","Undo item move",CTRL | KEY_Z],
+        ["redo","Redo item move",CTRL | KEY_Y], ["redo_alt","Redo item move · alternate",CTRL | SHIFT | KEY_Z]]:
+        _add(item[0],item[1],item[2],"island")
+    for n in range(1,7):
+        _add("slot%d" % n,"Select pocket %d" % n,KEY_0 + n,"island")
+    for n in range(1,10):
+        _add("pad%d" % n,"Keypad button %d" % n,ALT | (KEY_0 + n),"island")
+    _group = "Movement"
+    for item in [["left",KEY_A,KEY_LEFT],["right",KEY_D,KEY_RIGHT],["forward",KEY_W,KEY_UP],["backward",KEY_S,KEY_DOWN]]:
+        _add("walk_" + item[0],"Walk " + item[0],item[1],"motion")
+        _add("arrow_" + item[0],"Walk " + item[0] + " · alternate",item[2],"motion")
+    _add("orbit_left","Rotate view left",KEY_Q,"motion")
+    _add("orbit_right","Rotate view right",KEY_R,"motion")
+    _group = "Build"
+    for item in [["exit","Leave build mode",KEY_B], ["grid","Cycle grid",KEY_G], ["roofs","Cycle roofs",KEY_H],
+        ["move","Move selection",KEY_M], ["rotate","Rotate",KEY_R], ["reverse_rotate","Rotate back",SHIFT | KEY_R],
+        ["delete","Erase selection",KEY_DELETE], ["lower","Lower selection",KEY_BRACKETLEFT],
+        ["raise","Raise selection",KEY_BRACKETRIGHT], ["tint","Change tint",KEY_C],
+        ["find","Find an item",CTRL | KEY_F], ["copy","Duplicate selection",CTRL | KEY_D],
+        ["save","Save selection",CTRL | KEY_S], ["undo","Undo",CTRL | KEY_Z],
+        ["redo","Redo",CTRL | KEY_Y], ["redo_alt","Redo · alternate",CTRL | SHIFT | KEY_Z]]:
+        _add("build_" + item[0],item[1],item[2],"build")
+    _group = "Corners"
+    for n in range(1,7):
+        _add("corner%d" % n,"Select corner %d" % n,CTRL | (KEY_0 + n),"island")
+        _add("project%d" % n,"Switch to project %d" % n,CTRL | SHIFT | (KEY_0 + n))
+
+
+func setup(db) -> void:
+    _db = db
+    var saved: Variant = db.settings.get(SAVE)
+    if not saved is Dictionary: saved = {}
+    var mod: Variant = saved.get("prefix")
+    if (mod is int or mod is float) and PREFIXES.has(int(mod)): prefix = int(mod)
+    var changes: Variant = saved.get("changes")
+    if not changes is Dictionary: changes = {}
+    # Load explicit choices first so a newly added default cannot steal one.
+    for custom in [true,false]:
+        for id: String in rows:
+            if bindings.has(id): continue
+            var value: Variant = changes.get(id) if custom else rows[id].code
+            if not (value is int or value is float) or not valid(id,int(value)): continue
+            var code := int(value)
+            if conflicts(id,code):
+                if custom: continue
+                code = 0
+            _put(id,code)
+
+
+func _put(id: String, code: int) -> void:
+    var lookup := _build if rows[id].scope == "build" else _index
+    lookup.erase(bindings.get(id,0))
+    bindings[id] = code
+    if code: lookup[code] = id
+
+
+func _in_build(id: String) -> bool:
+    return id in ["fullscreen","quick_find","phone","lock","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
+
+
+func conflicts(id: String, code: int) -> Array[String]:
+    var result: Array[String] = []
+    if not code: return result
+    var build: bool = rows[id].scope == "build"
+    var normal: String = _index.get(code,"")
+    var tool: String = _build.get(code,"")
+    if normal and normal != id and (not build or _in_build(normal)): result.append(normal)
+    if tool and tool != id and (build or _in_build(id)): result.append(tool)
+    return result
+
+
+func valid(id: String, code: int) -> bool:
+    if not code: return true
+    if code < 0 or code & ~(MODS | KEY_CODE_MASK): return false
+    var k := code & KEY_CODE_MASK
+    var scope: String = rows[id].scope
+    if scope in ["drag","wheel"]:
+        var buttons := [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] if scope=="drag" else [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
+        return k - MOUSE in buttons and (code & MODS) != 0
+    if not k or k in [KEY_CTRL,KEY_SHIFT,KEY_META,KEY_ALT,KEY_UNKNOWN] or k >= MOUSE and k < KEY_SPECIAL: return false
+    if OS.get_keycode_string(k).is_empty(): return false
+    if code == KEY_ESCAPE and id != "back": return false
+    return scope != "motion" or not (code & MODS)
+
+
+func assign(id: String, code: int) -> void:
+    if not valid(id,code): return
+    for other in conflicts(id,code): _put(other,0)
+    _put(id,code)
+    save()
+
+
+func restore() -> void:
+    _index.clear()
+    _build.clear()
+    bindings.clear()
+    prefix = WIN
+    for id: String in rows: _put(id,rows[id].code)
+    save()
+
+
+func save() -> void:
+    var changes := {}
+    for id: String in bindings:
+        if rows[id].code != bindings[id]: changes[id] = bindings[id]
+    _db.settings[SAVE] = {"prefix":prefix, "changes":changes}
+    _db.remember()
+
+
+# Swap the two modifiers in both directions. This keeps every existing
+# combination reachable, including shortcuts that already used Ctrl or Alt.
+func translate(code: int) -> int:
+    if prefix == WIN: return code
+    if prefix == (CTRL | ALT) and (code & (CTRL | ALT)) in [CTRL,ALT]: return code
+    var masked := code & (WIN | prefix)
+    return code ^ (WIN | prefix) if masked == WIN or masked == prefix else code
+
+
+func chord(event: InputEventWithModifiers) -> int:
+    var key: int
+    if event is InputEventMouseButton:
+        key = MOUSE + event.button_index
+    else:
+        key = event.keycode if event.keycode else event.physical_keycode
+        var physical: int = event.physical_keycode
+        if physical in [KEY_MINUS,KEY_EQUAL] or physical >= KEY_0 and physical <= KEY_9: key = physical
+        if key == KEY_KP_ENTER: key = KEY_ENTER
+        if key == KEY_PLUS: key = KEY_EQUAL
+    return translate(key | (event.get_modifiers_mask() & MODS))
+
+
+func lookup(event: InputEventWithModifiers, building := false) -> String:
+    return (_build if building else _index).get(chord(event),"")
+
+
+func label(code: int) -> String:
+    if not code: return "Unassigned"
+    var physical := translate(code)
+    var parts := PackedStringArray()
+    for bit in [WIN,CTRL,ALT,SHIFT]:
+        if physical & bit: parts.append("Win" if bit == WIN else ("Shift" if bit == SHIFT else PREFIXES[bit]))
+    var key := physical & KEY_CODE_MASK
+    if BUTTONS.has(key - MOUSE): parts.append(BUTTONS[key - MOUSE])
+    else: parts.append(LABELS.get(key,OS.get_keycode_string(key)))
+    return " + ".join(parts)
+
+
+func hint(id: String) -> String:
+    var code: int = bindings.get(id,0)
+    return label(code) if code else ""
+
+
+func held(id: String) -> bool:
+    var code: int = bindings[id]
+    return code != 0 and Input.is_key_pressed(code)
+
+
+func walking(id: String) -> bool:
+    return held("walk_" + id) or held("arrow_" + id)
+
+
+# Only the island receives these canonical events. Native applications and
+# LineEdits always receive the actual keys the user typed.
+func canonical(id: String, event: InputEventKey) -> InputEventKey:
+    var code: int = rows[id].code
+    if code == (event.get_modifiers_mask() | event.keycode): return event
+    var mapped: InputEventKey = event.duplicate()
+    mapped.keycode = code & KEY_CODE_MASK
+    mapped.physical_keycode = mapped.keycode
+    mapped.shift_pressed = bool(code & SHIFT)
+    mapped.alt_pressed = bool(code & ALT)
+    mapped.ctrl_pressed = bool(code & CTRL)
+    mapped.meta_pressed = bool(code & WIN)
+    return mapped

@@ -167,7 +167,7 @@ func search(params:Dictionary):
         var on:bool=category==k
         U.button(row,k if k else "All",_category.bind(k),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",41,15,16,17)
     U.gap(row)
-    U.button(row,"Quick find",_quick_search,U.MINT,U.PINE,"find",41,12,16,16).tooltip_text="Across work corners, tabs and items    Ctrl + Alt + K"
+    U.button(row,"Quick find",_quick_search,U.MINT,U.PINE,"find",41,12,16,16).tooltip_text="Across work corners, tabs and items    "+app.ui.key_hint("quick_find","Ctrl + Alt + K")
     if db.archive:
         U.button(row,"Archive",_archived,U.MINT,U.PINE,"folder",41,13,16,17)
     _new_list(frame,1,487)

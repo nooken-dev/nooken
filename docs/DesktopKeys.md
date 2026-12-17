@@ -14,6 +14,19 @@ Press **Super + Space** to find an app or a running window on the current comput
 
 The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hotkeys/). Super is the Windows key on a PC keyboard. Puffin Bay receives only shortcuts the host passes through. It never installs global key hooks or changes the host's keymap.
 
+## Change shortcuts on native Linux
+
+Press **Windows + K** or choose **Settings → Keyboard shortcuts**. The dock’s keyboard button opens the same editor. You can always reach Settings with **Esc** while walking on the island with your hands free.
+
+- Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Puffin Bay’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
+- Search by action or combination, or pick a category. Click a row or use the arrow keys and **Enter**, then press the new combination. For a drag or wheel action, hold a modifier and click or scroll. Movement takes a single key so you can still hold Shift to run.
+- **Esc** cancels recording. **Replace** clears a conflicting shortcut and assigns the new one. **Unassign** removes just this binding. **Default** restores it. The **Customized** filter shows overrides. **Restore defaults** resets all shortcuts and Super together after confirmation.
+- Changes save automatically in the local profile. Desktop commands can take precedence over shortcuts in a focused app. Island and Build controls apply in their own contexts. Text fields, dialog navigation and the shortcuts inside individual applications remain with those applications.
+
+The system shortcuts include **Super + Esc** for System and **Super + Ctrl + L** for lock. **Super + Ctrl** with **A**, **B**, **N**, **D** or **P** opens audio, Bluetooth, Wi-Fi, display settings or power. On a dedicated Sway session, let the game receive **Super + L** for layouts. Keep your session’s lock handler, lid and power-button rules enabled.
+
+Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix described below.
+
 ## Find things
 
 | Action | Keys |

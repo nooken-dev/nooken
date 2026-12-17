@@ -1,0 +1,325 @@
+extends RefCounted
+## A page of the desktop palette, so the same Wayland focus token is kept
+## while searching, capturing a shortcut or resolving a conflict.
+const U = preload("res://ui/paint.gd")
+const Bindings = preload("res://desktop/keybindings.gd")
+const PAGE := 8
+const ICONS := {"launcher":"find", "keys":"keyboard", "all_apps":"laptop", "quick_find":"find",
+    "focus":"moon", "screens":"split", "stats":"sliders", "fullscreen":"full", "back":"back",
+    "terminal":"terminal", "files":"folder", "browser":"browser", "browser_enter":"browser",
+    "editor":"edit", "agent":"agent", "copy":"copy", "close":"close", "close_q":"close",
+    "minimize":"minus", "fill":"full", "next":"right", "prev":"left", "split":"dwindle",
+    "power":"power", "wifi":"wifi", "bluetooth":"bluetooth", "sound":"volume", "clock":"clock",
+    "lock":"lock", "phone":"phone", "visor":"visor", "bag":"bag", "camera":"camera", "build":"build",
+    "watch":"clock", "help":"help", "settings":"settings", "capture":"camera", "home":"home"}
+var palette
+var model: Bindings
+var _query: LineEdit
+var _nav: VBoxContainer
+var _options: HBoxContainer
+var _list: VBoxContainer
+var _footer: HBoxContainer
+var _hint: Label
+var _modal: Control
+var _group := "All shortcuts"
+var _matches: Array[String] = []
+var _selected := 0
+var _capture := ""
+var _pending := -1
+var _message: Label
+
+
+func draw(host, panel: Control) -> void:
+    palette = host
+    model = host.space.keys.bindings
+    panel.custom_minimum_size.x = 920
+    var body := U.col(panel,14)
+    var header := U.row(body,11)
+    U.glyph(header,"keyboard",30,U.PINE)
+    U.txt(header,"Keyboard shortcuts",25,U.INK,940)
+    U.gap(header)
+    U.txt(header,"Super key",16,U.SOFT,820)
+    _options = U.row(U.sheet(header,U.FOG,16,4,4,0),3)
+    _prefixes()
+    U.round_btn(header,"close","Close shortcuts    Esc",palette.dismiss,40,U.FOG,U.PINE).name = "DismissPalette"
+    var columns := U.row(body,14)
+    _nav = U.col(columns,4)
+    _nav.custom_minimum_size.x = 188
+    var right := U.col(columns,9)
+    U.stretch(right)
+    _query = U.input(right,"Search actions or keys, like browser or Win + Shift","",45)
+    _query.name = "ShortcutSearch"
+    _query.text_changed.connect(_search)
+    _list = U.col(right,5)
+    _list.custom_minimum_size.y = PAGE * 50 - 5
+    _footer = U.row(right,8)
+    var bottom := U.row(body,12)
+    U.glyph(bottom,"edit",19,U.PINE)
+    _hint = U.trim(U.txt(bottom,"",16,U.SOFT,760))
+    U.button(bottom,"Restore defaults",_reset_all,U.FOG,U.INK,"reload",38,14,14,15).name = "ResetKeybindings"
+    _filter()
+    _query.grab_focus()
+
+
+func _prefixes() -> void:
+    U.clear(_options)
+    for flag: int in Bindings.PREFIXES:
+        var selected := model.prefix == flag
+        var button := U.button(_options,Bindings.PREFIXES[flag],_set_prefix.bind(flag),
+            U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"",34,12,13,15)
+        button.name = "Super" + str(flag)
+        button.tooltip_text = "Use the Windows logo key for Super" if flag == Bindings.WIN else "Swap Windows and %s across shortcuts" % Bindings.PREFIXES[flag]
+
+
+func _set_prefix(flag: int) -> void:
+    if model.prefix == flag: return
+    model.prefix = flag
+    model.save()
+    _prefixes()
+    _changed("Super now uses %s. The key labels show your new combinations." % Bindings.PREFIXES[flag])
+    _query.grab_focus()
+
+
+func _sidebar() -> void:
+    U.clear(_nav)
+    var choices := {"All shortcuts":"list"}
+    choices.merge(Bindings.GROUPS)
+    choices["Customized"] = "edit"
+    for group: String in choices:
+        var selected := _group == group
+        var b := U.button(_nav,group,_select_group.bind(group),U.MINT if selected else U.CLEAR,
+            U.PINE if selected else U.INK,choices[group],37,13,14,16)
+        b.name = "Group" + group.replace(" ","")
+        b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+func _select_group(group: String) -> void:
+    _query.text = ""
+    _group = group
+    _filter()
+    _query.grab_focus()
+
+
+func _search(_text: String) -> void:
+    _group = "All shortcuts"
+    _filter()
+
+
+func _filter(keep := false) -> void:
+    _sidebar()
+    _matches.clear()
+    var terms := _query.text.strip_edges().to_lower().replace("windows key","win").replace("super",
+        Bindings.PREFIXES[model.prefix].to_lower().replace("windows","win")).replace("+"," ").split(" ",false)
+    for id: String in model.rows:
+        var row: Dictionary = model.rows[id]
+        if _group == "Customized":
+            if model.bindings[id] == row.code: continue
+        elif _group != "All shortcuts" and row.group != _group: continue
+        var words := ("%s %s %s" % [row.group,row.title,model.label(model.bindings[id])]).to_lower()
+        var found := true
+        for term in terms:
+            if not words.contains(term):
+                found = false
+                break
+        if found: _matches.append(id)
+    _selected = clampi(_selected,0,maxi(0,_matches.size()-1)) if keep else 0
+    _render()
+    _hint.text = "Choose a shortcut to change it. Use ↑ ↓ to browse and Enter to edit."
+
+
+func _render() -> void:
+    U.clear(_list)
+    U.clear(_footer)
+    var first := _selected - _selected % PAGE
+    var end := mini(first + PAGE,_matches.size())
+    if _matches.is_empty():
+        var empty := U.col(U.center(_list),10,BoxContainer.ALIGNMENT_CENTER)
+        U.txt(empty,"No custom shortcuts yet" if _group == "Customized" else "No matching shortcuts",19,U.SOFT)
+        U.button(empty,"Show all shortcuts",_select_group.bind("All shortcuts"),U.MINT,U.PINE,"list",40)
+    for index in range(first,end):
+        var id := _matches[index]
+        var row: Dictionary = model.rows[id]
+        var code: int = model.bindings[id]
+        var custom: bool = row.code != code
+        var button := U.button(_list,"",_edit.bind(id),U.SEA if index == _selected else U.WHITE,U.INK,"",45,0,14)
+        button.name = "Bind_" + id
+        button.accessibility_name = row.title + "    " + model.label(code)
+        button.tooltip_text = row.group + "    ·    Change shortcut"
+        var line := U.row(button,8)
+        U.fill(line)
+        line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        U.gap(line,6)
+        var symbol: String = ICONS.get(id,Bindings.GROUPS[row.group])
+        U.glyph(line,symbol,19,U.PINE if index == _selected or custom else U.SOFT)
+        U.trim(U.txt(line,row.title,17,U.INK,820))
+        if custom: U.badge(line,"Edited",U.MINT,U.PINE,13)
+        if code:
+            for part in model.label(code).split(" + "):
+                U.key(line,part,U.DARK,U.WHITE)
+        else: U.txt(line,"Unassigned",15,U.SOFT)
+        U.gap(line,7)
+    U.txt(_footer,("%d – %d  of  %d" % [first+1,end,_matches.size()]) if _matches else "0 results",15,U.SOFT)
+    U.gap(_footer)
+    var previous := U.round_btn(_footer,"left","Previous page    Page Up",_move.bind(-PAGE),34,U.FOG,U.PINE)
+    previous.disabled = first == 0
+    var next := U.round_btn(_footer,"right","Next page    Page Down",_move.bind(PAGE),34,U.FOG,U.PINE)
+    next.disabled = end >= _matches.size()
+
+
+func _move(step: int) -> void:
+    if _matches.is_empty(): return
+    _selected = clampi(_selected + step,0,_matches.size()-1)
+    _render()
+    _query.grab_focus()
+
+
+func key(event: InputEventKey) -> bool:
+    if event.get_modifiers_mask(): return false
+    match event.keycode:
+        KEY_ESCAPE: palette.dismiss()
+        KEY_UP: _move(-1)
+        KEY_DOWN: _move(1)
+        KEY_PAGEUP: _move(-PAGE)
+        KEY_PAGEDOWN: _move(PAGE)
+        KEY_ENTER,KEY_KP_ENTER:
+            if not event.echo and _matches: _edit(_matches[_selected])
+        _: return false
+    return true
+
+
+func pointer(event: InputEventMouseButton) -> bool:
+    if recording():
+        if _capture and _pending < 0 and event.get_modifiers_mask() and event.pressed:
+            _propose(model.chord(event))
+            return true
+        return false
+    if event.button_index not in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]: return false
+    if event.pressed: _move(-PAGE if event.button_index == MOUSE_BUTTON_WHEEL_UP else PAGE)
+    return true
+
+
+func recording() -> bool:
+    return is_instance_valid(_modal)
+
+
+func _dialog(title: String) -> VBoxContainer:
+    _query.release_focus()
+    _modal = U.panel(palette._root,Color("102c35a6"),0)
+    _modal.mouse_filter = Control.MOUSE_FILTER_STOP
+    U.fill(_modal)
+    var center := U.center(_modal)
+    U.fill(center)
+    var sheet := U.sheet(center,U.PAPER,25,23,21,10)
+    sheet.name = "ShortcutDialog"
+    sheet.custom_minimum_size.x = 518
+    var col := U.col(sheet,15)
+    var heading := U.row(col,10)
+    U.glyph(heading,"keyboard",26,U.PINE)
+    U.txt(heading,title,21,U.INK,920)
+    U.gap(heading)
+    U.round_btn(heading,"close","Cancel    Esc",_cancel,34,U.FOG,U.PINE).name = "CancelBinding"
+    return col
+
+
+func _edit(id: String) -> void:
+    _capture = id
+    _pending = -1
+    var row: Dictionary = model.rows[id]
+    var col := _dialog(row.title)
+    var current := U.row(col,10)
+    U.txt(current,"Current shortcut",16,U.SOFT)
+    U.gap(current)
+    U.badge(current,model.label(model.bindings[id]),U.MINT,U.PINE)
+    var prompt := "Press the new shortcut. Esc cancels."
+    match row.scope:
+        "drag": prompt = "Hold a modifier and click the left or right mouse button."
+        "wheel": prompt = "Hold a modifier and scroll up or down."
+        "motion": prompt = "Press one key without modifiers. Esc cancels."
+    _message = U.wrap(U.txt(U.sheet(col,U.WHITE,16,16,14,0),prompt,17,U.PINE,830))
+    _message.name = "RecordingPrompt"
+    _message.custom_minimum_size.y = 54
+    var actions := U.row(col,8)
+    U.button(actions,"Unassign",_save.bind(0),U.FOG,U.INK,"minus",39,12,14,15).name = "ClearBinding"
+    var restore := U.button(actions,"Default",_propose.bind(row.code),U.FOG,U.INK,"reload",39,12,14,15)
+    restore.name = "DefaultBinding"
+    restore.tooltip_text = model.label(row.code)
+    U.gap(actions)
+    var replace := U.button(actions,"Replace",_replace,U.PINE,U.WHITE,"check",39,12,14,15)
+    replace.name = "ReplaceBinding"
+    replace.hide()
+
+
+func record(event: InputEventKey) -> void:
+    if event.echo: return
+    if event.keycode == KEY_ESCAPE and not event.get_modifiers_mask():
+        _cancel()
+        return
+    if not _capture or event.keycode in [KEY_CTRL,KEY_META,KEY_ALT,KEY_SHIFT]: return
+    if palette.space.keys.altgr(event):
+        _message.text = "Right Alt is reserved for typing. Use left Alt."
+        return
+    _propose(model.chord(event))
+
+
+func _propose(code: int) -> void:
+    _pending = -1
+    var button: Button = _modal.find_child("ReplaceBinding",true,false)
+    button.hide()
+    if not model.valid(_capture,code):
+        _message.text = "Choose a modified mouse gesture." if model.rows[_capture].scope in ["drag","wheel"] else "Choose a different key for this action."
+        return
+    var other := model.conflicts(_capture,code)
+    if other:
+        _pending = code
+        var titles := PackedStringArray()
+        for action in other: titles.append("“%s”" % model.rows[action].title)
+        _message.text = "%s is already assigned. Replace will clear %s." % [model.label(code)," and ".join(titles)]
+        button.show()
+        return
+    _save(code)
+
+
+func _replace() -> void:
+    if _pending > 0: _save(_pending)
+
+
+func _save(code: int) -> void:
+    var title: String = model.rows[_capture].title
+    model.assign(_capture,code)
+    _cancel()
+    _changed(title + "    ·    " + model.label(code))
+
+
+func _reset_all() -> void:
+    var box := _dialog("Restore all keyboard shortcuts?")
+    U.wrap(U.txt(box,"This clears custom shortcuts and makes the Windows key Super again.",17,U.INK))
+    var actions := U.row(box,10,BoxContainer.ALIGNMENT_END)
+    U.button(actions,"Cancel",_cancel,U.FOG,U.INK)
+    U.button(actions,"Restore defaults",_restore,U.PINE,U.WHITE,"reload").name = "ConfirmKeyReset"
+
+
+func _restore() -> void:
+    model.restore()
+    _prefixes()
+    _cancel()
+    _changed("Default shortcuts restored.")
+
+
+func _cancel() -> void:
+    _capture = ""
+    _pending = -1
+    _modal.hide()
+    _modal.queue_free()
+    _modal = null
+    _query.grab_focus()
+
+
+func _changed(message: String) -> void:
+    _filter(true)
+    _hint.text = message
+    palette.space.dock._last = ""
+    palette.space.refresh_dock()
+    palette.desk.flat.refresh_keys()
+    for view in palette.space.views.values(): view.refresh_keys()
+    palette.game.ui.shortcuts.rebuild()
+    palette.game.ui.refresh_keys()
