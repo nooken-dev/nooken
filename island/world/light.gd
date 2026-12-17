@@ -14,6 +14,7 @@ var compatibility := RenderingServer.get_current_rendering_method()=="gl_compati
 var lamps:=Node3D.new()
 var contact: MeshInstance3D
 var _desktop := false
+var _ultra_detail := 1.
 
 # Only scenery opts into this include. Switching it once per preset updates
 # shared materials, including already planted trees and furnished rooms.
@@ -164,6 +165,7 @@ func resize_world() -> void:
     var detail := 1.
     if quality == 0: detail = (5.5 if compact else 2.)/scale
     elif quality == 1 and compact: detail = 4./scale
+    elif quality == 3: detail = _ultra_detail
     vp.mesh_lod_threshold = detail
 
 
@@ -185,17 +187,36 @@ func set_quality(value:int):
         vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
     else:
         vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+    var ultra := value == 3
+    # Reuse the sky's filtered radiance for a little directional fill. The
+    # painted ambient colour still supplies most of the light at night.
+    var skylight := ultra and not compatibility
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY if skylight else Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_sky_contribution=.18 if skylight else 1.
     env.ssao_enabled=value>0 and not compatibility and not contact
-    if contact: contact.visible=value>0
+    env.ssao_radius=.52 if ultra else .70
+    if contact:
+        contact.visible=value>0
+        var shade := contact.mesh.material as ShaderMaterial
+        shade.set_shader_parameter("radius",.46 if ultra else .70)
+        shade.set_shader_parameter("strength",1.22 if ultra else 1.)
     env.glow_enabled=value>0
-    # High on discrete Linux GPUs uses one filtered cascade per pixel. A
-    # wider PCF kernel keeps soft edges without two blocker searches in
-    # overlapping cascades. Ultra keeps contact-hardening shadows.
-    var filtered_sun := value==2 and OS.get_name()=="Linux" and \
+    # The angular filter collapses to a texel at contact and searches two
+    # overlapping cascades. Spend those samples on one smooth PCF disk,
+    # with the nearest quarter of the atlas covering the first six metres.
+    var high_pcf := value==2 and OS.get_name()=="Linux" and \
         RenderingServer.get_current_rendering_method()=="forward_plus" and \
         RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+    var filtered_sun := ultra or high_pcf
+    # Dozen already spends 20 depth taps on the contact pass. Its 16-tap
+    # sun filter covers the same disk as the 32-tap native GPU path.
+    var dense_filter := ultra and not compact_gpu() and not compatibility and not contact
     daylight.directional_shadow_blend_splits=not filtered_sun
     daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
+    daylight.directional_shadow_split_1=.148 if ultra else .24
+    daylight.directional_shadow_split_2=.338 if ultra else .426
+    daylight.directional_shadow_split_3=.61 if ultra else .676
+    daylight.shadow_normal_bias=.94 if ultra else 1.18
     edge.visible = not reduced
     if reduced:
         # One short, 16-bit shadow map instead of drawing every caster in
@@ -208,12 +229,26 @@ func set_quality(value:int):
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
     else:
         RenderingServer.directional_shadow_atlas_set_size(4096,false)
-        RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+        var filtering := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+        if ultra:
+            filtering = RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if dense_filter else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+        RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
         daylight.directional_shadow_max_distance=41.
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    daylight.shadow_blur=2.35 if filtered_sun else (1.22 if compact or value>=2 else 1.)
+    if ultra:
+        # Godot scales the disk radius by 4 for Ultra and 3 for High.
+        daylight.shadow_blur=.72 if dense_filter else .96
+    else:
+        daylight.shadow_blur=2.35 if high_pcf else (1.22 if compact or value>=2 else 1.)
 
 func focus(distance:float,cinema:bool):
+    # Tighten screen-space LOD error only on close inspection. The normal
+    # walking camera and the island overview keep their geometry budget.
+    if quality==3 and can_process():
+        var detail := lerpf(.70,1.,smoothstep(5.,10.,distance))
+        if not is_equal_approx(detail,_ultra_detail):
+            _ultra_detail=detail
+            get_viewport().mesh_lod_threshold=detail
     if compatibility:return
     lens.dof_blur_far_enabled=cinema and quality>=2 and not room
     lens.dof_blur_far_distance=distance+6.8

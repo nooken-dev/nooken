@@ -12,6 +12,7 @@ def main():
 
     steps = {
         "pear_tree": garden.orchard,
+        "pear_tree_near": lambda: garden.orchard(detailed=True),
         "fir": garden.pine,
         "bush": garden.hedge,
         "flowers": garden.flowers,

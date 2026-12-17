@@ -87,22 +87,66 @@ func exercise():
     check(not scenery.code.contains("vertex_lighting"),"High restores per-pixel scenery shading")
     check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
         root.msaa_3d == Viewport.MSAA_4X, "High restores native 3D, full geometry and 4× MSAA")
+    var sun: DirectionalLight3D = light.daylight
     if OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
             RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
-        var sun: DirectionalLight3D = light.daylight
         check(sun.shadow_enabled and sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and
             is_equal_approx(sun.directional_shadow_max_distance,41.), "High keeps all four cascades and full sun coverage")
         check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
             sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
         check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and
             light.lens.dof_blur_far_enabled, "High keeps glow, contact shading and distance blur")
-        db.settings.quality = 3
-        game.apply_settings()
-        check(sun.directional_shadow_blend_splits and is_equal_approx(sun.light_angular_distance,.53) and
-            is_equal_approx(sun.shadow_blur,1.22), "Ultra restores blended, contact-hardening sun shadows")
+    await _ultra(sun, light)
     db.settings.quality = walking_preset
     game.apply_settings()
     await RenderingServer.frame_post_draw
     check(root.get_texture().get_image().get_size()==before and before==native_size and
         is_equal_approx(root.scaling_3d_scale,scale), "Changing presets preserves the output texture dimensions")
+    # Let the final MSAA and shadow atlas changes present before teardown.
+    for frame in 18: await process_frame
     await done()
+
+
+func _ultra(sun: DirectionalLight3D, light):
+    var previous := Vector3(sun.directional_shadow_split_1,sun.directional_shadow_split_2,sun.directional_shadow_split_3)
+    var stage = game.stage
+    var tree: MeshInstance3D = stage.nodes.lower_pear
+    var base := tree.mesh
+    var paint := tree.material_override
+    var center: Vector3 = stage.blocks.lower_pear.center
+    db.settings.quality = 3
+    game.apply_settings()
+    stage.frame_screens(0.,center,3.4,7.)
+    await RenderingServer.frame_post_draw
+    check(is_equal_approx(root.scaling_3d_scale,1.) and root.msaa_3d==Viewport.MSAA_8X and
+        root.mesh_lod_threshold < 1., "Ultra keeps native resolution with finer geometry")
+    check(sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and
+        is_equal_approx(sun.directional_shadow_max_distance,41.) and
+        sun.directional_shadow_split_1 * sun.directional_shadow_max_distance < 6.2 and
+        not sun.directional_shadow_blend_splits and is_zero_approx(sun.light_angular_distance) and
+        sun.shadow_blur>0., "Ultra filters close shadows and keeps island coverage")
+    if not light.compatibility:
+        check(light.env.ambient_light_source==Environment.AMBIENT_SOURCE_SKY and
+            light.env.ambient_light_sky_contribution>0., "Ultra mixes filtered skylight into the ambient fill")
+    var detail := tree.mesh
+    check(detail!=base and tree.material_override==paint and stage.nodes.west_pear.mesh==base,
+        "Only a nearby pear tree changes mesh and retains its animated paint")
+    stage.frame_screens(0.,center,5.8,7.)
+    check(tree.mesh==detail, "The close model stays in place near the exit distance")
+    stage.frame_screens(0.,center,7.,7.)
+    check(tree.mesh==base, "Distant trees return to the standard mesh")
+    stage.frame_screens(0.,center,18.,35.)
+    check(is_equal_approx(root.mesh_lod_threshold,1.), "The island overview keeps the standard geometry budget")
+    stage.frame_screens(0.,center,5.8,7.)
+    check(tree.mesh==base, "Small movements at the boundary keep the distant mesh")
+    stage.frame_screens(0.,center,3.4,7.)
+    check(tree.mesh==detail, "Approaching again reuses the close model")
+    db.settings.quality = 2
+    game.apply_settings()
+    stage.snap_view()
+    var restored := Vector3(sun.directional_shadow_split_1,sun.directional_shadow_split_2,sun.directional_shadow_split_3)
+    check(tree.mesh==base and previous.is_equal_approx(restored) and
+        light.env.ambient_light_source==Environment.AMBIENT_SOURCE_COLOR and is_equal_approx(root.mesh_lod_threshold,1.),
+        "Leaving Ultra restores geometry, lighting and cascades")
+    stage.screen_view.clear()
+    stage.snap_view()
