@@ -27,6 +27,19 @@ Open **Settings → Wi-Fi & Bluetooth** or select the Wi-Fi symbol on the phone.
 
 These controls use the signed-in user’s permissions. Turning off a radio, disconnecting or forgetting a connection can also interrupt remote sessions and input devices. WSLg uses the host’s Wi-Fi and Bluetooth settings.
 
+## System controls
+
+Open **Settings → System** or select the sliders on the island or app shelf. The native Linux controls affect the signed-in desktop. WSLg opens the corresponding Windows Settings pages.
+
+- **Tray** shows running apps that publish StatusNotifierItem icons. Click an icon to activate it or use its menu for app actions. In a Puffin Bay desktop session (`XDG_CURRENT_DESKTOP=PuffinBay`), the tray uses the session bus, Python 3, PyGObject and GdkPixbuf. It can follow an existing watcher and monitor the private buses of island apps. Icon lists refresh while the tray is open.
+- **Sound** controls the default speakers and microphone independently through PipeWire and `wpctl`. Choosing a default device requires `pactl`. An app using a specific device may keep that choice.
+- **Power** reads the computer’s power supplies from Linux. An AC-only laptop shows AC power. A battery adds a charge bar, percentage and status. Mouse and keyboard batteries are excluded. Screen brightness uses `brightnessctl` and the available profiles come from `powerprofilesctl`.
+- **Lock** asks logind to lock the active Wayland session. Configure a lock handler such as swayidle for this signal. **Sleep** starts `swaylock` first and cancels if locking fails. Sleep, restart and shutdown require confirmation and respect system inhibitors. Save other apps’ work first.
+- **Date & time** uses `timedatectl` to set the time zone, network synchronization and local time. Switch off automatic time to edit the clock manually.
+- **Accounts** lists local login accounts. Use **Change password** for your own account. Administrators in `wheel` or `sudo` can edit display names, create standard accounts and reset passwords. Set a password after creating a user. Password changes and requests for administrator privileges open an interactive terminal. Enter passwords there and refresh the page after the command finishes.
+
+Run `bash linux/run.sh --test-system` to exercise the panel in a private test profile with simulated devices and session actions. This test leaves your computer’s settings and accounts alone.
+
 ## Working with windows
 
 [Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. The four-square button on the island and in the dock opens Launcher by mouse.

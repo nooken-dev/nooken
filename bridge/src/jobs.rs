@@ -132,6 +132,8 @@ impl Drop for Jobs {
         for (_, handle) in self.work.drain(..) {
             let _ = handle.join();
         }
+        #[cfg(all(target_os = "linux", feature = "godot"))]
+        crate::system::status_tray::shutdown();
     }
 }
 impl Jobs {
@@ -256,6 +258,8 @@ pub fn folder(root: &Path, args: &Value) -> Result<PathBuf, String> {
 }
 fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
     match ctx.name.as_str() {
+        #[cfg(all(target_os = "linux", feature = "godot"))]
+        "controls" | "accounts" | "clock" | "tray" => crate::system::run(&ctx.name, &args),
         #[cfg(all(target_os = "linux", feature = "godot"))]
         "wifi" => crate::wireless::wifi::run(&args),
         #[cfg(all(target_os = "linux", feature = "godot"))]

@@ -23,6 +23,12 @@ House windows look out over a miniature of the region. The light, weather and an
 
 Press **Esc** on the island and choose **Wi-Fi & Bluetooth**, or click the Wi-Fi symbol at the top of the phone. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
 
+## System controls
+
+Click the sliders on the island or app shelf, or press **Esc** and choose **System**. The **Tray** shows app icons, volume, power and local time. Choose **Sound** to switch speakers or mute your microphone. **Power** shows AC power or battery charge and lets you adjust brightness and the power profile on supported computers.
+
+Use **Lock** when you step away. You’ll be asked to confirm **Sleep**, **Restart** and **Shut down**. Save open work before restarting or shutting down. **Date & time** and **Accounts** manage the computer’s clock and local users. See [Linux system controls](Linux.md#system-controls) for details. On Windows and WSLg, these tabs open Windows Settings.
+
 ## Puffin Watch
 
 Press **H** with empty hands, select the watch next to the clock or open **Phone → Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.

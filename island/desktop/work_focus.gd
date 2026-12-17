@@ -1,7 +1,7 @@
 extends RefCounted
 ## Suspend just the island. The root, compositor, desktop controls, services
 ## and agents keep processing input and updates on the regular scene tree.
-const RETURN_PANELS := ["app_library","quick_find","window_name","codex_tasks","drawer"]
+const RETURN_PANELS := ["app_library","quick_find","window_name","codex_tasks","drawer","system_panel"]
 const DESKTOP_PANELS := RETURN_PANELS + ["app_shortcuts","confirm_quit"]
 
 var active := false

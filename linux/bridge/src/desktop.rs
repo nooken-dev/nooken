@@ -457,6 +457,8 @@ impl Client {
         if socket.is_empty() {
             return Err("The Wayland display has no socket.".into());
         }
+        #[cfg(feature = "godot")]
+        let authorization = client.launch.authorization.take();
         let kind = client.launch.kind.as_str();
         // Reserve Xwayland only on displays that can need it. The display
         // getter initializes the private cookie read by the second getter.
@@ -495,6 +497,12 @@ impl Client {
             .launch
             .configure(&mut command, &args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+        #[cfg(feature = "godot")]
+        if let Some(request) = authorization {
+            let parameters = crate::system::authorize(&request)?;
+            let execute = if exe == "foot" { "--" } else { "--execute" };
+            command.args(["--hold", execute]).args(parameters);
+        }
         if let Some(cwd) = entry.and_then(|app| app.cwd.as_ref()) {
             command.current_dir(cwd).env("PWD", cwd);
         }

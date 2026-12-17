@@ -28,6 +28,9 @@ mod save;
 mod site;
 #[cfg(windows)]
 mod smarthome;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/system.rs"]
+mod system;
 mod system_watch;
 #[cfg(windows)]
 mod t3;

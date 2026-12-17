@@ -116,6 +116,9 @@ func refresh() -> void:
     _line(row)
     var launcher := U.round_btn(row,"grid","Launcher    Super + Space",space.palette.open,40,U.GHOST,U.WHITE)
     launcher.name = "QuickLauncher"
+    if OS.get_name() in ["Linux", "Windows"]:
+        U.round_btn(row, "sliders", "System tray and controls", desk.app.open.bind("system_panel"),
+            40, U.GHOST, U.WHITE).name = "DockSystemTray"
     var add := U.button(row,"New" if space.showing else "",_new_window,U.MINT,U.PINE,"plus",40,12 if space.showing else 0,14,16)
     add.name = "NewWindow"
     add.tooltip_text = "Open another window on " + space.title(space.computer)

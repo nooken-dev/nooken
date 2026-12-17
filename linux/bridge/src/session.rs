@@ -18,6 +18,9 @@ use std::{
 #[serde(deny_unknown_fields)]
 pub(super) struct Launch {
     pub(super) kind: String,
+    #[cfg(feature = "godot")]
+    #[serde(default, deserialize_with = "supplied")]
+    pub(super) authorization: Option<serde_json::Value>,
     #[serde(default)]
     pub(super) computer: String,
     #[serde(default)]
@@ -63,6 +66,8 @@ impl Launch {
         } else {
             Self {
                 kind: argument.to_string(),
+                #[cfg(feature = "godot")]
+                authorization: None,
                 computer: String::new(),
                 instance: 0,
                 folder: None,
@@ -71,6 +76,12 @@ impl Launch {
                 relative: None,
             }
         };
+        #[cfg(feature = "godot")]
+        if request.authorization.is_some()
+            && (request.kind != "terminal" || request.folder.is_some())
+        {
+            return Err("System settings require a fresh Terminal.".into());
+        }
         // The desktop registry must also resolve an installed ID before
         // launch. A well-formed ID alone never authorizes an executable.
         if !request.installed() {
