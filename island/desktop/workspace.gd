@@ -299,6 +299,17 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
 func attach(token: String, preferred := -1) -> bool:
     var slot := slot_for(token)
     if slot >= 0 and Apps.running(feeds.info(slot)):
+        if preferred >= 0 and preferred == desk.layout.pending:
+            if slot == desk.layout.anchor:
+                _warn("Choose another window or launch a new one.")
+                return false
+            if hidden(slot):
+                var result: Dictionary = feeds.suspend(slot,false)
+                if result.has("error"):
+                    _warn(result.error)
+                    return false
+            desk.finish_add(slot)
+            return true
         desk.focus_screen(slot)
         return true
     slot = _free(preferred)

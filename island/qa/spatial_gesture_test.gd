@@ -3,6 +3,7 @@ extends SceneTree
 const Gesture = preload("res://desktop/spatial_gesture.gd")
 
 class Desk extends Node3D:
+    var workspace = null
     var app = self
     var stage = self
     var footpath = self
@@ -20,6 +21,7 @@ class Desk extends Node3D:
 class Monitor extends Node3D:
     const RIM := .069
     var aperture := Vector2(3.2, 1.8)
+    var placed := false
 
 var desk := Desk.new()
 var gesture := Gesture.new()
@@ -91,6 +93,7 @@ func run() -> void:
     press(center, MOUSE_BUTTON_RIGHT)
     gesture.handle(click(center, false, MOUSE_BUTTON_RIGHT), {})
     check(desk.picker == 3, "Right click opens the window chooser")
+    check(not screen.placed, "Opening a view or picker leaves automatic sizing available")
     desk.picker = -1
 
     var anchor := Vector2(.71, -.26)
@@ -104,6 +107,7 @@ func run() -> void:
     check(-camera.to_local(screen.global_position).z < depth and point(anchor).distance_to(moved) < .01, "Wheel brings the panel toward the camera along the pointer ray")
     gesture.handle(click(moved, false), {})
     var placed := screen.global_transform
+    check(screen.placed, "A completed gesture marks the screen as manually placed")
     check(not gesture.busy() and desk.focus == -1 and desk.selected == 3 and not placed.is_equal_approx(start), "A drag stays placed and sends no app click")
     press(point())
     drag(point() + Vector2(73, 4))

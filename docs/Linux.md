@@ -93,7 +93,9 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
 | Leave an app | **Esc** returns to the island without changing your headset. Use **Shift + Esc** for an Escape inside the app. Click a dock icon to reopen a flat window. |
-| Work in 3D | Choose **VR** in the title bar to put on the headset. With it on, choose **3D** to see the screen on the island. Drag the screen to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. **F8 → Arrange screens** reframes the group, including empty slots. With the headset off, choose **F8 → Wear VR headset** to equip it and arrange screens. |
+| Work in 3D | Choose **VR** or **3D** in the title bar to bring the app in front of you, facing your current view. Drag to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. |
+| Arrange screens | With an app open, choose **F8 → Arrange screens** (or **Wear VR headset**). **Gather here** centers the selected app and spaces the other active screens around it at their individual sizes. The camera pulls back when needed to show the group. Use the wheel to resize one screen, **Shift + wheel** for depth and **Done** to save. |
+| Add a screen | In Arrange, click **+** to the left, right or above the selected screen. Click the matching frame to choose an app or launch a new one. **Esc** in the picker discards the preview. Unused slots stay hidden. |
 | Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Detach** in the picker disconnects the display and leaves its app in that computer's **F8** list. |
 
 Window titles take 28 to 32 physical pixels, even when the island UI scales up. App fullscreen hides the entire bar. On Wayland, hover over a link, text field or resize handle to see the app's cursor. Moving across tiles leaves the keyboard with the current app until you click another one.
@@ -220,6 +222,7 @@ bash linux/run.sh --test-workspace
 bash linux/run.sh --test-profiles
 bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
+bash linux/run.sh --test-screen-layout
 bash linux/run.sh --test-surfaces
 bash linux/run.sh --test-watch
 bash linux/run.sh --test-interapp
@@ -246,7 +249,7 @@ The cursor test uses Chrome and Firefox with disposable profiles and a local pag
 
 The island diagnostic uses a clean profile. The Wayland test checks native pointer and keyboard input, app redraws, resize, 3D ray hits, static reattachment, UI pixels, color and timing. The current color check samples 205,245 pixels across ten regions shared with the older Windows scene. It excludes the new dock, headset and live app contents. The workspace check uses disposable browser and T3 profiles, a local HTML fixture and a terminal. It exercises T3 redraw, navigation, focus switching and rendering. Linux tests exclude the Windows-only WebView2 and Workbench integrations.
 
-The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset, verifies hidden screens cannot receive clicks, and checks that the original sessions and 3D positions survive. Both use private test directories. The same suites run with `--high-refresh` before the test switch.
+The profile check opens three isolated Firefox profiles on one local fixture and verifies persistence after a clean restart, then launches two T3 processes. The window check drives the game UI on two computers assigned to the same project, exercises real app input, resizing, swapping, snapping and the dock, and checks a second Firefox instance. It toggles the headset and verifies hidden screens cannot receive clicks. The screen layout check turns the camera, brings Firefox into view, gathers at a custom scale, tries each add button and places Calculator beside it. These checks use private test directories. The same suites run with `--high-refresh` before the test switch.
 
 The corner suite creates temporary projects, launches actual Firefox, Mousepad, Calculator and terminal clients, and restarts the game on the same test profile. It substitutes a local stdio process for Codex and small directory probes for CLI agents. This exercises the app-server protocol, worker queue, routing, unread state and folder checks offline. No live model requests are part of this suite. Use `bash linux/run.sh --high-refresh --test-corners` for the presenter.
 

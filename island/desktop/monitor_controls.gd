@@ -45,6 +45,8 @@ var _message_time := 0.
 var _ui_pressed := false
 var _cursor := ""
 var _markers := {}
+var _add_buttons := {}
+var _choose_app: Button
 
 func setup(owner_node) -> void:
     desk = owner_node
@@ -69,6 +71,8 @@ func clear() -> void:
     _ui_pressed = false
     _cursor = ""
     _markers.clear()
+    _add_buttons.clear()
+    _choose_app = null
     _launched = 0.
 
 func accepts(event: InputEventMouse) -> bool:
@@ -173,7 +177,8 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     if nested:
         U.round_btn(header,"find","Find a window or chat across corners    Ctrl + Alt + K",desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
         U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),43,U.FOG,U.PINE).name = "PickerCorners"
-    U.round_btn(header, "close", "Back to the island    Esc", desk.leave, 44, U.FOG)
+    var adding: bool = desk.layout.pending >= 0
+    U.round_btn(header, "close", "Back to layout    Esc" if adding else "Back to the island    Esc", desk.cancel_picker, 44, U.FOG)
     var tabs := U.row(page, 6)
     for id in ids:
         var selected: bool = desk.selected == id
@@ -181,7 +186,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         tab.name = "Screen%d" % (id + 1)
         tab.custom_minimum_size.x = 39.
         tab.tooltip_text = "Screen %d   ·   %s" % [id + 1, desk.feeds.info(id).get("title", "Empty")]
-    if desk.screens.size() < desk.LIMIT:
+    if not adding and (desk.screens.size() < desk.LIMIT or desk.layout.free_slot(desk.selected) >= 0):
         U.round_btn(tabs, "plus", "Add a screen", _add, 39, U.MINT, U.PINE).name = "AddScreen"
     var current := U.sheet(page, U.WHITE, 19, 14, 11, 0)
     var row := U.row(current, 9)
@@ -221,7 +226,9 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     populate_shortcuts()
     if nested: desk.app.modules.app_library.refresh()
     var footer := U.row(page, 10)
-    if desk.wearing_visor():
+    if adding:
+        U.stretch(U.button(footer, "Back to layout", desk.cancel_picker, U.PINE, U.WHITE, "back", 47, 14, 17, 18))
+    elif desk.wearing_visor():
         U.stretch(U.button(footer, "Arrange screens", desk.edit, U.PINE, U.WHITE, "move", 47, 14, 17, 18)).name = "ArrangeScreens"
     else:
         var wear := U.button(footer, "Wear VR headset", _wear, U.PINE, U.WHITE, _icon("visor"), 47, 14, 17, 18)
@@ -229,8 +236,9 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         U.stretch(wear).name = "WearHeadset"
     var remove := U.button(footer, "Detach" if nested and Apps.running(info) else "Remove screen", _remove, U.FOG, U.INK, "minus" if nested else "trash", 47, 14, 17, 17)
     remove.name = "RemoveScreen"
+    remove.visible = not adding
     remove.tooltip_text = "Detach this screen. Find the running app with Ctrl + Alt + K." if nested else "Remove this screen and stop its capture. The app stays open."
-    if nested:
+    if nested and not adding:
         var profile := U.row(page,7)
         U.trim(U.txt(profile, desk.workspace.sessions.description(desk.workspace.computer),15,U.SOFT,780))
         var aim: String = "" if desk.workspace.computer else desk.workspace.sessions.preferred(desk.app.db.active)
@@ -272,7 +280,8 @@ func _icon(key: String) -> Texture2D:
     return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
 
 func _add() -> void:
-    var id: int = desk.add_screen()
+    var id: int = desk.layout.free_slot(desk.selected)
+    if id < 0: id = desk.add_screen()
     if id >= 0:
         desk.pick_window(id)
 
@@ -428,8 +437,10 @@ func _rows(reset: bool) -> void:
             elif item.width and item.height: detail += "   ·   %d × %d" % [item.width,item.height]
         U.trim(U.txt(names, detail, 15, U.SOFT, 740))
         if owner_id >= 0 and not active:
-            button.disabled = not nested
+            button.disabled = not nested or owner_id == desk.layout.anchor
             button.tooltip_text = ("Focus screen %d" if nested else "Stop capture on screen %d before moving this window.") % (owner_id + 1)
+            if nested and desk.layout.pending >= 0:
+                button.tooltip_text = "Already on the original screen" if button.disabled else "Move this window here"
             U.badge(row, "Screen %d" % (owner_id + 1), U.FOG, U.SOFT, 14)
         else:
             if _is_new(item):
@@ -529,13 +540,27 @@ func editor() -> void:
     title = U.txt(bar, "", 19, U.INK, 900)
     title.custom_minimum_size.x = 189
     U.button(bar, "Face me", _face, U.FOG, U.INK, "rotate", 42, 13, 15, 17)
-    U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", 42, 13, 15, 17).tooltip_text = "Bring this computer’s screens here and reset their layout" if nested else "Bring all screens into this room and reset their layout"
+    var gather := U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", 42, 13, 15, 17)
+    gather.name = "GatherHere"
+    gather.tooltip_text = "Bring these screens in front of you and keep their sizes"
     U.round_btn(bar, "undo", "Undo layout changes", desk.reset_edits, 41, U.FOG, U.INK)
-    U.button(bar, "Done", desk.leave, U.PINE, U.WHITE, "check", 42, 16, 15, 17)
+    U.button(bar, "Done", desk.leave, U.PINE, U.WHITE, "check", 42, 16, 15, 17).name = "DoneLayout"
     for id in desk.screens:
         var marker := U.key(root, str(id + 1), U.PAPER, U.DARK)
         marker.hide()
         _markers[id] = marker
+    for direction: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT]:
+        var side := "above" if direction == Vector2.UP else ("left" if direction == Vector2.LEFT else "right")
+        var hint := "Add a matching screen " + ("above" if side == "above" else "on the " + side)
+        var button := U.round_btn(root, "plus", hint, desk.layout.add.bind(direction), 42, U.MINT, U.PINE)
+        button.name = "Add" + side.capitalize()
+        button.accessibility_name = hint
+        button.add_theme_stylebox_override("normal",U.plate(U.MINT,21,0,0,4,U.PINE,2))
+        button.hide()
+        _add_buttons[direction] = button
+    _choose_app = U.button(root, "Choose app", _choose_pending, U.MINT, U.PINE, "plus", 44, 14, 18, 17)
+    _choose_app.name = "ChooseScreenApp"
+    _choose_app.hide()
     edit_status()
     U.anchor(body, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 28))
     var help := U.sheet(root, DOCK, 24, 18, 13, 6)
@@ -551,6 +576,9 @@ func _face() -> void:
     screen.global_basis = desk.lens.global_basis.scaled(screen.scale)
     edit_status()
 
+func _choose_pending() -> void:
+    if desk.layout.pending >= 0: desk.pick_window(desk.layout.pending)
+
 func _place_markers() -> void:
     var camera: Camera3D = desk.lens
     for id in _markers:
@@ -563,6 +591,29 @@ func _place_markers() -> void:
         var at := camera.unproject_position(top) - marker.size * .5
         marker.position = at.round()
         marker.visible = at.y > 95. and at.y < root.size.y - 119.
+    var selected = desk.screens[desk.selected]
+    var adding: bool = desk.layout.pending >= 0
+    var ready: bool = desk._grip == 0 and desk.lens.ready_for_input()
+    _choose_app.visible = adding and ready
+    if _choose_app.visible:
+        var target = desk.screens[desk.layout.pending]
+        _choose_app.position = (camera.unproject_position(target.global_position) - _choose_app.size * .5).round()
+    var can_add: bool = ready and selected.visible and desk.layout.can_add()
+    for direction: Vector2 in _add_buttons:
+        var button: Button = _add_buttons[direction]
+        button.visible = can_add and _position_add(button, direction, selected, camera)
+
+func _position_add(button: Button, direction: Vector2, screen, camera: Camera3D) -> bool:
+    var edge: Vector2 = screen.aperture * direction * .5
+    var world: Vector3 = screen.to_global(Vector3(edge.x, -edge.y, 0.))
+    if camera.is_position_behind(world): return false
+    var outer := camera.unproject_position(world)
+    var away := (outer - camera.unproject_position(screen.global_position)).normalized()
+    var center := outer + away * (37. if direction.y else 34.)
+    if not Rect2(Vector2(26,114),root.size-Vector2(52,228)).has_point(center): return false
+    if not desk.layout.has_room(screen,direction): return false
+    button.position = (center - button.size * .5).round()
+    return true
 
 func edit_status() -> void:
     for id in _markers:

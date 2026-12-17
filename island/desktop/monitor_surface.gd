@@ -1,11 +1,9 @@
 extends Node3D
 ## Local +Z faces the user. Both views sample the same native pixel region.
 const U = preload("res://ui/paint.gd")
-const POSTCARD = preload("res://objects/postcard.gdshader")
 const SIZE := Vector2(3.2, 1.8)
 const RIM := .038
 const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
-const PICTURES := [4, 0, 1, 5, 6]
 
 var id: int
 var area: String
@@ -13,11 +11,19 @@ var pixels := Vector2i.ZERO
 var region := Rect2i()
 var aperture := SIZE
 var content := SIZE
+# A neighbour can keep the physical frame of its source even if the new
+# client has a different aspect. Pointer coordinates use the fitted content.
+var frame := Vector2.ZERO
+var placed := false
+var flat_size := Vector2.ZERO
+var preview := false
+var recalled_at := Vector3.INF
+var _visual := Node3D.new()
+var foreground := false
 var shell := MeshInstance3D.new()
 var panel := MeshInstance3D.new()
 var light := MeshInstance3D.new()
 var number := Label3D.new()
-var idle := ShaderMaterial.new()
 var video := StandardMaterial3D.new()
 var status := StandardMaterial3D.new()
 var state := ""
@@ -26,22 +32,22 @@ func setup(slot: int, room: String) -> void:
     id = slot
     area = room
     name = "Screen%d" % (id + 1)
-    add_child(shell)
-    add_child(panel)
-    add_child(number)
-    add_child(light)
+    add_child(_visual)
+    _visual.add_child(shell)
+    _visual.add_child(panel)
+    _visual.add_child(number)
+    _visual.add_child(light)
+    shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     panel.name = "Client"
     panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     panel.mesh = QuadMesh.new()
-    idle.shader = POSTCARD
-    idle.set_shader_parameter("scene", PICTURES[id % PICTURES.size()])
-    idle.set_shader_parameter("aspect", SIZE.aspect())
     # Opaque RGB, no glass, lights or reflections across native text.
     video.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     video.disable_fog = true
     video.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
     video.texture_repeat = false
-    panel.material_override = idle
+    panel.material_override = video
+    panel.hide()
     number.font = U.font(960)
     number.text = "%02d" % (id + 1)
     number.font_size = 54
@@ -59,6 +65,22 @@ func setup(slot: int, room: String) -> void:
     status.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     status.albedo_color = U.SOFT
     _fit()
+
+# Scale the visuals about the eye to preserve every projected pixel and
+# relative depth while keeping scenery out of the layout. The physical
+# transform, saved pose and pointer mapping stay in the original plane.
+func project_view(camera: Camera3D, arranging: bool) -> void:
+    var eye := camera.global_position
+    if not arranging and recalled_at != Vector3.INF and eye.distance_squared_to(recalled_at) > .04:
+        recalled_at = Vector3.INF
+    var front := arranging or recalled_at != Vector3.INF
+    if front:
+        var ratio := clampf(camera.near * 3. / maxf(.01, -camera.to_local(global_position).z), .09, 1.)
+        var pose := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * ratio), to_local(eye) * (1. - ratio))
+        if _visual.transform != pose: _visual.transform = pose
+    elif foreground:
+        _visual.transform = Transform3D.IDENTITY
+    foreground = front
 
 func present(info: Dictionary, image: Texture2D) -> void:
     var next: String = info.get("state", "")
@@ -79,7 +101,7 @@ func present(info: Dictionary, image: Texture2D) -> void:
             size = Vector2i.ZERO
     if video.albedo_texture != image:
         video.albedo_texture = image
-        panel.material_override = video if image else idle
+    panel.visible = not preview and image != null
     var crop := source_rect(info, size)
     if pixels != size or region != crop:
         pixels = size
@@ -101,16 +123,21 @@ static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
             rect = rect.grow_individual(-3, -caption, -3, -3)
     return rect
 
+func set_frame(extent: Vector2) -> void:
+    frame = extent
+    _fit()
+
 func _fit() -> void:
     var source := Vector2(region.size) if region.has_area() else SIZE
     var aspect := source.aspect()
     var size := Vector2(aspect, 1.) * minf(SIZE.x / aspect, SIZE.y)
+    if frame != Vector2.ZERO: size = frame
     if not shell.mesh or not size.is_equal_approx(aperture):
         aperture = size
         shell.mesh = _case_mesh()
         number.position = Vector3(-size.x * .5 + .031, -size.y * .5 - .022, -.003)
         light.position = Vector3(size.x * .5 - .024, number.position.y, -.003)
-    content = aperture
+    content = Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
     panel.mesh.size = content
 
 func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:
@@ -124,8 +151,8 @@ func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false)
     var t := -eye.z / local.z
     var hit := eye + local * t
     var xy := Vector2(hit.x, -hit.y)
-    var frame := Rect2(-aperture * .5, aperture).grow(RIM)
-    if not drag and not frame.has_point(xy):
+    var bounds := Rect2(-aperture * .5, aperture).grow(RIM)
+    if not drag and not bounds.has_point(xy):
         return {}
     var uv := xy / content + Vector2(.5, .5)
     var inside := Rect2(Vector2.ZERO, Vector2.ONE).has_point(uv)
