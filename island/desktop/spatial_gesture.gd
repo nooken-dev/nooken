@@ -89,6 +89,13 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
         var pick := _button == MOUSE_BUTTON_RIGHT
         _release()
         desk.selected = id
+        if desk.mode == desk.Mode.EDIT:
+            # Arrange owns its transaction until Done. Tapping a panel
+            # selects it without sending a click or changing modes.
+            if not tap:
+                desk.screens[id].placed = true
+                if _edge != Vector2.ZERO: desk.layout.fit_if_clipped(desk.screens[id])
+            return true
         if not tap:
             desk.screens[id].placed = true
             if desk.workspace: desk.workspace.places.save_screen(id)
@@ -153,8 +160,10 @@ func _motion(event: InputEventMouse) -> void:
         # Keep the exact point grabbed under the mouse at every depth.
         pose.origin = camera.project_position(at, _depth) + (_pose.origin - _grab)
         words = "Scroll for depth    ·    Esc to cancel"
+    if desk.mode == desk.Mode.EDIT and _edge != Vector2.ZERO:
+        pose = desk.layout.clear_cap(screen, pose)
     _place(screen,camera,pose)
-    _display(_project(camera, screen), _edge, words)
+    if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, words)
 
 
 # A keyboard nudge uses camera axes, preserves depth and shares all the
@@ -220,6 +229,20 @@ func _edge_at(points: PackedVector2Array, at: Vector2) -> Vector2:
             nearest = distance
             edge = (CORNERS[i] + CORNERS[(i + 1) % 4]) * .5
     return edge
+
+func editor_handles(camera: Camera3D, screen: Node3D) -> void:
+    var points := _project(camera, screen)
+    var edge := _edge if busy() else _edge_at(points, get_viewport().get_mouse_position())
+    if _points != points or _hot != edge:
+        _points = points
+        _hot = edge
+        _grips.queue_redraw()
+    _tip.hide()
+    show()
+
+func edge_hit(camera: Camera3D, screen: Node3D, point: Vector2) -> Dictionary:
+    if _edge_at(_project(camera,screen),point) == Vector2.ZERO: return {}
+    return screen.ray(camera.project_ray_origin(point), camera.project_ray_normal(point), true, true)
 
 func hover(hit: Dictionary, point: Vector2) -> void:
     if busy(): return

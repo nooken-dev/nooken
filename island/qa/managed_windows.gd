@@ -59,6 +59,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if not equip: return
     await click(equip)
     await pause(.25)
+    at = root.get_camera_3d().unproject_position(screen.global_position)
     check(actor.visor_equipped and screen.visible and desk.screens[edit].visible, "Wearing the headset reveals both active apps")
     check(not desk.screens[2].visible and db.prefs("settings").get("visor",false), "Spare monitors are hidden and equipment is saved")
     check(desk.ray_at(at).get("id",-1) == web, "Headset restores 3D input on the same screen")
@@ -86,7 +87,8 @@ func check_visor(web: int, edit: int, original: String) -> void:
     var returned: Transform3D = screen.global_transform
     var center: Vector2 = game.stage.camera.unproject_position(returned.origin)
     check(actor.visor_equipped and screen.visible and screen.scale.is_equal_approx(moved.basis.get_scale())
-        and center.distance_to(root.get_visible_rect().get_center()) < root.size.y * .06
+        and absf(center.x-root.get_visible_rect().get_center().x) < 4.
+        and (returned.origin-actor.global_position).dot(actor.global_basis.z) > 1.
         and desk.ray_at(center).get("id",-1) == web, "VR brings the same browser into view at its saved scale")
     await keyboard(KEY_V)
     check(not actor.visor_equipped and desk.screens.values().all(func(s): return not s.visible), "Taking it off hides every screen at once")

@@ -46,7 +46,7 @@ func reset() -> void:
 
 
 func _busy() -> bool:
-    return desk._held or desk._grip or desk.flat._drag or desk.flat._button_down or space._split \
+    return desk._held or desk.flat._drag or desk.flat._button_down or space._split \
         or desk.spatial.busy() or game.carry.source or game.moving_view
 
 
