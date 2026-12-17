@@ -7,9 +7,9 @@ var neutral: Environment
 var _from := Transform3D.IDENTITY
 var _target := Transform3D.IDENTITY
 var _elapsed := DURATION
-var _clearance := .05
 
 func setup(stage) -> void:
+    process_priority = -1
     set_process(false)
     walking = stage.camera
     fov = walking.fov
@@ -23,11 +23,10 @@ func setup(stage) -> void:
         neutral.glow_enabled = false
         neutral.adjustment_enabled = false
 
-func _aim(pose: Transform3D, clip: float, animate: bool) -> void:
+func _aim(pose: Transform3D, animate: bool) -> void:
     _from = global_transform if current else walking.global_transform
     _target = pose
     _elapsed = 0. if animate else DURATION
-    _clearance = clip
     make_current()
     _process(0.)
 
@@ -44,8 +43,6 @@ func _process(dt: float) -> void:
     _elapsed = minf(_elapsed + dt, DURATION)
     var k := 1. - pow(1. - _elapsed / DURATION, 3.)
     global_transform = _from.interpolate_with(_target, k)
-    # Stop the avatar, a tree or a close wall blocking a captured client.
-    near = minf(_clearance, .05 + _clearance * smoothstep(.92, 1., k))
     if ready_for_input():
         set_process(false)
 
@@ -60,12 +57,12 @@ func frame_screen(screen: Surface, sidebar: float, animate := true) -> void:
     var eye := screen.global_position + basis3 * Vector3(offset.x * unit, offset.y * unit, distance)
     environment = neutral
     set_process(true)
-    _aim(Transform3D(basis3, eye), maxf(.03, distance - .055 * screen.global_basis.z.length()), animate)
+    _aim(Transform3D(basis3, eye), animate)
 
 func frame_group(screens: Dictionary, animate := true) -> void:
     var axes := walking.global_basis.orthonormalized()
     var rect := get_viewport().get_visible_rect().size
-    var slope := 2. * tan(deg_to_rad(fov * .5)) / rect.y * (rect * .5 - Vector2(90., 139.))
+    var slope := 2. * tan(deg_to_rad(fov * .5)) / rect.y * (rect * .5 - Vector2(90., 156.)).max(rect * .25)
     var points := PackedVector3Array()
     for screen: Surface in screens.values():
         if not screen.visible:
@@ -79,13 +76,15 @@ func frame_group(screens: Dictionary, animate := true) -> void:
     for p in points:
         bounds = bounds.expand(p)
     var center := bounds.get_center()
-    var distance := 1.
+    # Start at the walking view's scale. Pull back only as far as needed
+    # to fit the actual occupied frames and their placement controls.
+    var distance := maxf(1., (axes.inverse() * walking.global_position).z - center.z)
     for p in points:
         var gap := p - center
         distance = maxf(distance, gap.z + maxf(absf(gap.x) / slope.x, absf(gap.y) / slope.y))
     environment = null
     set_process(true)
-    _aim(Transform3D(axes, axes * (center + Vector3.BACK * distance)), .05, animate)
+    _aim(Transform3D(axes, axes * (center + Vector3.BACK * distance)), animate)
 
 func restore() -> void:
     set_process(false)

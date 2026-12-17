@@ -53,6 +53,7 @@ class Island extends Node:
             get_viewport().set_input_as_handled()
 
 class Sources extends RefCounted:
+    var nested := false
     var entries := [
         {"token":"wide", "title":"Sunset", "exe":"example.exe", "pid":11, "width":2400, "height":600, "minimized":false},
         {"token":"tall", "title":"Morning", "exe":"second.exe", "pid":12, "width":360, "height":1080, "minimized":false},
@@ -279,7 +280,7 @@ func run():
     check(desk.screens[0].visible and not desk.screens[1].visible, "Putting on the headset reveals live screens only")
     desk.pick_window(1)
     await settled()
-    check(desk.lens.current and desk.screens[1].visible, "Headset previews a selected empty slot in the picker")
+    check(game.camera.current and not desk.screens[1].visible, "An empty picker slot has no world surface")
     root.push_input(key(KEY_DOWN), true)
     check(ui._cursor == "tall", "Arrow navigation skips occupied windows")
     root.push_input(key(KEY_ENTER), true)
@@ -361,6 +362,7 @@ func run():
     root.size = former
     await process_frame
     await process_frame
+    var before_edit := screen.global_transform
     desk.edit()
     await settled()
     check(ui._markers.size() == 3 and ui._markers[0].visible, "Layout labels identify the selected screen")
@@ -378,13 +380,14 @@ func run():
     desk.handle(button(p, false, MOUSE_BUTTON_RIGHT))
     check(not screen.global_basis.orthonormalized().is_equal_approx(saved.basis.orthonormalized()), "Right drag rotates a screen")
     desk.handle(key(KEY_ESCAPE))
-    check(screen.global_transform.is_equal_approx(saved), "Cancel restores all arrangement edits")
+    check(screen.global_transform.is_equal_approx(before_edit), "Cancel restores all arrangement edits")
     desk.focus_screen(1, false)
     check(game.camera.current and desk.is_focused(), "In-place input keeps the original view")
     desk.stop()
     check(sources.streams.has(0) and not sources.streams.has(1), "Stop detaches only the selected feed")
     desk.leave()
     await flat_checks()
+    await layout_checks()
     game.db.area = "elsewhere"
     await process_frame
     await process_frame
@@ -464,3 +467,92 @@ func flat_checks():
     check(flat.bounds == saved, "The same screen reopens where the user left it")
     await tap(flat._close)
     check(not desk.is_focused() and not sources.streams.has(1) and sources.streams.has(0), "Flat close detaches only its own app")
+
+func layout_checks():
+    var screen := desk.screens[0]
+    game.player.position = Vector3(20, 0, -9)
+    var axes := Basis(Vector3.UP, 2.1)
+    game.camera.position = game.player.position + axes * Vector3(0, 6.73, 8.52)
+    game.camera.look_at(game.player.position + axes * Vector3(0, 1.21, -.67))
+    var eye := game.camera.global_transform
+    var rect := root.get_visible_rect()
+    var previous := screen.global_transform
+    desk.focus_screen(0)
+    desk.pick_window(0)
+    desk.edit()
+    await settled()
+    check((point(0,Vector2.ONE) - point(0,Vector2.ZERO)).y >= rect.size.y * .5,
+        "Going directly from a flat window to Arrange keeps the view readable")
+    root.push_input(key(KEY_ESCAPE),true)
+    await process_frame
+    check(screen.global_transform.is_equal_approx(previous) and not screen.placed,
+        "Cancel restores the unplaced screen before its first 3D conversion")
+    desk.focus_screen(0)
+    await tap(desk.flat._world)
+    check(game.camera.global_transform.is_equal_approx(eye) and rect.grow(-100).has_point(point(0))
+        and absf(point(0).x - rect.get_center().x) < 2. and desk.ray_at(point(0)).get("id",-1) == 0,
+        "3D brings an old same-room screen in front of the current camera and restores picking")
+    check(screen.global_basis.z.normalized().dot(eye.basis.z) > .999, "Returned window faces the current view")
+    var size := point(0,Vector2.ONE) - point(0,Vector2.ZERO)
+    check(size.y >= rect.size.y * .5, "A large flat window stays readable on the island")
+    check(point(0,Vector2.ZERO).y > 100. and point(0,Vector2.ONE).y < rect.end.y - 100.,
+        "The full window clears the island controls")
+    desk.edit()
+    await settled()
+    check(desk.screens.values().filter(func(s):return s.visible).size() == 1, "No empty monitors in Arrange")
+    var arranged := point(0,Vector2.ONE) - point(0,Vector2.ZERO)
+    check(arranged.y >= size.y * .95, "Arrange keeps a single screen at its apparent size")
+    check(desk.lens.near < .2, "The arrangement view does not cut the island in half")
+    desk.handle(button(point(0),true,MOUSE_BUTTON_WHEEL_DOWN))
+    var scale := screen.scale
+    desk.arrange()
+    await settled()
+    check(screen.scale.is_equal_approx(scale), "Gather preserves the edited scale")
+    var ui := desk.controls
+    var add := ui.root.find_child("AddRight",true,false) as Button
+    check(add and add.visible and ui.root.find_child("AddAbove",true,false) != null
+        and ui.root.find_child("AddLeft",true,false) != null, "The selected screen offers three add positions")
+    if add and add.visible:
+        await tap(add)
+        await settled()
+        var other := desk.screens[1]
+        check(other.visible and other.scale.is_equal_approx(scale) and other.aperture.is_equal_approx(screen.aperture)
+            and point(1).x > point(0,Vector2.ONE).x, "Add right copies the screen size and leaves a gap")
+        var choose := ui.root.find_child("ChooseScreenApp",true,false)
+        if not choose:
+            check(false, "Added screen offers an app chooser")
+            desk.leave()
+            return
+        await tap(choose)
+        await settled()
+        check(desk.mode == desk.Mode.PICK and desk.selected == 1, "Clicking the added screen targets its app picker")
+        await tap(ui.list.get_child(1))
+        await settled()
+        check(sources.info(1).get("token") == "tall" and desk.mode == desk.Mode.EDIT and other.visible
+            and other.aperture.is_equal_approx(screen.aperture) and other.scale.is_equal_approx(scale),
+            "The chosen app stays beside the original in its matching frame")
+        check(other.content.aspect() < .5 and other.content.y <= other.aperture.y,
+            "A portrait client keeps its aspect in a matching frame")
+        check(not ui.root.find_child("AddLeft",true,false).visible, "No add button over the occupied original screen")
+        other.scale *= .7
+        var second_scale := other.scale
+        desk.arrange()
+        await settled()
+        check(screen.scale.is_equal_approx(scale) and other.scale.is_equal_approx(second_scale)
+            and point(0).x < point(1).x, "Gather keeps two different sizes and centers the selected app")
+        desk.leave()
+        desk.focus_screen(0)
+        await tap(desk.flat._world)
+        check(screen.scale.is_equal_approx(scale) and desk.ray_at(point(0)).get("id",-1) == 0,
+            "Recalling a second app at the same viewpoint brings it to the front at the saved size")
+        screen.area = "elsewhere"
+        desk.pick_window(0)
+        desk.edit()
+        await settled()
+        check(screen.visible and desk.mode == desk.Mode.EDIT, "Arrange can bring back an app from another area")
+        desk.reset_edits()
+        check(screen.area == "elsewhere", "Undo restores the original area")
+        screen.area = game.db.area
+        desk.leave()
+        sources.release(1)
+    desk.leave()

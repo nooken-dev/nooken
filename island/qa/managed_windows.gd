@@ -83,16 +83,23 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await keyboard(KEY_BACKSPACE)
     await click(space.views[web]._world)
     await pause(.22)
-    check(actor.visor_equipped and screen.visible and screen.global_transform.is_equal_approx(moved), "The VR action wears the headset and preserves screen placement")
+    var returned: Transform3D = screen.global_transform
+    var center: Vector2 = game.stage.camera.unproject_position(returned.origin)
+    check(actor.visor_equipped and screen.visible and screen.scale.is_equal_approx(moved.basis.get_scale())
+        and center.distance_to(root.get_visible_rect().get_center()) < root.size.y * .06
+        and desk.ray_at(center).get("id",-1) == web, "VR brings the same browser into view at its saved scale")
     await keyboard(KEY_V)
     check(not actor.visor_equipped and desk.screens.values().all(func(s): return not s.visible), "Taking it off hides every screen at once")
     await keyboard(KEY_F8)
     if not await tap_named(desk.controls.root,"WearHeadset"): return
     check(actor.visor_equipped and desk.mode == desk.Mode.EDIT and desk.lens.current, "Wear from F8 to arrange monitors")
+    screen.global_position += Vector3.RIGHT
+    var before: Transform3D = screen.global_transform
     desk.arrange()
-    check(not screen.global_transform.is_equal_approx(moved),"Gather previews a change to the saved screen position")
+    check(not screen.global_transform.is_equal_approx(before) and screen.scale.is_equal_approx(before.basis.get_scale()),
+        "Gather repositions the screen and keeps its size")
     await keyboard(KEY_ESCAPE)
-    check(screen.global_transform.is_equal_approx(moved) and not desk.is_focused(),"Cancel arrangement restores the player's manual placement")
+    check(screen.global_transform.is_equal_approx(returned) and not desk.is_focused(),"Cancel arrangement restores the player's manual placement")
     await keyboard(KEY_F8)
     if not await tap_named(desk.controls.root,"ArrangeScreens"):return
     await keyboard(KEY_V)

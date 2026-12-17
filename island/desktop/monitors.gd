@@ -20,6 +20,7 @@ var controls := Controls.new()
 var flat := FlatWindow.new()
 var workspace
 var spatial := Spatial.new()
+var layout := preload("res://desktop/monitor_layout.gd").new()
 var close_up := true
 
 var _keyboard := false
@@ -37,6 +38,7 @@ var _pose := Transform3D.IDENTITY
 func setup(controller, service) -> void:
     app = controller
     feeds = service
+    layout.desk = self
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     add_child(lens)
     lens.setup(app.stage)
@@ -65,7 +67,9 @@ func shutdown() -> void:
     for id in screens.keys():
         remove_screen(id)
 
-func _changed(_before: String, after: String) -> void:
+func _changed(before: String, after: String) -> void:
+    if before == "app_library" and layout.pending >= 0:
+        layout.cancel()
     if OS.get_name() == "macOS":
         if after == "settings" and mode == Mode.USE:
             _settings_screen = feeds.info(selected).get("token","")
@@ -76,7 +80,7 @@ func _changed(_before: String, after: String) -> void:
                 focus_screen.call_deferred(selected,close_up)
     if after:
         if workspace: workspace.palette.dismiss(false)
-        leave(after in app.work_focus.DESKTOP_PANELS)
+        leave(after in app.work_focus.DESKTOP_PANELS, after == "app_library" and mode == Mode.PICK)
     elif workspace and app.work_focus.active: workspace.check_focus.call_deferred()
     if workspace: workspace.refresh_dock()
 
@@ -123,24 +127,30 @@ func _blur() -> void:
 func wearing_visor() -> bool:
     return app.stage.player.visor_equipped
 
-# An app slot keeps its texture and transform even when it has no presence
-# on the island. Only the headset can make a world surface interactive.
+func assigned(id: int) -> bool:
+    if not screens.has(id): return false
+    return _assigned(id, feeds.info(id))
+
+func _assigned(id: int, info: Dictionary) -> bool:
+    if info.get("suspended",false): return false
+    if workspace:
+        return workspace.pages.number(id) == workspace.pages.current() and workspace.belongs(info,workspace.computer)
+    return info.get("state","") in ["live","starting","paused","minimized"]
+
+# A reusable compositor slot has no world presence until an app occupies
+# it or the user explicitly previews a new neighbour.
 func _in_world(screen: Surface, info: Dictionary) -> bool:
     if workspace and app.work_focus.active: return false
     if not wearing_visor() or screen.area != app.db.area or flat.visible:
         return false
-    if info.get("suspended",false) or (workspace and workspace.showing):
-        return false
-    if workspace and workspace.pages.number(screen.id) != workspace.pages.current(): return false
-    if workspace and info.get("state") in ["live","starting"] and not workspace.belongs(info,workspace.computer):
-        return false
-    if mode == Mode.EDIT or (mode == Mode.PICK and screen.id == selected):
-        return true
-    return info.get("state","") in ["live","starting","paused","minimized"]
+    if workspace and workspace.showing: return false
+    if screen.preview: return mode in [Mode.EDIT, Mode.PICK]
+    return _assigned(screen.id, info)
 
 func refresh_surfaces() -> void:
     for screen: Surface in screens.values():
         screen.visible = _in_world(screen, feeds.info(screen.id))
+        if screen.visible and mode == Mode.WALK: screen.project_view(app.stage.camera, false)
 
 func visor_changed() -> void:
     spatial.clear()
@@ -150,13 +160,12 @@ func visor_changed() -> void:
 
 func show_in_world(id: int) -> void:
     if not screens.has(id): return
+    layout.remember_view(id)
     if not wearing_visor(): app.set_visor(true)
-    var screen := screens[id]
-    if screen.area != app.db.area:
-        screen.area = app.db.area
-        screen.global_transform = _default_pose(id)
-        if workspace: workspace.places.save_screen(id)
+    selected = id
     leave()
+    layout.bring(id)
+    refresh_surfaces()
 
 func _restore_screen() -> void:
     if workspace: workspace.hide_views()
@@ -183,16 +192,22 @@ func _enter(next: Mode, id: int) -> void:
     controls.clear()
     if workspace: workspace.refresh_dock()
 
-func leave(keep_focus := false) -> void:
+func _save_edits() -> void:
+    if mode != Mode.EDIT: return
+    var changed := false
+    for id: int in _saved:
+        if not assigned(id): continue
+        var screen := screens[id]
+        if screen.area != _saved[id][0] or not screen.global_transform.is_equal_approx(_saved[id][1]):
+            screen.placed = true
+            screen.recalled_at = app.stage.camera.global_position
+            if workspace and workspace.places.save_screen(id,false): changed = true
+    if changed: app.db.remember()
+
+func leave(keep_focus := false, keep_add := false) -> void:
     if workspace and not keep_focus: workspace.set_focus(false)
-    if mode == Mode.EDIT and workspace:
-        var changed := false
-        for id: int in _saved:
-            if not screens.has(id) or not workspace.belongs(feeds.info(id),workspace.computer): continue
-            var screen := screens[id]
-            if screen.area != _saved[id][0] or not screen.global_transform.is_equal_approx(_saved[id][1]):
-                if workspace.places.save_screen(id,false): changed = true
-        if changed: app.db.remember()
+    _save_edits()
+    if not keep_add: layout.cancel()
     _restore_screen()
     controls.clear()
     if not is_focused():
@@ -219,11 +234,13 @@ func _resize() -> void:
 
 func _process(dt: float) -> void:
     if workspace: workspace.poll()
+    var camera := get_viewport().get_camera_3d()
     for screen: Surface in screens.values():
         var info: Dictionary = feeds.info(screen.id)
         screen.visible = _in_world(screen, info)
+        if screen.visible and camera: screen.project_view(camera, mode == Mode.EDIT or mode == Mode.PICK)
         var here: bool = screen.area == app.db.area or (workspace and workspace.showing)
-        if not here and (not workspace or mode != Mode.PICK):
+        if not here and mode not in [Mode.PICK, Mode.EDIT]:
             if screen.id == selected and is_focused():
                 leave()
             continue
@@ -249,7 +266,6 @@ func prepare_screens() -> void:
         return
     for i in 3:
         add_screen()
-    arrange()
     selected = 0
 
 func open_desktop() -> void:
@@ -262,6 +278,11 @@ func open_desktop() -> void:
         if present.is_empty():
             arrange()
             present = _local_ids()
+            if present.is_empty():
+                var slot := layout.free_slot()
+                if slot < 0: return
+                screens[slot].area = app.db.area
+                present.append(slot)
         selected = present[0]
     pick_window(selected)
 
@@ -350,11 +371,8 @@ func remove_screen(id: int) -> void:
     if workspace: workspace.refresh_dock()
 
 func arrange() -> void:
-    for screen: Surface in screens.values():
-        if workspace and not workspace._empty(screen.id) and not workspace.belongs(feeds.info(screen.id),workspace.computer):
-            continue
-        screen.area = app.db.area
-        screen.global_transform = _default_pose(screen.id)
+    layout.cancel()
+    layout.gather()
     refresh_surfaces()
     if mode == Mode.EDIT:
         lens.frame_group(screens)
@@ -363,17 +381,22 @@ func arrange() -> void:
 func pick_window(id: int) -> void:
     if not screens.has(id):
         return
+    layout.remember_view(id)
+    _save_edits()
+    if layout.pending != id: layout.cancel()
     if workspace and feeds.info(id).get("state") in ["starting","live"]:
         if not workspace.select_computer(feeds.info(id).get("computer","")): return
     _enter(Mode.PICK, id)
     if screens[id].visible: lens.frame_screen(screens[id], controls.SIDEBAR)
     else: lens.restore()
-    var ids := _local_ids()
+    var ids: Array[int] = []
     if workspace:
         ids = workspace.ids(workspace.computer)
+    else:
         for slot in _local_ids():
-            if slot not in ids and workspace._empty(slot): ids.append(slot)
-        ids.sort()
+            if assigned(slot): ids.append(slot)
+    if id not in ids: ids.append(id)
+    ids.sort()
     controls.picker(ids, feeds.info(id))
 
 func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
@@ -381,6 +404,17 @@ func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
         return {"error":"Screen unavailable."}
     var result: Dictionary = feeds.bind_window(id, token)
     if not result.has("error"):
+        if layout.pending == id:
+            if workspace:
+                workspace.forget(id)
+                workspace.pages.bind(id,feeds.info(id).get("computer",""))
+            else: flat.forget(id)
+            finish_add(id)
+            return result
+        screens[id].placed = false
+        screens[id].recalled_at = Vector3.INF
+        screens[id].flat_size = Vector2.ZERO
+        screens[id].set_frame(Vector2.ZERO)
         if workspace:
             workspace.forget(id)
             workspace.pages.bind(id,feeds.info(id).get("computer",""))
@@ -389,6 +423,33 @@ func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
         screens[id].present(feeds.info(id), feeds.texture(id))
         if take_focus: focus_screen(id)
     return result
+
+func finish_add(id: int) -> void:
+    var target := screens[layout.pending]
+    var pose := target.global_transform
+    var size := target.aperture
+    layout.cancel()
+    var screen := screens[id]
+    screen.global_transform = pose
+    screen.area = app.db.area
+    screen.placed = true
+    screen.recalled_at = app.stage.camera.global_position
+    screen.set_frame(size)
+    screen.present(feeds.info(id), feeds.texture(id))
+    if workspace:
+        workspace.pages.place(id,workspace.pages.current())
+        workspace.remember_focus(id)
+        workspace.places.save_screen(id)
+    selected = id
+    edit()
+
+func cancel_picker() -> void:
+    if layout.pending >= 0 and assigned(layout.anchor):
+        selected = layout.anchor
+        layout.cancel()
+        edit()
+    else:
+        leave()
 
 func stop() -> void:
     if workspace:
@@ -457,14 +518,17 @@ func ray_at(point: Vector2) -> Dictionary:
     var direction := camera.project_ray_normal(point)
     var best := {}
     var distance := camera.far
+    var front := false
     for screen: Surface in screens.values():
         if not screen.visible or screen.area != app.db.area:
             continue
         var hit := screen.ray(origin, direction, false, mode == Mode.EDIT)
-        if hit and hit.distance < distance and hit.distance >= camera.near:
+        if not hit or hit.distance < camera.near or hit.distance >= camera.far: continue
+        if not best or (screen.foreground and not front) or (screen.foreground == front and hit.distance < distance):
             best = hit
             distance = hit.distance
-    if best and not lens.current:
+            front = screen.foreground
+    if best and not lens.current and not screens[best.id].foreground:
         # The island uses transformed prop bounds instead of physics bodies.
         # An occluding desk or wall must receive the ordinary game click.
         var prop: String = app.stage.pick(point)
@@ -534,6 +598,9 @@ func _handle(event: InputEvent) -> bool:
                     return true
                 if mode == Mode.EDIT:
                     reset_edits()
+                if mode == Mode.PICK:
+                    cancel_picker()
+                    return true
                 leave()
             return true
         if mode == Mode.PICK:
@@ -581,7 +648,7 @@ func _handle(event: InputEvent) -> bool:
     if event is InputEventMouseButton and event.pressed:
         var hit := ray_at(event.position)
         if not hit:
-            leave()
+            cancel_picker()
         elif selected != hit.id:
             pick_window(hit.id)
         elif feeds.info(selected):
@@ -671,18 +738,31 @@ func _app_input(event: InputEventMouse) -> bool:
 
 func edit() -> void:
     if not wearing_visor() or not screens.has(selected): return
+    if not assigned(selected):
+        for id: int in screens:
+            if assigned(id):
+                selected = id
+                break
+        if not assigned(selected):
+            controls.warning("Choose an app before arranging screens.")
+            return
+    layout.remember_view(selected)
     _enter(Mode.EDIT, selected)
     _saved.clear()
     for screen: Surface in screens.values():
-        _saved[screen.id] = [screen.area, screen.global_transform]
+        _saved[screen.id] = [screen.area, screen.global_transform, screen.placed, screen.recalled_at]
+    layout.begin_edit()
     lens.frame_group(screens)
     controls.editor()
 
 func reset_edits() -> void:
+    layout.cancel()
     for id in _saved:
         if screens.has(id):
             screens[id].area = _saved[id][0]
             screens[id].global_transform = _saved[id][1]
+            screens[id].placed = _saved[id][2]
+            screens[id].recalled_at = _saved[id][3]
     refresh_surfaces()
     if mode == Mode.EDIT:
         lens.frame_group(screens)
@@ -699,6 +779,9 @@ func _edit_input(event: InputEventMouse) -> bool:
             if event.button_index == MOUSE_BUTTON_LEFT:
                 leave()
             return true
+        if hit.id == layout.pending:
+            if event.button_index == MOUSE_BUTTON_LEFT: pick_window(hit.id)
+            return true
         selected = hit.id
         var screen := screens[selected]
         _start = event.position
@@ -712,6 +795,7 @@ func _edit_input(event: InputEventMouse) -> bool:
                 screen.global_position = lens.global_position + arm.normalized() * clampf(arm.length() - direction * .38, .9, 60.)
             else:
                 screen.scale = Vector3.ONE * clampf(screen.scale.x * pow(1.10, direction), .18, 4.)
+                screen.placed = true
         controls.edit_status()
         return true
     if event is InputEventMouseMotion and _grip:

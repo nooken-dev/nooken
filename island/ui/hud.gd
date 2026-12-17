@@ -334,6 +334,8 @@ func hover(id:String,near:String,mouse:Vector2):
         if Rect2(info.position,info.size).has_point(mouse):info.position.y-=30.
         # Passive prop hints yield to the worker. A deliberate hover still wins.
         if not id and app.modules.crew.covers_worker(info.get_rect()):info.hide()
+        if info.visible and app.monitors.wearing_visor() and app.monitors.ray_at(info.get_rect().get_center()):
+            info.hide()
 
 func tick(dt:float):
     age+=dt

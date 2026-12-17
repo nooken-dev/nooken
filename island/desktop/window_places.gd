@@ -47,14 +47,21 @@ func bind(id: int) -> void:
     if scale[scale.min_axis_index()] < .17 or scale[scale.max_axis_index()] > 4.01: return
     screen.area = area
     screen.global_transform = Transform3D(axes,origin)
+    screen.placed = true
+    var frame = place.get("frame")
+    if _numbers(frame,2) and frame[0] > 0. and frame[0] <= 3.21 and frame[1] > 0. and frame[1] <= 1.81:
+        screen.set_frame(Vector2(frame[0],frame[1]))
 
 func save_screen(id: int, write := true) -> bool:
     if not Apps.running(space.feeds.info(id)): return false
     var screen = space.desk.screens[id]
+    screen.placed = true
     var t: Transform3D = screen.global_transform
     var a := t.basis
     var place := _place(id,true)
     place.area = screen.area
+    if screen.frame == Vector2.ZERO: place.erase("frame")
+    else: place.frame = [screen.frame.x,screen.frame.y]
     place.pose = [t.origin.x,t.origin.y,t.origin.z,a.x.x,a.x.y,a.x.z,a.y.x,a.y.y,a.y.z,a.z.x,a.z.y,a.z.z]
     if write: db.remember()
     return true
