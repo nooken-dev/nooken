@@ -207,7 +207,7 @@ void FIsland::CheckWayland()
         // A space also sets the modified flag. Read back the composited
         // first line so dropped letters or a stale texture fail the check.
         const auto Origin = PaneManager->Panels[E].Frame.Min;
-        const int X = int(Origin.X), Y = int(Origin.Y + FWindowManager::Title);
+        const int X = int(Origin.X), Y = int(Origin.Y + FWindowManager::Title) + CaptionPixels;
         FImage Image;
         if (!FImageUtils::LoadImage(*Q.Pictures.Last(), Image) || Image.Format != ERawImageFormat::BGRA8 || X < 0 ||
             Y < 0 || Image.SizeX <= X + 120 || Image.SizeY <= Y + 59)

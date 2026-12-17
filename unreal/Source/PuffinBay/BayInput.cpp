@@ -1,11 +1,52 @@
 #include "Island.h"
 #include "BayTiles.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "UnrealClient.h"
 
 namespace Bay
 {
+void FIsland::ClientSize(int& Width, int& HeightPixels) const
+{
+    PC->GetViewportSize(Width, HeightPixels);
+    HeightPixels = FMath::Max(0, HeightPixels - CaptionPixels);
+}
+
+bool FIsland::ProjectPoint(const FVector& WorldPoint, Point& Pixel) const
+{
+    if (!PC->ProjectWorldLocationToScreen(WorldPoint, Pixel)) return false;
+    Pixel.Y -= CaptionPixels;
+    return true;
+}
+
+bool FIsland::ProjectRay(double X, double Y, FVector& Origin, FVector& Direction) const
+{
+    return PC->DeprojectScreenPositionToWorld(X, Y + CaptionPixels, Origin, Direction);
+}
+
+bool FIsland::UpdatePointer()
+{
+    if (WaylandTest) return true;
+#if PLATFORM_LINUX
+    // UE's Linux IsMouseAttached looks for physical /sys/class/input/mouse*
+    // nodes. WSLg delivers valid Wayland pointer events without any nodes.
+    // Slate already converted those events into local viewport pixels.
+    const auto* Client = PC->GetWorld()->GetGameViewport();
+    if (!Client || !Client->Viewport) return false;
+    FIntPoint Pixel(-1, -1);
+    Client->Viewport->GetMousePos(Pixel);
+    if (Pixel.X < 0 || Pixel.Y < CaptionPixels) return false;
+    Mouse = Point(Pixel.X, Pixel.Y - CaptionPixels);
+#else
+    float X = 0.f, Y = 0.f;
+    if (!PC->GetMousePosition(X, Y)) return false;
+    Mouse = Point(X, Y);
+#endif
+    return true;
+}
+
 // Test the catalogue bounds in local space. The decorative meshes have no
 // physics bodies, so picking stays independent of their triangle counts.
 static double PickDepth(const FVector& Start, const FVector& Direction, FVector Size)
@@ -37,9 +78,7 @@ void FIsland::Aim()
     Hover.Reset();
     Nearby.Reset();
     UiHover = false;
-    float X = 0, Y = 0;
-    const bool HasMouse = !WaylandTest && PC->GetMousePosition(X, Y);
-    if (HasMouse) Mouse = Point(X, Y);
+    const bool HasMouse = UpdatePointer();
     for (const auto& B : Buttons)
         if (B.Box.IsInside(Mouse))
         {
@@ -47,7 +86,7 @@ void FIsland::Aim()
             break;
         }
 
-    ValidGround = PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, RayStart, Ray) && Ray.Z < -.001;
+    ValidGround = ProjectRay(Mouse.X, Mouse.Y, RayStart, Ray) && Ray.Z < -.001;
     if (ValidGround)
     {
         Ground = Flat(RayStart - Ray * (RayStart.Z / Ray.Z));
@@ -722,7 +761,7 @@ void FIsland::Input(double Dt)
         if (Lens.Drag)
         {
             int Width, HeightPixels;
-            PC->GetViewportSize(Width, HeightPixels);
+            ClientSize(Width, HeightPixels);
             const double Span = 2. * Distance * FMath::Tan(FMath::DegreesToRadians(19.9));
             Lens.Pan += Point(Lens.Last.X - Mouse.X, Mouse.Y - Lens.Last.Y) * (Span / FMath::Max(1, HeightPixels));
             Lens.Last = Mouse;
@@ -765,7 +804,7 @@ void FIsland::Input(double Dt)
             {
                 Point Screen;
                 if (It.Value.Root->IsVisible() &&
-                    PC->ProjectWorldLocationToScreen(It.Value.Transform.GetLocation(), Screen) &&
+                    ProjectPoint(It.Value.Transform.GetLocation(), Screen) &&
                     Rectangle.IsInside(Screen) && !Selection.Contains(It.Key))
                     SelectGroup(It.Key, true);
             }

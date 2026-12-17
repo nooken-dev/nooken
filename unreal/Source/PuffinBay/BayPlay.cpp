@@ -157,7 +157,7 @@ void FIsland::DrawPlay(Painter& D)
     const auto& Target = Hover.IsEmpty() || UiHover ? Nearby : Hover;
     const Prop* P = Props.Find(Target);
     Point At;
-    if (P && !CarryDrag && PC->ProjectWorldLocationToScreen(P->Transform.GetLocation() + FVector(0, 0, P->Size.Z), At))
+    if (P && !CarryDrag && ProjectPoint(P->Transform.GetLocation() + FVector(0, 0, P->Size.Z), At))
     {
         const FString Caption = Title(Target);
         const double Width = FMath::Min(260., D.Measure(Caption, 17) + 63);

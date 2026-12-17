@@ -1,6 +1,8 @@
 #include "Bay.h"
 #include "Island.h"
 #include "Camera/CameraTypes.h"
+#include "CanvasTypes.h"
+#include "Engine/Canvas.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -70,7 +72,19 @@ void ABayHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Player = Cast<ABayPlayer>(GetOwningPawn());
-    if (Player && Player->Game && Player->Game->Ready) Player->Game->Draw(Canvas);
+    if (!Player || !Player->Game || !Player->Game->Ready) return;
+    const int Top = Player->Game->CaptionPixels;
+    if (Top == 0)
+    {
+        Player->Game->Draw(Canvas);
+        return;
+    }
+    if (Canvas->SizeY <= Top) return;
+    Canvas->Canvas->PushRelativeTransform(FTranslationMatrix(FVector(0., Top, 0.)));
+    Canvas->SizeY -= Top;
+    Player->Game->Draw(Canvas);
+    Canvas->SizeY += Top;
+    Canvas->Canvas->PopTransform();
 }
 
 namespace Bay

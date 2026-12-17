@@ -155,7 +155,7 @@ void FIsland::UpdateFiles()
         return;
     }
     int W = 0, H = 0;
-    PC->GetViewportSize(W, H);
+    ClientSize(W, H);
     if (W < 1 || H < 1) return;
     const double HudScale = FMath::Max(.35, FMath::Min(H / 900., W / 1280.));
     if (TrayBrowser && Entry)

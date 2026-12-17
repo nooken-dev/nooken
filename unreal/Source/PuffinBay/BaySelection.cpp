@@ -41,7 +41,7 @@ void FIsland::DrawBuilder(UCanvas* Canvas)
         {
             Point Pixel;
             FVector CornerPoint = Size * FVector((I & 1) ? .5 : -.5, (I & 2) ? .5 : -.5, (I & 4) ? 1. : 0.);
-            if (PC->ProjectWorldLocationToScreen(T.TransformPosition(CornerPoint), Pixel)) Box += Pixel;
+            if (ProjectPoint(T.TransformPosition(CornerPoint), Pixel)) Box += Pixel;
         }
         if (Box.bIsValid) Outline(Box.ExpandBy(3. * Scale), Tint, false);
     };

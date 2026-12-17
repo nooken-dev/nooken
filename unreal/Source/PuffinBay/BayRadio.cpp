@@ -183,8 +183,7 @@ bool FIsland::RadioInput()
     const auto Press = [this](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
     if (Radio && Radio->Drag != FRadioState::None)
     {
-        float X = 0, Y = 0;
-        if (PC->GetMousePosition(X, Y)) Mouse = Point(X, Y);
+        UpdatePointer();
         Cove::Slide(*this, Mouse, !PC->IsInputKeyDown(EKeys::LeftMouseButton));
         return true;
     }

@@ -53,7 +53,7 @@ struct FScreenOutline
     {
         const auto& Pose = M.Root->GetComponentTransform();
         for (int I = 0; I < 4; ++I)
-            if (!Game.PC->ProjectWorldLocationToScreen(Pose.TransformPosition(GripPoint(CornerSign[I], M.HalfSize)),
+            if (!Game.ProjectPoint(Pose.TransformPosition(GripPoint(CornerSign[I], M.HalfSize)),
                                                        Points[I]))
                 return false;
         return true;
@@ -133,7 +133,7 @@ bool FIsland::SpatialPixel(int Width, int HeightPx, FIntPoint& Pixel) const
     if (!M || !M->Surface || !M->Root->IsVisible() || Width <= 0 || HeightPx <= 0 || M->Area != Area) return false;
     FVector Start, Direction;
     FScreenHit Hit;
-    if (!PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, Start, Direction) ||
+    if (!ProjectRay(Mouse.X, Mouse.Y, Start, Direction) ||
         !ScreenHit(M->Root->GetComponentTransform(), M->HalfSize, Start, Direction, 0., Hit))
         return false;
     Pixel = ClientPixel(Hit.Local, M->HalfSize, Width, HeightPx);
@@ -233,7 +233,7 @@ struct FIsland::FSpatial
         if (!MoveDepth && !Moved && (Last - Start).SizeSquared() < 25.) return;
         Moved = true;
         int W, H;
-        Game.PC->GetViewportSize(W, H);
+        Game.ClientSize(W, H);
         const Point AtPoint(FMath::Clamp(Last.X, 0., double(W)), FMath::Clamp(Last.Y, 0., double(H)));
         const FVector Forward = (Game.Look - Game.Eye).GetSafeNormal();
         FTransform Pose = Initial;
@@ -249,7 +249,7 @@ struct FIsland::FSpatial
         else
         {
             FVector From, Direction, Target;
-            if (!Game.PC->DeprojectScreenPositionToWorld(AtPoint.X, AtPoint.Y, From, Direction)) return;
+            if (!Game.ProjectRay(AtPoint.X, AtPoint.Y, From, Direction)) return;
             if (!Edge.IsZero())
             {
                 if (!OnPlane(From, Direction, Initial.GetLocation(), Initial.GetUnitAxis(EAxis::X), Target)) return;
@@ -279,7 +279,7 @@ struct FIsland::FSpatial
     void FrameGroup(FIsland& Game)
     {
         int W = 0, H = 0, Count = 0;
-        Game.PC->GetViewportSize(W, H);
+        Game.ClientSize(W, H);
         for (const auto& It : Game.Monitors)
             if (It.Value.Root->IsVisible() && It.Value.Surface) ++Count;
         if (!Count || W <= 0 || H <= 0) return;
@@ -305,8 +305,8 @@ struct FIsland::FSpatial
             // aspect-ratio constraints applied by the player's viewport.
             FVector O, Mid, Side;
             const double Inset = FMath::Min(H * .20, 122.);
-            if (!Game.PC->DeprojectScreenPositionToWorld(W * .5, H * .5, O, Mid) ||
-                !Game.PC->DeprojectScreenPositionToWorld(W - 54., Inset, O, Side))
+            if (!Game.ProjectRay(W * .5, H * .5, O, Mid) ||
+                !Game.ProjectRay(W - 54., Inset, O, Side))
                 return;
             const FVector Horizontal = FVector::CrossProduct(FVector::UpVector, Mid).GetSafeNormal();
             const FVector Vertical = FVector::CrossProduct(Mid, Horizontal);
@@ -482,7 +482,7 @@ bool FIsland::SpatialInput()
         }
         // The ordinary prop picker skips menu panels and rays above the
         // horizon. Both can still point directly at a headset display.
-        if ((Group || !ValidGround) && !UiHover && PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, RayStart, Ray))
+        if ((Group || !ValidGround) && !UiHover && ProjectRay(Mouse.X, Mouse.Y, RayStart, Ray))
             PickMonitor();
         if (UiHover || !Hover.StartsWith(TEXT("monitor:")))
         {
