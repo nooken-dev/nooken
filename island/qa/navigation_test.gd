@@ -32,13 +32,14 @@ func detail(id: String):
     return game.mode=="item" and game.args.get("id", "")==id
 
 
-func doorway(id: String, where: String, action := "Step inside"):
+func doorway(id: String, where: String, action := "Travel inside"):
     var found: bool = await detail(id)
     check(found, "Find details for " + id + " from " + db.area)
     var button := find_button(action)
     check(button != null, action + " is available")
     if not button:return
     await click(button)
+    await wait_for_walk()
     var limit := Time.get_ticks_msec()+4800
     while game.busy and Time.get_ticks_msec()<limit:await process_frame
     check(not game.busy and db.area == where and game.mode == "", "Arrive in " + where + " with controls released")
@@ -66,10 +67,13 @@ func exercise():
     var open := find_button("Open")
     check(is_instance_valid(open), "Details offers the correct interaction for the closed door")
     if open:await click(open)
-    check(db.objects[door.id].open and db.area=="bay" and not game.mode, "Open a distant door from its details without loading the room")
+    check(not db.objects[door.id].get("open",false) and db.area=="bay" and not game.mode, "Physical actions cannot open a door on a different island")
     await doorway(hut.id, hut.id)
     if game.busy:await done();return
-    check(game.stage.nodes.has(door.id) and db.objects[door.id].open, "Door is open on arrival")
+    check(game.stage.nodes.has(door.id) and not db.objects[door.id].get("open",false), "Door is closed on arrival")
+    game.use_world(door.id)
+    await wait_for_walk()
+    check(db.objects[door.id].get("open",false), "Approach and open the door from inside")
     await doorway("cottage", "cottage")
     if game.busy:await done();return
     await doorway("printshop", "printshop")

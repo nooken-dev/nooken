@@ -448,7 +448,9 @@ func _inspector() -> void:
         var actions := U.row(column, 7)
         var media: bool = db.objects[card.item].kind in ["tape", "disc"]
         U.stretch(U.button(actions, "Open item" if media else "Open file", _open_card.bind(selected), U.PINE, U.WHITE, "eye", 47, 11, 15, 17))
-        U.round_btn(actions, "location", "Visit this file", app.modules.pockets.visit.bind(card.item), 44, U.WHITE, U.PINE)
+        var travel_label: String = app.modules.travel.label(card.item)
+        if travel_label:
+            U.round_btn(actions, "location", travel_label, app.modules.travel.visit.bind(card.item), 44, U.WHITE, U.PINE)
         U.round_btn(actions, "more", "Item details", app.open.bind("item", {"id":card.item}), 44, U.WHITE, U.PINE)
     U.button(column, "Edit note" if card.kind == "note" else "Annotate", _edit.bind(card, false),
         U.PINE if card.kind == "note" else U.WHITE, U.WHITE if card.kind == "note" else U.PINE, "edit", 45)

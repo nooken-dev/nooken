@@ -649,7 +649,9 @@ func _occlusion(dt:float):
             if data.has("panel") and blocks.has(data.panel):
                 lens=maxf(lens,_lens_mask(blocks[data.panel],eye))
         if cut or lens>.0 or hidden.has(id):
-            _fade_blocker(id,data,1. if removed else (SCENERY_FADE if cut else 0.),lens,dt)
+            # The travelling camera can pass through several overlapping crowns.
+            var ghost:=.953 if flight.active else SCENERY_FADE
+            _fade_blocker(id,data,1. if removed else (ghost if cut else 0.),lens,dt)
     if not ultra:_near_pear=null
 
 func tick(dt:float,move:Vector2,running:bool):
@@ -876,20 +878,29 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     snap_view()
     db.remember()
 
-func destination(id:String)->Dictionary:
+func entrance(id:String)->Vector2:
+    return Vector2(0.,db.dimensions(id).y-1.16)
+
+func destination(id:String,inside:=false)->Dictionary:
     if not db.objects.has(id):return {}
     var anchor_id:String=db.outermost(id)
     if not db.objects.has(anchor_id):return {}
     var anchor:Dictionary=db.objects[anchor_id]
+    if inside and db.spec(id).get("room",false) and not anchor.holder:
+        return {"area":id,"spot":entrance(id),"yaw":0.,"id":id,"inside":true}
     var spot=Vector2(anchor.x,anchor.z)+Vector2(0.,db.spec(anchor_id).size[1]*.5+.85).rotated(-anchor.yaw)
-    return {"area":anchor.area,"spot":spot,"yaw":anchor.yaw}
+    return {"area":anchor.area,"spot":spot,"yaw":anchor.yaw,"id":id,"anchor":anchor_id}
+
+func land(target:Dictionary):
+    var facing:float=target.yaw+PI if target.has("id") else 0.
+    arrive(target.area,target.spot,facing)
+    if target.yaw!=0.:
+        orbit=target.yaw
+        snap_view()
 
 func go_to(id:String):
     var target:=destination(id)
-    if not target:return
-    arrive(target.area,target.spot,target.yaw+PI)
-    orbit=target.yaw
-    snap_view()
+    if target:land(target)
 
 func home():
     arrive("bay",Vector2(.16,4.95),0.)

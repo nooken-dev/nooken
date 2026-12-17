@@ -94,7 +94,8 @@ const CHAPTERS := [
         "also": ["New island", "region_form"],
         "keys": [
             ["T", "See all your islands and choose a destination."],
-            ["Map pin", "Click open ground or a landmark, then Visit."],
+            ["Map pin", "Walk to nearby pins or fly to distant ones."],
+            ["Go inside", "Select a house or shop on the map to enter it."],
             ["Build here", "Start building at the selected spot."],
             ["New island", "Choose a landscape and a starting layout."],
             ["Open meadow", "Start with clear land for your own design."],

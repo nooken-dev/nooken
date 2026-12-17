@@ -246,8 +246,9 @@ func _location(kind:String):
     var subtitle:String=db.location(prop) if prop else "Link a "+type_name+" on the island"
     if props.size()>1 and not here:subtitle+="   +%d more"%(props.size()-1)
     U.trim(U.txt(where,subtitle,15,U.SOFT,745))
-    if linked and db.outermost(prop)!="bag" and app.modules.has("pockets"):
-        U.round_btn(base,"location","Go there",app.modules.pockets.visit.bind(prop),43,PALE,U.PINE)
+    if linked and app.modules.has("travel"):
+        var travel_label:String=app.modules.travel.label(prop)
+        if travel_label:U.round_btn(base,"location",travel_label,app.modules.travel.visit.bind(prop),43,PALE,U.PINE)
     if here and not linked:
         U.button(base,"Link here",_attach.bind(prop,selected),U.PINE,U.WHITE,"link",43,14,16,17)
     else:

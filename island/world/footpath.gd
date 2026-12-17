@@ -245,12 +245,15 @@ func perform() -> void:
         action.call()
 
 
-func go(at: Vector2) -> bool:
-    if _stage.editing or _stage.free_cam or _db.hand:
+func go(at: Vector2, from_map := false) -> bool:
+    # A pin is an explicit walk even while carrying something. Ground
+    # clicks while carrying still belong to placement.
+    if _stage.editing or _stage.free_cam or (_db.hand and not from_map):
         return false
     var previous: Vector2 = _stage.velocity
     cancel()
     _area = _db.area
+    _hand = _db.hand
     target = at
     var outside: bool = _db.outdoors(_area)
     if not at.is_finite() or (outside and not _stage.bay.can_walk(at)):
@@ -438,7 +441,7 @@ func _retry() -> void:
 
 
 func steer(dt: float, move: Vector2, running: bool) -> Vector2:
-    if active and (_db.area != _area or _db.hand != (_hand if approaching() else "") or _stage.editing or _stage.free_cam or _stage.sit):
+    if active and (_db.area != _area or _db.hand != _hand or _stage.editing or _stage.free_cam or _stage.sit):
         cancel()
     if active and move:
         var prior: Vector2 = _stage.velocity

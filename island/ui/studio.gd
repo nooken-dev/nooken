@@ -506,7 +506,9 @@ func _details(key:String,bind:String):
     var travel=U.row(content,8)
     if destinations:
         var one=destinations.size()==1
-        var button=U.button(travel,"Visit desk" if one else "Visit a desk",visit.bind(key,destinations[0]) if one else app.open.bind("corner_sites",{"key":key}),U.FOG,U.INK,"location",49,10)
+        var desk_label:="Visit desk" if one else "Visit a desk"
+        if one and not app.modules.travel.label(destinations[0]):desk_label="Use desk"
+        var button=U.button(travel,desk_label,visit.bind(key,destinations[0]) if one else app.open.bind("corner_sites",{"key":key}),U.FOG,U.INK,"location",49,10)
         U.stretch(button)
     build_btn=U.button(travel,"Build workstation",build_corner.bind(key),U.MINT,U.PINE,"build",49,11)
     U.stretch(build_btn)
@@ -559,8 +561,7 @@ func visit(key:String,id:String):
                 break
         if db.objects.get(desk_id,{}).get("kind")=="computer" and db.objects[desk_id].get("project","")==key:
             app.monitors.workspace.select_computer(workspaces.sessions.for_desk(desk_id))
-    app.stage.go_to(id)
-    app.toast("Arrived at "+db.title(id),"location")
+    await app.modules.travel.visit(id)
 
 func build_corner(key:String):
     activate(key,"build",{"kind":"station"})

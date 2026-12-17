@@ -259,24 +259,13 @@ func _result(o:Dictionary):
     U.trim(U.txt(labels,db.title(o.id),19,U.INK,890))
     U.trim(U.txt(labels,db.location(o.id),16,U.SOFT,690))
     if o.kind=="code_pin":U.button(row,"Open source",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",43)
-    if db.outermost(o.id)!="bag":U.button(row,"Go there",visit.bind(o.id),U.MINT,U.PINE,"location",43)
+    var travel_label:String=app.modules.travel.label(o.id)
+    if travel_label:U.button(row,travel_label,visit.bind(o.id),U.MINT,U.PINE,"location",43)
     var button=U.round_btn(row,"right","Details",app.open.bind("item",{"id":o.id}),44,U.FOG)
     item_buttons[o.id]=button
 
 func visit(id:String):
-    if app.busy:return
-    var target:Dictionary=app.stage.destination(id)
-    if not target:return
-    if app.work_focus.active:app.monitors.workspace.set_focus(false)
-    app.close_all()
-    app.busy=true
-    app.ui.play.hide()
-    app.stage.flight.start(app,id,target)
-    await app.stage.flight.finished
-    app.busy=false
-    app.ui.play.show()
-    if app.feeds.nested:app.monitors.workspace.refresh_dock()
-    if db.objects.has(id):app.toast(db.title(id)+" · "+db.location(id),"location")
+    await app.modules.travel.visit(id)
 
 func storage(params:Dictionary):
     holder=params.get("id","")
@@ -439,8 +428,8 @@ func _use(id:String):
     app.use_world(id)
 
 
-# Right-click and Find can inspect an object from anywhere. Only the
-# explicit "Go there" control bypasses walking to a physical item.
+# Details can be opened from anywhere. Physical actions always require
+# an approach, even for an object with a separate travel shortcut.
 func _item_action(id:String,parent:Control,label:String,action:Callable,bg:Color,fg:Color,icon:String,height:=46,pad:=17)->Button:
     return U.button(parent,label,app.approach.bind(id,action),bg,fg,icon,height,pad)
 
@@ -472,6 +461,7 @@ func item(params:Dictionary):
     U.stretch(buttons)
     var in_bag:bool=o.holder=="bag"
     var on_island:bool=db.outermost(id)!="bag"
+    var travel_label:String=app.modules.travel.label(id)
     var file:bool=spec.get("file",false)
     if o.kind in ["tape","disc"]:
         var device:String="tv" if o.kind=="tape" else "radio"
@@ -497,7 +487,12 @@ func item(params:Dictionary):
         _item_action(id,buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",52)
     elif spec.get("room",false):
         var here:bool=id==db.area
-        U.button(buttons,"Step outside" if here else "Step inside",_use.bind("@exit" if here else id),U.PINE,U.WHITE,"home",52).name="UseEntrance"
+        if here:
+            U.button(buttons,"Step outside",_use.bind("@exit"),U.PINE,U.WHITE,"home",52).name="UseEntrance"
+        elif travel_label:
+            U.button(buttons,travel_label,visit.bind(id),U.PINE,U.WHITE,"home",52).name="UseEntrance"
+            if app.modules.travel.distant_entrance(id):
+                U.button(buttons,"Go to entrance",app.modules.travel.visit.bind(id,false),U.FOG,U.INK,"location").name="GoThere"
         _item_action(id,buttons,"Room finishes and size",app.open.bind("customize",{"id":id}),U.MINT,U.PINE,"paint")
     elif o.kind=="computer" and on_island:
         _item_action(id,buttons,"Computer menu" if app.modules.screens.default_app(id) else "Work here",app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",52).name="ComputerMenu"
@@ -542,7 +537,7 @@ func item(params:Dictionary):
     if file or o.kind=="usb":U.button(buttons,"Export a copy" if file else "Export as ZIP",_export.bind(id),U.FOG,U.INK,"upload")
     if not file and not spec.get("room",false):_item_action(id,buttons,"Customize" if o.kind!="keyboard" else "Mix keycaps",app.open.bind("customize",{"id":id}),U.FOG,U.INK,"paint")
     if on_island and o.area==db.area and not o.holder and spec.get("seat",false):U.button(buttons,"Sit here",_use.bind(id),U.FOG,U.INK,"right")
-    if on_island:U.button(buttons,"Go there",visit.bind(id),U.FOG,U.INK,"location").name="GoThere"
+    if travel_label and not spec.get("room",false):U.button(buttons,travel_label,visit.bind(id),U.FOG,U.INK,"location").name="GoThere"
     var foot=U.row(shell,10)
     _item_action(id,foot,"Rename" if o.kind!="link" else "Edit link",app.open.bind("rename",{"id":id}),U.FOG,U.INK,"edit",51)
     if db.file_or_link(o) and not o.group:
