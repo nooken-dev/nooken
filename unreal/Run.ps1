@@ -10,6 +10,9 @@ param(
     [switch]$PrepareSdk,
     [switch]$Offline,
     [switch]$EditorGame,
+    [switch]$WindowsApps,
+    [switch]$SetupWayland,
+    [switch]$TestWayland,
     [switch]$SystemScheduling,
     [switch]$CopyIsland,
     [switch]$MediaTest,
@@ -29,7 +32,9 @@ $repo = Split-Path -Parent $root
 $project = Join-Path $root 'PuffinBay.uproject'
 $bin = Join-Path $root 'Binaries\Win64'
 $bay = Join-Path $root 'Content\Bay'
-$checks = $Verify -or $Measure
+$checks = $Verify -or $Measure -or $TestWayland
+if ($TestWayland -and ($WindowsApps -or $Measure -or $Verify -or $BuildOnly)) { throw 'Use -TestWayland with its own play session.' }
+if ($WindowsApps -and $SetupWayland) { throw 'Choose -WindowsApps or -SetupWayland.' }
 if ($CopyIsland -and ($checks -or $BuildOnly -or $Package)) { throw 'Use -CopyIsland only when starting a normal play session.' }
 if ($MediaTest -and !$Verify) { throw 'Use -MediaTest with -Verify.' }
 $verifiedRun = Join-Path $root 'Saved\VerifiedWindows.txt'
@@ -84,7 +89,11 @@ function Invoke-BayProcess([string]$Label, [string]$File, [string]$Arguments, [s
     $stdout = Join-Path $run "$Label.log"
     $stderr = Join-Path $run "$Label.err.log"
     Write-Host "Running $Label. Logs in $run"
-    $job = Start-Process -FilePath $File -ArgumentList $Arguments -WorkingDirectory $WorkingDirectory -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $job = Start-Process -FilePath $File -ArgumentList $Arguments -WorkingDirectory $WorkingDirectory -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    # Start-Process -Wait also waits for WSL's long-lived service processes.
+    # Only this executable owns the test/build exit code.
+    $null = $job.Handle
+    $job.WaitForExit()
     $problems = Select-String -LiteralPath $stdout,$stderr -Pattern '(^|\s)(?:\w+:\s+)?(?:SCRIPT |USER |SHADER )?(?:ERROR:|Fatal error:|Assertion failed:|Ensure condition failed:)|Failed to compile Material' | Select-Object -First 5
     if ($job.ExitCode -ne 0 -or $problems) {
         Get-Content -LiteralPath $stdout,$stderr -Tail 12 | Write-Host
@@ -234,8 +243,11 @@ if ($refresh) {
     foreach ($file in $required) {
         if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing build product $file" }
     }
-    if ($BuildOnly -and !$Package) { return }
 }
+if (!$WindowsApps -and ($SetupWayland -or $refresh -or $Package)) {
+    Invoke-BayProcess 'Wayland' 'node.exe' 'unreal\Tools\SetupWayland.mjs' $repo
+}
+if (($BuildOnly -or $SetupWayland) -and !$Package -and !$checks) { return }
 if ($Package) {
     $PackagedGame = Build-BayPackage $sdkRoot
     if (!$checks) { return $PackagedGame }
@@ -269,6 +281,7 @@ if ($PackagedGame) {
     $line = '"{0}" {1}' -f $project,$line
 }
 if ($Adapter -ge 0) { $line += " -graphicsadapter=$Adapter" }
+if ($WindowsApps) { $line += ' -WindowsApps' }
 if ($ResetWindows) { $line += ' --reset-windows' }
 if (!$checks) {
     if ($CopyIsland) { & "$root\Tools\CopyIsland.ps1" }
@@ -276,6 +289,17 @@ if (!$checks) {
     return
 }
 $line += ' -RenderOffscreen -forceres -unattended -NoCrashDialog -NoVSync -nosound -stdout -FullStdOutLogOutput -BayCapture="{0}"' -f $Capture
+if ($TestWayland) {
+    # Unreal requires an active seat to focus a private client. Benchmark
+    # mode gives the offscreen viewport focus without claiming the OS mouse.
+    $line += ' -benchmark -BayWaylandTest'
+    Invoke-BayProcess 'WaylandGame' $executable $line $workingDirectory
+    if (!(Select-String -LiteralPath "$run\WaylandGame.log" -SimpleMatch 'BAY WAYLAND PASS' -Quiet)) {
+        throw "The desktop test didn't reach the final close check. See $run"
+    }
+    Write-Host "Wayland launcher, typing and window checks passed. Captures in $(Split-Path -Parent $Capture)"
+    return
+}
 if ($Measure) { $line += ' -BayMeasure' } else { $line += ' -BayVerify' }
 if ($Stress) { $line += ' -BayStress' }
 if ($MediaTest) { $line += ' -BayMediaTest' }

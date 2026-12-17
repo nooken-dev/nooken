@@ -1,4 +1,6 @@
 #include "Island.h"
+#include "BayLauncher.h"
+#include "BayLinuxKeys.h"
 #include "BayTiles.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
@@ -7,6 +9,8 @@
 #include "RHI.h"
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"
+#elif PLATFORM_LINUX
+#include "Framework/Application/SlateApplication.h"
 #endif
 
 namespace Bay
@@ -31,6 +35,25 @@ void FIsland::Frame(int Slot)
     if (!Native.Frame) return;
     Pixels Image = Native.Frame(Slot);
     if (!Image.Data || !Image.Bytes) return;
+    if (Slot >= 0 && Wayland && Image.PatchWidth > 0)
+    {
+        auto* Texture = Frames.FindRef(Slot);
+        if (!Texture || Texture->GetSizeX() != Image.Width || Texture->GetSizeY() != Image.Height || Image.X < 0 ||
+            Image.Y < 0 || Image.PatchHeight <= 0 || Image.PatchWidth > Image.Width ||
+            Image.PatchHeight > Image.Height || Image.X > Image.Width - Image.PatchWidth ||
+            Image.Y > Image.Height - Image.PatchHeight ||
+            Image.Bytes != SIZE_T(Image.PatchWidth) * Image.PatchHeight * 4)
+            return;
+        auto* Data = static_cast<uint8*>(FMemory::Malloc(Image.Bytes));
+        FMemory::Memcpy(Data, Image.Data, Image.Bytes);
+        auto* Patch = new FUpdateTextureRegion2D(Image.X, Image.Y, 0, 0, Image.PatchWidth, Image.PatchHeight);
+        Texture->UpdateTextureRegions(0, 1, Patch, Image.PatchWidth * 4, 4, Data,
+                                      [](uint8* Bytes, const FUpdateTextureRegion2D* Regions) {
+                                          FMemory::Free(Bytes);
+                                          delete Regions;
+                                      });
+        return;
+    }
     if (Slot == -1)
     {
         // The player renders a 16:9 canvas. Its status width and height are
@@ -143,7 +166,7 @@ bool FIsland::ScreenAction(const FString& Name, const FString& Value)
         ToggleFlatSize();
     else if (Name == TEXT("release"))
         ForgetWindow(DeskSlot);
-    else if (Name == TEXT("handover") && !Testing && BoundSlots.Contains(DeskSlot))
+    else if (Name == TEXT("handover") && !Testing && !Wayland && BoundSlots.Contains(DeskSlot))
     {
         Open(TEXT(""));
         Command(TEXT("desktop"), TEXT("desktop"), {}, DeskSlot);
@@ -165,6 +188,7 @@ bool FIsland::ScreenAction(const FString& Name, const FString& Value)
             BoundSlots.Add(DeskSlot);
             AddWindow(DeskSlot);
             AwaitingDesk = DeskSlot;
+            NextDesk = NextPreview = 0.;
             LaunchSlot = -1;
             Toast(FString::Printf(TEXT("Window connected to monitor %d."), DeskSlot + 1));
         }
@@ -278,7 +302,45 @@ void FIsland::PollScreens()
             }
         }
     }
-    if (Testing || (BoundSlots.IsEmpty() && LaunchSlot < 0)) return;
+    if (Testing || (BoundSlots.IsEmpty() && LaunchSlot < 0 && !(Wayland && Launcher))) return;
+    if (Wayland && Elapsed >= NextWayland)
+    {
+        NextWayland = Elapsed + (Focused >= 0 || AwaitingDesk >= 0 ? .024 : .12);
+        int Covered = 0;
+        if (PaneManager)
+            for (const int Slot : BoundSlots)
+            {
+                if (Slot == AwaitingDesk || Slot == Focused || !Frames.Contains(Slot)) continue;
+                const bool Shown = Focused >= 0 && SpatialFocus < 0
+                                       ? PaneManager->Visible.Contains(Slot)
+                                       : (Flag(Settings, TEXT("visor")) && ScreenShown(Slot)) ||
+                                             (Panel == TEXT("Desktop") && Slot == DeskSlot);
+                if (!Shown) Covered |= 1 << Slot;
+            }
+        const Obj Events = Command(TEXT("desktop"), TEXT("pump"), {}, Covered);
+        if (Events->HasField(TEXT("error"))) NextWayland = Elapsed + 3.;
+        for (const auto& Event : Array(Events, TEXT("opened")))
+        {
+            const Obj ChildWindow = Event->AsObject();
+            const FString Token = Str(ChildWindow, TEXT("token"));
+            if (!Launcher || Token.IsEmpty() || Launcher->Bound(*this, Token) >= 0) continue;
+            const int Parent = Launcher->Bound(*this, Str(ChildWindow, TEXT("opener")));
+            if (Parent < 0 || Focused != Parent || AwaitingDesk >= 0 || !FLauncher::FindSlot(*this))
+            {
+                Toast(TEXT("A new app window is available in F8."));
+                continue;
+            }
+            // New toplevels (including dialogs) belong to the same Linux
+            // process. Show one only when its opener owns the active seat.
+            const int ChildSlot = DeskSlot;
+            ScreenAction(TEXT("bind"), Token);
+            if (BoundSlots.Contains(ChildSlot))
+            {
+                Open(TEXT("Desktop"));
+                DeskSlot = AwaitingDesk = ChildSlot;
+            }
+        }
+    }
     if (LaunchSlot >= 0 && (DeskSlot != LaunchSlot || Panel != TEXT("Desktop") || Focused >= 0))
     {
         Command(TEXT("desktop"), TEXT("cancel_launch"));
@@ -308,7 +370,7 @@ void FIsland::PollScreens()
         }
     }
     if (Elapsed < NextDesk) return;
-    NextDesk = Elapsed + (LaunchSlot >= 0 || Focused >= 0 ? .084 : .35);
+    NextDesk = Elapsed + (AwaitingDesk >= 0 && Wayland ? .022 : LaunchSlot >= 0 || Focused >= 0 ? .084 : .35);
     ResizeWindows();
     if (LaunchSlot >= 0)
     {
@@ -326,6 +388,11 @@ void FIsland::PollScreens()
         }
     }
     const Obj Info = Command(TEXT("desktop"), TEXT("info"));
+    if (Wayland && Info->HasField(TEXT("error")))
+    {
+        NextDesk = Elapsed + 3.;
+        return;
+    }
     for (const auto& V : Array(Info, TEXT("monitors")))
     {
         const Obj Monitor = V->AsObject();
@@ -334,17 +401,27 @@ void FIsland::PollScreens()
         if (!BoundSlots.Contains(Slot)) continue;
         auto& View = ScreenViews.FindOrAdd(Slot);
         View.Info = Monitor;
+        if (Wayland && Flag(Monitor, TEXT("minimized")) && PaneManager && PaneManager->Panels.Contains(Slot) &&
+            !PaneManager->Panels[Slot].Hidden)
+        {
+            WindowAction(FString::Printf(TEXT("min:%d"), Slot));
+            continue;
+        }
         if (Slot == Focused && View.Active && int(Num(Info, TEXT("active"), -1)) != Focused) View.ResetInput();
         if (View.ResizePending && Elapsed >= View.Deadline) View.ResizePending = false;
-        if (Slot == Focused && View.Resume && (!FApp::HasFocus() || Elapsed >= View.Deadline)) View.Resume = false;
-        if (Slot == Focused && View.Resume && !View.ResizePending && Status == TEXT("live"))
+        if (!Wayland && Slot == Focused && View.Resume && (!FApp::HasFocus() || Elapsed >= View.Deadline))
+            View.Resume = false;
+        if (Slot == Focused && View.Resume && !View.ResizePending && Status == TEXT("live") && FApp::HasFocus() &&
+            (!Wayland || (PaneManager && PaneManager->Front == Slot && PaneManager->Here(Slot))))
         {
             View.Resume = false;
             const Obj Reply = Command(TEXT("desktop"), TEXT("focus"), {}, Slot);
             View.Active = int(Num(Reply, TEXT("active"), -1)) == Slot;
             DeskPoint = FIntPoint(-1, -1);
         }
-        if (Slot == AwaitingDesk && Status == TEXT("live") && Frames.FindRef(Slot) && FApp::HasFocus())
+        // Present a mapped Wayland surface immediately. Its input seat
+        // still waits for the game window to receive foreground focus.
+        if (Slot == AwaitingDesk && Status == TEXT("live") && Frames.FindRef(Slot) && (Wayland || FApp::HasFocus()))
         {
             AwaitingDesk = -1;
             if (LauncherVR)
@@ -361,6 +438,20 @@ void FIsland::PollScreens()
     }
 }
 
+static int DesktopCodeForKey(const FKey& Key, int& Printable)
+{
+    const uint32 *VK = nullptr, *Character = nullptr;
+    FInputKeyManager::Get().GetCodesFromKey(Key, VK, Character);
+    Printable = Character ? int(*Character) : 0;
+#if PLATFORM_LINUX
+    return LinuxKeys::VirtualKey(Key, Printable);
+#else
+    // Windows registers A-Z and the number row as printable characters
+    // without a virtual-key entry. A VK-only filter silently loses typing.
+    return VK ? int(*VK) : LinuxKeys::VirtualKey(Key, Printable);
+#endif
+}
+
 static int CharacterForKey(int VirtualKey, int Default, bool Shift)
 {
 #if PLATFORM_WINDOWS
@@ -373,6 +464,8 @@ static int CharacterForKey(int VirtualKey, int Default, bool Shift)
     const int Count =
         ToUnicodeEx(VirtualKey, MapVirtualKeyExW(VirtualKey, MAPVK_VK_TO_VSC, Layout), State, Characters, 4, 4, Layout);
     return Count == 1 ? int(Characters[0]) : 0;
+#elif PLATFORM_LINUX
+    return LinuxKeys::Character(VirtualKey, Shift, FSlateApplication::Get().GetModifierKeys().AreCapsLocked());
 #else
     return Default;
 #endif
@@ -384,10 +477,11 @@ void FIsland::DesktopInput()
     if (!FApp::HasFocus())
     {
         if (PaneManager) PaneManager->Capture = {};
-        if (auto* View = ScreenViews.Find(Focused); View && (View->Active || View->Resume))
+        if (auto* View = ScreenViews.Find(Focused); View && (View->Active || (!Wayland && View->Resume)))
         {
             if (!Testing) Command(TEXT("desktop"), TEXT("blur"));
             View->ResetInput();
+            View->Resume = Wayland;
             DeskPoint = FIntPoint(-1, -1);
             LastDeskClick = -1.;
         }
@@ -416,8 +510,8 @@ void FIsland::DesktopInput()
     const bool Ctrl = Down(EKeys::LeftControl) || Down(EKeys::RightControl);
     const bool Alt = Down(EKeys::LeftAlt) || Down(EKeys::RightAlt);
     float X = 0.f, Y = 0.f;
-    const bool Pointing = PC->GetMousePosition(X, Y);
-    if (Pointing) Mouse = Point(X, Y);
+    const bool Pointing = WaylandTest || PC->GetMousePosition(X, Y);
+    if (Pointing && !WaylandTest) Mouse = Point(X, Y);
     FIntPoint Pixel(-1, -1);
     if (SpatialFocus != Focused && FlatInput({double(W), double(H)}, Pixel, Pointing)) return;
     // A press may have switched the keyboard seat. Read the active slot
@@ -484,6 +578,22 @@ void FIsland::DesktopInput()
     if (OnScreen && Press(EKeys::MouseScrollUp)) Send(Shift ? 6 : 4);
     if (OnScreen && Press(EKeys::MouseScrollDown)) Send(Shift ? 7 : 5);
 
+    if (Wayland)
+    {
+        // wl_keyboard needs physical modifier transitions. Modifier flags
+        // on a printable key alone don't produce a capital or a shortcut.
+        auto Modifier = [&](int Code, bool Held) {
+            if (Held == View.Keys.Contains(Code)) return;
+            if (Held)
+                View.Keys.Add(Code);
+            else
+                View.Keys.Remove(Code);
+            Command(TEXT("key"), {}, {}, Focused, Rows({Code, 0, int(Held), 0}));
+        };
+        Modifier(16, Shift);
+        Modifier(17, Ctrl);
+        Modifier(18, Alt);
+    }
     if (DesktopKeys.IsEmpty())
     {
         TArray<FKey> All;
@@ -493,9 +603,9 @@ void FIsland::DesktopInput()
             if (Key.IsGamepadKey() || Key.IsMouseButton() || Key.IsModifierKey() || Key == EKeys::Escape ||
                 Key == EKeys::F8 || Key == EKeys::F9)
                 continue;
-            const uint32 *VK = nullptr, *Character = nullptr;
-            FInputKeyManager::Get().GetCodesFromKey(Key, VK, Character);
-            if (VK && *VK > 0 && *VK <= 254) DesktopKeys.Add(Key);
+            int Printable;
+            const int Code = DesktopCodeForKey(Key, Printable);
+            if (Code > 0 && Code <= 254) DesktopKeys.Add(Key);
         }
     }
     const int Modifiers = int(Shift) + 2 * int(Ctrl) + 4 * int(Alt);
@@ -503,15 +613,14 @@ void FIsland::DesktopInput()
     {
         const bool DownNow = Press(Key), Released = Up(Key);
         if (!DownNow && !Released) continue;
-        const uint32 *VK = nullptr, *Character = nullptr;
-        FInputKeyManager::Get().GetCodesFromKey(Key, VK, Character);
-        if (!VK) continue;
-        const int Code = int(*VK);
+        int Printable;
+        const int Code = DesktopCodeForKey(Key, Printable);
+        if (!Code) continue;
         if (DownNow)
         {
             if (Alt && (Key == EKeys::Tab || Key == EKeys::F4)) continue;
             View.Keys.Add(Code);
-            const int Unicode = CharacterForKey(Code, Character ? int(*Character) : 0, Shift);
+            const int Unicode = CharacterForKey(Code, Printable, Shift);
             Command(TEXT("key"), {}, {}, Focused, Rows({Code, Unicode, 1, Modifiers}));
         }
         if (Released && View.Keys.Remove(Code)) Command(TEXT("key"), {}, {}, Focused, Rows({Code, 0, 0, Modifiers}));

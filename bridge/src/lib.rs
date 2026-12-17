@@ -10,14 +10,13 @@ mod display;
 mod downloads;
 mod drawer;
 mod files;
-#[cfg(windows)]
 mod handoff;
 mod jobs;
 mod layout;
 mod media;
 mod model;
 mod plotter;
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/presenter.rs"]
 mod presenter;
 mod printer;
@@ -47,7 +46,7 @@ mod workbench;
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
 #[cfg(target_os = "linux")]
-use linux::{display, handoff, reader, smarthome, t3, web, workbench};
+use linux::{display, reader, smarthome, t3, web, workbench};
 
 #[cfg(windows)]
 #[doc(hidden)]
@@ -55,8 +54,13 @@ pub fn run_window_host() -> Result<(), String> {
     t3::run_host()
 }
 
-#[cfg(any(feature = "godot", target_os = "linux"))]
+#[cfg(feature = "godot")]
 include!("godot_api.rs");
 
-#[cfg(all(windows, not(feature = "godot")))]
+#[cfg(not(feature = "godot"))]
 mod unreal;
+
+#[cfg(target_os = "linux")]
+#[cfg(feature = "unreal")]
+#[doc(hidden)]
+pub use desktop::unreal::run as run_wayland_host;

@@ -4,8 +4,6 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "GenericPlatform/GenericWindow.h"
-#include "Widgets/SWindow.h"
 #include "UnrealClient.h"
 #include "RenderingThread.h"
 #include "RenderTimer.h"
@@ -106,15 +104,21 @@ bool FIsland::Init(ABayPlayer* PlayerPawn)
                          .SetHideCursorDuringCapture(false));
     Viewport->EngineShowFlags.SetPostProcessing(false);
     Viewport->EngineShowFlags.SetTonemapper(false);
-    if (auto W = Viewport->GetWindow())
-        if (auto N = W->GetNativeWindow()) Native.Window = reinterpret_cast<int64>(N->GetOSWindowHandle());
     Measuring = FParse::Param(FCommandLine::Get(), TEXT("BayMeasure"));
     Stress = FParse::Param(FCommandLine::Get(), TEXT("BayStress"));
     Testing = Measuring || FParse::Param(FCommandLine::Get(), TEXT("BayVerify"));
-    if (Testing) FParse::Value(FCommandLine::Get(), TEXT("BayCapture="), Capture);
+    Wayland = !Testing && (PLATFORM_LINUX || !FParse::Param(FCommandLine::Get(), TEXT("WindowsApps")));
+#if !UE_BUILD_SHIPPING
+    WaylandTest = Wayland && FParse::Param(FCommandLine::Get(), TEXT("BayWaylandTest"));
+#endif
+    UE_LOG(LogTemp, Display, TEXT("Bay desktop: %s"),
+           Testing   ? TEXT("offline")
+           : Wayland ? TEXT("Wayland")
+                     : TEXT("Windows"));
+    if (Testing || WaylandTest) FParse::Value(FCommandLine::Get(), TEXT("BayCapture="), Capture);
     if (!Native.Bind())
     {
-        Error = TEXT("Build BayServices.dll first");
+        Error = TEXT("Build the BayServices library for this platform first");
         return false;
     }
     if (!LoadArt())
@@ -192,6 +196,9 @@ void FIsland::Tick(double Dt)
     }
     Poll();
     if (!BoundSlots.IsEmpty() || !Monitors.IsEmpty()) UpdateMonitors();
+#if !UE_BUILD_SHIPPING
+    if (WaylandTest) CheckWayland();
+#endif
     if (Elapsed > AutoSave + 18.)
     {
         AutoSave = Elapsed;
@@ -231,7 +238,7 @@ void FIsland::Probe(double Dt)
             const int MSAA = ReadInt(TEXT("r.MSAACount")), Percent = ReadInt(TEXT("r.ScreenPercentage"));
             UE_LOG(LogTemp, Display, TEXT("BAY VIEW quality=%d msaa=%d screen_pct=%d weather=%s light=%s"), Quality,
                    MSAA, Percent, *Weather, *Light);
-            if (MSAA != (Stress ? 8 : 4) || Percent != 100 || ReadInt(TEXT("r.VSync")) != 0 ||
+            if (MSAA != SamplesForQuality() || Percent != 100 || ReadInt(TEXT("r.VSync")) != 0 ||
                 ReadInt(TEXT("r.AntiAliasingMethod")) != 3)
             {
                 Fail(TEXT("Unexpected graphics settings for the measured walk"));

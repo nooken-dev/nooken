@@ -2,6 +2,7 @@
 #include "BayUI.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
+#include "ImageUtils.h"
 #include "Misc/Base64.h"
 
 namespace Bay
@@ -16,6 +17,18 @@ void FIsland::FLauncher::LoadIcon(FIsland& G)
         const FString Id = Mode == EPage::Windows ? Identity(Visible[I]) : Str(Visible[I], TEXT("id"));
         if (Id.IsEmpty() || Id == TEXT("none") || Id == TEXT("browser") || Id == TEXT("web") || Pictures.Contains(Id))
             continue;
+        if (G.Wayland)
+        {
+            // Linux returns a small, normalized PNG in the catalog response.
+            // Decode one visible icon per frame without another WSL round trip.
+            const FString* Encoded = IconData.Find(Id);
+            if (!Encoded) continue;
+            TArray<uint8> Png;
+            UTexture2D* Icon = FBase64::Decode(*Encoded, Png) ? FImageUtils::ImportBufferAsTexture2D(Png) : nullptr;
+            if (Icon) G.Owner->Resources.Add(Icon);
+            Pictures.Add(Id, Icon);
+            return;
+        }
         const Obj Result = G.Command(TEXT("desktop"), TEXT("catalog_icon"), Id);
         if (Flag(Result, TEXT("pending")))
         {
@@ -52,12 +65,14 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
     const bool Browser = Mode == EPage::Browser;
     const bool IsDefault = Mode == EPage::Defaults;
     const bool Picking = IsWindows || Mode == EPage::Apps;
-    const bool Launching = G.LaunchSlot >= 0;
+    const bool Launching = G.LaunchSlot >= 0 || (G.Wayland && G.AwaitingDesk >= 0 && !Opening.IsEmpty());
+    const bool LinuxApps = G.Wayland && Mode == EPage::Apps;
     const bool Choosing = IsWindows && !Match.IsEmpty();
     const bool Connected = G.BoundSlots.Contains(G.DeskSlot);
     // Fit smaller catalogs without moving the search box as the player types.
-    const double Unused =
-        Mode == EPage::Apps && !Apps.IsEmpty() ? (4 - FMath::Clamp((Apps.Num() + 3) / 4, 2, 4)) * 105. : 0.;
+    const double Unused = !G.Wayland && Mode == EPage::Apps && !Apps.IsEmpty()
+                              ? (4 - FMath::Clamp((Apps.Num() + 3) / 4, 2, 4)) * 105.
+                              : 0.;
     const double Width = 894., HeightPx = Browser ? 415. : IsDefault ? 543. : 802. - Unused;
     const double Left = (D.W - Width) * .5, Top = (D.H - HeightPx) * .5;
     const double X = Left + 26., Y = Top + 23., Span = Width - 52.;
@@ -73,10 +88,10 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
                          : IsWindows ? TEXT("Open windows")
                                      : TEXT("All apps");
     D.Label(Head, X + 68, Y + 14, 29, Dark, false, 321);
-    const FString Desk =
-        Computer.IsEmpty() ? Str(Child(G.Projects, G.Corner), TEXT("name"), TEXT("Workspace")) : G.Title(Computer);
+    const FString Desk = Str(Child(G.Projects, G.LauncherOwner()), TEXT("name"), G.Title(Computer));
     const FString Subtitle = IsDefault      ? TEXT("Choose what opens when you use this computer")
                              : G.LauncherVR ? TEXT("Connect a screen to your visor")
+                             : G.Wayland    ? Desk + TEXT("   /   Linux")
                              : Browser      ? TEXT("On your PC or in Puffin Bay")
                              : Choosing     ? TEXT("Choose a window or open a new one")
                                             : Desk + FString::Printf(TEXT("   /   Monitor %d"), G.DeskSlot + 1);
@@ -101,7 +116,7 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
     {
         D.Key(TEXT("All apps"), TEXT("launcher:apps"), X, Y + 73, 113, 45, !IsWindows);
         D.Key(TEXT("Windows"), TEXT("launcher:windows"), X + 122, Y + 73, 132, 45, IsWindows);
-        const bool CanManage = !Computer.IsEmpty();
+        const bool CanManage = G.KindOf(Computer) == TEXT("computer");
         const double SearchX = X + 271, SearchW = Span - 271 - (CanManage ? 109. : 55.);
         const bool Hot = D.Hit(SearchX, Y + 73, SearchW - (Filter.IsEmpty() ? 0 : 42), 45, TEXT("launcher:find"));
         D.Box(SearchX, Y + 73, SearchW, 45, Hot ? Mint : White, 16);
@@ -124,16 +139,16 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
         else
             D.Badge(Art, IX, IY, Size);
     };
-    const FString SelectedDefault = IsDefault ? DefaultFor(G.Item(Computer)) : FString();
+    const FString SelectedDefault = IsDefault ? DefaultFor(G.Item(Computer), G.Wayland) : FString();
     for (int I = Start; I < FMath::Min(Start + PerPage, Count); ++I)
     {
         const Obj Data = Visible[I];
         const int Index = I - Start;
         const FString Id = IsWindows ? Identity(Data) : Str(Data, TEXT("id"));
-        const double W = IsWindows ? Span : (Span - (Columns() - 1) * 12.) / Columns();
+        const int Cols = Browser ? FMath::Clamp(Count, 1, 3) : Columns();
+        const double W = IsWindows ? Span : (Span - (Cols - 1) * 12.) / Cols;
         const double H = IsWindows ? 53. : Browser ? 145. : 95.;
-        const double A = X + (Index % Columns()) * (W + 12.),
-                     B = GridY + (Index / Columns()) * (H + (IsWindows ? 7. : 10.));
+        const double A = X + (Index % Cols) * (W + 12.), B = GridY + (Index / Cols) * (H + (IsWindows ? 7. : 10.));
         const bool Hot = D.Hit(A, B, W, H, TEXT("launcher:") + CommandFor(Data));
         const bool Active = I == Cursor;
         const bool Pinned = IsDefault && Id == SelectedDefault;
@@ -146,7 +161,10 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
             FString Caption = Str(Data, TEXT("title")).Replace(TEXT("\n"), TEXT(" ")).Replace(TEXT("\r"), TEXT(" "));
             if (Caption.Len() > 66) Caption = Caption.Left(63) + TEXT("...");
             D.Label(Caption, A + 66, B + 16, 17, Ink, false, W - 250.);
-            const FString Exe = Str(Data, TEXT("exe"));
+            const FString ComputerId = Str(Data, TEXT("computer"));
+            const FString Exe = G.Wayland ? DisplayName(Id) + TEXT("   /   ") +
+                                                Str(Child(G.Projects, ComputerId), TEXT("name"), G.Title(ComputerId))
+                                          : Str(Data, TEXT("exe"));
             const FString Detail = Flag(Data, TEXT("minimized"))
                                        ? Exe + TEXT("   /   Minimized")
                                        : Exe + FString::Printf(TEXT("   /   %d x %d"), int(Num(Data, TEXT("width"))),
@@ -219,6 +237,23 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
     {
         const double Row = Top + HeightPx - 132.;
         D.Box(X, Row - 12, Span, 2, Fog);
+        if (LinuxApps)
+        {
+            const FString Preferred = BrowserFor(G, G.LauncherOwner());
+            D.Label(TEXT("Open links on this computer with"), X + 2, Row + 25, 18, Dark, false, 440);
+            for (int I = 0; I < Browsers.Num(); ++I)
+            {
+                const FString Id = Str(Browsers[I], TEXT("id"));
+                D.Key(DisplayName(Id), TEXT("launcher:prefer:") + Id, X + Span - (Browsers.Num() - I) * 191 + 8,
+                      Row + 4, 183, 42, Id == Preferred);
+            }
+            D.Label(NewWindow ? TEXT("Choose an app to open a separate window.")
+                              : TEXT("Choose an app to open it or resume its last window on this computer."),
+                    X + 3, Row + 83, 16, Soft, false, 634, false);
+            if (!G.BoundSlots.IsEmpty())
+                D.Key(TEXT("Workspace"), TEXT("launcher:workspace"), X + Span - 179, Row + 61, 179, 42);
+            return;
+        }
         D.Label(TEXT("Monitors"), X + 2, Row + 25, 18, Dark);
         for (int Slot = 0; Slot < 10; ++Slot)
         {
@@ -235,8 +270,8 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
             const auto* View = G.ScreenViews.Find(G.DeskSlot);
             const FString Caption = View ? Str(View->Info, TEXT("title"), TEXT("Connected")) : TEXT("Connected");
             D.Label(Caption.Left(36), X + 3, Row + 83, 16, Dark, false, 324);
-            D.Key(TEXT("Resume"), TEXT("launcher:resume"), X + 337, Row + 61, 115, 42, true);
-            D.Key(TEXT("On PC"), TEXT("launcher:pc"), X + 461, Row + 61, 94, 42);
+            D.Key(TEXT("Resume"), TEXT("launcher:resume"), X + 337, Row + 61, G.Wayland ? 218 : 115, 42, true);
+            if (!G.Wayland) D.Key(TEXT("On PC"), TEXT("launcher:pc"), X + 461, Row + 61, 94, 42);
             D.Key(TEXT("Visor"), TEXT("launcher:visor"), X + 564, Row + 61, 103, 42);
             D.Key(TEXT("Disconnect"), TEXT("launcher:disconnect"), X + 676, Row + 61, 166, 42);
         }
@@ -256,7 +291,7 @@ void FIsland::FLauncher::Draw(FIsland& G, Painter& D)
 bool FIsland::DrawLauncher(UCanvas* Canvas)
 {
     if (Panel != TEXT("Desktop") || Focused >= 0) return false;
-    if (!Launcher) Launcher = MakeShared<FLauncher>();
+    if (!Launcher) Launcher = MakeShared<FLauncher>(Wayland);
     if (!Launcher->Indexed) Launcher->Refresh(*this);
     Launcher->LoadIcon(*this);
     Painter D(*this, Canvas);

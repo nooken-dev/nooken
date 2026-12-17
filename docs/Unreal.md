@@ -1,10 +1,39 @@
 # Puffin Bay in Unreal Engine 5.9
 
-The [Windows launcher](../Unreal.cmd) starts the Unreal version. It uses the most recent verified Development package on this machine when available. The [original game](../Play.cmd) remains available.
+The [Windows launcher](../Unreal.cmd) runs the Win64 Unreal renderer with Linux apps on the private Wayland compositor in the PuffinBay WSL2 distribution. It prefers the most recent verified Development package. Use `-WindowsApps` to select Windows capture explicitly. The [native Linux launcher](../UnrealWayland.cmd) requires a separate Linux Unreal Engine installation. The [original game](../Play.cmd) remains available.
+
+## Run with Wayland
+
+The Unreal clients use the same [wlroots compositor](../linux/compositor/README.md), [app registry](../linux/bridge/src/desktop/registry.rs) and [session profiles](../linux/bridge/src/session.rs) as the Linux Godot game. Each launched app gets a private display. The game receives the app's submitted buffers, dispatches input to its Wayland seat and handles new top-level windows. Save documents before quitting. Exiting the game disconnects the session.
+
+Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.17, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. From Windows, these commands prepare and launch the Windows renderer with a Linux desktop.
+
+```powershell
+.\Unreal.cmd -SetupWayland
+.\Unreal.cmd
+```
+
+The setup tool sends a tar stream of tracked game sources and assets into `~/.cache/puffin/unreal/source` on ext4. It preserves the existing Linux checkout, saves and local Linux build directories. The Windows renderer loads its own cooked Windows assets. Its private stdin/stdout connection to WSL sends changed BGRA rectangles and full buffers after a resize or rebind. There is no TCP listener or Windows window capture for Linux apps. The two renderers use separate island profiles.
+
+The native Linux renderer is experimental. The WSL compositor and Linux shared library have been tested with live clients. The end-to-end Unreal tests so far used the Windows renderer.
+
+Extract Epic's `Linux_Unreal_Engine_5.9.0.zip` into `~/.local/opt/UnrealEngine-5.9.0` in WSL, or set `UE_5_9_ROOT` in the Linux shell. Fab and Bridge are optional. The directory must contain `Engine/Binaries/Linux/UnrealEditor`. The following commands import assets with Linux Godot, build the Rust shared library, compile the Unreal module inside WSL and run the game. The Linux renderer receives buffers directly from wlroots in the same process.
+
+```powershell
+.\UnrealWayland.cmd --setup
+.\UnrealWayland.cmd --build
+.\UnrealWayland.cmd --verify
+.\UnrealWayland.cmd --test-wayland
+.\UnrealWayland.cmd
+```
+
+Run `--setup` and `--build` again after changing tracked sources. Use `--package` to cook a Linux Development package. The launcher uses the latest local package when it is newer than the editor module. To force the editor game, use `--editor`. The [Linux script](../unreal/RunLinux.sh) selects Vulkan SM5 and the project's private Dozen driver when available on WSLg. Dozen supports 1× and 4× MSAA here, so Light and Balanced use 1×, and High and Ultra use 4×. Linux saves live under `$XDG_DATA_HOME/puffin-bay/island-unreal` or `~/.local/share/puffin-bay/island-unreal` by default.
+
+To test the Linux library alone after setup, run `python3 ~/.cache/puffin/unreal/source/linux/bridge/test_unreal.py` in the distribution. It checks two private app sockets, input, full and partial frames, resize, suspension, resume and teardown with temporary user data.
 
 ## Choose your island before first play
 
-A normal launch creates a fresh island in `%APPDATA%\GameOS\Puffin Bay Unreal`. Verification and benchmarks always create a separate temporary profile under the game's `Saved\QA` directory.
+The Windows renderer saves its island in `%APPDATA%\GameOS\Puffin Bay Unreal`. Verification and benchmarks create a separate profile under the game's `Saved/QA` directory.
 
 To start from your existing Windows island, close both games and run the following **before starting the Unreal version for the first time**.
 
@@ -59,11 +88,11 @@ On a Ryzen 9 9950X3D with all 32 logical processors available, the launcher star
 
 ## Open apps and arrange windows
 
-Press **F8** on the island or use the grid button beside the camera. Type to filter the app library. Choose **Open or resume** or **New window** before selecting an app. The **Windows** tab lets you attach a running window by its title. If several windows match, select the one you want. The launcher can discover traditional Windows programs through local, argument-free Start Menu shortcuts. Programs that reuse a single instance may require selection from the Windows tab.
+Press **F8** on the island or use the grid button beside the camera. Type to filter the app library. **Open or resume** returns to an app on this computer. **New window** asks for a separate instance. The **Windows** tab reconnects running windows from the private Linux session. In `-WindowsApps` mode it lists Windows applications, and the launcher discovers traditional programs through argument-free Start Menu shortcuts.
 
-**Tab** opens the phone. Its second row opens T3 Code, the PC browser picker and WeChat. Browser and Code use the island’s project tools. Use the computer at a desk to open its own menu, assign a work corner or change its startup app. Inspect the computer with **F** to change a saved startup choice.
+**Tab** opens the phone. It offers Linux app shortcuts when using Wayland. Use the computer at a desk to open its own menu, assign a work corner or change its startup app. Inspect the computer with **F** to change a saved startup choice.
 
-Drag a title bar to move a floating window or swap tiles. Drag between tiles to adjust a split. Double-click a title to maximize or restore. In the dock, select a window to bring it forward or click its active icon to minimize it. The title bar’s **×** disconnects the window and leaves the Windows app running. Clicking and typing inside a connected window controls the real application.
+Drag a title bar to move a floating window or swap tiles. Drag between tiles to adjust a split. Double-click a title to maximize or restore. In the dock, select a window to bring it forward or click its active icon to minimize it. On Wayland, **×** asks the client to close, so an app with unsaved changes can open its confirmation dialog. In Windows capture mode it disconnects the window and leaves the application running. The game must have foreground focus to forward input.
 
 | While working at a desktop | Shortcut |
 | --- | --- |
@@ -75,7 +104,7 @@ Drag a title bar to move a floating window or swap tiles. Drag between tiles to 
 | Switch workspace, move the active pane | Ctrl+Left Alt+1–0, add Shift to move |
 | Cycle panes | Ctrl+Left Alt+[ or ] |
 | Fullscreen, quiet mode, shortcuts | Ctrl+Left Alt+F, P or / |
-| Disconnect a window | Ctrl+Left Alt+W |
+| Close a Linux window or detach a Windows window | Ctrl+Left Alt+W |
 | Dismiss an overlay, leave fullscreen or return to the island | Esc |
 
 The desktop remembers layout preferences per computer. Live connections last for the session. Wear the headset with **V** to place screens around the island. **H** opens the watch, which can also be worn for a live view of system activity.
@@ -84,7 +113,16 @@ The desktop remembers layout preferences per computer. Live connections last for
 
 The [island checks](../unreal/Source/PuffinBay/BayChecks.cpp) run in the Unreal renderer with fresh saves. They check catalogue models, shoreline, collision, invalid placements, pockets, storage, archive, undo, redo, room travel, save revisions, camera, audio decoding, quick slots, lamps and the menu sequence. Builder checks cover furnished houses, sets, layouts, wall pieces and tile strokes. Studio checks cover patterns, clothing and PNG exports.
 
-[Workspace checks](../unreal/Source/PuffinBay/BayWorkspaceChecks.cpp) exercise managed files, spreadsheet changes, version recovery, offline tabs, simulated Pip questions, OBJ previews and miniatures, storage routing, the file tray, ZIP round trips and photo printing. Unreal checks use synthetic windows for title bars, tiling, focus, the dock and keyboard navigation. An opt-in Windows test starts two isolated processes and checks capture, resizing, input isolation, and restoration of both windows on disconnect.
+[Workspace checks](../unreal/Source/PuffinBay/BayWorkspaceChecks.cpp) exercise managed files, spreadsheet changes, version recovery, browser state, simulated Pip questions, OBJ previews and miniatures, storage routing, the file tray, ZIP round trips and photo printing. The offline tests include synthetic panes. The [Wayland test](../unreal/Source/PuffinBay/BayWaylandTest.cpp) sends controller events into the live Unreal launcher, clicks real Linux applications, checks rendered text in a screenshot, exercises the title bar and dock, and returns to an unsaved document from the headset. It uses temporary client profiles. The offscreen run uses Unreal benchmark mode for viewport focus and does not move the host pointer. Run these checks against the Windows Development package after building it.
+
+```powershell
+$stamp = Get-Content .\unreal\Saved\VerifiedWindows.txt -First 1
+$game = ".\unreal\Saved\Runs\$stamp\Package\Windows\PuffinBay.exe"
+.\Unreal.cmd -TestWayland -PackagedGame $game
+.\unreal\Tools\TestWindowHandle.ps1 -PackagedGame $game
+```
+
+The HWND check uses an unissued selection token to exercise the real Windows ownership guard without enumerating personal windows. A separate opt-in Windows test starts two isolated processes and checks capture, resizing, input isolation and restoration on disconnect.
 
 ```powershell
 cargo test --manifest-path bridge/Cargo.toml --lib --no-default-features --locked two_window_launch -- --ignored
@@ -92,7 +130,7 @@ cargo test --manifest-path bridge/Cargo.toml --lib --no-default-features --locke
 
 Media verification checks a silent movie frame, GPU upload, pause and release. To review the rendered menus, pass `-BayGallery` alongside `-BayVerify` and `-BayCapture="<absolute path to a PNG>"` to the Development executable. Use `-BayPanel=Windows` to render a three-pane desktop with sample images at the end. The test writes one PNG per menu beside the requested capture and checks that the main buttons receive clicks at their centers.
 
-This is a Windows port. The Linux Wayland desktop and the island MCP tool interface remain in the original game. The two versions differ in some advanced browser and editor layouts, picture-in-picture, Pip and board controls, table selections, playlist editing and decorative animation. Windows capture currently moves frames through CPU memory. Third-party app compatibility, logged-in browsing, external agent sessions, audio output, hardware control and the full set of desktop workflows have not been verified here. Automated checks do not contact personal accounts or control real devices.
+The island MCP interface remains in the original game. Some browser and editor layouts, picture-in-picture, Pip and board controls, table selections, playlist editing and decorative animation still differ. WebView2, Windows file drag-out and Windows credential-store integration are platform-specific. Linux apps use their own dialogs. The test suite does not cover every installed app, logged-in accounts, external agents, audio output or hardware control.
 
 ## Performance
 

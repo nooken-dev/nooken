@@ -132,6 +132,7 @@ bool FIsland::VerifyWorkspace()
     TableId.Reset();
     Open(TEXT(""));
 
+#if PLATFORM_WINDOWS
     BrowserPrefs = Json();
     BrowserState = Command(TEXT("web"), TEXT("workspace_local"), Corner);
     if (Str(BrowserState, TEXT("profile")) != Corner) return false;
@@ -147,6 +148,14 @@ bool FIsland::VerifyWorkspace()
     BrowserPrefs.Reset();
     BrowserState.Reset();
     WebDirty = false;
+#else
+    // Linux browsers have a Wayland surface in place of a WebView2 tab set.
+    // A boot-time WebView status query must leave that client untouched.
+    const Obj WebStatus = Command(TEXT("web"), TEXT("status"));
+    if (WebStatus->HasField(TEXT("error")) || Flag(WebStatus, TEXT("available")) ||
+        !Array(WebStatus, TEXT("tabs")).IsEmpty())
+        return false;
+#endif
 
     constexpr int TestTicket = 777;
     const Obj Question =
@@ -253,7 +262,7 @@ bool FIsland::VerifyWorkspace()
         if (!Before.Contains(K)) Cleanup->SetStringField(K, TEXT("Pockets"));
     if (!Commit(Json({{TEXT("shelve"), Cleanup}}), false) || Inside(TEXT("bag")).Num() != Before.Num()) return false;
     UE_LOG(LogTemp, Display,
-           TEXT("BAY WORKSPACE passed: file delivery, spreadsheet, versions, offline tabs, Pip questions, OBJ, "
+           TEXT("BAY WORKSPACE passed: file delivery, spreadsheet, versions, browser status, Pip questions, OBJ, "
                 "miniature hand/shelf/table, sorter, tray, ZIP, plotter"));
     return true;
 }

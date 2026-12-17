@@ -62,6 +62,16 @@ struct FIsland
     TArray<TPair<Obj, Obj>> Undo, Redo;
     int NextPoint = 0;
     bool Waiting = false, Ready = false, Testing = false, Stress = false, Measuring = false;
+    bool Wayland = false, WaylandTest = false;
+    struct FWaylandProbe;
+    TSharedPtr<FWaylandProbe> WaylandProbe;
+    void CheckWayland();
+    int SamplesForQuality() const
+    {
+        // WSL's Dozen driver advertises only 1x and 4x for color and depth.
+        if (PLATFORM_LINUX && FParse::Param(FCommandLine::Get(), TEXT("BayDozen"))) return Quality < 2 ? 1 : 4;
+        return 1 << Quality;
+    }
     bool Opened = false, Stats = false, Vsync = true;
     TMap<FString, Prop> Props;
     TMap<FString, USceneComponent*> Layers;
@@ -211,6 +221,7 @@ struct FIsland
     };
     TMap<int, FScreenView> ScreenViews;
     int AwaitingDesk = -1;
+    double NextWayland = 0.;
     struct FLauncher;
     TSharedPtr<FLauncher> Launcher;
     bool LauncherVR = false;

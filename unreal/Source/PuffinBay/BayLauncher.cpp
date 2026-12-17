@@ -1,4 +1,6 @@
 #include "BayLauncher.h"
+#include "BayTiles.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 
@@ -18,12 +20,37 @@ constexpr FProgram Programs[] = {{TEXT("t3"), TEXT("T3 Code"), TEXT("t3 code.exe
                                  {TEXT("explorer"), TEXT("File Explorer"), TEXT("explorer.exe"), TEXT("work")},
                                  {TEXT("notepad"), TEXT("Notepad"), TEXT("notepad.exe"), TEXT("mousepad")},
                                  {TEXT("calculator"), TEXT("Calculator"), TEXT("calc.exe"), TEXT("calculator")}};
+// Keep the stable IDs and search terms from island/desktop/linux_apps.gd.
+// The Linux registry supplies installed desktop entries and optional shortcuts.
+struct FLinuxShortcut
+{
+    const TCHAR *Id, *Title, *Badge, *Terms;
+    bool Optional = false;
+};
+constexpr FLinuxShortcut LinuxShortcuts[] = {
+    {TEXT("firefox"), TEXT("Firefox"), TEXT("desktop_browser"),
+     TEXT("mozilla browser internet web tabs websites research")},
+    {TEXT("t3"), TEXT("T3 Code"), TEXT("t3"), TEXT("t3code agent coding chat conversations prompts developer")},
+    {TEXT("codex"), TEXT("Codex CLI"), TEXT("agent"), TEXT("agent coding prompt terminal chat command line")},
+    {TEXT("opencode"), TEXT("OpenCode"), TEXT("work"), TEXT("agent coding prompt terminal chat open code")},
+    {TEXT("calculator"), TEXT("Calculator"), TEXT("calculator"), TEXT("galculator calc maths")},
+    {TEXT("editor"), TEXT("Mousepad"), TEXT("mousepad"), TEXT("editor text code notes")},
+    {TEXT("terminal"), TEXT("Terminal"), TEXT("editor"), TEXT("console shell command line linux")},
+    {TEXT("animation"), TEXT("Fishbowl"), TEXT("browser"), TEXT("gtk demo")},
+    // The first eight are available during the background desktop-entry
+    // scan. Append optional rows so the app under the cursor cannot change.
+    {TEXT("chrome"), TEXT("Google Chrome"), TEXT("desktop_browser"),
+     TEXT("browser internet web tabs websites chromium"), true},
+    {TEXT("nautilus"), TEXT("Files"), TEXT("work"),
+     TEXT("gnome finder folders file manager explorer documents directories"), true}};
 Obj Row(const FString& Id, const FString& Name, const FString& Badge, const FString& Exe = {})
 {
     return Json({{TEXT("id"), Id}, {TEXT("name"), Name}, {TEXT("badge"), Badge}, {TEXT("exe"), Exe}});
 }
 FString ProgramId(const Obj& Data)
 {
+    const FString Kind = Str(Data, TEXT("kind"));
+    if (!Kind.IsEmpty()) return Kind;
     if (Flag(Data, TEXT("calculator"))) return TEXT("calculator");
     const FString Exe = Str(Data, TEXT("exe")).ToLower();
     if (Exe == TEXT("t3.exe") || Exe == TEXT("t3code.exe") || Exe == TEXT("t3 code (nightly).exe") ||
@@ -35,16 +62,33 @@ FString ProgramId(const Obj& Data)
         if (Exe == P.Exe) return P.Id;
     return {};
 }
-bool Matches(const Obj& Data, const FString& Filter)
+bool Matches(const Obj& Data, const TArray<FString>& Words)
 {
-    return Filter.IsEmpty() || Str(Data, TEXT("name")).Contains(Filter) || Str(Data, TEXT("exe")).Contains(Filter) ||
-           Str(Data, TEXT("title")).Contains(Filter) || Str(Data, TEXT("id")).Equals(Filter, ESearchCase::IgnoreCase);
+    for (const auto& Word : Words)
+        if (!Str(Data, TEXT("name")).Contains(Word) && !Str(Data, TEXT("exe")).Contains(Word) &&
+            !Str(Data, TEXT("title")).Contains(Word) && !Str(Data, TEXT("terms")).Contains(Word) &&
+            !Str(Data, TEXT("kind")).Contains(Word) && !Str(Data, TEXT("id")).Equals(Word, ESearchCase::IgnoreCase))
+            return false;
+    return true;
+}
+FString ProjectFolder(const FIsland& G)
+{
+    // Windows corners have no implicit Linux mount. Keep the compositor's
+    // native working directory unless this corner names a Linux project.
+    const FString Path = Str(Child(G.Projects, G.Corner), TEXT("path"));
+    return Path.StartsWith(TEXT("/")) && !Path.StartsWith(TEXT("//")) && Path != TEXT("/mnt") &&
+                   !Path.StartsWith(TEXT("/mnt/")) && !Path.Contains(TEXT("/../")) && !Path.EndsWith(TEXT("/.."))
+               ? Path
+               : FString();
 }
 } // namespace LauncherData
 
 FString FIsland::LauncherBadge(const Obj& Info) const
 {
     const FString Key = LauncherData::ProgramId(Info);
+    if (Wayland)
+        for (const auto& P : LauncherData::LinuxShortcuts)
+            if (Key == P.Id) return P.Badge;
     for (const auto& P : LauncherData::Programs)
         if (Key == P.Id) return P.Art;
     const FString Exe = Str(Info, TEXT("exe")).ToLower();
@@ -58,10 +102,15 @@ FString FIsland::LauncherOwner() const
     return Launcher && !Launcher->Computer.IsEmpty() ? Launcher->Computer : Corner;
 }
 
-FIsland::FLauncher::FLauncher()
+FIsland::FLauncher::FLauncher(bool UseWayland)
 {
     Defaults.Add(LauncherData::Row(TEXT("none"), TEXT("All apps"), TEXT("devices")));
     Defaults.Add(LauncherData::Row(TEXT("browser"), TEXT("Browser picker"), TEXT("desktop_browser")));
+    if (UseWayland)
+    {
+        LinuxCatalog({});
+        return;
+    }
     for (const auto& P : LauncherData::Programs)
     {
         const Obj Data = LauncherData::Row(P.Id, P.Title, P.Art, P.Exe);
@@ -72,13 +121,57 @@ FIsland::FLauncher::FLauncher()
     Browsers.Add(LauncherData::Row(TEXT("web"), TEXT("Island browser"), TEXT("browser")));
 }
 
-FString FIsland::FLauncher::DefaultFor(const Obj& Data)
+void FIsland::FLauncher::LinuxCatalog(const Obj& Result)
+{
+    Apps.Reset();
+    Browsers.Reset();
+    Defaults.SetNum(2);
+    IconData.Reset();
+    FileManager.Reset();
+    TMap<FString, Obj> Installed;
+    for (const auto& V : Array(Result, TEXT("apps")))
+    {
+        const Obj Data = V->AsObject();
+        const FString Kind = Str(Data, TEXT("kind"));
+        if (Kind.IsEmpty() || Str(Data, TEXT("name")).IsEmpty()) continue;
+        Installed.Add(Kind, Data);
+        if (Flag(Data, TEXT("file_manager"))) FileManager = Kind;
+        const FString Icon = Str(Data, TEXT("icon"));
+        if (!Icon.IsEmpty() && Icon.Len() <= 65536) IconData.Add(Kind, Icon);
+    }
+    for (const auto& P : LauncherData::LinuxShortcuts)
+    {
+        const Obj InstalledApp = Installed.FindRef(P.Id);
+        if (P.Optional && !InstalledApp) continue;
+        const Obj Data = LauncherData::Row(P.Id, P.Title, P.Badge);
+        Data->SetStringField(TEXT("terms"), FString(P.Terms) + TEXT(" ") + Str(InstalledApp, TEXT("terms")));
+        Defaults.Add(Data);
+        Apps.Add(Data);
+        if (FString(P.Id) == TEXT("firefox") || FString(P.Id) == TEXT("chrome")) Browsers.Add(Data);
+    }
+    for (const auto& Pair : Installed)
+    {
+        // The compositor verifies this opaque ID again before launch.
+        if (!Pair.Key.StartsWith(TEXT("xdg-")) || Pair.Key.Len() != 36) continue;
+        const Obj Data = LauncherData::Row(Pair.Key, Str(Pair.Value, TEXT("name")), TEXT("devices"));
+        Data->SetStringField(TEXT("terms"), Str(Pair.Value, TEXT("terms")));
+        Apps.Add(Data);
+    }
+}
+
+FString FIsland::FLauncher::DefaultFor(const Obj& Data, bool UseWayland)
 {
     if (Flag(Data, TEXT("open_t3"))) return TEXT("t3");
     const FString Program = Str(Data, TEXT("open_native"));
     if (Program == TEXT("browser")) return Program;
-    for (const auto& P : LauncherData::Programs)
-        if (Program == P.Id) return Program;
+    if (UseWayland)
+    {
+        for (const auto& P : LauncherData::LinuxShortcuts)
+            if (Program == P.Id) return Program;
+    }
+    else
+        for (const auto& P : LauncherData::Programs)
+            if (Program == P.Id) return Program;
     return TEXT("none");
 }
 
@@ -115,6 +208,8 @@ FString FIsland::FLauncher::Identity(const Obj& Data) const
 
 void FIsland::FLauncher::FilterRows(bool Reset)
 {
+    TArray<FString> Words;
+    Filter.ParseIntoArrayWS(Words);
     const FString FieldName = Mode == EPage::Windows ? TEXT("token") : TEXT("id");
     const FString Previous = !Reset && Visible.IsValidIndex(Cursor) ? Str(Visible[Cursor], FieldName) : FString();
     Cursor = 0;
@@ -126,7 +221,7 @@ void FIsland::FLauncher::FilterRows(bool Reset)
     for (const auto& Data : Source)
     {
         if (!Match.IsEmpty() && Identity(Data) != Match) continue;
-        if (!LauncherData::Matches(Data, Filter)) continue;
+        if (!LauncherData::Matches(Data, Words)) continue;
         if (!Previous.IsEmpty() && Str(Data, FieldName) == Previous) Cursor = Visible.Num();
         Visible.Add(Data);
     }
@@ -177,11 +272,25 @@ void FIsland::FLauncher::Refresh(FIsland& G, bool Force)
     {
         if (!Indexed || Force || (Scanning && G.Elapsed >= NextCatalog))
         {
-            const Obj Result = G.Command(TEXT("desktop"), !Indexed || Force ? TEXT("catalog") : TEXT("catalog_poll"));
+            const Obj Result =
+                G.Command(TEXT("desktop"), !Indexed || Force ? TEXT("catalog") : TEXT("catalog_poll"), Revision);
             Indexed = true;
             Scanning = Flag(Result, TEXT("pending"));
             NextCatalog = G.Elapsed + .12;
-            if (Result->HasField(TEXT("apps")))
+            if (G.Wayland && Result->HasField(TEXT("apps")))
+            {
+                Revision = FString::FromInt(int(Num(Result, TEXT("revision"))));
+                const auto Previous = MoveTemp(IconData);
+                LinuxCatalog(Result);
+                for (auto It = Pictures.CreateIterator(); It; ++It)
+                    if (Previous.FindRef(It.Key()) != IconData.FindRef(It.Key()))
+                    {
+                        if (It.Value()) G.Owner->Resources.Remove(It.Value());
+                        It.RemoveCurrent();
+                    }
+                Changed = true;
+            }
+            else if (Result->HasField(TEXT("apps")))
             {
                 Apps.Reset();
                 ByExecutable.Reset();
@@ -215,6 +324,7 @@ void FIsland::FLauncher::Refresh(FIsland& G, bool Force)
         Counts.Reset();
         for (const auto& Data : Windows)
         {
+            if (G.Wayland && Str(Data, TEXT("computer")) != G.LauncherOwner()) continue;
             const FString Id = Identity(Data);
             if (!Id.IsEmpty()) ++Counts.FindOrAdd(Id);
         }
@@ -246,7 +356,7 @@ bool FIsland::FLauncher::FindSlot(FIsland& G)
 
 void FIsland::FLauncher::Cancel(FIsland& G)
 {
-    if (!G.Testing && G.LaunchSlot >= 0) G.Command(TEXT("desktop"), TEXT("cancel_launch"));
+    if (!G.Testing && !G.Wayland && G.LaunchSlot >= 0) G.Command(TEXT("desktop"), TEXT("cancel_launch"));
     G.LaunchSlot = -1;
     G.AwaitingDesk = -1;
     Opening.Reset();
@@ -260,15 +370,107 @@ void FIsland::FLauncher::Connect(FIsland& G, const FString& Token)
     if (Slot >= 0)
     {
         G.DeskSlot = Slot;
-        G.ScreenAction(G.LauncherVR ? TEXT("spatial") : TEXT("focus"), {});
+        if (G.Wayland && !G.Frames.FindRef(Slot))
+            G.AwaitingDesk = Slot;
+        else
+            G.ScreenAction(G.LauncherVR ? TEXT("spatial") : TEXT("focus"), {});
         return;
     }
-    if (!Windows.ContainsByPredicate([&](const Obj& Data) { return Str(Data, TEXT("token")) == Token; }))
+    const auto* Source = Windows.FindByPredicate([&](const Obj& Data) { return Str(Data, TEXT("token")) == Token; });
+    if (!Source)
     {
         G.Toast(TEXT("That window has changed. Choose a window again."));
         return;
     }
+    if (G.Wayland)
+    {
+        // Re-attaching a detached app must keep its original desktop profile.
+        const FString ComputerId = Str(*Source, TEXT("computer"));
+        if (!ComputerId.IsEmpty()) Computer = ComputerId;
+    }
     if (FindSlot(G)) G.ScreenAction(TEXT("bind"), Token);
+}
+
+FString FIsland::FLauncher::BrowserFor(const FIsland& G, const FString& ComputerId)
+{
+    return Str(Child(G.Settings, TEXT("wayland_browsers")), ComputerId) == TEXT("chrome") ? TEXT("chrome")
+                                                                                          : TEXT("firefox");
+}
+
+void FIsland::FLauncher::OpenLinux(FIsland& G, const FString& AppId, bool AlwaysNew, const TArray<FString>& Sites)
+{
+    if (!G.Wayland || G.Testing) return;
+    const FString ComputerId = G.LauncherOwner();
+    FString Kind = AppId == TEXT("web") ? BrowserFor(G, ComputerId) : AppId;
+    if (Kind == TEXT("explorer") || Kind == TEXT("nautilus"))
+        Kind = FileManager.IsEmpty() ? TEXT("nautilus") : FileManager;
+    if (Kind == TEXT("notepad")) Kind = TEXT("editor");
+    const bool Fresh = AlwaysNew || !Sites.IsEmpty();
+    if (!Fresh && G.PaneManager)
+    {
+        // Open or resume targets the most recently focused matching window
+        // on this computer, including minimized windows and other pages.
+        const auto& Stack = G.PaneManager->Stack;
+        for (int I = Stack.Num() - 1; I >= 0; --I)
+        {
+            const int Slot = Stack[I];
+            const auto* View = G.ScreenViews.Find(Slot);
+            if (!View || !G.WindowBelongsTo(Slot, ComputerId) || Identity(View->Info) != Kind) continue;
+            Connect(G, Str(View->Info, TEXT("token")));
+            return;
+        }
+    }
+    bool Taken[10]{};
+    for (const auto& Window : Windows)
+    {
+        if (Identity(Window) != Kind || Str(Window, TEXT("computer")) != ComputerId) continue;
+        const int Instance = int(Num(Window, TEXT("instance"), -1));
+        if (Instance >= 0 && Instance < 10) Taken[Instance] = true;
+        if (!Fresh)
+        {
+            Connect(G, Str(Window, TEXT("token")));
+            return;
+        }
+    }
+    if (!FindSlot(G)) return;
+    int Instance = 0;
+    while (Instance < 10 && Taken[Instance])
+        ++Instance;
+    if (Instance == 10)
+    {
+        G.Toast(TEXT("Close an app before opening another window."));
+        return;
+    }
+    const Obj Request = Json({{TEXT("kind"), Kind}, {TEXT("computer"), ComputerId}, {TEXT("instance"), Instance}});
+    if (Kind == TEXT("editor") || Kind == TEXT("terminal") || Kind == TEXT("opencode") || Kind == TEXT("codex") ||
+        Kind == TEXT("nautilus"))
+    {
+        const auto Folder = LauncherData::ProjectFolder(G);
+        if (!Folder.IsEmpty()) Request->SetStringField(TEXT("folder"), Folder);
+    }
+    if (!Sites.IsEmpty())
+    {
+        Request->SetStringField(TEXT("url"), Sites[0]);
+        List Extra;
+        for (int I = 1; I < 4 && Sites.IsValidIndex(I); ++I)
+            Extra.Add(Field(Sites[I]).Value);
+        Request->SetArrayField(TEXT("extra_tabs"), Extra);
+    }
+    const Obj Result = G.Command(TEXT("desktop"), TEXT("launch"), Write(Request));
+    const FString Token = Str(Result, TEXT("token"));
+    if (Token.IsEmpty()) return;
+    // The Linux compositor allocates a token immediately. Drawing the first
+    // buffer and giving the new surface focus happen later in PollScreens.
+    const int Slot = Bound(G, Token);
+    if (Slot >= 0)
+    {
+        Connect(G, Token);
+        return;
+    }
+    Opening = DisplayName(Kind);
+    G.ScreenAction(TEXT("bind"), Token);
+    NextList = 0.;
+    G.NextDesk = 0.;
 }
 
 void FIsland::FLauncher::Choose(FIsland& G, const FString& Program, bool AlwaysNew)
@@ -279,7 +481,7 @@ void FIsland::FLauncher::Choose(FIsland& G, const FString& Program, bool AlwaysN
         Show(EPage::Browser);
         return;
     }
-    if (Program == TEXT("web"))
+    if (!G.Wayland && Program == TEXT("web"))
     {
         G.LauncherVR = false;
         if (!G.Testing) G.StartApp(TEXT("web"));
@@ -288,6 +490,11 @@ void FIsland::FLauncher::Choose(FIsland& G, const FString& Program, bool AlwaysN
     if (Program.IsEmpty() || Program == TEXT("none"))
     {
         Show(EPage::Apps);
+        return;
+    }
+    if (G.Wayland)
+    {
+        OpenLinux(G, Program, AlwaysNew);
         return;
     }
     if (!AlwaysNew)
@@ -327,7 +534,7 @@ void FIsland::FLauncher::Choose(FIsland& G, const FString& Program, bool AlwaysN
 
 void FIsland::LauncherAction(const FString& Value)
 {
-    if (!Launcher) Launcher = MakeShared<FLauncher>();
+    if (!Launcher) Launcher = MakeShared<FLauncher>(Wayland);
     FLauncher& L = *Launcher;
     using Mode = FLauncher::EPage;
     FString Op = Value, Arg;
@@ -363,7 +570,14 @@ void FIsland::LauncherAction(const FString& Value)
                                                                   : Mode::Apps);
     }
     else if (Op == TEXT("computer"))
-        L.Choose(*this, FLauncher::DefaultFor(Item(L.Computer)), false);
+        L.Choose(*this, FLauncher::DefaultFor(Item(L.Computer), Wayland), false);
+    else if (Wayland && Op == TEXT("prefer") && (Arg == TEXT("chrome") || Arg == TEXT("firefox")))
+    {
+        const auto Prefs = Copy(Child(Settings, TEXT("wayland_browsers")));
+        Prefs->SetStringField(LauncherOwner(), Arg);
+        Settings->SetObjectField(TEXT("wayland_browsers"), Prefs);
+        Save();
+    }
     else if (Op == TEXT("default"))
         L.SetDefault(*this, Arg);
     else if (Op == TEXT("open") || Op == TEXT("new"))
@@ -395,7 +609,7 @@ void FIsland::LauncherAction(const FString& Value)
         L.Cancel(*this);
         ScreenAction(TEXT("slot"), Arg);
     }
-    else if (Op == TEXT("resume") || Op == TEXT("disconnect") || Op == TEXT("pc") || Op == TEXT("visor"))
+    else if (Op == TEXT("resume") || Op == TEXT("disconnect") || (Op == TEXT("pc") && !Wayland) || Op == TEXT("visor"))
     {
         L.Cancel(*this);
         if (BoundSlots.Contains(DeskSlot) && !Testing)
@@ -430,7 +644,7 @@ void FIsland::LauncherAction(const FString& Value)
 bool FIsland::LauncherInput()
 {
     if (Panel != TEXT("Desktop") || Focused >= 0 || Entry || !PC) return false;
-    if (!Launcher) Launcher = MakeShared<FLauncher>();
+    if (!Launcher) Launcher = MakeShared<FLauncher>(Wayland);
     FLauncher& L = *Launcher;
     auto Press = [&](const FKey& Key) { return PC->WasInputKeyJustPressed(Key); };
     // Enter always acts on the row the player saw. Refreshing between the
@@ -450,6 +664,8 @@ bool FIsland::LauncherInput()
         L.Move(L.RowsPerPage());
     else if (Press(EKeys::PageUp) || Press(EKeys::MouseScrollUp))
         L.Move(-L.RowsPerPage());
+    else if (Wayland && Press(EKeys::Tab))
+        L.Move(Shift ? -1 : 1);
     else if (Press(EKeys::Left))
         L.Move(-1);
     else if (Press(EKeys::Right))
@@ -524,6 +740,29 @@ bool FIsland::VerifyLauncher()
     BoundSlots.Remove(9);
     LauncherAction(TEXT("vr"));
     Ok &= LauncherVR && L.Mode == Mode::Apps;
+    // A delayed registry response must preserve built-ins, merge their
+    // metadata once, and leave the selected desktop ID usable as-is.
+    FLauncher LinuxPicker(true);
+    const auto BeforeScan = LinuxPicker.Apps;
+    const FString AppId = TEXT("xdg-0123456789abcdef0123456789abcdef");
+    const auto EditorRow = Json({{TEXT("kind"), TEXT("editor")}, {TEXT("name"), TEXT("Mousepad")}});
+    const auto OtherRow =
+        Json({{TEXT("kind"), AppId}, {TEXT("name"), TEXT("Canvas")}, {TEXT("terms"), TEXT("paint sketch")}});
+    const auto BrowserRow = Json({{TEXT("kind"), TEXT("chrome")}, {TEXT("name"), TEXT("Google Chrome")}});
+    LinuxPicker.LinuxCatalog(Json({{TEXT("apps"), Rows({EditorRow, OtherRow, BrowserRow})}}));
+    for (int I = 0; I < BeforeScan.Num(); ++I)
+        Ok &=
+            LinuxPicker.Apps.IsValidIndex(I) && Str(LinuxPicker.Apps[I], TEXT("id")) == Str(BeforeScan[I], TEXT("id"));
+    LinuxPicker.Filter = TEXT("text editor");
+    LinuxPicker.FilterRows();
+    Ok &= LinuxPicker.Visible.Num() == 1 && LinuxPicker.CommandFor(LinuxPicker.Visible[0]) == TEXT("open:editor");
+    LinuxPicker.Filter = TEXT("sketch canvas");
+    LinuxPicker.FilterRows();
+    Ok &= LinuxPicker.Visible.Num() == 1 && LinuxPicker.CommandFor(LinuxPicker.Visible[0]) == TEXT("open:") + AppId;
+    Ok &= LinuxPicker.Identity(EditorRow) == TEXT("editor") && LinuxPicker.Browsers.Num() == 2;
+    LinuxPicker.LinuxCatalog({});
+    LinuxPicker.FilterRows();
+    Ok &= LinuxPicker.Visible.IsEmpty() && LinuxPicker.Browsers.Num() == 1;
     Open(TEXT(""));
     DeskSlot = OldSlot;
     LauncherVR = OldVR;

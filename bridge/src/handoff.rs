@@ -1,10 +1,11 @@
-//! Give an explicit selection of island files to the Windows shell. The browser
+//! Resolve an explicit selection of island files for the host. The browser
 //! page never gets IPC or a list of the player's assets. Windows negotiates the
 //! target of the user's drop or paste, just as for a drag out of File Explorer.
 use crate::files;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use windows::Win32::{
     System::{
         Com::IDataObject,
@@ -17,6 +18,7 @@ use windows::Win32::{
         SHCreateShellItemArrayFromIDLists, SHDoDragDrop,
     },
 };
+#[cfg(windows)]
 use windows::core::HSTRING;
 
 const MAX_FILES: usize = 32;
@@ -46,7 +48,9 @@ fn selection(root: &Path, raw: &str) -> Result<Vec<PathBuf>, String> {
     Ok(paths)
 }
 
+#[cfg(windows)]
 struct Apartment;
+#[cfg(windows)]
 impl Drop for Apartment {
     fn drop(&mut self) {
         // SAFETY: created only after OleInitialize succeeds, on this thread.
@@ -54,7 +58,9 @@ impl Drop for Apartment {
     }
 }
 
+#[cfg(windows)]
 struct Item(*mut ITEMIDLIST);
+#[cfg(windows)]
 impl Drop for Item {
     fn drop(&mut self) {
         // SAFETY: Item uniquely owns one non-null PIDL from ILCreateFromPathW.
@@ -62,6 +68,7 @@ impl Drop for Item {
     }
 }
 
+#[cfg(windows)]
 fn with_files<T>(
     paths: &[PathBuf],
     f: impl FnOnce(&IDataObject) -> Result<T, String>,
@@ -102,6 +109,9 @@ pub(crate) fn send(root: &Path, mode: &str, raw: &str) -> Result<Value, String> 
         };
         return Ok(json!({"path":names}));
     }
+    #[cfg(not(windows))]
+    return Err("Use Copy path or Export to save a copy on Linux.".into());
+    #[cfg(windows)]
     with_files(&paths, |files| {
         match mode {
             "copy" => {
@@ -127,7 +137,7 @@ pub(crate) fn send(root: &Path, mode: &str, raw: &str) -> Result<Value, String> 
     })
 }
 
-#[cfg(any(test, debug_assertions))]
+#[cfg(all(windows, any(test, debug_assertions)))]
 fn inspect(files: &IDataObject) -> Result<Vec<PathBuf>, String> {
     use windows::Win32::{
         System::{
@@ -159,7 +169,7 @@ fn inspect(files: &IDataObject) -> Result<Vec<PathBuf>, String> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(windows, test))]
 mod tests {
     use super::*;
     use std::fs;

@@ -78,7 +78,7 @@ impl Context {
     pub fn isolated() -> Self {
         Self::standalone()
     }
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, test, not(feature = "godot")))]
     pub fn standalone() -> Self {
         Self {
             tx: mpsc::channel().0,

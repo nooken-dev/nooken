@@ -1,4 +1,5 @@
 #include "Island.h"
+#include "BayTiles.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "UnrealClient.h"
@@ -37,7 +38,7 @@ void FIsland::Aim()
     Nearby.Reset();
     UiHover = false;
     float X = 0, Y = 0;
-    const bool HasMouse = PC->GetMousePosition(X, Y);
+    const bool HasMouse = !WaylandTest && PC->GetMousePosition(X, Y);
     if (HasMouse) Mouse = Point(X, Y);
     for (const auto& B : Buttons)
         if (B.Box.IsInside(Mouse))
@@ -354,12 +355,34 @@ void FIsland::Input(double Dt)
     }
     if (RadioInput()) return;
     if (BagInput()) return;
+    // Godot's WSL bindings use left Alt so AltGr still reaches the client.
+    if (Wayland && !Entry && (Panel.IsEmpty() || Focused >= 0) && Ctrl && Down(EKeys::LeftAlt) &&
+        !Down(EKeys::RightAlt))
+    {
+        const TCHAR* Shortcut = Shift && Press(EKeys::F)                            ? TEXT("open:nautilus")
+                                : Shift && Press(EKeys::N)                          ? TEXT("open:editor")
+                                : Shift && Press(EKeys::Q)                          ? TEXT("open:calculator")
+                                : Shift && Press(EKeys::A)                          ? TEXT("open:t3")
+                                : Shift && (Press(EKeys::B) || Press(EKeys::Enter)) ? TEXT("open:web")
+                                : Press(EKeys::Enter)                               ? TEXT("open:terminal")
+                                                                                    : nullptr;
+        if (Shortcut)
+        {
+            LauncherAction(Shortcut);
+            return;
+        }
+    }
     if (Entry.IsValid() || Focused >= 0)
     {
         if (Esc)
             Back();
         else if (Focused >= 0 && Press(EKeys::F8))
-            OpenLauncherDesk();
+        {
+            if (Wayland && Ctrl && PaneManager)
+                FocusWindow(WindowManager().Next(Shift ? -1 : 1));
+            else
+                OpenLauncherDesk();
+        }
         else if (Focused >= 0 && Press(EKeys::F9))
             Stats = !Stats;
         else if (Focused >= 0)
@@ -486,7 +509,7 @@ void FIsland::Input(double Dt)
         if (Press(EKeys::L))
         {
             Action(TEXT("app:web"));
-            if (!Entry) Ask(TEXT("address"));
+            if (!Wayland && !Entry) Ask(TEXT("address"));
             return;
         }
         if (Press(EKeys::K) && Alt)

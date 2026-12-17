@@ -335,7 +335,7 @@ void FIsland::Environment(bool ClockOnly)
             C->Set(V, ECVF_SetByCode);
     };
     Set(TEXT("r.VSync"), int(Vsync));
-    Set(TEXT("r.MSAACount"), 1 << Quality);
+    Set(TEXT("r.MSAACount"), SamplesForQuality());
     Set(TEXT("r.Shadow.MaxCSMResolution"), Quality == 0 ? 1024 : Quality == 3 ? 4096 : 2048);
     Precipitation();
 }
