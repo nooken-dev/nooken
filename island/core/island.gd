@@ -326,6 +326,23 @@ func open_desktop():
     monitors.open_desktop()
 
 func _input(event:InputEvent):
+    # A drag that started on bare ground owns its release, even over a
+    # window or the HUD. Never turn an app or inventory drag into a walk.
+    if initialized and stage.footpath.held:
+        if busy or mode or moving_view or _choosing_file() or monitors.is_focused() or work_focus.active or (feeds.nested and monitors.workspace.palette.visible):
+            stage.footpath.cancel()
+        elif event is InputEventMouseMotion:
+            if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+                if not blocks_pointer():stage.footpath.drag(event.position)
+            else:stage.footpath.release()
+            consume()
+            return
+        elif event is InputEventMouseButton:
+            if event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+                stage.footpath.release(Vector2.INF if blocks_pointer() else event.position)
+                consume()
+                return
+            if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:stage.footpath.release()
     if initialized and stage.flight.active:
         if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
             stage.flight.finish()
@@ -628,7 +645,7 @@ func _unhandled_input(event:InputEvent):
                     if hit:
                         if not carry.arm_world(hit,event.position):use_world(hit)
                     elif db.hand:open("build",{"id":db.hand,"only":true})
-                    else:stage.footpath.click(event.position)
+                    elif not moving_view:stage.footpath.press(event.position)
             _:return
         consume()
 

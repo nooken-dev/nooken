@@ -1,5 +1,5 @@
 extends Node3D
-## Optional point-and-walk. The route supplies the same input as a joystick.
+## Click to walk, or hold and draw a trail. Both steer like a joystick.
 ## Stage remains responsible for acceleration, collision, footsteps and poses.
 
 signal blocked(message: String)
@@ -8,6 +8,9 @@ const Bay := preload("res://scenery/bay.gd")
 const TARGET := preload("res://world/footpath.gdshader")
 const CLOSE := .013
 const RIPPLE := .34
+const DRAG_PIXELS := 8.
+const SPACING := .19
+const MAX_AHEAD := 384
 
 var active := false
 var target := Vector2.ZERO
@@ -23,7 +26,17 @@ var _step := 0
 var _remaining := INF
 var _stationary := 0.
 var _retries := 0
-var _pending_since := 0
+var _pending_since := -1
+var held := false
+var _drawing := false
+var _down := Vector2.ZERO
+var _mouse := Vector2.ZERO
+var _tip := Vector2.ZERO
+var _queue: Array[Vector2] = []
+var _origin := Vector2.ZERO
+var _trail := preload("res://world/walk_trail.gd").new()
+var _dirty := false
+var _marker := Vector2.INF
 var _subject := ""
 var _action := Callable()
 var _hand := ""
@@ -31,6 +44,7 @@ var _aim := Vector2.INF
 var _elapsed := 0.
 var _arrived := false
 var _cursor := MeshInstance3D.new()
+var _flat_cursor := PlaneMesh.new()
 var _ink := ShaderMaterial.new()
 var _age := 0.
 var _tail := 0.
@@ -41,9 +55,11 @@ func setup(stage) -> void:
     _db = stage.db
     _shore = _outline(stage.bay)
     _ink.shader = TARGET
+    _flat_cursor.size = Vector2.ONE * 1.02
     _cursor.material_override = _ink
     _cursor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _cursor.visible = false
+    add_child(_trail)
     add_child(_cursor)
 
 
@@ -108,8 +124,41 @@ func ground(mouse: Vector2) -> Vector2:
     return Vector2.INF
 
 
-func click(mouse: Vector2) -> bool:
-    return go(ground(mouse))
+func press(mouse: Vector2) -> void:
+    if not go(ground(mouse)): return
+    held = true
+    _down = mouse
+    _mouse = mouse
+    _tip = target
+
+
+# Only sample real pointer movement. The follow camera can slide quite far
+# under a stationary mouse, especially when the player pauses mid-stroke.
+func drag(mouse: Vector2) -> void:
+    if not held or mouse == _mouse: return
+    if not _drawing:
+        if mouse.distance_to(_down) < DRAG_PIXELS: return
+        _drawing = true
+        _dirty = true
+    _mouse = mouse
+    var at := ground(mouse)
+    if not at.is_finite() or (_db.outdoors(_area) and not _stage.bay.can_walk(at)): return
+    if not _db.native.can_stand(_area,at,_stage.RADIUS): return
+    _tip = at
+    if target.distance_squared_to(at) >= SPACING * SPACING: _append(at)
+
+
+func _append(at: Vector2) -> void:
+    if _route.size() - _step + _queue.size() >= MAX_AHEAD: return
+    _queue.append(at)
+    target = at
+
+
+func release(mouse := Vector2.INF) -> void:
+    if not held: return
+    if mouse.is_finite(): drag(mouse)
+    if _drawing and target.distance_to(_tip) > CLOSE: _append(_tip)
+    held = false
 
 
 func approaching() -> bool:
@@ -223,42 +272,84 @@ func go(at: Vector2) -> bool:
 
 
 func _request() -> void:
+    # Recheck the unwalked bends in order after an edit or a stalled step.
+    # _queue includes the leg in flight, so a replan cannot lose its goal.
+    if _drawing:
+        var remaining: Array[Vector2] = []
+        for i in range(_step, _route.size()):
+            var point := _route[i]
+            if _db.native.can_stand(_area, point, _stage.RADIUS): remaining.append(point)
+        remaining.append_array(_queue)
+        _queue = remaining
+        if not _queue:
+            _finish("No clear route to that spot.")
+            return
+        target = _queue.back()
+        _dirty = true
+    elif not approaching():
+        _queue.assign([target])
+    _origin = _db.player
+    _trail.clear()
     _route.clear()
     _arrived = false
     _step = 0
     _remaining = INF
     _stationary = 0.
     _revision = _db.revision
-    _pending_since = Time.get_ticks_msec()
+    _pending_since = -1
     _stage.velocity = Vector2.ZERO
-    var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
     if approaching():
         _aim = _position(_subject, _aim)
         if not _aim.is_finite():
             _finish("That’s no longer here.")
             return
         target = _aim
+        var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
         _db.native.request_approach(_area, _db.player, _subject, _aim, _stage.RADIUS, coast)
-    else:
-        _db.native.request_path(_area, _db.player, target, _stage.RADIUS, coast)
+        _pending_since = Time.get_ticks_msec()
     _poll()
 
 
 func _poll() -> void:
-    var result: Variant = _db.native.poll_path()
-    if result == null:
-        if Time.get_ticks_msec() - _pending_since > 3000:
+    # The native planner answers clear segments immediately. Leave blocked
+    # ones on its worker and continue walking the already validated prefix.
+    for i in 6:
+        if _pending_since < 0:
+            if not _queue: return
+            var start: Vector2 = _route[-1] if _route else _db.player
+            var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
+            _db.native.request_path(_area, start, _queue.front(), _stage.RADIUS, coast)
+            _pending_since = Time.get_ticks_msec()
+        var result: Variant = _db.native.poll_path()
+        if result == null:
+            if Time.get_ticks_msec() - _pending_since > 3000:
+                _finish("No clear route to that spot.")
+            return
+        _pending_since = -1
+        if not approaching(): _queue.pop_front()
+        if result.is_empty():
+            if _drawing and _queue: continue
+            if _drawing and _route:
+                target = _route[-1]
+                _tip = target
+                return
             _finish("No clear route to that spot.")
-        return
-    _route = result
-    if _route.is_empty():
-        _finish("No clear route to that spot.")
-    elif approaching():
-        target = _route[-1]
-        _place(target)
+            return
+        _route.append_array(result)
+        if approaching():
+            target = _route[-1]
+            _place(target)
+            return
+        _dirty = _drawing
 
 
 func _stop() -> void:
+    held = false
+    _drawing = false
+    _queue.clear()
+    _pending_since = -1
+    _dirty = false
+    _trail.clear()
     if carried:
         _stage.carried_by_builder.erase(carried)
         if _stage.nodes.has(carried):
@@ -304,6 +395,40 @@ func _turn_speed(pos: Vector2, rate: float) -> float:
     return lerpf(rate, 1.22, smoothstep(.025, 1.22, theta))
 
 
+func _follow_stroke(dt: float, pos: Vector2) -> void:
+    if _step >= 32:
+        _trail.trim(_step)
+        _origin = _route[_step-1]
+        _route = _route.slice(_step)
+        _step = 0
+        _dirty = true
+    if _dirty:
+        _trail.rebuild(_stage,_origin,_route)
+        _dirty = false
+    var pointer := _route[-1]
+    if held and not _queue and _tip.distance_to(pointer) < SPACING: pointer = _tip
+    var tip := _trail.advance(dt,pos,_step,_origin,_route,pointer)
+    if tip.distance_squared_to(_marker) > .0001:
+        _place(tip,true)
+
+
+# Slow for a tight turn or the final stop even when a close series of
+# samples separates the player from it. Straight samples are not stops.
+func _stroke_speed(pos: Vector2, rate: float, dist: float) -> float:
+    var speed := _turn_speed(pos,rate)
+    var ahead := 0.
+    var brake_distance := rate*rate/48. + rate*.066
+    for i in range(_step+1,_route.size()):
+        ahead += _route[i-1].distance_to(_route[i])
+        if dist+ahead > brake_distance: break
+        var turn := 0.
+        if i+1 < _route.size():
+            var theta := absf((_route[i]-_route[i-1]).angle_to(_route[i+1]-_route[i]))
+            turn = lerpf(rate,1.22,smoothstep(.025,1.22,theta))
+        speed = minf(speed,sqrt(turn*turn+48.*ahead))
+    return speed
+
+
 func _retry() -> void:
     if _retries < 2:
         _retries += 1
@@ -343,22 +468,31 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
                 return Vector2.ZERO
     if _revision != _db.revision:
         _request()
-    elif _route.is_empty():
+    elif _pending_since >= 0 or _queue:
         _poll()
     if _route.is_empty():
         return Vector2.ZERO
 
     var pos: Vector2 = _db.player
+    if _drawing: _follow_stroke(dt,pos)
     var rate := 5.45 if running else 2.94
     var dist := pos.distance_to(_route[_step])
     var turn := _turn_speed(pos, rate)
-    while _step + 1 < _route.size() and dist <= clampf(turn * dt * .7, .028, .085):
+    while _step + 1 < _route.size():
+        var corner := clampf(turn * dt * .7, .028, .085)
+        if _drawing: corner = clampf(turn*(dt+.015), .055, .36)
+        if dist > corner: break
         _step += 1
         _remaining = INF
+        _retries = 0
         dist = pos.distance_to(_route[_step])
         turn = _turn_speed(pos, rate)
     if dist < CLOSE:
-        if approaching():
+        if held or _queue:
+            # Caught up with the pencil. A later motion can extend the
+            # same stroke, even if the button has been down for a while.
+            _stage.velocity = Vector2.ZERO
+        elif approaching():
             _arrived = true
             _stage.velocity = Vector2.ZERO
         else:
@@ -376,15 +510,46 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
         _retry()
         return Vector2.ZERO
 
+    if _drawing: turn = _stroke_speed(pos,rate,dist)
     var brake := 12. * dt
     var limit := sqrt(brake * brake + turn * turn + 48. * dist) - brake
     var speed := minf(rate, minf(limit, dist / maxf(dt, .00001)))
-    return pos.direction_to(_route[_step]).rotated(_stage.yaw) * (speed / rate)
+    var direction := pos.direction_to(_route[_step])
+    if _drawing and _step+1 < _route.size():
+        var next := _route[_step].direction_to(_route[_step+1])
+        if direction.dot(next) > .2:
+            direction = direction.slerp(next,.38 * (1.-smoothstep(.04,.24,dist)))
+    return direction.rotated(_stage.yaw) * (speed / rate)
 
 
-# A single, small decal mesh drapes over the shore. No per-frame geometry
-# or viewport drawing. Hide it immediately when opening an app or moving.
-func _place(at: Vector2) -> void:
+# Translate the same compass over level ground. Only curved banks, steps
+# and streams need the denser mesh that drapes over the terrain.
+func _level(at: Vector2, height: float) -> bool:
+    if not _db.outdoors(_area): return true
+    for y in range(-1,2):
+        for x in range(-1,2):
+            if _stage.altitude(at + Vector2(x,y)*.51) != height: return false
+    return true
+
+
+func _place(at: Vector2, sliding := false) -> void:
+    _marker = at
+    var height: float = _stage.altitude(at)
+    if _level(at,height):
+        _cursor.position = Vector3(at.x,height+.024,at.y)
+        if _cursor.mesh != _flat_cursor: _cursor.mesh = _flat_cursor
+    else:
+        _cursor.position = Vector3.ZERO
+        _cursor.mesh = _drape(at)
+    _cursor.visible = true
+    if sliding: return
+    _age = 0.
+    _tail = 0.
+    _ink.set_shader_parameter("blocked", false)
+    _ink.set_shader_parameter("motion", Vector2.ZERO)
+
+
+func _drape(at: Vector2) -> ArrayMesh:
     const N := 10
     var mesh := ArrayMesh.new()
     var arrays := []
@@ -405,12 +570,7 @@ func _place(at: Vector2) -> void:
     arrays[Mesh.ARRAY_TEX_UV] = tex
     arrays[Mesh.ARRAY_INDEX] = triangles
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-    _cursor.mesh = mesh
-    _cursor.visible = true
-    _age = 0.
-    _tail = 0.
-    _ink.set_shader_parameter("blocked", false)
-    _ink.set_shader_parameter("motion", Vector2.ZERO)
+    return mesh
 
 
 func _animate(dt: float) -> void:
