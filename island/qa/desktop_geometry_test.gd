@@ -23,6 +23,7 @@ class Island extends Node:
     var boxes := {}
     var velocity := Vector2.ZERO
     var yaw := .0
+    var screen_view := {}
     var mode := ""
     var moving_view := false
     var interest := ""
@@ -31,7 +32,12 @@ class Island extends Node:
     var desktop
     var blocker := ""
 
+    func frame_screens(angle:float,focus:Vector3,distance:float,tilt:float):
+        var axes := Basis(Vector3.UP,angle) * Basis(Vector3.RIGHT,-deg_to_rad(tilt))
+        camera.transform = Transform3D(axes,focus + axes.z * distance)
+
     func _ready() -> void:
+        player.rotation.y = PI
         add_child(camera)
         add_child(player)
         add_child(play)
@@ -377,7 +383,7 @@ func run():
     p = point(0)
     desk.handle(button(p, true, MOUSE_BUTTON_RIGHT))
     desk.handle(motion(p + Vector2(-50, 15)))
-    desk.handle(button(p, false, MOUSE_BUTTON_RIGHT))
+    desk.handle(button(p + Vector2(-50, 15), false, MOUSE_BUTTON_RIGHT))
     check(not screen.global_basis.orthonormalized().is_equal_approx(saved.basis.orthonormalized()), "Right drag rotates a screen")
     desk.handle(key(KEY_ESCAPE))
     check(screen.global_transform.is_equal_approx(before_edit), "Cancel restores all arrangement edits")
@@ -474,27 +480,32 @@ func layout_checks():
     var axes := Basis(Vector3.UP, 2.1)
     game.camera.position = game.player.position + axes * Vector3(0, 6.73, 8.52)
     game.camera.look_at(game.player.position + axes * Vector3(0, 1.21, -.67))
-    var eye := game.camera.global_transform
+    game.player.rotation.y = .47
     var rect := root.get_visible_rect()
     var previous := screen.global_transform
     desk.focus_screen(0)
     desk.pick_window(0)
     desk.edit()
     await settled()
-    check((point(0,Vector2.ONE) - point(0,Vector2.ZERO)).y >= rect.size.y * .5,
-        "Going directly from a flat window to Arrange keeps the view readable")
+    var room := desk.lens.unproject_position(game.player.global_position + Vector3.UP*1.75).y - 150.
+    check((point(0,Vector2.ONE) - point(0,Vector2.ZERO)).y > room*.7,
+        "Arrange uses the available height between toolbar and cap")
     root.push_input(key(KEY_ESCAPE),true)
     await process_frame
     check(screen.global_transform.is_equal_approx(previous) and not screen.placed,
         "Cancel restores the unplaced screen before its first 3D conversion")
     desk.focus_screen(0)
     await tap(desk.flat._world)
-    check(game.camera.global_transform.is_equal_approx(eye) and rect.grow(-100).has_point(point(0))
+    check(rect.grow(-100).has_point(point(0))
         and absf(point(0).x - rect.get_center().x) < 2. and desk.ray_at(point(0)).get("id",-1) == 0,
-        "3D brings an old same-room screen in front of the current camera and restores picking")
-    check(screen.global_basis.z.normalized().dot(eye.basis.z) > .999, "Returned window faces the current view")
+        "3D restores picking behind the player after a camera turn")
+    var from_player := screen.global_position - game.player.global_position
+    check(from_player.dot(game.player.basis.z) > 1. and absf(from_player.dot(game.player.basis.x)) < .01 and
+        screen.global_basis.z.y < 0., "The screen is ahead of the player and tilts down")
     var size := point(0,Vector2.ONE) - point(0,Vector2.ZERO)
-    check(size.y >= rect.size.y * .5, "A large flat window stays readable on the island")
+    var cap := game.camera.unproject_position(game.player.global_position + Vector3.UP*1.75)
+    check(size.y >= (cap.y - 150.)*.7 and point(0,Vector2.ONE).y < cap.y,
+        "A large window fills the available space and leaves the player's head clear")
     check(point(0,Vector2.ZERO).y > 100. and point(0,Vector2.ONE).y < rect.end.y - 100.,
         "The full window clears the island controls")
     desk.edit()

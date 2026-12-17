@@ -3,6 +3,8 @@ extends SceneTree
 const Gesture = preload("res://desktop/spatial_gesture.gd")
 
 class Desk extends Node3D:
+    enum Mode { WALK, EDIT }
+    var mode := Mode.WALK
     var workspace = null
     var app = self
     var stage = self

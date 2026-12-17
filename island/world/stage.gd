@@ -9,6 +9,7 @@ const Passage=preload("res://world/passage.gd")
 var db
 var footpath:=preload("res://world/footpath.gd").new()
 var work_view:Dictionary={}
+var screen_view:Dictionary={}
 var ecology:=preload("res://ecology/ecology.gd").new()
 var weather:=preload("res://weather/weather.gd").new()
 var bay:=preload("res://scenery/bay.gd").new()
@@ -399,20 +400,28 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
 func _look_target() -> Vector3:
     if editing:return Vector3(plan_center.x,.16,plan_center.y)
     if work_view:return player.position+Vector3.UP*.89+player.basis.z*(.385 if sit else .0)
+    if screen_view:return screen_view.look
     return player.position+Vector3.UP*1.21+Vector3.FORWARD.rotated(Vector3.UP,yaw)*.67
+
+func frame_screens(angle:float,focus:Vector3,range_to_desk:float,tilt:float):
+    orbit=angle
+    screen_view={"look":focus,"distance":range_to_desk,"pitch":tilt,"orbit":orbit,"at":player.position}
+    snap_view()
 
 func snap_view():
     yaw=work_view.get("yaw",orbit)
-    current_pitch=plan_pitch if editing else work_view.get("pitch",pitch)
-    distance=plan_zoom if editing else work_view.get("distance",zoom)
+    current_pitch=plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch))
+    distance=plan_zoom if editing else work_view.get("distance",screen_view.get("distance",zoom))
     look=_look_target()
     update_view(1.)
 
 func update_view(dt:float):
+    if screen_view and (editing or work_view or orbit!=screen_view.orbit or not player.position.is_equal_approx(screen_view.at)):
+        screen_view.clear()
     var ease:=1.-exp(-14.*dt)
     yaw=lerp_angle(yaw,work_view.get("yaw",orbit),ease)
-    current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",pitch),ease)
-    distance=lerpf(distance,plan_zoom if editing else work_view.get("distance",zoom),ease)
+    current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch)),ease)
+    distance=lerpf(distance,plan_zoom if editing else work_view.get("distance",screen_view.get("distance",zoom)),ease)
     look=look.lerp(_look_target(),1.-exp(-13.*dt))
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
@@ -495,7 +504,9 @@ func _actor_mask(actor:Node3D,eye:Vector3,base:=0.):
         Props.alpha(actor,maxf(base,amount))
 
 func _occlusion(dt:float):
-    var eye=camera.position
+    # Arrange can pull the lens back and to the side of the regular orbit.
+    var lens_camera:=get_viewport().get_camera_3d()
+    var eye:=lens_camera.global_position if lens_camera else camera.global_position
     if editing or _masked_actors:
         _actor_mask(player,eye)
         for guest:Dictionary in visitors.values():
@@ -743,6 +754,7 @@ func free_spot(where:String,at:Vector2)->Vector2:
     return Vector2(0,16.5) if db.outdoors(where) else Vector2(0,size.y-.82)
 
 func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
+    screen_view.clear()
     footpath.cancel()
     stand()
     var same:bool=where==db.area
@@ -774,11 +786,13 @@ func home():
     arrive("bay",Vector2(.16,4.95),0.)
 
 func manipulate_view(relative:Vector2):
+    screen_view.clear()
     orbit-=relative.x*.0063
     if editing:plan_pitch=clampf(plan_pitch+relative.y*.198,17.,85.)
     else:pitch=clampf(pitch+relative.y*.152,7.,64.)
 
 func dolly(steps:float):
+    screen_view.clear()
     if editing:plan_zoom=clampf(plan_zoom*pow(1.104,steps),3.4,43.)
     else:zoom=clampf(zoom*pow(1.135,steps),3.31,21.)
 

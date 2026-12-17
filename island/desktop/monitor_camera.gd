@@ -2,6 +2,8 @@ extends Camera3D
 ## A temporary lens leaves the player's orbit, zoom and saved view alone.
 const Surface = preload("res://desktop/monitor_surface.gd")
 const DURATION := .24
+const DESK_PITCH := 12.
+var _stage
 var walking: Camera3D
 var neutral: Environment
 var _from := Transform3D.IDENTITY
@@ -9,6 +11,7 @@ var _target := Transform3D.IDENTITY
 var _elapsed := DURATION
 
 func setup(stage) -> void:
+    _stage = stage
     process_priority = -1
     set_process(false)
     walking = stage.camera
@@ -60,28 +63,42 @@ func frame_screen(screen: Surface, sidebar: float, animate := true) -> void:
     _aim(Transform3D(basis3, eye), animate)
 
 func frame_group(screens: Dictionary, animate := true) -> void:
-    var axes := walking.global_basis.orthonormalized()
+    var frames := screens.values().filter(func(screen): return screen.visible)
+    if frames: _compose(frames, true, animate)
+
+func frame_walk(frames: Array, recall := true) -> void:
+    _compose(frames, false, false)
+    if recall:
+        for screen in frames: screen.recalled_at = walking.global_position
+
+func _compose(frames: Array, editing: bool, animate: bool) -> void:
+    var angle: float = _stage.player.global_rotation.y + PI
+    var axes := Basis(Vector3.UP,angle) * Basis(Vector3.RIGHT,-deg_to_rad(DESK_PITCH))
     var rect := get_viewport().get_visible_rect().size
-    var slope := 2. * tan(deg_to_rad(fov * .5)) / rect.y * (rect * .5 - Vector2(90., 156.)).max(rect * .25)
+    var margin := Vector2(90., 152.)
+    var slope := 2. * tan(deg_to_rad(fov * .5)) / rect.y * (rect * .5 - margin).max(rect * .25)
     var points := PackedVector3Array()
-    for screen: Surface in screens.values():
-        if not screen.visible:
-            continue
+    points.append(axes.inverse() * _stage.player.global_position)
+    for screen: Surface in frames:
         for corner: Vector2 in [Vector2.ONE, Vector2(-1, 1), -Vector2.ONE, Vector2(1, -1)]:
             var p := (screen.aperture * .5 + Vector2.ONE * Surface.RIM) * corner
             points.append(axes.inverse() * screen.to_global(Vector3(p.x, p.y, 0.)))
-    if points.is_empty():
+    # The four frustum planes must contain every tilted corner and the
+    # avatar's feet. Solve both sides separately so depth doesn't waste
+    # space on one side or cause an asymmetric desk to clip on the other.
+    var positive := -Vector2.INF
+    var negative := -Vector2.INF
+    for p in points:
+        var span := Vector2(p.x,p.y) / slope
+        positive = positive.max(Vector2.ONE * p.z + span)
+        negative = negative.max(Vector2.ONE * p.z - span)
+    var focus := (positive-negative) * slope * .5
+    var depth := (positive+negative) * .5
+    var center := Vector3(focus.x,focus.y,points[0].z)
+    var distance := maxf(6., maxf(depth.x,depth.y) - center.z)
+    if not editing:
+        _stage.frame_screens(angle, axes * center, distance, DESK_PITCH)
         return
-    var bounds := AABB(points[0], Vector3.ZERO)
-    for p in points:
-        bounds = bounds.expand(p)
-    var center := bounds.get_center()
-    # Start at the walking view's scale. Pull back only as far as needed
-    # to fit the actual occupied frames and their placement controls.
-    var distance := maxf(1., (axes.inverse() * walking.global_position).z - center.z)
-    for p in points:
-        var gap := p - center
-        distance = maxf(distance, gap.z + maxf(absf(gap.x) / slope.x, absf(gap.y) / slope.y))
     environment = null
     set_process(true)
     _aim(Transform3D(axes, axes * (center + Vector3.BACK * distance)), animate)

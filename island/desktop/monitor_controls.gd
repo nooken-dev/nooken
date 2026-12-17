@@ -578,13 +578,15 @@ func editor() -> void:
     var body := U.sheet(root, U.PAPER, 25, 13, 10, 6)
     body.name = "ScreenLayout"
     var bar := U.row(body, 9)
-    U.glyph(bar, "move", 29, U.PINE)
+    U.round_btn(bar,"minus","Make the selected screen smaller",desk.layout.resize.bind(-1.),42,U.MINT,U.PINE).name = "ShrinkScreen"
     title = U.txt(bar, "", 19, U.INK, 900)
-    title.custom_minimum_size.x = 189
+    title.custom_minimum_size.x = 168
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    U.round_btn(bar,"plus","Make the selected screen larger",desk.layout.resize.bind(1.),42,U.MINT,U.PINE).name = "GrowScreen"
     U.button(bar, "Face me", _face, U.FOG, U.INK, "rotate", 42, 13, 15, 17)
     var gather := U.button(bar, "Gather here", desk.arrange, U.FOG, U.INK, "group", 42, 13, 15, 17)
     gather.name = "GatherHere"
-    gather.tooltip_text = "Bring these screens in front of you and keep their sizes"
+    gather.tooltip_text = "Curve screens around Kitt and keep their sizes"
     U.round_btn(bar, "undo", "Undo layout changes", desk.reset_edits, 41, U.FOG, U.INK)
     U.button(bar, "Done", desk.leave, U.PINE, U.WHITE, "check", 42, 16, 15, 17).name = "DoneLayout"
     for id in desk.screens:
@@ -605,17 +607,20 @@ func editor() -> void:
     _choose_app.hide()
     edit_status()
     U.anchor(body, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 28))
-    var help := U.sheet(root, DOCK, 24, 18, 13, 6)
-    var row := U.row(help, 10)
-    for pair in [["Drag", "Move"], ["Right drag", "Turn"], ["Shift + right drag", "Roll"], ["Wheel", "Size"], ["Shift + wheel", "Depth"], ["Esc", "Cancel"]]:
+    var help := U.sheet(root, DOCK, 24, 13, 13, 6)
+    var row := U.row(help, 7)
+    for pair in [["Drag", "Move"], ["Right drag", "Turn"], ["Shift + right drag", "Roll"], ["Corner or wheel", "Resize"], ["Shift + wheel", "Depth"], ["Esc", "Cancel"]]:
         U.key(row, pair[0])
-        U.txt(row, pair[1], 16, U.WHITE)
-        U.gap(row, 5.)
+        U.txt(row, pair[1], 15, U.WHITE)
+        U.gap(row, 2.)
     U.anchor(help, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -28))
 
 func _face() -> void:
     var screen: Node3D = desk.screens[desk.selected]
-    screen.global_basis = desk.lens.global_basis.scaled(screen.scale)
+    var toward: Vector3 = desk.app.stage.player.global_position - screen.global_position
+    var angle := atan2(toward.x,toward.z)
+    var axes := Basis(Vector3.UP,angle) * Basis(Vector3.RIGHT,desk.layout.TILT)
+    screen.global_basis = axes.scaled(screen.scale)
     edit_status()
 
 func _choose_pending() -> void:
@@ -635,7 +640,11 @@ func _place_markers() -> void:
         marker.visible = at.y > 95. and at.y < root.size.y - 119.
     var selected = desk.screens[desk.selected]
     var adding: bool = desk.layout.pending >= 0
-    var ready: bool = desk._grip == 0 and desk.lens.ready_for_input()
+    var ready: bool = not desk.spatial.busy() and desk.lens.ready_for_input()
+    if not adding and selected.visible:
+        desk.spatial.editor_handles(camera, selected)
+    else:
+        desk.spatial.hide()
     _choose_app.visible = adding and ready
     if _choose_app.visible:
         var target = desk.screens[desk.layout.pending]

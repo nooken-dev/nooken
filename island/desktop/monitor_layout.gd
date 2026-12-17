@@ -1,8 +1,12 @@
 extends RefCounted
-## Positions are in the walking camera's coordinate system, even while the
-## separate arrangement lens is active. A slot number has no spatial meaning.
+## A desk is an arc in front of the avatar. Its geometry is independent
+## of the viewing camera, orbit, zoom and native client resolution.
 const Surface = preload("res://desktop/monitor_surface.gd")
-const GAP := .27
+const GAP := .28
+const TILT := .21
+const RADIUS := 10.
+const CLEARANCE := 1.82
+const PIXELS_PER_METRE := 222.
 var desk
 var pending := -1
 var anchor := -1
@@ -20,46 +24,56 @@ func remember_view(id: int) -> void:
         screen.flat_size = size
 
 
-func _front(screen: Surface) -> Transform3D:
-    var camera: Camera3D = desk.app.stage.camera
-    var player: Vector3 = desk.app.stage.player.global_position
-    var axes := camera.global_basis.orthonormalized()
-    var forward := Vector3(-axes.z.x, 0., -axes.z.z).normalized()
-    var view := camera.get_viewport().get_visible_rect().size
-    var aim := view * Vector2(.5, .48)
-    # Intersect the actual view ray with a vertical plane ahead of the
-    # player. Keep a little room for the HUD and the arrangement handles.
-    var unit := 2. * tan(deg_to_rad(camera.fov * .5)) / view.y
-    # project_position() can still refer to the previous orbit when the
-    # picker just took over. Use the walking camera's current transform.
-    var ray := -axes.z + axes.y * ((view.y * .5 - aim.y) * unit)
-    var depth := maxf(1., (player + forward * 1.4 - camera.global_position).dot(forward) / maxf(.1, ray.dot(forward)))
-    var room := (view - Vector2(180., 326.)).max(view * .5)
-    var size := screen.aperture + Vector2.ONE * Surface.RIM * 2.
-    var rise := size.y * .5 * absf(axes.y.y)
-    var height := camera.global_position.y - player.y - .04
-    var scale := screen.scale.x
-    if not screen.placed and screen.flat_size != Vector2.ZERO:
-        var fit := (screen.flat_size / screen.aperture).min(room / size)
-        var per_depth := minf(fit.x, fit.y) * unit
-        # Solve for clearance along the same view ray. Lifting a large
-        # panel vertically instead would push its title above the viewport.
-        depth = clampf(height / maxf(.01, rise * per_depth - ray.y), 1., depth)
-        scale = clampf(per_depth * depth, .18, 4.)
-    var minimum := size * scale / room / unit
-    var clearance := (height - rise * scale) / maxf(.01, -ray.y)
-    depth = maxf(minf(depth,clearance), maxf(minimum.x, minimum.y))
-    var center := camera.global_position + ray * depth
+func facing() -> Basis:
+    return Basis(Vector3.UP, desk.app.stage.player.global_rotation.y + PI)
+
+
+func _size_from_view(screen: Surface) -> void:
+    if screen.placed or screen.flat_size == Vector2.ZERO: return
+    var ratio := screen.flat_size / screen.aperture
+    screen.scale = Vector3.ONE * clampf(minf(ratio.x,ratio.y) / PIXELS_PER_METRE, .18, 4.)
+    screen.placed = true
+
+
+func _center(height: float, row: float, scale: float) -> Transform3D:
+    var facing_axes := facing()
+    var axes := facing_axes * Basis(Vector3.RIGHT, TILT)
+    var foot: Vector3 = desk.app.stage.player.global_position
+    # Keep the bottom above the cap, even at maximum zoom and scale.
+    var base := foot + Vector3.UP * (CLEARANCE + row)
+    var depth := maxf(1.96, 1.35 + sin(TILT)*height*.5)
+    var center := base - facing_axes.z * depth + Vector3.UP * (cos(TILT)*height*.5)
     return Transform3D(axes.scaled(Vector3.ONE * scale), center)
+
+
+func _side(pose: Transform3D, size: Vector2, next: Vector2, side: float, scale: float) -> Transform3D:
+    # Join the two inner edges like a hinge. Wider panels need a wider
+    # chord, and the tilted corners must still have a little clearance.
+    var axes := pose.basis.orthonormalized()
+    var angle := clampf(atan(size.x*.5/RADIUS) + atan(next.x*.5/RADIUS), .23, .46)
+    # The centre of an extra-wide wing must stay ahead of the avatar.
+    angle = minf(angle, asin(minf(1.,2.86/(next.x+GAP))))
+    var turn := Basis(Vector3.UP, -side * angle) * axes
+    var gap := GAP + minf(size.y,next.y) * absf(axes.z.y) * tan(angle*.5)
+    var offset := (axes.x * (size.x+gap) + turn.x * (next.x+gap)) * (.5*side)
+    return Transform3D(turn.scaled(Vector3.ONE * scale), pose.origin + offset)
+
+
+func initial(index: int) -> Transform3D:
+    var size := Surface.SIZE + Vector2.ONE * Surface.RIM * 2.
+    var pose := _center(size.y, floorf(index / 3.) * (size.y + GAP), 1.)
+    if index % 3 == 0: return pose
+    return _side(pose,size,size,-1. if index % 3 == 1 else 1.,1.)
 
 
 func bring(id: int, save := true) -> void:
     var screen: Surface = desk.screens[id]
     screen.area = desk.app.db.area
-    screen.global_transform = _front(screen)
+    _size_from_view(screen)
+    screen.global_transform = _center(_extent(screen).y, 0., screen.scale.x)
     screen.placed = true
-    screen.recalled_at = desk.app.stage.camera.global_position
     if save:
+        desk.lens.frame_walk([screen])
         for other: Surface in desk.screens.values():
             if other != screen: other.recalled_at = Vector3.INF
         if desk.workspace: desk.workspace.places.save_screen(id)
@@ -98,31 +112,56 @@ func gather() -> void:
 
 
 func _arrange(ids: Array[int]) -> void:
-    for id in ids:
-        var screen: Surface = desk.screens[id]
-        if not screen.placed and screen.flat_size != Vector2.ZERO:
-            screen.scale = _front(screen).basis.get_scale()
-            screen.placed = true
-    var start := _front(desk.screens[desk.selected])
-    var axes := start.basis.orthonormalized()
-    # Lay out each row from the centre outwards. Both spacing and row
-    # height depend on the real frames, including each user's scale.
-    var bottom := 0.
+    var row := 0.
     for first in range(0, ids.size(), 3):
+        var end := mini(first + 3, ids.size())
         var height := 0.
-        for i in range(first, mini(first + 3, ids.size())):
-            height = maxf(height, _extent(desk.screens[ids[i]]).y)
-        if first == 0: bottom = -height * .5
-        var middle := _extent(desk.screens[ids[first]]).x
-        for i in range(first, mini(first + 3, ids.size())):
+        for i in range(first, end):
             var screen: Surface = desk.screens[ids[i]]
-            var x: float = [0., -1., 1.][i - first]
-            var offset := x * ((middle + _extent(screen).x) * .5 + GAP)
+            _size_from_view(screen)
+            height = maxf(height, _extent(screen).y)
+        var middle: Surface = desk.screens[ids[first]]
+        var pose := _center(height, row, middle.scale.x)
+        for i in range(first, end):
+            var screen: Surface = desk.screens[ids[i]]
             screen.area = desk.app.db.area
-            screen.recalled_at = desk.app.stage.camera.global_position
-            screen.global_transform = Transform3D(axes.scaled(Vector3.ONE * screen.scale.x),
-                start.origin + axes.x * offset + axes.y * (bottom + height * .5))
-        bottom += height + GAP
+            screen.placed = true
+            screen.global_transform = pose if screen == middle else _side(pose, _extent(middle),
+                _extent(screen), -1. if i == first+1 else 1., screen.scale.x)
+        row += height * cos(TILT) + GAP
+    if desk.mode != desk.Mode.EDIT:
+        desk.lens.frame_walk(ids.map(func(id): return desk.screens[id]))
+
+
+func clear_cap(screen: Surface, pose: Transform3D) -> Transform3D:
+    var half := screen.aperture*.5 + Vector2.ONE * Surface.RIM
+    var low: float = desk.app.stage.player.global_position.y + CLEARANCE
+    var rise := absf(pose.basis.x.y)*half.x + absf(pose.basis.y.y)*half.y
+    pose.origin.y = maxf(pose.origin.y, low + rise)
+    return pose
+
+
+func resize(steps: float) -> void:
+    if pending >= 0 or not desk.screens.has(desk.selected): return
+    var screen: Surface = desk.screens[desk.selected]
+    var pose := screen.global_transform
+    var scale := clampf(screen.scale.x * pow(1.1,steps), .18, 4.)
+    pose.basis = pose.basis.orthonormalized().scaled(Vector3.ONE * scale)
+    screen.global_transform = clear_cap(screen,pose)
+    screen.placed = true
+    fit_if_clipped(screen)
+    desk.controls.edit_status()
+
+
+func fit_if_clipped(screen: Surface) -> void:
+    # Let the user see the change in size. Only pull back when a handle
+    # would otherwise slip behind the toolbar or off the viewport.
+    var camera: Camera3D = desk.lens
+    var room := camera.get_viewport().get_visible_rect().grow_individual(-65.,-147.,-65.,-110.)
+    for point in desk.spatial._project(camera,screen):
+        if not room.has_point(point):
+            desk.lens.frame_group(desk.screens, false)
+            return
 
 
 func free_slot(skip := -1) -> int:
@@ -136,24 +175,26 @@ func can_add() -> bool:
     return pending < 0 and (desk.screens.size() < desk.LIMIT or free_slot() >= 0)
 
 
-func beside(screen: Surface, direction: Vector2) -> Vector3:
-    var axes := screen.global_basis.orthonormalized()
-    var gap := (_extent(screen) + Vector2.ONE * GAP) * direction
-    return screen.global_position + axes.x * gap.x - axes.y * gap.y
+func beside(screen: Surface, direction: Vector2) -> Transform3D:
+    var pose := screen.global_transform
+    var size := _extent(screen)
+    if direction.x:
+        return _side(pose, size, size, direction.x, screen.scale.x)
+    pose.origin -= Vector3.UP * direction.y * (size.y * cos(TILT) + GAP)
+    return pose
 
 
 func has_room(source: Surface, direction: Vector2) -> bool:
-    var center := source.to_local(beside(source, direction))
-    var size := source.aperture + Vector2.ONE * Surface.RIM * 2.
-    var slot := Rect2(Vector2(center.x,center.y) - size * .5, size)
+    var slot := beside(source, direction).affine_inverse()
+    var size := source.aperture * .5 + Vector2.ONE * Surface.RIM
     for other: Surface in desk.screens.values():
         if not other.visible or other == source: continue
-        var relative := source.global_transform.affine_inverse() * other.global_transform
+        var relative := slot * other.global_transform
         var half := other.aperture * .5 + Vector2.ONE * Surface.RIM
         var extent := relative.basis.x.abs() * half.x + relative.basis.y.abs() * half.y
-        if absf(relative.origin.z) > extent.z + .1: continue
-        var radius := Vector2(extent.x, extent.y)
-        if slot.intersects(Rect2(Vector2(relative.origin.x,relative.origin.y) - radius, radius * 2.)): return false
+        var offset := relative.origin.abs()
+        if offset.z > extent.z + .1: continue
+        if offset.x < size.x + extent.x and offset.y < size.y + extent.y: return false
     return true
 
 
@@ -170,7 +211,7 @@ func add(direction: Vector2) -> void:
     screen.area = source.area
     screen.preview = true
     screen.set_frame(source.aperture)
-    screen.global_transform = Transform3D(source.global_basis, beside(source, direction))
+    screen.global_transform = beside(source, direction)
     desk.refresh_surfaces()
     desk.controls.clear()
     desk.controls.editor()

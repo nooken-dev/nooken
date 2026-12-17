@@ -33,9 +33,6 @@ var _pressed_keys := {}
 var _last_pixel := Vector2i.ZERO
 var _mac_hover := -1
 var _saved := {}
-var _grip := 0
-var _start := Vector2.ZERO
-var _pose := Transform3D.IDENTITY
 
 func setup(controller, service) -> void:
     app = controller
@@ -123,7 +120,6 @@ func _blur() -> void:
     _pending_focus = false
     _held = 0
     _pressed_keys.clear()
-    _grip = 0
     lens.hold(false)
 
 func wearing_visor() -> bool:
@@ -156,9 +152,13 @@ func refresh_surfaces() -> void:
 
 func visor_changed() -> void:
     spatial.clear()
+    if not wearing_visor(): app.stage.screen_view.clear()
     if not wearing_visor() and (mode in [Mode.EDIT, Mode.PICK] or (mode == Mode.USE and not close_up)):
         leave()
     refresh_surfaces()
+    if wearing_visor() and mode == Mode.WALK:
+        var fresh := screens.values().filter(func(s): return s.visible and not s.placed)
+        if fresh: lens.frame_walk(fresh,false)
 
 func show_in_world(id: int) -> void:
     if not screens.has(id): return
@@ -210,6 +210,9 @@ func leave(keep_focus := false, keep_add := false) -> void:
     if workspace and not keep_focus: workspace.set_focus(false)
     _save_edits()
     if not keep_add: layout.cancel()
+    if mode == Mode.EDIT and _saved and not keep_add and wearing_visor():
+        var frames := screens.values().filter(func(s): return s.visible and assigned(s.id))
+        if frames: lens.frame_walk(frames)
     _restore_screen()
     controls.clear()
     if not is_focused():
@@ -231,7 +234,6 @@ func _resize() -> void:
     elif mode == Mode.USE and close_up and not workspace:
         flat.refit()
     elif mode == Mode.EDIT:
-        _grip = 0
         lens.frame_group(screens, false)
 
 func _process(dt: float) -> void:
@@ -342,12 +344,7 @@ func _local_ids() -> Array[int]:
     return ids
 
 func _default_pose(index: int) -> Transform3D:
-    # Arc around the player, with a clear path and room above a seated avatar.
-    var yaw := Basis(Vector3.UP, app.stage.yaw)
-    var x: float = [0., -3.54, 3.54][index % 3]
-    var offset := Vector3(x, 2.61 + floorf(index / 3.) * 2.13, -1.64 + x * x * .045)
-    var axes := yaw * Basis(Vector3.UP, atan2(-x, 10.)) * Basis(Vector3.RIGHT, -.245)
-    return Transform3D(axes, app.stage.player.global_position + yaw * offset)
+    return layout.initial(index)
 
 func add_screen() -> int:
     for id in LIMIT:
@@ -617,6 +614,7 @@ func _handle(event: InputEvent) -> bool:
                     return true
                 if mode == Mode.EDIT:
                     reset_edits()
+                    _saved.clear()
                 if mode == Mode.PICK:
                     cancel_picker()
                     return true
@@ -647,7 +645,7 @@ func _handle(event: InputEvent) -> bool:
         return feeds.scroll(selected, event, target.pixel, event.delta)
     if not event is InputEventMouse:
         return false
-    if not _held and not _grip and controls.accepts(event):
+    if not _held and not spatial.busy() and controls.accepts(event):
         return false
     if mode == Mode.USE:
         if flat.visible and not _held:
@@ -786,6 +784,7 @@ func edit() -> void:
     controls.editor()
 
 func reset_edits() -> void:
+    spatial.cancel()
     layout.cancel()
     for id in _saved:
         if screens.has(id):
@@ -799,46 +798,32 @@ func reset_edits() -> void:
         controls.edit_status()
 
 func _edit_input(event: InputEventMouse) -> bool:
-    if event is InputEventMouseButton:
-        if not event.pressed:
-            if _grip == event.button_index:
-                _grip = 0
-            return true
-        var hit := ray_at(event.position)
-        if not hit:
-            if event.button_index == MOUSE_BUTTON_LEFT:
-                leave()
-            return true
-        if hit.id == layout.pending:
-            if event.button_index == MOUSE_BUTTON_LEFT: pick_window(hit.id)
-            return true
-        selected = hit.id
-        var screen := screens[selected]
-        _start = event.position
-        _pose = screen.global_transform
-        if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-            _grip = event.button_index
-        elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-            var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
-            if event.shift_pressed:
-                var arm := screen.global_position - lens.global_position
-                screen.global_position = lens.global_position + arm.normalized() * clampf(arm.length() - direction * .38, .9, 60.)
-            else:
-                screen.scale = Vector3.ONE * clampf(screen.scale.x * pow(1.10, direction), .18, 4.)
-                screen.placed = true
+    if spatial.busy():
+        spatial.handle(event,{})
         controls.edit_status()
         return true
-    if event is InputEventMouseMotion and _grip:
-        var screen := screens[selected]
-        var drag := event.position - _start
-        var depth := -lens.to_local(_pose.origin).z
-        var axes := lens.global_basis
-        if _grip == MOUSE_BUTTON_LEFT:
-            screen.global_position = _pose.origin + lens.project_position(event.position, depth) - lens.project_position(_start, depth)
-        elif event.shift_pressed:
-            screen.global_basis = Basis(axes.z, -.008 * drag.x) * _pose.basis
+    if not event is InputEventMouseButton or not event.pressed: return false
+    var hit := ray_at(event.position)
+    if layout.pending >= 0:
+        if event.button_index == MOUSE_BUTTON_LEFT:
+            if hit.get("id",-1) == layout.pending: pick_window(layout.pending)
+            else: cancel_picker()
+        return true
+    if not hit:
+        hit = spatial.edge_hit(lens, screens[selected], event.position)
+    if hit: selected = hit.id
+    if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+        var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.
+        if event.shift_pressed:
+            var screen := screens[selected]
+            var arm := screen.global_position - lens.global_position
+            screen.global_position = lens.global_position + arm.normalized() * clampf(arm.length() - direction * .38, .9, 60.)
         else:
-            screen.global_basis = Basis(axes.y, .008 * drag.x) * Basis(axes.x, .008 * drag.y) * _pose.basis
-        controls.edit_status()
+            layout.resize(direction)
+    elif hit:
+        spatial.handle(event,hit)
+    elif event.button_index == MOUSE_BUTTON_LEFT:
+        leave()
         return true
-    return false
+    controls.edit_status()
+    return true

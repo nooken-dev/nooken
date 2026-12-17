@@ -12,6 +12,39 @@ func add_neighbour(side: String) -> bool:
     check(desk.layout.pending >= 0, "Add " + side.to_lower() + " previews a new screen")
     return desk.layout.pending >= 0
 
+func check_facing(screen, camera: Camera3D) -> void:
+    var actor: Node3D = game.stage.player
+    var forward := actor.global_basis.z
+    var center: Vector3 = screen.global_position - actor.global_position
+    check(center.dot(forward) > 1. and absf(center.dot(actor.global_basis.x)) < .01
+        and screen.global_basis.z.normalized().dot(forward) < -.9 and screen.global_basis.z.y < 0.,
+        "Screen faces down toward Kitt from the direction Kitt is looking")
+    var cap := camera.unproject_position(actor.global_position + Vector3.UP * 1.75)
+    var bottom := camera.unproject_position(screen.to_global(Vector3.DOWN * (screen.aperture.y*.5+screen.RIM)))
+    check(cap.y > bottom.y and root.get_visible_rect().has_point(cap), "The frame leaves Kitt's head uncovered")
+
+func drag_corner(screen) -> void:
+    var old: float = screen.scale.x
+    var center: Vector2 = desk.lens.unproject_position(screen.global_position)
+    var point: Vector2 = desk.lens.unproject_position(screen.to_global(Vector3(screen.aperture.x,screen.aperture.y,0.)*.5))
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        event.position = point
+        event.global_position = point
+        root.push_input(event,true)
+        await process_frame
+        if down:
+            point = point.lerp(center,.24)
+            var motion := InputEventMouseMotion.new()
+            motion.position = point
+            motion.global_position = point
+            motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+            root.push_input(motion,true)
+            await process_frame
+    check(screen.scale.x < old*.96 and desk.mode == desk.Mode.EDIT, "Drag a corner to resize in Arrange")
+
 func run_desks() -> void:
     space.set_layout("floating")
     check(space.launch("firefox",space.computer), "Launch a private Firefox")
@@ -32,6 +65,7 @@ func run_desks() -> void:
     check(camera.current and screen.visible and desk.ray_at(center).get("id",-1) == web,
         "VR brings the original client into view after turning")
     check(absf(center.x-root.get_visible_rect().get_center().x) < 4., "Screen lines up with the player")
+    check_facing(screen,camera)
     check(not game.ui.info.visible or not desk.ray_at(game.ui.info.get_rect().get_center()),
         "Island interaction hints stay off the app")
     await shot("world-view")
@@ -40,15 +74,27 @@ func run_desks() -> void:
     await pause(.2)
     check(desk.screens.values().filter(func(s):return s.visible).size()==1,"Only the running browser is visible")
     await shot("single")
+    var original_scale: float = screen.scale.x
+    if not await tap_named(ui,"GrowScreen"): return
+    check(screen.scale.x > original_scale, "Size button enlarges the selected panel")
+    if not await tap_named(ui,"ShrinkScreen"): return
+    check(is_equal_approx(screen.scale.x,original_scale), "Size buttons reverse exactly")
+    await drag_corner(screen)
+    var dragged: float = screen.scale.x
     await hit(desk.lens.unproject_position(screen.global_position),MOUSE_BUTTON_WHEEL_DOWN)
     var scale: Vector3 = screen.scale
+    check(scale.x < dragged, "The wheel resizes a screen after dragging its corner")
     if not await tap_named(ui,"GatherHere"): return
     await pause(.2)
     check(scale.is_equal_approx(screen.scale) and screen.pixels == pixels, "Gather keeps the frame and client dimensions")
+    check_facing(screen,desk.lens)
     for side in ["Left","Above"]:
         if not await add_neighbour(side): return
         var draft = desk.screens[desk.layout.pending]
         var offset: Vector3 = screen.to_local(draft.global_position)
+        if side == "Left":
+            check(draft.global_basis.z.dot(screen.global_basis.x) > 0. and draft.global_basis.z.y < 0.,
+                "Left panel turns right and tilts down")
         check((offset.x < -screen.aperture.x if side == "Left" else offset.y > screen.aperture.y)
             and draft.scale.is_equal_approx(scale) and draft.aperture.is_equal_approx(screen.aperture),
             "Matching frame " + side.to_lower())
@@ -72,6 +118,8 @@ func run_desks() -> void:
         await pause(.05)
     await pause(.4)
     var other = desk.screens[next]
+    check(other.global_basis.z.dot(screen.global_basis.x) < 0. and other.global_basis.z.y < 0.,
+        "Right panel turns left and tilts down after app assignment")
     check(desk.mode == desk.Mode.EDIT and feeds.info(next).get("kind") == "calculator" and other.visible
         and other.pixels.x > 0 and feeds.info(web).token == token, "Two independent live apps in Arrange")
     check(other.aperture.is_equal_approx(screen.aperture) and other.scale.is_equal_approx(scale)
@@ -116,5 +164,42 @@ func run_desks() -> void:
     await click(space.views[web]._world)
     await pause(.4)
     center = camera.unproject_position(screen.global_position)
-    check(screen.scale.is_equal_approx(scale) and center.distance_to(root.get_visible_rect().get_center()) < root.size.y * .06
+    check_facing(screen,camera)
+    check(screen.scale.is_equal_approx(scale) and absf(center.x-root.get_visible_rect().get_center().x) < 4.
         and desk.ray_at(center).get("id",-1) == web, "3D recalls the edited size after a second turn")
+    # Leave the camera pointing south as the character turns east.
+    game.stage.orbit = .0
+    game.stage.snap_view()
+    db.heading = PI*.5
+    await pause(.25)
+    await keyboard(KEY_F8)
+    if not await tap_named(ui,"ArrangeScreens"): return
+    if not await tap_named(ui,"GatherHere"): return
+    await pause(.2)
+    check_facing(screen,desk.lens)
+    if not await add_neighbour("Right"): return
+    if not await tap_named(ui,"ChooseScreenApp"): return
+    var third: int = desk.selected
+    if not await tap_named(ui,"LaunchEditor"): return
+    for _i in 140:
+        if feeds.info(third).get("state") == "live" and feeds.texture(third): break
+        await pause(.05)
+    await pause(.4)
+    var right = desk.screens[third]
+    check(right.visible and feeds.info(third).get("kind") == "editor" and right.scale.is_equal_approx(scale),
+        "The editor opens in a matching third frame")
+    await hit(desk.lens.unproject_position(screen.global_position))
+    if not await tap_named(ui,"GatherHere"): return
+    await pause(.22)
+    check(restored.global_basis.z.dot(screen.global_basis.x) > 0. and right.global_basis.z.dot(screen.global_basis.x) < 0.
+        and restored.global_basis.z.y < 0. and right.global_basis.z.y < 0., "Both sides of the arc angle inward and down")
+    check(not ui.find_child("AddLeft",true,false).visible and not ui.find_child("AddRight",true,false).visible,
+        "Occupied neighbors have no duplicate add control")
+    await shot("curved")
+    if not await tap_named(ui,"DoneLayout"): return
+    check_facing(screen,camera)
+    for panel in [restored,screen,right]:
+        var at := camera.unproject_position(panel.global_position)
+        check(root.get_visible_rect().has_point(at) and desk.ray_at(at).get("id",-1)==panel.id,
+            "A screen stays visible and interactive after Done")
+    await shot("gathered")
