@@ -14,6 +14,12 @@ Append `-- player`, `-- otter` or `-- puffin` for a single model. Appending `fas
 
 The mesh workshop batches each rigid segment into one surface. The primary UV set follows each shape. The secondary UV set packs a palette coordinate and a baked shade. Vertex colors preserve the default outfit in other glTF viewers. Keep lightmap baking off for these moving models.
 
+## Kitt, Puffin Bay’s courier
+
+The default player wears Citrus Post. In `player.py`, `post_cap()` fits the paper-plane badge, swept feather and flight stripes to the same tilted crown. The forelock has two fits. `Locks` sits under both brims and `LocksFree` keeps its volume for the other hairstyles. The scarf and sling ride on `Body`, while the sealed satchel moves on the existing `Bag` pivot.
+
+When changing the silhouette, check both directions at the island camera's 31° pitch. The badge and loose curl should stay clear of the eyes from the front. The feather, forked scarf and envelope flap should remain distinct from behind. Check the visor and raised arms in motion, and keep the shoe soles aligned with the gait samples.
+
 ## Runtime
 
 Instantiate `preload("res://people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter` and `puffin`. Every character gets an independent palette, blink clock, step cycle and hand targets.

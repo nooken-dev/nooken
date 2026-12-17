@@ -1,0 +1,303 @@
+extends RefCounted
+## The system owns saved networks and pairings. Only keep the current page's
+## snapshot here. In particular, do not put credentials in the navigation trail.
+const U := preload("res://ui/paint.gd")
+const TITLES := {"wifi": "Wi-Fi", "bluetooth": "Bluetooth"}
+const ACTIONS := {
+    "status": "Checking this device…", "scan": "Scanning nearby…",
+    "power": "Updating power…", "pair": "Pairing…", "connect": "Connecting…",
+    "disconnect": "Disconnecting…", "forget": "Forgetting…"
+}
+const BRICK := Color("aa432e")
+var app
+var request: Callable
+var _radio := "wifi"
+var _body: VBoxContainer
+var _task := {}
+var _snapshot := {}
+var _problem := ""
+var _prompt := ""
+var _target := {}
+var _password: LineEdit
+var _windows := false
+
+
+func setup(controller) -> void:
+    app = controller
+    # Test islands provide a fake transport. They must never touch host radios.
+    if not app.service.qa:
+        _windows = OS.get_name()=="Windows" or OS.get_environment("PUFFIN_WSLG")=="1"
+        if OS.get_name()=="Linux" and not _windows:
+            request = app.service.request
+
+
+func draw(_args: Dictionary) -> void:
+    var box: VBoxContainer = app.modules.options._page("Connections",
+        "Wi-Fi and Bluetooth on this computer", "settings", 820, 664)
+    _body = U.col(box, 14)
+    U.stretch(_body, true)
+    _select(_radio)
+
+
+func leave() -> void:
+    _clear_prompt()
+    _body = null
+    _snapshot = {}
+    _problem = ""
+
+
+func _select(kind: String) -> void:
+    _clear_prompt()
+    _radio = kind
+    _snapshot = {}
+    _problem = ""
+    if request.is_valid() and not _task.has(kind):
+        _send("status")
+    else:
+        _render()
+
+
+func _send(action: String, params := {}) -> void:
+    if _task.has(_radio) or not request.is_valid(): return
+    _task[_radio] = action
+    _problem = ""
+    params.action = action
+    var reply := _received.bind(_radio)
+    _clear_prompt()
+    _render()
+    request.call(_radio, params, reply)
+
+
+func _received(result: Dictionary, kind: String) -> void:
+    _task.erase(kind)
+    if not is_instance_valid(_body) or _radio != kind: return
+    if result.has("error"):
+        _problem = result.error
+    else:
+        _snapshot = result
+    _render()
+
+
+func _render() -> void:
+    U.clear(_body)
+    var tabs := U.row(_body, 8)
+    for kind: String in TITLES:
+        var selected := kind == _radio
+        var tab := U.button(tabs, TITLES[kind], _select.bind(kind),
+            U.PINE if selected else U.WHITE, U.WHITE if selected else U.DARK, kind, 48, 14, 18, 19)
+        tab.name = "WiFiTab" if kind == "wifi" else "BluetoothTab"
+        U.stretch(tab)
+    var panel := U.sheet(_body, U.WHITE, 26, 20, 17, 0)
+    U.stretch(panel, true)
+    var card := U.col(panel, 12)
+    if _windows:
+        _empty(card, "Managed by Windows", "This session uses your Windows connections.")
+        U.button(card, "Open Windows %s settings" % TITLES[_radio], _host_settings,
+            U.MINT, U.PINE, "launch").name = "HostSettings"
+    elif not request.is_valid():
+        _empty(card, "Wireless controls unavailable", "Use the network settings on your computer.")
+    elif _prompt:
+        _confirmation(card)
+    else:
+        _overview(card)
+    if _problem:
+        var warning := U.row(U.sheet(_body, Color("ffe4d8"), 16, 14, 9, 0), 10)
+        U.glyph(warning, "help", 21, BRICK)
+        var label := U.wrap(U.txt(warning, _problem, 16, BRICK, 800))
+        label.name = "ConnectionError"
+        label.max_lines_visible = 3
+        label.tooltip_text = _problem
+
+
+func _host_settings() -> void:
+    var uri := "ms-settings:network-wifi" if _radio == "wifi" else "ms-settings:bluetooth"
+    if OS.get_name()=="Windows":
+        if OS.shell_open(uri) == OK: return
+    elif FileAccess.file_exists("/mnt/c/Windows/explorer.exe") and OS.create_process("/mnt/c/Windows/explorer.exe", [uri]) > 0:
+        return
+    _problem = "Open %s in Windows Settings." % TITLES[_radio]
+    _render()
+
+
+func _empty(card: Control, title: String, hint: String) -> void:
+    U.gap(card)
+    var row := U.row(card, 0, BoxContainer.ALIGNMENT_CENTER)
+    U.glyph(U.sheet(row, U.MINT, 44, 21, 21, 0), _radio, 40, U.PINE)
+    U.txt(card, title, 24, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(card, hint, 17, U.SOFT, 720, HORIZONTAL_ALIGNMENT_CENTER))
+    U.gap(card)
+
+
+func _overview(card: Control) -> void:
+    var wifi := _radio == "wifi"
+    var busy: bool = _task.has(_radio)
+    var powered: bool = _snapshot.get("powered", false)
+    var available: bool = _snapshot.get("available", false)
+    if not available:
+        if busy:
+            _empty(card, "Checking %s…" % TITLES[_radio], "Looking for an adapter on this computer.")
+        else:
+            _empty(card, "%s unavailable" % TITLES[_radio],
+                _snapshot.get("message", "Check that the adapter and wireless service are running."))
+            U.button(card, "Refresh", _send.bind("status"), U.MINT, U.PINE, "reload").name = "ScanRadio"
+        return
+    if not powered:
+        _empty(card, "%s is off" % TITLES[_radio],
+            "Turn on Wi-Fi to join a network." if wifi else "Turn on Bluetooth to connect accessories.")
+        var enable := U.button(card, "Turning on…" if busy else "Turn on " + TITLES[_radio],
+            _send.bind("power", {"enabled":true}), U.PINE, U.WHITE, "power")
+        enable.name = "RadioPower"
+        enable.disabled = busy
+        return
+    var status := U.row(card, 12)
+    U.glyph(U.sheet(status, U.MINT, 19, 12, 12, 0), _radio, 28, U.PINE)
+    var text := U.col(status, -2)
+    U.stretch(text)
+    U.txt(text, TITLES[_radio] + " is on", 22, U.DARK, 940).name = "RadioTitle"
+    var hint: String = _snapshot.get("message", "")
+    if busy: hint = ACTIONS[_task[_radio]]
+    if hint.is_empty():
+        hint = "Networks in range and saved connections" if wifi else "Paired and nearby devices"
+    var line := U.trim(U.txt(text, hint, 16, U.SOFT, 720))
+    line.tooltip_text = hint
+    var toggle := U.button(status, "Turn off", _choose.bind("power", {}), U.FOG, U.DARK, "power", 42, 14, 16, 16)
+    toggle.name = "RadioPower"
+    toggle.disabled = busy
+    var scan := U.button(status, "Scan", _send.bind("scan"), U.MINT, U.PINE, "reload", 42, 14, 16, 16)
+    scan.name = "ScanRadio"
+    scan.disabled = busy
+    var entries: Array = _snapshot.get("networks" if wifi else "devices", [])
+    if entries.is_empty():
+        _empty(card, "No networks found" if wifi else "No devices found",
+            "Try scanning again closer to your router." if wifi else "Put your accessory in pairing mode, then scan.")
+        return
+    var list := U.col(U.scroll(card), 8)
+    U.stretch(list)
+    var groups := ["Connected", "Available networks", "Saved · out of range"] if wifi else ["Connected", "Paired", "Nearby"]
+    for group in 3:
+        var first := true
+        for item: Dictionary in entries:
+            var section := 0
+            if not item.get("connected", false):
+                var known: bool = item.get("in_range", true) if wifi else item.get("paired", false)
+                section = 1 if known else 2
+            if section != group: continue
+            if first:
+                U.txt(list, groups[group], 16, U.PINE, 920)
+                first = false
+            _row(list, item, busy)
+
+
+func _row(parent: Control, item: Dictionary, busy: bool) -> void:
+    var wifi := _radio == "wifi"
+    var online: bool = item.get("connected", false)
+    var known: bool = item.get("saved" if wifi else "paired", false)
+    var row := U.row(U.sheet(parent, U.MINT if online else Color("f4f4e9"), 18, 13, 9, 0), 10)
+    U.glyph(row, "check" if online else _radio, 25, U.PINE)
+    var text := U.col(row, -2)
+    U.stretch(text)
+    var label := U.trim(U.txt(text, _name(item), 19, U.DARK, 910))
+    label.tooltip_text = _name(item)
+    var details := PackedStringArray()
+    if wifi:
+        if known: details.append("Saved")
+        if item.get("secure",false): details.append(item.get("security", "Secured"))
+        else: details.append("Enhanced open" if item.get("security") == "OWE" else "Open")
+        if item.get("in_range",true) and item.has("signal"):
+            details.append("%d%% signal" % int(item.signal))
+    else:
+        details.append(item.id)
+    U.trim(U.txt(text, "  ·  ".join(details), 15, U.SOFT, 740))
+    if online or not wifi or item.get("in_range",true):
+        var action := "disconnect" if online else ("connect" if wifi or known else "pair")
+        var button := U.button(row, action.capitalize(), _choose.bind(action, item),
+            U.WHITE if online else U.PINE, U.DARK if online else U.WHITE, "", 40, 14, 14, 16)
+        button.name = action.capitalize()
+        button.disabled = busy
+    if known:
+        var forget := U.round_btn(row, "trash", "Forget " + _name(item), _choose.bind("forget", item), 40, U.CLEAR, BRICK)
+        forget.name = "Forget"
+        forget.disabled = busy
+
+
+func _name(item: Dictionary) -> String:
+    var title: String = item.get("name","")
+    return title.replace("\n"," ").replace("\r"," ") if title else item.get("id","")
+
+
+func _choose(action: String, item: Dictionary) -> void:
+    _problem = ""
+    _target = item
+    _prompt = action
+    _render()
+
+
+func _clear_prompt() -> void:
+    if is_instance_valid(_password): _password.clear()
+    _password = null
+    _prompt = ""
+    _target = {}
+
+
+func cancel_prompt() -> bool:
+    if not _prompt: return false
+    _clear_prompt()
+    _render()
+    return true
+
+
+func _confirmation(card: Control) -> void:
+    var wifi := _radio == "wifi"
+    var action := "Turn off" if _prompt=="power" else _prompt.capitalize()
+    var target: String = TITLES[_radio] if _prompt=="power" else _name(_target)
+    var warning := _prompt in ["power", "disconnect", "forget"]
+    var needs_key: bool = wifi and _prompt=="connect" and _target.get("secure",false) and not _target.get("saved",false)
+    var external: bool = needs_key and _target.get("security") in ["802.1X","WEP"]
+    U.gap(card)
+    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock" if needs_key else _radio, 42, U.PINE)
+    var title := U.trim(U.txt(card, target, 26, U.DARK, 940, HORIZONTAL_ALIGNMENT_CENTER))
+    title.tooltip_text = target
+    var hint := ""
+    match _prompt:
+        "power": hint = "Turning off %s disconnects all active connections." % TITLES[_radio]
+        "disconnect": hint = "Disconnect this computer from the network?" if wifi else "Disconnect this accessory? It will stay paired."
+        "forget": hint = "Remove this saved network and its password from this computer?" if wifi else "Remove the pairing? You’ll need to pair again to reconnect."
+        "pair": hint = "Check that %s belongs to your accessory before pairing." % _target.id
+        "connect":
+            if not wifi: hint = "Connect to this paired accessory?"
+            elif external: hint = "Set up this network in your system settings first."
+            elif needs_key: hint = "Enter the Wi-Fi password. Your system manages saved passwords."
+            elif _target.get("saved",false): hint = "Join this network using your saved settings?"
+            else: hint = "Join this network without a password?"
+    U.wrap(U.txt(card, hint, 18, U.SOFT, 730, HORIZONTAL_ALIGNMENT_CENTER))
+    if needs_key and not external:
+        var password_row := U.row(U.pad(card, 62, 4), 8)
+        _password = U.input(password_row, "Wi-Fi password")
+        _password.name = "NetworkPassword"
+        _password.secret = true
+        _password.text_submitted.connect(func(_text): _accept())
+        _password.grab_focus.call_deferred()
+        U.round_btn(password_row, "eye", "Show or hide password", _reveal, 45, U.FOG, U.DARK).name = "RevealPassword"
+    var buttons := U.row(card, 10, BoxContainer.ALIGNMENT_CENTER)
+    U.button(buttons, "Cancel", cancel_prompt).name = "CancelConnection"
+    if not external:
+        var accept := U.button(buttons, action, _accept, BRICK if warning else U.PINE, U.WHITE)
+        accept.name = "ConfirmConnection"
+        if is_instance_valid(_password):
+            accept.disabled = true
+            _password.text_changed.connect(func(value): accept.disabled = value.is_empty())
+    U.gap(card)
+
+
+func _reveal() -> void:
+    _password.secret = not _password.secret
+    _password.grab_focus()
+
+
+func _accept() -> void:
+    if _prompt.is_empty(): return
+    var params := {"enabled":false} if _prompt=="power" else {"id":_target.id}
+    if is_instance_valid(_password):
+        if _password.text.is_empty(): return
+        params.password = _password.text
+    _send(_prompt, params)

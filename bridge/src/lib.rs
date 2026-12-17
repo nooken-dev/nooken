@@ -39,6 +39,9 @@ mod web;
 mod web_native;
 #[cfg(windows)]
 mod window_capture;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/wireless.rs"]
+mod wireless;
 #[cfg(windows)]
 mod workbench;
 

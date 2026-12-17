@@ -450,7 +450,7 @@ func phone():
     var top=U.row(contents,8)
     phone_time=U.txt(top,stamp.text,19,U.DARK,930)
     U.gap(top)
-    U.glyph(top,"wifi",22,U.DARK)
+    U.round_btn(top,"wifi","Wi-Fi & Bluetooth",app.open.bind("connections"),34,U.CLEAR,U.DARK).name="PhoneConnections"
     U.glyph(top,"battery",26,U.DARK)
     var island=U.panel(body,U.DARK,18)
     U.anchor(island,Control.PRESET_CENTER_TOP,Vector2(107,30),Vector2(0,14))

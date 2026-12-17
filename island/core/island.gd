@@ -684,7 +684,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","postcard","postcards"] else ""
+    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","connections","postcard","postcards"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")

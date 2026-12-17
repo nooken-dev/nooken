@@ -1,5 +1,7 @@
 # Island guide
 
+You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the satchel. Open **Settings → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
+
 Click open ground to walk there. Move with **WASD** to take over. Drag with the right mouse button to turn the view and scroll to zoom.
 
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
@@ -16,6 +18,10 @@ House windows look out over a miniature of the region. The light, weather and an
 - **Ctrl + Space** resumes your corner’s latest view. **Alt + 0** opens [Desk keys](Keypad.md). Assign a Web set to launch several project pages beside Workbench.
 - **Ctrl + Shift + J** puts Codex beside a website or the editor. The palm tree button can show a live island view while you work. Take a seat or mirror the page on a nearby desk.
 - **Ctrl + J** on the island opens [Codex](Connections.md). A Draft key leaves the message unsent. Check the corner, attachments and edit permission before choosing **Send** or pressing **Ctrl + Enter**.
+
+## Wi-Fi and Bluetooth
+
+Press **Esc** on the island and choose **Wi-Fi & Bluetooth**, or click the Wi-Fi symbol at the top of the phone. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
 
 ## Puffin Watch
 
