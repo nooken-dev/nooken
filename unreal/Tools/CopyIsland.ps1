@@ -64,12 +64,37 @@ try {
         Assert-BayPlainPath $settings
         $origin = [IO.File]::ReadAllText($settings) | ConvertFrom-Json
         $allowed = 'where','hand','quick','view','pitch','zoom','station','weather','lighting','quality','vsync','music','ambience',
-            'footsteps','effects','hair','skin','hat','style','outfit','shirt','model_looks','souvenirs'
+            'footsteps','effects','hair','skin','hat','style','outfit','shirt','model_looks','souvenirs',
+            'watch','watch_band','visor','intro'
         $prefs = @{}
         foreach ($entry in $origin.PSObject.Properties) {
             if ($entry.Name -in $allowed) { $prefs[$entry.Name] = $entry.Value }
         }
         if ($origin.radio_paused -is [bool]) { $prefs.paused = $origin.radio_paused }
+        # Only carry radio IDs, playheads and listening choices. A work corner
+        # can contain unrelated local paths or credentials.
+        if ($origin.song -is [string] -and $origin.song -match '^[a-z_]{1,32}$') {
+            $prefs.song = $origin.song
+            if ($origin.song_at -is [ValueType]) { $prefs.song_at = [Math]::Min(3600.0, [Math]::Max(0.0, [double]$origin.song_at)) }
+        }
+        foreach ($section in 'radio_corners','radio_desks') {
+            $copy = @{}
+            foreach ($entry in $origin.$section.PSObject.Properties) {
+                if ($entry.Name -notmatch '^[a-zA-Z0-9_-]{1,80}$') { continue }
+                $choice = $entry.Value
+                if ($section -eq 'radio_desks') {
+                    if ($choice -is [bool]) { $copy[$entry.Name] = $choice }
+                } elseif ($choice -is [pscustomobject]) {
+                    $station = @{}
+                    foreach ($key in 'station','song') {
+                        if ($choice.$key -is [string] -and $choice.$key -match '^[a-z_]{1,32}$') { $station[$key] = $choice.$key }
+                    }
+                    if ($choice.song_at -is [ValueType]) { $station.song_at = [Math]::Min(3600.0, [Math]::Max(0.0, [double]$choice.song_at)) }
+                    $copy[$entry.Name] = $station
+                }
+            }
+            if ($copy.Count) { $prefs[$section] = $copy }
+        }
         [IO.File]::WriteAllText((Join-Path $stage 'settings.json'), ($prefs | ConvertTo-Json -Compress -Depth 50))
     }
 

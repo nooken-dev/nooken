@@ -143,7 +143,7 @@ bool FIsland::Init(ABayPlayer* PlayerPawn)
     else
     {
         MixAmbience();
-        Song();
+        TuneRadio();
     }
     Ready = true;
     InitWindow();
@@ -185,8 +185,11 @@ void FIsland::Tick(double Dt)
     else
         Input(Dt);
     if (!Testing && Elapsed >= NextMix) MixAmbience();
-    if (Light == TEXT("Local time") && Elapsed >= NextSun) Environment(true);
-    Camera(Dt);
+    if (!DesktopQuiet())
+    {
+        if (Light == TEXT("Local time") && Elapsed >= NextSun) Environment(true);
+        Camera(Dt);
+    }
     Poll();
     if (!BoundSlots.IsEmpty() || !Monitors.IsEmpty()) UpdateMonitors();
     if (Elapsed > AutoSave + 18.)

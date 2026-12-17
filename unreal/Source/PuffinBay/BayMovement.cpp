@@ -122,7 +122,7 @@ void FIsland::UpdatePeople(double Dt, double Speed)
     FString Clip = Speed > 3.7 ? TEXT("run") : Speed > .12 ? TEXT("walk") : TEXT("idle");
     if (!Hand.IsEmpty()) Clip = Speed > .12 ? TEXT("carry_walk") : TEXT("carry");
     if (!Panel.IsEmpty() && !Editing() && Panel != TEXT("Camera"))
-        Clip = Panel == TEXT("Watch") ? TEXT("watch") : TEXT("phone");
+        Clip = Panel == TEXT("Watch") ? (Flag(Settings, TEXT("watch")) ? TEXT("watch") : TEXT("idle")) : TEXT("phone");
     if (!Seat.IsEmpty() && Props.Contains(Seat))
     {
         T = Props[Seat].Transform;

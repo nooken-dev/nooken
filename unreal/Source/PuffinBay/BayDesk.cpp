@@ -1,4 +1,5 @@
 #include "Island.h"
+#include "BayTiles.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "Engine/Texture2D.h"
 
@@ -57,7 +58,18 @@ void FIsland::ResumeCorner()
     else if (View == TEXT("table") && Item(Target))
         WorkspaceAction(TEXT("app:table:") + Target);
     else if (View == TEXT("t3"))
-        StartApp(TEXT("desktop"));
+    {
+        // The last computer is safe to remember. A window handle is only
+        // meaningful in the live session that granted access to it.
+        const FString Desk = KindOf(Target) == TEXT("computer") ? Target : Corner;
+        if (PaneManager &&
+            PaneManager->Order.ContainsByPredicate([&](int Index) { return WindowBelongsTo(Index, Desk); }))
+            WindowAction(TEXT("computer:") + Desk);
+        else if (Desk != Corner)
+            LauncherAction(TEXT("computer:") + Desk);
+        else
+            StartApp(TEXT("desktop"));
+    }
     else
         StartApp(TEXT("web"));
 }
@@ -232,6 +244,25 @@ static void SetBinding(FIsland& Game, int Index, const Obj& Next)
     if (Game.SaveProject(Project)) Game.Open(TEXT("Keypad"));
 }
 
+void FIsland::AssignCornerSlot(const FString& Id, int Index)
+{
+    if (Index < 0 || Index >= 6 || !Child(Projects, Id)) return;
+    auto Keys = CornerKeys();
+    const int Prior = Keys.IndexOfByKey(Id);
+    if (Prior == Index)
+        Keys[Index].Reset();
+    else
+    {
+        if (Prior >= 0) Keys[Prior] = Keys[Index];
+        Keys[Index] = Id;
+    }
+    List Slots;
+    for (const auto& Key : Keys)
+        Slots.Add(Field(Key).Value);
+    Settings->SetArrayField(TEXT("corner_slots"), Slots);
+    Save();
+}
+
 bool FIsland::DeskAction(const FString& Name, const FString& Value)
 {
     const int Index = FCString::Atoi(*Value);
@@ -295,20 +326,7 @@ bool FIsland::DeskAction(const FString& Name, const FString& Value)
         Ask(TEXT("caption"), Str(DeskBinding(DeskEdit), TEXT("label")));
     else if (Name == TEXT("slot") && Index >= 0 && Index < 6)
     {
-        auto Keys = CornerKeys();
-        const int Prior = Keys.IndexOfByKey(Corner);
-        if (Prior == Index)
-            Keys[Index].Reset();
-        else
-        {
-            if (Prior >= 0) Keys[Prior] = Keys[Index];
-            Keys[Index] = Corner;
-        }
-        List Slots;
-        for (const auto& Key : Keys)
-            Slots.Add(Field(Key).Value);
-        Settings->SetArrayField(TEXT("corner_slots"), Slots);
-        Save();
+        AssignCornerSlot(Corner, Index);
     }
     else if (Name == TEXT("profile"))
     {

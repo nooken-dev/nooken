@@ -1,4 +1,5 @@
 #include "Island.h"
+#include "BayTiles.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -138,16 +139,10 @@ bool FIsland::ScreenAction(const FString& Name, const FString& Value)
 {
     if (Name == TEXT("slot"))
         DeskSlot = FMath::Clamp(FCString::Atoi(*Value), 0, 9);
-    else if (Name == TEXT("maximize") && !Testing && Focused >= 0)
+    else if (Name == TEXT("maximize") && Focused >= 0)
         ToggleFlatSize();
     else if (Name == TEXT("release"))
-    {
-        if (Focused == DeskSlot) Open(TEXT(""));
-        Command(TEXT("desktop"), TEXT("release"), {}, DeskSlot);
-        BoundSlots.Remove(DeskSlot);
-        ScreenViews.Remove(DeskSlot);
-        ReleaseFrame(DeskSlot);
-    }
+        ForgetWindow(DeskSlot);
     else if (Name == TEXT("handover") && !Testing && BoundSlots.Contains(DeskSlot))
     {
         Open(TEXT(""));
@@ -155,7 +150,8 @@ bool FIsland::ScreenAction(const FString& Name, const FString& Value)
     }
     else if (Name == TEXT("spatial") && !Testing)
     {
-        if (!Flag(Settings, TEXT("visor"))) Action(TEXT("toggle:visor"));
+        if (PaneManager) PaneManager->Select(DeskSlot);
+        if (!Flag(Settings, TEXT("visor"))) Action(TEXT("wear:visorOn"));
         if (Monitor* M = Monitors.Find(DeskSlot); M && M->Area != Area) Arrange(DeskSlot, *M);
         Open(TEXT(""));
     }
@@ -167,36 +163,20 @@ bool FIsland::ScreenAction(const FString& Name, const FString& Value)
             ReleaseFrame(DeskSlot);
             ScreenViews.Add(DeskSlot).Info = Result;
             BoundSlots.Add(DeskSlot);
+            AddWindow(DeskSlot);
             AwaitingDesk = DeskSlot;
             LaunchSlot = -1;
             Toast(FString::Printf(TEXT("Window connected to monitor %d."), DeskSlot + 1));
         }
     }
-    else if (Name == TEXT("focus") && !Testing)
+    else if (Name == TEXT("focus"))
     {
         if (!BoundSlots.Contains(DeskSlot))
         {
             StartApp(TEXT("desktop"));
             return true;
         }
-        if (!Frames.FindRef(DeskSlot))
-        {
-            Toast(TEXT("Waiting for a live picture."));
-            return true;
-        }
-        if (!App.IsEmpty() || Focused >= 0 || Panel != TEXT("Desktop")) Open(TEXT("Desktop"));
-        const Obj Info = Command(TEXT("desktop"), TEXT("focus"), {}, DeskSlot);
-        if (int(Num(Info, TEXT("active"), -1)) == DeskSlot)
-        {
-            Focused = DeskSlot;
-            SpatialFocus = -1;
-            auto& View = ScreenViews.FindOrAdd(DeskSlot);
-            View.ResetInput();
-            View.Active = true;
-            DeskPoint = FIntPoint(-1, -1);
-            LastDeskClick = -1.;
-            Buttons.Reset();
-        }
+        FocusWindow(DeskSlot);
     }
     else if (Name == TEXT("launch") && !Testing)
     {
@@ -298,19 +278,38 @@ void FIsland::PollScreens()
             }
         }
     }
-    if (BoundSlots.IsEmpty() && LaunchSlot < 0) return;
-    if (AwaitingDesk >= 0 && (DeskSlot != AwaitingDesk || Panel != TEXT("Desktop") || Focused >= 0 ||
-                              !BoundSlots.Contains(AwaitingDesk) || !FApp::HasFocus()))
+    if (Testing || (BoundSlots.IsEmpty() && LaunchSlot < 0)) return;
+    if (LaunchSlot >= 0 && (DeskSlot != LaunchSlot || Panel != TEXT("Desktop") || Focused >= 0))
+    {
+        Command(TEXT("desktop"), TEXT("cancel_launch"));
+        LaunchSlot = -1;
+    }
+    if (AwaitingDesk >= 0 &&
+        (DeskSlot != AwaitingDesk || Panel != TEXT("Desktop") || Focused >= 0 || !BoundSlots.Contains(AwaitingDesk)))
         AwaitingDesk = -1;
-    if (Focused >= 0) Frame(Focused);
+    const bool Active = Focused >= 0 && (!PaneManager || PaneManager->Front == Focused);
+    if (Active) Frame(Focused);
     if (Elapsed >= NextPreview)
     {
         NextPreview = Elapsed + 1. / 30.;
+        const bool SlowFrame = Elapsed >= NextDormant;
+        if (SlowFrame) NextDormant = Elapsed + .35;
+        const bool Headset = Flag(Settings, TEXT("visor"));
         for (int Slot : BoundSlots)
-            if (Slot != Focused) Frame(Slot);
+        {
+            if (Active && Slot == Focused) continue;
+            // Hidden workspaces only need enough activity to notice a closed
+            // source. Keep every visible tile and headset monitor live.
+            const bool Visible = Focused >= 0 && SpatialFocus < 0
+                                     ? PaneManager && PaneManager->Visible.Contains(Slot)
+                                     : (Headset && ScreenShown(Slot)) || (Panel == TEXT("Desktop") && Slot == DeskSlot);
+            if (!Visible && !SlowFrame && Slot != AwaitingDesk) continue;
+            Frame(Slot);
+        }
     }
     if (Elapsed < NextDesk) return;
     NextDesk = Elapsed + (LaunchSlot >= 0 || Focused >= 0 ? .084 : .35);
+    ResizeWindows();
     if (LaunchSlot >= 0)
     {
         const Obj StateInfo = Command(TEXT("desktop"), TEXT("launch_status"));
@@ -336,7 +335,7 @@ void FIsland::PollScreens()
         auto& View = ScreenViews.FindOrAdd(Slot);
         View.Info = Monitor;
         if (Slot == Focused && View.Active && int(Num(Info, TEXT("active"), -1)) != Focused) View.ResetInput();
-        if (Slot == Focused && View.ResizePending && Elapsed >= View.Deadline) View.ResizePending = false;
+        if (View.ResizePending && Elapsed >= View.Deadline) View.ResizePending = false;
         if (Slot == Focused && View.Resume && (!FApp::HasFocus() || Elapsed >= View.Deadline)) View.Resume = false;
         if (Slot == Focused && View.Resume && !View.ResizePending && Status == TEXT("live"))
         {
@@ -345,20 +344,20 @@ void FIsland::PollScreens()
             View.Active = int(Num(Reply, TEXT("active"), -1)) == Slot;
             DeskPoint = FIntPoint(-1, -1);
         }
-        if (Slot == AwaitingDesk && Status == TEXT("live") && Frames.FindRef(Slot))
+        if (Slot == AwaitingDesk && Status == TEXT("live") && Frames.FindRef(Slot) && FApp::HasFocus())
         {
             AwaitingDesk = -1;
-            ScreenAction(TEXT("focus"), {});
+            if (LauncherVR)
+            {
+                LauncherVR = false;
+                ScreenAction(TEXT("spatial"), {});
+            }
+            else
+                ScreenAction(TEXT("focus"), {});
         }
         if (Status != TEXT("closed") && Status != TEXT("error")) continue;
-        if (BoundSlots.Remove(Slot))
-        {
-            if (Focused == Slot) Open(TEXT(""));
-            ScreenViews.Remove(Slot);
-            Command(TEXT("desktop"), TEXT("release"), {}, Slot);
-            ReleaseFrame(Slot);
-            Toast(Str(Monitor, TEXT("error"), TEXT("The connected window closed.")));
-        }
+        ForgetWindow(Slot);
+        Toast(Str(Monitor, TEXT("error"), TEXT("The connected window closed.")));
     }
 }
 
@@ -381,9 +380,32 @@ static int CharacterForKey(int VirtualKey, int Default, bool Shift)
 
 void FIsland::DesktopInput()
 {
-    UTexture2D* Texture = Frames.FindRef(Focused);
-    if (!Texture) return;
-    auto& View = ScreenViews.FindOrAdd(Focused);
+    if (Panel != TEXT("Desktop") || Focused < 0 || !BoundSlots.Contains(Focused)) return;
+    if (!FApp::HasFocus())
+    {
+        if (PaneManager) PaneManager->Capture = {};
+        if (auto* View = ScreenViews.Find(Focused); View && (View->Active || View->Resume))
+        {
+            if (!Testing) Command(TEXT("desktop"), TEXT("blur"));
+            View->ResetInput();
+            DeskPoint = FIntPoint(-1, -1);
+            LastDeskClick = -1.;
+        }
+        return;
+    }
+    // A menu or window gesture can span the key-up of a key already held
+    // in the client. Retire those keys before assigning input to the overlay.
+    if (!Testing && PaneManager &&
+        (Wrist.Dock || !PaneManager->Menu.IsEmpty() || PaneManager->Capture.Kind != FWindowManager::Grab::None))
+    {
+        if (auto* View = ScreenViews.Find(Focused); View && View->Active && !View->Keys.IsEmpty())
+        {
+            for (int Code : View->Keys)
+                Command(TEXT("key"), {}, {}, Focused, Rows({Code, 0, 0, 0}));
+            View->Keys.Reset();
+        }
+    }
+    if (WindowKeys()) return;
     int W = 0, H = 0;
     PC->GetViewportSize(W, H);
     if (W <= 0 || H <= 64) return;
@@ -396,23 +418,20 @@ void FIsland::DesktopInput()
     float X = 0.f, Y = 0.f;
     const bool Pointing = PC->GetMousePosition(X, Y);
     if (Pointing) Mouse = Point(X, Y);
-    if (Pointing && !View.Held && !View.Drag && Press(EKeys::LeftMouseButton))
-    {
-        for (const Button& B : Buttons)
-            if (B.Box.IsInside(Mouse))
-            {
-                const FString Op = B.Command;
-                Action(Op);
-                return;
-            }
-    }
-    const int Width = Texture->GetSizeX(), HeightPx = Texture->GetSizeY();
     FIntPoint Pixel(-1, -1);
-    if (SpatialFocus != Focused && FlatInput({double(W), double(H)}, {Width, HeightPx}, Pixel, Pointing)) return;
+    if (SpatialFocus != Focused && FlatInput({double(W), double(H)}, Pixel, Pointing)) return;
+    // A press may have switched the keyboard seat. Read the active slot
+    // only after hit-testing so the click and its release have one owner.
+    UTexture2D* Texture = Frames.FindRef(Focused);
+    if (Testing || !Texture || Focused < 0 || !BoundSlots.Contains(Focused) ||
+        (PaneManager && (PaneManager->Front != Focused || !PaneManager->Here(Focused))))
+        return;
+    auto& View = ScreenViews.FindOrAdd(Focused);
+    const int Width = Texture->GetSizeX(), HeightPx = Texture->GetSizeY();
     const bool OnScreen = Pointing && (SpatialFocus != Focused || SpatialPixel(Width, HeightPx, Pixel)) && Pixel.X >= 0;
     if (!OnScreen)
     {
-        if (Pointing && !View.Held && Press(EKeys::LeftMouseButton))
+        if (SpatialFocus == Focused && Pointing && !View.Held && Press(EKeys::LeftMouseButton))
         {
             Open(TEXT(""));
             return;

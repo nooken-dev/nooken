@@ -76,7 +76,7 @@ void FIsland::UpdateMonitors()
             SetScreen(M.Surface, FrameTexture);
             M.Displayed = FrameTexture;
         }
-        const bool Visible = Show && M.Area == Area && FrameTexture;
+        const bool Visible = Show && M.Area == Area && FrameTexture && ScreenShown(Slot);
         if (M.Root->IsVisible() != Visible || (M.Surface && M.Surface->IsVisible() != Visible))
             M.Root->SetVisibility(Visible, true);
     }

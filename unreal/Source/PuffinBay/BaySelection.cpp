@@ -1,8 +1,5 @@
-#include "Island.h"
-#include "CanvasItem.h"
+#include "BayUI.h"
 #include "Engine/Canvas.h"
-#include "Engine/Engine.h"
-#include "Engine/Font.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 
@@ -10,36 +7,21 @@ namespace Bay
 {
 struct BayControls
 {
-    FIsland& Game;
-    UCanvas* Canvas;
-    double Scale;
-
+    Painter UI;
+    BayControls(FIsland& Game, UCanvas* Target, double Scale) : UI(Game, Target, Scale) {}
     void Label(const FString& Caption, Point Center, double Width, FLinearColor Color)
     {
-        const double Size = FMath::Min(16., Width / FMath::Max(1., Caption.Len() * .61));
-        auto Font = FSlateFontInfo(GEngine->GetMediumFont(), FMath::Max(7, FMath::RoundToInt32(Size * .78 * Scale)),
-                                   TEXT("Bold"));
-        FCanvasTextItem Text(Center * Scale, FText::FromString(Caption), Font, Color);
-        Text.bCentreX = Text.bCentreY = true;
-        Canvas->DrawItem(Text);
+        UI.Label(Caption, Center.X, Center.Y, 16, Color, true, Width);
     }
-
     void Key(double X, double Y, double W, const FString& Caption, const FString& Cmd, bool Active = false)
     {
-        const FBox2D Box(Point(X, Y) * Scale, Point(X + W, Y + 39) * Scale);
-        Game.Buttons.Add({Box, Cmd});
-        const bool Hot = Box.IsInside(Game.Mouse);
-        Canvas->K2_DrawTexture(nullptr, Box.Min, Box.GetSize(), {0., 0.}, {1., 1.},
-                               Dye(Hot      ? TEXT("ffda82")
-                                   : Active ? TEXT("115851")
-                                            : TEXT("ccf2df")));
-        Label(Caption, {X + .5 * W, Y + 19.5}, W - 12, Dye(Active && !Hot ? TEXT("fff9e9") : TEXT("234441")));
+        UI.Key(Caption, Cmd, X, Y, W, 39, Active);
     }
 };
 
 void FIsland::DrawBuilder(UCanvas* Canvas)
 {
-    const double Scale = FMath::Max(.35, FMath::Min(Canvas->SizeY / 900., Canvas->SizeX / 1280.));
+    const double Scale = Painter(*this, Canvas).Scale;
     BayControls D{*this, Canvas, Scale};
     const double Cut = Canvas->SizeX - Scale * 479;
     auto Outline = [&](const FBox2D& Box, const FLinearColor& Tint, bool Fill) {

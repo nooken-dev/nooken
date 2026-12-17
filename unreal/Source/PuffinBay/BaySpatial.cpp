@@ -369,7 +369,22 @@ bool FIsland::SpatialAction(const FString& Value)
     if (Value == TEXT("edit"))
     {
         if (!Flag(Settings, TEXT("visor"))) Action(TEXT("toggle:visor"));
-        if (!Monitors.Contains(DeskSlot)) DeskSlot = Monitors.CreateConstIterator().Key();
+        if (!Monitors.Contains(DeskSlot) || !ScreenShown(DeskSlot))
+        {
+            DeskSlot = -1;
+            for (const auto& It : Monitors)
+                if (ScreenShown(It.Key))
+                {
+                    DeskSlot = It.Key;
+                    break;
+                }
+            if (DeskSlot < 0)
+            {
+                DeskSlot = 0;
+                Toast(TEXT("Restore a window from the dock to arrange it."));
+                return true;
+            }
+        }
         Spatial->SaveGroup(*this);
         Spatial->Fine = false;
         auto& M = Monitors.FindChecked(DeskSlot);
@@ -386,6 +401,7 @@ bool FIsland::SpatialAction(const FString& Value)
     {
         for (auto& It : Monitors)
         {
+            if (!ScreenShown(It.Key)) continue;
             if (Value == TEXT("gather"))
                 Arrange(It.Key, It.Value);
             else if (const auto* Previous = Spatial->Saved.Find(It.Key))
@@ -478,9 +494,7 @@ bool FIsland::SpatialInput()
         if (!M || !M->Root->IsVisible()) return Group;
         if (!Group && Shift && Press(EKeys::E))
         {
-            DeskSlot = Slot;
-            ScreenAction(TEXT("focus"), {});
-            if (Focused == Slot) SpatialFocus = Slot;
+            FocusWindow(Slot, true);
             return true;
         }
         if (Group && Wheel)

@@ -1,4 +1,5 @@
 #include "Island.h"
+#include "UnrealClient.h"
 
 namespace Bay
 {
@@ -182,6 +183,36 @@ void FIsland::Verify()
         Fail(TEXT("Screen release"));
         return;
     }
+    if (!VerifyRadio())
+    {
+        Fail(TEXT("Radio: ") + Message);
+        return;
+    }
+    if (!VerifySettings())
+    {
+        Fail(TEXT("Settings: ") + Message);
+        return;
+    }
+    if (!VerifyBag())
+    {
+        Fail(TEXT("Pockets: ") + Message);
+        return;
+    }
+    if (!VerifyWearables())
+    {
+        Fail(TEXT("Wearables: ") + Message);
+        return;
+    }
+    if (!VerifyLauncher())
+    {
+        Fail(TEXT("Launcher checks failed"));
+        return;
+    }
+    if (!VerifyInterface())
+    {
+        Fail(TEXT("Interface checks failed: ") + Message);
+        return;
+    }
     if (!VerifyWorkspace())
     {
         Fail(TEXT("Workspace checks failed: ") + Message);
@@ -245,30 +276,114 @@ bool FIsland::VerifyPanels()
         TEXT("Travel"),  TEXT("Corners"), TEXT("Apps"),    TEXT("Pip"),      TEXT("Guide"),
         TEXT("Desktop"), TEXT("Table"),   TEXT("Project"), TEXT("Keypad"),   TEXT("Assignment"),
         TEXT("Board"),   TEXT("Album"),   TEXT("Search"),  TEXT("Devices"),  TEXT("Home Assistant"),
-        TEXT("Radio"),   TEXT("Camera"),  TEXT("Build"),   TEXT(""),
+        TEXT("Playing"), TEXT("Radio"),   TEXT("Camera"),  TEXT("Build"),    TEXT(""),
     };
     if (ProbeStep > 0 && Buttons.IsEmpty())
     {
         Fail(TEXT("Empty HUD for ") + Panel);
         return false;
     }
+    if (ProbeStep > 0)
+    {
+        auto Clickable = [&](const FString& Command) {
+            const Button* Target = Buttons.FindByPredicate([&](const Button& B) { return B.Command == Command; });
+            if (!Target) return false;
+            const auto Position = Target->Box.GetCenter();
+            for (int I = Buttons.Num() - 1; I >= 0; --I)
+                if (Buttons[I].Box.IsInside(Position)) return Buttons[I].Command == Command;
+            return false;
+        };
+        auto Require = [&](std::initializer_list<const TCHAR*> Commands) {
+            for (auto* Cmd : Commands)
+            {
+                if (Clickable(Cmd)) continue;
+                Fail(TEXT("Missing or obscured button on ") + Panel + TEXT(": ") + Cmd);
+                return false;
+            }
+            return true;
+        };
+        if (Panel == TEXT("Phone") && !Require({TEXT("Corners"),
+                                                TEXT("app:web"),
+                                                TEXT("Pip"),
+                                                TEXT("launcher:open:t3"),
+                                                TEXT("launcher:browser"),
+                                                TEXT("launcher:open:wechat"),
+                                                TEXT("app:editor"),
+                                                TEXT("Devices"),
+                                                TEXT("Find"),
+                                                TEXT("Pockets"),
+                                                TEXT("Camera"),
+                                                TEXT("Album"),
+                                                TEXT("Build"),
+                                                TEXT("Outfits"),
+                                                TEXT("Settings"),
+                                                TEXT("Playing"),
+                                                TEXT("Travel"),
+                                                TEXT("launcher:apps"),
+                                                TEXT("launcher:windows"),
+                                                TEXT("Radio"),
+                                                TEXT("toggle:paused")}))
+            return false;
+        if (Panel == TEXT("Corners") &&
+            !Require({TEXT("hub:slot:0"), TEXT("hub:slot:5"), TEXT("hub:notes"), TEXT("hub:activate"),
+                      TEXT("hub:run:launcher:apps"), TEXT("newcorner")}))
+            return false;
+        if (Panel == TEXT("Apps") &&
+            !Require({TEXT("hub:all"), TEXT("hub:windows"), TEXT("hub:assign"), TEXT("Keypad")}))
+            return false;
+        if (Panel == TEXT("Pockets") && !Require({TEXT("bag:organize"), TEXT("bag:filter")})) return false;
+        if (Panel == TEXT("Camera") &&
+            !Require({TEXT("capture"), TEXT("photoPose"), TEXT("guides"), TEXT("resetLens")}))
+            return false;
+        if (Panel == TEXT("Desktop") &&
+            !Require({TEXT("launcher:apps"), TEXT("launcher:windows"), TEXT("launcher:open:notepad"),
+                      TEXT("launcher:find"), TEXT("launcher:fresh")}))
+            return false;
+        if (Panel == TEXT("Watch") && !Require({TEXT("wear:equip"), TEXT("wear:metric:0"), TEXT("wear:band:3")}))
+            return false;
+        if (Panel.IsEmpty() && !Require({TEXT("Phone"), TEXT("Corners"), TEXT("launcher:apps"), TEXT("toggle:visor"),
+                                         TEXT("quick:0"), TEXT("quick:5")}))
+            return false;
+        if (!Capture.IsEmpty() && FParse::Param(FCommandLine::Get(), TEXT("BayGallery")))
+        {
+            if (FScreenshotRequest::IsScreenshotRequested()) return false;
+            if (LastPanelCapture != ProbeStep)
+            {
+                LastPanelCapture = ProbeStep;
+                const FString Output = FPaths::GetBaseFilename(Capture, false) + TEXT("-") +
+                                       (Panel.IsEmpty() ? TEXT("Island") : Panel) + TEXT(".png");
+                FScreenshotRequest::RequestScreenshot(Output, false, false);
+                return false;
+            }
+        }
+    }
     if (ProbeStep < UE_ARRAY_COUNT(Sequence))
     {
         FString Next = Sequence[ProbeStep++];
         Open(Next, Next == TEXT("Contents")                           ? TEXT("trunk")
+                   : Next == TEXT("Apps")                             ? TEXT("shore")
                    : Next == TEXT("Photo") || Next == TEXT("Inspect") ? TEXT("gift_snap")
                                                                       : TEXT(""));
         if (Editing()) Camera(0., true);
         return false;
     }
     FString Requested;
-    if (FParse::Value(FCommandLine::Get(), TEXT("BayPanel="), Requested)) Open(Requested);
+    if (FParse::Value(FCommandLine::Get(), TEXT("BayPanel="), Requested))
+    {
+        Open(Requested);
+        if (Requested == TEXT("Windows")) PreviewWindows();
+        if (Requested == TEXT("Visor"))
+        {
+            Open(TEXT(""));
+            Action(TEXT("toggle:visor"));
+        }
+    }
     Camera(0., true);
     GestureTime = 0.;
     UpdatePeople(.01, 0.);
     UE_LOG(LogTemp, Display,
            TEXT("BAY VERIFY passed: art, shore, collision, placement rejection, pockets, undo/redo, archive, rooms, "
-                "save reload, audio, camera, quick slots, lamps, visor, flat screens, menus"));
+                "save reload, audio, camera, quick slots, lamps, wearables, windows, launcher, menus and hit targets"));
     return true;
 }
 } // namespace Bay

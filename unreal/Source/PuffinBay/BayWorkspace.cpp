@@ -129,8 +129,7 @@ void FIsland::StartApp(const FString& Name, const FString& Value)
     if (Testing) return;
     if (Requested == TEXT("desktop") || Requested == TEXT("windows"))
     {
-        Open(TEXT("Desktop"));
-        Listing = Command(TEXT("desktop"), TEXT("list"));
+        LauncherAction(Requested == TEXT("windows") ? TEXT("windows") : TEXT("apps"));
         if (!Target.IsEmpty()) ScreenAction(TEXT("bind"), Target);
         return;
     }
@@ -576,21 +575,11 @@ void FIsland::Poll()
             }
         }
     }
-    const bool Watch = Panel == TEXT("Watch") || Flag(Settings, TEXT("watch"));
-    if (Watch && (!Watching || Elapsed >= NextVital))
-    {
-        Vitals = Native.Request(TEXT("watch"));
-        Watching = true;
-        NextVital = Elapsed + 1.;
-    }
-    else if (!Watch && Watching)
-    {
-        Watching = false;
-        Native.Request(TEXT("stop_watch"));
-    }
+    PollWatch();
+    if (!Testing && RadioCorner != Corner) TuneRadio();
     if (Music)
     {
-        const bool Quiet = Flag(Settings, TEXT("paused")) || Flag(BrowserState, TEXT("audible")) ||
+        const bool Quiet = RadioQuiet() || Flag(Settings, TEXT("paused")) || Flag(BrowserState, TEXT("audible")) ||
                            (!MovieId.IsEmpty() && !MoviePaused && !Flag(Movie, TEXT("ended")));
         if (Quiet != RadioHeld || Quiet != Music->bIsPaused)
         {

@@ -1,8 +1,6 @@
 #include "Island.h"
-#include "CanvasItem.h"
-#include "Engine/Canvas.h"
-#include "Engine/Engine.h"
-#include "Engine/Font.h"
+#include "BayLauncher.h"
+#include "BayTiles.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
@@ -11,9 +9,11 @@ namespace Bay
 {
 namespace
 {
-constexpr double TitleHeight = 30.;
-const Point WindowMargin(10., 10.);
-
+using LayoutMode = FWindowManager::Mode;
+const TCHAR* ModeName(LayoutMode Mode)
+{
+    return Mode == LayoutMode::Dwindle ? TEXT("dwindle") : Mode == LayoutMode::Tiled ? TEXT("tiled") : TEXT("floating");
+}
 FIntRect VisibleRegion(FIntPoint Full, const Obj& Info)
 {
     if (Flag(Info, TEXT("calculator")))
@@ -23,291 +23,500 @@ FIntRect VisibleRegion(FIntPoint Full, const Obj& Info)
     }
     return {FIntPoint::ZeroValue, Full};
 }
-
-Point Integral(Point P)
-{
-    return Point(FMath::RoundToDouble(P.X), FMath::RoundToDouble(P.Y));
-}
-
-// Canvas drawing and client input share the same rounded physical pixel rect.
-struct FFlatRect
-{
-    Point Room;
-    FBox2D Bounds, Picture;
-    FFlatRect(Point Viewport, FIntPoint Size, Point Position)
-    {
-        Room = (Viewport - 2. * WindowMargin).ComponentMax(Point(1., TitleHeight + 1.));
-        const double Ratio = FMath::Min3(1., Room.X / Size.X, (Room.Y - TitleHeight) / Size.Y);
-        const Point Pixels = Integral(Point(Size.X, Size.Y) * Ratio).ComponentMax(Point(1., 1.));
-        const Point Frame(FMath::Min(Room.X, FMath::Max(184., Pixels.X)), Pixels.Y + TitleHeight);
-        if (Position.X < 0.) Position = WindowMargin + (Room - Frame) * .5;
-        Position = Integral(Position).ComponentMin(WindowMargin + Room - Frame).ComponentMax(WindowMargin);
-        Bounds = FBox2D(Position, Position + Frame);
-        const Point Origin = Position + Point(FMath::FloorToDouble((Frame.X - Pixels.X) * .5), TitleHeight);
-        Picture = FBox2D(Origin, Origin + Pixels);
-    }
-    FIntPoint Pixel(Point P, FIntPoint Size, bool Held) const
-    {
-        const Point UV = (P - Picture.Min) / Picture.GetSize();
-        if (!Held && (UV.X < 0. || UV.Y < 0. || UV.X >= 1. || UV.Y >= 1.)) return {-1, -1};
-        return {FMath::Clamp(FMath::FloorToInt32(UV.X * Size.X), 0, Size.X - 1),
-                FMath::Clamp(FMath::FloorToInt32(UV.Y * Size.Y), 0, Size.Y - 1)};
-    }
-    Point Grip(Point P) const
-    {
-        if (!Bounds.ExpandBy(8.).IsInside(P)) return Point::ZeroVector;
-        Point Edge(P.X < Bounds.Min.X    ? -1.
-                   : P.X >= Bounds.Max.X ? 1.
-                                         : 0.,
-                   P.Y < Bounds.Min.Y + 3. ? -1.
-                   : P.Y >= Bounds.Max.Y   ? 1.
-                                           : 0.);
-        if (Edge.Y != 0. && FMath::Min(P.X - Bounds.Min.X, Bounds.Max.X - P.X) < 16.)
-            Edge.X = P.X < Bounds.GetCenter().X ? -1. : 1.;
-        if (Edge.X != 0. && FMath::Min(P.Y - Bounds.Min.Y, Bounds.Max.Y - P.Y) < 16.)
-            Edge.Y = P.Y < Bounds.GetCenter().Y ? -1. : 1.;
-        return Edge;
-    }
-    FBox2D Move(const FBox2D& Original, Point Edge, Point Delta) const
-    {
-        const Point End = Room + WindowMargin;
-        if (Edge.IsZero())
-        {
-            const Point A = (Original.Min + Delta).ComponentMax(WindowMargin).ComponentMin(End - Original.GetSize());
-            return {A, A + Original.GetSize()};
-        }
-        const Point Minimum = Point(160., 90. + TitleHeight).ComponentMin(Original.GetSize());
-        const Point First = (Original.Min - Edge.ComponentMin(Point::ZeroVector) * Delta)
-                                .ComponentMax(WindowMargin)
-                                .ComponentMin(Original.Max - Minimum);
-        const Point Last = (Original.Max + Edge.ComponentMax(Point::ZeroVector) * Delta)
-                               .ComponentMin(End)
-                               .ComponentMax(First + Minimum);
-        return {First, Last};
-    }
-};
-
-FIntPoint TargetSize(Point Frame, FIntPoint Full, FIntPoint Size)
+FIntPoint TargetSize(Point Frame, FIntPoint Full, FIntPoint Size, bool Frameless)
 {
     return {FMath::Clamp(int(Frame.X) + Full.X - Size.X, 64, 8192),
-            FMath::Clamp(int(Frame.Y - TitleHeight) + Full.Y - Size.Y, 64, 4320)};
+            FMath::Clamp(int(Frame.Y - (Frameless ? 0. : FWindowManager::Title)) + Full.Y - Size.Y, 64, 4320)};
 }
 } // namespace
+
+FWindowManager& FIsland::WindowManager()
+{
+    if (!PaneManager) PaneManager = MakeShared<FWindowManager>();
+    return *PaneManager;
+}
 
 FIntRect FIsland::ScreenRegion(int Slot, FIntPoint Size)
 {
     auto& View = ScreenViews.FindOrAdd(Slot);
     const FIntRect Region = VisibleRegion(Size, View.Info);
-    if (View.Full != Size)
-    {
-        View.Drag = false;
-        View.ResizePending = false;
-    }
+    if (View.Full != Size) View.ResizePending = false;
+    if (PaneManager)
+        if (auto* P = PaneManager->Panels.Find(Slot); P && !P->Measured)
+        {
+            P->Natural = Point(Region.Width(), Region.Height() + FWindowManager::Title);
+            P->Measured = true;
+        }
     View.Full = Size;
     View.Offset = Region.Min;
     return Region;
 }
 
-bool FIsland::CancelFlatDrag()
+FString FIsland::ActiveLauncherOwner() const
 {
-    auto* View = ScreenViews.Find(Focused);
-    if (!View || !View->Drag) return false;
-    View->Drag = false;
+    return PaneManager && !PaneManager->Order.IsEmpty() && (Focused >= 0 || Panel.IsEmpty()) ? PaneManager->Owner
+                                                                                             : FString();
+}
+
+bool FIsland::WindowBelongsTo(int Slot, const FString& Computer) const
+{
+    const auto* P = PaneManager ? PaneManager->Panels.Find(Slot) : nullptr;
+    return P && P->Owner == Computer;
+}
+
+bool FIsland::DesktopQuiet() const
+{
+    return Focused >= 0 && PaneManager && PaneManager->Quiet;
+}
+
+bool FIsland::ScreenShown(int Slot) const
+{
+    return !PaneManager || !PaneManager->Panels.Contains(Slot) || PaneManager->Here(Slot);
+}
+
+void FIsland::OpenLauncherDesk()
+{
+    if (Focused >= 0)
+        LauncherAction(TEXT("windows"));
+    else
+        StartApp(TEXT("desktop"));
+}
+
+void FIsland::SaveLauncherSeat()
+{
+    if (!PaneManager) return;
+    auto& M = *PaneManager;
+    M.LauncherSeat.Reset();
+    if (Focused < 0 || M.Order.IsEmpty()) return;
+    M.LauncherSeat = FWindowManager::ReturnPoint{M.Owner,          M.Current().Number,      M.Front,
+                                                 Navigation.Num(), SpatialFocus == Focused, M.Max == Focused,
+                                                 M.Full == Focused};
+}
+
+bool FIsland::RestoreLauncherSeat()
+{
+    if (!PaneManager || !PaneManager->LauncherSeat.IsSet() || Focused >= 0 || Panel != TEXT("Desktop")) return false;
+    auto& M = *PaneManager;
+    const auto Saved = M.LauncherSeat.GetValue();
+    M.LauncherSeat.Reset();
+    if (M.Order.IsEmpty() || !M.Computers.Contains(Saved.Owner)) return false;
+    if (Navigation.Num() > Saved.Depth) Navigation.SetNum(Saved.Depth);
+    ParentPanel = Navigation.IsEmpty() ? FString() : Navigation.Last().Key;
+    M.Owner = Saved.Owner;
+    M.Page(Saved.Page);
+    if (M.Here(Saved.Slot))
+    {
+        M.Max = Saved.Maximized ? Saved.Slot : -1;
+        M.Full = Saved.Frameless ? Saved.Slot : -1;
+        FocusWindow(Saved.Slot, Saved.Direct && Flag(Settings, TEXT("visor")));
+    }
+    else
+        EnterWorkspace();
     return true;
 }
 
-void FIsland::ResizeFlat(FScreenView& View, Point Position, FIntPoint Pixels)
+void FIsland::AddWindow(int Slot)
 {
-    if (Testing || Focused < 0 || !Flag(View.Info, TEXT("resizable"))) return;
-    if (Pixels != View.Full)
+    auto& M = WindowManager();
+    const FString Computer = LauncherOwner();
+    if (!M.Computers.Contains(Computer))
     {
-        const Obj Result =
-            Command(TEXT("desktop"), TEXT("resize"), FString::Printf(TEXT("%dx%d"), Pixels.X, Pixels.Y), Focused);
-        if (!Flag(Result, TEXT("requested")))
-        {
-            View.RestorePixels = FIntPoint::ZeroValue;
-            return;
-        }
-        // A client can enforce a different minimum. Wait for a real frame
-        // before allowing input to use the new dimensions.
-        const bool WasActive = View.Active;
-        Command(TEXT("desktop"), TEXT("blur"));
-        View.ResetInput();
-        View.ResizePending = true;
-        View.Resume = WasActive;
-        View.Deadline = Elapsed + 1.8;
+        auto& Desk = M.Computers.Add(Computer);
+        const Obj Prefs = Child(Child(Settings, TEXT("window_layouts")), Computer);
+        const FString Mode = Str(Prefs, TEXT("layout"));
+        if (Mode == TEXT("tiled"))
+            Desk.Layout = LayoutMode::Tiled;
+        else if (Mode == TEXT("floating"))
+            Desk.Layout = LayoutMode::Floating;
+        else if (Mode.IsEmpty() && Prefs && Prefs->HasField(TEXT("tiled")))
+            Desk.Layout = Flag(Prefs, TEXT("tiled")) ? LayoutMode::Tiled : LayoutMode::Floating;
+        Desk.Ratio = FMath::Clamp(Num(Prefs, TEXT("ratio"), .5), 0., 1.);
     }
-    View.At = Position;
+    const Obj Info = ScreenViews.FindOrAdd(Slot).Info;
+    M.Add(Slot, Computer,
+          Point(Num(Info, TEXT("width"), 640.), Num(Info, TEXT("height"), 420.) + FWindowManager::Title));
+    auto& P = M.Panels[Slot];
+    if (Launcher) P.AppId = Launcher->Identity(Info);
+    // Number matching live instances per computer. Keeping the number on
+    // the pane prevents labels from changing when another client closes.
+    const auto Exe = Str(Info, TEXT("exe"));
+    if (!Exe.IsEmpty())
+        for (int Other : M.Order)
+        {
+            if (Other == Slot || !WindowBelongsTo(Other, Computer)) continue;
+            const auto* View = ScreenViews.Find(Other);
+            if (View && Exe.Equals(Str(View->Info, TEXT("exe")), ESearchCase::IgnoreCase))
+                P.Instance = FMath::Max(P.Instance, M.Panels[Other].Instance + 1);
+        }
+}
+
+void FIsland::ForgetWindow(int Slot)
+{
+    if (!BoundSlots.Remove(Slot)) return;
+    const bool Active = Slot == Focused;
+    if (Active) ResetDesktopFocus();
+    if (AwaitingDesk == Slot) AwaitingDesk = -1;
+    if (!Testing) Command(TEXT("desktop"), TEXT("release"), {}, Slot);
+    if (PaneManager && PaneManager->LauncherSeat && PaneManager->LauncherSeat->Slot == Slot)
+        PaneManager->LauncherSeat->Slot = -1;
+    ReleaseFrame(Slot);
+    ScreenViews.Remove(Slot);
+    WindowManager().Remove(Slot);
+    if (Active) EnterWorkspace();
+}
+
+void FIsland::ResetDesktopFocus()
+{
+    Wrist.Dock = false;
+    if (auto* View = ScreenViews.Find(Focused)) View->ResetInput();
+    if (PaneManager)
+    {
+        PaneManager->Capture = {};
+        PaneManager->Menu.Reset();
+        PaneManager->TapTime = -1.;
+    }
+    SpatialFocus = -1;
+    DeskPoint = FIntPoint(-1, -1);
+    LastDeskClick = -1.;
+}
+
+bool FIsland::FocusWindow(int Slot, bool Direct)
+{
+    if (!BoundSlots.Contains(Slot)) return false;
+    auto& M = WindowManager();
+    M.LauncherSeat.Reset();
+    if (!M.Panels.Contains(Slot)) AddWindow(Slot);
+    if (!App.IsEmpty() || Panel != TEXT("Desktop")) Open(TEXT("Desktop"));
+    const bool Changed = Focused != Slot || (SpatialFocus == Slot) != Direct;
+    if (Focused >= 0 && Changed)
+    {
+        ResetDesktopFocus();
+        if (!Testing) Command(TEXT("desktop"), TEXT("blur"));
+    }
+    auto& View = ScreenViews.FindOrAdd(Slot);
+    M.Select(Slot);
+    Focused = DeskSlot = Slot;
+    SpatialFocus = Direct ? Slot : -1;
+    Buttons.Reset();
+    if (Testing)
+        View.Active = true;
+    else if (!View.Active && FApp::HasFocus() && Frames.FindRef(Slot))
+    {
+        if (View.ResizePending)
+            View.Resume = true;
+        else
+        {
+            auto Info = Command(TEXT("desktop"), TEXT("focus"), {}, Slot);
+            View.Active = int(Num(Info, TEXT("active"), -1)) == Slot;
+        }
+    }
+    return View.Active;
+}
+
+void FIsland::EnterWorkspace()
+{
+    auto& M = WindowManager();
+    M.LauncherSeat.Reset();
+    if (M.Order.IsEmpty())
+    {
+        Open(TEXT(""));
+        return;
+    }
+    if (M.Front >= 0)
+    {
+        FocusWindow(M.Front);
+        return;
+    }
+    // Keep the dock usable on an empty workspace without granting keyboard
+    // or pointer access to a minimized window or one on another workspace.
+    if (Panel != TEXT("Desktop")) Open(TEXT("Desktop"));
+    ResetDesktopFocus();
+    if (!Testing) Command(TEXT("desktop"), TEXT("blur"));
+    if (!M.Panels.Contains(Focused)) Focused = M.Order[0];
+    Buttons.Reset();
+}
+
+void FIsland::ResizeWindows()
+{
+    if (Testing || Focused < 0 || Focused == SpatialFocus || !PaneManager) return;
+    auto& M = *PaneManager;
+    if (M.Changed || Elapsed < M.Settle || M.Capture.Kind != FWindowManager::Grab::None) return;
+    for (int Slot : M.Visible)
+    {
+        const auto* Image = Frames.FindRef(Slot);
+        auto* View = ScreenViews.Find(Slot);
+        if (!Image || !View || View->ResizePending || !Flag(View->Info, TEXT("resizable"))) continue;
+        const auto Pixels = TargetSize(M.Panels[Slot].Frame.GetSize(), View->Full,
+                                       {Image->GetSizeX(), Image->GetSizeY()}, M.Full == Slot);
+        // Some clients enforce a fixed aspect ratio or a minimum size. Never
+        // keep resizing an app that returned a different window than requested.
+        if (Pixels == View->LastTarget) continue;
+        View->LastTarget = Pixels;
+        if (Pixels == View->Full) continue;
+        const Obj Result =
+            Command(TEXT("desktop"), TEXT("resize"), FString::Printf(TEXT("%dx%d"), Pixels.X, Pixels.Y), Slot);
+        if (!Flag(Result, TEXT("requested"))) continue;
+        const bool WasActive = View->Active;
+        if (WasActive) Command(TEXT("desktop"), TEXT("blur"));
+        View->ResetInput();
+        View->ResizePending = true;
+        View->Resume = WasActive;
+        View->Deadline = Elapsed + 1.8;
+    }
+}
+
+bool FIsland::CancelFlatDrag()
+{
+    if (Wrist.Dock)
+    {
+        Action(TEXT("wear:dismiss"));
+        return true;
+    }
+    if (!PaneManager || SpatialFocus >= 0) return false;
+    auto& M = *PaneManager;
+    if (M.Capture.Kind != FWindowManager::Grab::None)
+    {
+        M.Capture = {};
+        return true;
+    }
+    if (!M.Menu.IsEmpty())
+    {
+        M.Menu.Reset();
+        Buttons.Reset();
+        return true;
+    }
+    if (M.Full >= 0)
+    {
+        M.Full = -1;
+        M.Changed = true;
+        return true;
+    }
+    return false;
 }
 
 void FIsland::ToggleFlatSize()
 {
-    auto* View = ScreenViews.Find(Focused);
-    auto* Texture = Frames.FindRef(Focused);
-    if (!View || !Texture || View->ResizePending || !Flag(View->Info, TEXT("resizable"))) return;
-    if (View->RestorePixels.X > 0)
+    WindowAction(TEXT("max"));
+}
+
+void FIsland::WindowAction(const FString& Value)
+{
+    auto& M = WindowManager();
+    FString Op = Value, Arg;
+    Value.Split(TEXT(":"), &Op, &Arg);
+    const int Id = Arg.IsEmpty() ? M.Front : FCString::Atoi(*Arg);
+    if (Op == TEXT("stay")) return;
+    const FString Previous = M.Menu;
+    M.Menu.Reset();
+    M.Capture = {};
+    Buttons.Reset();
+    if (Op == TEXT("exit"))
     {
-        const FIntPoint Previous = View->RestorePixels;
-        View->RestorePixels = FIntPoint::ZeroValue;
-        ResizeFlat(*View, View->RestoreAt, Previous);
+        Open(TEXT(""));
         return;
     }
-    int W = 0, H = 0;
-    PC->GetViewportSize(W, H);
-    const FIntPoint Size(Texture->GetSizeX(), Texture->GetSizeY());
-    const FFlatRect Layout({double(W), double(H)}, Size, View->At);
-    View->RestoreAt = Layout.Bounds.Min;
-    View->RestorePixels = View->Full;
-    ResizeFlat(*View, WindowMargin, TargetSize(Layout.Room, View->Full, Size));
-}
-
-bool FIsland::FlatInput(Point Viewport, FIntPoint Size, FIntPoint& Pixel, bool Pointing)
-{
-    auto& View = ScreenViews.FindChecked(Focused);
-    const FFlatRect Layout(Viewport, Size, View.At);
-    const bool Resize = Flag(View.Info, TEXT("resizable")) && !View.ResizePending;
-    const bool Press = PC->WasInputKeyJustPressed(EKeys::LeftMouseButton);
-    if (View.Drag)
+    if (Op == TEXT("dismiss")) return;
+    if (Op == TEXT("add"))
     {
-        const bool Release = PC->WasInputKeyJustReleased(EKeys::LeftMouseButton);
-        if (!FApp::HasFocus() || !Pointing || (!Release && !PC->IsInputKeyDown(EKeys::LeftMouseButton)))
-            return CancelFlatDrag();
-        View.Preview = Layout.Move(View.Original, View.Edge, Integral(Mouse - View.Start));
-        if (Release)
+        LauncherAction(TEXT("more"));
+        return;
+    }
+    if (Op == TEXT("apps") || Op == TEXT("windows"))
+    {
+        LauncherAction(Op);
+        return;
+    }
+    if (Op == TEXT("quiet"))
+    {
+        M.Quiet = !M.Quiet;
+        return;
+    }
+    if (Op == TEXT("keys") || Op == TEXT("pages") || Op == TEXT("computers"))
+    {
+        if (Focused < 0) EnterWorkspace();
+        if (Op != Previous) M.Menu = Op;
+        return;
+    }
+    if (Op == TEXT("computer") && M.Computers.Contains(Arg))
+    {
+        M.Owner = Arg;
+        M.Page(M.Current().Number);
+        EnterWorkspace();
+        return;
+    }
+    if (Op == TEXT("page") || Op == TEXT("send"))
+    {
+        M.Page(Id, Op == TEXT("send") ? M.Front : -1);
+        EnterWorkspace();
+        return;
+    }
+    if (Op == TEXT("layout"))
+    {
+        auto& Desk = M.Current();
+        Desk.Layout = Arg == TEXT("floating") ? LayoutMode::Floating
+                      : Arg == TEXT("tiled")  ? LayoutMode::Tiled
+                                              : LayoutMode::Dwindle;
+        if (Desk.Layout != LayoutMode::Floating)
+            for (int Slot : M.Order)
+                if (M.Panels[Slot].Owner == M.Owner && M.Panels[Slot].Page == Desk.Number) M.Panels[Slot].Free = false;
+        M.Full = M.Max = -1;
+        M.Changed = true;
+    }
+    else if (Op != TEXT("save"))
+    {
+        if (!M.Panels.Contains(Id)) return;
+        if (Op == TEXT("release"))
         {
-            View.Drag = false;
-            if (View.Edge.IsZero())
-                View.At = View.Preview.Min;
-            else if (View.Preview.GetSize() != View.Original.GetSize())
+            ForgetWindow(Id);
+            return;
+        }
+        if (Op == TEXT("vr") || Op == TEXT("pc"))
+        {
+            DeskSlot = Id;
+            ScreenAction(Op == TEXT("vr") ? TEXT("spatial") : TEXT("handover"), {});
+            return;
+        }
+        if (Op == TEXT("min") || (Op == TEXT("task") && Id == M.Front && Focused == Id && M.Here(Id)))
+        {
+            M.Panels[Id].Hidden = true;
+            if (M.Max == Id) M.Max = -1;
+            if (M.Full == Id) M.Full = -1;
+            M.Changed = true;
+            if (M.Front == Id)
             {
-                View.RestorePixels = FIntPoint::ZeroValue;
-                ResizeFlat(View, View.Preview.Min, TargetSize(View.Preview.GetSize(), View.Full, Size));
+                M.Front = M.First();
+                if (M.Front >= 0)
+                    EnterWorkspace();
+                else
+                {
+                    // The last minimize hands controls back to the island.
+                    // The walking shelf still owns every minimized session.
+                    ResetDesktopFocus();
+                    if (!Testing) Command(TEXT("desktop"), TEXT("blur"));
+                    Focused = -1;
+                    Open(TEXT(""));
+                }
             }
+            return;
         }
-        return true;
+        FocusWindow(Id);
+        if (Op == TEXT("max"))
+        {
+            M.Max = M.Max == Id ? -1 : Id;
+            M.Full = -1;
+        }
+        if (Op == TEXT("full"))
+        {
+            M.Full = M.Full == Id ? -1 : Id;
+        }
+        if (Op == TEXT("flip"))
+        {
+            M.Max = M.Full = -1;
+            M.Current().Layout = LayoutMode::Dwindle;
+            M.Panels[Id].Free = false;
+            M.Changed = true;
+            M.Reflow(M.Viewport);
+            if (M.Flip(Id) && M.Current().NextAxis >= 0)
+                Toast(M.Current().NextAxis ? TEXT("Next window stacked") : TEXT("Next window side by side"));
+        }
+        else if (Op == TEXT("free"))
+            M.ToggleFloat(Id);
+        else
+            return;
     }
-    if (Pointing && Press && !View.Held)
+    if (Testing || M.Owner.IsEmpty()) return;
+    const auto& Desk = M.Current();
+    auto Prefs = Child(Settings, TEXT("window_layouts"));
+    if (!Prefs)
     {
-        const Point Edge = Resize ? Layout.Grip(Mouse) : Point::ZeroVector;
-        const bool OnTitle = Layout.Bounds.IsInside(Mouse) && Mouse.Y < Layout.Picture.Min.Y;
-        if (OnTitle && Resize && View.Tap >= 0. && Elapsed - View.Tap < .45 &&
-            (Mouse - View.LastTap).SizeSquared() < 25.)
-        {
-            View.Tap = -1.;
-            ScreenAction(TEXT("maximize"), {});
-            return true;
-        }
-        if (OnTitle || !Edge.IsZero())
-        {
-            View.Tap = OnTitle ? Elapsed : -1.;
-            View.Start = View.LastTap = Mouse;
-            View.Edge = Edge;
-            View.Original = View.Preview = Layout.Bounds;
-            View.Drag = true;
-            return true;
-        }
+        Prefs = Json();
+        Settings->SetObjectField(TEXT("window_layouts"), Prefs);
     }
-    Pixel = Layout.Pixel(Mouse, Size, View.Held != 0);
-    return Pointing && Pixel.X < 0 && Press && Layout.Bounds.IsInside(Mouse);
+    Prefs->SetObjectField(M.Owner, Json({{TEXT("layout"), ModeName(Desk.Layout)},
+                                         {TEXT("ratio"), Desk.Ratio},
+                                         {TEXT("tiled"), Desk.Layout != LayoutMode::Floating}}));
 }
 
-bool FIsland::DrawFlat(UCanvas* Canvas)
+void FIsland::PreviewWindows()
 {
-    const auto* View = ScreenViews.Find(Focused);
-    auto* Texture = Frames.FindRef(Focused);
-    if (!View || !Texture) return false;
-    const FIntPoint Size(Texture->GetSizeX(), Texture->GetSizeY());
-    const Point Viewport(Canvas->SizeX, Canvas->SizeY);
-    const FFlatRect Layout(Viewport, Size, View->Drag && View->Edge.IsZero() ? View->Preview.Min : View->At);
-    const Point A = Layout.Bounds.Min, B = Layout.Bounds.Max;
-    const auto Ink = Dye(TEXT("192f35")), Paper = Dye(TEXT("f5faf5")), Mint = Dye(TEXT("9debd7"));
-    auto Fill = [&](Point P, Point Extent, FLinearColor Color) {
-        Canvas->K2_DrawTexture(nullptr, P, Extent, {0., 0.}, {1., 1.}, Color);
-    };
-    auto Label = [&](const FString& Text, Point P, FLinearColor Color, bool Center = true) {
-        const FSlateFontInfo Font(GEngine->GetMediumFont(), 11, TEXT("Bold"));
-        FCanvasTextStringViewItem Glyphs(P, FStringView(Text), Font, Color);
-        Glyphs.bCentreX = Center;
-        Glyphs.bCentreY = true;
-        Canvas->DrawItem(Glyphs);
-    };
-    auto Tool = [&](double X, double Width, const FString& Text, const FString& Op) {
-        const FBox2D Bounds({X, A.Y + 3.}, {X + Width, A.Y + TitleHeight - 2.});
-        Buttons.Add({Bounds, TEXT("app:") + Op});
-        if (Bounds.IsInside(Mouse))
-            Fill(Bounds.Min, Bounds.GetSize(), Op == TEXT("release") ? Dye(TEXT("b94544")) : Dye(TEXT("396060")));
-        Label(Text, Bounds.GetCenter(), Mint);
-    };
-    Fill(A + Point(0., 4.), B - A, FLinearColor(0.f, 0.f, 0.f, .28f));
-    Fill(A, B - A, Ink);
-    Canvas->K2_DrawTexture(Texture, Layout.Picture.Min, Layout.Picture.GetSize(), {0., 0.}, {1., 1.},
-                           FLinearColor::White);
-    const bool Resize = Flag(View->Info, TEXT("resizable")) && !View->ResizePending;
-    Tool(A.X + 3., 30., TEXT("F8"), TEXT("windows"));
-    Tool(B.X - 29., 26., TEXT("X"), TEXT("release"));
-    Tool(B.X - 64., 35., Flag(Settings, TEXT("visor")) ? TEXT("3D") : TEXT("VR"), TEXT("spatial"));
-    Tool(B.X - 110., 46., TEXT("PC"), TEXT("handover"));
-    if (Resize)
+    if (!Testing) return;
+    Open(TEXT("Desktop"));
+    auto& M = WindowManager();
+    const TCHAR* Sources[] = {TEXT("Welcome/North Point.jpg"), TEXT("Welcome/South pier.jpg"), TEXT("miniatures0.png")};
+    const TCHAR* Captions[] = {TEXT("North Point.jpg"), TEXT("South pier.jpg"), TEXT("Island objects")};
+    for (int I = 0; I < 3; ++I)
     {
-        Tool(B.X - 140., 30., View->RestorePixels.X > 0 ? TEXT("-") : TEXT("+"), TEXT("maximize"));
-        for (double Length : {5., 10.})
-            Canvas->K2_DrawLine(B + Point(4. - Length, 4.), B + Point(4., 4. - Length), 2.f, Mint);
+        auto* Image = Picture(DataPath(Sources[I]));
+        if (!Image) continue;
+        BoundSlots.Add(I);
+        Frames.Add(I, Image);
+        auto& View = ScreenViews.Add(I);
+        View.Info = Json({{TEXT("title"), Captions[I]},
+                          {TEXT("exe"), I == 2 ? TEXT("editor") : TEXT("Photos")},
+                          {TEXT("badge"), I == 2 ? TEXT("build") : TEXT("camera")},
+                          {TEXT("cutout"), I == 2},
+                          {TEXT("state"), TEXT("live")}});
+        M.Add(I, TEXT("shore"), Point(Image->GetSizeX(), Image->GetSizeY() + 30.));
+        M.Reflow(M.Viewport);
     }
-    const int Limit = int((B.X - A.X - (Resize ? 180. : 150.)) / 10.);
-    if (Limit > 0)
-    {
-        const FString Caption = Str(View->Info, TEXT("title"), Str(View->Info, TEXT("exe")));
-        Label(Caption.Left(Limit), A + Point(37., 15.), Paper, false);
-    }
-    auto Chip = [&](const FString& Text, Point Center) {
-        const Point Half(Text.Len() * 4.6 + 15., 16.);
-        Fill(Center - Half, Half * 2., Ink);
-        Label(Text, Center, Paper);
-    };
-    if (View->Drag && !View->Edge.IsZero())
-    {
-        Canvas->K2_DrawBox(View->Preview.Min, View->Preview.GetSize(), 2.f, Mint);
-        const auto Target = TargetSize(View->Preview.GetSize(), View->Full, Size);
-        Chip(FString::Printf(TEXT("%d x %d"), Target.X, Target.Y), View->Preview.GetCenter());
-    }
-    else if (!View->Active)
-    {
-        const auto Status = Str(View->Info, TEXT("state"));
-        Chip(View->ResizePending                                       ? TEXT("Resizing...")
-             : Status == TEXT("paused") || Status == TEXT("minimized") ? TEXT("Restore this window on Windows")
-                                                                       : TEXT("Click to resume input"),
-             Layout.Picture.GetCenter());
-    }
-    if (Stats)
-        Chip(FString::Printf(TEXT("%.0f FPS    Screen %d    %d x %d    %s    %.0f drops"), FPS, Focused + 1, Size.X,
-                             Size.Y, *Str(View->Info, TEXT("path")), Num(View->Info, TEXT("dropped"))),
-             {Viewport.X * .5, Viewport.Y - 28.});
-    if (!Message.IsEmpty() && Elapsed < ToastTime)
-        Chip(Message.Left(95), {Viewport.X * .5, Viewport.Y - (Stats ? 68. : 28.)});
-    return true;
+    if (M.Front >= 0) FocusWindow(M.Front);
 }
 
 bool FIsland::VerifyFlat() const
 {
-    const FIntPoint Size(800, 600);
-    const FFlatRect Layout({1280., 900.}, Size, {-1., -1.});
-    if (Layout.Bounds.Min != Point(240., 135.) || Layout.Picture.GetSize() != Point(800., 600.) ||
-        Layout.Pixel(Layout.Picture.Min, Size, false) != FIntPoint::ZeroValue ||
-        Layout.Pixel(Layout.Picture.Max, Size, false).X != -1 ||
-        Layout.Pixel(Layout.Picture.Max, Size, true) != FIntPoint(799, 599) ||
-        !Layout.Grip(Layout.Picture.Min).IsZero() || Layout.Grip(Layout.Bounds.Max + Point(3., 3.)) != Point(1., 1.))
-        return false;
-    const auto Stretch = Layout.Move(Layout.Bounds, {-1., -1.}, {-48., -60.});
-    if (Stretch.Max != Layout.Bounds.Max || Stretch.Min != Point(192., 75.)) return false;
-    const auto Shift = Layout.Move(Layout.Bounds, Point::ZeroVector, {-900., -900.});
-    if (Shift.Min != WindowMargin || Shift.GetSize() != Layout.Bounds.GetSize()) return false;
-    const FFlatRect Small({420., 350.}, Size, Shift.Max);
-    if (Small.Picture.GetSize() != Point(400., 300.) ||
-        Small.Pixel(Small.Picture.GetCenter(), Size, false) != FIntPoint(400, 300))
-        return false;
     const auto Calc = Json({{TEXT("calculator"), true}, {TEXT("dpi"), 144}});
+    const FIntPoint Size(800, 600);
     const auto Crop = VisibleRegion(Size, Calc);
-    return Crop.Min == FIntPoint(3, 48) && Crop.Max == FIntPoint(797, 597) &&
-           TargetSize({794., 579.}, Size, Crop.Size()) == Size && VisibleRegion(Size, Json()).Size() == Size;
+    if (Crop.Min != FIntPoint(3, 48) || Crop.Max != FIntPoint(797, 597) ||
+        TargetSize({794., 579.}, Size, Crop.Size(), false) != Size || VisibleRegion(Size, Json()).Size() != Size ||
+        !FWindowManager::Test())
+        return false;
+    // Exercise the same title and dock commands as the player. No captures,
+    // saved preferences or real input seats are shared with the live island.
+    auto Fixture = MakeUnique<FIsland>();
+    auto& G = *Fixture;
+    G.Testing = true;
+    G.Panel = TEXT("Desktop");
+    G.Settings = Json();
+    auto& M = G.WindowManager();
+    for (int I = 0; I < 3; ++I)
+    {
+        G.BoundSlots.Add(I);
+        G.ScreenViews.Add(I).Info = Json({{TEXT("exe"), TEXT("fixture.exe")}});
+        G.AddWindow(I);
+        M.Reflow({1280., 720.});
+    }
+    if (M.Panels[2].Instance != 3 || !G.WindowBelongsTo(2, G.Corner) || G.WindowBelongsTo(2, TEXT("elsewhere")))
+        return false;
+    G.FocusWindow(2);
+    G.Action(TEXT("wm:max:1"));
+    if (G.Focused != 1 || M.Max != 1 || G.ScreenViews[2].Active || !G.ScreenViews[1].Active) return false;
+    G.SaveLauncherSeat();
+    G.ResetDesktopFocus();
+    G.Focused = -1;
+    if (G.ScreenViews[1].Active || !G.RestoreLauncherSeat() || G.Focused != 1 || M.Max != 1 || G.RestoreLauncherSeat())
+        return false;
+    G.Action(TEXT("wm:max:1"));
+    G.Action(TEXT("wm:min:1"));
+    if (G.Focused != 2 || !M.Panels[1].Hidden || M.Max >= 0 || G.ScreenViews[1].Active) return false;
+    G.Action(TEXT("wm:task:1"));
+    G.Action(TEXT("wm:send:4"));
+    if (M.Current().Number != 4 || G.Focused != 1 || !M.Here(1) || M.Here(0)) return false;
+    G.Action(TEXT("wm:min:1"));
+    if (M.Front >= 0 || G.Focused >= 0 || !G.Panel.IsEmpty() || G.ScreenViews[1].Active || G.ScreenShown(1))
+        return false;
+    G.Action(TEXT("wm:task:0"));
+    if (!G.ScreenShown(0) || G.ScreenShown(1) || G.Focused != 0) return false;
+    G.Action(TEXT("wm:page:8"));
+    if (M.Front >= 0 || G.Focused < 0 || G.ScreenViews[0].Active || G.ScreenShown(0)) return false;
+    G.Action(TEXT("wm:task:0"));
+    G.Action(TEXT("wm:layout:floating"));
+    G.Action(TEXT("wm:free:0"));
+    if (!M.Here(0) || !M.Floating(2) || M.Floating(0)) return false;
+    G.Action(TEXT("wm:layout:tiled"));
+    G.Action(TEXT("wm:full:0"));
+    if (M.Full != 0 || !G.CancelFlatDrag() || M.Full >= 0 || M.Floating(2)) return false;
+    G.Action(TEXT("wm:release:0"));
+    return G.Focused == 2 && G.BoundSlots.Num() == 2 && !M.Panels.Contains(0) && G.ScreenViews[2].Active;
 }
 } // namespace Bay

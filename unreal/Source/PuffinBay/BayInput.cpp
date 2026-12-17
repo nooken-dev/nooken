@@ -108,6 +108,12 @@ void FIsland::Aim()
 void FIsland::Open(const FString& Name, const FString& Target)
 {
     const FString Next = Name, Key = Target;
+    if (Next == TEXT("Corners") && (Panel == TEXT("Phone") || Panel == TEXT("Apps") || Panel.IsEmpty()))
+    {
+        CornerQuery.Reset();
+        CornerDetail = Corner;
+        ShowStored = false;
+    }
     if (Lens.Active && Next != TEXT("Camera"))
     {
         Zoom = Lens.Zoom;
@@ -132,6 +138,7 @@ void FIsland::Open(const FString& Name, const FString& Target)
     StopRoute();
     if (Focused >= 0)
     {
+        ResetDesktopFocus();
         Command(TEXT("desktop"), TEXT("blur"));
         Focused = -1;
     }
@@ -335,20 +342,39 @@ void FIsland::Input(double Dt)
     const bool Ctrl = Down(EKeys::LeftControl) || Down(EKeys::RightControl);
     const bool Alt = Down(EKeys::LeftAlt) || Down(EKeys::RightAlt);
     const bool Esc = Press(EKeys::Escape);
+    if (Panel.IsEmpty() && !Flag(Settings, TEXT("intro")) && Focused < 0)
+    {
+        FirstInput |= Press(EKeys::LeftMouseButton) || Press(EKeys::RightMouseButton) || Down(EKeys::W) ||
+                      Down(EKeys::A) || Down(EKeys::S) || Down(EKeys::D);
+        if (FirstInput && (HintElapsed += Dt) > 13.5)
+        {
+            Settings->SetBoolField(TEXT("intro"), true);
+            Save();
+        }
+    }
+    if (RadioInput()) return;
+    if (BagInput()) return;
     if (Entry.IsValid() || Focused >= 0)
     {
         if (Esc)
             Back();
         else if (Focused >= 0 && Press(EKeys::F8))
-            StartApp(TEXT("desktop"));
+            OpenLauncherDesk();
         else if (Focused >= 0 && Press(EKeys::F9))
             Stats = !Stats;
         else if (Focused >= 0)
             DesktopInput();
-        Walk(Point::ZeroVector, false, Dt);
+        if (!DesktopQuiet()) Walk(Point::ZeroVector, false, Dt);
         return;
     }
     Aim();
+    if (!BoundSlots.IsEmpty() && Panel.IsEmpty() && WindowKeys())
+    {
+        Walk(Point::ZeroVector, false, Dt);
+        return;
+    }
+    if (SettingsInput()) return;
+    if (LauncherInput()) return;
     if (SpatialInput())
     {
         Walk(Point::ZeroVector, false, Dt);
@@ -402,9 +428,10 @@ void FIsland::Input(double Dt)
         Open(Panel == TEXT("Phone") ? TEXT("") : TEXT("Phone"));
         return;
     }
-    if (Press(EKeys::F8))
+    if (Press(EKeys::F8) || (Ctrl && Down(EKeys::LeftAlt) && (Press(EKeys::SpaceBar) || Press(EKeys::A))) ||
+        ((Down(EKeys::LeftCommand) || Down(EKeys::RightCommand)) && Press(EKeys::SpaceBar)))
     {
-        Action(TEXT("app:desktop"));
+        Action(TEXT("launcher:apps"));
         return;
     }
     static const FKey Numbers[] = {EKeys::Zero, EKeys::One, EKeys::Two,   EKeys::Three, EKeys::Four,
@@ -481,7 +508,7 @@ void FIsland::Input(double Dt)
         }
         if (Press(EKeys::T))
         {
-            Action(TEXT("app:desktop"));
+            Action(TEXT("launcher:open:t3"));
             return;
         }
         if (Press(EKeys::SpaceBar))
