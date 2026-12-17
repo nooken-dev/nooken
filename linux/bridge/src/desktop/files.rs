@@ -493,6 +493,11 @@ impl Desktop {
                 }
                 Ok(Some(v)) => v,
             };
+            #[cfg(feature = "godot")]
+            if let Some(address) = value["tray_bus"].as_str() {
+                crate::system::status_tray::app_bus(token, address);
+                continue;
+            }
             let Some(id) = value["id"].as_u64() else {
                 continue;
             };

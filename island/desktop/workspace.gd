@@ -245,7 +245,9 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         _warn("This app or computer is unavailable. Refresh All apps and try again.")
         return false
     var args := {}
-    if kind in Apps.FOLDER_APPS:
+    if kind == "terminal" and target.has("authorization"):
+        args.authorization = target.authorization
+    elif kind in Apps.FOLDER_APPS:
         args.folder = sessions.folder(owner)
         if not args.folder:
             _warn("This corner’s folder is unavailable.")

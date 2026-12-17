@@ -1,0 +1,413 @@
+extends RefCounted
+## System controls share one native job at a time. A drag keeps its own slider
+## and replaces only the pending sample, even while the previous write runs.
+const U := preload("res://ui/paint.gd")
+const Widgets := preload("res://core/media/widgets.gd")
+const BRICK := Color("aa432e")
+const PROFILES := {
+    "power-saver": ["Power saver", "PowerSaver", "Reduce energy use to extend battery life."],
+    "balanced": ["Balanced", "PowerBalanced", "Balance performance and energy use."],
+    "performance": ["Performance", "PowerPerformance", "Prioritise speed and use more power."]
+}
+const SESSION := {
+    "lock": ["Lock", "lock", "can_lock"], "sleep": ["Sleep", "moon", "can_suspend"],
+    "restart": ["Restart", "reload", "can_restart"], "shutdown": ["Shut down", "power", "can_shutdown"]
+}
+
+var _request: Callable
+var _session: Callable
+var _body: VBoxContainer
+var _tab := ""
+var _picker := ""
+var _state := {}
+var _active := {}
+var _pending := {}
+var _drag := ""
+var _delay := 0.
+var _poll := 0.
+var _problem := ""
+var _levels := {}
+var _audio := {}
+var _battery: Label
+var _source_title: Label
+var _battery_icon: TextureRect
+var _line_icon: TextureRect
+var _charge: ProgressBar
+var _supply: Label
+var _profile: Label
+var _choices: HBoxContainer
+var _actions := {}
+var _status: Label
+var _refresh: Button
+
+
+func setup(_controller, host) -> void:
+    _request = host.request
+    _session = host.session
+
+
+func draw(parent: VBoxContainer, tab: String) -> void:
+    _body = U.col(parent, 12)
+    U.stretch(_body, true)
+    _tab = tab
+    _render()
+    if _active.is_empty(): _read()
+
+
+func leave() -> void:
+    _body = null
+    _picker = ""
+    _tab = ""
+    _drag = ""
+    _problem = ""
+    _state.clear()
+    _levels.clear()
+    _audio.clear()
+    _actions.clear()
+    # A final sample must reach the device even if the user closes immediately.
+    _delay = 0.
+    _flush()
+
+
+func cancel_prompt() -> bool:
+    if not _picker: return false
+    _picker = ""
+    _render()
+    return true
+
+
+func tick(dt: float) -> void:
+    if not is_instance_valid(_body) or not _body.is_visible_in_tree(): return
+    _delay -= dt
+    _poll -= dt
+    if not _active.is_empty(): return
+    if not _pending.is_empty():
+        if _delay <= 0.: _flush()
+    elif _poll <= 0. and not _picker and not _drag and not _state.is_empty():
+        _send({"action":"summary"})
+
+
+func _read() -> void:
+    if _active.is_empty() and _pending.is_empty():
+        _problem = ""
+        _send({"action":"status"})
+
+
+func _change(action: String, value: Variant) -> void:
+    if action == "profile" and value == _state.get("profile") and not _busy(action): return
+    _pending[action] = value
+    _delay = 0.
+    if _active.is_empty(): _flush()
+    else: _sync()
+
+
+func _flush() -> void:
+    if not _active.is_empty() or _pending.is_empty(): return
+    var key: String = _pending.keys()[0]
+    var value: Variant = _pending[key]
+    _pending.erase(key)
+    _problem = ""
+    _send({"action":key, "value":value})
+
+
+func _send(args: Dictionary) -> void:
+    _active = args
+    if is_instance_valid(_body): _sync()
+    _request.call("controls", args, _received)
+
+
+func _received(result: Dictionary) -> void:
+    var action: String = _active.action
+    _active = {}
+    _poll = 8.
+    if is_instance_valid(_body):
+        var first := _state.is_empty()
+        if first and action != "status":
+            # Reopened during an earlier write. A summary lacks device lists.
+            _read()
+        else:
+            var available: bool = _state.get("available", false)
+            if result.has("error"):
+                _problem = result.error
+            else:
+                _state.merge(result, true)
+            if first or available != _state.get("available", false):
+                _picker = ""
+                _render()
+            else:
+                _sync()
+    if _delay <= 0.: _flush()
+
+
+func _render() -> void:
+    U.clear(_body)
+    _levels.clear()
+    _audio.clear()
+    _actions.clear()
+    if not _state.get("available", false):
+        var panel := U.sheet(_body, U.WHITE, 26, 20, 18, 0)
+        U.stretch(panel, true)
+        var empty := U.col(panel, 12, BoxContainer.ALIGNMENT_CENTER)
+        U.glyph(U.row(empty, 0, BoxContainer.ALIGNMENT_CENTER), "volume" if _tab == "sound" else "power", 40, U.PINE)
+        var hint := "Checking this computer…" if _state.is_empty() and not _problem else "System controls unavailable"
+        U.txt(empty, hint, 23, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
+        if _state.get("message", ""):
+            U.wrap(U.txt(empty, _state.message, 17, U.SOFT, 720, HORIZONTAL_ALIGNMENT_CENTER))
+    elif _picker:
+        _devices()
+    elif _tab == "sound":
+        _sound_card("output", "Sound output", "volume", "volume", "mute")
+        _sound_card("input", "Microphone", "mic", "mic_volume", "mic_mute")
+    else:
+        _power()
+    var footer := U.row(_body, 10)
+    _status = U.trim(U.txt(footer, "", 16, U.SOFT, 770))
+    _status.mouse_filter = Control.MOUSE_FILTER_PASS
+    _refresh = U.button(footer, "Refresh", _read, U.MINT, U.PINE, "reload", 39, 13, 14, 16)
+    _refresh.name = "RefreshControls"
+    _sync()
+
+
+func _sync() -> void:
+    if not _picker and _state.get("available", false):
+        if _tab == "sound":
+            for key: String in _audio: _sync_audio(key)
+        else:
+            _sync_power()
+        for key: String in _levels:
+            var item: Dictionary = _levels[key]
+            var value := int(_state.get(key, -1))
+            item.bar.visible = value >= 0
+            item.label.visible = value >= 0
+            item.hint.visible = value < 0
+            if _drag != key and value >= 0:
+                if _active.get("action") == key: value = int(_active.value)
+                if _pending.has(key): value = int(_pending[key])
+                item.bar.set_value_no_signal(value)
+                item.label.text = "%d%%" % value
+    _refresh.visible = not _picker
+    _refresh.disabled = not _active.is_empty() or not _pending.is_empty()
+    var hint := "Changes apply to all apps on this computer."
+    if _tab == "power": hint = "You’ll confirm before this computer sleeps, restarts or shuts down."
+    if _picker: hint = "Choose the default device for this computer."
+    if not _state.get("available", false): hint = ""
+    elif _active.get("action") == "status": hint = "Reading system settings…"
+    elif _active.get("action", "summary") != "summary": hint = "Applying changes…"
+    _status.name = "ControlsError" if _problem else "ControlsStatus"
+    _status.text = _problem if _problem else hint
+    _status.tooltip_text = _status.text
+    _status.add_theme_color_override("font_color", BRICK if _problem else U.SOFT)
+
+
+func _level(row: HBoxContainer, key: String, id: String, title: String, hint: String) -> void:
+    var bar := Widgets.slider(row, 0, false)
+    bar.name = id
+    bar.accessibility_name = title
+    bar.min_value = 1. if key == "brightness" else 0.
+    bar.max_value = 100.
+    bar.step = 1.
+    bar.custom_minimum_size.y = 42
+    bar.focus_mode = Control.FOCUS_CLICK
+    U.stretch(bar)
+    var label := U.txt(row, "", 21, U.PINE, 930, HORIZONTAL_ALIGNMENT_RIGHT)
+    label.name = id + "Value"
+    label.custom_minimum_size.x = 62
+    _levels[key] = {"bar":bar, "label":label, "hint":U.wrap(U.txt(row, hint, 16, U.SOFT, 730))}
+    bar.drag_started.connect(func(): _drag = key)
+    bar.value_changed.connect(_sample.bind(key))
+    bar.drag_ended.connect(_released)
+
+
+func _sample(value: float, key: String) -> void:
+    _levels[key].label.text = "%d%%" % roundi(value)
+    if not _pending.has(key): _delay = .12
+    _pending[key] = roundi(value)
+
+
+func _released(_changed: bool) -> void:
+    _drag = ""
+    _delay = 0.
+    if not _pending.is_empty(): _flush()
+    elif is_instance_valid(_body): _sync()
+
+
+func _sound_card(key: String, title: String, icon: String, level: String, mute: String) -> void:
+    var panel := U.sheet(_body, U.WHITE, 26, 22, 16, 0)
+    U.stretch(panel, true)
+    var card := U.col(panel, 19, BoxContainer.ALIGNMENT_CENTER)
+    var header := U.row(card, 14)
+    U.glyph(U.sheet(header, U.MINT if key == "output" else U.SEA, 20, 14, 12, 0), icon, 30, U.PINE)
+    var text := U.col(header, -2)
+    U.stretch(text)
+    var heading := U.row(text, 10)
+    U.txt(heading, title, 23, U.DARK, 930)
+    var muted := U.badge(heading, "Muted", Color("ffe4d8"), BRICK, 15)
+    var device := U.trim(U.txt(text, "", 17, U.SOFT, 740))
+    device.name = "System" + key.capitalize() + "Name"
+    device.mouse_filter = Control.MOUSE_FILTER_PASS
+    var choose := U.button(header, "Choose " + key, _pick.bind(key), U.MINT, U.PINE, "down", 43, 15, 16, 17)
+    choose.name = "System" + key.capitalize()
+    choose.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    var row := U.row(card, 15)
+    var id := "System" if key == "output" else "SystemMic"
+    _level(row, level, id + "Volume", title + " level", "")
+    var toggle := U.button(row, "", Callable(), U.FOG, U.DARK, "", 43, 14, 16, 17)
+    toggle.name = id + "Mute"
+    toggle.custom_minimum_size.x = 116
+    toggle.pressed.connect(func(): _change(mute, not _state.get(mute + "d", false)))
+    _audio[key] = {"level":level, "mute":mute, "device":device, "choose":choose, "toggle":toggle, "muted":muted}
+
+
+func _busy(key: String) -> bool:
+    return _active.get("action") == key or _pending.has(key)
+
+
+func _sync_audio(key: String) -> void:
+    var card: Dictionary = _audio[key]
+    var devices: Array = _state.get(key + "s", [])
+    var found := int(_state.get(card.level, -1)) >= 0
+    var title := "System default" if found else "No default device"
+    for entry: Dictionary in devices:
+        if entry.id == _state.get(key):
+            title = _name(entry)
+            break
+    card.device.text = title
+    card.device.tooltip_text = title
+    card.choose.disabled = devices.is_empty() or _busy(key)
+    _levels[card.level].bar.editable = found and not _busy(key)
+    if not found:
+        var hint := "Connect speakers or headphones, then refresh." if key == "output" else "Connect a microphone, then refresh."
+        _levels[card.level].hint.text = hint if devices.is_empty() else "Choose a device to check its volume controls."
+    var muted: bool = _state.get(card.mute + "d", false)
+    card.muted.visible = muted and found
+    card.toggle.visible = found
+    card.toggle.disabled = _busy(key) or _busy(card.mute)
+    card.toggle.text = "Unmute" if muted else "Mute"
+    card.toggle.accessibility_name = card.toggle.text + " " + key
+
+
+func _name(entry: Dictionary) -> String:
+    return str(entry.get("name", entry.id)).replace("\n", " ").replace("\r", " ")
+
+
+func _pick(key: String) -> void:
+    _picker = key
+    _render()
+
+
+func _devices() -> void:
+    var panel := U.sheet(_body, U.WHITE, 26, 20, 16, 0)
+    U.stretch(panel, true)
+    var card := U.col(panel, 14)
+    var header := U.row(card, 12)
+    U.round_btn(header, "back", "Back to sound", cancel_prompt, 40).name = "CancelDevice"
+    U.txt(header, "Choose " + _picker, 23, U.DARK, 930)
+    var list := U.col(U.scroll(card), 8)
+    U.stretch(list)
+    var devices: Array = _state[_picker + "s"]
+    for i in devices.size():
+        var entry: Dictionary = devices[i]
+        var current: bool = entry.id == _state.get(_picker)
+        var icon := "volume" if _picker == "output" else "mic"
+        var button := U.button(list, _name(entry), _choose.bind(entry.id), U.MINT if current else U.FOG,
+            U.PINE if current else U.DARK, "check" if current else icon, 52, 15, 16, 17)
+        button.name = "System" + _picker.capitalize() + str(i)
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.clip_text = true
+        button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        button.tooltip_text = _name(entry)
+
+
+func _choose(id: String) -> void:
+    var key := _picker
+    cancel_prompt()
+    if id != _state.get(key): _change(key, id)
+
+
+func _power() -> void:
+    var row := U.row(_body, 12)
+    U.stretch(row, true)
+    var battery := U.sheet(row, U.WHITE, 26, 21, 16, 0)
+    battery.custom_minimum_size.x = 262
+    var left := U.col(battery, 9, BoxContainer.ALIGNMENT_CENTER)
+    var heading := U.row(left, 9)
+    _battery_icon = U.glyph(heading, "battery", 27, U.PINE)
+    _line_icon = U.glyph(heading, "power", 27, U.PINE)
+    _source_title = U.txt(heading, "", 21, U.DARK, 930)
+    _battery = U.txt(heading, "", 23, U.PINE, 950, HORIZONTAL_ALIGNMENT_RIGHT)
+    U.stretch(_battery)
+    _battery.name = "SystemBattery"
+    _charge = ProgressBar.new()
+    _charge.show_percentage = false
+    _charge.custom_minimum_size.y = 11
+    _charge.add_theme_stylebox_override("background", U.plate(U.FOG, 6))
+    left.add_child(_charge)
+    _supply = U.trim(U.txt(left, "", 16, U.SOFT, 770))
+    _supply.name = "SystemPowerSource"
+    var screen := U.sheet(row, U.WHITE, 26, 21, 16, 0)
+    U.stretch(screen)
+    var right := U.col(screen, 12, BoxContainer.ALIGNMENT_CENTER)
+    var title := U.row(right, 10)
+    U.glyph(title, "sun", 27, U.PINE)
+    U.txt(title, "Screen brightness", 21, U.DARK, 930)
+    _level(U.row(right, 12), "brightness", "SystemBrightness", "Screen brightness",
+        "Use the brightness controls on your display.")
+    var panel := U.sheet(_body, U.WHITE, 26, 21, 16, 0)
+    U.stretch(panel, true)
+    var profiles := U.col(panel, 15, BoxContainer.ALIGNMENT_CENTER)
+    var line := U.row(profiles, 10)
+    U.glyph(line, "settings", 27, U.PINE)
+    U.txt(line, "Power profile", 21, U.DARK, 930)
+    _profile = U.trim(U.txt(line, "", 16, U.SOFT, 740, HORIZONTAL_ALIGNMENT_RIGHT))
+    _profile.name = "SystemPowerProfile"
+    _choices = U.row(profiles, 8)
+    var buttons := U.row(_body, 10)
+    for action: String in SESSION:
+        var info: Array = SESSION[action]
+        var danger := action == "shutdown"
+        var button := U.button(buttons, info[0], _session.bind(action), Color("ffe4d8") if danger else U.FOG,
+            BRICK if danger else U.DARK, info[1], 48, 12, 17, 17)
+        U.stretch(button)
+        button.name = "Session" + action.capitalize()
+        _actions[action] = button
+
+
+func _sync_power() -> void:
+    var level := int(_state.get("battery", -1))
+    _source_title.text = "Battery" if level >= 0 else "Power source"
+    _battery_icon.visible = level >= 0
+    _line_icon.visible = level < 0
+    _battery.text = "%d%%" % level if level >= 0 else ""
+    _charge.visible = level >= 0
+    _charge.value = level
+    var status: String = _state.get("battery_status", "")
+    var plugged: bool = _state.get("ac") == true
+    if level < 0: status = "AC power" if plugged else "No battery detected"
+    elif status in ["", "Unknown"]: status = "Plugged in" if plugged else "Charge remaining"
+    elif plugged and status != "Charging": status = "Plugged in · " + status.to_lower()
+    elif status == "Discharging": status = "On battery"
+    _supply.text = status
+    _supply.tooltip_text = status
+    _charge.add_theme_stylebox_override("fill", U.plate(U.CORAL if level <= 15 else U.TEAL, 6))
+    for action: String in _actions:
+        var button: Button = _actions[action]
+        button.disabled = not _state.get(SESSION[action][2], false)
+        button.tooltip_text = "Unavailable in this session" if button.disabled else ""
+    var profiles: Array = _state.get("profiles", [])
+    var current: String = _state.get("profile", "")
+    # Keep profile buttons under the pointer during brightness updates.
+    if _choices.get_meta("options", []) == [profiles, current]: return
+    _choices.set_meta("options", [profiles, current])
+    U.clear(_choices)
+    _choices.visible = not profiles.is_empty()
+    _profile.text = "Power profiles unavailable" if profiles.is_empty() else ""
+    for key: String in PROFILES:
+        if key not in profiles: continue
+        var info: Array = PROFILES[key]
+        var selected := current == key
+        var button := U.button(_choices, info[0], _change.bind("profile", key), U.PINE if selected else U.FOG,
+            U.WHITE if selected else U.DARK, "check" if selected else "", 46, 12, 16, 17)
+        U.stretch(button)
+        button.name = info[1]
+        button.tooltip_text = info[2]
+        if selected: _profile.text = info[2]
