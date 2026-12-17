@@ -33,6 +33,7 @@ var space
 var game
 var desk
 var kind := ""
+var editor
 var _root: Control
 var _panel: PanelContainer
 var _field: LineEdit
@@ -66,6 +67,7 @@ func open(page := "launcher") -> void:
         game.moving_view = false
         desk._blur()
     kind = page
+    editor = null
     show()
     U.clear(_root)
     var shade := U.panel(_root,Color("071f2888"),0)
@@ -77,6 +79,10 @@ func open(page := "launcher") -> void:
     U.fill(center)
     _panel = U.sheet(center,U.PAPER,28,22,19,15)
     _panel.name = "Launcher" if kind=="launcher" else "KeyboardShortcuts"
+    if kind == "keys" and space.keys.bindings:
+        editor = preload("res://desktop/key_editor.gd").new()
+        editor.draw(self,_panel)
+        return
     _panel.custom_minimum_size.x = 704.
     var body := U.col(_panel,12)
     var header := U.row(body,10)
@@ -85,8 +91,8 @@ func open(page := "launcher") -> void:
     U.gap(header)
     if kind=="launcher":
         U.badge(header,"Workspace "+str(space.pages.current()),U.MINT,U.PINE,15)
-        U.round_btn(header,"grid","All apps    Super + Alt + Space",_grid,37,U.FOG,U.PINE).name = "LaunchGrid"
-        U.round_btn(header,"help","Keyboard shortcuts    Super + K",open.bind("keys"),37,U.FOG,U.PINE)
+        U.round_btn(header,"grid","All apps    "+space.keys.hint("app_library","Super + Alt + Space"),_grid,37,U.FOG,U.PINE).name = "LaunchGrid"
+        U.round_btn(header,"keyboard" if space.keys.bindings else "help","Keyboard shortcuts    "+space.keys.hint("keys","Super + K"),open.bind("keys"),37,U.FOG,U.PINE)
     else:
         var on: bool = space.keys.alternate()
         var switcher := U.button(header,"Use Ctrl + Alt    "+("On" if on else "Off"),_alias,U.MINT if on else U.FOG,U.PINE,"",37,11,14,15)
@@ -109,7 +115,7 @@ func open(page := "launcher") -> void:
 
 
 func has_query() -> bool:
-    return visible and not _field.text.is_empty()
+    return visible and kind == "launcher" and not _field.text.is_empty()
 
 
 func _updated() -> void:
@@ -135,6 +141,7 @@ func _grid() -> void:
 
 func dismiss(restore := true) -> void:
     if not visible: return
+    editor = null
     hide()
     kind = ""
     U.clear(_root)
@@ -245,9 +252,13 @@ func _mark() -> void:
 
 
 func key(event: InputEventKey) -> bool:
+    if editor: return editor.key(event)
     var code := event.keycode
     var alias: bool = not event.meta_pressed and space.keys.alternate() and event.ctrl_pressed and event.alt_pressed and not space.keys.altgr(event)
-    if event.meta_pressed or alias:
+    if space.keys.bindings:
+        if event.meta_pressed or event.ctrl_pressed or event.alt_pressed: return false
+        if space.keys.bindings.lookup(event) in ["launcher","keys","app_library","all_apps"] and event.unicode < 32: return false
+    elif event.meta_pressed or alias:
         if code==KEY_SPACE and event.meta_pressed and event.alt_pressed:
             if not event.echo: _grid()
             return true

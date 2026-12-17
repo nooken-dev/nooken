@@ -175,7 +175,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var label: String = desk.workspace.title(desk.workspace.computer) if nested else ("Mac screens" if mac else "Desktop screens")
     U.trim(U.txt(header,label,21 if nested else 28,U.DARK,960)).tooltip_text = label
     if nested:
-        U.round_btn(header,"find","Find a window or chat across corners    Ctrl + Alt + K",desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
+        U.round_btn(header,"find","Find a window or chat across corners    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
         U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),43,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
     U.round_btn(header, "close", "Back to layout    Esc" if adding else "Back to the island    Esc", desk.cancel_picker, 44, U.FOG)
@@ -216,10 +216,11 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     U.stretch(U.txt(launch, "New window" if nested else ("Open on Mac" if mac else "Launch on PC"), 21, U.DARK, 940))
     if nested:
         # Keep the ten shortcuts in two rows, even with Chrome and Files.
-        U.txt(launch,"Ctrl + F8   ·   Switch apps",15,U.SOFT,750)
+        var cycle: String = desk.workspace.keys.hint("cycle","Ctrl + F8")
+        if cycle: U.txt(launch,cycle + "   ·   Switch apps",15,U.SOFT,750)
         var all := U.button(launch,"All apps",_library,U.MINT,U.PINE,"grid",37,10,12,15)
         all.name = "AllApps"
-        all.tooltip_text = "Search all installed Linux apps    Ctrl + Alt + A"
+        all.tooltip_text = "Search all installed Linux apps    " + desk.workspace.keys.hint("all_apps","Ctrl + Alt + A")
     elif mac: U.txt(launch,"Search above for more apps",15,U.SOFT,750)
     else: U.txt(launch,"Calculator opens on this screen",15,U.SOFT,750)
     _shortcut_grid = U.grid(page, 5 if nested else 4, 7)
@@ -237,7 +238,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var remove := U.button(footer, "Detach" if nested and Apps.running(info) else "Remove screen", _remove, U.FOG, U.INK, "minus" if nested else "trash", 47, 14, 17, 17)
     remove.name = "RemoveScreen"
     remove.visible = not adding
-    remove.tooltip_text = "Detach this screen. Find the running app with Ctrl + Alt + K." if nested else "Remove this screen and stop its capture. The app stays open."
+    remove.tooltip_text = "Detach this screen. Find the running app in Quick find.    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K") if nested else "Remove this screen and stop its capture. The app stays open."
     if nested and not adding:
         var profile := U.row(page,7)
         U.trim(U.txt(profile, desk.workspace.sessions.description(desk.workspace.computer),15,U.SOFT,780))
@@ -525,7 +526,8 @@ func focus_bar(info: Dictionary) -> void:
     var names := U.stretch(U.col(row, -2))
     title = U.trim(U.txt(names, "", 18, U.WHITE, 870))
     status = U.trim(U.txt(names, "", 15, U.MINT, 740))
-    U.button(row, "Apps" if nested else "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", 41, 13, 15, 17).tooltip_text = "Select a different window    F8"
+    var shortcut: String = desk.workspace.keys.hint("screens","F8") if nested else "F8"
+    U.button(row, "Apps" if nested else "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", 41, 13, 15, 17).tooltip_text = "Select a different window    " + shortcut
     U.round_btn(row, "full", "Open flat window", desk.focus_screen.bind(desk.selected), 42, U.GHOST, U.WHITE)
     U.round_btn(row, "move", "Arrange screens", desk.edit, 42, U.GHOST, U.WHITE)
     _platform_action(row, 42, U.GHOST, U.WHITE)

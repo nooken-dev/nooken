@@ -31,12 +31,12 @@ func setup(controller) -> void:
             request = app.service.request
 
 
-func draw(_args: Dictionary) -> void:
+func draw(args: Dictionary) -> void:
     var box: VBoxContainer = app.modules.options._page("Connections",
         "Wi-Fi and Bluetooth on this computer", "settings", 820, 664)
     _body = U.col(box, 14)
     U.stretch(_body, true)
-    _select(_radio)
+    _select(args.radio if TITLES.has(args.get("radio")) else _radio)
 
 
 func leave() -> void:

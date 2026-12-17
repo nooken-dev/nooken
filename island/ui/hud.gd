@@ -36,6 +36,7 @@ var pocket_btn:Button
 var phone_btn:Button
 var visor_btn:Button
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
+var _keycaps := {}
 var clipboard:Control
 var _ticks:=0.
 var quick:Array=[]
@@ -112,8 +113,32 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     U.anchor(pic,Control.PRESET_CENTER,Vector2(50,50),Vector2(-1,-2))
     if key_text:
         var keycap=U.key(b,key_text,U.DARK,U.WHITE)
+        keycap.name="Hotkey"
         U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(26,25),Vector2(6,6))
     return b
+
+func key_hint(id:String,fallback:String)->String:
+    if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
+    return fallback
+
+func refresh_keys():
+    if not app.monitors.workspace or not app.monitors.workspace.keys.bindings:return
+    var phone:=key_hint("phone","Tab")
+    var chip:Control=phone_btn.get_node("Hotkey")
+    chip.visible=phone.length() in [1,2,3,4]
+    chip.get_child(0).text=phone
+    phone_btn.tooltip_text="Open your phone    "+phone
+    for id in ["interact","bag","walk_forward"]:
+        var cap:Control=_keycaps[id]
+        var words:=key_hint(id,"")
+        if id=="walk_forward":
+            words=""
+            for dir in ["forward","left","backward","right"]:
+                words+=key_hint("walk_"+dir,"")
+        cap.visible=not words.is_empty() and words.length()<=12
+        cap.get_child(0).text=words
+    if app.modules.has("watch"):app.modules.watch.refresh_key()
+    refresh_bar()
 
 func pocket_rect(margin:=6.) -> Rect2:
     if not is_instance_valid(pocket_btn) or not pocket_btn.is_visible_in_tree():return Rect2()
@@ -122,7 +147,7 @@ func pocket_rect(margin:=6.) -> Rect2:
 func refresh_visor():
     if not is_instance_valid(visor_btn):return
     var on:bool=app.stage.player.visor_equipped
-    visor_btn.accessibility_name=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    V"
+    visor_btn.accessibility_name=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    "+key_hint("visor","V")
     visor_btn.tooltip_text=visor_btn.accessibility_name+shortcuts.EDIT_HINT
     _rich(visor_btn,U.MINT if on else U.PAPER,27 if visor_btn.custom_minimum_size.x>53 else 20)
 
@@ -161,7 +186,7 @@ func _hud():
     legend.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var keys=U.row(legend,9,BoxContainer.ALIGNMENT_CENTER)
     first_hint=keys
-    U.key(keys,"WASD")
+    _keycaps.walk_forward=U.key(keys,"WASD")
     U.txt(keys,"Walk",16,U.WHITE)
     U.gap(keys,4)
     U.key(keys,"Right drag")
@@ -176,7 +201,7 @@ func _hud():
     U.key(item_hint,"Drag")
     U.txt(item_hint,"Move small items",16,U.WHITE)
     U.gap(item_hint,4)
-    U.key(item_hint,"I")
+    _keycaps.bag=U.key(item_hint,"I")
     U.txt(item_hint,"Pockets",16,U.WHITE)
     var bounds:=legend.get_combined_minimum_size().max(Vector2(0,42))
     item_hint.visible=false
@@ -185,7 +210,7 @@ func _hud():
     info=U.sheet(play,Color("144744f2"),20,13,7,5)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,9)
-    U.key(panel,"E")
+    _keycaps.interact=U.key(panel,"E")
     info_text=U.txt(panel,"Use",18,U.WHITE,860)
     info.visible=false
     caller=U.button(play,"",app.use_hover,U.PAPER,U.INK,"",48,0,24)
@@ -236,14 +261,16 @@ func refresh_bar():
         var dot=U.button(quickbar,"",app.hotkey.bind(i),U.PAPER,U.INK,"",dim,0,dim/2)
         dot.custom_minimum_size.x=dim
         if id:dot.set_meta("carry_id",id)
-        dot.tooltip_text=(db.title(id)+"    ·    "+str(i+1)+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Choose a file to import"
+        var hint:=key_hint("slot%d" % (i+1),str(i+1))
+        dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Choose a file to import"
         var plate:=U.plate(U.SUN if picked else Color("fff9e9f0"),dim/2,0,0,5,Color("fffff7"),3)
         dot.add_theme_stylebox_override("normal",plate)
         dot.add_theme_stylebox_override("hover",U.plate(U.SUN,dim/2,0,0,6,U.WHITE,3))
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else Ink.line("plus",U.PINE),0)
         U.fill(drawing,8. if id else 23.)
-        var keycap=U.key(dot,str(i+1),U.DARK if not picked else U.PINE,U.WHITE)
-        U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(21,21),Vector2(4,4))
+        if hint.length() in [1,2,3]:
+            var keycap=U.key(dot,hint,U.DARK if not picked else U.PINE,U.WHITE)
+            U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(21,21),Vector2(4,4))
     badge_clock.texture=Ink.line("moon" if app.stage.night>.63 else "sun",U.SUN)
 
 func _follow_tasks():
@@ -410,7 +437,7 @@ func _phone_app(matrix:GridContainer,icon:String,title:String,page:String,native
         tile.tooltip_text="Open "+title+"    Ctrl + L" if preload("res://desktop/platform.gd").wayland() else "Island browser for this work corner    Ctrl + L"
     elif page=="app_library":
         tile.name="PhoneApps"
-        tile.tooltip_text="Mac apps and windows    F8" if OS.get_name()=="macOS" else "All installed apps    Ctrl + Alt + A"
+        tile.tooltip_text="Mac apps and windows    F8" if OS.get_name()=="macOS" else "All installed apps    "+key_hint("all_apps","Ctrl + Alt + A")
     elif page=="editor":tile.name="PhoneCode"
     var slot:=U.col(tile,2,BoxContainer.ALIGNMENT_CENTER)
     U.fill(slot)

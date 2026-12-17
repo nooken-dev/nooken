@@ -96,6 +96,15 @@ func setup(controller) -> void:
     _notice.hide()
     for child: Control in get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
+    refresh_keys()
+
+func refresh_keys() -> void:
+    if not desk.workspace or not desk.workspace.keys.bindings: return
+    var keys = desk.workspace.keys
+    _choose.tooltip_text = "Choose a window    " + keys.hint("screens","")
+    _minimize.tooltip_text = "Minimize to dock    " + keys.hint("minimize","")
+    _close.tooltip_text = "Close this app    " + keys.hint("close","")
+    _maximize.tooltip_text = "Maximize or restore    " + keys.hint("maximize","")
 
 # Returning from the island can reuse a window without reopening its app.
 func _update_world_button() -> void:
@@ -207,7 +216,7 @@ func refresh(screen, info: Dictionary) -> void:
     _notice.visible = not live or _texture == null
     if _notice.visible:
         match screen.state:
-            "closed": _notice.text = "Window closed. Press F8 to choose another."
+            "closed": _notice.text = "Window closed. Choose another window    " + desk.app.ui.key_hint("screens","F8")
             "error": _notice.text = info.get("error", "Window unavailable.")
             "minimized", "paused": _notice.text = "Restore the app on your desktop to resume."
             _: _notice.text = "Connecting…"

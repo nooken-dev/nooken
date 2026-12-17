@@ -4,6 +4,8 @@ extends RefCounted
 const DIR := {KEY_LEFT:Vector2.LEFT, KEY_RIGHT:Vector2.RIGHT, KEY_UP:Vector2.UP, KEY_DOWN:Vector2.DOWN}
 const ALIAS := "desktop_ctrl_alt"
 const Apps = preload("res://desktop/linux_apps.gd")
+const Bindings = preload("res://desktop/keybindings.gd")
+var bindings: Bindings
 var space
 var desk
 var game
@@ -17,9 +19,17 @@ func setup(manager) -> void:
     space = manager
     desk = space.desk
     game = desk.app
+    if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
+        bindings = Bindings.new()
+        bindings.setup(game.db)
+
+
+func hint(id: String, fallback: String) -> String:
+    return bindings.hint(id) if bindings else fallback
 
 
 func alternate() -> bool:
+    if bindings: return false
     return game.db.settings.get(ALIAS,OS.get_environment("PUFFIN_WSLG")=="1" or OS.get_name()=="Windows")
 
 
@@ -62,6 +72,9 @@ func handle(event: InputEvent) -> bool:
     if not event.pressed:
         if _claimed.erase(physical): return true
         return false
+    if bindings:
+        if _native(event,physical): return _swallow(event,physical)
+        return false
     if event.echo and _claimed.has(physical):
         if not _prefix(event) or physical not in [KEY_MINUS,KEY_EQUAL,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]: return true
     if game.mode or game.busy: return false
@@ -95,6 +108,114 @@ func handle(event: InputEvent) -> bool:
     # Super belongs to the desktop. Never type an unbound chord as an
     # ordinary character just because we consumed its modifier.
     return _swallow(event,physical) if event.meta_pressed else false
+
+
+func _native(event: InputEventKey, physical: int) -> bool:
+    var palette = space.palette
+    if palette.visible and palette.editor and palette.editor.recording():
+        palette.editor.record(event)
+        return true
+    if event.echo and _claimed.has(physical) and (game.mode or palette.visible): return true
+    if altgr(event) or (_right_alt and event.alt_pressed): return false
+    var id := bindings.lookup(event)
+    var repeat := event.echo
+    var owner = game.get_viewport().gui_get_focus_owner()
+    var typing := owner is LineEdit or owner is TextEdit
+    if typing and not (event.meta_pressed or event.alt_pressed or event.ctrl_pressed) and event.keycode < KEY_SPECIAL:
+        return false
+    if id == "lock":
+        if not repeat: game.modules.options.system.request("controls",{"action":"lock"},_locked)
+        return true
+    if game.mode:
+        if id == "keys":
+            if not repeat: game.modules.options._edit_keys()
+            return true
+        if id == "fullscreen" and game.mode != "browser":
+            if not repeat: game.modules.options._toggle("fullscreen")
+            return true
+        if id == "quick_find":
+            if not repeat: game.modules.quick_find.toggle()
+            return true
+        return false
+    if physical == KEY_META or event.meta_pressed and physical in [KEY_SHIFT,KEY_CTRL,KEY_ALT]: return true
+    if palette.visible:
+        # The search field owns ordinary typing, even if a letter was bound.
+        if palette.key(event): return true
+        if not event.get_modifiers_mask() and event.unicode >= 32: return false
+        if not id: return event.meta_pressed
+    if _busy() or desk.mode in [desk.Mode.PICK,desk.Mode.EDIT]:
+        return event.meta_pressed and desk.mode == desk.Mode.USE
+    if not palette.visible and typing: return false
+    if not palette.visible and desk.mode == desk.Mode.USE and event.keycode == KEY_ESCAPE and not id:
+        if desk._keyboard and not repeat: desk._client_escape()
+        return true
+    if not id: return event.meta_pressed or (repeat and _claimed.has(physical))
+    var row: Dictionary = bindings.rows[id]
+    if row.scope != "desktop": return event.meta_pressed and desk.mode == desk.Mode.USE
+    var code: int = row.code
+    var key := code & KEY_CODE_MASK
+    if repeat and (not _claimed.has(physical) or key not in [KEY_MINUS,KEY_EQUAL,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]): return true
+    if id in ["keys","launcher","app_library","all_apps"]:
+        if id in ["app_library","all_apps"]: palette._grid()
+        elif palette.visible and palette.kind == id: palette.dismiss()
+        else: palette.open(id)
+        return true
+    if palette.visible and palette.kind == "keys": return event.meta_pressed
+    if not palette.visible:
+        match id:
+            "cycle","reverse","next","prev":
+                if space.pages.members(): desk.cycle_app(-1 if code & KEY_MASK_SHIFT else 1)
+                return true
+            "select_all","copy","cut","paste":
+                if desk.mode == desk.Mode.USE: _edit_key(key)
+                return true
+            "screens": game.open_desktop()
+            "stats": game.feeds.toggle_stats()
+            "fullscreen": game.modules.options._toggle("fullscreen")
+            "quick_find": game.modules.quick_find.toggle()
+            "back","escape":
+                if desk.mode != desk.Mode.USE: return false
+                desk.handle(bindings.canonical(id,event))
+            "wifi","bluetooth": game.open("connections",{"radio":id})
+            "sound","power","clock": game.open("system_panel",{"tab":id})
+            "system_panel","settings": game.open(id)
+            "capture": game.open("camera")
+            _:
+                if id.begins_with("project"): game.modules.studio.activate_index(key-KEY_1,true)
+                else: return _dispatch(code,repeat) or event.meta_pressed
+        return true
+    return _dispatch(code,repeat) or event.meta_pressed
+
+
+func _locked(reply: Dictionary) -> void:
+    if not reply.get("success",false): game.toast(reply.get("error","Could not lock this computer."),"lock")
+
+
+func _dispatch(code: int, repeat: bool) -> bool:
+    return _action(code & KEY_CODE_MASK,bool(code & KEY_MASK_SHIFT),bool(code & KEY_MASK_ALT),
+        bool(code & KEY_MASK_CTRL),false,repeat)
+
+
+func island_event(event: InputEventKey) -> InputEventKey:
+    if not event.pressed or not bindings or altgr(event): return event
+    if game.carry.source: return event
+    var mode: String = game.mode
+    if event.keycode == KEY_ESCAPE and not event.get_modifiers_mask(): return event
+    if desk.is_focused(): return event
+    var owner = game.get_viewport().gui_get_focus_owner()
+    if owner is LineEdit or owner is TextEdit: return event
+    var id := bindings.lookup(event)
+    if mode == "build":
+        var build := bindings.lookup(event,true)
+        if build: return bindings.canonical(build,event)
+        if id != "phone": return null
+    elif mode:
+        if id == "phone" or id == mode and mode in ["watch","bag"]: return bindings.canonical(id,event)
+        if event.keycode == KEY_TAB or (mode=="bag" and event.keycode == KEY_I) or (mode=="watch" and event.keycode==KEY_H):
+            if mode in ["phone","bag","watch"]: return null
+        return event
+    if id and bindings.rows[id].scope == "island": return bindings.canonical(id,event)
+    return null
 
 
 func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: bool) -> bool:
@@ -261,9 +382,16 @@ func _client_fullscreen(id: int) -> void:
 
 
 func _pointer(event: InputEventMouseButton) -> bool:
+    var action := ""
+    if bindings:
+        if space.palette.visible and space.palette.editor:
+            return space.palette.editor.pointer(event)
+        if not _right_alt: action = bindings.lookup(event)
+    var modified := not action.is_empty() if bindings else _prefix(event)
     if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
         var step := -1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1
-        if _prefix(event) and not game.mode and not _busy() and (space.showing or space.palette.visible):
+        if modified and not game.mode and not _busy() and (space.showing or space.palette.visible):
+            if bindings: step = -1 if action == "wheel_prev" else 1
             if event.pressed: space.pages.cycle(step)
             return true
         if space.palette.visible:
@@ -274,7 +402,7 @@ func _pointer(event: InputEventMouseButton) -> bool:
         _mouse = 0
         # A drag must receive its final release even if Super was lifted.
         return not desk.flat._drag and not space._split
-    if not _prefix(event) or not event.pressed or game.mode or space.palette.visible or _busy(): return false
+    if not modified or not event.pressed or game.mode or space.palette.visible or _busy(): return false
     if not space.showing or event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return false
     var hit: Dictionary = space.hit(event.position)
     if not hit: return false
@@ -283,7 +411,7 @@ func _pointer(event: InputEventMouseButton) -> bool:
     if space.zoomed >= 0: return true
     var point: Vector2 = event.position*space.density()
     var edge := Vector2.ZERO
-    if event.button_index == MOUSE_BUTTON_RIGHT:
+    if (action == "size" if bindings else event.button_index == MOUSE_BUTTON_RIGHT):
         if space.tiles.is_tile(hit.id):
             space.tiles.begin_size(hit.id,point)
             return true

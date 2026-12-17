@@ -44,6 +44,8 @@ Run `bash linux/run.sh --test-system` to exercise the panel in a private test pr
 
 [Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. The four-square button on the island and in the dock opens Launcher by mouse.
 
+On native Linux, Super defaults to the Windows logo key. Use **Settings → Keyboard shortcuts** to [change Super, search bindings, or reassign and clear shortcuts](DesktopKeys.md#change-shortcuts-on-native-linux).
+
 Use **F11** on the island or **Settings → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
 
 Right-click a shortcut in either right-hand corner or choose **Settings → Edit HUD**. Select **Top right** or **Bottom right** and search for island tools or installed apps. **+** adds a shortcut. An arrow on an app tile moves it from the other corner. Use the arrows in the list to reorder shortcuts and **×** to remove one. **Clear corner** empties the selected corner. **Remove all** clears both and hides the frame rate. Changes save automatically. Even with both corners empty, you can press **Esc** on the island to open Settings and choose **Edit HUD → Restore defaults**.
@@ -231,6 +233,7 @@ bash linux/run.sh --test-watch
 bash linux/run.sh --test-interapp
 bash linux/run.sh --test-cursor
 bash linux/run.sh --test-shortcuts
+bash linux/run.sh --test-keybindings  # Native Linux, including a fresh process to check saved keys
 bash linux/run.sh --test-focus
 bash linux/run.sh --test-apps
 bash linux/run.sh --test-controls
