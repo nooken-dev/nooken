@@ -188,7 +188,14 @@ func set_quality(value:int):
     env.ssao_enabled=value>0 and not compatibility and not contact
     if contact: contact.visible=value>0
     env.glow_enabled=value>0
-    daylight.light_angular_distance=0. if value<2 else .53
+    # High on discrete Linux GPUs uses one filtered cascade per pixel. A
+    # wider PCF kernel keeps soft edges without two blocker searches in
+    # overlapping cascades. Ultra keeps contact-hardening shadows.
+    var filtered_sun := value==2 and OS.get_name()=="Linux" and \
+        RenderingServer.get_current_rendering_method()=="forward_plus" and \
+        RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
+    daylight.directional_shadow_blend_splits=not filtered_sun
+    daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
     edge.visible = not reduced
     if reduced:
         # One short, 16-bit shadow map instead of drawing every caster in
@@ -204,7 +211,7 @@ func set_quality(value:int):
         RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
         daylight.directional_shadow_max_distance=41.
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    daylight.shadow_blur=1.22 if compact or value>=2 else 1.
+    daylight.shadow_blur=2.35 if filtered_sun else (1.22 if compact or value>=2 else 1.)
 
 func focus(distance:float,cinema:bool):
     if compatibility:return

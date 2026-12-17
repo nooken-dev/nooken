@@ -2,6 +2,14 @@
 
 Use `bash linux/run.sh` from a [Linux checkout](Linux.md#build-on-linux). The island, Rust extension, compositor and applications all run on Linux. A regular Linux Wayland desktop uses its system Vulkan driver. [Play.cmd](../Play.cmd) and [Desktop.cmd](../Desktop.cmd) use Windows applications on Windows. The [split presenter](HighRefresh.md) is a separate development experiment. Neither native launcher requires it.
 
+## High on discrete Linux GPUs
+
+On discrete Linux GPUs using Forward+, **High** keeps native resolution, full geometry, 4× MSAA, glow, contact shading and distance blur. The sun still covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot now filters one cascade per pixel with a wider soft edge. **Ultra** retains blended cascades and contact-hardening shadows that soften as the distance from the caster increases.
+
+On a Razer Blade with an RTX 2080 Max-Q, the [Omarchy measurements](../evidence/desktop/omarchy-high.json) averaged **106.4 FPS before and 143.2 FPS after** on the High island walk. Unreal averaged **143.8 FPS**. Both updated games had a 95th percentile interval of 6.95 ms between displayed frames.
+
+The tests used one game process at a time with the same furnished save, camera settings and movement inputs. Each engine loaded 151 outdoor objects, including the cottage and shop. The second pass reversed the launch order. We measured Wayland presentation timestamps at 1920 × 1080 and 144 Hz with VSync on. The engines differ in lighting, post-processing and character movement. These numbers apply to the island walk without open apps.
+
 ## 4K on integrated Intel graphics
 
 Start with **Light** for walking and working at 4K. On integrated Linux hardware with Forward+, Light renders the island at up to 1536 × 864 pixels of detail. It uses FXAA and softer sun shadows. Balanced increases the budget to 1792 × 1008, adds ambient shading and glow, and uses SMAA. Both presets move some lighting calculations on scenery, paths and furniture to mesh vertices. The character, water, material textures and sun shadows keep per-pixel shading. Switching to High or Ultra restores per-pixel scenery shading, full geometry and native resolution.

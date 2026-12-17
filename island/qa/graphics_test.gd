@@ -81,9 +81,25 @@ func exercise():
             "Balanced controls world pixels and sun passes on shared GPUs")
     db.settings.quality = 2
     game.apply_settings()
+    # The camera applies distance blur when it updates the view.
+    await process_frame
+    await RenderingServer.frame_post_draw
     check(not scenery.code.contains("vertex_lighting"),"High restores per-pixel scenery shading")
     check(is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(root.mesh_lod_threshold,1.) and
         root.msaa_3d == Viewport.MSAA_4X, "High restores native 3D, full geometry and 4× MSAA")
+    if OS.get_name()=="Linux" and RenderingServer.get_current_rendering_method()=="forward_plus" and \
+            RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
+        var sun: DirectionalLight3D = light.daylight
+        check(sun.shadow_enabled and sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS and
+            is_equal_approx(sun.directional_shadow_max_distance,41.), "High keeps all four cascades and full sun coverage")
+        check(is_zero_approx(sun.light_angular_distance) and not sun.directional_shadow_blend_splits and
+            sun.shadow_blur>1., "High filters one soft sun shadow per pixel")
+        check(light.env.glow_enabled and (light.env.ssao_enabled or light.contact!=null) and
+            light.lens.dof_blur_far_enabled, "High keeps glow, contact shading and distance blur")
+        db.settings.quality = 3
+        game.apply_settings()
+        check(sun.directional_shadow_blend_splits and is_equal_approx(sun.light_angular_distance,.53) and
+            is_equal_approx(sun.shadow_blur,1.22), "Ultra restores blended, contact-hardening sun shadows")
     db.settings.quality = walking_preset
     game.apply_settings()
     await RenderingServer.frame_post_draw
