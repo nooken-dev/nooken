@@ -109,6 +109,13 @@ func exercise():
     check(bent and plant.basis.is_equal_approx(still), "The gust bends the tree and restores its transform")
     check(world.player.visible and world.player._part.ThighL.scale.is_equal_approx(Vector3.ONE) and not flight.visible, "Walker and wind reset")
     await capture("land")
+    game.open("item",{"id":tree})
+    await process_frame
+    check(not game.ui.screen.find_child("GoThere",true,false), "The landmark at our feet has no travel shortcut")
+    game.modules.pockets.visit(tree)
+    check(not flight.active and not game.busy and game.mode=="item","A stale shortcut cannot launch a second trip on the spot")
+    game.close_all()
+    world.arrive("bay",start,0.)
     game.set_visor(true,false)
     game.modules.pockets.visit(tree)
     flight.advance(flight.duration*.5)
@@ -131,4 +138,62 @@ func exercise():
         check(samples.size() >= 40 and worst < 150., "No long stall while entering a room")
     check(not flight.active and not game.busy and db.area == db.objects.wall_notes.area and is_zero_approx(game.ui.fade.modulate.a),
         "Real time travel across rooms restores the view")
+    if not record:await _short_trips(world)
     await done()
+
+
+func _short_trips(world):
+    var flowers := ""
+    for o in db.objects.values():
+        if o.kind=="sunflowers" and Vector2(o.x,o.z).distance_to(Vector2(-14.2,-1.23))<.1:
+            flowers = o.id
+    check(not flowers.is_empty(),"Find the west garden sunflowers")
+    if not flowers:return
+    world.arrive("bay",Vector2(-14.55,.024),-.15)
+    game.open("item",{"id":flowers})
+    await process_frame
+    check(not game.ui.screen.find_child("GoThere",true,false),"No travel option beside the sunflowers")
+    game.close_all()
+    world.arrive("bay",Vector2(-14.1,-4.65),0.)
+    game.open("item",{"id":flowers})
+    await create_timer(.3).timeout
+    var button: Button = game.ui.screen.find_child("GoThere",true,false)
+    check(button and button.text=="Walk over","Short trips offer a walk")
+    if not button:return
+    await click(button)
+    check(world.footpath.approaching() and not world.flight.active and not game.busy,"Walk around the windmill without opening a portal")
+    await wait_for_walk()
+    check(db.native.in_reach(db.area,db.player,flowers,Vector2.ZERO),"Finish the walk in reach of the flowers")
+    game.open("item",{"id":"cottage"})
+    await create_timer(.3).timeout
+    button = game.ui.screen.find_child("UseEntrance",true,false)
+    check(button and button.text=="Travel inside" and game.ui.screen.find_child("GoThere",true,false),
+        "Distant house offers the room and the outside entrance")
+    if not button:return
+    await click(button)
+    check(world.flight.active,"Travel inside starts a flight")
+    await keyboard(KEY_ESCAPE)
+    check(db.area=="cottage" and not game.busy and db.native.can_stand(db.area,db.player,world.RADIUS),
+        "Skip a flight and land safely inside the selected house")
+    game.open("islands",{})
+    await create_timer(.4).timeout
+    var travel = game.modules.travel
+    check(travel.visit_button.text=="Return","Current room on the map has no travel action")
+    await hit(travel.chart.global_position+travel.chart.points.printshop)
+    await process_frame
+    check(travel.visit_button.text=="Go inside","Map offers direct entry to The Bindery")
+    await click(travel.visit_button)
+    check(world.flight.active,"Two rooms with similar local coordinates use their real island distance")
+    if world.flight.active:await world.flight.finished
+    check(db.area=="printshop" and not game.busy and world.player.visible,"Arrive inside The Bindery")
+    world.go_to("cottage")
+    game.open("item",{"id":"cottage"})
+    await create_timer(.3).timeout
+    button = game.ui.screen.find_child("UseEntrance",true,false)
+    check(button and button.text=="Step inside" and not game.ui.screen.find_child("GoThere",true,false),
+        "At the entrance only normal door entry is offered")
+    if not button:return
+    await click(button)
+    await wait_for_walk()
+    await create_timer(.85).timeout
+    check(db.area=="cottage" and not world.flight.active and not game.busy,"Step inside without flying")

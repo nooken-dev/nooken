@@ -98,6 +98,7 @@ func exercise():
     check(top().get("id","")==source,"Pins are searchable by their project label")
     if game.feeds.nested:
         game.close_all()
+        await _visit_room()
         await _find_worker()
         await done()
         return
@@ -135,6 +136,8 @@ func exercise():
     await invoke()
     await search("Seaside computer")
     await keyboard(KEY_ENTER,true)
+    if game.stage.flight.active:await game.stage.flight.finished
+    await wait_for_walk()
     await settle()
     check(game.mode=="" and db.player.distance_to(Vector2(2.52,3.09))<2.5,"Ctrl Enter visits the object in the world")
     check(db.shelve({source:"bag"}).is_empty(),"Move a source marker into the archive")
@@ -156,6 +159,23 @@ func exercise():
     check(game.mode=="codex" and game.modules.studio.prompt.field.text=="Recover this prompt" and not game.service.running_id,"A prompt survives a quick search")
     await done()
 
+
+func _visit_room():
+    game.stage.arrive("bay",Vector2(-14.55,.024),0.)
+    game.open("quick_find",{"query":"Shell Cottage","filter":"Island"})
+    await settle()
+    check(top().get("id","")=="cottage" and searcher.visit.visible and searcher.visit.text=="Travel inside",
+        "Quick Find offers travel straight inside a distant house")
+    await keyboard(KEY_ENTER,true)
+    check(game.stage.flight.active,"Ctrl Enter opens the portal")
+    if game.stage.flight.active:await game.stage.flight.finished
+    check(db.area=="cottage","Quick Find lands inside the selected house")
+    game.open("quick_find",{"query":"Shell Cottage","filter":"Island"})
+    await settle()
+    check(not searcher.visit.visible,"The current room has no travel button")
+    await keyboard(KEY_ENTER,true)
+    check(game.mode=="quick_find" and not game.stage.flight.active,"Ctrl Enter cannot retrigger travel to the current room")
+    game.close_all()
 
 func _find_worker():
     # Linux uses the separate native editor and application windows,

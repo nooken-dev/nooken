@@ -245,8 +245,9 @@ func _append(more:Button=null):
         U.badge(row,r.tag.left(25),badge,U.INK,15)
         if r.type=="window":
             U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),40,U.FOG,U.PINE).name="NameHit"+str(n)
-        if r.get("visit",""):
-            U.round_btn(row,"location","Visit "+r.title,_go.bind(n),40,U.MINT,U.PINE)
+        var travel_label:String=app.modules.travel.label(r.get("visit",""))
+        if travel_label:
+            U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),40,U.MINT,U.PINE)
         else:
             var next:=U.glyph(row,"right",23,U.SOFT)
             next.custom_minimum_size.x=40.
@@ -267,7 +268,10 @@ func _select(n:int,reveal:=true):
     action.text=results[n].action+"    ↵"
     action.disabled=false
     if app.feeds.nested:rename.visible=results[n].type=="window"
-    visit.visible=not results[n].get("visit","").is_empty()
+    var travel_label:String=app.modules.travel.label(results[n].get("visit",""))
+    visit.visible=not travel_label.is_empty()
+    visit.text=travel_label
+    visit.tooltip_text=travel_label+"    Ctrl + Enter"
     if reveal:
         query.grab_focus()
         _reveal.call_deferred(n)
@@ -345,6 +349,7 @@ func follow(go:bool):
         var id:String=r.get("visit","")
         if not id:return
         if not db.objects.has(id) or db.outermost(id)=="bag":_no_more();return
+        if not app.modules.travel.label(id):return
         var project:String=db.objects[id].get("project","")
         if app.feeds.nested and db.objects[id].kind=="computer" and db.projects.has(project):
             app.modules.studio.visit(project,id)

@@ -1044,7 +1044,7 @@ func use(id:String):
             else:open("item",{"id":id})
         _:open("item",{"id":id})
 
-func enter_room(where:String):
+func enter_room(where:String,landing:Dictionary={}):
     if busy or where==db.area:return
     var leaving:bool=db.outdoors(where)
     var house:String=db.area if leaving else where
@@ -1063,8 +1063,10 @@ func enter_room(where:String):
         obj.create_tween().set_trans(Tween.TRANS_SINE).tween_method(func(v):Props.Pieces.set_open(obj,v),0.,1.,.29)
         await get_tree().create_timer(.11).timeout
     await transition.create_tween().tween_property(transition,"modulate:a",1.,.23).finished
-    if not leaving:
-        stage.arrive(where,Vector2(0,db.dimensions(where).y-1.16),PI)
+    if landing:
+        stage.land(landing)
+    elif not leaving:
+        stage.arrive(where,stage.entrance(where),PI)
     else:
         var o=db.objects[house]
         var dest=Vector2(o.x,o.z)+Vector2(0.,3.).rotated(-o.yaw)

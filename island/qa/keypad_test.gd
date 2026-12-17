@@ -57,6 +57,12 @@ func settle() -> void:
     await create_timer(0.22).timeout
     await RenderingServer.frame_post_draw
 
+func wait_for_trip() -> void:
+    var deadline := Time.get_ticks_msec()+7500
+    while (game.busy or game.stage.footpath.active) and Time.get_ticks_msec()<deadline:
+        await process_frame
+    await settle()
+
 func capture(tag: String) -> void:
     await settle()
     root.get_texture().get_image().save_png(OUT + tag + ".png")
@@ -398,7 +404,7 @@ func behavior() -> void:
     await settle()
     check(pad.corner == "studio" and pad.keys[0].icon == "bookmark", "The physical keypad remains paired with its computer")
     await hit(center(6))
-    await settle()
+    await wait_for_trip()
     check(db.active == "paper" and db.area == db.objects.writing.area and game.mode == "", "Travel to the selected indoor workstation")
     game.use("writing_pad")
     await settle()
@@ -406,7 +412,7 @@ func behavior() -> void:
     var desk := Layout.fresh("visit")
     desk.target = "shore_desk"
     check(actions.run("paper", desk), "Visit a saved desk from another work corner")
-    await settle()
+    await wait_for_trip()
     check(db.area == db.objects.shore.area and db.active == "studio", "Desk travel follows its connected computer")
     await extreme_layout()
     if native:

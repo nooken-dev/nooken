@@ -1,14 +1,14 @@
 extends Node3D
 ## User-requested travel is a visual flight. The saved player never occupies
-## a roof, pond or wall along the way. Only the normal Go to resolver lands it.
-signal finished
+## a roof, pond or wall along the way. Only the stage's arrival resolver lands it.
+signal finished(landed: bool)
 const Courier = preload("res://people/courier.gd")
 const Effects = preload("res://world/gust_effects.gd")
 var active := false
 var duration := 0.
 var elapsed := 0.
 var _world
-var _item := ""
+var _target: Dictionary
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _start_look := Vector3.ZERO
@@ -88,9 +88,10 @@ func _primed() -> void:
     hide()
 
 
-func start(game, id: String, target: Dictionary) -> void:
+func start(game, target: Dictionary) -> void:
     _world = game.stage
-    _item = id
+    _target = target
+    _world.footpath.cancel()
     elapsed = 0.
     active = true
     _exit = false
@@ -113,7 +114,6 @@ func start(game, id: String, target: Dictionary) -> void:
     if game.db.area == target.area:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)
-        duration *= lerpf(.82,1.,smoothstep(0.,7.,_from.distance_to(_to)))
     _was_visible = _world.player.visible
     for item in _fittings:
         item.visible = _world.player._part[item.name].is_visible_in_tree()
@@ -131,23 +131,35 @@ func _transfer() -> void:
     _exit = true
     if _to.is_finite(): return
     _wind.reset()
-    _world.go_to(_item)
+    _world.land(_target)
     _landed = true
     _to = _world.player.position
     _world.player.hide()
     _wind.gather(_world)
 
 
+func _available() -> bool:
+    var db = _world.db
+    if not db.outdoors(_target.area) and not db.objects.has(_target.area): return false
+    if not _target.has("id"): return true
+    var current: Dictionary = _world.destination(_target.id, _target.get("inside",false))
+    return not current.is_empty() and current.area == _target.area and current.spot.is_equal_approx(_target.spot)
+
+
 func advance(dt: float) -> void:
     elapsed += dt
-    if elapsed >= duration or not _world.db.objects.has(_item):
+    if elapsed >= duration:
         finish()
         return
     var t := elapsed/duration
     # The camera passes through the eye, so even a room change is hidden.
     var through := smoothstep(.399,.495,t)*(1.-smoothstep(.506,.608,t))
     _veil.modulate.a = smoothstep(.466,.495,t)*(1.-smoothstep(.506,.547,t))
-    if t>=.5 and not _exit: _transfer()
+    if t>=.5 and not _exit:
+        if not _available():
+            finish()
+            return
+        _transfer()
     var anchor := _to if _exit else _from
     var orbit := _final.x if _exit else _initial.x
     var forward := Vector3.RIGHT.rotated(Vector3.UP,orbit)
@@ -217,10 +229,12 @@ func finish() -> void:
     _world.player.visible = _was_visible
     _veil.modulate.a = 0.
     _veil.color = _veil_color
-    if not _landed and _world.destination(_item):
-        _world.go_to(_item)
+    if not _landed and _available():
+        _world.land(_target)
+        _landed = true
     else:
         _world._resolve_pose()
         _world.snap_view()
     _world.walk(0.,Vector2.ZERO,false)
-    finished.emit()
+    _target = {}
+    finished.emit(_landed)

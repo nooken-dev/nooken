@@ -4,6 +4,9 @@ extends Node
 const U=preload("res://ui/paint.gd")
 const Chart=preload("res://ui/chart.gd")
 const Seed=preload("res://core/seed.gd")
+const NEAR := 2.0
+const FLIGHT_DISTANCE := 8.0
+enum Route { HERE, WALK, DOOR, FLIGHT }
 const STARTS=[
     ["flowers","Open meadow","Start with clear land"],
     ["desk","Outdoor studio","A desk ready for work"],
@@ -40,6 +43,50 @@ func setup(controller):
     ui=app.ui
     app.pages.merge({"islands":islands,"region_form":region_form})
 
+# Room coordinates are local. Measure a trip through the two front doors
+# before comparing it with a walk on the same island.
+func route(target:Dictionary)->Route:
+    if not target:return Route.HERE
+    if target.get("inside",false) and db.area==target.area:return Route.HERE
+    if db.region_of(db.area)!=db.region_of(target.area):return Route.FLIGHT
+    var start:Vector2=db.player
+    var end:Vector2=target.spot
+    if db.area!=target.area:
+        var indoors:=0.
+        if not db.outdoors(db.area):
+            indoors+=start.distance_to(app.stage.entrance(db.area))
+            start=app.stage.destination(db.area).spot
+        if not db.outdoors(target.area):
+            indoors+=end.distance_to(app.stage.entrance(target.area))
+            end=app.stage.destination(target.area).spot
+        return Route.FLIGHT if indoors+start.distance_to(end)>=FLIGHT_DISTANCE else Route.DOOR
+    var distance:=start.distance_to(end)
+    if target.has("anchor") and not db.spec(target.anchor).get("room",false):
+        # A building's destination is its front door. For regular objects
+        # include the footprint of their rotated stand or outer container.
+        var o:Dictionary=db.objects[target.anchor]
+        var size:Array=db.spec(o.id).size
+        var half:=Vector2(size[0],size[1])*.5
+        var local:Vector2=(start-Vector2(o.x,o.z)).rotated(o.yaw)
+        distance=local.distance_to(local.clamp(-half,half))
+        if distance<=NEAR:return Route.HERE
+    if distance<.3:return Route.HERE
+    return Route.FLIGHT if distance>=FLIGHT_DISTANCE else Route.WALK
+
+func label(id:String)->String:
+    if not id:return ""
+    var target:Dictionary=app.stage.destination(id,true)
+    var way:=route(target)
+    if way==Route.HERE:return ""
+    if target.get("inside",false):return "Travel inside" if way==Route.FLIGHT else "Step inside"
+    return "Walk over" if way==Route.WALK else "Go there"
+
+func distant_entrance(id:String)->bool:
+    return id!=db.area and route(app.stage.destination(id))==Route.FLIGHT
+
+func visit(id:String,inside:=true):
+    await _depart(app.stage.destination(id,inside),false)
+
 func _ordered():
     var keys:Array=db.islands.keys()
     keys.sort_custom(func(a,b):return db.islands[a].get("created",0.)<db.islands[b].get("created",0.))
@@ -60,7 +107,7 @@ func _preview(parent:Control,key:String,width:int,height:int):
     return map
 
 func islands(params:Dictionary):
-    var root=ui.window("Your islands",1190,824,"Pick a landmark or drop a pin anywhere you can walk.")
+    var root=ui.window("Your islands",1190,824,"Pick a building to go inside, choose a landmark or drop a pin.")
     var body=U.row(root,20)
     U.stretch(body,true)
     var nav=U.col(body,12)
@@ -142,26 +189,71 @@ func _pick(pos:Vector2,id:String):
     marked=id
     spot=pos
     chart.mark(spot,id)
-    var here:bool=db.area==selected and pos.distance_to(db.player)<.15
+    var target:=_map_target(false)
+    var way:=route(target)
+    var here:=way==Route.HERE
     pin_label.text=db.title(id) if id else ("You’re here" if here else "Your pin")
     description.text="%.1f, %.1f   ·   %s"%[spot.x,spot.y,db.title(selected)]
-    visit_button.text="Return" if here else "Visit"
-    visit_button.tooltip_text="Go to "+db.title(id) if id else "Travel to this spot"
+    if here:visit_button.text="Return"
+    elif target.get("inside",false):visit_button.text="Go inside"
+    elif way==Route.WALK:visit_button.text="Walk here"
+    else:visit_button.text="Visit"
+    visit_button.tooltip_text="Close map" if here else visit_button.text+" · "+pin_label.text
+    build_button.tooltip_text="Build outside" if target.get("inside",false) else "Build at this pin"
 
 func _remember_landing():
     if not db.outdoors(db.area):return
     if not db.settings.has("landings"):db.settings.landings={}
     db.settings.landings[db.area]=[db.player.x,db.player.y]
 
+func _map_target(build:bool)->Dictionary:
+    if marked:return app.stage.destination(marked,not build)
+    return {"area":selected,"spot":spot,"yaw":0.}
+
 func _travel(build:bool):
     if not db.outdoors(selected):return
-    _remember_landing()
-    app.close_all()
-    if marked and db.objects.has(marked):app.stage.go_to(marked)
-    elif db.area!=selected or spot.distance_to(db.player)>=.15:app.stage.arrive(selected,spot,0.)
+    await _depart(_map_target(build),build,true)
+
+func _depart(target:Dictionary,build:bool,from_map:=false):
+    if app.busy or not target:return
+    var way:=route(target)
+    if way==Route.HERE and not build:
+        if from_map:app.close_all()
+        return
+    var id:String=target.get("id","")
+    if app.work_focus.active:app.monitors.workspace.set_focus(false)
+    if app.mode:app.close_all()
+    if db.area!=target.area:_remember_landing()
+    if way==Route.FLIGHT:
+        app.busy=true
+        ui.play.hide()
+        app.stage.flight.start(app,target)
+        var landed:bool=await app.stage.flight.finished
+        app.busy=false
+        ui.play.show()
+        if app.feeds.nested:app.monitors.workspace.refresh_dock()
+        if not landed or db.area!=target.area or (id and not db.objects.has(id)):
+            app.toast("That destination has changed.","help")
+            return
+    elif way==Route.DOOR:
+        if target.get("inside",false) and db.area==db.objects[id].area:
+            app.use_world(id)
+            return
+        await app.enter_room(target.area,target)
+    elif build:
+        app.stage.land(target)
+    elif id:
+        app.approach(id,_reached.bind(id))
+        return
+    else:
+        app.stage.footpath.go(app.stage.free_spot(target.area,target.spot),true)
+        return
     ui.refresh_bar()
     if build:app.open("build")
-    else:app.toast(db.title(marked) if marked else db.title(selected),"location")
+    elif way==Route.FLIGHT:_reached(id if id else target.area)
+
+func _reached(id:String):
+    app.toast(db.title(id),"location")
 
 func _default_name(style:String)->String:
     var title:String=Chart.STYLES[style][0]

@@ -210,10 +210,14 @@ func test_recovery(web: int,second: int,token: String) -> void:
     check(feeds.active==web and space.computer=="shore" and db.active=="studio","Dock switches the active project with the keyboard seat")
     var target:=await seek("field notes firefox","Windows")
     if target:await keyboard(KEY_ENTER,true)
+    if game.stage.flight.active:await game.stage.flight.finished
+    await wait_for_walk()
     await pause(.52)
     check(game.mode=="" and not desk.is_focused() and db.active=="paper" and space.computer=="writing" and db.area==db.objects.writing.area,"Ctrl+Enter visits the selected computer and sets the correct project")
     var home:=await seek("seaside firefox","Windows")
     if home:await keyboard(KEY_ENTER,true)
+    if game.stage.flight.active:await game.stage.flight.finished
+    await wait_for_walk()
     await pause(.52)
     check(space.computer=="shore" and db.active=="studio" and db.area==db.objects.shore.area,"Visit the first desk again without opening its app")
     desk.focus_screen(web)

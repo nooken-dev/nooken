@@ -2,7 +2,13 @@ extends Node3D
 ## Particles are local to the moving column of air. Two draw calls for the
 ## streaks and tumbling leaves, with no emitters left ticking on the island.
 const FLOW = preload("res://world/gust.gdshader")
-const LEAVES := 42
+const LEAVES := 54
+# Batch the eye, light, curling air, rim, touchdown rings, comet tails
+# and three banks of sparks. Each entry is [shader group, count, segments].
+const STRIPS := [
+    [5,1,1], [4,3,1], [0,24,48], [1,9,48], [3,3,52],
+    [7,38,9], [2,156,1], [6,194,1], [8,88,1]
+]
 const PLANTS := ["pear_tree","fir","cherry_tree","flowers","bush","hedge","sunflowers","palm"]
 var _flow := ShaderMaterial.new()
 var _leaves := MultiMesh.new()
@@ -16,18 +22,20 @@ func _ready() -> void:
     stream.begin(Mesh.PRIMITIVE_TRIANGLES)
     var index := 0
     # Strip geometry is swept into spirals in the vertex shader.
-    for spec in [[5,1,1],[0,16,44],[1,6,42],[2,70,1],[3,2,52],[4,3,1]]:
+    for spec in STRIPS:
         var segments: int = spec[2]
         for i in spec[1]:
             for j in segments+1:
                 for edge in [-1.,1.]:
                     stream.set_uv(Vector2(float(j)/segments,edge))
-                    stream.set_uv2(Vector2(maxi(0,spec[0]-3),0.))
                     stream.add_vertex(Vector3(spec[0],i,0.))
                 if j:
                     for offset in [-2,-1,0,0,-1,1]: stream.add_index(index+offset)
                 index += 2
     _flow.shader = FLOW
+    # Draw against the opaque courier before the cutaway's depth pass.
+    # A faint branch in front of the camera must not punch out the vortex.
+    _flow.render_priority = -2
     var trails := MeshInstance3D.new()
     trails.mesh = stream.commit()
     trails.material_override = _flow
@@ -41,8 +49,8 @@ func _ready() -> void:
         node.custom_aabb = AABB(Vector3(-5.,-5.,-7.),Vector3(10.,10.,12.))
         node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(node)
-    _glow.light_color = Color("5ff9ef")
-    _glow.omni_range = 3.2
+    _glow.light_color = Color("52e2ff")
+    _glow.omni_range = 3.75
     _glow.shadow_enabled = false
     add_child(_glow)
     _fill.light_color = Color("ffdaac")
@@ -115,17 +123,17 @@ func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
     _flow.set_shader_parameter("phase",t)
     _flow.set_shader_parameter("through",through)
     _flow.set_shader_parameter("bank",side)
-    _glow.position = Vector3(0.,.13,1.46)
-    _glow.light_energy = air*1.65 + burst*.66
+    _glow.position = Vector3(0.,.13,1.46).lerp(Vector3(0.,-1.34,-.27),landing)
+    _glow.light_energy = air*(1.82+.19*sin(t*39.)) + burst*.81
     _fill.position = Vector3(-1.8*side,.24,-1.05*side)
     _fill.light_energy = air*2.1
     for i in LEAVES:
         var seed := fposmod(i*.618034,1.)
-        var spin := i*2.4 + side*(t*7.2+seed*4.)
-        var f := fposmod(i*.337+side*t*(1.92+seed*.79),1.)
-        var radius := (1.-f)*(.9+2.1*seed)
-        var pos := Vector3(radius*cos(spin),radius*sin(spin),lerpf(-4.7,1.62,f))
-        var size := (.055+.106*seed)*sin(PI*f)*air
+        var f := fposmod(i*.337+side*t*(1.84+seed*.92),1.)
+        var spin := i*2.4 + (f*5.6+side*t*3.2)*(1.+.41*seed)
+        var radius := sqrt(1.-f)*(.96+1.31*seed)
+        var pos := Vector3(radius*cos(spin),radius*sin(spin),lerpf(-4.2,1.56,f))
+        var size := (.047+.081*seed)*sin(PI*f)*air
         if i%3==0:
             var a := i*2.4+landing*1.1
             var r := .32+landing*(1.9+seed*1.59)
@@ -134,4 +142,4 @@ func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
         pos.y = maxf(pos.y, -1.74)
         var axes := Basis.from_euler(Vector3(t*19.+i,i*3.+t*8.,spin)).scaled(Vector3.ONE*maxf(.0001,size))
         _leaves.set_instance_transform(i,Transform3D(axes,pos))
-        _leaves.set_instance_color(i,Color("ffbc43") if i%5==0 else Color("9af855"))
+        _leaves.set_instance_color(i,Color("ffb146") if i%5==0 else Color("bbff75"))

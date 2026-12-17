@@ -390,7 +390,9 @@ func gallery(params: Dictionary):
     location.tooltip_text=db.location(item.id)
     U.gap(side)
     U.button(side,"View print",app.open.bind("photo",{"id":item.id}),U.PINE,U.WHITE,"eye",47).name="ViewPostcard"
-    U.button(side,"Find on island" if db.outermost(item.id)!="bag" else "Find in Pockets",_find.bind(item.id),U.MINT,U.PINE,"location",47).name="FindPostcard"
+    var find_label:String="Find in Pockets" if db.outermost(item.id)=="bag" else app.modules.travel.label(item.id)
+    if find_label:
+        U.button(side,find_label,_find.bind(item.id),U.MINT,U.PINE,"location",47).name="FindPostcard"
     U.button(side,"Item details",app.open.bind("item",{"id":item.id}),U.FOG,U.INK,"more",46).name="PostcardItem"
     var bottom=U.row(box,14)
     U.button(bottom,"New postcard",make,U.MINT,U.PINE,"plus",52).name="NewPostcard"
