@@ -1,34 +1,30 @@
 # Puffin Bay on macOS
 
-## Mac desktop
+## In-game apps
 
-Choose **Mac apps** on the phone, click the grid on the HUD or use **F8** (Fn-F8 on some keyboards). Type an app name, use a shortcut or select a running app. When another app has focus, click the **sun on the horizon** in the Mac menu bar to bring the picker forward. Use **Esc** to dismiss it.
+Press **F8** (Fn-F8 on some keyboards), click the grid on the HUD or choose **Mac apps** on the phone. The default picker opens **In-game apps**. Select a running window, search for an installed app or use a shortcut. Use a standard window outside its own full-screen Space.
 
-Each app opens its own Mac window above the island. Its title bar, menus, pointer, keyboard and trackpad work directly through macOS. No screen capture or Accessibility permission is needed to launch or switch apps. **F11** switches between a regular game window and an interactive desktop that leaves room for the menu bar and Dock. The desktop stays behind apps after handoff. Quit Puffin Bay to return to the usual desktop. Open Mac apps keep running.
+The first connection creates a temporary 1440 × 960 point Retina display. Puffin Bay moves the selected Mac window there and draws its live contents inside the island. The Mac application still runs, so it can appear in the Dock and app switcher. Some apps briefly appear on the main display while starting. Only the selected window moves. Other windows, including separate dialogs and popup menus, can remain outside the game.
 
-For individual windows and tiling, choose **Allow layout** and enable **Accessibility** for Puffin Bay Preview. Reopen the picker and choose **Left**, **Center**, **Right** or **Fill** before selecting a window. **Keep** preserves its current position. An app can restrict its size, and a window in its own full-screen Space needs to leave that Space before tiling.
+- Use the in-game title bar to move, resize or maximize the window. Scroll over its contents with a wheel or two fingers.
+- **Esc** or **−** takes you back to the island with the app still connected. Use **F8** to return, switch screens or open another app.
+- **VR** places the window in the world. **Flat** returns it to a floating window.
+- **×** disconnects a window and returns it to the Mac. Closing the last connection removes the extra display. Quitting the game also releases its connections.
+- **F11** fills the entire display without creating a new Space. The Dock and menu bar hide while the game is in front. **F11** restores the original window. **⌘Tab** still switches apps. Click the **sun on the horizon** in the menu bar to bring the picker forward when another app has focus.
 
-**Browser** and **Chrome** both open Google Chrome with a separate game profile. It stores its own cookies, logins and history in `~/Library/Application Support/Puffin Bay Chrome`. Select your existing Chrome app in F8 for your usual profile. The Safari tile still opens Safari. Search for **Puffin Browser** to use the optional WebKit app.
+**Browser** and **Chrome** open Google Chrome with the separate profile in `~/Library/Application Support/Puffin Bay Chrome`. Select an existing Chrome window for your usual profile. The Safari tile opens Safari. The optional **Puffin Browser** is available by searching in F8.
 
-## Optional VR screens
+### Access and limitations
 
-Select **F8 → VR screens** to project an existing Mac window into the world. This separate picker uses an opaque token to attach one window to an island screen. Select **Flat** to interact with its captured image in a floating window. The game’s close button disconnects capture and keeps the Mac application running. Choose **Mac apps** to return to native windows.
+Choose **Request Access** the first time. **Screen & System Audio Recording** lets ScreenCaptureKit stream a selected window. Audio and pointer capture are off. **Accessibility** moves the window and forwards your input. The F8 picker also offers **Allow viewing** and **Allow control**. After changing access, quit and reopen Puffin Bay. A local ad hoc rebuild can require fresh permissions for the new signature.
 
-Move the pointer over the selected app’s content to scroll with two fingers or a mouse wheel. The preview forwards the trackpad’s horizontal and vertical movement together, including momentum. Scrolling over the game’s own controls stays in the game.
+The virtual display relies on the undocumented CoreGraphics virtual display API and mouse forwarding uses the optional `CGEventSetWindowLocation` interface. This preview is unsuitable for the Mac App Store. A future macOS version may change these interfaces. Protected, minimized or nonstandard windows may stop rendering. Apps can decline background input. The Chrome instance started from **In-game apps** uses a private DevTools pipe to deliver hover to web pages. This pipe has no network listener. Quitting Puffin Bay also ends that game-managed browser session.
 
-The optional **Puffin Browser** is still available through F8. It uses a temporary WebKit session. Click the address field to enter a site or a DuckDuckGo search. Use **+** to return to the address field. Both browsers leave your system default browser alone.
+## Mac desktop fallback
 
-Only the Chrome instance launched from the VR screen picker uses a private DevTools pipe to deliver background web page hover. The pipe uses no network listener. When the game profile is already running on the desktop, select its window from the list. Ordinary windows can ignore background hover or clicks even with both permissions enabled.
+Choose **Mac desktop** in the picker to return all connected windows to the Mac and launch regular windows above the island. This mode uses the Mac’s own title bars, menus and input. It needs neither privacy permission to launch or switch apps. Choose **In-game apps** to go back.
 
-### VR screen access
-
-Use **Allow viewing** for **Screen & System Audio Recording** to see selected windows and **Allow control** for **Accessibility** to forward input. After changing access, quit and reopen the game. A local ad hoc build can need fresh grants when the application changes.
-
-ScreenCaptureKit only streams a selected window, with audio and cursor capture turned off. Input uses process-targeted events while the game is active. The original app remains on the Mac desktop. A minimized, protected or nonstandard window can pause or reject capture or input. Launching from the VR picker requires both permissions. You can still view existing windows without Accessibility.
-
-Chrome can stop rendering video when a fully opaque window covers it. While a stream is live, the preview sets its own window to 99.9% opacity so Chrome continues to draw. It restores full opacity when all streams pause or disconnect. Menus drawn inside a web page are part of the stream. A separate native popup window is outside the selected window.
-
-Mouse forwarding uses the optional CoreGraphics SPI `CGEventSetWindowLocation` to supply window-relative coordinates. This local preview is unsuitable for Mac App Store distribution. If the symbol is unavailable, pointer forwarding fails without sending a system-wide click.
+For individual windows and tiling, choose **Allow layout** and enable **Accessibility** for Puffin Bay Preview. Reopen the picker and choose **Left**, **Center**, **Right** or **Fill** before selecting a window. **Keep** preserves the current position. An app can restrict its size.
 
 ## Local build
 
@@ -45,15 +41,15 @@ Use an unused destination. Saves are stored in `~/Library/Application Support/Pu
 
 ## Native desktop test
 
-Quit the preview and run `bash macos/qa/check.sh --native`. The test temporarily installs its own Cocoa window in the user’s Applications folder. It searches for that app from F8, checks foreground ownership and window layering, reopens the picker from the menu bar, switches back to the same process, checks the VR toggle and restores the game window with F11. The test needs neither privacy grant. With Calculator already open, `bash macos/qa/check.sh --native-calculator` also checks the Calculator shortcut.
+Quit the preview and run `bash macos/qa/check.sh --native`. The test temporarily installs its own Cocoa window in the user’s Applications folder. It searches for that app from F8, checks foreground ownership and window layering, reopens the picker from the menu bar, switches back to the same process, checks the in-game apps toggle and restores the game window with F11. The test needs neither privacy grant. With Calculator already open, `bash macos/qa/check.sh --native-calculator` also checks the Calculator shortcut.
 
-## Projection tests
+## Virtual display tests
 
 Grant both permissions and quit the preview. Run `bash macos/qa/check.sh` from the repository root for a native Cocoa client. Run `bash macos/qa/check.sh --browser` for the WebKit client. Optionally append the full path to the preview. The browser test temporarily places its test copy in the user’s Applications folder, launches it from the in-game picker and verifies a real click and text edit in the address field. It stays on the local start page.
 
-Both tests verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and disconnecting. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
+Both tests check that the source window is entirely on the virtual display and the original main display stays unchanged. They also verify focus, delivery of mouse and keyboard input via the client’s title, F11 in both directions, resizing, the 3D screen and removal of the virtual display after disconnect. Each uses a fresh diagnostic profile with a result file and an image of the test window in the game. The script closes its test client on exit.
 
-The Cocoa test checks movement before a click, leaving the window, a wheel step and a diagonal trackpad gesture. The test window records the cursor position and scroll distances.
+The Cocoa test checks movement before a click, leaving the window, a wheel step and a diagonal trackpad gesture. It also connects two windows, switches back to the first and checks that disconnecting the second restores its original frame. The test window records the cursor position and scroll distances.
 
 Run `bash macos/qa/hover.sh` to launch Chrome from the game with a disposable test profile. It loads YouTube, tests the player’s hover state before clicking, moves away and out of the window, opens and closes the settings menu, and scrolls the page while playback continues. The script uses the same launch and input code as the Chrome shortcut. The browser tests below also exercise the separate route for attaching a running window.
 

@@ -32,4 +32,4 @@ for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
             break
         time.sleep(.1)
 PY
-grep -Fq 'Mac check 13  []' "$stage/game.log"
+grep -Fq 'Mac check 14  []' "$stage/game.log"

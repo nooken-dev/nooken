@@ -141,7 +141,9 @@ func blur()->void:
 
 func show_on_desktop(id:int)->Dictionary:
     blur()
-    return _call("desktop",id)
+    var reply := _call("desktop",id)
+    if OS.get_name()=="macOS" and not reply.has("error"): release(id)
+    return reply
 
 func texture(id:int)->Texture2D:
     return images.get(id)

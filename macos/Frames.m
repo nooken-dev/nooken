@@ -41,7 +41,7 @@
 
 - (void)start {
     _keys = [NSMutableSet set];
-    _inputFrame = self.target.source.frame;
+    if (!self.movedToDisplay) _inputFrame = self.target.source.frame;
     SCContentFilter *filter = [[SCContentFilter alloc] initWithDesktopIndependentWindow:self.target.source];
     _stream = [[SCStream alloc] initWithFilter:filter configuration:[self configuration] delegate:self];
     _pixels = _outputSize;
@@ -176,7 +176,9 @@
     }
     [d addEntriesFromDictionary:@{@"id":slot, @"width":@((int)_pixels.width), @"height":@((int)_pixels.height),
         @"state":state, @"frames":@(_delivered), @"resizable":@(_resizable),
-        @"path":@"ScreenCaptureKit"}];
+        @"path":@"ScreenCaptureKit", @"inside":@(self.movedToDisplay),
+        @"app_display":@(self.appDisplay.identifier),
+        @"on_app_display":@(self.movedToDisplay && CGRectContainsRect(self.appDisplay.bounds,self.target.source.frame))}];
     // feeds.bind_window treats the presence of "error" as a failed bind.
     if (self.failure) d[@"error"] = self.failure;
     return d;
@@ -186,6 +188,7 @@
     [self releaseInput];
     [self.stream stopCaptureWithCompletionHandler:nil];
     self.stream = nil;
+    [self returnToMac];
 }
 
 - (void)dealloc {

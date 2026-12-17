@@ -46,8 +46,11 @@ func run(diagnostic):
     var initial := state()
     var video: bool = initial.get("id","")=="aqz-KE-bpKQ" and not initial.get("ad",true) and initial.has("gear")
     test.verify(video,"YouTube player ready in game Chrome")
+    var live: Dictionary = feeds._call("virtual_display")
+    test.verify(live.extra != 0 and live.main != live.extra and feeds.info(0).get("on_app_display",false),
+        "YouTube window renders on the extra display")
     if not video or not feeds.texture(0): return
-    test.verify(test.get_window().has_focus() and feeds.active==0 and test.app.windows.is_fullscreen(),
+    test.verify(test.get_window().has_focus() and feeds.active==0 and test._mac_fills_screen(),
         "Game has focus in full screen after Chrome launch")
     var center := position(initial,"center")
     if not initial.playing: await test._mac_click(center)

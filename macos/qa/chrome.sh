@@ -79,4 +79,4 @@ pid=$(client)
 open -n -W "$app" --args --windowed --resolution 1600x960 --log-file "$stage/check.log" -- \
     --verify-mac-window --chrome-fixture "$pid" "$token"
 cat "$stage/check.log"
-grep -Fq 'Mac check 15  []' "$stage/check.log"
+grep -Fq 'Mac check 17  []' "$stage/check.log"

@@ -275,11 +275,9 @@ func prepare_screens() -> void:
 func start_mac_desktop() -> void:
     mac_desktop = preload("res://desktop/mac_desktop.gd").new()
     add_child(mac_desktop)
-    app.windows.mac_desktop = true
     mac_desktop.setup(self)
 
 func open_desktop() -> void:
-    if mac_desktop: mac_desktop.projecting = false
     if workspace:
         workspace.pick(workspace.computer)
         return
@@ -298,7 +296,7 @@ func open_desktop() -> void:
     pick_window(selected)
 
 func open_mac(kind: String, url: String = "") -> void:
-    if mac_desktop:
+    if mac_desktop and not mac_desktop.projecting:
         mac_desktop.open(kind,url)
         return
     prepare_screens()

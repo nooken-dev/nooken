@@ -44,8 +44,9 @@ func run(diagnostic):
     await test.get_tree().create_timer(.85).timeout
     var initial: Dictionary = feeds._call("native_check")
     test.verify(initial.get("ready",false) and initial.get("menu",false),"Island and Mac menu-bar launcher ready")
+    var original: Vector2i = test.get_window().size
     await test._mac_toggle()
-    test.verify(test.app.windows.is_fullscreen(),"F11 enters the desktop without a separate Space")
+    test.verify(test._mac_fills_screen(),"F11 hides the menu bar and Dock without a separate Space")
     await pressed_f8()
     await test.get_tree().create_timer(.45).timeout
     test.verify(desk.mode == desk.Mode.PICK and controls._native,"F8 starts on native Mac apps")
@@ -103,7 +104,7 @@ func run(diagnostic):
     if not toggle: return
     await test._mac_click(toggle.get_global_rect().get_center())
     test.verify(not controls._native and desk.mac_desktop.projecting and feeds.clients.is_empty(),
-        "VR screen picker is separate and idle")
+        "In-game app picker is separate and idle")
     await test.get_tree().create_timer(.4).timeout
     toggle = controls.root.find_child("MacPickerMode",true,false)
     if not toggle: return
@@ -122,6 +123,6 @@ func run(diagnostic):
         if not await wait_for(func(): return desk.mode == desk.Mode.PICK and test.get_window().has_focus()): return
     desk.leave()
     await test._mac_toggle()
-    test.verify(not test.app.windows.is_fullscreen() and feeds._call("native_check").level == 0,
+    test.verify(test._mac_restored(original) and feeds._call("native_check").level == 0,
         "F11 restores the game window at normal level")
     test.verify(feeds.clients.is_empty() and feeds.active == -1,"Native Mac desktop complete")

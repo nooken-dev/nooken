@@ -170,11 +170,84 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     return postPointer(f, event, p, flags);
 }
 
+static BOOL moveWindow(AXUIElementRef window, CGPoint point) {
+    AXValueRef value = AXValueCreate(kAXValueCGPointType,&point);
+    AXError result = AXUIElementSetAttributeValue(window,kAXPositionAttribute,value);
+    CFRelease(value);
+    return result == kAXErrorSuccess;
+}
+
 @implementation PBFeed (Input)
+// Match the original SCWindow *before* changing display configuration.
+// Keep the exact AX element, since its title and bounds can change and a
+// second window of this application may have the same title.
+- (NSString *)moveToDisplay:(PBVirtualDisplay *)display {
+    if (!AXIsProcessTrusted()) return @"Choose Allow control to put windows inside the game.";
+    id item = CFBridgingRelease([self.target copyElement]);
+    if (!item) return @"Cannot identify this window. Bring it forward on the Mac and retry.";
+    AXUIElementRef window = (__bridge AXUIElementRef)item;
+    AXUIElementSetMessagingTimeout(window,.35);
+    CGRect frame = CGRectZero;
+    Boolean movable = false;
+    if (!geometry(window,&frame) || CGRectIsEmpty(frame) ||
+        AXUIElementIsAttributeSettable(window,kAXPositionAttribute,&movable) != kAXErrorSuccess ||
+        !movable || [attribute(window,CFSTR("AXFullScreen")) boolValue])
+        return @"Use a movable Mac window outside its own full-screen Space.";
+    CGRect area = display.workArea;
+    if (!display || CGRectIsEmpty(area)) return @"Virtual display unavailable. Choose Mac desktop instead.";
+    CGRect initial = frame;
+    if (CGRectIntersectsRect(frame,display.bounds)) {
+        // A new window opened by an app already on our display has no
+        // previous laptop position. Give it a reachable return position.
+        CGRect main = CGDisplayBounds(CGMainDisplayID());
+        initial.origin = CGPointMake(main.origin.x+36,main.origin.y+52);
+    }
+    self.returnFrame = initial;
+    self.appWindow = item;
+    self.appDisplay = display;
+    self.movedToDisplay = YES;
+    CGSize fitted = CGSizeMake(MIN(area.size.width,frame.size.width),MIN(area.size.height,frame.size.height));
+    if (!CGSizeEqualToSize(fitted,frame.size)) {
+        AXValueRef value = AXValueCreate(kAXValueCGSizeType,&fitted);
+        AXUIElementSetAttributeValue(window,kAXSizeAttribute,value);
+        CFRelease(value);
+    }
+    // Keep the top-left corner fixed while the in-game bottom edge grows.
+    moveWindow(window,area.origin);
+    CGRect moved = CGRectZero;
+    if (!geometry(window,&moved) || !CGRectContainsRect(display.bounds,moved)) {
+        [self returnToMac];
+        return @"This window did not move to the app display. Select another window or use Mac desktop.";
+    }
+    self.inputFrame = moved;
+    self.resizedAt = CACurrentMediaTime();
+    return nil;
+}
+
+- (void)returnToMac {
+    if (!self.movedToDisplay) return;
+    self.movedToDisplay = NO;
+    AXUIElementRef window = (__bridge AXUIElementRef)self.appWindow;
+    CGRect current = CGRectZero;
+    if (self.target.valid && window && geometry(window,&current) &&
+            (CGRectIsEmpty(self.appDisplay.bounds) || CGRectIntersectsRect(self.appDisplay.bounds,current))) {
+        CGRect frame = self.returnFrame;
+        if (!CGSizeEqualToSize(current.size,frame.size)) {
+            AXValueRef size = AXValueCreate(kAXValueCGSizeType,&frame.size);
+            AXUIElementSetAttributeValue(window,kAXSizeAttribute,size);
+            CFRelease(size);
+        }
+        moveWindow(window,frame.origin);
+    }
+    self.appWindow = nil;
+    self.appDisplay = nil;
+}
+
 - (BOOL)selectWindow {
     // A resized texture can arrive before the next shareable-window list.
     // Use the geometry reported by AX for this exact stream during that gap.
-    AXUIElementRef element = [self.target copyElementForFrame:self.inputFrame];
+    AXUIElementRef element = self.appWindow ?
+        (AXUIElementRef)CFRetain((__bridge CFTypeRef)self.appWindow) : [self.target copyElementForFrame:self.inputFrame];
     if (!element) return NO;
     Boolean allowed = false;
     AXUIElementIsAttributeSettable(element, kAXSizeAttribute, &allowed);
@@ -259,6 +332,12 @@ static bool mouse(PBFeed *f, int code, CGPoint p, int mask) {
     // Window dimensions are in points, even while the last Retina frame
     // has a different size or has hit the stream's upload limit.
     self.pendingSize = CGSizeMake(MAX(100.,round(pixels.width*.5)),MAX(80.,round(pixels.height*.5)));
+    if (self.appDisplay) {
+        CGRect area = self.appDisplay.workArea;
+        if (CGRectIsEmpty(area)) return NO;
+        self.pendingSize = CGSizeMake(MIN(self.pendingSize.width,area.size.width),
+                                      MIN(self.pendingSize.height,area.size.height));
+    }
     [self flushResize];
     return YES;
 }
