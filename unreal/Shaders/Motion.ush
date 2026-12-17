@@ -1,0 +1,12 @@
+// XZ in the source island maps to Y,-X in Unreal. Distances here are centimetres.
+if (Tag.x == 4 && Tag.y > .001)
+{
+    float phase = Seconds * 1.74 + dot(Pos.xy, float2(-.0054,.0073));
+    return float3(-2.1*cos(phase*1.07),3.4*(sin(phase)+.58*sin(phase*1.731+Pos.z*.0061)),.5*sin(phase*1.55))*Tag.y;
+}
+if (Tag.x == 8)
+{
+    float age = frac(Seconds * (Climate.y > .5 ? .19 : 1.04) + Tag.y);
+    return float3(0, 95*age+25*sin(age*6.28+Tag.y*175), 1300*(1-age));
+}
+return 0;

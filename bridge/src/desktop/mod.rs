@@ -1,6 +1,7 @@
 //! Session-local window bindings for virtual monitors. Nothing in a save,
 //! a script argument from an app, or a URL can select a raw HWND.
 mod foreground;
+#[cfg(feature = "godot")]
 mod gpu;
 mod input;
 mod isolation;
@@ -9,7 +10,12 @@ mod telemetry;
 mod windows_app;
 
 use crate::window_capture::{Captured, Device, Surface};
+#[cfg(feature = "godot")]
 use godot::prelude::*;
+#[cfg(feature = "godot")]
+type Output = VarArray;
+#[cfg(not(feature = "godot"))]
+type Output = Option<crate::window_capture::Frame>;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -150,7 +156,10 @@ impl Desktop {
                     );
                 }
                 if self.device.is_none() {
+                    #[cfg(feature = "godot")]
                     let adapter = gpu::adapter_luid();
+                    #[cfg(not(feature = "godot"))]
+                    let adapter = Err("Native BGRA readback".to_string());
                     self.compatible = adapter.as_ref().err().cloned();
                     self.device = Some(match Device::new(adapter.ok()) {
                         Ok(device) => device,
@@ -273,21 +282,21 @@ impl Desktop {
         self.dispatch(id, true, |input| input.text(text))
     }
 
-    pub(crate) fn frame(&mut self, index: i64) -> VarArray {
+    pub(crate) fn frame(&mut self, index: i64) -> Output {
         let Some(feed) = self.feeds.get_mut(&index) else {
-            return VarArray::default();
+            return Output::default();
         };
         if feed.error.is_some() || feed.state == "closed" {
-            return VarArray::default();
+            return Output::default();
         }
         feed.placement.tick();
         match feed.advance() {
             Ok(Some(result)) => result,
-            Ok(None) => VarArray::default(),
+            Ok(None) => Output::default(),
             Err(reason) => {
                 feed.error = Some(reason);
                 feed.finish("error");
-                VarArray::default()
+                Output::default()
             }
         }
     }
@@ -302,6 +311,7 @@ struct Feed {
     window: Rc<Window>,
     placement: placement::Placement,
     pending: Option<Captured>,
+    #[cfg(feature = "godot")]
     gpu: Option<gpu::Surface>,
     surface: Option<Surface>,
     device: Rc<Device>,
@@ -338,6 +348,7 @@ impl Feed {
             surface: None,
             frames: 0,
             pending: None,
+            #[cfg(feature = "godot")]
             gpu: compatible.is_none().then(gpu::Surface::default),
             compatible,
             error: None,
@@ -367,7 +378,10 @@ impl Feed {
         if value.is_null() {
             value = json!({"title":"Closed window","exe":self.window.exe})
         }
+        #[cfg(feature = "godot")]
         let backpressure = self.gpu.as_ref().map_or(0, gpu::Surface::dropped);
+        #[cfg(not(feature = "godot"))]
+        let backpressure = 0;
         value["id"] = json!(id);
         value["width"] = json!(self.width);
         value["height"] = json!(self.height);
@@ -398,7 +412,10 @@ impl Feed {
         self.placement.restore();
         self.state = state;
         self.pending = None;
-        self.gpu = None;
+        #[cfg(feature = "godot")]
+        {
+            self.gpu = None;
+        }
         self.surface = None;
     }
     fn check(&mut self, now: Instant) -> Result<(), String> {
@@ -444,7 +461,7 @@ impl Feed {
         Ok(())
     }
 
-    fn advance(&mut self) -> Result<Option<VarArray>, String> {
+    fn advance(&mut self) -> Result<Option<Output>, String> {
         let start = Instant::now();
         if start >= self.next_check {
             self.check(start)?;
@@ -462,6 +479,14 @@ impl Feed {
             }
             return Ok(None);
         }
+        #[cfg(not(feature = "godot"))]
+        let (w, h, frame) = {
+            let Some(frame) = source.poll()? else {
+                return Ok(None);
+            };
+            (frame.width, frame.height, frame)
+        };
+        #[cfg(feature = "godot")]
         let (w, h, stamp, payload) = if let Some(gpu) = &mut self.gpu {
             if let Some(frame) = source.receive()?
                 && self.pending.replace(frame).is_some()
@@ -516,7 +541,11 @@ impl Feed {
         self.last_frame = Some(Instant::now());
         self.waiting_since = None;
         self.recovered = false;
+        #[cfg(not(feature = "godot"))]
+        return Ok(Some(Some(frame)));
+        #[cfg(feature = "godot")]
         let age = telemetry::age_us(stamp);
+        #[cfg(feature = "godot")]
         Ok(Some(varray![
             Vector2i::new(w, h),
             &payload,
@@ -527,6 +556,7 @@ impl Feed {
     }
 }
 
+#[cfg(any(feature = "godot", test))]
 fn rgba(pixels: &mut [u8]) {
     // The compatibility path only. Copy straight to Godot's PackedByteArray.
     for pixel in pixels.as_chunks_mut::<4>().0 {
