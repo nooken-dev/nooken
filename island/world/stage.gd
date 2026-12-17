@@ -28,6 +28,7 @@ var boxes:Dictionary={}
 var blocks:Dictionary={}
 var hidden:Dictionary={}
 var _masked_actors:Dictionary={}
+var _near_pear:Mesh
 var rotating:Dictionary={}
 var sliding:Dictionary={}
 var carried_by_builder:Dictionary={}
@@ -597,6 +598,9 @@ func _occlusion(dt:float):
     var lens_camera:=get_viewport().get_camera_3d()
     if not lens_camera:lens_camera=camera
     var eye:=lens_camera.global_position
+    # Warm one shared mesh when Ultra is selected, before approaching a tree.
+    var ultra := light.quality==3
+    if ultra and not _near_pear:_near_pear=Props.Pieces.mesh_for("pear_tree_near")
     var shoulder:=lens_camera.global_basis.x*.32
     if editing or _masked_actors:
         _actor_mask(player,eye)
@@ -617,8 +621,17 @@ func _occlusion(dt:float):
             if reveal:
                 for key in cluster:open[key]=true
     for id in blocks:
-        if carried_by_builder.has(id):continue
         var data:Dictionary=blocks[id]
+        if _near_pear and data.kind=="pear_tree":
+            # Keep the node, animated paint, shadow caster and cutaway pass.
+            # Separate entry/exit distances prevent toggling at the boundary.
+            var tree:MeshInstance3D=nodes[id]
+            var detailed:=tree.mesh==_near_pear
+            var radius:=6.25 if detailed else 5.35
+            var near_lens:=ultra and eye.distance_squared_to(data.center)<radius*radius
+            if near_lens!=detailed:
+                tree.mesh=_near_pear if near_lens else Props.Pieces.mesh_for("pear_tree")
+        if carried_by_builder.has(id):continue
         var roof:bool=data.kind=="roof"
         # Deliberate builder and interior shell cuts still clear completely.
         var removed:bool=(roof and hide_roofs) or (data.has("facing") and cut_faces.has(data.facing.round()))
@@ -637,6 +650,7 @@ func _occlusion(dt:float):
                 lens=maxf(lens,_lens_mask(blocks[data.panel],eye))
         if cut or lens>.0 or hidden.has(id):
             _fade_blocker(id,data,1. if removed else (SCENERY_FADE if cut else 0.),lens,dt)
+    if not ultra:_near_pear=null
 
 func tick(dt:float,move:Vector2,running:bool):
     clock+=dt

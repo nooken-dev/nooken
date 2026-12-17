@@ -12,7 +12,7 @@ const DETAIL := [
     "Lighter 3D, full-resolution desktop and HUD",
     "Soft shading, glow and smoother edges",
     "Soft shadows and 4× anti-aliasing",
-    "Soft shadows and 8× anti-aliasing"
+    "Smoother shadows, finer close-ups and skylight"
 ]
 const VOLUMES := {"effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
 var switch_set = preload("res://options/switches.gd").new()

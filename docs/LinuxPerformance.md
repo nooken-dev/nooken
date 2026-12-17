@@ -4,7 +4,11 @@ Use `bash linux/run.sh` from a [Linux checkout](Linux.md#build-on-linux). The is
 
 ## High on discrete Linux GPUs
 
-On discrete Linux GPUs using Forward+, **High** keeps native resolution, full geometry, 4× MSAA, glow, contact shading and distance blur. The sun still covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot now filters one cascade per pixel with a wider soft edge. **Ultra** retains blended cascades and contact-hardening shadows that soften as the distance from the caster increases.
+On discrete Linux GPUs using Forward+, **High** keeps native resolution, full geometry, 4× MSAA, glow, contact shading and distance blur. The sun still covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot filters one cascade per pixel with a wider soft edge.
+
+**Ultra** concentrates the first cascade on the nearest six metres and keeps the same shadow atlas and overall range. Native Forward+ uses 32 samples per shadow on discrete GPUs. WSL with Dozen and Linux integrated graphics use 16 samples over the same area. Filtered skylight follows the weather and time of day. Ultra requests 8× MSAA, with the effective sample count limited by the driver.
+
+Zoom in to see finer geometry and the detailed pear tree. It shares the regular tree’s wind, paint and cutaway effects. Zooming back out restores the regular model and the normal island geometry budget.
 
 On a Razer Blade with an RTX 2080 Max-Q, the [Omarchy measurements](../evidence/desktop/omarchy-high.json) averaged **106.4 FPS before and 143.2 FPS after** on the High island walk. Unreal averaged **143.8 FPS**. Both updated games had a 95th percentile interval of 6.95 ms between displayed frames.
 

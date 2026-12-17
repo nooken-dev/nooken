@@ -33,7 +33,7 @@ from mathutils import Matrix
 from trees import trunk, wind
 
 
-def almond(start, end, normal, width, c, flex):
+def almond(start, end, normal, width, c, flex, detailed=False):
     """Curved pairs of orchard leaves, convex along the vein, tips drooping."""
     d = end - start
     side = d.cross(normal).normalized()
@@ -43,23 +43,40 @@ def almond(start, end, normal, width, c, flex):
     faces = []
     verts.append(start)
     colors.append(tint(c, 0.57))
-    for t in (0.28, 0.57, 0.838):
+    # Offset across the blade, lift from the vein and tint. Keep the same
+    # leaf bases and tips at both levels so the pairs move together.
+    rings = (0.28, 0.57, 0.838)
+    n = 4
+    if detailed:
+        section = [
+            (1, 0, 0.07), (0.61, 0.235, 0.21), (0, 0.39, 0.36), (-0.61, 0.235, 0.17),
+            (-1, 0, 0.013), (-0.66, -0.156, -0.12), (0, -0.22, -0.2), (0.66, -0.156, -0.09),
+        ]
+        rings = (0.16, 0.35, 0.55, 0.74, 0.89)
+        n = len(section)
+    for t in rings:
         arc = math.sin(t * pi)
         off = start + d * t + up * (0.12 * d.length * arc)
         across = width * arc**0.79
-        verts.extend((off + across * side, off + up * (width * 0.39), off - across * side, off - up * width * 0.22))
-        colors.extend(tint(c, 0.72 + t * 0.33 + k) for k in (0.07, 0.34, 0.013, -0.2))
+        if detailed:
+            for x, y, k in section:
+                verts.append(off + x * across * side + up * (width * y))
+                colors.append(tint(c, 0.72 + t * 0.33 + k))
+        else:
+            verts.extend((off + across * side, off + up * (width * 0.39), off - across * side, off - up * width * 0.22))
+            colors.extend(tint(c, 0.72 + t * 0.33 + k) for k in (0.07, 0.34, 0.013, -0.2))
     verts.append(end)
     colors.append(tint(c, 1.06))
-    for i in range(4):
-        j = (i + 1) % 4
-        faces.extend(([0, 1 + i, 1 + j], [9 + i, 13, 9 + j]))
-        for k in (1, 5):
-            faces.append([k + i, k + j, k + 4 + j, k + 4 + i])
+    tip = len(verts) - 1
+    for i in range(n):
+        j = (i + 1) % n
+        faces.extend(([0, 1 + i, 1 + j], [tip - n + i, tip, tip - n + j]))
+        for k in range(1, tip - n, n):
+            faces.append([k + i, k + j, k + n + j, k + n + i])
     solid(verts, faces, colors, LEAF, smooth=True, motion=flex)
 
 
-def puff(center, size, shade, light, tier, leaf_count=34, neighbor=(), n=15, m=10, flex=0.75):
+def puff(center, size, shade, light, tier, leaf_count=34, neighbor=(), n=15, m=10, flex=0.75, detailed=False):
     span = V(size)
     center = V(center)
     v = []
@@ -97,29 +114,29 @@ def puff(center, size, shade, light, tier, leaf_count=34, neighbor=(), n=15, m=1
             tip = origin + d * rand(0.038, 0.083) + lateral * rand(0.101, 0.204) * j + upright * rand(-0.201, -0.023)
             leaf_tone = rand(0.35, 0.99)
             c = lerp(shade, light, leaf_tone) * rand(0.89, 1.19)
-            almond(origin - d * 0.013, tip, d, rand(0.049, 0.079), c, flex)
+            almond(origin - d * 0.013, tip, d, rand(0.049, 0.079), c, flex, detailed)
 
 
-def pear(pos, facing, scale=0.12, stem_color="714629"):
+def pear(pos, facing, scale=0.12, stem_color="714629", detailed=False):
     with place(pos, facing, scale):
-        lathe(
-            (0, 0, 0),
-            [
-                (-1.11, 0.216, 0.216, 0, 0, 0.61),
-                (-1.01, 0.66, 0.66, 0, 0, 0.72),
-                (-0.671, 0.955, 0.95, 0, 0, 0.87),
-                (-0.28, 1.0, 1.0, 0, 0, 0.97),
-                (0.167, 0.904, 0.887, 0, 0, 1),
-                (0.595, 0.649, 0.63, 0.044, 0, 1),
-                (0.985, 0.552, 0.501, 0.096, 0, 1.08),
-                (1.126, 0.387, 0.376, 0.13, 0, 1.21),
-                (1.093, 0.144, 0.146, 0.14, 0, 1.01),
-            ],
-            "FFB439",
-            FRUIT,
-            n=11,
-            motion=0.77,
-        )
+        profile = [
+            (-1.11, 0.216, 0.216, 0, 0, 0.61),
+            (-1.01, 0.66, 0.66, 0, 0, 0.72),
+            (-0.671, 0.955, 0.95, 0, 0, 0.87),
+            (-0.28, 1.0, 1.0, 0, 0, 0.97),
+            (0.167, 0.904, 0.887, 0, 0, 1),
+            (0.595, 0.649, 0.63, 0.044, 0, 1),
+            (0.985, 0.552, 0.501, 0.096, 0, 1.08),
+            (1.126, 0.387, 0.376, 0.13, 0, 1.21),
+            (1.093, 0.144, 0.146, 0.14, 0, 1.01),
+        ]
+        if detailed:
+            # Catmull-Rom midpoints round the cheek and stem indentation.
+            rows = [profile[0], *profile, profile[-1]]
+            for i in reversed(range(len(profile) - 1)):
+                mid = tuple((9 * (b + c) - a - d) / 16 for a, b, c, d in zip(*rows[i:i+4]))
+                profile.insert(i + 1, mid)
+        lathe((0, 0, 0), profile, "FFB439", FRUIT, n=24 if detailed else 11, motion=0.77)
         path(
             [(0.12, 1.0, 0), (0.16, 1.44, 0), (0.389, 1.67, -0.72)],
             [0.1, 0.077, 0.065],
@@ -128,14 +145,14 @@ def pear(pos, facing, scale=0.12, stem_color="714629"):
             n=5,
             motion=0.77,
         )
-        almond(V((0.13, 1.15, 0)), V((-0.989, 1.42, 0.256)), V((0, 0.7, 0.7)), 0.351, "539638", 0.77)
-        almond(V((0.15, 1.41, 0)), V((0.892, 1.91, 0.224)), V((0, 0.7, 0.7)), 0.256, "97BF32", 0.77)
+        almond(V((0.13, 1.15, 0)), V((-0.989, 1.42, 0.256)), V((0, 0.7, 0.7)), 0.351, "539638", 0.77, detailed)
+        almond(V((0.15, 1.41, 0)), V((0.892, 1.91, 0.224)), V((0, 0.7, 0.7)), 0.256, "97BF32", 0.77, detailed)
         for i in range(5):
             a = i * 1.26
             orb((sin(a) * 0.91, 0.166, cos(a) * 0.91), 0.062, "FFE67F", PLAIN, n=6, m=3, motion=0.77)
 
 
-def orchard():
+def orchard(detailed=False):
     name = "pear_tree"
     reset(name)
     trunk(name)
@@ -150,7 +167,8 @@ def orchard():
         bright, shade = ("A0C73F", "498B3C") if i == 1 or i >= 7 else ("90BE3E", "287142")
         if i == 1:
             bright = "B6D842"
-        puff(pt, span, shade, bright, i, 36, puffs[:i] + puffs[i + 1 :], 16, 10, flex=0.77)
+        n, m = (30, 16) if detailed else (16, 10)
+        puff(pt, span, shade, bright, i, 36, puffs[:i] + puffs[i + 1 :], n, m, flex=0.77, detailed=detailed)
     for i in range(5):
         t = T * i / 5 + 0.386
         for level in range(2):
@@ -165,9 +183,9 @@ def orchard():
                 discr = s * s * (1 - (delta.y / extent[1]) ** 2) - delta.x**2 - delta.z**2 + v * v
                 if discr >= 0:
                     r = max(r, v + sqrt(discr))
-            pear(d * (r + 0.084) + Y * h, pi * 0.5 - angle, 0.156 if not level else 0.137)
+            pear(d * (r + 0.084) + Y * h, pi * 0.5 - angle, 0.156 if not level else 0.137, detailed=detailed)
     wind()
-    bake(name, 7, 0.26, 0.42)
+    bake("pear_tree_near" if detailed else name, 24 if detailed else 7, 0.26, 0.42)
 
 
 def _boughs(tier, base, radius, count):
