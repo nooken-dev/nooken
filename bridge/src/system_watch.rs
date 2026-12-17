@@ -168,6 +168,18 @@ impl Drop for Watch {
     }
 }
 
+#[cfg(target_os = "macos")]
+mod platform {
+    use super::Sample;
+    pub(super) fn sample(_: &std::path::Path) -> Sample {
+        Sample {
+            system: Some("macOS"),
+            logical_cpus: std::thread::available_parallelism().ok().map(|n| n.get()),
+            ..Default::default()
+        }
+    }
+}
+
 #[cfg(target_os = "linux")]
 mod platform {
     use super::{Capacity, Sample, Ticks};

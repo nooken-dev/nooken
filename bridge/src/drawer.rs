@@ -31,12 +31,12 @@ use windows::Win32::{
     },
 };
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[path = "../../linux/bridge/src/drawer.rs"]
 mod linux;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub(crate) use linux::project_text;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 use linux::{Pins, send};
 #[cfg(all(test, target_os = "linux"))]
 mod linux_tests;
@@ -357,7 +357,7 @@ fn project(root: &Path, args: &Value) -> Result<(PathBuf, Pins)> {
         pins.directory(&folder)?;
         pins
     };
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     let pins = Pins::open(path, &folder)?;
     Ok((folder, pins))
 }
@@ -382,17 +382,12 @@ fn ticket(base: &Path, relative: &str, meta: &Metadata) -> String {
         hash.update(&meta.last_write_time().to_le_bytes());
         hash.update(&meta.creation_time().to_le_bytes());
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     linux::stamp(&mut hash, meta);
     hash.finalize().to_hex()[..32].to_owned()
 }
 
-fn scan(
-    ctx: &Context,
-    base: &Path,
-    args: &Value,
-    #[cfg(target_os = "linux")] pins: &Pins,
-) -> Result<Value> {
+fn scan(ctx: &Context, base: &Path, args: &Value, #[cfg(unix)] pins: &Pins) -> Result<Value> {
     let query = args["search"].as_str().unwrap_or("");
     if query.len() > 1024 {
         return Err("Use a shorter search.".into());
@@ -482,7 +477,7 @@ fn scan(
             break;
         }
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     {
         skipped += pins.scan(ctx, &mut accept)?;
     }
@@ -522,7 +517,7 @@ fn selected<'a>(base: &Path, pins: &mut Pins, args: &'a Value) -> Result<(&'a st
     }
     #[cfg(windows)]
     let file = plain_file(&pins.walk(base, rest, false)?.join(name))?;
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     let file = pins.read(rest, name)?;
     let meta = file.metadata().map_err(|_| INVALID)?;
     if args["ticket"] != ticket(base, relative, &meta) {
@@ -537,7 +532,7 @@ fn bring(ctx: &Context, root: &Path, base: &Path, pins: &mut Pins, args: &Value)
     if ctx.cancelled() {
         return Err(CANCELLED.into());
     }
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     linux::check_store(root)?;
     files::bring(ctx, root, name, file, len)
 }
@@ -672,7 +667,7 @@ pub fn execute(ctx: &Context, root: &Path, args: &Value) -> Result<Value> {
             ctx,
             &base,
             args,
-            #[cfg(target_os = "linux")]
+            #[cfg(unix)]
             &pins,
         ),
         Some("import") => bring(ctx, root, &base, &mut pins, args),
@@ -936,9 +931,9 @@ mod tests {
         fs::hard_link(out.join("unrelated.md"), f.project.join("linked.md")).unwrap();
         #[cfg(windows)]
         assert!(f.transfer(f.scan().remove(0)).is_err());
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         assert!(f.scan().is_empty());
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         use std::os::unix::fs::symlink as symlink_dir;
         #[cfg(windows)]
         use std::os::windows::fs::symlink_dir;

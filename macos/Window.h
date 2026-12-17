@@ -1,0 +1,50 @@
+#import <Cocoa/Cocoa.h>
+#import <ScreenCaptureKit/ScreenCaptureKit.h>
+#import <ApplicationServices/ApplicationServices.h>
+
+// PBWindow instances are issued only from the shareable window list. A new
+// process or a reused window number gets a new, session-local token.
+@interface PBWindow : NSObject
+@property(nonatomic, strong) SCWindow *source;
+@property(nonatomic, strong) NSRunningApplication *app;
+@property(nonatomic, copy) NSString *token;
+@property(nonatomic, readonly) NSDictionary *descriptionForPicker;
+@property(nonatomic, readonly) BOOL valid;
+@end
+
+@interface PBWindow (Accessibility)
+- (AXUIElementRef)copyElement CF_RETURNS_RETAINED;
+@end
+
+@interface PBFeed : NSObject <SCStreamOutput, SCStreamDelegate>
+@property(nonatomic, strong) PBWindow *target;
+@property(nonatomic, strong) SCStream *stream;
+@property(nonatomic, copy) NSString *failure;
+@property(nonatomic) CGSize pointSize;
+@property(nonatomic) CGSize pixels;
+@property(nonatomic) uint64_t delivered;
+@property(nonatomic) BOOL resizable;
+@property(nonatomic) BOOL paused;
+@property(nonatomic) BOOL closed;
+@property(nonatomic, strong) NSMutableSet<NSNumber *> *keys;
+@property(nonatomic) int held;
+@property(nonatomic) CGPoint lastPoint;
+- (void)start;
+- (void)updateSize;
+- (void)stop;
+- (CVPixelBufferRef)takeFrame:(int64_t *)info CF_RETURNS_RETAINED;
+- (NSDictionary *)snapshot:(NSNumber *)slot;
+@end
+
+@interface PBFeed (Input)
+- (BOOL)selectWindow;
+- (void)releaseInput;
+- (BOOL)resizeTo:(CGSize)pixels;
+@end
+
+@interface PBSession : NSObject
+@property(nonatomic, strong) NSMutableDictionary<NSNumber *,PBFeed *> *feeds;
+@property(nonatomic) int64_t active;
+- (PBFeed *)keyboardTarget:(int64_t)slot;
+- (void)blur;
+@end

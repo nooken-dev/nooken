@@ -4,7 +4,10 @@
 use serde_json::{Value, json};
 use std::{convert::Infallible, path::Path};
 
+#[cfg(target_os = "linux")]
 const DESK: &str = "This view requires Windows. Press F8 to open a Linux app on an island screen.";
+#[cfg(target_os = "macos")]
+const DESK: &str = "This view requires Windows. Press F8 to open a Mac app on an island screen.";
 
 pub mod web {
     use super::*;

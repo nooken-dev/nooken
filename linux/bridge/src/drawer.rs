@@ -7,10 +7,12 @@ use super::{
 };
 use crate::{files, jobs::Context};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
+#[cfg(target_os = "linux")]
+use rustix::fs::{ResolveFlags, openat2};
 use rustix::{
     fs::{
-        AtFlags, CWD, Dir, Mode, OFlags, RenameFlags, ResolveFlags, mkdirat, openat, openat2,
-        renameat_with, statat, unlinkat,
+        AtFlags, CWD, Dir, Mode, OFlags, RenameFlags, mkdirat, openat, renameat_with, statat,
+        unlinkat,
     },
     io::Errno,
 };
@@ -25,6 +27,7 @@ use uuid::Uuid;
 
 pub(super) struct Pins(File);
 
+#[cfg(target_os = "linux")]
 fn directory(path: &Path) -> Result<File> {
     openat2(
         CWD,
@@ -37,6 +40,7 @@ fn directory(path: &Path) -> Result<File> {
     .map_err(|_| TRAVERSAL.into())
 }
 
+#[cfg(target_os = "linux")]
 fn child(dir: &File, name: &str, flags: OFlags) -> rustix::io::Result<File> {
     openat2(
         dir,
@@ -46,6 +50,30 @@ fn child(dir: &File, name: &str, flags: OFlags) -> rustix::io::Result<File> {
         ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV,
     )
     .map(File::from)
+}
+
+#[cfg(target_os = "macos")]
+fn directory(path: &Path) -> Result<File> {
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW_ANY;
+    openat(CWD, path, flags, Mode::empty())
+        .map(File::from)
+        .map_err(|_| TRAVERSAL.into())
+}
+
+#[cfg(target_os = "macos")]
+fn child(dir: &File, name: &str, flags: OFlags) -> rustix::io::Result<File> {
+    // Darwin has no openat2. Resolve exactly one component against the
+    // pinned parent, disallow links and verify the opened device.
+    if matches!(name, "" | "." | "..") || name.contains('/') {
+        return Err(Errno::INVAL);
+    }
+    let flags = flags | OFlags::CLOEXEC | OFlags::NOFOLLOW_ANY;
+    let file = File::from(openat(dir, name, flags, Mode::empty())?);
+    if file.metadata().map_err(|_| Errno::IO)?.dev() != dir.metadata().map_err(|_| Errno::IO)?.dev()
+    {
+        return Err(Errno::XDEV);
+    }
+    Ok(file)
 }
 
 fn subdirectory(dir: &File, name: &str, create: bool) -> Result<File> {
@@ -297,8 +325,12 @@ impl<F: FnMut(&str, &Metadata) -> bool> Scan<'_, F> {
             if self.ctx.cancelled() {
                 return Err(CANCELLED.into());
             }
-            let Ok(meta) = child(dir, &name, OFlags::PATH)
-                .and_then(|file| file.metadata().map_err(|_| Errno::IO))
+            #[cfg(target_os = "linux")]
+            let flags = OFlags::PATH;
+            #[cfg(target_os = "macos")]
+            let flags = OFlags::RDONLY | OFlags::NONBLOCK | OFlags::NOCTTY;
+            let Ok(meta) =
+                child(dir, &name, flags).and_then(|file| file.metadata().map_err(|_| Errno::IO))
             else {
                 self.skipped += 1;
                 continue;

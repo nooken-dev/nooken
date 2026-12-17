@@ -37,7 +37,7 @@ impl Turn {
             .map_err(|_| "Cannot open this project folder. Check its location and access.")?;
         #[cfg(windows)]
         let project = PathBuf::from(dir.to_string_lossy().to_lowercase());
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         let project = dir;
         Ok(Self {
             project,

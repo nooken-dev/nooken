@@ -1,0 +1,56 @@
+#import <Cocoa/Cocoa.h>
+
+// Standalone, disposable client. The test observes the title and color via
+// ScreenCaptureKit. Nothing outside this window is read or modified.
+@interface Probe : NSView
+@property(nonatomic) BOOL clicked;
+@property(nonatomic) BOOL typed;
+@end
+@implementation Probe
+- (BOOL)acceptsFirstResponder { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
+- (void)update {
+    self.window.title = [NSString stringWithFormat:@"Puffin Bay Window Check%@%@",
+        self.clicked ? @" · Clicked" : @"", self.typed ? @" · Typed" : @""];
+    self.needsDisplay = YES;
+}
+- (void)mouseDown:(NSEvent *)event {
+    NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
+    self.clicked = NSPointInRect(p, NSInsetRect(self.bounds, self.bounds.size.width*.25, self.bounds.size.height*.25));
+    [self update];
+}
+- (void)keyDown:(NSEvent *)event {
+    if ([event.charactersIgnoringModifiers.lowercaseString isEqual:@"p"]) self.typed = YES;
+    [self update];
+}
+- (void)drawRect:(NSRect)rect {
+    [[NSColor colorWithSRGBRed:.04 green:.24 blue:.25 alpha:1.] setFill];
+    NSRectFill(self.bounds);
+    NSString *message = self.clicked && self.typed ? @"Click and key received" : @"Mac window check";
+    NSDictionary *font = @{ NSFontAttributeName:[NSFont boldSystemFontOfSize:26],
+                            NSForegroundColorAttributeName:NSColor.whiteColor };
+    NSSize text = [message sizeWithAttributes:font];
+    [message drawAtPoint:NSMakePoint(NSMidX(self.bounds)-text.width/2, NSMidY(self.bounds)-text.height/2)
+          withAttributes:font];
+}
+@end
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+        NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(60,140,460,270)
+            styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable | NSWindowStyleMaskClosable
+            backing:NSBackingStoreBuffered defer:NO];
+        w.title = @"Puffin Bay Window Check";
+        w.releasedWhenClosed = NO;
+        Probe *view = [[Probe alloc] initWithFrame:w.contentView.bounds];
+        w.contentView = view;
+        [w makeFirstResponder:view];
+        [w makeKeyAndOrderFront:nil];
+        [NSApp activate];
+        [NSTimer scheduledTimerWithTimeInterval:120. repeats:NO block:^(NSTimer *timer){ [NSApp terminate:nil]; }];
+        [NSApp run];
+    }
+    return 0;
+}

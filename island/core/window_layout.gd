@@ -18,6 +18,8 @@ var _changing := false
 var _target_fullscreen := false
 var _restore_frame := false
 var _window_size := Vector2i.ZERO
+var _mac_frame := Rect2i()
+var _mac_borderless := false
 
 
 func setup(window: Window, settings: Dictionary, isolated: bool) -> void:
@@ -128,7 +130,7 @@ func restore(key: String, win: Window) -> void:
 
 
 func _actual_fullscreen() -> bool:
-    return main.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+    return _mac_frame.has_area() or main.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 
 
 func is_fullscreen() -> bool:
@@ -151,6 +153,9 @@ func set_vsync(enabled: bool) -> void:
 
 
 func fullscreen(value: bool) -> void:
+    if OS.get_name() == "macOS" and main.mode not in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
+        _mac_fullscreen(value)
+        return
     if _wayland:
         _target_fullscreen = value
         if not _changing:
@@ -166,6 +171,30 @@ func fullscreen(value: bool) -> void:
             restore(MAIN, main)
         elif _was_maximized:
             main.mode = Window.MODE_MAXIMIZED
+
+
+# macOS native fullscreen creates a different Space and hides the Mac
+# windows the player is using. Keep the game and its source windows together.
+func _mac_fullscreen(value: bool) -> void:
+    if value == _mac_frame.has_area(): return
+    if value:
+        var screen := main.current_screen
+        var target := Rect2i(DisplayServer.screen_get_position(screen), DisplayServer.screen_get_size(screen))
+        if not target.has_area(): return
+        _was_maximized = main.mode == Window.MODE_MAXIMIZED
+        if _was_maximized: main.mode = Window.MODE_WINDOWED
+        _mac_frame = Rect2i(main.position,main.size)
+        _mac_borderless = main.borderless
+        main.borderless = true
+        main.size = target.size
+        main.position = target.position
+    else:
+        main.size = _mac_frame.size
+        main.borderless = _mac_borderless
+        main.position = _mac_frame.position
+        _mac_frame = Rect2i()
+        if _was_maximized: main.mode = Window.MODE_MAXIMIZED
+    fullscreen_settled.emit()
 
 
 # xdg_toplevel.configure acknowledges a request asynchronously. A second F11

@@ -77,7 +77,8 @@ func setup(controller) -> void:
     visibility_changed.connect(_update_world_button)
     _minimize = _action("minus", "Minimize to dock", _minimize_app)
     _minimize.name = "Minimize"
-    _minimize.visible = desk.workspace != null
+    _minimize.visible = desk.workspace != null or OS.get_name() == "macOS"
+    if OS.get_name() == "macOS": _minimize.tooltip_text = "Back to the island    ·    F8 to return"
     _maximize = _action("full", "Maximize or restore", _toggle_size)
     _close = _action("close", "Close this app" if desk.workspace else "Disconnect and keep the app open", _disconnect)
     _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),5))
@@ -105,6 +106,7 @@ func _pick() -> void:
 
 func _minimize_app() -> void:
     if desk.workspace: desk.workspace.minimize(id)
+    elif OS.get_name() == "macOS": desk.leave()
 
 func _disconnect() -> void:
     if desk.workspace:
@@ -198,7 +200,7 @@ func refresh(screen, info: Dictionary) -> void:
         match screen.state:
             "closed": _notice.text = "Window closed. Press F8 to choose another."
             "error": _notice.text = info.get("error", "Window unavailable.")
-            "minimized", "paused": _notice.text = "Restore the app on Windows to resume."
+            "minimized", "paused": _notice.text = "Restore the app on your desktop to resume."
             _: _notice.text = "Connecting…"
 
 func _room() -> Vector2:
@@ -214,7 +216,7 @@ func refit() -> void:
     var bar_height := clampf(roundf(BAR * density.y), BAR, MAX_BAR)
     _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
     for item: Control in [_choose,_close,_world]: item.visible = not _frameless
-    _minimize.visible = not _frameless and desk.workspace != null
+    _minimize.visible = not _frameless and (desk.workspace != null or OS.get_name() == "macOS")
     _header = 0. if _frameless else bar_height
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)

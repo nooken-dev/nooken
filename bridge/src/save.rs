@@ -15,7 +15,7 @@ use windows::{
     core::PCWSTR,
 };
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub fn replace(src: &Path, dst: &Path) -> Result<(), String> {
     fs::rename(src, dst).map_err(|e| e.to_string())
 }
@@ -58,7 +58,7 @@ pub fn document(path: &Path, data: &[u8], reviewed: Option<&[u8]>) -> Result<(),
         let file = options.read(true).open(path).map_err(|e| e.to_string())?;
         // Unix renames replace the old inode. Retain executable bits on a
         // project script and do not publish a private document as 0644.
-        #[cfg(target_os = "linux")]
+        #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = file
@@ -90,7 +90,7 @@ fn staged(
     let tmp = path.with_extension(format!("{}.temp", Uuid::new_v4()));
     #[cfg(windows)]
     let mut file = File::create_new(&tmp).map_err(|e| e.to_string())?;
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     let mut file = {
         use std::os::unix::fs::OpenOptionsExt;
         OpenOptions::new()
@@ -176,7 +176,7 @@ pub fn prefs(root: &Path, key: &str, body: &str) -> Result<Value, String> {
     Ok(json!({"ok":true}))
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
     renameat_with(CWD, src, CWD, dst, RenameFlags::NOREPLACE).map_err(|e| e.to_string())
@@ -218,7 +218,7 @@ mod tests {
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     #[test]
     fn checked_save_preserves_owner_only_script_mode() {
         use std::os::unix::fs::PermissionsExt;

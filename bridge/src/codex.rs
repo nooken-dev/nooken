@@ -34,7 +34,7 @@ fn known_app(candidates: &[&str]) -> Option<PathBuf> {
         .find(|p| p.is_absolute() && p.is_file())
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn cli() -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
     // WSL may inherit Windows PATH entries. Never start a Windows CLI shim
@@ -72,7 +72,7 @@ fn t3() -> Option<PathBuf> {
 fn editor() -> Option<PathBuf> {
     known_app(&["Zed/Zed.exe", "Microsoft VS Code/Code.exe"])
 }
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub fn installed() -> Value {
     // The legacy HWND desk is separate from the Wayland app picker.
     json!({"codex":cli().is_some(),"t3":false,"chrome":false,"edge":false,
@@ -87,9 +87,9 @@ pub fn installed() -> Value {
            "editor":editor().and_then(|p|p.file_stem()?.to_str().map(String::from))})
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub fn launch(_: &str, _: &Path) -> Result<Value, String> {
-    Err("Use F8 to open Linux apps on an island screen.".into())
+    Err("Use F8 to open apps on an island screen.".into())
 }
 
 #[cfg(windows)]

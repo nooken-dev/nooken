@@ -3,6 +3,7 @@ mod bookmarks;
 mod capture;
 mod codex;
 #[cfg_attr(target_os = "linux", path = "../../linux/bridge/src/desktop.rs")]
+#[cfg_attr(target_os = "macos", path = "../../macos/desktop.rs")]
 mod desktop;
 #[cfg(windows)]
 mod display;
@@ -45,10 +46,10 @@ mod wireless;
 #[cfg(windows)]
 mod workbench;
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 #[path = "../../linux/bridge/src/services.rs"]
 mod linux;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 use linux::{display, reader, smarthome, t3, web, workbench};
 
 #[cfg(windows)]

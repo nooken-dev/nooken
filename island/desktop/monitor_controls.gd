@@ -4,12 +4,21 @@ extends CanvasLayer
 const U = preload("res://ui/paint.gd")
 const SIDEBAR := 554.
 const DOCK := Color("133d40f7")
-const APPS := [
+const WINDOWS_APPS := [
     ["notepad", "Notepad", "edit"], ["calculator", "Calculator", "grid"],
     ["explorer", "Files", "folder"], ["code", "VS Code", "editor"],
     ["chrome", "Chrome", "desktop_browser"], ["edge", "Edge", "browser"],
     ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
 ]
+const MAC_APPS := [
+    ["textedit", "TextEdit", "edit"], ["calculator", "Calculator", "grid"],
+    ["finder", "Finder", "folder"], ["code", "VS Code", "editor"],
+    ["safari", "Safari", "browser"], ["chrome", "Chrome", "desktop_browser"],
+    ["terminal", "Terminal", "laptop"], ["notes", "Notes", "edit"]
+]
+var mac := OS.get_name() == "macOS"
+var shortcuts: Array = MAC_APPS if mac else WINDOWS_APPS
+var _access: Button
 const Apps = preload("res://desktop/linux_apps.gd")
 var _shortcut_grid: GridContainer
 var desk
@@ -126,8 +135,8 @@ func tick(dt: float, info: Dictionary, keyboard: bool) -> void:
             else:
                 words = "Click the screen to give it keyboard focus."
         "starting": words = "Connecting to the window…"
-        "minimized": words = "Minimized. Restore this window on your PC."
-        "paused": words = "Capture paused. Restore the window on your PC."
+        "minimized": words = "Minimized. Restore this window on your desktop."
+        "paused": words = "Capture paused. Restore the window on your desktop."
         "closed": words = "Window closed. Choose another."
         "error": words = info.get("error", "Window unavailable.")
         _: words = "Choose an open window or launch an app."
@@ -159,7 +168,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var page := U.col(body, 12)
     var header := U.row(page, 11)
     U.texture(header, U.Art.icon("computer"), 55.)
-    var label: String = desk.workspace.title(desk.workspace.computer) if nested else "Desktop screens"
+    var label: String = desk.workspace.title(desk.workspace.computer) if nested else ("Mac screens" if mac else "Desktop screens")
     U.trim(U.txt(header,label,21 if nested else 28,U.DARK,960)).tooltip_text = label
     if nested:
         U.round_btn(header,"find","Find a window or chat across corners    Ctrl + Alt + K",desk.app.open.bind("quick_find"),43,U.MINT,U.PINE).name = "AllWork"
@@ -186,22 +195,27 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     stop = U.round_btn(row, "minus" if nested else "stop", "Minimize to dock" if nested else "Stop capture and keep the app open", desk.stop, 40, U.FOG, U.PINE)
     var heading := U.row(page, 10)
     count = U.stretch(U.txt(heading, "Open windows", 21, U.INK, 940))
+    if mac:
+        _access = U.button(heading, "Allow access", _mac_access, U.MINT, U.PINE, "", 37, 10, 11, 15)
+        _access.name = "MacAccess"
     U.round_btn(heading, "reload", "Refresh open windows", refresh.bind(true), 37, U.FOG, U.PINE).name = "RefreshWindows"
     search = U.input(page, "Find on this computer" if nested else "Search by title or app", "", 45)
     search.name = "FindWindow"
+    if mac: search.placeholder_text = "Find an open window or installed Mac app"
     search.tooltip_text = "Use ↑ ↓ to select a window, then Enter to show it."
     search.text_changed.connect(func(_words): _rows(true))
     search.text_submitted.connect(_submit)
     scroll = U.scroll(page, 105.)
     list = U.stretch(U.col(scroll, 5))
     var launch := U.row(page, 8)
-    U.stretch(U.txt(launch, "New window" if nested else "Launch on PC", 21, U.DARK, 940))
+    U.stretch(U.txt(launch, "New window" if nested else ("Open on Mac" if mac else "Launch on PC"), 21, U.DARK, 940))
     if nested:
         # Keep the ten shortcuts in two rows, even with Chrome and Files.
         U.txt(launch,"Ctrl + F8   ·   Switch apps",15,U.SOFT,750)
         var all := U.button(launch,"All apps",_library,U.MINT,U.PINE,"grid",37,10,12,15)
         all.name = "AllApps"
         all.tooltip_text = "Search all installed Linux apps    Ctrl + Alt + A"
+    elif mac: U.txt(launch,"Search above for more apps",15,U.SOFT,750)
     else: U.txt(launch,"Calculator opens on this screen",15,U.SOFT,750)
     _shortcut_grid = U.grid(page, 5 if nested else 4, 7)
     populate_shortcuts()
@@ -233,11 +247,12 @@ func populate_shortcuts() -> void:
     if not is_instance_valid(_shortcut_grid): return
     var grid := _shortcut_grid
     U.clear(grid)
-    for choice in (Apps.shortcuts() if nested else APPS):
+    for choice in (Apps.shortcuts() if nested else shortcuts):
         var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
         tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
+        if mac: tile.tooltip_text = "Open %s on this screen" % choice[1]
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
@@ -271,8 +286,21 @@ func _remove() -> void:
         return
     if ids: desk.pick_window(ids[0])
 
+func _mac_access() -> void:
+    if desk.app.windows.is_fullscreen(): desk.app.windows.fullscreen(false)
+    var state: Dictionary = desk.feeds._call("permissions")
+    var screen := not bool(state.get("screen", false))
+    desk.feeds._call("permissions", -1, "screen" if screen else "control")
+    warning("Allow Screen Recording and reopen Puffin Bay." if screen else "Allow Accessibility to use the mouse and keyboard.")
+    refresh(true)
+
 func refresh(force := false) -> void:
     _refresh = .6 if _launched > 0. else 1.8
+    if mac and is_instance_valid(_access):
+        var access: Dictionary = desk.feeds._call("permissions")
+        _access.visible = not (access.get("screen",false) and access.get("control",false))
+        _access.text = "Allow control" if access.get("screen",false) else "Allow viewing"
+        _access.tooltip_text = "Use Accessibility to send input to the selected Mac window." if access.get("screen",false) else "Screen Recording lets Puffin Bay show windows you select."
     var choices: Array = desk.workspace.windows_at(desk.workspace.computer) if nested else desk.feeds.windows()
     if "last_problem" in desk.feeds and desk.feeds.last_problem:
         warning(desk.feeds.last_problem)
@@ -289,6 +317,7 @@ func _filtered() -> Array:
     var query := search.text.strip_edges().to_lower()
     var words := query.split(" ",false)
     for item: Dictionary in available:
+        if mac and item.get("launch", false) and query.is_empty(): continue
         var terms := str(item.title) + " " + str(item.exe)
         if nested:
             if not Apps.numbers_match(item,words): continue
@@ -353,6 +382,7 @@ func _rows(reset: bool) -> void:
     U.clear(list)
     var matches := _filtered()
     count.text = "Open windows   ·   %d" % matches.size()
+    if mac and not search.text.is_empty(): count.text = "Results   ·   %d" % matches.size()
     if not matches:
         var empty := "No matches. Try a different title or app." if search.text else "Open an app below to use it on this screen."
         if nested and search.text.strip_edges():
@@ -377,7 +407,7 @@ func _rows(reset: bool) -> void:
         var exe := str(item.exe).get_file()
         var key := "laptop"
         if nested: key = Apps.choice(item.kind)[2]
-        for choice in ([] if nested else APPS):
+        for choice in ([] if nested else shortcuts):
             if choice[0] == item.get("kind", "") or str(choice[0]) in exe.to_lower() or (choice[0] == "calculator" and "calc" in exe.to_lower()):
                 key = choice[2]
                 break
@@ -389,7 +419,7 @@ func _rows(reset: bool) -> void:
             button.tooltip_text = caption
             button.accessibility_name = caption
         U.trim(U.txt(names, caption, 17, U.INK, 880))
-        var detail := "%s   ·   %d × %d" % [exe, item.width, item.height]
+        var detail := exe if item.get("launch",false) else "%s   ·   %d × %d" % [exe, item.width, item.height]
         if item.get("minimized", false) or item.get("suspended",false):
             detail = exe + "   ·   Minimized"
         if nested:
@@ -409,13 +439,17 @@ func _rows(reset: bool) -> void:
             _mark_row(button)
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
 
-func _launch(kind: String) -> void:
+func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     if nested:
         desk.workspace.launch(kind,desk.workspace.computer,true,desk.selected)
         return
     if _waiting:
         return
-    var result: Dictionary = desk.feeds.launch(kind)
+    var request := JSON.stringify({"kind":kind,"url":url}) if mac and url else kind
+    var result: Dictionary = desk.feeds.launch(request)
+    if result.get("external",false):
+        warning("Opened on your Mac. Allow viewing to show it here.")
+        return
     if result.has("error"):
         warning(result.error)
         return
@@ -423,7 +457,7 @@ func _launch(kind: String) -> void:
         _bind(result.token)
         return
     if result.get("pending", false):
-        _launch_name = kind.capitalize()
+        _launch_name = display_name if display_name else kind.capitalize()
         _waiting = true
         search.clear()
         return
@@ -439,6 +473,11 @@ func _bind(token: String) -> void:
     if nested:
         desk.workspace.attach(token,desk.selected)
         return
+    if mac:
+        for item: Dictionary in available:
+            if item.token == token and item.get("launch",false):
+                _launch(token, item.title)
+                return
     var current: Dictionary = desk.feeds.info(desk.selected)
     if current.get("token", "") == token and current.get("state", "") not in ["closed", "error"]:
         desk.focus_screen(desk.selected)
@@ -451,7 +490,7 @@ func _bind(token: String) -> void:
 func _platform_action(row: Control, size: int, bg: Color, fg: Color) -> Button:
     if nested:
         return U.round_btn(row, "close", "Ask this Linux app to quit", _show, size, bg, fg)
-    return U.round_btn(row, "launch", "Show on Windows desktop", _show, size, bg, fg)
+    return U.round_btn(row, "launch", "Show on Mac desktop" if mac else "Show on Windows desktop", _show, size, bg, fg)
 
 func _show() -> void:
     if nested:
