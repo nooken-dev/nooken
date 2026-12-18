@@ -55,6 +55,21 @@ func preview(client: Dictionary, work) -> void:
     feeds._previews[client.token].next = 0
     for frame in 24: crew.advance(.065)
     check(work.props.seated,"A new preview can reopen the seat")
+    var start: Vector2 = db.player
+    var heading: float = db.heading
+    stage.arrive(db.area,Vector2(0.,10.2),heading)
+    crew._follow(work,true)
+    guest.passing.place(stage,guest,Vector2(-1.94,10.2))
+    guest.actor.rotation.y = PI*.5
+    for frame in 27:
+        crew.advance(.065)
+        stage.tick(.065,Vector2.ZERO,false)
+    check(work.props.seated and work.props._feed,"A follower can show its live browser while you stop")
+    stage.arrive(db.area,Vector2(0.,13.25),heading)
+    for frame in 15: crew.advance(.065)
+    check(not work.props.unfolded and not work.props._feed,"The follower packs its screen when you move away")
+    crew._follow(work,false)
+    stage.arrive(db.area,start,heading)
     crew.external(client,"question")
     for frame in 12: crew.advance(.065)
     check(work.seeking and not work.props.unfolded,"A pending question takes priority over the preview")
@@ -88,17 +103,27 @@ func exercise():
             check(seen[kind]!=actor.style and work.source.ends_with(" 2"), "Second Codex instance gets distinct trim and number")
         seen[kind] = actor.style
     check(not stage.visitors.otter.has("work"), "An external app never borrows Pip")
+    var opencode: Dictionary = clients[2]
+    var companion = crew.by_visitor[crew.for_app(opencode.token)]
+    crew._follow(companion,true)
+    check(crew.external(opencode,"idle",true) and companion.live=="ready" and companion.follows_player()
+        and not companion.dismissed and crew.for_app(opencode.token)==companion.name,
+        "An idle OpenCode window keeps its chosen companion")
+    check(crew.by_visitor.values().filter(func(w):return w.follows_player()).size()==1,
+        "Following only applies to the selected conversation")
+    crew._follow(companion,false)
     await launch("studio","Read the brief")
     check(crew.for_corner("studio")=="otter", "Pip still accepts a chat alongside the apps")
     streams.reply(1,{"response":"Complete."},"done")
     flush()
     var first: Dictionary = clients.pop_front()
     var rabbit: String = crew.for_app(first.token)
+    crew._follow(crew.by_visitor[rabbit],true)
     crew._native_events(clients,[first])
     check(crew.for_app(first.token)==rabbit, "Detaching preserves the same actor")
     crew._native_events(clients,[])
     for frame in 19: crew.advance(.065)
-    check(not stage.visitors.has(rabbit) and not crew.for_app(first.token), "Closing removes just that helper")
+    check(not stage.visitors.has(rabbit) and not crew.for_app(first.token), "Closing removes just that helper, even while following")
     for client in clients:
         var id: String = crew.for_app(client.token)
         var actor = stage.visitors[id].actor

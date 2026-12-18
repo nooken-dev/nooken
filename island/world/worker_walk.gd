@@ -37,6 +37,7 @@ var reading_time := 0.
 var dismissed := false
 var departure_delay := .0
 var passage
+var follow_player := false
 var aside := false
 var snooze_until := 0
 var _rest_origin := Vector2.ZERO
@@ -123,7 +124,7 @@ func set_browsing(enabled: bool) -> bool:
     return true
 
 func push(next: String, needs_reply := false, file := "", item := "") -> void:
-    if next!="question" and entry==Entry.LATER: entry = Entry.OUTSIDE
+    if next!="question" and entry==Entry.LATER and not follow_player: entry = Entry.OUTSIDE
     if next!=live or next not in FINISHED:
         reviewed = false
         reading_time = .0
@@ -215,7 +216,7 @@ func enter(world, guest: Dictionary, slot: int) -> bool:
     if keep and _safe(world,guest,start,1.18):
         area = world.db.area
         return true
-    if work_area==world.db.area and _safe(world,guest,home,1.18):
+    if not follows_player() and work_area==world.db.area and _safe(world,guest,home,1.18):
         guest.passing.place(world,guest,home)
         area = work_area
         return true
@@ -315,6 +316,19 @@ func _rest_spot(world, guest: Dictionary, at: Vector2) -> Vector2:
         if fallback.is_finite(): return fallback
     return at
 
+func _follow_spot(world, guest: Dictionary, player: Vector2) -> Vector2:
+    _target_actor = player
+    _look = world.player.position + Vector3.UP*1.05
+    var rear := Vector2.UP.rotated(-world.player.rotation.y)
+    var side := -1. if tint%2 else 1.
+    var offsets := [0., .52*side, -.52*side, 1.06*side, -1.06*side, 1.62*side, -1.62*side, PI]
+    for i in offsets.size():
+        var offset: float = offsets[(i+_turn)%offsets.size()]
+        var point := player + rear.rotated(offset)*(1.94+.12*(tint%3))
+        if _safe(world,guest,point,1.62) and guest.passing._same_side(world,player,point):
+            return point
+    return Vector2.INF
+
 func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
     if aside: return _rest_spot(world,guest,at)
     if seeking:
@@ -331,6 +345,7 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
             if not _safe(world,guest,p,1.16): continue
             if world._try_move(p,player-p,.16).distance_to(player)<.18 or world.sit: return p
         return Vector2.INF
+    if follows_player(): return _follow_spot(world,guest,player)
     if action=="browse":
         # Keep the worker's heading if there is room. Turn the whole
         # workstation together when furniture or another visitor blocks it.
@@ -387,6 +402,12 @@ func _arrive(world,guest: Dictionary) -> void:
 func wants_attention() -> bool:
     return not aside and not dismissed and live=="question" and Time.get_ticks_msec()>=quiet_until
 
+func follows_player() -> bool:
+    return follow_player and not aside and not dismissed
+
+func wants_entry() -> bool:
+    return follows_player() or (not reviewed and wants_attention())
+
 func tick(world,guest: Dictionary,dt: float) -> void:
     var at := Courtesy._position(guest.actor)
     var player := Courtesy._position(world.player)
@@ -403,9 +424,10 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     guest.target = at
     guest.home = home if area==work_area else at
     pace = .0
-    if world.editing or world.free_cam or (not seeking and (action in FINISHED or action=="question")): return
-    if props.unfolded and (action not in ["browse","rest"] or not _reached): return
-    if not seeking and action in ["ready","think","start","retry","web"]:
+    var following := follows_player() and not seeking
+    if world.editing or world.free_cam or (not seeking and not following and (action in FINISHED or action=="question")): return
+    if not following and props.unfolded and (action not in ["browse","rest"] or not _reached): return
+    if not seeking and not following and action in ["ready","think","start","retry","web"]:
         return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
     if seeking and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):
@@ -413,8 +435,20 @@ func tick(world,guest: Dictionary,dt: float) -> void:
         _reached = true
         look_at = world.player.position + Vector3.UP*1.05
         return
+    if following and at.distance_to(player)<(2.48 if _reached else 2.14) and guest.passing._same_side(world,player,at):
+        if not _reached: reset_route()
+        _reached = true
+        _reset = false
+        look_at = world.player.position + Vector3.UP*1.05
+        return
+    if following and props.unfolded:
+        # Pack the browser seat before catching up with a moving player.
+        _reached = false
+        return
     if not pending and not _reset:
         if seeking and (_reached or player.distance_to(_target_actor)>.64):
+            if _retry<=.0: _new_plan()
+        elif following and (_reached or player.distance_to(_target_actor)>.72):
             if _retry<=.0: _new_plan()
         elif _reached and action=="search" and _pause<=0.:
             _turn += 1
@@ -430,7 +464,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
             return
         if not desired.is_finite():
             _turn += 1
-            _retry = .47 if seeking else 1.1
+            _retry = .47 if seeking or following else 1.1
             _new_plan()
     if not points: return
     while points and at.distance_to(points[0]) < (.107 if points.size()>1 else .16):
@@ -440,9 +474,9 @@ func tick(world,guest: Dictionary,dt: float) -> void:
         return
     look_at = Vector3.INF
     guest.target = points[0]
-    pace = clampf(at.distance_to(player)*1.33,2.85,5.8) if seeking else (2.34 if action in ["search","carry"] else 1.83)
+    pace = clampf(at.distance_to(player)*1.33,2.85,5.8) if seeking or following else (2.34 if action in ["search","carry"] else 1.83)
     _blocked = _blocked+dt if guest.passing.speed<.13 else .0
-    if aside or action=="browse":
+    if aside or following or action=="browse":
         # Side-stepping in a crowd can show nonzero speed while the visitor
         # stays in the same patch. Pick a different seat in that case.
         if at.distance_to(_progress_at)>.42:

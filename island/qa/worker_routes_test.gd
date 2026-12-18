@@ -31,6 +31,10 @@ func exercise() -> void:
         check(false,"A worker can enter the new island")
         await done()
         return
+    if "--follow" in OS.get_cmdline_user_args():
+        await follow_preference()
+        await done()
+        return
     await read_at_rest()
     await barrier()
     await doorway()
@@ -42,6 +46,80 @@ func exercise() -> void:
     check(crew.by_visitor.is_empty() and not stage.visitors.otter.has("work"),"Even a cancellation during a traversal cleans up")
     print("ROUTES samples=",steps," outer bend=",max_side," closest pass=",smallest_gap)
     await done()
+
+func worker_action(runner, action: String) -> bool:
+    check(runner.badge.is_visible_in_tree(), "The worker has a visible label")
+    if not runner.badge.is_visible_in_tree(): return false
+    await hit(runner.badge.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    await advance(.16)
+    var option := game.ui.overlay.find_child("Agent"+action,true,false) as Button
+    check(game.mode=="worker_menu" and game.args.visitor==runner.name and option!=null, "Find "+action+" on this worker")
+    if not option: return false
+    await click(option)
+    await advance(.13)
+    return true
+
+func catch_up(who: String, seconds: float) -> bool:
+    var until := Time.get_ticks_msec()+int(seconds*1000.)
+    var prev := position_of(who)
+    var safe := true
+    while Time.get_ticks_msec()<until:
+        await process_frame
+        var at := position_of(who)
+        safe = safe and at.distance_to(prev)<.66 and db.native.can_stand(db.area,at,.295)
+        prev = at
+        if not stage.footpath.active and at.distance_to(db.player)<2.49:
+            check(safe,"The follower walks continuously on clear ground")
+            return safe
+    return false
+
+func follow_preference():
+    var runner = crew.by_visitor[worker]
+    streams.reply(1,{"activity":"think","state":"Working"})
+    flush()
+    await advance(1.15)
+    if not await worker_action(runner,"Follow"): return
+    check(runner.follows_player() and not runner.seeking, "Following is independent of a question or tool action")
+    start_at("puffin",Vector2(6,4))
+    start_at(worker,Vector2(0,-2.5))
+    var target := Vector2(0,6.5)
+    check(stage.footpath.go(target),"Walk away while the follower is separated by a wall")
+    check(await catch_up(worker,8.),"The worker routes around the wall and catches the moving player")
+    await advance(.58)
+    var idle := position_of(worker)
+    await advance(.68)
+    check(idle.distance_to(position_of(worker))<.24 and runner.pace==0., "The follower settles nearby when the player stops")
+    if not await worker_action(runner,"Settle"): return
+    check(runner.aside and runner.follow_player and not runner.follows_player(),"Settle pauses following")
+    if not await worker_action(runner,"Resume"): return
+    check(runner.follows_player(),"Resume brings the follower back")
+    stage.home()
+    await advance(1.32)
+    check(runner.area=="bay" and stage.visitors[worker].actor.visible,"The same worker travels to another island")
+    stage.arrive("annex",Vector2(0,3.),PI)
+    if not await answer_door(worker,false): return
+    streams.reply(1,{"activity":"command","state":"Working"})
+    flush()
+    await advance(2.7)
+    check(not stage.visitors[worker].actor.visible and not door_button(), "Declining keeps the follower outside even when its activity changes")
+    stage.arrive(land,Vector2(2.,5.),0.)
+    await advance(.51)
+    stage.arrive("annex",Vector2(0,3.),PI)
+    if not await answer_door(worker): return
+    await advance(1.85)
+    check(runner.area=="annex" and runner.entry==runner.Entry.LOCAL and stage.visitors[worker].actor.visible,
+        "Let in walks the same worker through the threshold")
+    streams.reply(1,{"response":"The gate is clear.","thread":"follow-turn"},"complete")
+    flush()
+    await advance(.3)
+    runner.reviewed = true
+    await advance(1.84)
+    check(crew.by_visitor.get(worker)==runner and runner.follows_player() and not runner.passage,
+        "Reading the reply keeps an explicitly following worker beside you")
+    if not await worker_action(runner,"StopFollowing"): return
+    check(not runner.follows_player(),"Turn off following from the same menu")
+    await advance(1.96)
+    check(not crew.for_corner("studio"),"Normal departure resumes after Stop following")
 
 func start_at(who: String, point: Vector2) -> void:
     var v: Dictionary = stage.visitors[who]
