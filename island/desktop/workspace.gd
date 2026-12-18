@@ -9,6 +9,7 @@ const Sessions = preload("res://desktop/corner_sessions.gd")
 const Dock = preload("res://desktop/window_dock.gd")
 const GAP := 12.
 const MARGIN := 10.
+enum OpenMode { DESK, AGENT, PANEL }
 
 var desk
 var feeds
@@ -34,6 +35,7 @@ var _backdrop: CanvasLayer
 var ratio := .5
 var zoomed := -1
 var _agent_view := -1
+var _panel_view := -1
 var _blank
 var _order: Array[int] = []
 var _front := {}
@@ -341,7 +343,7 @@ func attach(token: String, preferred := -1, solo := false) -> bool:
                     return false
             desk.finish_add(slot)
             return true
-        if solo: open_view(slot,true)
+        if solo: open_view(slot,OpenMode.AGENT)
         else: desk.focus_screen(slot)
         return true
     slot = _free(preferred)
@@ -352,7 +354,7 @@ func attach(token: String, preferred := -1, solo := false) -> bool:
     if reply.has("error"):
         _warn(reply.error)
         return false
-    if solo: open_view(slot,true)
+    if solo: open_view(slot,OpenMode.AGENT)
     return true
 
 func _warn(message: String) -> void:
@@ -369,6 +371,7 @@ func forget(id: int) -> void:
     tiles.remove(id)
     pages.forget(id)
     if zoomed == id: zoomed = -1
+    if _panel_view == id: _panel_view = -1
     _next_check = 0
 
 func _view(id: int):
@@ -389,7 +392,7 @@ func _view(id: int):
     else: window.show()
     return window
 
-func open_view(id: int, solo := false) -> void:
+func open_view(id: int, mode := OpenMode.DESK) -> void:
     id = native_windows.focus_target(id)
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
@@ -408,20 +411,22 @@ func open_view(id: int, solo := false) -> void:
         desk.refresh_surfaces()
     elif desk.selected != id:
         desk._blur()
-    # Use a temporary zoom before the first reflow. All siblings keep their
-    # screen, split, minimized state and place in the normal desk layout.
-    if solo:
+    desk.selected = id
+    pages.reveal(id)
+    # A panel isolates one window at its desk size. Agent shortcuts also
+    # maximize their window. Neither action minimizes the other clients.
+    _panel_view = id if mode == OpenMode.PANEL else -1
+    if mode == OpenMode.AGENT:
         _agent_view = id
         zoomed = id
         fullscreen_id = -1
-    elif zoomed != id:
+    elif zoomed != id or mode == OpenMode.PANEL:
         _agent_view = -1
         zoomed = -1
-    desk.selected = id
-    pages.reveal(id)
     _front[computer] = id
     remember_focus(id)
     desk.flat = _view(id)
+    desk.flat.centered = mode == OpenMode.PANEL
     desk.flat.move_to_front()
     dock.dismiss()
     reflow()
@@ -434,6 +439,7 @@ func hide_views() -> void:
     if not showing: return
     showing = false
     _agent_view = -1
+    _panel_view = -1
     fullscreen_id = -1
     zoomed = -1
     desk.app.sync_world_render()
@@ -467,7 +473,7 @@ func close_app(id: int) -> void:
 func _removed(id: int) -> void:
     if views.has(id): views[id].hide()
     if desk.selected == id and desk.mode == desk.Mode.USE:
-        if showing and _agent_view == id and not desk.app.work_focus.active:
+        if showing and id in [_agent_view, _panel_view] and not desk.app.work_focus.active:
             desk.leave()
             return
         var remaining := pages.members(false)
@@ -551,16 +557,23 @@ func reflow() -> void:
         zoomed = -1
         fullscreen_id = -1
     if zoomed != _agent_view: _agent_view = -1
+    if _panel_view not in slots: _panel_view = -1
     if fullscreen_id != zoomed: fullscreen_id = -1
     desk.app.sync_world_render()
+    # Lay out the entire desk first so snapped and tiled windows keep their
+    # size and split ratios even while only one panel is being presented.
     var frames := tiles.calculate(slots)
+    var only := zoomed if zoomed >= 0 else _panel_view
+    if only >= 0:
+        slots = [only]
+        tiles.hide_dividers()
     for id: int in views:
-        if id not in slots or (zoomed >= 0 and zoomed != id):
+        if id not in slots:
             if feeds.cursor.slot == id: feeds.cursor.leave()
             views[id].hide()
     for id in slots:
-        if zoomed >= 0 and zoomed != id: continue
         var view = _view(id)
+        if id != _panel_view: view.centered = false
         view.highlight(id == desk.selected)
         var target: Rect2 = frames.get(id,_floating_frame(id))
         if zoomed == id:
@@ -590,6 +603,7 @@ func set_layout(value: String, tidy := true) -> void:
     follows_default = value == "default"
     layout_name = default_layout() if follows_default else value
     zoomed = -1
+    _panel_view = -1
     if tidy and layout_name!="floating": tiles.clear_exceptions()
     if layout_name == "dwindle": ratio = tiles.tree.root_ratio
     _save_layout()

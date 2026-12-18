@@ -278,3 +278,24 @@ func run_desks() -> void:
         check(root.get_visible_rect().has_point(at) and desk.ray_at(at).get("id",-1)==panel.id,
             "A screen stays visible and interactive after Done")
     await shot("gathered")
+    # Select each member of the arc in turn. A layout choice explicitly
+    # returns to the full desk, with the original number of panes.
+    var panels := [right,restored,screen]
+    var layouts := ["TileWindows","DwindleWindows","FloatWindows"]
+    for i in panels.size():
+        var panel = panels[i]
+        var id: int = panel.id
+        var previous: Vector2 = space.views[id].bounds.size if space.views.has(id) else Vector2.ZERO
+        await hit(camera.unproject_position(panel.global_position))
+        await pause(.32)
+        var visible: Array = space.stack.get_children().filter(func(view): return view.visible)
+        check(visible.size() == 1 and visible[0].id == id and feeds.active == id
+            and visible[0].bounds.get_center().distance_to(space.room().get_center()) <= 1.,
+            "Only the selected panel opens in the center in " + space.layout_name)
+        if space.tiled:
+            check(desk.flat.bounds.size == previous, "Keep the selected pane size in " + space.layout_name)
+        if not await choose_layout(layouts[i]): return
+        await pause(.35)
+        check(panels.all(func(p): return space.views[p.id].visible), "Choosing a layout restores all three apps")
+        await keyboard(KEY_ESCAPE)
+        await pause(.2)

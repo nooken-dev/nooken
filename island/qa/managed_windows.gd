@@ -101,7 +101,40 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await drag(at,at+Vector2(46.,23.))
     var moved: Transform3D = screen.global_transform
     check(not moved.is_equal_approx(initial_pose), "A headset drag changes the actual 3D placement")
+    var browser = space.views[web]
+    var editor = space.views[edit]
+    var saved: Rect2 = browser.bounds
+    var snapped: Rect2 = editor.bounds
+    at = root.get_camera_3d().unproject_position(screen.global_position)
+    await hit(at)
+    await pause(.3)
+    check(space.showing and desk.selected == web and feeds.active == web and browser.visible
+        and not editor.visible and not space.hidden(edit), "A VR tap opens only that browser and keeps the editor running")
+    check(browser.bounds.size == saved.size and browser.bounds.get_center().distance_to(space.room().get_center()) <= 1.,
+        "A VR tap centers the window at its current size")
+    await shot("single-screen")
+    var centered: Rect2 = browser.bounds
+    await click(browser._maximize)
+    await pause(.45)
+    check(browser.bounds == space.room() and not editor.visible, "The single window can still maximize")
+    await click(browser._maximize)
+    await pause(.45)
+    check(browser.bounds == centered and not editor.visible, "Restore keeps the same centered window in focus")
+    await keyboard(KEY_ESCAPE)
+    await pause(.15)
+    check(screen.global_transform.is_equal_approx(moved) and screen.visible and desk.screens[edit].visible,
+        "Esc returns to both VR screens without moving them")
+    await hit(root.get_camera_3d().unproject_position(desk.screens[edit].global_position))
+    await pause(.25)
+    check(feeds.active == edit and editor.visible and not browser.visible and editor.bounds.size == snapped.size
+        and editor.bounds.get_center().distance_to(space.room().get_center()) <= 1., "Clicking the other panel centers only the snapped editor")
+    await click(editor._minimize)
+    await pause(.3)
+    check(not desk.is_focused() and space.hidden(edit) and screen.visible, "Minimizing a VR window returns to the island")
+    if not await tap_named(space,"Window"+str(edit)): return
     if not await tap_named(space,"Window"+str(web)): return
+    check(browser.visible and editor.visible and browser.bounds == saved and editor.bounds == snapped,
+        "The dock restores the original floating and snapped positions")
     check(space.views[web]._world.text == "3D" and space.views[edit]._world.text == "3D", "Cached title bars show the equipped headset action")
     await keyboard(KEY_ESCAPE)
     await pause(.12)
@@ -246,6 +279,8 @@ func run_desks():
     root.size = original_size
     await pause(.7)
     check(absf(b.bounds.size.x*2. + space.GAP - space.room().size.x)<2., "Snapped window grows back with game")
+    check(a.place_floating(space.room().position + Vector2(18.,25.),Vector2i.ZERO)
+        and a.bounds.get_center().distance_to(space.room().get_center()) > 10., "Move the browser off center before entering VR")
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     await check_visor(web,edit,original)
