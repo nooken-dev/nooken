@@ -15,7 +15,7 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 
 ## Browser work
 
-During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. Light follows each paw as the worker swipes, flicks upward and spreads the image with both paws. These gestures animate the projection without sending clicks or keystrokes to the page. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
+During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. The rim brightens as the worker swipes, flicks upward and spreads both paws. These gestures animate the projection without sending clicks or keystrokes to the page. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
 
 See [Report a job](../linux/mcp/README.md#report-a-job) for the window link. Closing or minimizing the linked browser or changing tasks ends the projection. The chair and screen pack away without adding anything to the island save. The temporary screen is view-only. Interact with the page in its browser.
 

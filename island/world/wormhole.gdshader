@@ -8,7 +8,10 @@ uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable
 uniform float phase;
 uniform float dive;
 uniform float strength;
+uniform float aperture;
+uniform vec2 wavefront; // Travelled distance in metres and remaining energy.
 
+varying float beyond_lip;
 varying vec3 view_point;
 varying flat vec3 origin;
 varying flat vec3 axis;
@@ -24,6 +27,14 @@ void vertex() {
     // Bending the spine displaces successive rings in depth. The motion
     // carries on when the origin changes from one island to the other.
     VERTEX.xy += s*vec2(.41*cos(3.6*s-turn),.325*sin(4.2*s-turn));
+    // Use the same surface for the throat and its surrounding distortion.
+    // Only the throat contracts to a point. Its outer rings can still
+    // refract the island as the last wave moves away from the closing eye.
+    VERTEX *= aperture;
+    float outside = max(0.,-UV.y);
+    float reach = mix(aperture,3.1,smoothstep(0.,.12,wavefront.y));
+    beyond_lip = outside*reach;
+    VERTEX.xy += vec2(cos(a),sin(a))*outside*(reach-aperture);
     view_point = (MODELVIEW_MATRIX * vec4(VERTEX,1.)).xyz;
     origin = MODELVIEW_MATRIX[3].xyz;
     axis = normalize(MODELVIEW_MATRIX[2].xyz);
@@ -37,10 +48,18 @@ float ridge(float x, float width) {
 
 void fragment() {
     float a = UV.x * TAU;
-    float v = UV.y;
-    float wall = max(0.,v);
-    float skirt = max(0.,-v);
+    float wall = max(0.,UV.y);
+    float skirt = beyond_lip/max(.12,aperture);
+    float v = wall-skirt;
+    float radius = aperture+beyond_lip;
+    float front = radius-wavefront.x;
     float roll = phase*8.;
+    // Measure the travelling wave in world units. Using the shrinking
+    // opening's UVs would accelerate the wave as the eye closes.
+    float w = front+.021*cos(3.*a+roll+.61*radius)+.012*sin(6.*a-roll);
+    float envelope = wavefront.y*ridge(w+.16,6.4)*smoothstep(.0,.21,radius);
+    envelope *= (1.-smoothstep(.0,.17,wall))*(1.-smoothstep(1.02,1.25,-UV.y));
+    if (skirt>1.21 && envelope<.005) discard;
     // A ray first hits the island, Kitt, or the rolled lip of the throat.
     // Clip the *opening*, not the distant tunnel against the room behind it.
     float sample_z = textureLod(depth_map,SCREEN_UV,0.).r;
@@ -94,7 +113,7 @@ void fragment() {
     color = mix(color,vec3(.001,.006,.035),smoothstep(.48,.9,wall));
     color += (.21*ice+.74*sea)*ridge(wall-.77,682.)*(.25+.91*wave);
     color += pearl*smoothstep(.923,1.,wall)*1.1;
-    float alpha = 1.;
+    float alpha = strength;
     if (v<.23) {
         // Pull nearby scenery sideways and stretch it over the glass.
         // The offset goes to zero at the skirt and at the viewport edge.
@@ -103,7 +122,11 @@ void fragment() {
         float gravity = exp(-2.25*skirt)*(1.-smoothstep(.67,1.17,skirt));
         float spin = gravity*(.53+.052*tide+.12*wave);
         float lens = gravity*(.25+.06*tide)-.66*ridge(lip+.015,32.);
-        vec2 offset = delta*lens+cross_axis*spin;
+        // A crest magnifies the scenery, then a trough squeezes it back.
+        // The smaller trailing oscillation disperses behind the front.
+        float heave = sin(w*14.)*envelope;
+        float refraction = heave*.124/max(.39,radius);
+        vec2 offset = (delta*lens+cross_axis*spin)*strength + delta*refraction;
         vec2 margin = mix(1.-SCREEN_UV,SCREEN_UV,lessThan(offset,vec2(0.)));
         vec2 limit = margin/max(abs(offset)*1.08,vec2(.0001));
         offset *= min(1.,min(limit.x,limit.y));
@@ -118,9 +141,13 @@ void fragment() {
         light += pearl*(edge*(.37+1.01*gleam)+fringe*.52);
         light += mix(sea,ice,wave)*(.45*silk+.17*ravels)*gravity;
         float inside = smoothstep(-.08,.168,lip);
-        color = mix(glass*(1.-.45*gravity),color,inside) + light;
-        alpha = 1.-smoothstep(.44,1.21,skirt);
+        float coverage = strength*(1.-smoothstep(.44,1.21,skirt));
+        alpha = max(coverage,min(1.,envelope*2.8));
+        vec3 tunnel = mix(glass*(1.-.45*gravity),color,inside)+light;
+        float glint = ridge(w,310.)+.49*ridge(w+.45,252.);
+        color = mix(glass,tunnel,coverage/max(.001,alpha));
+        color += ice*envelope*glint*(.082+.16*gleam);
     }
     ALBEDO = color;
-    ALPHA = alpha*strength*visible;
+    ALPHA = alpha*visible;
 }

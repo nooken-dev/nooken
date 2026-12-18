@@ -30,7 +30,8 @@ func _ready() -> void:
     throat.mesh = _tunnel()
     throat.material_override = _lens
     throat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    throat.extra_cull_margin = 1.
+    # Vertex displacement can carry the last wave beyond the closed lip.
+    throat.extra_cull_margin = 2.
     throat.position = GATE
     add_child(throat)
     var stream := SurfaceTool.new()
@@ -135,7 +136,12 @@ func reset() -> void:
 
 
 func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
-    var air := smoothstep(.012,.182,t) * (1.-smoothstep(.67,.835,t))
+    # The pressure wave moves independently of the aperture. Send it out
+    # before the first opening and let it outlive the closing seam.
+    var travel := clampf((t-.758)/.242 if exiting else t/.314,.0,1.)
+    var wake := smoothstep(.0,.17,travel)*(1.-smoothstep(.51,1.,travel))
+    var opening := smoothstep(.042,.265,t)*(1.-smoothstep(.675,.909,t))
+    var air := smoothstep(.017,.235,t)*(1.-smoothstep(.67,.923,t))
     var landing := clampf((t-.773)*4.5,0.,1.)
     var burst := sin(PI*landing)
     var side := -1. if exiting else 1.
@@ -159,18 +165,20 @@ func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
         tree.basis = base
     _flow.set_shader_parameter("phase",t)
     _flow.set_shader_parameter("through",through)
+    _flow.set_shader_parameter("wind",air)
     _flow.set_shader_parameter("bank",side)
     # The opening faces the flight path. During the dive both ends align
     # with the same camera axis, so the tunnel continues across a scene swap.
     var yaw := -side*(PI*.5+.98*(1.-through))
-    var size := maxf(.002,air*(.99+.045*sin(PI*t)+.7*through))
+    var size := maxf(.002,opening*(.99+.045*sin(PI*t)+.7*through))
     throat.basis = Basis.from_euler(Vector3(-.157,yaw,0.))
     _flow.set_shader_parameter("mouth",throat.basis)
     _flow.set_shader_parameter("aperture",size)
-    throat.scale = Vector3.ONE*size
+    _lens.set_shader_parameter("aperture",size)
+    _lens.set_shader_parameter("wavefront",Vector2(3.46*travel,wake))
     _lens.set_shader_parameter("phase",t)
     _lens.set_shader_parameter("dive",through)
-    _lens.set_shader_parameter("strength",smoothstep(.01,.39,air))
+    _lens.set_shader_parameter("strength",smoothstep(.015,.94,opening))
     _glow.position = Vector3(0.,.13,1.46).lerp(Vector3(0.,-1.34,-.27),landing)
     _glow.light_energy = air*(2.5+.19*sin(t*39.)) + burst*.81
     _fill.position = Vector3(-1.8*side,.24,-1.05*side)

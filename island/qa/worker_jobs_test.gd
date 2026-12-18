@@ -67,16 +67,16 @@ func browsing():
     var field = visitor.actor._field
     var lead: int = field.lead
     var rest: Vector3 = visitor.actor._palms[lead]
-    var pointer: MeshInstance3D = work.props._pointers[0]
-    check(await wait_until(func():return field.gesture.z>.95 and pointer.visible),"The casting paw lights a pointer during the swipe")
+    check(await wait_until(func():return field.gesture.z>.95),"Reach toward the browser during the swipe")
     check(rest.distance_to(visitor.actor._palms[lead])>.17 and work.props._paint.get_shader_parameter("gesture")==field.gesture,"Pip's moving arm and the glass follow the same swipe")
-    check(await wait_until(func():return work.props._pointers[1].visible),"Both paws control the spread gesture")
+    var other: Vector3 = visitor.actor._palms[1-lead]
+    check(await wait_until(func():return field.gesture.w>.95 and other.distance_to(visitor.actor._palms[1-lead])>.17),"The second paw joins the spread gesture")
     streams.reply(1,{"activity":"reply"})
     flush()
     await advance(.21)
     check(work.props.unfolded and is_instance_valid(screen) and screen.scale.x<1.,"Retract the hologram before leaving")
     await advance(.54)
-    check(not is_instance_valid(seat) and not is_instance_valid(screen) and not is_instance_valid(pointer) and not work.props.seated,"Pack both props away when the web task ends")
+    check(not is_instance_valid(seat) and not is_instance_valid(screen) and not work.props.seated,"Pack both props away when the web task ends")
 
 func question(id: String) -> Dictionary:
     return {"activity":"question","state":"Question","question":{"request":id,"blocking":true,

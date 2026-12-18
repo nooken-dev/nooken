@@ -52,6 +52,8 @@ func exercise():
         return
     var bent := false
     var reached := false
+    var precursor := false
+    var afterglow := false
     var inside := false
     var emerged := false
     var frame := 0
@@ -65,6 +67,12 @@ func exercise():
     while flight.active and samples[-1]-samples[0] < 30000.:
         var t: float = flight.elapsed/flight.duration
         if not plant.basis.is_equal_approx(still): bent = true
+        if t<.09 or t>.89:
+            var lens: ShaderMaterial = flight._wind.throat.material_override
+            var wave: Vector2 = lens.get_shader_parameter("wavefront")
+            if lens.get_shader_parameter("strength")<.01 and wave.y>.25:
+                if t<.09: precursor = true
+                elif wave.x>2.: afterglow = true
         if not reached and t>.267 and t<.351:
             reached = true
             check(db.player == start and world.player.position.is_equal_approx(initial) and not world.player.visible,
@@ -97,6 +105,7 @@ func exercise():
         frame += 1
         await process_frame
     process_frame.disconnect(sample)
+    check(precursor and afterglow,"The wave reaches the scene before the aperture opens and travels on after it closes")
     check(reached and inside and emerged,"Enter the eye and reappear across the bay before landing")
     if not record:
         var delta: Array[float] = []
@@ -130,7 +139,7 @@ func exercise():
     samples.clear()
     process_frame.connect(sample)
     game.modules.pockets.visit("wall_notes")
-    await create_timer(2.75).timeout
+    await create_timer(flight.duration+.15).timeout
     process_frame.disconnect(sample)
     if not record:
         var worst := 0.

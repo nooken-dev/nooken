@@ -39,15 +39,6 @@ vec3 search(vec2 p, float aa) {
         +vec3(.9,1.26,.5)*spark+vec3(.01,.23,.35)*max(.0,1.-r*1.5);
 }
 
-// A fingertip lights a contact and sends a decaying wave across the glass.
-float touch(vec2 offset, float reach, float aa) {
-    float r = length(offset);
-    float ticks = thread(r-.052,.0035,aa)*step(.029,max(abs(offset.x),abs(offset.y)))*step(.018,min(abs(offset.x),abs(offset.y)));
-    float phase = fract(TIME*1.61);
-    float echo = thread(r-.06-.14*phase,.003,aa)*(1.-phase);
-    return reach*(1.4*ticks+.82*echo+.00063/(.00044+r*r));
-}
-
 void fragment() {
     vec2 uv = UV;
     if (!FRONT_FACING) uv.x = 1.-uv.x;
@@ -62,6 +53,8 @@ void fragment() {
     float row = floor(p.y*39.);
     float line = hash(row+frame*7.);
     float burst = tear*max(step(.929,line),thread(p.y-.92*(slice-.5),.017,aa));
+    // Keep live video steady. The rim carries most of the interference.
+    if (live) burst *= mix(.14,1.,smoothstep(.69,.91,abs(p.x)));
     float shift = (.03+.049*line)*burst*sign(slice-.5);
     p.x += shift;
     vec2 bounds = vec2(.93,.552);
@@ -87,7 +80,7 @@ void fragment() {
             }
             base = vec3(.001,.013,.031) + sample_rgb*vec3(.73,1.02,1.13);
         }
-        opacity = .866;
+        opacity = .949;
     } else {
         base = search(p,aa);
     }
@@ -95,10 +88,9 @@ void fragment() {
     float dots = thread(length(led),.011,aa) + thread(length(vec2(p.x,p.y-.626)),.011,aa);
     float flare = glow*.45 + rim + dots;
     float sweep = (1.-spread)*exp(-abs(p.x+1.-2.*spread)*9.);
-    float glass = live ? .5 : 1.;
-    vec2 aim = gesture.xy;
-    if (FRONT_FACING) aim.x = -aim.x;
-    float contact = touch(p-aim,gesture.z,aa) + touch(p-vec2(-aim.x,aim.y),gesture.w,aa);
+    float glass = live ? .245 : 1.;
+    // A slight change in the rim follows the hands without covering the page.
+    flare *= 1.+.19*gesture.z+.13*gesture.w;
     vec2 lattice = abs(fract(p*8.)-.5);
     float grid = thread(min(lattice.x,lattice.y),.008,aa*8.)*(1.-smoothstep(.008,.025,aa));
     float trace = smoothstep(.54,.568,p.y)*(1.-smoothstep(.564,.778,p.y));
@@ -107,6 +99,6 @@ void fragment() {
     // Write depth only for the glass so camera bokeh stays behind the page.
     if (inside+flare+fan<.007) discard;
     ALBEDO = base*(.942+.058*bands)+beam*(energy+flare+sweep+fan)
-        +vec3(.52,1.42,1.71)*contact+vec3(.84,.27,.97)*burst*(.11+rim);
-    ALPHA = clamp(inside*(opacity-.21*burst)+flare+fan+contact,0.,1.)*smoothstep(.0,.33,spread);
+        +vec3(.84,.27,.97)*burst*(.11+rim);
+    ALPHA = clamp(inside*(opacity-.21*burst)+flare+fan,0.,1.)*smoothstep(.0,.33,spread);
 }
