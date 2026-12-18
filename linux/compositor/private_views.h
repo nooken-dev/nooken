@@ -34,19 +34,22 @@
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_viewporter.h>
 #include <wlr/types/wlr_xdg_decoration_v1.h>
+#include <wlr/types/wlr_xdg_dialog_v1.h>
 #include <wlr/types/wlr_server_decoration.h>
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/box.h>
 #include <wlr/version.h>
 #include <xkbcommon/xkbcommon.h>
 
-#if WLR_VERSION_MAJOR != 0 || WLR_VERSION_MINOR != 17
-#error "This backend requires wlroots 0.17.x development headers"
+#if WLR_VERSION_MAJOR != 0 || WLR_VERSION_MINOR != 20
+#error "This backend requires wlroots 0.20.x development headers"
 #endif
 
 struct window {
     struct server *server;
     struct wlr_xdg_toplevel *toplevel;
+    struct wlr_xdg_toplevel_decoration_v1 *decoration;
+    struct wl_listener decoration_destroy, decoration_request;
     struct wlr_surface *surface;
 #if PB_HAVE_X11
     struct wlr_xwayland_surface *xsurface;
@@ -92,7 +95,7 @@ struct server {
     pixman_box32_t damage;
     uint64_t last_frame_ns, next_frame_ns;
     uint64_t typing_until_ns, typing_serial, last_wait_ns;
-    struct wl_listener new_xdg, decorate, selection, frame, presented;
+    struct wl_listener new_xdg, new_popup, decorate, selection, frame, presented;
     struct wl_list windows;
     struct window *main, *top;
     int width, height;
@@ -104,9 +107,8 @@ struct server {
 };
 
 
-bool view_dialog_protocol(struct wl_display *display);
-bool view_is_modal(struct wlr_xdg_toplevel *toplevel, bool fallback);
 bool view_start_output(struct server *view);
+void view_stop_output(struct server *view);
 void view_release_frame(struct server *view);
 struct server *view_assign(struct window *win, bool popup);
 void view_collect(struct server *root, bool all);

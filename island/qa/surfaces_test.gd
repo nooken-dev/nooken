@@ -113,7 +113,12 @@ func run_desks():
     check(await title_has(browser,"tab ·",3.),"Local link opens a second tab")
     await shot("tabs")
     var original = space.views[browser]
-    await drive(original.point_for(Vector2(135,24)),original.point_for(Vector2(508,327)),25,"drag-preview")
+    # Chrome can consume the first press to activate a background tab while
+    # the strip is animating. Confirm the intended tab before tearing it off.
+    var tab: Vector2 = original.point_for(Vector2(135,20))
+    await hit(tab)
+    check(await title_has(browser,"Island ·",3.),"Select the original tab before detaching it")
+    await drive(tab,original.point_for(Vector2(508,327)),25,"drag-preview")
     var tear := await new_slot([browser],"chrome","Dragging a real tab creates an independent window")
     if tear < 0: return
     check(not is_instance_valid(feeds.cursor._drag) or not feeds.cursor._drag.visible,"Preview disappears on drop")

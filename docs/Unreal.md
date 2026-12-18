@@ -6,7 +6,7 @@ Use [UnrealWayland.cmd](../UnrealWayland.cmd) to run the Linux game and its desk
 
 The Unreal clients use the same [wlroots compositor](../linux/compositor/README.md), [app registry](../linux/bridge/src/desktop/registry.rs) and [session profiles](../linux/bridge/src/session.rs) as the Linux Godot game. Each launched app gets a private display. The game receives the app's submitted buffers, dispatches input to its Wayland seat and handles new top-level windows. Save documents before quitting. Exiting the game disconnects the session.
 
-Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.17, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. On WSLg, install the dependencies listed in [build-dzn.sh](../linux/build-dzn.sh) and `wayland-utils` for display refresh detection.
+Prepare the PuffinBay distribution using the [Linux prerequisites](Linux.md#build-on-linux), including the installed apps, a populated Cargo cache, wlroots 0.20.3, rsync and the Linux Godot executable for asset import. The configured account is `puffin`. On WSLg, install the dependencies listed in [build-dzn.sh](../linux/build-dzn.sh) and `wayland-utils` for display refresh detection.
 
 Extract Epic's `Linux_Unreal_Engine_5.9.0.zip` into `~/.local/opt/UnrealEngine-5.9.0` in WSL, or set `UE_5_9_ROOT` in the Linux shell. Fab and Bridge are optional. The directory must contain `Engine/Binaries/Linux/UnrealEditor`. The following commands import assets with Linux Godot, build the Rust shared library, compile the Unreal module inside WSL and run the game. The Linux renderer receives buffers directly from wlroots in the same process.
 

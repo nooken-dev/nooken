@@ -52,6 +52,10 @@ Right-click a shortcut in either right-hand corner or choose **Settings → Edit
 
 On a Linux integrated GPU, try **Settings → Light** for smoother movement or **Balanced** for more detail. Both keep the desktop and pointer at the window's full resolution. High and Ultra render the entire island at native resolution. See [4K performance on Intel graphics](LinuxPerformance.md#4k-on-integrated-intel-graphics).
 
+Choose **Settings → Mouse pointer → Glove** to use a white glove that points at buttons and grips objects during a drag. Choose **System** to restore the default. Text fields, resize handles and apps with their own cursor images retain their usual feedback.
+
+Click the ground to walk to a destination, or hold and drag to draw up to ten metres of trail. When the trail is full, Kitt finishes the walk at the marker. Release and press again to start another trail.
+
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Open the layout menu beside the island icon, choose **Dwindle**, then choose **+ → Mousepad** to split the focused pane. Set the default for desks in **Settings → Window layout**. Desks with a saved choice keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
@@ -146,11 +150,13 @@ The picker requires Nautilus 47 or newer. Ubuntu 24.04 users can run `bash linux
 
 Build and run the game as your regular Linux user. In a terminal, run `sudo apt update` before installing the dependencies below. When prompted, enter your Linux account password. If your WSL user has no sudo access, a distribution owner can use `wsl.exe -d PuffinBay -u root --cd /root` from PowerShell to administer packages, then `exit` to return to their regular account.
 
-Use an x86-64 Linux Wayland session with wlroots **0.17.x**, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The compositor uses the unstable wlroots C API. Check the series before building on a rolling distribution. The packages below are for Ubuntu 24.04.
+Use an x86-64 Linux Wayland session, Rust 1.94 or newer, and the Godot 4.8 Linux standard binary on PATH or at `~/.local/bin/godot`. The [compositor](../linux/compositor/README.md#build) uses wlroots **0.20.3** or a newer patch in the 0.20 series. On Ubuntu 24.04 the first build fetches and compiles the pinned dependencies into your user cache. Later launches reuse them. The system compositor and its packages stay unchanged.
 
 ```sh
-sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libwayland-bin \
-  wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libmpv2 libpulse0 pulseaudio-utils \
+sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
+  libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev xkb-data \
+  libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev \
+  libmpv2 libpulse0 pulseaudio-utils \
   libasound2t64 libdecor-0-plugin-1-cairo libwayland-egl1 libegl1 libgl1-mesa-dri \
   libgl1 mesa-vulkan-drivers vulkan-tools wayland-utils galculator gtk-3-examples \
   mousepad evince xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \

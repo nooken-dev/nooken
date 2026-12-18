@@ -143,6 +143,9 @@ def main():
     os.environ["XKB_DEFAULT_LAYOUT"] = "us"
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "build/libpuffin_wayland.so"
     lib = bind(path)
+    version = lib.pb_wlroots_version()
+    assert version >> 8 == 20 and version & 255 >= 3, f"unexpected wlroots {version:#x}"
+    print(f"Loaded wlroots 0.20.{version & 255}")
     displays, children = [], []
 
     def size(server):
@@ -212,18 +215,22 @@ def main():
             print("GTK surfaces", size(a), size(b))
             assert cursor(lib, a)[1] == cursor(lib, b)[1] == 1
             # Hover without activating. GTK 3 submits an image surface for
-            # its text caret. No click or key is allowed on this seat yet.
+            # its text caret or requests the named text shape on newer GTK.
+            # No click or key is allowed on this seat yet.
             lib.pb_hover(b, 150, 150)
             # Wait for the GTK widget to replace the window's initial arrow.
             settle = time.monotonic() + .08
-            wait(lambda _: time.monotonic() >= settle and cursor(lib, b)[1] == 0,
+            wait(lambda _: time.monotonic() >= settle and cursor(lib, b)[1] in (0, 9),
                  "native GTK caret")
-            serial, _, text = cursor(lib, b)
+            serial, caret, text = cursor(lib, b)
             assert cursor(lib, b, serial) is None and cursor(lib, a)[1] == 1
             lib.pb_hover(b, 150, 50)
             lib.pb_button(b, 272, 1)
             lib.pb_button(b, 272, 0)
-            wait(lambda _: cursor(lib, b)[2] != text, "native GTK arrow")
+            def arrow(_):
+                _, shape, image = cursor(lib, b)
+                return shape in (0, 1) and (shape, image) != (caret, text)
+            wait(arrow, "native GTK arrow")
             assert lib.pb_title(b) == b"Ready"
             lib.pb_pointer_leave(b)
             assert cursor(lib, b)[1] == 1

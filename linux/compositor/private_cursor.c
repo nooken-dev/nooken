@@ -15,9 +15,9 @@
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor_shape_v1.h>
 #include <wlr/types/wlr_data_device.h>
-#include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_seat.h>
 #include <wlr/util/box.h>
+#include <wlr/util/transform.h>
 
 #define ARROW WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT
 #define EDGE 128
@@ -85,7 +85,7 @@ static void target_unmapped(struct wl_listener *listener, void *data) {
 static void pointer_focus(struct wl_listener *listener, void *data) {
     struct private_cursor *c = wl_container_of(listener, c, focus);
     struct wlr_seat_pointer_focus_change_event *event = data;
-    // wlroots 0.17 sends pointer.enter immediately before this signal.
+    // wlr_seat_pointer_enter sends wl_pointer.enter before focus_change.
     c->enter_serial = wl_display_get_serial(c->seat->display);
     disconnect(&c->unmap);
     if (event->new_surface)
@@ -126,6 +126,7 @@ static void set_shape(struct wl_listener *listener, void *data) {
 }
 
 struct private_cursor *private_cursor_create(struct wlr_seat *seat) {
+    // The bridge understands the 34 shapes in version 1.
     struct wlr_cursor_shape_manager_v1 *manager =
         wlr_cursor_shape_manager_v1_create(seat->display, 1);
     if (!manager) return NULL;
