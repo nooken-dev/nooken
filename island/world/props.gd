@@ -114,6 +114,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
             for i in mini(slots.size(),6 if o.kind=="shelf" else 3):
                 var stored:Dictionary=slots[i]
                 var prop:=make(stored.kind,int(stored.style))
+                prop.set_meta(&"stored_id",stored.id)
                 if stored.kind in ["photo","keyboard","keypad","model","pdf"]:update_model(db,prop,stored)
                 var dims:Array=db.catalog[stored.kind].size
                 var factor:=minf(1.,minf(.37/dims[0],minf(.50/dims[2],.365/dims[1])))

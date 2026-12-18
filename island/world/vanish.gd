@@ -6,6 +6,7 @@ const WISPS := preload("res://world/vanish_wisps.gdshader")
 const MAX_WISPS := 28
 const SECONDS := 1.24
 var _live := {}
+var falling := {}
 var _threads: ArrayMesh
 
 func _ready():
@@ -137,23 +138,116 @@ func take(id: String, prop: Node3D, data: Dictionary, lens: Camera3D) -> bool:
         sparks.set_shader_parameter("seed_angle",fposmod(float(id.hash()),TAU))
     # The pulse ripples from the camera across a large selection.
     var delay := clampf((lens.global_position.distance_to(center)-3.)*.027,0.,.47)
-    _live[id] = {"pivot":pivot,"prop":prop,"center":center,"rest":prop.transform,
+    _live[id] = {"pivot":pivot,"prop":prop,"center":center,"rest":prop.transform,"size":size,
         "rise":rise,"edge":edge,"sparks":sparks,"time":-delay}
     set_process(true)
     return true
 
+# Move the live prop, never a second copy. Its persisted position and hit
+# box are already on the ground in case the scene closes during the flight.
+class Fall:
+    const GRAVITY := 13.
+    var prop: Node3D
+    var shade: Node3D
+    var rest: Transform3D
+    var start: Transform3D
+    var from_slot: bool
+    var time: float
+    var duration: float
+    var tilt: Vector3
+
+    func launch(node: Node3D, source: Dictionary, mount: Variant, i: int):
+        prop = node
+        shade = prop.get_node_or_null("Shade")
+        if shade: shade.hide()
+        rest = prop.transform
+        from_slot = mount == null
+        var phase := float(i)*2.39996
+        if from_slot:
+            prop.hide()
+            var size: Vector3 = source.size
+            var offset := Vector3(sin(phase)*size.x*.32,cos(phase)*size.y*.22,size.z*.24)
+            start = Transform3D(rest.basis, source.center + rest.basis*offset)
+        elif mount is Node3D:
+            # Trade the shelf miniature for the real prop at exactly the same
+            # pose and scale. The miniature must not leave with the furniture.
+            start = mount.global_transform
+            mount.hide()
+            prop.transform = start
+        else:
+            start = mount
+            start.origin.y += .011
+            prop.transform = start
+        # Release in overlapping waves, even for a full drawer or drive.
+        time = source.time - (.31 if from_slot else .18) - .037*(i%8)
+        var lift := 1.7 + .55*sin(phase)
+        var height := maxf(.01,start.origin.y-rest.origin.y)
+        duration = (lift+sqrt(lift*lift+2.*GRAVITY*height))/GRAVITY
+        tilt = Vector3(.42*cos(phase),.63*sin(phase+.6),.48*sin(phase))
+
+    func advance(dt: float) -> bool:
+        time += dt
+        if time < 0.: return false
+        prop.show()
+        if time < duration:
+            var t := time/duration
+            var pose := start.interpolate_with(rest,t)
+            pose.origin.y += .5*GRAVITY*time*(duration-time)
+            pose.basis = pose.basis * Basis.from_euler(tilt*sin(PI*t))
+            if from_slot: pose.basis = pose.basis.scaled(Vector3.ONE*lerpf(.22,1.,smoothstep(0.,.32,t)))
+            prop.transform = pose
+            return false
+        # Two short rebounds, losing height and spin on each impact.
+        var after := time-duration
+        if after >= .29: return true
+        var t := after/.19 if after < .19 else (after-.19)/.10
+        var bounce := 4.*t*(1.-t)*(1. if after < .19 else .23)
+        var pose := rest
+        pose.origin.y += .074*bounce
+        pose.basis = rest.basis * Basis.from_euler(-tilt*.19*bounce)
+        prop.transform = pose
+        if shade: shade.visible = bounce < .28
+        return false
+
+    func finish():
+        if not is_instance_valid(prop): return
+        prop.transform = rest
+        prop.show()
+        if shade: shade.show()
+
+func release_items(groups: Dictionary, nodes: Dictionary):
+    for source in groups:
+        if not _live.has(source): continue
+        var miniatures := {}
+        for child in _live[source].prop.get_children():
+            if child.has_meta(&"stored_id"): miniatures[child.get_meta(&"stored_id")] = child
+        var i := 0
+        for id in groups[source]:
+            if not nodes.has(id): continue
+            var fall := Fall.new()
+            fall.launch(nodes[id],_live[source],miniatures.get(id,groups[source][id]),i)
+            falling[id] = fall
+            i += 1
+
 func cancel(id: String):
-    if not _live.has(id): return
-    var pivot: Node3D = _live[id].pivot
-    pivot.hide()
-    pivot.queue_free()
-    _live.erase(id)
-    if not _live: set_process(false)
+    if not falling and not _live: return
+    if falling.has(id):
+        falling[id].finish()
+        falling.erase(id)
+    if _live.has(id):
+        var pivot: Node3D = _live[id].pivot
+        pivot.hide()
+        pivot.queue_free()
+        _live.erase(id)
+    if not _live and not falling: set_process(false)
 
 func clear():
     for id in _live.keys(): cancel(id)
+    for id in falling.keys(): cancel(id)
 
 func _process(dt: float):
+    for id in falling.keys():
+        if falling[id].advance(dt): cancel(id)
     for id in _live.keys():
         var v: Dictionary = _live[id]
         v.time += dt

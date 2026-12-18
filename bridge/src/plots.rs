@@ -3,7 +3,7 @@
 //! Final placement always passes the regular validation and revision check.
 use super::{ITEMS, Layout, Mat2, Obb, Vec2, outdoors};
 
-fn landing(b: Obb) -> Obb {
+pub(super) fn landing(b: Obb) -> Obb {
     Obb {
         center: b.center + b.axes.y_axis * (b.half.y + 0.74),
         half: Vec2::new(0.75, 0.67),

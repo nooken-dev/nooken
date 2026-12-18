@@ -380,11 +380,13 @@ func _history(back:bool)->bool:
     var stack:Array=db.undo_stack if back else db.redo_stack
     var i:int=db.history_index(back,db.area)
     if i<0 or not stack[i][3].get("direct",false):return false
+    var despawn:bool=stack[i][3].get("despawn",false)
     var error:String=db.undo(back,db.area)
     if error:app.toast(error,"help")
     else:
         db.remember()
         app.sound.cue("drop" if back else "pickup")
-        app.toast("Move undone   ·   Ctrl + Y to redo" if back else "Move restored","check")
+        if despawn:app.toast("Restored   ·   Ctrl + Y to redo" if back else "Despawned","check")
+        else:app.toast("Move undone   ·   Ctrl + Y to redo" if back else "Move restored","check")
     return true
 

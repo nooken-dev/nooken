@@ -704,12 +704,15 @@ func _paint_line(cell:Vector2i):
     stage.ground.rebuild(db,cells)
     feedback.emit("%d tiles · Release to finish"%cells.size(),true)
 
-func commit(candidate:Dictionary)->bool:
-    var issue:String=db.change(candidate,true)
+func commit(candidate:Dictionary,context:Dictionary={})->bool:
+    var issue:String=db.change(candidate,true,false,false,context)
     if issue:
         app.toast(issue,"help")
         app.sound.cue("error")
         return false
+    if context.get("despawn",false):
+        app.sound.cue("pickup")
+        return true
     match kind:
         "fir","bush","cherry_tree","pear_tree","flowers","meadow","sunflowers","rose_arch","tulips","hedge","plant","floor_plant","hanging_vines":
             app.sound.cue("plant")
@@ -900,27 +903,44 @@ func store_selected():
 
 func erase_selected():
     if only_place or not selected:return
+    if _remove(selected,false):_finish_removal()
+
+func despawn(id:String):
+    # The approach can finish several seconds after the menu closed.
+    var item:Dictionary=db.objects.get(id,{})
+    if not item or item.holder or db.objects.get(item.on,item).area!=db.area or db.file_or_link(item):return
+    var title:String=db.title(id)
+    if _remove([id],true):
+        app.close_all()
+        db.remember()
+        app.toast("Despawned "+title+"   ·   Ctrl + Z to undo","check")
+
+func _remove(ids:Array,direct:bool)->bool:
     var flooring:={}
-    for id in selected:
-        if db.spec(id).get("file",false) or db.inside(id):
-            app.toast("Put files and full containers in your pockets.","bag")
-            return
+    var tables:=[]
+    for id in ids:
+        if not db.objects.has(id):return false
+        var spec:Dictionary=db.spec(id)
+        if spec.get("file",false):
+            app.toast("Put files in your pockets or archive them.","bag")
+            return false
+        # Keep Build's existing pack-to-pockets behaviour for plain desks.
+        # The object menu removes only the selected piece, never its children.
+        if not direct and spec.get("surface",false) and not spec.get("capacity",0) and not spec.has("shelves"):
+            tables.append(id)
         if db.spec(id).get("room",false):
             for o in db.objects.values():
                 if o.area==id:
                     app.toast("Empty this room before removing the house.","home")
-                    return
+                    return false
             # The floor belongs to the room. Undo must restore both together.
             for key:String in db.tiles:
                 if key.begins_with(id+":"):flooring[key]=null
-    var accessories:=_pack(selected,false)
-    for item in accessories:
-        if db.spec(item.id).get("wall",false):
-            app.toast("Take the decorations off the wall first.","move")
-            return
-    if commit({"remove":selected.duplicate(),"put":accessories,"tiles":flooring}):
-        if accessories:app.toast("Moved tabletop items to your pockets.","bag")
-        _finish_removal()
+    var accessories:=_pack(tables,false) if tables else []
+    var edit:={"remove":ids.duplicate(),"put":accessories,"tiles":flooring,"spill":true}
+    if not commit(edit,{"direct":true,"despawn":true} if direct else {}):return false
+    if accessories:app.toast("Moved tabletop items to your pockets.","bag")
+    return true
 
 func make_group(group:bool):
     if group and selected.size()<2:
