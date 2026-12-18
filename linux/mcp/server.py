@@ -60,11 +60,12 @@ TOOLS = [
          {"status": {"type": "string", "enum": ["ready", "needs_input", "failed"]},
           "screen": {"type": "integer", "minimum": 1, "maximum": 10}}, ["status"]),
     tool("puffin_move_screen", "Move one visible, unfocused monitor in this session. Read puffin_scene "
-         "first. Keep its center in view. Omitted angles and scale are preserved.",
+         "first. Keep its center in view and face the camera. Tilt up or down by at most 20 degrees. "
+         "Positive pitch faces down. Omitted angles and scale are preserved.",
          {"screen": {"type": "integer", "minimum": 1, "maximum": 10},
           "x": X, "z": Z, "y": {"type": "number", "minimum": 0, "maximum": 15},
-          "yaw": ANGLE, "pitch": {"type": "number", "minimum": -90, "maximum": 90},
-          "roll": ANGLE, "scale": {"type": "number", "minimum": .18, "maximum": 4}},
+          "yaw": ANGLE, "pitch": {"type": "number", "minimum": -20, "maximum": 20},
+          "roll": {"type": "number", "minimum": 0, "maximum": 0}, "scale": {"type": "number", "minimum": .18, "maximum": 4}},
          ["screen", "x", "y", "z"]),
     tool("puffin_place_decor", "Add one saved decoration in the current area. Requires "
          "a free spot. Use Ctrl+Z in the world to undo.",

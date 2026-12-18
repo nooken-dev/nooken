@@ -2,6 +2,7 @@ extends RefCounted
 ## Only intentional moves are remembered. A compositor slot, application
 ## token or screen index can be recycled by a completely different project.
 const Apps = preload("res://desktop/linux_apps.gd")
+const Surface = preload("res://desktop/monitor_surface.gd")
 var space
 var db
 
@@ -46,7 +47,9 @@ func bind(id: int) -> void:
     var scale := axes.get_scale()
     if scale[scale.min_axis_index()] < .17 or scale[scale.max_axis_index()] > 4.01: return
     screen.area = area
-    screen.global_transform = Transform3D(axes,origin)
+    # Level previously banked screens without rearranging the desk.
+    var upright := Basis.from_euler(Surface.upright_angles(axes))
+    screen.global_transform = Transform3D(upright * Basis.from_scale(scale),origin)
     screen.placed = true
     var frame = place.get("frame")
     if _numbers(frame,2) and frame[0] > 0. and frame[0] <= 3.21 and frame[1] > 0. and frame[1] <= 1.81:

@@ -529,7 +529,7 @@ func ray_at(point: Vector2) -> Dictionary:
     for screen: Surface in screens.values():
         if not screen.visible or screen.area != app.db.area:
             continue
-        var hit := screen.ray(origin, direction, false, mode == Mode.EDIT)
+        var hit := screen.ray(origin, direction, false, mode in [Mode.WALK, Mode.EDIT])
         if not hit or hit.distance < camera.near or hit.distance >= camera.far: continue
         if not best or (screen.foreground and not front) or (screen.foreground == front and hit.distance < distance):
             best = hit
@@ -597,7 +597,7 @@ func _handle(event: InputEvent) -> bool:
         if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E and not event.ctrl_pressed and not event.alt_pressed:
             var hit := ray_at(get_viewport().get_mouse_position())
             if hit:
-                focus_screen(hit.id, not event.shift_pressed)
+                focus_screen(hit.id, not event.shift_pressed or hit.get("case",false))
                 return true
         elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
             return spatial.handle(event, ray_at(event.position))

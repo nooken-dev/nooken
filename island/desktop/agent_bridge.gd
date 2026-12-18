@@ -3,6 +3,7 @@ extends Node
 ## operation here as well as in the stdio adapter. No native app data leaves.
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
 const World := preload("res://desktop/agent_world.gd")
+const Surface := preload("res://desktop/monitor_surface.gd")
 const EXTENSIONS := [
     preload("res://desktop/agent_game.gd"),
     World,
@@ -46,9 +47,10 @@ func _integer(value, low: int, high: int) -> bool:
 
 func _pose(screen) -> Dictionary:
     var pose: Transform3D = screen.global_transform
-    var euler := pose.basis.orthonormalized().get_euler()
+    var euler := Surface.upright_angles(pose.basis)
     return {"screen":screen.id+1,"x":pose.origin.x,"y":pose.origin.y,"z":pose.origin.z,
-        "yaw":rad_to_deg(euler.y),"pitch":rad_to_deg(euler.x),"roll":rad_to_deg(euler.z),
+        "yaw":clampf(rad_to_deg(euler.y),-180.,180.),
+        "pitch":clampf(rad_to_deg(euler.x),-Surface.MAX_TILT_DEGREES,Surface.MAX_TILT_DEGREES),"roll":0.,
         "scale":pose.basis.x.length()}
 
 func _scene() -> Dictionary:
@@ -175,9 +177,11 @@ func _move(args: Dictionary) -> Dictionary:
         return {"error":"Choose a visible, unfocused screen in the current area."}
     var pose := _pose(screen)
     pose.merge(args,true)
-    if not _number(pose.scale,.18,4.) or not _number(pose.pitch,-90.,90.) or not _number(pose.yaw,-180.,180.) or not _number(pose.roll,-180.,180.):
+    if not _number(pose.roll,0.,0.) or not _number(pose.pitch,-Surface.MAX_TILT_DEGREES,Surface.MAX_TILT_DEGREES):
+        return {"error":"Keep roll at zero and tilt within %d degrees of upright." % int(Surface.MAX_TILT_DEGREES)}
+    if not _number(pose.scale,.18,4.) or not _number(pose.yaw,-180.,180.):
         return {"error":"Scale or angle out of range."}
-    var basis := Basis.from_euler(Vector3(pose.pitch,pose.yaw,pose.roll) * PI / 180.).scaled(Vector3.ONE * pose.scale)
+    var basis := Basis.from_euler(Vector3(pose.pitch,pose.yaw,0.) * PI / 180.).scaled(Vector3.ONE * pose.scale)
     var center := Vector3(pose.x,pose.y,pose.z)
     var ext: Vector2 = screen.aperture * .5 + Vector2.ONE * screen.RIM
     var floor_y: float = game.stage.altitude(Vector2(center.x,center.z))

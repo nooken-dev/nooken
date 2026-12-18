@@ -2,8 +2,11 @@ extends CanvasLayer
 ## Walking-view gestures never send a native click. A tap opens the app,
 ## a drag changes its world pose, and both paths own the original release.
 const U = preload("res://ui/paint.gd")
+const Surface = preload("res://desktop/monitor_surface.gd")
 const SLOP := 5.
 const HANDLE := 12.
+const TURN_SPEED := deg_to_rad(.3)
+const TILT_SPEED := deg_to_rad(.125)
 const CORNERS := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
 const IDLE := Color("153e40f2")
 
@@ -18,8 +21,12 @@ var _grab := Vector3.ZERO
 var _pivot := Vector3.ZERO
 var _depth := 0.
 var _edge := Vector2.ZERO
+var _angles := Vector3.ZERO
+var _initial_yaw := 0.
+var _tilting := false
 
 var _tip: PanelContainer
+var _icon: TextureRect
 var _caption: Label
 var _grips: Control
 var _points := PackedVector2Array()
@@ -33,7 +40,7 @@ func setup(controller) -> void:
     _tip = U.sheet(self, IDLE, 16, 13, 6, 3)
     _tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var row := U.row(_tip, 8)
-    U.glyph(row, "move", 19., U.SUN)
+    _icon = U.glyph(row, "move", 19., U.SUN)
     _caption = U.txt(row, "", 15, U.WHITE, 850)
     hide()
 
@@ -87,16 +94,17 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
         var id := _id
         var tap := not _drag
         var pick := _button == MOUSE_BUTTON_RIGHT
+        var changed: bool = not desk.screens[id].global_transform.is_equal_approx(_pose)
         _release()
         desk.selected = id
         if desk.mode == desk.Mode.EDIT:
             # Arrange owns its transaction until Done. Tapping a panel
             # selects it without sending a click or changing modes.
-            if not tap:
+            if not tap and changed:
                 desk.screens[id].placed = true
                 if _edge != Vector2.ZERO: desk.layout.fit_if_clipped(desk.screens[id])
             return true
-        if not tap:
+        if not tap and changed:
             desk.screens[id].placed = true
             if desk.workspace: desk.workspace.places.save_screen(id)
         if tap:
@@ -117,7 +125,11 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
     _grab = camera.project_ray_origin(_start) + camera.project_ray_normal(_start) * float(hit.distance)
     _depth = -camera.to_local(_grab).z
     _edge = Vector2.ZERO
-    if _button == MOUSE_BUTTON_LEFT:
+    if _button == MOUSE_BUTTON_RIGHT:
+        _angles = Surface.upright_angles(_pose.basis)
+        _initial_yaw = _angles.y
+        _tilting = event.shift_pressed
+    else:
         _edge = _edge_at(_project(camera, screen), _start)
         # The fixed point is on the opposite corner, or directly across
         # the opposite edge at the same height/width as the mouse press.
@@ -127,7 +139,18 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
         if _edge.y: anchor.y = -extent.y * _edge.y
         _pivot = _pose * anchor
 
+func turn_label() -> String:
+    if not _drag or _button != MOUSE_BUTTON_RIGHT: return ""
+    if _tilting:
+        var degrees := roundi(rad_to_deg(_angles.x))
+        if not degrees: return "Level   0°"
+        return "Tilt   %d° %s" % [absi(degrees), "down" if degrees > 0 else "up"]
+    var degrees := roundi(rad_to_deg(_angles.y - _initial_yaw))
+    if not degrees: return "Turn   0°"
+    return "Turn   %d° %s" % [absi(degrees), "right" if degrees > 0 else "left"]
+
 func _motion(event: InputEventMouse) -> void:
+    var previous := _last if _drag else _start
     _last = event.position
     if not _drag and event.position.distance_to(_start) < SLOP:
         return
@@ -138,13 +161,16 @@ func _motion(event: InputEventMouse) -> void:
     var pose := _pose
     var words := ""
     if _button == MOUSE_BUTTON_RIGHT:
-        var motion := at - _start
-        var axes := camera.global_basis.orthonormalized()
-        if event.shift_pressed:
-            pose.basis = Basis((camera.global_position - pose.origin).normalized(), -.008 * motion.x) * _pose.basis
+        # Accumulate just the active axis. Changing Shift mid-drag must
+        # never replay the distance already travelled on the other axis.
+        var motion := event.position - previous
+        if event is InputEventMouseMotion or previous == _start: _tilting = event.shift_pressed
+        if _tilting:
+            _angles.x = clampf(_angles.x + motion.y * TILT_SPEED, -Surface.MAX_TILT, Surface.MAX_TILT)
         else:
-            pose.basis = Basis(axes.y, .008 * motion.x) * Basis(axes.x, .008 * motion.y) * _pose.basis
-        words = "Shift to roll    ·    Esc to cancel"
+            _angles.y += motion.x * TURN_SPEED
+        pose.basis = Basis.from_euler(_angles) * Basis.from_scale(_pose.basis.get_scale())
+        words = turn_label() + ("    ·    Release Shift to turn" if _tilting else "    ·    Shift to tilt") + "    ·    Esc to cancel"
     elif _edge != Vector2.ZERO:
         var plane := Plane(_pose.basis.z.normalized(), _pose.origin)
         var target = plane.intersects_ray(camera.project_ray_origin(at), camera.project_ray_normal(at))
@@ -182,19 +208,18 @@ func nudge(id: int, direction: Vector2) -> void:
 
 
 func _place(screen: Node3D, camera: Camera3D, pose: Transform3D) -> void:
-    # Do not let a screen disappear through the island floor or turn
-    # completely edge-on and become impossible to grab again.
+    # The case remains grabbable through a full turn. Only the floor
+    # and the camera's near plane constrain the physical frame.
     var extent := _extent(screen)
     var floor_height := .025
     var stage = desk.app.stage
     if stage.has_method("altitude"):
         floor_height += stage.altitude(Vector2(pose.origin.x, pose.origin.z))
     pose.origin.y = maxf(pose.origin.y, floor_height + absf(pose.basis.x.y) * extent.x + absf(pose.basis.y.y) * extent.y)
-    var to_eye := (camera.global_position - pose.origin).normalized()
     var depth := -camera.to_local(pose.origin).z
     var span := (camera.global_basis.inverse() * pose.basis)
     var nearest := depth - absf(span.x.z) * extent.x - absf(span.y.z) * extent.y
-    if nearest > maxf(.25, camera.near) and pose.basis.z.normalized().dot(to_eye) > .08:
+    if nearest > maxf(.25, camera.near):
         screen.global_transform = pose
 
 func _extent(screen) -> Vector2:
@@ -252,7 +277,7 @@ func hover(hit: Dictionary, point: Vector2) -> void:
     var screen: Node3D = desk.screens[hit.id]
     var points := _project(get_viewport().get_camera_3d(), screen)
     var edge := _edge_at(points, point)
-    var words := "Click to open    ·    Drag to move    ·    Right drag to turn"
+    var words := "Click to open    ·    Drag to move    ·    Right-drag to turn    ·    Shift to tilt"
     if edge != Vector2.ZERO:
         words = "Drag to resize"
     _display(points, edge, words)
@@ -266,6 +291,8 @@ func _display(points: PackedVector2Array, edge: Vector2, words: String) -> void:
         _hot = edge
         _grips.queue_redraw()
     if _caption.text != words:
+        var turning := _button == MOUSE_BUTTON_RIGHT and _drag
+        _icon.texture = U.Ink.line(("tilt_axis" if _tilting else "turn_axis") if turning else "move",U.SUN)
         _caption.text = words
         _tip.reset_size()
     var box := Rect2(points[0], Vector2.ZERO)
