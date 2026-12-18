@@ -113,6 +113,8 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
             "\n",
             include_str!("screencast.py"),
             "\n",
+            include_str!("chrome_tabs.py"),
+            "\n",
             include_str!("app_portal.py")
         ),
     ])
@@ -530,10 +532,17 @@ impl Desktop {
                 Ok(None) => continue,
                 Err(_) => {
                     *pipe = None;
+                    #[cfg(feature = "godot")]
+                    app.audio.update(&Value::Null);
                     continue;
                 }
                 Ok(Some(v)) => v,
             };
+            #[cfg(feature = "godot")]
+            if let Some(player) = value.get("player") {
+                app.audio.update(player);
+                continue;
+            }
             #[cfg(feature = "godot")]
             if let Some(address) = value["tray_bus"].as_str() {
                 crate::system::status_tray::app_bus(token, address);

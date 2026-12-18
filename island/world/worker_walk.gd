@@ -12,6 +12,7 @@ var name := ""
 var project := ""
 var chat := ""
 var token := ""
+var agent_kind := ""
 var job := 0
 var owner := ""
 var computer := ""
@@ -101,6 +102,21 @@ func review(visible: bool, dt: float) -> void:
     reading_time = reading_time+minf(.1,dt) if visible else .0
     if reading_time>=.45: reviewed = true
 
+func status() -> String:
+    return "browse" if action=="browse" else live
+
+# A controlled preview can start or stop between activity reports. Remember
+# the real task underneath it, including the file of an interrupted action.
+func set_browsing(enabled: bool) -> bool:
+    if (action=="browse")==enabled: return false
+    var step := {"action":"browse" if enabled else live,"file":filename,"source":source_id}
+    if _queued:
+        step.file = _queued[-1].file
+        step.source = _queued[-1].source
+        _queued.clear()
+    _play(step)
+    return true
+
 func push(next: String, needs_reply := false, file := "", item := "") -> void:
     if next!="question" and entry==Entry.LATER: entry = Entry.OUTSIDE
     if next!=live or next not in FINISHED:
@@ -108,7 +124,7 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
         reading_time = .0
         departure_delay = .0
     dismissed = false
-    if aside:
+    if aside or (action=="browse" and next!="question" and next not in FINISHED):
         live = next
         prompt = needs_reply
         filename = file
@@ -123,7 +139,7 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
         return
     prompt = needs_reply
     live = next
-    if next in FINISHED or next in ["question","web"] or action=="web" or action in ["","start","think","question","retry"] or action in FINISHED:
+    if next in FINISHED or next in ["question","web"] or action in ["","start","think","question","retry","web"] or action in FINISHED:
         _queued.clear()
         _play(step)
         return
@@ -135,6 +151,7 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
 func _play(step: Dictionary) -> void:
     var next: String = step.action
     if action==next and filename==step.file and source_id==step.source: return
+    if action=="browse" and next!="browse": props.hide_page()
     filename = step.file
     source_id = step.source
     _reading_delivery = next=="read" and action=="carry"
@@ -309,11 +326,13 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
             if not _safe(world,guest,p,1.16): continue
             if world._try_move(p,player-p,.16).distance_to(player)<.18 or world.sit: return p
         return Vector2.INF
-    if action=="web":
+    if action=="browse":
         # Keep the worker's heading if there is room. Turn the whole
         # workstation together when furniture or another visitor blocks it.
+        # If a nearby seat turned out to be unreachable, set up here instead
+        # of retrying the same blocked route for the entire browser session.
         var forward := Vector2.DOWN.rotated(-guest.actor.rotation.y)
-        for i in 20:
+        for i in (4 if _turn>0 else 20):
             var point := at if i<4 else at+Vector2.RIGHT.rotated(2.4*i)*(1.+.12*(i-4))
             if not _safe(world,guest,point,1.22): continue
             var offset := forward.rotated(WEB_TURNS[i%4])*FieldProps.SCREEN_AT.z
@@ -380,8 +399,8 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     guest.home = home if area==work_area else at
     pace = .0
     if world.editing or world.free_cam or (not seeking and (action in FINISHED or action=="question")): return
-    if props.unfolded and (action not in ["web","rest"] or not _reached): return
-    if not seeking and action in ["think","start","retry"]:
+    if props.unfolded and (action not in ["browse","rest"] or not _reached): return
+    if not seeking and action in ["think","start","retry","web"]:
         return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
     if seeking and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):
@@ -418,7 +437,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     guest.target = points[0]
     pace = clampf(at.distance_to(player)*1.33,2.85,5.8) if seeking else (2.34 if action in ["search","carry"] else 1.83)
     _blocked = _blocked+dt if guest.passing.speed<.13 else .0
-    if aside:
+    if aside or action=="browse":
         # Side-stepping in a crowd can show nonzero speed while the visitor
         # stays in the same patch. Pick a different seat in that case.
         if at.distance_to(_progress_at)>.42:

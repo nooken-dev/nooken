@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Called only in a private per-launch directory supplied by the Linux bridge.
+set -u
+launcher=$1
+shift
+ordinary_launch() {
+    unset PUFFIN_T3_PREVIEW_SOCKET
+    exec "$launcher" "$@"
+}
+
+# Keep custom launchers, other builds and unsupported filesystems untouched.
+version=0.1.17-nightly.20261215.6275
+release=30e3a667cc0477272d23aba0ed609a7eb6815f6e0d76d980566f7fa0912931ba
+wrapper=7af2517e4dab199610dee29a5e469fa6c14d3d545228f376a22a255fe58ea077
+resolved=$(readlink -f -- "$launcher") || ordinary_launch "$@"
+app=${resolved%/launch}
+work=${BASH_SOURCE[0]%/*}
+[[ $resolved == */.local/opt/puffin/t3-"$version"/launch &&
+   -f $app/.puffin-sha256 && $(<"$app/.puffin-sha256") == "$release" &&
+   $(sha256sum -- "$resolved") == "$wrapper "* &&
+   -f $app/resources/app.asar && -x $app/t3code &&
+   -f $work/t3_preview.cjs && -S ${PUFFIN_T3_PREVIEW_SOCKET:-} ]] || ordinary_launch "$@"
+
+# Electron resolves resources beside its executable. A hard link gives this
+# launch a separate entry point without copying or writing the executable.
+# Run the pinned launcher verbatim so its Wayland and sandbox settings apply.
+prepare() {
+    mkdir -m 700 -- "$work/resources" "$work/resources/app" &&
+        ln -- "$app/t3code" "$work/t3code" &&
+        cp -- "$resolved" "$work/launch" &&
+        ln -s -- "$app"/*.pak "$app"/*.bin "$app"/*.so* "$app"/{locales,chrome_crashpad_handler,icudtl.dat,vk_swiftshader_icd.json} "$work/" &&
+        ln -s -- "$app/resources" "$work/resources/original" &&
+        ln -s -- "$work/t3_preview.cjs" "$work/resources/app/index.cjs" &&
+        printf '{"name":"t3code","version":"%s","main":"index.cjs"}\n' "$version" > "$work/resources/app/package.json"
+}
+prepare || ordinary_launch "$@"
+exec "$work/launch" "$@"

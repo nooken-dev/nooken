@@ -13,9 +13,13 @@ const LABELS := {
 }
 
 static func label(activity: String) -> String:
+    # Only the island can see whether a live page is available. Keep this
+    # visual state out of the activities that an agent can report.
+    if activity=="browse": return "Browsing"
     return LABELS.get(activity,LABELS.think)[0]
 
 static func glyph(activity: String) -> String:
+    if activity=="browse": return LABELS.web[1]
     return LABELS.get(activity,LABELS.think)[1]
 
 # Older app-servers send a fixed status string. Never classify prompt text,

@@ -17,7 +17,7 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bridge/src/desktop/app_portal.py"
 SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
-                   for name in ("appearance.py", "screencast.py", "app_portal.py"))
+                   for name in ("appearance.py", "screencast.py", "chrome_tabs.py", "app_portal.py"))
 SHARE_HELPER = Path(os.environ.get("PUFFIN_SHARE_HELPER",
                                    SCRIPT.parents[3] / "compositor/build/puffin-share")).resolve()
 NAME = "org.freedesktop.portal.Desktop"
@@ -144,6 +144,57 @@ def screencast(scenario, conn, call, choose, wait, replies):
             assert wait("barrier") == (1, {})
 
 
+def playback(conn, foreign):
+    from gi.repository import Gio, GLib
+    root = "org.mpris.MediaPlayer2"
+    player = root + ".Player"
+    path = "/org/mpris/MediaPlayer2"
+    loop = GLib.MainLoop()
+    xml = Gio.DBusNodeInfo.new_for_xml(f"""<node>
+        <interface name="{root}">
+          <property name="CanRaise" type="b" access="read"/><method name="Raise"/>
+        </interface>
+        <interface name="{player}">
+          <property name="PlaybackStatus" type="s" access="read"/>
+          <property name="CanPlay" type="b" access="read"/>
+          <property name="CanPause" type="b" access="read"/>
+          <property name="CanControl" type="b" access="read"/>
+          <property name="Metadata" type="a{{sv}}" access="read"/>
+          <method name="Pause"/><method name="Play"/>
+        </interface>
+    </node>""")
+    status = "Playing"
+    actions = []
+
+    def prop(_bus, _sender, _path, _iface, name):
+        if name == "PlaybackStatus":
+            return GLib.Variant("s", status)
+        if name == "Metadata":
+            title = "Wrong session" if foreign else "Cove\n  radio" if status == "Playing" else "/private/clip"
+            return GLib.Variant("a{sv}", {"xesam:title": GLib.Variant("s", title),
+                                           "xesam:url": GLib.Variant("s", "https://private.invalid")})
+        return GLib.Variant("b", True)
+
+    def called(_bus, _sender, _path, _iface, method, _args, invocation):
+        nonlocal status
+        actions.append(method)
+        invocation.return_value(None)
+        status = {"Pause": "Paused", "Play": "Playing", "Raise": "Stopped"}[method]
+        changes = {k: prop(None, None, None, None, k) for k in ("PlaybackStatus", "Metadata")}
+        conn.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         GLib.Variant("(sa{sv}as)", (player, changes, [])))
+        if status == "Stopped":
+            GLib.timeout_add(100, loop.quit)
+
+    for interface in (root, player):
+        conn.register_object(path, xml.lookup_interface(interface), called, prop)
+    conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                   "RequestName", GLib.Variant("(su)", (root + ".Test", 4)), None, Gio.DBusCallFlags.NONE, 2000)
+    GLib.timeout_add(250 if foreign else 5000, loop.quit)
+    loop.run()
+    assert actions == ([] if foreign else ["Pause", "Play", "Raise"])
+
+
 def browser(scenario):
     from gi.repository import GLib, Gio
     assert sys.argv[3:] == ["--profile=example path", "about:blank"]
@@ -163,6 +214,12 @@ def browser(scenario):
     assert "NO_CHROME_XDG_PORTAL_FILE_DIALOG" not in os.environ
 
     conn = connect()
+    if scenario == "foreign_player":
+        return playback(conn, True)
+    if scenario == "playback":
+        assert subprocess.call([*sys.orig_argv[:3], __file__, "--browser", "foreign_player", *sys.argv[3:]],
+                               start_new_session=True) == 0
+        return playback(conn, False)
     flags = Gio.DBusCallFlags.NO_AUTO_START
 
     def call(interface, method, params, path=ROOT, bus=conn):
@@ -482,6 +539,25 @@ class AppPortal(unittest.TestCase):
 
     def test_other_session(self):
         self.start("identity")
+        self.finished()
+
+    def test_private_player_controls_and_metadata(self):
+        self.start("playback")
+        playing = self.read()["player"]
+        owner = playing["owner"]
+        self.assertEqual(playing, dict(owner=owner, playing=True, title="Cove radio", can_pause=True, can_raise=True))
+
+        def send(action, player=owner):
+            self.proc.stdin.write((json.dumps(dict(player=player, action=action)) + "\n").encode())
+
+        send("raise", ":1.999")
+        send("play")
+        send("pause")
+        self.assertEqual(self.read()["player"], dict(playing, playing=False, title=""))
+        send("play")
+        self.assertEqual(self.read()["player"], playing)
+        send("raise")
+        self.assertIsNone(self.read()["player"])
         self.finished()
 
     def test_screencast_unavailable(self):

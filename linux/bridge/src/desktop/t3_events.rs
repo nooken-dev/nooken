@@ -24,12 +24,13 @@ SELECT r.run_id, r.status,
        ) AS attention,
        (SELECT i.type FROM orchestration_v2_projection_turn_items i
          WHERE i.run_id=r.run_id AND i.status IN ('running','waiting')
-         ORDER BY i.ordinal DESC LIMIT 1) AS item
+         ORDER BY i.ordinal DESC LIMIT 1) AS item,
+       t.thread_id
 FROM orchestration_v2_projection_threads t
 CROSS JOIN orchestration_v2_projection_runs r ON r.thread_id=t.thread_id
 WHERE t.deleted_at IS NULL AND t.archived_at IS NULL
   AND r.status IN ('preparing','starting','running','waiting') AND r.completed_at IS NULL
-ORDER BY attention DESC, r.requested_at DESC LIMIT 1";
+ORDER BY attention DESC, r.requested_at DESC";
 
 fn activity(phase: &str, attention: bool, item: &str) -> &'static str {
     if attention {
@@ -55,6 +56,7 @@ struct Watch {
     db: Option<(u64, Connection)>,
     version: Option<i64>,
     run: Option<String>,
+    active_threads: Vec<String>,
 }
 
 impl Watch {
@@ -84,18 +86,31 @@ impl Watch {
         if self.version == Some(version) {
             return Some("");
         }
-        let current = db
-            .query_row(ACTIVE, [], |row| {
-                let run: String = row.get(0)?;
-                let phase: String = row.get(1)?;
-                let item: Option<String> = row.get(3)?;
-                Ok((
-                    run,
-                    activity(&phase, row.get(2)?, item.as_deref().unwrap_or_default()),
-                ))
-            })
-            .optional()
-            .ok()?;
+        // One worker represents the whole window. Keep the newest activity
+        // while allowing an older concurrent thread to drive its own preview.
+        let mut query = db.prepare(ACTIVE).ok()?;
+        let mut rows = query.query([]).ok()?;
+        let mut current = None;
+        self.active_threads.clear();
+        while let Some(row) = rows.next().ok()? {
+            let phase: String = row.get(1).ok()?;
+            let item: Option<String> = row.get(3).ok()?;
+            let action = activity(
+                &phase,
+                row.get(2).ok()?,
+                item.as_deref().unwrap_or_default(),
+            );
+            if current.is_none() || action == "question" {
+                current = Some((row.get::<_, String>(0).ok()?, action));
+            }
+            if action == "question" {
+                self.active_threads.clear();
+                break;
+            }
+            if matches!(phase.as_str(), "running" | "waiting") {
+                self.active_threads.push(row.get(4).ok()?);
+            }
+        }
         let result = if let Some((run, action)) = current {
             self.run = Some(run);
             action
@@ -127,6 +142,7 @@ impl Watch {
 struct Marker {
     activity: &'static str,
     serial: u64,
+    active_threads: Vec<String>,
 }
 
 pub(super) struct Events {
@@ -175,10 +191,17 @@ impl Events {
                             watch = Watch::default();
                             if active { "idle" } else { "" }
                         }
-                        None => "",
+                        None => {
+                            // Retain the worker through transient locks, but
+                            // require fresh confirmation before showing pixels.
+                            watch.version = None;
+                            output.lock().unwrap().active_threads.clear();
+                            ""
+                        }
                     };
                     if !action.is_empty() {
                         let mut item = output.lock().unwrap();
+                        item.active_threads = std::mem::take(&mut watch.active_threads);
                         if item.activity != action {
                             item.activity = action;
                             item.serial += 1;
@@ -203,6 +226,17 @@ impl Events {
         let item = self.marker.try_lock().ok()?;
         (item.serial > 0).then(|| json!({"activity":item.activity, "serial":item.serial}))
     }
+
+    // The desktop feed separately establishes that the agent controls the
+    // tab. Keep the matching T3 identifiers private to this launch.
+    #[cfg(any(feature = "godot", test))]
+    pub(super) fn active_thread(&self, thread_id: &str) -> bool {
+        !thread_id.is_empty()
+            && self
+                .marker
+                .try_lock()
+                .is_ok_and(|item| item.active_threads.iter().any(|active| active == thread_id))
+    }
 }
 
 impl Drop for Events {
@@ -217,6 +251,14 @@ impl Drop for Events {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn wait_for(condition: impl Fn() -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !condition() {
+            assert!(Instant::now() < deadline, "T3 observer did not update");
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
 
     // Only the metadata columns exist. Reading a title, prompt, payload,
     // provider response or tool output would break these fixtures.
@@ -264,6 +306,11 @@ mod tests {
             INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','dynamic_tool_call','pending');
         ").unwrap();
         assert_eq!(watch.read(&path), Some("edit"));
+        db.execute_batch("INSERT INTO orchestration_v2_projection_turn_items VALUES ('one','user_input_request','waiting',3)").unwrap();
+        assert_eq!(watch.read(&path), Some("question"));
+        assert!(watch.active_threads.is_empty());
+        db.execute_batch("UPDATE orchestration_v2_projection_turn_items SET status='completed' WHERE type='user_input_request'").unwrap();
+        assert_eq!(watch.read(&path), Some("edit"));
         db.execute_batch("INSERT INTO orchestration_v2_projection_runtime_requests VALUES ('a','new','permission','pending')").unwrap();
         assert_eq!(watch.read(&path), Some("question"));
         db.execute_batch(
@@ -280,6 +327,71 @@ mod tests {
     }
 
     #[test]
+    fn browser_control_must_match_a_live_thread_without_pending_attention() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("statev2.sqlite");
+        let db = profile(&path);
+        db.execute_batch(
+            "
+            INSERT INTO orchestration_v2_projection_runs VALUES
+                ('one','a','running',3,NULL), ('two','b','running',4,NULL);
+            INSERT INTO orchestration_v2_projection_turn_items VALUES
+                ('one','dynamic_tool','running',1), ('two','reasoning','running',2);
+        ",
+        )
+        .unwrap();
+        let events = Events::observe(path.clone()).unwrap();
+        wait_for(|| events.active_thread("a") && events.active_thread("b"));
+        for unrelated in ["", "A", "a ", "c", "one", "old"] {
+            assert!(!events.active_thread(unrelated));
+        }
+        assert_eq!(
+            events.summary(),
+            Some(json!({"activity":"think","serial":1}))
+        );
+
+        // A request in another thread within this window takes priority.
+        db.execute_batch(
+            "INSERT INTO orchestration_v2_projection_runtime_requests
+            VALUES ('a','new','permission','pending')",
+        )
+        .unwrap();
+        wait_for(|| events.summary() == Some(json!({"activity":"question","serial":2})));
+        assert!(!events.active_thread("a") && !events.active_thread("b"));
+        db.execute_batch(
+            "UPDATE orchestration_v2_projection_runtime_requests
+            SET status='resolved' WHERE node_id='new'",
+        )
+        .unwrap();
+        wait_for(|| events.active_thread("a") && events.active_thread("b"));
+
+        // Changes to membership alone do not generate another activity.
+        db.execute_batch(
+            "UPDATE orchestration_v2_projection_runs
+            SET status='completed',completed_at=5 WHERE run_id='one'",
+        )
+        .unwrap();
+        wait_for(|| !events.active_thread("a") && events.active_thread("b"));
+        assert_eq!(
+            events.summary(),
+            Some(json!({"activity":"think","serial":3}))
+        );
+
+        let hidden = tmp.path().join("unavailable.sqlite");
+        std::fs::rename(&path, &hidden).unwrap();
+        wait_for(|| !events.active_thread("b"));
+        std::fs::rename(hidden, &path).unwrap();
+        wait_for(|| events.active_thread("b"));
+        db.execute_batch(
+            "UPDATE orchestration_v2_projection_runs
+            SET status='interrupted' WHERE run_id='two'",
+        )
+        .unwrap();
+        wait_for(|| events.summary() == Some(json!({"activity":"idle","serial":4})));
+        assert!(!events.active_thread("b"));
+    }
+
+    #[test]
     fn scoped_window_ignores_personal_and_peer_activity() {
         let tmp = tempfile::tempdir().unwrap();
         let state = tmp.path().join("desk/state");
@@ -292,13 +404,14 @@ mod tests {
         ] {
             std::fs::create_dir_all(dir.join("userdata")).unwrap();
             let db = profile(&dir.join("userdata/statev2.sqlite"));
-            let category = if dir == state {
-                "command_execution"
+            let (thread_id, category) = if dir == state {
+                ("a", "command_execution")
             } else {
-                "web_search"
+                ("b", "web_search")
             };
-            db.execute_batch(
-                "INSERT INTO orchestration_v2_projection_runs VALUES ('one','a','running',5,NULL)",
+            db.execute(
+                "INSERT INTO orchestration_v2_projection_runs VALUES ('one',?1,'running',5,NULL)",
+                [thread_id],
             )
             .unwrap();
             db.execute(
@@ -308,10 +421,9 @@ mod tests {
             .unwrap();
         }
         let events = Events::start(&command, tmp.path()).unwrap();
-        let deadline = Instant::now() + Duration::from_secs(3);
-        while events.summary().is_none() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(10));
-        }
+        wait_for(|| events.summary().is_some());
+        assert!(events.active_thread("a"));
+        assert!(!events.active_thread("b"));
         assert_eq!(
             events.summary(),
             Some(json!({"activity":"command","serial":1}))

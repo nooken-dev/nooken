@@ -1,0 +1,235 @@
+extends RefCounted
+## A source belongs to one live client or one local player. Monitor numbers
+## change when a window is detached, so actions always resolve the token again.
+const U = preload("res://ui/paint.gd")
+const Apps = preload("res://desktop/linux_apps.gd")
+const RADIO := "island-radio"
+const RECORD := "island-media"
+const MEETING := "meeting-tv"
+var dock
+var space
+var game
+var sources := {}
+var _next := 0
+var _marks := {}
+var _button: Button
+var _playing := 0
+var _kept := {}
+
+func setup(shelf) -> void:
+    dock = shelf
+    space = dock.space
+    game = space.desk.app
+
+func _open() -> bool:
+    return is_instance_valid(dock.menu) and dock.menu.name=="SoundMenu"
+
+func _local(items: Dictionary) -> void:
+    if game.work_focus.active or not game.modules.has("tuner"): return
+    var radio = game.sound.deck
+    if radio.ready() and (not radio.quiet() or (_open() and radio.paused and sources.has(RADIO))):
+        items[RADIO] = {"name":"Cove Radio","title":radio.TRACKS[radio.current][0],"icon":"radio",
+            "playing":not radio.quiet(),"muted":false,"can_pause":true,"id":radio.current}
+    var player = game.modules.media
+    if player.device and player.ready() and not player.player.get("ended",false):
+        items[RECORD] = {"name":game.db.title(player.device),"title":game.db.title(player.source),
+            "icon":"tape" if player.is_movie else "disc","playing":not player.waiting(),"id":player.source,
+            "muted":player.gain<=0.,"can_pause":true,"can_mute":true}
+    var av = game.modules.meeting.av
+    if av._tv and av.video(av._tv):
+        items[MEETING] = {"name":game.db.title(av._tv),"title":game.db.title(av.video(av._tv)),
+            "icon":"meeting_tv","playing":av.playing(av._tv),"muted":false,"can_pause":true,"id":av._tv}
+
+func _apps(items: Dictionary) -> void:
+    if not space.feeds._has_apps: return
+    var streams: Array = space.feeds._call("audio").get("sources",[])
+    var detached := {}
+    for item: Dictionary in streams:
+        var token: String = item.token
+        if not item.playing and not _kept.has(token) and not (_open() and sources.has(token)): continue
+        var slot: int = space.slot_for(token)
+        if slot<0 and not detached:
+            for info: Dictionary in space.all_windows(): detached[info.token] = info
+        var window: Dictionary = space.feeds.info(slot) if slot>=0 else detached.get(token,{})
+        if not Apps.running(window): continue
+        var alias: String = space.sessions.nickname(window)
+        item.name = alias if alias else Apps.name_of(window)
+        item.icon = Apps.choice(window.kind)[2]
+        item.owner = window.computer
+        item.page = space.pages.number(slot) if slot>=0 else 0
+        if not item.title: item.title = Apps.caption(window)
+        items[token] = item
+        if _kept.has(token):
+            if not item.playing: _kept[token] = 0
+            elif Time.get_ticks_msec()>=_kept[token]: _kept.erase(token)
+
+func poll(now: int) -> void:
+    if is_instance_valid(_button) and _button.is_visible_in_tree() and _playing: _button.queue_redraw()
+    if now<_next: return
+    _next = now+240
+    var items := {}
+    _apps(items)
+    _local(items)
+    for token: String in _kept.keys():
+        if not items.has(token): _kept.erase(token)
+    if items==sources: return
+    # Hold positions steady while native streams start, stop or change order.
+    var next := {}
+    for token: String in sources:
+        if items.has(token): next[token] = items[token]
+    next.merge(items)
+    sources = next
+    _playing = 0
+    for item: Dictionary in sources.values():
+        if item.playing and not item.muted: _playing += 1
+    dock.refresh()
+    _update_button()
+    for token: String in _marks.keys():
+        if not is_instance_valid(_marks[token]): _marks.erase(token)
+        else: _mark_state(_marks[token],token)
+    if _open():
+        if sources: _populate()
+        else: dock.dismiss()
+
+func button(row: Control) -> void:
+    _button = U.button(row,"",_toggle,U.SUN,U.WHITE,"",36,0,13)
+    _button.name = "SoundSources"
+    _button.custom_minimum_size.x = 50
+    _button.draw.connect(_wave.bind(_button))
+    _update_button()
+
+func _update_button() -> void:
+    if not is_instance_valid(_button) or not sources: return
+    var lines := PackedStringArray(["Sound sources"])
+    for item: Dictionary in sources.values():
+        lines.append(item.name+"  ·  "+_status(item))
+    _button.tooltip_text = "\n".join(lines)
+    _button.accessibility_name = _button.tooltip_text
+    var back := U.SUN if _playing else U.GHOST
+    _button.add_theme_stylebox_override("normal",U.plate(back,12,0,0))
+    _button.add_theme_stylebox_override("hover",U.plate(back.lightened(.18),12,0,0))
+    _button.queue_redraw()
+
+func _wave(target: Button) -> void:
+    var active := _playing>0
+    var ink := U.DARK if active else U.MINT
+    var count := _playing if active else sources.size()
+    var center := target.size*.5
+    if count>1:
+        target.draw_string(U.font(930),center+Vector2(3,5),str(count),HORIZONTAL_ALIGNMENT_CENTER,20,14,ink)
+        center.x -= 9.
+    var t := Time.get_ticks_msec()*.007
+    for i in 5:
+        var x := center.x+(i-2)*4.5
+        var span := 1.6+(5.-absf(i-2))*(1.+.6*sin(t+i*2.4)) if active else 1.3
+        target.draw_line(Vector2(x,center.y-span),Vector2(x,center.y+span),ink,2.65,true)
+
+func mark(badge: TextureRect, token: String) -> void:
+    var speaker := U.panel(badge,U.SUN,8)
+    speaker.name = "AudioBadge"
+    U.anchor(speaker,Control.PRESET_BOTTOM_RIGHT,Vector2(16,16),Vector2(4,4))
+    U.anchor(U.glyph(speaker,"volume",12,U.DARK),Control.PRESET_CENTER,Vector2(12,12))
+    _marks[token] = speaker
+    _mark_state(speaker,token)
+
+func _mark_state(speaker: Control, token: String) -> void:
+    var item: Dictionary = sources.get(token,{})
+    speaker.visible = item.get("playing",false) and not item.get("muted",false)
+
+func _status(item: Dictionary) -> String:
+    if not item.playing: return "Paused"
+    return "Muted" if item.muted else "Playing"
+
+func _toggle() -> void:
+    if dock._menu("SoundMenu"): _populate()
+
+func _populate() -> void:
+    var menu: PanelContainer = dock.menu
+    U.clear(menu)
+    var list := U.col(menu,10)
+    list.custom_minimum_size.x = minf(428.,dock.size.x-52.)
+    var head := U.row(list,9)
+    U.glyph(head,"volume",22,U.PINE)
+    U.stretch(U.txt(head,"Sound sources",20,U.INK,940))
+    if _playing: U.badge(head,str(_playing)+" playing",U.MINT,U.PINE,14)
+    U.round_btn(head,"close","Close",dock.dismiss,30)
+    var rows := list
+    if sources.size()>4:
+        rows = U.col(U.scroll(list,minf(368.,dock.size.y-220.)),9)
+        U.stretch(rows)
+    for token: String in sources: _row(rows,token,sources[token])
+    dock._position_menu(_button)
+    dock._arrange.call_deferred()
+
+func _row(parent: Control, token: String, item: Dictionary) -> void:
+    var card := U.sheet(parent,U.WHITE,16,6,6,0)
+    card.name = "SoundRow"
+    card.set_meta("token",token)
+    var row := U.row(card,6)
+    var jump := U.button(row,"",_jump.bind(token,item),U.CLEAR,U.PINE,"",64,0,13)
+    jump.name = "SoundJump"
+    U.stretch(jump)
+    var body := U.row(jump,10)
+    U.fill(body,6)
+    U.texture(body,space.desk.controls._icon(item.icon) if item.has("owner") else
+        (game.ui.badge("radio") if token==RADIO else U.Art.icon(item.icon)),36)
+    var lines := U.col(body,-3,BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(lines)
+    var where := item.name as String
+    if item.has("owner"):
+        where += "  ·  "+str(space.title(item.owner)).get_slice("  ·  ",0)
+        if item.page: where += "  ·  Workspace "+str(item.page)
+        else: where += "  ·  Detached"
+    var title: String = item.title if item.title else item.name
+    U.trim(U.txt(lines,title,17,U.INK,930))
+    var detail := where if item.title else where.trim_prefix(item.name+"  ·  ")
+    if item.muted or not item.playing: detail = _status(item)+"  ·  "+detail
+    U.trim(U.txt(lines,detail,14,U.SOFT,800))
+    U.glyph(body,"launch",16,U.PINE)
+    jump.tooltip_text = "Go to "+where+"\n"+title
+    jump.accessibility_name = jump.tooltip_text
+    if item.get("can_mute",false):
+        var mute := U.round_btn(row,"mute" if item.muted else "volume",("Unmute " if item.muted else "Mute ")+where,
+            _act.bind(token,item,"unmute" if item.muted else "mute"),38,U.FOG,U.PINE)
+        mute.name = "SoundMute"
+        mute.accessibility_name = mute.tooltip_text
+    if item.can_pause:
+        var pause := U.round_btn(row,"pause" if item.playing else "play",("Pause " if item.playing else "Resume ")+title+"\n"+where,
+            _act.bind(token,item,"pause" if item.playing else "play"),43,U.PINE,U.WHITE)
+        pause.name = "SoundPause"
+        pause.accessibility_name = pause.tooltip_text
+    U.gap(row,1)
+
+func _jump(token: String, item: Dictionary) -> void:
+    if sources.get(token)!=item: return
+    dock.dismiss()
+    match token:
+        RADIO: game.open("tuner")
+        RECORD: game.open("media")
+        MEETING: game.open("meeting",{"id":item.id})
+        _:
+            if not space.find_window(token):
+                game.toast("That window has closed.","volume")
+            elif space.attach(token,-1,true) and item.can_raise:
+                _send(token,"raise")
+
+func _act(token: String, item: Dictionary, action: String) -> void:
+    if sources.get(token)!=item: return
+    match token:
+        RADIO:
+            if game.sound.deck.current==item.id: game.modules.tuner._toggle()
+        RECORD:
+            var player = game.modules.media
+            if player.source!=item.id: return
+            if action in ["mute","unmute"]: player._mute()
+            elif player.waiting()==(action=="play"): player.pause()
+        MEETING:
+            game.modules.meeting.av.toggle_pause(item.id)
+        _:
+            if _send(token,action) and action=="pause": _kept[token] = Time.get_ticks_msec()+1800
+    _next = 0
+
+func _send(token: String, action: String) -> bool:
+    var reply: Dictionary = space.feeds._call("audio_action",-1,JSON.stringify({"token":token,"action":action}))
+    if reply.has("error"): game.toast(reply.error,"volume")
+    return reply.get("ok",false)

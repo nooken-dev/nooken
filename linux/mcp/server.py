@@ -40,7 +40,8 @@ TOOLS = [
          "per meaningful change. Report needs_input to approach the player, ready on completion, "
          "idle to leave. Omit screen from a game-launched agent. Otherwise choose the game screen "
          "hosting T3 Code, Codex or OpenCode. With web, pass browser to project your own live "
-         "same-desk browser window ID from puffin_workspace. With read or search, source can "
+         "same-desk browser window ID from puffin_workspace. Omit browser for text searches. "
+         "The managed T3 preview follows agent control automatically. With read or search, source can "
          "identify a puffin_meeting_sources file. Never include paths, commands or message text.",
          {"status": {"type": "string", "enum": ["think", "plan", "search", "read", "carry", "edit",
                       "command", "web", "tool", "reply", "needs_input", "ready", "failed", "idle"]},

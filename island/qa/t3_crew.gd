@@ -47,6 +47,8 @@ func run_desks():
     if not await step("web_search","web"): return
     await pause(1.5)
     check(space.hidden(slot) and actor.visible and not worker.seeking,"The rabbit works independently while minimized")
+    check(not worker.props.unfolded and not is_instance_valid(worker.props.screen),
+        "A T3 search without a controlled browser never projects the chat or opens a chair")
     await shot("t3-working")
     if not await step("file_change","edit"): return
     if not await step("command_execution","command"): return

@@ -32,6 +32,12 @@ func _put_away() -> void:
     _feed = null
     _paint = null
 
+func hide_page() -> void:
+    if not _feed: return
+    screen.hide()
+    _paint.set_shader_parameter("page",null)
+    _feed = null
+
 func _unpack(actor, tint: int, resting: bool) -> void:
     chair = Props.make("desk_chair",tint)
     chair.name = "FieldSeat"
@@ -57,15 +63,6 @@ func _unpack(actor, tint: int, resting: bool) -> void:
     _side = 1. if tint%2==0 else -1.
     _clock = .0
 
-func _live_texture(game, token: String, computer: String) -> Texture2D:
-    if not token or not game.feeds.nested: return null
-    var slot: int = game.monitors.workspace.slot_for(token)
-    if slot<0: return null
-    var client: Dictionary = game.feeds.info(slot)
-    if client.get("token")!=token or client.get("computer")!=computer or client.get("kind") not in ["firefox","chrome"]: return null
-    if client.get("state")!="live" or client.get("suspended",false): return null
-    return game.feeds.texture(slot)
-
 # Signed display coordinates, contact, two-handed reach. Leave pauses to
 # read between a horizontal swipe, an upward flick and a two-paw spread.
 func _gesture(t: float) -> Vector4:
@@ -81,8 +78,9 @@ func _gesture(t: float) -> Vector4:
     var reach := smoothstep(3.59,3.98,t)*(1.-smoothstep(4.74,5.34,t))
     return Vector4(_side*(.054+.5*spread),-.056-.089*spread,reach,reach)
 
-func _seat(game, work, guest: Dictionary, active: bool, dt: float) -> void:
+func _seat(game, work, guest: Dictionary, page: Texture2D, resting: bool, dt: float) -> void:
     var actor = guest.actor
+    var active := page!=null or resting
     if active and not unfolded:
         _unpack(actor,work.tint,work.aside)
     # Fold the previous seat before switching between browsing and resting.
@@ -104,30 +102,29 @@ func _seat(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     if not is_instance_valid(screen):
         actor.set_assignment("")
         return
-    var display := smoothstep(.43,.98,_depth)
+    # Never leave the previous page on the glass while packing the chair.
+    if not page:
+        hide_page()
+    elif page!=_feed:
+        _feed = page
+        _paint.set_shader_parameter("page",page)
+    var display := smoothstep(.43,.98,_depth) if page else 0.
     var pulse := sin(PI*display)
     screen.visible = display>.008
     screen.scale = Vector3(.012+display+.115*pulse,.009+display*display+.44*pulse,1.)
     screen.position = Vector3(.14*_side,.73,.55).lerp(SCREEN_AT,display)
     screen.position.y += .009*sin(game.stage.clock*2.9)
     if display>.97: _clock = fmod(_clock+dt,5.83)
-    var gesture := _gesture(_clock)
+    var gesture := _gesture(_clock) if page else Vector4.ZERO
     _paint.set_shader_parameter("spread",display)
     _paint.set_shader_parameter("gesture",gesture)
-    # The compositor already updates this very texture on damage. Never
-    # capture the desktop, copy pixels or substitute another window by slot.
-    var image := _live_texture(game,work.browser_token,work.computer)
-    if image!=_feed:
-        _feed = image
-        _paint.set_shader_parameter("page",image)
-        _paint.set_shader_parameter("live",image!=null)
     actor.set_assignment("browse")
     actor._field.lead = 1 if _side>0. else 0
     actor._field.gesture = gesture
     actor._field.projection = display
     actor._field.place_chair = carry
 
-func update(game, work, guest: Dictionary, dt: float) -> void:
+func update(game, work, guest: Dictionary, dt: float, page: Texture2D) -> void:
     var actor = guest.actor
     var stopped: bool = work._reached and guest.passing.speed<.33 and not game.stage.editing
     var reading: String = work.station if stopped and work.action in ["read","search"] else ""
@@ -137,7 +134,7 @@ func update(game, work, guest: Dictionary, dt: float) -> void:
         _search = .0
         if opened: game.stage.search_case(opened,true)
     if opened: _search += dt
-    var browsing: bool = stopped and work.action=="web" and work.look_at.is_finite()
+    var browsing: bool = stopped and page and work.look_at.is_finite()
     if unfolded and Vector2(actor.position.x,actor.position.z).distance_to(_place)>.29:
         work.reset_route()
         browsing = false
@@ -147,12 +144,12 @@ func update(game, work, guest: Dictionary, dt: float) -> void:
         browsing = actor.global_basis.z.dot(aim.normalized())>.96
     var resting: bool = work.aside and stopped and not work.dismissed
     if browsing or resting or unfolded:
-        _seat(game,work,guest,browsing or resting,dt)
+        _seat(game,work,guest,page if browsing else null,resting,dt)
         if unfolded: return
     var pose: String = work.action
     if work.seeking:
         pose = "confirm" if work.confirmation else "question"
-    elif pose in ["stopping","failed","question","web"]: pose = ""
+    elif pose in ["stopping","failed","question","browse"]: pose = ""
     elif pose in ["start","retry"]: pose = "think"
     elif opened:
         pose = "rummage" if _search<1.43 or (pose=="search" and fmod(_search,3.3)<1.64) else "read"

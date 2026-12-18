@@ -341,7 +341,10 @@ func hover(id:String,near:String,mouse:Vector2):
 func tick(dt:float):
     age+=dt
     _ticks-=dt
-    if legend.visible and first_input and not app.mode and not app.busy and get_window().has_focus():
+    if legend.visible and app.feeds.nested and is_instance_valid(app.monitors.workspace.dock.menu):
+        # Pause the first-run tips while a shelf menu occupies this space.
+        legend.modulate.a=0.
+    elif legend.visible and first_input and not app.mode and not app.busy and get_window().has_focus():
         hint_time+=dt
         first_hint.visible=hint_time<5.8
         item_hint.visible=not first_hint.visible
@@ -349,6 +352,8 @@ func tick(dt:float):
         if hint_time>13.45:
             legend.visible=false
             db.settings.intro=true
+    elif legend.visible and not first_input:
+        legend.modulate.a=1.
     if _ticks>0.:return
     _ticks=.25
     _clock()

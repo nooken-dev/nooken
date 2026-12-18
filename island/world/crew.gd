@@ -70,6 +70,7 @@ func _on_turn(key: String) -> void:
     if not turn:
         if not work or work.dismissed: return
         work.confirmation = {}
+        work.props.hide_page()
         work.browser_token = ""
         # The task service marks individual chats read. Opening another
         # conversation in this project must not dismiss this one.
@@ -261,6 +262,7 @@ func _foreground() -> String:
 
 func _dismiss(work: Runner) -> void:
     if work.token: app_revision += 1
+    work.props.hide_page()
     work.reported_until = 0
     work.dismissed = true
     work.seeking = false
@@ -329,8 +331,10 @@ func advance(dt: float, animate := true) -> void:
                 elif not work.selectable():
                     guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
                     continue
+            var page := _browser_page(work)
+            if work.set_browsing(page!=null) and work.token: app_revision += 1
             work.tick(world,guest,step)
-            work.props.update(app,work,guest,step)
+            work.props.update(app,work,guest,step,page)
     if animate and workers: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
@@ -436,7 +440,7 @@ func _menu(params: Dictionary) -> void:
     U.glyph(row,"agent",32,Tag.COLORS[work.tint])
     var details := U.stretch(U.col(row,-2))
     U.trim(U.txt(details,work.source,18,U.INK,920))
-    U.trim(U.txt(details,Activity.label(work.live)+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),14,U.SOFT))
+    U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),14,U.SOFT))
     U.round_btn(row,"close","Close",app.back,32)
     var choices := [
         ["Open","Open conversation","launch","Return to this agent’s window."],
@@ -503,6 +507,26 @@ func browser_for(computer: String, id: String) -> String:
             return window.token
     return ""
 
+func _linked_slot(work: Runner) -> int:
+    var slot: int = app.monitors.workspace.slot_for(work.browser_token)
+    if slot<0: return -1
+    var client: Dictionary = app.feeds.info(slot)
+    if client.get("token")!=work.browser_token or client.get("computer")!=work.computer: return -1
+    if client.get("kind") not in ["firefox","chrome"] or not Apps.running(client): return -1
+    if client.get("suspended",false) or client.get("minimized",false): return -1
+    return slot
+
+func _browser_page(work: Runner) -> Texture2D:
+    if not app.feeds.nested or work.aside or work.live=="question" or work.live in Runner.FINISHED: return null
+    if work.browser_token:
+        var slot := _linked_slot(work)
+        if slot<0 or app.feeds.info(slot).state!="live": return null
+        return app.feeds.texture(slot)
+    # An embedded preview has no monitor. The agent's window itself contains
+    # private messages and must never be used as the source.
+    if work.agent_kind=="t3": return app.feeds.agent_preview(work.token)
+    return null
+
 # A receipt belongs to a single live window. The caller can ask or poll.
 # Only a click on the island can supply the answer. It grants no permissions.
 func confirm(info: Dictionary, prompt: String, request: String) -> Dictionary:
@@ -551,6 +575,7 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
     if not work:
         work = _allocate(identity)
         var profile: Dictionary = Apps.AGENTS[info.kind]
+        work.agent_kind = info.kind
         work.model = profile.model
         work.tint = profile.tint
         work.outfit = posmod(int(info.get("instance",0)),4)
@@ -575,7 +600,7 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
 
 func reported_activity(token: String) -> String:
     var work: Runner = workers.get("app:"+token)
-    return work.live if work and not work.dismissed else ""
+    return work.status() if work and not work.dismissed else ""
 
 func needs_attention(token: String) -> bool:
     var work: Runner = workers.get("app:"+token)
@@ -585,10 +610,8 @@ func _native_events(monitors: Array, detached: Array) -> void:
     # A browser can exit independently of a long-lived agent. Fold away
     # the panel instead of leaving an unrelated search animation behind.
     for runner: Runner in workers.values():
-        if not runner.browser_token: continue
-        var slot: int = app.monitors.workspace.slot_for(runner.browser_token)
-        var page: Dictionary = app.feeds.info(slot) if slot>=0 else {}
-        if Apps.running(page) and page.get("computer")==runner.computer and not page.get("suspended",false): continue
+        if not runner.browser_token or _linked_slot(runner)>=0: continue
+        runner.props.hide_page()
         runner.browser_token = ""
         if runner.live=="web": runner.push("think")
     var live := {}
