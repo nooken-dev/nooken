@@ -45,6 +45,60 @@ func drag_corner(screen) -> void:
             await process_frame
     check(screen.scale.x < old*.96 and desk.mode == desk.Mode.EDIT, "Drag a corner to resize in Arrange")
 
+func turn_screen(screen: Node3D, delta: Vector2, tilt := false, capture := "") -> void:
+    var point := root.get_camera_3d().unproject_position(screen.global_position)
+    for down in [true, false]:
+        var button := InputEventMouseButton.new()
+        button.button_index = MOUSE_BUTTON_RIGHT
+        button.pressed = down
+        button.position = point
+        button.global_position = point
+        button.shift_pressed = tilt and down
+        root.push_input(button, true)
+        await process_frame
+        if not down: break
+        for step in 6:
+            point += delta / 6.
+            var motion := InputEventMouseMotion.new()
+            motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+            motion.shift_pressed = tilt
+            motion.position = point
+            motion.global_position = point
+            motion.relative = delta / 6.
+            root.push_input(motion, true)
+            await process_frame
+        if capture: await shot(capture)
+
+func check_rotation(screen) -> void:
+    var start: Transform3D = screen.global_transform
+    await turn_screen(screen, Vector2(90,100), false, "turn")
+    var turn: Vector3 = screen.rotation
+    check(is_equal_approx(start.basis.orthonormalized().get_euler().x,turn.x) and is_zero_approx(turn.z)
+        and absf(start.basis.x.normalized().dot(screen.global_basis.x.normalized())-cos(deg_to_rad(27.)))<.001,
+        "A diagonal drag on live Firefox only turns horizontally")
+    await turn_screen(screen, Vector2(80,185), true, "tilt")
+    check(is_equal_approx(screen.rotation.x,deg_to_rad(20.)) and is_equal_approx(screen.rotation.y,turn.y)
+        and is_zero_approx(screen.rotation.z) and screen.global_position.is_equal_approx(start.origin),
+        "Shift adjusts just the tilt without changing the screen center")
+    var tilted: Transform3D = screen.global_transform
+    await turn_screen(screen, Vector2(600,0))
+    var at := root.get_camera_3d().unproject_position(screen.global_position)
+    check(desk.ray_at(at).get("case",false),"The rear of a real app remains selectable")
+    await turn_screen(screen, Vector2(600,0))
+    check(screen.global_transform.is_equal_approx(tilted) and desk.mode == desk.Mode.WALK, "Two half turns come back to the starting pose")
+    # Rebind an old position with excessive tilt and bank. Keep center, size
+    # and heading, and put the original frame back for the layout checks.
+    var saved: Dictionary = space.places._place(screen.id)
+    check(saved.has("pose"), "Save the rotated screen in its app profile")
+    if saved.has("pose"):
+        var axes := Basis.from_euler(Vector3(1.1,turn.y,-.72)).scaled(screen.scale)
+        var old: Array = saved.pose
+        for i in 9: old[3+i] = axes[i/3][i%3]
+        space.places.bind(screen.id)
+        check(screen.global_transform.is_equal_approx(tilted), "Old coordinates reopen upright with the same heading and size")
+    screen.global_transform = start
+    space.places.save_screen(screen.id)
+
 func run_desks() -> void:
     space.set_layout("floating")
     check(space.launch("firefox",space.computer), "Launch a private Firefox")
@@ -69,11 +123,18 @@ func run_desks() -> void:
     check(not game.ui.info.visible or not desk.ray_at(game.ui.info.get_rect().get_center()),
         "Island interaction hints stay off the app")
     await shot("world-view")
+    await check_rotation(screen)
     await keyboard(KEY_F8)
     if not await tap_named(ui,"ArrangeScreens"): return
     await pause(.2)
     check(desk.screens.values().filter(func(s):return s.visible).size()==1,"Only the running browser is visible")
     await shot("single")
+    var before: Vector3 = screen.rotation
+    await turn_screen(screen, Vector2(-92,-150),true,"arrange-tilt")
+    check(is_equal_approx(screen.rotation.y,before.y) and is_zero_approx(screen.rotation.z)
+        and screen.rotation.x < 0., "Arrange tilts a live screen without changing its heading")
+    if not await tap_named(ui,"GatherHere"): return
+    await pause(.35)
     var original_scale: float = screen.scale.x
     if not await tap_named(ui,"GrowScreen"): return
     check(screen.scale.x > original_scale, "Size button enlarges the selected panel")

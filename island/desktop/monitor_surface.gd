@@ -3,6 +3,8 @@ extends Node3D
 const U = preload("res://ui/paint.gd")
 const SIZE := Vector2(3.2, 1.8)
 const RIM := .038
+const MAX_TILT_DEGREES := 20.
+const MAX_TILT := deg_to_rad(MAX_TILT_DEGREES)
 const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
 
 var id: int
@@ -27,6 +29,12 @@ var number := Label3D.new()
 var video := StandardMaterial3D.new()
 var status := StandardMaterial3D.new()
 var state := ""
+
+# Godot's YXZ order turns around world up, then tilts around the screen's
+# own horizontal edge. Old free-rotation layouts can contain a third angle.
+static func upright_angles(axes: Basis) -> Vector3:
+    var angles := axes.orthonormalized().get_euler()
+    return Vector3(clampf(angles.x, -MAX_TILT, MAX_TILT), angles.y, 0.)
 
 func setup(slot: int, room: String) -> void:
     id = slot
@@ -144,8 +152,9 @@ func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false)
     var inv := global_transform.affine_inverse()
     var eye := inv * origin
     var local := inv.basis * direction
-    if absf(local.z) < .00001 or eye.z * local.z >= 0. or (eye.z < 0. and not two_sided):
-        return {}
+    if eye.z < 0. and not two_sided: return {}
+    if absf(local.z) < .00001 or eye.z * local.z >= 0.:
+        return _rim_hit(eye, local) if two_sided and not drag else {}
     # Keep the unnormalized local vector so t stays in world units, including
     # under scaled parents. The top row of the captured client is UV.y = 0.
     var t := -eye.z / local.z
@@ -153,13 +162,26 @@ func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false)
     var xy := Vector2(hit.x, -hit.y)
     var bounds := Rect2(-aperture * .5, aperture).grow(RIM)
     if not drag and not bounds.has_point(xy):
-        return {}
+        return _rim_hit(eye, local) if two_sided else {}
+    if eye.z < 0.: return _case_hit(t)
     var uv := xy / content + Vector2(.5, .5)
     var inside := Rect2(Vector2.ZERO, Vector2.ONE).has_point(uv)
     var pixel := Vector2i(-1, -1)
     if pixels != Vector2i.ZERO and (inside or drag):
         pixel = region.position + Vector2i((uv * Vector2(region.size)).floor()).clamp(Vector2i.ZERO, region.size - Vector2i.ONE)
     return {"id":id, "distance":t, "uv":uv, "pixel":pixel, "inside":inside}
+
+# Even edge-on, the case can be grabbed and turned back. The rear and
+# rim are layout targets only and never provide a native app pixel.
+func _rim_hit(eye: Vector3, local: Vector3) -> Dictionary:
+    var half := aperture * .5 + Vector2.ONE * RIM
+    var bounds := AABB(Vector3(-half.x, -half.y, -.079), Vector3(half.x * 2., half.y * 2., 0.079))
+    var hit = bounds.intersects_ray(eye, local)
+    if hit == null: return {}
+    return _case_hit(eye.distance_to(hit) / local.length())
+
+func _case_hit(distance: float) -> Dictionary:
+    return {"id":id, "distance":distance, "uv":Vector2.ZERO, "pixel":Vector2i(-1,-1), "inside":false, "case":true}
 
 # Build a molded rim in one draw call. Each rounded contour traces the same
 # seam, from the back of the enamel case to the recessed charcoal screen mat.

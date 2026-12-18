@@ -321,6 +321,13 @@ func run():
     game.blocker = ""
     var screen := desk.screens[0]
     check(screen.ray(screen.to_global(Vector3.FORWARD), screen.global_basis.z).is_empty(), "Back surfaces cannot receive app input")
+    var back_hit := screen.ray(screen.to_global(Vector3.FORWARD), screen.global_basis.z, false, true)
+    check(back_hit.get("case",false) and back_hit.pixel == Vector2i(-1,-1), "The back can be turned without providing an app pixel")
+    var side_origin := screen.to_global(Vector3(-3., 0., -.04))
+    var side_dir := screen.global_basis.x.normalized()
+    var side_hit := screen.ray(side_origin, side_dir, false, true)
+    check(side_hit.get("case",false) and not side_hit.inside and not screen.ray(side_origin,side_dir),
+        "The narrow rim remains grabbable when the screen is exactly edge-on")
     n = sources.events.size()
     desk.handle(button(point(0), true))
     desk.handle(button(point(0), false))
@@ -385,7 +392,17 @@ func run():
     desk.handle(button(p, true, MOUSE_BUTTON_RIGHT))
     desk.handle(motion(p + Vector2(-50, 15)))
     desk.handle(button(p + Vector2(-50, 15), false, MOUSE_BUTTON_RIGHT))
-    check(not screen.global_basis.orthonormalized().is_equal_approx(saved.basis.orthonormalized()), "Right drag rotates a screen")
+    var turn := screen.rotation
+    check(not is_equal_approx(turn.y,saved.basis.orthonormalized().get_euler().y) and is_zero_approx(turn.z),
+        "A right drag in Arrange turns around world up without roll")
+    p = point(0)
+    desk.handle(button(p,true,MOUSE_BUTTON_RIGHT,true))
+    var tilt := motion(p + Vector2(60,300))
+    tilt.shift_pressed = true
+    desk.handle(tilt)
+    check(is_equal_approx(screen.rotation.y,turn.y) and is_zero_approx(screen.rotation.z)
+        and is_equal_approx(screen.rotation.x,deg_to_rad(20.)) and "Tilt" in ui.title.text, "Arrange shows the active tilt and stops at 20 degrees")
+    desk.handle(button(tilt.position,false,MOUSE_BUTTON_RIGHT))
     desk.handle(key(KEY_ESCAPE))
     check(screen.global_transform.is_equal_approx(before_edit), "Cancel restores all arrangement edits")
     desk.focus_screen(1, false)

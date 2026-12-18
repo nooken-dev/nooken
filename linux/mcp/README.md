@@ -152,7 +152,7 @@ For additions or a standalone arrangement, `puffin_furnish` accepts up to 64 pie
 | `puffin_app_set` | Save a list of app IDs with Dwindle, Tiled or Floating layout, or open a work corner’s saved set on its selected desk. |
 | `puffin_position_window` | Move a window into floating mode and place it inside `work_area`. Optionally request a new width and height. Read `frame` and `content` in the workspace after resizing. |
 | `puffin_window`, `puffin_close_window` | Focus, minimize, maximize, enter fullscreen, restore, detach, snap, toggle a split, float a window, move to another workspace or take a window into 3D. Request normal close only when asked. Check for a save prompt in the app. |
-| `puffin_move_screen` | Update a visible unfocused screen’s center, pitch, yaw, roll or scale. |
+| `puffin_move_screen` | Update a visible unfocused screen’s center, yaw, pitch or scale. Keep the screen facing the camera. Pitch ranges from −20° to +20° (positive faces down). Roll stays at zero. |
 | `puffin_open_panel` | Open a game panel such as settings, apps, launcher, shortcuts or help. Use `back` or `island` to return. |
 | `puffin_ui`, `puffin_control` | Inspect and activate supported game buttons, sliders and app search with the player's session permission. |
 | `puffin_activity`, `puffin_notify` | Animate a worker or send a brief status to the player without taking keyboard focus. |

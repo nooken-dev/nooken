@@ -652,7 +652,8 @@ func editor() -> void:
     U.anchor(body, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 28))
     var help := U.sheet(root, DOCK, 24, 13, 13, 6)
     var row := U.row(help, 7)
-    for pair in [["Drag", "Move"], ["Right drag", "Turn"], ["Shift + right drag", "Roll"], ["Corner or wheel", "Resize"], ["Shift + wheel", "Depth"], ["Esc", "Cancel"]]:
+    for pair in [["Drag", "Move"], ["Right drag", "Turn"], ["Shift + right drag", "Tilt"], ["Corner or wheel", "Resize"], ["Shift + wheel", "Depth"], ["Esc", "Cancel"]]:
+        if pair[1] in ["Turn","Tilt"]: U.glyph(row,"turn_axis" if pair[1]=="Turn" else "tilt_axis",17.,U.SUN)
         U.key(row, pair[0])
         U.txt(row, pair[1], 15, U.WHITE)
         U.gap(row, 2.)
@@ -713,4 +714,5 @@ func edit_status() -> void:
     for id in _markers:
         var bg := U.SUN if id == desk.selected else U.PAPER
         _markers[id].add_theme_stylebox_override("panel", U.plate(bg, 12, 11, 5, 3, U.DARK, 2))
-    title.text = "Screen %d   ·   %d%%" % [desk.selected + 1, roundi(desk.screens[desk.selected].scale.x * 100.)]
+    var turn: String = desk.spatial.turn_label()
+    title.text = turn if turn else "Screen %d   ·   %d%%" % [desk.selected + 1, roundi(desk.screens[desk.selected].scale.x * 100.)]

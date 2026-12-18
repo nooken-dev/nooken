@@ -268,7 +268,8 @@ const CHAPTERS := [
         "keys": [
             ["F8", "Choose an app. Wear the VR headset to arrange screens."],
             ["Drag", "Move a screen. Scroll as you drag for depth."],
-            ["Edges", "Resize a screen. Right-drag to turn it."],
+            ["Edges", "Drag an edge or corner to resize a screen."],
+            ["Right drag", "Turn left or right. Hold Shift and drag up or down to tilt up to 20°."],
             ["Click", "Open flat. Drag its title bar or outer edges."],
             ["V", "Wear or remove the VR headset on the island."],
             ["Esc", "Walk away and leave your app running."],

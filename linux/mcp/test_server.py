@@ -190,6 +190,12 @@ class TestBridge(unittest.TestCase):
                         self.assertIn("error", tool("puffin_notify", status="failed"))
                         self.assertIn("error", tool("puffin_move_screen", screen=1, x=1, y=.1, z=1))
                         self.assertIn("error", tool("puffin_move_screen", screen=1, x=1, y=2, z=1, yaw=180))
+                        for angle in ({"pitch": 21}, {"pitch": -21}, {"roll": 1}):
+                            self.assertIn("error", tool("puffin_move_screen", screen=1, x=1, y=2, z=1, **angle))
+                        for tilt in (20, -20):
+                            moved = tool("puffin_move_screen", screen=1, x=1, y=2, z=1, pitch=tilt, roll=0)
+                            self.assertAlmostEqual(moved["pitch"], tilt, places=4)
+                            self.assertEqual(moved["roll"], 0)
                         self.assertEqual(tool("puffin_move_screen", screen=1, x=1, y=2, z=1)["x"], 1)
                         self.assertEqual(tool("puffin_scene")["screens"][0]["z"], 1)
                         self.assertIn("error", tool("puffin_place_decor", kind="table", x=-4, z=0))
