@@ -21,9 +21,10 @@ func setup(conversation):
 
 func open(_params:Dictionary):
     handles.clear()
-    var root=app.ui.window("Pip tasks",838,784,"Running tasks and unread replies across work corners",true)
-    var line=U.row(U.sheet(root,U.MINT,24,16,10,0),13)
-    U.texture(line,U.Art.icon("otter"),66)
+    var claude:bool=jobs.chats.provider(db.active)=="claude"
+    var root=app.ui.window("Chat tasks",838,784,"Running tasks and unread replies across work corners",true)
+    var line=U.row(U.sheet(root,chat.CLAUDE_TINT if claude else U.MINT,24,16,10,0),13)
+    U.texture(line,app.ui.badge("claude") if claude else U.Art.icon("otter"),66)
     var text=U.col(line,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(text)
     summary=U.trim(U.txt(text,"",21,U.DARK,930))
@@ -36,7 +37,7 @@ func open(_params:Dictionary):
     var bottom=U.row(root,12,BoxContainer.ALIGNMENT_END)
     U.trim(U.txt(bottom,"Active corner   ·   "+db.project().name,17,U.SOFT,810))
     U.button(bottom,"Chats",app.open.bind("chats"),U.FOG,U.INK,"history",47,15,16,17)
-    U.button(bottom,"Open Pip chat",app.open.bind("codex"),U.PINE,U.WHITE,"agent",47,17,17,17)
+    U.button(bottom,"Open Claude" if claude else "Open Pip chat",app.open.bind("codex"),U.PINE,U.WHITE,app.ui.badge("claude" if claude else "agent"),47,17,17,17)
 
 func _list():
     U.clear(entries)
@@ -80,10 +81,12 @@ func _row(key:String):
     var desc=U.col(row,2,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(desc)
     var top=U.row(desc,9)
+    U.texture(top,app.ui.badge("claude" if task.get("provider")=="claude" else "agent"),25)
     var title=U.trim(U.txt(top,db.projects[key].name,21,U.DARK,930))
     title.tooltip_text=db.projects[key].path
     var state=U.txt(top,"",16,U.PINE,900)
     var prompt:String=task.get("plain",task.prompt).strip_edges().get_slice("\n",0)
+    if not prompt:prompt=db.projects[key].chats.get(task.chat,{}).get("name","Conversation")
     U.trim(U.txt(desc,prompt,17,U.INK,810)).tooltip_text=prompt.left(320)
     var details=U.trim(U.txt(desc,"",15,U.SOFT,760))
     var stop=U.round_btn(row,"stop","Stop only this task",jobs.stop_turn.bind(key,jobs.turn_id(key)),43,Color("ffe5db"),Color("ac4329"))
@@ -94,7 +97,8 @@ func _row(key:String):
         if is_same(reply,task):continue
         var id:String=reply.chat
         var name:String=db.projects[key].chats[id].name
-        var other=U.button(entries,"New reply   ·   "+db.projects[key].name+"   ·   "+name,view_chat.bind(key,id),U.MINT,U.PINE,"history",44,15,15,16)
+        var provider:="Claude" if reply.get("provider")=="claude" else "Codex"
+        var other=U.button(entries,"New "+provider+" reply   ·   "+db.projects[key].name+"   ·   "+name,view_chat.bind(key,id),U.MINT,U.PINE,"history",44,15,15,16)
         other.set_meta("chat",id)
         other.clip_text=true
         other.tooltip_text=other.text
@@ -116,10 +120,13 @@ func _display(key:String):
     item.view.text="Answer" if waiting else "View"
     item.stop.visible=active
     item.stop.disabled=not active or jobs.turns[key].stopping
+    var claude:bool=task.get("provider")=="claude"
+    var provider:="Claude Code" if claude else "Codex"
     var detail:String=task.get("note","") if active else chat._date(task.get("finished",task.get("when",0.)))
-    if waiting:detail="Pip is waiting for your answer"
-    var mode:="Can edit" if task.get("edit",false) else "Read only"
-    item.details.text=mode+"    ·    "+detail
+    if waiting:detail="Waiting for your answer"
+    var mode:=("Ask to edit" if claude else "Can edit") if task.get("edit",false) else "Read only"
+    if task.get("imported",false):mode="Imported"
+    item.details.text=provider+"    ·    "+mode+"    ·    "+detail
     item.details.tooltip_text=detail.left(600)
 
 func view_chat(key:String,id:=""):

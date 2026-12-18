@@ -472,7 +472,7 @@ func phone():
     U.stretch(workcol)
     U.trim(U.txt(workcol,db.project().name,21,U.DARK,950))
     phone_status=U.trim(U.txt(workcol,"",15,U.PINE,800))
-    phone_tasks=U.round_btn(workrow,"agent","Codex tasks",app.open.bind("codex_tasks"),41,U.SUN,U.INK)
+    phone_tasks=U.round_btn(workrow,"agent","Assistant tasks",app.open.bind("codex_tasks"),41,U.SUN,U.INK)
     agent_status(db.active)
     U.round_btn(workrow,"right","Work corners",app.open.bind("projects"),41,U.WHITE,U.PINE)
     var matrix:=U.grid(contents,3,8)
@@ -482,19 +482,20 @@ func phone():
             _phone_app(matrix,"folder","Finder","mac_finder")
             _phone_app(matrix,"laptop","Terminal","mac_terminal")
             _phone_app(matrix,"grid","Mac apps","app_library")
-            _phone_app(matrix,"claude","Claude Code","mac_claude")
-            _phone_app(matrix,"claude","Claude Chats","mac_claude_chat")
+            _phone_app(matrix,"claude","Claude Code","claude")
+            _phone_app(matrix,"claude","Claude chats","claude_chats")
         elif i==3 and preload("res://desktop/platform.gd").wayland():
             _phone_app(matrix,"t3","T3 Code","t3","t3")
             _phone_app(matrix,"work","OpenCode","linux_agent")
+            _phone_app(matrix,"claude","Claude Code","claude")
             _phone_app(matrix,"desktop_browser","All apps","app_library")
         elif i==3:
             for native:String in Desktop.APPS:
                 var desktop:Dictionary=Desktop.APPS[native]
                 _phone_app(matrix,desktop.badge,desktop.title,"t3",native)
         var entry:Array=APPS[i]
-        if app.feeds.nested and entry[2]=="codex":
-            _phone_app(matrix,"agent","Pip chat","codex")
+        if (app.feeds.nested or OS.get_name()=="macOS") and entry[2]=="codex":
+            _phone_app(matrix,"agent","Pip chat","pip_chat")
         elif app.feeds.nested and entry[2]=="search":
             _phone_app(matrix,"find","Quick find","quick_find")
         elif preload("res://desktop/platform.gd").wayland() and entry[2]=="browser":

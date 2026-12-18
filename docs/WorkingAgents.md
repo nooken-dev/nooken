@@ -27,9 +27,15 @@ The shirt marks are visible from either side. Each app keeps its character regar
 
 ## Open an existing Claude profile
 
-Press **F8 → Claude** on Linux or macOS. Choose **New code session** to start in the active project, **Resume session** for Claude Code’s own session picker, or **Chat history** for Claude Desktop on Mac and [recent Claude chats](https://claude.ai/recents) in the browser. The Mac shortcut falls back to Safari if Claude Desktop is absent. Choose the same account and workspace you used for those chats. A browser profile that has never used Claude will need a sign-in.
+Press **F8 → Claude → Open Claude** on Linux or macOS. The same in-game panel as Pip shows streaming replies, attachments, tasks and follow-ups. Use the **Codex** or **Claude** button to switch providers without losing a draft. Each provider remembers its own conversation in each corner.
 
-Install [Claude Code](https://code.claude.com/docs/en/setup) for the current OS user. The game launches the installed CLI and leaves its provider, sign-in, skills, plugins, hooks, MCP servers and project trust settings in place. The CLI uses the same home and any inherited `CLAUDE_CONFIG_DIR`. A WSL installation uses the Linux account. In the terminal, use `/resume`, `/skills` and `/mcp` to inspect what Claude Code sees. Desktop conversations and Desktop-only integrations stay in Claude Desktop. The game never imports those private databases into a save.
+Install and configure [Claude Code](https://code.claude.com/docs/en/setup) for the current OS user. Puffin Bay runs Claude Code in the background with its existing provider, credentials, settings, skills, plugins, hooks and MCP configuration. It uses the same home and any inherited `CLAUDE_CONFIG_DIR`. A WSL installation uses the Linux account. **Profile** shows the model, skills and MCP server names Claude Code reported on the last turn for this folder.
+
+**Chats** and **F8 → Claude → Chat history** list conversations in this corner and local Claude Code sessions from other projects. Selecting an outside session copies its visible conversation into this island save. Large sessions show recent messages. Follow-ups use the original session ID and working folder. Restore a missing folder before resuming it. A session from another folder stays read-only here.
+
+Each turn starts in **Read only**. Choose **Ask to edit** before sending to allow Claude to request individual project writes and MCP tool calls. Approvals apply once. These controls limit the tools available to the model. Your own configured hooks still run. **Open in Terminal** is a separate option for the full CLI, including shell tools and slash commands.
+
+Claude Desktop and [claude.ai chats](https://claude.ai/recents) stay with the signed-in account. Use the link at the bottom of **Chats** to reach them. On a Mac without Claude Desktop this opens Safari. Desktop-only settings and conversations are separate from Claude Code sessions.
 
 Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/docs/en/hooks) for the current launch. They report activity names and short-lived worker identifiers. Prompts, tool arguments, file paths and replies stay out of the island’s activity feed. Set `PUFFIN_CLAUDE_EVENTS=0` before starting the game to disable these hooks. The CLI also runs if Python 3 is unavailable or a policy blocks hooks, with no visitor updates. On Mac, the native desktop option opens Terminal directly, without tracking its activity.
 
@@ -76,6 +82,7 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 | Source | When a worker appears | Where talking takes you |
 | --- | --- | --- |
 | Pip on Linux and Windows | Each active corner gets an otter. Delegated jobs get their own helpers. | The owning Pip chat, including work reported inside it |
+| In-game Claude on Linux and Mac | Each active corner gets a puffin. | The owning Claude conversation |
 | Managed Linux OpenCode 2.5.1 | Each open tab with a session ID and each working subagent gets a red panda. | The exact tab or child conversation, even after reordering tabs |
 | Managed Linux Codex CLI 0.177.4 | Each observed thread or child task gets a fox. Local status and writer locks identify the threads owned by this terminal. | The owning terminal. Use the CLI's thread switcher if another conversation is active. |
 | Claude Code in a hosted Linux or Mac terminal | The active session and its reported subagents each get a puffin. | The terminal where the parent and its helpers are running. |
@@ -99,7 +106,9 @@ Tool reports can arrive faster than an animation. The worker shows a short seque
 
 ## Reproduce the checks
 
-Run `bash linux/run.sh --test-claude` to exercise New, Resume, separate worker events and profile preservation with disposable local terminals. The fixture needs no provider credentials.
+Run `bash linux/run.sh --test-claude` to exercise the separate Terminal shortcut, resume, worker events and profile preservation with disposable local terminals. The fixture needs no provider credentials.
+
+The opt-in `island/qa/claude_chat_test.gd` uses a real provider and makes billable requests. Use a disposable absolute `CLAUDE_CONFIG_DIR` with a `.puffin-qa` marker, a configured provider and a skill named `bay-sample`. Set `PUFFIN_CLAUDE_LIVE_QA=1`. Optionally set `PUFFIN_QA_MCP` to a fixture server name and `PUFFIN_QA_THREAD` to a test session ID that remembers the word STARFISH. Run the script with a graphical Godot build and the native bridge. On Mac pass `-- --verify-mac-window --native-desktop` after the Godot options. Use only test sessions as the script captures the chat and history panels.
 
 Run these from a prepared [Linux checkout](Linux.md) with the managed CLIs installed and support for unprivileged user and network namespaces. The loopback tests use isolated fixtures and local provider responses. They need no account login.
 

@@ -16,7 +16,9 @@ func run_desks():
             check(history and history.is_visible_in_tree(),"Chat history has a separate destination")
             if not await tap_named(desk.controls.root,"ClaudeBack"): return
             if not await tap_named(desk.controls.root,"LaunchClaude"): return
-        if not await tap_named(desk.controls.root,"Claude"+action.capitalize()): return
+            if not await tap_named(desk.controls.root,"ClaudeTerminal"): return
+        else:
+            space.launch("claude","shore",true,desk.selected,{"external":true,"resume":true})
         var slot := await ready_slot("claude","shore")
         if slot < 0: return
         var info: Dictionary = feeds.info(slot)

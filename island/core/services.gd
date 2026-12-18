@@ -407,7 +407,7 @@ func answer_turn(key:String,id:int,request_id:String,answers:Dictionary)->String
         return str(result.get("error","Couldn’t deliver the answer.")) if result is Dictionary else "The connection was interrupted."
     Activity.clear_question(turn)
     turn.task.state="Working"
-    turn.task.note="Answer sent to Codex"
+    turn.task.note="Answer sent"
     Activity.update(turn,{"activity":"think"})
     work_changed.emit(key)
     agent_changed.emit(key)
@@ -424,16 +424,26 @@ func stop_turn(key:String,id:int):
 
 func agent(text:String,allow_write:bool,photos:Array=[],labels:Array=[],plain:="")->String:
     var prompt:=text.strip_edges()
-    if not prompt:return "Write a message for Codex first."
-    if turns.has(db.active):return "Codex is already working in this corner."
-    if not db.info.apps.codex:return "Install and sign in to the Codex CLI on this computer."
+    var provider:String=chats.provider(db.active)
+    if not prompt:return "Write a message first."
+    if turns.has(db.active):return "Another chat is already working in this corner."
+    if provider=="claude":
+        if not db.info.apps.get("claude",false):return "Install Claude Code for this user, then reopen Puffin Bay."
+    elif not db.info.apps.codex:return "Install and sign in to the Codex CLI on this computer."
     var project:Dictionary=db.project()
-    if not DirAccess.dir_exists_absolute(project.path):return "Choose an existing project folder."
     var entry:Dictionary=chats.current(db.active)
-    var contents:={"prompt":prompt,"project":project.path,"thread":entry.get("thread",""),"edit":allow_write,
-        "photos":photos,"fork":entry.get("fork",""),"model":project.get("model",""),"effort":project.get("effort","")}
+    var folder:String=entry.get("source_folder",project.path) if provider=="claude" else project.path
+    if not DirAccess.dir_exists_absolute(folder):return "This conversation’s folder is unavailable. Open a new chat or restore the folder."
+    var contents:={"prompt":prompt,"project":folder,"thread":entry.get("thread",""),"edit":allow_write,
+        "photos":photos,"fork":entry.get("fork","")}
+    if provider=="claude":
+        contents.external=folder!=project.path
+        if contents.external and allow_write:return "Open the original project to edit files."
+    else:
+        contents.model=project.get("model","")
+        contents.effort=project.get("effort","")
     # Keep the compose box intact if the worker queue cannot accept a turn.
-    var result:Dictionary=JSON.parse_string(db.native.start("codex",JSON.stringify(contents)))
+    var result:Dictionary=JSON.parse_string(db.native.start(provider,JSON.stringify(contents)))
     if result.has("error"):return result.error
     _begin_turn(db.active,int(result.id),prompt,plain,allow_write,photos,labels)
     return ""
@@ -441,7 +451,8 @@ func agent(text:String,allow_write:bool,photos:Array=[],labels:Array=[],plain:="
 func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,photos:Array,labels:Array):
     var chat:String=chats.on_start(key,prompt)
     if not db.tasks.has(key):db.tasks[key]=[]
-    var task:={"prompt":prompt,"plain":plain if plain else prompt,"response":"","state":"Connecting","note":"Starting Codex","edit":allow_write,
+    var provider:String=chats.provider(key)
+    var task:={"prompt":prompt,"plain":plain if plain else prompt,"response":"","state":"Connecting","note":"Starting "+provider.capitalize(),"edit":allow_write,"provider":provider,
         "pending":true,"when":Time.get_unix_time_from_system(),"model":"","changed":[],"chat":chat,
         "photos":photos.duplicate(),"labels":labels.duplicate(),"thread":db.projects[key].thread}
     db.tasks[key].append(task)
@@ -470,7 +481,7 @@ func _agent_step(data:Dictionary,project:String,id:int):
     if data.has("thread"):
         chats.on_thread(project,task,data.thread)
         db.persist("projects",db.projects)
-    for key in ["model","state","note","response"]:
+    for key in ["model","state","note","response","mcp_servers","skills"]:
         if data.has(key):task[key]=data[key]
     if data.has("delta"):
         if task.get("item","")!=data.item:
@@ -480,7 +491,8 @@ func _agent_step(data:Dictionary,project:String,id:int):
     if incoming!=ticket or turn.get("serial",0)!=before:
         work_changed.emit(project)
         if incoming and ticket!=incoming and not Activity.confirmation(turn):
-            notice.emit("Pip needs your input   ·   "+db.projects[project].name,"agent")
+            var claude:bool=task.get("provider")=="claude"
+            notice.emit(("Claude" if claude else "Pip")+" needs your input   ·   "+db.projects[project].name,"claude" if claude else "agent")
     agent_changed.emit(project)
 
 func _agent_end(data:Dictionary,project:String,id:int):
@@ -505,6 +517,7 @@ func _agent_end(data:Dictionary,project:String,id:int):
     db.persist("projects",db.projects)
     db.persist("tasks",db.tasks)
     agent_changed.emit(project)
-    notice.emit("Codex · "+db.projects[project].name+" · "+task.state,"agent")
+    var provider:String=task.get("provider","codex")
+    notice.emit(provider.capitalize()+" · "+db.projects[project].name+" · "+task.state,"claude" if provider=="claude" else "agent")
 
 

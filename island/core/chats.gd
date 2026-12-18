@@ -45,10 +45,31 @@ func current(key:String)->Dictionary:
     var project:Dictionary=db.projects[key]
     return project.chats.get(project.chat,{})
 
+func provider(key:String)->String:
+    if not db.projects.has(key):return "codex"
+    var project:Dictionary=db.projects[key]
+    var selected:Dictionary=current(key)
+    var name:String=selected.get("provider","codex") if selected else project.get("chat_provider","codex")
+    return "claude" if name=="claude" else "codex"
+
+func switch_provider(key:String,value:String):
+    if value not in ["claude","codex"] or value==provider(key):return
+    var project:Dictionary=db.projects[key]
+    project[provider(key)+"_last_chat"]=project.chat
+    project.chat_provider=value
+    project.chat=""
+    var saved:String=project.get(value+"_last_chat","")
+    if not project.chats.has(saved) or project.chats[saved].get("provider","codex")!=value:saved=""
+    select(key,saved)
+
 func select(key:String,id:String):
     ensure(key)
     var project:Dictionary=db.projects[key]
     if id and not project.chats.has(id):return
+    var previous:=provider(key)
+    var next:String=project.chats[id].get("provider","codex") if id else previous
+    if previous!=next:project[previous+"_last_chat"]=project.chat
+    project.chat_provider=next
     project.chat=id
     project.thread=project.chats.get(id,{}).get("thread","")
 
@@ -57,11 +78,14 @@ func create(key:String,label:String,source:="")->String:
     var id:String=db.native.uid()
     var project:Dictionary=db.projects[key]
     var chat=_record(label,Time.get_unix_time_from_system())
+    if provider(key)=="claude":chat.provider="claude"
     if source and project.chats.has(source):
         var origin:Dictionary=project.chats[source]
         if origin.thread:
             chat.parent=source
             chat.fork=origin.thread
+            chat.provider=origin.get("provider","codex")
+            if origin.has("source_folder"):chat.source_folder=origin.source_folder
     project.chats[id]=chat
     select(key,id)
     return id

@@ -26,6 +26,12 @@ var _model_folder:=""
 var _model_request:=0
 var _history_key:=""
 var _labels:={}
+var _claude:=false
+var _request:=0
+var _sessions:=[]
+var _limit:=30
+var _status:=""
+var _opening:=""
 
 func setup(controller,host):
     app=controller
@@ -34,13 +40,21 @@ func setup(controller,host):
     jobs=app.service
     store=jobs.chats
     jobs.agent_changed.connect(_update_status)
-    app.pages.merge({"chats":history,"rename_chat":rename_chat,"models":model_picker,"review_patch":review})
+    app.pages.merge({"chats":history,"rename_chat":rename_chat,"models":model_picker,"review_patch":review,
+        "claude_profile":claude_profile})
 
-func history(_params:Dictionary):
+func history(params:Dictionary):
     _history_key=db.active
-    var root=app.ui.window("Pip chats",774,822,db.project().name,true)
+    if params.has("provider"):store.switch_provider(db.active,params.provider)
+    _claude=store.provider(db.active)=="claude"
+    _request+=1
+    _limit=30
+    _opening=""
+    _sessions=[]
+    _status="Looking for Claude Code sessions on this computer…"
+    var root=app.ui.window("Claude chats" if _claude else "Pip chats",774,822,db.project().name,true)
     var head=U.row(root,10)
-    query=U.input(head,"Search titles, drafts and messages")
+    query=U.input(head,"Search chats and folders" if _claude else "Search titles, drafts and messages")
     query.text_changed.connect(_list)
     U.button(head,"Tasks",owner.follow_task,U.FOG,U.INK,"work",48)
     U.button(head,"New chat",_select.bind(""),U.PINE,U.WHITE,"plus",48)
@@ -48,6 +62,12 @@ func history(_params:Dictionary):
     U.stretch(chat_list)
     _list("")
     query.grab_focus()
+    if _claude:
+        jobs.request("claude_sessions",{},_loaded.bind(_request))
+        var account=U.row(root,8)
+        U.wrap(U.txt(account,"Looking for a Claude Desktop or web chat?",16,U.SOFT,740))
+        U.gap(account)
+        U.button(account,"Open Claude Desktop" if OS.get_name()=="macOS" else "Open claude.ai",_account,U.FOG,U.INK,app.ui.badge("claude"),44)
 
 func _list(q:String):
     rows.clear()
@@ -62,14 +82,17 @@ func _list(q:String):
     var needle=q.strip_edges().to_lower()
     var titles={}
     var count={}
+    var linked:={}
     for entry in db.tasks.get(db.active,[]):
         if not entry.has("chat"):continue
         count[entry.chat]=count.get(entry.chat,0)+1
         if needle and (needle in entry.prompt.to_lower() or needle in entry.response.to_lower()):titles[entry.chat]=true
     for id in keys:
         var chat=chats[id]
+        if chat.get("provider","codex")!=("claude" if _claude else "codex"):continue
+        if _claude and chat.thread:linked[chat.thread]=true
         var draft:String=store.draft(db.active,id)
-        if needle and needle not in chat.name.to_lower() and needle not in draft.to_lower() and not titles.has(id):continue
+        if needle and needle not in chat.name.to_lower() and needle not in draft.to_lower() and not titles.has(id) and needle not in chat.get("source_folder","").to_lower():continue
         var active:bool=id==project.chat
         var bg=U.MINT if active else U.WHITE
         var stack=U.row(U.sheet(chat_list,bg,19,8,8,0),8)
@@ -94,9 +117,118 @@ func _list(q:String):
             var branch=U.round_btn(stack,"split","Continue on a new branch",_branch.bind(id),44,U.FOG)
             forks[id]=branch
         U.round_btn(stack,"edit","Rename conversation",app.open.bind("rename_chat",{"id":id}),44,U.FOG)
-    if not rows:
+    if _claude:_local_sessions(linked,needle)
+    elif not rows:
         U.wrap(U.txt(chat_list,"No matches in this corner." if needle else "Conversations in this work corner will appear here.",19,U.SOFT,750))
     _update_status(db.active)
+
+func _account():
+    app.close_all()
+    if OS.get_name()=="macOS" and app.monitors.mac_desktop:
+        app.monitors.mac_desktop.open("claude_chat")
+    elif app.feeds.nested:
+        var space=app.monitors.workspace
+        space.launch("claude_chat",space.computer,true,-1,{"external":true})
+    else:OS.shell_open("https://claude.ai/recents")
+
+func _active(ticket:int)->bool:
+    return _request==ticket and app.mode=="chats" and _history_key==db.active and is_instance_valid(chat_list)
+
+func _loaded(data:Dictionary,ticket:int):
+    if not _active(ticket):return
+    _sessions=data.get("sessions",[])
+    _status=data.get("error","")
+    _list(query.text)
+
+func _local_sessions(linked:Dictionary,needle:String):
+    U.txt(chat_list,"Claude Code on this computer",19,U.DARK,920)
+    if _status:U.wrap(U.txt(chat_list,_status,17,U.SOFT,740))
+    var n:=0
+    for item in _sessions:
+        if linked.has(item.thread):continue
+        if needle and needle not in item.title.to_lower() and needle not in item.folder.to_lower():continue
+        if n>=_limit:
+            U.button(chat_list,"Show more",_more,U.FOG,U.PINE)
+            break
+        var btn=U.button(chat_list,"",_resume.bind(item.thread),U.WHITE,U.INK,"",76,0)
+        btn.name="Local_"+item.thread
+        btn.disabled=not _opening.is_empty()
+        btn.accessibility_name=item.title
+        btn.tooltip_text=item.folder
+        var row=U.row(btn,10)
+        U.fill(row,12)
+        U.texture(row,app.ui.badge("claude"),38)
+        var c=U.col(row,3,BoxContainer.ALIGNMENT_CENTER)
+        U.stretch(c)
+        U.trim(U.txt(c,item.title,19,U.DARK,920))
+        U.trim(U.txt(c,item.folder,16,U.SOFT,720))
+        U.txt(row,"Opening…" if item.thread==_opening else owner._date(item.last),15,U.SOFT)
+        n+=1
+    if not n and not _status:
+        U.wrap(U.txt(chat_list,"No other sessions match." if needle else "No other local sessions found.",17,U.SOFT))
+
+func _more():
+    _limit+=30
+    _list(query.text)
+
+func _resume(thread:String):
+    if _opening or not _active(_request):return
+    _opening=thread
+    _list(query.text)
+    jobs.request("claude_history",{"thread":thread},_received_chat.bind(_request))
+
+func _received_chat(data:Dictionary,ticket:int):
+    if not _active(ticket):return
+    if data.get("thread","")!=_opening or data.has("error"):
+        _opening=""
+        _status=data.get("error","Could not read this Claude Code session.")
+        _list(query.text)
+        return
+    var key:String=db.active
+    var id:String=store.create(key,data.title)
+    var chat:Dictionary=store.current(key)
+    chat.thread=data.thread
+    chat.source_folder=data.folder
+    chat.last=data.last
+    if not db.tasks.has(key):db.tasks[key]=[]
+    for turn in data.messages:
+        db.tasks[key].append({"prompt":turn.prompt,"plain":turn.prompt,"response":turn.response,"state":"Done",
+            "note":"Claude Code session","edit":false,"provider":"claude","imported":true,"pending":false,
+            "when":data.last,"model":"","changed":[],"chat":id,"photos":[],"labels":[],"thread":data.thread})
+    db.persist("tasks",db.tasks)
+    _select(id)
+    if data.truncated:app.toast("Showing recent messages from this session.","history")
+
+func claude_profile(_params:Dictionary):
+    var root=app.ui.window("Claude profile",670,645,"Claude Code on this computer",true)
+    var content=U.col(U.scroll(root),14)
+    U.stretch(content)
+    var folder:String=store.current(db.active).get("source_folder",db.project().path)
+    var latest:Dictionary={}
+    var tasks:Array=db.tasks.get(db.active,[])
+    for i in range(tasks.size()-1,-1,-1):
+        var task:Dictionary=tasks[i]
+        if task.get("provider")!="claude" or not task.has("skills"):continue
+        var chat:Dictionary=db.project().chats.get(task.chat,{})
+        if chat.get("source_folder",db.project().path)==folder:
+            latest=task
+            break
+    var card=U.row(U.sheet(content,U.WHITE,18,14,14,0),12)
+    U.texture(card,app.ui.badge("claude"),56)
+    var heading=U.col(card,4)
+    U.stretch(heading)
+    U.trim(U.txt(heading,latest.get("model","") if latest.get("model") else "Configured model",21,U.DARK,920))
+    U.wrap(U.txt(heading,folder,16,U.SOFT))
+    if latest:
+        U.wrap(U.txt(content,"Reported by Claude Code on the last turn in this folder.",17,U.SOFT))
+        for pair in [["MCP servers","mcp_servers"],["Skills","skills"]]:
+            var names:Array=latest.get(pair[1],[])
+            U.txt(content,"%s  ·  %d"%[pair[0],names.size()],19,U.DARK,920)
+            U.wrap(U.txt(content,",  ".join(names) if names else "None reported",17,U.INK,720))
+    else:
+        U.wrap(U.txt(content,"Send a message to see the model, skills and MCP servers reported by Claude Code for this folder.",18,U.INK))
+    U.wrap(U.txt(content,"Your existing Claude Code settings and sign-in stay on this computer. Use Ask to edit to review individual edits and MCP tool requests.",16,U.SOFT))
+    U.button(root,"Back to chat",app.back,U.PINE,U.WHITE,"back",48).name="ClaudeProfileBack"
 
 func _update_status(project:String):
     if app.mode!="chats" or project!=_history_key or project!=db.active or not is_instance_valid(chat_list):return

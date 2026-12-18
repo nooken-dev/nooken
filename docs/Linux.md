@@ -125,7 +125,7 @@ Firefox, Chrome, T3 Code, Mousepad and Calculator use separate app data for each
 
 Terminal, Codex CLI, Claude Code and OpenCode are separate processes started in the selected project directory. A missing folder produces an error. In Personal, they start in a separate Personal directory. Credentials and OS permissions are shared. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. These checks do not constrain independent terminals or T3 sessions.
 
-**F8 → Claude** opens [new or saved Claude Code sessions](WorkingAgents.md#open-an-existing-claude-profile) using the Linux user's installed CLI. **Chat history** opens claude.ai on the selected desk. In WSL, install and configure the CLI inside the Linux distribution.
+**F8 → Claude → Open Claude** opens [in-game Claude chat](WorkingAgents.md#open-an-existing-claude-profile) using the Linux user's installed Claude Code profile. **Chat history** lists local sessions and includes a link to claude.ai. **Open in Terminal** runs the interactive CLI. In WSL, install and configure the CLI inside the Linux distribution.
 
 [Working agents](WorkingAgents.md) stay active when their Linux window is minimized. Click a worker or press **E** beside it to return to the right app. T3 Code and OpenCode automatically report work and input requests. Codex CLI reports a limited set of work states. Launch with `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` to disable the respective integration. Pip’s own Codex conversations work independently of these options.
 

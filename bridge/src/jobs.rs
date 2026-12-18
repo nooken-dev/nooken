@@ -150,7 +150,7 @@ impl Jobs {
                 .ok_or("That question is no longer waiting.")?;
             return inbox.answer(&args);
         }
-        let turn = if name == "codex" {
+        let turn = if matches!(name.as_str(), "codex" | "claude") {
             let incoming = Turn::from_args(root, &args)?;
             for active in self.work.iter().filter_map(|(ctx, _)| ctx.turn.as_ref()) {
                 incoming.check(active)?;
@@ -286,6 +286,31 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         "bookmarks" => crate::bookmarks::execute(&args),
         "home" => crate::smarthome::execute(root, &args),
         "printer" => printer::query(root, args["host"].as_str().unwrap_or("")),
+        #[cfg(unix)]
+        "claude_sessions" => crate::claude_history::list(&crate::claude::profile()?),
+        #[cfg(unix)]
+        "claude_history" => crate::claude_history::read(
+            &crate::claude::profile()?,
+            args["thread"].as_str().ok_or("Choose a Claude session.")?,
+        ),
+        #[cfg(unix)]
+        "claude" => {
+            let project = folder(root, &args)?;
+            if args["external"].as_bool() == Some(true) {
+                let id = args["thread"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| args["fork"].as_str())
+                    .ok_or("Choose an existing Claude session.")?;
+                let original = crate::claude_history::folder(&crate::claude::profile()?, id)?;
+                if original.canonicalize().ok() != project.canonicalize().ok()
+                    || args["edit"] == true
+                {
+                    return Err("Open the original project to edit files in this chat.".into());
+                }
+            }
+            crate::claude_turn::run(ctx, root, &project, &args)
+        }
         "models" => codex::models(ctx, &folder(root, &args)?),
         "codex" => codex::run(ctx, root, &folder(root, &args)?, &args),
         _ => crate::files::execute(ctx, root, &ctx.name, &args),

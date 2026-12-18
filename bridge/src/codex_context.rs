@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-pub(super) fn input(root: &Path, args: &Value, prompt: &str) -> Result<Value, String> {
+pub(crate) fn input(root: &Path, args: &Value, prompt: &str) -> Result<Value, String> {
     let mut parts = vec![json!({"type":"text","text":prompt,"text_elements":[]})];
     for id in args["photos"].as_array().into_iter().flatten() {
         if parts.len() > 4 {
@@ -48,7 +48,7 @@ type Snapshot = BTreeMap<String, (u64, SystemTime)>;
 // Compare metadata on edit turns so command-line edits can be opened too.
 // No file contents are indexed or sent. Ignore incomplete scans, since a
 // timeout for a large folder should never be presented as a mass change.
-pub(super) fn snapshot(ctx: &Context, project: &Path) -> Option<Snapshot> {
+pub(crate) fn snapshot(ctx: &Context, project: &Path) -> Option<Snapshot> {
     let started = Instant::now();
     let walker = ignore::WalkBuilder::new(project)
         .follow_links(false)
@@ -100,7 +100,7 @@ pub(super) fn snapshot(ctx: &Context, project: &Path) -> Option<Snapshot> {
     Some(names)
 }
 
-pub(super) fn changes(
+pub(crate) fn changes(
     ctx: &Context,
     project: &Path,
     start: Option<Snapshot>,
