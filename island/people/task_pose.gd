@@ -6,9 +6,12 @@ const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
 	"command": "terminal", "web": "terminal", "tool": "terminal",
 	"edit": "work", "reply": "work", "plan": "work",
-	"think": "thinking", "question": "wave", "done": "joy"
+	"think": "thinking", "question": "wave", "done": "joy",
+	"rummage": "folder", "browse": "cast", "confirm": "check"
 }
-const PROPS := ["lens", "folder", "terminal"]
+const PROPS := ["lens", "folder", "terminal", "cast", "check"]
+var projection := .0
+var place_chair := .0
 var kit: Kit
 var gear := ""
 var requested := ""
@@ -53,6 +56,7 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 				kit.lens.visible = gear == "lens"
 				kit.folder.visible = gear == "folder"
 				kit.terminal.visible = gear == "terminal"
+				kit.check.visible = gear == "check"
 			if gear:
 				_clock = .0
 	if gear and gear == next:
@@ -87,10 +91,47 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 	var run: float = gait.run
 	match gear:
 		"lens": _scan(run)
-		"folder": _files(run, gait.bounce)
+		"folder":
+			if activity == "rummage": _rummage()
+			else: _files(run, gait.bounce)
 		"terminal": _type(run)
+		"cast": _cast()
+		"check":
+			var up: float = .018*sin(_clock*3.4) + .017*gait.bounce
+			_body = Vector3(-.04,.0,.0)
+			_look = Vector3(-.078,.065*sin(3.*_clock),.047)
+			_mount = Transform3D(Basis(Vector3.RIGHT,-.21),Vector3(.0,.162+up,.37))
+			palms[0] = _mount * Vector3(-.276,-.069,.041)
+			palms[1] = _mount * Vector3(.276,-.069,.041)
 	amount = Vector2(.0 if gear == "lens" else _engaged, _engaged)
 	body.rotation += _body * _engaged
+
+
+func _rummage() -> void:
+	# Lean over the rim, thumb the dividers apart and pull a sheet up.
+	var pull := smoothstep(.27,1.14,elapsed)
+	var file := .5-.5*cos(8.6*elapsed)
+	var tilt := sin(elapsed*5.2)
+	_body = Vector3(.42-.24*pull+.039*file,.16*tilt,-.051*file)
+	_look = Vector3(.34-.11*pull,.21*tilt,-.073)
+	_mount = Transform3D(Basis.from_euler(Vector3(.34+.23*pull,.038,tilt*.112)),
+		Vector3(.063*tilt,-.024+.17*pull,.433-.111*pull))
+	kit.sheet.position = Vector3(.032*tilt,.017+.114*file,.017)
+	kit.sheet.rotation.z = -.13*tilt
+	palms[0] = _mount * Vector3(-.221,-.031,.0)
+	palms[1] = _mount * Vector3(.191,.114*file,-.039)
+
+
+func _cast() -> void:
+	# The leading paw unfurls the image, scrolls, then draws it shut.
+	var sweep := sin(PI*projection)
+	var flick := smoothstep(.05,.94,sin(3.9*_clock)) * projection
+	var turn := sin(PI*place_chair)
+	_body = Vector3(.28*(1.-projection)+.064,.53*turn-.17*sweep,.045*flick-.22*turn)
+	_look = Vector3(.22-.31*projection+.24*turn,-.092+.151*sin(2.2*_clock)+.45*turn,-.04*sweep)
+	palms[0] = Vector3(-.23-.052*sweep,.016+.11*projection,.31+.031*flick)
+	var swipe := Vector3(.12+.14*projection,.091+.46*sweep+.113*projection+.17*flick,.32+.074*flick)
+	palms[1] = swipe.lerp(Vector3(.36+.17*turn,.054+.088*place_chair,.28-.24*turn),smoothstep(.0,.32,place_chair))
 
 
 func _scan(run: float) -> void:
@@ -170,7 +211,7 @@ func face(actor, head: Node3D, activity: String) -> void:
 
 
 func attach(actor, torso: Transform3D) -> void:
-	if not gear: return
+	if not gear or gear=="cast": return
 	var draw := smoothstep(.51, 1., _lift) * smoothstep(.64, .866, _engaged)
 	actor.hand_socket.visible = draw > .012
 	if draw <= .012: return

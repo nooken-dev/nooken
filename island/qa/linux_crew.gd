@@ -105,6 +105,15 @@ func run_desks():
     await shot("answer")
     check(not details.submit.disabled,"Can choose a color with the game pointer")
     await click(details.submit)
+    game.close_all()
+    deadline = Time.get_ticks_msec()+7500
+    while Time.get_ticks_msec()<deadline and jobs.turn_id(key)==job and (not worker.badge.accept or not worker.badge.accept.is_visible_in_tree()):
+        await process_frame
+    var ready: bool = worker.badge.accept!=null and worker.badge.accept.is_visible_in_tree() and worker.badge.accept.text=="Yes"
+    check(ready,"The next question offers the affirmative answer in Pip's paws")
+    if ready:
+        await shot("confirm")
+        await click(worker.badge.accept)
     deadline = Time.get_ticks_msec()+8000
     while jobs.turn_id(key)==job and Time.get_ticks_msec()<deadline: await pause(.075)
     var task: Dictionary = db.tasks[key].back()

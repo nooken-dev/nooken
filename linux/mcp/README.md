@@ -109,6 +109,7 @@ For a custom layout, `puffin_furnish` accepts up to 64 pieces. The following pre
 | `puffin_open_panel` | Open a game panel such as settings, apps, launcher, shortcuts or help. Use `back` or `island` to return. |
 | `puffin_ui`, `puffin_control` | Inspect and activate supported game buttons, sliders and app search with the player's session permission. |
 | `puffin_activity`, `puffin_notify` | Animate a worker or send a brief status to the player without taking keyboard focus. |
+| `puffin_confirm` | Ask for one yes/no decision on the island and poll for the player's click. |
 
 To arrange a quiet desk, use `puffin_set_workspace` with `{"layout":"dwindle","workspace":2,"focus_mode":true}`. Read `puffin_workspace` to find window IDs. Use `puffin_window` with `action` set to `toggle_split`, `toggle_float`, a direction such as `focus_right` or `move_up`, or `move_workspace` with `workspace` and an optional `follow` boolean. Moving a window keeps its computer and profile. An empty workspace shows Launcher. The player can resume the island with **Super + P** or you can send `{"focus_mode":false}`.
 
@@ -123,6 +124,15 @@ Panel control is off by default. **Settings → Agent access → Allow for this 
 Send `puffin_activity` with `{"status":"search"}` while looking for files, then `{"status":"read"}` while reading them. Other valid values are `think`, `plan`, `carry`, `edit`, `command`, `web`, `tool`, `reply`, `needs_input`, `ready`, `failed` and `idle`. Report `needs_input` when you actually need the player. Report the next action when they respond. Finish with `ready`, `failed` or `idle`. A report expires after 90 seconds of silence. Use a fresh update for longer steps.
 
 A client launched by Puffin Bay can pass the inherited `PUFFIN_CLIENT_TOKEN` environment variable to its stdio server. The adapter adds the window identity automatically, even after a change of desk or screen. If the server runs separately, choose the live app’s screen number explicitly, for example `{"screen":1,"status":"needs_input"}`. The two identifiers must agree if both are present. `puffin_notify` also updates a matching worker and can still send a general notification without a window. These tools never request an answer or focus a window on the player’s behalf. The player clicks the worker to return to the app. See [Working agents](../../docs/WorkingAgents.md).
+
+### Show the work
+
+- **Reading**. A managed caller using `puffin_read_source` reports the file automatically. You can also pass `{"status":"read","source":"<shared file ID>"}` to `puffin_activity` with an ID from `puffin_meeting_sources`. The worker can find that container in the current area. The activity grants no file access.
+- **Browsing**. For a public page, use `puffin_open_app` with `{"app":"firefox","new_window":true,"background":true,"url":"https://example.org/"}` on your agent's desk. This keeps the island in view. An inherited client token automatically links that new window. For a separate adapter, call `puffin_activity` with `{"screen":1,"status":"web","browser":"<window ID>"}`. Use your agent's screen number and your browser's 24-character ID from `puffin_workspace`. Repeat the same ID when refreshing a long step. Project only a dedicated window safe for everyone in view. Omitting the ID shows a search globe. Change status when done. The browser stays available until you close it.
+
+### Ask for a decision
+
+Call `puffin_confirm` with `{"prompt":"Use the same colour for the trim?"}` and include your agent's `screen` if needed. Use a short, non-sensitive question up to 140 characters. A pending response includes a private `request` ID. Poll the same tool every few seconds with `{"request":"<request ID>"}` and the same screen or inherited token. Only `accepted` is a yes. Treat `declined`, expiry and errors as no approval. A pending choice expires after 90 seconds. Polling cannot extend it. Send `idle` to withdraw it. Keep permission prompts, secrets and sandbox decisions in their original application.
 
 ### Arrange a screen
 

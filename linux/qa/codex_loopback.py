@@ -42,6 +42,13 @@ class Fixture(BaseHTTPRequestHandler):
                 "options": [{"label": "Harbour blue", "description": "Match the boats at the pier."},
                             {"label": "Orchard green", "description": "Pick up the colour of the hills."}],
             }]}
+        elif step == len(COMMANDS) + 1:
+            tool = "request_user_input"
+            args = {"questions": [{
+                "id": "trim", "header": "Trim", "question": "Use the same colour for the trim?",
+                "options": [{"label": "No", "description": "Keep the existing trim."},
+                            {"label": "Yes", "description": "Match the hull."}],
+            }]}
         else:
             tool = ""
         if tool:
@@ -51,8 +58,9 @@ class Fixture(BaseHTTPRequestHandler):
             # Do not echo the answer into logs or conversation history.
             ok = all("Process exited with code 0" in i["output"] for i in outputs[:3])
             try:
-                values = json.loads(outputs[-1]["output"])["answers"]["color"]["answers"]
-                ok = ok and values == ["Harbour blue"]
+                values = json.loads(outputs[-2]["output"])["answers"]["color"]["answers"]
+                trim = json.loads(outputs[-1]["output"])["answers"]["trim"]["answers"]
+                ok = ok and values == ["Harbour blue"] and trim == ["Yes"]
             except (ValueError, KeyError, AttributeError, IndexError, TypeError):
                 ok = False
             item = {"type": "message", "id": "report", "role": "assistant",

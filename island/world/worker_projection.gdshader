@@ -1,0 +1,72 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform sampler2D page : source_color, filter_linear, repeat_disable;
+uniform bool live = false;
+uniform float spread = 0.;
+
+float panel(vec2 p, vec2 half_size, float curve) {
+    vec2 q = abs(p)-half_size+curve;
+    return length(max(q,vec2(0.))) + min(max(q.x,q.y),0.) - curve;
+}
+
+float thread(float d, float width, float aa) {
+    return 1.-smoothstep(width,width+aa,abs(d));
+}
+
+// Some web tools have no visual surface. Animate a wire globe while
+// searching, without inventing a page or sampling the player's apps.
+vec3 search(vec2 p, float aa) {
+    float r = length(p);
+    float latitude = sqrt(max(.0001,.0961-p.y*p.y));
+    float meridian = min(abs(p.x-.52*latitude),abs(p.x+.52*latitude));
+    float grid = min(meridian,min(abs(p.x),min(abs(p.y),abs(abs(p.y)-.147))));
+    float wire = thread(grid,.004,aa)*step(r,.31)*.68+thread(r-.31,.008,aa);
+    vec2 o = mat2(vec2(.95,-.312),vec2(.312,.95))*p;
+    float orbit = thread(length(o*vec2(1.,3.65))-.465,.008,aa*2.);
+    float angle = TIME*2.3;
+    float dot_dist = length(o-vec2(.465*cos(angle),.128*sin(angle)));
+    float spark = .0011/(dot_dist*dot_dist+.00054);
+    vec2 ticks = vec2(abs(p.x)-.695,p.y);
+    float codes = thread(ticks.y,.01,aa)*step(abs(ticks.x),.125);
+    codes += thread(abs(ticks.y)-.066,.007,aa)*step(abs(ticks.x),.062+sin(TIME*3.)*.031);
+    return vec3(.015,.115,.172)+vec3(.02,1.03,.94)*(wire+.5*orbit+.7*codes)
+        +vec3(.9,1.26,.5)*spark+vec3(.01,.23,.35)*max(.0,1.-r*1.5);
+}
+
+void fragment() {
+    vec2 uv = UV;
+    if (!FRONT_FACING) uv.x = 1.-uv.x;
+    vec2 p = (uv-vec2(.5,.463))*vec2(2.,1.492);
+    float aa = max(fwidth(p.x),fwidth(p.y));
+    vec2 bounds = vec2(.93,.552);
+    float d = panel(p,bounds,.094);
+    float inside = 1.-smoothstep(-aa,aa,d);
+    float glow = exp(-abs(d)*39.);
+    float scan = exp(-abs(p.y+.57-1.14*fract(TIME*.37))*75.);
+    float bands = .5+.5*sin(p.y*335.-TIME*5.);
+    float corners = smoothstep(.6,.875,abs(p.x))*smoothstep(.34,.526,abs(p.y));
+    float rim = thread(d,.0045,aa) + thread(d+.024,.0026,aa)*(.18+1.2*corners);
+    vec3 beam = vec3(.095,1.53,1.38);
+    vec3 base = vec3(.006,.047,.113);
+    float opacity = .72;
+    if (live) {
+        vec2 source = vec2(textureSize(page,0));
+        float ratio = (source.x/max(source.y,1.)) / (bounds.x/bounds.y);
+        vec2 at = .5+.5*p/bounds * max(vec2(1.),vec2(1./ratio,ratio));
+        if (all(greaterThanEqual(at,vec2(.0))) && all(lessThanEqual(at,vec2(1.)))) {
+            vec3 sample_rgb = texture(page,at).rgb;
+            base = vec3(.001,.013,.031) + sample_rgb*vec3(.78,1.02,1.08);
+        }
+        opacity = .955;
+    } else {
+        base = search(p,aa);
+    }
+    vec2 led = vec2(abs(p.x)-.055,p.y-.626);
+    float dots = thread(length(led),.011,aa) + thread(length(vec2(p.x,p.y-.626)),.011,aa);
+    float flare = glow*.45 + rim + dots;
+    float sweep = (1.-spread)*exp(-abs(p.x+1.-2.*spread)*9.);
+    float glass = live ? .23 : 1.;
+    ALBEDO = base*(.966+.034*bands)+beam*(glass*(.022*bands+.062*scan)+flare+sweep);
+    ALPHA = clamp(inside*opacity+flare,0.,1.)*smoothstep(.0,.33,spread);
+}

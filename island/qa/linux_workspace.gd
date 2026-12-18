@@ -141,6 +141,7 @@ func _app_reports(token: String) -> void:
     if not visitor:
         bridge.free()
         return
+    await _worker_tools(bridge,token,crew.by_visitor[visitor])
     space.minimize(0)
     desk.focus_screen(1)
     await pause(.31)
@@ -182,3 +183,43 @@ func _app_reports(token: String) -> void:
     while crew.for_app(token) and Time.get_ticks_msec()<deadline: await pause(.15)
     check(not crew.for_app(token) and bridge._call_tool(tool,{"status":"read","_client":token}).has("error"),"Closing T3 ends work and rejects delayed notifications")
     bridge.free()
+
+func _worker_tools(bridge, token: String, work) -> void:
+    var args := {"_client":token,"status":"web","browser":token.sha256_text().left(24)}
+    check(bridge._call_tool("puffin_activity",args).has("error"),"Cannot project the worker's own IDE")
+    args.browser = str(feeds.info(1).token).sha256_text().left(24)
+    check(bridge._call_tool("puffin_activity",args).get("sent",false),"Bind the browser by window ID")
+    var until := Time.get_ticks_msec()+6400
+    while Time.get_ticks_msec()<until and (not work.props._feed or not work.props.screen.visible): await process_frame
+    check(work.props.seated and work.props._feed and work.props._feed==feeds.texture(1),"Hologram uses the live Firefox texture")
+    desk.focus_screen(1)
+    await pause(.25)
+    await keyboard(KEY_S)
+    check(await title_has(1,"Puffin moving",2.),"Start real page updates")
+    await keyboard(KEY_ESCAPE)
+    var frames := int(feeds.info(1).frames)
+    await pause(.75)
+    check(int(feeds.info(1).frames)>frames and work.props._feed==feeds.texture(1),"Live scrolling continues in the hologram on the island")
+    desk.focus_screen(1)
+    await pause(.22)
+    await keyboard(KEY_S)
+    await keyboard(KEY_ESCAPE)
+    var ask := {"_client":token,"prompt":"Use teal paint?"}
+    var receipt: Dictionary = bridge._call_tool("puffin_confirm",ask)
+    check(receipt.get("state")=="pending" and bridge._call_tool("puffin_confirm",ask).has("error"),"Only one pending choice per app")
+    if not receipt.has("request"): return
+    var poll := {"_client":token,"request":receipt.request}
+    check(bridge._call_tool("puffin_confirm",{"screen":2,"request":receipt.request}).has("error"),"Another window cannot collect the agent's answer")
+    until = Time.get_ticks_msec()+8400
+    while Time.get_ticks_msec()<until and (not work.badge.accept or not work.badge.accept.is_visible_in_tree()): await process_frame
+    check(not work.props.unfolded and work.seeking,"Pack away the workstation and approach to ask")
+    if work.badge.accept: await click(work.badge.accept)
+    await pause(.28)
+    check(bridge._call_tool("puffin_confirm",poll).get("state")=="accepted" and not work.seeking,"A physical click replies to the requesting app")
+    var second: Dictionary = bridge._call_tool("puffin_confirm",ask)
+    check(bridge._call_tool("puffin_confirm",poll).has("error"),"A stale receipt cannot be reused")
+    if not second.has("request"): return
+    await pause(.84)
+    if work.badge.decline: await click(work.badge.decline)
+    poll.request = second.request
+    check(bridge._call_tool("puffin_confirm",poll).get("state")=="declined","The secondary control explicitly declines a request")

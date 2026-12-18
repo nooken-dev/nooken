@@ -110,6 +110,13 @@ pub(super) fn started(item: &Value) -> Option<Value> {
         "fileChange" => edit(item),
         "imageView" => files(step("read", "Viewing a picture"), &item["path"], 1),
         "webSearch" => step("web", "Searching the web"),
+        "mcpToolCall" if island_tool(item) == Some("puffin_read_source") => {
+            let mut data = step("read", "Reading a file");
+            if let Some(id) = handle(&item["arguments"]["source"]) {
+                data["source"] = json!(id);
+            }
+            data
+        }
         "mcpToolCall" | "dynamicToolCall" | "collabAgentToolCall" | "imageGeneration" => {
             step("tool", "Using a connected tool")
         }
@@ -119,11 +126,45 @@ pub(super) fn started(item: &Value) -> Option<Value> {
     })
 }
 
+fn island_tool(item: &Value) -> Option<&str> {
+    match item["server"].as_str()? {
+        "puffin-bay" | "puffin_bay" => item["tool"].as_str(),
+        _ => None,
+    }
+}
+
+fn handle(value: &Value) -> Option<&str> {
+    value
+        .as_str()
+        .filter(|s| s.len() == 24 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+// Only a newly opened browser has a surface we can associate with this
+// operation. Never forward a URL or the rest of the MCP response to the HUD.
+fn browser(item: &Value) -> Option<Value> {
+    if island_tool(item)? != "puffin_open_app" || item["arguments"]["new_window"] != true {
+        return None;
+    }
+    let line = &item["result"]["content"][0];
+    let text = line["text"].as_str()?;
+    if line["type"] != "text" || text.len() > 4096 {
+        return None;
+    }
+    let opened: Value = serde_json::from_str(text).ok()?;
+    if !matches!(opened["app"].as_str(), Some("chrome" | "firefox")) {
+        return None;
+    }
+    let mut data = step("web", "Using the browser");
+    data["browser"] = json!(handle(&opened["id"])?);
+    Some(data)
+}
+
 pub(super) fn completed(item: &Value) -> Option<Value> {
     if item["status"] != "completed" {
         return None;
     }
     let (mut data, note) = match item["type"].as_str()? {
+        "mcpToolCall" => return browser(item),
         "fileChange" if item["changes"].as_array().is_some_and(|c| !c.is_empty()) => {
             (edit(item), "Updated files")
         }
@@ -153,6 +194,28 @@ pub(super) fn completed(item: &Value) -> Option<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_forward_specific_island_handles() {
+        let id = "abcdef0123456789abcdef01";
+        let result = json!({"id":id,"app":"firefox","title":"hidden title"}).to_string();
+        let mut call = json!({"type":"mcpToolCall","server":"puffin-bay","tool":"puffin_open_app",
+            "status":"completed","result":{"content":[{"type":"text","text":result}]},
+            "arguments":{"new_window":true,"url":"hidden address"}});
+        let event = completed(&call).unwrap();
+        assert_eq!(event["browser"], id);
+        assert!(!event.to_string().contains("hidden"));
+        call["server"] = json!("other");
+        assert!(completed(&call).is_none());
+        call["server"] = json!("puffin-bay");
+        call["arguments"]["new_window"] = json!(false);
+        assert!(completed(&call).is_none());
+        call["tool"] = json!("puffin_read_source");
+        call["arguments"] = json!({"source":id});
+        assert_eq!(started(&call).unwrap()["source"], id);
+        call["arguments"]["source"] = json!("hidden path");
+        assert!(started(&call).unwrap().get("source").is_none());
+    }
 
     #[test]
     fn classify_structured_tools_without_exposing_raw_strings() {

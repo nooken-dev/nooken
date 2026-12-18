@@ -310,6 +310,8 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if reply.has("error"):
         _warn(reply.error)
         return false
+    if target.get("background",false):
+        return not desk.bind_window(slot,reply.token,false).has("error")
     return attach(reply.token,slot)
 
 func attach(token: String, preferred := -1) -> bool:

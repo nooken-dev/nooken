@@ -18,6 +18,7 @@ var sheet := MeshInstance3D.new()
 var terminal := MeshInstance3D.new()
 var lid := MeshInstance3D.new()
 var cursor := MeshInstance3D.new()
+var check := MeshInstance3D.new()
 var _tool: SurfaceTool
 
 
@@ -30,11 +31,21 @@ func _init() -> void:
 	_piece(self, terminal, "Terminal", _keyboard)
 	_piece(terminal, lid, "Lid", _lid)
 	_piece(lid, cursor, "Cursor", _cursor)
+	_piece(self, check, "Accept", _check)
+	check.hide()
 	lid.position = Vector3(.0, .015, .091)
 	cursor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lens.hide()
 	folder.hide()
 	terminal.hide()
+
+
+func _check() -> void:
+	_tile(Vector3.ZERO, Vector3(.641,.368,.10), .112, DARK)
+	_tile(Vector3(.0,.009,.037), Vector3(.603,.34,.086), .107, BRASS)
+	_tile(Vector3(.0,.015,.070), Vector3(.558,.302,.078), .099, SEA)
+	_tile(Vector3(-.056,.003,.118), Vector3(.148,.052,.026), .021, IVORY, Vector3(.0,.0,-.78))
+	_tile(Vector3(.049,.025,.118), Vector3(.221,.051,.026), .021, IVORY, Vector3(.0,.0,.78))
 
 
 func _piece(parent: Node3D, part: MeshInstance3D, key: String, build: Callable) -> void:

@@ -292,7 +292,7 @@ func cleanup():
     streams.reply(1,{"response":"I found the plans. Should I bring them to the pier?","thread":"studio-task"},"done")
     flush()
     await advance(.2)
-    check(crew.by_visitor[worker].prompt and crew.by_visitor[worker].seeking and jobs.question_count()==0,"A regular final question invites a follow-up without impersonating a live request")
+    check(crew.by_visitor[worker].prompt and not crew.by_visitor[worker].seeking and jobs.question_count()==0,"A finished reply ending in a question is a reminder, never a chase")
     game.use("@"+worker)
     await advance(.22)
     check(game.mode=="codex" and db.active=="studio" and db.project().chat==primary and streams.answers.size()==1,"Reading the question opens the correct chat and sends nothing")

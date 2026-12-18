@@ -61,6 +61,10 @@ static func update(turn: Dictionary, data: Dictionary) -> void:
     if action == "question" and not turn.has("question"): return
     var file := str(data.get("file","")).get_file().strip_edges().left(90)
     var task := {"action":action, "file":file, "count":clampi(int(data.get("count",0)),0,10000)}
+    for key in ["browser","source"]:
+        var handle = data.get(key,"")
+        if handle is String and handle.length()==24 and handle.is_valid_hex_number(false):
+            task[key] = handle
     var steps: Array = turn.get("steps",[])
     if action != "question": turn.activity = action
     if steps and steps.back() == task: return
@@ -73,6 +77,26 @@ static func clear_question(turn: Dictionary) -> void:
     turn.erase("question")
     turn.erase("choices")
     turn.erase("quiet_until")
+
+# An affirmative is a real single-choice answer supplied by the live turn.
+# Never infer it from prose, option order or an application's window title.
+static func confirmation(turn: Dictionary) -> Dictionary:
+    if turn.get("stopping",false): return {}
+    var pending: Dictionary = turn.get("question",{})
+    var questions: Array = pending.get("questions",[])
+    if not pending.get("request","") or questions.size()!=1: return {}
+    var q: Dictionary = questions[0]
+    var choices: Array = q.get("options",[])
+    if choices.size()!=2 or not q.get("id","") or not q.get("question","").strip_edges(): return {}
+    var yes := ""
+    var no := ""
+    for choice: Dictionary in choices:
+        var label: String = choice.get("label","")
+        match label.strip_edges().to_lower():
+            "yes","confirm","accept","approve","allow once","proceed","continue","ok": yes = label
+            "no","cancel","decline","reject","deny","stop","not now": no = label
+    if not yes or not no: return {}
+    return {"request":pending.request,"id":q.id,"label":yes,"negative":no,"prompt":q.question}
 
 # Some agents finish with an ordinary question in their reply. That is
 # already a completed turn. Reading it never sends an answer or resumes it.

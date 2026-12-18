@@ -8,7 +8,7 @@ const PAGE := ["offset","limit"]
 const FIELDS := {
     "puffin_workspace":PAGE,
     "puffin_list_apps":PAGE+["query","refresh"],
-    "puffin_open_app":["app","desk","new_window","url"],
+    "puffin_open_app":["app","desk","new_window","url","background"],
     "puffin_set_workspace":["desk","browser","layout","ratio","workspace","focus_mode"],
     "puffin_window":["window","action","workspace","follow"],
     "puffin_position_window":["window","x","y","width","height"],
@@ -43,7 +43,7 @@ static func _valid(tool: String, args: Dictionary) -> bool:
                 if key in ["x","y"] and not (0 <= v and v <= 32768): return false
             "workspace":
                 if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(v) or v!=int(v) or not (1 <= v and v <= 10): return false
-            "focus_mode","follow","refresh","new_window":
+            "focus_mode","follow","refresh","new_window","background":
                 if not v is bool: return false
             "limit","offset","ratio","value":
                 if typeof(v) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(v): return false
@@ -187,9 +187,15 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
     if args.has("url"):
         if kind not in ["firefox","chrome"] or not (args.url.begins_with("https://") or args.url.begins_with("http://")): return INVALID
         options.url = args.url
-    if not space.launch(kind,owner,args.get("new_window",false),-1,options):
+    var slot := -1
+    if args.get("background",false):
+        if kind not in ["firefox","chrome"] or not args.get("new_window",false) or game.monitors.layout.pending>=0: return INVALID
+        slot = space._free()
+        if slot<0: return {"error":"Close an app to free a screen."}
+        options.background = true
+    if not space.launch(kind,owner,args.get("new_window",false),slot,options):
         return {"error":"Launch unavailable. Check the app, address and free screens in puffin_workspace."}
-    var info: Dictionary = game.feeds.info(game.monitors.selected)
+    var info: Dictionary = game.feeds.info(slot if slot>=0 else game.monitors.selected)
     if info.get("kind")!=kind or info.get("computer")!=owner: return {"error":"Check the computer in puffin_workspace."}
     return _item(game,space,info)
 

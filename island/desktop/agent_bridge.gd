@@ -68,34 +68,61 @@ func _scene() -> Dictionary:
 const REPORTS := ["think","plan","search","read","carry","edit","command","web","tool","reply","needs_input","ready","failed","idle"]
 const EVENTS := {"needs_input":"question","ready":"done"}
 
-func _report(args: Dictionary) -> bool:
-    if not game.feeds.nested: return false
+func _agent(args: Dictionary) -> Dictionary:
+    if not game.feeds.nested: return {}
     var info: Dictionary = {}
     if args.has("_client"):
         var token = args._client
-        if not token is String or token.length()!=32 or not token.is_valid_hex_number(false): return false
+        if not token is String or token.length()!=32 or not token.is_valid_hex_number(false): return {}
         info = game.monitors.workspace.find_window(token)
-        if not info: return false
+        if not info: return {}
     if args.has("screen"):
-        if not _integer(args.screen,1,10): return false
+        if not _integer(args.screen,1,10): return {}
         var screen: Dictionary = game.feeds.info(int(args.screen)-1)
-        if info and info.token!=screen.get("token",""): return false
+        if info and info.token!=screen.get("token",""): return {}
         info = screen
-    return not info.is_empty() and game.modules.crew.external(info,EVENTS.get(args.status,args.status),true)
+    return info if info.get("token","") else {}
+
+func _report(args: Dictionary) -> bool:
+    var info := _agent(args)
+    return not info.is_empty() and game.modules.crew.external(info,EVENTS.get(args.status,args.status),true,
+        args.get("browser",""),args.get("source",""))
+
+func _confirm(args: Dictionary) -> Dictionary:
+    var invalid := {"error":"Provide one short question or the request ID to poll."}
+    for key in args:
+        if key not in ["screen","_client","prompt","request"]: return invalid
+    if args.has("prompt")==args.has("request"): return invalid
+    if args.has("prompt"):
+        var prompt = args.prompt
+        if not prompt is String or not prompt.strip_edges() or prompt.length()>140 or prompt!=prompt.strip_escapes(): return invalid
+    else:
+        var id = args.request
+        if not id is String or id.length()!=32 or not id.is_valid_hex_number(false): return invalid
+    var info := _agent(args)
+    if not info: return {"error":"Choose the screen of a live agent."}
+    return game.modules.crew.confirm(info,args.get("prompt","").strip_edges(),args.get("request",""))
 
 func _call_tool(tool, args) -> Dictionary:
     if not tool is String or not args is Dictionary or not game.initialized or game.busy:
         return {"error":"Island unavailable."}
     if tool == "puffin_scene" and args.is_empty(): return _scene()
+    if tool == "puffin_confirm": return _confirm(args)
     var desk = game.monitors
     if tool in ["puffin_activity","puffin_notify"]:
         for key in args:
+            if tool=="puffin_activity" and key in ["browser","source"]:
+                if not args[key] is String or args[key].length()!=24 or not args[key].is_valid_hex_number(false):
+                    return {"error":"Choose an existing window or shared source ID."}
+                if (key=="browser" and args.get("status")!="web") or (key=="source" and args.get("status") not in ["read","search"]):
+                    return {"error":"That activity does not use this ID."}
+                continue
             if key not in ["screen","status","_client"]: return {"error":"Invalid activity."}
         var status = args.get("status")
         if tool=="puffin_activity":
             if not status is String or status not in REPORTS: return {"error":"Unknown activity."}
             if not _report(args):
-                return {"error":"Choose the screen of a running T3 Code, Codex or OpenCode window."}
+                return {"error":"Check the agent screen, same-desk browser or shared source ID."}
             return {"sent":true}
         if not status is String or status not in NOTICES:
             return {"error":"Unknown status."}

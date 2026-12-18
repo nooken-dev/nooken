@@ -14,10 +14,14 @@ class Worker:
         return {"kind":"t3","token":"b".repeat(32),"state":"live"} if id==0 else {}
     func find_window(token: String) -> Dictionary:
         return info(0) if token=="b".repeat(32) else {}
-    func external(client: Dictionary, action: String, reported: bool) -> bool:
+    func external(client: Dictionary, action: String, reported: bool, browser: String, source: String) -> bool:
         if not reported or client!=info(0): return false
+        if browser and browser!="a".repeat(24) or source and source!="c".repeat(24): return false
         reports.append(action)
         return true
+    func confirm(client: Dictionary, prompt: String, request: String) -> Dictionary:
+        if client!=info(0) or (not prompt and request!="d".repeat(32)):return {"error":"Missing request."}
+        return {"state":"pending","request":"d".repeat(32)}
 
 class Actor:
     var visor_equipped := false
@@ -197,7 +201,7 @@ func boot():
             good = good and saved.get("typing_switches",{}).get(db.active) == "felt" and is_equal_approx(sound.deck.volume,.30)
             good = good and saved.get("radio_paused") == true and saved.radio_corners.get(db.active,{}).get("song") == "lanterns"
             good = good and screen.position.is_equal_approx(Vector3(1.,2.,1.)) and db.undo_stack.size() == 1 and db.undo(true,db.area).is_empty()
-            good = good and feeds.reports == ["search","carry","command","question","done","idle","edit","done"]
+            good = good and feeds.reports == ["web","read","search","carry","command","question","done","idle","edit","done"]
             stage.spatial = null
             quit(0 if good else 1)
             return
