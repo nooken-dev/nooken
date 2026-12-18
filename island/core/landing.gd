@@ -50,7 +50,7 @@ static func group(db, drop: Dictionary, copies: Array, turn: int) -> Array:
 static func candidate(db, drop: Dictionary, pocket: Dictionary) -> Dictionary:
     if db.area != drop.area:return {}
     var desc: Dictionary = db.catalog[pocket.kind]
-    if not desc.get("file",false) or not desc.get("small",false):return {}
+    if not desc.get("small",false) or (pocket.kind!="link" and not desc.get("file",false)):return {}
     var item := pocket.duplicate(true)
     item.merge({"holder":"","area":drop.area,"slot":0,"yaw":drop.yaw},true)
     if drop.has("floor"):

@@ -45,6 +45,9 @@ func exercise():
     paper = game.modules.pockets.paper
     photo = game.modules.web_photo
     paper.read_clipboard = contents
+    await direct_paste()
+    game.close_all()
+    reads = 0
     await notes()
     game.close_all()
     await unfinished_notes()
@@ -53,6 +56,60 @@ func exercise():
     game.close_all()
     await from_tv()
     await done()
+
+
+func direct_paste():
+    game.stage.arrive("bay", Vector2(-3.06,5.96), PI)
+    game.stage.pitch = 49.
+    game.stage.orbit = .55
+    game.stage.snap_view()
+    await create_timer(.3).timeout
+    var motion := InputEventMouseMotion.new()
+    motion.position = game.stage.camera.unproject_position(Vector3(-1.17,0,4.93))
+    motion.global_position = motion.position
+    root.push_input(motion,true)
+    await process_frame
+    var image := Image.create_empty(48,32,false,Image.FORMAT_RGBA8)
+    image.fill(Color("45a5cd88"))
+    sample = image
+    var before: int = db.objects.size()
+    await keyboard(KEY_V,true)
+    check(await until(func():return db.objects.size()>before), "Ctrl+V puts an image on the island")
+    var copies: Array = db.objects.values().filter(func(o):return o.get("filename","")=="Clipboard.png")
+    if copies.size()!=1:
+        check(false,"Exactly one photo was created")
+        return
+    var copy: Dictionary = copies[0]
+    check(not game.mode and not copy.holder and copy.kind=="photo" and game.stage.nodes.has(copy.id)
+        and Vector2(copy.x,copy.z).distance_to(Vector2(-1.15,4.95))<.06, "Photo under pointer, no preview")
+    var saved := Image.load_from_file(path(copy))
+    check(saved and saved.get_data()==image.get_data(), "PNG preserves transparent pixels")
+    sample = LINES
+    await keyboard(KEY_V,true)
+    check(await until(func():return db.objects.size()==before+2), "Second paste succeeds at the same pointer")
+    var notes: Array = db.objects.values().filter(func(o):return o.get("filename","")=="Clipboard.txt")
+    check(notes.size()==1 and not notes[0].holder and FileAccess.get_file_as_string(path(notes[0]))==LINES,
+        "Text lands beside the image and retains its trailing newline")
+    check(not db.transfer(copy.id,"bag"), "The floor copy can be picked up")
+    check(not db.transfer(copy.id,db.LOCKER), "The photo can be put away")
+    game.open("storage",{"id":"trunk"})
+    await create_timer(.25).timeout
+    sample = VISIT
+    await keyboard(KEY_V,true)
+    check(game.mode=="storage" and db.inside("trunk").any(func(o):return o.kind=="link" and o.get("url")==VISIT),
+        "Storage receives an inert web compass")
+    await create_timer(.2).timeout
+    sample = image
+    await keyboard(KEY_V,true)
+    game.close_all()
+    check(await until(func():return db.inside("trunk").any(func(o):return o.get("filename")=="Clipboard.png")),
+        "Closing storage mid-copy keeps the original destination")
+    game.open("bag",{"locker":true})
+    await create_timer(.26).timeout
+    sample = LINES
+    await keyboard(KEY_V,true)
+    check(await until(func():return db.inside(db.LOCKER).any(func(o):return o.get("filename")=="Clipboard.txt")),
+        "Paste into the active locker")
 
 
 func notes():
@@ -86,13 +143,13 @@ func notes():
     check(game.mode == "bag" and not game.modules.browser.focused, "Link creation never navigates")
     game.close_all()
     sample = "https://a:b@example.org/"
-    await keyboard(KEY_V, true)
+    paper.paste()
     await create_timer(.25).timeout
     check(reads == 2 and game.mode == "note" and not control("MakeCompass").visible, "Address with embedded credentials is not a compass")
     await keyboard(KEY_ESCAPE)
     check(db.objects.size() == original + 1 and paper._paste == "" and not paper._page and not paper.drafts, "Cancel releases the temporary note")
     sample = LINES
-    await keyboard(KEY_V, true)
+    paper.paste()
     await create_timer(.25).timeout
     check(control("PaperBody").text == LINES and not control("MakeCompass").visible, "Review a multiline Unicode note without dropping the final newline")
     control("PaperName").text = "../bad"
@@ -112,9 +169,9 @@ func notes():
     check(await until(func():return game.mode=="" and db.objects.size()==original+3), "Ctrl + S saves and leaves a plain note")
     check(db.inside("bag").any(func(o):return o.get("filename","")=="Day two.txt"), "Default extension works")
     sample = "b".repeat(262145)
-    await keyboard(KEY_V, true)
+    paper.paste()
     sample = null
-    await keyboard(KEY_V, true)
+    paper.paste()
     check(reads == 5 and game.mode == "" and db.objects.size() == original + 3, "Reject oversized or missing data")
 
 
@@ -166,7 +223,7 @@ func unfinished_notes():
 func image_input():
     var original: int = db.objects.size()
     sample = Image.create_empty(7, 21, false, Image.FORMAT_RGBA8)
-    await keyboard(KEY_V, true)
+    paper.paste()
     check(not photo.source and game.mode == "", "Too-small pictures are refused before crop controls are constructed")
     var graphic := Image.create_empty(384, 216, false, Image.FORMAT_RGBA8)
     graphic.fill(Color(1, .6, .1, 0))
@@ -184,7 +241,7 @@ func image_input():
     await click(control("Discard"))
     check(game.mode == "album" and db.objects.size() == original and not photo.source, "Cancelled image is discarded")
     game.close_all()
-    await keyboard(KEY_V, true)
+    paper.paste()
     await create_timer(.24).timeout
     await click(control("Shape1"))
     photo.filename.text = "Pasted"

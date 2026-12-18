@@ -2,6 +2,8 @@
 
 ## In-game apps
 
+With the island focused, use **⌘V** or **Ctrl + V** to place a picture, note, link or copied Finder files under the pointer. Open a container to paste directly into it. Focused apps and text fields handle their own paste shortcuts.
+
 Press **F8** (Fn-F8 on some keyboards), click the grid on the HUD or choose **Mac apps** on the phone. The default picker opens **In-game apps**. Select a running window, search for an installed app or use a shortcut. Use a standard window outside its own full-screen Space.
 
 The first connection creates a temporary 1440 × 960 point Retina display. Puffin Bay moves the selected Mac window there and draws its live contents inside the island. The Mac application still runs, so it can appear in the Dock and app switcher. Some apps briefly appear on the main display while starting. Only the selected window moves. Other windows, including separate dialogs and popup menus, can remain outside the game.

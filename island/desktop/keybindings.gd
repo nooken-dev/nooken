@@ -120,7 +120,7 @@ func _init() -> void:
         ["t3","T3 Code on the island",CTRL | KEY_T], ["codex","Pip chat",CTRL | KEY_J],
         ["address","Browser address",CTRL | KEY_L], ["code","Code editor",CTRL | KEY_K],
         ["import","Import files",CTRL | KEY_O], ["search","Locate",CTRL | KEY_F],
-        ["paste_note","Paste as a note",CTRL | KEY_V], ["resume","Resume project",CTRL | KEY_SPACE],
+        ["paste_note","Paste onto island or into storage",CTRL | KEY_V], ["resume","Resume project",CTRL | KEY_SPACE],
         ["keypad","Keypad",ALT | KEY_0], ["undo","Undo item move",CTRL | KEY_Z],
         ["redo","Redo item move",CTRL | KEY_Y], ["redo_alt","Redo item move · alternate",CTRL | SHIFT | KEY_Z]]:
         _add(item[0],item[1],item[2],"island")

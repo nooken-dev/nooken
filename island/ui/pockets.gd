@@ -88,7 +88,7 @@ func _footer(frame:Control):
     U.button(row,"Resume note" if paper.drafts.has(db.active) else "Write a note",app.open.bind("note"),U.MINT,U.PINE,"edit",47,16).name="NewPaper"
     var paste=U.button(row,"Paste",paper.paste,U.MINT,U.PINE,"copy",47,13)
     paste.name="PasteClipping"
-    paste.tooltip_text="Review an image, address or text before saving    Ctrl + V"
+    paste.tooltip_text="Review a picture, address or text before saving. Ctrl + V pastes directly."
     U.gap(row)
     U.button(row,"Archive",app.open.bind("archive"),U.FOG,U.INK,"folder").name="IslandArchive"
     U.button(row,"Locate",app.open.bind("search"),U.FOG,U.INK,"find")

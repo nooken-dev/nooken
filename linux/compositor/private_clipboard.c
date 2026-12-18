@@ -31,6 +31,7 @@ struct paste {
 
 struct private_clipboard {
     struct wl_list peers;
+    uint64_t generation;
     struct clipboard_peer *owner;
     struct wlr_data_source *source;
     struct wl_listener source_destroy;
@@ -195,13 +196,7 @@ static void write_pastes(struct private_clipboard *c) {
     }
 }
 
-static void relay_send(struct wlr_data_source *source, const char *mime, int32_t fd) {
-    struct relay *relay = wl_container_of(source, relay, base);
-    struct private_clipboard *c = relay->session;
-    if (!offers(source, mime)) {
-        close(fd);
-        return;
-    }
+static void send_selection(struct private_clipboard *c, const char *mime, int fd) {
     if (c->source) {
         // Normalize only missing aliases. Preserve original MIME and bytes
         // whenever the source already speaks the receiver's requested type.
@@ -220,6 +215,34 @@ static void relay_send(struct wlr_data_source *source, const char *mime, int32_t
         return;
     }
     close(fd);
+}
+
+static void relay_send(struct wlr_data_source *source, const char *mime, int32_t fd) {
+    struct relay *relay = wl_container_of(source, relay, base);
+    if (offers(source, mime)) send_selection(relay->session, mime, fd);
+    else close(fd);
+}
+
+uint64_t pb_clipboard_generation(void *clipboard) {
+    struct private_clipboard *c = clipboard;
+    return c && (c->source || c->complete) ? c->generation : 0;
+}
+
+int pb_clipboard_read(void *clipboard, const char *const *types, int count, int fd) {
+    struct private_clipboard *c = clipboard;
+    if (!pb_clipboard_generation(c) || !types || fd < 0 ||
+        (c->source && offers(c->source, "x-kde-passwordManagerHint"))) return 0;
+    for (int i = 0; i < count; ++i) {
+        const char *type = types[i];
+        if (c->source) {
+            if (!offers(c->source, type) && !(plain_text(type) && text_type(c->source))) continue;
+        } else if (!plain_text(type)) continue;
+        int copy = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+        if (copy < 0) return 0;
+        send_selection(c, type, copy);
+        return i + 1;
+    }
+    return 0;
 }
 
 static bool add_mime(struct wlr_data_source *dst, const char *mime) {
@@ -327,6 +350,7 @@ void clipboard_request(struct clipboard_peer *peer, struct wlr_seat *seat,
     discard_text(c);
     wlr_seat_set_selection(seat, event->source, event->serial);
     if (event->source) {
+        ++c->generation;
         c->source = event->source;
         c->owner = peer;
         wl_signal_add(&c->source->events.destroy, &c->source_destroy);

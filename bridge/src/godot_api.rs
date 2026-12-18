@@ -318,6 +318,20 @@ impl IslandBridge {
     }
     #[cfg(target_os = "linux")]
     #[func]
+    fn desktop_clipboard_generation(&self) -> i64 {
+        self.spatial_desktop.clipboard_generation() as i64
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_paste(&mut self) -> GString {
+        answer(
+            self.spatial_desktop
+                .request_paste()
+                .and_then(|source| self.tasks.paste(&self.root, source)),
+        )
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
     fn desktop_cursor(&mut self, slot: i64, known: i64) -> Variant {
         self.spatial_desktop.cursor(slot, known)
     }

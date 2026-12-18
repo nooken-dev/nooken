@@ -21,6 +21,9 @@ mod draft_probe;
 #[cfg(feature = "godot")]
 #[path = "desktop/file_drop.rs"]
 mod file_drop;
+#[cfg(feature = "godot")]
+#[path = "desktop/paste.rs"]
+pub(crate) mod paste;
 #[path = "desktop/files.rs"]
 mod files;
 #[path = "desktop/pdf.rs"]

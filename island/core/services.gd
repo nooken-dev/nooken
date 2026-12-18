@@ -205,7 +205,7 @@ func _import_progress(data):
 func _delivered(data:Dictionary):
     delivering=false
     active_transfer=""
-    _commit_delivery(data)
+    commit_delivery(data,pending)
     if first_install and _welcome_started and not deliveries:_finish_welcome()
 
 func _delivery_slots(holder:String,preferred:=-1)->Dictionary:
@@ -234,21 +234,24 @@ func _allocate(slots:Dictionary,item:Dictionary)->Dictionary:
         holder=db.LOCKER if holder=="bag" else "bag"
     return {}
 
-func _commit_delivery(data:Dictionary):
+# A clipboard job can complete during a file import. Each callback owns its
+# destination and must leave the active transfer's progress and slots alone.
+func commit_delivery(data:Dictionary,delivery:Dictionary):
     if data.has("error"):
         notice.emit(data.error,"help")
         return
     var skipped:Array=data.get("skipped",[])
     skipped_files.append_array(skipped)
     var items:Array=data.get("items",[data])
-    var requested:String=pending.get("holder","bag")
-    var spot:Dictionary=pending.get("spot",{})
+    var requested:String=delivery.get("holder","bag")
+    var spot:Dictionary=delivery.get("spot",{})
     var slots:=_delivery_slots(requested,spot.get("pocket",-1))
     var updates:Array=[]
     var batches:={}
     for m in items:
         var o:Dictionary=db.file_item(m)
-        if pending.has("id"):o.id=pending.id
+        if m.kind=="link":o.url=m.url
+        if delivery.has("id"):o.id=delivery.id
         var item:=_allocate(slots,o)
         var holder:String=item.holder
         updates.append(item)
@@ -256,8 +259,14 @@ func _commit_delivery(data:Dictionary):
         batches[holder].append(item)
     var placed_all:=false
     if updates and spot.has("area"):
-        for turn in (1 if updates.size()==1 else 4):
-            var placed:=preload("res://core/landing.gd").group(db,pending.spot,updates,turn)
+        var turns:=1 if updates.size()==1 else 4
+        # Repeated pastes at the same cursor should land beside one another.
+        for attempt in (turns+8 if spot.get("paste",false) else turns):
+            var aim:=spot
+            if attempt>=turns:
+                var offset:=Vector2.RIGHT.rotated((attempt-turns)*TAU/8.)*.68
+                aim=spot.merged({"floor":spot.floor+offset},true)
+            var placed:=preload("res://core/landing.gd").group(db,aim,updates,attempt%turns)
             if not placed:break
             if not db.change({"put":placed},true,false,false,{"direct":true,"landing":updates}):
                 placed_all=true
@@ -268,7 +277,7 @@ func _commit_delivery(data:Dictionary):
         if problem:
             notice.emit(problem,"help")
             return
-        if not pending.get("quiet",false):
+        if not delivery.get("quiet",false):
             if batches.has(db.LOCKER) and requested!=db.LOCKER:
                 notice.emit("Pockets full   ·   %d of %d saved in Locker"%[batches[db.LOCKER].size(),updates.size()],"bag")
             elif batches.size()==1:

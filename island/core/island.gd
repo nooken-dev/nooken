@@ -32,6 +32,7 @@ var qa_path:=""
 var focus_id:=""
 var mouse_id:=""
 var _resting_cursor:=Vector2.INF
+var _pointer:=Vector2.INF
 var moving_view:=false
 var view_start:=Vector2.ZERO
 var drag_total:=0.
@@ -331,6 +332,7 @@ func open_desktop():
     monitors.open_desktop()
 
 func _input(event:InputEvent):
+    if event is InputEventMouse:_pointer=event.position
     if is_instance_valid(share_picker) and share_picker.routes_pointer(event):return
     # A drag that started on bare ground owns its release, even over a
     # window or the HUD. Never turn an app or inventory drag into a walk.
@@ -522,11 +524,16 @@ func _input(event:InputEvent):
             modules.studio.send_prompt()
             consume()
             return
+        var paste_modifier:bool=event.ctrl_pressed if not event.meta_pressed else OS.get_name()=="macOS" and not event.ctrl_pressed
+        if key==KEY_V and paste_modifier and mode in ["","build","bag","album","storage","computer"] \
+                and not typing and not event.alt_pressed and not event.shift_pressed \
+                and not carry.source and not moving_view and not _app_drop and not work_focus.active \
+                and (mode!="build" or not builder.has_gesture()):
+            var point:=_pointer if _pointer.is_finite() else get_viewport().get_mouse_position()
+            modules.pockets.paper.paste_here(_file_destination(point,true,true))
+            consume()
+            return
         if event.ctrl_pressed:
-            if key==KEY_V and mode in ["","bag","album"] and not typing and not event.alt_pressed and not event.shift_pressed:
-                modules.pockets.paper.paste()
-                consume()
-                return
             if key==KEY_S and mode=="note" and not event.alt_pressed:
                 modules.pockets.paper.save()
                 consume()
@@ -1190,7 +1197,7 @@ func _poll_app_drop():
         return
     service.queue_import(files,destination.holder,"import",destination.spot)
 
-func _file_destination(point:Vector2,from_app:bool)->Dictionary:
+func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
     var landing:String="bag" if from_app else service.inbox()
     var target:=""
     var spot:={}
@@ -1202,7 +1209,7 @@ func _file_destination(point:Vector2,from_app:bool)->Dictionary:
                 spot={"pocket":tile.get_meta("empty_pocket")}
                 break
     elif mode=="album":landing="bag"
-    elif mode=="" and Rect2(Vector2.ZERO,ui.screen.size).has_point(point):
+    elif (mode=="" or (pasting and mode=="build")) and Rect2(Vector2.ZERO,ui.screen.size).has_point(point):
         var slot:int=carry._quick_at(point)
         if ui.pocket_rect().has_point(point):landing="bag"
         elif slot>=0:
@@ -1220,6 +1227,10 @@ func _file_destination(point:Vector2,from_app:bool)->Dictionary:
             var drive:Array=db.inside(target)
             landing=drive.front().id if drive else "bag"
         else:landing=target
+    elif pasting and mode in ["","build"] and not spot and not ui.pocket_rect().has_point(point) and carry._quick_at(point)<0:
+        # A cursor over the avatar, sky or a toolbar has no floor ray.
+        spot={"area":db.area,"yaw":stage.yaw,"floor":db.player+Vector2.DOWN.rotated(-db.heading)*1.15}
+    if pasting and spot.has("floor"):spot.paste=true
     return {"holder":landing,"spot":spot}
 
 func _choosing_file()->bool:
@@ -1298,7 +1309,9 @@ func _notification(what):
     if what==NOTIFICATION_WM_CLOSE_REQUEST:request_quit()
     elif what==NOTIFICATION_APPLICATION_FOCUS_OUT:
         moving_view=false
+        _pointer=Vector2.INF
         if initialized:
+            modules.pockets.paper.host_focus()
             carry.cancel()
             if mode=="display":modules.display.cancel()
             stage.footpath.cancel()

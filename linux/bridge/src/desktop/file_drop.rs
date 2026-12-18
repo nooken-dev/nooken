@@ -37,7 +37,7 @@ impl Transfer {
     }
 }
 
-fn paths(bytes: &[u8]) -> Vec<String> {
+pub(super) fn paths(bytes: &[u8]) -> Vec<String> {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return vec![];
     };
