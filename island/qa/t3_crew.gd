@@ -90,6 +90,8 @@ func run_desks():
     while (feeds.active!=slot or space.hidden(slot)) and Time.get_ticks_msec()<deadline:
         await process_frame
     check(feeds.active==slot and not space.hidden(slot) and feeds.info(slot).token==token,"The rabbit reopens its own T3 window")
+    check_compact_agent(slot)
+    await shot("t3-compact-conversation")
     if not await step("assistant_message","reply"): return
     space.minimize(slot)
     if not await step("finish","done"): return

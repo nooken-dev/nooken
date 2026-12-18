@@ -246,6 +246,7 @@ func refit(keep_drag := false) -> void:
     if not keep_drag: cancel()
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     var fixed := allocated.has_area()
+    var compact: bool = fixed and desk.workspace != null and desk.workspace.compact_agent(id)
     var bar_height := clampf(roundf(BAR * density.y), BAR, MAX_BAR)
     _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
     for item: Control in [_choose,_close,_world]: item.visible = not _frameless
@@ -260,6 +261,11 @@ func refit(keep_drag := false) -> void:
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
+    if compact and source.has_area():
+        # Keep decorations snug around the actual client while it negotiates
+        # a resize or enforces a minimum size. Map input to those same pixels.
+        frame = extent + Vector2(0., _header)
+        bounds = Rect2(allocated.get_center() - frame * .5, frame)
     if centered: bounds.position = center
     if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else _from.position
     display_rect.size = extent
@@ -279,7 +285,7 @@ func refit(keep_drag := false) -> void:
     var x := frame.x - inset
     _maximize.visible = not _frameless and (_resize_ok or desk.workspace != null)
     if _maximize.visible:
-        var maximized: bool = desk.workspace.zoomed == id if desk.workspace else _restore.has(id)
+        var maximized: bool = (desk.workspace.zoomed == id and not compact) if desk.workspace else _restore.has(id)
         _maximize.icon = U.Ink.line("collapse" if maximized else "full", GLYPH)
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
@@ -298,7 +304,7 @@ func refit(keep_drag := false) -> void:
     for child: Control in [_choose,_caption,_world,_minimize,_maximize,_close,_notice]:
         child.scale = Vector2.ONE * unit
     if fixed and _resize_ok and source.has_area():
-        var target := _client_size(bounds).clamp(Vector2i(64,64),Vector2i(8192,4320))
+        var target := _client_size(allocated).clamp(Vector2i(64,64),Vector2i(8192,4320))
         if target != _last_target:
             _last_target = target
             _send_size(target)

@@ -13,6 +13,21 @@ func tap_named(parent: Node, key: String) -> bool:
     await pause(.24)
     return true
 
+func check_compact_agent(slot: int) -> void:
+    var view = space.views[slot]
+    var room: Rect2 = space.room()
+    var frame: Rect2 = view.bounds
+    var client: Rect2 = view.display_rect
+    check(is_equal_approx(view.allocated.size.x,roundf(room.size.x*.8))
+        and frame.size.x<=room.size.x*.8+1. and frame.get_center().distance_to(room.get_center())<=1.5,
+        "The agent opens centered within 80% of the workspace width")
+    check(view.source.has_area() and client.position.is_equal_approx(frame.position+Vector2(0,view._header))
+        and client.size.is_equal_approx(frame.size-Vector2(0,view._header)),
+        "App pixels fill the frame below its title bar without side strips")
+    var pixel: Vector2i = view.source.get_center()
+    check(view.hit(view.point_for(Vector2(pixel))).get("pixel") == pixel,
+        "Pointer input maps back to the displayed native pixels")
+
 func choose_layout(button: String) -> bool:
     if not await tap_named(space,"WindowOptions"): return false
     if not await tap_named(space,button): return false

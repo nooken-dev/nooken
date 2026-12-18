@@ -9,6 +9,7 @@ const Sessions = preload("res://desktop/corner_sessions.gd")
 const Dock = preload("res://desktop/window_dock.gd")
 const GAP := 12.
 const MARGIN := 10.
+const AGENT_WINDOW_SCALE := Vector2(.8, .92)
 enum OpenMode { DESK, AGENT, PANEL }
 
 var desk
@@ -81,6 +82,14 @@ func room() -> Rect2:
     var extent := Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.
     extent.y -= ceilf(dock.HEIGHT * density().y)
     return Rect2(Vector2.ONE*MARGIN,extent.max(Vector2(160,120)))
+
+func compact_agent(id: int) -> bool:
+    return id >= 0 and _agent_view == id and fullscreen_id != id and Apps.AGENTS.has(feeds.info(id).get("kind",""))
+
+func _agent_frame() -> Rect2:
+    var area := room()
+    var extent := (area.size * AGENT_WINDOW_SCALE).round()
+    return Rect2((area.get_center() - extent * .5).round(), extent)
 
 func default_layout() -> String:
     var value = desk.app.db.settings.get("default_window_layout","dwindle")
@@ -413,8 +422,8 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
         desk._blur()
     desk.selected = id
     pages.reveal(id)
-    # A panel isolates one window at its desk size. Agent shortcuts also
-    # maximize their window. Neither action minimizes the other clients.
+    # Temporary single-window views leave the other clients and their desk
+    # layout intact. An agent conversation gets its own centered frame.
     _panel_view = id if mode == OpenMode.PANEL else -1
     if mode == OpenMode.AGENT:
         _agent_view = id
@@ -577,7 +586,8 @@ func reflow() -> void:
         view.highlight(id == desk.selected)
         var target: Rect2 = frames.get(id,_floating_frame(id))
         if zoomed == id:
-            target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
+            if compact_agent(id): target = _agent_frame()
+            else: target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
         if view.allocated != target:
             # The pixel under a stationary pointer can change on e.g. Esc.
             # Release the previous surface, especially a hidden cursor.
@@ -620,13 +630,14 @@ func set_ratio(value: float) -> void:
 
 func toggle_fullscreen(id: int) -> void:
     fullscreen_id = -1 if fullscreen_id == id else id
-    zoomed = fullscreen_id
+    zoomed = id if compact_agent(id) else fullscreen_id
     reflow()
 
 func zoom(id: int) -> void:
+    var was_compact := compact_agent(id)
     _agent_view = -1
     if id != desk.selected: desk.focus_screen(id)
-    zoomed = -1 if zoomed == id else id
+    zoomed = -1 if zoomed == id and not was_compact else id
     reflow()
 
 func _floating_frame(id: int) -> Rect2:

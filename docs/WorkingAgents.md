@@ -45,7 +45,7 @@ Press **Esc** to return to the island after starting a job. New visitors arrive 
 
 When you go inside, a visitor following you knocks and rings the bell. Choose **Let in** to invite that visitor through the doorway or **Not now** to leave them outside. Any question stays open either way. You can still answer in the conversation. Each visitor needs a separate invitation each time you enter a room.
 
-Click a visitor or their label to see just that agent’s window. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
+Click a visitor or their label to see just that agent’s window. It opens centered at up to 80% of the workspace width. The title-bar maximize button expands it when you need more room. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
 
 A finished visitor waits with **Reply ready**. For a native app, Puffin Bay counts a reply as seen when that exact window has been in focus for about half a second after completion. It cannot tell which thread you read inside a multi-thread window. Pip uses the individual chat’s unread marker. A visitor says goodbye when you leave the conversation. A follow-up keeps the same visitor, even if the goodbye has started.
 
