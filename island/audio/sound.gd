@@ -24,6 +24,8 @@ const _FX := {
 	"click": preload("res://audio/fx/click.ogg"),
 	"page": preload("res://audio/fx/page.ogg"),
 	"door": preload("res://audio/fx/door.ogg"),
+	"knock": preload("res://audio/fx/knock.ogg"),
+	"doorbell": preload("res://audio/fx/doorbell.ogg"),
 	"camera": preload("res://audio/foley/camera.ogg"),
 	"connect": preload("res://audio/foley/connect.ogg"),
 	"cassette": preload("res://audio/foley/cassette.ogg"),

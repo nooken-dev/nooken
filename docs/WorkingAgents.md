@@ -28,6 +28,8 @@ The shirt marks are visible from either side. Each app keeps its character regar
 
 Press **Esc** to return to the island after starting a job. New visitors arrive in a swirl of light when the island is visible. Pip already lives here, so the light marks the start and end of an assignment.
 
+When you go inside, a visitor following you with a question knocks and rings the bell. Choose **Let in** to invite that visitor through the doorway or **Not now** to leave them outside. The question stays open either way. You can still answer in the conversation. Each visitor needs a separate invitation each time you enter a room.
+
 Click a visitor or their label to see just that agent’s window. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
 
 A finished visitor waits with **Reply ready**. For a native app, Puffin Bay counts a reply as seen when that exact window has been in focus for about half a second after completion. It cannot tell which thread you read inside a multi-thread window. Pip uses the individual chat’s unread marker. A visitor says goodbye when you leave the conversation. A follow-up keeps the same visitor, even if the goodbye has started.
@@ -95,7 +97,7 @@ bash linux/run.sh --prepare
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -B linux/mcp/test_server.py
 ```
 
-The Codex fixture creates a brief, exercises search, carrying, reading and command execution, walks away and back, submits a paint choice in the form and confirms the trim colour in Pip's paws. The provider checks both answers on the original turn. `res://qa/worker_jobs_test.gd` covers chest ownership, leaving the room, temporary props and late clicks. The Linux workspace suite uses real T3 and Firefox windows to check a scrolling hologram and both outcomes of an MCP request.
+The Codex fixture creates a brief, exercises search, carrying, reading and command execution, walks away and back, submits a paint choice in the form and confirms the trim colour in Pip's paws. The provider checks both answers on the original turn. `res://qa/worker_jobs_test.gd` covers chest ownership, leaving the room, temporary props and late clicks. `res://qa/visitor_door_test.gd` covers the door sounds, invitations, blocked entrances, multiple visitors and expired requests. The Linux workspace suite uses real T3 and Firefox windows to check a scrolling hologram and both outcomes of an MCP request.
 
 ### Frame timing
 

@@ -97,7 +97,8 @@ func barrier():
 
 func doorway():
     stage.arrive("annex",Vector2(0,3.28),0.)
-    await advance(.25)
+    if not await answer_door(worker): return
+    await advance(1.5)
     start_at(worker,Vector2.ZERO)
     await advance(1.45)
     var current := position_of(worker)

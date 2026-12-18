@@ -63,7 +63,25 @@ def steps():
             encode(f"step/{surface}{index}", mix, -35.0, ceiling=7600, limit=-12.0)
 
 
+def doorstep():
+    """Two knuckles on a hollow timber door, followed by a descending bell."""
+    rng = np.random.default_rng(2214)
+    knocks = stereo(0.54)
+    for at, hit, strength in [(0.0, 199, 0.87), (0.205, 216, 1.0)]:
+        play(knocks, wood(rng, hit, 0.189, 0.039), at, strength)
+        play(knocks, wood(rng, 532, 0.091, 0.016), at, 0.43 * strength)
+        play(knocks, sweep(136, 93, 0.19, 0.064), at + 0.003, 0.66 * strength)
+        play(knocks, rustle(rng, 0.103, 310, 1930, 0.003, 0.089), at, 0.26)
+    encode("fx/knock", room(rng, knocks, 0.16, 0.19), -25.5, ceiling=4700, limit=-6.0)
+    bell = stereo(1.38)
+    for at, note, pan in [(0.0, 78, -0.12), (0.316, 74, 0.12)]:
+        play(bell, mallet(rng, hz(note), 1.0, 0.235, 0.67), at, 0.65, pan)
+        play(bell, mallet(rng, 2.004 * hz(note), 0.61, 0.16), at, 0.093, -pan)
+    encode("fx/doorbell", room(rng, bell, 0.13, 0.32), -28.0, ceiling=6800, limit=-7.0)
+
+
 def events():
+    doorstep()
     rng = np.random.default_rng(127)
 
     def finish(name, mix, target=-26.0, wet=0.108, high=9000):

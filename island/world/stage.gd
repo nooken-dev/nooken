@@ -767,7 +767,9 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             if guide!=null and origin.distance_to(guide)<closest:
                 found="@"+id
                 closest=origin.distance_to(guide)
-        if not db.outdoors(db.area):
+        # The near wall is cut away. Its invisible exit volume must not
+        # intercept a click on a visitor walking in through the arch.
+        if not found.begins_with("@") and not db.outdoors(db.area):
             var end:Vector2=db.dimensions(db.area)
             var exit_hit=AABB(Vector3(-1,0,end.y-.49),Vector3(2,2.32,.62)).intersects_ray(origin,dir)
             if exit_hit!=null and origin.distance_to(exit_hit)<closest:found="@exit"

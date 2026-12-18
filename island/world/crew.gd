@@ -3,6 +3,7 @@ extends Node
 ## Only structured activity can create one. Never infer work from an open
 ## terminal, the active corner, time elapsed or a window title.
 const Runner = preload("res://world/worker_walk.gd")
+const Door = preload("res://world/visitor_door.gd")
 const Activity = preload("res://core/worker_activity.gd")
 const Tag = preload("res://ui/worker_tag.gd")
 const U = preload("res://ui/paint.gd")
@@ -24,12 +25,16 @@ var _seen := {}
 var _archived := {}
 var _labels: Control
 var _occupied := []
+var _door := Door.new()
+var _area := ""
 
 func setup(game) -> void:
     app = game
     world = game.stage
     db = game.db
     jobs = game.service
+    _area = db.area
+    world.regenerated.connect(_room_changed)
     app.pages["worker_menu"] = _menu
     jobs.work_changed.connect(_on_turn)
     if app.feeds.nested: app.feeds.agent_snapshot.connect(_native_events)
@@ -129,6 +134,7 @@ func _appoint(work: Runner) -> void:
 
 func _release(identity: String) -> void:
     var work: Runner = workers[identity]
+    _door.cancel(work)
     if work.passage: work.passage.clear()
     work.props.clear(world)
     workers.erase(identity)
@@ -156,20 +162,41 @@ func _release(identity: String) -> void:
         guest.actor.position = Vector3(guest.home.x,.012,guest.home.y)
         if guest.actor.visible: guest.passing.place(world,guest,world.free_spot(db.area,guest.home))
 
-func _place(work: Runner, guest: Dictionary, dt: float) -> bool:
+func _room_changed() -> void:
+    # Both walking through a door and map travel rebuild the stage. Moving
+    # furniture does too, but must not reset an invitation or ring again.
+    if db.area==_area: return
+    _area = db.area
+    _door.clear()
+    for work: Runner in workers.values():
+        if work.name: _park(work,world.visitors[work.name])
+        var following: bool = work.wants_attention() or work.work_area!=db.area
+        work.entry = Runner.Entry.OUTSIDE if following and not db.outdoors(db.area) else Runner.Entry.LOCAL
+
+func _park(work: Runner, guest: Dictionary) -> void:
+    if guest.get("parked",false): return
+    if work.area==work.work_area:
+        work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
+    work.props.clear(world)
+    if work.passage:
+        work.passage.clear()
+        work.passage = null
+    work.reset_route()
+    guest.actor.hide()
+    guest.actor.set_assignment("")
+    guest.parked = true
+    guest.place_in = 0.
+    work.badge.hide()
+
+func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
+    if work.entry!=Runner.Entry.LOCAL and work.live=="question" and not work.aside:
+        _park(work,guest)
+        if island and work.entry!=Runner.Entry.LATER and work.wants_attention():
+            _door.visit(app,work,guest,minf(dt,.066))
+        return false
     if work.work_area and work.work_area!=db.area and not work.wants_attention():
-        if not guest.get("parked",false):
-            if work.area==work.work_area:
-                work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
-            work.props.clear(world)
-            if work.passage:
-                work.passage.clear()
-                work.passage = null
-            work.reset_route()
-            guest.actor.hide()
-            guest.parked = true
-            guest.place_in = 0.
-            work.badge.hide()
+        _park(work,guest)
+        if not db.outdoors(db.area) and work.entry==Runner.Entry.LOCAL: work.entry = Runner.Entry.OUTSIDE
         return false
     if work.work_area and work.area==db.area and not guest.get("parked",false): return true
     if guest.get("parked",false) and guest.get("place_in",0.)>0. and guest.get("place_area","")==db.area:
@@ -184,6 +211,7 @@ func _place(work: Runner, guest: Dictionary, dt: float) -> bool:
         guest.place_area = db.area
         work.badge.hide()
         return false
+    work.entry = Runner.Entry.LOCAL
     guest.actor.visible = true
     if not work.passage:
         work.passage = world.vanish.visit(guest.actor,work.name=="otter" and db.outdoors(db.area),false)
@@ -266,6 +294,7 @@ func advance(dt: float, animate := true) -> void:
     var island: bool = animate and not app.mode and not app.busy and not app.monitors.is_focused() \
         and (app.force_input or app.get_window().mode!=Window.MODE_MINIMIZED) \
         and not world.flight.active and not (app.feeds.nested and app.monitors.workspace.palette.visible)
+    _door.refresh(app,island and not app.carry.dragging)
     var now := Time.get_ticks_msec()
     var step := minf(dt,.066)
     for identity: String in workers.keys():
@@ -292,7 +321,7 @@ func advance(dt: float, animate := true) -> void:
         if not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         var guest: Dictionary = world.visitors[work.name]
-        if _place(work,guest,dt):
+        if _place(work,guest,dt,island and not app.carry.dragging):
             if work.passage:
                 if work.passage.advance(step,false):
                     work.passage.clear()
@@ -342,6 +371,7 @@ func render() -> void:
         _occupied.append(face)
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if app.ui.legend.visible: _occupied.append(app.ui.legend.get_rect())
+    if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     var target: String = app.interaction_target()
     var list := by_visitor.values()
     if list.size()>1: list.sort_custom(func(a,b):return int(a.seeking)>int(b.seeking))
