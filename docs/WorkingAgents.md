@@ -43,7 +43,7 @@ Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/
 
 Press **Esc** to return to the island after starting a job. New visitors arrive in a swirl of light when the island is visible. Pip already lives here, so the light marks the start and end of an assignment.
 
-When you go inside, a visitor following you with a question knocks and rings the bell. Choose **Let in** to invite that visitor through the doorway or **Not now** to leave them outside. The question stays open either way. You can still answer in the conversation. Each visitor needs a separate invitation each time you enter a room.
+When you go inside, a visitor following you knocks and rings the bell. Choose **Let in** to invite that visitor through the doorway or **Not now** to leave them outside. Any question stays open either way. You can still answer in the conversation. Each visitor needs a separate invitation each time you enter a room.
 
 Click a visitor or their label to see just that agent’s window. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
 
@@ -53,6 +53,7 @@ Right-click a visitor or their label for these controls.
 
 | Action | What happens |
 | --- | --- |
+| **Follow me** | The visitor walks with you around obstacles and travels between islands with you. They stay after you read their reply. **Settle** and **Snooze** pause following. Choose **Stop following** to end it. |
 | **Settle** | The visitor walks aside, sits down and waits quietly. Click to open the conversation or right-click and choose **Resume**. |
 | **Snooze for 10 minutes** | The visitor waits to the side until the timer ends. A pending question brings them back. You can resume early. |
 | **Archive** | Dismiss this visit. The task continues and its conversation stays available through the dock or Pip’s history. A new task can bring the visitor back. |

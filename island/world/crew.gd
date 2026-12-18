@@ -221,8 +221,12 @@ func _room_changed() -> void:
     _area = db.area
     _door.clear()
     for work: Runner in workers.values():
-        if work.name: _park(work,world.visitors[work.name])
-        var following: bool = work.wants_attention() or work.work_area!=db.area
+        if work.name:
+            var guest: Dictionary = world.visitors[work.name]
+            _park(work,guest)
+            # A visitor can still be visible partway through a doorway.
+            guest.actor.hide()
+        var following: bool = work.follows_player() or work.wants_attention() or work.work_area!=db.area
         work.entry = Runner.Entry.OUTSIDE if following and not db.outdoors(db.area) else Runner.Entry.LOCAL
 
 func _park(work: Runner, guest: Dictionary) -> void:
@@ -241,12 +245,12 @@ func _park(work: Runner, guest: Dictionary) -> void:
     work.badge.hide()
 
 func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
-    if work.entry!=Runner.Entry.LOCAL and work.live=="question" and not work.aside:
+    if work.entry!=Runner.Entry.LOCAL and (work.follows_player() or (work.live=="question" and not work.aside)):
         _park(work,guest)
-        if island and work.entry!=Runner.Entry.LATER and work.wants_attention():
+        if island and work.entry!=Runner.Entry.LATER and work.wants_entry():
             _door.visit(app,work,guest,minf(dt,.066))
         return false
-    if work.work_area and work.work_area!=db.area and not work.wants_attention():
+    if work.work_area and work.work_area!=db.area and not work.wants_attention() and not work.follows_player():
         _park(work,guest)
         if not db.outdoors(db.area) and work.entry==Runner.Entry.LOCAL: work.entry = Runner.Entry.OUTSIDE
         return false
@@ -267,7 +271,7 @@ func _place(work: Runner, guest: Dictionary, dt: float, island: bool) -> bool:
     guest.actor.visible = true
     if not work.passage:
         work.passage = world.vanish.visit(guest.actor,work.name=="otter" and db.outdoors(db.area),false)
-    if not work.work_area:
+    if not work.work_area or work.follows_player():
         work.work_area = db.area
         work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
     return true
@@ -316,6 +320,7 @@ func _dismiss(work: Runner) -> void:
     if work.token: app_revision += 1
     work.props.hide_page()
     work.reported_until = 0
+    work.follow_player = false
     work.dismissed = true
     work.seeking = false
     work.confirmation = {}
@@ -324,6 +329,17 @@ func _dismiss(work: Runner) -> void:
 func _aside(work: Runner, enabled: bool, until := 0) -> void:
     work.set_aside(world,enabled,until)
     if work.token: app_revision += 1
+
+func _follow(work: Runner, enabled: bool) -> void:
+    work.follow_player = enabled
+    if enabled and work.aside: _aside(work,false)
+    var guest: Dictionary = world.visitors[work.name]
+    work.props.clear(world)
+    work.work_area = db.area
+    work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
+    work.reset_route()
+    work.departure_delay = 0.
+    app.toast(work.source+(" is following you" if enabled else " stopped following"),"agent")
 
 func _depart(identity: String, work: Runner, dt: float) -> void:
     if not work.name:
@@ -354,7 +370,14 @@ func advance(dt: float, animate := true) -> void:
     for identity: String in workers.keys():
         var work: Runner = workers[identity]
         if work.snooze_until and now>=work.snooze_until: _aside(work,false)
-        if not work.aside and work.reported_until and now>=work.reported_until: _dismiss(work)
+        if not work.aside and work.reported_until and now>=work.reported_until:
+            if work.follow_player:
+                work.reported_until = 0
+                work.receipt = {}
+                work.confirmation = {}
+                work.push("ready")
+                app_revision += 1
+            else: _dismiss(work)
         if work.dismissed and not work.name:
             _release(identity)
             continue
@@ -363,7 +386,7 @@ func advance(dt: float, animate := true) -> void:
         # Keep observing every job while the desktop covers the island.
         # Do not spend either end of the animation behind an opaque window.
         if not animate: continue
-        if work.dismissed or (work.reviewed and not work.aside):
+        if work.dismissed or (work.reviewed and not work.aside and not work.follow_player):
             if not island: continue
             work.departure_delay += step
             if work.dismissed or work.departure_delay>=.38:
@@ -505,6 +528,10 @@ func _menu(params: Dictionary) -> void:
         ["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."],
         ["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
     if work.aside: choices[1] = ["Resume","Resume","play","Return to the task on the island."]
+    if work.follow_player:
+        choices.insert(1,["StopFollowing","Stop following","close","Return to their usual activity."])
+    else:
+        choices.insert(1,["Follow","Follow me","person","Walk with you and wait at closed rooms."])
     for item: Array in choices:
         var main: bool = item[0]=="Open"
         var button := U.button(box,item[1],_choose.bind(params,item[0]),U.PINE if main else U.WHITE,
@@ -525,6 +552,8 @@ func _choose(params: Dictionary, action: String) -> void:
     if not work or work.job!=params.job or work.dismissed: return
     match action:
         "Open": _talk(work.name)
+        "Follow": _follow(work,true)
+        "StopFollowing": _follow(work,false)
         "Settle": _aside(work,true)
         "Resume": _aside(work,false)
         "Snooze": _aside(work,true,Time.get_ticks_msec()+600000)
@@ -657,12 +686,16 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
     if action=="idle":
         if not work: return true
         if not session and work.live in Runner.FINISHED: return true
-        if session or reported or info.kind!="codex":
+        if work.follow_player and (session or reported or info.kind!="codex"):
+            if work.live in Runner.FINISHED: return true
+            action = "ready"
+        elif session or reported or info.kind!="codex":
             _dismiss(work)
             return true
-        # Codex CLI exposes only working/ready. A return to ready after
-        # observed work is a result to review, never a fresh job on launch.
-        action = "done"
+        else:
+            # Codex CLI exposes only working/ready. A return to ready after
+            # observed work is a result to review, never a fresh job on launch.
+            action = "done"
     if not Activity.LABELS.has(action): return false
     if not work:
         work = _allocate(identity)

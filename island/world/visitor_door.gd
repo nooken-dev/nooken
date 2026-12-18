@@ -28,8 +28,8 @@ func cancel(work: Runner) -> void:
     if _visitor==work: clear()
 
 func _valid(app) -> bool:
-    return _visitor and app.db.area==_room and _visitor.job==_job and _visitor.wants_attention() \
-        and not _visitor.reviewed and app.modules.crew.by_visitor.get(_visitor.name)==_visitor
+    return _visitor and app.db.area==_room and _visitor.job==_job and _visitor.wants_entry() \
+        and app.modules.crew.by_visitor.get(_visitor.name)==_visitor
 
 func refresh(app, island: bool) -> void:
     if not _visitor: return
@@ -122,7 +122,7 @@ func _enter(app, work: Runner, guest: Dictionary, dt: float) -> void:
     work.area = _room
     # A first question can arrive during travel, before the courier had a
     # chance to take up a post. Don't summon them a second time on arrival.
-    if not work.work_area:
+    if not work.work_area or work.follows_player():
         work.work_area = _room
         work.home = _landing
     work.entry = Runner.Entry.LOCAL

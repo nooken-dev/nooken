@@ -83,14 +83,16 @@ func _highlight(on: bool) -> void:
 func refresh(work, title: String, highlight: bool) -> void:
     var action: String = work.action
     var attention: bool = not work.aside and (work.live=="question" or work.prompt)
+    var following: bool = work.follows_player()
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
-    var key := [title,action,attention,highlight,work.prompt,not work.confirmation.is_empty(),work.seeking,minutes,work._reached,work.live]
+    var key := [title,action,attention,highlight,work.prompt,not work.confirmation.is_empty(),work.seeking,minutes,work._reached,work.live,following,work.reviewed]
     _job = work.job
     if _last == key: return
     _last = key
     _title.text = title
     _action.text = "Question for you" if work.prompt else Work.label(action)
     if work.confirmation and work.seeking: _action.text = "Review request"
+    if following and not attention: _action.text = "Following · Reply ready" if work.live=="done" and not work.reviewed else "Following"
     if work.aside:
         _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
         if not minutes and work.live=="done": _action.text = "Reply ready"
@@ -98,8 +100,9 @@ func refresh(work, title: String, highlight: bool) -> void:
     _badge.visible = not highlight
     var accent: Color = Color("784819") if attention else COLORS[work.tint]
     _title.add_theme_color_override("font_color",accent)
-    _badge.texture = U.Ink.line(("moon" if minutes else "pin") if work.aside else ("help" if attention else Work.glyph(action)),accent)
+    _badge.texture = U.Ink.line(("moon" if minutes else "pin") if work.aside else ("help" if attention else ("person" if following else Work.glyph(action))),accent)
     accessibility_name = "Talk to "+title+"   ·   "+Work.label(work.status())
+    if following: accessibility_name += "   ·   Following"
     tooltip_text = accessibility_name+"\nRight-click for options"
     var base: Color = U.SUN if attention else U.WHITE
     for s: String in ["normal","hover","pressed"]:
