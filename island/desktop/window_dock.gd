@@ -224,7 +224,7 @@ func _line(row: Control) -> void:
 
 func _waiting(info: Dictionary) -> bool:
     var crew = space.desk.app.modules.get("crew")
-    return crew and crew.reported_activity(info.token)=="question"
+    return crew and crew.needs_attention(info.token)
 
 func _tip(id: int) -> String:
     var info: Dictionary = space.feeds.info(id)

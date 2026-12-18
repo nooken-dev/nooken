@@ -31,6 +31,9 @@ func run_desks():
     await pause(5.)
     check(not crew.for_app(token),"An open idle T3 window has no worker")
     if not await step("start","think"): return
+    check(not crew.for_app(token),"Wait for the island before introducing a worker")
+    space.minimize(slot)
+    if desk.is_focused(): desk.leave()
     var appearing := Time.get_ticks_msec()+3000
     while not crew.for_app(token) and Time.get_ticks_msec()<appearing: await process_frame
     var identity: String = crew.for_app(token)
@@ -40,8 +43,7 @@ func run_desks():
     var worker = crew.by_visitor[identity]
     var actor = game.stage.visitors[identity].actor
     check(worker.computer=="shore" and actor.kind=="rabbit","T3 owns the lilac rabbit on the right desk")
-    space.minimize(slot)
-    if desk.is_focused(): desk.leave()
+    check(worker.passage!=null,"The rabbit arrives through the visible swirl")
     if not await step("web_search","web"): return
     await pause(1.5)
     check(space.hidden(slot) and actor.visible and not worker.seeking,"The rabbit works independently while minimized")
@@ -62,6 +64,16 @@ func run_desks():
         await process_frame
     check(feeds.active==slot and not space.hidden(slot) and feeds.info(slot).token==token,"The rabbit reopens its own T3 window")
     if not await step("assistant_message","reply"): return
+    space.minimize(slot)
     if not await step("finish","done"): return
     await pause(4.)
-    check(not crew.for_app(token) and feeds.info(slot).token==token,"The worker retires while the window stays open")
+    check(crew.for_app(token)==identity and not worker.reviewed,"Unseen T3 replies survive the old timer")
+    await click(worker.badge)
+    game.force_input = true
+    await pause(.77)
+    check(worker.reviewed and not worker.passage,"Viewing the reply waits for a return to the island")
+    desk.leave()
+    await pause(.75)
+    check(worker.passage!=null,"T3 says goodbye in view")
+    await pause(1.25)
+    check(not crew.for_app(token) and feeds.info(slot).token==token,"A reviewed reply releases only its visitor")

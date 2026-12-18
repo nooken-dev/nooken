@@ -5,6 +5,7 @@ extends Node
 const Runner = preload("res://world/worker_walk.gd")
 const Activity = preload("res://core/worker_activity.gd")
 const Tag = preload("res://ui/worker_tag.gd")
+const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const Sources = preload("res://meeting/sources.gd")
 var app
@@ -20,6 +21,7 @@ var _deadline := 0
 var _route_order := 0
 var app_revision := 0
 var _seen := {}
+var _archived := {}
 var _labels: Control
 var _occupied := []
 
@@ -28,6 +30,7 @@ func setup(game) -> void:
     world = game.stage
     db = game.db
     jobs = game.service
+    app.pages["worker_menu"] = _menu
     jobs.work_changed.connect(_on_turn)
     if app.feeds.nested: app.feeds.agent_snapshot.connect(_native_events)
     _labels = Control.new()
@@ -56,36 +59,33 @@ func _on_turn(key: String) -> void:
     var identity := "pip:"+key
     var work: Runner = workers.get(identity)
     var turn: Dictionary = jobs.turns.get(key,{})
+    if _archived.has(identity):
+        if not turn or turn.id==_archived[identity]: return
+        _archived.erase(identity)
     if not turn:
-        if not work or work.retire>=0.: return
+        if not work or work.dismissed: return
         work.confirmation = {}
         work.browser_token = ""
-        var outcome: Dictionary = jobs.unseen.get(key,{})
-        if outcome.get("chat","")!=work.chat: outcome = {}
-        if work.prompt and not outcome:
-            # Reading a completed reply resolves the invitation.
-            work.push("done")
-            work.retire = .68 if work.props.unfolded else .36
-        elif Activity.asks_for_reply(outcome):
-            work.push("done",true)
-        elif outcome.get("state")=="Done":
-            work.push("done")
-            work.retire = 3.6
-        else:
-            work.push("failed")
-            work.retire = .68 if work.props.unfolded else .36
+        # The task service marks individual chats read. Opening another
+        # conversation in this project must not dismiss this one.
+        for outcome: Dictionary in jobs.updates(key):
+            if outcome.chat!=work.chat: continue
+            work.push("done" if outcome.state=="Done" else "failed",Activity.asks_for_reply(outcome))
+            if outcome.state=="Stopped": work.reviewed = true
+            return
+        work.reviewed = true
         return
     if not work: work = _allocate(identity)
     if work.job!=turn.id:
-        work.props.clear(world)
-        work.work_area = ""
+        if work.aside: work.set_aside(world,false)
+        if not work.name or work.area!=db.area: work.work_area = ""
         work.filename = ""
         work.source_id = ""
         work.browser_token = ""
         work.job = turn.id
         work.project = key
         work.chat = turn.task.chat
-        work.retire = -1.
+        work.dismissed = false
         work.live = ""
         work.action = ""
         work.quiet_until = 0
@@ -121,6 +121,7 @@ func _appoint(work: Runner) -> void:
     by_visitor[work.name] = work
     work.badge = Tag.new()
     work.badge.setup(_labels,work.name,_talk)
+    work.badge.context_requested.connect(options)
     var guest: Dictionary = world.visitors[work.name]
     guest.work = work
     guest.timer = 0.
@@ -128,6 +129,7 @@ func _appoint(work: Runner) -> void:
 
 func _release(identity: String) -> void:
     var work: Runner = workers[identity]
+    if work.passage: work.passage.clear()
     work.props.clear(world)
     workers.erase(identity)
     if work.token: app_revision += 1
@@ -160,6 +162,9 @@ func _place(work: Runner, guest: Dictionary, dt: float) -> bool:
             if work.area==work.work_area:
                 work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
             work.props.clear(world)
+            if work.passage:
+                work.passage.clear()
+                work.passage = null
             work.reset_route()
             guest.actor.hide()
             guest.parked = true
@@ -180,6 +185,8 @@ func _place(work: Runner, guest: Dictionary, dt: float) -> bool:
         work.badge.hide()
         return false
     guest.actor.visible = true
+    if not work.passage:
+        work.passage = world.vanish.visit(guest.actor,work.name=="otter" and db.outdoors(db.area),false)
     if not work.work_area:
         work.work_area = db.area
         work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
@@ -198,7 +205,7 @@ func _routes(order: Array) -> void:
     for i in order.size():
         var idx := (_route_order+i)%order.size()
         var worker: Runner = workers[order[idx]]
-        if not worker.desired.is_finite() or worker.pending or worker.area!=db.area: continue
+        if not worker.name or worker.dismissed or not worker.desired.is_finite() or worker.pending or worker.area!=db.area: continue
         var guest: Dictionary = world.visitors[worker.name]
         if not guest.actor.visible or guest.get("parked",false): continue
         var at := Vector2(guest.actor.position.x,guest.actor.position.z)
@@ -215,27 +222,86 @@ func _routes(order: Array) -> void:
         _route_order = (idx+1)%order.size()
         return
 
+func _foreground() -> String:
+    if not app.feeds.nested or app.mode or app.busy: return ""
+    var slot: int = app.feeds.active
+    if slot<0 or app.monitors.selected!=slot or app.monitors.mode!=app.monitors.Mode.USE: return ""
+    var space = app.monitors.workspace
+    if space.palette.visible or space.hidden(slot) or not app.feeds.texture(slot): return ""
+    if not app.get_window().has_focus() and not app.force_input: return ""
+    return app.feeds.info(slot).get("token","")
+
+func _dismiss(work: Runner) -> void:
+    if work.token: app_revision += 1
+    work.reported_until = 0
+    work.dismissed = true
+    work.seeking = false
+    work.confirmation = {}
+    work.reset_route()
+
+func _aside(work: Runner, enabled: bool, until := 0) -> void:
+    work.set_aside(world,enabled,until)
+    if work.token: app_revision += 1
+
+func _depart(identity: String, work: Runner, dt: float) -> void:
+    if not work.name:
+        _release(identity)
+        return
+    var guest: Dictionary = world.visitors[work.name]
+    if work.area!=db.area or guest.get("parked",false) or not guest.actor.visible:
+        _release(identity)
+        return
+    work.badge.hide()
+    guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
+    work.pace = .0
+    if not work.passage:
+        work.props.clear(world)
+        guest.actor.set_assignment("")
+        work.passage = world.vanish.visit(guest.actor,work.name=="otter" and db.outdoors(db.area),true)
+    if work.passage.advance(dt,true): _release(identity)
+
 func advance(dt: float, animate := true) -> void:
     if not workers: return
+    var foreground := _foreground()
+    var island: bool = animate and not app.mode and not app.busy and not app.monitors.is_focused() \
+        and (app.force_input or app.get_window().mode!=Window.MODE_MINIMIZED) \
+        and not world.flight.active and not (app.feeds.nested and app.monitors.workspace.palette.visible)
+    var now := Time.get_ticks_msec()
+    var step := minf(dt,.066)
     for identity: String in workers.keys():
         var work: Runner = workers[identity]
-        if work.reported_until and Time.get_ticks_msec()>=work.reported_until:
+        if work.snooze_until and now>=work.snooze_until: _aside(work,false)
+        if not work.aside and work.reported_until and now>=work.reported_until: _dismiss(work)
+        if work.dismissed and not work.name:
             _release(identity)
             continue
-        if work.retire>=0.:
-            work.retire -= dt
-            if work.retire<=0.:
-                _release(identity)
-                continue
-        # External reports must still expire while the island is paused.
+        if work.token: work.review(foreground==work.token,dt)
+        # Keep observing every job while the desktop covers the island.
+        # Do not spend either end of the animation behind an opaque window.
         if not animate: continue
+        if work.dismissed or (work.reviewed and not work.aside):
+            if not island: continue
+            work.departure_delay += step
+            if work.dismissed or work.departure_delay>=.38:
+                _depart(identity,work,step)
+            continue
+        # Visitors already in the world can keep working and answering
+        # requests behind a panel. Only transitions need an audience.
+        if not island and (not work.name or work.passage or work.area!=db.area): continue
         if not work.name: _appoint(work)
         if not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         var guest: Dictionary = world.visitors[work.name]
         if _place(work,guest,dt):
-            work.tick(world,guest,minf(dt,.1))
-            work.props.update(app,work,guest,minf(dt,.1))
+            if work.passage:
+                if work.passage.advance(step,false):
+                    work.passage.clear()
+                    work.passage = null
+                elif not work.selectable():
+                    guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
+                    continue
+            work.tick(world,guest,step)
+            work.props.update(app,work,guest,step)
     if animate and workers: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
@@ -282,7 +348,7 @@ func render() -> void:
     for worker: Runner in list:
         var id := "@"+worker.name
         var guest: Dictionary = world.visitors[worker.name]
-        if not guest.actor.visible or not guest.passing.selectable() or worker.live in ["stopping","failed"]:
+        if not guest.actor.visible or not guest.passing.selectable() or not worker.selectable() or worker.live=="stopping":
             worker.badge.hide()
             continue
         worker.badge.refresh(worker,_title(worker),target==id)
@@ -319,19 +385,79 @@ func _talk(name_: String) -> void:
     if by_visitor.has(name_) and not app.mode and not app.busy:
         app.use_world("@"+name_)
 
+func options(name_: String, at: Vector2) -> bool:
+    var work: Runner = by_visitor.get(name_)
+    if not work or not work.selectable() or app.mode or app.busy or app.monitors.is_focused(): return false
+    app.open("worker_menu",{"visitor":name_,"job":work.job,"at":at})
+    return true
+
+func _menu(params: Dictionary) -> void:
+    var work: Runner = by_visitor.get(params.visitor)
+    if not work or params.job!=work.job:
+        app.back()
+        return
+    var ui = app.ui
+    ui.dim(.13)
+    var card := U.sheet(ui.overlay,U.PAPER,22,14,14,7)
+    card.name = "AgentMenu"
+    card.custom_minimum_size.x = 332
+    var box := U.col(card,6)
+    var row := U.row(box,10)
+    U.glyph(row,"agent",32,Tag.COLORS[work.tint])
+    var details := U.stretch(U.col(row,-2))
+    U.trim(U.txt(details,work.source,18,U.INK,920))
+    U.trim(U.txt(details,Activity.label(work.live)+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),14,U.SOFT))
+    U.round_btn(row,"close","Close",app.back,32)
+    var choices := [
+        ["Open","Open conversation","launch","Return to this agent’s window."],
+        ["Settle","Settle","pin","Walk to the side and wait there until called."],
+        ["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."],
+        ["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
+    if work.aside: choices[1] = ["Resume","Resume","play","Return to the task on the island."]
+    for item: Array in choices:
+        var main: bool = item[0]=="Open"
+        var button := U.button(box,item[1],_choose.bind(params,item[0]),U.PINE if main else U.WHITE,
+            U.WHITE if main else U.INK,item[2],41,12,13,16)
+        button.name = "Agent"+item[0]
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.tooltip_text = item[3]
+    U.txt(box,"Archiving keeps the conversation open.",13,U.SOFT,720,HORIZONTAL_ALIGNMENT_CENTER)
+    card.reset_size()
+    var padding := Vector2(12,12)
+    var corner: Vector2 = params.at+padding
+    if corner.x+card.size.x>ui.screen.size.x: corner.x = params.at.x-card.size.x-padding.x
+    card.position = corner.clamp(padding,ui.screen.size-card.size-padding).round()
+
+func _choose(params: Dictionary, action: String) -> void:
+    var work: Runner = by_visitor.get(params.visitor)
+    app.close_all()
+    if not work or work.job!=params.job or work.dismissed: return
+    match action:
+        "Open": _talk(work.name)
+        "Settle": _aside(work,true)
+        "Resume": _aside(work,false)
+        "Snooze": _aside(work,true,Time.get_ticks_msec()+600000)
+        "Archive":
+            var identity := "app:"+work.token if work.token else "pip:"+work.project
+            if work.live not in ["done","failed"]: _archived[identity] = work.job
+            _dismiss(work)
+
 func open(name_: String) -> bool:
     var worker: Runner = by_visitor.get(name_)
     if not worker: return false
+    if worker.dismissed: return true
     if worker.token:
         var space = app.monitors.workspace
         var info: Dictionary = space.find_window(worker.token)
         if not info or not info.kind in Apps.AGENTS:
             app.toast("That agent window has closed.","agent")
-            _release("app:"+worker.token)
+            _dismiss(worker)
             return true
-        if space.attach(worker.token) and worker.live=="question":
-            worker.quiet_until = Time.get_ticks_msec()+60000
+        if space.attach(worker.token,-1,true):
+            if worker.aside: _aside(worker,false)
+            if worker.live=="question": worker.quiet_until = Time.get_ticks_msec()+60000
     elif db.projects.get(worker.project,{}).get("chats",{}).has(worker.chat):
+        if worker.aside: _aside(worker,false)
         app.modules.studio.prompt.monitor.view_chat(worker.project,worker.chat)
     else: app.open("codex_tasks")
     return true
@@ -357,6 +483,8 @@ func confirm(info: Dictionary, prompt: String, request: String) -> Dictionary:
         return work.receipt.duplicate()
     if work and work.live=="question":
         return {"error":"A question is already waiting for this window."}
+    if _archived.has("app:"+info.token):
+        return {"error":"This agent is archived on the island."}
     if not external(info,"question",true): return {"error":"Choose a running agent."}
     work = workers["app:"+info.token]
     var id := Crypto.new().generate_random_bytes(16).hex_encode()
@@ -377,14 +505,18 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
         if action=="question": return true
         work.receipt = {}
         work.confirmation = {}
-    if action=="idle":
-        if workers.has(identity):
-            var leaving: Runner = workers[identity]
-            if leaving.props.unfolded:
-                leaving.push("stopping")
-                leaving.retire = .68
-            else: _release(identity)
+    if _archived.has(identity):
+        if action in ["done","failed","idle"]: _archived.erase(identity)
         return true
+    if action=="idle":
+        if not work: return true
+        if work.live in Runner.FINISHED: return true
+        if reported or info.kind!="codex":
+            _dismiss(work)
+            return true
+        # Codex CLI exposes only working/ready. A return to ready after
+        # observed work is a result to review, never a fresh job on launch.
+        action = "done"
     if not Activity.LABELS.has(action): return false
     if not work:
         work = _allocate(identity)
@@ -395,7 +527,7 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
     # Reports have no permanent connection. A crashed or disconnected
     # reporter must not leave a worker waiting forever. Native jobs use
     # their own lifetime and do not expire during long tasks.
-    work.reported_until = Time.get_ticks_msec()+90000 if reported else 0
+    work.reported_until = Time.get_ticks_msec()+90000 if reported and action not in ["done","failed"] else 0
     if work.live!=action:
         work.quiet_until = 0
         app_revision += 1
@@ -407,14 +539,17 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
     var s = app.monitors.workspace.sessions
     work.project = s.corner(info.computer)
     work.owner = s.desk_id(info.computer)
-    work.retire = 3.6 if action in Runner.FINISHED else -1.
     work.push(action,false,"",item.get("id",""))
     _seen[info.token] = _seen.get(info.token,-1)
     return true
 
 func reported_activity(token: String) -> String:
     var work: Runner = workers.get("app:"+token)
-    return work.live if work else ""
+    return work.live if work and not work.dismissed else ""
+
+func needs_attention(token: String) -> bool:
+    var work: Runner = workers.get("app:"+token)
+    return work!=null and not work.dismissed and not work.aside and work.live=="question"
 
 func _native_events(monitors: Array, detached: Array) -> void:
     # A browser can exit independently of a long-lived agent. Fold away
@@ -452,4 +587,5 @@ func _native_events(monitors: Array, detached: Array) -> void:
     for token: String in _seen.keys():
         if live.has(token): continue
         _seen.erase(token)
-        if workers.has("app:"+token): _release("app:"+token)
+        _archived.erase("app:"+token)
+        if workers.has("app:"+token): _dismiss(workers["app:"+token])

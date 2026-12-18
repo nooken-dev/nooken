@@ -10,7 +10,12 @@ exe=$PUFFIN_QA_OPENCODE_EXE
    $exe == /* && -x $exe && -f $exe && ! $exe -ef $0 ]] || exit 2
 cd "$base/empty"
 dir="$base/offline-opencode"
-mkdir -m 700 "$dir"
+# The visit test opens a second terminal. It must use a separate server
+# and home, just as the first instance is isolated from the player's data.
+if ! mkdir -m 700 "$dir" 2>/dev/null; then
+    dir="$base/offline-opencode-2"
+    mkdir -m 700 "$dir"
+fi
 mkdir -m 700 "$dir"/{home,config,cache,data,state,tmp,run}
 # No provider settings, agent sockets, display, inherited secrets or host
 # sessions. A new network namespace starts with only a down loopback device.

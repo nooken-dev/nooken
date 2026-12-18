@@ -762,6 +762,7 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             var guest:Dictionary=visitors[id]
             var a=guest.actor
             if not a.visible or not guest.passing.selectable():continue
+            if guest.has("work") and not guest.work.selectable():continue
             var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,a.pick_height(),.74)).intersects_ray(origin,dir)
             if guide!=null and origin.distance_to(guide)<closest:
                 found="@"+id
@@ -798,6 +799,7 @@ func nearby()->String:
     for name in visitors:
         var guest:Dictionary=visitors[name]
         if not guest.actor.visible or not guest.passing.selectable():continue
+        if guest.has("work") and not guest.work.selectable():continue
         var loc:Vector3=guest.actor.position
         var d:=at.distance_to(Vector2(loc.x,loc.z))
         if d<1.66 and d<best:

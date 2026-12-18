@@ -122,9 +122,13 @@ func run_desks():
     check(not worker.seeking and not jobs.question_count(),"No further attention after answering")
     await pause(.35)
     await shot("result")
-    if filming: await pause(1.92)
+    await pause(1.92 if filming else 3.95)
+    check(crew.for_corner(key)==name_ and jobs.has_update(key,thread),"Pip waits for review after the physical confirmation")
+    await click(worker.badge)
+    await pause(.55)
+    check(game.mode=="codex" and not jobs.has_update(key,thread),"Opening the finished conversation acknowledges its reply")
     game.close_all()
-    await pause(4.)
+    await pause(2.)
     check(not crew.for_corner(key) and stage.visitors.otter.actor.assignment=="","Finished worker goes back to island life")
 
 func walk_for_answer(home: Vector2) -> void:

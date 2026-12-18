@@ -43,6 +43,66 @@ func warmup(rack: Node3D, sample: Node3D):
     _enchant(sample,edge)
     _sparks(rack)
 
+# A visiting courier keeps its live rig, window and route. Scrub the same
+# spell in either direction so a follow-up can interrupt a departure.
+class Visit:
+    var phase: float
+    var actor
+    var resident: bool
+    var rest: Transform3D
+    var shade: Node3D
+    var shadow: Vector3
+    var pivot: Node3D
+    var glow: ShaderMaterial
+    var edge: ShaderMaterial
+    var height: float
+
+    func advance(dt: float, leaving: bool) -> bool:
+        phase = move_toward(phase,1. if leaving else 0.,dt/1.12)
+        var lift := smoothstep(.16,.68,phase)
+        var wind := smoothstep(.0,.31,phase)
+        pivot.position.y = height*(.5+.08*wind+.4*lift)
+        glow.set_shader_parameter("phase",phase)
+        edge.set_shader_parameter("phase",minf(phase,.31)*(1.-lift) if resident else phase)
+        # Pip is a permanent resident who puts a job down and stays home.
+        if not resident:
+            var angle := -.12*wind+2.48*lift*lift
+            var size := maxf(.008,(1.+.069*sin(PI*wind))*(1.-lift))
+            var centre := Vector3.UP*height*.5
+            var twist := Basis(Vector3.UP,angle).scaled(Vector3.ONE*size)
+            actor._model.transform = Transform3D(twist,Vector3.UP*pivot.position.y-twist*centre)*rest
+            actor._model.visible = phase<.679
+            shade.scale = shadow*size
+        return phase==(1. if leaving else 0.)
+
+    func clear():
+        actor._model.transform = rest
+        actor._model.show()
+        shade.scale = shadow
+        for mesh in actor._model.find_children("*","MeshInstance3D",true,false):
+            if mesh.material_overlay==edge: mesh.material_overlay = null
+        pivot.free()
+
+func visit(actor, resident: bool, leaving: bool) -> Visit:
+    var spell := Visit.new()
+    spell.actor = actor
+    spell.resident = resident
+    spell.rest = actor._model.transform
+    spell.shade = actor.get_node("Shade")
+    spell.shadow = spell.shade.scale
+    spell.phase = 0. if leaving else 1.
+    spell.height = actor.pick_height()
+    spell.pivot = Node3D.new()
+    actor.add_child(spell.pivot)
+    spell.glow = _sparks(spell.pivot)
+    spell.glow.set_shader_parameter("extent",Vector2(.58,spell.height))
+    spell.glow.set_shader_parameter("seed_angle",fposmod(float(actor.get_instance_id()),TAU))
+    spell.edge = ShaderMaterial.new()
+    spell.edge.shader = EDGE
+    for mesh in actor._model.find_children("*","MeshInstance3D",true,false):
+        if not mesh.material_overlay: mesh.material_overlay = spell.edge
+    return spell
+
 func _enchant(node: Node, edge: ShaderMaterial):
     if node is Light3D or node.name == &"Shade":
         node.hide()

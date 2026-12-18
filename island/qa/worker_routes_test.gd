@@ -38,7 +38,7 @@ func exercise() -> void:
     await crowd()
     streams.reply(1,{"error":"Task cancelled."},"failed")
     flush()
-    await advance(.69)
+    await advance(1.9)
     check(crew.by_visitor.is_empty() and not stage.visitors.otter.has("work"),"Even a cancellation during a traversal cleans up")
     print("ROUTES samples=",steps," outer bend=",max_side," closest pass=",smallest_gap)
     await done()

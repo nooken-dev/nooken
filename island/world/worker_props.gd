@@ -31,10 +31,12 @@ func _put_away() -> void:
     _feed = null
     _paint = null
 
-func _unpack(actor, camera: Camera3D, tint: int) -> void:
+func _unpack(actor, camera: Camera3D, tint: int, resting: bool) -> void:
     chair = Props.make("desk_chair",tint)
     chair.name = "FieldSeat"
     actor.add_child(chair)
+    _place = Vector2(actor.position.x,actor.position.z)
+    if resting: return
     screen = MeshInstance3D.new()
     screen.name = "WebProjection"
     screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -52,7 +54,6 @@ func _unpack(actor, camera: Camera3D, tint: int) -> void:
     _clock = .0
     var angle := lerpf(atan2(viewer.x,viewer.z),_side*PI,.39)
     screen.rotation = Vector3(-.14,angle,.0)
-    _place = Vector2(actor.position.x,actor.position.z)
 
 func _live_texture(game, token: String, computer: String) -> Texture2D:
     if not token or not game.feeds.nested: return null
@@ -78,10 +79,12 @@ func _gesture(t: float) -> Vector4:
     var reach := smoothstep(3.59,3.98,t)*(1.-smoothstep(4.74,5.34,t))
     return Vector4(_side*(.054+.5*spread),-.056-.089*spread,reach,reach)
 
-func _browse(game, work, guest: Dictionary, active: bool, dt: float) -> void:
+func _seat(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     var actor = guest.actor
     if active and not unfolded:
-        _unpack(actor,game.stage.camera,work.tint)
+        _unpack(actor,game.stage.camera,work.tint,work.aside)
+    # Fold the previous seat before switching between browsing and resting.
+    if work.aside == is_instance_valid(screen): active = false
     _depth = move_toward(_depth,1. if active else 0.,dt*(.82 if active else 1.65))
     unfolded = _depth>0.
     seated = _depth>.308
@@ -96,6 +99,9 @@ func _browse(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     chair.position = Vector3(.29*carry+.266*lift,.57*carry,-.064+.355*carry-.092*lift)
     chair.rotation = Vector3(-.14*lift,-.98*lift,.24*lift)
     chair.scale = Vector3.ONE * (.012+.8*settle+.052*lift)
+    if not is_instance_valid(screen):
+        actor.set_assignment("")
+        return
     var display := smoothstep(.43,.98,_depth)
     var pulse := sin(PI*display)
     screen.visible = display>.008
@@ -136,8 +142,9 @@ func update(game, work, guest: Dictionary, dt: float) -> void:
         var aim: Vector3 = work.look_at-actor.position
         aim.y = 0.
         browsing = actor.global_basis.z.dot(aim.normalized())>.96
-    if browsing or unfolded:
-        _browse(game,work,guest,browsing,dt)
+    var resting: bool = work.aside and stopped and not work.dismissed
+    if browsing or resting or unfolded:
+        _seat(game,work,guest,browsing or resting,dt)
         if unfolded: return
     var pose: String = work.action
     if work.seeking:

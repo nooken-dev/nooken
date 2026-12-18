@@ -241,10 +241,13 @@ bash linux/run.sh --test-controls
 bash linux/run.sh --test-files
 bash linux/run.sh --test-app-drop
 bash linux/run.sh --test-t3-crew
+bash linux/run.sh --test-agent-visits
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
 
 The **t3-crew** test opens the installed T3 Code in an empty, disposable profile. It replays synthetic run and tool statuses to check the rabbit’s appearance, independent work, input requests, window restoration and retirement. It runs without a provider request.
+
+The **agent-visits** test opens two offline OpenCode terminals, replays their activities and clicks each worker in the game. It checks the temporary single-window view, reply acknowledgement, follow-ups, arrival and departure effects, and right-click actions.
 
 The **app-drop** test launches a disposable GTK drag source through the T3 slot. It checks cancellation, placement of a real MP4, file hashes, multiple selections and Undo. It requires GTK 3 and PyGObject.
 

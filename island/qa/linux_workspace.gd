@@ -135,7 +135,8 @@ func _app_reports(token: String) -> void:
     var tool := "puffin_activity"
     check(bridge._call_tool(tool,{"status":"command","screen":2}).has("error"),"A browser cannot pose as the worker")
     check(bridge._call_tool(tool,{"status":"search","screen":1}).get("sent",false),"MCP activity reaches the real T3 window")
-    await pause(.65)
+    if desk.is_focused(): desk.leave()
+    await pause(1.42)
     var visitor: String = crew.for_app(token)
     check(visitor and crew.by_visitor[visitor].source.begins_with("T3") and game.stage.visitors[visitor].actor.assignment=="search","A T3 worker searches on the island")
     if not visitor:
@@ -173,7 +174,7 @@ func _app_reports(token: String) -> void:
     check(slot>=0 and feeds.active==slot and feeds.windows().size()==3,"Talking restores a detached app without starting duplicates")
     await keyboard(KEY_ESCAPE)
     crew.by_visitor[visitor].reported_until=Time.get_ticks_msec()-1
-    await pause(.29)
+    await pause(1.47)
     check(not crew.for_app(token),"Lost activity reports cannot strand visitors")
     bridge._call_tool(tool,{"status":"read","_client":token})
     await pause(.35)

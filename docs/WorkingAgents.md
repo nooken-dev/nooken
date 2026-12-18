@@ -24,6 +24,22 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 
 The shirt marks are visible from either side. Each app keeps its character regardless of which job starts first. When two windows use the same app, check the trim and the window number on the label. Click a worker or its label to return to that window.
 
+## Manage a visit
+
+Press **Esc** to return to the island after starting a job. New visitors arrive in a swirl of light when the island is visible. Pip already lives here, so the light marks the start and end of an assignment.
+
+Click a visitor or their label to see just that agent’s window. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
+
+A finished visitor waits with **Reply ready**. For a native app, Puffin Bay counts a reply as seen when that exact window has been in focus for about half a second after completion. It cannot tell which thread you read inside a multi-thread window. Pip uses the individual chat’s unread marker. A visitor says goodbye when you leave the conversation. A follow-up keeps the same visitor, even if the goodbye has started.
+
+Right-click a visitor or their label for these controls.
+
+| Action | What happens |
+| --- | --- |
+| **Settle** | The visitor walks aside, sits down and waits quietly. Click to open the conversation or right-click and choose **Resume**. |
+| **Snooze for 10 minutes** | The visitor waits to the side until the timer ends. A pending question brings them back. You can resume early. |
+| **Archive** | Dismiss this visit. The task continues and its conversation stays available through the dock or Pip’s history. A new task can bring the visitor back. |
+
 ## Browser work
 
 During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. The rim brightens as the worker swipes, flicks upward and spreads both paws. These gestures animate the projection without sending clicks or keystrokes to the page. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
@@ -49,11 +65,11 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 | Managed Linux Codex CLI 0.177.4 | A fixed status field reports working, thinking and background commands. This channel cannot distinguish a question or a file read. | The same Codex terminal |
 | Linux T3 Code launched from the island | The rabbit follows live runs, tool categories and pending questions or approvals in the local T3 profile. | The same T3 window. Select the thread there if you switched conversations. |
 
-Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code. When the last task finishes, the rabbit leaves and the app stays open.
+Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
 
 Each managed T3 Code or OpenCode window has one worker. If several tasks share that window, pending input takes priority. Opening an idle app or viewing completed conversations leaves the island quiet. A web search uses the globe animation. To display a live browser instead, [share a dedicated browser window through MCP](../linux/mcp/README.md#show-the-work).
 
-The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job). These expire after 90 seconds without an update.
+The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
 
 Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `linux/install-agents.sh`. The optional MCP server requires `--mcp`.
 
@@ -69,6 +85,7 @@ Run these from a prepared [Linux checkout](Linux.md) with the managed CLIs insta
 
 ```sh
 bash linux/run.sh --test-crew
+bash linux/run.sh --test-agent-visits
 # For the WSL high-refresh renderer
 bash linux/run.sh --high-refresh --test-crew
 
