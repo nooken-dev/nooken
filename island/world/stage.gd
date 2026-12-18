@@ -23,6 +23,8 @@ var player:=Actor.new()
 var table:=Node3D.new()
 var room_shell:=Node3D.new()
 var visitors:Dictionary={}
+var _searches:Dictionary={}
+var _lid_tweens:Dictionary={}
 var nodes:Dictionary={}
 var boxes:Dictionary={}
 var blocks:Dictionary={}
@@ -178,6 +180,7 @@ func lighting(value:float):
     if sound:sound.set_night(night)
 
 func rebuild():
+    _lid_tweens.clear()
     var outside:bool=db.outdoors(db.area)
     bay.visible=outside
     bay.set_region(db.region_style())
@@ -207,6 +210,7 @@ func _locate_visitors():
     var outside:bool=db.outdoors(db.area)
     for v in visitors.values():
         if not outside and not v.has("work"):continue
+        if v.has("work") and v.work.area!=db.area:continue
         var at=Vector2(v.actor.position.x,v.actor.position.z)
         if db.native.can_stand(db.area,at,.315):continue
         if v.has("work"):
@@ -317,8 +321,9 @@ func _add(o:Dictionary) -> void:
     # Opening rebuilds this box with live geometry for the moving leaves.
     if o.kind in ["arch","rose_arch"] or (o.kind in ["gate","door"] and o.open):
         boxes[o.id].passage=Passage.new(obj)
-    if o.kind=="case" and lid==o.id:obj.get_node("Lid").rotation.x=-1.41
-    if o.kind in Props.Interiors.DRAWERS and lid==o.id:Props.Interiors.set_open(obj,1.)
+    var opened:bool=lid==o.id or _searches.has(o.id)
+    if o.kind=="case" and opened:obj.get_node("Lid").rotation.x=-1.41
+    if o.kind in Props.Interiors.DRAWERS and opened:Props.Interiors.set_open(obj,1.)
     if o.kind=="fan" and o.get("lit",false):rotating[o.id]=obj.get_node("Rotor")
     if o.kind=="lamp_desk":
         var bulb:=OmniLight3D.new()
@@ -677,7 +682,7 @@ func _visit(id:String,dt:float):
     var a=v.actor
     if not a.visible:return
     var toward:=Vector2(player.position.x-a.position.x,player.position.z-a.position.z)
-    var interact:=toward.length()<1.73
+    var interact:bool=toward.length()<1.73 and (not v.has("work") or v.work.seeking)
     var facing:Vector2=toward if interact and v.passing.speed<.81 else v.vel
     var gaze:Vector3=player.position+Vector3.UP*1.06 if interact else Vector3.INF
     if v.has("work") and v.passing.speed<.46 and v.work.look_at.is_finite():
@@ -687,7 +692,7 @@ func _visit(id:String,dt:float):
     a.set_interest(gaze)
     # A pending task can precede its first detailed crew assignment.
     var idle := "work" if id=="otter" and actor_busy and not v.has("work") else ""
-    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt)
+    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt,v.has("work") and v.work.props.seated)
 
 
 func point(mouse:Vector2,y:=0.) -> Variant:
@@ -940,12 +945,35 @@ func toggle(id:String)->String:
 
 func open_case(id:String):
     if id==lid:return
-    for item in [lid,id]:
-        if not nodes.has(item):continue
-        if db.objects[item].kind in Props.Interiors.DRAWERS:
-            var node:Node3D=nodes[item]
-            var begin=0. if item==id else 1.
-            node.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_method(func(v):Props.Interiors.set_open(node,v),begin,1.-begin,.38)
-        var cover=nodes[item].get_node_or_null("Lid")
-        if cover:cover.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT).tween_property(cover,"rotation:x",-1.41 if item==id else 0.,.34)
+    var old:=lid
     lid=id
+    _move_lid(old)
+    _move_lid(id)
+
+# Players and multiple visitors can inspect one chest at once. Only the
+# last reader closes it. Neither ownership nor the animation changes storage.
+func search_case(id:String,opening:bool):
+    var previous:int=_searches.get(id,0)
+    var count:int=previous+(1 if opening else -1)
+    if count>0:_searches[id]=count
+    else:_searches.erase(id)
+    if id!=lid and (previous==0 or count==0):_move_lid(id)
+
+func _move_lid(id:String):
+    if not nodes.has(id) or not db.objects.has(id):return
+    var node:Node3D=nodes[id]
+    var kind:String=db.objects[id].kind
+    var opened:=id==lid or _searches.has(id)
+    if kind in ["cabinet","files_drawer"]:
+        if opened:Props.Cabinet.file(node)
+        return
+    if kind!="case" and not kind in Props.Interiors.DRAWERS:return
+    if _lid_tweens.has(id) and _lid_tweens[id].is_valid():_lid_tweens[id].kill()
+    var tween:=node.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+    _lid_tweens[id]=tween
+    if kind=="case":
+        tween.tween_property(node.get_node("Lid"),"rotation:x",-1.41 if opened else 0.,.34)
+    else:
+        var current=(node as MeshInstance3D).get_instance_shader_parameter("drawer")
+        var begin:float=0. if current==null else current
+        tween.tween_method(func(v):Props.Interiors.set_open(node,v),begin,1. if opened else 0.,.38)

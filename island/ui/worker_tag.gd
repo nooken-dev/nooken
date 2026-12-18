@@ -13,6 +13,11 @@ var _last := []
 var _offset := .0
 var _armed := -1
 var _job := 0
+var accept: Button
+var decline: Button
+var _ticket := ""
+var _pressed_ticket := ""
+var _pressed_job := 0
 
 func setup(parent: Control, visitor: String, talk: Callable) -> void:
     parent.add_child(self)
@@ -21,6 +26,8 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
     focus_mode = Control.FOCUS_NONE
     size = Vector2(228,61)
     hide()
+    visibility_changed.connect(func():
+        if not is_visible_in_tree(): _pressed_ticket = "")
     var row := U.row(self,9,BoxContainer.ALIGNMENT_CENTER)
     U.fill(row,10.)
     _badge = U.glyph(row,"agent",27,U.PINE)
@@ -49,12 +56,14 @@ func _highlight(on: bool) -> void:
 func refresh(work, title: String, highlight: bool) -> void:
     var action: String = work.action
     var attention: bool = work.live=="question" or work.prompt
-    var key := [title,action,attention,highlight,work.prompt]
+    var key := [title,action,attention,highlight,work.prompt,not work.confirmation.is_empty(),work.seeking,not work.browser_token.is_empty()]
     _job = work.job
     if _last == key: return
     _last = key
     _title.text = title
     _action.text = "Question for you" if work.prompt else Work.label(action)
+    if action=="web" and work.browser_token: _action.text = "Browsing"
+    if work.confirmation and work.seeking: _action.text = "Review request"
     _talk_key.visible = highlight
     _badge.visible = not highlight
     var accent: Color = Color("784819") if attention else COLORS[work.tint]
@@ -67,6 +76,55 @@ func refresh(work, title: String, highlight: bool) -> void:
         var color := base if s=="normal" else base.lerp(U.MINT,.72)
         add_theme_stylebox_override(s,U.plate(color,23,0,0,4,accent if s=="hover" else U.CLEAR,2))
     _highlight(is_hovered())
+
+func _wire(button: Button, visitor: String, positive: bool, answer: Callable) -> void:
+    button.focus_mode = Control.FOCUS_NONE
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.button_down.connect(func():
+        _pressed_ticket = _ticket
+        _pressed_job = _job)
+    button.pressed.connect(func():
+        var ticket := _pressed_ticket
+        _pressed_ticket = ""
+        if ticket and ticket==_ticket and _pressed_job==_job and button.is_visible_in_tree():
+            answer.call(visitor,_job,ticket,positive))
+
+# Pin the controls to the prop. A press cannot carry over to the next
+# question, even in the same project or conversation.
+func offer(work, actor, camera: Camera3D, bounds: Vector2, answer: Callable) -> void:
+    var choice: Dictionary = work.confirmation
+    if not visible or not choice or not work.seeking or not work._reached or actor.assignment!="confirm" \
+            or not actor.hand_socket.visible or actor._field.gear!="check" or actor._field.amount.x<.91:
+        if accept:
+            accept.hide()
+            decline.hide()
+        _pressed_ticket = ""
+        return
+    if not accept:
+        accept = U.button(self,choice.label,Callable(),U.PINE,U.WHITE,"check",52,19,24,20)
+        accept.name = "AcceptOnce"
+        accept.custom_minimum_size.x = 112.
+        decline = U.button(self,"",Callable(),U.WHITE,U.DARK,"close",36,6,18)
+        decline.name = "DeclineOnce"
+        decline.custom_minimum_size.x = 36.
+        decline.reset_size()
+        _wire(accept,work.name,true,answer)
+        _wire(decline,work.name,false,answer)
+    if _ticket!=choice.request:
+        _pressed_ticket = ""
+        _ticket = choice.request
+        accept.text = choice.label
+        for control in [accept,decline]:
+            var description: String = choice.label if control==accept else choice.negative
+            control.tooltip_text = choice.prompt+"\n"+description
+            control.accessibility_name = choice.prompt+"  "+description
+        accept.reset_size()
+    var at := camera.unproject_position(actor.hand_socket.global_position)
+    accept.visible = Rect2(Vector2.ZERO,bounds).grow(-12.).has_point(at)
+    decline.visible = accept.visible
+    at.x = clampf(at.x,accept.size.x*.5+8.,bounds.x-accept.size.x*.5-decline.size.x-14.)
+    accept.position = (at-position-accept.size*.5).round()
+    decline.position = accept.position+Vector2(accept.size.x+6.,8.)
 
 func _above(at: Vector2, blocked: Array, bounds: Vector2) -> Vector2:
     var pos := at-Vector2(size.x*.5,size.y+9.)

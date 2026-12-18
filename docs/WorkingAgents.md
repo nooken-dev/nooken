@@ -8,19 +8,26 @@
 
 1. Press **M** on the island and choose the project you want to work in. Press **Ctrl + J** to open Pip. Check the project folder and leave **Read only** selected for a first visit.
 2. Try “Find a text file in this project, read it, check its line count and ask me which section to look at next.” Sending a prompt uses your configured Codex account. The model chooses its tools and how to ask you.
-3. Walk around. Look for the otter in a beret. Pip searches with a magnifying glass, gathers papers and heads for a desk, studies a page or types on a little computer. The folder is a visual cue. Carrying it has no effect on file locations or permissions.
+3. Look for the otter in a beret. When reading, Pip looks for a shared file or a matching filename in the area, then for nearby file storage. Watch for a drawer sliding open, a chest lid lifting and Pip sorting through a folder. The animation leaves the contents and their permissions alone. If you open the chest too, it stays open until both of you finish.
 4. Click the otter or the caption above it, or stand near the worker and press **E**. You return to the conversation that started the work. **Activity** shows up to twelve recent steps and lets you stop just that task. Stopping cannot undo changes an agent has already made.
 
-Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring helpers with different outfits. Check the project name on the label, especially if several jobs are running. The workers use available desks and storage, walk around obstacles, and follow you between the island and rooms. They leave your own walking route alone. If there is no safe place to stand or a closed door blocks the way, the task stays accessible from the phone and dock. No headset is required.
+Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring helpers with different outfits. Check the project name on the label, especially if several jobs are running. Workers stay with the task when you walk away or change rooms. They can come find you across rooms for a pending question. If the way is blocked, you can still reach the task from the phone and dock.
+
+## Browser work
+
+During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
+
+See [Report a job](../linux/mcp/README.md#report-a-job) for the window link. Closing or minimizing the linked browser or changing tasks ends the projection. The chair and screen pack away without adding anything to the island save. The temporary screen is view-only. Interact with the page in its browser.
 
 ## When someone needs you
 
-A gold label and a wave mean a worker wants your attention. They come alongside you without opening anything or taking over the keyboard.
+A worker runs over only for pending input. A gold label identifies the worker without taking over the keyboard.
 
+- **Quick choice**. For a single clear yes/no question, hover over the large check in the worker's paws to read the question. Click the check to send the displayed affirmative answer or the small × to send the negative answer. The controls are only active within talking distance. Click Pip's caption for the full question form. A managed agent can also ask for an ordinary decision using `puffin_confirm`.
 - **Live question**. Open the worker, choose an answer or type one if allowed, then select **Send answer**. For multiple questions, use **Next** to review them before sending. This replies to the same turn. The chat draft stays separate. A replaced or cancelled question cannot accept a late click.
 - **Later** gives you a minute without being followed. The request stays available. Use **Ctrl + Alt + K** on Linux and search **waiting**, or open Pip’s task list. If you return through chat, select **Answer**.
 - **Question for you** on a finished reply is a reading reminder. Puffin Bay checks the last line of an unread reply for a closing question mark. Open it to read the full message. A follow-up needs a new turn.
-- **Native app**. Select the worker to bring back the original Linux window, even after changing computers, minimizing the app or detaching its display. Answer in that application. Its tabs and conversation picker stay under the app’s control.
+- **Native app**. Select the worker to bring back the original Linux window, even after changing computers, minimizing the app or detaching its display. Answer prompts from the app itself there, including permission requests. A status signal alone cannot answer a terminal prompt.
 
 ## Which activities reach the island
 
@@ -56,7 +63,7 @@ bash linux/run.sh --prepare
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -B linux/mcp/test_server.py
 ```
 
-The Codex fixture creates a brief, exercises search, carrying, reading and command execution, walks away and back, clicks the worker, submits a paint choice and checks the answer on the original turn. Other tests cover two simultaneous projects, stale requests, partial responses, visitor collisions, walls, indoor rebuilds and recovery after cancellation. The Linux workspace suite exercises explicit reports against a real T3 window.
+The Codex fixture creates a brief, exercises search, carrying, reading and command execution, walks away and back, submits a paint choice in the form and confirms the trim colour in Pip's paws. The provider checks both answers on the original turn. `res://qa/worker_jobs_test.gd` covers chest ownership, leaving the room, temporary props and late clicks. The Linux workspace suite uses real T3 and Firefox windows to check a scrolling hologram and both outcomes of an MCP request.
 
 ### Frame timing
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## the shared route planner finds the bends and Courtesy sweeps every step.
 const Work = preload("res://core/worker_activity.gd")
 const Courtesy = preload("res://world/courtesy.gd")
-const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack"]
+const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack","files_drawer","book_divider","workbench","tea_table"]
 const DESKS := ["computer","desk","workbench","table"]
 const FINISHED := ["done","failed","stopping"]
 var name := ""
@@ -12,6 +12,7 @@ var chat := ""
 var token := ""
 var job := 0
 var owner := ""
+var computer := ""
 var source := "Pip"
 var tint := 0
 var live := ""
@@ -31,6 +32,15 @@ var route_id := 0
 var desired := Vector2.INF
 var area := ""
 var badge
+var props := preload("res://world/worker_props.gd").new()
+var work_area := ""
+var home := Vector2.ZERO
+var station := ""
+var filename := ""
+var source_id := ""
+var browser_token := ""
+var confirmation := {}
+var receipt := {}
 var _look := Vector3.INF
 var _revision := -1
 var _target_actor := Vector2.INF
@@ -39,27 +49,35 @@ var _pause := .0
 var _retry := .0
 var _blocked := .0
 var _turn := 0
-var _queued: Array[String] = []
+var _queued: Array[Dictionary] = []
 var _last_station := ""
 var _reached := false
 var _reading_delivery := false
-var _onward := Vector2.INF
 
-func push(next: String, needs_reply := false) -> void:
-    if next==live and needs_reply==prompt: return
+func push(next: String, needs_reply := false, file := "", item := "") -> void:
+    # Keep a pending read paired with its file even when the command result
+    # and a new activity arrive together, before the walk has started.
+    var step := {"action":next,"file":file,"source":item}
+    if next==live and needs_reply==prompt:
+        if _queued: _queued[-1] = step
+        elif filename!=file or source_id!=item: _play(step)
+        return
     prompt = needs_reply
     live = next
-    if next in FINISHED or next=="question" or action in ["","start","think","question","retry"] or action in FINISHED:
+    if next in FINISHED or next in ["question","web"] or action=="web" or action in ["","start","think","question","retry"] or action in FINISHED:
         _queued.clear()
-        _play(next)
+        _play(step)
         return
     # A CLI can report both a search and its result in the same frame. Show
     # the actual actions briefly in order, without a long backlog of gestures.
     if _queued.size()>=2: _queued.pop_back()
-    _queued.append(next)
+    _queued.append(step)
 
-func _play(next: String) -> void:
-    if action==next: return
+func _play(step: Dictionary) -> void:
+    var next: String = step.action
+    if action==next and filename==step.file and source_id==step.source: return
+    filename = step.file
+    source_id = step.source
     _reading_delivery = next=="read" and action=="carry"
     action = next
     elapsed = .0
@@ -69,7 +87,7 @@ func _play(next: String) -> void:
 func reset_route() -> void:
     points.clear()
     route_id += 1
-    _onward = Vector2.INF
+    station = ""
     pending = false
     pace = .0
     goal = Vector2.INF
@@ -84,8 +102,9 @@ func reset_route() -> void:
     _reset = true
 
 func _new_plan() -> void:
+    points.clear()
     route_id += 1
-    _onward = Vector2.INF
+    station = ""
     pending = false
     _reset = true
     _blocked = .0
@@ -109,9 +128,13 @@ func _safe(world, guest: Dictionary, point: Vector2, gap: float) -> bool:
 func enter(world, guest: Dictionary, slot: int) -> bool:
     var player := Courtesy._position(world.player)
     var start := Courtesy._position(guest.actor)
-    var keep: bool = area.is_empty() and guest.actor.visible and start.distance_to(player)<5.5
+    var keep: bool = area.is_empty() and guest.actor.visible
     if keep and _safe(world,guest,start,1.18):
         area = world.db.area
+        return true
+    if work_area==world.db.area and _safe(world,guest,home,1.18):
+        guest.passing.place(world,guest,home)
+        area = work_area
         return true
     var camera_left := Vector2.LEFT.rotated(-world.yaw)
     for i in range(30):
@@ -125,49 +148,69 @@ func enter(world, guest: Dictionary, slot: int) -> bool:
         return true
     return false
 
-func _station(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
+# Pick a specific work site, independent of the player's route. A file
+# inside a drive inside a case belongs to the outer piece of furniture.
+func _station(world, guest: Dictionary, at: Vector2) -> Vector2:
+    var db = world.db
     var files := action in ["search","read"]
-    var choices: Array = STORAGE if files else DESKS
-    var best := INF
-    var selected := ""
+    var containers := {}
+    if files:
+        for item: Dictionary in db.objects.values():
+            if not item.get("filename",""): continue
+            # Follow storage links only. A chest standing on a table is
+            # still the object to open, even though we route to the table.
+            var base: String = item.id
+            for depth in 12:
+                var holder: String = db.objects[base].holder
+                if not db.objects.has(holder): break
+                base = holder
+            if not world.boxes.has(base): continue
+            var exact: bool = item.id==source_id if source_id else (not filename.is_empty() and item.filename==filename)
+            if exact or base!=item.id:
+                containers[base] = maxi(containers.get(base,0),2 if exact else 1)
+    var choices := []
     for id: String in world.boxes:
-        var item: Dictionary = world.db.objects[id]
-        if not item.kind in choices: continue
+        var item: Dictionary = db.objects[id]
+        if files:
+            if item.kind not in STORAGE and not containers.has(id): continue
+        elif item.kind not in DESKS: continue
         var anchored: String = item.get("project","")
         if anchored and anchored!=project: continue
-        var c: Vector3 = world.boxes[id].center
-        var point := Vector2(c.x,c.z)
-        if point.distance_squared_to(player)>23.: continue
-        var score := point.distance_to(at)*.45 + point.distance_to(player)
-        if id==owner: score -= 2.
-        elif item.kind=="computer": score -= 1.1
-        if id==_last_station and _turn>0: score += 3.
-        if score<best:
-            selected = id
-            best = score
-    if not selected: return Vector2.INF
-    var obj: Dictionary = world.db.objects[selected]
-    var center: Vector3 = world.boxes[selected].center
-    var base: String = obj.on if obj.on and world.boxes.has(obj.on) else selected
-    var body: Dictionary = world.boxes[base]
-    var origin := Vector2(body.center.x,body.center.z)
-    var front := Vector2.DOWN.rotated(-world.db.objects[base].yaw)
-    var half := Vector2(body.box.size.x,body.box.size.z)*.5
-    var areas := [front*(half.y+.75), front.orthogonal()*(half.x+.64), -front.orthogonal()*(half.x+.64),
-        front*(half.y+.67)+front.orthogonal()*half.x, front*(half.y+.67)-front.orthogonal()*half.x]
-    areas.sort_custom(func(a,b): return (origin+a).distance_squared_to(at)<(origin+b).distance_squared_to(at))
-    for offset: Vector2 in areas:
-        var here := origin+offset
-        if here.distance_to(player)>4.48 or not _safe(world,guest,here,1.22): continue
-        _last_station = selected
-        _look = center
-        return here
+        var base: String = db.outermost(id)
+        if not world.boxes.has(base): base = id
+        var c: Vector3 = world.boxes[base].center
+        var score := Vector2(c.x,c.z).distance_to(at)
+        if files:
+            score -= 256.*int(containers.get(id,0))
+            if item.kind in ["cabinet","files_drawer","case"]: score -= 2.4
+        elif id==owner: score -= 48.
+        elif item.kind=="computer": score -= 2.5
+        if base==_last_station and _turn>0: score += 12.
+        choices.append([score,base,id])
+    choices.sort_custom(func(a,b):return a[0]<b[0])
+    for choice: Array in choices:
+        var base: String = choice[1]
+        var body: Dictionary = world.boxes[base]
+        var origin := Vector2(body.center.x,body.center.z)
+        var front := Vector2.DOWN.rotated(-db.objects[base].yaw)
+        var half := Vector2(body.box.size.x,body.box.size.z)*.5
+        var side := front.orthogonal()
+        var reach := front*(half.y+.52)
+        var offsets := [reach,reach+side*half.x*.72,reach-side*half.x*.72,
+            side*(half.x+.56),-side*(half.x+.56)]
+        for j in offsets.size():
+            var here: Vector2 = origin+offsets[(j+_turn)%offsets.size()]
+            if not _safe(world,guest,here,1.13): continue
+            _last_station = base
+            station = choice[2]
+            _look = world.boxes[choice[2]].center
+            return here
     return Vector2.INF
 
 func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
-    _target_actor = player
-    _look = world.player.position + Vector3.UP*1.03
     if seeking:
+        _target_actor = player
+        _look = world.player.position + Vector3.UP*1.03
         # Approach the player's near shoulder. Recheck the line before
         # stopping so a question can never be delivered through a wall.
         var side := signf((at-player).rotated(world.yaw).x)
@@ -179,33 +222,26 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
             if not _safe(world,guest,p,1.16): continue
             if world._try_move(p,player-p,.16).distance_to(player)<.18 or world.sit: return p
         return Vector2.INF
-    if action in ["search","read","carry","edit","command","tool","web","reply"] and _turn%2==0:
-        var workplace := _station(world,guest,at,player)
-        if workplace.is_finite() and (workplace.distance_to(at)>.62 or action not in ["search","carry"]):
-            # The player is not a static obstacle in the island map. Bend
-            # across the open side of the path before heading to a desk,
-            # instead of pushing a folder straight through the player.
-            if action=="carry" and _turn==0 and Geometry2D.get_closest_point_to_segment(player,at,workplace).distance_to(player)<1.23:
-                var start := (at-player).rotated(world.yaw)
-                var end := (workplace-player).rotated(world.yaw)
-                if start.x*end.x<0.:
-                    var shoulder := signf(end.x)
-                    for front: float in [1.48,1.97,-1.52]:
-                        var bend := player+Vector2(shoulder*.65,front).rotated(-world.yaw)
-                        if _safe(world,guest,bend,1.32) and bend.distance_to(at)<3.7:
-                            _onward = workplace
-                            return bend
-            return workplace
-    # A portable project has no prop. Use a nearby patch of clear ground
-    # in camera space, leaving the player, their view and the exit clear.
-    _look = world.player.position+Vector3.UP*.95
-    var side := -1. if (tint+_turn)%2 else 1.
-    if action=="carry": side = -signf((at-player).rotated(world.yaw).x)
+    if action=="web":
+        # Set up on clear ground. Leave space for the seat back and the
+        # projection. Fix this direction once, even when the camera orbits.
+        for i in 20:
+            var point := at if i<4 else at+Vector2.RIGHT.rotated(2.4*i)*(1.+.12*(i-4))
+            var direction := Vector2(.92 if i%2==0 else -.92,-.392 if i%4<2 else .392).rotated(-world.yaw)
+            if not _safe(world,guest,point,1.22): continue
+            if not _safe(world,guest,point+direction*1.52,1.45): continue
+            if world._try_move(point,direction*1.55,.31).distance_to(point+direction*1.55)>.12: continue
+            _look = Vector3(point.x+direction.x,guest.actor.position.y+1.07,point.y+direction.y)
+            return point
+    elif action in ["search","read","carry","edit","command","reply","tool","plan"]:
+        var workplace := _station(world,guest,at)
+        if workplace.is_finite(): return workplace
+    # A travelling field kit still works where there is no usable furniture.
+    _look = _portable_pose(world,guest,guest.actor.position+guest.actor.global_basis.z)
+    if action in ["read","command","reply","edit","plan","tool","web"]: return at
     for i in 14:
-        var offset := Vector2(side*(2.02+float(i%3)*.43),-.74+.47*float(i%4))
-        var p := player+offset.rotated(-world.yaw+i*1.79)
-        if p.distance_squared_to(at)<1.62: continue
-        if _safe(world,guest,p,1.32): return p
+        var p := home+Vector2.RIGHT.rotated((i+_turn)*2.4)*(1.8+.14*i)
+        if p.distance_squared_to(at)>1. and _safe(world,guest,p,1.25): return p
     return Vector2.INF
 
 func received(result: PackedVector2Array) -> void:
@@ -226,6 +262,16 @@ func _portable_pose(world, guest: Dictionary, target: Vector3) -> Vector3:
     var angle := Vector2(lean,sqrt(1.-lean*lean)).rotated(-world.yaw)
     return origin+Vector3(angle.x,.97,angle.y)
 
+func _arrive(world,guest: Dictionary) -> void:
+    _reached = true
+    _pause = 2.85
+    look_at = _look
+    if action in ["carry","command","tool"] or (action=="read" and not station):
+        look_at = _portable_pose(world,guest,_look)
+
+func wants_attention() -> bool:
+    return live=="question" and Time.get_ticks_msec()>=quiet_until
+
 func tick(world,guest: Dictionary,dt: float) -> void:
     var at := Courtesy._position(guest.actor)
     var player := Courtesy._position(world.player)
@@ -234,23 +280,17 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     _pause -= dt
     if _queued and elapsed>=(1.08 if _queued.size()==1 else .62):
         _play(_queued.pop_front())
-    var asking := (action=="question" or prompt) and Time.get_ticks_msec()>=quiet_until
+    var asking := wants_attention()
     if asking!=seeking or world.db.revision!=_revision:
         seeking = asking
         _revision = world.db.revision
         reset_route()
     guest.target = at
-    guest.home = player
-    guest.actor.set_assignment("think" if action in ["start","retry"] else ("question" if seeking else ("" if action in ["failed","stopping","question"] else action)))
+    guest.home = home if area==work_area else at
     pace = .0
-    if seeking or action in FINISHED: look_at = world.player.position + Vector3.UP*1.08
     if world.editing or world.free_cam or (not seeking and (action in FINISHED or action=="question")): return
-    if _reading_delivery and not seeking and at.distance_to(player)<3.7:
-        # Read the folder just picked up before walking back to storage.
-        if not look_at.is_finite(): look_at = _portable_pose(world,guest,world.player.position)
-        return
-    if not seeking and action in ["think","start","retry","plan"] and at.distance_to(player)<3.7:
-        look_at = world.player.position + Vector3.UP*.98
+    if props.unfolded and (action!="web" or not _reached): return
+    if not seeking and action in ["think","start","retry"]:
         return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
     if seeking and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):
@@ -259,15 +299,20 @@ func tick(world,guest: Dictionary,dt: float) -> void:
         look_at = world.player.position + Vector3.UP*1.05
         return
     if not pending and not _reset:
-        if (seeking and (_reached or player.distance_to(_target_actor)>.64)) or player.distance_to(_target_actor)>3.4:
+        if seeking and (_reached or player.distance_to(_target_actor)>.64):
             if _retry<=.0: _new_plan()
-        elif _reached and action in ["search","carry"] and _pause<=0.:
+        elif _reached and action=="search" and _pause<=0.:
             _turn += 1
             _new_plan()
     if _reset and not pending and _retry<=.0:
         _reset = false
         _retry = .21
+        station = ""
         desired = _choose(world,guest,at,player)
+        if desired.distance_squared_to(at)<.018:
+            desired = Vector2.INF
+            _arrive(world,guest)
+            return
         if not desired.is_finite():
             _turn += 1
             _retry = .47 if seeking else 1.1
@@ -276,13 +321,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     while points and at.distance_to(points[0]) < (.107 if points.size()>1 else .16):
         points.remove_at(0)
     if not points:
-        if _onward.is_finite():
-            desired = _onward
-            _onward = Vector2.INF
-            return
-        _reached = true
-        _pause = 1.36 if action=="search" else 2.6
-        look_at = _portable_pose(world,guest,_look) if action in ["read","carry","command","tool","web"] else _look
+        _arrive(world,guest)
         return
     look_at = Vector3.INF
     guest.target = points[0]

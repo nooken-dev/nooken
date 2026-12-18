@@ -444,7 +444,8 @@ func _agent_step(data:Dictionary,project:String,id:int):
         task.response+=data.delta
     if incoming!=ticket or turn.get("serial",0)!=before:
         work_changed.emit(project)
-        if incoming and ticket!=incoming:notice.emit("Pip needs your input   ·   "+db.projects[project].name,"agent")
+        if incoming and ticket!=incoming and not Activity.confirmation(turn):
+            notice.emit("Pip needs your input   ·   "+db.projects[project].name,"agent")
     agent_changed.emit(project)
 
 func _agent_end(data:Dictionary,project:String,id:int):

@@ -6,6 +6,7 @@ const Runner = preload("res://world/worker_walk.gd")
 const Activity = preload("res://core/worker_activity.gd")
 const Tag = preload("res://ui/worker_tag.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
+const Sources = preload("res://meeting/sources.gd")
 var app
 var db
 var world
@@ -57,12 +58,14 @@ func _on_turn(key: String) -> void:
     var turn: Dictionary = jobs.turns.get(key,{})
     if not turn:
         if not work or work.retire>=0.: return
+        work.confirmation = {}
+        work.browser_token = ""
         var outcome: Dictionary = jobs.unseen.get(key,{})
         if outcome.get("chat","")!=work.chat: outcome = {}
         if work.prompt and not outcome:
             # Reading a completed reply resolves the invitation.
             work.push("done")
-            work.retire = .36
+            work.retire = .68 if work.props.unfolded else .36
         elif Activity.asks_for_reply(outcome):
             work.push("done",true)
         elif outcome.get("state")=="Done":
@@ -70,10 +73,15 @@ func _on_turn(key: String) -> void:
             work.retire = 3.6
         else:
             work.push("failed")
-            work.retire = .36
+            work.retire = .68 if work.props.unfolded else .36
         return
     if not work: work = _allocate(identity)
     if work.job!=turn.id:
+        work.props.clear(world)
+        work.work_area = ""
+        work.filename = ""
+        work.source_id = ""
+        work.browser_token = ""
         work.job = turn.id
         work.project = key
         work.chat = turn.task.chat
@@ -83,8 +91,16 @@ func _on_turn(key: String) -> void:
         work.quiet_until = 0
         if app.feeds.nested:
             var s = app.monitors.workspace.sessions
-            work.owner = s.desk_id(s.preferred(key))
-    work.push(Activity.display(turn))
+            work.computer = s.preferred(key)
+            work.owner = s.desk_id(work.computer)
+    var action := Activity.display(turn)
+    var step: Dictionary = turn.steps.back() if turn.get("steps",[]) else {}
+    var file: String = step.get("file","") if action=="read" else ""
+    var source := Sources.resolve(app,step.source) if action=="read" and step.has("source") else {}
+    var item: String = source.get("id","")
+    work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
+    work.confirmation = Activity.confirmation(turn)
+    work.push(action,false,file,item)
 
 func _appoint(work: Runner) -> void:
     var primary := not by_visitor.has("otter")
@@ -109,6 +125,7 @@ func _appoint(work: Runner) -> void:
 
 func _release(identity: String) -> void:
     var work: Runner = workers[identity]
+    work.props.clear(world)
     workers.erase(identity)
     if work.token: app_revision += 1
     if _pending==identity: _pending = ""
@@ -129,15 +146,28 @@ func _release(identity: String) -> void:
     guest.target = guest.home
     guest.timer = .5
     guest.vel = Vector2.ZERO
-    if not db.outdoors(db.area):
-        guest.actor.visible = false
+    if not guest.actor.visible or work.area!=db.area or not db.outdoors(db.area):
+        guest.actor.visible = db.outdoors(db.area)
         guest.actor.position = Vector3(guest.home.x,.012,guest.home.y)
+        if guest.actor.visible: guest.passing.place(world,guest,world.free_spot(db.area,guest.home))
 
 func _place(work: Runner, guest: Dictionary, dt: float) -> bool:
-    if work.area==db.area and not guest.get("parked",false): return true
+    if work.work_area and work.work_area!=db.area and not work.wants_attention():
+        if not guest.get("parked",false):
+            if work.area==work.work_area:
+                work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
+            work.props.clear(world)
+            work.reset_route()
+            guest.actor.hide()
+            guest.parked = true
+            guest.place_in = 0.
+            work.badge.hide()
+        return false
+    if work.work_area and work.area==db.area and not guest.get("parked",false): return true
     if guest.get("parked",false) and guest.get("place_in",0.)>0. and guest.get("place_area","")==db.area:
         guest.place_in-=dt
         return false
+    work.props.clear(world)
     work.reset_route()
     guest.parked = not work.enter(world,guest,work.tint)
     if guest.parked:
@@ -147,6 +177,9 @@ func _place(work: Runner, guest: Dictionary, dt: float) -> bool:
         work.badge.hide()
         return false
     guest.actor.visible = true
+    if not work.work_area:
+        work.work_area = db.area
+        work.home = Vector2(guest.actor.position.x,guest.actor.position.z)
     return true
 
 # The player has a dedicated planner. Couriers take turns on one additional
@@ -197,7 +230,9 @@ func advance(dt: float, animate := true) -> void:
         if not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         var guest: Dictionary = world.visitors[work.name]
-        if _place(work,guest,dt): work.tick(world,guest,minf(dt,.1))
+        if _place(work,guest,dt):
+            work.tick(world,guest,minf(dt,.1))
+            work.props.update(app,work,guest,minf(dt,.1))
     if animate and workers: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
@@ -246,6 +281,30 @@ func render() -> void:
         worker.badge.refresh(worker,_title(worker),target==id)
         var anchor: Vector2 = world.screen_anchor(id)
         worker.badge.project(anchor,heads[worker.name],_occupied,app.ui.screen.size,world.clock)
+        worker.badge.offer(worker,guest.actor,world.camera,app.ui.screen.size,_accept)
+
+func _accept(name_: String, job: int, request: String, positive: bool) -> void:
+    var work: Runner = by_visitor.get(name_)
+    if not work or work.job!=job or not work.seeking or not work.wants_attention(): return
+    if app.busy or app.mode or app.monitors.is_focused() or app.carry.dragging: return
+    var guest: Dictionary = world.visitors[name_]
+    if not guest.actor.visible or not guest.passing.selectable() or not work._reached: return
+    var at := Vector2(guest.actor.position.x,guest.actor.position.z)
+    if db.player.distance_to(at)>1.97 or not guest.passing._same_side(world,db.player,at): return
+    if work.token:
+        if work.receipt.get("state")!="pending" or work.receipt.request!=request or work.confirmation.get("request")!=request: return
+        if Time.get_ticks_msec()>=work.reported_until: return
+        var client: Dictionary = app.monitors.workspace.find_window(work.token)
+        if not client or not Apps.running(client): return
+        work.receipt.state = "accepted" if positive else "declined"
+        external(client,"think",true)
+        app.sound.cue("paper")
+        return
+    var current := Activity.confirmation(jobs.turns.get(work.project,{}))
+    if current.is_empty() or current.request!=request or work.confirmation!=current: return
+    var problem: String = jobs.answer_turn(work.project,job,request,{current.id:current.label if positive else current.negative})
+    if problem: app.toast(problem,"help")
+    else: app.sound.cue("paper")
 
 func _talk(name_: String) -> void:
     if by_visitor.has(name_) and not app.mode and not app.busy:
@@ -268,16 +327,56 @@ func open(name_: String) -> bool:
     else: app.open("codex_tasks")
     return true
 
-# Managed clients report only activity categories. A token belongs to a
-# particular live app, even while minimized, detached or on a different desk.
-func external(info: Dictionary, action: String, reported := false) -> bool:
+# A web search is not a screen share. Only accept an exact, attached browser
+# on the worker's own computer. No fallback to the player's focused window.
+func browser_for(computer: String, id: String) -> String:
+    if not app.feeds.nested or id.length()!=24 or not id.is_valid_hex_number(false): return ""
+    var space = app.monitors.workspace
+    for slot: int in space.ids(computer,false):
+        var window: Dictionary = app.feeds.info(slot)
+        if window.kind in ["firefox","chrome"] and str(window.token).sha256_text().left(24)==id:
+            return window.token
+    return ""
+
+# A receipt belongs to a single live window. The caller can ask or poll.
+# Only a click on the island can supply the answer. It grants no permissions.
+func confirm(info: Dictionary, prompt: String, request: String) -> Dictionary:
+    var work: Runner = workers.get("app:"+info.token)
+    if request:
+        if not work or work.receipt.get("request")!=request or Time.get_ticks_msec()>=work.reported_until:
+            return {"error":"That request is no longer available."}
+        return work.receipt.duplicate()
+    if work and work.live=="question":
+        return {"error":"A question is already waiting for this window."}
+    if not external(info,"question",true): return {"error":"Choose a running agent."}
+    work = workers["app:"+info.token]
+    var id := Crypto.new().generate_random_bytes(16).hex_encode()
+    work.confirmation = {"request":id,"label":"Accept","negative":"Decline","prompt":prompt}
+    work.receipt = {"request":id,"state":"pending"}
+    return work.receipt.duplicate()
+
+func external(info: Dictionary, action: String, reported := false, browser := "", source := "") -> bool:
     if not app.feeds.nested or not info.get("token","") or info.get("kind","") not in Apps.AGENTS or not Apps.running(info): return false
     var identity: String = "app:"+info.token
+    var work: Runner = workers.get(identity)
+    var token := browser_for(info.computer,browser) if browser else ""
+    if browser and (action!="web" or not token): return false
+    var item := Sources.resolve(app,source) if source else {}
+    if source and (action not in ["read","search"] or not item): return false
+    if work and work.receipt.get("state")=="pending":
+        if not reported: return true
+        if action=="question": return true
+        work.receipt = {}
+        work.confirmation = {}
     if action=="idle":
-        if workers.has(identity): _release(identity)
+        if workers.has(identity):
+            var leaving: Runner = workers[identity]
+            if leaving.props.unfolded:
+                leaving.push("stopping")
+                leaving.retire = .68
+            else: _release(identity)
         return true
     if not Activity.LABELS.has(action): return false
-    var work: Runner = workers.get(identity)
     if not work: work = _allocate(identity)
     # Reports have no permanent connection. A crashed or disconnected
     # reporter must not leave a worker waiting forever. Native jobs use
@@ -287,12 +386,15 @@ func external(info: Dictionary, action: String, reported := false) -> bool:
         work.quiet_until = 0
         app_revision += 1
     work.token = info.token
+    work.computer = info.computer
+    if token or action!="web" or reported: work.browser_token = token
+    if action!="question": work.confirmation = {}
     work.source = Apps.name_of(info)
     var s = app.monitors.workspace.sessions
     work.project = s.corner(info.computer)
     work.owner = s.desk_id(info.computer)
     work.retire = 3.6 if action in Runner.FINISHED else -1.
-    work.push(action)
+    work.push(action,false,"",item.get("id",""))
     _seen[info.token] = _seen.get(info.token,-1)
     return true
 
@@ -301,6 +403,15 @@ func reported_activity(token: String) -> String:
     return work.live if work else ""
 
 func _native_events(monitors: Array, detached: Array) -> void:
+    # A browser can exit independently of a long-lived agent. Fold away
+    # the panel instead of leaving an unrelated search animation behind.
+    for runner: Runner in workers.values():
+        if not runner.browser_token: continue
+        var slot: int = app.monitors.workspace.slot_for(runner.browser_token)
+        var page: Dictionary = app.feeds.info(slot) if slot>=0 else {}
+        if Apps.running(page) and page.get("computer")==runner.computer and not page.get("suspended",false): continue
+        runner.browser_token = ""
+        if runner.live=="web": runner.push("think")
     var live := {}
     for client: Dictionary in monitors+detached:
         if client.get("kind") not in Apps.AGENTS or not Apps.running(client): continue
