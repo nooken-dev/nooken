@@ -245,6 +245,7 @@ static void window_map(struct wl_listener *listener, void *data) {
     }
     if (!s->main || is_popup(s->main)) {
         s->main = win;
+        ++s->generation;
 #if PB_HAVE_X11
         if (win->xsurface && !is_popup(win)) x11_configure(win, 0, 0, s->width, s->height);
 #endif
@@ -260,7 +261,10 @@ static void window_unmap(struct wl_listener *listener, void *data) {
     struct server *s = win->server;
     if (s->root->destroying || s->destroying) return;
     if (s != s->root) wlr_surface_send_leave(win->surface, s->root->output);
-    if (s->main == win) s->main = NULL;
+    if (s->main == win) {
+        s->main = NULL;
+        ++s->generation;
+    }
     if (s->top == win) s->top = NULL;
     struct window *other;
     wl_list_for_each(other, &s->windows, link) {
@@ -708,6 +712,11 @@ int pb_present(void *server, void *display, void *surface, int width, int height
         result = flat_shm_submit(&s->flat, display, surface, width, height, s->serial, s->front, &s->damage);
     if (result < 0) flat_shm_retire(&s->flat);
     return result;
+}
+
+unsigned long long pb_window_generation(void *server) {
+    struct server *s = server;
+    return s && s->main && s->main->surface->mapped ? s->generation : 0;
 }
 
 const char *pb_title(void *server) {

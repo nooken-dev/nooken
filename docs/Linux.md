@@ -143,7 +143,8 @@ sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libway
   mousepad xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
   python3-gi gir1.2-gtk-3.0 curl ca-certificates gnupg xz-utils libnss3 libnspr4 \
   libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep \
-  libappstream5 libatomic1 libseccomp2
+  libappstream5 libatomic1 libseccomp2 poppler-utils util-linux \
+  libpipewire-0.3-dev pipewire-bin libpipewire-0.3-modules libspa-0.2-modules
 bash linux/install-agents.sh
 bash linux/install-t3.sh
 bash linux/install-browser.sh
@@ -181,6 +182,18 @@ printf '%s\n' 'AVerMedia PW513' > ~/.config/puffin-bay/wsl-camera
 Restart Puffin Bay and choose **Puffin Bay Camera** in the app. A local reader must start streaming for the physical camera to open. The helper passes the frames through a local pipe and releases the camera when the last reader stops. Other local apps with access to the video device can also request video while Puffin Bay is running. Remove the `wsl-camera` config and restart the player to disable the bridge.
 
 To check both real devices while the player is running, use `python3 -B linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libpuffin_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
+
+### Presenting from Chrome
+
+In Meet, choose **Present now**. For a single app, open the other window first and leave it unminimized. Select **Window** in Chrome, choose the app in Puffin Bay, then confirm **Share** in both dialogs. **Entire Screen** shares the game, including its notifications and any other apps you bring into view. The Windows or Linux desktop outside the game stays private. You can stop from the game’s **Stop sharing** button or from Chrome.
+
+Window and game capture send video only, up to 1920 × 1080 at 24 fps. For tab audio, use Chrome’s **Tab** option and open the material in another tab of that browser. Puffin Bay grants one share at a time. Each grant starts its own temporary PipeWire server. The helper builds automatically when `pkg-config` can find `libpipewire-0.3`. On Arch install `pipewire`, `libpipewire` and `python-gobject`.
+
+Use `bash linux/run.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libpuffin_wayland.so` after building the player.
+
+### Reading PDF documents
+
+Open an island PDF to read it offline. Use the arrows, Page Up and Page Down to turn pages, Ctrl + wheel to zoom, and **Fit page** to reset the view. The notes panel saves notes with the document. Linux renders one page at a time using Poppler (`poppler-utils` on Ubuntu or `poppler` on Arch) and `prlimit` from `util-linux`. The reader accepts files up to 256 MiB. Password prompts, clickable PDF links and interactive forms are unavailable in this view. Use `bash linux/run.sh --test-pdf` for the multipage reader test.
 
 ## WSLg graphics
 
@@ -294,7 +307,7 @@ The optional live check `bash linux/run.sh --test-workspace --agents` sends two 
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. The browser uses software rendering inside this compositor. Each top-level window uses its own screen slot, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. If all ten slots are in use, close a window to show the next one. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
+Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window uses its own screen slot, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. If all ten slots are in use, close a window to show the next one. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
 A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
 

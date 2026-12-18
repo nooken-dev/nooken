@@ -73,6 +73,11 @@ def fixture():
                 create(win)
             elif ev.keyval == Gdk.KEY_F4:
                 win.iconify()
+            elif ev.keyval == Gdk.KEY_F5:
+                # Keep the process and display alive across a toplevel remap.
+                win.hide()
+                win.show_all()
+                win.set_title(name + ":remapped")
             elif ev.keyval in (Gdk.KEY_a, Gdk.KEY_b):
                 win.set_title(name + ":" + Gdk.keyval_name(ev.keyval))
             else:
@@ -112,6 +117,7 @@ def library(path):
     for name, result, args in [
         ("windows_enable", None, (ptr,)), ("window_release", None, (ptr,)),
         ("window_take", ptr, (ptr, c.POINTER(WindowInfo))),
+        ("window_generation", c.c_uint64, (ptr,)),
         ("poll_covered", c.c_int, (ptr,)), ("xdisplay", c.c_char_p, (ptr,)),
         ("xauthority", c.c_char_p, (ptr,)),
     ]:
@@ -227,6 +233,8 @@ def exercise(lib, runtime, x11):
         wait(lambda: states[1] == 1 and title(1) == "window-1"
              and frame(1) == (560, 360, RED + "ff"), "first window")
         assert len(views) == 1
+        original = lib.pb_window_generation(views[1])
+        assert original
         b = opened_by(1, "window-2")
         lib.pb_resize(views[1], 563, 329)
         lib.pb_resize(views[b], 407, 263)
@@ -270,6 +278,15 @@ def exercise(lib, runtime, x11):
         assert set(views) == {1, b}
         print("PASS real popup pixels and action stay with the parent", flush=True)
 
+        assert lib.pb_window_generation(views[1]) == original
+        if not x11:
+            focus(1)
+            key(1, 63)
+            wait(lambda: states[1] == 1 and title(1) == "window-1:remapped"
+                 and lib.pb_window_generation(views[1]) not in (0, original),
+                 "new capture identity on a reused display")
+            focus(b)
+            print("PASS a remapped toplevel cannot inherit a share", flush=True)
         close(1)
         assert proc.poll() is None and frame(b) == second
         key(b, 30)

@@ -191,7 +191,7 @@ class Session:
             env.update(GDK_BACKEND="x11", DISPLAY=lib.pb_xdisplay(d).decode(),
                        XAUTHORITY=lib.pb_xauthority(d).decode())
         if browser:
-            from test_browser import PREFS
+            from test_browser import PREFS, chrome_command
             profile = work / "profile"
             profile.mkdir()
             (profile / "user.js").write_text(PREFS)
@@ -209,10 +209,7 @@ class Session:
             cmd = [Path.home() / ".local/bin/puffin-firefox", page.as_uri()]
             if kind == "chrome":
                 env["HOME"] = str(work)
-                cmd = ["/usr/bin/google-chrome-stable", "--ozone-platform=wayland",
-                       "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-                       "--disable-background-networking", "--proxy-server=127.0.0.1:9",
-                       "--user-data-dir=" + str(profile), page.as_uri()]
+                cmd = chrome_command(env, profile, page.as_uri())
         self.displays[d] = subprocess.Popen(cmd, cwd=work, env=env)
         self.focus(d)
         if browser:

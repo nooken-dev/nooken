@@ -111,6 +111,8 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
         concat!(
             include_str!("appearance.py"),
             "\n",
+            include_str!("screencast.py"),
+            "\n",
             include_str!("app_portal.py")
         ),
     ])
@@ -363,8 +365,20 @@ pub(super) struct Prompt {
     slot: i64,
     id: u64,
     multiple: bool,
+    cast_types: u64,
+    mappings: super::share::Mappings,
     started: Instant,
     revoked: bool,
+}
+
+impl Prompt {
+    fn cancelled(&self) -> Value {
+        let mut event = json!({"slot":self.slot,"token":self.token,"id":self.id,"cancelled":true});
+        if self.cast_types != 0 {
+            event["mode"] = json!("screencast");
+        }
+        event
+    }
 }
 
 impl Desktop {
@@ -451,7 +465,23 @@ impl Desktop {
         {
             return Err(STALE.into());
         }
-        let mut response = selection(&value, prompt.multiple)?;
+        let mut share = None;
+        let mut response = if prompt.cast_types == 0 {
+            selection(&value, prompt.multiple)?
+        } else if value["status"] == "cancelled" {
+            json!({"status":"cancelled"})
+        } else {
+            let (capture, message) = self.start_share(
+                slot,
+                &prompt.token,
+                prompt.id,
+                prompt.cast_types,
+                &value,
+                &prompt.mappings,
+            )?;
+            share = Some(capture);
+            message
+        };
         response["id"] = json!(prompt.id);
         self.clients
             .get_mut(&prompt.token)
@@ -462,11 +492,22 @@ impl Desktop {
             .as_mut()
             .unwrap()
             .queue(&response)?;
+        if share.is_some() {
+            self.handoff = None;
+            self.share = share;
+        }
         self.prompt = None;
         Ok(json!({"sent":true}))
     }
 
     pub(super) fn portal_event(&mut self) -> Option<Value> {
+        if self
+            .handoff
+            .as_ref()
+            .is_some_and(|h| Instant::now() >= h.expires)
+        {
+            self.handoff = None;
+        }
         let mut event = None;
         // One settings/file pipe per application. Resolve it to the active
         // sibling only, even if the original top-level was closed.
@@ -503,16 +544,67 @@ impl Desktop {
             };
             if value["cancelled"] == true {
                 if self
+                    .share
+                    .as_ref()
+                    .is_some_and(|s| s.id == id && s.application.ptr_eq(&Rc::downgrade(app)))
+                {
+                    let share = self.share.take().unwrap();
+                    self.handoff = (value["handoff"] == true).then(|| share.handoff());
+                    return Some(share.cancelled());
+                }
+                if self
                     .prompt
                     .as_ref()
                     .is_some_and(|p| p.token == *token && p.id == id)
                 {
                     let p = self.prompt.take().unwrap();
-                    return Some(json!({"slot":p.slot,"token":token,"id":id,"cancelled":true}));
+                    return Some(p.cancelled());
                 }
                 continue;
             }
             let origin = self.active.filter(|s| self.slots.get(s) == Some(token));
+            let cast_types = if value["mode"] == "screencast" {
+                value["types"]
+                    .as_u64()
+                    .filter(|n| (1..=3).contains(n))
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            if let Some(previous) = value["restore_id"].as_u64() {
+                if self.prompt.is_none()
+                    && self.picker.is_none()
+                    && let Some(grant) = self.handoff.take()
+                    && grant.id == previous
+                    && grant.token == *token
+                    && grant.application.ptr_eq(&Rc::downgrade(app))
+                    && self.slots.get(&grant.slot) == Some(token)
+                    && client.has_window()
+                    && !client.suspended
+                    && let Ok((share, mut message)) = self.start_share(
+                        grant.slot,
+                        token,
+                        id,
+                        cast_types,
+                        &grant.selection,
+                        &grant.mappings,
+                    )
+                {
+                    message["id"] = json!(id);
+                    if channel.queue(&message).is_ok() {
+                        self.share = Some(share);
+                        let mut update = grant.selection;
+                        update["mode"] = json!("screencast");
+                        update["restored"] = json!(true);
+                        update["token"] = json!(token);
+                        update["slot"] = json!(grant.slot);
+                        update["id"] = json!(id);
+                        return Some(update);
+                    }
+                }
+                let _ = channel.queue(&json!({"id":id,"status":"cancelled"}));
+                continue;
+            }
             if let Some(slot) = origin
                 && self.prompt.is_none()
                 && self.picker.is_none()
@@ -522,7 +614,7 @@ impl Desktop {
                 && !client.covered
                 && client.mapped
                 && client.unmapped_at.is_none()
-                && valid(&value)
+                && (valid(&value) || (cast_types != 0 && self.share.is_none()))
             {
                 self.prompt = Some(Prompt {
                     application: Rc::downgrade(app),
@@ -530,13 +622,23 @@ impl Desktop {
                     token: token.clone(),
                     id,
                     multiple: value["mode"] == "multiple",
+                    cast_types,
+                    mappings: if cast_types == 0 {
+                        Default::default()
+                    } else {
+                        self.share_mappings()
+                    },
                     started: Instant::now(),
                     revoked: false,
                 });
                 let mut request = value;
+                if cast_types != 0 {
+                    request = json!({"id":id,"mode":"screencast","types":cast_types});
+                }
                 request["slot"] = json!(slot);
                 request["token"] = json!(token);
                 event = Some(request);
+                break;
             } else {
                 let _ = channel.queue(&json!({"id":id,"status":"cancelled"}));
             }
@@ -550,9 +652,9 @@ impl Desktop {
             {
                 let _ = pipe.queue(&json!({"id":p.id,"status":"cancelled"}));
             }
-            return Some(json!({"slot":p.slot,"token":p.token,"id":p.id,"cancelled":true}));
+            return Some(p.cancelled());
         }
-        event
+        event.or_else(|| self.tick_share())
     }
 }
 

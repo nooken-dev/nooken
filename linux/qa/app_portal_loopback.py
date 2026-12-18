@@ -1,5 +1,8 @@
 #!/usr/bin/python3
-"""Private D-Bus browser loopback. The Wayland endpoint never serves a GUI."""
+"""Private D-Bus browser loopback. The Wayland endpoint never serves a GUI.
+
+Run with PUFFIN_SHARE_HELPER=/path/to/puffin-share to test a custom build.
+"""
 
 import json
 import os
@@ -13,12 +16,17 @@ import time
 import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bridge/src/desktop/app_portal.py"
-SOURCE = SCRIPT.with_name("appearance.py").read_text() + "\n" + SCRIPT.read_text()
+SOURCE = "\n".join(SCRIPT.with_name(name).read_text()
+                   for name in ("appearance.py", "screencast.py", "app_portal.py"))
+SHARE_HELPER = Path(os.environ.get("PUFFIN_SHARE_HELPER",
+                                   SCRIPT.parents[3] / "compositor/build/puffin-share")).resolve()
 NAME = "org.freedesktop.portal.Desktop"
 ROOT = "/org/freedesktop/portal/desktop"
 CHOOSER = "org.freedesktop.portal.FileChooser"
 REQUEST = "org.freedesktop.portal.Request"
 SETTINGS = "org.freedesktop.portal.Settings"
+CAST = "org.freedesktop.portal.ScreenCast"
+SESSION = "org.freedesktop.portal.Session"
 
 
 def connect():
@@ -34,6 +42,106 @@ def hold_name():
     owner.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                     "RequestName", GLib.Variant("(su)", (NAME, 4)), None, Gio.DBusCallFlags.NONE, 2000)
     return subprocess.call(sys.argv[2:])
+
+
+def screencast(scenario, conn, call, choose, wait, replies):
+    from gi.repository import GLib, Gio
+    assert "PUFFIN_SHARE_HELPER" not in os.environ
+    try:
+        props, = call("org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (CAST,)))
+    except GLib.Error:
+        assert scenario == "cast_disabled"
+        return
+    assert scenario != "cast_disabled"
+    assert props == {"version": 4, "AvailableSourceTypes": 3, "AvailableCursorModes": 1}
+    other = connect()
+
+    def denied(interface, method, params, path=ROOT, bus=other):
+        try:
+            call(interface, method, params, path, bus)
+        except GLib.Error as exc:
+            assert "AccessDenied" in str(exc)
+            return
+        raise AssertionError("Unauthorized screen sharing request succeeded")
+
+    def options(token):
+        return {"handle_token": GLib.Variant("s", token)}
+
+    def begin(token, types=2, restore=None):
+        opts = options("create")
+        opts["session_handle_token"] = GLib.Variant("s", token)
+        call(CAST, "CreateSession", GLib.Variant("(a{sv})", (opts,)))
+        code, result = wait("create")
+        session = result["session_handle"]
+        assert code == 0 and session.endswith("/" + token)
+        denied(SESSION, "Close", None, session)
+        denied(CAST, "OpenPipeWireRemote", GLib.Variant("(oa{sv})", (session, {})), bus=conn)
+        opts = dict(options("select"), types=GLib.Variant("u", types), persist_mode=GLib.Variant("u", 1))
+        if restore:
+            opts["restore_token"] = GLib.Variant("s", restore)
+        call(CAST, "SelectSources", GLib.Variant("(oa{sv})", (session, opts)))
+        assert wait("select") == (0, {})
+        path, = call(CAST, "Start", GLib.Variant("(osa{sv})", (session, "", options(token))))
+        return session, path
+
+    if scenario == "cast_consent":
+        begin("cancel", types=3)
+        assert wait("cancel") == (1, {})
+        _, request = begin("withdraw")
+        choose("busy")
+        assert wait("busy") == (1, {})
+        denied(REQUEST, "Close", None, request)
+        call(REQUEST, "Close", None, request)
+        for token in ("wrong_type", "bad_secret", "bad_size"):
+            begin(token)
+            assert wait(token) == (2, {})
+        assert "withdraw" not in replies
+        return
+
+    # Reproduce Chromium's preview -> Share -> fresh capture session.
+    restore = None
+    for token in ("preview", "capture", "replay"):
+        session, _ = begin(token, restore=restore)
+        code, result = wait(token)
+        if token == "replay" or (token == "capture" and scenario == "cast_revoke"):
+            assert code == 1
+            return
+        assert code == 0
+        (node, source), = result["streams"]
+        assert node > 0 and source == {"source_type": 2, "size": (640, 360)}
+        args = GLib.Variant("(oa{sv})", (session, {}))
+        denied(CAST, "OpenPipeWireRemote", args)
+        handle, fds = conn.call_with_unix_fd_list_sync(
+            NAME, ROOT, CAST, "OpenPipeWireRemote", args, None, Gio.DBusCallFlags.NO_AUTO_START,
+            3000, None, None)
+        with socket.socket(fileno=fds.get(handle.unpack()[0])) as remote:
+            name = remote.getpeername()
+            assert name.startswith("/tmp/puffin-cast-") and not os.path.exists(name)
+            denied(CAST, "OpenPipeWireRemote", args, bus=conn)
+            if token == "preview":
+                restore = result["restore_token"]
+                assert restore and result["persist_mode"] == 1
+                if scenario != "cast_revoke":
+                    Path("preview").touch()
+                if scenario == "cast_stream":
+                    deadline = time.monotonic() + 4
+                    while not Path("close_preview").exists():
+                        assert time.monotonic() < deadline
+                        time.sleep(.002)
+                if scenario != "cast_abandon":
+                    call(SESSION, "Close", None, session)
+            else:
+                assert "restore_token" not in result
+                Path("streaming").touch()
+            assert select.select([remote], [], [], 4)[0]
+            assert remote.recv(1) == b""
+        if scenario == "cast_abandon":
+            return
+        if scenario == "cast_revoke":
+            # Wait for the launcher's cancellation to reach the portal before
+            # asking to restore, without relying on sleep or scheduling order.
+            choose("barrier")
+            assert wait("barrier") == (1, {})
 
 
 def browser(scenario):
@@ -93,6 +201,8 @@ def browser(scenario):
             time.sleep(.002)
         return replies.pop(token)
 
+    if scenario.startswith("cast_"):
+        return screencast(scenario, conn, call, choose, wait, replies)
     if scenario == "theme":
         props = "org.freedesktop.DBus.Properties"
         assert call(props, "Get", GLib.Variant("(ss)", (SETTINGS, "version"))) == (2,)
@@ -373,6 +483,92 @@ class AppPortal(unittest.TestCase):
     def test_other_session(self):
         self.start("identity")
         self.finished()
+
+    def test_screencast_unavailable(self):
+        self.env["PUFFIN_SHARE_HELPER"] = str(self.root / "missing")
+        self.start("cast_disabled")
+        self.finished()
+
+    @unittest.skipUnless(os.access("/usr/bin/pipewire", os.X_OK), "PipeWire unavailable")
+    def test_screencast_consent(self):
+        self.env["PUFFIN_SHARE_HELPER"] = "/usr/bin/false"
+        self.start("cast_consent")
+        for number in range(1, 6):
+            self.assertEqual(self.read(), dict(id=number, mode="screencast", types=3 if number == 1 else 2))
+            if number == 1:
+                self.write(999, "ok")
+                self.write(number, "cancelled")
+            elif number >= 3:
+                self.write(number, "ok", socket=str(self.root / "absent"),
+                           source_type=1 if number == 3 else 2, width=0 if number == 5 else 640,
+                           height=360, secret="oops" if number == 4 else "a" * 32)
+            self.assertEqual(self.read(), dict(id=number, mode="screencast", cancelled=True))
+        self.finished()
+
+    def test_screencast_private_remote_and_handoff(self):
+        self.run_screencast("cast_stream")
+
+    def test_screencast_revoke_during_handoff(self):
+        self.run_screencast("cast_revoke")
+
+    def test_screencast_preview_exit_without_close(self):
+        self.run_screencast("cast_abandon")
+
+    def wait_for_browser(self, name):
+        deadline = time.monotonic() + 5
+        while not (self.root / name).exists():
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(.005)
+
+    def run_screencast(self, scenario):
+        if not os.access("/usr/bin/pipewire", os.X_OK) or not os.access(SHARE_HELPER, os.X_OK):
+            self.skipTest("Requires PipeWire and a built puffin-share")
+        self.env["PUFFIN_SHARE_HELPER"] = str(SHARE_HELPER)
+        addr = str(self.root / "frames")
+        with socket.socket(socket.AF_UNIX) as server:
+            server.bind(addr)
+            server.listen()
+            server.settimeout(5)
+            self.start(scenario)
+            for number in (1, 2):
+                if scenario == "cast_revoke" and number == 2:
+                    chooser = self.read()
+                    self.assertEqual((chooser["mode"], chooser["id"]), ("open", 2))
+                    self.write(1, "cancelled")
+                    self.write(2, "cancelled")
+                    break
+                request = dict(id=number, mode="screencast", types=2)
+                if number == 2:
+                    request["restore_id"] = 1
+                self.assertEqual(self.read(), request)
+                self.write(number, "ok", source_type=2, width=640, height=360, socket=addr, secret="a" * 32)
+                with server.accept()[0] as frames:
+                    frames.settimeout(5)
+                    self.assertEqual(frames.recv(32, socket.MSG_WAITALL), b"a" * 32)
+                    closed = dict(id=number, mode="screencast", cancelled=True)
+                    if number == 1:
+                        if scenario != "cast_revoke":
+                            # Force a clean producer exit before Session.Close.
+                            # Let a full portal poll elapse in that gap.
+                            self.wait_for_browser("preview")
+                            frames.shutdown(socket.SHUT_WR)
+                            self.assertEqual(frames.recv(1), b"")
+                            self.assertFalse(select.select([self.proc.stdout], [], [], .21)[0])
+                            if scenario == "cast_abandon":
+                                self.assertEqual(self.read(), closed)
+                                self.finished()
+                                return
+                            (self.root / "close_preview").touch()
+                        closed["handoff"] = True
+                    else:
+                        self.wait_for_browser("streaming")
+                        self.write(number, "cancelled")
+                    self.assertEqual(self.read(), closed)
+                    self.assertEqual(frames.recv(1), b"")
+            self.assertEqual(self.read(), dict(id=3, mode="screencast", types=2))
+            self.write(3, "cancelled")
+            self.assertEqual(self.read(), dict(id=3, mode="screencast", cancelled=True))
+            self.finished()
 
 
 if __name__ == "__main__":

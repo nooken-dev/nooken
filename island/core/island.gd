@@ -5,6 +5,7 @@ const U=preload("res://ui/paint.gd")
 const Props=preload("res://world/props.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Files=preload("res://desktop/file_picker.gd")
+const SharePicker=preload("res://desktop/share_picker.gd")
 const ORBIT_SLOP:=5.
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
@@ -45,6 +46,7 @@ var wall_clock_mode:="Day"
 var last_rect:=Vector2.ZERO
 var startup:CanvasLayer
 var file_picker
+var share_picker
 signal screen_change(previous:String,next:String)
 signal started
 signal tick(delta:float)
@@ -329,6 +331,7 @@ func open_desktop():
     monitors.open_desktop()
 
 func _input(event:InputEvent):
+    if is_instance_valid(share_picker) and share_picker.routes_pointer(event):return
     # A drag that started on bare ground owns its release, even over a
     # window or the HUD. Never turn an app or inventory drag into a walk.
     if initialized and stage.footpath.held:
@@ -1220,10 +1223,13 @@ func _native_picker_done(box:FileDialog):
     box.queue_free()
 
 func _stop_file_picker():
+    if is_instance_valid(share_picker) and share_picker.choosing:share_picker.shutdown()
     if is_instance_valid(file_picker) and file_picker is CanvasLayer:file_picker.shutdown()
 
 func portal_picker(request:Dictionary):
-    if feeds.running:Files.portal(self,request)
+    if not feeds.running:return
+    if request.get("mode")=="screencast":SharePicker.portal(self,request)
+    else:Files.portal(self,request)
 
 func picker_home()->String:
     var scratch:=OS.get_environment("PUFFIN_WORKSPACE_QA")
@@ -1309,6 +1315,7 @@ func shutdown():
     if not initialized:return
     if stage.flight.active:stage.flight.finish()
     _stop_file_picker()
+    if is_instance_valid(share_picker):share_picker.shutdown()
     carry.cancel()
     busy=true
     save()

@@ -260,6 +260,24 @@ impl IslandBridge {
     }
     #[cfg(target_os = "linux")]
     #[func]
+    fn desktop_share_ready(&mut self, token: GString, id: i64) -> bool {
+        self.spatial_desktop.share_ready(&token.to_string(), id)
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_share_frame(
+        &mut self,
+        token: GString,
+        id: i64,
+        width: i32,
+        height: i32,
+        data: PackedByteArray,
+    ) -> bool {
+        self.spatial_desktop
+            .share_frame(&token.to_string(), id, width, height, data.as_slice())
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
     fn set_app_theme(&mut self, theme: GString) -> GString {
         answer(self.spatial_desktop.set_app_theme(&theme.to_string()))
     }
