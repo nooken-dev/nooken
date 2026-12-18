@@ -31,6 +31,17 @@ func exercise():
         check(entry.pivot.position.y>entry.center.y and entry.prop.scale.x<entry.rest.basis.get_scale().x,
             "The table rises and contracts")
         check(entry.sparks.get_shader_parameter("phase")>0.,"The ribbons follow the same clock")
-        spell._process(1.5)
+        # Draw the effect and let the real frame loop retire it. Jumping
+        # straight to shutdown can race cold Vulkan pipeline compilation.
+        await RenderingServer.frame_post_draw
+        await create_timer(1.8).timeout
+        check(not spell._live and not spell.is_processing(),"The rendered spell finishes on its own")
+        undo = World.call_tool(game,"puffin_history",{"action":"undo"})
+        check(undo.can_redo and stage.nodes.has(mounted),"Undo after landing restores the mounted piece")
+        await RenderingServer.frame_post_draw
+        redo = World.call_tool(game,"puffin_history",{"action":"redo"})
+        check(redo.can_undo and spell._live.size()==2,"Replay both pieces after the first effect has finished")
+        await create_timer(2.2).timeout
+        await RenderingServer.frame_post_draw
     check(not spell._live and not spell.is_processing(),"No idle effect work")
     await done()
