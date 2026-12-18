@@ -16,7 +16,7 @@ from synth import RATE, RENDER, ROOT, lufs, np, sf
 
 def verify():
     paths = sorted(RENDER.rglob("*.ogg"))
-    assert len(paths) == 35, "Incomplete audio set"
+    assert len(paths) == 37, "Incomplete audio set"
     for path in paths:
         x = np.concatenate(list(sf.blocks(path, blocksize=8192)))
         assert x.shape[1] == 2 and np.all(np.isfinite(x))

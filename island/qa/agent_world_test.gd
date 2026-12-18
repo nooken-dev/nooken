@@ -46,6 +46,7 @@ func launch(corner: String, message: String):
 
 func setup_workers():
     await boot()
+    game.force_input = true
     stage = game.stage
     jobs = game.service
     desk = game.modules.studio
@@ -223,6 +224,20 @@ func position_of(who: String) -> Vector2:
     var v: Vector3 = stage.visitors[who].actor.position
     return Vector2(v.x,v.z)
 
+func door_button(id := "LetIn") -> Button:
+    var button: Button = game.ui.play.find_child(id,true,false)
+    return button if button and button.is_visible_in_tree() and not button.disabled else null
+
+func answer_door(who: String, allow := true) -> bool:
+    var id := "LetIn" if allow else "NotNow"
+    var deadline := Time.get_ticks_msec()+4400
+    while not door_button(id) and Time.get_ticks_msec()<deadline: await process_frame
+    var button := door_button(id)
+    check(button!=null and not stage.visitors[who].actor.visible,"The visitor waits outside for a decision")
+    if not button: return false
+    await click(button)
+    return true
+
 func travel():
     streams.reply(1,ask("walk"))
     streams.reply(2,{"activity":"search","state":"Searching"})
@@ -256,6 +271,7 @@ func travel():
     check(game.mode=="pip_activity" and chat.activity.ticket=="walk","Press E to talk to the worker at your shoulder")
     game.close_all()
     stage.arrive("cottage",Vector2(-.16,2.73),PI)
+    await answer_door(worker)
     await advance(2.1)
     var indoors: Dictionary = stage.visitors[worker]
     check(indoors.actor.visible and crew.by_visitor[worker].area=="cottage" and db.native.can_stand(db.area,position_of(worker),.3),"Working agents find safe ground in a new room")

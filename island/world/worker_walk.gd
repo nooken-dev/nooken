@@ -49,6 +49,8 @@ var area := ""
 var badge
 var props := FieldProps.new()
 var work_area := ""
+enum Entry { LOCAL, OUTSIDE, LATER, CROSSING }
+var entry := Entry.LOCAL
 var home := Vector2.ZERO
 var station := ""
 var filename := ""
@@ -90,7 +92,7 @@ func set_aside(world, enabled: bool, until := 0) -> void:
     reset_route()
 
 func selectable() -> bool:
-    return not dismissed and departure_delay==0. and (not passage or passage.resident or passage.phase<=.31)
+    return entry==Entry.LOCAL and not dismissed and departure_delay==0. and (not passage or passage.resident or passage.phase<=.31)
 
 func review(visible: bool, dt: float) -> void:
     # Only count time *after* completion, with this exact conversation up.
@@ -100,6 +102,7 @@ func review(visible: bool, dt: float) -> void:
     if reading_time>=.45: reviewed = true
 
 func push(next: String, needs_reply := false, file := "", item := "") -> void:
+    if next!="question" and entry==Entry.LATER: entry = Entry.OUTSIDE
     if next!=live or next not in FINISHED:
         reviewed = false
         reading_time = .0
@@ -175,7 +178,7 @@ func _safe(world, guest: Dictionary, point: Vector2, gap: float) -> bool:
     if not seeking:
         # Keep the foreground clear for someone waiting to be picked.
         for other: Dictionary in world.visitors.values():
-            if guest.actor==other.actor or not other.has("work") or not other.work.seeking: continue
+            if guest.actor==other.actor or not other.actor.visible or not other.has("work") or not other.work.seeking: continue
             var local := (point-Courtesy._position(other.actor)).rotated(world.yaw)
             if absf(local.x)<1.32 and local.y>-.42 and local.y<2.44: return false
     if world.db.outdoors(world.db.area) and not world.bay.can_walk(point): return false
