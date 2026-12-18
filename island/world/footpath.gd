@@ -10,7 +10,7 @@ const CLOSE := .013
 const RIPPLE := .34
 const DRAG_PIXELS := 8.
 const SPACING := .19
-const MAX_TRAIL_METRES := 10.
+const MAX_TRAIL_METRES := 40.
 
 var active := false
 var target := Vector2.ZERO

@@ -34,7 +34,7 @@ func exercise():
     stage.sound = null
     game.set_process(false)
     await _draw_walk()
-    await _short_trail()
+    await _trail_limit()
     await _yard()
     await _shore()
     await _indoors()
@@ -278,8 +278,8 @@ func _distance_ahead() -> float:
     return metres
 
 
-func _short_trail() -> void:
-    const LIMIT := 10.
+func _trail_limit() -> void:
+    const LIMIT := 40.
     var start := Vector2(0,8)
     var left := Vector2(-2,7)
     var right := Vector2(2,7)
@@ -290,6 +290,9 @@ func _short_trail() -> void:
             for j in range(1,samples+1):
                 var t := float(j)/samples
                 path.drag(_screen(left.lerp(right,t if i%2==0 else 1.-t)))
+            if i == 7:
+                check(path.held and _distance_ahead() > 34.,
+                    "Still drawing after eight four-metre swipes")
         var end: Vector2 = path.target
         var distance := _distance_ahead()
         check(distance >= LIMIT-path.SPACING and distance <= LIMIT+.001,
@@ -302,24 +305,30 @@ func _short_trail() -> void:
         path.release(_screen(right))
         check(path.target.distance_to(end)<.02 and _distance_ahead()<=LIMIT+.02,
             "Release cannot queue a hidden tail past the compass")
-        for i in 400:
+        for i in 1000:
             if not path.active: break
             stage.walk(1./60.,Vector2.ZERO,true)
         check(not path.active and db.player.distance_to(end)<.025,"Stop at the clipped end of the stroke")
 
-    stage.arrive(land,start,0.)
-    var far := Vector2(12.,8.)
+    # From the pier, the other side of the island is over 40 metres away.
+    var pier := Vector2(0.,27.)
+    stage.arrive(land,pier,0.)
+    var far := Vector2(-10.,-14.)
     path.press(_screen(far))
     check(path.target.distance_to(far)<.02 and not path._drawing,"A long single click still reaches its destination")
-    path.drag(_screen(far+Vector2.UP))
+    path.drag(_screen(far+Vector2.RIGHT*2.))
     stage.walk(1./60.,Vector2.ZERO,false)
-    check(path._trail.visible and _distance_ahead()<=LIMIT+.02 and path._marker.distance_to(start)<=LIMIT+.02,
+    await _wait_path()
+    check(not path.held and path._trail.visible and _distance_ahead()<=LIMIT+.02 and path._marker.distance_to(pier)<=LIMIT+.02,
         "Switching from a distant click to a drag also limits the first leg")
     var clipped: Vector2 = path.target
     for i in 30: stage.walk(1./60.,Vector2.ZERO,false)
     path.drag(_screen(far))
     check(path.target.is_equal_approx(clipped), "A clipped first leg stays clipped while walking")
-    for i in 240: stage.walk(1./60.,Vector2.ZERO,false)
+    for i in 1000:
+        if not path.active: break
+        stage.walk(1./60.,Vector2.ZERO,false)
+        if path._pending_since >= 0: await process_frame
     path.drag(_screen(right))
     check(not path.active and not path._trail.visible and db.player.distance_to(clipped)<.025,
         "Finish a full drag even before the button comes up")
@@ -330,27 +339,33 @@ func _short_trail() -> void:
         "A fresh press can draw again immediately")
     path.cancel()
 
-    # A slow stroke reaches the same endpoint as one drawn in a single frame.
+    # Walk while drawing 8 metres right, 16 left, then beyond 16 right.
     stage.arrive(land,start,0.)
     path.press(_screen(Vector2(.4,8.)))
-    for i in range(2,32):
-        path.drag(_screen(Vector2(i*.4,8.)))
+    for i in range(2,112):
+        var x := pingpong(i*.4+8.,16.)-8.
+        path.drag(_screen(Vector2(x,8.)))
         for frame in 6: stage.walk(1./60.,Vector2.ZERO,false)
-    check(path.target.distance_to(Vector2(LIMIT,8.))<.025,
-        "Walking during a slow drag does not extend its ten metres")
+    check(not path.held and path.target.distance_to(Vector2(8.,8.))<.025,
+        "Walking during a slow drag does not extend its forty metres")
     path.cancel()
 
-    # The two ends are within ten metres. Walking around the cottage makes
-    # the route longer than the straight line the mouse drew.
+    # Leave just under ten metres for a leg that would fit in a straight
+    # line but needs a longer detour around the cottage.
     stage.arrive(land,Vector2(10,-4),0.)
     path.press(_screen(Vector2(9.8,-4.)))
+    for i in 3:
+        path.drag(_screen(Vector2(9.8,-9.)))
+        path.drag(_screen(Vector2(9.8,-4.)))
+    check(path.held and _distance_ahead() < 31., "Room for one last leg past the cottage")
     path.drag(_screen(Vector2(2.,-7.3)))
+    stage.walk(1./60.,Vector2.ZERO,false)
     stage.walk(1./60.,Vector2.ZERO,false)
     for i in 60:
         if path._pending_since < 0: break
         await process_frame
         stage.walk(1./60.,Vector2.ZERO,false)
-    check(path.active and path._route.size()>1 and _distance_ahead()<=LIMIT+.02
+    check(path.active and not path.held and _distance_ahead()<=LIMIT+.02
         and path.target.distance_to(Vector2(2.,-7.3))>.1,"Include planned detours in the trail limit")
     var detour: Vector2 = path.target
     for i in 20: stage.walk(1./60.,Vector2.ZERO,false)
