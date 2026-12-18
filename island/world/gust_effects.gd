@@ -1,16 +1,20 @@
 extends Node3D
-## Particles are local to the moving column of air. Two draw calls for the
-## streaks and tumbling leaves, with no emitters left ticking on the island.
+## One curved refracting surface, one batch of wind and a flock of leaves.
+## Everything is prepared once, then culled with the flight between trips.
 const FLOW = preload("res://world/gust.gdshader")
+const LENS = preload("res://world/wormhole.gdshader")
 const LEAVES := 54
-# Batch the eye, light, curling air, rim, touchdown rings, comet tails
-# and three banks of sparks. Each entry is [shader group, count, segments].
+const GATE := Vector3(0.,.19,1.55)
+const SIDES := 112
+const RINGS := 44
+# Each entry is [shader group, count, segments].
 const STRIPS := [
-    [5,1,1], [4,3,1], [0,24,48], [1,9,48], [3,3,52],
-    [7,38,9], [2,156,1], [6,194,1], [8,88,1]
+    [0,21,48], [3,3,52], [7,32,12], [2,124,1], [6,140,1], [8,88,1]
 ]
 const PLANTS := ["pear_tree","fir","cherry_tree","flowers","bush","hedge","sunflowers","palm"]
 var _flow := ShaderMaterial.new()
+var _lens := ShaderMaterial.new()
+var throat := MeshInstance3D.new()
 var _leaves := MultiMesh.new()
 var _glow := OmniLight3D.new()
 var _fill := OmniLight3D.new()
@@ -18,6 +22,17 @@ var _plants := []
 
 
 func _ready() -> void:
+    _lens.shader = LENS
+    # Render after cutaways and weather. A translucent tree cannot leak
+    # into the throat during the switch between rooms.
+    _lens.render_priority = 1
+    throat.name = "Wormhole"
+    throat.mesh = _tunnel()
+    throat.material_override = _lens
+    throat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    throat.extra_cull_margin = 1.
+    throat.position = GATE
+    add_child(throat)
     var stream := SurfaceTool.new()
     stream.begin(Mesh.PRIMITIVE_TRIANGLES)
     var index := 0
@@ -33,9 +48,7 @@ func _ready() -> void:
                     for offset in [-2,-1,0,0,-1,1]: stream.add_index(index+offset)
                 index += 2
     _flow.shader = FLOW
-    # Draw against the opaque courier before the cutaway's depth pass.
-    # A faint branch in front of the camera must not punch out the vortex.
-    _flow.render_priority = -2
+    _flow.render_priority = 2
     var trails := MeshInstance3D.new()
     trails.mesh = stream.commit()
     trails.material_override = _flow
@@ -57,6 +70,30 @@ func _ready() -> void:
     _fill.omni_range = 3.8
     _fill.shadow_enabled = false
     add_child(_fill)
+
+
+# Sweep a flared lip into a tapering tube, far end first. The two halves
+# share the ring at v=0. The outer skirt lies in the island and refracts it.
+func _tunnel() -> ArrayMesh:
+    var mesh := SurfaceTool.new()
+    mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var row := SIDES+1
+    for j in RINGS+15:
+        var v := 1.-float(j)/RINGS if j<=RINGS else -float(j-RINGS)*.09
+        var radius := 1.-v
+        var z := .16*exp(-21.*v*v)
+        if v>=0.:
+            radius = (.72+.28*exp(-13.*v))*(1.-pow(v,1.54))
+            z = .16-6.9*pow(v,1.87)
+        for i in row:
+            var u := float(i)/SIDES
+            var a := u*TAU
+            mesh.set_uv(Vector2(u,v))
+            mesh.add_vertex(Vector3(cos(a)*radius,sin(a)*radius,z))
+            if j and i:
+                var at := j*row+i
+                for offset in [-row-1,-1,0,-row-1,0,-row]: mesh.add_index(at+offset)
+    return mesh.commit()
 
 
 func _leaf() -> ArrayMesh:
@@ -123,23 +160,34 @@ func gust(t: float, through: float, exiting: bool, anchor: Vector3) -> void:
     _flow.set_shader_parameter("phase",t)
     _flow.set_shader_parameter("through",through)
     _flow.set_shader_parameter("bank",side)
+    # The opening faces the flight path. During the dive both ends align
+    # with the same camera axis, so the tunnel continues across a scene swap.
+    var yaw := -side*(PI*.5+.98*(1.-through))
+    var size := maxf(.002,air*(.99+.045*sin(PI*t)+.7*through))
+    throat.basis = Basis.from_euler(Vector3(-.157,yaw,0.))
+    _flow.set_shader_parameter("mouth",throat.basis)
+    _flow.set_shader_parameter("aperture",size)
+    throat.scale = Vector3.ONE*size
+    _lens.set_shader_parameter("phase",t)
+    _lens.set_shader_parameter("dive",through)
+    _lens.set_shader_parameter("strength",smoothstep(.01,.39,air))
     _glow.position = Vector3(0.,.13,1.46).lerp(Vector3(0.,-1.34,-.27),landing)
-    _glow.light_energy = air*(1.82+.19*sin(t*39.)) + burst*.81
+    _glow.light_energy = air*(2.5+.19*sin(t*39.)) + burst*.81
     _fill.position = Vector3(-1.8*side,.24,-1.05*side)
-    _fill.light_energy = air*2.1
+    _fill.light_energy = air*1.65
     for i in LEAVES:
         var seed := fposmod(i*.618034,1.)
         var f := fposmod(i*.337+side*t*(1.84+seed*.92),1.)
         var spin := i*2.4 + (f*5.6+side*t*3.2)*(1.+.41*seed)
         var radius := sqrt(1.-f)*(.96+1.31*seed)
         var pos := Vector3(radius*cos(spin),radius*sin(spin),lerpf(-4.2,1.56,f))
-        var size := (.047+.081*seed)*sin(PI*f)*air
+        var size_leaf := (.047+.081*seed)*sin(PI*f)*air*(1.-smoothstep(.53,.92,through))
         if i%3==0:
             var a := i*2.4+landing*1.1
             var r := .32+landing*(1.9+seed*1.59)
             pos = Vector3(cos(a)*r,-1.74+burst*(.49+seed*.86),sin(a)*r)
-            size = (.06+.08*seed)*burst
+            size_leaf = (.06+.08*seed)*burst
         pos.y = maxf(pos.y, -1.74)
-        var axes := Basis.from_euler(Vector3(t*19.+i,i*3.+t*8.,spin)).scaled(Vector3.ONE*maxf(.0001,size))
+        var axes := Basis.from_euler(Vector3(t*19.+i,i*3.+t*8.,spin)).scaled(Vector3.ONE*maxf(.0001,size_leaf))
         _leaves.set_instance_transform(i,Transform3D(axes,pos))
         _leaves.set_instance_color(i,Color("ffb146") if i%5==0 else Color("bbff75"))

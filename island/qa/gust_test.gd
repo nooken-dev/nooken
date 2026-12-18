@@ -80,8 +80,9 @@ func exercise():
             check(flight._face.mesh == world.player._part.Head.mesh and
                 flight._face.get_blend_shape_value(flight._face.find_blend_shape_by_name("Worry")) > .9,
                 "The portal uses the equipped courier's face and animates its worried expression")
-        if t>.495 and t<.513 and game.ui.fade.modulate.a > .94 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:
-            inside = true
+        if t>.49 and t<.511 and rig.get_bone_global_pose(head).basis.get_scale().x < .05:
+            var throat: Node3D = flight._wind.throat
+            inside = throat.is_visible_in_tree() and world.camera.position.distance_to(throat.global_position)<.75 and is_zero_approx(game.ui.fade.modulate.a)
         if t>.605 and t<.69:
             emerged = emerged or (flight._actor.position.distance_to(initial)>10. and db.player==start
                 and rig.get_bone_global_pose(head).basis.get_scale().x > .75)
