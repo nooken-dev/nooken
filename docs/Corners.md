@@ -4,7 +4,7 @@ Press **M** on the island or choose **Corners** on the phone. Think of a corner 
 
 ## Try two projects on Linux
 
-1. Press **M** and choose **New corner**. Link your project folder or leave the folder blank to start with a fresh one. You can work immediately with the **Portable** profile.
+1. Press **M** and choose **New corner**. Use **Browse** to link your project folder, or leave it blank to start with a fresh one. You can work immediately with the **Portable** profile.
 2. Choose **Set up apps → Research → Save set**. Click **Open set**. Firefox and Mousepad start together. Saving a set alone never runs an app or submits a prompt.
 3. Press **Esc**, choose a different corner and save **Develop** there. **Open set** brings up T3 Code and Terminal on that corner’s selected computer. Check the project selected inside T3 before sending a prompt.
 4. With an app focused, use **Ctrl + Alt + K**, search for the first corner’s name and `browser`, and click the pencil beside the browser. Name it *Release checklist*, search for that name and press **Enter** to return.
@@ -13,6 +13,8 @@ Press **M** on the island or choose **Corners** on the phone. Think of a corner 
 ### Check a corner’s settings
 
 Choose **M → Settings** on any card. You can check the folder, change the app set, edit nine desk keys and choose Pip’s model and reasoning effort while another corner stays active. Model changes apply to the next message. Inspecting the settings does not start any apps or agent work. Choosing another computer from that page switches to it.
+
+In **Edit work corner**, use **Browse** next to **Project folder** to choose a directory. **Save changes** links that directory to the same corner and keeps its notes and history. Files stay where they are. Sessions already open keep using their current folder.
 
 ### What belongs where
 

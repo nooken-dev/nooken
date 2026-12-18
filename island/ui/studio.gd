@@ -777,9 +777,12 @@ func _folder_key(path:String)->String:
     return value
 
 func _explain_folder():
-    if not workspaces or not is_instance_valid(folder_hint):return
+    if not is_instance_valid(folder_hint):return
+    if not workspaces:
+        folder_hint.text="Workbench uses this folder. Save to link it in place." if revised else "Workbench saves directly in this folder. Codex starts in read-only mode."
+        return
     var path:=_folder_key(chosen_path)
-    folder_hint.text="Terminal, Codex CLI, Claude Code and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."
+    folder_hint.text="New app sessions start here. Save to link this folder in place. Open apps keep their current folder." if revised else "Terminal, Codex CLI, Claude Code and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."
     folder_hint.add_theme_color_override("font_color",U.SOFT)
     if not path:return
     for id in db.projects:
@@ -824,13 +827,15 @@ func corner_form(params:Dictionary):
     path_box.editable=false
     path_box.clear_button_enabled=false
     path_box.tooltip_text=chosen_path
-    if updating:
-        if not workspaces:U.round_btn(row,"launch","Open project folder",_open_folder.bind(chosen_path),46,U.MINT,U.PINE)
-    else:
-        U.button(row,"Browse",_pick_path,U.MINT,U.PINE,"folder")
+    path_box.set_deferred("caret_column",chosen_path.length())
+    var browse:=U.button(row,"Browse",_pick_path,U.MINT,U.PINE,"folder",48)
+    browse.name="BrowseCornerFolder"
+    browse.tooltip_text="Choose a project folder"
+    if updating and not workspaces:
+        U.round_btn(row,"launch","Open project folder",func():_open_folder(chosen_path),46,U.FOG,U.PINE)
+    if not updating:
         U.round_btn(row,"close","Start with an empty folder",_set_path.bind(""),42,U.FOG)
-    var hint="Each corner stays linked to one folder. Create another corner for a different project." if updating else "Workbench saves directly in this folder. Codex starts in read-only mode."
-    folder_hint=U.wrap(U.txt(root,hint,16,U.SOFT,720))
+    folder_hint=U.wrap(U.txt(root,"",16,U.SOFT,720))
     _explain_folder()
     U.txt(root,"Corner colour",18,U.INK,880)
     var paints=U.row(root,12)
@@ -855,6 +860,7 @@ func corner_form(params:Dictionary):
     note_box.text=initial.get("notes","")
     U.stretch(note_box,true)
     save_btn=U.button(root,"Save changes" if updating else "Create corner",save_form,U.PINE,U.WHITE,"check",53)
+    save_btn.name="SaveCorner"
     name_box.text_submitted.connect(func(_v):save_form())
     if params.get("notes",false):note_box.grab_focus()
     else:name_box.grab_focus()
@@ -884,13 +890,20 @@ func _dye(row:Control,ix:int):
     accent_id=ix
     _paints(row)
 
-func _pick_path():app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR,"Choose a project folder",_set_path)
+func _pick_path():
+    var current:=chosen_path if chosen_path and DirAccess.dir_exists_absolute(chosen_path) else ""
+    app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR,"Choose a project folder",_picked_path.bind(weakref(path_box)),
+        "",PackedStringArray(),current)
+
+func _picked_path(path:String,field:WeakRef):
+    if is_instance_valid(path_box) and field.get_ref()==path_box:_set_path(path)
 
 func _set_path(path:String):
     if not is_instance_valid(path_box) or app.mode!="corner_form":return
     chosen_path=path if preload("res://desktop/platform.gd").wayland() else path.replace("\\","/")
     path_box.text=chosen_path
     path_box.tooltip_text=chosen_path
+    path_box.caret_column=chosen_path.length()
     _explain_folder()
     if not name_box.text.strip_edges():name_box.text=chosen_path.get_file().left(42)
 
@@ -914,7 +927,11 @@ func save_form():
         app.toast("Choose a project folder you can open.","help")
         return
     var before:Dictionary=db.projects.get(key,{})
+    if before and jobs.turns.has(key) and _folder_key(path)!=_folder_key(before.path):
+        app.toast("Let this corner’s chat finish before changing its folder.","agent")
+        return
     var item:Dictionary=before.duplicate(true) if before else db.project_entry(title,path)
+    item.path=path
     item.name=title
     item.notes=note_box.text.strip_edges().left(32768)
     item.style=accent_id
