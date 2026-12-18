@@ -11,6 +11,7 @@ const Passage=preload("res://world/passage.gd")
 var db
 var footpath:=preload("res://world/footpath.gd").new()
 var flight:=preload("res://world/gust_trip.gd").new()
+var vanish:=preload("res://world/vanish.gd").new()
 var work_view:Dictionary={}
 var screen_view:Dictionary={}
 var ecology:=preload("res://ecology/ecology.gd").new()
@@ -82,6 +83,7 @@ func setup(database) -> void:
     add_child(ground)
     add_child(room_shell)
     add_child(table)
+    add_child(vanish)
     add_child(player)
     player.setup("player",int(db.settings.get("outfit",0)))
     player.watch_walls(self)
@@ -137,6 +139,12 @@ func prepare_travel() -> void:
         sample.position=Vector3(-.27+.035*(rack.get_child_count()%3),.16,0.)
         Cutaway.apply(sample,SCENERY_FADE,0.)
         rack.add_child(sample)
+    # Keep the cutaway samples intact. The spell uses its own overlay pass.
+    var piece:=Props.make("chair")
+    piece.scale*=.008
+    piece.position=Vector3(.24,.16,0.)
+    rack.add_child(piece)
+    vanish.warmup(rack,piece)
     if db.outdoors(db.area):
         # The untextured foundation uses a separate pipeline from the props.
         var floor_sample := _foundation(Vector3.ONE*.032)
@@ -144,10 +152,10 @@ func prepare_travel() -> void:
         floor_sample.position=Vector3(.27,.16,0.)
     RenderingServer.frame_post_draw.connect(rack.queue_free,CONNECT_ONE_SHOT)
 
-func add_visitor(id:String,kind:String,start:Vector2) -> Dictionary:
+func add_visitor(id:String,kind:String,start:Vector2,outfit:=0) -> Dictionary:
     var actor:=Actor.new()
     add_child(actor)
-    actor.setup(kind,0)
+    actor.setup(kind,outfit)
     actor.watch_walls(self)
     actor.floor_height=altitude
     Props.shade(actor,.98,.83,.025)
@@ -180,6 +188,7 @@ func lighting(value:float):
     if sound:sound.set_night(night)
 
 func rebuild():
+    vanish.clear()
     _lid_tweens.clear()
     var outside:bool=db.outdoors(db.area)
     bay.visible=outside
@@ -351,10 +360,13 @@ func _update(ids:Array,tile_keys:Array):
     var occupied=sit if sit and (refresh.has(sit) or refresh.has(desk_keys)) else ""
     if occupied:stand()
     for key in refresh:
+        # Undo during the spell must replace the ghost immediately.
+        vanish.cancel(key)
         if nodes.has(key):
             rotating.erase(key)
             sliding.erase(key)
-            nodes[key].free()
+            if db.objects.has(key) or not vanish.take(key,nodes[key],boxes[key],camera):
+                nodes[key].free()
             nodes.erase(key)
             boxes.erase(key)
             blocks.erase(key)
@@ -750,7 +762,7 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             var guest:Dictionary=visitors[id]
             var a=guest.actor
             if not a.visible or not guest.passing.selectable():continue
-            var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,1.44,.74)).intersects_ray(origin,dir)
+            var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,a.pick_height(),.74)).intersects_ray(origin,dir)
             if guide!=null and origin.distance_to(guide)<closest:
                 found="@"+id
                 closest=origin.distance_to(guide)
@@ -764,7 +776,9 @@ func screen_anchor(id:String)->Vector2:
     var at:=Vector3.ZERO
     if id.begins_with("@"):
         if id=="@exit":at=Vector3(0.,1.1,db.dimensions(db.area).y)
-        elif visitors.has(id.substr(1)):at=visitors[id.substr(1)].actor.position+Vector3.UP*1.56
+        elif visitors.has(id.substr(1)):
+            var visitor:Actor=visitors[id.substr(1)].actor
+            at=visitor.position+Vector3.UP*(visitor.pick_height()+.12)
         else:return Vector2(-1000,-1000)
     elif boxes.has(id):
         var data=boxes[id]

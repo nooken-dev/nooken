@@ -1,0 +1,116 @@
+extends Node3D
+## Reuse the retired geometry for one short spell. Nothing here belongs to
+## the spatial index, can receive input or is needed to finish the edit.
+const EDGE := preload("res://world/vanish_edge.gdshader")
+const WISPS := preload("res://world/vanish_wisps.gdshader")
+const MAX_WISPS := 28
+const SECONDS := 1.24
+var _live := {}
+var _threads: ArrayMesh
+
+func _ready():
+    set_process(false)
+
+# One shared mesh per effect pass. Its vertices carry a path/particle index,
+# not a simulated position. A whole swirl and all its motes cost one draw.
+func _weave() -> ArrayMesh:
+    if _threads: return _threads
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for path in 39:
+        var steps := 38 if path < 3 else 1
+        for i in steps:
+            for corner in [0,1,2,2,1,3]:
+                st.set_uv(Vector2(float(i + (corner & 1))/steps, corner >> 1))
+                st.add_vertex(Vector3(path, 0, 0))
+    _threads = st.commit()
+    _threads.custom_aabb = AABB(Vector3(-5,-3,-5),Vector3(10,12,10))
+    return _threads
+
+func _sparks(parent: Node3D) -> ShaderMaterial:
+    var mesh := MeshInstance3D.new()
+    mesh.mesh = _weave()
+    mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var glow := ShaderMaterial.new()
+    glow.shader = WISPS
+    mesh.material_override = glow
+    parent.add_child(mesh)
+    return glow
+
+func warmup(rack: Node3D, sample: Node3D):
+    var edge := ShaderMaterial.new()
+    edge.shader = EDGE
+    _enchant(sample,edge)
+    _sparks(rack)
+
+func _enchant(node: Node, edge: ShaderMaterial):
+    if node is Light3D or node.name == &"Shade":
+        node.hide()
+        return
+    if node is MeshInstance3D or node is MultiMeshInstance3D:
+        node.material_overlay = edge
+    for child in node.get_children(): _enchant(child,edge)
+
+func take(id: String, prop: Node3D, data: Dictionary, lens: Camera3D) -> bool:
+    if not prop.visible or DisplayServer.get_name()=="headless": return false
+    var center: Vector3 = data.center
+    var size: Vector3 = data.box.size
+    var radius := size.length()*.5
+    # Include partially visible pieces at the edge of the frame.
+    for plane in lens.get_frustum():
+        if plane.distance_to(center) > radius: return false
+    var pivot := Node3D.new()
+    add_child(pivot)
+    pivot.position = center
+    prop.reparent(pivot)
+    var width := clampf(maxf(size.x,size.z)*.55,.26,3.)
+    var height := clampf(size.y,.4,5.)
+    var rise := .31 + .23 * height
+    var sparks: ShaderMaterial
+    var edge: ShaderMaterial
+    if _live.size() < MAX_WISPS:
+        edge = ShaderMaterial.new()
+        edge.shader = EDGE
+        _enchant(prop,edge)
+        sparks = _sparks(pivot)
+        sparks.set_shader_parameter("extent",Vector2(width,height))
+        sparks.set_shader_parameter("seed_angle",fposmod(float(id.hash()),TAU))
+    # The pulse ripples from the camera across a large selection.
+    var delay := clampf((lens.global_position.distance_to(center)-3.)*.027,0.,.47)
+    _live[id] = {"pivot":pivot,"prop":prop,"center":center,"rest":prop.transform,
+        "rise":rise,"edge":edge,"sparks":sparks,"time":-delay}
+    set_process(true)
+    return true
+
+func cancel(id: String):
+    if not _live.has(id): return
+    var pivot: Node3D = _live[id].pivot
+    pivot.hide()
+    pivot.queue_free()
+    _live.erase(id)
+    if not _live: set_process(false)
+
+func clear():
+    for id in _live.keys(): cancel(id)
+
+func _process(dt: float):
+    for id in _live.keys():
+        var v: Dictionary = _live[id]
+        v.time += dt
+        if v.time < 0.: continue
+        var t: float = v.time / SECONDS
+        if t >= 1.:
+            cancel(id)
+            continue
+        var pull := smoothstep(.2,.684,t)
+        var wind := smoothstep(.0,.33,t)
+        var spin := -.105 * wind + 1.92 * pull * pull
+        var scale_by := maxf(.0001, (1. + .049 * sin(PI * wind)) * (1. - pull))
+        var pivot: Node3D = v.pivot
+        pivot.position = v.center + Vector3.UP * v.rise * (.21 * wind + .79 * pull)
+        var item: Node3D = v.prop
+        item.visible = t < .681
+        item.transform = Transform3D(Basis(Vector3.UP,spin).scaled(Vector3.ONE*scale_by), Vector3.ZERO) * v.rest
+        if v.sparks:
+            v.sparks.set_shader_parameter("phase",t)
+            v.edge.set_shader_parameter("phase",t)

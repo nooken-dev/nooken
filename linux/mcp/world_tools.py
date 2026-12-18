@@ -34,7 +34,8 @@ def tools(tool):
              "current location. Pass an island or house/shop ID as area to plan remotely. "
              "Default layer is objects. Filter by catalog kind. Mounted pieces have local "
              "coordinates relative to their support as well as world coordinates. Personal "
-             "files, links, labels and documents stay private.",
+             "files, links, labels and documents stay private. Remove a piece with puffin_despawn "
+             "or clear a whole island or room with puffin_clear_area.",
              {**page, "layer": choice("objects", "tiles"), "kind": kind, "area": item}, [], True),
         tool("puffin_inventory", "List non-file items in pockets or a storage container by its "
              "object ID. Use puffin_edit_object to place one or puffin_store to transfer it.",
@@ -57,6 +58,18 @@ def tools(tool):
         tool("puffin_store", "Put an eligible item in pockets or a compatible storage container. "
              "Omit container for pockets. No replacement or deletion. Clear mounted items first.",
              {"id": item, "container": item, "preview": flag}, ["id"]),
+        tool("puffin_despawn", "Remove a placed object by ID from puffin_objects in the current "
+             "area, including its group and mounted decorations. Refuses protected items, full "
+             "containers and occupied rooms. Preview with preview=true. Undo with puffin_history.",
+             {"id": item, "preview": flag}, ["id"], destructive=True),
+        tool("puffin_clear_area", "Clear all removable furniture, buildings, trees and decorations "
+             "from the current island or room. Use the current area ID from puffin_area. For "
+             "another island travel there first. Set include_rooms=true to also empty interiors, "
+             "include_tiles=true to reset painted ground. Or filter by object kind. Preview with "
+             "preview=true. Reports skipped protected or occupied pieces. One puffin_history undo "
+             "restores the entire edit.",
+             {"area": item, "kind": kind, "include_rooms": flag, "include_tiles": flag,
+              "preview": flag}, ["area"], destructive=True),
         tool("puffin_paint", "Paint a rectangle of one-metre tiles from integer x,z toward positive "
              "X and Z. Width and depth default to 1. Use preview=true to check without saving. "
              "Water and meadow are outdoor brushes. Undo restores earlier finishes.",

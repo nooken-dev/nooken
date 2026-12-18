@@ -27,11 +27,11 @@ Run `bash linux/run.sh --test-gust` for a real-time trip, including an indoor de
 
 ## Neighbors
 
-Run `blender --factory-startup --background --disable-autoexec --python-exit-code 1 --python tools/people/craft.py` for the otter, puffin and palette script. Append `-- otter` or `-- puffin` for a single neighbor. Append `-- fast` to skip vertex occlusion during development. Reimport the GLBs in Godot.
+Run `blender --factory-startup --background --disable-autoexec --python-exit-code 1 --python tools/people/craft.py` for all neighbors and the palette script. Append `-- otter` for a single neighbor or `-- fox red_panda rabbit` for the coding companions in `assistants.py`. Append `fast` after the separator to skip vertex occlusion during development. Reimport the GLBs in Godot.
 
 ## Runtime
 
-Instantiate `preload("res://people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter` and `puffin`. Every character gets an independent palette, blink clock, step cycle and hand targets.
+Instantiate `preload("res://people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter`, `puffin`, `fox`, `red_panda` and `rabbit`. Every character gets an independent palette, blink clock, step cycle and hand targets.
 
 The controller owns heading, position, collisions and whether the character has taken a seat. Set the world transform before posing. Call `pose(speed, action, delta, seated)` once per frame with actual travel speed in metres per second. The final argument defaults to false.
 
@@ -73,10 +73,11 @@ From the repository root, run the following in an imported Godot 4.8 project.
 ```powershell
 godot --headless --path island --script ../tools/people/check.gd
 godot --headless --path island --script res://qa/people_test.gd
+godot --headless --path island --script res://qa/crew_cast_test.gd
 godot --headless --path island --script ../tools/people/desk_test.gd
 godot --headless --path island --script ../tools/people/gestures/check.gd
 ```
 
-The workshop check reports visible mesh bounds, outfit selection, blink and attachment behaviour, plus CPU time per pose. The regression test moves all three rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and the otter's pencil grip. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift.
+The workshop check reports visible mesh bounds, outfit selection, blink and attachment behaviour, plus CPU time per pose. The regression test exercises the rigs across level and sloped ground, samples sole positions, tests hand and face clearance, and checks seat transitions, typing and pencil grip. It also exercises uncapped animation at a simulated 1,000 Hz to catch accumulated joint scale drift. On Linux the crew test checks window assignments, duplicate instances and worker retirement alongside Pip.
 
 The desk check needs the built IslandBridge extension for the prop catalogue. It reconstructs all three furnished workstations in memory without opening a save. It uses the imported triangles to check keyboard contact, lift, clearance from the desk, chair and equipment, and correct cushion height. It also verifies monitor gaze, interruptions, chair restoration and joint stability. The same script checks sitting down on both chair designs, the sofa and the bed.

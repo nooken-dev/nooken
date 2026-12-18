@@ -60,7 +60,10 @@ class TestBridge(unittest.TestCase):
                     self.assertEqual(result["isError"], "error" in data)
                     return data
 
-                self.assertEqual(call("initialize", {"protocolVersion":"2025-06-18"})["result"]["protocolVersion"], "2025-06-18")
+                welcome = call("initialize", {"protocolVersion":"2025-06-18"})["result"]
+                self.assertEqual(welcome["protocolVersion"], "2025-06-18")
+                self.assertIn("puffin_clear_area", welcome["instructions"])
+                self.assertIn("puffin_despawn", welcome["instructions"])
                 self.assertIn("2026-07-28", call("server/discover")["result"]["supportedVersions"])
                 tools = call("tools/list")["result"]["tools"]
                 names = {t["name"] for t in tools}
@@ -77,6 +80,8 @@ class TestBridge(unittest.TestCase):
                                  "puffin_ui", "puffin_control", "puffin_app_set",
                                  "puffin_position_window"} <= names)
                 self.assertNotIn(env["PUFFIN_CLIENT_TOKEN"], json.dumps(tools))
+                destructive = {t["name"] for t in tools if t["annotations"]["destructiveHint"]}
+                self.assertTrue({"puffin_despawn", "puffin_clear_area"} <= destructive)
                 meta = {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}
                 for method in ("tools/list", "server/discover"):
                     catalog = call(method, {"_meta": meta})["result"]
@@ -199,6 +204,20 @@ class TestBridge(unittest.TestCase):
                             self.assertTrue(all(len(row["id"]) == 24 for row in houses["items"]))
                             self.assertTrue(tool("puffin_history", action="undo")["can_redo"])
                             self.assertTrue(tool("puffin_history", action="redo")["can_undo"])
+                            area = tool("puffin_area")["area"]
+                            self.assertIn(placed["id"], {row["id"] for row in tool("puffin_scene")["decor"]})
+                            self.assertIn("error", tool("puffin_clear_area"))
+                            self.assertIn("error", tool("puffin_clear_area", area=area, preview=1))
+                            self.assertFalse(tool("puffin_despawn", id=placed["id"], preview=True)["saved"])
+                            self.assertEqual(tool("puffin_despawn", id=placed["id"])["by_kind"], {"flowers": 1})
+                            self.assertIn("error", tool("puffin_despawn", id=placed["id"]))
+                            self.assertTrue(tool("puffin_history", action="undo")["can_redo"])
+                            preview = tool("puffin_clear_area", area=area, kind="flowers", preview=True)
+                            removed = tool("puffin_clear_area", area=area, kind="flowers")
+                            self.assertGreater(removed["pieces"], 1)
+                            self.assertEqual(removed, {**preview, "saved": True})
+                            self.assertEqual(tool("puffin_objects", kind="flowers")["total"], 0)
+                            self.assertTrue(tool("puffin_history", action="undo")["can_redo"])
                     finally:
                         (Path(temp) / "end").touch()
                         gd.wait(timeout=4)

@@ -2,9 +2,10 @@ extends Node
 ## Private local input for the optional Puffin MCP server. Validate every
 ## operation here as well as in the stdio adapter. No native app data leaves.
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
+const World := preload("res://desktop/agent_world.gd")
 const EXTENSIONS := [
     preload("res://desktop/agent_game.gd"),
-    preload("res://desktop/agent_world.gd"),
+    World,
     preload("res://meeting/agent.gd"),
     preload("res://meeting/sources.gd"),
     preload("res://desktop/agent_workspace.gd")
@@ -58,7 +59,7 @@ func _scene() -> Dictionary:
         if s.is_visible_in_tree() and s.area == db.area: screens.append(_pose(s))
     for item in db.objects.values():
         if item.area == db.area and not item.holder and not item.on and item.kind in DECOR:
-            props.append({"kind":item.kind,"x":item.x,"z":item.z})
+            props.append({"id":World._token(db,item.id),"kind":item.kind,"x":item.x,"z":item.z})
             if props.size() == 128: break
     var size: Vector2 = db.dimensions(db.area)
     return {"weather":db.settings.get("weather","Clear"),"lighting":db.settings.get("lighting","Day"),
@@ -160,7 +161,7 @@ func _call_tool(tool, args) -> Dictionary:
     var error: String = game.db.change({"put":[prop]},true,false,false,{"direct":true,"agent":true})
     if error: return {"error":"Placement blocked. Try an open spot on the ground."}
     game.toast("Agent placed %s   ·   Ctrl + Z to undo" % args.kind, "check")
-    return {"placed":args.kind,"x":prop.x,"z":prop.z}
+    return {"placed":args.kind,"id":World._token(game.db,prop.id),"x":prop.x,"z":prop.z}
 
 func _move(args: Dictionary) -> Dictionary:
     for key in args:

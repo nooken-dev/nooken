@@ -325,6 +325,10 @@ def otter_head():
             e=0.66,
             rot=(-0.13, -0.18, -0.353),
         )
+    pencil()
+
+
+def pencil():
     # Independent nib pivot lets the same pencil write on the field book.
     part("Pencil", (0.375, 1.277, -0.025), "Head")
 
