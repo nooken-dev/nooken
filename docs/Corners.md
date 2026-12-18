@@ -40,7 +40,7 @@ Each corner has one editable set. Mix up to ten app types from **All apps** and 
 
 Choose **Ctrl + Alt + A → All apps** to change the default browser on one computer. Explicit presets above continue to use the named apps. Add Chrome or another installed application to a custom set. If a launcher disappears, **Open set** skips it and keeps the saved slot until you remove it from the set.
 
-The phone, **Ctrl + L** (this computer’s browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. Choose **+** in the dock to start another independently managed app. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
+**Ctrl + L** (this computer’s browser), **Ctrl + T** (T3 Code) and **Ctrl + K** (Mousepad) use your selected computer on the island. A physical keypad opens its own computer. **F8** lists that computer’s live windows and offers new ones. Choose **+** in the dock to start another independently managed app. Use **Ctrl + T** inside Chrome or Firefox to add a tab in the current profile.
 
 ## Numbered workspaces
 
@@ -48,7 +48,7 @@ Use **Super + 1–0** on a computer for up to ten views of the same project. Add
 
 ## Quick find
 
-Use **Ctrl + Alt + K** from the island, a native app or Pip. The phone and dock also have search buttons. Choose **Windows** for running, minimized, detached and recently closed apps. Choose **Chats** for Pip threads and agent windows. **Web** filters to browsers and links pinned to the research board. The app results include installed Linux launchers. Search terms work together. Try `seaside firefox 2`, `desk 2 firefox 1`, `terminal minimized`, or `unread` in Chats.
+Use **Ctrl + Alt + K** from the island, a native app or Pip. The dock also has a search button. Choose **Windows** for running, minimized, detached and recently closed apps. Choose **Chats** for Pip threads and agent windows. **Web** filters to browsers and links pinned to the research board. The app results include installed Linux launchers. Search terms work together. Try `seaside firefox 2`, `desk 2 firefox 1`, `terminal minimized`, or `unread` in Chats.
 
 - **↑ ↓** move the highlight. **Tab** and **Shift + Tab** cycle filters. Click a row or press **Enter** to switch to the match.
 - The **pencil** labels a numbered app slot. The name stays with that slot after a restart. Clear it to use the app title alone.

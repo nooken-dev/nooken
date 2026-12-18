@@ -209,9 +209,10 @@ func exercise():
     check(game.ui.play.find_child("HudT3",true,false)!=null,"Island shortcut")
     await keyboard(KEY_TAB)
     await capture("t3_phone"+suffix)
-    check(game.mode=="phone" and is_instance_valid(button("PhoneT3")),"Phone has T3 desktop")
+    check(game.mode=="phone" and not is_instance_valid(button("PhoneT3")),"Phone leaves apps on the desktop")
     if failures:await done();return
-    await press("PhoneT3")
+    game.close_all()
+    await keyboard(KEY_T,true)
     await capture("t3_desk"+suffix)
     check(game.mode=="t3" and desk.state=="choose" and desk.choices.size()==1,"Only the approved Electron window appears")
     if failures:await done();return
@@ -219,7 +220,7 @@ func exercise():
     check((await signal_fixture("ping")).bounds==first.bounds and not desk.joined,"Inspecting the desk leaves the app untouched")
     check(not db.project().get("resume",{}).get("page","")=="t3","Cancel needs no new resume entry")
     await keyboard(KEY_ESCAPE)
-    check(game.mode=="phone","Esc returns to the phone without moving the app")
+    check(game.mode.is_empty(),"Esc leaves the chooser without moving the app")
     game.close_all()
     game.use("shore")
     await capture("t3_computer"+suffix)
@@ -395,8 +396,8 @@ func another_app(which:String,flags:PackedStringArray):
         check(desk.kind==which and desk.state=="choose" and not desk.pending,"Resume requests consent on next game launch")
         if "--close" in flags:check(not desk.choices,"Closed external window stays closed")
         return
-    await keyboard(KEY_TAB)
-    await press("PhoneBrowser" if browser else "PhoneWeChat")
+    game.use("shore")
+    await press("DeskBrowser" if browser else "DeskWeChat")
     if browser:
         await capture("app_browser_choice"+suffix)
         check(desk.kind=="browser" and button("PickChrome") and button("PickEdge") and button("PickIslandBrowser"),"Native and built-in browser choices")

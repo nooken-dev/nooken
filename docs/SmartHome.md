@@ -4,7 +4,7 @@ Home Assistant is optional. The island works offline and has no device setup ste
 
 ## Connect a home
 
-1. Open **Phone → Devices → Home Assistant** in the game.
+1. Open **Phone → Island → Devices → Home Assistant** in the game.
 2. Enter the server's base address, for example `https://home.example.org`. Leave out dashboard paths, `/api`, query strings and credentials. Use the final server address because the client rejects redirects.
 3. In your Home Assistant profile, open **Security → Long-lived access tokens** and create a token for Puffin Bay. Prefer a dedicated account with only the permissions you need. Treat the [token](https://contributors.home-assistant.io/core/internals/auth-api/) like a password. Paste it into the game's masked token field.
 4. Check the server address and choose **Connect**. The game verifies the connection before saving it. You can pair one server per island.

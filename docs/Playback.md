@@ -1,12 +1,12 @@
 # Movies and music in Puffin Bay
 
-Bring a local video or audio file into the island. Hold the tape or record and use a **TV** or **stereo**. You can also open **Phone → Now playing** and choose **Browse** on a placed player. The island includes a short film and a record for trying both.
+Bring a local video or audio file into the island. Hold the tape or record and use a **TV** or **stereo**. You can also open **Phone → Controls → Now playing** and choose **Browse** on a placed player. The island includes a short film and a record for trying both.
 
 **Up next** opens the collection while your movie or record keeps playing. Search by title or location, switch to **Pockets**, or browse items in the world, cases and USB drives. A yellow play button loads that recording immediately. **Queue** reserves it in its current location. You can move an item to the front, remove it or clear the queue.
 
 ## Cove Radio
 
-Press **Tab** and choose the music strip under the phone apps. Its round button pauses and resumes the current song. **Settings → Stations and songs** opens the same player. **Place radio** puts a portable radio in Builder. Choose a finish and set it on the ground or a free tabletop. Its light shows when the station is playing. Every tuner and the phone share one station.
+Press **Tab** and choose Cove Radio under **Now playing**. Its round button pauses and resumes the current song. **Settings → Stations and songs** opens the same player. **Place radio** puts a portable radio in Builder. Choose a finish and set it on the ground or a free tabletop. Its light shows when the station is playing. Every tuner and the phone share one station.
 
 ![Cove Radio showing the Low Tide sleeve and controls](../evidence/native/radio_jazz.png)
 
@@ -56,7 +56,7 @@ This uses the frame currently playing on the TV, including any visible captions 
 - Loading a new recording moves the old one to pockets in the same island transaction. The incoming item leaves its previous spot. Grouped files and media in another TV or stereo are excluded.
 - A queued item stays where it is until its turn. Moving that item to a different slot, surface or position cancels the reservation. **Eject** moves the current recording to pockets and stops the player. Taking a player into pockets stops playback as well.
 - **Repeat** loops the current recording. Turn it off to continue through the queue. **Previous** returns to the last recording and keeps the interrupted one at the front of the queue.
-- **Float** opens an always-on-top video window. Closing that window leaves the movie on the TV. **Listen while working** returns to the world while the stereo plays. **Phone → Now playing** brings the active player back.
+- **Float** opens an always-on-top video window. Closing that window leaves the movie on the TV. **Listen while working** returns to the world while the stereo plays. **Phone → Controls → Now playing** brings the active player back.
 
 ## Playback controls
 

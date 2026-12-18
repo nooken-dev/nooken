@@ -10,6 +10,7 @@ var ui
 var sound
 var deck:Deck
 var phone_track:Label
+var phone_state:Label
 var phone_toggle:Button
 var phone_art:TextureRect
 var cover:Sleeve
@@ -310,7 +311,7 @@ func _sync():
         button.tooltip_text=name+" Cove Radio"
         button.accessibility_name=button.tooltip_text
         if phone:
-            phone_track.text="Cove Radio" if silent else _track()[0]
+            phone_state.text="Cove Radio  ·  "+flag
         else:
             status.text=flag+"   ·   "+Deck.NAMES[deck.channel]
             cover.playing=not deck.quiet() and deck.ready()
@@ -398,18 +399,19 @@ func shortcut(e:InputEventKey)->bool:
 
 func phone_strip(parent:Control):
     var row:=U.row(parent,7)
-    var btn:=U.button(row,"",app.open.bind("tuner"),Color("ffe6b6"),U.DARK,"",49,0,17)
+    var btn:=U.button(row,"",app.open.bind("tuner"),U.WHITE,U.DARK,"",58,0,17)
     btn.name="PhoneRadio"
     btn.tooltip_text="Tune Cove Radio"
     U.stretch(btn)
     var content:=U.row(btn,11)
-    U.fill(content,6)
-    phone_art=U.texture(content,U.Art.icon("tuner"),37)
-    phone_track=U.trim(U.txt(content,"Cove Radio",17,U.DARK,905))
-    U.stretch(phone_track)
-    U.glyph(content,"note",22,U.PINE)
-    U.gap(content,4)
-    phone_toggle=U.round_btn(row,"play","Play Cove Radio",_toggle,47,U.PINE,U.WHITE)
+    U.fill(content,9)
+    phone_art=U.texture(content,U.Art.icon("tuner"),39)
+    var copy:=U.col(content,-1,BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(copy)
+    phone_track=U.trim(U.txt(copy,"Cove Radio",17,U.DARK,905))
+    phone_state=U.trim(U.txt(copy,"",13,U.SOFT,800))
+    U.glyph(content,"right",16,U.PINE)
+    phone_toggle=U.round_btn(row,"play","Play Cove Radio",_toggle,43,U.PINE,U.WHITE)
     phone_toggle.name="PhoneRadioPlay"
     _last_art=""
     _last_status=""

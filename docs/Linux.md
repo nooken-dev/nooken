@@ -80,7 +80,7 @@ The numeric keypad follows Num Lock. Turn it on for numbers and off for navigati
 
 ### All apps
 
-Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also on the phone, each computer, **F8** and the **+** menu in the dock. The heading shows where your app will run.
+Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also available on each computer, through **F8**, and in the dock. The heading shows where your app will run.
 
 - Search by name or keyword. Press **Enter** for the selected tile. Use **↑ / ↓** for rows, **Alt + ← / →** for columns and **Page Up / Page Down** for pages. **Esc** goes back to your window.
 - **Open or resume** returns to an existing instance on this computer. Choose **New window** or **Shift + Enter** for a separate instance. The dock’s **+** menu starts in this mode.
@@ -91,14 +91,14 @@ Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is 
 
 ### Virtual screens
 
-The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
+The island starts with virtual screens hidden. While walking, press **V** or click the headset in the upper right to wear it. You can also choose **Phone → Island → Outfits → VR headset → Wear it**. This is a wearable for your character. No VR hardware is required.
 
 The headset reveals the current workspace’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 
 | To | Use |
 | --- | --- |
 | Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the desk name in the dock to pick a workspace or switch computers. |
-| Open the selected computer’s apps | The phone follows this computer. From the island, **Ctrl + L** opens its selected browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
+| Open the selected computer’s apps | From the island, **Ctrl + L** opens its selected browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
 | Use the original personal profiles | Choose **F8 → Personal apps** or **Personal** in the dock. Use **Back to corner** in the picker to switch back. |
 | Resume a project | **Ctrl + Space** from the island. **Ctrl + Shift + 1–6** jumps straight to an assigned project, even inside an app. |
 | Find another window or a chat | **Ctrl + Alt + K** or the magnifying glass in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |

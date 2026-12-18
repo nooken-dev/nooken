@@ -79,8 +79,8 @@ func _indicator() -> bool:
     return button != null and button.is_visible_in_tree()
 
 func _row(token: String) -> Control:
-    var menu: Control = space.dock.menu
-    if not is_instance_valid(menu) or menu.name != "SoundMenu": return null
+    var menu: Control = game.ui.overlay if game.mode == "phone" else space.dock.menu
+    if not is_instance_valid(menu) or (game.mode != "phone" and menu.name != "SoundMenu"): return null
     for row: Control in menu.find_children("*","Control",true,false):
         if row.get_meta("token","") == token: return row
     return null
@@ -149,9 +149,20 @@ func run_desks():
         return space.slot_for(token) < 0 and not desk.is_focused() and _indicator() \
             and space.dock.audio.sources.get(token,{}).get("page") == 0
     ): return
-    if not await tap_named(space.dock.bar,"SoundSources"): return
+    game.open("phone")
+    if not await _expect("Now playing lists a detached Chrome player", func(): return _row(token) != null): return
+    if not await _press(token,"SoundPause"): return
+    if not await _expect("Pause the detached player from the phone", func():
+        var source: Dictionary = space.dock.audio.sources.get(token,{})
+        return not source.get("playing",true) and _row(token) != null
+    ): return
+    if not await _press(token,"SoundPause"): return
+    if not await _expect("Resume the same player from the phone", func():
+        return space.dock.audio.sources.get(token,{}).get("playing",false)
+    ): return
     if DisplayServer.get_name() != "headless": await shot("audio-island")
     if not await _jump(token,"detached"): return
+    check(game.mode.is_empty(),"Jump from Now playing closes the phone")
     check(await title_has(space.slot_for(token),"Shore playing",5.),"Jump selects the playing Chrome tab")
     feeds.close_app(space.slot_for(token))
     if not await _expect("Closing the source removes it without disrupting the other player",func():

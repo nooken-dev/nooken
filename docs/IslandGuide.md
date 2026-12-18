@@ -6,6 +6,8 @@ Click open ground to walk there. **Hold the left mouse button and drag** to draw
 
 **Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click still opens a whiteboard, switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
 
+Press **Tab** for the phone. **Controls** includes Wi-Fi, Bluetooth, sound, settings and Now playing. **Island** groups Pockets, Camera, Outfits and other island tools. **Updates** shows recent game messages and active chat tasks. Select the corner name at the top to switch work corners.
+
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 
 Press **F1** while exploring, talk to Skipper or choose **Guide** on your phone. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
@@ -33,7 +35,7 @@ Use **Lock** when you step away. You’ll be asked to confirm **Sleep**, **Resta
 
 ## Puffin Watch
 
-Press **H** with empty hands, select the watch next to the clock or open **Phone → Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
+Press **H** with empty hands, select the watch next to the clock or open **Phone → Island → Devices → Puffin Watch**. Choose a band, then **Wear watch**. You can also try it on in **Outfits**. Wearing it replaces the clock with a small live display and adds a watch to the app shelf. Click either to see details. The shelf keeps the active app focused and disappears in app fullscreen.
 
 Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
 

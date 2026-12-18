@@ -31,6 +31,10 @@ func setup(controller) -> void:
             request = app.service.request
 
 
+func managed_by_windows() -> bool:
+    return _windows
+
+
 func draw(args: Dictionary) -> void:
     var box: VBoxContainer = app.modules.options._page("Connections",
         "Wi-Fi and Bluetooth on this computer", "settings", 820, 664)

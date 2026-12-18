@@ -185,6 +185,7 @@ func scenarios():
     if not external:game.pages.browser=func(args):page=args
     simulate(fixture)
     await press(game.ui.phone_btn)
+    await click("Island")
     await click("Devices")
     check(game.mode=="devices","Open from phone")
     await capture("devices")

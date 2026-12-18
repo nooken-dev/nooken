@@ -2,7 +2,7 @@
 
 ## Send a task
 
-Pip, the otter, shares Codex with your phone and project computers. On this Windows build, tasks run through the installed `codex.exe app-server --stdio`. The launcher checks the user’s Codex CLI and OpenAI program directories and absolute PATH entries. Install and sign in to the CLI separately if the app cannot find it.
+Pip, the otter, shares Codex with your project computers. On this Windows build, tasks run through the installed `codex.exe app-server --stdio`. The launcher checks the user’s Codex CLI and OpenAI program directories and absolute PATH entries. Install and sign in to the CLI separately if the app cannot find it.
 
 1. Press **M**. Check that the active corner points to the intended folder.
 2. Open **Codex** on the phone, talk to Pip or press **Ctrl + J** on the island. In the browser or editor, use **Ctrl + Shift + J** to keep your work visible beside the chat.
@@ -16,7 +16,7 @@ A browser reference and an editor selection have separate attachment buttons in 
 
 Start a task in one corner, then switch to another project to send a second prompt. Each corner can have one active turn. Two read-only tasks can use overlapping folders. If either turn allows edits, the game checks for the same folder and nested folders and asks you to finish the overlapping work first. Separate turns cannot resume the same Codex conversation at the same time.
 
-During a task, Pip works on the island. Select the status badge, the task button on your phone or **Tasks** inside Codex. You can see the latest turn in each corner, open a reply or stop an individual task. An unseen reply stays marked until you open its conversation during the session. A linked computer shows a flying mail bird while a task runs, an open letter when the reply arrives and a resting bird after a stop or error. Your own monitor still or live mirror takes priority. Only the task state appears in the illustration.
+During a task, Pip works on the island. Select the status badge, the task button in **Phone → Updates** or **Tasks** inside Codex. You can see the latest turn in each corner, open a reply or stop an individual task. An unseen reply stays marked until you open its conversation during the session. A linked computer shows a flying mail bird while a task runs, an open letter when the reply arrives and a resting bird after a stop or error. Your own monitor still or live mirror takes priority. Only the task state appears in the illustration.
 
 Click the working otter or press **E** nearby for the live conversation. Choose **Activity** for recent steps. When the CLI asks for input, Pip comes looking for you. **Answer** sends your choice to the waiting turn. **Later** pauses the reminder. See [Working agents](WorkingAgents.md) for supported questions, project switching and Linux agents.
 
@@ -26,7 +26,7 @@ Use the computer’s **Open on Windows** controls to launch a detected T3 Code i
 
 ## Connect a printer
 
-Open **Phone → Devices → Pair printer**. Use the printer’s private IPv4 address, optionally followed by a port. The Moonraker adapter uses HTTP on port 7125 by default. Use a trusted local network. It reads status, progress, temperatures, toolhead position and available print details. It can display an available model thumbnail. A stylized printer in the world reflects supported status fields.
+Open **Phone → Island → Devices → Pair printer**. Use the printer’s private IPv4 address, optionally followed by a port. The Moonraker adapter uses HTTP on port 7125 by default. Use a trusted local network. It reads status, progress, temperatures, toolhead position and available print details. It can display an available model thumbnail. A stylized printer in the world reflects supported status fields.
 
 The pairing form can suggest addresses already configured in OrcaSlicer or Snapmaker Orca. Choose **Use saved printer from slicer** to fill in an address, review the device, then select **Pair** to request status. The game does not scan the network. A manual refresh checks only the selected printer. Previously paired devices, including printers imported in older builds, retain their saved refresh settings. The printer integration is read-only. It cannot start, pause or cancel a print. An inaccessible or authenticated endpoint may have no readings. A web dashboard can also be saved in Devices and opened with the current corner’s browser.
 
