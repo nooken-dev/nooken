@@ -29,6 +29,8 @@ var _retries := 0
 var _pending_since := -1
 var held := false
 var _drawing := false
+var _leg_start := Vector2.ZERO
+var _stroke_left := MAX_TRAIL_METRES
 var _down := Vector2.ZERO
 var _mouse := Vector2.ZERO
 var _tip := Vector2.ZERO
@@ -140,29 +142,43 @@ func drag(mouse: Vector2) -> void:
         if mouse.distance_to(_down) < DRAG_PIXELS: return
         _drawing = true
         _dirty = true
+        _leg_start = _db.player
+        _stroke_left = MAX_TRAIL_METRES
     _mouse = mouse
     var room := _limit_stroke()
-    # Keep the last sample fixed until a full spacing opens up. Otherwise
-    # fast pointer motion makes the compass twitch at the distance limit.
-    if room < SPACING: return
+    if not held: return
     var at := ground(mouse)
     if not at.is_finite() or (_db.outdoors(_area) and not _stage.bay.can_walk(at)): return
     if not _db.native.can_stand(_area,at,_stage.RADIUS): return
-    _tip = target.move_toward(at,room)
-    if target.distance_squared_to(_tip) >= SPACING * SPACING: _append(_tip)
+    var distance := target.distance_to(at)
+    if distance >= room:
+        # Commit the last fraction of a sample just like a mouse release.
+        _tip = target.move_toward(at,room)
+        _append(_tip)
+        held = false
+    else:
+        _tip = at
+        if distance >= SPACING: _append(_tip)
 
 
-# Measure the bends still to walk, including samples awaiting the planner.
-# A distant first click or a detour can already exceed the limit. Cut that
-# leg in place so the compass, painted ribbon and final stop stay together.
+# Charge each completed leg once. Walking, trimming the ribbon or replanning
+# from a new position must never give the same drag more drawing distance.
+func _advance_stroke(at: Vector2) -> void:
+    _stroke_left = maxf(0., _stroke_left - _leg_start.distance_to(at))
+    _leg_start = at
+
+
+# Include queued samples and detours. Use the start of the current leg,
+# not the moving player, so a full stroke ends at a fixed point.
 func _limit_stroke() -> float:
-    var room := MAX_TRAIL_METRES
-    var last: Vector2 = _db.player
+    var room := _stroke_left
+    var last := _leg_start
     var planned := _route.size() - _step
     for i in planned + _queue.size():
         var point := _route[_step+i] if i < planned else _queue[i-planned]
         var length := last.distance_to(point)
-        if length > room + .0001:
+        if length >= room - .0001:
+            held = false
             target = last.move_toward(point,room)
             _tip = target
             if _pending_since >= 0 and i <= planned:
@@ -311,6 +327,7 @@ func _request() -> void:
     # Recheck the unwalked bends in order after an edit or a stalled step.
     # _queue includes the leg in flight, so a replan cannot lose its goal.
     if _drawing:
+        _advance_stroke(_db.player)
         var remaining: Array[Vector2] = []
         for i in range(_step, _route.size()):
             var point := _route[i]
@@ -519,6 +536,7 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
         var corner := clampf(turn * dt * .7, .028, .085)
         if _drawing: corner = clampf(turn*(dt+.015), .055, .36)
         if dist > corner: break
+        if _drawing: _advance_stroke(_route[_step])
         _step += 1
         _remaining = INF
         _retries = 0

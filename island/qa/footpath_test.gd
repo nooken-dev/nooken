@@ -294,6 +294,11 @@ func _short_trail() -> void:
         var distance := _distance_ahead()
         check(distance >= LIMIT-path.SPACING and distance <= LIMIT+.001,
             "Bound a scribble by distance at %d samples per swipe" % samples)
+        for i in 45:
+            stage.walk(1./60.,Vector2.ZERO,true)
+            path.drag(_screen(Vector2(3.,6.+i*.02)))
+        check(path.target.is_equal_approx(end) and _distance_ahead()<distance-1.,
+            "Continuing a full stroke while walking leaves its endpoint fixed")
         path.release(_screen(right))
         check(path.target.distance_to(end)<.02 and _distance_ahead()<=LIMIT+.02,
             "Release cannot queue a hidden tail past the compass")
@@ -310,10 +315,29 @@ func _short_trail() -> void:
     stage.walk(1./60.,Vector2.ZERO,false)
     check(path._trail.visible and _distance_ahead()<=LIMIT+.02 and path._marker.distance_to(start)<=LIMIT+.02,
         "Switching from a distant click to a drag also limits the first leg")
+    var clipped: Vector2 = path.target
     for i in 30: stage.walk(1./60.,Vector2.ZERO,false)
     path.drag(_screen(far))
-    check(path.target.x>LIMIT+1. and _distance_ahead()<=LIMIT+.02,
-        "Walking frees more drawing room while the mouse stays down")
+    check(path.target.is_equal_approx(clipped), "A clipped first leg stays clipped while walking")
+    for i in 240: stage.walk(1./60.,Vector2.ZERO,false)
+    path.drag(_screen(right))
+    check(not path.active and not path._trail.visible and db.player.distance_to(clipped)<.025,
+        "Finish a full drag even before the button comes up")
+    path.release(_screen(right))
+    path.press(_screen(Vector2(9.,8.)))
+    path.drag(_screen(Vector2(8.,7.)))
+    check(path.active and path.target.distance_to(Vector2(8.,7.))<.02,
+        "A fresh press can draw again immediately")
+    path.cancel()
+
+    # A slow stroke reaches the same endpoint as one drawn in a single frame.
+    stage.arrive(land,start,0.)
+    path.press(_screen(Vector2(.4,8.)))
+    for i in range(2,32):
+        path.drag(_screen(Vector2(i*.4,8.)))
+        for frame in 6: stage.walk(1./60.,Vector2.ZERO,false)
+    check(path.target.distance_to(Vector2(LIMIT,8.))<.025,
+        "Walking during a slow drag does not extend its ten metres")
     path.cancel()
 
     # The two ends are within ten metres. Walking around the cottage makes
@@ -321,7 +345,6 @@ func _short_trail() -> void:
     stage.arrive(land,Vector2(10,-4),0.)
     path.press(_screen(Vector2(9.8,-4.)))
     path.drag(_screen(Vector2(2.,-7.3)))
-    path.release()
     stage.walk(1./60.,Vector2.ZERO,false)
     for i in 60:
         if path._pending_since < 0: break
@@ -329,6 +352,11 @@ func _short_trail() -> void:
         stage.walk(1./60.,Vector2.ZERO,false)
     check(path.active and path._route.size()>1 and _distance_ahead()<=LIMIT+.02
         and path.target.distance_to(Vector2(2.,-7.3))>.1,"Include planned detours in the trail limit")
+    var detour: Vector2 = path.target
+    for i in 20: stage.walk(1./60.,Vector2.ZERO,false)
+    path.drag(_screen(Vector2(1.,-7.)))
+    path.release(_screen(Vector2(1.,-8.)))
+    check(path.target.is_equal_approx(detour),"A detour that fills the stroke also stops drawing")
     path.cancel()
 
 
