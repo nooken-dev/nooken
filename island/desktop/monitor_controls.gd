@@ -307,6 +307,28 @@ func _icon(key: String) -> Texture2D:
     var resource := "res://badges/" + key + ".svg"
     return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
 
+func case_icon(item: Dictionary) -> Texture2D:
+    if nested:
+        var kind: String = item.get("kind", "")
+        # Galculator's fine outline disappears on blue enamel at island scale.
+        if kind == "calculator": return window_icon(item)
+        var native := Apps.native_icon(kind)
+        if native: return native
+        # The CLI guests have no desktop files. Match the emblems stitched
+        # on their island characters instead of printing the terminal's icon.
+        if kind in ["opencode", "codex"]: return _icon(kind)
+    return window_icon(item)
+
+func window_icon(item: Dictionary) -> Texture2D:
+    var kind: String = item.get("kind", "")
+    if nested: return _icon(Apps.choice(kind)[2])
+    var exe := str(item.get("exe", "")).get_file().to_lower()
+    for choice in shortcuts:
+        var calculator: bool = choice[0] == "calculator" and ("calc" in exe or item.get("calculator", false))
+        if choice[0] == kind or str(choice[0]) in exe or calculator:
+            return _icon(choice[2])
+    return _icon("laptop")
+
 func _add() -> void:
     var id: int = desk.layout.free_slot(desk.selected)
     if id < 0: id = desk.add_screen()
@@ -451,13 +473,7 @@ func _rows(reset: bool) -> void:
         var row := U.row(button, 11)
         U.fill(row, 10.)
         var exe := str(item.exe).get_file()
-        var key := "laptop"
-        if nested: key = Apps.choice(item.kind)[2]
-        for choice in ([] if nested else shortcuts):
-            if choice[0] == item.get("kind", "") or str(choice[0]) in exe.to_lower() or (choice[0] == "calculator" and "calc" in exe.to_lower()):
-                key = choice[2]
-                break
-        U.texture(row, _icon(key), 30.)
+        U.texture(row, window_icon(item), 30.)
         var names := U.stretch(U.col(row, -2))
         var caption := str(item.title) if item.title else exe
         if nested:

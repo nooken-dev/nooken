@@ -199,11 +199,50 @@ func numbered_profiles():
     check(first.size()==1 and first[0].instance==0,"Find the first profile even when it has no visible suffix")
     check(finder.find("browser 2026","Windows").size()==3,"Larger numbers still match words in a window title")
 
+func check_case_logos():
+    var screen := Monitors.Surface.new()
+    screen.setup(0, "bay", desk.controls.case_icon)
+    var paint := screen.shell.material_override as ShaderMaterial
+    var client := {"state":"live", "exe":"T3.exe", "width":360, "height":1080}
+    var pixels := GradientTexture2D.new()
+    screen.present(client, pixels)
+    var logo: Texture2D = paint.get_shader_parameter("logo")
+    check(logo == load("res://badges/t3.svg") and screen.video.albedo_texture == pixels,
+        "The case uses the application badge independently of live front pixels")
+    var ratio: Vector2 = paint.get_shader_parameter("back_aspect")
+    check(ratio.x == 1. and ratio.y > 2., "Portrait cases size the logo by their width")
+    screen.set_frame(Vector2(3., 1.))
+    client.title = "Changed title"
+    screen.present(client, pixels)
+    ratio = paint.get_shader_parameter("back_aspect")
+    check(paint.get_shader_parameter("logo") == logo and ratio.x > 2. and ratio.y == 1.
+        and screen.shell.mesh.get_surface_count() == 1, "A resize keeps the logo on the single molded surface")
+    client.exe = "notepad.exe"
+    screen.present(client, pixels)
+    check(paint.get_shader_parameter("logo") == desk.controls.window_icon(client)
+        and paint.get_shader_parameter("logo") != logo, "Reusing a slot replaces the previous app mark")
+    screen.preview = true
+    screen.present(client, pixels)
+    check(paint.get_shader_parameter("logo") == null, "A new neighbour preview has no borrowed logo")
+    screen.preview = false
+    screen.present(client, pixels)
+    screen.present({}, null)
+    check(paint.get_shader_parameter("logo") == null and paint.get_shader_parameter("logo_rect") == Vector4.ZERO,
+        "Releasing a window clears its case artwork")
+    desk.controls.nested = true
+    for kind in ["opencode", "codex"]:
+        screen.present({"state":"live", "kind":kind, "exe":"foot"}, null)
+        check(paint.get_shader_parameter("logo") == load("res://badges/" + kind + ".svg"),
+            "A shared terminal still identifies " + kind)
+    desk.controls.nested = false
+    screen.free()
+
 func run():
     numbered_profiles()
     # The dummy display starts at 64 x 64, regardless of project overrides.
     root.size = Vector2i(1600, 960)
     await boot()
+    check_case_logos()
     var initial := game.camera.global_transform
     desk.open_desktop()
     await settled()

@@ -1,6 +1,7 @@
 extends Node3D
 ## Local +Z faces the user. Both views sample the same native pixel region.
 const U = preload("res://ui/paint.gd")
+const Apps = preload("res://desktop/linux_apps.gd")
 const SIZE := Vector2(3.2, 1.8)
 const RIM := .038
 const MAX_TILT_DEGREES := 20.
@@ -23,6 +24,10 @@ var recalled_at := Vector3.INF
 var _visual := Node3D.new()
 var foreground := false
 var shell := MeshInstance3D.new()
+var _enamel := ShaderMaterial.new()
+var _window_icon: Callable
+var _logo_app := ""
+var _logo_revision := -1
 var panel := MeshInstance3D.new()
 var light := MeshInstance3D.new()
 var number := Label3D.new()
@@ -36,9 +41,10 @@ static func upright_angles(axes: Basis) -> Vector3:
     var angles := axes.orthonormalized().get_euler()
     return Vector3(clampf(angles.x, -MAX_TILT, MAX_TILT), angles.y, 0.)
 
-func setup(slot: int, room: String) -> void:
+func setup(slot: int, room: String, window_icon: Callable) -> void:
     id = slot
     area = room
+    _window_icon = window_icon
     name = "Screen%d" % (id + 1)
     add_child(_visual)
     _visual.add_child(shell)
@@ -46,6 +52,8 @@ func setup(slot: int, room: String) -> void:
     _visual.add_child(number)
     _visual.add_child(light)
     shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    _enamel.shader = preload("res://desktop/monitor_case.gdshader")
+    shell.material_override = _enamel
     panel.name = "Client"
     panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     panel.mesh = QuadMesh.new()
@@ -99,8 +107,13 @@ func present(info: Dictionary, image: Texture2D) -> void:
             "error", "closed": status.albedo_color = U.CORAL
             "starting", "paused", "minimized": status.albedo_color = U.SUN
             _: status.albedo_color = U.SOFT
-    if state in ["", "closed", "error"]:
+    var empty := state in ["", "closed", "error"]
+    if empty:
         image = null
+    if empty or preview:
+        if _logo_app: _update_logo({})
+    elif visible:
+        _update_logo(info)
     var size := Vector2i.ZERO
     if image:
         size = Vector2i(info.get("width", 0), info.get("height", 0))
@@ -120,6 +133,29 @@ func present(info: Dictionary, image: Texture2D) -> void:
             video.uv1_scale = Vector3(extent.x, extent.y, 1.)
             video.uv1_offset = Vector3(offset.x, offset.y, 0.)
         _fit()
+
+# Resolve once per app or catalog refresh. A stream of new frames, titles or
+# resizes must never reload the icon or put any client pixels on the back.
+func _update_logo(info: Dictionary) -> void:
+    var key: String = info.get("kind", "")
+    if key.is_empty(): key = info.get("exe", "")
+    if key == _logo_app and _logo_revision == Apps.revision: return
+    _logo_app = key
+    _logo_revision = Apps.revision
+    var icon: Texture2D = _window_icon.call(info) if key else null
+    var rect := Vector4.ZERO
+    if icon:
+        var size := icon.get_size()
+        _enamel.set_shader_parameter("logo_scale", Vector2.ONE * maxf(size.x, size.y) / size)
+        rect = Vector4(0., 0., 1., 1.)
+        if icon is AtlasTexture:
+            var atlas_size: Vector2 = icon.atlas.get_size()
+            var offset: Vector2 = icon.region.position / atlas_size
+            var extent: Vector2 = icon.region.size / atlas_size
+            rect = Vector4(offset.x, offset.y, extent.x, extent.y)
+            icon = icon.atlas
+    _enamel.set_shader_parameter("logo", icon)
+    _enamel.set_shader_parameter("logo_rect", rect)
 
 static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
     # Modern Calculator draws a draggable caption *inside* the captured client.
@@ -196,6 +232,9 @@ func _case_mesh() -> ArrayMesh:
     ]
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var back_size := aperture + 2. * Vector2.ONE * float(rings[0][0])
+    _enamel.set_shader_parameter("back_aspect", back_size / minf(back_size.x, back_size.y))
+    var linear := RenderingServer.get_current_rendering_method() != "gl_compatibility"
     var last := PackedVector3Array()
     for i in rings.size():
         var r: float = rings[i][0]
@@ -206,13 +245,18 @@ func _case_mesh() -> ArrayMesh:
             for n in 9:
                 var p := center + Vector2.from_angle((corner + n / 8.) * PI * .5) * (r + .014)
                 points.append(Vector3(p.x, p.y, z))
-        tool.set_color(rings[i][2])
+        var tint: Color = rings[i][2]
+        tool.set_color(tint.srgb_to_linear() if linear else tint)
+        # Keep the curved rim's normals out of the flat rear panel.
+        tool.set_smooth_group(1 if i == 0 else 0)
+        tool.set_uv(Vector2(-1., -1.))
         for j in points.size():
             var k := (j + 1) % points.size()
             if i == 0:
-                tool.add_vertex(Vector3(0., 0., z))
-                tool.add_vertex(points[j])
-                tool.add_vertex(points[k])
+                # The rear is seen along +Z, so right is local -X.
+                for point: Vector3 in [Vector3(0., 0., z), points[j], points[k]]:
+                    tool.set_uv(Vector2(.5, .5) - Vector2(point.x, point.y) / back_size)
+                    tool.add_vertex(point)
             else:
                 tool.add_vertex(last[j])
                 tool.add_vertex(points[j])
@@ -225,11 +269,6 @@ func _case_mesh() -> ArrayMesh:
                 tool.add_vertex(points[k])
                 tool.add_vertex(points[j])
         last = points
-    var paint := StandardMaterial3D.new()
-    paint.vertex_color_use_as_albedo = true
-    paint.vertex_color_is_srgb = true
-    paint.roughness = .48
-    tool.set_material(paint)
     tool.generate_normals()
     tool.index()
     return tool.commit()

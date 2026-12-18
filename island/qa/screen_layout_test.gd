@@ -84,6 +84,20 @@ func check_rotation(screen) -> void:
     await turn_screen(screen, Vector2(600,0))
     var at := root.get_camera_3d().unproject_position(screen.global_position)
     check(desk.ray_at(at).get("case",false),"The rear of a real app remains selectable")
+    await shot("browser-back")
+    # Compare the center strip of the actual rear face with the adjacent
+    # enamel at the same local height, independent of sky and case color.
+    var camera := root.get_camera_3d()
+    var frame := root.get_texture().get_image()
+    var short_side := minf(screen.aperture.x, screen.aperture.y)
+    var mark := 0
+    var base: Color
+    for x in range(-16, 13):
+        var pos: Vector3 = screen.to_global(Vector3(short_side * x * .01, 0., -.079))
+        var color := frame.get_pixelv(Vector2i(camera.unproject_position(pos)))
+        if x == -16: base = color
+        if absf(color.r - base.r) + absf(color.g - base.g) + absf(color.b - base.b) > .08: mark += 1
+    check(mark > 5, "The browser logo is visible on the rendered case")
     await turn_screen(screen, Vector2(600,0))
     check(screen.global_transform.is_equal_approx(tilted) and desk.mode == desk.Mode.WALK, "Two half turns come back to the starting pose")
     # Rebind an old position with excessive tilt and bank. Keep center, size

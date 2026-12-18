@@ -80,13 +80,18 @@ static func uses_native_icon(key: String) -> bool:
 
 static func native_icon(key: String) -> Texture2D:
     if key == "pdf": return preload("res://ui/art.gd").icon("pdf")
-    if not uses_native_icon(key): return null
     if _textures.has(key): return _textures[key]
     var encoded: String = _installed.get(key,{}).get("icon","")
+    var png := PackedByteArray()
     if encoded and encoded.length() <= 65536:
-        var png := Marshalls.base64_to_raw(encoded)
+        png = Marshalls.base64_to_raw(encoded)
+    elif key == "firefox":
+        var path := OS.get_environment("HOME").path_join(".local/opt/puffin-firefox/icon.png")
+        if FileAccess.file_exists(path): png = FileAccess.get_file_as_bytes(path)
+    if not png.is_empty():
         var image := Image.new()
         if image.load_png_from_buffer(png) == OK and image.get_width() <= 128 and image.get_height() <= 128:
+            image.generate_mipmaps()
             _textures[key] = ImageTexture.create_from_image(image)
             return _textures[key]
     return null
