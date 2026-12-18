@@ -125,7 +125,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -183,10 +183,10 @@ PY
       if [[ $suite == --test-keybindings ]]; then opts+=(--script res://qa/keybindings_test.gd)
       else opts+=(--script res://qa/hud_shortcuts_test.gd); fi
       ;;
-    --test-graphics|--test-system|--test-watch|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-typing|--test-opencode-pacing|--test-files|--test-app-drop|--test-t3-crew)
+    --test-graphics|--test-system|--test-watch|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-typing|--test-opencode-pacing|--test-files|--test-app-drop|--test-agent-visits|--test-t3-crew)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-      if [[ $suite == --test-opencode-pacing ]]; then
+      if [[ $suite == --test-opencode-pacing || $suite == --test-agent-visits ]]; then
         PUFFIN_QA_OPENCODE_EXE=$(realpath "$(type -P opencode)") || exit 2
         if [[ -x "$HOME/.local/opt/puffin/foot/launch" ]]; then
           mkdir -p "$PUFFIN_WORKSPACE_QA/home/.local/opt/puffin"
@@ -196,7 +196,11 @@ PY
         install -m 700 linux/qa/opencode_pacing.sh "$PUFFIN_WORKSPACE_QA/bin/opencode"
         hash -r
         [[ $(type -P opencode) == "$PUFFIN_WORKSPACE_QA/bin/opencode" ]] || exit 2
-        opts+=(--script res://qa/opencode_pacing.gd --audio-driver Dummy)
+        if [[ $suite == --test-agent-visits ]]; then
+          opts+=(--script res://qa/agent_visits.gd --audio-driver Dummy)
+        else
+          opts+=(--script res://qa/opencode_pacing.gd --audio-driver Dummy)
+        fi
       elif [[ $suite == --test-typing ]]; then
         case "${PUFFIN_TYPING_BROWSER:-chrome}" in
           chrome) command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; };;

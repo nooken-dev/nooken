@@ -33,6 +33,7 @@ var palette = preload("res://desktop/desktop_palette.gd").new()
 var _backdrop: CanvasLayer
 var ratio := .5
 var zoomed := -1
+var _agent_view := -1
 var _blank
 var _order: Array[int] = []
 var _front := {}
@@ -314,7 +315,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         return not desk.bind_window(slot,reply.token,false).has("error")
     return attach(reply.token,slot)
 
-func attach(token: String, preferred := -1) -> bool:
+func attach(token: String, preferred := -1, solo := false) -> bool:
     var slot := slot_for(token)
     if slot >= 0 and Apps.running(feeds.info(slot)):
         if preferred >= 0 and preferred == desk.layout.pending:
@@ -328,16 +329,18 @@ func attach(token: String, preferred := -1) -> bool:
                     return false
             desk.finish_add(slot)
             return true
-        desk.focus_screen(slot)
+        if solo: open_view(slot,true)
+        else: desk.focus_screen(slot)
         return true
     slot = _free(preferred)
     if slot < 0:
         _warn("All screens are in use. Close an app to free one.")
         return false
-    var reply: Dictionary = desk.bind_window(slot,token)
+    var reply: Dictionary = desk.bind_window(slot,token,not solo)
     if reply.has("error"):
         _warn(reply.error)
         return false
+    if solo: open_view(slot,true)
     return true
 
 func _warn(message: String) -> void:
@@ -374,7 +377,7 @@ func _view(id: int):
     else: window.show()
     return window
 
-func open_view(id: int) -> void:
+func open_view(id: int, solo := false) -> void:
     id = native_windows.focus_target(id)
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
@@ -393,7 +396,15 @@ func open_view(id: int) -> void:
         desk.refresh_surfaces()
     elif desk.selected != id:
         desk._blur()
-    if zoomed != id: zoomed = -1
+    # Use a temporary zoom before the first reflow. All siblings keep their
+    # screen, split, minimized state and place in the normal desk layout.
+    if solo:
+        _agent_view = id
+        zoomed = id
+        fullscreen_id = -1
+    elif zoomed != id:
+        _agent_view = -1
+        zoomed = -1
     desk.selected = id
     pages.reveal(id)
     _front[computer] = id
@@ -410,6 +421,7 @@ func hide_views() -> void:
     dock.dismiss()
     if not showing: return
     showing = false
+    _agent_view = -1
     fullscreen_id = -1
     zoomed = -1
     desk.app.sync_world_render()
@@ -443,6 +455,9 @@ func close_app(id: int) -> void:
 func _removed(id: int) -> void:
     if views.has(id): views[id].hide()
     if desk.selected == id and desk.mode == desk.Mode.USE:
+        if showing and _agent_view == id and not desk.app.work_focus.active:
+            desk.leave()
+            return
         var remaining := pages.members(false)
         if remaining and showing:
             var owner := native_windows.restore_after(id,remaining)
@@ -523,6 +538,7 @@ func reflow() -> void:
     if zoomed not in slots:
         zoomed = -1
         fullscreen_id = -1
+    if zoomed != _agent_view: _agent_view = -1
     if fullscreen_id != zoomed: fullscreen_id = -1
     desk.app.sync_world_render()
     var frames := tiles.calculate(slots)
@@ -582,6 +598,7 @@ func toggle_fullscreen(id: int) -> void:
     reflow()
 
 func zoom(id: int) -> void:
+    _agent_view = -1
     if id != desk.selected: desk.focus_screen(id)
     zoomed = -1 if zoomed == id else id
     reflow()

@@ -24,7 +24,18 @@ var prompt := false
 var seeking := false
 var quiet_until := 0
 var reported_until := 0
-var retire := -1.
+var reviewed := false
+var reading_time := 0.
+var dismissed := false
+var departure_delay := .0
+var passage
+var aside := false
+var snooze_until := 0
+var _rest_origin := Vector2.ZERO
+var _rest_yaw := .0
+var _rest_side := 1.
+var _progress_at := Vector2.INF
+var _stalled := .0
 var look_at := Vector3.INF
 var pace := .0
 var points := PackedVector2Array()
@@ -56,7 +67,48 @@ var _last_station := ""
 var _reached := false
 var _reading_delivery := false
 
+func set_aside(world, enabled: bool, until := 0) -> void:
+    snooze_until = until
+    if aside==enabled: return
+    aside = enabled
+    _rest_origin = Courtesy._position(world.player)
+    _rest_yaw = world.yaw
+    var offset := Courtesy._position(world.visitors[name].actor)-_rest_origin
+    _rest_side = -1. if offset.rotated(_rest_yaw).x<0. else 1.
+    _turn = 0
+    _queued.clear()
+    if enabled:
+        # A question may have brought the visitor in from a different room.
+        work_area = world.db.area
+        home = _rest_origin+offset
+        seeking = false
+        _play({"action":"rest","file":filename,"source":source_id})
+    else:
+        _play({"action":live,"file":filename,"source":source_id})
+    reset_route()
+
+func selectable() -> bool:
+    return not dismissed and departure_delay==0. and (not passage or passage.resident or passage.phase<=.31)
+
+func review(visible: bool, dt: float) -> void:
+    # Only count time *after* completion, with this exact conversation up.
+    # Wait for the player to return to the island before saying goodbye.
+    if reviewed or live not in ["done","failed"]: return
+    reading_time = reading_time+minf(.1,dt) if visible else .0
+    if reading_time>=.45: reviewed = true
+
 func push(next: String, needs_reply := false, file := "", item := "") -> void:
+    if next!=live or next not in FINISHED:
+        reviewed = false
+        reading_time = .0
+        departure_delay = .0
+    dismissed = false
+    if aside:
+        live = next
+        prompt = needs_reply
+        filename = file
+        source_id = item
+        return
     # Keep a pending read paired with its file even when the command result
     # and a new activity arrive together, before the walk has started.
     var step := {"action":next,"file":file,"source":item}
@@ -100,6 +152,8 @@ func reset_route() -> void:
     _pause = .0
     _retry = .0
     _blocked = .0
+    _progress_at = Vector2.INF
+    _stalled = .0
     _reached = false
     _reset = true
 
@@ -209,7 +263,33 @@ func _station(world, guest: Dictionary, at: Vector2) -> Vector2:
             return here
     return Vector2.INF
 
+func _rest_spot(world, guest: Dictionary, at: Vector2) -> Vector2:
+    # Anchor the corner once, on this visitor's side of the player. Test
+    # standing space and the approach before asking the planner for a route.
+    _look = Vector3(_rest_origin.x,guest.actor.position.y+.86,_rest_origin.y)
+    var fallback := Vector2.INF
+    for side: float in [_rest_side,-_rest_side]:
+        for i in 12:
+            var index := (i+_turn)%12
+            var depth: float = [-1.56,-.38,1.02,-2.63][index%4]
+            var offset := Vector2(side*(4.35-.82*floorf(index/4.)),depth)
+            var point := _rest_origin+offset.rotated(-_rest_yaw)
+            if not _safe(world,guest,point,1.75): continue
+            if not fallback.is_finite(): fallback = point
+            if world._try_move(at,point-at,.36).distance_to(point)>.09: continue
+            var free := true
+            for visitor: Dictionary in world.visitors.values():
+                if visitor.actor==guest.actor or not visitor.actor.visible: continue
+                var loc := Courtesy._position(visitor.actor)
+                if loc.distance_to(Geometry2D.get_closest_point_to_segment(loc,at,point))<.99:
+                    free = false
+                    break
+            if free: return point
+        if fallback.is_finite(): return fallback
+    return at
+
 func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
+    if aside: return _rest_spot(world,guest,at)
     if seeking:
         _target_actor = player
         _look = world.player.position + Vector3.UP*1.03
@@ -272,7 +352,7 @@ func _arrive(world,guest: Dictionary) -> void:
         look_at = _portable_pose(world,guest,_look)
 
 func wants_attention() -> bool:
-    return live=="question" and Time.get_ticks_msec()>=quiet_until
+    return not aside and not dismissed and live=="question" and Time.get_ticks_msec()>=quiet_until
 
 func tick(world,guest: Dictionary,dt: float) -> void:
     var at := Courtesy._position(guest.actor)
@@ -283,7 +363,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     if _queued and elapsed>=(1.08 if _queued.size()==1 else .62):
         _play(_queued.pop_front())
     var asking := wants_attention()
-    if asking!=seeking or world.db.revision!=_revision:
+    if asking!=seeking or (world.db.revision!=_revision and not (aside and _reached)):
         seeking = asking
         _revision = world.db.revision
         reset_route()
@@ -291,7 +371,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     guest.home = home if area==work_area else at
     pace = .0
     if world.editing or world.free_cam or (not seeking and (action in FINISHED or action=="question")): return
-    if props.unfolded and (action!="web" or not _reached): return
+    if props.unfolded and (action not in ["web","rest"] or not _reached): return
     if not seeking and action in ["think","start","retry"]:
         return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
@@ -329,6 +409,13 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     guest.target = points[0]
     pace = clampf(at.distance_to(player)*1.33,2.85,5.8) if seeking else (2.34 if action in ["search","carry"] else 1.83)
     _blocked = _blocked+dt if guest.passing.speed<.13 else .0
-    if _blocked>.56:
+    if aside:
+        # Side-stepping in a crowd can show nonzero speed while the visitor
+        # stays in the same patch. Pick a different seat in that case.
+        if at.distance_to(_progress_at)>.42:
+            _progress_at = at
+            _stalled = .0
+        else: _stalled += dt
+    if _blocked>.56 or _stalled>.96:
         _turn += 1
         reset_route()

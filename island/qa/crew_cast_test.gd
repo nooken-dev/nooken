@@ -15,7 +15,7 @@ func exercise():
             "agent_activity":{"serial":1,"activity":"search"},"computer":game.monitors.workspace.computer}
         clients.append(info)
         crew._native_events(clients,[])
-        crew.advance(.016)
+        for frame in 19: crew.advance(.065)
         var id: String = crew.for_app(ticket)
         check(not id.is_empty() and id!="otter", "Dedicated visitor for " + ticket)
         var actor = stage.visitors[id].actor
@@ -35,12 +35,14 @@ func exercise():
     crew._native_events(clients,[first])
     check(crew.for_app(first.token)==rabbit, "Detaching preserves the same actor")
     crew._native_events(clients,[])
+    for frame in 19: crew.advance(.065)
     check(not stage.visitors.has(rabbit) and not crew.for_app(first.token), "Closing removes just that helper")
     for client in clients:
         var id: String = crew.for_app(client.token)
         var actor = stage.visitors[id].actor
         check(actor.kind==CAST[client.kind], "Other jobs retain their identities")
         check(crew.external(client,"idle",true), "Idle releases the right job")
+    for frame in 19: crew.advance(.065)
     check(crew.by_visitor.keys()==["otter"], "Only Pip remains")
     check(crew.external(first,"read",true), "Fresh explicit report")
     crew.advance(.02)

@@ -415,7 +415,9 @@ func _input(event:InputEvent):
             moving_view=false
             if drag_total<5. and mode=="":
                 var id=stage.pick(event.position)
-                if db.objects.has(id):open("item",{"id":id})
+                if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
+                    consume()
+                elif db.objects.has(id):open("item",{"id":id})
             elif drag_total<5. and mode=="build":
                 if builder.only_place:close_all()
                 else:builder.reset()
@@ -954,11 +956,10 @@ func _finish_delivery(revision:int,action:Callable):
     action.call()
 
 func _opens_view(id:String)->bool:
-    # Hosted agents are app shortcuts. A worker coming to ask for input can
+    # Working agents are shortcuts. A worker coming to ask for input can
     # move out of a walking route before the player reaches its old position.
     if id.begins_with("@"):
-        var worker=modules.crew.by_visitor.get(id.substr(1))
-        return worker!=null and not worker.token.is_empty()
+        return modules.crew.by_visitor.has(id.substr(1))
     if not db.objects.has(id):return false
     # Inserting a drive, framing a photo and pinning a document require hands.
     if db.hand and db.accepts(id,db.objects[db.hand]):return false

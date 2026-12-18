@@ -4,6 +4,7 @@ extends Button
 const U = preload("res://ui/paint.gd")
 const Work = preload("res://core/worker_activity.gd")
 const COLORS := [Color("126f67"),Color("6946a3"),Color("a64436"),Color("285f9e")]
+signal context_requested(visitor: String, at: Vector2)
 var _title: Label
 var _action: Label
 var _badge: TextureRect
@@ -64,6 +65,10 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
     _tip.position = Vector2(size.x/2.-6.5,size.y-9.5)
     mouse_entered.connect(_highlight.bind(true))
     mouse_exited.connect(_highlight.bind(false))
+    gui_input.connect(func(event: InputEvent):
+        if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
+            accept_event()
+            context_requested.emit(visitor,event.global_position))
     button_down.connect(func():_armed=_job)
     pressed.connect(func():
         if _armed==_job and visible: talk.call(visitor)
@@ -77,8 +82,9 @@ func _highlight(on: bool) -> void:
 
 func refresh(work, title: String, highlight: bool) -> void:
     var action: String = work.action
-    var attention: bool = work.live=="question" or work.prompt
-    var key := [title,action,attention,highlight,work.prompt,not work.confirmation.is_empty(),work.seeking,not work.browser_token.is_empty()]
+    var attention: bool = not work.aside and (work.live=="question" or work.prompt)
+    var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
+    var key := [title,action,attention,highlight,work.prompt,not work.confirmation.is_empty(),work.seeking,not work.browser_token.is_empty(),minutes,work._reached,work.live]
     _job = work.job
     if _last == key: return
     _last = key
@@ -86,13 +92,16 @@ func refresh(work, title: String, highlight: bool) -> void:
     _action.text = "Question for you" if work.prompt else Work.label(action)
     if action=="web" and work.browser_token: _action.text = "Browsing"
     if work.confirmation and work.seeking: _action.text = "Review request"
+    if work.aside:
+        _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
+        if not minutes and work.live=="done": _action.text = "Reply ready"
     _talk_key.visible = highlight
     _badge.visible = not highlight
     var accent: Color = Color("784819") if attention else COLORS[work.tint]
     _title.add_theme_color_override("font_color",accent)
-    _badge.texture = U.Ink.line("help" if attention else Work.glyph(action),accent)
+    _badge.texture = U.Ink.line(("moon" if minutes else "pin") if work.aside else ("help" if attention else Work.glyph(action)),accent)
     accessibility_name = "Talk to "+title+"   ·   "+Work.label(work.live)
-    tooltip_text = accessibility_name
+    tooltip_text = accessibility_name+"\nRight-click for options"
     var base: Color = U.SUN if attention else U.WHITE
     for s: String in ["normal","hover","pressed"]:
         var color := base if s=="normal" else base.lerp(U.MINT,.72)
