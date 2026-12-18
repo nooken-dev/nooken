@@ -38,8 +38,48 @@ func _count() -> void:
     actions += 1
 
 
+func _orbit_over(at: Vector2) -> void:
+    # Return to the starting pixel to catch menus opened on release.
+    for down in [true, false]:
+        var button := InputEventMouseButton.new()
+        button.position = at
+        button.button_index = MOUSE_BUTTON_RIGHT
+        button.pressed = down
+        root.push_input(button, true)
+        if not down: break
+        for delta in [Vector2(18,0), Vector2(-18,0)]:
+            var motion := InputEventMouseMotion.new()
+            motion.position = at + Vector2(maxf(0., delta.x), 0.)
+            motion.relative = delta
+            motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+            root.push_input(motion, true)
+    await process_frame
+    check(not game.mode and not game.moving_view, "Orbiting back over a prop leaves its menu closed")
+
+
+func _side_view() -> void:
+    var side = game.modules.island_view
+    side.surface = "editor"
+    side._build(game.ui.play)
+    side.panel.offset_right = 500.
+    stage.work_view.yaw = 0.
+    stage.snap_view()
+    await create_timer(.2).timeout
+    var point: Vector2 = side.camera.unproject_position(stage.boxes.paradise.center) * side.picture.size / Vector2(side.view.size)
+    check(side._pick(point) == "paradise", "The same plant is visible in the smaller island view")
+    point += side.picture.global_position
+    await hit(point)
+    check(not game.mode and not path.active, "Left-click in the side view leaves a decoration alone")
+    await _orbit_over(point)
+    await hit(point, MOUSE_BUTTON_RIGHT)
+    check(game.mode == "item" and game.args.get("id") == "paradise", "Right-click in the side view opens the plant’s actions")
+    game.close_all()
+
+
 func exercise():
     await boot()
+    # Leave room for the two stones in the pickup checks below.
+    prepare_pockets([], 8)
     game.force_input = true
     stage = game.stage
     path = stage.footpath
@@ -57,6 +97,8 @@ func exercise():
         db.create("wall", "west", Vector2(-7,0), PI*.5, 0, land),
         db.create("fence", "east", Vector2(-5,0), PI*.5, 0, land),
         db.create("case", "case_a", Vector2(6,-2), 0., 0, land),
+        db.create("floor_plant", "paradise", Vector2(9,3), 0., 0, land),
+        db.create("plant", "palm", Vector2(11,3), 0., 0, land),
         db.create("house", "turn_home", Vector2(-9,-8), -.75, 0, land),
     ]
     var problem: String = db.change({"islands":{land:{"name":"River stones", "style":"alpine"}}, "put":put})
@@ -64,9 +106,32 @@ func exercise():
     if problem:
         await done()
         return
+    _view(Vector2(9,4.1))
+    await create_timer(.3).timeout
+    for id in ["paradise", "palm"]:
+        var at: Vector2 = stage.camera.unproject_position(stage.boxes[id].center)
+        check(stage.pick(at) == id, "Pick the " + db.title(id))
+        await hit(at)
+        check(not game.mode and not path.active and not game.carry.source,
+            "Left-click leaves " + db.title(id) + " alone without a menu or a pending walk")
+        if game.mode: game.close_all()
+        path.cancel()
+        await hit(at, MOUSE_BUTTON_RIGHT)
+        check(game.mode == "item" and game.args.get("id") == id and not path.active,
+            "Right-click opens the actions for " + db.title(id))
+        game.close_all()
+    game.mouse_id = "paradise"
+    await keyboard(KEY_F)
+    check(game.mode == "item" and game.args.get("id") == "paradise", "Inspect shortcut still opens the actions")
+    game.close_all()
+    await _orbit_over(stage.camera.unproject_position(stage.boxes.paradise.center))
+    await _side_view()
     _view(Vector2(0,4.2))
     await create_timer(.3).timeout
     var before: int = db.revision
+    await hit(stage.camera.unproject_position(stage.boxes.stone.center))
+    check(not path.active and not game.mode, "Clicking a distant decoration never queues a delayed menu")
+    path.cancel()
     await _choose("stone", "Hold")
     check(path.approaching() and not game.mode and not db.hand and db.revision == before,
         "Hold starts a run and leaves the distant rock in place")

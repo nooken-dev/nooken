@@ -102,7 +102,7 @@ func _click(at:Vector2):
     if not close:return
     if is_instance_valid(tile):
         if tile.is_visible_in_tree() and tile.get_global_rect().has_point(at):tile.pressed.emit()
-    elif stage.pick(at)==id:app.use_world(id)
+    elif stage.pick(at)==id:app.click_world(id)
 
 func _begin():
     if not _current():cancel();return

@@ -25,7 +25,7 @@ var seat_button:Button
 var mirror:Button
 var help:Label
 var drag_at:=Vector2.INF
-var panning:=false
+var drag_button:=MOUSE_BUTTON_NONE
 var resizing:=false
 var hovering:=false
 
@@ -63,7 +63,7 @@ func _clear():
     set_process(false)
     resizing=false
     drag_at=Vector2.INF
-    panning=false
+    drag_button=MOUSE_BUTTON_NONE
     hovering=false
     if is_instance_valid(panel):
         # Stop rendering immediately, even if the UI is still waiting to be freed.
@@ -264,7 +264,6 @@ func _process(_dt):
     if not showing:return
     camera.global_transform=stage.camera.global_transform
     if surface=="t3":mirror.visible=not active_desk.is_empty() and room.joined and room.live_texture!=null
-    if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):panning=false
     var live:bool=app.modules.screens.mirroring()
     var label="Stop" if live else "Mirror"
     if mirror.text!=label:
@@ -286,19 +285,26 @@ func _input_view(event:InputEvent):
     if not showing:return
     var profile:Dictionary=stage.work_view
     if event is InputEventMouseButton:
-        if event.button_index==MOUSE_BUTTON_RIGHT:panning=event.pressed
-        if event.button_index==MOUSE_BUTTON_LEFT:
-            if event.pressed:drag_at=event.position
-            elif drag_at.distance_to(event.position)<6.:
-                drag_at=Vector2.INF
-                var id=_pick(event.position)
-                if id:app.use_world(id)
+        if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+            if event.pressed:
+                drag_at=event.position
+                drag_button=event.button_index
+            elif drag_button==event.button_index:
+                drag_button=MOUSE_BUTTON_NONE
+                if drag_at.distance_to(event.position)>=app.ORBIT_SLOP:return
+                var id:=_pick(event.position)
+                if event.button_index==MOUSE_BUTTON_RIGHT:
+                    if db.objects.has(id):app.open("item",{"id":id})
+                elif id:app.click_world(id)
         elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
             profile.distance=clampf(profile.distance*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else .89),3.15,18.)
         elif event.pressed and event.button_index==MOUSE_BUTTON_MIDDLE:_reset()
-    elif event is InputEventMouseMotion and panning:
-        profile.yaw-=event.relative.x*.011
-        profile.pitch=clampf(profile.pitch+event.relative.y*.19,8.,61.)
+    elif event is InputEventMouseMotion and drag_button!=MOUSE_BUTTON_NONE:
+        # Crossing the threshold consumes the click even if the drag returns.
+        if drag_at.distance_to(event.position)>=app.ORBIT_SLOP:drag_at=Vector2.INF
+        if drag_button==MOUSE_BUTTON_RIGHT and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+            profile.yaw-=event.relative.x*.011
+            profile.pitch=clampf(profile.pitch+event.relative.y*.19,8.,61.)
 
 func _width_limit()->float:
     if surface!="t3" or not is_instance_valid(room.dock):return MAXIMUM
