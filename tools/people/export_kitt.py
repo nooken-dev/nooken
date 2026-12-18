@@ -1,4 +1,4 @@
-"""Validate the island control rig and fit the layered courier with -- export."""
+"""Validate the island control rig and fit the studio courier with -- export."""
 
 from math import isfinite
 from pathlib import Path
