@@ -1,10 +1,18 @@
 // Entry point for one managed Electron main process. Only the pinned T3 build
 // knows which guest is controlled by an agent, a viewer or a recording.
 const { createHash } = require('node:crypto')
-const { realpathSync } = require('node:fs')
+const {
+  existsSync,
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} = require('node:fs')
 const { registerHooks } = require('node:module')
 const { createConnection } = require('node:net')
-const { join } = require('node:path')
+const { dirname, join } = require('node:path')
 const { pathToFileURL } = require('node:url')
 
 const digest = 'd2ecc8c7edd6ebb4a052667c0d0ecd9083e3bcd9483f3e0b00ffeaad3a3fd8fe'
@@ -217,6 +225,106 @@ function observe(tabs, agentTurns, agentLedPage, isShown, syncPainting, path = s
   })
 }
 
+// Runs only in T3's packaged main renderer. Use its own local environment
+// and router, including for children and threads outside the visible sidebar.
+// A successful route alone can be an unloaded or missing conversation.
+async function chat(target, environmentId) {
+  if (location.protocol !== 't3code:' || location.host !== 'app') return null
+  const router = window.__TSR_ROUTER__
+  if (!router || router.state.status !== 'idle') return null
+  environmentId ||= await window.desktopBridge?.getHostEnvironmentId()
+  const route = router.state.matches.at(-1)
+  if (!environmentId || !route || route.routeId === '/welcome') return null
+  const local =
+    route.routeId === '/_chat/$environmentId/$threadId' &&
+    route.params.environmentId === environmentId &&
+    route.status === 'success'
+  if (target && (!local || route.params.threadId !== target)) {
+    await router.navigate({ to: '/$environmentId/$threadId', params: { environmentId, threadId: target } })
+    return [environmentId, '']
+  }
+  // Side chats have their own canvas. Only the primary routed column has a
+  // direct header. A maximized terminal or preview can hide that column.
+  const canvas =
+    local &&
+    document.querySelector(
+      'main [data-chat-column-maximized-away="false"]:has(> [data-chat-header]) [data-chat-canvas]'
+    )
+  const visible =
+    canvas &&
+    !canvas.closest('[data-side-chat-pane]') &&
+    document.visibilityState === 'visible' &&
+    canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+  return [environmentId, visible ? route.params.threadId : '']
+}
+
+function selection(contents, directory = dirname(socketPath)) {
+  const request = join(directory, 'select')
+  const taken = join(directory, 'select.in')
+  const selected = join(directory, 'selected')
+  const stage = join(directory, 'selected.tmp')
+  const valid = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id)
+  let busy = false
+  let generation = 0
+  let pending = ''
+  let expires = 0
+  let environment = ''
+  let last
+  let heartbeat = 0
+  const publish = (id = '') => {
+    if (id === last && (!id || performance.now() < heartbeat)) return
+    try {
+      writeFileSync(stage, id, { flag: 'wx', mode: 0o600 })
+      renameSync(stage, selected)
+      last = id
+      heartbeat = performance.now() + 900
+    } catch {
+      // The game can remove this launch directory before Electron exits.
+    }
+  }
+  const invalidate = () => {
+    generation++
+    publish()
+  }
+  contents.on('did-navigate-in-page', invalidate)
+  contents.on('did-start-loading', invalidate)
+  contents.on('render-process-gone', invalidate)
+  const timer = setInterval(async () => {
+    if (busy) return
+    busy = true
+    try {
+      if (existsSync(request)) {
+        invalidate()
+        renameSync(request, taken)
+        const info = lstatSync(taken)
+        const id = info.isFile() && info.size <= 128 ? readFileSync(taken, 'utf8') : ''
+        unlinkSync(taken)
+        pending = valid(id) ? id : ''
+        expires = info.mtimeMs + 8000
+      }
+      if (Date.now() > expires) pending = ''
+      if (contents.isLoadingMainFrame() || !contents.getURL().startsWith('t3code://app/')) return publish()
+      const version = generation
+      const args = [pending, environment].map((value) => JSON.stringify(value)).join(',')
+      const result = await contents.executeJavaScript(`(${chat})(${args})`)
+      if (!result || !valid(result[0])) return publish()
+      environment = result[0]
+      pending = ''
+      if (version !== generation || existsSync(request)) return publish()
+      publish(valid(result[1]) ? result[1] : '')
+    } catch {
+      publish()
+    } finally {
+      busy = false
+    }
+  }, 150)
+  timer.unref()
+  contents.once('destroyed', () => {
+    clearInterval(timer)
+    invalidate()
+  })
+}
+
 function start() {
   delete process.env.PUFFIN_T3_PREVIEW_SOCKET
   const resources = realpathSync(join(process.resourcesPath, 'original'))
@@ -233,16 +341,20 @@ function start() {
       hook.deregister()
       if (createHash('sha256').update(result.source).digest('hex') !== digest) return result
       const anchor = 'return DesktopBrowserHost.of({'
+      const mainWindow = 'yield* previewManager.setMainWindow(window);'
       const signal = 'const { threadId, tabId, phase, x, y } = command.value;'
       const host = 'tabs, agentTurns, agentLedPage, isShown, syncPainting'
-      const call = `const puffin = require(${JSON.stringify(__filename)}); puffin.observe(${host});`
+      const helper = `require(${JSON.stringify(__filename)})`
+      const call = `const puffin = ${helper}; puffin.observe(${host});`
       const relay = 'if (agentTurns.has(threadId)) puffin.pointer(tab, phase, x, y);'
-      const source = result.source.replace(signal, () => signal + relay)
+      const source = result.source
+        .replace(mainWindow, () => `${mainWindow}${helper}.selection(window.webContents);`)
+        .replace(signal, () => signal + relay)
       return { ...result, source: source.replace(anchor, () => call + anchor) }
     },
   })
   require(archive)
 }
 
-module.exports = { current, frame, observe, pointer }
+module.exports = { current, frame, observe, pointer, selection }
 if (process.type === 'browser') start()

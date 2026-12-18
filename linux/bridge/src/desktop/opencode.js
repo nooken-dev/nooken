@@ -1,13 +1,13 @@
-// OpenCode 2.5.1 server plugin. This file is loaded from a private runtime
-// directory by one --standalone terminal. Only the event kind, opaque IDs and
-// allowlisted tool names are used. No message, tool arguments or answers leave.
-import { constants, openSync, closeSync, fstatSync, writeSync } from "node:fs"
+// OpenCode 2.5.1 TUI plugin, private to one --standalone terminal. Only
+// launch-local numbers and allowlisted markers cross the FIFO boundary.
+import { constants, openSync, closeSync, fstatSync, readSync, writeSync } from "node:fs"
 
 const types = [
   "session.execution.started", "session.execution.succeeded",
   "session.execution.interrupted", "session.execution.failed",
   "session.step.started", "session.tool.input.started", "session.text.started",
-  "session.shell.started", "session.shell.ended", "session.deleted",
+  "session.shell.started", "session.shell.ended", "session.created",
+  "session.archived", "session.unarchived", "session.deleted",
   "form.created", "form.replied", "form.cancelled",
   "permission.asked", "permission.replied"
 ]
@@ -22,101 +22,193 @@ const tools = new Map([
 export default {
   id: "puffin-bay",
   setup(ctx) {
-    // A stopped game or a closed client must not block startup or a turn.
-    let fd
+    let events, select, timer
     const controller = new AbortController()
     function close() {
       controller.abort()
-      if (fd !== undefined) {
-        try { closeSync(fd) } catch {}
-        fd = undefined
-      }
+      clearInterval(timer)
+      if (events !== undefined) try { closeSync(events) } catch {}
+      if (select !== undefined) try { closeSync(select) } catch {}
+      events = select = undefined
     }
     try {
-      fd = openSync(new URL("../events", import.meta.url),
-        constants.O_WRONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
-      if (!fstatSync(fd).isFIFO()) return close()
+      const flags = constants.O_NOFOLLOW | constants.O_NONBLOCK
+      events = openSync(new URL("../events", import.meta.url), flags | constants.O_WRONLY)
+      select = openSync(new URL("../select", import.meta.url), flags | constants.O_RDONLY)
+      if (!fstatSync(events).isFIFO() || !fstatSync(select).isFIFO()) return close()
     } catch {
       return close()
     }
 
-    // Each client can have several sessions or subagents. A background
-    // completion cannot clear an unanswered form in another session.
-    const runs = new Map()
-    const waiting = new Map()
-    let last
+    // TUI memory survives plugin reconciliation but is never saved to disk.
+    // Never recycle an index, even after its tab closes or moves.
+    const [{ sessions }] = ctx.storage.memory("workers", { initial: { sessions: new Map() } })
+    function worker(session, parent) {
+      let entry = sessions.get(session)
+      if (!entry) {
+        entry = { id: sessions.size + 1, parent: 0, tab: 0, waiting: new Set() }
+        sessions.set(session, entry)
+      }
+      if (parent && parent !== session) entry.parent = worker(parent).id
+      return entry
+    }
+
+    // Writes are atomic and nonblocking. If the game falls behind, retry
+    // only the latest state per worker, including any pending question.
+    const pending = new Map()
+    function send(key, line) {
+      try {
+        writeSync(events, line)
+        pending.delete(key)
+      } catch (error) {
+        if (error.code !== "EAGAIN") return close()
+        pending.set(key, line)
+      }
+    }
+    function publish(entry) {
+      const marker = entry.waiting.size ? "?" : entry.state
+      if (!marker) return
+      const line = `${marker} ${entry.id} ${entry.parent} ${entry.tab}\n`
+      if (entry.last === line) return
+      send(entry.id, line)
+      entry.last = line
+    }
+
     function update({type, data}) {
+      if (!data) return
       const session = type === "form.created" ? data.form.sessionID : data.sessionID
       if (!session) return
-      let state
-      let finished
+      if (type === "session.created") {
+        worker(session, data.parentID)
+        return
+      }
+      const entry = worker(session, ctx.data.session.get(session)?.parentID)
+      if (type === "session.unarchived") {
+        entry.archived = false
+        entry.state = undefined
+        return
+      }
+      if (entry.archived) return
       switch (type) {
         case "session.execution.started":
         case "session.step.started":
-          state = "T"
+          entry.state = "T"
           break
         case "session.shell.started":
-          state = "C"
+          entry.state = "C"
           break
         case "session.tool.input.started":
-          state = tools.get(data.name) ?? "U"
+          entry.state = tools.get(data.name) ?? "U"
           break
         case "session.text.started":
-          state = "A"
+          entry.state = "A"
           break
         case "form.created":
-          waiting.set(data.form.id, session)
+          entry.waiting.add(data.form.id)
           break
         case "permission.asked":
-          waiting.set(data.id, session)
+          entry.waiting.add(data.id)
           break
         case "form.replied":
         case "form.cancelled":
         case "permission.replied":
-          if (!waiting.delete(data.requestID ?? data.id)) return
-          state = "T"
+          if (!entry.waiting.delete(data.requestID ?? data.id)) return
+          entry.state = "T"
           break
         case "session.execution.succeeded":
         case "session.shell.ended":
-          finished = "D"
-          break
         case "session.execution.failed":
-          finished = "F"
-          break
         case "session.execution.interrupted":
+          if (!entry.last) return
+          entry.waiting.clear()
+          entry.state = type === "session.execution.failed" ? "F"
+            : type === "session.execution.interrupted" ? "I" : "D"
+          break
+        case "session.archived":
         case "session.deleted":
-          finished = "I"
+          entry.archived = true
+          if (!entry.last) return
+          entry.waiting.clear()
+          entry.state = "I"
           break
         default:
           return
       }
-      if (finished) {
-        let known = runs.delete(session)
-        for (const [id, owner] of waiting) {
-          if (owner === session) {
-            waiting.delete(id)
-            known = true
+      publish(entry)
+    }
+
+    // Read only fixed-size local worker numbers. Navigation is the sole
+    // action. No terminal input, prompts, answers or permission decisions.
+    const requests = Buffer.alloc(64)
+    function navigate() {
+      let count
+      try {
+        count = readSync(select, requests, 0, requests.length, null)
+      } catch (error) {
+        if (error.code !== "EAGAIN") close()
+        return
+      }
+      if (count < 4 || count % 4) return
+      const requested = requests.readUInt32LE(count - 4)
+      for (const [sessionID, entry] of sessions) {
+        if (entry.id === requested && entry.last && !entry.archived && entry.state !== "I") {
+          if (ctx.ui.router.current().sessionID !== sessionID) {
+            ctx.ui.router.navigate({type: "session", sessionID})
           }
+          return
         }
-        if (!known) return
       }
-      if (state) {
-        runs.delete(session)
-        runs.set(session, state)
+    }
+
+    let selected
+    let visible = new Set()
+    function refresh() {
+      for (const [key, line] of pending) send(key, line)
+      navigate()
+      // Only inspect this TUI's actual tabs. Listing session history here
+      // would resurrect tasks from previous terminal launches.
+      const tabs = new Set()
+      for (const [index, {sessionID}] of ctx.ui.tabs.list().entries()) {
+        if (!sessionID || ctx.data.session.get(sessionID)?.time?.archived) continue
+        const entry = worker(sessionID)
+        if (entry.archived) continue
+        tabs.add(entry)
+        entry.tab = index + 1
+        entry.state ??= "H"
+        publish(entry)
       }
-      let next = finished
-      for (const active of runs.values()) next = active
-      if (waiting.size) next = "?"
-      if (!next || last === next) return
-      writeSync(fd, next)
-      last = next
+      for (const entry of visible) {
+        if (tabs.has(entry)) continue
+        entry.tab = 0
+        const unstarted = entry.state === "H"
+        if (unstarted) entry.state = "I"
+        publish(entry)
+        if (unstarted) entry.state = undefined
+      }
+      visible = tabs
+      // A child route leaves its root tab active. Only the actual route
+      // identifies the exact conversation being read.
+      const route = ctx.ui.router.current()
+      const current = route.type === "session" && sessions.get(route.sessionID)
+      const id = current && current.last && !current.archived ? current.id : 0
+      if (id === selected) return
+      selected = id
+      send(0, `@ ${id} 0 0\n`)
     }
 
     async function listen() {
-      for await (const event of ctx.event.subscribe({types, signal: controller.signal})) {
+      for await (const event of ctx.client.event.subscribe({types, signal: controller.signal})) {
         update(event)
       }
     }
+    // Replay current states if a configuration change reopened the FIFO.
+    for (const entry of sessions.values()) {
+      entry.last = undefined
+      publish(entry)
+    }
+    timer = setInterval(() => {
+      try { refresh() } catch { close() }
+    }, 100)
     void listen().then(close, close)
     return close
   }

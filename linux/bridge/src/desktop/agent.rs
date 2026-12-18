@@ -1,14 +1,13 @@
-//! One-way status feed for a single managed OpenCode terminal. An observer
-//! lives only as long as its compositor client, regardless of screen number.
-//! Neither side accepts text or has any authority to answer a question.
+//! Per-session status for one managed OpenCode terminal. The only request
+//! back to the TUI is a launch-local worker number to navigate to.
 use rustix::fs::{Access, AtFlags, CWD, Mode, OFlags, accessat, mkfifoat};
 use serde_json::{Value, json};
 use std::{
-    collections::VecDeque,
+    collections::{BTreeMap, VecDeque},
     ffi::OsStr,
     fs::{self, File},
-    io::{self, Read},
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    io::{self, Read, Write},
+    os::unix::fs::{DirBuilderExt, FileTypeExt, OpenOptionsExt},
     path::{Path, PathBuf},
     process::Command,
 };
@@ -67,18 +66,54 @@ impl Drop for Files {
     fn drop(&mut self) {
         // Only remove the known paths created by this launch.
         let _ = fs::remove_file(self.0.join("events"));
+        let _ = fs::remove_file(self.0.join("select"));
         let _ = fs::remove_file(self.0.join("plugin/server.js"));
+        let _ = fs::remove_file(self.0.join("plugin/tui.js"));
         let _ = fs::remove_dir(self.0.join("plugin"));
         let _ = fs::remove_dir(&self.0);
     }
 }
 
-pub(super) struct Activity {
-    _files: Files,
-    input: File,
+#[derive(Default)]
+struct History {
     serial: u64,
     recent: VecDeque<&'static str>,
 }
+
+impl History {
+    // A fast tool may start and finish between compositor snapshots.
+    fn push(&mut self, next: &'static str) -> bool {
+        if self.recent.back() == Some(&next) {
+            return false;
+        }
+        if self.recent.len() == 8 {
+            self.recent.pop_front();
+        }
+        self.recent.push_back(next);
+        self.serial += 1;
+        true
+    }
+}
+
+#[derive(Default)]
+struct Worker {
+    history: History,
+    parent: u32,
+    tab: u32,
+}
+
+pub(super) struct Activity {
+    files: Files,
+    input: File,
+    line: Vec<u8>,
+    workers: BTreeMap<u32, Worker>,
+    selected: u32,
+    active: Vec<(u32, &'static str)>,
+    aggregate: History,
+}
+
+const FIFO_FLAGS: i32 = (OFlags::NONBLOCK.bits() | OFlags::NOFOLLOW.bits()) as i32;
+const MAX_LINE: usize = 1 + 3 * (1 + 10); // marker and three space-separated u32s
 
 impl Activity {
     fn install(command: &mut Command, runtime: &Path) -> io::Result<Self> {
@@ -90,12 +125,18 @@ impl Activity {
         let files = Files(path);
         let plugin = files.0.join("plugin");
         fs::create_dir(&plugin)?;
-        fs::write(plugin.join("server.js"), include_bytes!("opencode.js"))?;
+        // OpenCode 2.5.1 discovers the TUI entry through its server plugin.
+        fs::write(
+            plugin.join("server.js"),
+            b"export default {id:'puffin-bay', setup(){}}\n",
+        )?;
+        fs::write(plugin.join("tui.js"), include_bytes!("opencode.js"))?;
         let fifo = files.0.join("events");
         mkfifoat(CWD, &fifo, Mode::RUSR | Mode::WUSR)?;
+        mkfifoat(CWD, files.0.join("select"), Mode::RUSR | Mode::WUSR)?;
         let input = fs::OpenOptions::new()
             .read(true)
-            .custom_flags((OFlags::NONBLOCK | OFlags::NOFOLLOW).bits() as i32)
+            .custom_flags(FIFO_FLAGS)
             .open(&fifo)?;
         // Commit arguments only after the observer has been created. The
         // standard shared server would mix events from different computers.
@@ -104,63 +145,148 @@ impl Activity {
             json!({"plugins":[plugin]}).to_string(),
         );
         Ok(Self {
-            _files: files,
+            files,
             input,
-            serial: 0,
-            recent: VecDeque::with_capacity(8),
+            line: Vec::new(),
+            workers: BTreeMap::new(),
+            selected: 0,
+            active: Vec::new(),
+            aggregate: History::default(),
         })
     }
 
-    // A fast tool may start and finish between compositor snapshots.
-    // Preserve only bounded category names so a missed poll can catch up.
-    fn push(&mut self, activity: &'static str) {
-        if self.recent.len() == 8 {
-            self.recent.pop_front();
+    pub(super) fn select_worker(&self, id: &str) -> bool {
+        let Ok(number) = id.parse::<u32>() else {
+            return false;
+        };
+        let Some(worker) = self.workers.get(&number) else {
+            return false;
+        };
+        if number.to_string() != id || worker.history.recent.back() == Some(&"idle") {
+            return false;
         }
-        self.recent.push_back(activity);
-        self.serial += 1;
+        // Opening for each click also tests that a live TUI is listening.
+        let Ok(mut fifo) = fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(FIFO_FLAGS)
+            .open(self.files.0.join("select"))
+        else {
+            return false;
+        };
+        fifo.metadata().is_ok_and(|m| m.file_type().is_fifo())
+            && fifo.write_all(&number.to_le_bytes()).is_ok()
+    }
+
+    fn record(&mut self) {
+        let Ok(line) = std::str::from_utf8(&self.line) else {
+            return;
+        };
+        let mut fields = line.split(' ');
+        let marker = fields.next().unwrap_or_default();
+        let mut number = || fields.next()?.parse::<u32>().ok();
+        let (Some(id), Some(parent), Some(tab)) = (number(), number(), number()) else {
+            return;
+        };
+        if fields.next().is_some() {
+            return;
+        }
+        if marker == "@" {
+            self.selected = id;
+            return;
+        }
+        if id == 0 || id == parent {
+            return;
+        }
+        let next = match marker {
+            "H" => "ready",
+            "T" => "think",
+            "?" => "question",
+            "S" => "search",
+            "R" => "read",
+            "E" => "edit",
+            "C" => "command",
+            "W" => "web",
+            "U" => "tool",
+            "A" => "reply",
+            "D" => "done",
+            "F" => "failed",
+            "I" => "idle",
+            _ => return,
+        };
+        let worker = self.workers.entry(id).or_default();
+        worker.parent = parent;
+        worker.tab = tab;
+        if !worker.history.push(next) {
+            return; // Tab reordering does not represent a new action.
+        }
+
+        // Preserve the single-window view. A sibling finishing cannot
+        // obscure an outstanding question or the next most recent run.
+        self.active.retain(|&(old, _)| old != id);
+        if !matches!(next, "ready" | "done" | "failed" | "idle") {
+            self.active.push((id, next));
+        }
+        let aggregate = if self.active.iter().any(|&(_, state)| state == "question") {
+            "question"
+        } else {
+            self.active.last().map_or(next, |&(_, state)| state)
+        };
+        self.aggregate.push(aggregate);
     }
 
     pub(super) fn poll(&mut self) {
         // At most one bounded read per Wayland pump. The reader stays open
         // even if OpenCode reloads the plugin during a configuration change.
-        let mut markers = [0u8; 128];
-        let Ok(count) = self.input.read(&mut markers) else {
+        let mut buffer = [0u8; 4096];
+        let Ok(count) = self.input.read(&mut buffer) else {
             return;
         };
-        if count == 0
-            && !matches!(
-                self.recent.back().copied(),
-                None | Some("done" | "failed" | "idle")
-            )
-        {
+        if count == 0 {
             // Xfce --hold keeps the window open after a CLI exit or crash.
-            self.push("idle");
+            self.line.clear();
+            self.selected = 0;
+            self.active.clear();
+            for worker in self.workers.values_mut() {
+                if !matches!(
+                    worker.history.recent.back().copied(),
+                    Some("done" | "failed" | "idle")
+                ) {
+                    worker.history.push("idle");
+                    self.aggregate.push("idle");
+                }
+            }
         }
-        for marker in &markers[..count] {
-            let next = match marker {
-                b'T' => "think",
-                b'?' => "question",
-                b'S' => "search",
-                b'R' => "read",
-                b'E' => "edit",
-                b'C' => "command",
-                b'W' => "web",
-                b'U' => "tool",
-                b'A' => "reply",
-                b'D' => "done",
-                b'F' => "failed",
-                b'I' => "idle",
-                _ => continue,
-            };
-            self.push(next);
+        // Each atomic write contains one marker and three u32 values.
+        // Bound partial lines and resynchronize on the next newline.
+        for &byte in &buffer[..count] {
+            if byte == b'\n' {
+                if self.line.len() <= MAX_LINE {
+                    self.record();
+                }
+                self.line.clear();
+            } else if self.line.len() <= MAX_LINE {
+                self.line.push(byte);
+            }
         }
     }
 
     pub(super) fn summary(&self) -> Option<Value> {
-        self.recent
-            .back()
-            .map(|activity| json!({"activity":activity,"serial":self.serial,"recent":self.recent}))
+        let activity = self.aggregate.recent.back()?;
+        let mut workers = Vec::with_capacity(self.workers.len());
+        for (&id, worker) in &self.workers {
+            let parent = if worker.parent == 0 {
+                String::new()
+            } else {
+                worker.parent.to_string()
+            };
+            workers.push(json!({
+                "id": id.to_string(), "parent": parent, "tab": worker.tab,
+                "selected": self.selected == id, "activity": worker.history.recent.back(),
+                "serial": worker.history.serial, "recent": worker.history.recent
+            }));
+        }
+        Some(json!({"activity":activity,"serial":self.aggregate.serial,
+            "recent":self.aggregate.recent,"workers":workers}))
     }
 }
 

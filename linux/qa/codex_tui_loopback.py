@@ -21,7 +21,15 @@ class Model(BaseHTTPRequestHandler):
         if self.path != "/v1/responses" or not 0 < size <= 2_000_000:
             self.send_error(400)
             return
+        item = {"type": "message", "id": "result", "role": "assistant",
+                "content": [{"type": "output_text", "text": "Finished."}]}
         if json.loads(self.rfile.read(size)).get("tools"):
+            # The pinned TUI advertises this namespace to the test provider.
+            # Keep both turns alive while the terminal is detached.
+            if not self.server.received:
+                item = {"type": "function_call", "namespace": "multi_agent_v1",
+                        "name": "spawn_agent", "id": "fc_42", "call_id": "call_42",
+                        "arguments": json.dumps({"message": "abc"})}
             self.server.received = True
             time.sleep(1)
         self.send_response(200)
@@ -29,9 +37,7 @@ class Model(BaseHTTPRequestHandler):
         self.end_headers()
         for event in (
             {"type": "response.created", "response": {"id": "fixture"}},
-            {"type": "response.output_item.done",
-             "item": {"type": "message", "id": "result", "role": "assistant",
-                      "content": [{"type": "output_text", "text": "Finished."}]}},
+            {"type": "response.output_item.done", "item": item},
             {"type": "response.completed", "response": {
                 "id": "fixture", "status": "completed", "output": []}},
         ):

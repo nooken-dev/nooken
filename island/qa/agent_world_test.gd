@@ -75,6 +75,7 @@ func exercise():
     await questions()
     await travel()
     await cleanup()
+    await delegated()
     await done()
 
 func labels_clear() -> bool:
@@ -338,3 +339,69 @@ func cleanup():
     game.close_all()
     await advance(1.9)
     check(not crew.workers and stage.visitors.size()==2,"No extra visitors remain after the last job")
+
+func helpers_for(project: String) -> Dictionary:
+    var helpers := {}
+    for runner in crew.by_visitor.values():
+        if runner.project==project and not runner.token and runner.session:
+            helpers[runner.session] = runner
+    return helpers
+
+func delegated():
+    await launch("studio","Check both ferry routes.")
+    var slot: int = streams.launches.size()
+    streams.reply(slot,{"activity":"plan","state":"Working"})
+    streams.reply(slot,{"subagents":{"1":{"activity":"read","file":"jetty.txt","count":1},"2":{"activity":"command"}}})
+    flush()
+    await advance(.85)
+    var children := helpers_for("studio")
+    check(children.has("1") and children.has("2") and crew.by_visitor.size()==3,"Pip and two subagents appear for one turn")
+    if not children.has("1") or not children.has("2"):
+        streams.reply(slot,{"error":"Task cancelled."},"failed")
+        flush()
+        return
+    var pip = crew.by_visitor[crew.for_corner("studio")]
+    var reader = children["1"]
+    var runner = children["2"]
+    check(reader.chat==pip.chat and reader.job==pip.job and runner.chat==pip.chat and runner.job==pip.job,
+        "Each helper belongs to the exact parent conversation")
+    # The reader searches on the walk to the file and rummages on arrival.
+    check(reader.action=="read" and stage.visitors[reader.name].actor.assignment in ["search","rummage","read"]
+        and stage.visitors[runner.name].actor.assignment=="command" and stage.visitors[pip.name].actor.assignment=="plan",
+        "Three independent assignments run at once")
+    check(reader.filename=="jetty.txt" and not runner.filename and not "jetty.txt" in JSON.stringify(db.tasks)
+        and jobs.turns.studio.steps.back().action=="plan","Child props stay out of parent activity and saved tasks")
+    await photo("subagents")
+
+    await launch("paper","Review the lighthouse.")
+    var peer: int = streams.launches.size()
+    streams.reply(peer,{"subagents":{"1":{"activity":"search"}}})
+    streams.reply(slot,ask("routes"))
+    streams.reply(slot,{"subagents":{"1":{"activity":"done"},"2":{"activity":"edit"}}})
+    flush()
+    await advance(.65)
+    var paper := helpers_for("paper")
+    check(paper.has("1") and paper["1"]!=reader and paper["1"].live=="search" and reader.live=="done" and runner.live=="edit",
+        "Matching subagent numbers from different jobs stay independent")
+    check(jobs.question_count()==1 and pip.live=="question" and not reader.seeking and not runner.seeking,
+        "Only the parent asks for input while one child finishes and another keeps working")
+    db.native = streams
+    jobs.stop_turn("paper",jobs.turn_id("paper"))
+    db.native = streams.real
+    streams.reply(peer,{"subagents":{"1":{"activity":"read"}}})
+    streams.reply(slot,{"subagents":{"1":{"activity":"search"},"2":{"activity":"failed"}}})
+    flush()
+    check(not jobs.turns.paper.has("subagents") and reader.live=="search" and runner.live=="failed",
+        "Stopping ignores late child progress and a follow-up reuses the original helper")
+    streams.reply(peer,{"error":"Task cancelled."},"failed")
+    streams.reply(slot,{"response":"Both routes checked."},"done")
+    flush()
+    await advance(1.9)
+    check(not helpers_for("paper") and helpers_for("studio").size()==2,"Only the unread conversation retains its helpers")
+    game.use("@"+reader.name)
+    await advance(.24)
+    check(game.mode=="codex" and db.active=="studio" and db.project().chat==pip.chat and not jobs.has_update("studio",pip.chat),
+        "Talking to a helper opens and reviews its parent chat")
+    game.close_all()
+    await advance(1.9)
+    check(not crew.workers and stage.visitors.size()==2,"Review releases the entire group")

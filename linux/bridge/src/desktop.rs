@@ -593,11 +593,13 @@ impl Client {
         } else if private_browser {
             files::disable_host_portal(&mut command);
         }
-        *client.app().child.borrow_mut() = Some(
-            command
-                .spawn()
-                .map_err(|e| format!("Cannot start {exe}: {e}"))?,
-        );
+        let child = command
+            .spawn()
+            .map_err(|e| format!("Cannot start {exe}: {e}"))?;
+        if let Some(events) = client.codex.as_mut() {
+            events.started(child.id());
+        }
+        *client.app().child.borrow_mut() = Some(child);
         if kind == "t3" {
             client.t3 = t3_events::Events::start(&command, &home);
             #[cfg(feature = "godot")]
@@ -681,7 +683,6 @@ impl Client {
             // Disconnect now, even if a tray process is still waiting for events.
             self.closed = true;
             self.report_close = true;
-            self.observer = None;
             self.disconnect();
             if !self.mapped && !gone {
                 self.error = Some(format!("{} did not open a Wayland window.", self.exe));
@@ -762,6 +763,16 @@ impl Client {
                 .or_else(|| self.t3.as_ref().and_then(t3_events::Events::summary))
         {
             info["agent_activity"] = summary;
+            #[cfg(feature = "godot")]
+            if let (Some(events), Some(preview)) = (&self.t3, &self.preview)
+                && let Some(thread) = preview.selected()
+                && let Some(id) = events.worker_for_thread(&thread)
+                && let Some(workers) = info["agent_activity"]["workers"].as_array_mut()
+            {
+                for worker in workers {
+                    worker["selected"] = json!(worker["id"] == id);
+                }
+            }
         }
         if let Some(reason) = &self.error {
             info["error"] = json!(reason);
@@ -863,6 +874,8 @@ impl Client {
     }
 
     fn disconnect(&mut self) {
+        self.observer = None;
+        self.codex = None;
         self.t3 = None;
         #[cfg(feature = "godot")]
         {
@@ -985,6 +998,24 @@ impl Desktop {
         argument: &str,
     ) -> Result<Value, String> {
         match action {
+            #[cfg(feature = "godot")]
+            "agent_select" if slot == -1 => {
+                let (token, id): (String, String) =
+                    serde_json::from_str(argument).map_err(|_| GONE)?;
+                let c = self.clients.get(&token).filter(|c| !c.closed).ok_or(GONE)?;
+                let selected = if let Some(observer) = &c.observer {
+                    observer.select_worker(&id)
+                } else if let Some(codex) = &c.codex {
+                    codex.select_worker(&id)
+                } else if let (Some(events), Some(preview)) = (&c.t3, &c.preview) {
+                    events
+                        .thread_for_worker(&id)
+                        .is_some_and(|thread| preview.select(&thread))
+                } else {
+                    false
+                };
+                return Ok(json!({"requested": selected}));
+            }
             #[cfg(feature = "godot")]
             "audio" if slot == -1 && argument.is_empty() => return Ok(self.audio_sources()),
             #[cfg(feature = "godot")]

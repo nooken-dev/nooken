@@ -1,9 +1,12 @@
 #!/usr/bin/python3
-"""Local OpenCode 2.5.1 model fixture for the Rust Wayland integration test.
+"""Local OpenCode 2.5.1 fixture for Rust Wayland and Godot integration tests.
 
 The parent puts us in fresh user, PID and network namespaces, an empty
 environment and an empty temporary folder. The sole network device is lo.
 OpenCode and the game share no desktop profile, API account or shell startup.
+
+Use --island for the native tool loop or --island-tabs for two concurrent
+tabs and a subagent in a single managed terminal.
 """
 
 import json
@@ -32,18 +35,37 @@ class Model(BaseHTTPRequestHandler):
         results = [str(m["content"]) for m in request["messages"] if m["role"] == "tool"]
         step = len(results)
         # Title generation uses the same endpoint with no tools.
-        calls = [
-            ("glob", {"pattern": "*.txt"}),
-            ("read", {"path": str(Path.cwd() / "local.txt")}),
-            ("shell", {"command": "pwd"}),
-            ("edit", {"path": str(Path.cwd() / "local.txt"),
-                      "oldString": "Blue wave", "newString": "Green wave"}),
-            ("question", {"questions": [{
-                "question": "Which shade?", "header": "Shade",
-                "options": [{"label": "Blue", "description": "Sea"},
-                            {"label": "Green", "description": "Trees"}],
-            }]}),
-        ]
+        read = ("read", {"path": str(Path.cwd() / "local.txt")})
+        question = ("question", {"questions": [{
+            "question": "Which shade?", "header": "Shade",
+            "options": [{"label": "Blue", "description": "Sea"},
+                        {"label": "Green", "description": "Trees"}],
+        }]})
+        if tools and self.server.tabs:
+            text = next(m["content"] for m in request["messages"] if m["role"] == "user")
+            if text == "first":
+                calls = [("subagent", {"agent": "general", "description": "Read the fixture",
+                                       "prompt": "read local.txt"}), question]
+                if step == len(calls):
+                    self.server.completed = "Blue" in results[-1]
+            elif text == "second":
+                calls = []
+            elif text.endswith("read local.txt"):
+                # OpenCode prefixes the child prompt with its own instructions.
+                calls = [read]
+                if step == len(calls):
+                    self.server.child_read = "Blue wave" in results[0]
+            else:
+                self.send_error(400)
+                return
+        else:
+            calls = [
+                ("glob", {"pattern": "*.txt"}), read,
+                ("shell", {"command": "pwd"}),
+                ("edit", {"path": str(Path.cwd() / "local.txt"),
+                          "oldString": "Blue wave", "newString": "Green wave"}),
+                question,
+            ]
         if tools and step < len(calls):
             name, args = calls[step]
             if name not in tools:
@@ -55,7 +77,7 @@ class Model(BaseHTTPRequestHandler):
             }]}
             reason = "tool_calls"
         else:
-            if tools and step == len(calls):
+            if tools and not self.server.tabs and step == len(calls):
                 # Verify tool effects too. A status can precede a tool error.
                 expected = ["local.txt", "Blue wave", str(Path.cwd()), "local.txt", "Blue"]
                 self.server.completed = all(text in result for text, result in zip(expected, results))
@@ -75,8 +97,8 @@ class Model(BaseHTTPRequestHandler):
         self.wfile.write(b"data: [DONE]\n\n")
 
 
-def game_check():
-    """Repeat the tool loop in a running game with a fresh island and terminal."""
+def game_check(mode):
+    """Run the chosen scenario in a fresh island and terminal."""
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "puffin"
     runtime = cache / "island"
     if not (runtime / ".puffin-runtime").exists():
@@ -87,7 +109,7 @@ def game_check():
             "--mount-proc", "--kill-child", "/usr/bin/python3", "-I", "-B", Path(__file__).resolve(),
             Path.home() / ".local/opt/puffin/opencode-2.5.1/opencode",
             cache / "compositor/libpuffin_wayland.so",
-            Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime
+            Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime, mode
         ], check=True, env={}, cwd=folder, timeout=65)
 
 
@@ -98,7 +120,7 @@ def main():
     if any(base.iterdir()):
         raise SystemExit("Expected an empty disposable test directory.")
     binary, library, tester = map(Path, sys.argv[1:4])
-    game = len(sys.argv) == 5
+    game = len(sys.argv) > 4
     os.umask(0o077)
     subprocess.run(["/usr/sbin/ip", "link", "set", "lo", "up"], check=True)
     home = base / "home"
@@ -119,6 +141,8 @@ def main():
     Path("local.txt").write_text("Blue wave\n")
     with ThreadingHTTPServer(("127.0.0.1", 0), Model) as server:
         server.completed = False
+        server.tabs = game and sys.argv[-1] == "--island-tabs"
+        server.child_read = False
         server.delay = .72 if game else .26
         provider = {
             "name": "Local fixture", "package": "@ai-sdk/openai-compatible",
@@ -137,6 +161,8 @@ export default {
   setup() { writeFileSync(new URL("./loaded", import.meta.url), "") }
 }
 """)
+        if server.tabs:
+            shutil.copyfile(Path(__file__).with_name("opencode_tabs.js"), plugin / "tui.js")
         (base / "config/opencode/opencode.json").write_text(json.dumps({
             "plugins": [str(plugin)],
             "providers": {"fixture": provider}, "model": "fixture/dummy",
@@ -158,18 +184,22 @@ export default {
             "OPENCODE_DISABLE_PROJECT_CONFIG": "1", "OPENCODE_TELEMETRY_DISABLED": "1",
             "PUFFIN_COMPOSITOR_LIBRARY": library, "PUFFIN_OPENCODE_EVENTS": "1",
             "PUFFIN_OPENCODE_LOOPBACK": "1", "PUFFIN_OPENCODE_QA": base / "project",
+            "PUFFIN_OPENCODE_TABS": "1" if server.tabs else "0",
         })
         server.shutdown()
         if not (plugin / "loaded").is_file():
             raise SystemExit("The game plugin displaced another plugin.")
-        if Path("local.txt").read_text() != "Green wave\n":
+        if server.tabs:
+            if not server.child_read or not Path("parallel").is_file():
+                raise SystemExit("Expected two same-title busy tabs and a real subagent read.")
+        elif Path("local.txt").read_text() != "Green wave\n":
             raise SystemExit("The native app did not edit the synthetic file.")
         if not server.completed:
             raise SystemExit("OpenCode did not return all expected tool results and the selected answer.")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--island"]:
-        game_check()
+    if sys.argv[1:] in (["--island"], ["--island-tabs"]):
+        game_check(sys.argv[1])
     else:
         main()

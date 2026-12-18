@@ -3,7 +3,12 @@ extends "res://qa/managed_windows.gd"
 var crew
 var token: String
 
-func step(change: String, expected: String) -> bool:
+func conversation(session: String):
+    for work in crew.workers.values():
+        if work.token==token and work.session==session and not work.dismissed: return work
+    return null
+
+func step(change: String, expected: String, session := "1") -> bool:
     var errors := []
     var status := OS.execute("/usr/bin/python3",["-I","-B",output.path_join("bin/t3_status.py"),change],errors,true)
     if status:
@@ -11,11 +16,14 @@ func step(change: String, expected: String) -> bool:
         check(false,"Replay "+change)
         return false
     var deadline := Time.get_ticks_msec()+4500
-    while Time.get_ticks_msec()<deadline and crew.reported_activity(token)!=expected:
+    while Time.get_ticks_msec()<deadline:
+        var work = conversation(session)
+        if work and work.live==expected:
+            check(true,"T3 worker "+session+" reports "+expected)
+            return true
         await process_frame
-    var received: bool = crew.reported_activity(token)==expected
-    check(received,"T3 Code reports "+expected)
-    return received
+    check(false,"T3 worker "+session+" reports "+expected)
+    return false
 
 func run_desks():
     if not FileAccess.file_exists(output.path_join("t3-crew.fixture")) or OS.get_data_dir()!=output.path_join("data"):
@@ -50,6 +58,23 @@ func run_desks():
     check(not worker.props.unfolded and not is_instance_valid(worker.props.screen),
         "A T3 search without a controlled browser never projects the chat or opens a chair")
     await shot("t3-working")
+    if not await step("parallel","think","2"): return
+    if not await step("child","search","3"): return
+    var peer = conversation("2")
+    var child = conversation("3")
+    await pause(1.5)
+    check(crew.by_visitor.size()==3 and child.parent_session==worker.session and not peer.parent_session,
+        "Two T3 threads and a delegated task have three visitors with the right parent")
+    check(worker.source!=peer.source and peer.source!=child.source and worker.live=="web" and actor.visible,
+        "Same-title threads keep independent labels and actions")
+    await shot("t3-parallel")
+    if not await step("peer_question","question","2"): return
+    check(crew.needs_attention(token) and child.live=="search" and worker.live=="web",
+        "A background question alerts the dock without interrupting siblings")
+    if not await step("child_finish","done","3"): return
+    check(crew.needs_attention(token) and not child.reviewed,"A child result cannot answer a sibling")
+    if not await step("peer_finish","done","2"): return
+    check(not crew.needs_attention(token) and worker.live=="web","The parent keeps working after both results")
     if not await step("file_change","edit"): return
     if not await step("command_execution","command"): return
     if not await step("user_input_request","question"): return
@@ -72,10 +97,16 @@ func run_desks():
     check(crew.for_app(token)==identity and not worker.reviewed,"Unseen T3 replies survive the old timer")
     await click(worker.badge)
     game.force_input = true
-    await pause(.77)
-    check(worker.reviewed and not worker.passage,"Viewing the reply waits for a return to the island")
-    desk.leave()
-    await pause(.75)
-    check(worker.passage!=null,"T3 says goodbye in view")
     await pause(1.25)
-    check(not crew.for_app(token) and feeds.info(slot).token==token,"A reviewed reply releases only its visitor")
+    # The fixture deliberately inserts projections without creating real
+    # chat routes. A successful window focus cannot acknowledge any thread.
+    check(not worker.reviewed and not peer.reviewed and not child.reviewed,
+        "A foreground window without a confirmed conversation leaves all three replies unread")
+    desk.leave()
+    await pause(.4)
+    crew._choose({"visitor":peer.name,"job":peer.job},"Archive")
+    await pause(.22)
+    check(peer.passage!=null,"T3 says goodbye in view")
+    await pause(1.5)
+    check(not conversation("2") and crew.by_visitor.size()==2 and conversation("3")==child and
+        conversation("1")==worker and feeds.info(slot).token==token,"Archiving a reply releases only its visitor")
