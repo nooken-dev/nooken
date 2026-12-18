@@ -3,8 +3,6 @@ extends RefCounted
 ## belong to the visit, never to the saved scene, inventory or undo stack.
 const Props = preload("res://world/props.gd")
 const PROJECTOR = preload("res://world/worker_projection.gdshader")
-const POINTER = preload("res://world/worker_pointer.gdshader")
-var _pointers: Array[MeshInstance3D] = []
 var opened := ""
 var seated := false
 var unfolded := false
@@ -30,9 +28,6 @@ func clear(world) -> void:
 func _put_away() -> void:
     if is_instance_valid(chair): chair.free()
     if is_instance_valid(screen): screen.free()
-    for pointer in _pointers:
-        if is_instance_valid(pointer): pointer.free()
-    _pointers.clear()
     _feed = null
     _paint = null
 
@@ -50,18 +45,6 @@ func _unpack(actor, camera: Camera3D, tint: int) -> void:
     _paint.shader = PROJECTOR
     screen.material_override = _paint
     actor.add_child(screen)
-    var ribbon := QuadMesh.new()
-    for i in 2:
-        var pointer := MeshInstance3D.new()
-        pointer.mesh = ribbon
-        pointer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        pointer.extra_cull_margin = 2.8
-        var paint := ShaderMaterial.new()
-        paint.shader = POINTER
-        paint.render_priority = 1
-        pointer.material_override = paint
-        actor.add_child(pointer)
-        _pointers.append(pointer)
     # Keep the panel in front of the reader, turned out like a second
     # monitor. The glass is legible from both sides when the player orbits.
     var viewer: Vector3 = actor.global_basis.inverse()*camera.global_basis.z
@@ -94,20 +77,6 @@ func _gesture(t: float) -> Vector4:
     var spread := smoothstep(4.04,4.59,t)
     var reach := smoothstep(3.59,3.98,t)*(1.-smoothstep(4.74,5.34,t))
     return Vector4(_side*(.054+.5*spread),-.056-.089*spread,reach,reach)
-
-func _point(actor, gesture: Vector4, display: float) -> void:
-    for i in 2:
-        var ray := _pointers[i]
-        var energy := (gesture.z if i==0 else gesture.w)*display
-        ray.visible = energy>.01
-        if not ray.visible: continue
-        var hand: int = actor._field.lead if i==0 else 1-actor._field.lead
-        ray.position = actor._model.transform*actor._palms[hand]
-        # Invert the glass shader's UV mapping to find the contact in 3D.
-        var contact := Vector3(-gesture.x if i==0 else gesture.x,.055-gesture.y,.0)
-        var to := screen.transform*(contact*1.26)
-        ray.material_override.set_shader_parameter("target",to-ray.position)
-        ray.material_override.set_shader_parameter("energy",energy)
 
 func _browse(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     var actor = guest.actor
@@ -148,7 +117,6 @@ func _browse(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     actor._field.gesture = gesture
     actor._field.projection = display
     actor._field.place_chair = carry
-    _point(actor,gesture,display)
 
 func update(game, work, guest: Dictionary, dt: float) -> void:
     var actor = guest.actor

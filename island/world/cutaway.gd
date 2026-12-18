@@ -14,7 +14,7 @@ static var _gl:=RenderingServer.get_current_rendering_method()=="gl_compatibilit
 
 # Only attach the extra pass during a fade. Godot sorts it just ahead of the
 # transparent paint and behind the opaque scene, which already includes Kitt.
-static func _begin(mesh:MeshInstance3D):
+static func _limit_layers(mesh:MeshInstance3D):
     var paint:=mesh.material_override as ShaderMaterial
     if paint and DEPTH.has(paint.shader) and not mesh.material_overlay:
         if not _depth_paints.has(paint.shader):
@@ -23,8 +23,6 @@ static func _begin(mesh:MeshInstance3D):
             depth.render_priority=-1
             _depth_paints[paint.shader]=depth
         mesh.material_overlay=_depth_paints[paint.shader]
-    if _gl and mesh.mesh and mesh.mesh.get_surface_count()>0:
-        _gl_begin(mesh)
 
 
 # OpenGL ignores GeometryInstance3D.transparency. Give only the blocking
@@ -48,17 +46,22 @@ static func _gl_begin(mesh:MeshInstance3D):
     mesh.material_override=ghost
 
 
-static func apply(root:Node3D,value:float,previous:float):
+static func apply(root:Node3D,value:float,previous:float,overlap:=false):
     if root is MeshInstance3D:
-        if previous==0. and value>0.:_begin(root)
+        # A flying camera can see several fading crowns at different depths.
+        # One crown's depth mask would punch a hole through the next one.
+        if value>0. and not overlap and not root.material_overlay:
+            _limit_layers(root)
+        elif (value==0. or overlap) and root.material_overlay and root.material_overlay in _depth_paints.values():
+            root.material_overlay=null
+        if _gl and previous==0. and value>0. and root.mesh and root.mesh.get_surface_count()>0:
+            _gl_begin(root)
         if _gl and root.has_meta(&"_cutaway_paint"):
             var pair:Array=root.get_meta(&"_cutaway_paint")
             if root.material_override==pair[1]:
                 if value==0.:root.material_override=pair[0]
                 else:pair[1].set_shader_parameter("cutaway_opacity",1.-value)
             if value==0.:root.remove_meta(&"_cutaway_paint")
-        if value==0. and root.material_overlay and root.material_overlay in _depth_paints.values():
-            root.material_overlay=null
     if root is GeometryInstance3D:root.transparency=value
     for child in root.get_children():
-        if child is Node3D:apply(child,value,previous)
+        if child is Node3D:apply(child,value,previous,overlap)

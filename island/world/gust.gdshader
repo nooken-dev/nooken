@@ -6,6 +6,7 @@ uniform float through;
 uniform float bank;
 uniform mat3 mouth;
 uniform float aperture;
+uniform float wind;
 varying vec4 ink;
 varying flat float kind;
 
@@ -28,9 +29,8 @@ void vertex() {
     float u = UV.x;
     float edge = UV.y;
     float t = phase;
-    float force = smoothstep(.008, .182, t) * (1. - smoothstep(.67, .835, t));
+    float force = wind*(1.-smoothstep(.53,.95,through));
     float spin = bank*t;
-    force *= 1.-smoothstep(.53,.95,through);
     mat3 view_to_local = transpose(mat3(MODELVIEW_MATRIX));
     vec3 eye_x = view_to_local[0];
     vec3 eye_y = view_to_local[1];

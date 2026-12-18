@@ -105,7 +105,7 @@ func start(game, target: Dictionary) -> void:
     _final = Vector3(target.yaw,31. if outside else 36.,10.72 if outside else 9.45)
     _to = Vector3.INF
     _clip_length = _animation.get_animation("GoThere").length
-    duration = _clip_length+.20
+    duration = _clip_length+.52
     if game.db.area == target.area:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)
@@ -147,8 +147,9 @@ func advance(dt: float) -> void:
         finish()
         return
     var time := elapsed/duration
-    # Spend the extra frames on the dive and keep the spring in the landing.
-    var t := time+.023*sin(TAU*time)
+    # Linger on the first distortion and the last echo. Accelerate through
+    # the middle so the added time doesn't slow Kitt down in the tunnel.
+    var t := time-.017*sin(TAU*time)
     var through := smoothstep(.356,.497,t)*(1.-smoothstep(.503,.623,t))
     if t>=.5 and not _exit:
         if not _available():
@@ -181,6 +182,9 @@ func advance(dt: float) -> void:
     focus = anchor + Vector3.UP*lerpf(.88,1.62,pull)
     _left = focus - forward*1.91*pull
     _right = focus + forward*1.91*pull
+    # Kitt touches down before the last ripple. Keep the exit in the
+    # sightline while the camera draws back through nearby trees.
+    if _exit: _left = gate.lerp(_left,smoothstep(.778,.925,t))
     _wind.position = anchor + inward*.27 + Vector3.UP*1.84
     _wind.rotation.y = atan2(inward.x,inward.z)
     _wind.gust(t,through,_exit,anchor)
@@ -188,7 +192,7 @@ func advance(dt: float) -> void:
 
 
 func obscured(data: Dictionary, eye: Vector3) -> bool:
-    if elapsed > duration*.85: return false
+    if elapsed > duration*.93: return false
     if eye.distance_squared_to(data.center) > 184.: return false
     var inv: Transform3D = data.inv
     var box: AABB = data.occluder.grow(.58)

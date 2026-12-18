@@ -575,7 +575,8 @@ func _fade_blocker(id:String,data:Dictionary,goal:float,lens:float,dt:float):
     var speed:=float(data.get("fade_speed",0.))
     if initial==goal and speed==0. and lens<=initial:return
     var rate:=21. if goal>initial else 15.
-    if flight.active:rate=130.
+    # Make room for the dive quickly, but bring the scenery back gently.
+    if flight.active and goal>initial:rate=130.
     var change:=speed+rate*(initial-goal)
     var decay:=exp(-rate*dt)
     var value:=goal+(initial-goal+change*dt)*decay
@@ -596,7 +597,11 @@ func _fade_blocker(id:String,data:Dictionary,goal:float,lens:float,dt:float):
     if value>0.:hidden[id]=value
     else:hidden.erase(id)
     target.visible=value<.995
-    Cutaway.apply(target,value if target.visible else 0.,initial if initial<.995 else 0.)
+    var overlap:bool=flight.active and goal>SCENERY_FADE and data.kind in ["fir","pear_tree","cherry_tree","palm"]
+    # Compensate for several translucent leaf layers on the same sightline.
+    # Restore the depth pass as soon as a crown starts filling back in.
+    var fade:=lerpf(value,1.,.56*value) if overlap else value
+    Cutaway.apply(target,fade if target.visible else 0.,initial if initial<.995 else 0.,overlap)
 
 func _occlusion(dt:float):
     # Arrange can pull the lens back and to the side of the regular orbit.
@@ -613,6 +618,10 @@ func _occlusion(dt:float):
             _actor_mask(guest.actor,eye,smoothstep(0.,1.,guest.passing._fade))
     var heart=flight.focus if flight.active else player.position+Vector3.UP*.88
     var open:={}
+    var ghost:=SCENERY_FADE
+    if flight.active:
+        # Match the normal X-ray opacity before the last frame of the trip.
+        ghost=lerpf(.953,SCENERY_FADE,smoothstep(.87,.967,flight.elapsed/flight.duration))
     if not editing:
         for cluster in canopies:
             var reveal:=false
@@ -654,8 +663,6 @@ func _occlusion(dt:float):
             if data.has("panel") and blocks.has(data.panel):
                 lens=maxf(lens,_lens_mask(blocks[data.panel],eye))
         if cut or lens>.0 or hidden.has(id):
-            # The travelling camera can pass through several overlapping crowns.
-            var ghost:=.953 if flight.active else SCENERY_FADE
             _fade_blocker(id,data,1. if removed else (ghost if cut else 0.),lens,dt)
     if not ultra:_near_pear=null
 
