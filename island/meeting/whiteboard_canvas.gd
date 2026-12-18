@@ -133,7 +133,6 @@ func _draw_item(item: Dictionary) -> void:
             var a := rect.end - Vector2(0, corner)
             var b := rect.end - Vector2(corner, 0)
             var outline := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), a, b, Vector2(rect.position.x, rect.end.y)])
-            draw_colored_polygon(Transform2D(0, Vector2(2, 5)) * outline, Color("20382e24"))
             draw_colored_polygon(outline, paper)
             draw_colored_polygon([a, b, rect.end - Vector2.ONE * corner], paper.darkened(0.16))
             area = rect.grow(-14)

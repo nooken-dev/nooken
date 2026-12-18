@@ -100,15 +100,15 @@ func badge(id:String)->Texture2D:
     var path="res://badges/"+id+".svg"
     return load(path) if ResourceLoader.exists(path) else Ink.line(id,U.PINE)
 
-func _rich(c:Button,bg:Color,r:int,d:=5):
-    c.add_theme_stylebox_override("normal",U.plate(bg,r,0,0,d))
-    c.add_theme_stylebox_override("hover",U.plate(bg.lightened(.082) if bg!=U.PAPER else Color("ffedb5"),r,0,0,d+2,U.WHITE,2))
+func _style_shortcut(c:Button,bg:Color,r:int):
+    c.add_theme_stylebox_override("normal",U.plate(bg,r))
+    c.add_theme_stylebox_override("hover",U.plate(bg.lightened(.082) if bg!=U.PAPER else Color("ffedb5"),r,0,0,0,U.WHITE,2))
 
 func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String)->Button:
     var b=U.button(row,"",action,U.PAPER,U.INK,"",69,0,26)
     b.custom_minimum_size.x=69
     b.tooltip_text=tip
-    _rich(b,U.PAPER,27)
+    _style_shortcut(b,U.PAPER,27)
     var pic=U.texture(b,badge(app_id),50)
     U.anchor(pic,Control.PRESET_CENTER,Vector2(50,50),Vector2(-1,-2))
     if key_text:
@@ -149,7 +149,7 @@ func refresh_visor():
     var on:bool=app.stage.player.visor_equipped
     visor_btn.accessibility_name=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    "+key_hint("visor","V")
     visor_btn.tooltip_text=visor_btn.accessibility_name+shortcuts.EDIT_HINT
-    _rich(visor_btn,U.MINT if on else U.PAPER,27 if visor_btn.custom_minimum_size.x>53 else 20)
+    _style_shortcut(visor_btn,U.MINT if on else U.PAPER,27 if visor_btn.custom_minimum_size.x>53 else 20)
 
 func _hud():
     var left=U.row(play,18)
@@ -158,7 +158,7 @@ func _hud():
     var work=U.button(left,"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
     work.custom_minimum_size=Vector2(252,54)
     work.tooltip_text="Switch work corners   M\nResume this corner   Ctrl + Space"
-    _rich(work,U.PAPER,27,4)
+    _style_shortcut(work,U.PAPER,27)
     var body=U.row(work,10)
     U.fill(body,9)
     body.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -168,7 +168,7 @@ func _hud():
     shortcuts.setup(app)
     task_bar=U.button(play,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
     U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(34,124))
-    _rich(task_bar,U.DARK,25)
+    _style_shortcut(task_bar,U.DARK,25)
     var task_row=U.row(task_bar,10)
     U.fill(task_row,9)
     U.texture(task_row,Art.icon("otter"),35)
@@ -177,12 +177,12 @@ func _hud():
     clock=U.col(play,-5)
     U.anchor(clock,Control.PRESET_BOTTOM_LEFT,Vector2(274,106),Vector2(38,-31))
     var top=U.row(clock,12)
-    stamp=U.shadow(U.txt(top,"",45,U.WHITE,950),3)
+    stamp=U.over_world(U.txt(top,"",45,U.WHITE,950),3)
     badge_clock=U.glyph(top,"sun",35,U.SUN)
-    date=U.shadow(U.txt(clock,"",20,U.WHITE,840))
+    date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
     quickbar=U.row(play,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
-    legend=U.sheet(play,Color("183c3bdb"),22,16,9,4)
+    legend=U.sheet(play,Color("183c3bdb"),22,16,9)
     legend.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var keys=U.row(legend,9,BoxContainer.ALIGNMENT_CENTER)
     first_hint=keys
@@ -207,20 +207,20 @@ func _hud():
     item_hint.visible=false
     U.anchor(legend,Control.PRESET_CENTER_TOP,bounds,Vector2(0,38))
     legend.visible=not db.settings.get("intro",false)
-    info=U.sheet(play,Color("144744f2"),20,13,7,5)
+    info=U.sheet(play,Color("144744f2"),20,13,7)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,9)
     _keycaps.interact=U.key(panel,"E")
     info_text=U.txt(panel,"Use",18,U.WHITE,860)
     info.visible=false
     caller=U.button(play,"",app.use_hover,U.PAPER,U.INK,"",48,0,24)
-    _rich(caller,U.PAPER,24,5)
+    _style_shortcut(caller,U.PAPER,24)
     var line=U.row(caller,9)
     U.fill(line,9)
     U.glyph(line,"right",21,U.PINE)
     prompt_label=U.trim(U.txt(line,"",18,U.INK,860))
     caller.visible=false
-    instruction=U.sheet(notices,U.DARK,18,14,8,3)
+    instruction=U.sheet(notices,U.DARK,18,14,8)
     U.anchor(instruction,Control.PRESET_CENTER_TOP,Vector2(0,42),Vector2(0,111))
     instruction_text=U.txt(instruction,"",17,U.WHITE,840)
     instruction.visible=false
@@ -258,9 +258,9 @@ func refresh_bar():
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
         dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
         dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
-        var plate:=U.plate(U.SUN if picked else Color("fff9e9f0"),dim/2,0,0,5,U.PINE if picked else Color("fffff7"),4 if picked else 3)
+        var plate:=U.plate(U.SUN if picked else Color("fff9e9f0"),dim/2,0,0,0,U.PINE if picked else Color("fffff7"),4 if picked else 3)
         dot.add_theme_stylebox_override("normal",plate)
-        dot.add_theme_stylebox_override("hover",U.plate(U.SUN,dim/2,0,0,6,U.WHITE,3))
+        dot.add_theme_stylebox_override("hover",U.plate(U.SUN,dim/2,0,0,0,U.WHITE,3))
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else Ink.line("plus",U.PINE),0)
         U.fill(drawing,8. if id else dim*.33)
         if hint.length() in [1,2,3]:
@@ -370,7 +370,7 @@ func tick(dt:float):
 func toast(words:String,icon:="check"):
     if is_instance_valid(toast_node):
         toast_node.free()
-    toast_node=U.sheet(notices,Color("193f3dfb"),24,18,13,6)
+    toast_node=U.sheet(notices,Color("193f3dfb"),24,18,13)
     toast_node.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var content=U.row(toast_node,11)
     U.glyph(content,icon,25,U.SUN)
@@ -409,7 +409,7 @@ func dim(amount:=.31):
 
 func window(title:String,w:=628,h:=668,subtitle:="",side:=false)->VBoxContainer:
     dim()
-    var shell=U.sheet(overlay,U.PAPER,34,27,22,16)
+    var shell=U.sheet(overlay,U.PAPER,34,27,22)
     if side:U.anchor(shell,Control.PRESET_CENTER_RIGHT,Vector2(w,h),Vector2(-41,0))
     else:U.anchor(shell,Control.PRESET_CENTER,Vector2(w,h))
     var content=U.col(shell,14)
@@ -446,12 +446,12 @@ func _phone_app(matrix:GridContainer,icon:String,title:String,page:String,native
 
 func phone():
     dim(.17)
-    var body=U.panel(overlay,U.DARK,65,15)
+    var body=U.panel(overlay,U.DARK,65)
     U.anchor(body,Control.PRESET_CENTER_LEFT,Vector2(454,840),Vector2(86,0))
     body.mouse_filter=Control.MOUSE_FILTER_STOP
-    var rim=U.panel(body,Color("48ad96"),59,0)
+    var rim=U.panel(body,Color("48ad96"),59)
     U.fill(rim,5)
-    var face=U.panel(body,Color("f9f5dc"),52,0)
+    var face=U.panel(body,Color("f9f5dc"),52)
     U.fill(face,13)
     var base=U.pad(face,27,14)
     U.fill(base)
@@ -465,7 +465,7 @@ func phone():
     U.anchor(island,Control.PRESET_CENTER_TOP,Vector2(107,30),Vector2(0,14))
     var dot=U.panel(island,Color("58968f"),7)
     U.anchor(dot,Control.PRESET_CENTER_RIGHT,Vector2(11,11),Vector2(-11,0))
-    var corner_panel=U.sheet(contents,U.MINT,26,13,12,0)
+    var corner_panel=U.sheet(contents,U.MINT,26,13,12)
     var workrow=U.row(corner_panel,11)
     U.texture(workrow,Art.icon("otter"),60)
     var workcol=U.col(workrow,-1)

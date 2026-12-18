@@ -168,7 +168,7 @@ func _chart(d: Data) -> void:
 
 func _hardware() -> void:
     var band: Color = Device.COLORS[_band]
-    Art.box(self,Rect2(116,0,276,686),band.darkened(.39),44,16)
+    Art.box(self,Rect2(116,0,276,686),band.darkened(.39),44)
     Art.box(self,Rect2(119,1,270,679),band,42)
     Art.box(self,Rect2(126,6,256,667),band.lightened(.19),36)
     Art.box(self,Rect2(128,9,252,662),band,34)
@@ -181,14 +181,14 @@ func _hardware() -> void:
         Art.box(self,Rect2(x-7,636,14,19),band.lightened(.48),7)
         Art.box(self,Rect2(x-7,634,14,18),band.darkened(.69),7)
     # Knurled brass crown, side button, rolled metal, dark seal and glass.
-    Art.box(self,Rect2(481,202,35,69),Color("a05c32"),12,5)
+    Art.box(self,Rect2(481,202,35,69),Color("a05c32"),12)
     Art.box(self,Rect2(490,202,24,64),Color("ffc761"),9)
     for y in range(210,263,5):
         draw_line(Vector2(494,y),Vector2(513,y),Color("bc6b37"),1.6)
         draw_line(Vector2(498,y+2),Vector2(509,y+2),Color("fff3ba"),1.2)
-    Art.box(self,Rect2(477,339,27,101),Color("a96e44"),10,4)
+    Art.box(self,Rect2(477,339,27,101),Color("a96e44"),10)
     Art.box(self,Rect2(475,338,27,96),Color("ffe1ad"),10)
-    Art.box(self,Rect2(9,71,490,548),Color("846450"),109,22)
+    Art.box(self,Rect2(9,71,490,548),Color("846450"),109)
     Art.box(self,Rect2(9,66,490,546),Color("eebe81"),109)
     Art.box(self,Rect2(10,64,488,540),Color("fff7dd"),108)
     Art.box(self,Rect2(16,71,476,530),Color("ffd169"),103)

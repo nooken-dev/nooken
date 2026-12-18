@@ -12,8 +12,8 @@ static func text(c: CanvasItem, at: Vector2, words: String, px: int, color: Colo
     c.draw_string(U.font(weight),at,words,align,width,px,color)
 
 
-static func box(c: CanvasItem, rect: Rect2, color: Color, radius: int, shadow := 0) -> void:
-    c.draw_style_box(U.plate(color,radius,0,0,shadow),rect)
+static func box(c: CanvasItem, rect: Rect2, color: Color, radius: int) -> void:
+    c.draw_style_box(U.plate(color,radius),rect)
 
 
 static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color) -> void:

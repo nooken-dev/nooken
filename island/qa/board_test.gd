@@ -213,6 +213,8 @@ func scenarios() -> void:
     if game.mode != "board":
         check(false, "Open the board from its real-world prop")
         return
+    check(board.canvas.paper_styles.all(func(style): return style.shadow_size == 0),
+        "Every card color uses a flat surface")
     var desired := Vector2(315, 398)
     await hit(board.canvas.global_position + desired + Data.PAPER * 0.5, true)
     check(board.dialog == "edit", "Double-click blank cork to start a note at this spot")
@@ -323,7 +325,11 @@ func scenarios() -> void:
     await capture("connected")
     var browser: Callable = game.pages.browser
     game.pages.browser = func(params: Dictionary): opened_url = params.get("url", "")
+    # Keep this handoff inside the test even when a real Linux browser is installed.
+    var nested: bool = game.feeds.nested
+    game.feeds.nested = false
     button("Open page").pressed.emit()
+    game.feeds.nested = nested
     check(game.mode == "browser" and opened_url == url, "Browser gets the explicit HTTP URL")
     game.back()
     game.pages.browser = browser
@@ -382,6 +388,8 @@ func scenarios() -> void:
     check(board.project == "studio" and board.current.cards.size() == 10, "A placed board can stay bound to its own project")
     game.db.active = "studio"
     game.close_all()
+    if game.db.parent("gift_letter") != "bag":
+        check(not game.db.transfer("gift_letter", "bag"), "Retrieve the letter from the locker before pinning")
     game.equip("gift_letter")
     game.use("wall_notes")
     await settle()

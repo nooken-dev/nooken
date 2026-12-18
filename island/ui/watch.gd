@@ -31,7 +31,7 @@ func setup(controller) -> void:
     _icon.name = "OpenWatch"
     _icon.tooltip_text = "Puffin Watch    H\nWear to see CPU, memory and free disk space"
     _icon.accessibility_name = _icon.tooltip_text
-    ui._rich(_icon,U.PAPER,21,4)
+    ui._style_shortcut(_icon,U.PAPER,21)
     U.anchor(_icon,Control.PRESET_BOTTOM_LEFT,Vector2(53,53),Vector2(229,-79))
     U.anchor(U.texture(_icon,ui.badge("watch"),43),Control.PRESET_CENTER,Vector2(43,43))
     var cap := U.key(_icon,"H",U.DARK,U.WHITE)
@@ -39,7 +39,7 @@ func setup(controller) -> void:
     U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2(24,23),Vector2(6,6))
     _clock = U.button(ui.play,"",app.open.bind("watch"),Color("10363bf5"),U.WHITE,"",104,0,31)
     _clock.name = "WatchClock"
-    ui._rich(_clock,Color("10363bf5"),31,6)
+    ui._style_shortcut(_clock,Color("10363bf5"),31)
     U.anchor(_clock,Control.PRESET_BOTTOM_LEFT,Vector2(317,104),Vector2(32,-31))
     Glance.new().attach(self,_clock,Glance.CLOCK)
     var strap: Variant = app.db.settings.get("watch_band",0)

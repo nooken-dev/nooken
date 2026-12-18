@@ -73,9 +73,7 @@ func _init() -> void:
     custom_minimum_size = Data.SIZE
     size = Data.SIZE
     for shade in Data.HUES:
-        var style := U.plate(shade, 6, 0, 0, 6)
-        style.shadow_color = Color("4a211a4c")
-        paper_styles.append(style)
+        paper_styles.append(U.plate(shade, 6))
     outline = U.plate(U.CLEAR, 9, 0, 0, 0, PINE, 4)
     highlight = U.plate(U.CLEAR, 8, 0, 0, 0, Color("fff8e2"), 3)
     mouse_exited.connect(func(): hovered = ""; queue_redraw())
@@ -306,7 +304,6 @@ func _card(card: Dictionary) -> void:
     draw_set_transform(Vector2.ZERO)
 
 func _pin(at: Vector2) -> void:
-    draw_circle(at + Vector2(2,3), 7, Color("5b302552"), true, -1, true)
     draw_circle(at, 7, OXIDE, true, -1, true)
     draw_circle(at - Vector2(1,1), 5.7, THREAD, true, -1, true)
     draw_circle(at - Vector2(2.6,2.4), 2.1, Color("ffb495"), true, -1, true)

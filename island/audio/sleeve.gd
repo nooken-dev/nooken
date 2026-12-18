@@ -40,7 +40,6 @@ func _process(dt:float):
 
 func _draw():
     var center:=Vector2(222.,138.)
-    draw_circle(center+Vector2(0,6),126.,Color("09161744"),true,-1.,true)
     draw_circle(center,126.,Color("131e28"),true,-1.,true)
     for i in range(47,126,4):
         var width=1.4 if i%3 else 2.2
@@ -53,6 +52,5 @@ func _draw():
     for j in 6:
         var phase=angle+j*TAU/6.
         draw_arc(center,52.,phase,phase+.47,11,Color("133a42a8"),2.,true)
-    draw_style_box(U.plate(Color("07171c40"),14),Rect2(12,12,264,264))
     draw_style_box(U.plate(Color("121921"),14),Rect2(10,9,264,263))
 

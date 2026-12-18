@@ -21,6 +21,21 @@ func search(text: String) -> void:
     field.text_changed.emit(text)
     await process_frame
 
+func check_flat_hud() -> void:
+    var shadows: Array[String] = []
+    for button: Button in game.ui.play.find_children("*", "Button", true, false):
+        for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+            var style := button.get_theme_stylebox(state)
+            if style is StyleBoxFlat and style.shadow_size > 0:
+                shadows.append("%s/%s" % [button.name, state])
+    check(shadows.is_empty(), "HUD buttons stay flat across interaction states. Shadows found %s" % [shadows])
+    var cap: Control = game.ui.phone_btn.get_node("Hotkey")
+    check(cap.get_theme_stylebox("panel").shadow_size == 0 and game.ui.legend.get_theme_stylebox("panel").shadow_size == 0
+        and game.ui.screen.theme.get_stylebox("panel", "TooltipPanel").shadow_size == 0, "Keycaps, hints and tooltips are flat")
+    check(game.ui.stamp.get_theme_color("font_shadow_color").a == 0 and game.ui.date.get_theme_color("font_shadow_color").a == 0,
+        "Clock and date have no drop shadow")
+    check(game.ui.phone_btn.get_theme_stylebox("hover").border_width_top > 0, "Hover border remains visible")
+
 func exercise() -> void:
     var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
     if not OS.is_debug_build() or not folder.is_absolute_path() or not folder.get_file().begins_with("workspace."):
@@ -37,6 +52,7 @@ func exercise() -> void:
 func customize() -> void:
     var visor := control("ToggleVisor")
     check(visor != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
+    check_flat_hud()
     await hit(visor.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
     check(game.mode == "hud_shortcuts" and not game.stage.player.visor_equipped,
@@ -119,6 +135,7 @@ func restore() -> void:
         if not await press("HudAdd_" + id): return
     await press("HudDone")
     await capture("expanded")
+    check_flat_hud()
     var bounds := root.get_visible_rect()
     var top := control("HudTop").get_global_rect()
     var bottom := control("HudBottom").get_global_rect()
