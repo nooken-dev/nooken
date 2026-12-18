@@ -1,5 +1,5 @@
 // A rootless, on-demand Xwayland endpoint for one nested Wayland display.
-// wlroots 0.17's standard launcher needs to write /tmp/.X11-unix, which is
+// The wlroots launcher needs to write /tmp/.X11-unix, which is
 // a read-only WSLg mount. Bind only the Linux abstract X11 socket used by
 // libxcb. wlroots still handles the XWM, selections and surface association.
 #define _GNU_SOURCE
@@ -30,6 +30,8 @@
 struct private_x11 {
     struct wlr_xwayland_server server;
     struct wlr_xwayland *wm;
+    struct wl_listener client_destroy;
+    struct wl_listener *new_surface;
     struct wl_event_source *watch;
     int listener, notify, child_fd;
     char authority[sizeof(((struct sockaddr_un *)0)->sun_path) + 16];
@@ -84,10 +86,20 @@ static bool reserve_display(struct private_x11 *x, const char *directory) {
     return fclose(file) == 0 && ok;
 }
 
-// A Wayland client must not see the private xwayland_shell_v1 global.
+// Creation announces the global to existing registries before shell_v1 is
+// assigned, so filter by protocol name even during that first announcement.
 static bool visible(const struct wl_client *client, const struct wl_global *global, void *data) {
     struct private_x11 *x = data;
-    return global != x->wm->shell_v1->global || client == x->wm->shell_v1->client;
+    return client == x->server.client ||
+           strcmp(wl_global_get_interface(global)->name, "xwayland_shell_v1") != 0;
+}
+
+static void client_destroy(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct private_x11 *x = wl_container_of(listener, x, client_destroy);
+    wl_list_remove(&listener->link);
+    x->server.client = NULL;
+    x->server.ready = false;
 }
 
 static void stop_watching(struct private_x11 *x) {
@@ -103,14 +115,13 @@ static int server_ready(int fd, uint32_t mask, void *data) {
     if ((n > 0 && buf[n - 1] != '\n') || (n < 0 && errno == EINTR)) return 0;
     stop_watching(x);
     close_fd(&x->notify);
-    if (n > 0 && x->wm->shell_v1->client) {
+    if (n > 0 && x->server.client) {
         x->server.ready = true;
         struct wlr_xwayland_server_ready_event event = {
             .server = &x->server, .wm_fd = x->server.wm_fd[0]
         };
+        // wlroots takes ownership of wm_fd[0] and resets it to -1.
         wl_signal_emit_mutable(&x->server.events.ready, &event);
-        // libxcb takes ownership of the WM socket on connection.
-        x->server.wm_fd[0] = -1;
     }
     return 0;
 }
@@ -164,12 +175,13 @@ static int connected(int fd, uint32_t mask, void *data) {
     server->client = wl_client_create(server->wl_display, wl[0]);
     if (!server->client) goto done;
     wl[0] = -1;
+    x->client_destroy.notify = client_destroy;
+    wl_client_add_destroy_listener(server->client, &x->client_destroy);
     wl_signal_emit_mutable(&server->events.start, NULL);
     x->watch = wl_event_loop_add_fd(loop, ready[0], WL_EVENT_READABLE, server_ready, x);
     if (!x->watch || !spawn_xwayland(x, wl[1], wm[1], ready[1])) {
         stop_watching(x);
         wl_client_destroy(server->client);
-        server->client = NULL;
         goto done;
     }
     x->notify = ready[0];
@@ -199,9 +211,10 @@ struct private_x11 *x11_create(struct wl_display *display, struct wlr_compositor
     if (!reserve_display(x, directory)) goto fail;
     x->wm = wlr_xwayland_create_with_server(display, compositor, &x->server);
     if (!x->wm) goto fail;
+    wl_display_set_global_filter(display, visible, x);
     x->wm->shell_v1 = wlr_xwayland_shell_v1_create(display, 1);
     if (!x->wm->shell_v1) goto fail;
-    wl_display_set_global_filter(display, visible, x);
+    x->new_surface = new_surface;
     wl_signal_add(&x->wm->events.new_surface, new_surface);
     wlr_xwayland_set_seat(x->wm, seat);
     x->watch = wl_event_loop_add_fd(wl_display_get_event_loop(display),
@@ -221,12 +234,32 @@ const char *x11_authority(struct private_x11 *x) {
     return x ? x->authority : NULL;
 }
 
+void x11_recheck_events(struct private_x11 *x) {
+    xcb_connection_t *conn = wlr_xwayland_get_xwm_connection(x->wm);
+    if (!conn) return;
+    // Synchronous XCB reads (including wlroots' property reads on association)
+    // can queue events in libxcb while draining the socket. wlroots 0.20 only
+    // dispatches those events on readability. An asynchronous reply wakes it.
+    xcb_discard_reply(conn, xcb_get_input_focus(conn).sequence);
+    xcb_flush(conn);
+}
+
+void x11_sync_focus(struct private_x11 *x) {
+    xcb_connection_t *conn = wlr_xwayland_get_xwm_connection(x->wm);
+    if (!conn) return;
+    // Focus and input travel over separate sockets. Let Xwayland process
+    // the focus request before the first Wayland key can reach the old window.
+    free(xcb_get_input_focus_reply(conn, xcb_get_input_focus(conn), NULL));
+    x11_recheck_events(x);
+}
+
 void x11_destroy(struct private_x11 *x) {
     if (!x) return;
     stop_watching(x);
     close_fd(&x->listener);
     close_fd(&x->notify);
     close_fd(&x->server.wm_fd[0]);
+    if (x->server.client) wl_client_destroy(x->server.client);
     if (x->server.pid > 0) {
         // All Wayland clients have disconnected. Bound the wait if teardown
         // happens during startup. A pidfd targets only our own Xwayland child,
@@ -241,14 +274,12 @@ void x11_destroy(struct private_x11 *x) {
             kill(pid, SIGKILL);
         }
         while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
-        // wlroots releases the XWM and its X11 surfaces on the WM socket's
-        // hangup. Dispatch that event before freeing the shell and seat.
-        struct wl_event_loop *loop = wl_display_get_event_loop(x->server.wl_display);
-        while (x->wm->xwm && wl_event_loop_dispatch(loop, 0) < 0 && errno == EINTR) {}
     }
     if (x->wm) {
-        wl_display_set_global_filter(x->server.wl_display, NULL, NULL);
+        if (x->new_surface) wl_list_remove(&x->new_surface->link);
+        // wlroots 0.20 destroys the shell and XWM synchronously.
         wlr_xwayland_destroy(x->wm);
+        wl_display_set_global_filter(x->server.wl_display, NULL, NULL);
     }
     if (x->authority[0]) unlink(x->authority);
     free(x);

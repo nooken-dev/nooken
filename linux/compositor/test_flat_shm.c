@@ -31,6 +31,7 @@ struct frame {
 
 static void destroy_frame(struct wlr_buffer *base) {
     struct frame *frame = (struct frame *)base;
+    wlr_buffer_finish(base);
     assert(close(frame->fd) == 0);
     frame->fd = -1;
 }

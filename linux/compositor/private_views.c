@@ -16,8 +16,7 @@ static void destroy_view(struct server *view) {
     view->destroying = true;
     flat_shm_finish(&view->flat);
     view_release_frame(view);
-    if (view->scene) wlr_scene_node_destroy(&view->scene->tree.node);
-    if (view->output) wlr_output_destroy(view->output);
+    view_stop_output(view);
     free(view);
 }
 
@@ -50,7 +49,7 @@ static struct server *new_view(struct server *root, struct window *win) {
     wl_list_init(&v->windows);
     struct wlr_box box = { .width = win->surface->current.width,
                             .height = win->surface->current.height };
-    if (win->toplevel) wlr_xdg_surface_get_geometry(win->toplevel->base, &box);
+    if (win->toplevel) box = win->toplevel->base->geometry;
     v->width = box.width > 0 ? box.width : root->width;
     v->height = box.height > 0 ? box.height : root->height;
     if (!view_start_output(v)) {
@@ -137,7 +136,9 @@ int pb_window_flags(void *handle) {
                 state->min_height == state->max_height;
         // GTK3 transients without an explicit modal hint rely on a client
         // grab. Keep the common fixed confirmation dialog in front on focus.
-        modal = s->parent && view_is_modal(win->toplevel, fixed);
+        struct wlr_xdg_dialog_v1 *dialog =
+            wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(win->toplevel);
+        modal = s->parent && (dialog ? dialog->modal : fixed);
     }
 #if PB_HAVE_X11
     if (win->xsurface) {

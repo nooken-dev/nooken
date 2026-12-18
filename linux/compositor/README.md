@@ -10,23 +10,35 @@ composites surfaces submitted by its clients without capturing the desktop.
 On Ubuntu 24.04 x86-64, install the development packages and build locally.
 
 ```sh
-sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev
+sudo apt install build-essential pkg-config git meson ninja-build bison libffi-dev libexpat1-dev \
+  libwayland-dev libwayland-bin wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev xkb-data
 make -C linux/compositor
 ```
 
 The default output is `linux/compositor/build/libpuffin_wayland.so`. Use
 `OUT=/absolute/directory` with make to choose another output directory.
-This code uses the unstable wlroots 0.17.x compositor API. A different
-wlroots series needs an adapter or a build against 0.17.x.
+The compositor targets the unstable **wlroots 0.20** API. Make uses the
+system `wlroots-0.20` package from 0.20.3 onward. On older distributions
+[with-wlroots.sh](with-wlroots.sh) fetches pinned upstream releases, verifies
+their commit IDs and builds wlroots 0.20.3 with the headless backend and
+Pixman. The first build needs network access. Subsequent builds reuse the
+SDK under `$XDG_CACHE_HOME/puffin` (normally `~/.cache/puffin`).
+
+The private build links the Wayland server into the plugin and hides
+its symbols. Flat SHM borrows Godot's display and surface, so both use
+the host's shared `libwayland-client.so.0`. No global library paths change.
+Run `python3 linux/compositor/test_wayland.py` with GTK 3 and wayland-utils
+installed to check the loaded version and exercise two independent seats.
 
 ## Optional X11 applications
 
 On Ubuntu 24.04, install the system Xwayland binary and the development
-headers for Xauthority. The nested compositor requires wlroots 0.17 with
-Xwayland enabled. This Linux build uses glibc's spawn and pidfd functions.
+headers for Xauthority and XCB. The private build detects these packages
+and enables Xwayland. This Linux build uses glibc's spawn and pidfd functions.
 
 ```sh
-sudo apt install xwayland libxau-dev
+sudo apt install xwayland libxau-dev libxcb-composite0-dev libxcb-ewmh-dev libxcb-icccm4-dev \
+  libxcb-render0-dev libxcb-res0-dev libxcb-xfixes0-dev
 make -B -C linux/compositor
 ```
 
@@ -55,7 +67,7 @@ instances still require the application to support separate processes.
 
 `pb_destroy()` disconnects and reaps this monitor's Xwayland child and
 removes its authority file, even when cancelled during startup. Set
-`PUFFIN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.17.1,
+`PUFFIN_XWAYLAND_DEBUG=1` to see Xwayland diagnostics. With wlroots 0.20.3,
 rapid GTK window destruction can produce XCB BadWindow (code 3) messages
 while the window manager handles pending property updates.
 
@@ -93,7 +105,7 @@ is already set. The library falls back to 60 Hz for an absent or invalid
 value. A client decides how often to produce new content. A faster output
 does not force static pages, video or a busy browser to repaint faster.
 
-On wlroots 0.17 the headless output arms its next timer after the scene
+The headless output arms its next timer after the scene
 commit. A 6 ms timer following a 0.6 ms paint misses a 160 Hz game's
 6.25 ms tick. The private output can finish a pending frame on that next
 tick, with a 0.5 ms tolerance for jitter. Each output advances its deadline

@@ -3,6 +3,7 @@
 import ctypes as c
 import os
 import socket
+import struct
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,32 @@ from test_wayland import bind
 
 def children():
     return set(Path("/proc/thread-self/children").read_text().split())
+
+
+def reserve_x11(server):
+    def check_registry(registry):
+        # wl_display.get_registry followed by wl_display.sync
+        callback = registry + 1
+        probe.sendall(struct.pack("=6I", 1, (12 << 16) | 1, registry, 1, 12 << 16, callback))
+        lib.pb_poll(server)
+        done = struct.pack("=II", callback, 12 << 16)  # wl_callback.done
+        reply = bytearray()
+        while done not in reply:
+            chunk = probe.recv(8192)
+            assert chunk
+            reply.extend(chunk)
+        assert b"wl_compositor" in reply and b"xwayland_shell_v1" not in reply
+
+    # Watch an existing Wayland registry while the Xwayland shell is created,
+    # then check a fresh registry too. Only Xwayland may see that global.
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+        probe.settimeout(1)
+        probe.connect(lib.pb_socket(server))
+        lib.pb_poll(server)
+        check_registry(2)
+        display = lib.pb_xdisplay(server)
+        check_registry(4)
+        return display
 
 
 def frame(server):
@@ -50,7 +77,7 @@ def exercise(root):
             assert s
             displays.append(s)
             assert not lib.pb_xauthority(s)
-            display, auth = lib.pb_xdisplay(s), lib.pb_xauthority(s)
+            display, auth = reserve_x11(s), lib.pb_xauthority(s)
             assert display and auth, "Build with Xwayland support and install Xwayland."
             assert display == lib.pb_xdisplay(s)
             assert display.decode() != os.environ.get("DISPLAY")

@@ -7,6 +7,9 @@
 extern "C" {
 #endif
 
+/* Loaded wlroots version, packed as (major << 16) | (minor << 8) | patch. */
+uint32_t pb_wlroots_version(void);
+
 /* Main thread only. An app owns its socket, first scene, output and seat.
  * Set WAYLAND_DISPLAY to pb_socket() only for children launched on this monitor.
  * The absolute socket name is borrowed until pb_destroy(). */

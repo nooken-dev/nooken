@@ -8,7 +8,7 @@ The **Linux game** hosts live Linux applications on a nested Wayland compositor.
 
 ## Try it
 
-With the original checkout on Linux, follow the [Linux build prerequisites](../../docs/Linux.md#build-on-linux). This experiment uses Godot 4.8, the repository's Rust GDExtension and wlroots 0.17, plus rsync, flock and a Vulkan-capable desktop. Keep the checkout on the Linux filesystem. On WSLg, use the [Puffin graphics setup](../../docs/Linux.md#wslg-graphics) for hardware acceleration.
+With the original checkout on Linux, follow the [Linux build prerequisites](../../docs/Linux.md#build-on-linux). This experiment uses Godot 4.8, the repository's Rust GDExtension and wlroots 0.20.3, plus rsync, flock and a Vulkan-capable desktop. Keep the checkout on the Linux filesystem. On WSLg, use the [Puffin graphics setup](../../docs/Linux.md#wslg-graphics) for hardware acceleration.
 
 ```sh
 cd experiments/meridian
