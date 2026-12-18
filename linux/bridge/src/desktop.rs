@@ -20,6 +20,8 @@ mod draft_probe;
 mod file_drop;
 #[path = "desktop/files.rs"]
 mod files;
+#[path = "desktop/pdf.rs"]
+mod pdf;
 #[path = "desktop/pixels.rs"]
 mod pixels;
 #[path = "desktop/registry.rs"]
@@ -232,6 +234,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
     // ask an unrelated desktop session to open a new window over the island.
     Ok(match kind {
         "nautilus" => ("Files", &["--new-window"], 1060, 710),
+        "pdf" => ("Document Viewer", &[], 960, 760),
         "t3" => ("puffin-t3", &[], 1240, 810),
         "firefox" => ("puffin-firefox", &[], 1220, 790),
         "chrome" => (
@@ -443,13 +446,21 @@ impl Client {
             }
             (None, None) => {
                 let (exe, args, w, h) = application(&launch.kind)?;
-                let binary = native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?;
+                let (exe, binary) = if launch.kind == "pdf" {
+                    let reader = pdf::viewer()?;
+                    (reader, Path::new("/usr/bin").join(reader))
+                } else {
+                    (
+                        exe,
+                        native_binary(&launch.kind, &home).ok_or("Unknown Linux app.")?,
+                    )
+                };
                 if !binary.is_file() {
                     return Err(format!("Install {exe} first. See docs/Linux.md."));
                 }
                 let command = if portal {
                     files::app_command(&binary)?
-                } else if launch.kind == "nautilus" || use_bus {
+                } else if matches!(launch.kind.as_str(), "nautilus" | "pdf") || use_bus {
                     let mut command = files::private_bus(&binary)?;
                     command.arg(binary);
                     command
@@ -531,6 +542,13 @@ impl Client {
             .launch
             .configure(&mut command, &args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+        if let Some(asset) = &client.launch.pdf_asset {
+            // dbus-run-session inherits stdin. Keep PDF launches off the
+            // interactive file portal, which uses that pipe for its own IPC.
+            let (file, name) = pdf::document(root, asset)?;
+            command.stdin(file).arg("/proc/self/fd/0");
+            client.launch.pdf_name = Some(name);
+        }
         #[cfg(feature = "godot")]
         if let Some(request) = authorization {
             let parameters = crate::system::authorize(&request)?;

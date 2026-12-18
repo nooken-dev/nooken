@@ -33,6 +33,10 @@ pub(super) struct Launch {
     extra_tabs: Vec<String>,
     #[serde(default, deserialize_with = "supplied")]
     relative: Option<String>,
+    #[serde(default, deserialize_with = "supplied")]
+    pub(super) pdf_asset: Option<String>,
+    #[serde(skip)]
+    pub(super) pdf_name: Option<String>,
 }
 
 // An omitted target may use a default. An explicit JSON null must fail.
@@ -74,6 +78,8 @@ impl Launch {
                 url: None,
                 extra_tabs: vec![],
                 relative: None,
+                pdf_asset: None,
+                pdf_name: None,
             }
         };
         #[cfg(feature = "godot")]
@@ -89,6 +95,13 @@ impl Launch {
         }
         if usize::from(request.instance) >= LIMIT {
             return Err("Choose a valid app instance.".into());
+        }
+        if let Some(id) = &request.pdf_asset
+            && (request.kind != "pdf"
+                || id.len() != 32
+                || !id.bytes().all(|c| c.is_ascii_hexdigit()))
+        {
+            return Err("Choose an island PDF.".into());
         }
         if (request.url.is_none() && !request.extra_tabs.is_empty())
             || request.extra_tabs.len() > 3
@@ -132,6 +145,11 @@ impl Launch {
     }
 
     pub(super) fn title<'a>(&'a self, title: &'a str, fallback: &'a str) -> &'a str {
+        // The viewer sees a descriptor. Show its original leaf name on the
+        // desktop without exposing the asset's storage path.
+        if let Some(name) = &self.pdf_name {
+            return name;
+        }
         // Mousepad includes the parent directory after the leaf name.
         // Let the user find the actual document without indexing its full path.
         if self.kind == "editor"
@@ -179,6 +197,9 @@ impl Launch {
     }
 
     fn reuse(&self, other: &Self) -> bool {
+        if self.pdf_asset.is_some() {
+            return self.computer == other.computer && self.pdf_asset == other.pdf_asset;
+        }
         self.url.is_none()
             && matches!(self.kind.as_str(), "firefox" | "chrome" | "t3")
             && self.kind == other.kind
@@ -220,7 +241,7 @@ impl Launch {
         // Installed apps get their own XDG directories even on Personal.
         if self.computer.is_empty()
             && self.instance == 0
-            && !matches!(self.kind.as_str(), "chrome" | "nautilus")
+            && !matches!(self.kind.as_str(), "chrome" | "nautilus" | "pdf")
             && !self.installed()
         {
             return None;
@@ -372,8 +393,10 @@ impl Launch {
                     .env("XDG_CACHE_HOME", profile.join("cache"))
                     .env("T3CODE_HOME", profile.join("state"));
             }
-            kind if matches!(kind, "editor" | "calculator" | "chrome" | "nautilus")
-                || self.installed() =>
+            kind if matches!(
+                kind,
+                "editor" | "calculator" | "chrome" | "nautilus" | "pdf"
+            ) || self.installed() =>
             {
                 // A fresh desktop may have no GTK services to create this
                 // parent before Galculator calls mkdir on its own subfolder.
@@ -391,7 +414,7 @@ impl Launch {
                 if self.installed() && std::env::var_os("FLATPAK_USER_DIR").is_none() {
                     command.env("FLATPAK_USER_DIR", data.join("flatpak"));
                 }
-                if matches!(kind, "chrome" | "nautilus") || self.installed() {
+                if matches!(kind, "chrome" | "nautilus" | "pdf") || self.installed() {
                     command.env("XDG_STATE_HOME", profile.join("state"));
                     if qa.is_some() && kind != "nautilus" {
                         // Some applications also use dotfiles directly in HOME.
@@ -439,6 +462,30 @@ mod tests {
     fn scoped(kind: &str, computer: &str, instance: u8) -> Launch {
         Launch::parse(&json!({"kind":kind, "computer":computer, "instance":instance}).to_string())
             .unwrap()
+    }
+
+    #[test]
+    fn pdf_launch_accepts_only_an_asset_and_reuses_only_its_live_reader() {
+        let pdf = |kind: &str, asset: &str| {
+            Launch::parse(&json!({"kind":kind,"pdf_asset":asset}).to_string())
+        };
+        let id = "abcdef1234567890abcdef1234567890";
+        let mut first = pdf("pdf", id).unwrap();
+        let mut other = pdf("pdf", "0123456789abcdef0123456789abcdef").unwrap();
+        assert!(pdf("editor", id).is_err());
+        assert!(pdf("pdf", "/tmp/report.pdf").is_err());
+        assert!(Launch::parse(r#"{"kind":"pdf","pdf_name":"forged"}"#).is_err());
+        let live = first.clone();
+        assert_eq!(
+            first.select([("report", &live)].into_iter()).unwrap(),
+            Some("report")
+        );
+        assert_eq!(other.select([("report", &live)].into_iter()).unwrap(), None);
+        assert_eq!(other.instance, 1);
+        first.computer = "another desk".into();
+        assert_eq!(first.select([("report", &live)].into_iter()).unwrap(), None);
+        first.pdf_name = Some("Report.pdf".into());
+        assert_eq!(first.title("0", "evince"), "Report.pdf");
     }
 
     #[test]

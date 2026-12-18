@@ -705,6 +705,14 @@ func open(page:String,params:Dictionary={},remember:=true):
         if page in ["linux_app","linux_window"]:
             space.launch(params.kind,owner,false,-1,params)
             return
+        if page=="reader":
+            var report: Dictionary = db.objects.get(params.get("id",""),{})
+            if not report.get("asset",""):
+                toast("This island copy is unavailable.","help")
+                return
+            if space.launch("pdf",owner,true,-1,{"pdf_asset":report.asset}):
+                sound.cue("paper")
+            return
         if page=="linux_agent" or (page=="t3" and params.get("native","t3")=="t3"):
             space.launch("opencode" if page=="linux_agent" else "t3",owner)
             return

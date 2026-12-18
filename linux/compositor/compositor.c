@@ -2,6 +2,7 @@
 // No screen recording, external window lookup or global seat.
 #define _POSIX_C_SOURCE 200809L
 #include "private_views.h"
+#include <wlr/util/edges.h>
 
 static uint64_t monotonic_ns(void) {
     struct timespec now;
@@ -754,7 +755,14 @@ void pb_resize(void *server, int width, int height) {
         return;
     }
 #endif
-    wlr_xdg_toplevel_set_size(s->main->toplevel, width, height);
+    struct wlr_xdg_toplevel *top = s->main->toplevel;
+    // GTK4 Papers treats ordinary configure sizes as suggestions. The game
+    // owns the frame, so let the reader fill it even when the user resizes it.
+    if (top->app_id && strcmp(top->app_id, "org.gnome.Papers") == 0) {
+        wlr_xdg_toplevel_set_tiled(top, WLR_EDGE_TOP | WLR_EDGE_RIGHT |
+                                       WLR_EDGE_BOTTOM | WLR_EDGE_LEFT);
+    }
+    wlr_xdg_toplevel_set_size(top, width, height);
 }
 
 unsigned long long pb_cursor(void *server, unsigned long long known,

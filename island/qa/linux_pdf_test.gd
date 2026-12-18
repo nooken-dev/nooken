@@ -1,18 +1,17 @@
-extends "res://qa/ui_test.gd"
-## Exercise the real import, PDF backend and reader using only a disposable island.
-
-var reader
+extends "res://qa/managed_windows.gd"
+## Real nested Wayland reader on a disposable island. Sample the final
+## viewport so a live process with a blank page cannot pass this test.
 
 func sample() -> String:
     # All ASCII so each string offset is also its byte offset in the xref.
     var objects := [
         "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 300 200] >>"
+        "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 400 620] >>"
     ]
     for stream in [5,6]:
         objects.append("<< /Type /Page /Parent 2 0 R /Resources << >> /Contents %d 0 R >>"%stream)
     for rgb in ["1 0 0","0 0 1"]:
-        var draw: String = rgb+" rg 30 20 240 160 re f\n"
+        var draw: String = rgb+" rg 40 62 320 496 re f\n"
         objects.append("<< /Length %d >>\nstream\n%sendstream"%[draw.length(),draw])
     var pdf := "%PDF-1.4\n"
     var xref := "xref\n0 7\n0000000000 65535 f \n"
@@ -40,82 +39,72 @@ func deliver(filename: String, contents: String) -> String:
     check(false,"Import "+filename)
     return ""
 
-func page(number: int) -> bool:
-    var deadline := Time.get_ticks_msec()+8000
-    while reader.reading and Time.get_ticks_msec()<deadline:
-        if reader.state.has("error"): break
-        if reader.state.get("ready",false) and reader.state.get("page")==number:
-            await process_frame
-            await process_frame
-            var view: TextureRect = game.ui.overlay.find_child("PDFPage",true,false)
-            if not view or not view.is_visible_in_tree() or not view.texture: break
-            var expected := Color.RED if number==1 else Color.BLUE
-            var image := view.texture.get_image()
-            check(image!=null and image.get_pixelv(image.get_size()/2)==expected and image.get_pixel(3,3)==Color.WHITE,
-                "Decode the colored center and white margin of page %d"%number)
-            if DisplayServer.get_name()!="headless":
-                await RenderingServer.frame_post_draw
-                var frame := root.get_texture().get_image()
-                var pos := view.get_global_rect().get_center()*Vector2(frame.get_size())/root.get_visible_rect().size
-                check(frame.get_pixelv(Vector2i(pos))==expected,"Render page %d on the island viewport"%number)
+func page(slot: int, expected: Color) -> bool:
+    var deadline := Time.get_ticks_msec()+6000
+    while Time.get_ticks_msec()<deadline:
+        await pause(.12)
+        if not feeds.texture(slot) or feeds.active!=slot: continue
+        await RenderingServer.frame_post_draw
+        var frame := root.get_texture().get_image()
+        var centre: Vector2 = Vector2(feeds.texture(slot).get_size()) * Vector2(.58,.52)
+        var point: Vector2 = desk.point_for(slot,centre)*Vector2(frame.get_size())/root.get_visible_rect().size
+        if not Rect2i(Vector2i.ZERO,frame.get_size()).has_point(point): continue
+        var colour := frame.get_pixelv(Vector2i(point))
+        if absf(colour.r-expected.r)+absf(colour.g-expected.g)+absf(colour.b-expected.b)<.12:
             return true
-        await process_frame
-    check(false,"Display page %d (%s)"%[number,reader.state.get("error","not ready")])
+    await shot("pdf-unexpected")
     return false
 
-func tap(key: String):
-    var button: BaseButton = game.ui.overlay.find_child(key,true,false)
-    if not button or not button.is_visible_in_tree() or button.disabled:
-        check(false,"Find active control "+key)
-        return
-    await click(button)
-    await process_frame
-
-func exercise():
-    await boot()
+func run_desks():
     game.force_input = true
     prepare_pockets()
-    reader = game.modules.reader
-    var id := await deliver("Field report #1.pdf",sample())
-    if not id:
-        await done()
-        return
+    var name := "Field report #1.pdf"
+    var id := await deliver(name,sample())
+    if not id: return
+    # Only the island copy should be needed, even if the source is deleted.
+    DirAccess.remove_absolute(db.root.path_join(name))
+    var owner: String = space.computer
     game.use(id)
-    check(game.mode=="reader" and reader.current==id,"Open the imported report in the island reader")
-    if not await page(1):
-        await done()
-        return
-    check(reader.state.get("pages")==2,"Count both pages")
-    await tap("PDFNext")
-    if await page(2):
-        await tap("PDFZoomIn")
-        check(reader.zoom>1.,"Zoom the second page")
-        await tap("PDFFit")
-        check(is_equal_approx(reader.zoom,1.),"Fit the report again")
-        await tap("PDFPrevious")
-        await page(1)
-    reader._toggle()
-    reader.note.insert_text_at_caret("Bring this report to the meeting.")
-    await create_timer(.8).timeout
-    var asset: String = db.objects[id].asset
-    check(db.prefs("journal").get("reports",{}).get(asset)=="Bring this report to the meeting.","Save notes against the PDF asset")
-    game.close_all()
-    check(not reader.reading and not root.disable_3d,"Return to the island")
-    check(not db.transfer(id,"pocket_usb"),"Move report to a USB drive")
-    game.use(id)
-    if await page(1):
-        check(reader.note.text=="Bring this report to the meeting.","Keep notes after moving and reopening the file")
-    game.close_all()
-    var broken := await deliver("Broken.pdf","%PDF-1.4\ntruncated\n")
-    if broken:
-        game.use(broken)
-        var deadline := Time.get_ticks_msec()+8000
-        while not reader.state.has("error") and Time.get_ticks_msec()<deadline:
+    check(game.mode!="reader" and not game.modules.reader.reading,"Use the native window manager for PDF files")
+    if game.mode=="reader": return
+    var slot := await ready_slot("pdf",owner)
+    if slot<0: return
+    var info: Dictionary = feeds.info(slot)
+    check(info.exe in ["papers","evince","zathura"] and info.title==name,"A system PDF app displays the report with its original filename")
+    print("Native reader ",info.exe)
+    check(await page(slot,Color.RED),"First page renders inside Puffin Bay")
+    var view = space.views[slot]
+    if view.allocated.has_area():
+        var deadline := Time.get_ticks_msec()+3000
+        while view._full!=view._last_target and Time.get_ticks_msec()<deadline:
             await process_frame
-        check(not str(reader.state.get("error","")).is_empty() and not reader.state.get("ready",false),
-            "Reject a truncated PDF without displaying the previous report")
-        check(reader.export_copy.is_visible_in_tree(),"Keep Export a copy available if offline decoding fails")
-        game.close_all()
-        game.use(id)
-        await page(1)
-    await done()
+        check(view._full==view._last_target,"The reader fills its assigned window")
+    await shot("pdf-first")
+    await keyboard(KEY_END)
+    check(await page(slot,Color.BLUE),"Keyboard navigation renders the second page")
+    await shot("pdf-last")
+    space.minimize(slot)
+    await pause(.3)
+    game.open("item",{"id":id})
+    if not await tap_named(game.ui,"ReportNotes"): return
+    if game.mode!="report_notes":
+        check(false,"The notes button opens the report's notes")
+        return
+    game.modules.reader.note.insert_text_at_caret("Remember the blue page.")
+    await pause(.6)
+    check(db.prefs("journal").get("reports",{}).get(db.objects[id].asset,"")=="Remember the blue page.","Reading notes stay with the island copy")
+    game.close_all()
+    check(not db.transfer(id,"pocket_usb"),"Move the report to a USB drive")
+    game.open("item",{"id":id})
+    if not await tap_named(game.ui,"ReportNotes"): return
+    check(game.modules.reader.note.text=="Remember the blue page.","Moved PDF retains its notes")
+    game.back()
+    if not await tap_named(game.ui,"ReadReport"): return
+    check(await ready_slot("pdf",owner)==slot and feeds.info(slot).token==info.token,"Reopening the report restores its exact window")
+    check(await page(slot,Color.BLUE),"Reopening preserves the native reader's place")
+    var other := await deliver("Another report.pdf",sample())
+    if not other: return
+    game.use(other)
+    var second := await ready_slot("pdf",owner)
+    check(second>=0 and second!=slot and feeds.info(second).title=="Another report.pdf","Another document opens in a separate reader window")
+    if second>=0: check(await page(second,Color.RED),"The new window displays its own document")
