@@ -735,24 +735,29 @@ func _app_input(event: InputEventMouse) -> bool:
     if _keyboard:
         _last_pixel = hit.pixel
         var sent := false
-        var left_drag: bool = grabbed and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
+        var left_drag: bool = feeds.nested and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
+        var copying := false
         if left_drag and workspace and (not button or (not pressed and button.button_index == MOUSE_BUTTON_LEFT)):
-            var other: Dictionary = workspace.hit(event.position)
-            if other and other.id != selected and other.inside:
+            var other: Dictionary = ray_at(event.position)
+            if other and other.id != selected and other.get("inside",true) and other.pixel.x>=0:
                 var result: int = feeds.native.desktop_drag_to(selected,other.id,other.pixel,button != null)
                 sent = result != 0
                 if sent: feeds.cursor.track(selected)
                 if result == 2 and button:
                     workspace.native_windows.focus_drop.call_deferred(selected,other.id,feeds.info(other.id).token)
+            elif not other and feeds.cursor.can_drop_files and not workspace.dock.accepts(event) and not controls.accepts(event):
+                copying = app.app_file_drag(selected,event.position,button != null)
+                sent = copying
+                if sent: feeds.cursor.track(selected)
         if not sent: sent = feeds.pointer(selected, event, _last_pixel)
         if sent and not button and OS.get_name() == "macOS":
             _mac_hover = selected
-        if sent and left_drag and not button: feeds.cursor.drag_motion(event.position)
+        if sent and left_drag and not button: feeds.cursor.drag_motion(event.position,copying)
         if pressed and sent:
             _held |= bit
         elif button and not pressed:
-            if grabbed and button.button_index == MOUSE_BUTTON_LEFT and workspace:
-                if feeds.cursor._drag_revision:
+            if left_drag and button.button_index == MOUSE_BUTTON_LEFT and workspace:
+                if grabbed and feeds.cursor._drag_revision and not copying:
                     workspace.native_windows.released(selected,event.position)
                 feeds.cursor.end_drag()
             _held &= ~bit

@@ -1,5 +1,5 @@
 //! Pointer feedback is independent of texture commits and keyboard focus.
-//! Only bounded cursor and drag-icon images can cross this boundary.
+//! Drag icons stay separate from the explicitly accepted file transfer.
 use super::{Action, Client, Desktop, Motion, Server, files};
 use godot::prelude::*;
 use libloading::Library;
@@ -21,6 +21,8 @@ pub(super) struct Api {
     read: ReadCursor,
     drag_image: Option<ReadCursor>,
     drag_hover: Option<unsafe extern "C" fn(Server, Server, f64, f64) -> i32>,
+    pub(super) drag_file: Option<unsafe extern "C" fn(Server, i32) -> i32>,
+    pub(super) drag_finish: Option<Action>,
     hover: Motion,
     leave: Action,
 }
@@ -34,6 +36,8 @@ impl Api {
                 read: *lib.get(b"pb_cursor\0").ok()?,
                 drag_image: lib.get(b"pb_drag_image\0").ok().map(|f| *f),
                 drag_hover: lib.get(b"pb_drag_hover\0").ok().map(|f| *f),
+                drag_file: lib.get(b"pb_drag_file\0").ok().map(|f| *f),
+                drag_finish: lib.get(b"pb_drag_file_finish\0").ok().map(|f| *f),
                 hover: *lib.get(b"pb_hover\0").ok()?,
                 leave: *lib.get(b"pb_pointer_leave\0").ok()?,
             })

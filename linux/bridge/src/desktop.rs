@@ -12,6 +12,9 @@ mod codex_events;
 #[cfg(feature = "godot")]
 #[path = "desktop/cursor.rs"]
 mod cursor;
+#[cfg(feature = "godot")]
+#[path = "desktop/file_drop.rs"]
+mod file_drop;
 #[cfg(any(feature = "opencode-qa", feature = "typing-qa"))]
 #[path = "desktop/draft_probe.rs"]
 mod draft_probe;
@@ -796,6 +799,8 @@ impl Drop for Client {
 #[derive(Default)]
 pub(crate) struct Desktop {
     root: PathBuf,
+    #[cfg(feature = "godot")]
+    incoming_drop: Option<file_drop::Transfer>,
     #[cfg(feature = "godot")]
     upload: Option<PackedByteArray>,
     telemetry: Option<telemetry::Counters>,

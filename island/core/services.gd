@@ -183,7 +183,9 @@ func queue_import(paths:PackedStringArray,holder:="bag",op:="import",spot:Dictio
     # select any number of loose files. Each ZIP has its own transaction.
     for i in range(0,files.size(),64):
         var group:=files.slice(i,i+64)
-        deliveries.append({"op":"file_set","params":{"paths":group,"name":"Copying %d files"%group.size()},"holder":holder})
+        var batch:={"op":"file_set","params":{"paths":group,"name":"Copying %d files"%group.size()},"holder":holder}
+        if spot and holder=="bag" and files.size()<=64:batch.spot=spot
+        deliveries.append(batch)
 
 func new_note(name:String,value:String=""):
     deliveries.append({"op":"import","params":{"name":name,"text":value},"holder":"bag"})
@@ -241,13 +243,16 @@ func _commit_delivery(data:Dictionary):
         updates.append(item)
         if not batches.has(holder):batches[holder]=[]
         batches[holder].append(item)
-    if updates.size()==1 and pending.has("spot"):
-        var placed:Dictionary=preload("res://core/landing.gd").candidate(db,pending.spot,updates[0])
-        if placed and not db.change({"put":[placed]},true,false,false,{"direct":true,"landing":updates[0]}):
-            landed.emit(placed.id)
-            inventory_changed.emit()
-            return
-    if updates:
+    var placed_all:=false
+    if updates and pending.has("spot"):
+        for turn in (1 if updates.size()==1 else 4):
+            var placed:=preload("res://core/landing.gd").group(db,pending.spot,updates,turn)
+            if not placed:break
+            if not db.change({"put":placed},true,false,false,{"direct":true,"landing":updates}):
+                placed_all=true
+                landed.emit(placed[0].id)
+                break
+    if updates and not placed_all:
         var problem:String=db.change({"put":updates})
         if problem:
             notice.emit(problem,"help")

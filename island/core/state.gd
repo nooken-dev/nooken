@@ -415,10 +415,10 @@ func _record(patch:Dictionary,context:Dictionary):
     # A new managed file arriving on a surface has no previous world
     # location. Its first Undo must retrieve it, never remove its bytes.
     if context.has("landing"):
-        var kept:Dictionary=context.landing
-        if kept.id in reverse.remove:
-            reverse.remove.erase(kept.id)
-            reverse.put.append(kept)
+        for kept:Dictionary in (context.landing if context.landing is Array else [context.landing]):
+            if kept.id in reverse.remove:
+                reverse.remove.erase(kept.id)
+                reverse.put.append(kept)
         context.erase("landing")
     undo_stack.push_back([reverse,patch.duplicate(true),area,context])
     if undo_stack.size()>80:undo_stack.pop_front()

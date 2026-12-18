@@ -66,6 +66,7 @@ struct server {
     struct wlr_backend *backend;
     struct wl_list views, view_link;
     struct wl_listener drag_request;
+    bool file_dropped;
     uint64_t id, parent, next_id;
     bool split, claimed;
     double pointer_x, pointer_y;

@@ -2,6 +2,8 @@
 // Popups, menus and subsurfaces stay in the scene that owns their coordinates.
 #define _POSIX_C_SOURCE 200809L
 #include "private_views.h"
+#include <fcntl.h>
+#include <strings.h>
 
 void pb_windows_enable(void *display) {
     struct server *root = display;
@@ -178,6 +180,60 @@ int pb_drag_hover(void *handle, void *target, double x, double y) {
         drag->source->current_dnd_action && drag->source->accepted ? 2 : 1;
 }
 
+static const char *file_mime(struct wlr_data_source *source) {
+    const char *alternate = NULL;
+    char **type;
+    wl_array_for_each(type, &source->mime_types) {
+        if (strcasecmp(*type, "text/uri-list") == 0 ||
+                strcasecmp(*type, "text/uri-list;charset=utf-8") == 0) return *type;
+        if (strcmp(*type, "x-special/gnome-copied-files") == 0) alternate = *type;
+    }
+    return alternate;
+}
+
+int pb_drag_file(void *handle, int fd) {
+    struct server *s = handle;
+    if (!s || !s->focused || !s->seat->drag) return 0;
+    struct wlr_seat *seat = s->seat;
+    struct wlr_drag *drag = seat->drag;
+    struct wlr_data_source *source = drag->source;
+    const int copy = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY;
+    if (!source || drag->dropped || seat->pointer_state.grab != &drag->pointer_grab ||
+            seat->pointer_state.grab_button != BTN_LEFT ||
+            (source->actions >= 0 && !(source->actions & copy))) return 0;
+    const char *mime = file_mime(source);
+    if (!mime) return 0;
+    // The island is a compositor destination. Leave any previous application
+    // first so a single gesture cannot also drop onto a client surface.
+    if (drag->focus || !source->accepted || source->current_dnd_action != copy) {
+        wlr_seat_pointer_notify_clear_focus(seat);
+        wlr_data_source_accept(source, wl_display_next_serial(s->display), mime);
+        wlr_data_source_dnd_action(source, copy);
+        wl_display_flush_clients(s->display);
+    }
+    if (fd < 0) return 1;
+    int writer = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (writer < 0) return 0;
+    drag->dropped = true;
+    s->root->file_dropped = true;
+    wlr_data_source_dnd_drop(source);
+    wlr_data_source_send(source, mime, writer);
+    // With no focus_client, a normal release during the grab would cancel
+    // the source before its asynchronous writer has a chance to reply.
+    wlr_seat_pointer_end_grab(seat);
+    wl_display_flush_clients(s->display);
+    return 1;
+}
+
+void pb_drag_file_finish(void *handle) {
+    struct server *s = handle;
+    if (!s || !s->root->file_dropped) return;
+    s->root->file_dropped = false;
+    // The seat clears this pointer when a client exits mid-transfer.
+    if (s->seat->drag_source) wlr_data_source_dnd_finish(s->seat->drag_source);
+    wl_display_flush_clients(s->display);
+}
+
 void view_start_drag(struct wl_listener *listener, void *data) {
     struct server *root = wl_container_of(listener, root, drag_request);
     struct wlr_seat_request_start_drag_event *ev = data;
@@ -185,6 +241,7 @@ void view_start_drag(struct wl_listener *listener, void *data) {
     if (root->active && wlr_seat_validate_pointer_grab_serial(seat, ev->origin, ev->serial)) {
         // Let wlroots deliver DnD, including a cancelled drop outside the
         // source. Chrome turns that release into a separate xdg_toplevel.
+        root->file_dropped = false;
         wlr_seat_start_pointer_drag(seat, ev->drag, ev->serial);
     } else if (ev->drag->source) {
         wlr_data_source_destroy(ev->drag->source);

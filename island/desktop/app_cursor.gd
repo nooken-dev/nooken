@@ -34,6 +34,8 @@ var _drag_hotspot := Vector2i.ZERO
 var _drag_revision := 0
 var _dragging := false
 var _can_drag := false
+var can_drop_files := false
+var _copy_hint: PanelContainer
 var _hidden := false
 var _prior_mode := Input.MOUSE_MODE_VISIBLE
 
@@ -52,6 +54,7 @@ func setup(native) -> void:
     if not native or not native.has_method("desktop_cursor") or DisplayServer.get_name() != "Wayland": return
     _native = native
     _can_drag = native.has_method("desktop_drag_image") and native.has_method("desktop_drag_to")
+    can_drop_files = _can_drag and native.has_method("desktop_drag_file") and native.has_method("desktop_poll_file_drop")
     enabled = true
     _hardware = OS.get_environment("PUFFIN_CURSOR_FD_FIXED") == "1"
     get_window().mouse_exited.connect(leave)
@@ -99,18 +102,30 @@ func _restore() -> void:
 
 
 func needs_canvas() -> bool:
-    return (_sprite != null and _sprite.visible) or (_drag != null and _drag.visible)
+    return (_sprite != null and _sprite.visible) or (_drag != null and _drag.visible) or (_copy_hint != null and _copy_hint.visible)
 
 
-func drag_motion(point: Vector2) -> void:
+func drag_motion(point: Vector2, copying := false) -> void:
     if not _can_drag: return
     _drag_position = point
     _dragging = true
+    if copying and not _copy_hint:
+        const U := preload("res://ui/paint.gd")
+        _copy_hint = U.sheet(self,U.PINE,15,12,6,3)
+        _copy_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        U.txt(_copy_hint,"+  Copy here",16,U.WHITE).mouse_filter = Control.MOUSE_FILTER_IGNORE
+        _copy_hint.reset_size()
+    if _copy_hint:
+        _copy_hint.visible = copying
+        if copying:
+            var limit := get_viewport().get_visible_rect().size - _copy_hint.size - Vector2(6,6)
+            _copy_hint.position = (point + Vector2(16,-48)).clamp(Vector2(6,6),limit)
 
 
 func end_drag() -> void:
     _dragging = false
     _drag_revision = 0
+    if _copy_hint: _copy_hint.hide()
     if _drag:
         _drag.hide()
         _drag.texture = null

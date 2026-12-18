@@ -35,6 +35,7 @@ var view_start:=Vector2.ZERO
 var drag_total:=0.
 var mini_camera:=false
 var force_input:=false
+var _app_drop:Dictionary={}
 var quittable:=false
 var checking_quit:=false
 var errors:=[]
@@ -241,6 +242,7 @@ func daylight()->float:
 
 func _process(dt:float):
     if not initialized:return
+    if _app_drop:_poll_app_drop()
     ui.tick(dt)
     tick.emit(dt)
     auto_save+=dt
@@ -1101,7 +1103,8 @@ func _landed(id:String):
         if not db.hand and not carry.dragging:
             stage.player.gesture("place",stage.boxes.get(id,{}).get("center",Vector3.INF))
     var where:String=db.title(o.on if o.on else o.area)
-    toast(db.title(id)+"   ·   "+where+"   ·   Ctrl + Z","check")
+    var keys:="Esc, then Ctrl + Z" if monitors.is_focused() else "Ctrl + Z"
+    toast(db.title(id)+"   ·   "+where+"   ·   "+keys,"check")
 
 func receive_files(paths:PackedStringArray):
     _drop_at(paths,get_viewport().get_mouse_position())
@@ -1109,7 +1112,38 @@ func receive_files(paths:PackedStringArray):
 func _drop_at(paths:PackedStringArray,point:Vector2):
     if not initialized or busy or _choosing_file():return
     if mode=="browser" and modules.browser.tray.moving:return
-    var landing:String=service.inbox()
+    var destination:=_file_destination(point,false)
+    var dirs:=[]
+    var files:=PackedStringArray()
+    for path in paths:
+        if DirAccess.dir_exists_absolute(path):dirs.append(path.replace("\\","/"))
+        else:files.append(path)
+    if files:service.queue_import(files,destination.holder,"import",destination.spot)
+    if dirs:modules.studio.link_folder(dirs.front())
+    if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
+
+# The private seat supplies only file URIs. Capture both the destination
+# and the camera ray at button-up, before waiting for the source or disk.
+func app_file_drag(slot:int,point:Vector2,release:bool)->bool:
+    if not initialized or busy or mode or _app_drop or _choosing_file() or work_focus.active:return false
+    if not Rect2(Vector2.ZERO,ui.screen.size).has_point(point):return false
+    if blocks_pointer() and not ui.pocket_rect().has_point(point) and carry._quick_at(point)<0:return false
+    if not feeds.native.desktop_drag_file(slot,release):return false
+    if release:_app_drop=_file_destination(point,true)
+    return true
+
+func _poll_app_drop():
+    var files=feeds.native.desktop_poll_file_drop()
+    if files==null:return
+    var destination:=_app_drop
+    _app_drop={}
+    if files.is_empty():
+        toast("Drop up to 64 local files from an app.","help")
+        return
+    service.queue_import(files,destination.holder,"import",destination.spot)
+
+func _file_destination(point:Vector2,from_app:bool)->Dictionary:
+    var landing:String="bag" if from_app else service.inbox()
     var target:=""
     var spot:={}
     if mode in ["storage","computer"]:target=args.get("id","")
@@ -1124,21 +1158,14 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
             target=stage.pick(point,"drop")
             # Direct drops onto a container retain priority. Loose files
             # follow a project's sorter when one is configured.
-            if paths.size()==1 and landing=="bag" and not db.spec(target).get("capacity",0):
+            if landing=="bag" and not db.spec(target).get("capacity",0):
                 spot=preload("res://core/landing.gd").aim(stage,point,target)
     if db.objects.has(target) and db.spec(target).get("capacity",0)>0:
         if db.objects[target].kind=="computer":
             var drive:Array=db.inside(target)
             landing=drive.front().id if drive else "bag"
         else:landing=target
-    var dirs:=[]
-    var files:=PackedStringArray()
-    for path in paths:
-        if DirAccess.dir_exists_absolute(path):dirs.append(path.replace("\\","/"))
-        else:files.append(path)
-    if files:service.queue_import(files,landing,"import",spot)
-    if dirs:modules.studio.link_folder(dirs.front())
-    if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
+    return {"holder":landing,"spot":spot}
 
 func _choosing_file()->bool:
     # Native dialogs can be open while their Godot Window remains hidden.
