@@ -54,7 +54,7 @@ On a Linux integrated GPU, try **Settings → Light** for smoother movement or *
 
 Choose **Settings → Mouse pointer → Glove** to use a white glove that points at buttons and grips objects during a drag. Choose **System** to restore the default. Text fields, resize handles and apps with their own cursor images retain their usual feedback.
 
-Click the ground to walk to a destination, or hold and drag to draw up to ten metres of trail. When the trail is full, Kitt finishes the walk at the marker. Release and press again to start another trail.
+Click the ground to walk to a destination, or hold and drag to draw up to 40 metres of trail. When the trail is full, Kitt finishes the walk at the marker. Release and press again to start another trail.
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
