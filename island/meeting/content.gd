@@ -4,11 +4,11 @@ extends RefCounted
 const Board := preload("res://meeting/whiteboard_data.gd")
 const Sources := preload("res://meeting/sources.gd")
 const FIELDS := {
-    "whiteboard":["elements"], "meeting_tv":["slides","video"],
-    "handout":["markdown", "photo"], "meeting_banner":[]
+    "whiteboard":["elements","infinite"], "meeting_tv":["slides","video"],
+    "handout":["markdown", "photo"], "meeting_banner":["image","fit","width","height"]
 }
 const COMMON := ["title", "subtitle", "accent"]
-const SLIDE := ["title", "subtitle", "notes", "bullets", "table", "elements", "photo"]
+const SLIDE := ["title", "subtitle", "notes", "bullets", "table", "elements", "photo","image","fit","infinite"]
 
 
 static func _text(value, limit: int) -> bool:
@@ -32,13 +32,36 @@ static func _photo(game, data: Dictionary) -> String:
     return "Choose a photo from the currently shared drawer."
 
 
+static func _image(game, data: Dictionary) -> String:
+    if data.get("fit","contain") not in ["contain","cover","stretch"]:
+        return "Choose contain, cover or stretch."
+    if not data.has("image"): return "Choose an image before setting its fit."
+    if not _text(data.image,24): return "Supply an artwork or shared photo ID."
+    var assets: Dictionary = game.modules.meeting.uploads.assets
+    if assets.has(data.image):
+        data.image = assets[data.image]
+        return ""
+    var shared := Sources.resolve(game,data.image)
+    if shared.get("kind")!="photo": return "Upload artwork or choose a currently shared photo."
+    data.shared_image = shared.id
+    data.erase("image")
+    return ""
+
+
 static func _slide(game, slide) -> String:
-    if not slide is Dictionary or not _text(slide.get("title"), 140):
+    if not slide is Dictionary or not _text(slide.get("title","" if slide.has("image") else null), 140):
         return "Supply a title for each slide."
     for key in slide:
         if key not in SLIDE: return "Unknown slide field."
     if not _text(slide.get("subtitle", ""), 280) or not _text(slide.get("notes", ""), 4000):
         return "Shorten the subtitle or speaker notes."
+    if slide.has("infinite") and (not slide.has("elements") or not slide.infinite is bool):
+        return "Use infinite only on a diagram slide."
+    if slide.has("image") or slide.has("fit"):
+        for field in ["elements","photo","table","bullets","subtitle"]:
+            if slide.has(field): return "A full slide image can have a title and notes only."
+        if not slide.has("title"): slide.title = ""
+        return _image(game,slide)
     if slide.has("bullets") and not _strings(slide.bullets, 8, 320):
         return "Use one to eight short bullets."
     if slide.has("table"):
@@ -49,7 +72,7 @@ static func _slide(game, slide) -> String:
     if slide.has("elements"):
         if slide.has("photo") or slide.has("table") or slide.has("bullets"):
             return "Use either a diagram or a formatted slide."
-        return Board.validate(slide.elements)
+        return Board.validate(slide.elements,slide.get("infinite",false))
     return _photo(game, slide)
 
 
@@ -65,7 +88,16 @@ static func assign(game, item: Dictionary, raw) -> String:
         return "Use a #RRGGBB accent."
     var error := ""
     match item.kind:
-        "whiteboard": error = Board.validate(data.get("elements", []))
+        "whiteboard":
+            if not data.get("infinite",false) is bool: return "Use a boolean infinite setting."
+            error = Board.validate(data.get("elements", []),data.get("infinite",false))
+        "meeting_banner":
+            for field in ["width","height"]:
+                var length = data.get(field,item.get("meeting",{}).get(field,.88 if field=="width" else 1.76))
+                if not (length is float or length is int) or not is_finite(length) or length<.4 or length>(5.28 if field=="width" else 3.52):
+                    return "Use banner widths of 0.4–5.28 m and heights of 0.4–3.52 m."
+                data[field] = length
+            if data.has("image") or data.has("fit"): error = _image(game,data)
         "handout":
             if not _text(data.get("markdown", ""), 48000): return "Use up to 48,000 characters for a handout."
             error = _photo(game, data)
@@ -109,7 +141,7 @@ static func materials(args: Dictionary) -> Dictionary:
     var deck = args.get("slides", [
         {"title":title, "subtitle":common.subtitle,
             "bullets":["What do we want to achieve?", "What do we need to decide today?"]},
-        {"title":"Discussion", "elements":diagram},
+        {"title":"Discussion", "elements":diagram, "infinite":args.get("infinite",false)},
         {"title":"Next steps","bullets":["Record the decision", "Assign each action", "Set a date to follow up"]}
     ])
     var brief := common.merged({"markdown":args.get("markdown",
@@ -117,5 +149,9 @@ static func materials(args: Dictionary) -> Dictionary:
     if args.has("photo"): brief.photo = args.photo
     var display := common.merged({"slides":deck})
     if args.has("video"): display.video = args.video
-    return {"board":common.merged({"elements":diagram}), "display":display,
-        "handout":brief, "banner":common}
+    var board := common.merged({"elements":diagram})
+    if args.has("infinite"): board.infinite = args.infinite
+    var banner := common.duplicate()
+    for key in ["image","width","height","fit"]:
+        if args.has(key): banner[key] = args[key]
+    return {"board":board, "display":display, "handout":brief, "banner":banner}

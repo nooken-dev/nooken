@@ -5,7 +5,7 @@ const Paint = preload("res://ui/paint.gd")
 const Canvas = preload("res://meeting/whiteboard_canvas.gd")
 const Data = preload("res://meeting/whiteboard_data.gd")
 const TOOLS := {
-    "select": ["Select", "pointer", "Drag to move. Double-click to edit a label or add text."],
+    "select": ["Select", "pointer", "Drag to move. Double-click to edit. Right-click for layers."],
     "pen": ["Pen", "edit", "Draw a freehand stroke. Switch to Select to move it."],
     "text": ["Text", "M5 8V4H19V8M12 4V20M8 20H16", "Click to write or drag out a text area."],
     "bullet": ["Bullet list", "list", "Click to start a list. Write one idea per line."],
@@ -22,6 +22,17 @@ const COLORS := {
     "#8254a5": "Iris", "#c24648": "Coral", "#c07712": "Honey",
 }
 const HISTORY := 60
+signal task_changed(index: int, element: Dictionary)
+var infinite := false
+var _panning := false
+var _pan_button: MouseButton
+var _infinity: Button
+var _navigation_bar: HBoxContainer
+var _percent: Button
+var _hand: Button
+var _progress: Label
+var _menu: PanelContainer
+var _layers: Array[Button] = []
 var _items: Array = []
 var _undo: Array = []
 var _redo: Array = []
@@ -44,6 +55,7 @@ var _panel: PanelContainer
 var _entry: TextEdit
 var _counter: Label
 var _hint: Label
+var _checks: Array[int] = []
 var _tools := {}
 var _swatches := {}
 var _actions := {}
@@ -53,8 +65,10 @@ var _fill: Button
 static func validate(items: Variant) -> String:
     return Data.validate(items)
 
-func setup(items: Array) -> void:
-    var error := validate(items)
+func setup(items: Array, expanded := false) -> void:
+    infinite = expanded
+    _panning = false
+    var error := Data.validate(items, infinite)
     _items = items.duplicate(true) if error.is_empty() else []
     _undo.clear()
     _redo.clear()
@@ -64,12 +78,15 @@ func setup(items: Array) -> void:
     _draft = {}
     if is_node_ready():
         _panel.hide()
+        _menu.hide()
+        _canvas.setup(_items, infinite)
+        _fit()
         _refresh(error)
 
 func elements() -> Array:
     if _mode == "edit":
         var pending := _edit_result()
-        if validate(pending).is_empty():
+        if Data.validate(pending, infinite).is_empty():
             return pending.duplicate(true)
     return _items.duplicate(true)
 
@@ -85,18 +102,112 @@ func _ready() -> void:
     _stage = Paint.gap(column)
     _stage.resized.connect(_fit)
     _canvas = Canvas.new()
+    _canvas.editor = true
+    _canvas.setup(_items, infinite)
     _stage.add_child(_canvas)
     _surface = Control.new()
     _surface.name = "BoardSurface"
+    _surface.clip_contents = true
     _surface.focus_mode = FOCUS_CLICK
     _surface.gui_input.connect(_board_input)
     _surface.draw.connect(_draw_selection)
     _stage.add_child(_surface)
-    _hint = Paint.txt(column, "", 16, Paint.SOFT, 740, HORIZONTAL_ALIGNMENT_CENTER)
-    Paint.trim(_hint)
+    _navigation(column)
+    _context_menu()
     _build_text_editor()
     _fit()
     _refresh()
+
+func _navigation(column: Control) -> void:
+    var row := Paint.row(column, 9, BoxContainer.ALIGNMENT_CENTER)
+    _infinity = Paint.button(row, "Infinite canvas", _expand, Paint.FOG, Paint.INK, "", 35, 12, 13, 16)
+    _infinity.name = "InfiniteCanvas"
+    _infinity.tooltip_text = "Draw beyond the page. Pan with the middle mouse button or Space and drag."
+    _hint = Paint.txt(row, "", 15, Paint.SOFT, 740, HORIZONTAL_ALIGNMENT_CENTER)
+    Paint.trim(_hint)
+    Paint.stretch(_hint)
+    _progress = Paint.txt(row, "", 16, Paint.PINE, 820)
+    _navigation_bar = Paint.row(row, 5)
+    _hand = Paint.button(_navigation_bar, "Pan", _toggle_pan, Paint.FOG, Paint.INK, "move", 35, 11, 13, 16)
+    _hand.name = "PanCanvas"
+    Paint.round_btn(_navigation_bar,"minus","Zoom out",_scale.bind(.8),34,Paint.FOG,Paint.INK)
+    _percent = Paint.button(_navigation_bar,"100%",_reset_zoom,Paint.CLEAR,Paint.INK,"",35,5,10,15)
+    _percent.tooltip_text = "Reset zoom"
+    _percent.custom_minimum_size.x = 58
+    Paint.round_btn(_navigation_bar,"plus","Zoom in",_scale.bind(1.25),34,Paint.FOG,Paint.INK)
+    Paint.button(_navigation_bar, "Fit all", _fit_all, Paint.FOG, Paint.INK, "", 35, 11, 13, 16).name = "FitAll"
+
+func _expand() -> void:
+    if infinite and not Data.validate(_items).is_empty():
+        _hint.text = "Move everything inside the original page before switching back."
+        return
+    infinite = not infinite
+    _canvas.infinite = infinite
+    _panning = false
+    _canvas.center_point = Data.EXTENT * .5
+    _canvas.magnification = 1.
+    _fit()
+    _refresh()
+
+func _toggle_pan() -> void:
+    var enable := not _panning
+    _choose("select")
+    _panning = enable
+    _refresh()
+
+func _fit_all() -> void:
+    _canvas.fit_content()
+    _refresh()
+
+func _reset_zoom() -> void:
+    _scale(1. / _canvas.magnification)
+
+func _scale(factor: float, anchor := Vector2.INF) -> void:
+    if not infinite or _mode: return
+    if not anchor.is_finite(): anchor = _surface.size * .5
+    var under := (anchor - _canvas.origin()) / _zoom()
+    _canvas.magnification = clampf(_canvas.magnification * factor, .00025, 5.)
+    _canvas.center_point = under - (anchor - _surface.size * .5) / _zoom()
+    _refresh()
+
+func _context_menu() -> void:
+    _menu = Paint.sheet(self, Paint.WHITE, 17, 6, 6, 5)
+    _menu.name = "BoardLayers"
+    var list := Paint.col(_menu, 2)
+    for label in ["Bring to front", "Bring forward", "Send backward", "Send to back"]:
+        var button := Paint.button(list, label, _reorder.bind(_layers.size()), Paint.CLEAR, Paint.INK, "", 37, 14, 10, 16)
+        button.name = label.replace(" ","")
+        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+        button.custom_minimum_size.x = 184
+        _layers.append(button)
+    list.add_child(HSeparator.new())
+    Paint.button(list,"Duplicate",func(): _menu.hide(); _duplicate(),Paint.CLEAR,Paint.INK,"copy",36,12,10,16)
+    Paint.button(list,"Delete",func(): _menu.hide(); _remove(),Paint.CLEAR,Paint.CORAL,"trash",36,12,10,16)
+    _menu.hide()
+
+func _show_layers(pos: Vector2, pointer: Vector2) -> void:
+    _choose("select")
+    _selected = _hit(pos)
+    _refresh()
+    if _selected < 0: return
+    for i in _layers.size():
+        var disabled := _selected == (_items.size()-1 if i < 2 else 0)
+        _layers[i].disabled = disabled
+        _layers[i].modulate.a = .35 if disabled else 1.
+    _menu.show()
+    _menu.reset_size()
+    var at := _stage.position + _surface.position + pointer + Vector2(5,5)
+    _menu.position = at.clamp(Vector2.ZERO, (size - _menu.size).max(Vector2.ZERO))
+
+func _reorder(action: int) -> void:
+    _menu.hide()
+    if _selected < 0: return
+    var next := _items.duplicate()
+    var element: Dictionary = next.pop_at(_selected)
+    var to := clampi([next.size(), _selected+1, _selected-1, 0][action], 0, next.size())
+    next.insert(to, element)
+    _commit(next, to)
+    _surface.grab_focus()
 
 func _toolbar(column: VBoxContainer) -> void:
     var bar := HFlowContainer.new()
@@ -200,15 +311,34 @@ func _refresh(message := "") -> void:
     _actions.trash.disabled = not has_item
     for button in _actions.values():
         button.modulate.a = 0.32 if button.disabled else 1.0
+    _infinity.text = "∞  Infinite canvas" if not infinite else "∞  Infinite canvas  ✓"
+    _infinity.add_theme_stylebox_override("normal",Paint.plate(Paint.MINT if infinite else Paint.FOG,13,12))
+    _navigation_bar.visible = infinite
+    _hand.add_theme_stylebox_override("normal",Paint.plate(Paint.SUN if _panning else Paint.FOG,13,11))
+    _percent.text = ("%.2f%%" if _canvas.magnification < .01 else "%.0f%%") % (_canvas.magnification * 100.)
+    var done := 0
+    _checks.clear()
+    for i in _items.size():
+        var task: Dictionary = _items[i]
+        if task.type == "check":
+            _checks.append(i)
+            if task.get("checked",false): done += 1
+    _progress.visible = not _checks.is_empty()
+    _progress.text = "%d / %d done" % [done, _checks.size()]
     _hint.text = TOOLS[_tool][2]
+    if infinite and _tool == "select": _hint.text = "Scroll to zoom  ·  Space + drag to pan  ·  Right-click for layers"
+    if _panning:
+        _surface.mouse_default_cursor_shape = CURSOR_MOVE
+        _hint.text = "Drag to pan. Choose Select to edit."
     if has_item:
-        _hint.text = "Drag a handle to resize. Press Enter to edit the label." if can_write else "Drag to move your stroke or press Delete to remove it."
+        _hint.text = "Drag a handle to resize. Right-click for layers." if can_write else "Drag to move your stroke or press Delete to remove it."
+    if has_item and _items[_selected].type == "check": _hint.text = "Click the box to tick it. Press Enter to edit the task."
     if not message.is_empty():
         _hint.text = message
 
 func _fit() -> void:
     var scale_xy := _stage.size / Data.EXTENT
-    _canvas.size = Data.EXTENT * minf(scale_xy.x, scale_xy.y)
+    _canvas.size = _stage.size if infinite else Data.EXTENT * minf(scale_xy.x, scale_xy.y)
     _canvas.position = (_stage.size - _canvas.size) / 2
     _surface.position = _canvas.position
     _surface.size = _canvas.size
@@ -217,10 +347,12 @@ func _fit() -> void:
         _place_editor()
 
 func _zoom() -> float:
-    return maxf(_surface.size.x / Data.EXTENT.x, 0.001)
+    return maxf(_canvas.zoom(), .00001)
 
 func _choose(key: String) -> void:
     _cancel()
+    _panning = false
+    _menu.hide()
     _tool = key
     _selected = -1
     _refresh()
@@ -235,16 +367,26 @@ func _replace(item: Dictionary) -> Array:
     return next
 
 func _commit(next: Array, selection: int) -> void:
-    var error := validate(next)
+    var error := Data.validate(next, infinite)
     if error.is_empty() and _items != next:
         _undo.append(_items)
         if _undo.size() > HISTORY:
             _undo.pop_front()
         _redo.clear()
-        _items = next
+        _set_items(next)
         _selected = selection
     _cancel()
     _refresh(error)
+
+func _set_items(next: Array) -> void:
+    var previous := _items
+    _items = next
+    if next.size() != previous.size(): return
+    for i in next.size():
+        if next[i].type != "check" or previous[i].type != "check": continue
+        if next[i].get("checked",false) == previous[i].get("checked",false): continue
+        if next[i].merged({"checked":false},true) == previous[i].merged({"checked":false},true):
+            task_changed.emit(i,next[i])
 
 func _cancel() -> void:
     _mode = ""
@@ -257,7 +399,7 @@ func _history(forward: bool) -> void:
         return
     var target := _undo if forward else _redo
     target.append(_items)
-    _items = source.pop_back()
+    _set_items(source.pop_back())
     _choose("select")
 
 func _remove() -> void:
@@ -275,9 +417,9 @@ func _duplicate() -> void:
     var offset := Vector2(20, 20)
     if original.type == "check":
         offset = Vector2(0, bounds.size.y + 4)
-    if bounds.end.x + offset.x > Data.EXTENT.x:
+    if not infinite and bounds.end.x + offset.x > Data.EXTENT.x:
         offset.x *= -1
-    if bounds.end.y + offset.y > Data.EXTENT.y:
+    if not infinite and bounds.end.y + offset.y > Data.EXTENT.y:
         offset.y *= -1
     var item := _move(original, offset)
     if item.type == "check":
@@ -317,25 +459,26 @@ func _resize_font(change: int) -> void:
 
 func _draw_selection() -> void:
     var zoom := _zoom()
+    var offset := _canvas.origin()
     _surface.draw_rect(Rect2(Vector2.ZERO, _surface.size), Color(Paint.PINE, 0.22), false, 1)
     if _mode == "create" and not _draft.is_empty():
         if _draft.type in ["text", "check"]:
             var preview := Data.box(_draft)
-            _surface.draw_rect(Rect2(preview.position * zoom, preview.size * zoom), Paint.TEAL, false, 2)
+            _surface.draw_rect(Rect2(offset + preview.position * zoom, preview.size * zoom), Paint.TEAL, false, 2)
         return
     if _selected < 0:
         return
     var item: Dictionary = _canvas.items[_selected]
     var rect := Data.box(item)
     if item.type not in ["arrow", "line"]:
-        _surface.draw_rect(Rect2(rect.position * zoom, rect.size * zoom).grow(4), Paint.TEAL, false, 2)
+        _surface.draw_rect(Rect2(offset + rect.position * zoom, rect.size * zoom).grow(4), Paint.TEAL, false, 2)
     if item.type != "pen":
         for corner in [rect.position, rect.end]:
-            _surface.draw_circle(corner * zoom, 7, Paint.PINE, true, -1, true)
-            _surface.draw_circle(corner * zoom, 4, Paint.WHITE, true, -1, true)
+            _surface.draw_circle(offset + corner * zoom, 7, Paint.PINE, true, -1, true)
+            _surface.draw_circle(offset + corner * zoom, 4, Paint.WHITE, true, -1, true)
 
 func _hit(pos: Vector2) -> int:
-    var tolerance := 8 / _zoom()
+    var tolerance := minf(12., 8 / _zoom())
     for i in range(_items.size() - 1, -1, -1):
         var item: Dictionary = _items[i]
         var rect := Data.box(item)
@@ -361,14 +504,15 @@ func _hit(pos: Vector2) -> int:
 
 func _move(item: Dictionary, delta: Vector2) -> Dictionary:
     var bounds := Data.box(item).abs()
-    delta = delta.clamp(-bounds.position, Data.EXTENT - bounds.end)
+    if not infinite: delta = delta.clamp(-bounds.position, Data.EXTENT - bounds.end)
     if delta == Vector2.ZERO:
         return item
     var moved := item.duplicate()
     if item.type == "pen":
         moved.points = []
         for pair in item.points:
-            var p := (Data.point(pair) + delta).clamp(Vector2.ZERO, Data.EXTENT)
+            var p := Data.point(pair) + delta
+            if not infinite: p = p.clamp(Vector2.ZERO, Data.EXTENT)
             moved.points.append([p.x, p.y])
         for key in ["x", "y", "w", "h"]:
             moved.erase(key)
@@ -378,12 +522,37 @@ func _move(item: Dictionary, delta: Vector2) -> Dictionary:
     return moved
 
 func _board_input(event: InputEvent) -> void:
-    if not event is InputEventMouse or _mode == "edit":
+    if _mode == "edit": return
+    if event is InputEventMagnifyGesture and infinite:
+        _scale(event.factor, event.position)
+        _surface.accept_event()
         return
-    var pos: Vector2 = (event.position / _zoom()).round().clamp(Vector2.ZERO, Data.EXTENT)
+    if event is InputEventPanGesture and infinite and not _mode:
+        _canvas.center_point += event.delta * 28. / _zoom()
+        _refresh()
+        _surface.accept_event()
+        return
+    if not event is InputEventMouse: return
+    var pos: Vector2 = ((event.position - _canvas.origin()) / _zoom()).round()
+    if not infinite: pos = pos.clamp(Vector2.ZERO, Data.EXTENT)
     if event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-            _choose("select")
+            _show_layers(pos, event.position)
+            _surface.accept_event()
+        elif infinite and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+            if event.pressed:
+                _scale(1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1. / 1.18, event.position)
+            _surface.accept_event()
+        elif _mode == "pan":
+            if not event.pressed and event.button_index == _pan_button:
+                _mode = ""
+                _refresh()
+        elif infinite and event.pressed and not _mode and (event.button_index == MOUSE_BUTTON_MIDDLE or
+                (event.button_index == MOUSE_BUTTON_LEFT and (_panning or Input.is_key_pressed(KEY_SPACE)))):
+            _mode = "pan"
+            _pan_button = event.button_index
+            _start = event.position
+            _surface.mouse_default_cursor_shape = CURSOR_DRAG
         elif event.button_index == MOUSE_BUTTON_LEFT:
             if event.pressed:
                 _start = pos
@@ -391,8 +560,21 @@ func _board_input(event: InputEvent) -> void:
             elif not _mode.is_empty():
                 _drag(pos, event.shift_pressed)
                 _release()
-    elif event is InputEventMouseMotion and not _mode.is_empty():
-        _drag(pos, event.shift_pressed)
+    elif event is InputEventMouseMotion:
+        if _mode == "pan":
+            _canvas.center_point -= (event.position - _start) / _zoom()
+            _start = event.position
+            _canvas.queue_redraw()
+            _surface.queue_redraw()
+        elif _mode:
+            _drag(pos, event.shift_pressed)
+        elif _tool == "select" and not _panning:
+            # Avoid testing every pen segment for each mouse motion.
+            _surface.mouse_default_cursor_shape = CURSOR_ARROW
+            for i in _checks:
+                if Data.checkbox(Data.box(_items[i])).grow(4).has_point(pos) and _hit(pos) == i:
+                    _surface.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+                    break
 
 func _begin(pos: Vector2, double_click: bool) -> void:
     if _tool == "select":
@@ -467,7 +649,7 @@ func _draw_bounds(pos: Vector2, snap: bool) -> Rect2:
         var dims := Data.default_size(_draft.type)
         if _tool == "bullet":
             dims = Vector2(380, 212)
-        return Rect2(_start.min(Data.EXTENT - dims), dims)
+        return Rect2(_start if infinite else _start.min(Data.EXTENT - dims), dims)
     if snap:
         if segment:
             delta = Vector2.from_angle(snappedf(delta.angle(), PI / 4)) * delta.length()
@@ -475,14 +657,16 @@ func _draw_bounds(pos: Vector2, snap: bool) -> Rect2:
             var direction := Vector2(-1 if delta.x < 0 else 1, -1 if delta.y < 0 else 1)
             var room_x := _start.x if direction.x < 0 else Data.EXTENT.x - _start.x
             var room_y := _start.y if direction.y < 0 else Data.EXTENT.y - _start.y
-            delta = direction * minf(maxf(absf(delta.x), absf(delta.y)), minf(room_x, room_y))
-        pos = (_start + delta).round().clamp(Vector2.ZERO, Data.EXTENT)
+            var side := maxf(absf(delta.x), absf(delta.y))
+            delta = direction * (side if infinite else minf(side, minf(room_x, room_y)))
+        pos = (_start + delta).round()
+        if not infinite: pos = pos.clamp(Vector2.ZERO, Data.EXTENT)
     if segment:
         return Rect2(pos, _start - pos) if _mode == "first" else Rect2(_start, pos - _start)
     var bounds := Rect2(_start, pos - _start).abs()
     var minimum := Vector2(84, 40) if _draft.type in ["text", "sticky", "check"] else Vector2(26, 26)
     bounds.size = bounds.size.max(minimum)
-    bounds.position = bounds.position.min(Data.EXTENT - bounds.size)
+    if not infinite: bounds.position = bounds.position.min(Data.EXTENT - bounds.size)
     return bounds
 
 func _release() -> void:
@@ -512,7 +696,7 @@ func _build_text_editor() -> void:
 
 func _place_editor() -> void:
     _panel.size = Vector2(minf(size.x, 400), 0)
-    var center := _stage.position + _surface.position + Data.box(_draft).get_center() * _zoom()
+    var center := _stage.position + _surface.position + _canvas.origin() + Data.box(_draft).get_center() * _zoom()
     _panel.position = (center - _panel.size / 2).clamp(Vector2.ZERO, (size - _panel.size).max(Vector2.ZERO))
 
 func _edit_selected() -> void:
@@ -577,6 +761,17 @@ func _dismiss() -> void:
 func _input(event: InputEvent) -> void:
     if not is_visible_in_tree() or not is_node_ready():
         return
+    if _menu.visible:
+        if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+            _menu.hide()
+            get_viewport().set_input_as_handled()
+            return
+        if event is InputEventMouseButton and event.pressed:
+            if _menu.get_global_rect().has_point(event.position): return
+            _menu.hide()
+            if event.button_index == MOUSE_BUTTON_LEFT:
+                get_viewport().set_input_as_handled()
+                return
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         if _mode == "edit" and not _panel.get_global_rect().has_point(event.position):
             _finish_edit()
@@ -603,6 +798,9 @@ func _input(event: InputEvent) -> void:
         return
     elif command and event.keycode in [KEY_Z, KEY_Y]:
         _history(event.keycode == KEY_Y or event.shift_pressed)
+    elif command and event.keycode in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT] and _selected >= 0:
+        var up: bool = event.keycode == KEY_BRACKETRIGHT
+        _reorder((0 if up else 3) if event.shift_pressed else (1 if up else 2))
     elif command and event.keycode == KEY_D:
         _duplicate()
     elif event.keycode in [KEY_DELETE, KEY_BACKSPACE]:

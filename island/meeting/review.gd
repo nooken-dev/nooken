@@ -1,6 +1,7 @@
 extends RefCounted
 ## Player controls. No host file paths or browser credentials are accepted here.
 const U := preload("res://ui/paint.gd")
+const Banner := preload("res://meeting/banner.gd")
 const Editor := preload("res://meeting/whiteboard.gd")
 const Board := preload("res://meeting/whiteboard_data.gd")
 const TITLES := {"meeting_tv":"Presentation","whiteboard":"Whiteboard","meeting_banner":"Banner","handout":"Handout"}
@@ -57,10 +58,18 @@ func library(params: Dictionary) -> void:
         var row := HFlowContainer.new()
         card.add_child(row)
         row.add_theme_constant_override("h_separation",8)
+        var counts := {}
+        for member: Dictionary in group: counts[member.kind] = counts.get(member.kind,0) + 1
+        var indices := {}
         for item: Dictionary in group:
             var active: bool = item.kind == "meeting_tv"
             var jump: Callable = app.open.bind("meeting",{"id":item.id})
-            U.button(row,TITLES[item.kind],jump,U.PINE if active else U.FOG,
+            var label: String = TITLES[item.kind]
+            if counts[item.kind] > 1:
+                indices[item.kind] = indices.get(item.kind,0) + 1
+                label += " %d" % indices[item.kind]
+                if _title(item) != _title(main): label += " · " + _title(item).left(24)
+            U.button(row,label,jump,U.PINE if active else U.FOG,
                 U.WHITE if active else U.INK,"",44,14,15,17).name = "Open_" + item.kind
 
 
@@ -83,23 +92,61 @@ func open(params: Dictionary) -> void:
     U.trim(U.txt(bar,_title(item),24,U.WHITE if full else U.INK,950))
     if tv: _tv(item,bar,body,full)
     elif item.kind == "whiteboard": _board(item,bar,body)
-    else: _print(item,bar,body)
+    elif item.kind == "meeting_banner":
+        var banner := Banner.new()
+        banner.name = "BannerPreview"
+        body.add_child(banner)
+        U.stretch(banner,true)
+        banner.setup(room,item,bar,_save)
+    else: _handout(item,bar,body)
     U.round_btn(bar,"close","Close    Esc",app.back,42).name = "CloseMeeting"
 
 
 func _board(item: Dictionary, bar: Control, body: Control) -> void:
     var editor := Editor.new()
     editor.name = "BoardEditor"
-    editor.setup(item.get("meeting",{}).get("elements",[]))
+    var current := {"item":item}
+    var content: Dictionary = item.get("meeting",{})
+    editor.setup(content.get("elements",[]),content.get("infinite",false))
+    editor.task_changed.connect(_save_task.bind(current))
     body.add_child(editor)
     U.stretch(editor,true)
     var save := func():
-        var data: Dictionary = item.get("meeting",{}).duplicate(true)
+        var data: Dictionary = current.item.get("meeting",{}).duplicate(true)
         data.elements = editor.elements()
-        var problem := Board.validate(data.elements)
+        data.infinite = editor.infinite
+        var problem := Board.validate(data.elements,editor.infinite)
         if problem: app.toast(problem,"help")
-        else: _save(item,data)
+        else: _save(current.item,data)
     U.button(bar,"Save board",save,U.PINE,U.WHITE,"check").name = "SaveBoard"
+
+
+func _save_task(index: int, task: Dictionary, current: Dictionary) -> void:
+    # Save progress on existing tasks without committing an unfinished drawing.
+    var item: Dictionary = current.item
+    if db.objects.get(item.id,{}) != item:
+        app.toast("Board changed. Reopen it before ticking a task.","help")
+        return
+    var tasks: Array = item.get("meeting",{}).get("elements",[])
+    var original := task.merged({"checked":false},true)
+    if index >= tasks.size() or tasks[index].merged({"checked":false},true) != original:
+        # Moving layers can shift a task without changing it. Never guess
+        # between duplicate tasks or persist edits to the rest of the board.
+        index = -1
+        for i in tasks.size():
+            if tasks[i].type != "check" or tasks[i].merged({"checked":false},true) != original: continue
+            if index >= 0:
+                index = -1
+                break
+            index = i
+    if index < 0:
+        app.toast("Save the board to keep this new or edited task.","check")
+        return
+    var copy := item.duplicate(true)
+    copy.meeting.elements[index].checked = task.get("checked",false)
+    var issue: String = db.change({"put":[copy]},true,false,false,{"direct":true})
+    if issue: app.toast(issue,"help")
+    else: current.item = db.objects[item.id]
 
 
 func _save(item: Dictionary, content: Dictionary) -> void:
@@ -109,7 +156,7 @@ func _save(item: Dictionary, content: Dictionary) -> void:
     var copy := item.duplicate(true)
     copy.meeting = content
     if content.get("title",""): copy.name = content.title.left(60)
-    var issue: String = db.change({"put":[copy]},true,false,false,{"direct":true})
+    var issue: String = db.change({"put":[copy]},true,false,false,{"direct":true}) if copy != item else ""
     if issue:
         app.toast(issue,"help")
         return
@@ -209,9 +256,8 @@ func _export(item: Dictionary) -> void:
     else: app.toast("Preparing a copy for Pockets…","check")
 
 
-func _print(item: Dictionary, bar: Control, body: Control) -> void:
+func _handout(item: Dictionary, bar: Control, body: Control) -> void:
     var data: Dictionary = item.get("meeting",{}).duplicate(true)
-    var handout: bool = item.kind == "handout"
     var split := U.row(body,24)
     U.stretch(split,true)
     var preview: Control = room.artwork(item.kind,data,0)
@@ -226,21 +272,20 @@ func _print(item: Dictionary, bar: Control, body: Control) -> void:
         edit.text_changed.connect(func(value):
             data[key] = value
             preview.queue_redraw())
-    if handout:
-        U.txt(fields,"Markdown",17,U.SOFT)
-        var copy := U.text_box(fields,"Write an agenda, checklist or proposal…")
-        copy.name = "HandoutText"
-        copy.text = data.get("markdown","")
-        U.stretch(copy,true)
-        copy.text_changed.connect(func():
-            data.markdown = copy.text
-            preview.queue_redraw())
-        var export_draft := func():
-            if data.get("markdown","").length() > 48000:
-                app.toast("Use up to 48,000 characters.","help")
-                return
-            _export(item.merged({"meeting":data},true))
-        U.button(bar,"Export Markdown",export_draft).name = "ExportMarkdown"
+    U.txt(fields,"Markdown",17,U.SOFT)
+    var copy := U.text_box(fields,"Write an agenda, checklist or proposal…")
+    copy.name = "HandoutText"
+    copy.text = data.get("markdown","")
+    U.stretch(copy,true)
+    copy.text_changed.connect(func():
+        data.markdown = copy.text
+        preview.queue_redraw())
+    var export_draft := func():
+        if data.get("markdown","").length() > 48000:
+            app.toast("Use up to 48,000 characters.","help")
+            return
+        _export(item.merged({"meeting":data},true))
+    U.button(bar,"Export Markdown",export_draft).name = "ExportMarkdown"
     var save := func():
         if data.get("markdown","").length() > 48000:
             app.toast("Use up to 48,000 characters.","help")

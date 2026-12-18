@@ -1,6 +1,8 @@
 extends RefCounted
 ## Shared logical coordinates and limits for saved, remote and hand-drawn boards.
 const EXTENT := Vector2(1280, 720)
+# Bound numeric precision and malformed input without allocating a world-sized texture.
+const LIMIT := 1000000.0
 const TYPES := ["rect", "ellipse", "diamond", "text", "arrow", "line", "pen", "check", "sticky"]
 const FIELDS := ["type", "x", "y", "w", "h", "text", "color", "fill", "size", "checked", "points"]
 const MAX_ITEMS := 256
@@ -39,17 +41,23 @@ static func checkbox(rect: Rect2) -> Rect2:
 static func _number(value: Variant, limit: float) -> bool:
     return (value is float or value is int) and is_finite(value) and absf(value) <= limit
 
-static func _coordinate(value: Variant, limit: float) -> bool:
-    return _number(value, limit) and value >= 0
+static func _coordinate(value: Variant, limit: float, infinite: bool) -> bool:
+    return _number(value, LIMIT) if infinite else _number(value, limit) and value >= 0
 
-static func validate(items: Variant) -> String:
+static func framing(items: Array) -> Rect2:
+    if items.is_empty(): return Rect2(Vector2.ZERO, EXTENT)
+    var bounds := box(items.front()).abs()
+    for item in items: bounds = bounds.merge(box(item).abs())
+    return bounds.grow(36)
+
+static func validate(items: Variant, infinite := false) -> String:
     if not items is Array or items.size() > MAX_ITEMS:
         return "Use an array of up to %d whiteboard elements." % MAX_ITEMS
     var chars := 0
     var points := 0
     for i in items.size():
         var item: Variant = items[i]
-        var error := _validate_item(item)
+        var error := _validate_item(item, infinite)
         if not error.is_empty():
             return "Element %d · %s" % [i + 1, error]
         chars += item.get("text", "").length()
@@ -58,7 +66,7 @@ static func validate(items: Variant) -> String:
             return "Use at most %d characters and %d pen points per board." % [MAX_TEXT, MAX_POINTS]
     return ""
 
-static func _validate_item(item: Variant) -> String:
+static func _validate_item(item: Variant, infinite: bool) -> String:
     if not item is Dictionary or not item.get("type") is String or item.type not in TYPES:
         return "Choose a supported whiteboard type."
     for key in item:
@@ -80,28 +88,29 @@ static func _validate_item(item: Variant) -> String:
         if not item.get("points") is Array or item.points.size() < 2 or item.points.size() > MAX_STROKE:
             return "Supply 2 to %d points for each pen stroke." % MAX_STROKE
         for pair in item.points:
-            if not pair is Array or pair.size() != 2 or not _coordinate(pair[0], EXTENT.x) or not _coordinate(pair[1], EXTENT.y):
+            if not pair is Array or pair.size() != 2 or not _coordinate(pair[0], EXTENT.x, infinite) or not _coordinate(pair[1], EXTENT.y, infinite):
                 return "Use [x, y] pen points inside the board."
         for key in ["x", "y", "w", "h"]:
-            if item.has(key) and not _coordinate(item[key], EXTENT.x if key in ["x", "w"] else EXTENT.y):
+            if item.has(key) and not _coordinate(item[key], EXTENT.x if key in ["x", "w"] else EXTENT.y, infinite):
                 return "Pen bounds must be inside the board."
-        if item.get("x", 0) + item.get("w", 0) > EXTENT.x or item.get("y", 0) + item.get("h", 0) > EXTENT.y:
+        if not _coordinate(item.get("x", 0) + item.get("w", 0), EXTENT.x, infinite) \
+                or not _coordinate(item.get("y", 0) + item.get("h", 0), EXTENT.y, infinite):
             return "Pen bounds must be inside the board."
         return ""
     if item.has("points"):
         return "Only pen strokes use points."
-    if not _coordinate(item.get("x"), EXTENT.x) or not _coordinate(item.get("y"), EXTENT.y):
+    if not _coordinate(item.get("x"), EXTENT.x, infinite) or not _coordinate(item.get("y"), EXTENT.y, infinite):
         return "Supply x and y inside the 1280 × 720 board."
     var segment: bool = item.type in ["arrow", "line"]
     var dims := default_size(item.type)
     var w: Variant = item.get("w", null if segment else dims.x)
     var h: Variant = item.get("h", null if segment else dims.y)
-    if not _number(w, EXTENT.x) or not _number(h, EXTENT.y):
+    if not _number(w, LIMIT if infinite else EXTENT.x) or not _number(h, LIMIT if infinite else EXTENT.y):
         return "Supply numeric w and h."
     if segment and w == 0 and h == 0:
         return "Give the line two distinct endpoints."
     if not segment and (w <= 0 or h <= 0):
         return "Use positive width and height."
-    if not _coordinate(item.x + w, EXTENT.x) or not _coordinate(item.y + h, EXTENT.y):
+    if not _coordinate(item.x + w, EXTENT.x, infinite) or not _coordinate(item.y + h, EXTENT.y, infinite):
         return "Fit the entire element inside the 1280 × 720 board."
     return ""

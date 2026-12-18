@@ -7,7 +7,7 @@ const INVALID := {"error":"Check meeting parameters."}
 const MISSING := {"error":"Choose a placed meeting object from puffin_meetings."}
 const FIELDS := {
     "puffin_prepare_meeting":["topic","subtitle","accent","slides","elements","markdown","photo","video",
-        "x","z","yaw","style","area","island","preview"],
+        "x","z","yaw","style","area","island","preview","layout","infinite","image","fit","width","height"],
     "puffin_furnish":["items","area","preview"],
     "puffin_meeting_material":["id","content","preview"],
     "puffin_meetings":["id","offset","limit"],
@@ -16,6 +16,8 @@ const FIELDS := {
 
 
 static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
+    if tool == "puffin_upload_artwork" and game.modules.has("meeting"):
+        return game.modules.meeting.uploads.upload(game,args)
     if tool not in FIELDS: return {}
     for key in args:
         if key not in FIELDS[tool]: return INVALID
@@ -56,7 +58,12 @@ static func _list(game, args: Dictionary) -> Dictionary:
         var row := {"id":token,"kind":item.kind,"area":World._token(db,item.area),
             "x":item.x,"z":item.z,"yaw":rad_to_deg(item.yaw),"here":db.area == item.area}
         if item.on: row.on = World._token(db, item.on)
-        if item.has("meeting_group"): row.display = World._token(db, item.meeting_group)
+        if item.has("meeting_group"):
+            row.group = World._token(db,item.meeting_group)
+            if db.objects.get(item.meeting_group,{}).get("kind") == "meeting_tv": row.display = row.group
+        if item.kind == "meeting_banner":
+            row.width = item.get("meeting",{}).get("width",.88)
+            row.height = item.get("meeting",{}).get("height",1.76)
         if item.kind == "meeting_tv":
             row.slides = room.count(item)
             row.has_video = db.objects.get(item.get("meeting",{}).get("video",""),{}).get("kind") == "tape"
@@ -71,13 +78,22 @@ static func _list(game, args: Dictionary) -> Dictionary:
             if args.has("id"):
                 # A photo is an island identity, never an MCP capability.
                 var data: Dictionary = item.meeting.duplicate(true)
-                data.erase("photo")
+                _public_art(room,data)
                 data.erase("video")
-                for slide in data.get("slides", []): slide.erase("photo")
+                for slide in data.get("slides", []): _public_art(room,slide)
                 row.content = data
         if args.has("id"): return row
         rows.append(row)
     return MISSING if args.has("id") else World._page(rows, args)
+
+
+static func _public_art(room, data: Dictionary) -> void:
+    data.erase("photo")
+    data.erase("shared_image")
+    if data.has("image"):
+        var token = room.uploads.assets.find_key(data.image)
+        if token: data.image = token
+        else: data.erase("image")
 
 
 static func _present(game, item: Dictionary, args: Dictionary) -> Dictionary:

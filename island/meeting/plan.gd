@@ -59,7 +59,38 @@ static func prepare(game, args: Dictionary) -> Dictionary:
         at = Vector2.ZERO
         yaw = 0.
     var art := Content.materials(args)
-    # Faces point towards +Z. Preserve a centre aisle and clear the entrance.
+    var defaults := {"whiteboard":art.board, "meeting_tv":art.display,
+        "meeting_banner":art.banner, "handout":art.handout}
+    var layout = args.get("layout")
+    if not args.has("layout"):
+        layout = _preset(args.topic, build or db.dimensions(area).x >= 6)
+    if not layout is Array or layout.is_empty() or layout.size() > 63:
+        return {"error":"Supply 1 to 63 pieces for a custom meeting layout."}
+    for i in layout.size():
+        if not layout[i] is Dictionary or layout[i].has("room") or not _pose(layout[i]): return INVALID
+        var piece: Dictionary = layout[i].duplicate()
+        if not piece.get("kind") is String: return INVALID
+        if not piece.has("key"): piece.key = "piece_%d" % (i + 1)
+        if not piece.has("style"): piece.style = style
+        if not piece.has("on"):
+            # Attachments are already in the support's local frame.
+            var p := at + Vector2(piece.x,piece.z).rotated(-yaw)
+            piece.x = p.x
+            piece.z = p.y
+            if yaw or piece.has("yaw"): piece.yaw = wrapf(rad_to_deg(yaw) + piece.get("yaw",0), -180., 180.)
+        if build: piece.room = "room"
+        if defaults.has(piece.kind) and not piece.has("content"): piece.content = defaults[piece.kind]
+        items.append(piece)
+    var reply := furnish(game, args, area, items, true)
+    if build and not reply.has("error"):
+        reply.island = World._token(db,area)
+        reply.other_island = area != current
+        reply.yaw = items[0].yaw
+    return reply
+
+
+# Compatibility layout for callers that have not supplied their own pieces.
+static func _preset(topic: String, wide: bool) -> Array:
     var layout := [
         ["board","whiteboard",-2.48,-2.66,14], ["display","meeting_tv",.29,-3.05,0],
         ["banner","meeting_banner",2.64,-2.95,-14], ["table","conference_table",0.,.08,0],
@@ -67,24 +98,15 @@ static func prepare(game, args: Dictionary) -> Dictionary:
         ["seat3","chair",-1.08,-1.29,0], ["seat4","chair",1.08,-1.29,0],
         ["plant","floor_plant",3.22,-1.64,-25], ["drawer","files_drawer",-3.18,.15,90]
     ]
-    if build or db.dimensions(area).x >= 6:
+    if wide:
         layout.append_array([["fern","floor_plant",-4.59,-2.75,24], ["side","floor_plant",4.88,2.81,-36]])
+    var pieces := []
     for row in layout:
-        var p := at + Vector2(row[2], row[3]).rotated(-yaw)
-        var piece := {"key":row[0], "kind":row[1], "x":p.x, "z":p.y,
-            "yaw":wrapf(rad_to_deg(yaw) + row[4], -180., 180.), "style":style}
-        if build: piece.room = "room"
-        if art.has(row[0]): piece.content = art[row[0]]
-        if row[0] == "drawer": piece.label = args.topic.left(60)
-        items.append(piece)
-    items.append({"kind":"handout","key":"handout","on":"table","x":.36,"z":.27,
-        "yaw":-8,"style":style,"content":art.handout})
-    var reply := furnish(game, args, area, items, true)
-    if build and not reply.has("error"):
-        reply.island = World._token(db,area)
-        reply.other_island = area != current
-        reply.yaw = items[0].yaw
-    return reply
+        var piece := {"key":row[0],"kind":row[1],"x":row[2],"z":row[3],"yaw":row[4]}
+        if row[0] == "drawer": piece.label = topic.left(60)
+        pieces.append(piece)
+    pieces.append({"kind":"handout","key":"handout","on":"table","x":.36,"z":.27,"yaw":-8})
+    return pieces
 
 
 static func furnish(game, args: Dictionary, area: String, items, recipe := false) -> Dictionary:
@@ -128,13 +150,20 @@ static func furnish(game, args: Dictionary, area: String, items, recipe := false
         if row.has("key"):
             keyed[row.key] = obj
             ids[row.key] = World._token(db, obj.id)
+    var destination := area
     if recipe:
+        destination = placed.back().area
+        var primary := {}
         for obj: Dictionary in placed:
-            if obj.has("meeting"): obj.meeting_group = keyed.display.id
+            if not obj.has("meeting"): continue
+            if not primary or obj.kind == "meeting_tv": primary = obj
+            if obj.kind == "meeting_tv": break
+        for obj: Dictionary in placed:
+            if obj.has("meeting"): obj.meeting_group = primary.id
     var result := World._apply(game, {"put":placed}, args)
     if result.get("saved"):
         result.objects = ids
-        result.area = World._token(db, keyed.display.area if recipe else area)
+        result.area = World._token(db, destination)
         result.ids = placed.map(func(o): return World._token(db, o.id))
         for obj: Dictionary in placed:
             if obj.has("meeting"): game.modules.meeting.remember(obj)

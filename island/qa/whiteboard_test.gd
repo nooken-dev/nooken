@@ -15,10 +15,10 @@ func check(ok: bool, title: String) -> void:
     else:
         print("PASS ", title)
 
-func mouse(pos: Vector2, pressed: bool, twice := false) -> void:
+func mouse(pos: Vector2, pressed: bool, twice := false, button := MOUSE_BUTTON_LEFT) -> void:
     var event := InputEventMouseButton.new()
     event.position = pos
-    event.button_index = MOUSE_BUTTON_LEFT
+    event.button_index = button
     event.pressed = pressed
     event.double_click = twice
     root.push_input(event, true)
@@ -136,6 +136,47 @@ func run() -> void:
     key(KEY_Z, true)
     check(editor.elements()[1].points[0] == [50.0, 50.0], "Pen history retains the original points")
     check(Editor.validate(editor.elements()).is_empty(), "Manual changes pass the remote schema")
+    editor.setup([{"type":"rect","x":220,"y":260}, {"type":"ellipse","x":310,"y":300},
+        {"type":"check","x":600,"y":480,"text":"Visit the ferry","color":"#ffffff"}])
+    var pos := editor._surface.global_position + Vector2(376,330) * editor._zoom()
+    mouse(pos,true,false,MOUSE_BUTTON_RIGHT)
+    mouse(pos,false,false,MOUSE_BUTTON_RIGHT)
+    await process_frame
+    await process_frame
+    check(editor._menu.visible and editor._selected==1,"Right-click selects the top overlapping shape")
+    click(editor._layers[3])
+    check(not editor._menu.visible and editor.elements()[0].type=="ellipse","Send to back via context menu")
+    key(KEY_Z,true)
+    check(editor.elements()[0].type=="rect","Undo a layer change")
+    key(KEY_Y,true)
+    drag(Vector2(468,356),Vector2(468,356))
+    key(KEY_BRACKETRIGHT,true)
+    check(editor.elements()[1].type=="ellipse","Bring forward one layer")
+    click(editor._infinity)
+    await process_frame
+    await process_frame
+    check(editor.infinite and editor._hand.is_visible_in_tree(),"Switch to an infinite canvas")
+    var anchor := editor._surface.size * .28
+    var point := (anchor - editor._canvas.origin()) / editor._zoom()
+    pos = editor._surface.global_position + anchor
+    mouse(pos,true,false,MOUSE_BUTTON_WHEEL_UP)
+    mouse(pos,false,false,MOUSE_BUTTON_WHEEL_UP)
+    check(editor._canvas.magnification > 1. and point.distance_to((anchor-editor._canvas.origin())/editor._zoom()) < .01,
+        "Zoom keeps the cursor over its original board point")
+    click(editor._hand)
+    drag(Vector2(100,200),Vector2(1170,200))
+    check(editor._canvas.center_point.x<0.,"Pan left of the original page")
+    click(editor._tools.rect)
+    drag(Vector2(130,150),Vector2(270,260))
+    var expanded := editor.elements()
+    check(expanded.size()==4 and expanded.back().x<0. and Editor.Data.validate(expanded,true).is_empty(),
+        "Draw beyond the page")
+    click(editor._infinity)
+    check(editor.infinite and editor.elements()==expanded,"Changing back never crops off-page objects")
+    editor.setup(expanded,true)
+    editor._fit_all()
+    var frame := Rect2(-editor._canvas.origin()/editor._zoom(),editor._surface.size/editor._zoom())
+    check(frame.encloses(Editor.Data.framing(expanded).grow(-1)),"Fit all after reopening an expanded board")
     var excessive := []
     excessive.resize(Editor.Data.MAX_ITEMS + 1)
     excessive.fill({"type":"text", "x":0, "y":0})

@@ -85,6 +85,10 @@ fn restore_preserves_every_managed_byte_and_an_intact_previous_profile() -> Resu
     let root = &rig.root;
     let mut wanted = BTreeMap::new();
     wanted.insert("island.json".to_string(), fs::read(rig.marker())?);
+    wanted.insert(
+        format!("MeetingArt/{}.png", "ab".repeat(32)),
+        b"banner".to_vec(),
+    );
     for name in [
         "island.last",
         "settings",

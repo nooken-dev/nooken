@@ -468,23 +468,23 @@ func item(params:Dictionary):
         var label:String="Play on a TV" if o.kind=="tape" else "Play on a stereo"
         _item_action(id,buttons,label,app.open.bind("send_to",{"id":id,"device":device}),U.PINE,U.WHITE,"play",52)
     elif o.kind=="photo":
-        _item_action(id,buttons,"View photo",app.open.bind("photo",{"id":id}),U.PINE,U.WHITE,"eye",52)
+        U.button(buttons,"View photo",app.open.bind("photo",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif o.kind=="code_pin":
-        _item_action(id,buttons,"Open live file",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",52).name="OpenSource"
+        U.button(buttons,"Open live file",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",52).name="OpenSource"
         U.wrap(U.txt(buttons,"Saves go to the project file. Moving or removing this pin leaves that file in place.",17,U.SOFT,760))
     elif file and o.kind=="model" and app.pages.has("model") and o.get("filename","").get_extension().to_lower() in ["stl","obj","3mf"]:
-        _item_action(id,buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
+        U.button(buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif file and o.get("filename","").get_extension().to_lower()=="pdf":
-        _item_action(id,buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52)
+        U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52)
         if OS.get_name()=="Windows":
-            _item_action(id,buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
+            U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:
-        _item_action(id,buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",52)
-        _item_action(id,buttons,"Open as text",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.MINT,U.PINE,"terminal")
+        U.button(buttons,"Edit table",app.open.bind("table",{"id":id}),U.PINE,U.WHITE,"edit",52)
+        U.button(buttons,"Open as text",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.MINT,U.PINE,"terminal")
     elif file and o.get("text",false):
-        _item_action(id,buttons,"Edit in Workbench",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.PINE,U.WHITE,"terminal",52)
+        U.button(buttons,"Edit in Workbench",app.open.bind("editor",{"asset":o.asset,"name":o.filename}),U.PINE,U.WHITE,"terminal",52)
     elif file and OS.get_name()=="Windows" and o.get("filename","").get_extension().to_lower() in ["pdf","docx","xlsx","pptx","odt","ods","epub"]:
-        _item_action(id,buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",52)
+        U.button(buttons,"Open with Windows",_open_document.bind(id),U.PINE,U.WHITE,"launch",52)
     elif spec.get("room",false):
         var here:bool=id==db.area
         if here:
@@ -495,7 +495,7 @@ func item(params:Dictionary):
                 U.button(buttons,"Go to entrance",app.modules.travel.visit.bind(id,false),U.FOG,U.INK,"location").name="GoThere"
         _item_action(id,buttons,"Room finishes and size",app.open.bind("customize",{"id":id}),U.MINT,U.PINE,"paint")
     elif o.kind=="computer" and on_island:
-        _item_action(id,buttons,"Computer menu" if app.modules.screens.default_app(id) else "Work here",app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",52).name="ComputerMenu"
+        U.button(buttons,"Computer menu" if app.modules.screens.default_app(id) else "Work here",app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",52).name="ComputerMenu"
         _item_action(id,buttons,"USB port",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
     elif o.kind=="tuner":
         _item_action(id,buttons,"Tune Cove Radio",app.open.bind("tuner",{"id":id}),U.PINE,U.WHITE,"note",52)
@@ -509,12 +509,12 @@ func item(params:Dictionary):
     elif o.kind in ["printer","link","fan","hub","lamp_desk","wall_light","door","gate"] and not o.holder:
         U.button(buttons,app.label_for(id),_use.bind(id),U.PINE,U.WHITE,"right",52)
     if file and o.get("text",false) and app.pages.has("versions"):
-        _item_action(id,buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
+        U.button(buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
     if app.pages.has("meeting") and o.kind in ["whiteboard","meeting_tv","meeting_banner","handout"]:
-        _item_action(id,buttons,app.modules.meeting.action(o.kind),app.open.bind("meeting",{"id":id}),U.PINE,U.WHITE,"edit",52)
+        U.button(buttons,app.modules.meeting.action(o.kind),app.open.bind("meeting",{"id":id}),U.PINE,U.WHITE,"edit",52)
     if app.pages.has("board"):
         if file or o.kind=="link":_item_action(id,buttons,"Pin to research board",app.modules.board.pin_item.bind(id),U.FOG,U.INK,"pin")
-        elif o.kind=="board" and on_island:_item_action(id,buttons,"Open board",app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",52)
+        elif o.kind=="board" and on_island:U.button(buttons,"Open board",app.open.bind("board",{"id":id}),U.PINE,U.WHITE,"pin",52)
     if (o.kind=="photo" or o.kind in Props.Patterns.IDS) and app.pages.has("patterns"):
         _item_action(id,buttons,"Make a pattern" if o.kind=="photo" else "Edit pattern",app.open.bind("patterns",{"id":id}),U.MINT,U.PINE,"paint")
     if o.kind in ["keypad","keyboard"] and app.pages.has("keypad"):
@@ -523,7 +523,7 @@ func item(params:Dictionary):
         _item_action(id,buttons,"Use on a website",app.open.bind("browser",{"panel":"tray","tray_file":id}),U.FOG,U.INK,"upload")
     if file and (o.kind=="photo" or o.get("text",false)):
         _item_action(id,buttons,"Attach to Codex",app.open.bind("codex_files",{"id":id}),U.MINT,U.PINE,"agent")
-    if o.kind=="link" and o.holder:_item_action(id,buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",52)
+    if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",52)
     if o.kind in ["lamp","lamp_desk","wall_light","fan"] and app.pages.has("home_assistant"):
         _item_action(id,buttons,"Home Assistant",app.open.bind("home_assistant",{"id":id}),U.MINT,U.PINE,"wifi")
     if o.kind in ["hub","printer"]:_item_action(id,buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")

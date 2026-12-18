@@ -22,7 +22,7 @@ const PREFS: &[&str] = &[
     "journal.json",
     "patterns.json",
 ];
-const DIRS: &[&str] = &["Objects", "Studio", "Field Notes", "Corners"];
+const DIRS: &[&str] = &["Objects", "Studio", "Field Notes", "Corners", "MeetingArt"];
 
 pub fn leaf(s: &str) -> Result<()> {
     ensure!(
@@ -111,6 +111,12 @@ pub fn included(rel: &str, dir: bool) -> bool {
         return false;
     }
     let name = rest.rsplit('/').next().unwrap_or_default();
+    if top == "MeetingArt" {
+        return !dir
+            && rest.strip_suffix(".png").is_some_and(|hash| {
+                hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+            });
+    }
     if top == "Objects" {
         // Never skip a committed user file just because its own name looks temporary.
         if !rest.contains('/') {

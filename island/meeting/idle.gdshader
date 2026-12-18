@@ -5,9 +5,13 @@ uniform vec2 size_m;
 uniform float centre_x = .5;
 uniform bool display = false;
 uniform bool enamel = false;
+uniform bool blank = false;
 
 void fragment() {
-    if (enamel) {
+    if (blank) {
+        ALBEDO = vec3(.96,.94,.86);
+        ROUGHNESS = .88;
+    } else if (enamel) {
         // A dry-erase face with a fine dot grid that fades at room scale.
         vec2 grid = UV * vec2(32., 18.);
         float pixel = max(fwidth(grid.x), fwidth(grid.y));

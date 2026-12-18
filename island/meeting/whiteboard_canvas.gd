@@ -5,6 +5,10 @@ const Data = preload("res://meeting/whiteboard_data.gd")
 const PAPER := Color("fffefa")
 const STROKE := 4.0
 var items: Array = []
+var infinite := false
+var editor := false
+var center_point := Data.EXTENT * .5
+var magnification := 1.0
 # Moving a shape or drawing a stroke should not reshape every label.
 var _paragraphs := {}
 var _visible_paragraphs := {}
@@ -14,19 +18,56 @@ func _init() -> void:
     clip_contents = true
     size = Data.EXTENT
 
-func setup(elements: Array) -> void:
-    items = elements.duplicate(true) if Data.validate(elements).is_empty() else []
+func setup(elements: Array, expanded := false) -> void:
+    infinite = expanded
+    items = elements.duplicate(true) if Data.validate(elements, expanded).is_empty() else []
+    fit_content()
     queue_redraw()
+
+func zoom() -> float:
+    var factor := size / Data.EXTENT
+    return minf(factor.x, factor.y) * magnification
+
+func fit_content() -> void:
+    center_point = Data.EXTENT * .5
+    magnification = 1.
+    if infinite and items:
+        var bounds := Data.framing(items)
+        var factor := Data.EXTENT / bounds.size
+        center_point = bounds.get_center()
+        magnification = minf(1., minf(factor.x, factor.y))
+
+func origin() -> Vector2:
+    return size * .5 - center_point * zoom()
 
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, size), PAPER)
-    var factor := (size / Data.EXTENT)
-    var zoom := minf(factor.x, factor.y)
-    if zoom <= 0:
-        return
-    draw_set_transform((size - Data.EXTENT * zoom) / 2, 0, Vector2.ONE * zoom)
+    var z := zoom()
+    if z <= 0: return
+    var off := origin()
+    if infinite and editor:
+        # Keep the grid around 50 screen pixels even at maximum zoom out.
+        var pitch := 48. * z
+        while pitch < 34.: pitch *= 2.
+        while pitch > 68.: pitch *= .5
+        var lines := PackedVector2Array()
+        var x := fposmod(off.x, pitch)
+        while x < size.x:
+            lines.append(Vector2(x,0))
+            lines.append(Vector2(x,size.y))
+            x += pitch
+        var y := fposmod(off.y, pitch)
+        while y < size.y:
+            lines.append(Vector2(0,y))
+            lines.append(Vector2(size.x,y))
+            y += pitch
+        if lines: draw_multiline(lines, Color("12665f12"),1.)
+    draw_set_transform(off, 0, Vector2.ONE * z)
+    var visible_area := Rect2(-off / z, size / z).grow(24.)
     _visible_paragraphs = {}
     for item in items:
+        if infinite and not visible_area.intersects(Data.box(item).abs(), true):
+            continue
         _draw_item(item)
     _paragraphs = _visible_paragraphs
 
@@ -61,18 +102,24 @@ func _draw_item(item: Dictionary) -> void:
             if not item.get("text", "").is_empty():
                 var label := Paint.font().get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels)
                 var dims := Vector2(minf(label.x + 16, 340), label.y + 4)
-                area = Rect2((center - dims / 2).clamp(Vector2.ZERO, Data.EXTENT - dims), dims)
+                var at := center - dims / 2
+                area = Rect2(at if infinite else at.clamp(Vector2.ZERO, Data.EXTENT - dims), dims)
                 draw_style_box(Paint.plate(Color(item.get("fill", PAPER)), 8), area)
         "check":
             var mark := Data.checkbox(rect)
             var done: bool = item.get("checked", false)
-            draw_style_box(Paint.plate(ink if done else tint, 7, 0, 0, 0, ink, 3), mark)
+            # The label can be white on a dark panel. Keep the control legible
+            # independently of the text and panel colours.
+            if done:
+                draw_style_box(Paint.plate(Color("057968"), 7, 0, 0, 0, PAPER, 2), mark)
+            else:
+                draw_style_box(Paint.plate(PAPER, 7, 0, 0, 0, Color("386362"), 2), mark)
             if done:
                 var tick := PackedVector2Array()
                 for f in [Vector2(0.20, 0.52), Vector2(0.42, 0.74), Vector2(0.82, 0.26)]:
                     tick.append(mark.position + mark.size * f)
                 draw_polyline(tick, PAPER, 3.5, true)
-                ink = ink.lerp(PAPER, 0.35)
+                ink.a = .77
             area = rect.grow_side(SIDE_LEFT, -mark.size.x - 12)
             align = HORIZONTAL_ALIGNMENT_LEFT
         "text":

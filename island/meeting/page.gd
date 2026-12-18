@@ -41,6 +41,11 @@ func setup(kind: String, content: Dictionary, index := 0, photo: Texture2D = nul
 
 func _draw() -> void:
     var format: Vector2 = FORMATS[_kind]
+    var data := _content
+    if _kind=="meeting_tv" and _content.get("slides",[]): data = _content.slides[_index]
+    if data.has("image") or data.has("shared_image"):
+        _artwork(data)
+        return
     _unit = minf(size.x / format.x, size.y / format.y)
     if _unit <= 0:
         return
@@ -51,6 +56,27 @@ func _draw() -> void:
         "meeting_tv": _slide()
         "meeting_banner": _banner()
         "handout": _handout()
+
+func image_size() -> Vector2:
+    return _photo.get_size() if _photo else Vector2.ZERO
+
+func _artwork(data: Dictionary) -> void:
+    if size.x <= 0 or size.y <= 0: return
+    draw_rect(Rect2(Vector2.ZERO,size),Color.WHITE)
+    if not _photo:
+        draw_string(U.font(),Vector2(12,size.y*.5),"Image unavailable",HORIZONTAL_ALIGNMENT_CENTER,size.x-24,20,U.INK)
+        return
+    var source := _photo.get_size()
+    var ratio := size / source
+    match data.get("fit","contain"):
+        "cover":
+            var crop := size / maxf(ratio.x,ratio.y)
+            draw_texture_rect_region(_photo,Rect2(Vector2.ZERO,size),Rect2((source-crop)*.5,crop))
+        "stretch":
+            draw_texture_rect(_photo,Rect2(Vector2.ZERO,size),false)
+        _:
+            var target := source * minf(ratio.x,ratio.y)
+            draw_texture_rect(_photo,Rect2((size-target)*.5,target),false)
 
 func _place(at := Vector2.ZERO, factor := 1.0) -> void:
     draw_set_transform(_origin + at * _unit, 0, Vector2.ONE * _unit * factor)
@@ -133,10 +159,8 @@ func _heading(title: String, subtitle: String, box: Rect2, px: int, centered := 
         _print(sub, at + Vector2(0, headline.get_size().y + 14), _spot, centered)
 
 func _banner() -> void:
-    _picture(Rect2(0, 466, 512, 558), true)
-    draw_rect(Rect2(0, 0, 512, 15), _accent)
-    _brand(157, 77)
-    _heading(_title(_content, "Welcome"), _content.get("subtitle", ""), Rect2(33, 127, 446, 309), 86, true)
+    # Existing text-only signs stay readable without adding a house brand.
+    _heading(_title(_content, ""), _content.get("subtitle", ""), Rect2(33, 96, 446, 832), 86, true)
 
 func _handout() -> void:
     var title := _title(_content, "Meeting notes")

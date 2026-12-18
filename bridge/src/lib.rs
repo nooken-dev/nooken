@@ -1,3 +1,4 @@
+mod artwork;
 mod bookmarks;
 #[cfg(all(windows, debug_assertions))]
 mod capture;

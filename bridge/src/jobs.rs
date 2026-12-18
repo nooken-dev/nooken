@@ -264,6 +264,7 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         "wifi" => crate::wireless::wifi::run(&args),
         #[cfg(all(target_os = "linux", feature = "godot"))]
         "bluetooth" => crate::wireless::bluetooth::run(&args),
+        "meeting_art" => crate::artwork::store(root, &args),
         "model" => crate::model::execute(root, &args),
         "table" => crate::table::execute(ctx, root, &args),
         "drawer" => crate::drawer::execute(ctx, root, &args),
