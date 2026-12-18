@@ -12,12 +12,12 @@ mod codex_events;
 #[cfg(feature = "godot")]
 #[path = "desktop/cursor.rs"]
 mod cursor;
-#[cfg(feature = "godot")]
-#[path = "desktop/file_drop.rs"]
-mod file_drop;
 #[cfg(any(feature = "opencode-qa", feature = "typing-qa"))]
 #[path = "desktop/draft_probe.rs"]
 mod draft_probe;
+#[cfg(feature = "godot")]
+#[path = "desktop/file_drop.rs"]
+mod file_drop;
 #[path = "desktop/files.rs"]
 mod files;
 #[path = "desktop/pixels.rs"]
@@ -26,6 +26,8 @@ mod pixels;
 mod registry;
 #[path = "session.rs"]
 mod session;
+#[path = "desktop/t3_events.rs"]
+mod t3_events;
 #[path = "telemetry.rs"]
 mod telemetry;
 #[path = "desktop/theme.rs"]
@@ -197,6 +199,7 @@ struct Client {
     launch: Launch,
     observer: Option<agent::Activity>,
     codex: Option<codex_events::Events>,
+    t3: Option<t3_events::Events>,
     minimized: bool,
     suspended: bool,
     covered: bool,
@@ -373,6 +376,7 @@ impl Client {
             launch,
             observer: None,
             codex: None,
+            t3: None,
             minimized: false,
             suspended: false,
             covered: false,
@@ -521,6 +525,9 @@ impl Client {
                 .spawn()
                 .map_err(|e| format!("Cannot start {exe}: {e}"))?,
         );
+        if kind == "t3" {
+            client.t3 = t3_events::Events::start(&command, &home);
+        }
         Ok(client)
     }
 
@@ -675,6 +682,7 @@ impl Client {
                 .as_ref()
                 .and_then(agent::Activity::summary)
                 .or_else(|| self.codex.as_ref().and_then(codex_events::Events::summary))
+                .or_else(|| self.t3.as_ref().and_then(t3_events::Events::summary))
         {
             info["agent_activity"] = summary;
         }
@@ -778,6 +786,7 @@ impl Client {
     }
 
     fn disconnect(&mut self) {
+        self.t3 = None;
         let server = std::mem::replace(&mut self.server, std::ptr::null_mut());
         if !server.is_null()
             && let Some(windows) = &self.api.windows

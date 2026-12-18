@@ -47,11 +47,15 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 | Pip on Linux and Windows | Codex app-server reports turn progress, tools, file activity and supported questions | The exact project and Pip chat, or its pending question |
 | Managed Linux OpenCode 2.5.1 | A temporary plugin reports tools, replies, forms and permission prompts | The same OpenCode terminal |
 | Managed Linux Codex CLI 0.177.4 | A fixed status field reports working, thinking and background commands. This channel cannot distinguish a question or a file read. | The same Codex terminal |
-| Linux T3 Code launched from the island | An agent explicitly sends [MCP activity](../linux/mcp/README.md#report-a-job) or a matching notification | The same T3 window. Select the thread there if you switched conversations. |
+| Linux T3 Code launched from the island | The rabbit follows live runs, tool categories and pending questions or approvals in the local T3 profile. | The same T3 window. Select the thread there if you switched conversations. |
 
-Native apps have one worker per managed window. Multiple sessions in a single OpenCode window share it, with outstanding input taking priority. Opening an idle application does not create a job. The game does not watch external Windows or Linux sessions. A T3 window alone gives no structured activity feed. Explicit reports time out after 90 seconds without an update.
+Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code. When the last task finishes, the rabbit leaves and the app stays open.
 
-For per-launch controls, set `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game. The OpenCode integration uses a private, temporary plugin and a dedicated standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. Both automatic adapters check the managed version installed by `linux/install-agents.sh`. Their settings apply only to the launched client. The optional MCP server requires `--mcp`.
+Each managed T3 Code or OpenCode window has one worker. If several tasks share that window, pending input takes priority. Opening an idle app or viewing completed conversations leaves the island quiet. A web search uses the globe animation. To display a live browser instead, [share a dedicated browser window through MCP](../linux/mcp/README.md#show-the-work).
+
+The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job). These expire after 90 seconds without an update.
+
+Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `linux/install-agents.sh`. The optional MCP server requires `--mcp`.
 
 ### Privacy and limits
 
