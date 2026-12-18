@@ -12,6 +12,7 @@ const TERMS := {
     "chrome":"google chrome browser browsers internet web tabs websites research chromium",
     "nautilus":"gnome finder folders file manager explorer documents directories",
     "editor":"editor text code notes",
+    "pdf":"pdf reader documents papers evince zathura",
     "terminal":"console shell command line linux",
     "calculator":"calc maths",
     "t3":"t3code agent coding chat conversations prompts developer",
@@ -65,6 +66,7 @@ static func entries() -> Array:
     return result
 
 static func choice(kind: String) -> Array:
+    if kind == "pdf": return ["pdf","Document Viewer","pdf"]
     for item in SHORTCUTS:
         if item[0] == kind: return item
     if desktop_id(kind): return [kind,_labels.get(kind,"Linux app"),kind]
@@ -74,9 +76,10 @@ static func display_name(kind: String) -> String:
     return "Google Chrome" if kind == "chrome" else choice(kind)[1]
 
 static func uses_native_icon(key: String) -> bool:
-    return key in OPTIONAL or desktop_id(key)
+    return key == "pdf" or key in OPTIONAL or desktop_id(key)
 
 static func native_icon(key: String) -> Texture2D:
+    if key == "pdf": return preload("res://ui/art.gd").icon("pdf")
     if not uses_native_icon(key): return null
     if _textures.has(key): return _textures[key]
     var encoded: String = _installed.get(key,{}).get("icon","")

@@ -270,6 +270,7 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
             _warn("This corner’s folder is unavailable.")
             return false
     if target.has("relative"): args.relative = target.relative
+    if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
     if target.has("url"): args.url = target.url
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
     var fresh: bool = extra or target.has("relative") or target.has("url")

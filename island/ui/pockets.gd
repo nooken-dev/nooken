@@ -576,7 +576,9 @@ func item(params:Dictionary):
     elif file and o.kind=="model" and app.pages.has("model") and o.get("filename","").get_extension().to_lower() in ["stl","obj","3mf"]:
         U.button(buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif file and o.get("filename","").get_extension().to_lower()=="pdf":
-        U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52)
+        U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52).name="ReadReport"
+        if app.feeds.nested:
+            U.button(buttons,"Reading notes",app.open.bind("report_notes",{"id":id}),U.MINT,U.PINE,"edit").name="ReportNotes"
         if OS.get_name()=="Windows":
             U.button(buttons,"Open with Windows",_open_document.bind(id),U.MINT,U.PINE,"launch")
     elif file and app.pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:

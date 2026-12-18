@@ -24,7 +24,7 @@ const PIPE_ERROR: &str = "Lost contact with the file chooser.";
 const BAD_REQUEST: &str = "Invalid file chooser request.";
 const STALE: &str = "The browser no longer needs this selection.";
 
-fn runnable(path: &Path) -> bool {
+pub(super) fn runnable(path: &Path) -> bool {
     path.is_file() && accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS).is_ok()
 }
 

@@ -140,7 +140,7 @@ sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libway
   wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libmpv2 libpulse0 \
   libasound2t64 libdecor-0-plugin-1-cairo libwayland-egl1 libegl1 libgl1-mesa-dri \
   libgl1 mesa-vulkan-drivers vulkan-tools wayland-utils galculator gtk-3-examples \
-  mousepad xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
+  mousepad evince xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
   python3-gi gir1.2-gtk-3.0 curl ca-certificates gnupg xz-utils libnss3 libnspr4 \
   libsecret-1-0 libnotify4 libx11-xcb1 libdbus-glib-1-2 libgbm1 xdg-utils ripgrep \
   libappstream5 libatomic1 libseccomp2 poppler-utils util-linux \
@@ -193,7 +193,11 @@ Use `bash linux/run.sh --test-share` to check consent, changing pixels, and stop
 
 ### Reading PDF documents
 
-Open an island PDF to read it offline. Use the arrows, Page Up and Page Down to turn pages, Ctrl + wheel to zoom, and **Fit page** to reset the view. The notes panel saves notes with the document. Linux renders one page at a time using Poppler (`poppler-utils` on Ubuntu or `poppler` on Arch) and `prlimit` from `util-linux`. The reader accepts files up to 256 MiB. Password prompts, clickable PDF links and interactive forms are unavailable in this view. Use `bash linux/run.sh --test-pdf` for the multipage reader test.
+Open an island PDF or choose **Read report** in its item details. Puffin Bay looks in `/usr/bin` for GNOME Papers first, then Evince, then Zathura with a PDF plugin. Install `papers` on Arch or `evince` on Ubuntu. Use the reader’s own page, search and zoom controls inside its Puffin Bay window.
+
+Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. The app’s internal title can show `0`, while the game’s title bar shows the original filename. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
+
+Run `bash linux/run.sh --test-pdf` to test page rendering, navigation, notes and reopening documents on a disposable island.
 
 ## WSLg graphics
 
