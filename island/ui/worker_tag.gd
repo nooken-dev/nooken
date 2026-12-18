@@ -13,8 +13,30 @@ var _last := []
 var _offset := .0
 var _armed := -1
 var _job := 0
-var accept: Button
-var decline: Button
+# Invisible input surfaces. The FieldKit meshes are the only visible controls.
+# Project the rim into an ellipse, including the tilt and current key travel.
+class KeyHit extends Button:
+    var _inverse := Transform2D.IDENTITY
+
+    func track(camera: Camera3D, cap: MeshInstance3D, radius: float, top: float) -> void:
+        var point := cap.to_global(Vector3(.0,.0,top))
+        var center := camera.unproject_position(point)
+        var x := camera.unproject_position(point+cap.global_basis.x*radius)-center
+        var y := camera.unproject_position(point+cap.global_basis.y*radius)-center
+        var rim := Transform2D(x,y,Vector2.ZERO)
+        visible = absf(rim.determinant())>1.
+        if not visible: return
+        var padding := 1.+minf(.23,3./maxf(x.length(),y.length()))
+        _inverse = rim.scaled(Vector2.ONE*padding).affine_inverse()
+        size = 2.*(x.abs()+y.abs())*padding
+        global_position = center-size*.5
+
+    func _has_point(at: Vector2) -> bool:
+        return (_inverse*(at-size*.5)).length_squared()<=1.
+
+var accept: KeyHit
+var decline: KeyHit
+var _kit: Node3D
 var _ticket := ""
 var _pressed_ticket := ""
 var _pressed_job := 0
@@ -27,7 +49,7 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
     size = Vector2(228,61)
     hide()
     visibility_changed.connect(func():
-        if not is_visible_in_tree(): _pressed_ticket = "")
+        if not is_visible_in_tree(): _disarm())
     var row := U.row(self,9,BoxContainer.ALIGNMENT_CENTER)
     U.fill(row,10.)
     _badge = U.glyph(row,"agent",27,U.PINE)
@@ -77,54 +99,70 @@ func refresh(work, title: String, highlight: bool) -> void:
         add_theme_stylebox_override(s,U.plate(color,23,0,0,4,accent if s=="hover" else U.CLEAR,2))
     _highlight(is_hovered())
 
-func _wire(button: Button, visitor: String, positive: bool, answer: Callable) -> void:
+func _disarm() -> void:
+    _pressed_ticket = ""
+    if is_instance_valid(_kit):
+        _kit.held = 0
+        _kit.hover = 0
+
+func _wire(visitor: String, positive: bool, answer: Callable) -> KeyHit:
+    var button := KeyHit.new()
+    button.name = "AcceptOnce" if positive else "DeclineOnce"
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_STOP
-    button.button_down.connect(func():
-        _pressed_ticket = _ticket
-        _pressed_job = _job)
-    button.pressed.connect(func():
+    button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    button.self_modulate.a = 0.
+    var key := 1 if positive else -1
+    button.mouse_entered.connect(func(): _kit.hover = key)
+    button.mouse_exited.connect(func():
+        if is_instance_valid(_kit) and _kit.hover==key: _kit.hover = 0)
+    # BaseButton caches its last mouse motion. The camera and the key can
+    # both move under a stationary pointer, so test the actual release too.
+    button.gui_input.connect(func(event: InputEvent):
+        if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT: return
+        if not is_instance_valid(_kit): return
+        if event.pressed:
+            _kit.held = key
+            _pressed_ticket = _ticket
+            _pressed_job = _job
+            return
         var ticket := _pressed_ticket
         _pressed_ticket = ""
-        if ticket and ticket==_ticket and _pressed_job==_job and button.is_visible_in_tree():
+        var same_key: bool = _kit.held==key and button._has_point(event.position)
+        _kit.held = 0
+        if not same_key or event.canceled or not button.is_visible_in_tree(): return
+        if ticket and ticket==_ticket and _pressed_job==_job:
             answer.call(visitor,_job,ticket,positive))
+    button.button_up.connect(func():
+        if is_instance_valid(_kit): _kit.held = 0)
+    add_child(button)
+    return button
 
-# Pin the controls to the prop. A press cannot carry over to the next
-# question, even in the same project or conversation.
+# A press cannot carry over to the next question, even in the same job.
 func offer(work, actor, camera: Camera3D, bounds: Vector2, answer: Callable) -> void:
     var choice: Dictionary = work.confirmation
     if not visible or not choice or not work.seeking or not work._reached or actor.assignment!="confirm" \
-            or not actor.hand_socket.visible or actor._field.gear!="check" or actor._field.amount.x<.91:
+            or not actor.hand_socket.visible or actor._field.gear!="check" or actor._field.amount.x<.91 \
+            or actor._field.kit.spring>0. or actor.hand_socket.global_basis.z.normalized().dot(camera.global_basis.z)<.45 \
+            or not Rect2(Vector2.ZERO,bounds).has_point(camera.unproject_position(actor.hand_socket.global_position)):
         if accept:
             accept.hide()
             decline.hide()
-        _pressed_ticket = ""
+            _disarm()
         return
+    _kit = actor._field.kit
     if not accept:
-        accept = U.button(self,choice.label,Callable(),U.PINE,U.WHITE,"check",52,19,24,20)
-        accept.name = "AcceptOnce"
-        accept.custom_minimum_size.x = 112.
-        decline = U.button(self,"",Callable(),U.WHITE,U.DARK,"close",36,6,18)
-        decline.name = "DeclineOnce"
-        decline.custom_minimum_size.x = 36.
-        decline.reset_size()
-        _wire(accept,work.name,true,answer)
-        _wire(decline,work.name,false,answer)
+        accept = _wire(work.name,true,answer)
+        decline = _wire(work.name,false,answer)
     if _ticket!=choice.request:
-        _pressed_ticket = ""
+        _disarm()
         _ticket = choice.request
-        accept.text = choice.label
         for control in [accept,decline]:
             var description: String = choice.label if control==accept else choice.negative
             control.tooltip_text = choice.prompt+"\n"+description
             control.accessibility_name = choice.prompt+"  "+description
-        accept.reset_size()
-    var at := camera.unproject_position(actor.hand_socket.global_position)
-    accept.visible = Rect2(Vector2.ZERO,bounds).grow(-12.).has_point(at)
-    decline.visible = accept.visible
-    at.x = clampf(at.x,accept.size.x*.5+8.,bounds.x-accept.size.x*.5-decline.size.x-14.)
-    accept.position = (at-position-accept.size*.5).round()
-    decline.position = accept.position+Vector2(accept.size.x+6.,8.)
+    accept.track(camera,_kit.approve,_kit.BIG,_kit.TOP)
+    decline.track(camera,_kit.decline,_kit.SMALL,_kit.TOP)
 
 func _above(at: Vector2, blocked: Array, bounds: Vector2) -> Vector2:
     var pos := at-Vector2(size.x*.5,size.y+9.)

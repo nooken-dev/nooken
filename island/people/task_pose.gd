@@ -12,6 +12,8 @@ const ACTIONS := {
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
 var place_chair := .0
+var gesture := Vector4.ZERO
+var lead := 1
 var kit: Kit
 var gear := ""
 var requested := ""
@@ -46,6 +48,9 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 	_clock += dt
 	_keystroke += dt * (4.16 if activity == "web" else 5.77)
 	var next := requested if requested in PROPS else ""
+	if gear=="check":
+		kit.animate_keys(dt)
+		if kit.spring>0.: next = "check"
 	# Fold away one prop before taking out another. A burst of events can
 	# reverse the same movement without allocating nodes or restarting clips.
 	if gear != next:
@@ -98,11 +103,12 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 		"cast": _cast()
 		"check":
 			var up: float = .018*sin(_clock*3.4) + .017*gait.bounce
-			_body = Vector3(-.04,.0,.0)
-			_look = Vector3(-.078,.065*sin(3.*_clock),.047)
-			_mount = Transform3D(Basis(Vector3.RIGHT,-.21),Vector3(.0,.162+up,.37))
-			palms[0] = _mount * Vector3(-.276,-.069,.041)
-			palms[1] = _mount * Vector3(.276,-.069,.041)
+			var push := kit.recoil
+			_body = Vector3(-.05-.035*push,.0,.0)
+			_look = Vector3(-.078+.12*push,.065*sin(3.*_clock),.047)
+			_mount = Transform3D(Basis(Vector3.RIGHT,-.53+.055*push),Vector3(.0,.123+up-.024*push,.325-.041*push))
+			palms[0] = _mount * Vector3(-.468,.013,-.008)
+			palms[1] = _mount * Vector3(.468,.013,-.008)
 	amount = Vector2(.0 if gear == "lens" else _engaged, _engaged)
 	body.rotation += _body * _engaged
 
@@ -123,16 +129,21 @@ func _rummage() -> void:
 
 
 func _cast() -> void:
-	# The leading paw unfurls the image, scrolls, then draws it shut.
+	# The near paw sweeps and taps. The other joins it to spread the image.
+	# Use the same contact envelope as the light on the glass.
 	var sweep := sin(PI*projection)
-	var flick := smoothstep(.05,.94,sin(3.9*_clock)) * projection
 	var turn := sin(PI*place_chair)
-	_body = Vector3(.28*(1.-projection)+.064,.53*turn-.17*sweep,.045*flick-.22*turn)
-	_look = Vector3(.22-.31*projection+.24*turn,-.092+.151*sin(2.2*_clock)+.45*turn,-.04*sweep)
-	palms[0] = Vector3(-.23-.052*sweep,.016+.11*projection,.31+.031*flick)
-	var swipe := Vector3(.12+.14*projection,.091+.46*sweep+.113*projection+.17*flick,.32+.074*flick)
-	palms[1] = swipe.lerp(Vector3(.36+.17*turn,.054+.088*place_chair,.28-.24*turn),smoothstep(.0,.32,place_chair))
-
+	var side := 1. if lead else -1.
+	var reach := gesture.z * projection
+	var open := gesture.w * projection
+	var aim := Vector2(gesture.x,gesture.y) * reach
+	_body = Vector3(.28*(1.-projection)+-.042+.068*reach,.53*turn+side*(.18*sweep+.18*reach)-.35*aim.x,-.22*turn+.11*aim.x)
+	_look = Vector3(.22-.31*projection+.24*turn+.33*aim.y,-.092+.34*aim.x+.45*turn,-.04*sweep)
+	var rest := Vector3(.237*side,.027+.029*projection,.204)
+	var swipe := Vector3(.244*side+.399*gesture.x,.352-.83*gesture.y,.35)
+	palms[lead] = rest.lerp(swipe,reach)+Vector3(.18*side,.551,.072)*sweep
+	palms[1-lead] = Vector3(-rest.x,.046,.267).lerp(Vector3(-swipe.x,swipe.y-.034,.361),open)
+	palms[1] = palms[1].lerp(Vector3(.36+.17*turn,.054+.088*place_chair,.28-.24*turn),smoothstep(.0,.32,place_chair))
 
 func _scan(run: float) -> void:
 	# Alternate broad sweeps and little adjustments of focus. Keep the

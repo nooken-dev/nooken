@@ -1,9 +1,14 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, depth_draw_always, shadows_disabled, fog_disabled;
 
 uniform sampler2D page : source_color, filter_linear, repeat_disable;
 uniform bool live = false;
 uniform float spread = 0.;
+uniform vec4 gesture = vec4(0.);
+
+float hash(float n) {
+    return fract(sin(n*12.9898)*4375.5453);
+}
 
 float panel(vec2 p, vec2 half_size, float curve) {
     vec2 q = abs(p)-half_size+curve;
@@ -34,17 +39,37 @@ vec3 search(vec2 p, float aa) {
         +vec3(.9,1.26,.5)*spark+vec3(.01,.23,.35)*max(.0,1.-r*1.5);
 }
 
+// A fingertip lights a contact and sends a decaying wave across the glass.
+float touch(vec2 offset, float reach, float aa) {
+    float r = length(offset);
+    float ticks = thread(r-.052,.0035,aa)*step(.029,max(abs(offset.x),abs(offset.y)))*step(.018,min(abs(offset.x),abs(offset.y)));
+    float phase = fract(TIME*1.61);
+    float echo = thread(r-.06-.14*phase,.003,aa)*(1.-phase);
+    return reach*(1.4*ticks+.82*echo+.00063/(.00044+r*r));
+}
+
 void fragment() {
     vec2 uv = UV;
     if (!FRONT_FACING) uv.x = 1.-uv.x;
     vec2 p = (uv-vec2(.5,.463))*vec2(2.,1.492);
     float aa = max(fwidth(p.x),fwidth(p.y));
+    // Dislocate only a few scan bands during an impulse. The source
+    // remains the compositor's original texture, with no feedback pass.
+    float frame = floor(TIME*19.);
+    float slice = hash(frame+12.);
+    float impulse = max(1.-spread,gesture.z*(1.-gesture.z)*4.);
+    float tear = max(impulse,step(.92,slice)*.73);
+    float row = floor(p.y*39.);
+    float line = hash(row+frame*7.);
+    float burst = tear*max(step(.929,line),thread(p.y-.92*(slice-.5),.017,aa));
+    float shift = (.03+.049*line)*burst*sign(slice-.5);
+    p.x += shift;
     vec2 bounds = vec2(.93,.552);
     float d = panel(p,bounds,.094);
     float inside = 1.-smoothstep(-aa,aa,d);
     float glow = exp(-abs(d)*39.);
     float scan = exp(-abs(p.y+.57-1.14*fract(TIME*.37))*75.);
-    float bands = .5+.5*sin(p.y*335.-TIME*5.);
+    float bands = .5+.5*sin(p.y*335.-TIME*5.)*(1.-smoothstep(.008,.021,aa));
     float corners = smoothstep(.6,.875,abs(p.x))*smoothstep(.34,.526,abs(p.y));
     float rim = thread(d,.0045,aa) + thread(d+.024,.0026,aa)*(.18+1.2*corners);
     vec3 beam = vec3(.095,1.53,1.38);
@@ -56,9 +81,13 @@ void fragment() {
         vec2 at = .5+.5*p/bounds * max(vec2(1.),vec2(1./ratio,ratio));
         if (all(greaterThanEqual(at,vec2(.0))) && all(lessThanEqual(at,vec2(1.)))) {
             vec3 sample_rgb = texture(page,at).rgb;
-            base = vec3(.001,.013,.031) + sample_rgb*vec3(.78,1.02,1.08);
+            if (burst>.01) {
+                sample_rgb.r = texture(page,at-vec2(.011*burst,0.)).r;
+                sample_rgb.b = texture(page,at+vec2(.009*burst,0.)).b;
+            }
+            base = vec3(.001,.013,.031) + sample_rgb*vec3(.73,1.02,1.13);
         }
-        opacity = .955;
+        opacity = .866;
     } else {
         base = search(p,aa);
     }
@@ -66,7 +95,18 @@ void fragment() {
     float dots = thread(length(led),.011,aa) + thread(length(vec2(p.x,p.y-.626)),.011,aa);
     float flare = glow*.45 + rim + dots;
     float sweep = (1.-spread)*exp(-abs(p.x+1.-2.*spread)*9.);
-    float glass = live ? .23 : 1.;
-    ALBEDO = base*(.966+.034*bands)+beam*(glass*(.022*bands+.062*scan)+flare+sweep);
-    ALPHA = clamp(inside*opacity+flare,0.,1.)*smoothstep(.0,.33,spread);
+    float glass = live ? .5 : 1.;
+    vec2 aim = gesture.xy;
+    if (FRONT_FACING) aim.x = -aim.x;
+    float contact = touch(p-aim,gesture.z,aa) + touch(p-vec2(-aim.x,aim.y),gesture.w,aa);
+    vec2 lattice = abs(fract(p*8.)-.5);
+    float grid = thread(min(lattice.x,lattice.y),.008,aa*8.)*(1.-smoothstep(.008,.025,aa));
+    float trace = smoothstep(.54,.568,p.y)*(1.-smoothstep(.564,.778,p.y));
+    float fan = trace*max(.0,1.-abs(p.x)-3.9*(p.y-.55))*(.15+.11*bands);
+    float energy = glass*(.043*bands+.121*scan+.018*grid)+.27*burst;
+    // Write depth only for the glass so camera bokeh stays behind the page.
+    if (inside+flare+fan<.007) discard;
+    ALBEDO = base*(.942+.058*bands)+beam*(energy+flare+sweep+fan)
+        +vec3(.52,1.42,1.71)*contact+vec3(.84,.27,.97)*burst*(.11+rim);
+    ALPHA = clamp(inside*(opacity-.21*burst)+flare+fan+contact,0.,1.)*smoothstep(.0,.33,spread);
 }

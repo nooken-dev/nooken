@@ -688,6 +688,10 @@ func _visit(id:String,dt:float):
     if v.has("work") and v.passing.speed<.46 and v.work.look_at.is_finite():
         gaze=v.work.look_at
         facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
+    if a.assignment=="confirm" and v.passing.speed<.46:
+        # Present the switchbox to the viewer while keeping an eye on Kitt.
+        var view := camera.global_basis.z
+        facing=Vector2(view.x,view.z).normalized()+.18*toward.normalized()
     if facing.length()>.08:a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
     a.set_interest(gaze)
     # A pending task can precede its first detailed crew assignment.
