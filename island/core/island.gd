@@ -670,11 +670,15 @@ func _unhandled_input(event:InputEvent):
 
 func open(page:String,params:Dictionary={},remember:=true):
     if not initialized or busy:return
+    if page in ["claude","claude_chats","pip_chat"]:
+        params=params.duplicate()
+        params.provider="codex" if page=="pip_chat" else "claude"
+        page="chats" if page=="claude_chats" else "codex"
     if OS.get_name()=="macOS":
         if page=="app_library":
             open_desktop()
             return
-        var kind: String = {"browser":"chrome","mac_finder":"finder","mac_terminal":"terminal","mac_claude":"claude","mac_claude_chat":"claude_chat"}.get(page,"")
+        var kind: String = {"browser":"chrome","mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
         if page=="t3":kind=params.get("native","t3")
         if kind=="browser":kind="chrome"
         if page=="editor" and not params.has("asset"):kind="code"

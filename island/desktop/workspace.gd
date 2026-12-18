@@ -257,6 +257,12 @@ func switch_to(owner: String) -> void:
     desk.focus_screen(last if last in choices else choices[0])
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
+    if kind in ["claude","claude_chat"] and not target.get("external",false):
+        var corner:String=sessions.corner(owner)
+        var page:="claude_chats" if kind=="claude_chat" else "claude"
+        if corner and corner!=desk.app.db.active: desk.app.modules.studio.activate(corner,page)
+        else: desk.app.open(page)
+        return true
     if kind == "claude_chat":
         return launch(browser(owner),owner,true,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
     var key := sessions.corner(owner)

@@ -88,7 +88,13 @@ func _on_turn(key: String) -> void:
         work.reviewed = true
         return
     if not work: work = _allocate(identity)
+    var claude:bool = turn.task.get("provider","codex")=="claude"
+    if work.name and (work.model=="puffin")!=claude:
+        _release(identity)
+        work = _allocate(identity)
     if work.job!=turn.id:
+        work.model = "puffin" if claude else "otter"
+        work.source = "Claude Code" if claude else "Pip (Codex)"
         if work.aside: work.set_aside(world,false)
         if not work.name or work.area!=db.area: work.work_area = ""
         work.filename = ""
@@ -153,7 +159,7 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
         work.push(action,false,step.get("file",""),source.get("id",""))
 
 func _appoint(work: Runner) -> void:
-    var primary := not work.token and not work.session and not by_visitor.has("otter")
+    var primary := work.model=="otter" and not work.token and not work.session and not by_visitor.has("otter")
     if primary:
         work.name = "otter"
     else:

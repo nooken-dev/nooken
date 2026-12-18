@@ -1,8 +1,9 @@
 extends Node
-## Codex view shared by Pip, the phone and each desk. Only Send starts a turn.
+## Chat view shared by Pip, the phone and each desk. Only Send starts a turn.
 ## The corner ID is captured by services.gd so a reply stays in its own chat.
 const U=preload("res://ui/paint.gd")
 const Reply=preload("res://ui/reply.gd")
+const CLAUDE_TINT=Color("ffe7d8")
 var app
 var ui
 var db
@@ -31,10 +32,13 @@ var chat_name:Label
 var chat_button:Button
 var model_button:Button
 var attach_button:Button
+var editor_button:Button
 var actions:={}
 var source_view:TextEdit
 var write_for_turn:=false
 var key:=""
+var claude:=false
+var other_folder:=""
 var _chat_id:=""
 var _shown_turn:=0
 var _pressed_turn:=-1
@@ -66,6 +70,9 @@ func _screen(before:String,_after:String):
 
 func clear_session():
     write_for_turn=false
+    claude=false
+    other_folder=""
+    editor_button=null
     _last_limit=24
     key="";field=null;scroll=null;feed=null;status=null;note=null;latest=null
     _chat_id=""
@@ -78,16 +85,59 @@ func follow_task():
 
 func begin_composer():
     _chat_id=db.projects[key].chat
+    claude=jobs.chats.provider(key)=="claude"
+    other_folder=jobs.chats.current(key).get("source_folder","") if claude else ""
+    if other_folder==db.projects[key].path:other_folder=""
     jobs.mark_read(key,_chat_id)
 
+func add_switch(parent:Control,compact:=false):
+    if not claude and not db.info.apps.has("claude"):return
+    var label:="Codex" if claude else "Claude"
+    var button=U.button(parent,"" if compact else label,_switch.bind(label.to_lower()),U.FOG if compact else U.WHITE,U.PINE,
+        ui.badge("agent" if claude else "claude"),37 if compact else 42,0 if compact else 13,16,16)
+    if compact:button.custom_minimum_size.x=37
+    button.name=label+"Switch"
+    button.accessibility_name="Switch to "+label
+    button.tooltip_text=button.accessibility_name+". Your draft stays in this chat."
+
+func _switch(provider:String):
+    if not _current() or provider==jobs.chats.provider(key):return
+    if not desk.active():
+        # The normal screen change saves the outgoing draft before selection.
+        app.open("codex",{"provider":provider})
+        return
+    save_draft()
+    clear_session()
+    jobs.chats.switch_provider(db.active,provider)
+    db.persist("projects",db.projects)
+    desk.remount()
+
+func add_model_button(parent:Control,compact:=false):
+    var project:Dictionary=db.project()
+    var label:String="Profile" if claude else project.get("model","")
+    if not claude and project.get("effort",""):label+=" · "+project.effort
+    model_button=U.button(parent,label if label else "Model",app.open.bind("claude_profile" if claude else "models"),
+        U.FOG,U.INK,"settings",39 if compact else 49,10 if compact else 12,15,16)
+    model_button.clip_text=true
+    if compact:U.stretch(model_button)
+    else:model_button.custom_minimum_size.x=clampf(label.length()*9.+56.,126.,248.)
+    if claude:
+        model_button.name="ClaudeProfile"
+        model_button.tooltip_text="Claude Code model, skills and MCP servers"
+    else:model_button.tooltip_text=label if label else "Use your local Codex settings"
+
 func _current()->bool:
-    return key!="" and key==db.active and db.project().chat==_chat_id and is_instance_valid(field)
+    return key==db.active and _matches_selection()
+
+func _matches_selection()->bool:
+    # Before the first message both providers can have an empty chat ID.
+    return is_instance_valid(field) and key!="" and db.projects[key].chat==_chat_id and claude==(jobs.chats.provider(key)=="claude")
 
 func _owns_turn()->bool:
     return jobs.turns.has(key) and jobs.turns[key].task.chat==_chat_id
 
 func save_draft():
-    if not is_instance_valid(field) or not key or db.projects[key].chat!=_chat_id:return
+    if not _matches_selection():return
     var addr=files.address(key)
     var old:String=jobs.chats.draft(key,_chat_id)
     if not _chat_id and not field.text.strip_edges() and files.tray(key):
@@ -103,38 +153,43 @@ func save_draft():
 func conversation(params:Dictionary):
     key=db.active
     jobs.chats.ensure(key)
+    if params.has("provider"):jobs.chats.switch_provider(key,params.provider)
     var target:String=params.get("chat","")
     if params.get("latest_task",false) and db.tasks.get(key,[]):
         target=db.tasks[key].back().get("chat","")
-    if target:
+    if params.get("new_chat",false):
+        jobs.chats.select(key,"")
+    elif target:
         if db.project().chats.has(target):
             jobs.chats.select(key,target)
-            db.persist("projects",db.projects)
         else:
             app.open("chats",{},false)
             app.toast("This chat is no longer in this corner.","agent")
             return
+    if params.has("provider") or target or params.get("new_chat",false):
+        db.persist("projects",db.projects)
     if params.get("file","") or params.get("selection",""):
         files.add_editor(key,params)
     # History and attachment pickers return to the current selection. A link
     # must never select the old conversation again when navigating back.
     app.args={}
     begin_composer()
-    var root=ui.window("Pip chat",928,888,"Powered by Codex",true)
+    var root=ui.window("Claude Code" if claude else "Pip chat",928,888,"Project chat" if claude else "Powered by Codex",true)
     var header=root.get_child(0)
     var tasks=U.button(header,"Tasks",follow_task,U.FOG,U.INK,"work",43,14,16,17)
     header.move_child(tasks,-2)
     chat_button=U.button(header,"Chats",app.open.bind("chats"),U.FOG,U.INK,"history",43,14,16,17)
     header.move_child(chat_button,-2)
-    var code=U.button(header,"Mousepad" if app.feeds.nested else "Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",43,14,16,17)
-    header.move_child(code,-2)
+    var editor_name:="Mousepad" if app.feeds.nested else ("VS Code" if OS.get_name()=="macOS" else "Workbench")
+    editor_button=U.button(header,editor_name,app.open.bind("editor"),U.MINT,U.PINE,"terminal",43,14,16,17)
+    header.move_child(editor_button,-2)
     var desktop=U.button(header,"T3 Code",app.open.bind("t3"),U.WHITE,U.INK,ui.badge("t3"),43,14,16,17)
     desktop.name="UseDesktopT3"
-    desktop.tooltip_text="Open T3 Code. Your conversations with Pip stay here."
+    desktop.tooltip_text="Open T3 Code. Your conversations stay here."
     header.move_child(desktop,-2)
-    var card=U.sheet(root,U.MINT,21,13,8,0)
+    var card=U.sheet(root,CLAUDE_TINT if claude else U.MINT,21,13,8,0)
     var bar=U.row(card,12)
-    U.texture(bar,U.Art.icon("otter",0),72)
+    U.texture(bar,ui.badge("claude") if claude else U.Art.icon("otter",0),72)
     var identity=U.col(bar,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(identity)
     var title=U.row(identity,9)
@@ -142,7 +197,7 @@ func conversation(params:Dictionary):
     status=U.txt(title,"",16,U.PINE,900)
     chat_name=U.trim(U.txt(identity,"",17,U.PINE,850))
     note=U.trim(U.txt(identity,"",16,U.SOFT,750))
-    note.tooltip_text=db.project().path
+    add_switch(bar)
     activity.add_button(bar)
     U.round_btn(bar,"work","Switch work corners",app.open.bind("projects"),42,U.WHITE)
     start=U.round_btn(bar,"plus","New conversation in this corner",_new_chat,42,U.WHITE)
@@ -159,17 +214,20 @@ func conversation(params:Dictionary):
     field.caret_blink=true
     var controls=U.row(compose,9)
     attach_button=U.round_btn(controls,"plus","Attach an island file",app.open.bind("codex_files"),48,U.MINT,U.PINE)
-    var p:Dictionary=db.project()
-    var model_label:String=p.get("model","")
-    if p.get("effort",""):model_label+=" · "+p.effort
-    model_button=U.button(controls,model_label if model_label else "Model",app.open.bind("models"),U.FOG,U.INK,"settings",49,12,15,16)
-    model_button.clip_text=true
-    model_button.custom_minimum_size.x=clampf(model_label.length()*9.+56.,126.,248.)
-    model_button.tooltip_text=model_label if model_label else "Use your local Codex settings"
+    add_model_button(controls)
     edit=U.button(controls,"Read only",_toggle,U.FOG,U.INK,"lock",49,14,15,17)
     var tips=U.trim(U.txt(controls,"",16,U.SOFT,750))
     tips.name="policy"
     send=submit_button(controls,50,22,17,18)
+    finish_composer()
+
+func finish_composer():
+    if claude:
+        field.name="ClaudePrompt"
+        send.name="ClaudeSend"
+        chat_button.name="ClaudeChats"
+        start.name="ClaudeNewChat"
+    note.mouse_filter=Control.MOUSE_FILTER_PASS
     _messages(true)
     _set_buttons()
     field.grab_focus()
@@ -177,6 +235,7 @@ func conversation(params:Dictionary):
     field.set_caret_column(field.get_line(field.get_caret_line()).length())
 
 func _toggle():
+    if other_folder:return
     write_for_turn=not write_for_turn
     _set_buttons()
     field.grab_focus()
@@ -192,13 +251,21 @@ func _set_buttons():
     chat_name.text=chat.get("name","New conversation")
     chat_name.tooltip_text=chat_name.text
     start.disabled=busy
-    model_button.disabled=busy
-    edit.text="Can edit project" if write_for_turn else "Read only"
+    model_button.disabled=busy and not claude
+    edit.disabled=not other_folder.is_empty()
+    if edit.disabled:write_for_turn=false
+    if is_instance_valid(editor_button):editor_button.disabled=edit.disabled
+    edit.text=("Ask to edit" if claude else "Can edit project") if write_for_turn else "Read only"
     edit.icon=U.Ink.line("edit" if write_for_turn else "lock",U.INK)
-    edit.tooltip_text="Allow Codex to edit files in this project for this turn only." if not write_for_turn else "Switch back to read-only mode."
+    if other_folder:
+        edit.tooltip_text="This chat started in another folder. Open that folder in its own work corner to edit."
+    elif write_for_turn:edit.tooltip_text="Switch back to read-only mode."
+    elif claude:edit.tooltip_text="Let Claude ask to edit project files or use MCP tools for this turn. Review each request before allowing it."
+    else:edit.tooltip_text="Allow Codex to edit files in this project for this turn only."
     edit.add_theme_stylebox_override("normal",U.plate(U.SUN if write_for_turn else U.FOG,15,14,0))
     var hint=edit.get_parent().get_node("policy")
     hint.text=("" if write_for_turn else "Ctrl ↵") if desk.active() else ("File changes allowed for this turn" if write_for_turn else "Ctrl + Enter to send")
+    if claude and write_for_turn and not desk.active():hint.text="Review each edit and MCP tool request"
     if busy and not mine:
         hint.text="Draft only" if desk.active() else "Another chat is working in this corner"
     if mine:
@@ -212,13 +279,19 @@ func _set_buttons():
     send.tooltip_text="Stop this task" if mine else ("Wait for the other chat in this corner." if busy else "Send    Ctrl + Enter")
     send.icon=U.Ink.line("stop" if mine else "send",U.WHITE)
     send.add_theme_stylebox_override("normal",U.plate(U.CORAL if mine else U.PINE,17,22,0))
-    status.text=jobs.summary(key) if mine else ("Ready" if db.info.apps.codex else "Not installed")
+    var installed:bool=db.info.apps.get("claude" if claude else "codex",false)
+    status.text=jobs.summary(key) if mine else ("Ready" if installed else "Not installed")
     if not mine and recent:status.text=recent.back().state
+    note.tooltip_text=db.projects[key].path
     note.text=recent.back().note.left(175) if mine and recent else studio._path_label(db.projects[key].path)
     if mine and jobs.turns[key].get("question",{}):
         note.text=jobs.turns[key].question.questions[0].question
         hint.text="Answer above to continue"
-    if not db.info.apps.codex:note.text="Install the Codex CLI and sign in on this computer."
+    if not installed:
+        note.text="Install Claude Code on this computer." if claude else "Install the Codex CLI and sign in on this computer."
+    if other_folder:
+        note.text="Other folder   ·   "+studio._path_label(other_folder)
+        note.tooltip_text=other_folder+"\n"+edit.tooltip_text
 
 func _others():
     if not is_instance_valid(elsewhere):return
@@ -240,6 +313,9 @@ func _new_chat():
 
 func _open_chat(target:String):
     if not _current() or (target and not db.project().chats.has(target)):return
+    if target and db.project().chats[target].get("provider","codex")!=jobs.chats.provider(key):
+        app.open("codex",{"chat":target},false)
+        return
     save_draft()
     jobs.chats.select(key,target)
     begin_composer()
@@ -276,7 +352,7 @@ func send_prompt():
         return
     var text=field.text.strip_edges()
     if not text:
-        app.toast("Write a message for Codex.","agent")
+        app.toast("Write a message for Claude." if claude else "Write a message for Codex.","agent")
         field.grab_focus()
         return
     var snapshot=files.expand(key)
@@ -286,7 +362,7 @@ func send_prompt():
         app.toast("This message is over 64 KB. Select a shorter excerpt.","help")
         return
     var addr=files.address(key)
-    var error:String=jobs.agent(text,write_for_turn,snapshot.photos,snapshot.labels,plain)
+    var error:String=jobs.agent(text,write_for_turn and other_folder.is_empty(),snapshot.photos,snapshot.labels,plain)
     if error:app.toast(error,"help");return
     _chat_id=db.project().chat
     files.trays.erase(addr)
@@ -362,9 +438,10 @@ func _messages(follow:bool):
         var blank=U.sheet(feed,U.WHITE,24,24,21,0)
         var c=U.col(blank,10)
         var line=U.row(c,13)
-        U.texture(line,ui.badge("agent"),58)
+        U.texture(line,ui.badge("claude" if claude else "agent"),58)
         U.txt(line,"What are we working on?",25,U.DARK,925)
-        U.wrap(U.txt(c,"Pip brings your prompt to Codex on this computer. You can leave the desk while it works and return to the same conversation later.",18,U.SOFT,720))
+        var intro:="Claude Code uses your local profile. Check the model, skills and MCP servers in Profile." if claude else "Pip brings your prompt to Codex on this computer."
+        U.wrap(U.txt(c,intro+" You can leave the desk and come back to this chat while it works.",18,U.SOFT,720))
         U.gap(c,1,4)
         for example in ["Summarize this project and tell me where to start.","Review the latest changes and suggest tests."]:
             var b=U.button(c,example,_example.bind(example),U.FOG,U.INK,"spark",48,16,17,17)
@@ -412,14 +489,19 @@ func _date(stamp:float)->String:
     var t=Time.get_datetime_dict_from_unix_time(int(stamp)+int(zone.bias)*60)
     return "%d/%d   %02d:%02d"%[t.month,t.day,t.hour,t.minute]
 
-func _one(item:Dictionary):
+func _prompt(item:Dictionary):
     var ask=U.sheet(feed,Color("e5f2e8"),20,16,12,0)
     var a=U.col(ask,5)
     var line=U.row(a,8)
     U.txt(line,"You",17,U.DARK,930)
-    U.badge(line,"Edit project" if item.edit else "Read only",U.SUN if item.edit else U.WHITE,U.INK,14)
+    var imported:bool=item.get("imported",false)
+    if imported:
+        U.badge(line,"Imported",U.WHITE,U.INK,14)
+    else:
+        var mode:="Ask to edit" if claude else "Edit project"
+        U.badge(line,mode if item.edit else "Read only",U.SUN if item.edit else U.WHITE,U.INK,14)
     U.gap(line)
-    if not desk.active():U.txt(line,_date(item.get("when",0.)),15,U.SOFT,750)
+    if not imported and not desk.active():U.txt(line,_date(item.get("when",0.)),15,U.SOFT,750)
     U.round_btn(line,"copy","Copy prompt",_copy.bind(item.prompt),32,U.CLEAR)
     U.round_btn(line,"edit","Use as draft",_example.bind(item.get("plain",item.prompt)),32,U.CLEAR)
     _text(a,item.get("plain",item.prompt))
@@ -427,11 +509,16 @@ func _one(item:Dictionary):
         var details=U.button(a,"Included   ·   "+",  ".join(item.labels),app.open.bind("message_content",{"task":item}),U.WHITE,U.PINE,"file",42,12,15,16)
         details.clip_text=true
         details.alignment=HORIZONTAL_ALIGNMENT_LEFT
+
+func _one(item:Dictionary):
+    # A transcript can begin with an assistant reply or end with a user prompt.
+    if item.prompt:_prompt(item)
+    if item.get("imported",false) and not item.response:return
     var row=U.sheet(feed,U.WHITE,20,16,12,0)
     var b=U.col(row,6)
     var title=U.row(b,9)
-    U.texture(title,ui.badge("agent"),34)
-    U.txt(title,"Codex",18,U.DARK,940)
+    U.texture(title,ui.badge("claude" if claude else "agent"),34)
+    U.txt(title,"Claude" if claude else "Codex",18,U.DARK,940)
     var model=U.trim(U.txt(title,item.get("model",""),15,U.SOFT,750))
     var problem:bool=item.state in ["Stopped","Failed","Interrupted"]
     var badge=U.badge(title,item.state,U.SUN if item.pending else (Color("ffe3d7") if problem else U.MINT),U.INK,14)
@@ -447,6 +534,8 @@ func _one(item:Dictionary):
         Reply.render(b,app,item.response,desk.active())
     else:latest=_text(b,item.response if item.response else item.note)
     if problem and item.response:U.wrap(U.txt(b,item.note,17,U.CORAL,790))
+    # A relative path from another session could match a different file here.
+    if other_folder:return
     if item.get("diff",""):
         actions.diff=U.button(b,"Review changes",app.open.bind("review_patch",{"diff":item.diff}),U.MINT,U.PINE,"split",43)
     if item.get("changed") is Array and item.changed:
@@ -461,17 +550,17 @@ func _one(item:Dictionary):
             var btn=U.button(b,relative,app.open.bind("editor",open_params),U.FOG,U.INK,"file",43,10,14,16)
             btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
             btn.clip_text=true
-            btn.tooltip_text="Open "+relative+(" in Mousepad" if app.feeds.nested else " in Workbench")
+            btn.tooltip_text="Open "+relative+" in the project editor"
 
 func _save_reply(item:Dictionary):
     var timestamp=_date(item.get("when",Time.get_unix_time_from_system())).replace("/","-").replace(":","-").replace("   "," ")
-    var filename=("Codex "+timestamp+".md").validate_filename()
+    var filename=(("Claude " if item.get("provider")=="claude" else "Codex ")+timestamp+".md").validate_filename()
     jobs.new_note(filename,item.response)
     app.toast("Saving reply to Pockets","bag")
 
 func _content(params:Dictionary):
     var task=params.task
-    var root=ui.window("Sent to Codex",940,798,db.project().name)
+    var root=ui.window("Sent to Claude" if task.get("provider")=="claude" else "Sent to Codex",940,798,db.project().name)
     if task.get("photos",[]):
         var row=U.row(root,13)
         for asset in task.photos:

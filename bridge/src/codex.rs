@@ -20,7 +20,7 @@ mod input;
 mod subagents;
 pub(crate) use input::Inbox;
 #[path = "codex_context.rs"]
-mod context;
+pub(crate) mod context;
 pub use context::models;
 
 #[cfg(windows)]
@@ -77,7 +77,7 @@ fn editor() -> Option<PathBuf> {
 #[cfg(unix)]
 pub fn installed() -> Value {
     // The legacy HWND desk is separate from the Wayland app picker.
-    json!({"codex":cli().is_some(),"t3":false,"chrome":false,"edge":false,
+    json!({"codex":cli().is_some(),"claude":crate::claude::cli().is_ok(),"t3":false,"chrome":false,"edge":false,
            "wechat":false,"editor":null})
 }
 

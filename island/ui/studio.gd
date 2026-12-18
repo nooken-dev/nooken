@@ -603,7 +603,7 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
             if item[2] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
         return
     if OS.get_name()=="macOS":
-        var claude:=_work_tile(row,"claude","Claude",activate.bind(key,"mac_claude"),U.FOG,compact)
+        var claude:=_work_tile(row,"claude","Claude",activate.bind(key,"claude"),U.FOG,compact)
         claude.name="DeskClaude"
         claude.tooltip_text="Open Claude Code in "+db.projects[key].name
     for native:String in Desktop.APPS:

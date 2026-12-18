@@ -175,7 +175,7 @@ impl Inbox {
         Ok(json!({"accepted":true}))
     }
 
-    pub(super) fn take(&self, thread: &str, turn: &str, steer_id: u64) -> Option<(Value, Value)> {
+    pub(crate) fn take(&self, thread: &str, turn: &str, steer_id: u64) -> Option<(Value, Value)> {
         let mut queue = self.0.lock().unwrap();
         let answers = queue.front_mut()?.answers.take()?;
         let current = queue.pop_front()?;
@@ -210,7 +210,7 @@ impl Inbox {
         Some((packet, event(&queue, "Answer sent")))
     }
 
-    pub(super) fn resolved(&self, id: &Value) -> Option<Value> {
+    pub(crate) fn resolved(&self, id: &Value) -> Option<Value> {
         let mut queue = self.0.lock().unwrap();
         let pos = queue
             .iter()
@@ -219,7 +219,7 @@ impl Inbox {
         (pos == 0).then(|| event(&queue, "Question closed"))
     }
 
-    pub(super) fn pending(&self) -> bool {
+    pub(crate) fn pending(&self) -> bool {
         !self.0.lock().unwrap().is_empty()
     }
 

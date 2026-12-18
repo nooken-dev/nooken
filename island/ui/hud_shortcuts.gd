@@ -176,6 +176,9 @@ func _edit(event: InputEvent, corner: String, id: String) -> void:
 
 func _activate(id: String) -> void:
     if id == "visor": app.toggle_visor()
+    elif id == "mac_claude": app.open("claude")
+    elif id == "mac_claude_chat": app.open("claude_chats")
+    elif id == "codex": app.open("pip_chat")
     elif id == "launcher": app.monitors.workspace.palette.open()
     elif id.begins_with("app_") and id != "app_library":
         app.open("linux_app",{"kind":id.trim_prefix("app_")})

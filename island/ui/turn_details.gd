@@ -1,6 +1,6 @@
 extends RefCounted
-## A question is bound to an existing Codex request. This panel has no way
-## to start a fresh turn, approve commands or read the player's next draft.
+## Questions and permissions belong to an existing request. This panel
+## cannot start a fresh turn or read the player's next draft.
 const U = preload("res://ui/paint.gd")
 const Work = preload("res://core/worker_activity.gd")
 var app
@@ -42,7 +42,8 @@ func update_button() -> void:
         button.text = label
         button.icon = U.Ink.line("help" if waiting else "list",U.DARK)
         button.add_theme_stylebox_override("normal",U.plate(U.SUN if waiting else U.WHITE,16,13,0))
-        button.tooltip_text = "Answer Pip’s question" if waiting else "See what Pip is doing in this project"
+        var who := "Claude" if chat.claude else "Pip"
+        button.tooltip_text = "Answer "+who+"’s question" if waiting else "See what "+who+" is doing in this project"
 
 func show_live() -> void:
     if not chat._current() or not chat._owns_turn(): return
@@ -61,15 +62,18 @@ func open(params: Dictionary) -> void:
     ticket = turn.get("question",{}).get("request","")
     step = 0
     var project: Dictionary = app.db.projects[key]
-    var context: String = project.name+"    ·    "+project.chats.get(turn.task.chat,{}).get("name","Pip chat")
-    var root = app.ui.window("A question from Pip" if ticket else "Pip’s activity",730,724,context,true)
-    var strip := U.row(U.sheet(root,U.SUN if ticket else U.MINT,22,15,9,0),12)
-    U.texture(strip,U.Art.icon("otter"),64)
+    var claude: bool = turn.task.get("provider")=="claude"
+    var who := "Claude" if claude else "Pip"
+    var context: String = project.name+"    ·    "+project.chats.get(turn.task.chat,{}).get("name",who+" chat")
+    var root = app.ui.window("A question from "+who if ticket else who+"’s activity",730,724,context,true)
+    var tint: Color = chat.CLAUDE_TINT if claude else U.MINT
+    var strip := U.row(U.sheet(root,U.SUN if ticket else tint,22,15,9,0),12)
+    U.texture(strip,app.ui.badge("claude") if claude else U.Art.icon("otter"),64)
     var title := U.stretch(U.col(strip,0,BoxContainer.ALIGNMENT_CENTER))
     face = U.trim(U.txt(title,"",21,U.DARK,930))
-    var mode := "Project edits allowed" if turn.task.get("edit",false) else "Read only"
+    var mode := ("Ask to edit" if claude else "Project edits allowed") if turn.task.get("edit",false) else "Read only"
     if turn.task.get("model",""): mode += "   ·   "+turn.task.model
-    U.trim(U.txt(title,"Codex   ·   "+mode,16,U.PINE,780))
+    U.trim(U.txt(title,("Claude Code" if claude else "Codex")+"   ·   "+mode,16,U.PINE,780))
     var stop := U.round_btn(strip,"stop","Stop only this task",jobs.stop_turn.bind(key,id),42,U.WHITE,Color("af4937"))
     stop.name = "StopWork"
     body = U.col(U.scroll(root,220.),10)
@@ -79,7 +83,7 @@ func open(params: Dictionary) -> void:
     else:
         _history()
         U.stretch(U.trim(U.txt(footer,"Only the latest steps appear here.",16,U.SOFT,740)))
-        U.button(footer,"Back to chat",app.back,U.PINE,U.WHITE,"agent",48)
+        U.button(footer,"Back to chat",app.back,U.PINE,U.WHITE,app.ui.badge("claude" if claude else "agent"),48)
 
 func _history() -> void:
     U.clear(body)
@@ -155,12 +159,15 @@ func _question() -> void:
         field.text = selected.text
         field.text_changed.connect(_type.bind(_generation))
         if not q.options: field.grab_focus()
-    U.wrap(U.txt(body,"Your answer goes to the current task. Leave out passwords and other secrets.",16,U.SOFT,730))
+    var permission: bool = turn.task.get("provider")=="claude" and q.id=="permission"
+    var hint := "Your decision applies only to this request." if permission else "Your answer goes to the current task. Leave out passwords and other secrets."
+    U.wrap(U.txt(body,hint,16,U.SOFT,730))
     if step: U.button(footer,"Previous",_move.bind(-1,_generation),U.FOG,U.INK,"back",48)
     U.button(footer,"Later",_later.bind(_generation),U.FOG,U.INK,"history",48).name = "Later"
     U.gap(footer)
     var final := step+1==questions.size()
-    submit = U.button(footer,"Send answer" if final else "Next",_move.bind(1,_generation),U.PINE,U.WHITE,"send" if final else "right",49)
+    var action := "Send decision" if permission else "Send answer"
+    submit = U.button(footer,action if final else "Next",_move.bind(1,_generation),U.PINE,U.WHITE,"send" if final else "right",49)
     submit.name = "AnswerPip"
     body.get_parent().scroll_vertical = 0
     _preview()
@@ -220,4 +227,4 @@ func _later(generation: int) -> void:
     if not _current() or generation!=_generation: return
     jobs.turns[key].quiet_until = Time.get_ticks_msec()+60000
     app.back()
-    app.toast("Pip will give you a minute. Answer anytime in Pip chat.","agent")
+    app.toast("You can answer in the chat when you’re ready.","agent")

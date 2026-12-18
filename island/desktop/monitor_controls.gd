@@ -303,14 +303,14 @@ func populate_shortcuts() -> void:
 func _claude_options() -> void:
     U.clear(_shortcut_grid)
     _shortcut_grid.columns = 2
-    for item in [["claude","New code session","claude","ClaudeNew"],["claude_resume","Resume session","work","ClaudeResume"],
-            ["claude_chat","Chat history","claude","ClaudeHistory"],["back","All shortcuts","back","ClaudeBack"]]:
+    for item in [["claude","Open Claude","claude","ClaudeNew"],["claude_chat","Chat history","history","ClaudeHistory"],
+            ["claude_terminal","Open in Terminal","terminal","ClaudeTerminal"],["back","All shortcuts","back","ClaudeBack"]]:
         var action := _claude_back if item[0]=="back" else _launch.bind(item[0],item[1])
         var button := U.button(_shortcut_grid,item[1],action,U.WHITE,U.INK,_icon(item[2]),68,8,12,16)
         U.stretch(button)
         button.name = item[3]
         if item[0]=="claude_chat":
-            button.tooltip_text="Open Claude Desktop or your claude.ai history" if mac else "Open claude.ai history in your desk browser"
+            button.tooltip_text="Browse and resume your Claude Code conversations here"
         elif item[0]!="back":
             button.tooltip_text="Use the installed Claude Code profile in this project"
 
@@ -531,10 +531,19 @@ func _rows(reset: bool) -> void:
     scroll.set_deferred("scroll_vertical", 0 if reset else old_scroll)
 
 func _launch(kind: String, display_name: String = "", url: String = "") -> void:
+    if kind in ["claude","claude_chat"]:
+        if nested:desk.workspace.launch(kind,desk.workspace.computer)
+        else:desk.app.open("claude_chats" if kind=="claude_chat" else "claude")
+        return
+    if kind=="claude_terminal":
+        if nested:
+            desk.workspace.launch("claude",desk.workspace.computer,true,desk.selected,{"external":true})
+            return
+        kind="claude"
     if _native:
         desk.mac_desktop.open(kind,url)
         return
-    if mac and desk.mac_desktop and kind in ["claude","claude_resume","claude_chat"]:
+    if mac and desk.mac_desktop and kind in ["claude","claude_resume"]:
         var access: Dictionary = desk.feeds._call("permissions")
         if not access.get("screen",false) or not access.get("control",false):
             desk.app.toast("Opening on your Mac. Allow viewing and control to use it inside the island.","claude")

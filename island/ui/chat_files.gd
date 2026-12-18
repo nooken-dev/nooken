@@ -145,7 +145,8 @@ func _update_excerpt(item:Dictionary):
         app.back()
 
 func files(params:Dictionary):
-    var root=app.ui.window("Attach to Pip chat",1090,805,"Choose text or an image preview. Only the attachments you add will be included when you send your message.")
+    var claude:bool=app.service.chats.provider(db.active)=="claude"
+    var root=app.ui.window("Attach to Claude" if claude else "Attach to Pip chat",1090,805,"Choose text or an image preview. Only the attachments you add will be included when you send your message.")
     var body=U.row(root,15)
     U.stretch(body,true)
     var nav=U.col(body,10)
@@ -234,7 +235,7 @@ func _contents(result:Dictionary,id:String,serial:int,hint):
         U.wrap(hint)
         return
     if result.get("text","").length()>250000:
-        hint.text="This file is too large to preview. Paste a short excerpt into Pip chat." if app.feeds.nested else "For a large file, select the passage you need in Workbench, then choose Ask Codex."
+        hint.text="This file is too large to preview. Paste a short excerpt into the chat."
         U.wrap(hint)
         return
     hint.text="Select a passage or include the whole document."
