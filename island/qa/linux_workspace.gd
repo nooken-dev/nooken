@@ -201,6 +201,9 @@ func _worker_tools(bridge, token: String, work) -> void:
     var frames := int(feeds.info(1).frames)
     await pause(.75)
     check(int(feeds.info(1).frames)>frames and work.props._feed==feeds.texture(1),"Live scrolling continues in the hologram on the island")
+    var glass: MeshInstance3D = work.props.screen
+    var reader = game.stage.visitors[work.name].actor
+    check(is_instance_valid(glass) and glass.global_basis.z.normalized().dot(glass.global_position.direction_to(reader.head_center()))>.98,"The live browser faces its seated T3 worker")
     desk.focus_screen(1)
     await pause(.22)
     await keyboard(KEY_S)

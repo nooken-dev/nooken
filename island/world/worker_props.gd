@@ -3,6 +3,7 @@ extends RefCounted
 ## belong to the visit, never to the saved scene, inventory or undo stack.
 const Props = preload("res://world/props.gd")
 const PROJECTOR = preload("res://world/worker_projection.gdshader")
+const SCREEN_AT := Vector3(0.,1.22,1.64)
 var opened := ""
 var seated := false
 var unfolded := false
@@ -31,7 +32,7 @@ func _put_away() -> void:
     _feed = null
     _paint = null
 
-func _unpack(actor, camera: Camera3D, tint: int, resting: bool) -> void:
+func _unpack(actor, tint: int, resting: bool) -> void:
     chair = Props.make("desk_chair",tint)
     chair.name = "FieldSeat"
     actor.add_child(chair)
@@ -45,15 +46,16 @@ func _unpack(actor, camera: Camera3D, tint: int, resting: bool) -> void:
     screen.mesh = panel
     _paint = ShaderMaterial.new()
     _paint.shader = PROJECTOR
+    # Draw before the cutaway depth pass (-1) so a faded tree does not
+    # erase the glass when the camera passes behind it.
+    _paint.render_priority = -2
     screen.material_override = _paint
     actor.add_child(screen)
-    # Keep the panel in front of the reader, turned out like a second
-    # monitor. The glass is legible from both sides when the player orbits.
-    var viewer: Vector3 = actor.global_basis.inverse()*camera.global_basis.z
-    _side = 1. if viewer.x>=0. else -1.
+    # The chair faces local +Z. Turn the quad back toward the seated eyes
+    # with a small downward pitch, independent of head motion and camera.
+    screen.rotation = Vector3(.15,PI,0.)
+    _side = 1. if tint%2==0 else -1.
     _clock = .0
-    var angle := lerpf(atan2(viewer.x,viewer.z),_side*PI,.39)
-    screen.rotation = Vector3(-.14,angle,.0)
 
 func _live_texture(game, token: String, computer: String) -> Texture2D:
     if not token or not game.feeds.nested: return null
@@ -82,7 +84,7 @@ func _gesture(t: float) -> Vector4:
 func _seat(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     var actor = guest.actor
     if active and not unfolded:
-        _unpack(actor,game.stage.camera,work.tint,work.aside)
+        _unpack(actor,work.tint,work.aside)
     # Fold the previous seat before switching between browsing and resting.
     if work.aside == is_instance_valid(screen): active = false
     _depth = move_toward(_depth,1. if active else 0.,dt*(.82 if active else 1.65))
@@ -106,7 +108,8 @@ func _seat(game, work, guest: Dictionary, active: bool, dt: float) -> void:
     var pulse := sin(PI*display)
     screen.visible = display>.008
     screen.scale = Vector3(.012+display+.115*pulse,.009+display*display+.44*pulse,1.)
-    screen.position = Vector3(.14*(1.-display),.73+display*.49+.009*sin(game.stage.clock*2.9),.55+display*1.09)
+    screen.position = Vector3(.14*_side,.73,.55).lerp(SCREEN_AT,display)
+    screen.position.y += .009*sin(game.stage.clock*2.9)
     if display>.97: _clock = fmod(_clock+dt,5.83)
     var gesture := _gesture(_clock)
     _paint.set_shader_parameter("spread",display)
