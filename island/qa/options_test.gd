@@ -99,6 +99,12 @@ func preferences() -> void:
     await keyboard(KEY_ESCAPE)
     check(game.mode == "settings", "Escape opens preferences")
     await capture("settings")
+    if control("cursor1") and control("cursor0"):
+        check(not opts.glove.enabled and control("cursor1").icon != null, "Preview the glove with the system pointer still active")
+        await press("cursor1")
+        check(opts.glove.enabled and db.prefs("settings").get("glove_cursor",false), "Apply and save the glove immediately")
+    else:
+        check(false, "Settings offers System and Glove pointers")
     for level in [0, 1, 3, 2]:
         await press("quality" + str(level))
         var light = game.stage.light
@@ -390,6 +396,7 @@ func exit_dialog() -> void:
 
 func restored() -> void:
     var actor = game.stage.player
+    check(opts.glove.enabled, "Relaunch restores the glove before opening Settings")
     check(actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Relaunch restores the selected appearance")
     check(actor.visor_equipped and game.ui.visor_btn.tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")

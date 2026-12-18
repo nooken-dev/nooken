@@ -23,6 +23,7 @@ var app
 var db
 var ui
 var wardrobe := preload("res://options/wardrobe.gd").new()
+var glove := preload("res://ui/glove_cursor.gd").new()
 var connections := preload("res://options/connections.gd").new()
 var system := preload("res://options/system_panel.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
@@ -44,6 +45,7 @@ func setup(controller) -> void:
     app = controller
     db = app.db
     ui = app.ui
+    glove.set_enabled(db.settings.get("glove_cursor", false))
     if supports_themes(): set_theme_index(theme_index())
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
@@ -65,6 +67,10 @@ func setup(controller) -> void:
     _reading = U.txt(_fps, "", 16, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
     U.anchor(_fps, Control.PRESET_TOP_RIGHT, Vector2(100, 34), Vector2(-36, 117))
     _fps.visible = db.settings.get("fps", false)
+
+
+func _exit_tree() -> void:
+    glove.set_enabled(false)
 
 
 func _tick(delta: float) -> void:
@@ -186,7 +192,7 @@ func settings(_args: Dictionary) -> void:
     U.stretch(body, true)
     var left := U.sheet(body, U.WHITE, 24, 18, 16, 0)
     left.custom_minimum_size.x = 474
-    var display := U.col(left, 12)
+    var display := U.col(left, 9)
     _heading(display, "sun", "Island light")
     _choices(display, "lighting", LIGHTS, LIGHTS.find(app.wall_clock_mode))
     _heading(display, "cloud", "Weather")
@@ -206,6 +212,12 @@ func settings(_args: Dictionary) -> void:
         shortcuts.tooltip_text = app.monitors.workspace.keys.prefix_hint("keys","K","/")
         U.stretch(shortcuts)
     U.gap(display)
+    var pointer := U.row(display, 8)
+    U.stretch(U.txt(pointer, "Mouse pointer", 18, U.INK, 820))
+    _choices(pointer, "cursor", ["System", "Glove"], int(glove.enabled))
+    for button in _banks.cursor:
+        button.custom_minimum_size.x = 124
+        button.add_theme_constant_override("icon_max_width", 27)
     _switch(display, "focus", "Distance blur", "Softens distant scenery at High and Ultra quality.")
     _switch(display, "vsync", "VSync", "Synchronise with your display to prevent tearing.")
     _switch(display, "fullscreen", "Full screen", "Toggle full screen    " + bindings.hint("fullscreen") if bindings else "F11 toggles full screen.")
@@ -323,6 +335,9 @@ func _paint_choices(key: String, selected: int) -> void:
         var active: bool = i == selected
         var bg := U.PINE if active else U.FOG
         var fg := U.WHITE if active else U.INK
+        if key == "cursor":
+            c.icon = U.Ink.line("pointer", fg, true) if i == 0 else glove.preview()
+            c.accessibility_name = c.text + " pointer" + (", selected" if active else "")
         c.add_theme_stylebox_override("normal", U.plate(bg, 15, 11, 0))
         c.add_theme_stylebox_override("hover", U.plate(U.PINE.lightened(.09) if active else U.MINT, 15, 11, 0))
         c.add_theme_stylebox_override("pressed", U.plate(U.TEAL, 15, 11, 0))
@@ -332,6 +347,12 @@ func _paint_choices(key: String, selected: int) -> void:
 
 
 func _choose(key: String, index: int) -> void:
+    if key == "cursor":
+        glove.set_enabled(index == 1)
+        db.settings.glove_cursor = glove.enabled
+        _paint_choices(key,index)
+        db.remember()
+        return
     if key == "app_theme":
         if not set_theme_index(index):
             app.toast("Couldn’t update the app theme.","help")
