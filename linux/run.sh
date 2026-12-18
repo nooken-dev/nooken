@@ -73,6 +73,12 @@ compositor=${PUFFIN_COMPOSITOR_BUILD:-$cache/compositor}
 make --no-print-directory -C linux/compositor OUT="$compositor"
 export PUFFIN_COMPOSITOR_LIBRARY="$compositor/libpuffin_wayland.so"
 
+# WSLg already supplies Windows audio. Some launches through a shortcut
+# miss the Pulse socket environment, leaving Chrome with no microphone.
+if [[ -S /mnt/wslg/PulseServer && -z ${PULSE_SERVER:-} ]]; then
+  export PULSE_SERVER=unix:/mnt/wslg/PulseServer
+fi
+
 # Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
 opts=(--path "$game")
 renderer="${PUFFIN_RENDERER:-auto}"
@@ -330,6 +336,13 @@ if [[ ${suite:-} == --test-corners || ${suite:-} == --test-hud || ${suite:-} == 
   done
   exit 0
 fi
+# Only opt-in WSL players publish the Windows webcam. The helper watches
+# this launcher's pidfd and must never inherit the player/build lock.
+camera_config="${XDG_CONFIG_HOME:-$HOME/.config}/puffin-bay/wsl-camera"
+if [[ -n ${WSL_DISTRO_NAME:-} && -z ${suite:-} && -z ${mode:-} && -s "$camera_config" ]]; then
+  python3 -I linux/wsl/camera.py --parent "$$" --camera "$(<"$camera_config")" 9>&- </dev/null &
+fi
+
 # Parse the exit with the launch so a source edit during play cannot make
 # Bash resume partway through a newer version of this file after shutdown.
 if (( host )); then
