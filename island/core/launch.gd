@@ -1,0 +1,62 @@
+extends Node
+## Draw a small scene first, then load the game and its shared dependencies.
+const Screen := preload("res://ui/launch_screen.gd")
+const GAME := "res://core/island.gd"
+const RESOURCES := [
+    "res://people/player.glb","res://people/kitt_portal.glb","res://people/otter.glb",
+    "res://people/puffin.glb","res://scenery/house.glb","res://scenery/shop.glb",
+    "res://scenery/headland.glb","res://audio/meadow.ogg","res://audio/shore.ogg",
+    "res://art/miniatures0.png"
+]
+
+
+func _ready() -> void:
+    get_window().title = "GameOS · Puffin Bay"
+    get_window().min_size = Vector2i(1000,654)
+    _launch.call_deferred()
+
+
+func _launch() -> void:
+    var screen: Screen
+    var assets: Array[Resource] = []
+    if DisplayServer.get_name() != "headless":
+        screen = Screen.new()
+        add_child(screen)
+        await RenderingServer.frame_post_draw
+        assets = await _prefetch(screen)
+    # The script graph initializes shared rendering resources. Keep its
+    # initialization on the main thread and prefetch the imported data instead.
+    var script := load(GAME) as Script
+    if not script or not script.can_instantiate():
+        if screen: screen.failed("Puffin Bay couldn’t load its game resources.")
+        else: get_tree().quit(2)
+        return
+    var game: Node = script.new()
+    if screen:
+        remove_child(screen)
+        game.add_child(screen)
+        game.startup = screen
+        game.startup_assets = assets
+    var tree := get_tree()
+    name = "Launcher"
+    game.name = "PuffinBay"
+    tree.root.add_child(game)
+    tree.current_scene = game
+    queue_free()
+
+
+func _prefetch(screen: Screen) -> Array[Resource]:
+    var pending: Array[String] = []
+    var assets: Array[Resource] = []
+    for path: String in RESOURCES:
+        if ResourceLoader.load_threaded_request(path) == OK: pending.append(path)
+    while not pending.is_empty():
+        for index in range(pending.size()-1,-1,-1):
+            var path := pending[index]
+            if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+            var resource := ResourceLoader.load_threaded_get(path)
+            if resource: assets.append(resource)
+            pending.remove_at(index)
+        screen.progress("Loading game resources…",.28*(1.-float(pending.size())/RESOURCES.size()))
+        if not pending.is_empty(): await get_tree().process_frame
+    return assets

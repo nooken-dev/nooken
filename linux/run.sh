@@ -131,16 +131,22 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-tutorial ]]; then
+if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+  suite=$1
   shift
   umask 077
   export PUFFIN_QA_PROFILES
-  PUFFIN_QA_PROFILES=$(mktemp -d "$cache/tutorial.XXXXXX")
-  echo "Tutorial test directory $PUFFIN_QA_PROFILES"
+  PUFFIN_QA_PROFILES=$(mktemp -d "$cache/${suite#--test-}.XXXXXX")
+  echo "Test directory $PUFFIN_QA_PROFILES"
   export XDG_DATA_HOME="$PUFFIN_QA_PROFILES/data" XDG_CONFIG_HOME="$PUFFIN_QA_PROFILES/config"
   export XDG_STATE_HOME="$PUFFIN_QA_PROFILES/state" XDG_CACHE_HOME="$PUFFIN_QA_PROFILES/cache"
   export PUFFIN_MCP=0 PUFFIN_T3_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_CODEX_EVENTS=0
+  if [[ $suite == --test-launch ]]; then
+    "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
+      --script res://qa/launch_test.gd -- --desktop-lab --capture-launch 9>&-
+    exit $?
+  fi
   for pass in first resume completed legacy skip skipped; do
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/tutorial_test.gd -- --desktop-lab --test-tutorial "$pass" 9>&-

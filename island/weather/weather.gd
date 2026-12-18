@@ -153,6 +153,21 @@ func _build() -> void:
     _drops = _field("Precipitation", RAIN.back(), _rain, 1)
     _ripples = _field("Impacts", SPLASH.back(), _splash, 3)
 
+func prepare_draw() -> void:
+    if not _drops: _build()
+    var samples: Array[MultiMeshInstance3D] = []
+    if not _active: samples.append(_drops)
+    if not _active or mode != "Rain": samples.append(_ripples)
+    if samples.is_empty(): return
+    for field in samples:
+        field.multimesh.visible_instance_count = 1
+        field.show()
+    # No weather settings, fog, shelter map or audio change during this draw.
+    await RenderingServer.frame_post_draw
+    for field in samples:
+        field.hide()
+        field.multimesh.visible_instance_count = -1
+
 
 func _field(label: String, count: int, paint: ShaderMaterial, quads: int) -> MultiMeshInstance3D:
     var surface := SurfaceTool.new()

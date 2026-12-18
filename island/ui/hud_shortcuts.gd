@@ -26,11 +26,9 @@ func setup(controller) -> void:
     _top.name = "HudTop"
     _bottom = U.col(ui.play, 11)
     _bottom.name = "HudBottom"
-    # Installed app IDs and platform-specific panels resolve during startup.
-    app.started.connect(_start)
 
 
-func _start() -> void:
+func start() -> void:
     if app.feeds.nested:
         app.modules.app_library.indexed.connect(_catalog)
         app.monitors.workspace.dock.visibility_changed.connect(position_top)
