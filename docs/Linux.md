@@ -115,7 +115,7 @@ Firefox, Chrome, T3 Code, Mousepad and Calculator use separate app data for each
 
 Terminal, Codex CLI and OpenCode are separate processes started in the selected project directory. A missing folder produces an error. In Personal, they start in a separate Personal directory. Credentials and OS permissions are shared. Pip uses the corner’s folder, chat, model and effort and requests read-only access by default. Its job queue blocks concurrent work in the same thread and overlapping folder access involving an edit. These checks do not constrain independent terminals or T3 sessions.
 
-[Working agents](WorkingAgents.md) can visit you even while their Linux window is minimized. Click a worker or press **E** beside it to return to the right app. OpenCode reports tool activity and input requests. Codex CLI reports a limited set of work states. Launch with `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` to turn off the respective integration. T3 Code agents can explicitly report work through [MCP](../linux/mcp/README.md). Pip’s own Codex conversations work independently of these options.
+[Working agents](WorkingAgents.md) stay active when their Linux window is minimized. Click a worker or press **E** beside it to return to the right app. T3 Code and OpenCode automatically report work and input requests. Codex CLI reports a limited set of work states. Launch with `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` to disable the respective integration. Pip’s own Codex conversations work independently of these options.
 
 **M → Files** opens the project drawer. Select a supported text file and choose **Open in Mousepad** to edit the original. Copying to Pockets or USB creates a separate island item. Quick find can open a folder by project name without listing its contents.
 
@@ -240,8 +240,11 @@ bash linux/run.sh --test-apps
 bash linux/run.sh --test-controls
 bash linux/run.sh --test-files
 bash linux/run.sh --test-app-drop
+bash linux/run.sh --test-t3-crew
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
+
+The **t3-crew** test opens the installed T3 Code in an empty, disposable profile. It replays synthetic run and tool statuses to check the rabbit’s appearance, independent work, input requests, window restoration and retirement. It runs without a provider request.
 
 The **app-drop** test launches a disposable GTK drag source through the T3 slot. It checks cancellation, placement of a real MP4, file hashes, multiple selections and Undo. It requires GTK 3 and PyGObject.
 

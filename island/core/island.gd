@@ -954,6 +954,11 @@ func _finish_delivery(revision:int,action:Callable):
     action.call()
 
 func _opens_view(id:String)->bool:
+    # Hosted agents are app shortcuts. A worker coming to ask for input can
+    # move out of a walking route before the player reaches its old position.
+    if id.begins_with("@"):
+        var worker=modules.crew.by_visitor.get(id.substr(1))
+        return worker!=null and not worker.token.is_empty()
     if not db.objects.has(id):return false
     # Inserting a drive, framing a photo and pinning a document require hands.
     if db.hand and db.accepts(id,db.objects[db.hand]):return false
