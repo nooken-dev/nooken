@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local-only Puffin Bay MCP stdio server. No game data on stdout except RPC replies."""
 
+import base64
 import importlib.util
 import json
 import os
@@ -13,7 +14,7 @@ import time
 
 MODERN = "2026-07-28"
 LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-INFO = {"name": "puffin-bay", "version": "1.5.0"}
+INFO = {"name": "puffin-bay", "version": "1.6.0"}
 CAPABILITIES = {"tools": {}, "prompts": {}}
 X = {"type": "number", "minimum": -19, "maximum": 19}
 Z = {"type": "number", "minimum": -15, "maximum": 15}
@@ -156,7 +157,8 @@ def submit(name, args):
     try:
         data = json.dumps({"name": name, "arguments": args, "expiry": time.time() + 3},
                           ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
-        limit = 131072 if name in ("puffin_prepare_meeting", "puffin_meeting_material", "puffin_furnish") else 2048
+        large = ("puffin_prepare_meeting", "puffin_meeting_material", "puffin_furnish", "puffin_upload_artwork")
+        limit = 131072 if name in large else 2048
         if len(data) > limit:
             return {"error": "Request is too large for the island inbox."}
         with temp.open("xb") as f:
@@ -172,6 +174,38 @@ def submit(name, args):
     finally:
         for path in [temp, request, result]:
             path.unlink(missing_ok=True)
+
+
+def upload_artwork(args):
+    # Keep the island inbox bounded even for large designs. The game only
+    # publishes an image handle once the background decoder has succeeded.
+    if set(args) not in ({"svg"}, {"data"}):
+        return {"error": "Supply either svg or data."}
+    svg = "svg" in args
+    if svg and len(args["svg"].encode()) > 524288:
+        return {"error": "Use an SVG of at most 512 KiB."}
+    name = "puffin_upload_artwork"
+    if len(json.dumps(args, ensure_ascii=False).encode()) < 120000:
+        reply = submit(name, args)
+    else:
+        encoded = base64.b64encode(args["svg"].encode()).decode("ascii") if svg else args["data"]
+        if not encoded.isascii():
+            return {"error": "Use plain base64 image data."}
+        part = 114688
+        ref = {}
+        for start in range(0, len(encoded), part):
+            reply = submit(name, {**ref, "chunk": encoded[start:start + part], "svg_text": svg,
+                                  "last": start + part >= len(encoded)})
+            if "upload" not in reply:
+                break
+            ref = {"upload": reply["upload"]}
+    deadline = time.monotonic() + 12
+    while reply.get("pending") and time.monotonic() < deadline:
+        time.sleep(.1)
+        reply = submit(name, {"request": reply["request"]})
+    if reply.get("pending"):
+        return {"error": "The island is still processing that image. Try a simpler design."}
+    return reply
 
 
 def handle(req):
@@ -221,7 +255,7 @@ def handle(req):
                     # Local routing metadata, deliberately outside the tool schema.
                     if token:
                         args = dict(args, _client=token)
-                payload = submit(name, args)
+                payload = upload_artwork(args) if name == "puffin_upload_artwork" else submit(name, args)
                 if token and "error" not in payload:
                     report = None
                     if (name == "puffin_open_app" and args.get("new_window")

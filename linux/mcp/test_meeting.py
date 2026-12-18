@@ -1,4 +1,5 @@
 """Drive a real, disposable island over MCP stdio and verify the saved studio."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -113,6 +114,36 @@ class TestMeeting(unittest.TestCase):
             call("present", id=ids["display"], action="ready")
             self.assertEqual(call("present", id=ids["display"], action="next")["page"], 2)
             call("present", id=ids["display"], action="next", error=True)
+            self.assertIn("puffin_upload_artwork", names)
+            svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160">'
+                   '<rect width="320" height="160" fill="orange"/></svg>')
+            call("upload_artwork", error=True, svg=svg, data="bad")
+            call("upload_artwork", error=True, svg="not an svg")
+            art = call("upload_artwork", svg=svg + " " * 240000)
+            self.assertEqual(art["width"], 2 * art["height"])
+            png = (Path(env["HOME"]) / "concept.png").read_bytes()
+            other = call("upload_artwork", data=base64.b64encode(png).decode())["image"]
+            slides = [{"image":art["image"], "notes":"Full bleed"}, {"image":other, "fit":"cover", "notes":"x"*3000}]
+            call("meeting_material", id=ids["display"], content={"slides":slides})
+            tv = call("meetings", id=ids["display"])
+            self.assertEqual(tv["content"]["slides"][1]["image"], other)
+            workshop = dict(topic="Walkthrough", area=box["area"], layout=[
+                dict(key="start", kind="meeting_banner", x=-2, z=-3,
+                     content=dict(image=art["image"], width=2.4, height=1.2)),
+                dict(key="end", kind="meeting_banner", x=2, z=-3,
+                     content=dict(image=other, width=1.6, height=1.2)),
+                dict(key="tasks", kind="whiteboard", x=2, z=1, content=dict(infinite=True,
+                     elements=[dict(type="check", text="Ship", checked=True, x=-500, y=1900)]))])
+            call("prepare_meeting", **workshop, preview=True)
+            self.assertEqual(call("meetings")["total"], 4)
+            custom = call("prepare_meeting", **workshop)["objects"]
+            self.assertEqual(set(custom), {"start", "end", "tasks"})
+            self.assertNotIn("display", call("meetings", id=custom["start"]))
+            self.assertEqual(call("prepare_meeting", topic="Quiet", area=box["area"], preview=True,
+                                  layout=[dict(kind="chair", x=0, z=1)])["pieces"], 1)
+            self.assertEqual(call("meetings", id=custom["start"])["width"], 2.4)
+            self.assertTrue(call("meetings", id=custom["tasks"])["content"]["elements"][0]["checked"])
+            self.assertEqual(call("meetings")["total"], 7)
             rpc.stdin.close()
 
 

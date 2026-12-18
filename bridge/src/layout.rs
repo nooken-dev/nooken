@@ -133,6 +133,22 @@ impl Item {
     fn spec(&self) -> &'static Spec {
         &ITEMS[&self.kind]
     }
+    // The print sits inside a freestanding frame. Keep its feet the same
+    // depth even on a very wide banner. Match meeting/kit.gd in the renderer.
+    fn dimensions(&self) -> [f32; 3] {
+        let mut size = self.spec().size;
+        if self.kind == "meeting_banner"
+            && let Some(print) = self.extra.get("meeting")
+        {
+            if let Some(w) = print["width"].as_f64() {
+                size[0] *= w as f32 / 0.88;
+            }
+            if let Some(h) = print["height"].as_f64() {
+                size[2] *= h as f32 / 1.76;
+            }
+        }
+        size
+    }
     fn valid_source_pin(&self) -> bool {
         self.kind != "code_pin"
             || (self
@@ -165,7 +181,7 @@ impl Item {
     }
     fn bounds(&self, placement: bool) -> Obb {
         let spec = self.spec();
-        let [w, d, _] = spec.size;
+        let [w, d, _] = self.dimensions();
         let [width, depth] = if placement {
             [w, d]
         } else {
@@ -184,8 +200,8 @@ impl Item {
         }
     }
     fn overlaps_height(&self, other: &Item) -> bool {
-        self.y < other.y + other.spec().size[2] - 0.004
-            && other.y < self.y + self.spec().size[2] - 0.004
+        self.y < other.y + other.dimensions()[2] - 0.004
+            && other.y < self.y + self.dimensions()[2] - 0.004
     }
     fn room_wall(&self, limits: Vec2) -> bool {
         let n = self.bounds(true).axes.y_axis;
@@ -375,6 +391,17 @@ impl Land {
         let mut surfaces: BTreeMap<&str, Vec<(&Item, Obb)>> = BTreeMap::new();
         for (key, o) in &self.objects {
             let spec = ITEMS.get(&o.kind).ok_or("Unknown kind of object.")?;
+            if o.kind == "meeting_banner"
+                && let Some(print) = o.extra.get("meeting")
+            {
+                for (field, max) in [("width", 5.28), ("height", 3.52)] {
+                    if let Some(value) = print.get(field)
+                        && !value.as_f64().is_some_and(|n| (0.4..=max).contains(&n))
+                    {
+                        return Err("Choose a valid banner size.".into());
+                    }
+                }
+            }
             if !valid_id(&o.id) || o.id != *key || (key == "bag" || outdoors(key)) || spec.paint {
                 return Err("This item needs a valid identity.".into());
             }
@@ -576,7 +603,7 @@ impl Land {
                     {
                         continue;
                     }
-                    if o.y >= p.y + ps.size[2] - 0.004 || p.y >= o.y + spec.size[2] - 0.004 {
+                    if !o.overlaps_height(p) {
                         continue;
                     }
                     let margin = if spec.segment && ps.segment {
@@ -640,7 +667,7 @@ impl Land {
         let mut map: BTreeMap<String, Vec<Obb>> = BTreeMap::new();
         for o in self.objects.values() {
             let s = o.spec();
-            if s.walk || o.y >= 1.68 || s.size[2] + o.y <= 0.13 {
+            if s.walk || o.y >= 1.68 || o.dimensions()[2] + o.y <= 0.13 {
                 continue;
             }
             if s.wall && !o.on.is_empty() {

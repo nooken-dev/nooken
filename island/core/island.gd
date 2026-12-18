@@ -859,7 +859,7 @@ func label_for(id:String) -> String:
         "board":return "Research board"
         "whiteboard":return "Draw on whiteboard"
         "meeting_tv":return "Present"
-        "meeting_banner":return "Edit banner"
+        "meeting_banner":return "View banner"
         "handout":return "Read handout"
         "computer":
             var first:=Desktop.first(o)
@@ -951,7 +951,21 @@ func _finish_delivery(revision:int,action:Callable):
         return
     action.call()
 
+func _opens_view(id:String)->bool:
+    if not db.objects.has(id):return false
+    # Inserting a drive, framing a photo and pinning a document require hands.
+    if db.hand and db.accepts(id,db.objects[db.hand]):return false
+    var kind:String=db.objects[id].kind
+    if kind=="board":return not db.hand or not (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link")
+    if kind in ["frame","wall_frame"]:return not db.inside(id).is_empty()
+    if modules.has("meeting") and modules.meeting.action(kind):return true
+    return kind in ["computer","display_rack","code_pin","link","photo","pdf","model","code","paper","sheet","mail"]
+
 func use_world(id:String):
+    if busy:return
+    if _opens_view(id):
+        use(id)
+        return
     approach(id,use.bind(id))
 
 func use(id:String):

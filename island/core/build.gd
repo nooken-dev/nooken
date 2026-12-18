@@ -565,7 +565,7 @@ func _ghost_meshes(objects:Array):
                 sub.transform=Transform3D(Basis(Vector3.UP,child.yaw),Vector3(child.x,child.y,child.z))
                 Props.update_model(db,sub,child)
                 holder.add_child(sub)
-        var dims:Array=db.catalog[o.kind].size
+        var dims:Array=db.item_spec(o).size
         var footprint:=MeshInstance3D.new()
         footprint.mesh=PlaneMesh.new()
         footprint.mesh.size=Vector2(dims[0],dims[1])+Vector2.ONE*.091

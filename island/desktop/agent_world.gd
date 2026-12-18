@@ -232,6 +232,7 @@ static func _catalog(db, args: Dictionary) -> Dictionary:
 
 static func _describe(db, o: Dictionary) -> Dictionary:
     var row := {"id":_token(db, o.id), "kind":o.kind, "style":int(o.style)}
+    if o.kind=="meeting_banner": row.size = db.spec(o.id).size
     if db.hand == o.id: row.held = true
     if o.holder: return row
     var pose: Transform3D = db.world_transform(o)

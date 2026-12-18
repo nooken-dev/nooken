@@ -31,6 +31,7 @@ ureq = {version="3",default-features=false,features=["json","native-tls-no-defau
 zeroize="1"
 blake3 = "1"
 base64 = "0.22"
+resvg = { version = "0.45.1", default-features = false, features = ["text", "system-fonts"] }
 glam = "0.32"
 ignore = "0.4"
 git2 = { version = "0.20.4", default-features = false }

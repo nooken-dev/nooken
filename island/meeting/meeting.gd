@@ -7,14 +7,16 @@ const Kit := preload("res://meeting/kit.gd")
 const Board := preload("res://meeting/whiteboard_canvas.gd")
 const Page := preload("res://meeting/page.gd")
 const Review := preload("res://meeting/review.gd")
+const Art := preload("res://meeting/artwork.gd")
 const LABELS := {"meeting_tv":"Present","whiteboard":"Use whiteboard",
-    "handout":"Read handout","meeting_banner":"Edit banner"}
+    "handout":"Read handout","meeting_banner":"View banner"}
 
 var app
 var db
 var av := preload("res://meeting/av.gd").new()
 var exporter := preload("res://meeting/export.gd").new()
 var review := Review.new()
+var uploads := Art.new()
 var pages := {}
 var prints := {}
 var _written := {}
@@ -128,12 +130,15 @@ func artwork(kind: String, content: Dictionary, page: int) -> Control:
     if kind == "meeting_tv" and content.get("slides", []): data = content.slides[page]
     if kind == "whiteboard" or data.has("elements"):
         var canvas := Board.new()
-        canvas.setup(data.get("elements",[]))
+        canvas.setup(data.get("elements",[]),data.get("infinite",false))
         return canvas
     var doc := Page.new()
     var photo: Texture2D
-    var file: Dictionary = db.objects.get(data.get("photo",""), {})
-    if file.get("kind") == "photo": photo = Props.image(db.image_path(file, false))
+    if data.has("image"):
+        photo = Props.image(Art.path(db.root,data.image))
+    else:
+        var file: Dictionary = db.objects.get(data.get("shared_image",data.get("photo","")), {})
+        if file.get("kind") == "photo": photo = Props.image(db.image_path(file, false))
     doc.setup(kind, content, page, photo)
     return doc
 
@@ -143,6 +148,9 @@ func _viewport(kind: String, content: Dictionary, page: int) -> SubViewport:
     view.disable_3d = true
     view.gui_disable_input = true
     view.size = Vector2i(Page.FORMATS.get(kind,Vector2(1280,720)))
+    if kind == "meeting_banner":
+        var face_size := Kit.banner_face(content)
+        view.size = Vector2i((face_size * (1280. / maxf(face_size.x,face_size.y))).round())
     view.render_target_update_mode = SubViewport.UPDATE_ONCE
     add_child(view)
     var face := artwork(kind, content, page)

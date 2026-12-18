@@ -132,7 +132,13 @@ func remember() -> void:
     persist("settings",settings)
 
 func spec(id: String) -> Dictionary:
-    return catalog[objects[id].kind] if objects.has(id) else {}
+    return item_spec(objects[id]) if objects.has(id) else {}
+
+func item_spec(o:Dictionary) -> Dictionary:
+    var desc:Dictionary=catalog[o.kind]
+    if o.kind!="meeting_banner" or not o.has("meeting"):return desc
+    var scale_by:=preload("res://meeting/kit.gd").banner_scale(o.meeting)
+    return desc.merged({"size":[desc.size[0]*scale_by.x,desc.size[1],desc.size[2]*scale_by.y]},true)
 
 func lookup_item(id:String)->Dictionary:
     # A board, device key or download can follow an item into the archive.

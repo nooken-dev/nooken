@@ -83,6 +83,7 @@ static func screen(node:Node3D,texture:Texture2D,gloss:=false,cover:=false):
 static func update_model(db,node:Node3D,o:Dictionary):
     if o.kind in Patterns.IDS:Patterns.update_model(db,node,o);return
     match o.kind:
+        "meeting_banner": Meetings.resize_banner(node,o.get("meeting",{}))
         "keypad": Keypads.update_model(db,node,o)
         "board": Boards.update_model(db,node,o)
         "photo": screen(node,image(db.image_path(o)))

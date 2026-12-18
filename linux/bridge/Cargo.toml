@@ -33,6 +33,7 @@ dirs = "7"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff"] }
 ureq = { version = "3", default-features = false, features = ["json"] }
 base64 = "0.23"
+resvg = { version = "0.45.1", default-features = false, features = ["text", "system-fonts"] }
 blake3 = "1"
 glam = "0.32"
 ignore = "0.4"

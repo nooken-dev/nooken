@@ -17,6 +17,22 @@ static var _models := {}
 static var _faces := {}
 static var _deck: Mesh
 
+static func banner_face(content: Dictionary) -> Vector2:
+    return Vector2(content.get("width",.88),content.get("height",1.76))
+
+static func banner_scale(content: Dictionary) -> Vector3:
+    var ratio := banner_face(content) / Vector2(.88,1.76)
+    return Vector3(ratio.x,ratio.y,1.)
+
+static func resize_banner(node: Node3D, content: Dictionary) -> void:
+    # Keep the root transform in metres for picking, attachments and previews.
+    var stretch := banner_scale(content)
+    for child in node.get_children():
+        if not child is Node3D: continue
+        if not child.has_meta(&"original"): child.set_meta(&"original",child.transform)
+        var original: Transform3D = child.get_meta(&"original")
+        child.transform = original.scaled(stretch)
+
 static func deck_cover(node: Node3D) -> void:
     if not _deck:
         var binder := make("slide_deck")
@@ -55,10 +71,10 @@ static func _face(kind: String) -> QuadMesh:
             "meeting_tv":
                 print_material.set_shader_parameter("display", true)
                 print_material.set_shader_parameter("artwork", load("res://cinema/cove.png"))
+            "meeting_banner":
+                print_material.set_shader_parameter("blank", true)
             _:
-                # Crop the matching paper and banner prints around the sail.
                 print_material.set_shader_parameter("artwork", load("res://cinema/regatta.png"))
-                print_material.set_shader_parameter("centre_x", .39 if kind == "meeting_banner" else .5)
         face.material = print_material
         _faces[kind] = face
     return _faces[kind]
@@ -79,6 +95,8 @@ static func display(node: Node3D, texture: Texture2D) -> void:
         panel.material_override = material
     var tv: bool = panel.mesh == _faces.get("meeting_tv")
     var size: Vector2 = panel.mesh.size
+    if panel.mesh == _faces.get("meeting_banner"):
+        size *= Vector2(panel.scale.x,panel.scale.y)
     var client_top := float(texture.get_meta(&"windows_client", 0)) / texture.get_height()
     material.set_shader_parameter("artwork", texture)
     material.set_shader_parameter("windows_bgra", texture.has_meta(&"windows_client"))

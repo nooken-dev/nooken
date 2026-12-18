@@ -25,13 +25,24 @@ func exercise():
     await boot(scratch.path_join("profile"))
     if OS.get_environment("READ_BACK") == "yes":
         var decks := 0
+        var custom_banners := 0
+        var restored_progress := false
         for obj: Dictionary in db.objects.values():
+            if obj.kind == "meeting_banner" and obj.get("meeting",{}).has("image"):
+                custom_banners += 1
+            if obj.kind == "whiteboard" and obj.get("meeting",{}).get("infinite",false):
+                restored_progress = obj.meeting.elements[0].checked and obj.meeting.elements[0].x == -500
             if obj.kind != "meeting_tv": continue
             decks += 1
             check(obj.get("meeting",{}).get("slides",[]).size() == 2, "Deck survived restart")
-            check(db.objects.has(obj.area) and obj.meeting.slides[0].notes.length() == 3000, "Room and notes persisted")
+            check(db.objects.has(obj.area) and obj.meeting.slides[0].notes == "Full bleed", "Room and notes persisted")
+            check(obj.meeting.slides[1].notes.length() == 3000, "Long notes survived restart")
+            for slide in obj.meeting.slides:
+                var path := preload("res://meeting/artwork.gd").path(db.root,slide.image)
+                check(FileAccess.file_exists(path), "Slide artwork survived restart")
             check(not game.modules.meeting.authored(obj), "A new session cannot read prior notes")
         check(decks == 1, "One studio persisted")
+        check(custom_banners == 2 and restored_progress, "Both banners and off-page task state survived restart")
         await done()
         return
     var other: String = "bay_" + db.native.uid()

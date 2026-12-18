@@ -285,7 +285,7 @@ func _hold(force:=false):
     if not db.objects.has(held):return
     var item:Dictionary=db.objects[held]
     hands=Props.make(item.kind,int(item.style))
-    var size:Array=db.catalog[item.kind].size
+    var size:Array=db.item_spec(item).size
     var factor:=minf(1.,.49/maxf(size[0],maxf(size[1],size[2])))
     hands.scale=Vector3.ONE*factor
     player.held_size=Vector3(size[0],size[2],size[1])*factor
@@ -302,7 +302,7 @@ func _add(o:Dictionary) -> void:
     obj.name="Prop_"+o.id
     obj.transform=db.world_transform(o)
     obj.position.y+=.011
-    var spec:Dictionary=db.catalog[o.kind]
+    var spec:Dictionary=db.item_spec(o)
     var dim:Array=spec.size
     var extent=Vector3(dim[0],dim[2],dim[1])
     if o.kind in ["pear_tree","fir","cherry_tree","parasol"]:extent.x=2.2;extent.z=2.2
