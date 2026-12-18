@@ -64,12 +64,19 @@ func browsing():
     check(not screen.visible,"The worker sits before casting the panel")
     check(await wait_until(func():return screen.visible and visitor.actor._field.projection>.99),"Unfurl a floating panel with a hand gesture")
     check(not work.props._feed and screen.position.z>1. and db.objects.size()==count,"An unbound search never mirrors the active desktop or places saved furniture")
+    var field = visitor.actor._field
+    var lead: int = field.lead
+    var rest: Vector3 = visitor.actor._palms[lead]
+    var pointer: MeshInstance3D = work.props._pointers[0]
+    check(await wait_until(func():return field.gesture.z>.95 and pointer.visible),"The casting paw lights a pointer during the swipe")
+    check(rest.distance_to(visitor.actor._palms[lead])>.17 and work.props._paint.get_shader_parameter("gesture")==field.gesture,"Pip's moving arm and the glass follow the same swipe")
+    check(await wait_until(func():return work.props._pointers[1].visible),"Both paws control the spread gesture")
     streams.reply(1,{"activity":"reply"})
     flush()
     await advance(.21)
     check(work.props.unfolded and is_instance_valid(screen) and screen.scale.x<1.,"Retract the hologram before leaving")
     await advance(.54)
-    check(not is_instance_valid(seat) and not is_instance_valid(screen) and not work.props.seated,"Pack both props away when the web task ends")
+    check(not is_instance_valid(seat) and not is_instance_valid(screen) and not is_instance_valid(pointer) and not work.props.seated,"Pack both props away when the web task ends")
 
 func question(id: String) -> Dictionary:
     return {"activity":"question","state":"Question","question":{"request":id,"blocking":true,
@@ -100,9 +107,15 @@ func confirmation():
         check(false,"Present an answer in reach")
         return
     var button: Button = work.badge.accept
-    check(work.seeking and position_of(worker).distance_to(db.player)<1.94 and button.text=="Yes","Approach with the exact affirmative label even when it is second")
+    var kit = visitor.actor._field.kit
+    check(work.seeking and position_of(worker).distance_to(db.player)<1.94 and kit.check.is_visible_in_tree(),"Bring the switchbox within reach")
+    check(button.text.is_empty() and button.accessibility_name.ends_with("  Yes") and work.badge.decline.accessibility_name.ends_with("  No"),"Use the actual choice labels without drawing a UI button")
     var at: Vector2 = button.get_global_rect().get_center()
+    var center: Vector2 = stage.camera.unproject_position(kit.approve.to_global(Vector3.BACK*kit.TOP))
+    check(at.distance_to(center)<2. and not button._has_point(Vector2.ZERO),"Pick just the projected keycap")
     pointer(at,true)
+    await advance(.09)
+    check(kit.approve.position.z<kit.APPROVE.z-.04 and kit.decline.position.z==kit.DECLINE.z and not streams.answers,"Only the held plunger moves and a press alone never answers")
     streams.reply(1,question("second"))
     flush()
     await advance(.12)
@@ -110,8 +123,17 @@ func confirmation():
     check(not streams.answers,"A held click cannot answer a replacement question")
     at = button.get_global_rect().get_center()
     pointer(at,true)
+    pointer(work.badge.decline.get_global_rect().get_center(),false)
+    await advance(.08)
+    check(not streams.answers and kit.held==0,"Dragging across to the other key cancels the press")
+    at = button.get_global_rect().get_center()
+    pointer(at,true)
     pointer(at,false)
-    await advance(.24)
+    check(game.sound._voices.any(func(voice):return voice.playing and voice.stream==game.sound._FX.switch),"Play the mechanical switch sound on a successful answer")
+    await advance(.06)
+    check(kit.check.is_visible_in_tree() and kit.approve.position.z<kit.APPROVE.z-.01,"A quick tap drives a visible click after dispatch")
+    await advance(.29)
+    check(is_equal_approx(kit.approve.position.z,kit.APPROVE.z),"The key springs back to rest")
     var answer: Dictionary = streams.answers[0] if streams.answers else {}
     check(streams.answers.size()==1 and answer.id==91001 and answer.request=="second" and answer.answers=={"paint":"Yes"},"Click the actual prop to answer the right job once")
     check(not work.seeking and not ready() and not jobs.question_count(),"Answering stops the approach and dismisses the button")

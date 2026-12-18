@@ -298,13 +298,15 @@ func _accept(name_: String, job: int, request: String, positive: bool) -> void:
         if not client or not Apps.running(client): return
         work.receipt.state = "accepted" if positive else "declined"
         external(client,"think",true)
-        app.sound.cue("paper")
-        return
-    var current := Activity.confirmation(jobs.turns.get(work.project,{}))
-    if current.is_empty() or current.request!=request or work.confirmation!=current: return
-    var problem: String = jobs.answer_turn(work.project,job,request,{current.id:current.label if positive else current.negative})
-    if problem: app.toast(problem,"help")
-    else: app.sound.cue("paper")
+    else:
+        var current := Activity.confirmation(jobs.turns.get(work.project,{}))
+        if current.is_empty() or current.request!=request or work.confirmation!=current: return
+        var problem: String = jobs.answer_turn(work.project,job,request,{current.id:current.label if positive else current.negative})
+        if problem:
+            app.toast(problem,"help")
+            return
+    guest.actor._field.kit.clicked(positive)
+    app.sound.cue("switch")
 
 func _talk(name_: String) -> void:
     if by_visitor.has(name_) and not app.mode and not app.busy:

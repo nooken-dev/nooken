@@ -15,7 +15,7 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 
 ## Browser work
 
-During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
+During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. Light follows each paw as the worker swipes, flicks upward and spreads the image with both paws. These gestures animate the projection without sending clicks or keystrokes to the page. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
 
 See [Report a job](../linux/mcp/README.md#report-a-job) for the window link. Closing or minimizing the linked browser or changing tasks ends the projection. The chair and screen pack away without adding anything to the island save. The temporary screen is view-only. Interact with the page in its browser.
 
@@ -23,7 +23,7 @@ See [Report a job](../linux/mcp/README.md#report-a-job) for the window link. Clo
 
 A worker runs over only for pending input. A gold label identifies the worker without taking over the keyboard.
 
-- **Quick choice**. For a single clear yes/no question, hover over the large check in the worker's paws to read the question. Click the check to send the displayed affirmative answer or the small × to send the negative answer. The controls are only active within talking distance. Click Pip's caption for the full question form. A managed agent can also ask for an ordinary decision using `puffin_confirm`.
+- **Quick choice**. For a single clear yes/no question, the worker holds up a switchbox within talking distance. Hover over either key to read the question and its answer. The large green check accepts and the red × declines. Release on the key to send your choice, or drag off it to cancel. A successful press plays a click and the key springs back. Click Pip's caption for the full question form. A managed agent can also ask for an ordinary decision using `puffin_confirm`.
 - **Live question**. Open the worker, choose an answer or type one if allowed, then select **Send answer**. For multiple questions, use **Next** to review them before sending. This replies to the same turn. The chat draft stays separate. A replaced or cancelled question cannot accept a late click.
 - **Later** gives you a minute without being followed. The request stays available. Use **Ctrl + Alt + K** on Linux and search **waiting**, or open Pip’s task list. If you return through chat, select **Answer**.
 - **Question for you** on a finished reply is a reading reminder. Puffin Bay checks the last line of an unread reply for a closing question mark. Open it to read the full message. A follow-up needs a new turn.

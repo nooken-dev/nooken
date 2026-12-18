@@ -109,7 +109,7 @@ func run_desks():
     deadline = Time.get_ticks_msec()+7500
     while Time.get_ticks_msec()<deadline and jobs.turn_id(key)==job and (not worker.badge.accept or not worker.badge.accept.is_visible_in_tree()):
         await process_frame
-    var ready: bool = worker.badge.accept!=null and worker.badge.accept.is_visible_in_tree() and worker.badge.accept.text=="Yes"
+    var ready: bool = worker.badge.accept!=null and worker.badge.accept.is_visible_in_tree() and worker.badge.accept.text.is_empty() and worker.badge.accept.accessibility_name.ends_with("  Yes")
     check(ready,"The next question offers the affirmative answer in Pip's paws")
     if ready:
         await shot("confirm")
