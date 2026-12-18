@@ -161,6 +161,27 @@ Install your normal hardware Vulkan driver on native Linux. The optional app ins
 
 Keep the checkout on the Linux filesystem. The launcher builds from `linux/bridge/Cargo.toml`, using the shared Rust sources. It synchronizes island resources into `~/.cache/puffin/island`, builds the extension and compositor under `~/.cache/puffin` and imports assets with Linux Godot. Set `PUFFIN_IMPORT=1` to force reimport. The normal game profile is under `~/.local/share/GameOS/Puffin Bay`. The XDG environment can relocate those paths. Do not edit the generated project.
 
+## Camera and microphone in WSLg
+
+On native Linux, hosted apps use the system camera and microphone. In WSLg, choose **Default** or **RDP Source** for the Windows microphone. If the launcher starts without a PulseAudio address, it uses the WSLg audio socket. Allow the calling site to use each device in the browser.
+
+The optional **Puffin Bay Camera** bridges one Windows webcam to x86-64 WSL. It requires Windows `ffmpeg.exe` on the WSL path, Linux `/usr/bin/ffmpeg`, access to the video device and a DirectShow camera that supports 1280×720 MJPEG at 30 fps. To list camera names, run `ffmpeg.exe -hide_banner -list_devices true -f dshow -i dummy` in Windows.
+
+Build [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (tested with 0.15.4) for the **running WSL kernel** with its matching configuration and symbols. Repeat the module installation after a kernel change. On a WSL distribution with systemd, run the following from the checkout with the built module available and replace the example camera name.
+
+```bash
+sudo install -Dm644 v4l2loopback.ko "/usr/local/lib/puffin-bay/modules/$(uname -r)/v4l2loopback.ko"
+sudo install -m644 linux/wsl/puffin-camera-device.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now puffin-camera-device.service
+mkdir -p ~/.config/puffin-bay
+printf '%s\n' 'AVerMedia PW513' > ~/.config/puffin-bay/wsl-camera
+```
+
+Restart Puffin Bay and choose **Puffin Bay Camera** in the app. A local reader must start streaming for the physical camera to open. The helper passes the frames through a local pipe and releases the camera when the last reader stops. Other local apps with access to the video device can also request video while Puffin Bay is running. Remove the `wsl-camera` config and restart the player to disable the bridge.
+
+To check both real devices while the player is running, use `python3 -B linux/compositor/test_media.py ~/.cache/puffin/player-compositor/libpuffin_wayland.so`. This opens the camera and microphone twice in a disposable Chrome profile with a local test page and reports frame counts and audio activity. It saves no recordings.
+
 ## WSLg graphics
 
 Use [WSL2 with WSLg](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps) and a current Windows display driver. Confirm `wayland-info` finds the parent display and `/dev/dxg` is present. For hardware Vulkan on this machine, build the private Mesa Dozen runtime once.
