@@ -15,7 +15,6 @@ const SUN=Color("ffd46d")
 const TANGERINE=Color("ff8650")
 const CORAL=Color("ee6457")
 const FOG=Color("efeada")
-const SHADE=Color("152d3544")
 const CLEAR=Color(0,0,0,0)
 const NIGHT=Color("1c363b")
 const GHOST=Color("ffffff1a")
@@ -39,7 +38,7 @@ static func theme() -> Theme:
     var t=Theme.new()
     t.default_font=font(750)
     t.default_font_size=19
-    t.set_stylebox("panel","TooltipPanel",plate(DARK,14,13,8,4))
+    t.set_stylebox("panel","TooltipPanel",plate(DARK,14,13,8))
     t.set_color("font_color","TooltipLabel",WHITE)
     t.set_font_size("font_size","TooltipLabel",16)
     for type in ["HScrollBar","VScrollBar"]:
@@ -52,7 +51,9 @@ static func theme() -> Theme:
         t.set_stylebox("grabber_area_highlight",type,plate(PINE,5,4,4))
     return t
 
-static func plate(color:Color,r:int=22,x:float=0.,y:float=0.,depth:int=0,edge:=CLEAR,width:int=0)->StyleBoxFlat:
+# All UI surfaces are flat. Keep the old depth slot in plate, sheet and panel
+# for positional callers, especially those that specify a border after it.
+static func plate(color:Color,r:int=22,x:float=0.,y:float=0.,_depth:int=0,edge:=CLEAR,width:int=0)->StyleBoxFlat:
     var s=StyleBoxFlat.new()
     s.bg_color=color
     s.set_corner_radius_all(r)
@@ -61,10 +62,6 @@ static func plate(color:Color,r:int=22,x:float=0.,y:float=0.,depth:int=0,edge:=C
     s.content_margin_right=x
     s.content_margin_top=y
     s.content_margin_bottom=y
-    if depth:
-        s.shadow_color=SHADE
-        s.shadow_size=depth
-        s.shadow_offset=Vector2(0.,depth*.63)
     if width:
         s.border_color=edge
         s.set_border_width_all(width)
@@ -98,15 +95,15 @@ static func layer(p:Node)->Control:
     attach(p,c)
     return fill(c)
 
-static func sheet(p:Node,color:Color=PAPER,r:int=28,x:int=20,y:int=18,depth:=6)->PanelContainer:
+static func sheet(p:Node,color:Color=PAPER,r:int=28,x:int=20,y:int=18,_depth:=0)->PanelContainer:
     var c=PanelContainer.new()
-    c.add_theme_stylebox_override("panel",plate(color,r,x,y,depth))
+    c.add_theme_stylebox_override("panel",plate(color,r,x,y))
     attach(p,c)
     return c
 
-static func panel(p:Node,color:Color=PAPER,r:int=28,depth:int=0) -> Panel:
+static func panel(p:Node,color:Color=PAPER,r:int=28,_depth:int=0) -> Panel:
     var c=Panel.new()
-    c.add_theme_stylebox_override("panel",plate(color,r,0,0,depth))
+    c.add_theme_stylebox_override("panel",plate(color,r))
     attach(p,c)
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     return c
@@ -190,11 +187,10 @@ static func trim(c:Label,width:=0.)->Label:
     stretch(c)
     return c
 
-static func shadow(c:Label,size:int=2):
-    c.add_theme_color_override("font_shadow_color",Color("1424236c"))
-    c.add_theme_constant_override("shadow_offset_x",0)
-    c.add_theme_constant_override("shadow_offset_y",size)
-    c.add_theme_constant_override("shadow_outline_size",size+1)
+# A centered stroke keeps white lettering readable over bright scenery.
+static func over_world(c:Label,size:int=2)->Label:
+    c.add_theme_color_override("font_outline_color",Color(NIGHT,.82))
+    c.add_theme_constant_override("outline_size",size)
     return c
 
 static func texture(p:Node,t:Texture2D,size:=32.,size_y:float=-1.)->TextureRect:
@@ -299,7 +295,7 @@ static func text_box(p:Node,hint:String,height:=116.)->TextEdit:
     return e
 
 static func key(p:Node,words:String,bg:=PAPER,fg:=INK)->PanelContainer:
-    var c=sheet(p,bg,9,8,2,2)
+    var c=sheet(p,bg,9,8,2)
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     c.size_flags_vertical=MID
     c.custom_minimum_size=Vector2(27,25)
@@ -307,7 +303,7 @@ static func key(p:Node,words:String,bg:=PAPER,fg:=INK)->PanelContainer:
     return c
 
 static func badge(p:Node,text:String,bg:=MINT,fg:=PINE,px:=16)->PanelContainer:
-    var c=sheet(p,bg,20,12,4,0)
+    var c=sheet(p,bg,20,12,4)
     c.size_flags_vertical=MID
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     txt(c,text,px,fg,870,HORIZONTAL_ALIGNMENT_CENTER)

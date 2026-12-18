@@ -145,14 +145,14 @@ func _group(box: VBoxContainer, corner: String) -> void:
         elif id in ["launcher","help"]:
             var size := 46 if id == "help" and top else 53
             button = U.round_btn(row,icon,title,action,size,U.PAPER,U.PINE)
-            ui._rich(button,U.PAPER,23 if size == 46 else 20,4)
+            ui._style_shortcut(button,U.PAPER,23 if size == 46 else 20)
         elif top:
             var key: String = ui.key_hint(id,KEYS.get(id,""))
             button = ui._shortcut(row,icon,key if key.length()<=3 else "",action,title)
         else:
             button = U.button(row,"",action,U.PAPER,U.DARK,"",53,0,21)
             button.custom_minimum_size.x = 53
-            ui._rich(button,U.PAPER,20,4)
+            ui._style_shortcut(button,U.PAPER,20)
             U.anchor(U.texture(button,ui.badge(icon),40),Control.PRESET_CENTER,Vector2(40,40))
         button.name = NAMES.get(id,"Hud_" + id)
         button.accessibility_name = TIPS.get(id,title)

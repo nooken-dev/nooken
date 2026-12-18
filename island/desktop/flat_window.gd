@@ -31,11 +31,10 @@ var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
-var _shadow: Panel
 var _surface := Node2D.new()
 var _corners := ShaderMaterial.new()
 var _radius := 0.
-var _plate := U.plate(INK, 10, 0, 0, 7)
+var _plate := U.plate(INK, 10)
 var _outline := U.plate(Color("49d8bf22"), 16, 0, 0, 0, U.MINT, 2)
 var _resize_ok := false
 var _header := BAR
@@ -96,22 +95,15 @@ func setup(controller) -> void:
     _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
     _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
-    _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6, 3))
+    _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
     _notice.hide()
     for child: Control in get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
-    # Only the frame and live feed share the mask. The shadow, grip and
-    # resize preview must be free to extend beyond the outline.
-    _shadow = U.panel(self, U.CLEAR, 16, 8)
-    # Render just the soft rim, avoiding another fill of every app pixel.
-    var rim: StyleBoxFlat = _shadow.get_theme_stylebox("panel")
-    rim.draw_center = false
-    rim.shadow_offset = Vector2.ZERO
-    _shadow.show_behind_parent = true
-    _shadow.position = Vector2.ONE * GRIP
+    # Only the frame and live feed share the mask. Leave the grip and
+    # resize preview free to extend beyond the outline.
     _corners.shader = CORNERS
-    _surface.position = _shadow.position
+    _surface.position = Vector2.ONE * GRIP
     _surface.show_behind_parent = true
     _surface.draw.connect(_draw_surface)
     add_child(_surface)
@@ -271,8 +263,6 @@ func refit(keep_drag := false) -> void:
     _place(bounds.position)
     # Narrow tiles still need room for the app name and instance number.
     var unit := minf(1., frame.x / (256. if desk.workspace else 180.))
-    _shadow.visible = not _frameless
-    _shadow.size = frame
     _radius = minf(bar_height * .8 * unit, frame.y * .5)
     _surface.material = null if _frameless else _corners
     _corners.set_shader_parameter("half_size", frame * .5)

@@ -176,7 +176,7 @@ func _build(parent:Control):
     U.fill(top,15)
     top.anchor_bottom=0.
     top.offset_bottom=57.
-    var tag=U.sheet(top,Color("143d3bed"),19,13,3,3)
+    var tag=U.sheet(top,Color("143d3bed"),19,13,3)
     U.stretch(tag)
     var place=U.row(tag,7)
     U.glyph(place,"location",21,U.SUN)
@@ -188,7 +188,7 @@ func _build(parent:Control):
     bottom.offset_top=-110.
     help=U.trim(U.txt(bottom,"",16,U.WHITE,880,HORIZONTAL_ALIGNMENT_CENTER))
     help.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    U.shadow(help,2)
+    U.over_world(help)
     var line=U.row(bottom,7,BoxContainer.ALIGNMENT_CENTER)
     seat_button=U.button(line,"Take a seat",_seat,U.PAPER,U.INK,"laptop",44,10,17,16)
     mirror=U.button(line,"Mirror",_mirror,U.PAPER,U.INK,"eye",44,10,17,16)
