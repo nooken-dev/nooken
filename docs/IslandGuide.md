@@ -85,6 +85,12 @@ You can drag small objects, travel chests and baskets directly from the world, P
 - Press **R** for a quarter turn or **Shift + R** for 15°. **Esc**, right-click or switching away cancels. A blocked drop leaves the original untouched.
 - From the island, **Ctrl + Z** undoes a direct move or slot change. **Ctrl + Y** redoes it. Builder has its own controls for larger furniture and grouped pieces. Use the research board’s controls to remove a pin.
 
+## Remove a placed object
+
+Right-click the object and choose **Despawn**. Anything stored inside or resting on top tumbles onto nearby clear floor. A drive that falls from a shelf keeps its files. If there isn't room for everything, the object and its contents stay in place.
+
+**Ctrl + Z** restores the object and its original arrangement. **Ctrl + Y** repeats the removal. For individual files, links and source pins, use **Archive**.
+
 ## Check a full drive
 
 Open a drive or case. Click to move one file in or out. **Right-click** to see its details, read it or open it in an app without moving it. When a side has more than nine items, its search and page controls appear. Each side remembers its own search when you return from Details. To move several at once, use **Organize**.

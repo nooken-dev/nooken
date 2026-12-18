@@ -3,6 +3,7 @@ extends RefCounted
 ## item is relative to the table/wall. A stored item follows its slot's owner.
 ## Rust validates the whole operation and durably commits before the scene moves.
 signal changed(ids: Array, tile_keys: Array)
+signal contents_dropped(groups: Dictionary)
 signal corner_changed(previous: String, current: String)
 
 const TELEVISIONS=["tv","wall_cinema"]
@@ -566,6 +567,20 @@ func change(patch: Dictionary, history:=false, preview:=false, replay:=false, co
         patch={"put":result.restored}
         for restored in result.restored:archive.erase(restored.id)
         history=false
+    # Keep the resolved positions in history. Undo restores the exact slots
+    # and redo reuses the same landings, without rolling for new spots.
+    if result.has("spilled"):
+        patch=patch.duplicate()
+        patch.erase("spill")
+        patch.put=patch.get("put",[])+result.spilled
+    var drops:={}
+    if patch.get("remove",[]):
+        for o:Dictionary in patch.get("put",[]):
+            if o.holder or o.on or not objects.has(o.id):continue
+            var old:Dictionary=objects[o.id]
+            var source:String=old.holder if old.holder else old.on
+            if source and source in patch.remove:
+                drops.get_or_add(source,{})[o.id]=world_transform(old) if old.on else null
     if history:
         _record(patch,context)
     elif not replay and (undo_stack or redo_stack):
@@ -593,6 +608,7 @@ func change(patch: Dictionary, history:=false, preview:=false, replay:=false, co
         else:tiles[key]=patch.tiles[key]
     if not objects.has(hand) or objects[hand].holder!="bag":hand=""
     changed.emit(ids,keys)
+    if drops:contents_dropped.emit(drops)
     return ""
 
 func history_index(back:bool,place:String)->int:

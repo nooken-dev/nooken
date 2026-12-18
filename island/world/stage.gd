@@ -94,6 +94,7 @@ func setup(database) -> void:
         var start:=Vector2(-1.61,3.89) if name=="otter" else Vector2(3.74,4.67)
         add_visitor(name,name,start)
     db.changed.connect(_update)
+    db.contents_dropped.connect(vanish.release_items.bind(nodes))
     orbit=float(db.settings.get("view",0.))
     pitch=float(db.settings.get("pitch",31.))
     zoom=float(db.settings.get("zoom",10.72))
@@ -729,8 +730,9 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
     var mounting:=for_kind=="mount"
     var closest:=1e10
     var found:=""
+    var falling:=vanish.falling
     for id:String in boxes:
-        if id==footpath.carried or id in skip or float(hidden.get(id,0.))>.48:continue
+        if id==footpath.carried or id in skip or float(hidden.get(id,0.))>.48 or (falling and id in falling):continue
         var data:Dictionary=boxes[id]
         if data.kind=="roof" and hide_roofs:continue
         # Mounting needs the nearest solid, even when it cannot accept
@@ -811,7 +813,9 @@ func nearby()->String:
             found="@"+name
             best=d
     var ahead=Vector2.DOWN.rotated(-db.heading)
+    var falling:=vanish.falling
     for id:String in boxes:
+        if falling and id in falling:continue
         var data:Dictionary=boxes[id]
         if hidden.get(id,0.)>.58 and data.kind not in ["door","gate"]:continue
         var k:String=data.kind

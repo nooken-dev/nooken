@@ -309,6 +309,7 @@ struct Patch {
     shelve: BTreeMap<String, String>,
     retrieve: BTreeMap<String, Option<u32>>,
     remove: Vec<String>,
+    spill: bool,
     tiles: BTreeMap<String, Value>,
     player: Option<(String, f32, f32)>,
     revision: Option<f64>,
@@ -319,6 +320,8 @@ mod archive;
 mod footpath;
 #[path = "plots.rs"]
 mod plots;
+#[path = "spill.rs"]
+mod spill;
 
 #[derive(Default)]
 pub struct Layout {
@@ -757,7 +760,7 @@ impl Layout {
     }
 
     pub fn apply(&mut self, root: &Path, params: &str, commit: bool) -> Result<Value, String> {
-        let patch: Patch = serde_json::from_str(params).map_err(|e| e.to_string())?;
+        let mut patch: Patch = serde_json::from_str(params).map_err(|e| e.to_string())?;
         if patch
             .revision
             .is_some_and(|r| r != self.data.revision as f64)
@@ -770,6 +773,11 @@ impl Layout {
         }
         let mut changed = HashSet::new();
         let mut receipt = archive::apply(&mut next, &mut changed, &patch)?;
+        if patch.spill {
+            let drops = spill::plan(&self.data, &patch)?;
+            receipt["spilled"] = json!(drops);
+            patch.put.extend(drops);
+        }
         for (id, record) in patch.islands {
             if record.is_null() {
                 next.islands.remove(&id);
