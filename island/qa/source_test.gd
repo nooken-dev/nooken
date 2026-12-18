@@ -41,6 +41,7 @@ func exercise():
         quit(1)
         return
     await boot(path)
+    if not restore:prepare_pockets()
     desk=game.modules.editor
     drawer=game.modules.drawer
     suffix="_small" if root.size.x<1200 else ""

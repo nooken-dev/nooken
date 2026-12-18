@@ -107,23 +107,23 @@ func _imported(data: Dictionary, spot: Dictionary) -> void:
     if data.has("error"):
         _fail("Could not import the meeting file.")
         return
-    var pocket: Dictionary = db.at_slot(db.file_item(data), "bag")
+    var pocket: Dictionary = db.incoming(db.file_item(data))
     var placed := _place(pocket, spot)
     if not placed and db.change({"put": [pocket]}):
         _fail("Could not store the meeting file in Pockets.")
         return
-    _results[_active] = {"state": "ready", "destination": "surface" if placed else "pockets"}
+    _results[_active] = {"state": "ready", "destination": "surface" if placed else db.title(pocket.holder).to_lower()}
     if placed:
         app.service.landed.emit(pocket.id)
     else:
-        app.toast(pocket.filename + "   ·   Pockets", "bag")
+        app.toast(pocket.filename + "   ·   "+db.title(pocket.holder), "bag")
     app.service.inventory_changed.emit()
     _complete()
 
 
 func _place(pocket: Dictionary, spot: Dictionary) -> bool:
     # The table can move or fill up while slides render. Native validation
-    # checks the final footprint. Undo sends the newly imported file to Pockets.
+    # checks the final footprint. Undo retrieves the newly imported file.
     if not spot:
         return false
     var table: Dictionary = db.objects.get(spot.on, {})

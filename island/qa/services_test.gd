@@ -30,6 +30,7 @@ func _initialize():
     var issue:=db.setup(path)
     check(issue.is_empty(),"Isolated profile starts "+issue)
     if not issue:
+        check(not db.change(db.pocket_resize(10)),"Reserve six slots for the delivery fixtures")
         db.settings.souvenirs=true
         service.setup(db,false)
         links.setup(db,service)
@@ -61,8 +62,8 @@ func missing_welcome():
     for id in service.WELCOME_IDS:
         var o:=db.file_item(file("paper",id+".txt"))
         o.id=id
-        db.change({"put":[db.at_slot(o,"bag")]})
-    check(not db.shelve({"gift_letter":"bag"}),"A starter item may move to the archive during recovery")
+        db.change({"put":[db.incoming(o)]})
+    check(not db.shelve({"gift_letter":db.parent("gift_letter")}),"A starter item may move to the archive during recovery")
     service._souvenirs()
     check(not service.first_install and db.settings.souvenirs and not service.deliveries,"Existing and archived starter files are never replaced")
 
@@ -159,4 +160,5 @@ func locations():
         "Moving the case carries the full location with it")
     check(not db.transfer("fixed_gift","press_gallery_stick") and db.location("fixed_gift")=="USB drive · Bottom shelf · Display rack · The Bindery",
         "Files in a displayed drive show the physical shelf and room")
-    check(not db.transfer("fixed_gift","bag") and db.location("fixed_gift")=="Pockets","A loose file keeps its direct pocket label")
+    check(db.transfer("fixed_gift","bag")==db.POCKET_FULL,"A full pocket cannot accept a loose file")
+    check(not db.transfer("globe",db.LOCKER) and not db.transfer("fixed_gift","bag") and db.location("fixed_gift")=="Pockets","A loose file keeps its direct pocket label")

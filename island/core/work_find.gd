@@ -66,7 +66,7 @@ static func _entry(info: Dictionary, space, status: String) -> Dictionary:
     if key: result.key = key
     if space.sessions.linked(owner):
         var id: String = space.sessions.desk_id(owner)
-        if space.desk.app.db.outermost(id) != "bag": result.visit = id
+        if not space.desk.app.db.stored(id): result.visit = id
     return result
 
 static func chats(index, app, key: String, project: Dictionary, offset: int) -> void:

@@ -21,6 +21,7 @@ func exercise():
         if not folder.begins_with("ui-") or not folder.is_valid_filename():quit(1);return
         await boot(profile_root().path_join(folder))
     else:await boot()
+    if not again:prepare_pockets(["gift_letter","gift_snap"])
     archive=game.modules.archive
     if again:
         await restore_saved()
@@ -165,8 +166,8 @@ func exercise():
         var obj=db.create("link","sample_"+str(i))
         obj.name="Island bookmark "+str(i)
         obj.url="https://example.org/"+str(i)
-        links.append(db.at_slot(obj,"bag",i+100))
-        file_ids[obj.id]="bag"
+        links.append(db.at_slot(obj,db.LOCKER,i+100))
+        file_ids[obj.id]=db.LOCKER
     check(db.change({"put":links}).is_empty() and db.shelve(file_ids).is_empty(),"Archive forty-eight web compasses")
     game.open("archive")
     await settle()
@@ -179,7 +180,10 @@ func exercise():
     check(archive.selected.size()==48,"Select all filtered items across pages")
     await settle()
     await click(archive.pockets_btn)
-    check(db.archive.size()==7 and db.objects.sample_18.url=="https://example.org/18","Return only matching items and preserve URLs")
+    await settle()
+    check(archive.error_label.visible and db.archive.size()==55 and not db.objects.has("sample_18"),"An oversized restore leaves every file archived")
+    await click(archive.original_btn)
+    check(db.archive.size()==7 and db.objects.sample_18.holder==db.LOCKER and db.objects.sample_18.url=="https://example.org/18","Return only matching items and preserve URLs")
     await done()
 
 func restore_saved():

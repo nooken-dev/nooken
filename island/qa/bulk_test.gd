@@ -50,6 +50,7 @@ func by_name(key: String) -> Dictionary:
 
 func exercise():
     await boot()
+    prepare_pockets()
     pk = game.modules.pockets
     folder = db.root.path_join("Reports")
     DirAccess.make_dir_recursive_absolute(folder)

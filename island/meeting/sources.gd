@@ -26,7 +26,7 @@ static func _format(item: Dictionary) -> String:
 
 static func _container(db, id: String) -> bool:
     var item: Dictionary = db.objects.get(id,{})
-    if not item or not item.name.strip_edges() or db.outermost(id)=="bag": return false
+    if not item or not item.name.strip_edges() or db.stored(id): return false
     var spec: Dictionary = db.spec(id)
     var accepts: Array = spec.get("accept",[])
     return spec.get("capacity",0)>1 and ("file" in accepts or "small" in accepts)

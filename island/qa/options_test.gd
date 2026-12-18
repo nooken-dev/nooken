@@ -19,6 +19,7 @@ func exercise() -> void:
             return
         folder = profile_root(DEST).path_join(prior)
     await boot(folder)
+    if not args.has("restore"):prepare_pockets()
     opts = game.modules.get("options")
     check(opts != null, "Install settings, guide, camera and outfits")
     if not opts:

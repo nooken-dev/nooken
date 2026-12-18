@@ -34,6 +34,7 @@ func exercise():
     var path=profile_root().path_join("display_check.txt")
     var dir=FileAccess.get_file_as_string(path) if second else ""
     await boot(dir)
+    if not second:prepare_pockets(["gift_snap","gift_letter"])
     c=game.carry
     stage=game.stage
     rack=game.modules.display

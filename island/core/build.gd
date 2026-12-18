@@ -870,10 +870,11 @@ func _pack(roots:Array,include_roots:bool)->Array:
     for child:Dictionary in db.objects.values():
         if child.on in roots and not child.id in pack:pack.append(child.id)
     var items:=[]
+    var slots:Array=db.pocket_bar()
     var n:=0
-    for o in db.inside("bag"):n=maxi(n,int(o.slot)+1)
     for id in pack:
         if not db.objects.has(id):continue
+        while n<slots.size() and slots[n]:n+=1
         items.append(db.at_slot(db.objects[id],"bag",n))
         n+=1
     return items

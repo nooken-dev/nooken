@@ -41,6 +41,7 @@ func board_has(id: String) -> bool:
 
 func exercise():
     await boot()
+    prepare_pockets()
     paper = game.modules.pockets.paper
     photo = game.modules.web_photo
     paper.read_clipboard = contents

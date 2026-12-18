@@ -9,6 +9,7 @@ func idle():
 
 func exercise():
     await boot()
+    prepare_pockets(["gift_snap"])
     shop=game.modules.workshop
     game.stage.arrive("printshop",Vector2(4.5,2.6),PI)
     await create_timer(.37).timeout

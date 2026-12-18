@@ -71,11 +71,15 @@ Press **Ctrl + V** on the island. **Pockets** and **Photo album** also have a **
 
 ## Drag a file
 
-You can drag small objects, travel chests and baskets directly from the world, Pockets, an open container or the six quick slots. As you start dragging, the island comes into view. The card shows where the item will go. Mint corners mark a container or device that can take it. To place it on a table, point at a free part of the tabletop.
+Each circle holds one item. Use the item in slot 1 and that circle stays empty. Slot 2 keeps its number. Press **1–9** or **0** for the tenth slot. Click an empty circle to import a file into that slot.
+
+Choose **Settings → Pockets** to set the number of slots from 1 to 10. Reducing the count moves items from the removed slots to **I → Locker**. Expanding adds empty slots. You can also choose **Store in Locker** on an item and retrieve it later. The Locker keeps extra items from older saves and any incoming file copies that arrive when pockets are full.
+
+You can drag small objects, travel chests and baskets directly from the world, Pockets, an open container or the numbered circles. As you start dragging, the island comes into view. The card shows where the item will go. Mint corners mark a container or device that can take it. To place it on a table, point at a free part of the tabletop.
 
 - Drop a file on an island USB drive, including a drive in a quick slot. Put the drive in a chest or plug it into a computer. Everything inside travels with it. When a drive is plugged in, drop a Windows file on the computer or its open USB port to copy it to that drive. Without an inserted drive, those drops land in Pockets.
 - Drop a photograph onto a frame. If the frame already holds a print, the old one returns to Pockets. Drop a tape on a TV or a record on a stereo to start playback. Drag a file or web bookmark to a research board to pin a reference while the original stays put.
-- Drag a prop to the Pockets button to take it with you. Drag it to a numbered slot to put it within reach. A slot showing a compatible drive, case, basket or frame accepts the item inside it.
+- Drag a prop to the Pockets button to take it with you or to an empty circle to choose its slot. Drag between occupied circles to swap items. A compatible drive, case, basket or frame accepts the item inside it. Use **Move to slot** in the item's details for a direct swap.
 - Press **R** for a quarter turn or **Shift + R** for 15°. **Esc**, right-click or switching away cancels. A blocked drop leaves the original untouched. A single click still uses the object.
 - From the island, **Ctrl + Z** undoes a direct move or slot change. **Ctrl + Y** redoes it. Builder has its own controls for larger furniture and grouped pieces. Use the research board’s controls to remove a pin.
 

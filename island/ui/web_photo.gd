@@ -316,15 +316,15 @@ func _ready_print(meta:Dictionary,pin:bool,key:String):
     if meta.has("error"):
         app.toast(meta.error,"help")
         return
-    var object:Dictionary=db.file_item(meta)
-    var problem:String=db.change({"put":[db.at_slot(object,"bag",db.next_slot("bag"))]})
+    var object:Dictionary=db.incoming(db.file_item(meta))
+    var problem:String=db.change({"put":[object]})
     if problem:
         app.toast(problem,"help")
         return
     latest=object.id
     app.service.inventory_changed.emit()
     if pin and db.projects.has(key):app.modules.board.pin_item(latest,key)
-    else:app.toast(db.title(latest)+"   ·   Saved to Pockets","bag")
+    else:app.toast(db.title(latest)+"   ·   Saved to "+db.title(object.holder),"bag")
 
 func _exit_tree():
     if _decode and _decode.is_started():_decode.wait_to_finish()

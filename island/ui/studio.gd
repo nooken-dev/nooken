@@ -70,7 +70,7 @@ func _accent(key:String)->int:
 func _bound(key:String):
     var result:=[]
     for item in db.objects.values():
-        if item.kind=="computer" and item.get("project","")==key and db.outermost(item.id)!="bag":
+        if item.kind=="computer" and item.get("project","")==key and not db.stored(item.id):
             result.append(item.id)
     result.sort_custom(func(a,b):
         var left:Dictionary=db.objects[db.outermost(a)]

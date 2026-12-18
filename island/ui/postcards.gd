@@ -306,7 +306,8 @@ func _printed(meta: Dictionary):
     var item:Dictionary=db.file_item(meta)
     item.postcard={"corner":_pending.key,"dated":_pending.dated,"at":Time.get_unix_time_from_system(),"finish":_pending.finish}
     if _pending.caption.strip_edges():item.name=_pending.caption.strip_edges()
-    var problem: String=db.change({"put":[db.at_slot(item,"bag")]})
+    item=db.incoming(item)
+    var problem: String=db.change({"put":[item]})
     if problem:
         _complete(problem)
         return
@@ -319,7 +320,7 @@ func _printed(meta: Dictionary):
         if app.trail and app.trail.back()[0]=="album" and app.trail.back()[1].has("print_for"):
             app.trail.pop_back()
         app._navigate("photo",{"id":latest})
-    app.toast("Postcard saved in Pockets.", "bag")
+    app.toast("Postcard saved in "+db.title(item.holder)+".", "bag")
 
 
 func gallery(params: Dictionary):
@@ -390,7 +391,7 @@ func gallery(params: Dictionary):
     location.tooltip_text=db.location(item.id)
     U.gap(side)
     U.button(side,"View print",app.open.bind("photo",{"id":item.id}),U.PINE,U.WHITE,"eye",47).name="ViewPostcard"
-    var find_label:String="Find in Pockets" if db.outermost(item.id)=="bag" else app.modules.travel.label(item.id)
+    var find_label:String="Find in "+db.title(db.outermost(item.id)) if db.stored(item.id) else app.modules.travel.label(item.id)
     if find_label:
         U.button(side,find_label,_find.bind(item.id),U.MINT,U.PINE,"location",47).name="FindPostcard"
     U.button(side,"Item details",app.open.bind("item",{"id":item.id}),U.FOG,U.INK,"more",46).name="PostcardItem"
@@ -423,6 +424,6 @@ func _view(event: InputEvent):
 
 func _find(id: String):
     if not db.objects.has(id):return
-    if db.outermost(id)=="bag":app.open("item",{"id":id})
+    if db.stored(id):app.open("item",{"id":id})
     else:app.modules.pockets.visit(id)
 

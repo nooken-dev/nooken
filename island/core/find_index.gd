@@ -58,7 +58,7 @@ func rebuild(app):
     var studio=app.modules.studio
     var first_desk:={}
     for o in db.objects.values():
-        if o.kind=="computer" and o.has("project") and db.outermost(o.id)!="bag":
+        if o.kind=="computer" and o.has("project") and not db.stored(o.id):
             if not first_desk.has(o.project) or o.area==db.area:first_desk[o.project]=o.id
     var sequence:Array=studio.corners.all.duplicate()
     for key in db.projects:
@@ -78,7 +78,7 @@ func rebuild(app):
         if linux and first_desk.has(key):
             var desk_sessions=studio.workspaces.sessions
             var owner:String=desk_sessions.preferred(key)
-            if desk_sessions.linked(owner) and db.outermost(desk_sessions.desk_id(owner))!="bag":
+            if desk_sessions.linked(owner) and not db.stored(desk_sessions.desk_id(owner)):
                 first_desk[key]=desk_sessions.desk_id(owner)
         add({"type":"corner","tag":status,"title":name,"detail":verb+" "+label,"key":key,
             "symbol":"desk","visit":first_desk.get(key,""),"action":verb}, "project workspace "+project.path.get_file(),30+offset)
@@ -132,7 +132,7 @@ func rebuild(app):
         var tag:String=db.catalog[o.kind].name
         var place:String=db.location(o.id)
         if source:place=db.source_name(o)+"    ·    "+place
-        var go:String=o.id if db.outermost(o.id)!="bag" else ""
+        var go:String=o.id if not db.stored(o.id) else ""
         var action:="Open live file" if source else ("Open" if file else "Details")
         var extra:String=o.kind.replace("_"," ")+" "+o.get("filename","")
         if o.kind=="computer":extra+=" "+db.projects.get(o.get("project",""),{}).get("name","")+" workstation desk"

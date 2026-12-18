@@ -430,10 +430,11 @@ func run(game):
     verify(cinema.has_node("Screen") and cinema.get_node("Screen").mesh!=null,"Wall cinema display")
     cinema.free()
     var saved_asset:String=db.objects.gift_snap.get("asset","") if db.objects.has("gift_snap") else ""
-    var stored:bool=saved_asset!="" and db.shelve({"gift_snap":"bag"}).is_empty()
+    var home:String=db.parent("gift_snap")
+    var stored:bool=saved_asset!="" and db.shelve({"gift_snap":home}).is_empty()
     verify(stored and db.archive.has("gift_snap") and not db.objects.has("gift_snap"),"File a photo in the archive")
     var returned:bool=stored and db.retrieve(["gift_snap"],false).is_empty()
-    verify(returned and db.objects.gift_snap.asset==saved_asset and db.objects.gift_snap.holder=="bag","Restore the original photo")
+    verify(returned and db.objects.gift_snap.asset==saved_asset and db.parent("gift_snap")==home,"Restore the original photo")
     verify(app.modules.studio.corners.slots[0]=="studio" and app.modules.studio.corners.slots[1]=="paper","Work corner shortcuts")
     report.profile=db.root
     await RenderingServer.frame_post_draw
@@ -586,7 +587,7 @@ func check_postcard():
         var until=Time.get_ticks_msec()+6200
         while cards.saving and Time.get_ticks_msec()<until:await get_tree().process_frame
     var item=app.db.objects.get(cards.latest,{})
-    verify(app.mode=="photo" and item.get("postcard",{}).get("corner")=="paper" and item.holder=="bag" and app.db.active=="studio","Print a linked postcard without switching projects")
+    verify(app.mode=="photo" and item.get("postcard",{}).get("corner")=="paper" and app.db.stored(item.id) and app.db.active=="studio","Print a linked postcard without switching projects")
     app.close_all()
 
 func check_notepad():
@@ -600,11 +601,11 @@ func check_notepad():
     var until=Time.get_ticks_msec()+6200
     while app.mode=="note" and Time.get_ticks_msec()<until:await get_tree().process_frame
     var found=false
-    for item in app.db.inside("bag"):
+    for item in app.db.inside("bag")+app.db.inside(app.db.LOCKER):
         if item.get("filename","")=="Birdwatch.md":
             var path=app.db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
             found=FileAccess.get_file_as_string(path)=="Grey heron by the tide pools.\n"
-    verify(found and not paper.drafts,"Keep a note in Pockets")
+    verify(found and not paper.drafts,"Keep a note in Pockets or Locker")
     app.close_all()
 
 func check_source():

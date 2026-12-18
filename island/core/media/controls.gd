@@ -307,7 +307,7 @@ func devices():
     var list := U.col(U.scroll(shell, 268), 8)
     U.stretch(list)
     for o in m.db.objects.values():
-        if o.kind not in m.db.PLAYERS or m.db.outermost(o.id) == "bag":
+        if o.kind not in m.db.PLAYERS or m.db.stored(o.id):
             continue
         var media: Array = m.db.inside(o.id)
         var row := U.row(U.sheet(list, U.WHITE, 21, 12, 8, 0), 11)

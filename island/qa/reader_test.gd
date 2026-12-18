@@ -5,6 +5,7 @@ var reader
 
 func exercise():
     await boot()
+    prepare_pockets()
     browser=game.modules.browser
     reader=game.modules.reader
     # No prior website in this disposable browser profile.

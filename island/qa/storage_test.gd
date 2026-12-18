@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 
 func exercise():
     await boot()
+    prepare_pockets(["gift_snap","gift_letter"])
     var pockets=game.modules.pockets
     await keyboard(KEY_I)
     check(game.mode=="bag","I opens the pocket inventory")

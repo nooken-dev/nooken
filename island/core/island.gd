@@ -608,7 +608,7 @@ func _input(event:InputEvent):
                     if db.hand:open("item",{"id":db.hand})
                     else:use_hover()
                 KEY_F1:open("help")
-                KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:hotkey(key-KEY_1)
+                KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:hotkey(9 if key==KEY_0 else key-KEY_1)
                 KEY_M:open("projects")
                 KEY_T:open("islands")
                 KEY_HOME:stage.home()
@@ -812,8 +812,9 @@ func toast(text:String,glyph:="check"):
     if is_instance_valid(ui) and ui.is_inside_tree():ui.toast(text,glyph)
 
 func hotkey(index:int):
-    if index>=ui.quick.size():import_files();return
+    if index<0 or index>=ui.quick.size():return
     var id:String=ui.quick[index]
+    if not id:import_files("bag",false,index);return
     if db.hand==id:open("item",{"id":id})
     else:equip(id)
 
@@ -920,7 +921,7 @@ func approach(id:String,action:Callable,point:=Vector2.INF):
     stage.footpath.cancel()
     if not id.begins_with("@"):
         if not db.objects.has(id):return
-        if db.outermost(id)=="bag" or stage.sit==id or db.area==id:
+        if db.stored(id) or stage.sit==id or db.area==id:
             action.call()
             return
         while db.objects[id].holder:
@@ -1153,13 +1154,20 @@ func _file_destination(point:Vector2,from_app:bool)->Dictionary:
     var target:=""
     var spot:={}
     if mode in ["storage","computer"]:target=args.get("id","")
-    elif mode in ["bag","album"]:landing="bag"
+    elif mode=="bag":
+        landing=db.LOCKER if args.get("locker",false) else "bag"
+        for tile in modules.pockets.grid.get_children():
+            if tile.has_meta("empty_pocket") and tile.get_global_rect().has_point(point):
+                spot={"pocket":tile.get_meta("empty_pocket")}
+                break
+    elif mode=="album":landing="bag"
     elif mode=="" and Rect2(Vector2.ZERO,ui.screen.size).has_point(point):
         var slot:int=carry._quick_at(point)
         if ui.pocket_rect().has_point(point):landing="bag"
         elif slot>=0:
             landing="bag"
             if slot<ui.quick.size():target=ui.quick[slot]
+            if not target:spot={"pocket":slot}
         elif not blocks_pointer():
             target=stage.pick(point,"drop")
             # Direct drops onto a container retain priority. Loose files
@@ -1221,9 +1229,13 @@ func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:
     add_child(box)
     box.popup_centered_ratio(.73)
 
-func import_files(holder:="bag",archive:=false):
+func import_files(holder:="bag",archive:=false,slot:=-1):
+    if holder=="bag" and db.next_slot("bag")>=db.pocket_slots:
+        toast(db.POCKET_FULL,"help")
+        return
     var filters=PackedStringArray(["*.zip ; Portable drive"]) if archive else PackedStringArray()
-    file_dialog(FileDialog.FILE_MODE_OPEN_FILES,"Bring files into "+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import"),"",filters)
+    var spot:={"pocket":slot} if slot>=0 else {}
+    file_dialog(FileDialog.FILE_MODE_OPEN_FILES,"Bring files into "+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)
 
 func save():
     if not initialized:return

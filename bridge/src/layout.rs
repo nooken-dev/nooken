@@ -291,6 +291,10 @@ impl Obb {
 struct Land {
     islands: BTreeMap<String, Value>,
     objects: BTreeMap<String, Item>,
+    // Older islands used an unbounded bag and a separate list of shortcuts.
+    // The player migrates both together on the first load.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pocket_slots: Option<u8>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     archive: BTreeMap<String, archive::Entry>,
     tiles: BTreeMap<String, Value>,
@@ -300,6 +304,7 @@ struct Land {
 #[serde(default)]
 struct Patch {
     islands: BTreeMap<String, Value>,
+    pocket_slots: Option<u8>,
     put: Vec<Item>,
     shelve: BTreeMap<String, String>,
     retrieve: BTreeMap<String, Option<u32>>,
@@ -371,6 +376,12 @@ impl Land {
         Some(as_vec(house.limits()))
     }
     fn validate(&self, changed: Option<&HashSet<String>>) -> Result<(), String> {
+        if self
+            .pocket_slots
+            .is_some_and(|count| !(1..=10).contains(&count))
+        {
+            return Err("Choose between 1 and 10 pocket slots.".into());
+        }
         if self
             .islands
             .iter()
@@ -448,7 +459,11 @@ impl Land {
                 {
                     return Err("Two items would occupy the same slot.".into());
                 }
-                if o.holder != "bag" {
+                if o.holder == "bag" {
+                    if self.pocket_slots.is_some_and(|n| o.slot >= f32::from(n)) {
+                        return Err("Pockets are full. Free a slot or add one in Settings.".into());
+                    }
+                } else if o.holder != "@locker" {
                     let parent = self
                         .objects
                         .get(&o.holder)
@@ -473,7 +488,7 @@ impl Land {
                     }
                     cursor = parent;
                 }
-                if !cursor.holder.is_empty() && cursor.holder != "bag" {
+                if !matches!(cursor.holder.as_str(), "" | "bag" | "@locker") {
                     return Err("Use fewer nested containers.".into());
                 }
                 continue;
@@ -750,6 +765,9 @@ impl Layout {
             return Err("The island changed. Please retry.".into());
         }
         let mut next = self.data.clone();
+        if patch.pocket_slots.is_some() {
+            next.pocket_slots = patch.pocket_slots;
+        }
         let mut changed = HashSet::new();
         let mut receipt = archive::apply(&mut next, &mut changed, &patch)?;
         for (id, record) in patch.islands {
@@ -903,6 +921,38 @@ mod tests {
     use std::f32::consts::{FRAC_PI_2, TAU};
     pub(super) fn commit(l: &mut Layout, root: &Path, p: Value) -> Result<Value, String> {
         l.apply(root, &p.to_string(), true)
+    }
+    #[test]
+    fn pocket_limit_covers_reloads_swaps_and_archive_restores() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut land = Layout::default();
+        let mut drive = json!({"id":"drive","kind":"usb","holder":"bag","slot":35});
+        let note = json!({"id":"note","kind":"paper","holder":"drive"});
+        let pin = json!({"id":"pin","kind":"link","holder":"bag","slot":2});
+        commit(&mut land, root, json!({"put":[drive,note,pin]})).unwrap();
+        assert_eq!(land.read(root).unwrap()["objects"]["drive"]["slot"], 35.);
+        assert!(commit(&mut land, root, json!({"pocket_slots":3})).is_err());
+        drive["holder"] = json!("@locker");
+        commit(&mut land, root, json!({"pocket_slots":3,"put":[drive]})).unwrap();
+        commit(&mut land, root, json!({"shelve":{"pin":"Pockets"}})).unwrap();
+        commit(&mut land, root, json!({"pocket_slots":1})).unwrap();
+        let snapshot = land.read(root).unwrap();
+        assert_eq!(snapshot["pocket_slots"], 1);
+        assert_eq!(snapshot["objects"]["note"]["holder"], "drive");
+        for patch in [
+            json!({"pocket_slots":0}),
+            json!({"pocket_slots":11}),
+            json!({"retrieve":{"pin":null}}),
+            json!({"retrieve":{"pin":1}}),
+            json!({"put":[{"id":"x","kind":"usb","holder":"bag","slot":1}]}),
+        ] {
+            assert!(land.apply(root, &patch.to_string(), false).is_err());
+            assert!(commit(&mut land, root, patch).is_err());
+        }
+        assert_eq!(land.read(root).unwrap(), snapshot);
+        commit(&mut land, root, json!({"retrieve":{"pin":0}})).unwrap();
+        assert_eq!(land.state()["objects"]["pin"]["slot"], 0.);
     }
     #[test]
     fn source_pins_are_portable_locators_not_file_assets() {

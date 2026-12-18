@@ -378,7 +378,7 @@ func _collect() -> void:
     else:
         for id in db.objects:
             var item: Dictionary = db.objects[id]
-            if page == "visit" and (item.kind not in Actions.DESTINATIONS or db.outermost(id) == "bag"):
+            if page == "visit" and (item.kind not in Actions.DESTINATIONS or db.stored(id)):
                 continue
             var spec: Dictionary = db.spec(id)
             var where: String = db.location(id)

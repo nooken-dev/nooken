@@ -110,7 +110,7 @@ func _begin():
     stage.footpath.cancel()
     # A drag previews the destination. Distant objects stay in the
     # scene until the courier actually reaches them.
-    var local:bool=db.outermost(source)=="bag" or db.native.in_reach(area,db.player,source,Vector2.ZERO)
+    var local:bool=db.stored(source) or db.native.in_reach(area,db.player,source,Vector2.ZERO)
     if local:app.sound.cue("pickup")
     var basis:Basis=db.world_transform(origin).basis
     angle=basis.get_euler().y if not origin.holder else stage.orbit
@@ -206,15 +206,15 @@ func _aim(p:Vector2)->Dictionary:
     if ui.pocket_rect(7.).has_point(p):return _into("bag")
     var slot:=_quick_at(p)
     if slot!=-1:
-        if slot<ui.quick.size():
+        if slot<ui.quick.size() and ui.quick[slot]:
             var swap:String=ui.quick[slot]
             if swap==source:return {"error":"Already in this slot"}
             if db.objects[swap].kind in ["usb","frame","case","basket"] and db.accepts(swap,origin):
                 return _into(swap)
-        var take:Dictionary={} if origin.holder=="bag" else db.transfer_plan(source,"bag")
+        var take:Dictionary=db.pocket_move(source,slot)
         if take.has("error"):return take
-        var n:=mini(slot,ui.quick.size()-(1 if source in ui.quick else 0))
-        return {"kind":"slot","target":"bag","index":n,"title":"Pin to slot "+str(n+1),"patch":take}
+        var verb:="Swap with pocket " if take.put.size()>1 else "Move to pocket "
+        return {"kind":"slot","target":"bag","index":slot,"title":verb+str(slot+1),"patch":take}
     if app.blocks_pointer():return {"error":"Choose a spot on the island"}
     # Residents are transient and have no storage. A passer-by must not
     # steal a destination between preview and release. Scenery still blocks.
@@ -356,15 +356,7 @@ func _commit(id:String,plan:Dictionary,had_overlay:bool):
         if app.modules.board.pin_item(id,Props.Boards.project_for(db,db.objects[target])):
             stage.player.gesture("place")
         return
-    var order:Array=[]
-    if action=="slot":
-        order=ui.quick.duplicate()
-        order.erase(id)
-        if order.size()>=6:
-            # A held item must stay reachable. Make room for both shortcuts.
-            order.remove_at(4 if order[5]==db.hand else 5)
-        order.insert(mini(int(plan.index),order.size()),id)
-    var error:String=db.direct_move(plan.patch,order)
+    var error:String=db.change(plan.patch,true,false,false,{"direct":true})
     if error:
         app.toast(error,"help")
         return

@@ -4,6 +4,7 @@ var b
 
 func exercise():
     await boot()
+    prepare_pockets(["gift_letter"])
     stage=game.stage
     b=game.builder
     var trapped=Vector2(2.25,4.03)

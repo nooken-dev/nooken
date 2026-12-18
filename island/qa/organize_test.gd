@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 
 func exercise():
     await boot()
+    prepare_pockets(["gift_snap","gift_letter"])
     var o=game.modules.organize
     var studio=game.modules.studio
     var desk=db.root.path_join("Project by the bay")

@@ -128,7 +128,7 @@ func _sorter(o:Dictionary):
     U.trim(U.txt(text,db.project().name,22,U.DARK,960))
     var incoming:bool=app.service.inbox()==id
     U.trim(U.txt(text,"Drops and downloads arrive here" if incoming else "Drops and downloads go to "+db.title(app.service.inbox()),17,U.DARK,730))
-    if db.outermost(id)=="bag":U.badge(bar,"Place on island",U.PAPER,U.DARK)
+    if db.stored(id):U.badge(bar,"Place on island",U.PAPER,U.DARK)
     else:U.button(bar,"Use pockets" if incoming else "Receive here",_set_inbox.bind("" if incoming else id),U.WHITE,U.PINE,"download")
     var head=U.row(root)
     U.txt(head,"Delivery routes",21,U.INK,930)
@@ -355,14 +355,14 @@ func _printed(response:Dictionary,id:String):
         _inventory()
         app.toast(response.error,"help")
         return
-    var item:Dictionary=db.at_slot(db.file_item(response),"bag")
+    var item:Dictionary=db.incoming(db.file_item(response))
     var issue:String=db.change({"put":[item]})
     if issue:app.toast(issue,"help");return
     result[id]=item.id
     app.service.inventory_changed.emit()
     _pulse(id,Props.image(db.image_path(item)))
     app.sound.cue("pickup")
-    app.toast("Printed "+item.filename+"  ·  Pockets","bag")
+    app.toast("Printed "+item.filename+"  ·  "+db.title(item.holder),"bag")
 
 func _storage(o:Dictionary):
     var id:String=o.id

@@ -30,7 +30,7 @@ func setup(controller) -> void:
 
 func room(target: String) -> int:
     if target == "bag":
-        return 2147483647
+        return db.pocket_slots - db.inside("bag").size()
     if db.objects.get(target, {}).get("kind") != "usb":
         return 0
     return maxi(0, int(db.spec(target).capacity) - db.inside(target).size())
@@ -72,7 +72,7 @@ func _next() -> void:
     var args := {"project": project}
     if importing:
         if room(holder) == 0 or (holder != "bag" and db.parent(holder) != target_parent):
-            _stop(item, "The drive moved or ran out of room.")
+            _stop(item, db.POCKET_FULL if holder=="bag" else "The drive moved or ran out of room.")
             return
         args.merge({"action": "import", "relative": item.relative, "ticket": item.ticket})
     else:
@@ -99,24 +99,25 @@ func _deliver(data: Dictionary, item: Dictionary) -> void:
     var destination := holder
     if holder != "bag" and (room(holder) == 0 or db.parent(holder) != target_parent or not db.accepts(holder, prop)):
         destination = "bag"
-    var new_prop: Dictionary = db.at_slot(prop, destination)
+    var new_prop: Dictionary = db.incoming(prop) if destination=="bag" else db.at_slot(prop, destination)
     var problem: String = db.change({"put": [new_prop]})
     if problem and destination != "bag":
         destination = "bag"
-        new_prop = db.at_slot(prop, destination)
+        new_prop = db.incoming(prop)
         problem = db.change({"put": [new_prop]})
     if problem:
         # The vault copy remains recoverable at next startup.
-        issues.append({"file": item.filename, "message": "Reopen the game to recover this copy in Pockets."})
+        issues.append({"file": item.filename, "message": "Reopen the game to recover this copy in Pockets or Locker."})
         stopping = true
         return
+    destination = new_prop.holder
     copied.append({"key": item.key, "file": item.filename, "id": prop.id, "kind": prop.kind,
         "destination": db.title(destination)})
     if destination != holder:
-        issues.append({"file": item.filename, "message": "The drive became unavailable. This file is safe in Pockets."})
+        issues.append({"file": item.filename, "message": "The destination changed. This copy is safe in "+db.title(destination)+"."})
         stopping = true
     app.service.inventory_changed.emit()
-    if destination != "bag":
+    if destination not in ["bag",db.LOCKER]:
         app.service.arrived.emit(destination, [new_prop])
 
 func _complete(data: Dictionary) -> void:

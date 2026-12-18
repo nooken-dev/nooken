@@ -203,7 +203,8 @@ func _failed(text: String, note: Dictionary):
 
 
 func _store(item: Dictionary, corner: String, note: Dictionary):
-    var problem: String = db.change({"put": [db.at_slot(item, "bag")]})
+    item = db.incoming(item)
+    var problem: String = db.change({"put": [item]})
     if problem:
         _failed(problem, note)
         return
@@ -215,6 +216,6 @@ func _store(item: Dictionary, corner: String, note: Dictionary):
     if corner and db.projects.has(corner):
         app.modules.board.pin_item(item.id, corner)
     else:
-        app.toast(db.title(item.id) + "   ·   Saved to Pockets", "bag")
+        app.toast(db.title(item.id) + "   ·   Saved to "+db.title(item.holder), "bag")
 
 

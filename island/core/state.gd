@@ -8,6 +8,10 @@ signal corner_changed(previous: String, current: String)
 const TELEVISIONS=["tv","wall_cinema"]
 const PLAYERS=TELEVISIONS+["radio"]
 const PHOTO_FRAMES=["frame","wall_frame","wall_cinema"]
+const LOCKER := "@locker"
+const MAX_POCKETS := 10
+const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+var pocket_slots := 6
 
 var native
 var root: String
@@ -80,10 +84,17 @@ func setup(folder: String) -> String:
     if not devices.has("printers"): devices.printers = []
     if not devices.has("hubs"): devices.hubs = []
     if revision == 0:
-        var problem: String = change(preload("res://core/seed.gd").make(self),false)
+        var seed: Dictionary = preload("res://core/seed.gd").make(self)
+        seed.pocket_slots = pocket_slots
+        var problem: String = change(seed,false)
         if problem: return "Couldn’t place the first furniture. "+problem
         persist("projects",projects)
         persist("devices",devices)
+    elif load_result.has("pocket_slots"):
+        pocket_slots = int(load_result.pocket_slots)
+    else:
+        var problem := _migrate_pockets()
+        if problem: return "Couldn’t organize your pockets. "+problem
     var saved: Array = settings.get("where",[])
     if saved.size()==4 and (outdoors(saved[0]) or (objects.has(saved[0]) and spec(saved[0]).get("room",false))):
         area = saved[0]
@@ -132,6 +143,7 @@ func remember() -> void:
     persist("settings",settings)
 
 func spec(id: String) -> Dictionary:
+    if id=="bag":return {"capacity":pocket_slots}
     return item_spec(objects[id]) if objects.has(id) else {}
 
 func item_spec(o:Dictionary) -> Dictionary:
@@ -147,6 +159,7 @@ func lookup_item(id:String)->Dictionary:
 
 func title(id: String) -> String:
     if id=="bag":return "Pockets"
+    if id==LOCKER:return "Locker"
     if id=="bay":return "Puffin Bay"
     if islands.has(id):return islands[id].name
     var item:Dictionary=lookup_item(id)
@@ -163,6 +176,12 @@ func file_item(meta: Dictionary) -> Dictionary:
     for k in ["name","filename","bytes","asset","text"]:
         if meta.has(k): item[k]=meta[k]
     return item
+
+# A background job has already copied the file into the managed vault.
+# Keep that copy accessible if the last pocket filled while it was working.
+func incoming(item: Dictionary) -> Dictionary:
+    var slot := next_slot("bag")
+    return at_slot(item,"bag",slot) if slot<pocket_slots else at_slot(item,LOCKER)
 
 func image_path(o: Dictionary, small:=true) -> String:
     if not o.has("asset"):return ""
@@ -188,8 +207,103 @@ func next_slot(holder: String) -> int:
     while used.has(s):s+=1
     return s
 
+# The slot stored on an object is also the circle and number key. Empty
+# strings are real holes. Never rebuild the bar from a compacted item list.
+func pocket_bar() -> Array:
+    var bar := []
+    bar.resize(pocket_slots)
+    bar.fill("")
+    for o: Dictionary in objects.values():
+        if o.holder=="bag":bar[int(o.slot)]=o.id
+    return bar
+
+func _migrate_pockets() -> String:
+    # Reproduce the old HUD order exactly once, including the held item.
+    var order := []
+    for id in settings.get("quick",[]):
+        if order.size()>=pocket_slots:break
+        if objects.get(id,{}).get("holder")=="bag" and id not in order:order.append(id)
+    var carried := inside("bag")
+    for o: Dictionary in carried:
+        if order.size()>=pocket_slots:break
+        if o.id not in order:order.append(o.id)
+    var held: String = settings.get("hand","")
+    if objects.get(held,{}).get("holder")=="bag" and held not in order:
+        if order.size()>=pocket_slots:order.pop_back()
+        order.append(held)
+    var patch := _resize_plan(pocket_slots,order)
+    var problem := change(patch)
+    if problem:return problem
+    settings.erase("quick")
+    var count := inside(LOCKER).size()
+    if count and not warning:warning="%d extra items are safe in Pockets → Locker."%count
+    return ""
+
+# Resize and store the excess in the same island revision. A group cannot
+# be split between two holders, even if the boundary cuts through it.
+func _resize_plan(count: int, order: Array) -> Dictionary:
+    var updates := []
+    var groups := {}
+    var items := inside("bag")
+    for o: Dictionary in items:
+        if o.group and o.id not in order:groups[o.group]=true
+    var n := 0
+    for o: Dictionary in inside(LOCKER):n=maxi(n,int(o.slot)+1)
+    for o: Dictionary in items:
+        var index := order.find(o.id)
+        if index<0 or groups.has(o.group):
+            var stored := o.duplicate(true)
+            stored.holder=LOCKER
+            stored.slot=n
+            updates.append(stored)
+            n+=1
+        elif int(o.slot)!=index:
+            var moved := o.duplicate(true)
+            moved.slot=index
+            updates.append(moved)
+    return {"pocket_slots":count,"put":updates}
+
+func pocket_resize(count: int) -> Dictionary:
+    return _resize_plan(count,pocket_bar().slice(0,count))
+
+func pocket_move(id: String, slot: int) -> Dictionary:
+    if slot<0 or slot>=pocket_slots or not objects.has(id):return {"error":"Choose a pocket slot."}
+    var item: Dictionary=objects[id]
+    var other: String=pocket_bar()[slot]
+    if other==id:return {"error":"Already in this slot"}
+    if other and item.holder!="bag":return {"error":"Choose an empty pocket slot."}
+    if item.group and item.holder!="bag":return {"error":"Move the group together in Build."}
+    # Reordering does not separate grouped pieces or change their metadata.
+    var moved := item.duplicate(true) if item.holder=="bag" else at_slot(item,"bag",slot)
+    moved.slot=slot
+    var updates := [moved]
+    if other:
+        var swapped:Dictionary=objects[other].duplicate(true)
+        swapped.slot=item.slot
+        updates.append(swapped)
+    return {"put":updates}
+
+func move_stored_group(id:String,holder:String)->String:
+    var source:=parent(id)
+    if source not in ["bag",LOCKER] or holder not in ["bag",LOCKER] or source==holder or not objects[id].group:
+        return "That group has moved."
+    var used:={}
+    for o in inside(holder):used[int(o.slot)]=true
+    var slot:=0
+    var updates:=[]
+    for o in inside(source):
+        if o.group!=objects[id].group:continue
+        while used.has(slot):slot+=1
+        if holder=="bag" and slot>=pocket_slots:return POCKET_FULL
+        var moved:Dictionary=o.duplicate(true)
+        moved.holder=holder
+        moved.slot=slot
+        updates.append(moved)
+        slot+=1
+    return change({"put":updates})
+
 func accepts(holder: String, item: Dictionary) -> bool:
-    if holder=="bag":return true
+    if holder in ["bag",LOCKER]:return true
     if not objects.has(holder) or holder==item.id:return false
     var a: Array=spec(holder).get("accept",[])
     var desc: Dictionary=catalog[item.kind]
@@ -214,9 +328,13 @@ func transfer_plan(id:String,holder:String,replace:=false)->Dictionary:
     if item.group:return {"error":"Ungroup the pieces before separating them."}
     var updates: Array=[]
     var slot:=next_slot(holder)
-    if holder!="bag" and slot>=int(spec(holder).capacity):
+    if holder=="bag" and slot>=pocket_slots:return {"error":POCKET_FULL}
+    if holder not in ["bag",LOCKER] and slot>=int(spec(holder).capacity):
         if not replace or int(spec(holder).capacity)>1:return {"error":title(holder)+" is full."}
-        updates.append(at_slot(inside(holder)[0],"bag"))
+        # Swapping media returns the displaced item to the slot just freed.
+        var returning := int(item.slot) if item.holder=="bag" else next_slot("bag")
+        if returning>=pocket_slots:return {"error":POCKET_FULL}
+        updates.append(at_slot(inside(holder)[0],"bag",returning))
         slot=0
     updates.append(at_slot(item,holder,slot))
     return {"put":updates}
@@ -242,8 +360,8 @@ func pin_sources(key:String,requests:Array,holder:="bag")->Dictionary:
     var updates:=[]
     for req in requests:
         while slots.has(slot):slot+=1
-        if holder!="bag" and slot>=int(spec(holder).capacity):
-            return {"error":"Choose a drive with enough free slots."}
+        if slot>=int(spec(holder).capacity):
+            return {"error":POCKET_FULL if holder=="bag" else "Choose a drive with enough free slots."}
         var relative:String=req.relative.replace("\\","/")
         var cursor:Dictionary=req.get("cursor",{})
         var marker=create("code_pin")
@@ -277,7 +395,7 @@ func transfer_files(selection:Dictionary,holder:String)->Dictionary:
         if not file_or_link(file):return {"error":"Choose files, bookmarks or source pins."}
         if not accepts(holder,file):return {"error":title(id)+" doesn’t fit here."}
         while slots.has(slot):slot+=1
-        if holder!="bag" and slot>=cap:return {"error":"There isn’t enough room for the selection."}
+        if slot>=cap:return {"error":POCKET_FULL if holder=="bag" else "There isn’t enough room for the selection."}
         updates.append(at_slot(file,holder,slot))
         slot+=1
     if not updates:return {"error":"These are already in "+title(holder)+"."}
@@ -327,7 +445,11 @@ func outermost(id: String) -> String:
         else:break
     return id
 
+func stored(id: String) -> bool:
+    return outermost(id) in ["bag",LOCKER]
+
 func location(id: String) -> String:
+    if id==LOCKER:return "Locker"
     if archive.has(id):return "Island archive"
     # A file in a drive in a case moves with both. Include the objects to
     # look for, including the actual tier if one rests on a display rack.
@@ -335,7 +457,8 @@ func location(id: String) -> String:
     for _depth in 12:
         if not objects.has(id):return ""
         var o:Dictionary=objects[id]
-        if o.holder=="bag":return "Pockets" if places.is_empty() else " · ".join(places)+" in pockets"
+        if o.holder in ["bag",LOCKER]:
+            return title(o.holder) if places.is_empty() else " · ".join(places)+" in "+title(o.holder).to_lower()
         if o.holder or o.on:
             if o.on and spec(o.on).has("shelves"):
                 places.append(preload("res://core/display_levels.gd").name_of(spec(o.on).shelves,o.y))
@@ -424,27 +547,15 @@ func _record(patch:Dictionary,context:Dictionary):
     if undo_stack.size()>80:undo_stack.pop_front()
     redo_stack.clear()
 
-# Only physical changes go to the island index. A shortcut reorder is a
-# preference. Its two orders travel with the move in session undo history.
-func direct_move(patch:Dictionary,order:Array)->String:
-    var context:={"direct":true}
-    if order:context.quick=[settings.get("quick",[]).duplicate(),order.duplicate()]
-    if patch:
-        var problem:=change(patch,true,false,false,context)
-        if problem:return problem
-    elif order:_record({},context)
-    if order:
-        settings.quick=order
-        changed.emit([],[])
-    return ""
-
 func change(patch: Dictionary, history:=false, preview:=false, replay:=false, context:Dictionary={}) -> String:
     var payload:=patch.duplicate()
-    payload.player=[area,player.x,player.y]
+    # Slot initialization runs before the saved player location is loaded.
+    if not patch.has("pocket_slots"):payload.player=[area,player.x,player.y]
     payload.revision=revision
     var result: Dictionary=JSON.parse_string(native.change(JSON.stringify(payload),not preview))
     if result.has("error"):return result.error
     if preview:return ""
+    if patch.has("pocket_slots"):pocket_slots=int(patch.pocket_slots)
     # Rust returns the exact records it archived or restored. Treat the
     # move like a normal object change for mounts, playback and undo pruning.
     if result.has("archived"):
@@ -510,17 +621,11 @@ func undo(back:=true,place:="") -> String:
         if not ids.has(item.id):occupied[int(item.slot)]=true
     for item in patch.get("put",[]):
         if item.holder!="bag":continue
-        if occupied.has(int(item.slot)):
+        if occupied.has(int(item.slot)) or int(item.slot)>=pocket_slots:
             while occupied.has(free):free+=1
             item.slot=free
         occupied[int(item.slot)]=true
     var error:=change(patch,false,false,true) if entry[1] else ""
     if error:return error
     dst.append(src.pop_at(ix))
-    var order:Array=entry[3].get("quick",[])
-    # A later preference edit outside this move takes precedence.
-    if order and settings.get("quick",[])==order[1 if back else 0]:
-        settings.quick=order[0 if back else 1].duplicate()
-        changed.emit([],[])
-        remember()
     return ""
