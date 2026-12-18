@@ -366,7 +366,7 @@ const LINUX_TOPICS := {
         "action":["Project files","drawer"],"also":["Mousepad","editor"],
         "keys":[
             ["M","Choose a corner and open Files."],
-            ["Browse","Link a folder when creating a corner."],
+            ["Browse","Choose the folder for a new or existing corner."],
             ["Mousepad","Select a text file to edit the original."],
             ["Ctrl + S","Save in Mousepad before leaving the game."],
             ["Ctrl + K","Open Mousepad from the island."],
