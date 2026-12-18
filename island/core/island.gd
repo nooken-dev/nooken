@@ -5,6 +5,7 @@ const U=preload("res://ui/paint.gd")
 const Props=preload("res://world/props.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Files=preload("res://desktop/file_picker.gd")
+const ORBIT_SLOP:=5.
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
@@ -413,12 +414,15 @@ func _input(event:InputEvent):
     if event is InputEventMouseButton:
         if not event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and moving_view:
             moving_view=false
-            if drag_total<5. and mode=="":
+            var tapped:=drag_total<ORBIT_SLOP and view_start.distance_to(event.position)<ORBIT_SLOP
+            if tapped and mode=="":
                 var id=stage.pick(event.position)
                 if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
                     consume()
-                elif db.objects.has(id):open("item",{"id":id})
-            elif drag_total<5. and mode=="build":
+                elif db.objects.has(id):
+                    open("item",{"id":id})
+                    consume()
+            elif tapped and mode=="build":
                 if builder.only_place:close_all()
                 else:builder.reset()
         if mode=="build" and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
@@ -647,7 +651,7 @@ func _unhandled_input(event:InputEvent):
                 elif mode=="":
                     var hit=stage.pick(event.position)
                     if hit:
-                        if not carry.arm_world(hit,event.position):use_world(hit)
+                        if not carry.arm_world(hit,event.position):click_world(hit)
                     elif db.hand:open("build",{"id":db.hand,"only":true})
                     elif not moving_view:stage.footpath.press(event.position)
             _:return
@@ -956,26 +960,58 @@ func _finish_delivery(revision:int,action:Callable):
         return
     action.call()
 
-func _opens_view(id:String)->bool:
+enum WorldAction { DETAILS, APPROACH, VIEW }
+
+# Resolve the action before pathfinding. Decorations have details but no
+# primary action, so a stray click must not queue a trip to their menu.
+func _world_action(id:String)->WorldAction:
     # Working agents are shortcuts. A worker coming to ask for input can
     # move out of a walking route before the player reaches its old position.
     if id.begins_with("@"):
-        return modules.crew.by_visitor.has(id.substr(1))
-    if not db.objects.has(id):return false
+        return WorldAction.VIEW if modules.crew.by_visitor.has(id.substr(1)) else WorldAction.APPROACH
+    if not db.objects.has(id):return WorldAction.DETAILS
     # Inserting a drive, framing a photo and pinning a document require hands.
-    if db.hand and db.accepts(id,db.objects[db.hand]):return false
+    if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
-    if kind=="board":return not db.hand or not (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link")
-    if kind in ["frame","wall_frame"]:return not db.inside(id).is_empty()
-    if modules.has("meeting") and modules.meeting.action(kind):return true
-    return kind in ["computer","display_rack","code_pin","link","photo","pdf","model","code","paper","sheet","mail"]
+    if modules.has("meeting") and modules.meeting.action(kind):return WorldAction.VIEW
+    match kind:
+        "board":
+            if db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):
+                return WorldAction.APPROACH
+            return WorldAction.VIEW if pages.has("board") else WorldAction.DETAILS
+        "frame","wall_frame":
+            return WorldAction.APPROACH if db.inside(id).is_empty() else WorldAction.VIEW
+        "computer","display_rack","code_pin","link","photo":
+            return WorldAction.VIEW
+        "pdf","model","code","paper","sheet","mail":
+            return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
+        "lamp":
+            if modules.has("smarthome") and modules.smarthome.linked(id):return WorldAction.APPROACH
+        "house","shop","door","gate","lamp_desk","wall_light","fan",\
+        "chair","sofa","bed","garden_bench","desk_chair","tuner","keyboard","keypad",\
+        "cabinet","crest_rug","garden_flag","studio_sign","printer","hub","sorter","plotter",\
+        "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
+        "book_divider","files_drawer","tv","wall_cinema","radio":
+            return WorldAction.APPROACH
+    return WorldAction.DETAILS
 
-func use_world(id:String):
+func _document_view(o:Dictionary)->String:
+    var ext:String=o.get("filename","").get_extension().to_lower()
+    if o.kind=="pdf":return "reader" if ext=="pdf" else ""
+    if o.kind=="model":return "model" if pages.has("model") and ext in ["obj","3mf","stl"] else ""
+    if pages.has("table") and ext in ["csv","tsv"]:return "table"
+    return "editor" if o.get("text",false) else ""
+
+func click_world(id:String):
+    use_world(id,false)
+
+func use_world(id:String,allow_details:=true):
     if busy:return
-    if _opens_view(id):
-        use(id)
-        return
-    approach(id,use.bind(id))
+    match _world_action(id):
+        WorldAction.VIEW:use(id)
+        WorldAction.APPROACH:approach(id,use.bind(id))
+        WorldAction.DETAILS:
+            if allow_details and db.objects.has(id):open("item",{"id":id})
 
 func use(id:String):
     stage.footpath.cancel()
@@ -1055,16 +1091,10 @@ func use(id:String):
             var contents:Array=db.inside(id)
             if contents:open("photo",{"id":contents[0].id,"frame":id})
             else:open("storage",{"id":id})
-        "pdf":
-            if o.get("filename","").get_extension().to_lower()=="pdf":open("reader",{"id":id})
-            else:open("item",{"id":id})
-        "model":
-            if pages.has("model") and o.get("filename","").get_extension().to_lower() in ["obj","3mf","stl"]:open("model",{"id":id})
-            else:open("item",{"id":id})
-        "code","paper","sheet","mail":
-            if pages.has("table") and o.get("filename","").get_extension().to_lower() in ["csv","tsv"]:open("table",{"id":id})
-            elif o.get("text",false):open("editor",{"asset":o.asset,"name":o.get("filename",o.name)})
-            else:open("item",{"id":id})
+        "pdf","model","code","paper","sheet","mail":
+            var page:=_document_view(o)
+            if page=="editor":open(page,{"asset":o.asset,"name":o.get("filename",o.name)})
+            else:open(page if page else "item",{"id":id})
         _:open("item",{"id":id})
 
 func enter_room(where:String,landing:Dictionary={}):

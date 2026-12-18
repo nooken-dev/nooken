@@ -13,8 +13,8 @@ const CHAPTERS := [
             ["WASD / arrows", "Walk. Hold Shift to run."],
             ["Right drag", "Turn and tilt the camera. Scroll to zoom."],
             ["Middle click", "Reset your view. F11 switches full screen."],
-            ["Click / E", "Use a prop or talk to a neighbour."],
-            ["Right click / F", "Inspect an object and see its actions."],
+            ["Click / E", "Use a device, sit down or talk to a neighbour."],
+            ["Right click / F", "Open an object’s actions, including Hold and Move."],
             ["Tab", "Open or put away your phone."],
             ["H", "Check Puffin Watch for CPU, memory and disk space."],
             ["Esc", "Go back, free your hands or open settings."]

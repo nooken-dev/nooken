@@ -4,6 +4,8 @@ You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap 
 
 Click open ground to walk there. **Hold the left mouse button and drag** to draw a route. Kitt follows the glowing trail as you draw and finishes it when you let go. Press **Esc** to stop, use **WASD** to take over, or click a new destination. Drag with the right mouse button to turn the view and scroll to zoom.
 
+**Right-click an object** or press **F** to see actions such as Hold, Pocket, Customize and Move. A left-click on a decoration leaves it alone. Left-click still opens a whiteboard, switches a lamp or takes a seat. The same mouse controls work in the island view beside your apps.
+
 Near walls the character turns, leans and draws in their arms. In very narrow passages the head and hat also narrow slightly, then ease back to their normal shape in open space. A carried chest stays full size.
 
 Press **F1** while exploring, talk to Skipper or choose **Guide** on your phone. Pick a topic or use the left and right arrows. The buttons at the bottom open the corresponding tools.
@@ -80,7 +82,7 @@ You can drag small objects, travel chests and baskets directly from the world, P
 - Drop a file on an island USB drive, including a drive in a quick slot. Put the drive in a chest or plug it into a computer. Everything inside travels with it. When a drive is plugged in, drop a Windows file on the computer or its open USB port to copy it to that drive. Without an inserted drive, those drops land in Pockets.
 - Drop a photograph onto a frame. If the frame already holds a print, the old one returns to Pockets. Drop a tape on a TV or a record on a stereo to start playback. Drag a file or web bookmark to a research board to pin a reference while the original stays put.
 - Drag a prop to the Pockets button to take it with you or to an empty circle to choose its slot. Drag between occupied circles to swap items. A compatible drive, case, basket or frame accepts the item inside it. Use **Move to slot** in the item's details for a direct swap.
-- Press **R** for a quarter turn or **Shift + R** for 15°. **Esc**, right-click or switching away cancels. A blocked drop leaves the original untouched. A single click still uses the object.
+- Press **R** for a quarter turn or **Shift + R** for 15°. **Esc**, right-click or switching away cancels. A blocked drop leaves the original untouched.
 - From the island, **Ctrl + Z** undoes a direct move or slot change. **Ctrl + Y** redoes it. Builder has its own controls for larger furniture and grouped pieces. Use the research board’s controls to remove a pin.
 
 ## Check a full drive
