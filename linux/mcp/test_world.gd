@@ -65,10 +65,26 @@ func exercise():
     check(tool("build", table).has("error"), "Reject collisions through Rust")
     var plant := tool("build", {"kind":"plant", "x":0, "z":0, "on":result.id})
     check(plant.saved and tool("objects", {"kind":"plant"}).items[0].on == result.id, "Mount on a table")
+    check(tool("despawn", {"id":houses.items[0].id}).has("error"), "Reject a remote despawn")
+    check(tool("clear_area", {"area":region.area}).has("error"), "No clearing a different island")
+    check(tool("clear_area", {}).has("error"), "Never guess an island for a clear")
+    check(tool("clear_area", {"area":island_id, "include_rooms":1}).has("error"), "Check inbox flag types")
+    check(tool("clear_area", {"area":island_id, "kind":"link"}).has("error"), "Reject private kinds")
+    before = db.revision
+    var plan := tool("despawn", {"id":result.id, "preview":true})
+    check(plan.pieces == 2 and not plan.saved and db.revision == before, "Preview includes the plant without saving")
+    check(tool("despawn", {"id":result.id}).pieces == 2 and tool("objects").total == 0, "Remove support with mounted plant")
+    check(not tool("clear_area", {"area":island_id}).saved and db.revision == before+1, "No empty edit")
+    check(tool("history", {"action":"undo"}).can_redo and tool("objects").total == 2, "Both return in one undo")
+    var local: Dictionary = api.placed(db, plant.id)
+    db.devices.get_or_add("bindings", {})[local.id] = "protected"
+    check(tool("history", {"action":"redo"}).has("error"), "A new pairing blocks a removal redo")
+    db.devices.bindings.erase(local.id)
     check(tool("store", {"id":result.id}).has("error"), "Protect mounted children")
     var moved := tool("edit_object", {"id":result.id, "x":1, "z":0, "yaw":90, "style":2})
     check(moved.saved and tool("objects", {"kind":"plant"}).items[0].x == 1, "Move support and child together")
     check(tool("store", {"id":plant.id}).saved, "Put a public item in pockets")
+    check(tool("despawn", {"id":plant.id}).has("error"), "Stored pieces are outside the despawn scope")
     check(tool("interact", {"action":"hold", "id":plant.id}).held == plant.id, "Equip from pockets")
     check(tool("area").player.held == plant.id, "Report the held item without its private label")
     check(tool("walk", {"x":0, "z":8}).has("error"), "Respect occupied hands before walking")
@@ -76,6 +92,7 @@ func exercise():
     var basket := tool("build", {"kind":"basket", "x":3, "z":2})
     check(tool("store", {"id":plant.id, "container":basket.id}).saved, "Use normal storage slots")
     check(tool("inventory", {"container":basket.id}).items[0].id == plant.id, "Inspect storage")
+    check(tool("despawn", {"id":basket.id}).has("error"), "Never erase the contents of a basket")
     check(tool("edit_object", {"id":plant.id, "x":-2, "z":2}).saved, "Place from storage")
     check(tool("history", {"action":"undo"}).can_redo, "Undo an agent edit")
     check(tool("history", {"action":"redo"}).can_undo, "Redo an agent edit")
@@ -92,6 +109,7 @@ func exercise():
     link.merge({"on":table_id, "name":"PRIVATE", "y":db.catalog.table.size[2]}, true)
     check(not db.change({"put":[link]}), "Add a private bookmark to the support")
     check(tool("edit_object", {"id":result.id, "x":2, "z":0}).has("error"), "Protect private descendants")
+    check(tool("despawn", {"id":result.id}).has("error"), "Keep a privately occupied support")
     check("PRIVATE" not in JSON.stringify(tool("objects")), "No private labels in responses")
 
     check(tool("paint", {"kind":"meadow", "x":0, "z":0, "width":3, "depth":2}).tiles == 6, "Paint a patch")
@@ -124,6 +142,7 @@ func exercise():
     var station := tool("build", {"kind":"station", "x":-12, "z":7})
     var shift := tool("edit_object", {"id":station.id, "x":-9, "z":7, "yaw":90})
     check(shift.get("pieces", 0) == 3, "Reposition and rotate a group as one transaction")
+    check(tool("despawn", {"id":station.id, "preview":true}).get("pieces",0) >= 3, "Account for a whole group")
     var panel := tool("build", {"kind":"wall", "x":6, "z":6})
     var clock := tool("build", {"kind":"wall_clock", "x":0, "y":1.2, "z":.131, "on":panel.id})
     check(clock.get("saved", false), "Affix a wall accessory")
@@ -144,10 +163,26 @@ func exercise():
     check(tool("travel", {"action":"enter", "id":house.id}).traveling, "Enter a house")
     await create_timer(1.).timeout
     check(not tool("area").outdoors, "Read interior status")
+    check(tool("build", {"kind":"rug", "x":-1, "z":-1}).saved, "Furnish an interior before clearing")
+    check(tool("clear_area", {"area":island_id}).has("error"), "A previous area token cannot clear a room")
     check(tool("build", {"kind":"fir", "x":0, "z":0}).has("error"), "Refuse outdoor-only objects in a room")
     check(tool("travel", {"action":"exit"}).traveling, "Leave a house")
     await create_timer(1.).timeout
     check(tool("area").area == island_id, "Return to the right island")
+    check(tool("despawn", {"id":house.id}).has("error"), "An ordinary removal never empties a room")
+    check(tool("clear_area", {"area":island_id, "preview":true}).skipped >= 2, "Keep rooms and protected supports by default")
+    var all := {"area":island_id,"include_rooms":true,"include_tiles":true}
+    var snapshot: Dictionary = db.objects.duplicate(true)
+    var tiles: Dictionary = db.tiles.duplicate(true)
+    var clear := tool("clear_area", all)
+    check(clear.get("saved",false) and clear.skipped == 1 and clear.tiles >= 22 and clear.pieces > 16,
+        "Clear an island with interiors, groups, wall mounts, floors and ground tiles")
+    check(db.objects.has(link.id) and db.objects.has(table_id) and db.objects.has("cottage")
+        and tool("objects").total == 1 and tool("objects", {"layer":"tiles"}).total == 0,
+        "Keep a private support and the other island")
+    check("PRIVATE" not in JSON.stringify(clear) and not tool("clear_area", all).saved, "No leaked labels or duplicate edits")
+    check(tool("history", {"action":"undo"}).can_redo and db.objects == snapshot and db.tiles == tiles,
+        "One undo restores each object, room, mount and floor")
     _device_safety()
     await done()
 

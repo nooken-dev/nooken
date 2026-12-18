@@ -13,7 +13,7 @@ import time
 
 MODERN = "2026-07-28"
 LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
-INFO = {"name": "puffin-bay", "version": "1.4.0"}
+INFO = {"name": "puffin-bay", "version": "1.5.0"}
 CAPABILITIES = {"tools": {}, "prompts": {}}
 X = {"type": "number", "minimum": -19, "maximum": 19}
 Z = {"type": "number", "minimum": -15, "maximum": 15}
@@ -21,12 +21,12 @@ ANGLE = {"type": "number", "minimum": -180, "maximum": 180}
 DECOR = ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
 
 
-def tool(name, description, fields, required, read_only=False):
+def tool(name, description, fields, required, read_only=False, *, destructive=False):
     return {
         "name": name, "description": description,
         "inputSchema": {"type": "object", "properties": fields, "required": required,
                         "additionalProperties": False},
-        "annotations": {"readOnlyHint": read_only, "destructiveHint": False,
+        "annotations": {"readOnlyHint": read_only, "destructiveHint": destructive,
                         "idempotentHint": read_only, "openWorldHint": False},
     }
 
@@ -191,7 +191,10 @@ def handle(req):
         preferred = params.get("protocolVersion")
         result = {"protocolVersion": preferred if preferred in LEGACY else LEGACY[0],
                   "serverInfo": INFO, "capabilities": CAPABILITIES,
-                  "instructions": meetings.INSTRUCTIONS}
+                  "instructions": (meetings.INSTRUCTIONS + " For object removal use puffin_despawn with an "
+                                   "ID from puffin_objects. To clear an island or room, use puffin_clear_area "
+                                   "with the current area ID from puffin_area. Preview first, check the scope "
+                                   "and report skipped pieces. One puffin_history undo restores a batch.")}
     elif method == "server/discover":
         result = {"resultType": "complete", "supportedVersions": [MODERN, *LEGACY],
                   "_meta": {"io.modelcontextprotocol/serverInfo": INFO}, "capabilities": CAPABILITIES}

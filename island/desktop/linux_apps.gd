@@ -20,7 +20,12 @@ const TERMS := {
     "animation":"gtk demo"
 }
 const OPTIONAL := ["chrome","nautilus"]
-const AGENTS := ["t3","codex","opencode"]
+# Key by the launch registry ID, never a window title or the order jobs arrive.
+const AGENTS := {
+    "t3":{"model":"rabbit", "tint":1},
+    "opencode":{"model":"red_panda", "tint":2},
+    "codex":{"model":"fox", "tint":3}
+}
 const FOLDER_APPS := ["terminal","codex","opencode","editor"]
 
 # Desktop commands never leave the native launch registry. The game only

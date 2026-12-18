@@ -51,6 +51,7 @@ func exercise() -> void:
         await done()
         return
     var actor = game.stage.visitors[name_].actor
+    check(actor.kind=="red_panda" and name_!="otter","The first OpenCode job gets the red panda and leaves Pip free")
     check(actor.assignment=="question" and actor.position.distance_to(game.stage.player.position)<1.82,"OpenCode approaches the player to request input")
     game.use("@"+name_)
     await create_timer(.45).timeout

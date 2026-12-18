@@ -31,9 +31,13 @@ const _WATCH := preload("res://people/wristwatch.gd")
 const Courier = preload("res://people/courier.gd")
 const _FABRIC := preload("res://people/fabric.gdshader")
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
+const _COATS := preload("res://people/palettes.gd").COATS
 const _MODELS := {
 	"player": preload("res://people/player.glb"),
 	"otter": preload("res://people/otter.glb"),
+	"fox": preload("res://people/fox.glb"),
+	"red_panda": preload("res://people/red_panda.glb"),
+	"rabbit": preload("res://people/rabbit.glb"),
 	"puffin": preload("res://people/puffin.glb")
 }
 const _SIDES := ["L", "R"]
@@ -239,7 +243,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_work = 0.0
 	# Build shared prop meshes during the first island load. The first
 	# incoming harness event should cost the same as a later one.
-	if kind == "otter":
+	if _part.has(&"Notebook"):
 		_TASK.prepare_props()
 	set_style(outfit)
 	if is_instance_valid(watch):
@@ -309,6 +313,9 @@ func _dress() -> void:
 	elif kind == "otter" and style:
 		for i in _UNIFORM_SLOTS.size():
 			row[_UNIFORM_SLOTS[i]] = _UNIFORMS[style][i]
+	elif _COATS.has(kind):
+		for slot: int in _COATS[kind]:
+			row[slot] = _COATS[kind][slot]
 	var image := Image.create(64, 1, false, Image.FORMAT_RGBA8)
 	for i in row.size():
 		image.set_pixel(i, 0, Color.from_string(row[i], Color.WHITE))
@@ -329,10 +336,10 @@ func _exit_tree() -> void:
 	leave_desk()
 
 
-## A work event owns Pip's hands until its next event or an explicit
+## A work event owns a worker's paws until its next event or an explicit
 ## clear. The caller can repeat the current activity at any frame rate.
 func set_assignment(activity: String) -> void:
-	if kind != "otter": return
+	if not _part.has(&"Notebook"): return
 	var next := activity if _TASK.ACTIONS.has(activity) else ""
 	if assignment == next: return
 	assignment = next
@@ -343,6 +350,12 @@ func set_assignment(activity: String) -> void:
 ## World-space attention. Passing no point eases back to the horizon.
 func head_center() -> Vector3:
 	return _part[&"Head"].to_global(Vector3(.0, .32, .0))
+
+
+func pick_height() -> float:
+	if kind == "rabbit": return 1.66
+	if kind == "fox": return 1.49
+	return 1.44
 
 
 func set_interest(world_point: Vector3 = Vector3.INF) -> void:
@@ -379,13 +392,12 @@ func _actions(action: String, seated: bool, dt: float) -> void:
 	if not face or face == "sit":
 		if _gesture in PHOTO_POSES:
 			face = _gesture
-	var on_duty := action == "work" and kind == "otter" and not seated
+	var on_duty := action == "work" and _part.has(&"Notebook") and not seated
 	var chair := seated or action == "sit" or (action == "work" and not on_duty)
 	if chair != _seated:
 		_seat_time = .0
 		_seated = chair
 	_seat_time += dt
-	var notes := on_duty and _part.has(&"Notebook")
 	# Two exponential stages with an exact time step form a critically
 	# damped spring. Start at rest, then ease out of the previous pose without
 	# a sudden hand movement when the player selects another expression.
@@ -395,7 +407,7 @@ func _actions(action: String, seated: bool, dt: float) -> void:
 	_sit_follow = lerpf(float(chair), _sit_follow, damping)
 	var tasks := Vector4(_remote, _phone, _work, _carry)
 	var photos := Vector4(_wave, _joy, _thinking, _sleepy)
-	var go := Vector4(float(notes), float(action == "phone" or (on_duty and not notes)),
+	var go := Vector4(float(on_duty), float(action == "phone"),
 		float(action == "work" and not on_duty), float(action == "carry"))
 	var look := Vector4(float(face == "wave"), float(face == "joy"),
 		float(face == "thinking"), float(face == "sleepy"))
@@ -587,6 +599,13 @@ func _head(breath: float, idle: float) -> void:
 			_part[&"HatSprout"].rotation.z = .117 * _gait.sway + .038 * breath + .142 * _joy * sin(_age * 8.61)
 	if _part.has(&"Beanie"):
 		_part[&"Beanie"].rotation.z = .021 * _gait.sway + .012 * breath + .026 * _remote * sin(3.2 * _age)
+	if _part.has(&"EarL"):
+		# Follow through on each footfall. A lifted paw perks up the ears.
+		var flex := .18 if kind == "rabbit" else (.11 if kind == "fox" else .07)
+		var perk := flex * (.35 * breath + .63 * _wave + .81 * _joy - .86 * _sleepy)
+		var lag := flex * (_gait.bounce - .65 * _gait.run)
+		_part.EarL.rotation = Vector3(lag, .0, -perk + flex * _gait.sway)
+		_part.EarR.rotation = Vector3(lag * .71, .0, perk + .55 * flex * _gait.sway)
 	if _part.has(&"Beak"):
 		_part[&"Beak"].rotation.x = .019 + (_wave + _joy) * (.23 + .121 * sin(_age * 12.4))
 		_part[&"Crest"].rotation.z = .123 * _gait.sway + .066 * breath + .113 * _wave * sin(_age * 7.93)
@@ -690,7 +709,7 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 func _at_cheek(point: Vector3) -> Vector3:
 	# Maintain the chin-to-palm distance as the head tilts and turns.
 	var center := _part[&"Head"].transform * Vector3(.0, .342, -.01)
-	var radius := .441 if kind == "player" else (.461 if kind == "otter" else .477)
+	var radius := .441 if kind == "player" else (.477 if kind == "puffin" else .461)
 	var axis := point - center
 	return center + axis.normalized() * maxf(radius, axis.length())
 
@@ -761,7 +780,7 @@ func _arm(i: int, breath: float) -> void:
 	if _thinking > .0001:
 		target += (_at_cheek(Vector3(.083, .454 + .006 * breath, .19)) if right else Vector3(-.061, .169, .25)) * _thinking
 	if _sleepy > .0001:
-		var snooze := .021 if kind == "player" else (.039 if kind == "otter" else .072)
+		var snooze := .021 if kind == "player" else (.072 if kind == "puffin" else .039)
 		var rest := Vector3(-.006, .399 - snooze, .237) if right else Vector3(-.139, .413 - snooze, .243)
 		target += _at_cheek(rest) * _sleepy
 	if _carry > .0001:

@@ -9,6 +9,9 @@ const FACE := Vector3(.0, .342, -.01)
 const RADII := {
 	"player": Vector3(.368, .333, .351),
 	"otter": Vector3(.385, .347, .381),
+	"fox": Vector3(.407, .346, .36),
+	"red_panda": Vector3(.42, .337, .36),
+	"rabbit": Vector3(.389, .335, .36),
 	"puffin": Vector3(.421, .375, .367)
 }
 var actor := Actor.new()
@@ -31,7 +34,7 @@ func check(ok: bool, condition: String) -> void:
 
 func run() -> void:
 	root.add_child(actor)
-	for kind in ["player", "otter", "puffin"]:
+	for kind in RADII:
 		actor.setup(kind)
 		actor._rng.seed = 123
 		actor._blink = 1.2
@@ -58,7 +61,7 @@ func run() -> void:
 		interactions()
 		if kind == "player":
 			keyboard()
-		elif kind == "otter":
+		elif kind != "puffin":
 			field_notes()
 		high_rate()
 		if kind == "player":

@@ -13,6 +13,17 @@
 
 Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring helpers with different outfits. Check the project name on the label, especially if several jobs are running. Workers stay with the task when you walk away or change rooms. They can come find you across rooms for a pending question. If the way is blocked, you can still reach the task from the phone and dock.
 
+## Recognize a worker
+
+| Job | Character | What to look for |
+| --- | --- | --- |
+| Built-in Codex chat | Pip the otter | Beret and field book |
+| Codex CLI | Arctic fox | Pointed ears, white tail and a blue shirt with `>_` |
+| OpenCode | Red panda | Ringed tail, rust cheeks and a white square on a dark sweater |
+| T3 Code | Lilac rabbit | One folded ear, a cotton tail and a purple T3 sweater |
+
+The shirt marks are visible from either side. Each app keeps its character regardless of which job starts first. When two windows use the same app, check the trim and the window number on the label. Click a worker or its label to return to that window.
+
 ## Browser work
 
 During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. The rim brightens as the worker swipes, flicks upward and spreads both paws. These gestures animate the projection without sending clicks or keystrokes to the page. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.

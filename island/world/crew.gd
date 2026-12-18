@@ -1,5 +1,5 @@
 extends Node
-## Bind an otter to one specific live conversation or managed app token.
+## Bind a character to one specific live conversation or managed app token.
 ## Only structured activity can create one. Never infer work from an open
 ## terminal, the active corner, time elapsed or a window title.
 const Runner = preload("res://world/worker_walk.gd")
@@ -103,18 +103,21 @@ func _on_turn(key: String) -> void:
     work.push(action,false,file,item)
 
 func _appoint(work: Runner) -> void:
-    var primary := not by_visitor.has("otter")
+    var primary := not work.token and not by_visitor.has("otter")
     if primary:
         work.name = "otter"
     else:
         _next += 1
         work.name = "courier"+str(_next)
-        var helper: Dictionary = world.add_visitor(work.name,"otter",db.player)
+        # A second copy of the same app keeps its fur and emblem. Prefer
+        # the window's own trim even if it reports before the first window.
+        var free := [0,1,2,3] if work.token else [1,2,3]
+        for w: Runner in by_visitor.values():
+            if w.model==work.model: free.erase(w.outfit)
+        if free and not work.outfit in free: work.outfit = free.front()
+        if not work.token: work.tint = work.outfit
+        var helper: Dictionary = world.add_visitor(work.name,work.model,db.player,work.outfit)
         helper.actor.visible = false
-        var colors := [1,2,3]
-        for w in by_visitor.values(): colors.erase(w.tint)
-        work.tint = colors[0] if colors else 1+(_next%3)
-        helper.actor.set_style(work.tint)
     by_visitor[work.name] = work
     work.badge = Tag.new()
     work.badge.setup(_labels,work.name,_talk)
@@ -245,7 +248,11 @@ func _face(actor) -> Rect2:
     var center := camera.unproject_position(head)
     var radius := center.distance_to(camera.unproject_position(head+camera.global_basis.x*.342))
     var extent := Vector2(radius,radius*.9)
-    return Rect2(center-extent,extent*2.)
+    var face := Rect2(center-extent,extent*2.)
+    if actor.kind in ["rabbit", "fox"]:
+        var top: Vector2 = camera.unproject_position(actor.global_position+Vector3.UP*actor.pick_height())
+        face = face.expand(top)
+    return face
 
 func covers_worker(rect: Rect2) -> bool:
     for box: Rect2 in _occupied:
@@ -379,7 +386,12 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
             else: _release(identity)
         return true
     if not Activity.LABELS.has(action): return false
-    if not work: work = _allocate(identity)
+    if not work:
+        work = _allocate(identity)
+        var profile: Dictionary = Apps.AGENTS[info.kind]
+        work.model = profile.model
+        work.tint = profile.tint
+        work.outfit = posmod(int(info.get("instance",0)),4)
     # Reports have no permanent connection. A crashed or disconnected
     # reporter must not leave a worker waiting forever. Native jobs use
     # their own lifetime and do not expire during long tasks.

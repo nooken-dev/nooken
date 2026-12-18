@@ -16,6 +16,8 @@ const FIELDS := {
     "puffin_build": POSE + ["kind", "plan", "width", "depth", "roof"],
     "puffin_edit_object": POSE + ["id"],
     "puffin_store": ["id", "container", "preview"],
+    "puffin_despawn": ["id", "preview"],
+    "puffin_clear_area": ["area", "kind", "include_rooms", "include_tiles", "preview"],
     "puffin_paint": ["kind", "x", "z", "width", "depth", "style", "preview"],
     "puffin_history": ["action"],
     "puffin_walk": ["x", "z", "stop"],
@@ -52,7 +54,7 @@ static func _valid(tool: String, args: Dictionary) -> bool:
                 if value not in SECTIONS and value != "Sets": return false
             "plan":
                 if value not in PLANS: return false
-            "stop", "reset", "roof", "preview":
+            "stop", "reset", "roof", "preview", "include_rooms", "include_tiles":
                 if not value is bool: return false
             "offset":
                 if not _integer(value, 0, 1000000): return false
@@ -100,6 +102,8 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
         "puffin_build": return _build(game, args)
         "puffin_edit_object": return _edit(game, args)
         "puffin_store": return _store(game, args)
+        "puffin_despawn": return _remove(game, args, false)
+        "puffin_clear_area": return _remove(game, args, true)
         "puffin_paint": return _paint(game, args)
         "puffin_history": return _history(game, args)
         "puffin_walk": return _walk(game, args)
@@ -168,7 +172,13 @@ static func _agent_edit(game, back: bool) -> bool:
     if index < 0 or not stack[index][3].get("agent", false): return false
     var ids := []
     for piece: Dictionary in stack[index][1].get("put", []): ids.append(piece.id)
-    return not _protected(game, ids)
+    if _protected(game, ids): return false
+    # A redo can encounter new mounted content or a now active workstation.
+    var removing: Array = stack[index][0 if back else 1].get("remove", [])
+    if not removing: return true
+    var candidates := {}
+    for id: String in removing: candidates[id] = true
+    return _prune_removal(game, candidates) == 0
 
 
 static func _area(game, args: Dictionary) -> Dictionary:
@@ -490,6 +500,90 @@ static func _store(game, args: Dictionary) -> Dictionary:
     var patch: Dictionary = db.transfer_plan(item.id, target)
     if patch.has("error"): return {"error":"There is no compatible free slot here."}
     return _apply(game, patch, args)
+
+
+# Remove only a closed set of placed pieces. A kept child protects its
+# storage, mount and room. A group must survive intact if any member stays.
+# Walk the ownership edges once even when clearing a whole island.
+static func _prune_removal(game, selected: Dictionary) -> int:
+    var db = game.db
+    var before := selected.size()
+    var pinned := {db.hand:true, db.area:true}
+    for key in ["sit", "desk_keys"]:
+        if key in game.stage: pinned[game.stage.get(key)] = true
+    var workspace = game.monitors.workspace
+    if workspace and "sessions" in workspace:
+        for client in workspace.all_windows():
+            pinned[workspace.sessions.desk_id(client.computer)] = true
+    var bindings: Dictionary = db.devices.get("bindings", {})
+    var home = db.devices.get("home")
+    var links = home.get("links") if home is Dictionary else null
+    var groups := {}
+    var keep := []
+    for o: Dictionary in db.objects.values():
+        if o.group: groups.get_or_add(o.group, []).append(o.id)
+        if (not selected.has(o.id) or o.holder or not _public(db, o.kind)
+                or pinned.has(o.id) or bindings.get(o.id, "")
+                or (links is Dictionary and links.has(o.id))
+                or (game.modules.has("smarthome") and game.modules.smarthome.linked(o.id))):
+            selected.erase(o.id)
+            keep.append(o.id)
+    while keep:
+        var id: String = keep.pop_back()
+        var parent: String = db.parent(id)
+        if selected.erase(parent): keep.append(parent)
+        var group: String = db.objects[id].group
+        if group and groups.has(group):
+            for peer in groups[group]:
+                if selected.erase(peer): keep.append(peer)
+            groups.erase(group)
+    return before - selected.size()
+
+
+static func _remove(game, args: Dictionary, bulk: bool) -> Dictionary:
+    var db = game.db
+    var areas := {db.area:true}
+    var selected := {}
+    if bulk:
+        # A clear planned before a trip must never hit the new destination.
+        if args.get("area") != _token(db, db.area):
+            return {"error":"Travel there first, then use the current area ID from puffin_area."}
+        if args.has("kind") and (not _public(db, args.kind) or args.get("include_tiles", false)):
+            return INVALID
+        if args.get("include_rooms", false):
+            if not db.outdoors(db.area): return INVALID
+            for room: Dictionary in db.objects.values():
+                if room.area == db.area and db.spec(room.id).get("room", false): areas[room.id] = true
+        for o: Dictionary in db.objects.values():
+            if o.holder or not _public(db, o.kind) or (args.has("kind") and o.kind != args.kind): continue
+            if areas.has(db.objects.get(o.on, o).area): selected[o.id] = true
+    else:
+        var item := placed(db, args.get("id"))
+        if not item or db.objects.get(item.on, item).area != db.area: return UNAVAILABLE
+        for id in db.group_ids(item.id): selected[id] = true
+        for child in db.objects.values():
+            if selected.has(child.on): selected[child.id] = true
+    var skipped := _prune_removal(game, selected)
+    if not bulk and skipped:
+        return {"error":"This piece, group or attachment is protected or in use. Empty storage and rooms first."}
+    # Floors inside a removed house cannot exist without it. Outdoor paths
+    # and the floors of surviving rooms stay unless explicitly selected.
+    var tiles := {}
+    for key: String in db.tiles:
+        var area := key.get_slice(":", 0)
+        if selected.has(area) or (args.get("include_tiles", false) and areas.has(area)): tiles[key] = null
+    var counts := {}
+    for id in selected:
+        var kind: String = db.objects[id].kind
+        counts[kind] = counts.get(kind, 0) + 1
+    var result := {"saved":false, "pieces":selected.size(), "tiles":tiles.size(),
+        "by_kind":counts, "skipped":skipped}
+    if skipped: result.note = "Kept protected, occupied or grouped pieces and their supports."
+    if not selected and not tiles: return result
+    var reply := _apply(game, {"remove":selected.keys(), "tiles":tiles}, args)
+    if reply.has("error"): return reply
+    result.saved = reply.saved
+    return result
 
 
 static func _paint(game, args: Dictionary) -> Dictionary:

@@ -49,10 +49,23 @@ A client can list tools while the game is offline. Start a new chat or reconnect
 | `puffin_build_catalog`, `puffin_home_plots` | Find available pieces, sets, brushes, dimensions and clear home sites. |
 | `puffin_build`, `puffin_place_decor`, `puffin_paint` | Place individual pieces, rooms or furnished homes. Paint rectangular patches of floor, path, water or meadow. |
 | `puffin_edit_object`, `puffin_store`, `puffin_history` | Move, rotate, recolor, mount or store eligible props. Undo and redo agent changes up to a player edit. |
+| `puffin_despawn`, `puffin_clear_area` | Remove one piece and its attachments, or clear an island or room in one undoable edit. Both support previews. |
 | `puffin_walk`, `puffin_camera`, `puffin_travel` | Walk or stop, change the camera, visit other islands, enter homes or return outside. |
 | `puffin_interact` | Sit or stand, open doors and gates, hold items and switch unlinked game lights or fans. |
 
 Open the island before building. Read `puffin_area` and `puffin_build_catalog`, preview the proposed build with `preview=true`, then repeat without preview if the location is valid. `puffin_edit_object`, `puffin_store` and `puffin_paint` also support previews. The island enforces the game's collision, capacity and placement rules. World X and Z are in metres, Y points up and angles are degrees. A mounted item uses local coordinates relative to the support in `on`. Refresh session IDs after a restart and check the current area again after travelling.
+
+### Clear an island or room
+
+> Clear this island for a new build. Include furniture inside houses and reset the painted ground. Tell me what had to stay.
+
+1. Travel to the destination first. Read `puffin_area` and copy its current `area` ID. For a room on its own, enter it before reading the ID.
+2. Call `puffin_clear_area` with `{"area":"<current area ID>","preview":true}`. The default scope includes removable buildings, furniture, trees and decorations in that area. Use `include_rooms=true` outdoors to include interiors. Use `include_tiles=true` to reset painted ground. For a selective clear, supply a single `kind` such as `chair` and leave tiles alone.
+3. Check `pieces`, `by_kind`, `tiles` and `skipped`. Repeat with the same ID and scope without `preview` to save. The player can press **Ctrl + Z** or the agent can call `puffin_history` with `{"action":"undo"}` to restore the whole edit.
+
+For one item, call `puffin_despawn` with `{"id":"<ID from puffin_objects>","preview":true}`. Check the count before saving. A table goes with its mounted decorations, and grouped builds go together. A removed house takes its own floor with it.
+
+Private files, stored items, paired devices and occupied furniture stay in place along with their required supports. A single removal involving a protected piece is refused. A bulk clear skips it and reports the count. Use `puffin_store` to keep a prop in Pockets.
 
 ### Prepare a meeting
 
