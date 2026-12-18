@@ -93,6 +93,11 @@ pub mod workbench {
     }
 }
 
+#[cfg(target_os = "linux")]
+#[path = "reader.rs"]
+pub mod reader;
+
+#[cfg(target_os = "macos")]
 pub mod reader {
     // The fixed Windows PDF reader and editor use the same GDScript
     // lifecycle calls and both require a native WebView2 control.
