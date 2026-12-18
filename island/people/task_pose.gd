@@ -129,7 +129,7 @@ func _rummage() -> void:
 
 
 func _cast() -> void:
-	# The near paw sweeps and taps. The other joins it to spread the image.
+	# The lead paw sweeps and taps. The other joins it to spread the image.
 	# Use the same contact envelope as the light on the glass.
 	var sweep := sin(PI*projection)
 	var turn := sin(PI*place_chair)
@@ -138,7 +138,7 @@ func _cast() -> void:
 	var open := gesture.w * projection
 	var aim := Vector2(gesture.x,gesture.y) * reach
 	_body = Vector3(.28*(1.-projection)+-.042+.068*reach,.53*turn+side*(.18*sweep+.18*reach)-.35*aim.x,-.22*turn+.11*aim.x)
-	_look = Vector3(.22-.31*projection+.24*turn+.33*aim.y,-.092+.34*aim.x+.45*turn,-.04*sweep)
+	_look = Vector3(.22-.31*projection+.24*turn+.33*aim.y,.34*aim.x+.45*turn,-.04*sweep)
 	var rest := Vector3(.237*side,.027+.029*projection,.204)
 	var swipe := Vector3(.244*side+.399*gesture.x,.352-.83*gesture.y,.35)
 	palms[lead] = rest.lerp(swipe,reach)+Vector3(.18*side,.551,.072)*sweep

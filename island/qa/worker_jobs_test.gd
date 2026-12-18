@@ -6,6 +6,7 @@ var visitor: Dictionary
 
 func exercise():
     await setup_workers()
+    game.force_input = true
     crew = game.modules.crew
     stage.arrive("bay",Vector2(.45,4.34),0.)
     check(not db.transfer("gift_snap","trunk"),"Place a test photo inside the chest")
@@ -55,6 +56,8 @@ func search():
 
 func browsing():
     visitor.passing.place(stage,visitor,Vector2(-2.3,9.7))
+    visitor.actor.rotation.y = -PI*.75
+    var facing: Vector3 = visitor.actor.global_basis.z
     var count: int = db.objects.size()
     streams.reply(1,{"activity":"web"})
     flush()
@@ -64,6 +67,13 @@ func browsing():
     check(not screen.visible,"The worker sits before casting the panel")
     check(await wait_until(func():return screen.visible and visitor.actor._field.projection>.99),"Unfurl a floating panel with a hand gesture")
     check(not work.props._feed and screen.position.z>1. and db.objects.size()==count,"An unbound search never mirrors the active desktop or places saved furniture")
+    var normal := screen.global_basis.z.normalized()
+    var eyes: Vector3 = visitor.actor._part.EyeL.global_position.lerp(visitor.actor._part.EyeR.global_position,.5)
+    check(visitor.actor.global_basis.z.dot(facing)>.999,"Keep the worker's heading when the ground ahead is clear")
+    check(absf(screen.position.x)<.005 and absf(screen.basis.z.x)<.001 and absf(screen.basis.x.y)<.001,"Center the panel squarely across the chair")
+    check(normal.y<0. and normal.dot(screen.global_position.direction_to(eyes))>.99,"Tilt the glass toward seated eyes")
+    var orbit: float = stage.orbit
+    stage.orbit += PI*.75
     var field = visitor.actor._field
     var lead: int = field.lead
     var rest: Vector3 = visitor.actor._palms[lead]
@@ -71,6 +81,8 @@ func browsing():
     check(rest.distance_to(visitor.actor._palms[lead])>.17 and work.props._paint.get_shader_parameter("gesture")==field.gesture,"Pip's moving arm and the glass follow the same swipe")
     var other: Vector3 = visitor.actor._palms[1-lead]
     check(await wait_until(func():return field.gesture.w>.95 and other.distance_to(visitor.actor._palms[1-lead])>.17),"The second paw joins the spread gesture")
+    check(cos(stage.yaw-orbit)<0. and screen.global_basis.z.normalized().dot(normal)>.999,"Orbiting the camera leaves the projection facing the worker")
+    stage.orbit = orbit
     streams.reply(1,{"activity":"reply"})
     flush()
     await advance(.21)

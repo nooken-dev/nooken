@@ -3,6 +3,8 @@ extends RefCounted
 ## the shared route planner finds the bends and Courtesy sweeps every step.
 const Work = preload("res://core/worker_activity.gd")
 const Courtesy = preload("res://world/courtesy.gd")
+const FieldProps = preload("res://world/worker_props.gd")
+const WEB_TURNS := [0., PI*.5, -PI*.5, PI]
 const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack","files_drawer","book_divider","workbench","tea_table"]
 const DESKS := ["computer","desk","workbench","table"]
 const FINISHED := ["done","failed","stopping"]
@@ -45,7 +47,7 @@ var route_id := 0
 var desired := Vector2.INF
 var area := ""
 var badge
-var props := preload("res://world/worker_props.gd").new()
+var props := FieldProps.new()
 var work_area := ""
 var home := Vector2.ZERO
 var station := ""
@@ -305,22 +307,26 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
             if world._try_move(p,player-p,.16).distance_to(player)<.18 or world.sit: return p
         return Vector2.INF
     if action=="web":
-        # Set up on clear ground. Leave space for the seat back and the
-        # projection. Fix this direction once, even when the camera orbits.
+        # Keep the worker's heading if there is room. Turn the whole
+        # workstation together when furniture or another visitor blocks it.
+        var forward := Vector2.DOWN.rotated(-guest.actor.rotation.y)
         for i in 20:
             var point := at if i<4 else at+Vector2.RIGHT.rotated(2.4*i)*(1.+.12*(i-4))
-            var direction := Vector2(.92 if i%2==0 else -.92,-.392 if i%4<2 else .392).rotated(-world.yaw)
             if not _safe(world,guest,point,1.22): continue
-            if not _safe(world,guest,point+direction*1.52,1.45): continue
-            if world._try_move(point,direction*1.55,.31).distance_to(point+direction*1.55)>.12: continue
-            _look = Vector3(point.x+direction.x,guest.actor.position.y+1.07,point.y+direction.y)
+            var offset := forward.rotated(WEB_TURNS[i%4])*FieldProps.SCREEN_AT.z
+            var panel := point+offset
+            if not _safe(world,guest,panel,1.45): continue
+            if world._try_move(point,offset,.31).distance_to(panel)>.12: continue
+            _look = Vector3(panel.x,guest.actor.position.y+FieldProps.SCREEN_AT.y,panel.y)
             return point
+        _look = guest.actor.position + guest.actor.basis*FieldProps.SCREEN_AT
+        return at
     elif action in ["search","read","carry","edit","command","reply","tool","plan"]:
         var workplace := _station(world,guest,at)
         if workplace.is_finite(): return workplace
     # A travelling field kit still works where there is no usable furniture.
     _look = _portable_pose(world,guest,guest.actor.position+guest.actor.global_basis.z)
-    if action in ["read","command","reply","edit","plan","tool","web"]: return at
+    if action in ["read","command","reply","edit","plan","tool"]: return at
     for i in 14:
         var p := home+Vector2.RIGHT.rotated((i+_turn)*2.4)*(1.8+.14*i)
         if p.distance_squared_to(at)>1. and _safe(world,guest,p,1.25): return p
