@@ -3,6 +3,7 @@ const U=preload("res://ui/paint.gd")
 const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
+const Tutorial := preload("res://ui/tutorial.gd")
 var app
 var db
 var screen:Control
@@ -27,6 +28,8 @@ var prompt_label:Label
 var caller:Button
 var pocket_btn:Button
 var phone_btn:Button
+var corner_btn:Button
+var tutorial: Tutorial
 var handset := preload("res://ui/phone.gd").new()
 var visor_btn:Button
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
@@ -39,11 +42,6 @@ var highlight:=""
 var toast_node:Control
 var fade:ColorRect
 var age:=0.
-var legend:Control
-var first_hint:HBoxContainer
-var item_hint:HBoxContainer
-var first_input:=false
-var hint_time:=0.
 var has_job:=false
 var _clock_stamp:=""
 var _hovered:=""
@@ -119,15 +117,10 @@ func refresh_keys():
     chip.visible=phone.length() in [1,2,3,4]
     chip.get_child(0).text=phone
     phone_btn.tooltip_text="Open your phone    "+phone
-    for id in ["interact","bag","walk_forward"]:
-        var cap:Control=_keycaps[id]
-        var words:=key_hint(id,"")
-        if id=="walk_forward":
-            words=""
-            for dir in ["forward","left","backward","right"]:
-                words+=key_hint("walk_"+dir,"")
-        cap.visible=not words.is_empty() and words.length()<=12
-        cap.get_child(0).text=words
+    var cap: Control = _keycaps.interact
+    var words := key_hint("interact","")
+    cap.visible = not words.is_empty() and words.length() <= 12
+    cap.get_child(0).text = words
     if app.modules.has("watch"):app.modules.watch.refresh_key()
     refresh_bar()
 
@@ -147,6 +140,7 @@ func _hud():
     U.anchor(left,Control.PRESET_TOP_LEFT,Vector2(440,74),Vector2(35,30))
     phone_btn=_shortcut(left,"phone","Tab",app.open.bind("phone"),"Open your phone")
     var work=U.button(left,"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
+    corner_btn=work
     work.custom_minimum_size=Vector2(252,54)
     work.tooltip_text="Switch work corners   M\nResume this corner   Ctrl + Space"
     _style_shortcut(work,U.PAPER,27)
@@ -173,31 +167,6 @@ func _hud():
     date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
     quickbar=U.row(play,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
-    legend=U.sheet(play,Color("183c3bdb"),22,16,9)
-    legend.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    var keys=U.row(legend,9,BoxContainer.ALIGNMENT_CENTER)
-    first_hint=keys
-    _keycaps.walk_forward=U.key(keys,"WASD")
-    U.txt(keys,"Walk",16,U.WHITE)
-    U.gap(keys,4)
-    U.key(keys,"Right drag")
-    U.txt(keys,"Orbit",16,U.WHITE)
-    U.gap(keys,4)
-    U.key(keys,"Wheel")
-    U.txt(keys,"Zoom",16,U.WHITE)
-    item_hint=U.row(legend,9,BoxContainer.ALIGNMENT_CENTER)
-    U.key(item_hint,"Click")
-    U.txt(item_hint,"Walk or use",16,U.WHITE)
-    U.gap(item_hint,4)
-    U.key(item_hint,"Drag")
-    U.txt(item_hint,"Move small items",16,U.WHITE)
-    U.gap(item_hint,4)
-    _keycaps.bag=U.key(item_hint,"I")
-    U.txt(item_hint,"Pockets",16,U.WHITE)
-    var bounds:=legend.get_combined_minimum_size().max(Vector2(0,42))
-    item_hint.visible=false
-    U.anchor(legend,Control.PRESET_CENTER_TOP,bounds,Vector2(0,38))
-    legend.visible=not db.settings.get("intro",false)
     info=U.sheet(play,Color("144744f2"),20,13,7)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,9)
@@ -216,6 +185,32 @@ func _hud():
     instruction_text=U.txt(instruction,"",17,U.WHITE,840)
     instruction.visible=false
     _clock()
+
+func teaching() -> bool:
+    return is_instance_valid(tutorial) and tutorial.active()
+
+func start_tutorial() -> void:
+    var step := int(db.settings.get("tutorial_step", Tutorial.Step.DONE))
+    if step < 0 or step >= Tutorial.Step.DONE: return
+    tutorial = Tutorial.new()
+    screen.add_child(tutorial)
+    tutorial.setup(app, step)
+    reveal_hud()
+
+func reveal_hud() -> void:
+    var step: int = tutorial.step if teaching() else Tutorial.Step.DONE
+    _reveal(quickbar, step >= Tutorial.Step.POCKETS)
+    _reveal(phone_btn, step >= Tutorial.Step.PHONE)
+    _reveal(corner_btn, step >= Tutorial.Step.CORNERS)
+    app.modules.watch.refresh_hud(step >= Tutorial.Step.PHONE)
+    agent_status(db.active)
+
+func _reveal(control: Control, on: bool) -> void:
+    if control.visible == on: return
+    control.visible = on
+    if on:
+        control.modulate.a = 0.
+        control.create_tween().tween_property(control,"modulate:a",1.,.24)
 
 func _clock():
     var now=Time.get_datetime_dict_from_system()
@@ -273,7 +268,7 @@ func agent_status(_project:String):
     has_job=active>0
     app.stage.actor_busy=has_job
     var key:String=jobs.primary_task()
-    task_bar.visible=active+unread>0
+    task_bar.visible=active+unread>0 and not teaching()
     var line:=""
     var questions:int=jobs.question_count()
     if questions:
@@ -296,11 +291,10 @@ func agent_status(_project:String):
 
 func hover(id:String,near:String,mouse:Vector2):
     if not play.visible:return
-    var focus=id if id else near
+    var focus="" if teaching() else (id if id else near)
     if focus.begins_with("@") and app.modules.crew.by_visitor.has(focus.substr(1)):
         var worker=app.modules.crew.by_visitor[focus.substr(1)]
         if is_instance_valid(worker.badge) and worker.badge.visible: focus=""
-    if hint_time<10. and legend.visible and focus.begins_with("@") and not id:focus=""
     if not focus:
         current=""
         info.visible=false
@@ -331,19 +325,6 @@ func tick(dt:float):
     handset.tick(dt)
     age+=dt
     _ticks-=dt
-    if legend.visible and app.feeds.nested and is_instance_valid(app.monitors.workspace.dock.menu):
-        # Pause the first-run tips while a shelf menu occupies this space.
-        legend.modulate.a=0.
-    elif legend.visible and first_input and not app.mode and not app.busy and get_window().has_focus():
-        hint_time+=dt
-        first_hint.visible=hint_time<5.8
-        item_hint.visible=not first_hint.visible
-        legend.modulate.a=minf(smoothstep(0.,.23,absf(5.8-hint_time)),1.-smoothstep(13.,13.45,hint_time))
-        if hint_time>13.45:
-            legend.visible=false
-            db.settings.intro=true
-    elif legend.visible and not first_input:
-        legend.modulate.a=1.
     if _ticks>0.:return
     _ticks=.25
     _clock()
@@ -411,7 +392,7 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false)->VBoxContainer:
     U.stretch(copy)
     U.trim(U.txt(copy,title,32,U.INK,960))
     if subtitle:U.trim(U.txt(copy,subtitle,17,U.SOFT,740))
-    U.round_btn(header,"close","Close    Esc",app.close_all,43,U.FOG)
+    U.round_btn(header,"close","Close    Esc",app.close_all,43,U.FOG).name="WindowClose"
     U.pop(shell,Vector2(33,0) if side else Vector2(0,14))
     return content
 

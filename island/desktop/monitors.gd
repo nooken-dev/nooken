@@ -186,7 +186,6 @@ func _enter(next: Mode, id: int) -> void:
     app.stage.velocity = Vector2.ZERO
     app.stage.interest = ""
     app.ui.play.hide()
-    app.ui.first_input = true
     selected = id
     mode = next
     mode_changed.emit()

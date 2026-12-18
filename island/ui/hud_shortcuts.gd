@@ -115,15 +115,11 @@ func rebuild() -> void:
 
 func position_top() -> void:
     var y := 30.
-    var hint_y := 38.
     if app.feeds.nested:
         var dock = app.monitors.workspace.dock
         if dock.visible and not dock._sound_only and not app.monitors.workspace.showing and is_instance_valid(dock.bar):
             var bar: Rect2 = dock.bar.get_global_rect()
-            hint_y = bar.end.y+12.
             if bar.end.x + 16. > ui.screen.size.x - 372.: y = bar.end.y + 18.
-    if is_instance_valid(ui.legend) and ui.legend.visible:
-        ui.legend.position.y = hint_y
     U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2(336,0),Vector2(-36,y))
     if _top.visible: y += _top.size.y + 13.
     U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(100,34),Vector2(-36,y))
@@ -131,14 +127,15 @@ func position_top() -> void:
 
 func _group(box: VBoxContainer, corner: String) -> void:
     U.clear(box)
-    box.visible = not pins[corner].is_empty()
+    var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else pins[corner]
+    ui._reveal(box, not ids.is_empty())
     var top := corner == "top"
     var row: HBoxContainer
-    for index in pins[corner].size():
+    for index in ids.size():
         if index % COLUMNS[corner] == 0:
             row = U.row(box,20 if top else 11,BoxContainer.ALIGNMENT_END)
             row.custom_minimum_size.y = 74 if top else 53
-        var id: String = pins[corner][index]
+        var id: String = ids[index]
         var title: String = actions[id][0]
         var icon: String = actions[id][1]
         var action := _activate.bind(id)

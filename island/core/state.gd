@@ -89,6 +89,8 @@ func setup(folder: String) -> String:
         seed.pocket_slots = pocket_slots
         var problem: String = change(seed,false)
         if problem: return "Couldn’t place the first furniture. "+problem
+        settings.tutorial_step = 0
+        persist("settings", settings)
         persist("projects",projects)
         persist("devices",devices)
     elif load_result.has("pocket_slots"):
