@@ -10,7 +10,7 @@ const CLOSE := .013
 const RIPPLE := .34
 const DRAG_PIXELS := 8.
 const SPACING := .19
-const MAX_AHEAD := 384
+const MAX_TRAIL_METRES := 10.
 
 var active := false
 var target := Vector2.ZERO
@@ -141,15 +141,48 @@ func drag(mouse: Vector2) -> void:
         _drawing = true
         _dirty = true
     _mouse = mouse
+    var room := _limit_stroke()
+    # Keep the last sample fixed until a full spacing opens up. Otherwise
+    # fast pointer motion makes the compass twitch at the distance limit.
+    if room < SPACING: return
     var at := ground(mouse)
     if not at.is_finite() or (_db.outdoors(_area) and not _stage.bay.can_walk(at)): return
     if not _db.native.can_stand(_area,at,_stage.RADIUS): return
-    _tip = at
-    if target.distance_squared_to(at) >= SPACING * SPACING: _append(at)
+    _tip = target.move_toward(at,room)
+    if target.distance_squared_to(_tip) >= SPACING * SPACING: _append(_tip)
+
+
+# Measure the bends still to walk, including samples awaiting the planner.
+# A distant first click or a detour can already exceed the limit. Cut that
+# leg in place so the compass, painted ribbon and final stop stay together.
+func _limit_stroke() -> float:
+    var room := MAX_TRAIL_METRES
+    var last: Vector2 = _db.player
+    var planned := _route.size() - _step
+    for i in planned + _queue.size():
+        var point := _route[_step+i] if i < planned else _queue[i-planned]
+        var length := last.distance_to(point)
+        if length > room + .0001:
+            target = last.move_toward(point,room)
+            _tip = target
+            if _pending_since >= 0 and i <= planned:
+                _db.native.cancel_path()
+                _pending_since = -1
+            if i < planned:
+                _route.resize(_step+i+1)
+                _route[-1] = target
+                _queue.clear()
+                _dirty = true
+            else:
+                _queue.resize(i-planned+1)
+                _queue[-1] = target
+            return 0.
+        room = maxf(0.,room-length)
+        last = point
+    return room
 
 
 func _append(at: Vector2) -> void:
-    if _route.size() - _step + _queue.size() >= MAX_AHEAD: return
     _queue.append(at)
     target = at
 
@@ -344,6 +377,7 @@ func _poll() -> void:
             _place(target)
             return
         _dirty = _drawing
+        if _drawing: _limit_stroke()
 
 
 func _stop() -> void:
