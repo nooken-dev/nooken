@@ -80,11 +80,16 @@ unsigned long long pb_cursor(void *server, unsigned long long known,
                              struct pb_cursor_info *out);
 /* A client-supplied drag icon is distinct from the cursor. 0 means no
  * drag, 1 a drag without an icon, otherwise a revision. Up to 1024x1024
- * logical pixels. A drop can only cross views of this very same seat. */
+ * logical pixels. App-to-app drops stay on this same seat. */
 unsigned long long pb_drag_image(void *server, unsigned long long known,
                                  struct pb_cursor_info *out);
 /* 0 unrelated, 1 motion sent, 2 destination accepts the drop. */
 int pb_drag_hover(void *server, void *target, double x, double y);
+/* A negative fd advertises a copy target without reading the offer. On
+ * release a successful call sends the file list to a duplicate of fd and
+ * ends the grab. The caller still sends the matching left button release. */
+int pb_drag_file(void *server, int fd);
+void pb_drag_file_finish(void *server);
 void pb_button(void *server, int linux_btn_code, int down);
 void pb_scroll(void *server, double dx, double dy); /* pixels, positive down/right */
 /* Match the host's keypad mode before delivering the physical key. */

@@ -1,5 +1,5 @@
 extends RefCounted
-## Remember where the Windows drop occurred, independently of how long it
+## Remember where the file drop occurred, independently of how long it
 ## takes to copy the file. No UI references survive the transfer.
 const Tabletop = preload("res://core/tabletop.gd")
 
@@ -20,6 +20,29 @@ static func aim(stage, pointer: Vector2, target: String) -> Dictionary:
         if hit == null:return {}
         result.floor = Vector2(snappedf(hit.x,.05),snappedf(hit.z,.05))
     return result
+
+
+# Keep the first file under the pointer. Pack the rest alongside it in
+# camera-facing rows. Native placement checks the entire set atomically.
+static func group(db, drop: Dictionary, copies: Array, turn: int) -> Array:
+    var positions := []
+    var spacing := Vector2.ZERO
+    for copy: Dictionary in copies:
+        var placed := candidate(db,drop,copy)
+        if placed.is_empty():return []
+        var size: Array = db.catalog[copy.kind].size
+        spacing = spacing.max(Vector2(size[0],size[1]))
+        positions.append(placed)
+    if positions.size() < 2:return positions
+    var origin: Dictionary = positions[0]
+    var columns := ceili(sqrt(positions.size()))
+    var gap := spacing + Vector2(.035,.035)
+    for i in range(1,positions.size()):
+        var cell := Vector2(i % columns,floori(float(i)/columns)).rotated(turn * PI * .5)
+        var offset := (cell * gap).rotated(-origin.yaw)
+        positions[i].x = origin.x + offset.x
+        positions[i].z = origin.z + offset.y
+    return positions
 
 
 # A changing destination, a different room or a failed collision test

@@ -285,6 +285,16 @@ impl IslandBridge {
     }
     #[cfg(target_os = "linux")]
     #[func]
+    fn desktop_drag_file(&mut self, slot: i64, release: bool) -> bool {
+        self.spatial_desktop.drag_file(slot, release)
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
+    fn desktop_poll_file_drop(&mut self) -> Variant {
+        self.spatial_desktop.poll_file_drop()
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
     fn desktop_cursor(&mut self, slot: i64, known: i64) -> Variant {
         self.spatial_desktop.cursor(slot, known)
     }

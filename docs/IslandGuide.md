@@ -39,9 +39,11 @@ Take the watch off and close the preview to stop sampling and clear the graph. T
 
 ## Bring files into the world
 
-Drop a Windows file on open ground, a tabletop or a display shelf. The island copy takes that location and orientation. **Ctrl + Z** brings it back into Pockets and **Ctrl + Y** restores the placement. A blocked spot, a surface that moves during the copy or leaving the area sends the copy to Pockets. Press **Ctrl + O** to import straight to Pockets.
+Drag a local file from a hosted app like T3 Code onto the island. Use **Floating** to expose the ground beside the app. When **Copy here** appears, release on open ground, a tabletop, a display shelf or a storage container. The original stays in place. This works for apps that offer local files through Wayland, including under WSL. Links and selected text don’t create files.
 
-If you’ve set a [post sorter](Connections.md#put-files-to-work) as the project inbox, it receives loose drops in that corner. Dropping onto a case, USB or open storage window still targets that container. A group of files goes into the target or inbox together. Files that don’t fit go to Pockets. Open **Pockets → Skipped** to see names and reasons if a bulk drop couldn’t copy every input. Clear the list to dismiss these messages.
+The game remembers the drop point and orientation while it copies. Up to 64 files can arrive together, with the first at the pointer and the rest beside it. If the group won’t fit, the surface moves or you leave the area, look in **Pockets**. Press **Esc** to return to the island from the app. **Ctrl + Z** brings a placed group back into Pockets and **Ctrl + Y** restores its placement.
+
+You can also drop a file from Windows onto a surface or press **Ctrl + O** to import straight to Pockets. If you’ve set a [post sorter](Connections.md#put-files-to-work) as the project inbox, it receives loose Windows drops in that corner. A drop from a hosted app follows your pointer even with a sorter. Dropping onto a case, USB or open storage window targets that container. Files that don’t fit go to Pockets. Open **Pockets → Skipped** to see names and reasons if a bulk drop couldn’t copy every input.
 
 Open **Project files** on a computer to copy a selection from its linked folder to Pockets or an inserted USB drive. Choose **Island files** to copy in the other direction. Review the destination before exporting.
 

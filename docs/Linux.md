@@ -95,6 +95,7 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
+| Copy a file onto the island | Drag a local file from T3 Code or another Wayland app. Release over visible scenery when **Copy here** appears. Switch to **Floating** if tiled windows fill your view. [Drop locations and Undo](IslandGuide.md#bring-files-into-the-world). |
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
 | Leave an app | **Esc** returns to the island without changing your headset. Use **Shift + Esc** for an Escape inside the app. Click a dock icon to reopen a flat window. |
 | Work in 3D | Choose **VR** or **3D** in the title bar to bring the app in front of you, facing your current view. Drag to move and scroll during the drag for depth. Drag edges to scale, right-drag to turn or add **Shift** to roll. **Shift + E** types directly on the screen under the pointer. |
@@ -238,8 +239,11 @@ bash linux/run.sh --test-focus
 bash linux/run.sh --test-apps
 bash linux/run.sh --test-controls
 bash linux/run.sh --test-files
+bash linux/run.sh --test-app-drop
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s linux/mcp
 ```
+
+The **app-drop** test launches a disposable GTK drag source through the T3 slot. It checks cancellation, placement of a real MP4, file hashes, multiple selections and Undo. It requires GTK 3 and PyGObject.
 
 The **focus** test checks radio, rain, the record player, TV picture-in-picture, agent notices, pause and resume, and shutdown while the island is frozen.
 
