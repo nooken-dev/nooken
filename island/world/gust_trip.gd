@@ -18,8 +18,6 @@ var _heading := 0.
 var _landed := false
 var _exit := false
 var _clip_length := 0.
-var _veil: ColorRect
-var _veil_color: Color
 var _left := Vector3.ZERO
 var _right := Vector3.ZERO
 var focus := Vector3.ZERO
@@ -105,12 +103,9 @@ func start(game, target: Dictionary) -> void:
     _start_look = _world.look
     var outside: bool = game.db.outdoors(target.area)
     _final = Vector3(target.yaw,31. if outside else 36.,10.72 if outside else 9.45)
-    _veil = game.ui.fade
-    _veil_color = _veil.color
-    _veil.color = Color("bffff7")
     _to = Vector3.INF
     _clip_length = _animation.get_animation("GoThere").length
-    duration = _clip_length
+    duration = _clip_length+.20
     if game.db.area == target.area:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)
@@ -151,10 +146,10 @@ func advance(dt: float) -> void:
     if elapsed >= duration:
         finish()
         return
-    var t := elapsed/duration
-    # The camera passes through the eye, so even a room change is hidden.
-    var through := smoothstep(.399,.495,t)*(1.-smoothstep(.506,.608,t))
-    _veil.modulate.a = smoothstep(.466,.495,t)*(1.-smoothstep(.506,.547,t))
+    var time := elapsed/duration
+    # Spend the extra frames on the dive and keep the spring in the landing.
+    var t := time+.023*sin(TAU*time)
+    var through := smoothstep(.356,.497,t)*(1.-smoothstep(.503,.623,t))
     if t>=.5 and not _exit:
         if not _available():
             finish()
@@ -172,7 +167,7 @@ func advance(dt: float) -> void:
     # Only stage the clip at the departure / arrival anchors. Its bones,
     # expression, squash and stretch all come from the Blender action.
     _actor.position = anchor
-    _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t))
+    _actor.rotation.y = lerp_angle(_heading,orbit,smoothstep(.0,.167,t)) if not _exit else orbit
     _animation.seek(t*_clip_length,true)
     # The original action keys these expression joints to reveal each mouth.
     # Drive the painted lips, tongue and brows on the new face in sync.
@@ -205,19 +200,19 @@ func _camera(t: float, dt: float, anchor: Vector3, gate: Vector3, forward: Vecto
         pull: float, spring: float, through: float) -> void:
     var approach := smoothstep(.0,.233,t)
     var release := smoothstep(.657,.984,t)
-    var shake := .007*pull+.012*absf(spring)
+    var shake := .002*pull*(1.-through)+.009*absf(spring)
     var orbit := _final.x if _exit else _initial.x
     var bank := .18 if _exit else -.38
     _world.yaw = orbit+bank*pull*(1.-through)+shake*sin(127.*t)
     _world.current_pitch = lerpf(lerpf(_initial.y,9.,approach),_final.y,release)+shake*42.*sin(156.*t)
     var aspect: float = _world.camera.get_viewport().get_visible_rect().size.aspect()
-    var close := maxf(4.64,7.74/aspect) + .12*sin(t*17.)
-    _world.distance = lerpf(lerpf(_initial.z,lerpf(close,1.15,through),approach),_final.z,release)+spring*.45
-    var framing := anchor + Vector3.UP*1.61 + forward*(-.21 if not _exit else -.19)
+    var close := maxf(4.83,8.27/aspect) + .095*sin(t*17.)
+    _world.distance = lerpf(lerpf(_initial.z,lerpf(close,.52,through),approach),_final.z,release)+spring*.45
+    var framing := anchor + Vector3.UP*1.64 + forward*(.034 if not _exit else -.22)
     var end_look := anchor+Vector3.UP*1.21+Vector3.FORWARD.rotated(Vector3.UP,_final.x)*.67
     _world.look = _start_look.lerp(framing,approach).lerp(gate,through).lerp(end_look,release)
     _world.place_camera(dt)
-    _world.camera.rotate_object_local(Vector3.BACK,.038*pull*sin(t*10.)+.021*spring+shake*.59*sin(t*101.))
+    _world.camera.rotate_object_local(Vector3.BACK,.03*pull*sin(t*10.)+.13*through+.021*spring+shake*.59*sin(t*101.))
 
 
 func finish() -> void:
@@ -227,8 +222,6 @@ func finish() -> void:
     _wind.reset()
     _animation.stop()
     _world.player.visible = _was_visible
-    _veil.modulate.a = 0.
-    _veil.color = _veil_color
     if not _landed and _available():
         _world.land(_target)
         _landed = true
