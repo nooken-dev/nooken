@@ -1,5 +1,5 @@
 extends RefCounted
-## One worker per live job or native app. The game supplies a destination,
+## One worker per conversation or subagent. The game supplies a destination,
 ## the shared route planner finds the bends and Courtesy sweeps every step.
 const Work = preload("res://core/worker_activity.gd")
 const Courtesy = preload("res://world/courtesy.gd")
@@ -12,6 +12,11 @@ var name := ""
 var project := ""
 var chat := ""
 var token := ""
+var identity := ""
+var session := ""
+var parent_session := ""
+var selected := false
+var inline_child := false
 var agent_kind := ""
 var job := 0
 var owner := ""
@@ -139,7 +144,7 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
         return
     prompt = needs_reply
     live = next
-    if next in FINISHED or next in ["question","web"] or action in ["","start","think","question","retry","web"] or action in FINISHED:
+    if next in FINISHED or next in ["question","web","ready"] or action in ["","ready","start","think","question","retry","web"] or action in FINISHED:
         _queued.clear()
         _play(step)
         return
@@ -400,7 +405,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     pace = .0
     if world.editing or world.free_cam or (not seeking and (action in FINISHED or action=="question")): return
     if props.unfolded and (action not in ["browse","rest"] or not _reached): return
-    if not seeking and action in ["think","start","retry","web"]:
+    if not seeking and action in ["ready","think","start","retry","web"]:
         return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
     if seeking and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):

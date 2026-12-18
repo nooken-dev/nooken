@@ -4,12 +4,12 @@ use godot::prelude::*;
 use rustix::event::{PollFd, PollFlags, poll};
 use std::{
     fs,
-    io::{self, Read},
+    io::{self, Read, Write},
     net::Shutdown,
     os::{
         fd::AsFd,
         unix::{
-            fs::DirBuilderExt,
+            fs::{DirBuilderExt, OpenOptionsExt},
             net::{UnixListener, UnixStream},
         },
     },
@@ -107,6 +107,51 @@ pub(super) struct Preview {
 }
 
 impl Preview {
+    // These are local T3 route components, never deep links or user text.
+    fn valid_thread(id: &str) -> bool {
+        (1..=128).contains(&id.len())
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    }
+
+    // Selection feedback is independent of the browser guest stream. A
+    // request alone is never evidence of the conversation being displayed.
+    pub(super) fn selected(&self) -> Option<String> {
+        let f = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(
+                (rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32,
+            )
+            .open(self.dir.0.join("selected"))
+            .ok()?;
+        let meta = f.metadata().ok()?;
+        if !meta.is_file() || meta.modified().ok()?.elapsed().ok()? > Duration::from_secs(2) {
+            return None;
+        }
+        let mut id = String::new();
+        f.take(129).read_to_string(&mut id).ok()?;
+        Self::valid_thread(&id).then_some(id)
+    }
+
+    pub(super) fn select(&self, thread: &str) -> bool {
+        if !Self::valid_thread(thread) {
+            return false;
+        }
+        let tmp = self.dir.0.join("select.tmp");
+        let Ok(mut file) = fs::File::create_new(&tmp) else {
+            return false;
+        };
+        let sent = file
+            .write_all(thread.as_bytes())
+            .and_then(|_| fs::rename(&tmp, self.dir.0.join("select")))
+            .is_ok();
+        if !sent {
+            let _ = fs::remove_file(tmp);
+        }
+        sent
+    }
+
     pub(super) fn prepare(home: &Path) -> io::Result<Self> {
         let base = home.join(".cache/puffin");
         fs::create_dir_all(&base)?;
@@ -180,16 +225,21 @@ impl super::Desktop {
     pub(crate) fn agent_preview(&self, token: &str, previous: i64) -> VarArray {
         if let Some(client) = self.clients.get(token)
             && let Some(frame) = client.preview.as_ref().and_then(Preview::current)
-            && client
-                .t3
-                .as_ref()
-                .is_some_and(|events| events.active_thread(&frame.thread))
+            && let Some(events) = &client.t3
+            && events.active_thread(&frame.thread)
+            && let Some(owner) = events.worker_for_thread(&frame.thread)
         {
             if frame.sequence == previous {
                 return varray![frame.sequence];
             }
             let pixels = PackedByteArray::from(frame.rgba.as_slice());
-            return varray![frame.sequence, frame.width, frame.height, &pixels];
+            return varray![
+                frame.sequence,
+                frame.width,
+                frame.height,
+                &pixels,
+                &GString::from(&owner)
+            ];
         }
         VarArray::default()
     }
@@ -198,7 +248,38 @@ impl super::Desktop {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
+
+    #[test]
+    fn navigation_is_not_acknowledgement() {
+        let home = tempfile::tempdir().unwrap();
+        let preview = Preview::prepare(home.path()).unwrap();
+        let file = preview.dir.0.join("selected");
+        assert!(!preview.select("../thread"));
+        assert!(preview.select("qa-a"));
+        assert_eq!(preview.selected(), None);
+        fs::write(&file, "qa-a").unwrap();
+        assert!(preview.select("qa-b"));
+        assert_eq!(
+            fs::read_to_string(preview.dir.0.join("select")).unwrap(),
+            "qa-b"
+        );
+        assert_eq!(preview.selected().as_deref(), Some("qa-a"));
+        assert!(preview.select("qa-a"));
+        assert_eq!(
+            fs::read_to_string(preview.dir.0.join("select")).unwrap(),
+            "qa-a"
+        );
+        fs::File::open(&file)
+            .unwrap()
+            .set_modified(std::time::SystemTime::UNIX_EPOCH)
+            .unwrap();
+        assert_eq!(preview.selected(), None);
+        fs::write(&file, "x".repeat(129)).unwrap();
+        assert_eq!(preview.selected(), None);
+        fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink(preview.dir.0.join("select"), &file).unwrap();
+        assert_eq!(preview.selected(), None);
+    }
 
     fn packet(width: u32, height: u32, len: u32) -> Vec<u8> {
         let mut bytes = [width, height, len]

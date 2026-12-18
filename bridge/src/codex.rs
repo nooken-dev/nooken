@@ -16,6 +16,8 @@ use std::{
 mod activity;
 #[path = "codex_input.rs"]
 mod input;
+#[path = "codex_subagents.rs"]
+mod subagents;
 pub(crate) use input::Inbox;
 #[path = "codex_context.rs"]
 mod context;
@@ -216,6 +218,7 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
     let mut diff = String::new();
     let mut thread_id = String::new();
     let mut turn_id = String::new();
+    let mut children = subagents::Subagents::default();
     let mut response = String::new();
     let mut model = String::new();
     let mut start = Instant::now();
@@ -357,6 +360,13 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
             continue;
         }
         let p = &msg["params"];
+        // A child can report tools on this connection. Only its visual
+        // activity crosses into the game, never its text or its requests.
+        if !ctx.cancelled()
+            && let Some(event) = children.observe(&thread_id, &turn_id, method, p)
+        {
+            ctx.progress(event);
+        }
         if let Some(t) = p["threadId"].as_str()
             && t != thread_id
         {

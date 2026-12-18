@@ -407,6 +407,7 @@ func answer_turn(key:String,id:int,request_id:String,answers:Dictionary)->String
 func stop_turn(key:String,id:int):
     if not turns.has(key) or turns[key].id!=id or turns[key].stopping:return
     turns[key].stopping=true
+    turns[key].erase("subagents")
     Activity.clear_question(turns[key])
     cancel(turn_id(key))
     work_changed.emit(key)
@@ -445,6 +446,13 @@ func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,p
 func _agent_step(data:Dictionary,project:String,id:int):
     if turn_id(project)!=id:return
     var turn:Dictionary=turns[project]
+    # The snapshot belongs only to the live world. It cannot change the
+    # parent chat, its request for input, or the task saved in history.
+    if data.has("subagents"):
+        if not turn.stopping and data.subagents is Dictionary:
+            turn.subagents=data.subagents
+            work_changed.emit(project)
+        return
     var task:Dictionary=turn.task
     var before:int=turn.get("serial",0)
     var ticket:String=turn.get("question",{}).get("request","")

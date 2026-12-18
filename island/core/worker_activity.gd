@@ -2,6 +2,7 @@ extends RefCounted
 ## Display metadata lives only on an active turn. No shell command, request ID,
 ## option, answer or filename is added to the saved task history by this class.
 const LABELS := {
+    "ready":["Ready","agent"],
     "start":["Getting ready","agent"], "think":["Thinking","agent"],
     "plan":["Planning","list"], "search":["Finding files","find"],
     "read":["Reading a file","file"], "carry":["Gathering files","folder"],

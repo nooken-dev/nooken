@@ -66,14 +66,16 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 
 | Source | When a worker appears | Where talking takes you |
 | --- | --- | --- |
-| Pip on Linux and Windows | Codex app-server reports turn progress, tools, file activity and supported questions | The exact project and Pip chat, or its pending question |
-| Managed Linux OpenCode 2.5.1 | A temporary plugin reports tools, replies, forms and permission prompts | The same OpenCode terminal |
-| Managed Linux Codex CLI 0.177.4 | A fixed status field reports working, thinking and background commands. This channel cannot distinguish a question or a file read. | The same Codex terminal |
-| Linux T3 Code launched from the island | The rabbit follows live runs, tool categories and pending questions or approvals in the local T3 profile. | The same T3 window. Select the thread there if you switched conversations. |
+| Pip on Linux and Windows | Each active corner gets an otter. Delegated jobs get their own helpers. | The owning Pip chat, including work reported inside it |
+| Managed Linux OpenCode 2.5.1 | Each open tab with a session ID and each working subagent gets a red panda. | The exact tab or child conversation, even after reordering tabs |
+| Managed Linux Codex CLI 0.177.4 | Each observed thread or child task gets a fox. Local status and writer locks identify the threads owned by this terminal. | The owning terminal. Use the CLI's thread switcher if another conversation is active. |
+| Linux T3 Code launched from the island | Each live local thread and subagent gets a rabbit. | The managed desktop opens the matching conversation. An inline helper shares its parent's chat. |
 
 Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
 
-Each managed T3 Code or OpenCode window has one worker. If several tasks share that window, pending input takes priority. Opening an idle app or viewing completed conversations leaves the island quiet.
+Workers keep their identity when you move a tab or minimize the app. The label shows the current OpenCode tab position or a local conversation number. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
+
+Opening a window alone does not acknowledge every reply. A completed worker waits for you to view its conversation. You can also archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
 
 The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
 
@@ -81,7 +83,7 @@ Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` 
 
 ### Privacy and limits
 
-The label shows the source, corner and a short action. Pip’s activity panel can show file basenames. No commands, paths, question text or answers are copied onto the label. Recent activity and live question forms last for the turn. Normal chat history and replies still follow the project’s save rules. Avoid entering secrets. Secret fields and unsupported requests are declined. The question form grants no permission to run commands or change the selected sandbox. The agent may read project files even in read-only mode.
+The label shows the source and a short action. Pip’s activity panel can show file basenames. No commands, paths, question text or answers are copied onto the label. Recent activity and live question forms last for the turn. Normal chat history and replies still follow the project’s save rules. Avoid entering secrets. Secret fields and unsupported requests are declined. The question form grants no permission to run commands or change the selected sandbox. The agent may read project files even in read-only mode.
 
 Tool reports can arrive faster than an animation. The worker shows a short sequence of recent actions. A question, cancellation or completion takes priority. Shutting down ends running work.
 
@@ -98,6 +100,7 @@ bash linux/run.sh --high-refresh --test-crew
 # Test native tool events, reopening a minimized terminal and answering a form
 bash linux/run.sh --prepare
 /usr/bin/python3 -I -B linux/qa/opencode_loopback.py --island
+/usr/bin/python3 -I -B linux/qa/opencode_loopback.py --island-tabs
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -B linux/mcp/test_server.py
 ```
 

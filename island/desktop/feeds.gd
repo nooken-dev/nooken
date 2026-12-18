@@ -64,17 +64,24 @@ func windows()->Array:
     last_problem=result.get("error","")
     return result.get("windows",[])
 
-# T3 draws a separate guest webview inside its own window. A preview packet
-# contains only that guest's pixels. Never substitute the chat or desktop.
-func agent_preview(token: String) -> Texture2D:
+func select_agent(token: String, session: String) -> bool:
+    if not nested or not running or not token or not session: return false
+    return _call("agent_select",-1,JSON.stringify([token,session])).get("requested",false)
+
+# One upload per hosted guest, even when the window has many workers. Never
+# hand a sibling the old image or update its texture with a different page.
+func agent_preview(token: String, session := "") -> Texture2D:
     if not nested or not running or not native.has_method("desktop_agent_preview"): return null
     var now := Time.get_ticks_msec()
     var item: Dictionary = _previews.get(token,{})
-    if now<item.get("next",0): return item.get("image")
+    if now<item.get("next",0): return item.get("image") if item.get("owner","")==session else null
     var frame: Array = native.desktop_agent_preview(token,item.get("serial",0))
     if frame.is_empty():
         item.clear()
-    elif frame.size()==4:
+    elif frame.size() in [4,5]:
+        var owner: String = frame[4] if frame.size()==5 else ""
+        if item.get("owner","")!=owner: item.clear()
+        item.owner = owner
         var image := Image.create_from_data(frame[1],frame[2],false,Image.FORMAT_RGBA8,frame[3])
         var texture: ImageTexture = item.get("image")
         if texture and texture.get_size()==Vector2(image.get_size()):
@@ -84,7 +91,7 @@ func agent_preview(token: String) -> Texture2D:
         item.serial = frame[0]
     item.next = now+90
     _previews[token] = item
-    return item.get("image")
+    return item.get("image") if item.get("owner","")==session else null
 
 func launch(kind:String,computer:="",instance:=0,options:={}) -> Dictionary:
     var request := {"kind":kind,"computer":computer,"instance":instance}

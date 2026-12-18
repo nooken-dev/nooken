@@ -1,9 +1,15 @@
-//! Codex 0.177.4 exposes its run state through a configurable terminal title.
-//! Ask only this invocation to publish a fixed title. Never parse a terminal
-//! stream, inspect a conversation, install hooks or forward arbitrary titles.
+//! Codex 0.177.4 publishes the foreground thread in its terminal title.
+//! A private CLI process owns writer locks for its background work as well.
+//! Never parse terminal output, open a rollout or forward a title or UUID.
+#[path = "codex_threads.rs"]
+mod threads;
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
-use std::{borrow::Cow, ffi::OsStr, path::Path};
+use std::{
+    borrow::Cow,
+    ffi::OsStr,
+    path::{Path, PathBuf},
+};
 
 // Keep in sync with linux/install-agents.sh. Don't change launches for a
 // different CLI, local wrapper, or an ambiguous relative PATH entry.
@@ -57,27 +63,57 @@ fn configure_terminal(
     if args.ends_with(&["--execute", "codex"]) {
         args.insert(0, "--dynamic-title-mode=replace");
     }
-    args.extend(["-c", r#"tui.terminal_title=["app-name","status"]"#]);
-    Some(Events::default())
+    // A shared daemon could own threads belonging to other terminals.
+    args.extend([
+        "--no-daemon",
+        "-c",
+        r#"tui.terminal_title=["app-name","status","thread-id"]"#,
+    ]);
+    Some(Events {
+        home: home.into(),
+        ..Events::default()
+    })
 }
 
 #[derive(Default)]
 pub(super) struct Events {
     activity: Option<&'static str>,
     serial: u64,
+    home: PathBuf,
+    monitor: Option<threads::Monitor>,
+    roster: threads::Roster,
+}
+
+fn status(title: &[u8]) -> Option<(&'static str, &[u8])> {
+    let field = std::str::from_utf8(title.strip_prefix(b"codex | ")?).ok()?;
+    let (state, prefix) = match field.split_once(" | ") {
+        Some((state, id)) => (state, threads::prefix(id)?),
+        None => (field, &[][..]),
+    };
+    // StatuslineStateRunState reports background terminal waits. It
+    // conveys neither a request for user input nor a successful completion.
+    let activity = match state {
+        "Working" | "Thinking" => "think",
+        "Waiting" => "command",
+        "Starting" | "Ready" => "idle",
+        _ => return None,
+    };
+    Some((activity, prefix))
 }
 
 impl Events {
+    pub(super) fn started(&mut self, terminal: u32) {
+        self.monitor = threads::Monitor::start(&self.home, terminal);
+    }
+
     pub(super) fn observe(&mut self, title: &[u8]) {
-        // Codex StatuslineStateRunState only knows about background terminal
-        // waits. It conveys neither a request for user input nor success.
-        let next = match title {
-            b"codex | Working" | b"codex | Thinking" => "think",
-            b"codex | Waiting" => "command",
-            b"codex | Ready" | b"codex | Starting" => "idle",
-            _ if self.activity.is_some() => "idle",
-            _ => return,
+        let (next, prefix) = match status(title) {
+            Some(state) => state,
+            None if self.activity.is_some() => ("idle", &[][..]),
+            None => return,
         };
+        let rows = self.monitor.as_ref().and_then(threads::Monitor::take);
+        self.roster.update(rows, prefix, next);
         if self.activity != Some(next) {
             self.activity = Some(next);
             self.serial += 1;
@@ -85,7 +121,18 @@ impl Events {
     }
 
     pub(super) fn summary(&self) -> Option<Value> {
-        Some(json!({"activity":self.activity?, "serial":self.serial}))
+        let mut feed = json!({"activity":self.activity?, "serial":self.serial});
+        if let Some(workers) = self.roster.summary() {
+            feed["workers"] = workers;
+        }
+        Some(feed)
+    }
+
+    // There is no thread-switch API in the managed TUI. Never type into a
+    // terminal that could be accepting a prompt or permission response.
+    #[cfg(any(feature = "godot", test))]
+    pub(super) fn select_worker(&self, id: &str) -> bool {
+        self.roster.selected(id)
     }
 }
 
@@ -130,8 +177,9 @@ mod tests {
             &[
                 "--",
                 "codex",
+                "--no-daemon",
                 "-c",
-                r#"tui.terminal_title=["app-name","status"]"#
+                r#"tui.terminal_title=["app-name","status","thread-id"]"#
             ]
         );
         assert!(configure_terminal(&mut args, home, bin.as_os_str(), OsStr::new("1")).is_some());
@@ -142,8 +190,9 @@ mod tests {
                 "--disable-server",
                 "--execute",
                 "codex",
+                "--no-daemon",
                 "-c",
-                r#"tui.terminal_title=["app-name","status"]"#,
+                r#"tui.terminal_title=["app-name","status","thread-id"]"#,
             ]
         );
     }
@@ -244,6 +293,8 @@ mod tests {
         let mut typed = None;
         let mut submitted = false;
         let mut detached = false;
+        let mut concurrent = false;
+        let mut finished = false;
         let mut seen = Vec::new();
         let mut serial = 0;
         while start.elapsed() < Duration::from_secs(18) {
@@ -263,7 +314,6 @@ mod tests {
             let feed = &window["agent_activity"];
             if let Some(id) = feed["serial"].as_u64().filter(|id| *id > serial) {
                 serial = id;
-                assert_eq!(feed.as_object().unwrap().len(), 2);
                 let activity = feed["activity"].as_str().unwrap();
                 println!("Wayland Codex {id} {activity}");
                 seen.push(activity.to_owned());
@@ -289,13 +339,80 @@ mod tests {
             if !detached && submitted && feed["activity"] == "think" {
                 desk.command(0, "release", 0, "").unwrap();
                 detached = true;
-            } else if detached && feed["activity"] == "idle" {
-                let restored = desk.command(0, "bind", 4, token).unwrap();
-                assert_eq!(restored["agent_activity"], *feed);
-                break;
+            } else if detached
+                && let Some(workers) = feed["workers"].as_array()
+                && workers.len() == 2
+            {
+                assert_eq!(feed.as_object().unwrap().len(), 3);
+                assert_eq!(workers[0]["id"], "1");
+                assert_eq!(workers[0]["parent"], "");
+                assert_eq!(workers[0]["selected"], true);
+                assert_eq!(workers[1]["id"], "2");
+                assert_eq!(workers[1]["selected"], false);
+                // The writer lock can precede the spawn edge by one poll.
+                concurrent |=
+                    workers[1]["parent"] == "1" && workers.iter().all(|w| w["activity"] == "think");
+                if feed["activity"] == "idle" && workers.iter().all(|w| w["activity"] == "done") {
+                    assert_eq!(workers[1]["parent"], "1");
+                    let restored = desk.command(0, "bind", 4, token).unwrap();
+                    assert_eq!(restored["agent_activity"], *feed);
+                    let codex = desk.client(4).unwrap().codex.as_ref().unwrap();
+                    assert!(codex.select_worker("1"));
+                    assert!(!codex.select_worker("2"));
+                    finished = true;
+                    break;
+                }
+            }
+        }
+        assert_eq!(seen, ["idle", "think", "idle"]);
+        assert!(
+            concurrent && finished,
+            "expected overlapping turns and two independent replies"
+        );
+
+        // Exercise /new in this fixture only. The previous replies stay
+        // attached to their original slots when the foreground changes.
+        desk.command(0, "focus", 4, "").unwrap();
+        for (keys, expected) in [
+            (&[191, 78, 69, 87][..], "idle"),
+            (&[65, 66, 67][..], "done"),
+        ] {
+            for key in keys {
+                for down in [true, false] {
+                    assert!(desk.key(4, *key, 0, down, 0, false));
+                }
+            }
+            let typed = Instant::now();
+            let mut submitted = false;
+            loop {
+                assert!(
+                    start.elapsed() < Duration::from_secs(20),
+                    "expected another conversation"
+                );
+                std::thread::sleep(Duration::from_millis(12));
+                if !submitted && typed.elapsed() > Duration::from_millis(450) {
+                    for down in [true, false] {
+                        assert!(desk.key(4, 13, 0, down, 0, false));
+                    }
+                    submitted = true;
+                }
+                let client = desk.client(4).unwrap();
+                client.poll();
+                let codex = client.codex.as_ref().unwrap();
+                let feed = codex.summary().unwrap();
+                if submitted
+                    && codex.select_worker("3")
+                    && feed["workers"][2]["activity"] == expected
+                {
+                    assert_eq!(feed["workers"][2]["parent"], "");
+                    for i in 0..2 {
+                        assert_eq!(feed["workers"][i]["selected"], false);
+                        assert_eq!(feed["workers"][i]["activity"], "done");
+                    }
+                    break;
+                }
             }
         }
         desk.command(0, "shutdown", -1, "").unwrap();
-        assert_eq!(seen, ["idle", "think", "idle"]);
     }
 }

@@ -23,6 +23,7 @@ var _route_order := 0
 var app_revision := 0
 var _seen := {}
 var _archived := {}
+var _opening := {}
 var _labels: Control
 var _occupied := []
 var _door := Door.new()
@@ -50,12 +51,16 @@ func for_corner(key: String) -> String:
     return work.name if work else ""
 
 func for_app(token: String) -> String:
-    var work = workers.get("app:"+token)
+    var work := _representative(token)
     return work.name if work else ""
+
+func _app_key(token: String, session: String) -> String:
+    return "app:"+token+(":"+session if session else "")
 
 func _allocate(identity: String) -> Runner:
     var worker := Runner.new()
     _next += 1
+    worker.identity = identity
     worker.job = -_next
     workers[identity] = worker
     return worker
@@ -64,6 +69,7 @@ func _on_turn(key: String) -> void:
     var identity := "pip:"+key
     var work: Runner = workers.get(identity)
     var turn: Dictionary = jobs.turns.get(key,{})
+    _pip_helpers(key,turn)
     if _archived.has(identity):
         if not turn or turn.id==_archived[identity]: return
         _archived.erase(identity)
@@ -108,8 +114,46 @@ func _on_turn(key: String) -> void:
     work.confirmation = Activity.confirmation(turn)
     work.push(action,false,file,item)
 
+# Pip's delegated work is displayed inside the parent chat. It has its own
+# visitor and props, but never inherits the parent's answer controls.
+func _pip_helpers(key: String, turn: Dictionary) -> void:
+    var helpers: Dictionary = turn.get("subagents",{})
+    var prefix := "helper:"+key+":"
+    for work: Runner in workers.values():
+        if work.token or not work.session or work.project!=key or work.dismissed: continue
+        if turn and work.job==turn.id:
+            if turn.stopping or not helpers.has(work.session): _dismiss(work)
+        elif not jobs.has_update(key,work.chat) or (turn and turn.task.chat==work.chat):
+            work.reviewed = true
+        elif not work.live in Runner.FINISHED:
+            work.push("done")
+    for identity: String in _archived.keys():
+        if identity.begins_with(prefix) and _archived[identity]!=turn.get("id",0):
+            _archived.erase(identity)
+    if not turn or turn.stopping: return
+    for id: String in helpers:
+        var step: Dictionary = helpers[id]
+        var action: String = step.get("activity","")
+        var identity := prefix+str(turn.id)+":"+id
+        if not Activity.LABELS.has(action) or _archived.has(identity): continue
+        var work: Runner = workers.get(identity)
+        if not work:
+            work = _allocate(identity)
+            work.job = turn.id
+            work.project = key
+            work.chat = turn.task.chat
+            work.session = id
+            work.source = "Pip · Subagent "+id
+            if app.feeds.nested:
+                var s = app.monitors.workspace.sessions
+                work.computer = s.preferred(key)
+                work.owner = s.desk_id(work.computer)
+        work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
+        var source := Sources.resolve(app,step.source) if action=="read" and step.has("source") else {}
+        work.push(action,false,step.get("file",""),source.get("id",""))
+
 func _appoint(work: Runner) -> void:
-    var primary := not work.token and not by_visitor.has("otter")
+    var primary := not work.token and not work.session and not by_visitor.has("otter")
     if primary:
         work.name = "otter"
     else:
@@ -306,7 +350,8 @@ func advance(dt: float, animate := true) -> void:
         if work.dismissed and not work.name:
             _release(identity)
             continue
-        if work.token: work.review(foreground==work.token,dt)
+        if work.token:
+            work.review(foreground==work.token and work.selected and not _opening.has(work.token),dt)
         # Keep observing every job while the desktop covers the island.
         # Do not spend either end of the animation behind an opaque window.
         if not animate: continue
@@ -338,6 +383,7 @@ func advance(dt: float, animate := true) -> void:
     if animate and workers: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
+    if work.session: return work.source
     return work.source+"   ·   "+db.projects.get(work.project,{}).get("name","Personal")
 
 func _face(actor) -> Rect2:
@@ -404,7 +450,7 @@ func _accept(name_: String, job: int, request: String, positive: bool) -> void:
         var client: Dictionary = app.monitors.workspace.find_window(work.token)
         if not client or not Apps.running(client): return
         work.receipt.state = "accepted" if positive else "declined"
-        external(client,"think",true)
+        _report(client,"think",work.session,true)
     else:
         var current := Activity.confirmation(jobs.turns.get(work.project,{}))
         if current.is_empty() or current.request!=request or work.confirmation!=current: return
@@ -441,6 +487,9 @@ func _menu(params: Dictionary) -> void:
     var details := U.stretch(U.col(row,-2))
     U.trim(U.txt(details,work.source,18,U.INK,920))
     U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),14,U.SOFT))
+    if work.parent_session:
+        var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
+        U.trim(U.txt(details,"Helping "+(parent.source if parent else "#"+work.parent_session),14,U.PINE))
     U.round_btn(row,"close","Close",app.back,32)
     var choices := [
         ["Open","Open conversation","launch","Return to this agent’s window."],
@@ -472,8 +521,7 @@ func _choose(params: Dictionary, action: String) -> void:
         "Resume": _aside(work,false)
         "Snooze": _aside(work,true,Time.get_ticks_msec()+600000)
         "Archive":
-            var identity := "app:"+work.token if work.token else "pip:"+work.project
-            if work.live not in ["done","failed"]: _archived[identity] = work.job
+            if not work.token or work.live not in ["done","failed"]: _archived[work.identity] = work.job
             _dismiss(work)
 
 func open(name_: String) -> bool:
@@ -488,6 +536,11 @@ func open(name_: String) -> bool:
             _dismiss(worker)
             return true
         if space.attach(worker.token,-1,true):
+            if worker.session:
+                var target := worker.parent_session if worker.inline_child else worker.session
+                _opening[worker.token] = target
+                if not app.feeds.select_agent(worker.token,worker.session) and not worker.selected:
+                    app.toast("Select this conversation in "+Apps.name_of(info)+".","agent")
             if worker.aside: _aside(worker,false)
             if worker.live=="question": worker.quiet_until = Time.get_ticks_msec()+60000
     elif db.projects.get(worker.project,{}).get("chats",{}).has(worker.chat):
@@ -524,31 +577,54 @@ func _browser_page(work: Runner) -> Texture2D:
         return app.feeds.texture(slot)
     # An embedded preview has no monitor. The agent's window itself contains
     # private messages and must never be used as the source.
-    if work.agent_kind=="t3": return app.feeds.agent_preview(work.token)
+    if work.agent_kind=="t3": return app.feeds.agent_preview(work.token,work.session)
     return null
 
-# A receipt belongs to a single live window. The caller can ask or poll.
-# Only a click on the island can supply the answer. It grants no permissions.
+# Window-scoped MCP reports carry no session ID. Never guess which of two
+# parallel jobs sent one, even if the player is looking at one of them.
+func _report_target(token: String) -> Variant:
+    var candidates := []
+    var active := []
+    for work: Runner in workers.values():
+        if work.token!=token or work.dismissed: continue
+        candidates.append(work.session)
+        if work.live!="ready" and work.live not in Runner.FINISHED: active.append(work.session)
+    if active.size()==1: return active[0]
+    if candidates.size()>1: return null
+    return candidates[0] if candidates else ""
+
+# A receipt belongs to one visitor. Poll by receipt even when another tab
+# has since started work. Only a click on the island can supply an answer.
 func confirm(info: Dictionary, prompt: String, request: String) -> Dictionary:
-    var work: Runner = workers.get("app:"+info.token)
     if request:
-        if not work or work.receipt.get("request")!=request or Time.get_ticks_msec()>=work.reported_until:
-            return {"error":"That request is no longer available."}
-        return work.receipt.duplicate()
+        for candidate: Runner in workers.values():
+            if candidate.token==info.token and not candidate.dismissed and candidate.receipt.get("request")==request \
+                and Time.get_ticks_msec()<candidate.reported_until:
+                return candidate.receipt.duplicate()
+        return {"error":"That request is no longer available."}
+    var session = _report_target(info.token)
+    if session==null: return {"error":"Several conversations are working in this window."}
+    var identity := _app_key(info.token,session)
+    var work: Runner = workers.get(identity)
     if work and work.live=="question":
         return {"error":"A question is already waiting for this window."}
-    if _archived.has("app:"+info.token):
+    if _archived.has(identity):
         return {"error":"This agent is archived on the island."}
     if not external(info,"question",true): return {"error":"Choose a running agent."}
-    work = workers["app:"+info.token]
+    work = workers[identity]
     var id := Crypto.new().generate_random_bytes(16).hex_encode()
     work.confirmation = {"request":id,"label":"Accept","negative":"Decline","prompt":prompt}
     work.receipt = {"request":id,"state":"pending"}
     return work.receipt.duplicate()
 
 func external(info: Dictionary, action: String, reported := false, browser := "", source := "") -> bool:
+    var session = _report_target(info.get("token",""))
+    if session==null: return false
+    return _report(info,action,session,reported,browser,source)
+
+func _report(info: Dictionary, action: String, session: String, reported := false, browser := "", source := "") -> bool:
     if not app.feeds.nested or not info.get("token","") or info.get("kind","") not in Apps.AGENTS or not Apps.running(info): return false
-    var identity: String = "app:"+info.token
+    var identity := _app_key(info.token,session)
     var work: Runner = workers.get(identity)
     var token := browser_for(info.computer,browser) if browser else ""
     if browser and (action!="web" or not token): return false
@@ -564,8 +640,8 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
         return true
     if action=="idle":
         if not work: return true
-        if work.live in Runner.FINISHED: return true
-        if reported or info.kind!="codex":
+        if not session and work.live in Runner.FINISHED: return true
+        if session or reported or info.kind!="codex":
             _dismiss(work)
             return true
         # Codex CLI exposes only working/ready. A return to ready after
@@ -575,10 +651,11 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
     if not work:
         work = _allocate(identity)
         var profile: Dictionary = Apps.AGENTS[info.kind]
+        work.session = session
         work.agent_kind = info.kind
         work.model = profile.model
         work.tint = profile.tint
-        work.outfit = posmod(int(info.get("instance",0)),4)
+        work.outfit = posmod(int(info.get("instance",0))+maxi(0,int(session)-1),4)
     # Reports have no permanent connection. A crashed or disconnected
     # reporter must not leave a worker waiting forever. Native jobs use
     # their own lifetime and do not expire during long tasks.
@@ -590,21 +667,105 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
     work.computer = info.computer
     if token or action!="web" or reported: work.browser_token = token
     if action!="question": work.confirmation = {}
-    work.source = Apps.name_of(info)
+    if not session:
+        work.source = Apps.name_of(info)
+        work.selected = true
     var s = app.monitors.workspace.sessions
     work.project = s.corner(info.computer)
     work.owner = s.desk_id(info.computer)
     work.push(action,false,"",item.get("id",""))
-    _seen[info.token] = _seen.get(info.token,-1)
+    if not _seen.has(info.token): _seen[info.token] = {}
     return true
 
+# The dock has one button per window. Give outstanding questions priority
+# here only. The world never folds sibling jobs into this summary.
+func _representative(token: String) -> Runner:
+    var best: Runner
+    var rank := -1
+    for work: Runner in workers.values():
+        if work.token!=token or work.dismissed: continue
+        var score := 2
+        if work.live=="question" and not work.aside: score = 5
+        elif work.action=="browse": score = 4
+        elif work.live=="ready" or work.aside: score = 0
+        elif work.live in Runner.FINISHED: score = 1
+        elif work.selected: score = 3
+        if score>rank:
+            best = work
+            rank = score
+    return best
+
 func reported_activity(token: String) -> String:
-    var work: Runner = workers.get("app:"+token)
-    return work.status() if work and not work.dismissed else ""
+    var work := _representative(token)
+    return work.status() if work else ""
 
 func needs_attention(token: String) -> bool:
-    var work: Runner = workers.get("app:"+token)
-    return work!=null and not work.dismissed and not work.aside and work.live=="question"
+    var work := _representative(token)
+    return work!=null and not work.aside and work.live=="question"
+
+func _marker(client: Dictionary, seen: Dictionary, session: String, marker: Dictionary) -> void:
+    var serial := int(marker.get("serial",0))
+    var previous: int = seen.get(session,0)
+    if serial<=previous: return
+    seen[session] = serial
+    var current: String = marker.get("activity","idle")
+    # Keep a fast tool visible without replaying a finished turn or a
+    # question that was already answered between two compositor polls.
+    var recent: Array = marker.get("recent",[])
+    if current not in ["ready","question","idle","failed","done"] and serial>previous+1:
+        var first := maxi(0,recent.size()-(serial-previous))
+        for i in range(recent.size()-2,first-1,-1):
+            if recent[i] in ["done","idle","failed","question"]: break
+            if recent[i] in ["search","edit","command","read","web","tool"]:
+                _report(client,recent[i],session)
+                break
+    _report(client,current,session)
+
+func _forget(token: String, session: String) -> void:
+    var identity := _app_key(token,session)
+    _archived.erase(identity)
+    var work: Runner = workers.get(identity)
+    if work and not work.dismissed: _dismiss(work)
+
+func _sessions(client: Dictionary, records: Array) -> void:
+    var token: String = client.token
+    var seen: Dictionary = _seen[token]
+    var present := {}
+    var selected := ""
+    for record: Dictionary in records:
+        var session: String = record.id
+        present[session] = true
+        if record.get("selected",false): selected = session
+    if _opening.has(token) and (_opening[token]==selected or not present.has(_opening[token]) or _foreground()!=token):
+        _opening.erase(token)
+    # A first native snapshot may follow an early explicit report from
+    # the same app. Adopt that visitor when ownership is unambiguous.
+    var legacy := _app_key(token,"")
+    if workers.has(legacy) and not workers[legacy].dismissed and records:
+        var first := _app_key(token,records[0].id)
+        if records.size()==1 and not workers.has(first):
+            var early: Runner = workers[legacy]
+            workers.erase(legacy)
+            workers[first] = early
+            early.identity = first
+            early.session = records[0].id
+        else:
+            _dismiss(workers[legacy])
+    for session: String in seen.keys():
+        if not present.has(session):
+            _forget(token,session)
+            seen.erase(session)
+    for record: Dictionary in records:
+        var session: String = record.id
+        _marker(client,seen,session,record)
+        var work: Runner = workers.get(_app_key(token,session))
+        if not work: continue
+        work.parent_session = record.get("parent","")
+        work.inline_child = record.get("inline",false)
+        work.selected = selected==session or (work.inline_child and selected!="" and selected==work.parent_session)
+        var tab := int(record.get("tab",0))
+        var label := "Subagent "+session if work.parent_session else ("Tab "+str(tab) if tab>0 else "#"+session)
+        work.source = Apps.name_of(client)+" · "+label
 
 func _native_events(monitors: Array, detached: Array) -> void:
     # A browser can exit independently of a long-lived agent. Fold away
@@ -620,25 +781,18 @@ func _native_events(monitors: Array, detached: Array) -> void:
         var token: String = client.token
         live[token] = true
         var marker = client.get("agent_activity")
-        if not marker is Dictionary: continue
-        var serial := int(marker.get("serial",0))
-        var previous: int = maxi(0,_seen.get(token,0))
-        if serial>previous:
-            _seen[token] = serial
-            var current: String = marker.get("activity","idle")
-            # Keep fast tools visible, but never chase for a question that
-            # was answered before delivery, or replay an already ended job.
-            var recent: Array = marker.get("recent",[])
-            if current not in ["question","idle","failed","done"] and serial>previous+1:
-                var first := maxi(0,recent.size()-(serial-previous))
-                for i in range(recent.size()-2,first-1,-1):
-                    if recent[i] in ["done","idle","failed","question"]: break
-                    if recent[i] in ["search","edit","command","read","web","tool"]:
-                        external(client,recent[i])
-                        break
-            external(client,current)
+        if not marker is Dictionary:
+            # A busy observer can miss a snapshot. Don't forget the job
+            # or keep counting review time on a stale selection.
+            for work: Runner in workers.values():
+                if work.token==token and work.session: work.selected = false
+            continue
+        if not _seen.has(token): _seen[token] = {}
+        if marker.has("workers"): _sessions(client,marker.workers)
+        else: _marker(client,_seen[token],"",marker)
     for token: String in _seen.keys():
         if live.has(token): continue
+        for session: String in _seen[token]: _forget(token,session)
+        _forget(token,"")
+        _opening.erase(token)
         _seen.erase(token)
-        _archived.erase("app:"+token)
-        if workers.has("app:"+token): _dismiss(workers["app:"+token])

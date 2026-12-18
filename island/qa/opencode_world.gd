@@ -27,6 +27,11 @@ func exercise() -> void:
     var token: String = feeds.info(slot).token
     await create_timer(3.).timeout
     check(not crew.for_app(token),"An idle terminal does not create an assignment")
+    if OS.get_environment("PUFFIN_OPENCODE_TABS")=="1":
+        await _tabs(slot,token,folder)
+        feeds.close_app(slot)
+        await done()
+        return
     for letter in [KEY_A,KEY_B,KEY_C,KEY_ENTER]: await keyboard(letter)
     var seen := []
     var name_ := ""
@@ -73,3 +78,83 @@ func exercise() -> void:
     feeds.close_app(slot)
     await create_timer(.35).timeout
     await done()
+
+func _tabs(slot: int, token: String, folder: String) -> void:
+    var desk = game.monitors
+    var crew = game.modules.crew
+    desk.workspace.minimize(slot)
+    if desk.is_focused(): desk.leave()
+    # Let the fixture start both turns only after the terminal is hidden.
+    FileAccess.open(folder.path_join("start"),FileAccess.WRITE).close()
+    var first
+    var second
+    var child
+    var concurrent := false
+    var until := Time.get_ticks_msec()+14500
+    while Time.get_ticks_msec()<until:
+        await process_frame
+        var running := 0
+        for work in crew.workers.values():
+            if work.token!=token or not work.name: continue
+            if not work.parent_session and work.live in ["think","tool","reply"]: running += 1
+            if work.passage: continue
+            if work.parent_session and work.live=="done": child = work
+            elif not work.parent_session and work.live=="question": first = work
+            elif not work.parent_session and work.live=="done": second = work
+        if running==2: concurrent = true
+        if first and second and child and first.seeking: break
+    check(first!=null and second!=null and child!=null and crew.workers.size()==3,
+        "Two tabs and a real subagent each have a worker in one OpenCode window")
+    if not first or not second or not child: return
+    var route := folder.path_join("route")
+    check(desk.workspace.hidden(slot) and first.seeking and crew.needs_attention(token),
+        "The hidden terminal still asks for input after the other conversations finish")
+    check(concurrent and FileAccess.file_exists(folder.path_join("parallel")) and _showing(route,"second"),
+        "Both workers ran while OpenCode showed two busy tabs with the same title")
+    var names := {}
+    var sessions := {}
+    for work in [first,second,child]:
+        names[work.name] = true
+        sessions[work.session] = true
+        var actor = game.stage.visitors[work.name].actor
+        check(actor.visible and actor.kind=="red_panda" and work.project=="paper" and not work.reviewed \
+            and work.session.is_valid_int() and work.session.to_int()>0,
+            "An independent red panda waits on the island for "+work.source)
+    check(names.size()==3 and sessions.size()==3 and child.parent_session==first.session,
+        "The subagent belongs to the tab asking for input")
+    check(first.source!=second.source and second.selected and not first.selected and not child.selected,
+        "The identically titled tabs have distinct labels and only the second is selected")
+    if not await _visit(slot,first,route,"first"): return
+    await keyboard(KEY_ENTER)
+    until = Time.get_ticks_msec()+6500
+    while Time.get_ticks_msec()<until and not first.reviewed: await process_frame
+    check(first.live=="done" and first.reviewed and not second.reviewed and not child.reviewed,
+        "Answering the first tab leaves its child and the other tab unread")
+    desk.leave()
+    if not await _visit(slot,child,route,"child"): return
+    check(child.reviewed and not second.reviewed and not first.selected,
+        "Visiting a child reviews only the child even with the parent tab active")
+    desk.leave()
+    if not await _visit(slot,second,route,"second"): return
+    check(second.reviewed,"The other tab is acknowledged only on its own visit")
+    desk.leave()
+    until = Time.get_ticks_msec()+3500
+    while Time.get_ticks_msec()<until and crew.for_app(token): await process_frame
+    check(not crew.for_app(token) and game.feeds.info(slot).get("token")==token,
+        "All three reviewed workers retire without closing their terminal")
+
+func _showing(route: String, label: String) -> bool:
+    return FileAccess.file_exists(route) and FileAccess.get_file_as_string(route)==label
+
+func _visit(slot: int, work, route: String, label: String) -> bool:
+    var visitor: String = work.name
+    game.use("@"+visitor)
+    var until := Time.get_ticks_msec()+3500
+    while Time.get_ticks_msec()<until:
+        await process_frame
+        if work.selected and _showing(route,label): break
+    await create_timer(.7).timeout
+    var correct: bool = game.feeds.active==slot and game.feeds.info(slot).get("token")==work.token \
+        and game.modules.crew.by_visitor.get(visitor)==work and work.selected and _showing(route,label)
+    check(correct,"The visitor opens the requested OpenCode conversation ("+label+")")
+    return correct
