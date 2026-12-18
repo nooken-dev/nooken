@@ -45,17 +45,17 @@ var _hip := Vector3.ZERO
 
 func setup(parts: Dictionary, species: String) -> void:
 	_bird = species == "puffin"
-	# Keep the courier's curls and the heels of the high-tops clear of the chair.
+	# Keep the courier's hair and heels clear of the chair.
 	_seat_depth = .065 if species == "player" else .009
-	# The rolled denim cuffs sit 24 mm farther below the hip in a seated pose.
-	_seat_height = .482 if species == "player" else .458
+	# Fit the underside of the shorts to the cushion at full hip flexion.
+	_seat_height = .462 if species == "player" else .458
 	for suffix in ["L", "R"]:
 		var foot := Foot.new()
 		foot.thigh = parts["Thigh" + suffix]
 		foot.calf = parts["Calf" + suffix]
 		foot.shoe = parts["Foot" + suffix]
 		foot.side = -1. if suffix == "L" else 1.
-		# The two sneakers have independently fitted soles and tread. Sample
+		# The two shoes have independently fitted soles. Sample
 		# each once so the lower edge stays on the ground throughout a roll.
 		var shoe := foot.shoe as MeshInstance3D
 		var outline := PackedVector2Array()
@@ -207,7 +207,7 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var side := Vector2(frame.basis.x.x, frame.basis.x.z)
 		var ahead := Vector2(frame.basis.z.x, frame.basis.z.z)
 		var across: float = floor_height.call(world + side * .083)
-		# Sample the actual length of the sole. The high-top's toe extends
+		# Sample the actual length of the sole. The toe extends
 		# well beyond the ankle on the curved ground near the water.
 		var front := maxf(.123, foot.toe)
 		var back := maxf(.084, -foot.heel)

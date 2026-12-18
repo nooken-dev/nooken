@@ -1,4 +1,4 @@
-"""Fit the layered Blender courier to the island joints. Executed inside Blender 5.2."""
+"""Fit the Blender courier to the island joints. Executed inside Blender 5.2."""
 from collections import defaultdict
 from math import pi
 from pathlib import Path
@@ -18,9 +18,7 @@ GRIPS = ("GripL", "GripR")
 DYES = {"Lagoon": 1, "Petrol": 1, "Deep sea": 1, "Vermilion": 2, "Garnet": 2,
         "Dandelion": 3, "Chocolate": 4, "Apricot": 5, "Clementine": 6,
         "Indigo": 7, "Oxford": 7, "Navy": 7}
-FINISH = {"Face": 1, "Iris L": 2, "Iris R": 3, "Sunflower": 4, "Honey": 4,
-          "Pewter": 4, "Vermilion": 5, "Lagoon": 5, "Indigo": 5, "Oxford": 5,
-          "Licorice": 5, "Chocolate": 6}
+FINISH = {"Face": 1, "Iris L": 2, "Iris R": 3}
 MAPS = {"Face": "courier_face.png", "Iris L": "courier_left.jpg", "Iris R": "courier_right.jpg"}
 
 
@@ -37,7 +35,7 @@ def finish(material, output):
             image = base.links[0].from_node.image
             (output / MAPS[detail]).write_bytes(image.packed_file.data)
             color = (1., 1., 1., 1.)
-        if detail in ("Face", "matched lip loops", "hand complexion"):
+        if detail in ("Face", "matched lip loops"):
             pigment = 5
     if base.is_linked and base.links[0].from_node.type == "VERTEX_COLOR":
         color = None
@@ -103,7 +101,7 @@ def frame(head, move, scale, origin):
 def bindings(studio, joints):
     bones = studio.data.bones
     body = frame(bones["Hips"].head_local, Matrix.Identity(3), .257, joints["Body"])
-    # Lift the chin off the folded scarf and align the eyes with the headset.
+    # Align the eyes with the headset.
     head = frame(bones["Head"].head_local, Matrix.Identity(3), .246, joints["Head"] + Vector((0., -.026, -.013)))
     maps = {b.name: ("Body", body) for b in bones}
     for name in ("Head", "Cap", "Plume", "Fringe", "Nape", "Temple.L", "Temple.R"):
@@ -120,12 +118,10 @@ def bindings(studio, joints):
         foot = bones["Foot." + side]
         maps[foot.name] = ("Foot" + SIDE[side], frame(foot.head_local, Matrix.Identity(3), .226, joints["Foot" + SIDE[side]]))
         hand = bones["Hand." + side]
-        angle = -.5 * pi if side == 'L' else .5 * pi
-        down = (hand.tail_local - hand.head_local).rotation_difference(Vector((0, 0, -1))).to_matrix()
-        orientation = Matrix.Rotation(angle, 3, 'Z') @ down
+        # A rounded palm needs no thumb-side twist at the wrist.
+        orientation = (hand.tail_local - hand.head_local).rotation_difference(Vector((0, 0, -1))).to_matrix()
         bind = frame(hand.head_local, orientation, .212, joints["Hand" + SIDE[side]])
-        for b in [hand, *hand.children_recursive]:
-            maps[b.name] = ("Hand" + SIDE[side], bind)
+        maps[hand.name] = ("Hand" + SIDE[side], bind)
     return maps
 
 
@@ -173,21 +169,7 @@ def movement(studio, actions, maps, output):
             keys = ", ".join(f'{v:.7g}' for v in values)
             lines.extend([track + f'type = "{kind}"', track + f'path = NodePath("{path}")',
                           track + 'interp = 1', track + f'keys = PackedFloat32Array({keys})'])
-        (output / f"courier_{name.lower()}.tres").write_text("\n".join(lines)+"\n", encoding="utf-8")
-
-
-def closed_hands(studio, action):
-    """Sample the run's four-digit grip in wrist space, independent of arm swing."""
-    studio.animation_data.action = action
-    bpy.context.scene.frame_set(1)
-    deltas = {}
-    for side in "LR":
-        hand = studio.pose.bones["Hand." + side]
-        inv = hand.bone.matrix_local @ hand.matrix.inverted()
-        for digit in hand.children_recursive:
-            deltas[digit.name] = inv @ digit.matrix @ digit.bone.matrix_local.inverted()
-    assert len(deltas) == 16
-    return deltas
+        (output / f"courier_{name.lower()}.tres").write_text("\n".join(lines)+"\n", encoding="utf-8", newline="\n")
 
 
 def contact(node, points):
@@ -205,9 +187,9 @@ def contact(node, points):
 
 
 def evaluated(source, section):
-    # The studio file includes invisible subdivision levels and sewing details
-    # smaller than a pixel in the game. Reduce these before joining the batches.
-    if section == 8:
+    # Keep the authored loops at the cuffs, socks, folded envelope and palms.
+    # The head and cap are the only high-resolution sculpts.
+    if section not in (1, 3) or (section == 3 and not source.modifiers):
         return source.data
     if section == 1:
         # Blender's collapse modifier interpolates custom point attributes.
@@ -224,12 +206,8 @@ def evaluated(source, section):
     for mod in source.modifiers:
         if mod.type == 'SUBSURF' or section == 1:
             mod.show_viewport = False
-    if source.name.startswith("Socks"):
-        # The horizontal material boundaries form two narrow, continuous
-        # stripes. Collapsing across them makes the stripes zigzag.
-        return source.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     decimate = source.modifiers.new("Game silhouette", 'DECIMATE')
-    decimate.ratio = {1: .40, 2: .118, 3: .225, 4: .37, 5: .21, 6: .28, 7: .43}[section]
+    decimate.ratio = .40 if section == 1 else .225
     decimate.use_collapse_triangulate = True
     if section == 1:
         # Keep the actual lip loops and eyelid margins. Triangles straddling
@@ -243,6 +221,18 @@ def evaluated(source, section):
     return source.evaluated_get(deps).data
 
 
+def check_cage(obj):
+    """The unmodified garment, hair and limb cages go straight into the game."""
+    cage = bmesh.new()
+    try:
+        cage.from_mesh(obj.data)
+        assert all(e.is_manifold and e.is_contiguous for e in cage.edges), obj.name
+        assert all(v.is_manifold for v in cage.verts), obj.name
+        assert all(f.calc_area() > 1e-10 for f in cage.faces), obj.name
+    finally:
+        cage.free()
+
+
 def fit(output, runtime, wardrobe):
     source = Path(__file__).resolve().parents[2] / "art/people/Courier.blend"
     with bpy.data.libraries.load(str(source)) as (library, imported):
@@ -254,8 +244,6 @@ def fit(output, runtime, wardrobe):
     joints = {b.name: b.head_local.copy() for b in runtime.data.bones}
     maps = bindings(studio, joints)
     movement(studio, imported.actions, maps, output)
-    run = next(a for a in imported.actions if a.name.startswith("03 "))
-    curls = closed_hands(studio, run)
     studio.animation_data.action = next(a for a in imported.actions if a.name.startswith("01 "))
     studio.data.pose_position = "REST"
     bpy.context.scene.frame_set(1)
@@ -275,11 +263,14 @@ def fit(output, runtime, wardrobe):
         if section == 0:
             continue
         for obj in group.all_objects:
-            if obj.type != 'MESH' or obj.name.startswith('Foundation'):
+            if obj.type != 'MESH':
                 continue
+            if section in (2, 4, 5, 6, 7):
+                check_cage(obj)
             world = obj.matrix_world.copy()
             mesh = evaluated(obj, section)
             source_keys = mesh.shape_keys.key_blocks if section == 8 else []
+            grip = mesh.shape_keys.key_blocks["Grip"] if section == 5 else None
             deltas = {key: mesh.attributes["Delta" + key] for key in FACE} if section == 1 else {}
             colors = mesh.color_attributes.get('Original complexion')
             uv = mesh.uv_layers.active
@@ -290,13 +281,6 @@ def fit(output, runtime, wardrobe):
                 cranial = {i for f in mesh.polygons if f.center.z > 3.49 for i in f.vertices}
             local = {}
             for face in mesh.polygons:
-                if section == 1:
-                    z = face.center.z
-                    if z < .94 or 1.565 < z < 2.06 or (2.8 < z < 3.16 and abs(face.center.x) > .31):
-                        # Remove hidden feet, upper thighs and shoulders. Keep
-                        # the wrists and hands alongside the waist intact.
-                        if face.material_index != 8:
-                            continue
                 mat = mesh.materials[face.material_index]
                 if mat not in finishes:
                     finishes[mat] = finish(mat, output)
@@ -342,24 +326,25 @@ def fit(output, runtime, wardrobe):
                                           if g.group in names and g.weight > .0001}
                             if obj.parent_bone:
                                 influences = {obj.parent_bone: 1.}
-                            if section == 1 and p.z > 3.17:
-                                # Blend from the scarf to the jaw. During GoThere
+                            if section == 1:
+                                # Blend from the collar to the jaw. During GoThere
                                 # the torso stretches sideways under a level face.
                                 t = 1. if vi in cranial else min(1., max(0., (p.z - 3.23) / .23))
                                 t = t * t * (3. - 2. * t)
                                 influences = {"Chest": 1. - t, "Head": t}
-                            if not influences:
-                                influences = {"Chest": 1.}
+                            assert influences, (obj.name, vi)
                             total = sum(influences.values())
                             point = Vector()
+                            if grip:
+                                squeeze = world.to_3x3() @ (grip.data[vi].co - v.co)
                             for bone, raw in influences.items():
                                 target, bind = maps[bone]
                                 w = raw / total
                                 point += (bind @ p) * w
                                 weights[target] += w
-                                if bone in curls:
+                                if grip and squeeze.length_squared > 1.e-14:
                                     name = "Grip" + SIDE[bone[-1]]
-                                    offsets[name] = offsets.get(name, Vector()) + bind.to_3x3() @ (curls[bone] @ p - p) * w
+                                    offsets[name] = offsets.get(name, Vector()) + bind.to_3x3() @ squeeze * w
                             lead = max(weights, key=weights.get)
                             if lead not in ("Head", "FootL", "FootR"):
                                 contacts[lead].append(point - joints[lead])
@@ -382,12 +367,13 @@ def fit(output, runtime, wardrobe):
     assert set(contacts) == {"Body", "ArmL", "ArmR", "ForearmL", "ForearmR",
                              "ThighL", "ThighR", "CalfL", "CalfR", "HandL", "HandR"}
     # The existing phone, daisy and optional hats are accessories. All other
-    # geometry in the game, including the cap, comes from the layered source.
+    # geometry in the game, including the cap, comes from the studio source.
     # Seat these on the smaller crown, leaving room for the moving fringe.
-    controls["HatBow"].location.z -= .112
-    controls["HatBow"].scale.x = .92
-    controls["HatSprout"].location.z -= .055
-    controls["HatStraw"].location.z -= .017
+    controls["HatBow"].location.z -= .138
+    controls["HatBow"].scale.xy = (.79, .84)
+    controls["Daisy"].location.xy = (-.257, -.224)
+    controls["HatSprout"].location.z -= .074
+    controls["HatStraw"].location.z -= .051
     parts = [controls[n] for n in [*rigid, *contacts, "Root", "Phone", "HatBow", "HatStraw", "HatSprout", "Daisy"]]
     skin = bpy.data.objects["Courier"]
     skin.vertex_groups.clear()
@@ -397,7 +383,13 @@ def fit(output, runtime, wardrobe):
         assert abs(sum(g.weight for g in v.groups) - 1.) < 1.e-5, v.index
         assert all(skin.vertex_groups[g.group].name in runtime.data.bones for g in v.groups)
     shapes = skin.data.shape_keys.key_blocks
-    assert all(any((a.co - b.co).length > .01 for a, b in zip(shapes[n].data, shapes[0].data)) for n in GRIPS)
+    for name in GRIPS:
+        moved = [i for i, (a, b) in enumerate(zip(shapes[name].data, shapes[0].data))
+                 if (a.co - b.co).length > .0001]
+        assert moved and any((shapes[name].data[i].co - shapes[0].data[i].co).length > .01
+                             for i in moved), name
+        hand = skin.vertex_groups["Hand" + name[-1]].index
+        assert all(any(g.group == hand for g in skin.data.vertices[i].groups) for i in moved), name
     bpy.context.scene.collection.children.unlink(cast)
     bpy.context.view_layer.update()
     return parts

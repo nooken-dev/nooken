@@ -81,7 +81,7 @@ func courier() -> void:
 	for i in features.size():
 		check(face.find_blend_shape_by_name(features[i]) == i, "facial control " + features[i])
 	check(suit.find_blend_shape_by_name("GripL") == 0 and suit.find_blend_shape_by_name("GripR") == 1,
-		"independent four-finger grips")
+		"independent palm grips")
 	check(suit.is_visible_in_tree() and actor._part.Body.layers == 0 and actor._part.HandL.layers == 0,
 		"draw the continuous skin without the contact hulls")
 	settle("")
@@ -89,7 +89,7 @@ func courier() -> void:
 		actor.position.z += 5.46 * DT
 		actor.pose(5.46, "", DT)
 	check(suit.get_blend_shape_value(0) > .95 and suit.get_blend_shape_value(1) > .95,
-		"close the fingers while running")
+		"compress both palms while running")
 	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.RUN.rotation_track_interpolate(0, skin._run_at)) < .005,
 		"running arms follow the Blender action at the current footfall phase")
 	for key in ["HandL", "HandR", "CalfL", "CalfR", "Head", "FootL", "FootR"]:
@@ -101,6 +101,9 @@ func courier() -> void:
 		"open palm and smile during a greeting")
 	check(actor._part.ArmR.quaternion.angle_to(Actor.Courier.WAVE.rotation_track_interpolate(3, skin._wave_at)) < .005,
 		"greeting uses the mirrored arm track")
+	settle("phone")
+	check(suit.get_blend_shape_value(1) > .4 and suit.get_blend_shape_value(0) < .15,
+		"only the holding palm tightens around the phone")
 	actor.position = Vector3.ZERO
 	settle("")
 

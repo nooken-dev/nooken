@@ -176,7 +176,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_part[node.name] = node
 		if node is MeshInstance3D:
 			node.material_override = _paint
-			# Keep facial features and fingertips intact on reduced-detail views.
+			# Keep facial features and hands intact on reduced-detail views.
 			node.lod_bias = 3.
 	if kind == "player":
 		_courier = Courier.new(_rig, _part)
@@ -683,7 +683,7 @@ func _typing_target(sign_x: float, tap: float) -> Vector3:
 		anchor.z = clampf(_look_point.z, .331, .392)
 	var x := .127 * sign_x + .034 * sin(_age * 3.8 + sign_x * .77) * _focus
 	var z := .012 * sin(_age * 2.6 + sign_x * 1.31)
-	var y := (.032 if kind == "player" else .015) + .015 * tap
+	var y := (.010 if kind == "player" else .015) + .015 * tap
 	return _part[&"Body"].transform.affine_inverse() * (anchor + Vector3(x, y, z))
 
 
@@ -753,8 +753,8 @@ func _arm(i: int, breath: float) -> void:
 		target += _typing_target(s, typing) * _work
 	if _phone > .0001:
 		var press := .009 * sin(_age * 4.39)
-		var fingers := Vector3(.085, -.054, -.019) if right else Vector3(-.089 + .008 * typing, .016 + press, -.053 + press * .72)
-		target += (_device * fingers) * _phone
+		var contact := Vector3(.085, -.054, -.019) if right else Vector3(-.089 + .008 * typing, .016 + press, -.053 + press * .72)
+		target += (_device * contact) * _phone
 	if _remote > .0001:
 		var grip := _nib * (_BARREL * .472) if right else _book * Vector3(-.154, -.023, -.003)
 		target += grip * _remote
@@ -795,14 +795,14 @@ func _arm(i: int, breath: float) -> void:
 		target = target.lerp(_field.palms[i], _field.amount[i])
 		amount = lerpf(amount, 1., _field.amount[i])
 	# On keys, solve to the wrist with a fixed palm orientation. This
-	# keeps the fingertip on the letter row and the watch above the caps.
+	# keeps the palm on the letter row and the watch above the caps.
 	var grip := smoothstep(.7, .95, _work) if _desk.view else .0
 	var desired := Basis.IDENTITY
 	if grip > .0:
 		desired = _part[&"Body"].basis.transposed() * Basis(Vector3.UP, -.168 * s) \
 			* Basis(Vector3.RIGHT, -.83 + .043 * typing)
-		# Follow the pad of the extended finger, measured in the hand mesh.
-		var pad := Vector3(-.0274 * s, -.1178, -.0279) if _courier else Vector3(.014715 * s, -.126728, .014691)
+		# Lowest point on the hand at the typing angle, in wrist space.
+		var pad := Vector3(.0017 * s, -.09015, -.04428) if _courier else Vector3(.014715 * s, -.126728, .014691)
 		target -= desired * pad * grip * amount
 	_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
 	if checking > .001:
