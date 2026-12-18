@@ -34,6 +34,10 @@ int pb_window_flags(void *view);
 void *pb_clipboard_create(void);
 int pb_clipboard_join(void *server, void *clipboard); /* 1 success, 0 failure */
 void pb_clipboard_destroy(void *clipboard);
+/* An explicit island paste may request one offered format in preference
+ * order. Returns its 1-based index or 0 on failure. The fd is borrowed. */
+uint64_t pb_clipboard_generation(void *clipboard);
+int pb_clipboard_read(void *clipboard, const char *const *types, int count, int fd);
 /* Optional Linux X11 compatibility. pb_xdisplay reserves the endpoint but
  * starts Xwayland only on the first connection. Pass both borrowed strings
  * to the child as DISPLAY and XAUTHORITY, or neither when unavailable. */

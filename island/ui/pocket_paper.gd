@@ -1,6 +1,6 @@
 extends RefCounted
-## Windows does not push clipboard updates into the game. Reading happens
-## only at an explicit Paste action while no app is receiving text input.
+## Clipboard bytes are requested only on an explicit paste. The Pockets
+## button still offers a preview. The keyboard shortcut places a copy.
 const U = preload("res://ui/paint.gd")
 const Links = preload("res://board/cards.gd")
 const Actions = preload("res://keypad/actions.gd")
@@ -9,6 +9,7 @@ const LIMIT = 262144
 var app
 var db
 var read_clipboard: Callable = _read
+var _host_generation := 0
 # An untouched clipboard preview never becomes a draft. Edited notes only
 # live in this process and are private to their originating work corner.
 var drafts: Dictionary = {}
@@ -30,11 +31,81 @@ func setup(controller):
 
 
 func _read() -> Variant:
+    if OS.get_name()=="macOS":
+        var paths: Array = app.feeds._call("clipboard_files").get("paths",[])
+        if paths: return PackedStringArray(paths)
     if DisplayServer.clipboard_has_image():
         return DisplayServer.clipboard_get_image()
     if DisplayServer.clipboard_has():
         return DisplayServer.clipboard_get()
     return null
+
+
+func host_focus() -> void:
+    # Switching out lets a new host copy take precedence over an old app
+    # selection. The counter changes on the next in-game copy, not on reads.
+    if db.native.has_method("desktop_clipboard_generation"):
+        _host_generation = db.native.desktop_clipboard_generation()
+
+
+func paste_here(destination: Dictionary) -> void:
+    if db.native.has_method("desktop_clipboard_generation"):
+        var generation: int = db.native.desktop_clipboard_generation()
+        if generation and generation != _host_generation:
+            _watch(db.native.desktop_paste(), _received.bind(destination))
+            return
+    var value: Variant = read_clipboard.call()
+    if value is Image and not value.is_empty():
+        var image: Image = value
+        if image.get_width() > 10000 or image.get_height() > 5760 or image.get_size().x * image.get_size().y > 24000000:
+            app.toast("Copy the image file itself for pictures over 24 megapixels.", "help")
+            return
+        if image.has_mipmaps() or image.get_format() not in [Image.FORMAT_RGBA8,Image.FORMAT_RGB8]:
+            image = image.duplicate()
+            image.clear_mipmaps()
+            image.convert(Image.FORMAT_RGBA8)
+        _watch(db.native.print_photo("Clipboard.png", image.get_size(), image.get_data()),
+            app.service.commit_delivery.bind(destination))
+    elif value is PackedStringArray:
+        _received({"paths":value}, destination)
+    elif value is String and not value.is_empty():
+        _paste_text(value, destination)
+    else:
+        app.service.request("clipboard_files", {}, _received.bind(destination))
+
+
+func _watch(response: String, callback: Callable) -> void:
+    var result: Dictionary = JSON.parse_string(response)
+    if result.has("error"):
+        app.toast(result.error, "help")
+    else:
+        app.service.callbacks[int(result.id)] = [callback, Callable()]
+
+
+func _received(data: Dictionary, destination: Dictionary) -> void:
+    if data.has("paths"):
+        if data.paths.size()>64:
+            app.toast("Copy up to 64 files at a time.", "help")
+        elif data.paths.is_empty():
+            app.toast("Copy files, an image, text or a web link first.", "help")
+        else:
+            app.service.queue_import(PackedStringArray(data.paths), destination.holder, "import", destination.spot)
+    elif data.has("clipboard_text"):
+        _paste_text(data.clipboard_text, destination)
+    else:
+        app.service.commit_delivery(data, destination)
+
+
+func _paste_text(value: String, destination: Dictionary) -> void:
+    var text := value.strip_edges()
+    if not text:
+        app.toast("Copy some text or a web link first.", "help")
+    elif value.length() > LIMIT:
+        app.toast("For long text, copy the file itself.", "help")
+    elif _link(text):
+        app.service.commit_delivery({"kind":"link","url":text,"name":Links.host(text).left(85)}, destination)
+    else:
+        app.service.request("import", {"name":"Clipboard.txt","text":value}, app.service.commit_delivery.bind(destination))
 
 
 func paste():

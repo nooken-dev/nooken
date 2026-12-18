@@ -103,3 +103,45 @@ func run_desks():
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_Z,true)
     check(pair.size()==2 and pair.all(func(item): return db.objects[item.id].holder==db.LOCKER) and db.inside("bag").size()==7,"One undo retrieves both copies to Locker without overfilling the pockets")
+    await _clipboard(slot)
+
+func _clipboard(slot: int):
+    for key in [KEY_I, KEY_L, KEY_T, KEY_F]:
+        space.open_view(slot)
+        await pause(.3)
+        var before: int = db.native.desktop_clipboard_generation()
+        await keyboard(key)
+        var limit := Time.get_ticks_msec()+3000
+        while before==db.native.desktop_clipboard_generation() and Time.get_ticks_msec()<limit:
+            await process_frame
+        if before==db.native.desktop_clipboard_generation():
+            check(false, "Hosted app made a new selection for "+OS.get_keycode_string(key))
+            return
+        var count: int = db.objects.size()
+        await keyboard(KEY_V,true)
+        await pause(.15)
+        check(count==db.objects.size(), "Paste in a focused app stays there")
+        await keyboard(KEY_ESCAPE)
+        game.open("storage",{"id":"trunk"})
+        await pause(.25)
+        var expected: int = db.inside("trunk").size()+(3 if key==KEY_F else 1)
+        await keyboard(KEY_V,true)
+        limit = Time.get_ticks_msec()+6000
+        while db.inside("trunk").size()<expected and Time.get_ticks_msec()<limit:
+            await process_frame
+        var items: Array = db.inside("trunk")
+        check(items.size()==expected, "Hosted copy reaches the open trunk for "+OS.get_keycode_string(key))
+        if key==KEY_L:
+            check(items.any(func(o):return o.get("url")=="https://example.org/from-app"), "Copied address becomes a link")
+        for item in items:
+            if not item.get("filename",""): continue
+            var file: String = db.root.path_join("Objects").path_join(item.asset).path_join("content").path_join(item.filename)
+            if key==KEY_I and item.filename=="Clipboard.png":
+                var image := Image.load_from_file(file)
+                check(image and image.get_size()==Vector2i(42,36) and image.get_pixel(0,0).to_html()=="123456aa","Actual Wayland bitmap preserves alpha")
+            elif key==KEY_T and item.filename=="Clipboard.txt":
+                check(FileAccess.get_file_as_string(file)=="Private notes · 岸\n","Application text keeps Unicode and newline")
+            elif key==KEY_F and item.filename in [MOVIE,"Pier.md","Sample.xyz"]:
+                check(FileAccess.get_sha256(file)==FileAccess.get_sha256(output.path_join(item.filename)),"Copied bytes match "+item.filename)
+        game.close_all()
+        await pause(.2)

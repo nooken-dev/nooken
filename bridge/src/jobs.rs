@@ -162,7 +162,19 @@ impl Jobs {
         self.submit(root, name, turn, move |ctx, root| execute(ctx, root, args))
     }
 
-    /// Save only the approved selection. Input is plain RGB. No hidden
+    #[cfg(all(target_os = "linux", feature = "godot"))]
+    pub(crate) fn paste(
+        &mut self,
+        root: &Path,
+        source: crate::desktop::paste::Paste,
+    ) -> Result<Value, String> {
+        self.work.retain(|(_, h)| !h.is_finished());
+        self.submit(root, "paste".into(), None, move |ctx, root| {
+            source.receive(ctx, root)
+        })
+    }
+
+    /// Save only the approved selection. Input is plain RGB or RGBA. No hidden
     /// metadata, page URL, clipboard or temporary desktop copy is involved.
     pub(crate) fn print_photo(
         &mut self,
@@ -172,13 +184,14 @@ impl Jobs {
         data: &[u8],
     ) -> Result<Value, String> {
         let [w, h] = size;
-        if !(1..=10000).contains(&w)
-            || !(1..=5760).contains(&h)
-            || w * h > 24_000_000
-            || data.len() != (w * h * 3) as usize
-        {
+        if !(1..=10000).contains(&w) || !(1..=5760).contains(&h) || w * h > 24_000_000 {
             return Err("Choose a smaller area of the page.".into());
         }
+        let color = match data.len() {
+            n if n == (w * h * 3) as usize => image::ExtendedColorType::Rgb8,
+            n if n == (w * h * 4) as usize => image::ExtendedColorType::Rgba8,
+            _ => return Err("Incomplete picture data.".into()),
+        };
         if !name.ends_with(".png") || !crate::files::safe_leaf(&name) || name.len() > 200 {
             return Err("Give the picture a short, valid file name.".into());
         }
@@ -188,7 +201,7 @@ impl Jobs {
             use image::ImageEncoder;
             let mut png = Vec::new();
             image::codecs::png::PngEncoder::new(&mut png)
-                .write_image(&pixels, w as u32, h as u32, image::ExtendedColorType::Rgb8)
+                .write_image(&pixels, w as u32, h as u32, color)
                 .map_err(|e| e.to_string())?;
             crate::files::bring(ctx, root, &name, png.as_slice(), png.len() as u64)
         })
@@ -258,6 +271,8 @@ pub fn folder(root: &Path, args: &Value) -> Result<PathBuf, String> {
 }
 fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
     match ctx.name.as_str() {
+        #[cfg(feature = "godot")]
+        "clipboard_files" => crate::clipboard_files::read(),
         #[cfg(all(target_os = "linux", feature = "godot"))]
         "controls" | "accounts" | "clock" | "tray" => crate::system::run(&ctx.name, &args),
         #[cfg(all(target_os = "linux", feature = "godot"))]

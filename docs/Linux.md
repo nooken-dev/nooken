@@ -70,6 +70,8 @@ Open **Settings → App theme**. **Dark** is the initial preference. Choose **Li
 
 Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Puffin Bay can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history and is separate from the host clipboard. As on a desktop, the focused app can request the selection.
 
+Return to the island and press **Ctrl + V** to place a copy under the pointer. Open a chest, pocket, locker or connected drive to paste there instead. Plain text becomes a note, a single HTTP or HTTPS address becomes a web compass and pictures become photos. Copy up to 64 files of any type, including videos. For raw clipboard data over 64 MiB, copy the file itself. The game reads the selection only when you paste. Copy again inside an app after switching out to the host to use the in-game selection. The Paste button in Pockets still previews text and pictures.
+
 The numeric keypad follows Num Lock. Turn it on for numbers and off for navigation. The operators and keypad Enter have their own key codes.
 
 ### All apps

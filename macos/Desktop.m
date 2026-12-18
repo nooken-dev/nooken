@@ -379,6 +379,18 @@ static void introduceVirtualApps(void) {
 }
 
 - (NSDictionary *)command:(NSString *)action slot:(NSNumber *)slot argument:(NSString *)arg {
+    if ([action isEqual:@"clipboard_files"]) {
+        // Finder also supplies plain filenames and thumbnails. Only an
+        // explicit paste should read its original file URLs.
+        NSArray *urls = [NSPasteboard.generalPasteboard readObjectsForClasses:@[NSURL.class]
+            options:@{NSPasteboardURLReadingFileURLsOnlyKey:@YES}];
+        NSMutableArray *paths = [NSMutableArray array];
+        for (NSURL *url in urls) {
+            if (url.isFileURL && url.path.isAbsolutePath) [paths addObject:url.path];
+            if (paths.count > 64) break;
+        }
+        return @{@"paths":paths};
+    }
     if ([action isEqual:@"shutdown"]) { [self shutdown]; return @{}; }
     if ([action isEqual:@"virtual_intro"]) {
         dispatch_async(dispatch_get_main_queue(), ^{ introduceVirtualApps(); });

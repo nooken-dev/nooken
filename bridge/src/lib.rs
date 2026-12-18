@@ -1,5 +1,7 @@
 mod artwork;
 mod bookmarks;
+#[cfg(feature = "godot")]
+mod clipboard_files;
 #[cfg(all(windows, debug_assertions))]
 mod capture;
 mod codex;

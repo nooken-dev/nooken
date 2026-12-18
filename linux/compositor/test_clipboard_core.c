@@ -65,15 +65,21 @@ int main(void) {
     alarm(5); // No compositor operation may wait on a reader or writer.
     signal(SIGPIPE, SIG_DFL);
     void *session = pb_clipboard_create();
+    assert(pb_clipboard_generation(session) == 0);
     struct clipboard_peer a = {0}, b = {0};
     struct wl_display *d1 = join(&a, session), *d2 = join(&b, session);
     struct writer stalled = {0}, delayed = {0}, good = {0};
     copy(&a, &stalled, true);
+    uint64_t first = pb_clipboard_generation(session);
+    assert(first);
     assert(stalled.fd >= 0);
     clipboard_dispatch(&b); // an owner that never writes must not block
     copy(&b, &good, true);
+    uint64_t live = pb_clipboard_generation(session);
+    assert(live && live != first);
     assert(stalled.destroyed && good.fd >= 0);
     copy(&a, &delayed, false); // a background client can't reclaim it
+    assert(pb_clipboard_generation(session) == live);
     assert(delayed.destroyed && b.seat->selection_source == &good.base);
 
     // Deliberately exceed pipe capacity. Drain the cache on the covered
@@ -87,12 +93,31 @@ int main(void) {
     good.fd = -1;
     clipboard_dispatch(&b);
     int fds[2];
+    const char *wanted[] = {"image/png", "text/plain;charset=utf-8"};
+    assert(pipe2(fds, O_CLOEXEC) == 0);
+    assert(pb_clipboard_read(session, wanted, 2, fds[1]) == 2);
+    assert(good.fd >= 0 && good.fd != fds[1]);
+    close(fds[1]);
+    assert(write(good.fd, "yes", 3) == 3);
+    close(good.fd);
+    good.fd = -1;
+    char reply[3];
+    assert(read(fds[0], reply, 3) == 3 && !memcmp(reply, "yes", 3));
+    close(fds[0]);
     paste(&a, fds);
     assert(good.fd == fds[1]);
     close(fds[0]);
     wlr_data_source_destroy(&good.base);
     clipboard_dispatch(&a);
     assert(good.destroyed);
+    assert(pb_clipboard_generation(session) == live);
+    assert(pipe2(fds, O_CLOEXEC) == 0);
+    assert(pb_clipboard_read(session, wanted, 2, fds[1]) == 2);
+    close(fds[1]);
+    clipboard_dispatch(&a);
+    assert(read(fds[0], reply, 3) == 3 && !memcmp(reply, block, 3));
+    close(fds[0]);
+    clipboard_dispatch(&a);
 
     // A cached paste consumer may disappear before, or in the middle of,
     // a transfer. SIGPIPE must never escape to the game.

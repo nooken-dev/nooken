@@ -210,6 +210,9 @@ func island_event(event: InputEventKey) -> InputEventKey:
     var owner = game.get_viewport().gui_get_focus_owner()
     if owner is LineEdit or owner is TextEdit: return event
     var id := bindings.lookup(event)
+    if mode in ["bag","album","storage","computer","build"]:
+        if id == "paste_note": return bindings.canonical(id,event)
+        if event.keycode == KEY_V and event.get_modifiers_mask() == KEY_MASK_CTRL and mode != "build": return null
     if mode == "build":
         var build := bindings.lookup(event,true)
         if build: return bindings.canonical(build,event)
