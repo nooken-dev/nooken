@@ -17,7 +17,7 @@ class Desk extends Node3D:
     var cancelled := 0
 
     func cancel(): cancelled += 1
-    func focus_screen(id: int): focus = id
+    func open_panel(id: int): focus = id
     func pick_window(id: int): picker = id
 
 class Monitor extends Node3D:

@@ -468,7 +468,13 @@ func stop() -> void:
     screens[selected].present({}, null)
     pick_window(selected)
 
+func open_panel(id: int) -> void:
+    _focus_screen(id, true, true)
+
 func focus_screen(id: int, near_view := true) -> void:
+    _focus_screen(id, near_view, false)
+
+func _focus_screen(id: int, near_view: bool, from_panel: bool) -> void:
     if workspace: id = workspace.native_windows.focus_target(id)
     if not screens.has(id):
         return
@@ -479,7 +485,7 @@ func focus_screen(id: int, near_view := true) -> void:
     if not wearing_visor() or screens[id].area != app.db.area: near_view = true
     if workspace:
         if near_view:
-            workspace.open_view(id)
+            workspace.open_view(id, workspace.OpenMode.PANEL if from_panel else workspace.OpenMode.DESK)
             return
         workspace.set_focus(false)
         if workspace.hidden(id): feeds.suspend(id,false)
@@ -490,6 +496,7 @@ func focus_screen(id: int, near_view := true) -> void:
     close_up = near_view
     lens.restore()
     if close_up:
+        flat.centered = from_panel
         flat.open(id, screens[id], info)
         refresh_surfaces()
     else:
@@ -597,7 +604,8 @@ func _handle(event: InputEvent) -> bool:
         if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E and not event.ctrl_pressed and not event.alt_pressed:
             var hit := ray_at(get_viewport().get_mouse_position())
             if hit:
-                focus_screen(hit.id, not event.shift_pressed or hit.get("case",false))
+                if event.shift_pressed and not hit.get("case",false): focus_screen(hit.id, false)
+                else: open_panel(hit.id)
                 return true
         elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
             return spatial.handle(event, ray_at(event.position))
@@ -676,7 +684,7 @@ func _handle(event: InputEvent) -> bool:
         elif selected != hit.id:
             pick_window(hit.id)
         elif feeds.info(selected):
-            focus_screen(selected)
+            open_panel(selected)
         return true
     return false
 

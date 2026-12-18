@@ -59,6 +59,9 @@ var _mac_next := 0
 # In a workspace the layout owns the frame, the application owns its buffer.
 # A fixed-size client is fitted without distorting its aspect or its input.
 var allocated := Rect2()
+# A VR click temporarily overrides the position, including during a client
+# resize or a display change. A deliberate move or resize takes precedence.
+var centered := false
 var _restore_float := {}
 var pending_place := {}
 var _last_target := Vector2i.ZERO
@@ -167,6 +170,7 @@ func resizing() -> bool:
     return visible and _requested != Vector2i.ZERO
 
 func clear() -> void:
+    centered = false
     if id < 0:
         return
     cancel()
@@ -256,6 +260,7 @@ func refit(keep_drag := false) -> void:
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
+    if centered: bounds.position = center
     if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else _from.position
     display_rect.size = extent
     size = frame + Vector2.ONE * GRIP * 2.
@@ -307,10 +312,13 @@ func highlight(active: bool) -> void:
     _surface.queue_redraw()
     queue_redraw()
 
+func _restore_position() -> Vector2:
+    return _places.get(id,bounds.position) if centered else bounds.position
+
 func assign(frame: Rect2) -> void:
     if frame == allocated: return
     if not allocated.has_area() and frame.has_area():
-        _restore_float = {"at":bounds.position, "pixels":_full}
+        _restore_float = {"at":_restore_position(), "pixels":_full}
     allocated = frame
     _last_target = Vector2i.ZERO
     if not frame.has_area() and _restore_float:
@@ -327,7 +335,7 @@ func undock(at: Vector2) -> void:
     assign(Rect2())
 
 func needs_offset() -> bool:
-    return not _places.has(id) and source.has_area() and not allocated.has_area()
+    return not centered and not _places.has(id) and source.has_area() and not allocated.has_area()
 
 func offset_initial(delta: Vector2) -> void:
     if needs_offset():
@@ -446,12 +454,14 @@ func handle(event: InputEventMouse) -> bool:
             _motion(at)
             _drag = false
             if _edge == Vector2.ZERO:
+                if not _grabbing_tile and (_moved or bounds.position != _from.position): centered = false
                 if desk.workspace and _moved:
                     desk.workspace.drop_title(id, at, _grabbing_tile)
-                if not allocated.has_area(): _places[id] = bounds.position
+                if not centered and not allocated.has_area(): _places[id] = bounds.position
                 if desk.workspace and _moved and not _grabbing_tile and not _locked():
                     desk.workspace.places.save_flat(id,bounds.position,_requested if _requested != Vector2i.ZERO else _full)
             elif _preview != _from or (_mac and _mac_sent != Vector2i.ZERO):
+                centered = false
                 if desk.workspace: desk.workspace.unsnap(id)
                 allocated = Rect2()
                 _restore_float.clear()
@@ -530,6 +540,7 @@ func cancel() -> bool:
 func place_floating(at: Vector2, pixels: Vector2i) -> bool:
     if not desk.workspace or not source.has_area() or _drag or allocated.has_area(): return false
     if pixels != Vector2i.ZERO and (not _resize_ok or not _send_size(pixels)): return false
+    centered = false
     _places[id] = at
     _place(at)
     desk.workspace.places.save_flat(id,at,_requested if _requested != Vector2i.ZERO else _full)
@@ -547,13 +558,13 @@ func _toggle_size() -> void:
         _restore.erase(id)
         _request(old.pixels, old.at)
     else:
-        _restore[id] = {"pixels": _mac_size if _mac_size != Vector2i.ZERO else _full, "at": bounds.position}
+        _restore[id] = {"pixels": _mac_size if _mac_size != Vector2i.ZERO else _full, "at": _restore_position()}
         _request(_client_size(Rect2(Vector2.ZERO, _room())), Vector2.ONE * MARGIN)
 
 func _request(pixels: Vector2i, at: Vector2) -> void:
     if not _send_size(pixels): return
     if _mac: _mac_size = pixels
-    _places[id] = at
+    if not centered: _places[id] = at
     refit()
 
 func _send_size(pixels: Vector2i) -> bool:

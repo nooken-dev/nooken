@@ -109,7 +109,7 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
             if desk.workspace: desk.workspace.places.save_screen(id)
         if tap:
             if pick: desk.pick_window(id)
-            else: desk.focus_screen(id)
+            else: desk.open_panel(id)
     return true
 
 func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
