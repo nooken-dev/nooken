@@ -63,9 +63,7 @@ func equip(on: bool, strap: int = -1, save_now := true) -> void:
     app.stage.player.set_watch(worn,band)
     app.db.settings.watch = worn
     app.db.settings.watch_band = band
-    app.ui.clock.visible = not worn
-    _icon.visible = not worn
-    _clock.visible = worn
+    refresh_hud(not app.ui.teaching() or app.ui.tutorial.step >= app.ui.Tutorial.Step.PHONE)
     _sync()
     if worn: app.stage.player.watch_levels(readings.levels)
     if app.mode == "watch": app.stage.player_action = "watch" if worn else ""
@@ -73,6 +71,11 @@ func equip(on: bool, strap: int = -1, save_now := true) -> void:
     if changed and app.feeds.nested: app.monitors.workspace.refresh_dock()
     if save_now and not app.db.persist("settings",app.db.settings):
         app.toast("Watch changed for this session. Couldn’t save the outfit.","help")
+
+func refresh_hud(on: bool) -> void:
+    app.ui._reveal(app.ui.clock, on and not worn)
+    app.ui._reveal(_icon, on and not worn)
+    app.ui._reveal(_clock, on and worn)
 
 
 func _screen_changed(_was: String, _page_name: String) -> void:

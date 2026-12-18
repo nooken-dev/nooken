@@ -288,6 +288,7 @@ bash linux/run.sh --test-corners
 bash linux/run.sh --test-windows
 bash linux/run.sh --test-screen-layout
 bash linux/run.sh --test-hud
+bash linux/run.sh --test-tutorial
 bash linux/run.sh --test-surfaces
 bash linux/run.sh --test-watch
 bash linux/run.sh --test-interapp
@@ -305,6 +306,8 @@ GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -I -B -m unittest discover -s li
 ```
 
 The **t3-crew** test opens the installed T3 Code in an empty, disposable profile. It replays synthetic run and tool statuses to check the rabbit’s appearance, independent work, input requests, window restoration and retirement. It runs without a provider request.
+
+The **tutorial** test uses new islands to walk, orbit, zoom and open the first HUD tools through real game inputs. It relaunches the player to verify unfinished, completed, skipped and older saves.
 
 The **agent-visits** test opens two offline OpenCode terminals, replays their activities and clicks each worker in the game. It checks the temporary single-window view, reply acknowledgement, follow-ups, arrival and departure effects, and right-click actions.
 

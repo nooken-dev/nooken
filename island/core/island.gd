@@ -163,12 +163,15 @@ func _boot():
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
     initialized=true
+    if DisplayServer.get_name() != "headless" and (qa_path.is_empty() or "--test-tutorial" in OS.get_cmdline_user_args()):
+        ui.start_tutorial()
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
-        if feeds.nested:
-            toast("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts" if monitors.workspace.keys.alternate() else "Super + Space opens Launcher    ·    Super + K shows shortcuts", "keyboard")
-        else:
-            toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
+        if not ui.teaching():
+            if feeds.nested:
+                toast("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts" if monitors.workspace.keys.alternate() else "Super + Space opens Launcher    ·    Super + K shows shortcuts", "keyboard")
+            else:
+                toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
     if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland() and OS.get_environment("PUFFIN_MCP")=="1":
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
@@ -317,9 +320,9 @@ func set_visor(equipped:bool,save_now:=true):
     if save_now:db.remember()
 
 func toggle_visor():
-    ui.first_input=true
     set_visor(not stage.player.visor_equipped)
     sound.cue("switch")
+    if ui.teaching():return
     if stage.player.visor_equipped:
         var visible_here:bool=monitors.screens.values().any(func(s):return s.visible)
         toast("Headset on    ·    Drag a screen to move it" if visible_here else "Headset on    ·    Apps and screen layout    "+ui.key_hint("screens","F8"),"visor")
@@ -408,8 +411,6 @@ func _input(event:InputEvent):
         consume()
         return
     if monitors.is_focused():return
-    if not ui.first_input and not mode and (event is InputEventMouseButton or event is InputEventKey) and event.pressed:
-        ui.first_input=true
     if mode=="display" and modules.display.input(event):
         consume()
         return

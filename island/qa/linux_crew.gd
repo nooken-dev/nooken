@@ -8,7 +8,6 @@ func run_desks():
         return
     var filming := not Engine.get_write_movie_path().is_empty()
     if filming:
-        game.ui.legend.hide()
         game.stage.zoom = 8.95
         game.stage.pitch = 23.
         game.stage.snap_view()

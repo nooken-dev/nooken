@@ -85,7 +85,7 @@ func _arrange() -> void:
 
 func refresh() -> void:
     var desk = space.desk
-    var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active
+    var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
     var owners := _owners()
     _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()

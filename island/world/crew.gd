@@ -451,7 +451,6 @@ func render() -> void:
         heads[name_] = face
         _occupied.append(face)
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
-    if app.ui.legend.visible: _occupied.append(app.ui.legend.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     var target: String = app.interaction_target()
     var list := by_visitor.values()

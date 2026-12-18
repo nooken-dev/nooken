@@ -27,7 +27,6 @@ var preview:Dictionary={}
 var checked:=""
 var reason:=""
 var revision:=-1
-var previous_legend:=false
 var last_pose:=Transform3D()
 var last_point:=Vector2.INF
 var last_angle:=0.
@@ -117,8 +116,6 @@ func _begin():
     if local and stage.nodes.has(source):
         stage.carried_by_builder[source]=true
         stage.nodes[source].visible=false
-    previous_legend=ui.legend.visible
-    ui.legend.visible=false
     if is_instance_valid(ui.toast_node):ui.toast_node.hide()
     ui.info.visible=false
     ui.overlay.visible=false
@@ -147,7 +144,6 @@ func cancel():
         if is_instance_valid(receiver):receiver.queue_free()
         ui.overlay.visible=true
         ui.play.visible=app.mode==""
-        ui.legend.visible=previous_legend and not db.settings.get("intro",false)
         if stage.carried_by_builder.has(source) and stage.nodes.has(source):stage.nodes[source].visible=true
         stage.carried_by_builder.erase(source)
         app.builder._unghost()

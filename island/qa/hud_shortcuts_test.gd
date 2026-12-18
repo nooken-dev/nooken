@@ -30,8 +30,8 @@ func check_flat_hud() -> void:
                 shadows.append("%s/%s" % [button.name, state])
     check(shadows.is_empty(), "HUD buttons stay flat across interaction states. Shadows found %s" % [shadows])
     var cap: Control = game.ui.phone_btn.get_node("Hotkey")
-    check(cap.get_theme_stylebox("panel").shadow_size == 0 and game.ui.legend.get_theme_stylebox("panel").shadow_size == 0
-        and game.ui.screen.theme.get_stylebox("panel", "TooltipPanel").shadow_size == 0, "Keycaps, hints and tooltips are flat")
+    check(cap.get_theme_stylebox("panel").shadow_size == 0
+        and game.ui.screen.theme.get_stylebox("panel", "TooltipPanel").shadow_size == 0, "Keycaps and tooltips are flat")
     check(game.ui.stamp.get_theme_color("font_shadow_color").a == 0 and game.ui.date.get_theme_color("font_shadow_color").a == 0,
         "Clock and date have no drop shadow")
     check(game.ui.phone_btn.get_theme_stylebox("hover").border_width_top > 0, "Hover border remains visible")
