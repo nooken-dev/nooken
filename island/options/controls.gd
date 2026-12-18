@@ -144,6 +144,9 @@ func _render() -> void:
     _levels.clear()
     _audio.clear()
     _actions.clear()
+    if _tab == "quick":
+        _quick_sound()
+        return
     if not _state.get("available", false):
         var panel := U.sheet(_body, U.WHITE, 26, 20, 18, 0)
         U.stretch(panel, true)
@@ -172,7 +175,7 @@ func _sync() -> void:
     if not _picker and _state.get("available", false):
         if _tab == "sound":
             for key: String in _audio: _sync_audio(key)
-        else:
+        elif _tab == "power":
             _sync_power()
         for key: String in _levels:
             var item: Dictionary = _levels[key]
@@ -185,8 +188,24 @@ func _sync() -> void:
                 if _pending.has(key): value = int(_pending[key])
                 item.bar.set_value_no_signal(value)
                 item.label.text = "%d%%" % value
-    _refresh.visible = not _picker
-    _refresh.disabled = not _active.is_empty() or not _pending.is_empty()
+    if _tab == "quick":
+        var available := int(_state.get("volume", -1)) >= 0
+        var mute: Button = _audio.quick_mute
+        var muted: bool = _state.get("muted", false)
+        mute.visible = available
+        mute.disabled = _busy("mute")
+        mute.icon = U.Ink.line("mute" if muted else "volume", U.PINE)
+        mute.tooltip_text = "Unmute this computer" if muted else "Mute this computer"
+        mute.accessibility_name = mute.tooltip_text
+        var level: Dictionary = _levels.volume
+        level.bar.visible = available
+        level.label.visible = available
+        level.hint.visible = not available
+        level.hint.text = "Checking sound output…" if _busy("status") else "No volume control"
+        _status.visible = not _problem.is_empty()
+    else:
+        _refresh.visible = not _picker
+        _refresh.disabled = not _active.is_empty() or not _pending.is_empty()
     var hint := "Changes apply to all apps on this computer."
     if _tab == "power": hint = "You’ll confirm before this computer sleeps, restarts or shuts down."
     if _picker: hint = "Choose the default device for this computer."
@@ -229,6 +248,19 @@ func _released(_changed: bool) -> void:
     _delay = 0.
     if not _pending.is_empty(): _flush()
     elif is_instance_valid(_body): _sync()
+
+
+func _quick_sound() -> void:
+    U.txt(_body, "Device volume", 17, U.DARK, 920)
+    var row := U.row(_body, 6)
+    _audio.quick_mute = U.round_btn(row, "volume", "Mute this computer",
+        func(): _change("mute", not _state.get("muted", false)), 34, U.FOG, U.PINE)
+    _audio.quick_mute.name = "PhoneMute"
+    _level(row, "volume", "PhoneVolume", "Device volume", "")
+    _levels.volume.bar.custom_minimum_size.y = 34
+    _levels.volume.label.custom_minimum_size.x = 54
+    _status = U.trim(U.txt(_body, "", 14, BRICK, 780))
+    _sync()
 
 
 func _sound_card(key: String, title: String, icon: String, level: String, mute: String) -> void:

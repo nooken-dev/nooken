@@ -28,7 +28,6 @@ class Island extends "res://core/island.gd":
         add_child(desk)
 
 var desk:Recorder
-var local:=[]
 var suffix:=""
 
 func exercise():
@@ -39,8 +38,7 @@ func exercise():
     await game.started
     db=game.db
     desk=game.modules.t3
-    game.pages.browser=func(_params):local.append("browser")
-    game.pages.editor=func(_params):local.append("editor")
+    for page in ["browser","editor"]: game.pages[page] = func(_params): pass
     for _i in 100:
         if not game.service.first_install:break
         await create_timer(.06).timeout
@@ -79,15 +77,15 @@ func fit(names:Array):
 func phone():
     await keyboard(KEY_TAB)
     await capture("app_nav_phone"+suffix)
-    fit(["PhoneT3","PhoneBrowser","PhoneWeChat","PhoneWeb","PhoneCode","PhoneRadio"])
-    for name:String in KINDS:
-        await press("Phone"+name)
-        check(arrived(KINDS[name]) and not db.project().has("resume"),"Inspect "+name+" without changing resume")
-        game.back()
-    for entry in [["PhoneWeb","browser"],["PhoneCode","editor"]]:
-        await press(entry[0])
-        check(game.mode==entry[1] and local.has(entry[1]),"Preserve the built-in "+entry[1])
-        game.back()
+    fit(["PhoneCorners","PhoneConnections","PhoneBluetooth","PhoneRadio","PhoneSettings","PhoneUpdates"])
+    for id in ["PhoneT3","PhoneBrowser","PhoneWeChat","PhoneWeb","PhoneCode","PhoneApps"]:
+        check(not field(id), "Keep app shortcuts off the phone · " + id)
+    await press("PhoneIsland")
+    fit(["PhoneToolBag","PhoneToolStyle","PhoneToolCamera"])
+    await press("PhoneToolStyle")
+    check(game.mode == "style", "Outfits is available in Island tools")
+    game.back()
+    check(game.mode == "phone" and field("PhoneToolStyle"), "Back returns to Island tools")
     game.close_all()
     await keyboard(KEY_T,true)
     check(arrived("t3"),"Ctrl + T opens the chooser even without a detected installation")

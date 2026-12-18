@@ -2,14 +2,7 @@ extends CanvasLayer
 const U=preload("res://ui/paint.gd")
 const Art=U.Art
 const Ink=U.Ink
-const Desktop=preload("res://ui/desktop_apps.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
-const APPS=[
-    ["work","Corners","projects"],["browser","Browser","browser"],["agent","Codex","codex"],
-    ["editor","Code","editor"],["devices","Devices","devices"],["find","Locate","search"],
-    ["bag","Pockets","bag"],["camera","Camera","camera"],["album","Album","album"],
-    ["build","Build","build"],["style","Outfits","style"],["settings","Settings","settings"]
-]
 var app
 var db
 var screen:Control
@@ -34,6 +27,7 @@ var prompt_label:Label
 var caller:Button
 var pocket_btn:Button
 var phone_btn:Button
+var handset := preload("res://ui/phone.gd").new()
 var visor_btn:Button
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var _keycaps := {}
@@ -53,9 +47,6 @@ var hint_time:=0.
 var has_job:=false
 var _clock_stamp:=""
 var _hovered:=""
-var phone_time:Label
-var phone_status:Label
-var phone_tasks:Button
 var current_hint:Label
 var badge_clock:Control
 
@@ -235,7 +226,7 @@ func _clock():
     var weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
     var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
     date.text="%s  ·  %s %d"%[weekdays[now.weekday],months[now.month-1],now.day]
-    if is_instance_valid(phone_time):phone_time.text=key
+    handset.update_clock()
 
 func _on_items(_ids,_keys):
     refresh_bar()
@@ -301,9 +292,7 @@ func agent_status(_project:String):
     else:status_text.text=line
     status_text.add_theme_color_override("font_color",U.SUN if questions else U.PAPER)
     task_bar.tooltip_text=line
-    if app.mode=="phone" and is_instance_valid(phone_status):
-        phone_status.text=line if line else ("Apps · "+app.monitors.workspace.title(app.monitors.workspace.computer) if app.feeds.nested else db.title(db.region_of(db.area))+"   ·   "+date.text)
-        phone_tasks.visible=active+unread>0
+    handset.update_tasks(line, active + unread)
 
 func hover(id:String,near:String,mouse:Vector2):
     if not play.visible:return
@@ -339,6 +328,7 @@ func hover(id:String,near:String,mouse:Vector2):
             info.hide()
 
 func tick(dt:float):
+    handset.tick(dt)
     age+=dt
     _ticks-=dt
     if legend.visible and app.feeds.nested and is_instance_valid(app.monitors.workspace.dock.menu):
@@ -368,6 +358,7 @@ func tick(dt:float):
     instruction.visible=not transfer.is_empty()
 
 func toast(words:String,icon:="check"):
+    handset.notice(words, icon)
     if is_instance_valid(toast_node):
         toast_node.free()
     toast_node=U.sheet(notices,Color("193f3dfb"),24,18,13)
@@ -389,6 +380,7 @@ func toast(words:String,icon:="check"):
     tween.tween_callback(toast_node.queue_free)
 
 func wipe():
+    handset.leave()
     if is_instance_valid(toast_node):toast_node.queue_free()
     U.clear(overlay)
     U.clear(action)
@@ -423,99 +415,5 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false)->VBoxContainer:
     U.pop(shell,Vector2(33,0) if side else Vector2(0,14))
     return content
 
-func _phone_app(matrix:GridContainer,icon:String,title:String,page:String,native:=""):
-    var params:=Desktop.options(native) if native else {}
-    var tile:=U.button(matrix,"",app.open.bind(page,params),U.CLEAR,U.PINE,"",88,0,23)
-    U.stretch(tile,true)
-    tile.accessibility_name=title
-    tile.tooltip_text=title
-    if native:
-        tile.name="Phone"+Desktop.APPS[native].key
-        tile.tooltip_text=Desktop.APPS[native].tip
-    elif page=="browser":
-        tile.name="PhoneWeb"
-        tile.tooltip_text="Open "+title+"    Ctrl + L" if preload("res://desktop/platform.gd").wayland() else "Island browser for this work corner    Ctrl + L"
-    elif page=="app_library":
-        tile.name="PhoneApps"
-        tile.tooltip_text="Mac apps and windows    F8" if OS.get_name()=="macOS" else "All installed apps    "+key_hint("all_apps","Ctrl + Alt + A")
-    elif page=="editor":tile.name="PhoneCode"
-    var slot:=U.col(tile,2,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(slot)
-    U.texture(slot,badge(icon),63.).size_flags_horizontal=U.MID
-    U.txt(slot,title,17,U.INK,860,HORIZONTAL_ALIGNMENT_CENTER)
-
 func phone():
-    dim(.17)
-    var body=U.panel(overlay,U.DARK,65)
-    U.anchor(body,Control.PRESET_CENTER_LEFT,Vector2(454,840),Vector2(86,0))
-    body.mouse_filter=Control.MOUSE_FILTER_STOP
-    var rim=U.panel(body,Color("48ad96"),59)
-    U.fill(rim,5)
-    var face=U.panel(body,Color("f9f5dc"),52)
-    U.fill(face,13)
-    var base=U.pad(face,27,14)
-    U.fill(base)
-    var contents=U.col(base,10)
-    var top=U.row(contents,8)
-    phone_time=U.txt(top,stamp.text,19,U.DARK,930)
-    U.gap(top)
-    U.round_btn(top,"wifi","Wi-Fi & Bluetooth",app.open.bind("connections"),34,U.CLEAR,U.DARK).name="PhoneConnections"
-    U.glyph(top,"battery",26,U.DARK)
-    var island=U.panel(body,U.DARK,18)
-    U.anchor(island,Control.PRESET_CENTER_TOP,Vector2(107,30),Vector2(0,14))
-    var dot=U.panel(island,Color("58968f"),7)
-    U.anchor(dot,Control.PRESET_CENTER_RIGHT,Vector2(11,11),Vector2(-11,0))
-    var corner_panel=U.sheet(contents,U.MINT,26,13,12)
-    var workrow=U.row(corner_panel,11)
-    U.texture(workrow,Art.icon("otter"),60)
-    var workcol=U.col(workrow,-1)
-    U.stretch(workcol)
-    U.trim(U.txt(workcol,db.project().name,21,U.DARK,950))
-    phone_status=U.trim(U.txt(workcol,"",15,U.PINE,800))
-    phone_tasks=U.round_btn(workrow,"agent","Assistant tasks",app.open.bind("codex_tasks"),41,U.SUN,U.INK)
-    agent_status(db.active)
-    U.round_btn(workrow,"right","Work corners",app.open.bind("projects"),41,U.WHITE,U.PINE)
-    var matrix:=U.grid(contents,3,8)
-    U.stretch(matrix,true)
-    for i in APPS.size():
-        if i==3 and OS.get_name()=="macOS":
-            _phone_app(matrix,"folder","Finder","mac_finder")
-            _phone_app(matrix,"laptop","Terminal","mac_terminal")
-            _phone_app(matrix,"grid","Mac apps","app_library")
-            _phone_app(matrix,"claude","Claude Code","claude")
-            _phone_app(matrix,"claude","Claude chats","claude_chats")
-        elif i==3 and preload("res://desktop/platform.gd").wayland():
-            _phone_app(matrix,"t3","T3 Code","t3","t3")
-            _phone_app(matrix,"work","OpenCode","linux_agent")
-            _phone_app(matrix,"claude","Claude Code","claude")
-            _phone_app(matrix,"desktop_browser","All apps","app_library")
-        elif i==3:
-            for native:String in Desktop.APPS:
-                var desktop:Dictionary=Desktop.APPS[native]
-                _phone_app(matrix,desktop.badge,desktop.title,"t3",native)
-        var entry:Array=APPS[i]
-        if (app.feeds.nested or OS.get_name()=="macOS") and entry[2]=="codex":
-            _phone_app(matrix,"agent","Pip chat","pip_chat")
-        elif app.feeds.nested and entry[2]=="search":
-            _phone_app(matrix,"find","Quick find","quick_find")
-        elif preload("res://desktop/platform.gd").wayland() and entry[2]=="browser":
-            var web: String = app.monitors.workspace.browser(app.monitors.workspace.computer)
-            _phone_app(matrix,"chrome" if web=="chrome" else "browser",Apps.choice(web)[1],"browser")
-        elif preload("res://desktop/platform.gd").wayland() and entry[2]=="editor":
-            _phone_app(matrix,"editor","Mousepad","editor")
-        else:
-            _phone_app(matrix,entry[0],entry[1],entry[2])
-    app.modules.tuner.phone_strip(contents)
-    var tray=U.row(contents,7)
-    U.round_btn(tray,"note","Now playing",app.open.bind("media"),49,Color("ece5d2"))
-    U.stretch(U.button(tray,"Islands",app.open.bind("islands"),Color("ece5d2"),U.INK,"location",51,9,19,16))
-    U.stretch(U.button(tray,"Meetings",app.open.bind("meetings"),Color("ece5d2"),U.INK,"board",51,9,19,16)).name="Meetings"
-    U.round_btn(tray,"help","Guide",app.open.bind("help"),49,Color("ece5d2"))
-    var swipe=U.button(contents,"",app.close_all,U.CLEAR,U.INK,"",28,0)
-    var line=U.panel(swipe,U.DARK,5)
-    U.anchor(line,Control.PRESET_CENTER,Vector2(122,7))
-    var close=U.round_btn(overlay,"close","Close phone · Tab",app.close_all,52,U.PAPER,U.INK)
-    U.anchor(close,Control.PRESET_CENTER_LEFT,Vector2(52,52),Vector2(565,-356))
-    U.pop(body,Vector2(-74.,9.),.27)
-
-
+    handset.draw(self)

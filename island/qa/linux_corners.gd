@@ -312,9 +312,10 @@ func test_chats() -> void:
     await keyboard(KEY_TAB)
     await pause(.38)
     await shot("corner-phone")
-    if not await tap_named(game.ui,"PhoneWeb"):return
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_L,true)
     await pause(.4)
-    check(space.computer=="writing" and feeds.info(desk.selected).get("kind")=="firefox","Phone Firefox resumes the desk shown on the phone")
+    check(space.computer=="writing" and feeds.info(desk.selected).get("kind")=="firefox","Browser shortcut resumes the selected desk")
     await keyboard(KEY_ESCAPE)
 
 func _worker_report(key:String, effort:String) -> void:

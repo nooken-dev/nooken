@@ -109,10 +109,8 @@ func run_desks():
     var token: String = feeds.info(chrome).token
     if not await tap_named(space,"Window"+str(chrome)):return
     check(space.hidden(chrome),"Chrome minimizes to the shelf")
-    game.open("phone")
-    await pause(.34)
-    if not await tap_named(game.ui,"PhoneWeb"):return
-    check(desk.selected == chrome and feeds.active == chrome and feeds.info(chrome).token == token,"Phone resumes the same Chrome session")
+    if not await tap_named(space,"Window"+str(chrome)):return
+    check(desk.selected == chrome and feeds.active == chrome and feeds.info(chrome).token == token,"Dock resumes the same Chrome session")
     for down in [true,false]:
         var chord := InputEventKey.new()
         chord.keycode = KEY_A
@@ -201,9 +199,7 @@ func run_desks():
     if not await tap_named(space,"Window"+str(dynamic)):return
     check(feeds.active==dynamic,"Discovered app restores from dock")
     await keyboard(KEY_ESCAPE)
-    game.open("phone")
-    await pause(.3)
-    if not await tap_named(game.ui,"PhoneApps"):return
+    game.open("app_library")
     if not await finished_scan():return
     await type_word("mussel")
     if library._results.size()!=1:
