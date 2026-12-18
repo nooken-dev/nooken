@@ -56,6 +56,14 @@ Press **M** for [Work corners](Corners.md). Each project links to a real folder 
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Open the layout menu beside the island icon, choose **Dwindle**, then choose **+ → Mousepad** to split the focused pane. Set the default for desks in **Settings → Window layout**. Desks with a saved choice keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
+### Find a sound
+
+Click the **gold equalizer** on the window shelf to see what is playing. When the shelf is empty, the button appears by the island clock. Click a title to open its player, switch computers or bring a minimized or detached window back. A speaker badge marks each playing app. The list also includes Cove Radio, records and in-game video players.
+
+Use **Pause** and **Resume** for players with media controls. **Mute** silences only that app's active streams. The controls use the app's private MPRIS session and a launch-specific audio tag. Stream detection needs `pactl` and a PulseAudio server or PipeWire's Pulse service. On Arch, install `libpulse` and `pipewire-pulse`.
+
+Each hosted app launch gets one row. When Chrome reports a single playing tab in a recognized English or Chinese tab strip, clicking its title selects that tab. With ambiguous tabs or an app like T3 Code that provides no tab selector, the game brings up the owning window. A player without pause controls can still offer mute.
+
 ### App theme and typing
 
 Open **Settings → App theme**. **Dark** is the initial preference. Choose **Light** for a bright interface or **Default** to let apps choose. Supported Linux applications and websites that follow the system update while open. Some toolkits read a preference only on launch. An app’s own theme or terminal color scheme can take precedence. This setting stays within Puffin Bay and is independent of island lighting.
@@ -137,7 +145,7 @@ Use an x86-64 Linux Wayland session with wlroots **0.17.x**, Rust 1.94 or newer,
 
 ```sh
 sudo apt install build-essential pkg-config libwlroots-dev libwayland-dev libwayland-bin \
-  wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libmpv2 libpulse0 \
+  wayland-protocols libdrm-dev libpixman-1-dev libxkbcommon-dev libmpv2 libpulse0 pulseaudio-utils \
   libasound2t64 libdecor-0-plugin-1-cairo libwayland-egl1 libegl1 libgl1-mesa-dri \
   libgl1 mesa-vulkan-drivers vulkan-tools wayland-utils galculator gtk-3-examples \
   mousepad evince xfce4-terminal dbus-x11 dbus-daemon xwayland libxau-dev fonts-dejavu-core fonts-liberation rsync \
@@ -190,6 +198,8 @@ In Meet, choose **Present now**. For a single app, open the other window first a
 Window and game capture send video only, up to 1920 × 1080 at 24 fps. For tab audio, use Chrome’s **Tab** option and open the material in another tab of that browser. Puffin Bay grants one share at a time. Each grant starts its own temporary PipeWire server. The helper builds automatically when `pkg-config` can find `libpipewire-0.3`. On Arch install `pipewire`, `libpipewire` and `python-gobject`.
 
 Use `bash linux/run.sh --test-share` to check consent, changing pixels, and stopping both capture modes with two disposable Chrome windows. It uses local pages and never joins a call. To check WebGL 1 and 2 against the hardware renderer, run `python3 -B linux/compositor/test_webgl.py --require-hardware ~/.cache/puffin/player-compositor/libpuffin_wayland.so` after building the player.
+
+Run `bash linux/run.sh --test-audio` to check playback, isolation, mute, pause and jumping to a background Chrome tab with two disposable profiles. This plays local test tones. `node --test linux/qa/t3_preview_test.cjs` exercises the browser control and pointer rules offline.
 
 ### Reading PDF documents
 

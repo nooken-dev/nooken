@@ -59,8 +59,14 @@ func exercise():
     var firefox := await title_has(1,"Puffin ready",20.)
     check(firefox and feeds.texture(1) and desk.flat.id == 1, "Firefox loaded a local page inside the game")
     if firefox:
-        var size: Vector2i = desk.screens[1].pixels
-        await hit(desk.point_for(1, Vector2(size) * .5))
+        # Firefox sets its title before its first interactive page commit.
+        # Wait for the fixture's focus acknowledgement before sending keys.
+        var focused := false
+        for attempt in 4:
+            await hit(desk.point_for(1, Vector2(desk.screens[1].pixels) * .5))
+            focused = await title_has(1,"Puffin focused",.55)
+            if focused: break
+        check(focused,"The Firefox page accepts input")
         await keyboard(KEY_P)
         await keyboard(KEY_B)
         check(await title_has(1, "Puffin input pb", 2.), "Typing reaches the real web page")
@@ -68,7 +74,7 @@ func exercise():
         check(await title_has(1, "Puffin second", 3.), "Firefox navigates")
         # Exercise a full-size, changing client next to the real IDE and
         # terminal. No browser profile, page content or input from the user.
-        await hit(desk.point_for(1,Vector2(size)*.5),MOUSE_BUTTON_WHEEL_DOWN)
+        await hit(desk.point_for(1,Vector2(desk.screens[1].pixels)*.5),MOUSE_BUTTON_WHEEL_DOWN)
         check(await title_has(1,"Puffin scrolled",3.),"Wheel scrolls the real Firefox page")
         await keyboard(KEY_S)
         var moving := await title_has(1,"Puffin moving",2.)
@@ -136,8 +142,12 @@ func _app_reports(token: String) -> void:
     check(bridge._call_tool(tool,{"status":"command","screen":2}).has("error"),"A browser cannot pose as the worker")
     check(bridge._call_tool(tool,{"status":"search","screen":1}).get("sent",false),"MCP activity reaches the real T3 window")
     if desk.is_focused(): desk.leave()
-    await pause(1.42)
-    var visitor: String = crew.for_app(token)
+    var deadline := Time.get_ticks_msec()+4500
+    var visitor := ""
+    while Time.get_ticks_msec()<deadline:
+        visitor = crew.for_app(token)
+        if visitor and game.stage.visitors[visitor].actor.assignment=="search": break
+        await process_frame
     check(visitor and crew.by_visitor[visitor].source.begins_with("T3") and game.stage.visitors[visitor].actor.assignment=="search","A T3 worker searches on the island")
     if not visitor:
         bridge.free()
@@ -180,7 +190,7 @@ func _app_reports(token: String) -> void:
     await pause(.35)
     check(crew.for_app(token)!="","Later reports can rejoin their window")
     if slot>=0: feeds.close_app(slot)
-    var deadline := Time.get_ticks_msec()+7500
+    deadline = Time.get_ticks_msec()+7500
     while crew.for_app(token) and Time.get_ticks_msec()<deadline: await pause(.15)
     check(not crew.for_app(token) and bridge._call_tool(tool,{"status":"read","_client":token}).has("error"),"Closing T3 ends work and rejects delayed notifications")
     bridge.free()
@@ -188,6 +198,9 @@ func _app_reports(token: String) -> void:
 func _worker_tools(bridge, token: String, work) -> void:
     var args := {"_client":token,"status":"web","browser":token.sha256_text().left(24)}
     check(bridge._call_tool("puffin_activity",args).has("error"),"Cannot project the worker's own IDE")
+    check(bridge._call_tool("puffin_activity",{"_client":token,"status":"web"}).get("sent",false),"Report a search with no window")
+    await pause(.8)
+    check(not work.props.unfolded and not work.props._feed,"A search never borrows the open Firefox window")
     args.browser = str(feeds.info(1).token).sha256_text().left(24)
     check(bridge._call_tool("puffin_activity",args).get("sent",false),"Bind the browser by window ID")
     var until := Time.get_ticks_msec()+6400
@@ -216,7 +229,8 @@ func _worker_tools(bridge, token: String, work) -> void:
     check(bridge._call_tool("puffin_confirm",{"screen":2,"request":receipt.request}).has("error"),"Another window cannot collect the agent's answer")
     until = Time.get_ticks_msec()+8400
     while Time.get_ticks_msec()<until and (not work.badge.accept or not work.badge.accept.is_visible_in_tree()): await process_frame
-    check(not work.props.unfolded and work.seeking,"Pack away the workstation and approach to ask")
+    check(not work.props.unfolded and work.seeking and work.badge.accept and work.badge.accept.is_visible_in_tree(),
+        "Pack away the workstation and approach to ask")
     if work.badge.accept: await click(work.badge.accept)
     await pause(.28)
     check(bridge._call_tool("puffin_confirm",poll).get("state")=="accepted" and not work.seeking,"A physical click replies to the requesting app")

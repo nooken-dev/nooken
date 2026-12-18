@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always, shadows_disabled, fog_disabled;
 
 uniform sampler2D page : source_color, filter_linear, repeat_disable;
-uniform bool live = false;
 uniform float spread = 0.;
 uniform vec4 gesture = vec4(0.);
 
@@ -17,26 +16,6 @@ float panel(vec2 p, vec2 half_size, float curve) {
 
 float thread(float d, float width, float aa) {
     return 1.-smoothstep(width,width+aa,abs(d));
-}
-
-// Some web tools have no visual surface. Animate a wire globe while
-// searching, without inventing a page or sampling the player's apps.
-vec3 search(vec2 p, float aa) {
-    float r = length(p);
-    float latitude = sqrt(max(.0001,.0961-p.y*p.y));
-    float meridian = min(abs(p.x-.52*latitude),abs(p.x+.52*latitude));
-    float grid = min(meridian,min(abs(p.x),min(abs(p.y),abs(abs(p.y)-.147))));
-    float wire = thread(grid,.004,aa)*step(r,.31)*.68+thread(r-.31,.008,aa);
-    vec2 o = mat2(vec2(.95,-.312),vec2(.312,.95))*p;
-    float orbit = thread(length(o*vec2(1.,3.65))-.465,.008,aa*2.);
-    float angle = TIME*2.3;
-    float dot_dist = length(o-vec2(.465*cos(angle),.128*sin(angle)));
-    float spark = .0011/(dot_dist*dot_dist+.00054);
-    vec2 ticks = vec2(abs(p.x)-.695,p.y);
-    float codes = thread(ticks.y,.01,aa)*step(abs(ticks.x),.125);
-    codes += thread(abs(ticks.y)-.066,.007,aa)*step(abs(ticks.x),.062+sin(TIME*3.)*.031);
-    return vec3(.015,.115,.172)+vec3(.02,1.03,.94)*(wire+.5*orbit+.7*codes)
-        +vec3(.9,1.26,.5)*spark+vec3(.01,.23,.35)*max(.0,1.-r*1.5);
 }
 
 void fragment() {
@@ -54,7 +33,7 @@ void fragment() {
     float line = hash(row+frame*7.);
     float burst = tear*max(step(.929,line),thread(p.y-.92*(slice-.5),.017,aa));
     // Keep live video steady. The rim carries most of the interference.
-    if (live) burst *= mix(.14,1.,smoothstep(.69,.91,abs(p.x)));
+    burst *= mix(.14,1.,smoothstep(.69,.91,abs(p.x)));
     float shift = (.03+.049*line)*burst*sign(slice-.5);
     p.x += shift;
     vec2 bounds = vec2(.93,.552);
@@ -67,38 +46,31 @@ void fragment() {
     float rim = thread(d,.0045,aa) + thread(d+.024,.0026,aa)*(.18+1.2*corners);
     vec3 beam = vec3(.095,1.53,1.38);
     vec3 base = vec3(.006,.047,.113);
-    float opacity = .72;
-    if (live) {
-        vec2 source = vec2(textureSize(page,0));
-        float ratio = (source.x/max(source.y,1.)) / (bounds.x/bounds.y);
-        vec2 at = .5+.5*p/bounds * max(vec2(1.),vec2(1./ratio,ratio));
-        if (all(greaterThanEqual(at,vec2(.0))) && all(lessThanEqual(at,vec2(1.)))) {
-            vec3 sample_rgb = texture(page,at).rgb;
-            if (burst>.01) {
-                sample_rgb.r = texture(page,at-vec2(.011*burst,0.)).r;
-                sample_rgb.b = texture(page,at+vec2(.009*burst,0.)).b;
-            }
-            base = vec3(.001,.013,.031) + sample_rgb*vec3(.73,1.02,1.13);
+    vec2 source = vec2(textureSize(page,0));
+    float ratio = (source.x/max(source.y,1.)) / (bounds.x/bounds.y);
+    vec2 at = .5+.5*p/bounds * max(vec2(1.),vec2(1./ratio,ratio));
+    if (all(greaterThanEqual(at,vec2(.0))) && all(lessThanEqual(at,vec2(1.)))) {
+        vec3 sample_rgb = texture(page,at).rgb;
+        if (burst>.01) {
+            sample_rgb.r = texture(page,at-vec2(.011*burst,0.)).r;
+            sample_rgb.b = texture(page,at+vec2(.009*burst,0.)).b;
         }
-        opacity = .949;
-    } else {
-        base = search(p,aa);
+        base = vec3(.001,.013,.031) + sample_rgb*vec3(.73,1.02,1.13);
     }
     vec2 led = vec2(abs(p.x)-.055,p.y-.626);
     float dots = thread(length(led),.011,aa) + thread(length(vec2(p.x,p.y-.626)),.011,aa);
     float flare = glow*.45 + rim + dots;
     float sweep = (1.-spread)*exp(-abs(p.x+1.-2.*spread)*9.);
-    float glass = live ? .245 : 1.;
     // A slight change in the rim follows the hands without covering the page.
     flare *= 1.+.19*gesture.z+.13*gesture.w;
     vec2 lattice = abs(fract(p*8.)-.5);
     float grid = thread(min(lattice.x,lattice.y),.008,aa*8.)*(1.-smoothstep(.008,.025,aa));
     float trace = smoothstep(.54,.568,p.y)*(1.-smoothstep(.564,.778,p.y));
     float fan = trace*max(.0,1.-abs(p.x)-3.9*(p.y-.55))*(.15+.11*bands);
-    float energy = glass*(.043*bands+.121*scan+.018*grid)+.27*burst;
+    float energy = .245*(.043*bands+.121*scan+.018*grid)+.27*burst;
     // Write depth only for the glass so camera bokeh stays behind the page.
     if (inside+flare+fan<.007) discard;
     ALBEDO = base*(.942+.058*bands)+beam*(energy+flare+sweep+fan)
         +vec3(.84,.27,.97)*burst*(.11+rim);
-    ALPHA = clamp(inside*(opacity-.21*burst)+flare+fan,0.,1.)*smoothstep(.0,.33,spread);
+    ALPHA = clamp(inside*(.949-.21*burst)+flare+fan,0.,1.)*smoothstep(.0,.33,spread);
 }

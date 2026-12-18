@@ -32,6 +32,7 @@ var _patches := false
 var next_update:=0
 var next_counter:=0
 var last_problem:=""
+var _previews := {}
 signal agent_snapshot(monitors:Array,detached:Array)
 
 func setup(controller):
@@ -62,6 +63,28 @@ func windows()->Array:
     var result:=_call("list")
     last_problem=result.get("error","")
     return result.get("windows",[])
+
+# T3 draws a separate guest webview inside its own window. A preview packet
+# contains only that guest's pixels. Never substitute the chat or desktop.
+func agent_preview(token: String) -> Texture2D:
+    if not nested or not running or not native.has_method("desktop_agent_preview"): return null
+    var now := Time.get_ticks_msec()
+    var item: Dictionary = _previews.get(token,{})
+    if now<item.get("next",0): return item.get("image")
+    var frame: Array = native.desktop_agent_preview(token,item.get("serial",0))
+    if frame.is_empty():
+        item.clear()
+    elif frame.size()==4:
+        var image := Image.create_from_data(frame[1],frame[2],false,Image.FORMAT_RGBA8,frame[3])
+        var texture: ImageTexture = item.get("image")
+        if texture and texture.get_size()==Vector2(image.get_size()):
+            texture.update(image)
+        else:
+            item.image = ImageTexture.create_from_image(image)
+        item.serial = frame[0]
+    item.next = now+90
+    _previews[token] = item
+    return item.get("image")
 
 func launch(kind:String,computer:="",instance:=0,options:={}) -> Dictionary:
     var request := {"kind":kind,"computer":computer,"instance":instance}
@@ -264,6 +287,10 @@ static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
     if not running:return
+    if _previews and start>=next_update:
+        var now := Time.get_ticks_msec()
+        for token: String in _previews.keys():
+            if now>_previews[token].next+500: _previews.erase(token)
     if nested: app.work_focus.end_burst(start)
     if stats.enabled:stats.begin(start)
     var covered := 0
@@ -282,6 +309,7 @@ func _process(_dt:float):
         # skip an upload after the native pump acknowledges a covered slot.
         covered = int(reply.get("covered",0))
         if not _has_apps and clients.is_empty() and not stats.enabled:
+            _previews.clear()
             agent_snapshot.emit([],[])
             set_process(false)
     var direct_id: int = direct.update(covered)
@@ -327,6 +355,7 @@ func _process(_dt:float):
         stats.end(start,clients)
 
 func shutdown():
+    _previews.clear()
     if not running:return
     set_process(false)
     blur()

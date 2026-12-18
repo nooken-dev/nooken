@@ -1,6 +1,6 @@
 extends "res://qa/agent_world_test.gd"
-## Only the model and its answer transport are simulated. The island, routes,
-## containers, animation, viewport hit test and turn dispatch are live.
+## The model, answer transport and browser frames are simulated. The island,
+## routes, containers, animation, viewport hit test and turn dispatch are live.
 var work
 var visitor: Dictionary
 
@@ -54,19 +54,54 @@ func search():
     await advance(.32)
     check(visitor.actor.visible and not work.seeking,"Worker is still in the original room on return")
 
+func blocked_seat() -> void:
+    # A visitor can be sidestepping another resident at walking speed without
+    # getting any closer to a seat. Feed that motion to a separate route.
+    var probe = preload("res://world/worker_walk.gd").new()
+    var guest := visitor.duplicate()
+    guest.passing = {"speed":.8}
+    probe.live = "web"
+    probe.set_browsing(true)
+    probe._revision = db.revision
+    probe._reset = false
+    probe.points = PackedVector2Array([position_of(worker)+Vector2.UP*1.6])
+    for i in 24: probe.tick(stage,guest,.05)
+    check(probe._reached and probe.look_at.is_finite() and probe.points.is_empty(),
+        "A worker who keeps sidestepping a blocked seat sets up the browser in place")
+
 func browsing():
     visitor.passing.place(stage,visitor,Vector2(-2.3,9.7))
     visitor.actor.rotation.y = -PI*.75
+    blocked_seat()
     var facing: Vector3 = visitor.actor.global_basis.z
     var count: int = db.objects.size()
     streams.reply(1,{"activity":"web"})
     flush()
-    check(await wait_until(func():return work.props.seated and visitor.actor.assignment=="browse"),"Unpack the chair and sit down")
+    await advance(1.4)
+    check(visitor.actor.assignment=="web" and not work.props.unfolded and not is_instance_valid(work.props.screen),
+        "A search with no browser keeps both the chair and hologram packed")
+    if not game.feeds.nested: return
+    game.monitors.prepare_screens()
+    var slot := 0
+    var token := "b".repeat(32)
+    var browser := {"token":token,"kind":"chrome","state":"live","computer":work.computer}
+    game.feeds.clients[slot] = browser
+    streams.reply(1,{"activity":"web","browser":token.sha256_text().left(24)})
+    flush()
+    await advance(.54)
+    check(work.browser_token==token and not work.props.unfolded,"Even a linked Chrome window needs a live frame")
+    var image := ImageTexture.create_from_image(Image.create_empty(160,90,false,Image.FORMAT_RGBA8))
+    game.feeds.images[slot] = image
+    if not await wait_until(func():return work.props.seated and visitor.actor.assignment=="browse"):
+        check(false,"Unpack the chair and sit down")
+        game.feeds.clients.erase(slot)
+        game.feeds.images.erase(slot)
+        return
     var seat: Node3D = work.props.chair
     var screen: Node3D = work.props.screen
     check(not screen.visible,"The worker sits before casting the panel")
     check(await wait_until(func():return screen.visible and visitor.actor._field.projection>.99),"Unfurl a floating panel with a hand gesture")
-    check(not work.props._feed and screen.position.z>1. and db.objects.size()==count,"An unbound search never mirrors the active desktop or places saved furniture")
+    check(work.props._feed==image and screen.position.z>1. and db.objects.size()==count,"Only the linked page appears and no furniture is saved")
     var normal := screen.global_basis.z.normalized()
     var eyes: Vector3 = visitor.actor._part.EyeL.global_position.lerp(visitor.actor._part.EyeR.global_position,.5)
     check(visitor.actor.global_basis.z.dot(facing)>.999,"Keep the worker's heading when the ground ahead is clear")
@@ -83,12 +118,15 @@ func browsing():
     check(await wait_until(func():return field.gesture.w>.95 and other.distance_to(visitor.actor._palms[1-lead])>.17),"The second paw joins the spread gesture")
     check(cos(stage.yaw-orbit)<0. and screen.global_basis.z.normalized().dot(normal)>.999,"Orbiting the camera leaves the projection facing the worker")
     stage.orbit = orbit
-    streams.reply(1,{"activity":"reply"})
-    flush()
-    await advance(.21)
-    check(work.props.unfolded and is_instance_valid(screen) and screen.scale.x<1.,"Retract the hologram before leaving")
-    await advance(.54)
-    check(not is_instance_valid(seat) and not is_instance_valid(screen) and not work.props.seated,"Pack both props away when the web task ends")
+    game.feeds.clients[slot] = {"token":"other","kind":"firefox","state":"live","computer":work.computer}
+    await process_frame
+    await process_frame
+    check(not work.props._feed and not screen.visible and not work.props._paint.get_shader_parameter("page"),
+        "Reusing a slot drops the old image immediately without projecting a different browser")
+    await advance(.72)
+    check(not is_instance_valid(seat) and not is_instance_valid(screen) and not work.props.seated,"Pack both props away when the source disappears")
+    game.feeds.clients.erase(slot)
+    game.feeds.images.erase(slot)
 
 func question(id: String) -> Dictionary:
     return {"activity":"question","state":"Question","question":{"request":id,"blocking":true,

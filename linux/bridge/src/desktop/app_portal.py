@@ -1,4 +1,4 @@
-"""Private file, screen sharing and appearance portals for one nested app."""
+"""Private file, screen sharing, appearance and playback for one nested app."""
 
 import json
 import os
@@ -104,6 +104,132 @@ def selected_uris(mode, paths):
     return uris
 
 
+class Playback:
+    """Watch only players started in this portal's private app session."""
+
+    PATH = "/org/mpris/MediaPlayer2"
+    ROOT = "org.mpris.MediaPlayer2"
+    PLAYER = ROOT + ".Player"
+    PROPS = "org.freedesktop.DBus.Properties"
+
+    def __init__(self, portal):
+        self.portal = portal
+        self.players = {}
+        self.current = None
+        self.chrome = False
+        self.tab_job = None
+        # Subscribe before spawning the app. There is no pre-existing player
+        # to enumerate on this newly created bus.
+        portal.bus.signal_subscribe(
+            "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+            "/org/freedesktop/DBus", self.ROOT, Gio.DBusSignalFlags.MATCH_ARG0_NAMESPACE,
+            self.owner_changed)
+        portal.bus.signal_subscribe(None, self.PROPS, "PropertiesChanged", self.PATH, None,
+                                    Gio.DBusSignalFlags.NONE, self.changed)
+
+    def owner_changed(self, _bus, _sender, _path, _iface, _signal, args):
+        name, previous, owner = args.unpack()
+        if not name.startswith(self.ROOT + "."):
+            return
+        if self.players.pop(previous, None) is not None:
+            self.publish()
+        try:
+            if not owner:
+                return
+            pid = self.portal.dbus("GetConnectionUnixProcessID", "(s)", (owner,))
+            if os.getsid(pid) != self.portal.app_pid:
+                return
+        except (GLib.Error, OSError):
+            return
+        self.players[owner] = {"chrome": self.chrome and pid == self.portal.app_pid}
+        for interface in (self.ROOT, self.PLAYER):
+            self.fetch(owner, interface)
+
+    def fetch(self, owner, interface):
+        self.portal.bus.call(
+            owner, self.PATH, self.PROPS, "GetAll", GLib.Variant("(s)", (interface,)),
+            GLib.VariantType.new("(a{sv})"), Gio.DBusCallFlags.NO_AUTO_START, 1000, None,
+            self.fetched, owner)
+
+    def fetched(self, bus, result, owner):
+        try:
+            props = bus.call_finish(result).get_child_value(0)
+        except GLib.Error:
+            return
+        self.update(owner, props)
+
+    def changed(self, _bus, owner, _path, _iface, _signal, args):
+        if owner not in self.players or args.get_type_string() != "(sa{sv}as)":
+            return
+        interface = args.get_child_value(0).get_string()
+        if interface not in (self.ROOT, self.PLAYER):
+            return
+        self.update(owner, args.get_child_value(1))
+        if args.get_child_value(2).n_children():
+            self.fetch(owner, interface)
+
+    def update(self, owner, props):
+        state = self.players.get(owner)
+        if state is None:
+            return
+        for key in ("CanControl", "CanPause", "CanPlay", "CanRaise", "PlaybackStatus"):
+            value = props.lookup_value(key, GLib.VariantType.new("s" if key == "PlaybackStatus" else "b"))
+            if value is not None:
+                state[key] = value.unpack()
+        metadata = props.lookup_value("Metadata", GLib.VariantType.new("a{sv}"))
+        if metadata is not None:
+            # No art, URLs, file paths, or other metadata cross the game pipe.
+            value = metadata.lookup_value("xesam:title", GLib.VariantType.new("s"))
+            title = value.get_string() if value is not None and value.get_size() < 4096 else ""
+            title = " ".join(title.split())
+            state["title"] = "" if "://" in title or title.startswith(("/", "~/")) else title[:96]
+        if state.get("PlaybackStatus") == "Playing":
+            state["active"] = True
+        elif state.get("PlaybackStatus") != "Paused":
+            state["active"] = False
+        self.publish()
+
+    def publish(self):
+        current = None
+        for owner, state in self.players.items():
+            if not state.get("active"):
+                continue
+            playing = state["PlaybackStatus"] == "Playing"
+            control = state.get("CanControl", False) and state.get("CanPause" if playing else "CanPlay", False)
+            if playing or control:
+                current = dict(owner=owner, playing=playing, can_pause=control,
+                               can_raise=state.get("CanRaise", False) or (playing and state["chrome"]),
+                               title=state.get("title", ""))
+            if playing:
+                break
+        if current != self.current:
+            self.current = current
+            self.portal.send((json.dumps({"player": current}) + "\n").encode())
+
+    def control(self, owner, action):
+        current = self.current
+        if not current or owner != current["owner"]:
+            return
+        if action == "raise" and current["can_raise"]:
+            # Chrome exposes only the media controls over MPRIS. On an
+            # explicit jump, ask this Chrome's tab strip for the playing tab.
+            if not self.players[owner].get("CanRaise"):
+                if self.tab_job is None or not self.tab_job.is_alive():
+                    import threading
+                    self.tab_job = threading.Thread(target=focus_chrome_tab, daemon=True,
+                                                    args=(self.portal.bus, self.portal.app_pid))
+                    self.tab_job.start()
+                return
+            interface, method = self.ROOT, "Raise"
+        elif current["can_pause"] and action == ("pause" if current["playing"] else "play"):
+            interface, method = self.PLAYER, action.capitalize()
+        else:
+            return
+        # The unique owner cannot be rebound to a different player.
+        self.portal.bus.call(owner, self.PATH, interface, method, None, None,
+                             Gio.DBusCallFlags.NO_AUTO_START, 1000, None, None)
+
+
 class Portal:
     def __init__(self, address, loop):
         self.loop = loop
@@ -121,6 +247,7 @@ class Portal:
         self.bus.register_object(PORTAL, self.interfaces.lookup_interface(CHOOSER),
                                  self.called, self.get_property)
         self.appearance = Appearance(self.bus)
+        self.playback = Playback(self)
         self.cast = None
         helper = os.environ.pop("PUFFIN_SHARE_HELPER", "")
         if (os.path.isabs(helper) and os.path.isfile(helper) and os.access(helper, os.X_OK)
@@ -220,6 +347,9 @@ class Portal:
             result = json.loads(raw.decode("utf-8"))
             if isinstance(result, dict) and set(result) == {"theme"}:
                 self.appearance.set_theme(result["theme"])
+                return
+            if isinstance(result, dict) and set(result) == {"player", "action"}:
+                self.playback.control(result["player"], result["action"])
                 return
             if self.cast and isinstance(result, dict) and self.cast.reply(result):
                 return
@@ -363,6 +493,10 @@ def launch(argv):
         else:
             signal.signal(sig, stop)
     alias = gtk3_dark_alias() if portal else None
+    if portal and not installed and argv[0] == "/usr/bin/google-chrome-stable":
+        portal.playback.chrome = True
+        os.environ["ACCESSIBILITY_ENABLED"] = "1"
+        os.environ["AT_SPI_BUS_ADDRESS"] = address
     child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
 

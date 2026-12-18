@@ -4,6 +4,67 @@ extends "res://qa/agent_world_test.gd"
 
 const CAST := {"codex":"fox", "opencode":"red_panda", "t3":"rabbit"}
 
+class Preview:
+    var token := ""
+    var serial := 1
+    var page := Image.create_empty(160,90,false,Image.FORMAT_RGBA8)
+
+    func desktop_agent_preview(id: String, previous: int) -> Array:
+        if token!=id: return []
+        if previous==serial: return [serial]
+        return [serial,page.get_width(),page.get_height(),page.get_data()]
+
+func preview(client: Dictionary, work) -> void:
+    var guest: Dictionary = stage.visitors[work.name]
+    guest.passing.place(stage,guest,Vector2(-2.3,9.7))
+    guest.actor.rotation.y = -PI*.75
+    var feeds = game.feeds
+    var native = feeds.native
+    var frames := Preview.new()
+    feeds.native = frames
+    client.agent_activity = {"serial":2,"activity":"think"}
+    frames.token = "unrelated"
+    crew._native_events([client],[])
+    for frame in 19: crew.advance(.065)
+    check(not work.props.unfolded and work.status()=="think","Another T3 window cannot supply this rabbit's preview")
+    # Poll again without changing the activity serial. Keep the native calls
+    # synchronous so a game frame never sees a simulated desktop.
+    frames.token = client.token
+    feeds._previews[client.token].next = 0
+    for frame in 27:
+        crew.advance(.065)
+        stage.tick(.065,Vector2.ZERO,false)
+    crew.render()
+    var page: Texture2D = work.props._feed
+    check(page and work.props.screen.visible and work.props.seated and guest.actor.assignment=="browse"
+        and work.badge._action.text=="Browsing" and work.live=="think",
+        "A controlled T3 preview interrupts Thinking without a new activity event")
+    frames.page = Image.create_empty(90,160,false,Image.FORMAT_RGBA8)
+    frames.serial += 1
+    feeds._previews[client.token].next = 0
+    crew.external(client,"command")
+    crew.advance(.065)
+    check(work.props._feed and work.props._feed!=page and work.props._feed.get_size()==Vector2(90,160)
+        and work.props.seated,"A resized guest replaces the page without restarting the chair")
+    frames.token = ""
+    feeds._previews[client.token].next = 0
+    for frame in 12: crew.advance(.065)
+    check(not work.props.unfolded and not work.props._feed and work.action=="command",
+        "Closing the guest resumes the latest activity without a new tool report")
+    frames.token = client.token
+    feeds._previews[client.token].next = 0
+    for frame in 24: crew.advance(.065)
+    check(work.props.seated,"A new preview can reopen the seat")
+    crew.external(client,"question")
+    for frame in 12: crew.advance(.065)
+    check(work.seeking and not work.props.unfolded,"A pending question takes priority over the preview")
+    crew.external(client,"done")
+    for frame in 12: crew.advance(.065)
+    check(not work.props.unfolded and work.status()=="done","An ended run cannot keep projecting a page")
+    feeds.native = native
+    feeds._previews.erase(client.token)
+    crew.external(client,"search")
+
 func exercise():
     await setup_workers()
     crew = game.modules.crew
@@ -22,6 +83,7 @@ func exercise():
         check(actor.kind==CAST[kind] and actor.assignment=="search", "Model and assignment for " + ticket)
         var work = crew.by_visitor[id]
         check(work.token==ticket and work.source==crew.Apps.name_of(info), "Window label and ownership")
+        if kind=="t3": preview(info,work)
         if seen.has(kind):
             check(seen[kind]!=actor.style and work.source.ends_with(" 2"), "Second Codex instance gets distinct trim and number")
         seen[kind] = actor.style

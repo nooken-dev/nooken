@@ -3,6 +3,9 @@
 //! Legacy X11 clients can use a private Xwayland on that same display.
 #[path = "desktop/agent.rs"]
 mod agent;
+#[cfg(feature = "godot")]
+#[path = "desktop/audio.rs"]
+mod audio;
 #[path = "desktop/catalog.rs"]
 mod catalog;
 #[path = "desktop/clipboard.rs"]
@@ -32,6 +35,9 @@ mod session;
 mod share;
 #[path = "desktop/t3_events.rs"]
 mod t3_events;
+#[cfg(feature = "godot")]
+#[path = "desktop/t3_preview.rs"]
+mod t3_preview;
 #[path = "telemetry.rs"]
 mod telemetry;
 #[path = "desktop/theme.rs"]
@@ -206,6 +212,8 @@ struct Client {
     observer: Option<agent::Activity>,
     codex: Option<codex_events::Events>,
     t3: Option<t3_events::Events>,
+    #[cfg(feature = "godot")]
+    preview: Option<t3_preview::Preview>,
     minimized: bool,
     suspended: bool,
     covered: bool,
@@ -385,6 +393,8 @@ impl Client {
             observer: None,
             codex: None,
             t3: None,
+            #[cfg(feature = "godot")]
+            preview: None,
             minimized: false,
             suspended: false,
             covered: false,
@@ -432,6 +442,8 @@ impl Client {
             Path::new("/usr/bin"),
             std::env::var("PUFFIN_OPENCODE_TERMINAL").ok().as_deref(),
         );
+        #[cfg(feature = "godot")]
+        let mut preview = None;
         let (exe, args, w, h, mut command) = match (entry, terminal) {
             (Some(app), _) => (
                 app.name.as_str(),
@@ -459,6 +471,20 @@ impl Client {
                     return Err(format!("Install {exe} first. See docs/Linux.md."));
                 }
                 let command = if portal {
+                    #[cfg(feature = "godot")]
+                    if launch.kind == "t3"
+                        && std::env::var_os("PUFFIN_T3_EVENTS").is_none_or(|s| s != "0")
+                        && std::env::var_os("PUFFIN_T3_PREVIEW").is_none_or(|s| s != "0")
+                    {
+                        preview = t3_preview::Preview::prepare(&home).ok();
+                    }
+                    #[cfg(feature = "godot")]
+                    if let Some(adapter) = &preview {
+                        adapter.command(&binary)?
+                    } else {
+                        files::app_command(&binary)?
+                    }
+                    #[cfg(not(feature = "godot"))]
                     files::app_command(&binary)?
                 } else if matches!(launch.kind.as_str(), "nautilus" | "pdf") || use_bus {
                     let mut command = files::private_bus(&binary)?;
@@ -559,6 +585,8 @@ impl Client {
             command.current_dir(cwd).env("PWD", cwd);
         }
         client.observer = agent::configure(&mut command, kind, &home, token);
+        #[cfg(feature = "godot")]
+        client.app().audio.configure(&mut command);
         theme.configure(&mut command, portal);
         if portal {
             *client.app().portal.borrow_mut() = Some(files::Pipe::attach(&mut command)?);
@@ -572,6 +600,10 @@ impl Client {
         );
         if kind == "t3" {
             client.t3 = t3_events::Events::start(&command, &home);
+            #[cfg(feature = "godot")]
+            {
+                client.preview = preview;
+            }
         }
         Ok(client)
     }
@@ -832,6 +864,10 @@ impl Client {
 
     fn disconnect(&mut self) {
         self.t3 = None;
+        #[cfg(feature = "godot")]
+        {
+            self.preview = None;
+        }
         let server = std::mem::replace(&mut self.server, std::ptr::null_mut());
         if !server.is_null()
             && let Some(windows) = &self.api.windows
@@ -866,6 +902,8 @@ pub(crate) struct Desktop {
     share: Option<share::Share>,
     handoff: Option<share::Handoff>,
     clients: BTreeMap<String, Client>,
+    #[cfg(feature = "godot")]
+    audio: audio::Monitor,
     slots: BTreeMap<i64, String>,
     active: Option<i64>,
 }
@@ -947,6 +985,10 @@ impl Desktop {
         argument: &str,
     ) -> Result<Value, String> {
         match action {
+            #[cfg(feature = "godot")]
+            "audio" if slot == -1 && argument.is_empty() => return Ok(self.audio_sources()),
+            #[cfg(feature = "godot")]
+            "audio_action" if slot == -1 => return self.audio_action(argument),
             #[cfg(feature = "typing-qa")]
             "qa_letters" if std::env::var_os("PUFFIN_WORKSPACE_QA").is_some() => {
                 let c = self.input(slot).ok_or(GONE)?;
@@ -973,6 +1015,7 @@ impl Desktop {
                 self.clients.clear();
                 #[cfg(feature = "godot")]
                 {
+                    self.audio = audio::Monitor::default();
                     self.upload = None;
                 }
             }

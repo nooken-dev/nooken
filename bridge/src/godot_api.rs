@@ -260,6 +260,11 @@ impl IslandBridge {
     }
     #[cfg(target_os = "linux")]
     #[func]
+    fn desktop_agent_preview(&self, token: GString, previous: i64) -> VarArray {
+        self.spatial_desktop.agent_preview(&token.to_string(), previous)
+    }
+    #[cfg(target_os = "linux")]
+    #[func]
     fn desktop_share_ready(&mut self, token: GString, id: i64) -> bool {
         self.spatial_desktop.share_ready(&token.to_string(), id)
     }

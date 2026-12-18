@@ -131,7 +131,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -174,12 +174,18 @@ PY
     install -m 700 linux/check-agents.sh "$PUFFIN_WORKSPACE_QA/bin/puffincheck"
   fi
   case "$suite" in
-    --test-pdf|--test-share)
+    --test-pdf|--test-share|--test-audio)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export PUFFIN_QA_PROFILES="$PUFFIN_WORKSPACE_QA/profiles"
       mkdir -p "$PUFFIN_QA_PROFILES"
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
-      if [[ $suite == --test-share ]]; then
+      if [[ $suite == --test-audio ]]; then
+        command -v google-chrome-stable >/dev/null && /usr/bin/pactl info >/dev/null || {
+          echo "Install Google Chrome and connect pactl to a PulseAudio or PipeWire session." >&2
+          exit 2
+        }
+        opts+=(--script res://qa/linux_audio_test.gd --resolution 1600x960 --audio-driver Dummy)
+      elif [[ $suite == --test-share ]]; then
         [[ -x "$compositor/puffin-share" && -x /usr/bin/pipewire ]] || {
           echo "Build the sharing helper with PipeWire development files and install PipeWire." >&2
           exit 2

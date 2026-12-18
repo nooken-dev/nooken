@@ -12,6 +12,9 @@ const INK := Color("143b3c")
 var space
 var bar: PanelContainer
 var menu: PanelContainer
+var audio := preload("res://desktop/sound_sources.gd").new()
+var _sound_only := false
+var _next_audio := 0
 var _captured := false
 var _last := ""
 var _tasks := {}
@@ -21,12 +24,20 @@ var _questions := 0
 
 func setup(manager) -> void:
     space = manager
+    audio.setup(self)
     space.desk.app.service.agent_changed.connect(_progress)
     _unread = space.desk.app.service.update_count()
     name = "WindowDock"
     hide()
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
+
+# Local playback can start before the first app or monitor is created.
+func _process(_dt: float) -> void:
+    var now := Time.get_ticks_msec()
+    if now<_next_audio or not space.desk.app.initialized: return
+    _next_audio = now+74
+    audio.poll(now)
 
 func _progress(_key: String) -> void:
     var jobs = space.desk.app.service
@@ -61,23 +72,30 @@ func _place(panel: Control, at: Vector2) -> void:
 func _arrange() -> void:
     if not is_instance_valid(bar): return
     var extent := bar.get_combined_minimum_size()
-    _place(bar,Vector2((size.x - extent.x)*.5, size.y - extent.y - BOTTOM if space.showing else 34.))
+    if _sound_only:
+        var watch = space.desk.app.modules.get("watch")
+        _place(bar,Vector2(32,size.y-193) if watch and watch.worn else Vector2(214,size.y-68))
+    else:
+        _place(bar,Vector2((size.x - extent.x)*.5, size.y - extent.y - BOTTOM if space.showing else 34.))
     if visible and not space.showing: space.desk.app.ui.shortcuts.position_top()
     if is_instance_valid(menu) and menu.name=="WindowLauncher":
         _position_menu(bar.find_child("NewWindow",true,false))
+    if is_instance_valid(menu) and menu.name=="SoundMenu":
+        _position_menu(bar.find_child("SoundSources",true,false))
 
 func refresh() -> void:
     var desk = space.desk
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active
     var ids: Array[int] = space.ids(space.computer)
     var owners := _owners()
-    visible = space.fullscreen_id < 0 and (space.showing or (walking and (not ids.is_empty() or space.has_windows())))
+    _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()
+    visible = space.fullscreen_id < 0 and (space.showing or (walking and (not _sound_only or not audio.sources.is_empty())))
     if not visible:
         dismiss()
         return
     var watch = desk.app.modules.get("watch")
     var meter: bool = space.showing and watch != null and watch.worn
-    var key := str([size,meter,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions])
+    var key := str([size,meter,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions,_sound_only,audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
         key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])
@@ -87,11 +105,14 @@ func refresh() -> void:
             task.accessibility_name = task.tooltip_text
             var label = task.get_meta("window_label") if task.has_meta("window_label") else null
             if is_instance_valid(label): label.text = _label(info,ids)
-    if key == _last and is_instance_valid(bar): return
+    if key == _last and is_instance_valid(bar):
+        if _sound_only: _arrange()
+        return
     _last = key
     # A task completing or a client mapping can rebuild the shelf while the
     # player is choosing an app. Keep the same menu and keyboard focus.
-    if is_instance_valid(menu) and (menu.name!="WindowLauncher" or menu.get_meta("owner","")!=space.computer):
+    var keep_audio := is_instance_valid(menu) and menu.name=="SoundMenu" and not audio.sources.is_empty()
+    if is_instance_valid(menu) and not keep_audio and (menu.name!="WindowLauncher" or menu.get_meta("owner","")!=space.computer):
         dismiss()
     if is_instance_valid(bar):
         remove_child(bar)
@@ -100,12 +121,18 @@ func refresh() -> void:
     bar = U.sheet(self,INK,19,6,PAD,5)
     bar.name = "Shelf"
     var row := U.row(bar,4,BoxContainer.ALIGNMENT_CENTER)
+    if _sound_only:
+        audio.button(row)
+        _arrange()
+        _arrange.call_deferred()
+        return
     _desk_button(row, ids)
     if ids: _line(row)
     var task_index := row.get_child_count()
     _tool(row,"NewWindow","plus","New window on " + space.title(space.computer),_new_window,U.MINT,U.PINE)
     _line(row)
     _tool(row,"FindWindows","find","Find windows, apps and chats    " + space.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"))
+    if audio.sources: audio.button(row)
     if OS.get_name() in ["Linux","Windows"]:
         _tool(row,"DockSystemTray","sliders","System tray and controls",desk.app.open.bind("system_panel"))
     if space.showing:
@@ -258,6 +285,7 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     var group := U.row(button,3 if compact else 6,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,4. if compact else 6.)
     var badge := U.texture(group,space.desk.controls._icon(item[2]),21. if compact else 23.)
+    audio.mark(badge,info.token)
     if space.pages.number(id) != space.pages.current():
         button.modulate = Color("ffffffaa")
         var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,INK,12)
@@ -300,7 +328,7 @@ func _menu(which: String) -> bool:
 func _position_menu(parent: Control) -> void:
     var rect := parent.get_global_rect()
     var extent := menu.get_combined_minimum_size()
-    _place(menu,Vector2(rect.get_center().x - extent.x*.5,bar.position.y-extent.y-9. if space.showing else bar.position.y+bar.size.y+9.))
+    _place(menu,Vector2(rect.get_center().x - extent.x*.5,bar.position.y-extent.y-9. if space.showing or _sound_only else bar.position.y+bar.size.y+9.))
 
 func _computers() -> void:
     if not _menu("Computers"): return

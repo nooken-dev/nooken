@@ -44,9 +44,13 @@ Right-click a visitor or their label for these controls.
 
 ## Browser work
 
-During a web task, the worker unfolds a chair, sits and raises a paw to open a hologram. The rim brightens as the worker swipes, flicks upward and spreads both paws. These gestures animate the projection without sending clicks or keystrokes to the page. A web search that supplies no page shows a moving globe. A linked Chrome or Firefox window on the worker's Linux desk shows its live contents, including changes as the page scrolls. Everyone looking at the island can see that window. Use a dedicated browser window for the job. Switching your own focus leaves the link in place.
+To watch T3 Code research something, ask it to **use its built-in preview browser**. Minimize T3 Code or press **Esc** to return to the island. The rabbit sits down and raises a paw when the first live page arrives. The glass follows the controlled page, including scrolling and video. A small pointer and a pulsing ring mark moves and clicks reported by T3. The paw gestures are animation only. A search that returns text alone keeps the worker typing with the chair packed.
 
-See [Report a job](../linux/mcp/README.md#report-a-job) for the window link. Closing or minimizing the linked browser or changing tasks ends the projection. The chair and screen pack away without adding anything to the island save. The temporary screen is view-only. Interact with the page in its browser.
+Everyone looking at the island can see the projected page. The managed Linux T3 app shares only the agent-controlled browser guest of a matching live thread. Switching away from the guest, taking manual control, a pending question or the end of the turn clears the image. To keep the rabbit but disable this automatic projection, set `PUFFIN_T3_PREVIEW=0` before starting the game.
+
+Other agents can [link a dedicated Chrome or Firefox window](../linux/mcp/README.md#report-a-job) on their Linux desk. The linked window stays visible on the hologram when you switch focus. Minimizing or closing that browser, unlinking it or ending the job clears the image. The glass is view-only. Interact with the page in its browser.
+
+Automatic capture is specific to the local Electron build pinned by `linux/install-t3.sh`. The bridge checks its launcher and main bundle, then loads a temporary adapter for that launch. It leaves the installation unchanged. Only the webview's latest frame is kept for display, at up to 800 × 512 and eight updates per second. No preview frames go into the island save or the MCP. Remote streams and unrecognized builds can use an explicit browser link.
 
 ## When someone needs you
 
@@ -69,7 +73,7 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 
 Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
 
-Each managed T3 Code or OpenCode window has one worker. If several tasks share that window, pending input takes priority. Opening an idle app or viewing completed conversations leaves the island quiet. A web search uses the globe animation. To display a live browser instead, [share a dedicated browser window through MCP](../linux/mcp/README.md#show-the-work).
+Each managed T3 Code or OpenCode window has one worker. If several tasks share that window, pending input takes priority. Opening an idle app or viewing completed conversations leaves the island quiet.
 
 The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
 

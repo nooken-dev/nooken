@@ -55,6 +55,8 @@ pub(super) struct Application {
     nautilus: bool,
     pub(super) child: RefCell<Option<Child>>,
     pub(super) portal: RefCell<Option<files::Pipe>>,
+    #[cfg(feature = "godot")]
+    pub(super) audio: super::audio::Playback,
 }
 
 impl Application {
@@ -65,6 +67,8 @@ impl Application {
             nautilus,
             child: RefCell::default(),
             portal: RefCell::default(),
+            #[cfg(feature = "godot")]
+            audio: super::audio::Playback::default(),
         })
     }
     pub(super) fn pid(&self) -> Option<u32> {
