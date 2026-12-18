@@ -93,5 +93,12 @@ exec "$HOME/.local/opt/puffin-firefox/@version@/firefox" -no-remote -new-instanc
 LAUNCH
 sed -i "s/@version@/$version/" "$work/launcher"
 chmod 755 "$work/launcher"
+# The private browser has no system desktop entry. Expose just its icon at
+# a stable path so the headset doesn't have to guess the installed version.
+icon=browser/chrome/icons/default/default128.png
+if [[ -f "$target/$icon" && ( ! -e "$base/icon.png" || -L "$base/icon.png" ) ]]; then
+  ln -s "$version/$icon" "$work/icon.png"
+  mv -T "$work/icon.png" "$base/icon.png"
+fi
 mv -T "$work/launcher" "$launcher"
 printf 'Puffin Bay Firefox %s installed at %s\n' "$version" "$launcher"
