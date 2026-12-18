@@ -25,6 +25,8 @@ pub(super) struct Launch {
     pub(super) computer: String,
     #[serde(default)]
     pub(super) instance: u8,
+    #[serde(default)]
+    pub(super) resume: bool,
     #[serde(default, deserialize_with = "supplied")]
     folder: Option<PathBuf>,
     #[serde(default, deserialize_with = "supplied")]
@@ -74,6 +76,7 @@ impl Launch {
                 authorization: None,
                 computer: String::new(),
                 instance: 0,
+                resume: false,
                 folder: None,
                 url: None,
                 extra_tabs: vec![],
@@ -95,6 +98,9 @@ impl Launch {
         }
         if usize::from(request.instance) >= LIMIT {
             return Err("Choose a valid app instance.".into());
+        }
+        if request.resume && request.kind != "claude" {
+            return Err("Only Claude Code accepts a session picker request.".into());
         }
         if let Some(id) = &request.pdf_asset
             && (request.kind != "pdf"
@@ -193,7 +199,7 @@ impl Launch {
     }
 
     pub(super) fn uses_terminal(&self) -> bool {
-        matches!(self.kind.as_str(), "terminal" | "codex" | "opencode")
+        matches!(self.kind.as_str(), "terminal" | "codex" | "opencode" | "claude")
     }
 
     fn reuse(&self, other: &Self) -> bool {

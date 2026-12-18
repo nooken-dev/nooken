@@ -1,5 +1,7 @@
 mod artwork;
 mod bookmarks;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod claude;
 #[cfg(feature = "godot")]
 mod clipboard_files;
 #[cfg(all(windows, debug_assertions))]

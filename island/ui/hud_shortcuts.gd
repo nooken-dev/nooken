@@ -68,7 +68,10 @@ func _catalog() -> void:
         actions.browser = ["Browser","browser"]
         actions.editor = ["Code","editor"]
         actions.search = ["Locate","find"]
-        if OS.get_name() == "macOS": actions.app_library = ["Mac apps","grid"]
+        if OS.get_name() == "macOS":
+            actions.app_library = ["Mac apps","grid"]
+            actions.mac_claude = ["Claude Code","claude"]
+            actions.mac_claude_chat = ["Claude Chats","claude"]
     pins = read_pins(app.db.settings.get("hud_shortcuts"))
     rebuild()
     if app.mode == "hud_shortcuts": app.modules.options.shortcut_editor.refresh()

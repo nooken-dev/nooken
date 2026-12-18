@@ -131,7 +131,7 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
-if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -212,7 +212,7 @@ PY
       if [[ $suite == --test-keybindings ]]; then opts+=(--script res://qa/keybindings_test.gd)
       else opts+=(--script res://qa/hud_shortcuts_test.gd); fi
       ;;
-    --test-graphics|--test-system|--test-watch|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-typing|--test-opencode-pacing|--test-files|--test-app-drop|--test-agent-visits|--test-t3-crew)
+    --test-graphics|--test-system|--test-watch|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-focus|--test-pacing|--test-typing|--test-opencode-pacing|--test-files|--test-claude|--test-app-drop|--test-agent-visits|--test-t3-crew)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
       if [[ $suite == --test-opencode-pacing || $suite == --test-agent-visits ]]; then
@@ -254,6 +254,13 @@ PY
         install -m700 linux/qa/t3_status.py "$PUFFIN_WORKSPACE_QA/bin/t3_status.py"
         touch "$PUFFIN_WORKSPACE_QA/t3-crew.fixture"
         opts+=(--script res://qa/t3_crew.gd --audio-driver Dummy)
+      elif [[ $suite == --test-claude ]]; then
+        export HOME="$PUFFIN_WORKSPACE_QA/home" CLAUDE_CONFIG_DIR="$PUFFIN_WORKSPACE_QA/profile" PUFFIN_CLAUDE_EVENTS=1
+        mkdir -p "$CLAUDE_CONFIG_DIR"
+        printf '{}' > "$CLAUDE_CONFIG_DIR/settings.json"
+        install -Dm700 linux/qa/claude_fixture.py "$PUFFIN_WORKSPACE_QA/bin/claude"
+        export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
+        opts+=(--script res://qa/claude_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-app-drop ]]; then
         # Use the regular T3 launch path in a disposable home. No access to
         # the real agent's profile or working files is needed.

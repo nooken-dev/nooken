@@ -7,6 +7,7 @@ static NSDictionary<NSString *,NSString *> *shortcuts(void) {
         items = @{@"textedit":@"com.apple.TextEdit", @"calculator":@"com.apple.calculator",
             @"finder":@"com.apple.finder", @"code":@"com.microsoft.VSCode", @"safari":@"com.apple.Safari",
             @"chrome":@"com.google.Chrome",
+            @"claude_chat":@"com.anthropic.claudefordesktop",
             @"terminal":@"com.apple.Terminal", @"notes":@"com.apple.Notes",
             @"edge":@"com.microsoft.edgemac", @"wechat":@"com.tencent.xinWeChat"};
     });
@@ -90,6 +91,7 @@ static void introduceVirtualApps(void) {
     BOOL _restoredLaunch;
     PBChrome *_chrome;
     BOOL _openingChrome;
+    BOOL _openingClaude;
     PBMacDesktop *_desktop;
     __weak PBVirtualDisplay *_appDisplay;
     PBVirtualDisplay *_preparingDisplay;
@@ -251,6 +253,7 @@ static void introduceVirtualApps(void) {
     _launchError = nil;
     _opening = nil;
     _openingChrome = NO;
+    _openingClaude = NO;
     _previous = nil;
     _gameWindow = nil;
     _restoredLaunch = NO;
@@ -277,19 +280,32 @@ static void introduceVirtualApps(void) {
     if (!native && !AXIsProcessTrusted())
         return problem(@"Choose Allow control to send clicks and keystrokes.");
     NSURL *page = nil;
+    BOOL claude = NO;
     if ([choice hasPrefix:@"{"]) {
         NSDictionary *request = [NSJSONSerialization JSONObjectWithData:[choice dataUsingEncoding:NSUTF8StringEncoding]
             options:0 error:nil];
-        if (![request isKindOfClass:NSDictionary.class] || ![request[@"url"] isKindOfClass:NSString.class] ||
-            ![@[@"chrome",@"edge",@"safari"] containsObject:request[@"kind"]]) return problem(@"Unsupported request.");
-        choice = request[@"kind"];
-        page = [NSURL URLWithString:request[@"url"]];
-        if (!page.host.length || page.user || page.password ||
-            ![@[@"http",@"https"] containsObject:page.scheme.lowercaseString]) return problem(@"Choose an HTTP or HTTPS address.");
+        if (![request isKindOfClass:NSDictionary.class]) return problem(@"Unsupported request.");
+        if ([request[@"kind"] isEqual:@"claude"] && [request[@"command"] isKindOfClass:NSString.class]) {
+            // Created exclusively by the Rust bridge for this launch.
+            page = [NSURL fileURLWithPath:request[@"command"]];
+            choice = @"terminal";
+            claude = YES;
+        } else {
+            if (![request[@"url"] isKindOfClass:NSString.class] ||
+                ![@[@"chrome",@"edge",@"safari"] containsObject:request[@"kind"]]) return problem(@"Unsupported request.");
+            choice = request[@"kind"];
+            page = [NSURL URLWithString:request[@"url"]];
+            if (!page.host.length || page.user || page.password ||
+                ![@[@"http",@"https"] containsObject:page.scheme.lowercaseString]) return problem(@"Choose an HTTP or HTTPS address.");
+        }
     }
     NSURL *url = _apps[choice];
     if ([choice isEqual:@"browser"]) choice = @"chrome";
     if (!url && shortcuts()[choice]) url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:shortcuts()[choice]];
+    if (!url && [choice isEqual:@"claude_chat"]) {
+        url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:shortcuts()[@"safari"]];
+        page = [NSURL URLWithString:@"https://claude.ai/recents"];
+    }
     if (!url && [choice isEqual:@"t3"]) {
         [self loadCatalog];
         for (NSDictionary *item in _catalog)
@@ -315,6 +331,7 @@ static void introduceVirtualApps(void) {
     _gameWindow = NSApp.keyWindow ?: NSApp.mainWindow;
     NSString *request = NSUUID.UUID.UUIDString;
     _launchID = request;
+    _openingClaude = claude;
     _deadline = CACurrentMediaTime() + 15.;
     _previous = [NSSet setWithArray:_windows.allKeys];
     if (managed) {
@@ -364,12 +381,12 @@ static void introduceVirtualApps(void) {
         if (!w.valid || !w.source.isOnScreen || ![w.app isEqual:_opening]) continue;
         [( [_previous containsObject:n] ? existing : fresh ) addObject:w.token];
     }
-    if (fresh.count == 1 || (!_openingChrome && !fresh.count && existing.count == 1 && _deadline - CACurrentMediaTime() < 14.)) {
+    if (fresh.count == 1 || (!_openingChrome && !_openingClaude && !fresh.count && existing.count == 1 && _deadline - CACurrentMediaTime() < 14.)) {
         NSString *token = fresh.firstObject ?: existing.firstObject;
         [self cancel];
         return @{@"token":token,@"pending":@NO};
     }
-    if (_launchError || fresh.count > 1 || (existing.count > 1 && _deadline - CACurrentMediaTime() < 14.) ||
+    if (_launchError || fresh.count > 1 || (!_openingClaude && existing.count > 1 && _deadline - CACurrentMediaTime() < 14.) ||
         _deadline < CACurrentMediaTime()) {
         NSString *message = _launchError ?: @"Choose the app’s window in the list.";
         [self cancel];

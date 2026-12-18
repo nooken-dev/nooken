@@ -38,7 +38,7 @@ func setup(game) -> void:
     world.regenerated.connect(_room_changed)
     app.pages["worker_menu"] = _menu
     jobs.work_changed.connect(_on_turn)
-    if app.feeds.nested: app.feeds.agent_snapshot.connect(_native_events)
+    app.feeds.agent_snapshot.connect(_native_events)
     _labels = Control.new()
     _labels.name = "WorkerTags"
     game.ui.play.add_child(_labels)
@@ -167,6 +167,7 @@ func _appoint(work: Runner) -> void:
         if free and not work.outfit in free: work.outfit = free.front()
         if not work.token: work.tint = work.outfit
         var helper: Dictionary = world.add_visitor(work.name,work.model,db.player,work.outfit)
+        if work.model=="puffin": helper.actor.equip_notebook()
         helper.actor.visible = false
     by_visitor[work.name] = work
     work.badge = Tag.new()
@@ -296,11 +297,12 @@ func _routes(order: Array) -> void:
         return
 
 func _foreground() -> String:
-    if not app.feeds.nested or app.mode or app.busy: return ""
+    if app.mode or app.busy: return ""
     var slot: int = app.feeds.active
     if slot<0 or app.monitors.selected!=slot or app.monitors.mode!=app.monitors.Mode.USE: return ""
     var space = app.monitors.workspace
-    if space.palette.visible or space.hidden(slot) or not app.feeds.texture(slot): return ""
+    if app.feeds.nested and (space.palette.visible or space.hidden(slot)): return ""
+    if not app.feeds.texture(slot): return ""
     if not app.get_window().has_focus() and not app.force_input: return ""
     return app.feeds.info(slot).get("token","")
 
@@ -529,6 +531,14 @@ func open(name_: String) -> bool:
     if not worker: return false
     if worker.dismissed: return true
     if worker.token:
+        if not app.feeds.nested:
+            for id in app.feeds.clients:
+                if app.feeds.info(id).get("token")==worker.token:
+                    app.monitors.focus_screen(id)
+                    if worker.aside: _aside(worker,false)
+                    return true
+            _dismiss(worker)
+            return true
         var space = app.monitors.workspace
         var info: Dictionary = space.find_window(worker.token)
         if not info or not info.kind in Apps.AGENTS:
@@ -623,7 +633,7 @@ func external(info: Dictionary, action: String, reported := false, browser := ""
     return _report(info,action,session,reported,browser,source)
 
 func _report(info: Dictionary, action: String, session: String, reported := false, browser := "", source := "") -> bool:
-    if not app.feeds.nested or not info.get("token","") or info.get("kind","") not in Apps.AGENTS or not Apps.running(info): return false
+    if not info.get("token","") or info.get("kind","") not in Apps.AGENTS or not Apps.running(info): return false
     var identity := _app_key(info.token,session)
     var work: Runner = workers.get(identity)
     var token := browser_for(info.computer,browser) if browser else ""
@@ -670,9 +680,12 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
     if not session:
         work.source = Apps.name_of(info)
         work.selected = true
-    var s = app.monitors.workspace.sessions
-    work.project = s.corner(info.computer)
-    work.owner = s.desk_id(info.computer)
+    if app.feeds.nested:
+        var s = app.monitors.workspace.sessions
+        work.project = s.corner(info.computer)
+        work.owner = s.desk_id(info.computer)
+    elif not work.project:
+        work.project = db.active
     work.push(action,false,"",item.get("id",""))
     if not _seen.has(info.token): _seen[info.token] = {}
     return true

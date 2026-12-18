@@ -38,9 +38,13 @@ func switch_picker():
             desk.feeds.release(id)
     desk.pick_window(desk.selected)
 
+func request(kind: String, url: String) -> String:
+    if kind in ["claude","claude_resume"]:
+        return JSON.stringify({"kind":"claude","folder":desk.app.db.project().path,"resume":kind=="claude_resume"})
+    return JSON.stringify({"kind":kind,"url":url}) if url else kind
+
 func open(kind: String, url := ""):
-    var request := JSON.stringify({"kind":kind,"url":url}) if url else kind
-    var reply: Dictionary = desk.feeds._call("native_open",placement,request)
+    var reply: Dictionary = desk.feeds._call("native_open",placement,request(kind,url))
     if not reply.get("started",false):
         var error: String = reply.get("error","Could not open this Mac app.")
         if desk.is_focused(): desk.controls.warning(error)

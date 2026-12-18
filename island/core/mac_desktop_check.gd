@@ -51,6 +51,19 @@ func run(diagnostic):
     await test.get_tree().create_timer(.45).timeout
     test.verify(desk.mode == desk.Mode.PICK and controls._native,"F8 starts on native Mac apps")
     if not is_instance_valid(controls.search): return
+    var claude: Button = controls.root.find_child("LaunchClaude",true,false)
+    test.verify(claude != null and claude.is_visible_in_tree(),"Claude shortcut available")
+    if not claude: return
+    await test._mac_click(claude.get_global_rect().get_center())
+    await test.get_tree().create_timer(.25).timeout
+    for id in ["ClaudeNew","ClaudeResume","ClaudeHistory","ClaudeBack"]:
+        var option: Button = controls.root.find_child(id,true,false)
+        test.verify(option != null and option.is_visible_in_tree(),"Claude picker shows "+id)
+        if not option: return
+        if id=="ClaudeBack": await test._mac_click(option.get_global_rect().get_center())
+    var request: Dictionary = JSON.parse_string(desk.mac_desktop.request("claude_resume",""))
+    test.verify(request.kind=="claude" and request.resume and request.folder==test.app.db.project().path,
+        "Resume opens the current project with the installed profile")
     controls.search.text = NAME
     controls.search.text_changed.emit(NAME)
     var launch := find_fixture(true)

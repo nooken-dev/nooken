@@ -149,6 +149,7 @@ func release(id:int)->void:
     images.erase(id)
     clients.erase(id)
     _call("release",id)
+    if OS.get_name()=="macOS":agent_snapshot.emit(clients.values(),[])
     if clients.is_empty() and not stats.enabled and not _has_apps:set_process(false)
 
 func focus(id:int)->bool:
@@ -278,7 +279,7 @@ func refresh():
         clients[id]=snap
         if snap.state in ["closed","error","paused","minimized"]:
             images.erase(id)
-    if nested:agent_snapshot.emit(result.monitors,result.get("detached_agents",[]))
+    if nested or OS.get_name()=="macOS":agent_snapshot.emit(result.monitors,result.get("detached_agents",[]))
 
 static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
     if packet[1] is Texture2D:return packet[1]

@@ -372,7 +372,7 @@ const LINUX_TOPICS := {
             ["Ctrl + K","Open Mousepad from the island."],
             ["Ctrl + T","Open T3 Code from the island."],
             ["Terminal","Start a shell in this corner’s folder."],
-            ["F8","Open Codex CLI or OpenCode on this desk."]
+            ["F8","Open Codex CLI, Claude Code or OpenCode on this desk."]
         ]
     },
     "Codex": {

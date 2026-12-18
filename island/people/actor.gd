@@ -338,6 +338,22 @@ func _exit_tree() -> void:
 
 ## A work event owns a worker's paws until its next event or an explicit
 ## clear. The caller can repeat the current activity at any frame rate.
+## The island puffin is also a visiting worker. Only the visitor needs the
+## writing props. Share the otter's meshes and use this actor's own palette.
+func equip_notebook() -> void:
+	if _part.has(&"Notebook"): return
+	var donor: Node = _MODELS["otter"].instantiate()
+	for key in [&"Notebook", &"Pencil"]:
+		var prop := donor.find_child(key, true, false) as MeshInstance3D
+		prop.reparent(_rig if key == &"Notebook" else _part.Head, false)
+		prop.material_override = _paint
+		_part[key] = prop
+	donor.free()
+	_part.Notebook.visible = false
+	_pen_rest = _part.Pencil.transform
+	_TASK.prepare_props()
+
+
 func set_assignment(activity: String) -> void:
 	if not _part.has(&"Notebook"): return
 	var next := activity if _TASK.ACTIONS.has(activity) else ""

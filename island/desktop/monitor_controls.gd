@@ -11,6 +11,7 @@ const WINDOWS_APPS := [
     ["t3", "T3 Code", "t3"], ["wechat", "WeChat", "wechat"]
 ]
 const MAC_APPS := [
+    ["claude", "Claude Code", "claude"], ["claude_chat", "Claude Chats", "claude"],
     ["textedit", "TextEdit", "edit"], ["calculator", "Calculator", "grid"],
     ["finder", "Finder", "folder"], ["code", "VS Code", "editor"],
     ["safari", "Safari", "browser"], ["chrome", "Chrome", "desktop_browser"],
@@ -237,7 +238,6 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     var launch := U.row(page, 8)
     U.stretch(U.txt(launch, "New window" if nested else (("Open on Mac" if _native else "Open in game") if mac else "Launch on PC"), 21, U.DARK, 940))
     if nested:
-        # Keep the ten shortcuts in two rows, even with Chrome and Files.
         var cycle: String = desk.workspace.keys.hint("cycle","Ctrl + F8")
         if cycle: U.txt(launch,cycle + "   ·   Switch apps",15,U.SOFT,750)
         var all := U.button(launch,"All apps",_library,U.MINT,U.PINE,"grid",37,10,12,15)
@@ -245,7 +245,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         all.tooltip_text = "Search all installed Linux apps    " + desk.workspace.keys.hint("all_apps","Ctrl + Alt + A")
     elif mac: U.txt(launch,"Search above for more apps",15,U.SOFT,750)
     else: U.txt(launch,"Calculator opens on this screen",15,U.SOFT,750)
-    _shortcut_grid = U.grid(page, 5 if nested else 4, 7)
+    _shortcut_grid = U.grid(page, 5 if nested or mac else 4, 7)
     populate_shortcuts()
     if nested: desk.app.modules.app_library.refresh()
     var footer := U.row(page, 10)
@@ -277,10 +277,14 @@ func picker(ids: Array[int], info: Dictionary) -> void:
 
 func populate_shortcuts() -> void:
     if not is_instance_valid(_shortcut_grid): return
+    if _shortcut_grid.columns==2: return
     var grid := _shortcut_grid
     U.clear(grid)
     for choice in (Apps.shortcuts() if nested else shortcuts):
-        var tile := U.button(grid, "", _launch.bind(choice[0]), U.WHITE, U.DARK, "", 68, 0, 16)
+        # Keep both rows available for everyday apps. Fishbowl is in All apps.
+        if nested and choice[0] in ["animation","claude_chat"]: continue
+        var action := _claude_options if choice[0]=="claude" else _launch.bind(choice[0])
+        var tile := U.button(grid, "", action, U.WHITE, U.DARK, "", 68, 0, 16)
         U.stretch(tile)
         tile.name = "Launch" + str(choice[0]).capitalize().replace(" ", "")
         tile.tooltip_text = ("New %s window" if nested else ("Open %s here" if choice[0] == "calculator" else "Launch %s on this PC")) % choice[1]
@@ -289,11 +293,30 @@ func populate_shortcuts() -> void:
             if _native: tile.tooltip_text = "Open %s on the Mac desktop" % choice[1]
             if choice[0] == "chrome":
                 tile.tooltip_text = "Open Chrome with the separate Puffin Bay profile. Choose a regular window from the list above."
+        if choice[0]=="claude": tile.tooltip_text="Claude Code, saved sessions and chat history"
         tile.accessibility_name = tile.tooltip_text
         var slot := U.col(tile, 0, BoxContainer.ALIGNMENT_CENTER)
         U.fill(slot)
         U.texture(slot, _icon(choice[2]), 30.).size_flags_horizontal = U.MID
-        U.txt(slot, choice[1], 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(slot, "Claude" if choice[0]=="claude" else ("Chats" if choice[0]=="claude_chat" else choice[1]), 15, U.INK, 875, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _claude_options() -> void:
+    U.clear(_shortcut_grid)
+    _shortcut_grid.columns = 2
+    for item in [["claude","New code session","claude","ClaudeNew"],["claude_resume","Resume session","work","ClaudeResume"],
+            ["claude_chat","Chat history","claude","ClaudeHistory"],["back","All shortcuts","back","ClaudeBack"]]:
+        var action := _claude_back if item[0]=="back" else _launch.bind(item[0],item[1])
+        var button := U.button(_shortcut_grid,item[1],action,U.WHITE,U.INK,_icon(item[2]),68,8,12,16)
+        U.stretch(button)
+        button.name = item[3]
+        if item[0]=="claude_chat":
+            button.tooltip_text="Open Claude Desktop or your claude.ai history" if mac else "Open claude.ai history in your desk browser"
+        elif item[0]!="back":
+            button.tooltip_text="Use the installed Claude Code profile in this project"
+
+func _claude_back() -> void:
+    _shortcut_grid.columns = 5
+    populate_shortcuts()
 
 func _library() -> void:
     desk.app.open("app_library",{"owner":desk.workspace.computer,"slot":desk.selected,"new":true,"query":search.text})
@@ -511,12 +534,18 @@ func _launch(kind: String, display_name: String = "", url: String = "") -> void:
     if _native:
         desk.mac_desktop.open(kind,url)
         return
+    if mac and desk.mac_desktop and kind in ["claude","claude_resume","claude_chat"]:
+        var access: Dictionary = desk.feeds._call("permissions")
+        if not access.get("screen",false) or not access.get("control",false):
+            desk.app.toast("Opening on your Mac. Allow viewing and control to use it inside the island.","claude")
+            desk.mac_desktop.open(kind,url)
+            return
     if nested:
-        desk.workspace.launch(kind,desk.workspace.computer,true,desk.selected)
+        desk.workspace.launch("claude" if kind=="claude_resume" else kind,desk.workspace.computer,true,desk.selected,{"resume":kind=="claude_resume"})
         return
     if _waiting or _preparing:
         return
-    var request := JSON.stringify({"kind":kind,"url":url}) if mac and url else kind
+    var request: String = desk.mac_desktop.request(kind,url) if mac and desk.mac_desktop else kind
     var result: Dictionary = desk.feeds.launch(request)
     if result.has("error"):
         warning(result.error)

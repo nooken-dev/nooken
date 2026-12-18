@@ -1,6 +1,8 @@
 //! SCStream callbacks stay on their own queue. Only the main thread accesses
 //! AppKit or Godot. The Objective-C session owns streams and opaque window IDs.
 use godot::prelude::*;
+#[path = "claude.rs"]
+mod claude;
 use serde_json::Value;
 use std::{
     ffi::{CStr, CString, c_char, c_void},
@@ -43,7 +45,7 @@ unsafe extern "C" {
 }
 
 #[derive(Default)]
-pub(crate) struct Desktop(*mut c_void);
+pub(crate) struct Desktop(*mut c_void, claude::Launches);
 
 impl Desktop {
     pub(crate) fn command(
@@ -54,7 +56,9 @@ impl Desktop {
         argument: &str,
     ) -> Result<Value, String> {
         let cmd = CString::new(action).map_err(|_| "Invalid action")?;
-        let arg = CString::new(argument).map_err(|_| "Invalid window")?;
+        let prepared = self.1.request(action, argument)?;
+        let arg =
+            CString::new(prepared.as_deref().unwrap_or(argument)).map_err(|_| "Invalid window")?;
         // SAFETY: session is created lazily, exclusively accessed by this
         // bridge and released in Drop. Each command returns an owned C string.
         unsafe {
@@ -67,7 +71,9 @@ impl Desktop {
             }
             let value = serde_json::from_slice(CStr::from_ptr(data).to_bytes());
             pb_free(data);
-            value.map_err(|_| "Invalid Mac window response.".into())
+            let mut reply = value.map_err(|_| "Invalid Mac window response.".to_string())?;
+            self.1.observe(action, &mut reply);
+            Ok(reply)
         }
     }
 
