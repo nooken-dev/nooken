@@ -47,6 +47,7 @@ func exercise():
         quit(1)
         return
     await boot(directory)
+    if not again:prepare_pockets(["gift_snap"])
     prints=game.modules.postcards
     papers=game.modules.pockets
     if again:

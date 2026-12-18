@@ -235,6 +235,7 @@ func settings(_args: Dictionary) -> void:
     var bottom := U.row(box, 10)
     U.button(bottom, "Controls", app.open.bind("help"), U.FOG, U.INK, "help")
     U.button(bottom, "Outfits", app.open.bind("style"), U.FOG, U.INK, ui.badge("style"))
+    U.button(bottom, "Pockets", app.open.bind("pocket_slots"), U.FOG, U.INK, "bag", 46, 12).name = "PocketSettings"
     U.button(bottom, "Backups", app.open.bind("backup"), U.FOG, U.INK, "history").name = "Backups"
     if app.pages.has("agent_access"):
         U.button(bottom,"Agent access",app.open.bind("agent_access"),U.MINT,U.PINE,"agent",46,12,17,17).name = "AgentAccess"

@@ -2,6 +2,9 @@ extends "res://qa/layout_test.gd"
 
 func exercise():
     await boot()
+    prepare_pockets()
+    for o in db.inside("bag"):
+        check(not db.transfer(o.id,db.LOCKER),"Make room for the full desk set")
     b=game.builder
     stage=game.stage
     var ui=game.build_ui

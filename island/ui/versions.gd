@@ -160,12 +160,12 @@ func _received(meta:Dictionary,token:int):
     if meta.has("error"):
         app.toast(meta.error,"help")
         return
-    var recovered=db.at_slot(db.file_item(meta),"bag",db.next_slot("bag"))
+    var recovered=db.incoming(db.file_item(meta))
     var problem:String=db.change({"put":[recovered]})
     if problem:
         app.toast(problem,"help")
         return
     app.service.inventory_changed.emit()
-    app.toast("Recovered in pockets · "+recovered.name,"bag")
+    app.toast("Recovered in "+db.title(recovered.holder)+" · "+recovered.name,"bag")
     if active(token):app.open("item",{"id":recovered.id})
 

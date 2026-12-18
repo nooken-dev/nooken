@@ -48,6 +48,8 @@ func _drag_file(start: Vector2, dest: Vector2, cancel := false):
     await pause(.3)
 
 func run_desks():
+    # Leave room for a single Undo, then drop two more files with a full bar.
+    prepare_pockets([],7)
     var stage = game.stage
     stage.arrive("bay",Vector2(-3.06,5.96),PI)
     stage.pitch = 49.
@@ -100,4 +102,4 @@ func run_desks():
     check(pair.size()==2 and rev+1==db.revision and pair.all(func(item): return not item.holder and Vector2(item.x-movie.x,item.z-movie.z).length()<.9),"One group lands beside the pointer")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_Z,true)
-    check(pair.size()==2 and pair.all(func(item): return db.objects[item.id].holder=="bag"),"One island undo retrieves the entire group")
+    check(pair.size()==2 and pair.all(func(item): return db.objects[item.id].holder==db.LOCKER) and db.inside("bag").size()==7,"One undo retrieves both copies to Locker without overfilling the pockets")

@@ -27,6 +27,7 @@ func wait_until(test:Callable):
 
 func exercise():
     await boot()
+    prepare_pockets(["gift_letter"])
     history=game.modules.versions
     game.open("versions",{"id":"gift_letter"})
     check(await wait_until(func():return "Hello" in history.now.text),"A new file still shows current contents")

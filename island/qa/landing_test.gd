@@ -46,6 +46,7 @@ func exercise():
         quit(1)
         return
     await boot(path)
+    if not restore:prepare_pockets()
     stage=game.stage
     folder=db.root.path_join("Shore")
     if restore:

@@ -19,6 +19,14 @@ func boot(dir:=""):
         if not game.service.first_install:break
         await create_timer(.05).timeout
     await create_timer(.62).timeout
+
+# Explicit fixture for tests which start with extra media in hand or pack
+# several objects at once. Regular boots still exercise the default limit.
+func prepare_pockets(items:Array=[],capacity:=10):
+    check(not db.change(db.pocket_resize(capacity)),"Set up %d numbered pockets"%capacity)
+    for id in items:
+        if db.parent(id)!="bag":check(not db.transfer(id,"bag"),"Retrieve "+id+" from Locker")
+
 func check(test:bool,words:String):
     checks+=1
     if test:print("PASS ",words)

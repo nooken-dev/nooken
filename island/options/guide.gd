@@ -28,8 +28,8 @@ const CHAPTERS := [
         "keys": [
             ["Drop / Ctrl + O", "Bring copies onto the island. Originals stay put."],
             ["Ctrl + V", "Preview a pasted picture, note or web compass."],
-            ["I", "Open Pockets, Organize or the Archive."],
-            ["1 – 6", "Hold a quick item. Drag it into the scene."],
+            ["I", "Open Pockets and Locker. Set the number of circles in Settings → Pockets."],
+            ["1 – 9, 0", "Hold the item in that slot. The 0 key selects slot 10."],
             ["Space", "See actions for the item in your hands."],
             ["X", "Place a held item or move a prop."],
             ["Display rack", "Click an empty shelf to arrange files in 3D."],

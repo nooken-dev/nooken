@@ -239,7 +239,7 @@ func _targets():
         var fits:int=int(db.spec(id).get("capacity",0))-int(counts.get(id,0))
         var needed:=selected.size()-held
         var selected_target:bool=id==target
-        var enabled:bool=needed>0 and (id=="bag" or fits>=needed)
+        var enabled:bool=needed>0 and fits>=needed
         if selected_target:
             valid=enabled
             if not needed:message="These files are already here."
@@ -255,7 +255,7 @@ func _targets():
         var col=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(col)
         U.trim(U.txt(col,db.title(id),17,U.WHITE if selected_target else U.INK,890))
-        var info="Always with you" if id=="bag" else "%d free  ·  "%fits+db.location(id)
+        var info="%d free  ·  "%fits+("Pockets" if id=="bag" else db.location(id))
         U.trim(U.txt(col,info,14,U.MINT if selected_target else U.SOFT,740))
         card.tooltip_text=db.title(id)+"\n"+info
         U.glyph(row,"check" if selected_target else "right",18,U.WHITE if selected_target else U.PINE)

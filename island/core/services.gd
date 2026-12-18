@@ -99,23 +99,20 @@ func _process(delta:float):
 
 func _recover(data:Dictionary):
     if not data.get("items",[]).is_empty():
-        var slot:=0
         var known:={}
-        var used:={}
         for o in db.objects.values():
             if o.has("asset"):known[o.asset]=true
-            if o.holder=="bag":used[int(o.slot)]=true
         for row in db.archive.values():
             if row.item.has("asset"):known[row.item.asset]=true
         var changes:=[]
+        var slots:=_delivery_slots("bag")
         for m in data.items:
             if known.has(m.asset):continue
-            while used.has(slot):slot+=1
-            changes.append(db.at_slot(db.file_item(m),"bag",slot))
-            slot+=1
+            changes.append(_allocate(slots,db.file_item(m)))
         if changes:
             var problem:String=db.change({"put":changes})
-            if not problem:notice.emit("Recovered %d island files in pockets."%changes.size(),"bag")
+            if problem:notice.emit(problem,"help")
+            else:notice.emit("Recovered %d files. Check Pockets and Locker."%changes.size(),"bag")
     if first_install:_souvenirs()
 
 func _souvenirs():
@@ -164,7 +161,7 @@ func _finish_welcome():
 func inbox(corner:="")->String:
     var project:Dictionary=db.projects.get(corner if corner else db.active,{})
     var selected:String=project.get("inbox","")
-    if db.objects.get(selected,{}).get("kind")=="sorter" and db.outermost(selected)!="bag":return selected
+    if db.objects.get(selected,{}).get("kind")=="sorter" and not db.stored(selected):return selected
     return "bag"
 
 func queue_import(paths:PackedStringArray,holder:="bag",op:="import",spot:Dictionary={}):
@@ -211,6 +208,32 @@ func _delivered(data:Dictionary):
     _commit_delivery(data)
     if first_install and _welcome_started and not deliveries:_finish_welcome()
 
+func _delivery_slots(holder:String,preferred:=-1)->Dictionary:
+    var used:={"bag":{},db.LOCKER:{}}
+    used[holder]={}
+    for item:Dictionary in db.objects.values():
+        if used.has(item.holder):used[item.holder][int(item.slot)]=true
+    return {"used":used,"cursor":{},"holder":holder,"preferred":preferred}
+
+func _allocate(slots:Dictionary,item:Dictionary)->Dictionary:
+    # Try the chosen device first, then free circles. Reserve the exact
+    # circle clicked for the first file. Never evict an earlier arrival.
+    var holder:String=slots.holder
+    if holder!="bag" and not db.accepts(holder,item):holder="bag"
+    while true:
+        var slot:int=slots.cursor.get(holder,0)
+        while slots.used[holder].has(slot):slot+=1
+        slots.cursor[holder]=slot
+        if holder=="bag" and slots.preferred>=0:
+            if slots.preferred<db.pocket_slots and not slots.used.bag.has(slots.preferred):
+                slot=slots.preferred
+            slots.preferred=-1
+        if holder==db.LOCKER or slot<int(db.spec(holder).get("capacity",0)):
+            slots.used[holder][slot]=true
+            return db.at_slot(item,holder,slot)
+        holder=db.LOCKER if holder=="bag" else "bag"
+    return {}
+
 func _commit_delivery(data:Dictionary):
     if data.has("error"):
         notice.emit(data.error,"help")
@@ -219,32 +242,20 @@ func _commit_delivery(data:Dictionary):
     skipped_files.append_array(skipped)
     var items:Array=data.get("items",[data])
     var requested:String=pending.get("holder","bag")
-    var capacity:=int(db.spec(requested).get("capacity",0))
-    var used:={"bag":{}}
-    var cursor:={"bag":0}
-    used[requested]={}
-    cursor[requested]=0
-    for stored:Dictionary in db.objects.values():
-        if used.has(stored.holder):used[stored.holder][int(stored.slot)]=true
+    var spot:Dictionary=pending.get("spot",{})
+    var slots:=_delivery_slots(requested,spot.get("pocket",-1))
     var updates:Array=[]
     var batches:={}
     for m in items:
         var o:Dictionary=db.file_item(m)
         if pending.has("id"):o.id=pending.id
-        # Reserve independent slots. A rejected file doesn't redirect later
-        # compatible items, and each tray hears only about its own arrivals.
-        var holder:String=requested if db.accepts(requested,o) else "bag"
-        while used[holder].has(cursor[holder]):cursor[holder]+=1
-        if holder!="bag" and cursor[holder]>=capacity:
-            holder="bag"
-            while used[holder].has(cursor[holder]):cursor[holder]+=1
-        var item:Dictionary=db.at_slot(o,holder,cursor[holder])
-        cursor[holder]+=1
+        var item:=_allocate(slots,o)
+        var holder:String=item.holder
         updates.append(item)
         if not batches.has(holder):batches[holder]=[]
         batches[holder].append(item)
     var placed_all:=false
-    if updates and pending.has("spot"):
+    if updates and spot.has("area"):
         for turn in (1 if updates.size()==1 else 4):
             var placed:=preload("res://core/landing.gd").group(db,pending.spot,updates,turn)
             if not placed:break
@@ -258,12 +269,14 @@ func _commit_delivery(data:Dictionary):
             notice.emit(problem,"help")
             return
         if not pending.get("quiet",false):
-            if batches.size()==1:
+            if batches.has(db.LOCKER) and requested!=db.LOCKER:
+                notice.emit("Pockets full   ·   %d of %d saved in Locker"%[batches[db.LOCKER].size(),updates.size()],"bag")
+            elif batches.size()==1:
                 notice.emit(("%s · "%updates[0].name if updates.size()==1 else "%d items · "%updates.size())+db.title(updates[0].holder),"bag")
             else:
                 notice.emit("%d in %s · %d in Pockets"%[batches[requested].size(),db.title(requested),batches.bag.size()],"bag")
             for tray:String in batches:
-                if tray!="bag":arrived.emit(tray,batches[tray])
+                if tray not in ["bag",db.LOCKER]:arrived.emit(tray,batches[tray])
     if skipped:
         notice.emit("%d copied, %d skipped   ·   Check Pockets"%[updates.size(),skipped.size()],"help")
     if skipped or updates:inventory_changed.emit()

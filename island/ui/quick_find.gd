@@ -348,7 +348,7 @@ func follow(go:bool):
     if go:
         var id:String=r.get("visit","")
         if not id:return
-        if not db.objects.has(id) or db.outermost(id)=="bag":_no_more();return
+        if not db.objects.has(id) or db.stored(id):_no_more();return
         if not app.modules.travel.label(id):return
         var project:String=db.objects[id].get("project","")
         if app.feeds.nested and db.objects[id].kind=="computer" and db.projects.has(project):

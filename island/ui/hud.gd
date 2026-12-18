@@ -243,31 +243,26 @@ func _on_items(_ids,_keys):
 func refresh_bar():
     corner.text=db.project().name
     U.clear(quickbar)
-    var contents:Array=db.inside("bag")
-    quick=[]
-    var pinned:Array=db.settings.get("quick",[])
-    for id in pinned:
-        if db.objects.has(id) and db.objects[id].holder=="bag" and id not in quick:quick.append(id)
-    for item in contents:
-        if quick.size()>=6:break
-        if item.id not in quick:quick.append(item.id)
-    if db.hand and not db.hand in quick:
-        if quick.size()>=6:quick.pop_back()
-        quick.append(db.hand)
-    for i in 6:
-        var id:String=quick[i] if i<quick.size() else ""
+    quick=db.pocket_bar()
+    var gap:=9 if quick.size()>8 else 13
+    var dim:=mini(68,floori((720.+gap)/quick.size())-gap)
+    quickbar.add_theme_constant_override("separation",gap)
+    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(720,92),Vector2(0,-23))
+    for i in quick.size():
+        var id:String=quick[i]
         var picked:bool=id!="" and id==db.hand
-        var dim:=82 if picked else 68
         var dot=U.button(quickbar,"",app.hotkey.bind(i),U.PAPER,U.INK,"",dim,0,dim/2)
+        dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size.x=dim
         if id:dot.set_meta("carry_id",id)
-        var hint:=key_hint("slot%d" % (i+1),str(i+1))
-        dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Choose a file to import"
-        var plate:=U.plate(U.SUN if picked else Color("fff9e9f0"),dim/2,0,0,5,Color("fffff7"),3)
+        var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
+        dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
+        dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
+        var plate:=U.plate(U.SUN if picked else Color("fff9e9f0"),dim/2,0,0,5,U.PINE if picked else Color("fffff7"),4 if picked else 3)
         dot.add_theme_stylebox_override("normal",plate)
         dot.add_theme_stylebox_override("hover",U.plate(U.SUN,dim/2,0,0,6,U.WHITE,3))
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else Ink.line("plus",U.PINE),0)
-        U.fill(drawing,8. if id else 23.)
+        U.fill(drawing,8. if id else dim*.33)
         if hint.length() in [1,2,3]:
             var keycap=U.key(dot,hint,U.DARK if not picked else U.PINE,U.WHITE)
             U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(21,21),Vector2(4,4))

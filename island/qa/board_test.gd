@@ -34,6 +34,7 @@ func run() -> void:
             break
         await create_timer(0.04).timeout
     await create_timer(0.64).timeout
+    check(not game.db.change(game.db.pocket_resize(10)), "Make space for the exported notes and model")
     board = game.modules.board
     await scenarios()
     print("BOARD QA: ", checked, " checks, ", bad, " failures")

@@ -114,8 +114,8 @@ func validate(key: Dictionary) -> String:
         "visit":
             if obj.get("kind") not in DESTINATIONS:
                 return "Choose a destination." if not target else "That destination is gone. Pick another."
-            if db.outermost(target) == "bag":
-                return "That item is in your pockets. Place it first."
+            if db.stored(target):
+                return "Place that stored item on the island first."
         "corner":
             if not db.projects.has(target):
                 return "Choose a work corner." if not target else "That corner is gone. Pick another."

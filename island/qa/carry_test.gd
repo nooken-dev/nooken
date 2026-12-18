@@ -72,6 +72,8 @@ func title(name:String):
 
 func exercise():
     await boot()
+    # Bring the extra starter photo into a real slot for the frame swap.
+    check(not db.change(db.pocket_resize(8)) and not db.transfer("gift_snap","bag"),"Prepare a spare pocket and a photo")
     c=game.carry
     var watch=Watch.new()
     watch.carry=c
@@ -89,11 +91,11 @@ func exercise():
     await drag(quick("gift_tape"),quick("globe"))
     title("slot")
     await finish()
-    check(game.ui.quick[3]=="gift_tape" and db.revision==unchanged,"Reordering quick items never moves a physical file")
+    check(game.ui.quick[3]=="gift_tape" and game.ui.quick[4]=="globe" and db.revision==unchanged+1,"Swap just the two numbered pockets")
     await keyboard(KEY_Z,true)
-    check(game.ui.quick==order and db.revision==unchanged,"Undo changes only the quick order")
+    check(game.ui.quick==order and db.revision==unchanged+2,"Undo restores both item slots")
     await keyboard(KEY_Y,true)
-    check(game.ui.quick[3]=="gift_tape" and db.revision==unchanged,"Redo a quick-slot preference without a disk file move")
+    check(game.ui.quick[3]=="gift_tape" and db.revision==unchanged+3,"Redo a pocket swap")
     await keyboard(KEY_Z,true)
     if failures:await done();return
     stage.arrive("bay",Vector2(-3.06,5.96),PI)
@@ -184,10 +186,10 @@ func exercise():
     if failures:await done();return
     var ground=db.objects.gift_code.duplicate(true)
     var prior=game.ui.quick.duplicate()
-    await drag(pixel("gift_code"),quick("globe"))
+    await drag(pixel("gift_code"),game.ui.quickbar.get_child(7).get_global_rect().get_center())
     title("slot")
     await finish()
-    check(db.objects.gift_code.holder=="bag" and game.ui.quick[3]=="gift_code","A ground file can go directly into a chosen shortcut")
+    check(db.objects.gift_code.holder=="bag" and game.ui.quick[7]=="gift_code","A ground file can go directly into a chosen circle")
     await keyboard(KEY_Z,true)
     check(db.objects.gift_code==ground and game.ui.quick==prior,"Undo returns the file and previous shortcut order together")
     await drag(pixel("gift_code"),quick("pocket_usb"))

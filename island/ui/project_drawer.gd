@@ -254,7 +254,7 @@ func _detail() -> void:
     U.trim(U.txt(labels, destination, 20, U.DARK, 920)).tooltip_text = Tray.tooltip(destination)
     var help := "Project folder"
     if importing:
-        help = "Island inventory" if holder == "bag" else "%s free slots" % courier.room(holder)
+        help = "%s free slots" % courier.room(holder)
     U.trim(U.txt(labels, help, 16, U.SOFT, 740))
     if importing:
         if _drives():
@@ -318,7 +318,7 @@ func _summary() -> void:
     var fits := not importing or courier.room(holder) >= picked.size()
     controls.note.add_theme_color_override("font_color", U.SOFT if fits else COCOA)
     if not fits:
-        controls.note.text = "This drive needs more space. Select fewer files or switch to Pockets."
+        controls.note.text = db.POCKET_FULL if holder=="bag" else "This drive needs more space. Select fewer files or switch to Pockets."
     elif importing:
         controls.note.text = "Private names, hidden files and build output stay out of the drawer."
     else:

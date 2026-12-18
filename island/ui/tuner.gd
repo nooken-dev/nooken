@@ -652,12 +652,13 @@ func _delivered(result:Dictionary,path:String,id:String,audio:bool):
     if db.objects.has(id) or db.archive.has(id):return
     var item:Dictionary=db.file_item(result)
     item.id=id
-    var problem:String=db.change({"put":[db.at_slot(item,"bag",db.next_slot("bag"))]})
+    item=db.incoming(item)
+    var problem:String=db.change({"put":[item]})
     if problem:
         app.toast(problem,"help")
         return
     app.service.inventory_changed.emit()
     sound.cue("disc" if audio else "print")
-    app.toast(item.filename+"   ·   Pockets","bag")
+    app.toast(item.filename+"   ·   "+db.title(item.holder),"bag")
     if app.mode=="tuner":_update_prints()
 

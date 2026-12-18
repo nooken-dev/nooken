@@ -588,13 +588,13 @@ func _saved(data: Dictionary, draft: Sheet, copied: bool, version: int, order: P
     elif data.get("conflict", false):
         draft.conflict = true
     elif copied:
-        var item: Dictionary = db.at_slot(db.file_item(data), "bag")
+        var item: Dictionary = db.incoming(db.file_item(data))
         var issue: String = db.change({"put": [item]})
         if issue:
             draft.message = issue
         else:
             app.service.inventory_changed.emit()
-            app.toast("Saved " + item.filename + " to Pockets.", "bag")
+            app.toast("Saved " + item.filename + " to "+db.title(item.holder)+".", "bag")
             # Finish Save As only if no newer edits arrived during the copy.
             if draft.revision == version and not draft.drafting:
                 sessions.erase(draft.asset)

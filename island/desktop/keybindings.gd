@@ -124,8 +124,8 @@ func _init() -> void:
         ["keypad","Keypad",ALT | KEY_0], ["undo","Undo item move",CTRL | KEY_Z],
         ["redo","Redo item move",CTRL | KEY_Y], ["redo_alt","Redo item move · alternate",CTRL | SHIFT | KEY_Z]]:
         _add(item[0],item[1],item[2],"island")
-    for n in range(1,7):
-        _add("slot%d" % n,"Select pocket %d" % n,KEY_0 + n,"island")
+    for n in range(1,11):
+        _add("slot%d" % n,"Select pocket %d" % n,KEY_0 + n%10,"island")
     for n in range(1,10):
         _add("pad%d" % n,"Keypad button %d" % n,ALT | (KEY_0 + n),"island")
     _group = "Movement"

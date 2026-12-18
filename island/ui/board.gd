@@ -788,16 +788,16 @@ func _export_finished(data: Dictionary, key: String) -> void:
     if data.has("error"):
         app.toast(data.error, "help")
         return
-    var item: Dictionary = db.at_slot(db.file_item(data), "bag")
+    var item: Dictionary = db.incoming(db.file_item(data))
     var issue: String = db.change({"put": [item]})
     if issue:
         app.toast(issue, "help")
         return
     app.service.inventory_changed.emit()
     if project != key or app.mode != "board" or modal:
-        app.toast("Board saved as Markdown in Pockets.", "bag")
+        app.toast("Board saved as Markdown in "+db.title(item.holder)+".", "bag")
         return
-    var column := _popup("saved", "Saved in Pockets", 525)
+    var column := _popup("saved", "Saved in "+db.title(item.holder), 525)
     var row := U.row(U.sheet(column, U.WHITE, 16, 13, 10, 0), 11)
     U.texture(row, U.Art.item(db, item), 60)
     U.trim(U.txt(row, item.filename, 19, U.DARK, 890))
