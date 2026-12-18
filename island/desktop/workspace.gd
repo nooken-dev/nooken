@@ -257,11 +257,16 @@ func switch_to(owner: String) -> void:
     desk.focus_screen(last if last in choices else choices[0])
 
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
+    if kind == "claude_chat":
+        return launch(browser(owner),owner,true,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
     var key := sessions.corner(owner)
     if not Apps.available(kind) or (owner and not key):
         _warn("This app or computer is unavailable. Refresh All apps and try again.")
         return false
     var args := {}
+    if kind == "claude" and target.get("resume",false):
+        args.resume = true
+        extra = true
     if kind == "terminal" and target.has("authorization"):
         args.authorization = target.authorization
     elif kind in Apps.FOLDER_APPS:

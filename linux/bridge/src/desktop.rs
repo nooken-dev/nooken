@@ -213,6 +213,7 @@ struct Client {
     exe: String,
     launch: Launch,
     observer: Option<agent::Activity>,
+    claude: Option<crate::claude::Observer>,
     codex: Option<codex_events::Events>,
     t3: Option<t3_events::Events>,
     #[cfg(feature = "godot")]
@@ -260,6 +261,7 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
             1220,
             790,
         ),
+        "claude" => ("xfce4-terminal", &["--disable-server", "--hold", "--execute"], 1020, 680),
         "codex" => (
             "xfce4-terminal",
             &["--disable-server", "--hold", "--execute", "codex"],
@@ -294,6 +296,7 @@ fn foot_terminal(
         "opencode" if preference == Some("xfce") => return None,
         "opencode" => &["--hold", "--", "opencode"],
         "codex" => &["--hold", "--", "codex"],
+        "claude" => &["--hold", "--"],
         "terminal" => &[],
         _ => return None,
     };
@@ -394,6 +397,7 @@ impl Client {
             exe,
             launch,
             observer: None,
+            claude: None,
             codex: None,
             t3: None,
             #[cfg(feature = "godot")]
@@ -588,6 +592,21 @@ impl Client {
             command.current_dir(cwd).env("PWD", cwd);
         }
         client.observer = agent::configure(&mut command, kind, &home, token);
+        if kind == "claude" {
+            let path = std::env::var_os("PATH").unwrap_or_default();
+            let binary = crate::claude::binary(&home, &path)
+                .ok_or("Install Claude Code for this Linux user, then launch it again.")?;
+            command.arg(binary);
+            // Keep HOME, CLAUDE_CONFIG_DIR, login, plugins and all config sources.
+            // Only this terminal receives our additional activity hooks.
+            client.claude = crate::claude::Observer::start();
+            if let Some(observer) = &client.claude {
+                command.arg("--settings").arg(observer.settings());
+            }
+            if client.launch.resume {
+                command.arg("--resume");
+            }
+        }
         #[cfg(feature = "godot")]
         client.app().audio.configure(&mut command);
         theme.configure(&mut command, portal);
@@ -645,6 +664,9 @@ impl Client {
         }
         if let Some(observer) = self.observer.as_mut() {
             observer.poll();
+        }
+        if let Some(claude) = &mut self.claude {
+            claude.poll();
         }
         // SAFETY: only this thread owns and dispatches the live display.
         let poll = if self.suspended || self.covered {
@@ -723,7 +745,9 @@ impl Client {
     }
 
     fn info(&self, token: &str) -> Value {
-        let name = if self.codex.is_some() {
+        let name = if self.launch.kind == "claude" {
+            std::borrow::Cow::Borrowed("Claude Code")
+        } else if self.codex.is_some() {
             // Even an unexpected terminal title stays out of snapshots.
             std::borrow::Cow::Borrowed("Codex")
         } else {
@@ -762,6 +786,7 @@ impl Client {
                 .observer
                 .as_ref()
                 .and_then(agent::Activity::summary)
+                .or_else(|| self.claude.as_ref().and_then(crate::claude::Observer::summary))
                 .or_else(|| self.codex.as_ref().and_then(codex_events::Events::summary))
                 .or_else(|| self.t3.as_ref().and_then(t3_events::Events::summary))
         {
@@ -878,6 +903,7 @@ impl Client {
 
     fn disconnect(&mut self) {
         self.observer = None;
+        self.claude = None;
         self.codex = None;
         self.t3 = None;
         #[cfg(feature = "godot")]
@@ -1153,7 +1179,7 @@ impl Desktop {
                     .clients
                     .iter()
                     .filter(|(key, client)| {
-                        matches!(client.launch.kind.as_str(), "opencode" | "codex" | "t3")
+                        matches!(client.launch.kind.as_str(), "opencode" | "codex" | "t3" | "claude")
                             && !self.slots.values().any(|token| token == *key)
                     })
                     .map(|(key, client)| client.info(key))

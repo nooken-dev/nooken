@@ -4,6 +4,7 @@ const SHORTCUTS := [
     ["firefox", "Firefox", "desktop_browser"], ["chrome", "Chrome", "chrome"],
     ["nautilus", "Files", "nautilus"], ["t3", "T3 Code", "t3"],
     ["codex", "Codex CLI", "agent"], ["opencode", "OpenCode", "work"],
+    ["claude", "Claude Code", "claude"], ["claude_chat", "Claude Chats", "claude"],
     ["calculator", "Calculator", "calculator"], ["editor", "Mousepad", "mousepad"],
     ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
 ]
@@ -17,6 +18,8 @@ const TERMS := {
     "calculator":"calc maths",
     "t3":"t3code agent coding chat conversations prompts developer",
     "codex":"agent coding prompt terminal chat command line",
+    "claude":"anthropic agent coding terminal cli resume threads history skills mcp",
+    "claude_chat":"anthropic claude.ai desktop previous threads conversations history recents",
     "opencode":"agent coding prompt terminal chat open code",
     "animation":"gtk demo"
 }
@@ -24,10 +27,11 @@ const OPTIONAL := ["chrome","nautilus"]
 # Key by the launch registry ID, never a window title or the order jobs arrive.
 const AGENTS := {
     "t3":{"model":"rabbit", "tint":1},
+    "claude":{"model":"puffin", "tint":2},
     "opencode":{"model":"red_panda", "tint":2},
     "codex":{"model":"fox", "tint":3}
 }
-const FOLDER_APPS := ["terminal","codex","opencode","editor"]
+const FOLDER_APPS := ["terminal","codex","opencode","claude","editor"]
 
 # Desktop commands never leave the native launch registry. The game only
 # knows stable IDs, searchable names and small, normalized icons.
@@ -150,7 +154,7 @@ static func numbers_match(info: Dictionary, words: PackedStringArray) -> bool:
         if previous == "desk":
             var line: String = info.get("detail","").to_lower()
             if "desk "+words[i]+" " not in line+" ": return false
-        elif previous in ["profile","firefox","chrome","browser","files","nautilus","mousepad","editor","calculator","terminal","opencode","codex","cli","t3","fishbowl"] and number >= 1 and number <= 10:
+        elif previous in ["profile","firefox","chrome","browser","files","nautilus","mousepad","editor","calculator","terminal","opencode","codex","claude","cli","t3","fishbowl"] and number >= 1 and number <= 10:
             if int(info.instance)+1 != number: return false
     return true
 

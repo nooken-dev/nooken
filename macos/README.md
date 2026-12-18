@@ -2,6 +2,8 @@
 
 ## In-game apps
 
+Choose **F8 → Claude** for [Claude Code, saved sessions and chat history](../docs/WorkingAgents.md#open-an-existing-claude-profile). Claude Code uses your installed CLI and the current project's folder. Chat history opens Claude Desktop if installed, otherwise Safari. Without both window permissions, these shortcuts launch on the Mac desktop. Claude Code and Claude Desktop are optional and use each tester's own credentials.
+
 With the island focused, use **⌘V** or **Ctrl + V** to place a picture, note, link or copied Finder files under the pointer. Open a container to paste directly into it. Focused apps and text fields handle their own paste shortcuts.
 
 Press **F8** (Fn-F8 on some keyboards), click the grid on the HUD or choose **Mac apps** on the phone. The default picker opens **In-game apps**. Select a running window, search for an installed app or use a shortcut. Use a standard window outside its own full-screen Space.
@@ -31,6 +33,8 @@ For individual windows and tiling, choose **Allow layout** and enable **Accessib
 ## Local build
 
 Use an Apple Silicon Mac with macOS 14 or newer, Xcode Command Line Tools, Rust 1.94 or newer, Godot 4.8 and matching macOS export templates. Set `GODOT` to the editor executable if Godot is installed outside the default Applications folder. The build uses the locked Rust manifest shared with Linux. All imports and the Mac export preset are isolated from the source project.
+
+The standard build targets Apple Silicon. For a universal app, add the Intel Rust target with `rustup target add x86_64-apple-darwin` and set `PUFFIN_MAC_ARCH=universal` for the build. The script verifies that the executable and bridge both contain the two architectures. The preview uses an ad hoc signature and has no Apple notarization.
 
 ```sh
 mkdir -p "$HOME/Applications"

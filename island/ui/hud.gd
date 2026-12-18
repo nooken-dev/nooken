@@ -482,6 +482,8 @@ func phone():
             _phone_app(matrix,"folder","Finder","mac_finder")
             _phone_app(matrix,"laptop","Terminal","mac_terminal")
             _phone_app(matrix,"grid","Mac apps","app_library")
+            _phone_app(matrix,"claude","Claude Code","mac_claude")
+            _phone_app(matrix,"claude","Claude Chats","mac_claude_chat")
         elif i==3 and preload("res://desktop/platform.gd").wayland():
             _phone_app(matrix,"t3","T3 Code","t3","t3")
             _phone_app(matrix,"work","OpenCode","linux_agent")

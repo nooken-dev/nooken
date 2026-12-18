@@ -595,13 +595,17 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     if workspaces:
         var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.preferred(key)
         var web := Apps.choice(app.monitors.workspace.browser(owner))
-        for item in [[web[2],web[1],web[0],"Browser"],["t3","T3 Code","t3","T3"],["mousepad","Mousepad","editor","Code"],["editor","Terminal","terminal","Terminal"],["agent","Codex CLI","codex","Codex"],["work","OpenCode","opencode","OpenCode"]]:
+        for item in [[web[2],web[1],web[0],"Browser"],["t3","T3 Code","t3","T3"],["mousepad","Mousepad","editor","Code"],["editor","Terminal","terminal","Terminal"],["agent","Codex CLI","codex","Codex"],["work","OpenCode","opencode","OpenCode"],["claude","Claude","claude","Claude"]]:
             var params := {"kind":item[2],"owner":owner}
             var tile := _work_tile(row,item[0],item[1],activate.bind(key,"linux_app",params),U.WHITE,compact)
             tile.name = "Desk"+item[3]
             tile.tooltip_text = "Open or resume "+item[1]+" on "+app.monitors.workspace.title(owner)
             if item[2] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
         return
+    if OS.get_name()=="macOS":
+        var claude:=_work_tile(row,"claude","Claude",activate.bind(key,"mac_claude"),U.FOG,compact)
+        claude.name="DeskClaude"
+        claude.tooltip_text="Open Claude Code in "+db.projects[key].name
     for native:String in Desktop.APPS:
         var entry:Dictionary=Desktop.APPS[native]
         var route:=activate.bind(key,"t3",Desktop.options(native,computer_id))
@@ -775,7 +779,7 @@ func _folder_key(path:String)->String:
 func _explain_folder():
     if not workspaces or not is_instance_valid(folder_hint):return
     var path:=_folder_key(chosen_path)
-    folder_hint.text="Terminal, Codex CLI and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."
+    folder_hint.text="Terminal, Codex CLI, Claude Code and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."
     folder_hint.add_theme_color_override("font_color",U.SOFT)
     if not path:return
     for id in db.projects:

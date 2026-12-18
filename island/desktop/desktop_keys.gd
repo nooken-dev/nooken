@@ -333,7 +333,7 @@ func _start_app(key: int, shift: bool, ctrl: bool) -> bool:
 func _edit_key(code: int) -> void:
     var id: int = desk.selected
     if desk.feeds.active!=id: return
-    var terminal: bool = desk.feeds.info(id).get("kind","") in ["terminal","codex","opencode"]
+    var terminal: bool = desk.feeds.info(id).get("kind","") in ["terminal","codex","opencode","claude"]
     # Ctrl+C is a process interrupt in a terminal. Its copy and paste
     # chords include Shift, and there is no general terminal cut command.
     if terminal and code in [KEY_A,KEY_X]: return

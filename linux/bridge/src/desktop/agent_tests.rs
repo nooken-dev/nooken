@@ -18,6 +18,7 @@ fn agent_token_is_scoped_to_the_launch_without_arguments() {
     for kind in [
         "t3",
         "codex",
+        "claude",
         "opencode",
         "firefox",
         "editor",
@@ -27,7 +28,7 @@ fn agent_token_is_scoped_to_the_launch_without_arguments() {
         let mut cmd = command();
         cmd.env("PUFFIN_CLIENT_TOKEN", "inherited");
         identify(&mut cmd, kind, "specific");
-        let expected = matches!(kind, "opencode" | "codex" | "t3").then_some("specific");
+        let expected = matches!(kind, "opencode" | "codex" | "t3" | "claude").then_some("specific");
         assert_eq!(configured(&cmd, "PUFFIN_CLIENT_TOKEN").as_deref(), expected);
         assert_eq!(cmd.get_args().count(), 0);
     }

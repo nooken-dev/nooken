@@ -1,0 +1,288 @@
+//! Native Claude Code launches share the user's CLI installation and profile.
+//! No account, transcript, command output or project file is read by this observer.
+use serde_json::{Value, json};
+use std::{
+    collections::VecDeque,
+    fs, io,
+    os::unix::{fs::DirBuilderExt, net::UnixDatagram},
+    path::{Path, PathBuf},
+};
+
+#[cfg(target_os = "linux")]
+pub(crate) fn binary(home: &Path, search: &std::ffi::OsStr) -> Option<PathBuf> {
+    use rustix::fs::{Access, AtFlags, CWD, accessat};
+    std::env::split_paths(search)
+        .chain([
+            home.join(".local/bin"),
+            "/opt/homebrew/bin".into(),
+            "/usr/local/bin".into(),
+            "/usr/bin".into(),
+        ])
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join("claude"))
+        .find(|path| {
+            path.is_file() && accessat(CWD, path, Access::EXEC_OK, AtFlags::EACCESS).is_ok()
+        })
+}
+
+#[derive(Default)]
+struct Worker {
+    key: String,
+    serial: u64,
+    recent: VecDeque<&'static str>,
+}
+
+impl Worker {
+    fn push(&mut self, action: &'static str) {
+        if self.recent.back() == Some(&action) {
+            return;
+        }
+        if self.recent.len() == 8 {
+            self.recent.pop_front();
+        }
+        self.recent.push_back(action);
+        self.serial += 1;
+    }
+}
+
+struct Folder(PathBuf);
+impl Drop for Folder {
+    fn drop(&mut self) {
+        for file in ["activity", "observe.py", "hooks.json"] {
+            let _ = fs::remove_file(self.0.join(file));
+        }
+        let _ = fs::remove_dir(&self.0);
+    }
+}
+
+pub(crate) struct Observer {
+    socket: UnixDatagram,
+    dir: Folder,
+    workers: Vec<Worker>,
+    overall: Worker,
+}
+
+impl Observer {
+    pub(crate) fn start() -> Option<Self> {
+        if std::env::var_os("PUFFIN_CLAUDE_EVENTS").is_some_and(|v| v == "0")
+            || !Path::new("/usr/bin/python3").is_file()
+        {
+            return None;
+        }
+        #[cfg(target_os = "macos")]
+        if !Path::new("/Library/Developer/CommandLineTools/usr/bin/python3").is_file()
+            && !Path::new("/Applications/Xcode.app/Contents/Developer/usr/bin/python3").is_file()
+        {
+            return None; // Avoid the developer tools installer on Macs without Python.
+        }
+        Self::create().ok()
+    }
+
+    fn create() -> io::Result<Self> {
+        // Short ASCII path fits sockaddr_un and needs no shell interpolation
+        // of user-controlled filenames. mkdir is exclusive and owner-only.
+        let path = PathBuf::from(format!(
+            "/tmp/puffin-claude-{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        let dir = Folder(path);
+        let socket = UnixDatagram::bind(dir.0.join("activity"))?;
+        socket.set_nonblocking(true)?;
+        let helper = dir.0.join("observe.py");
+        fs::write(&helper, include_bytes!("claude_hook.py"))?;
+        let python = if cfg!(target_os = "macos")
+            && Path::new("/Library/Developer/CommandLineTools/usr/bin/python3").is_file()
+        {
+            "/Library/Developer/CommandLineTools/usr/bin/python3"
+        } else {
+            "/usr/bin/python3"
+        };
+        let command = format!(
+            "if [ -S {0}/activity ]; then {python} -I -B {0}/observe.py; fi",
+            dir.0.display()
+        );
+        let mut hooks = json!({});
+        for name in [
+            "UserPromptSubmit",
+            "PreToolUse",
+            "PostToolUse",
+            "PostToolUseFailure",
+            "PermissionRequest",
+            "Notification",
+            "SubagentStart",
+            "SubagentStop",
+            "Stop",
+            "StopFailure",
+            "SessionEnd",
+        ] {
+            hooks[name] = json!([{"hooks":[{"type":"command","command":command,"timeout":3}]}]);
+        }
+        fs::write(dir.0.join("hooks.json"), json!({"hooks":hooks}).to_string())?;
+        Ok(Self {
+            socket,
+            dir,
+            workers: vec![Worker {
+                key: "-".into(),
+                ..Worker::default()
+            }],
+            overall: Worker::default(),
+        })
+    }
+
+    pub(crate) fn settings(&self) -> PathBuf {
+        self.dir.0.join("hooks.json")
+    }
+
+    pub(crate) fn poll(&mut self) {
+        let mut msg = [0u8; 64];
+        for _ in 0..32 {
+            let Ok(len) = self.socket.recv(&mut msg) else {
+                break;
+            };
+            let Ok(text) = std::str::from_utf8(&msg[..len]) else {
+                continue;
+            };
+            let Some((id, action)) = text.split_once(' ') else {
+                continue;
+            };
+            self.record(id, action);
+        }
+    }
+
+    fn record(&mut self, id: &str, action: &str) {
+        const ACTIONS: &[&str] = &[
+            "think", "read", "edit", "command", "web", "search", "tool", "question", "done",
+            "failed", "idle",
+        ];
+        let Some(&next) = ACTIONS.iter().find(|&&s| s == action) else {
+            return;
+        };
+        if id != "-" && (id.len() != 16 || !id.bytes().all(|b| b.is_ascii_hexdigit())) {
+            return;
+        }
+        if next == "idle" && id == "-" {
+            for worker in &mut self.workers {
+                worker.push("idle");
+            }
+        } else if let Some(worker) = self.workers.iter_mut().find(|worker| worker.key == id) {
+            worker.push(next);
+        } else if self.workers.len() < 256 {
+            let mut worker = Worker {
+                key: id.to_owned(),
+                ..Worker::default()
+            };
+            worker.push(next);
+            self.workers.push(worker);
+        } else {
+            return;
+        }
+        let mut current = next;
+        for worker in &self.workers {
+            let Some(&last) = worker.recent.back() else {
+                continue;
+            };
+            if last == "question" {
+                current = last;
+                break;
+            }
+            if matches!(current, "done" | "failed" | "idle")
+                && !matches!(last, "done" | "failed" | "idle")
+            {
+                current = last;
+            }
+        }
+        self.overall.push(current);
+    }
+
+    pub(crate) fn summary(&self) -> Option<Value> {
+        let activity = self.overall.recent.back()?;
+        let workers: Vec<_> = self
+            .workers
+            .iter()
+            .enumerate()
+            .filter_map(|(index, w)| {
+                let status = w.recent.back()?;
+                Some(
+                    json!({"id":(index+1).to_string(),"parent":if index==0{""}else{"1"},
+                "inline":index!=0,"selected":index==0,"activity":status,
+                "serial":w.serial,"recent":w.recent}),
+                )
+            })
+            .collect();
+        Some(
+            json!({"activity":activity,"serial":self.overall.serial,"recent":self.overall.recent,"workers":workers}),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::Write,
+        os::unix::fs::PermissionsExt,
+        process::{Command, Stdio},
+    };
+
+    #[test]
+    fn claude_hooks_report_only_activity_and_keep_workers_separate() {
+        let mut observer = Observer::create().unwrap();
+        let path = observer.settings();
+        let dir = path.parent().unwrap();
+        assert_eq!(
+            fs::metadata(dir).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        let config: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(config.as_object().unwrap().len(), 1);
+        let mut emit = |mut event: Value| {
+            let hook = &config["hooks"][event["hook_event_name"].as_str().unwrap()][0]["hooks"][0];
+            event["prompt"] = json!("private message");
+            event["tool_input"] = json!({"file_path":"private filename"});
+            let mut child = Command::new("/bin/sh")
+                .arg("-c")
+                .arg(hook["command"].as_str().unwrap())
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(event.to_string().as_bytes())
+                .unwrap();
+            let output = child.wait_with_output().unwrap();
+            assert!(output.status.success() && output.stdout.is_empty());
+            observer.poll();
+            let report = observer.summary().unwrap();
+            assert!(!report.to_string().contains("private"));
+            report
+        };
+        assert_eq!(
+            emit(json!({"hook_event_name":"UserPromptSubmit"}))["activity"],
+            "think"
+        );
+        let sub = emit(
+            json!({"hook_event_name":"PreToolUse","tool_name":"Read","agent_id":"private id"}),
+        );
+        assert_eq!(sub["workers"][1]["activity"], "read");
+        assert_eq!(sub["workers"][1]["parent"], "1");
+        emit(json!({"hook_event_name":"PermissionRequest"}));
+        let done = emit(json!({"hook_event_name":"SubagentStop","agent_id":"private id"}));
+        assert_eq!(done["workers"][1]["activity"], "done");
+        assert_eq!(done["activity"], "question");
+        assert_eq!(emit(json!({"hook_event_name":"Stop"}))["activity"], "done");
+        let end = emit(json!({"hook_event_name":"SessionEnd"}));
+        assert!(
+            end["workers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|w| w["activity"] == "idle")
+        );
+        drop(observer);
+        assert!(!dir.exists());
+    }
+}

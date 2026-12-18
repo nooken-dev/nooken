@@ -19,10 +19,19 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 | --- | --- | --- |
 | Built-in Codex chat | Pip the otter | Beret and field book |
 | Codex CLI | Arctic fox | Pointed ears, white tail and a blue shirt with `>_` |
+| Claude Code | Puffin | Orange beak, sailor cap and field notebook |
 | OpenCode | Red panda | Ringed tail, rust cheeks and a white square on a dark sweater |
 | T3 Code | Lilac rabbit | One folded ear, a cotton tail and a purple T3 sweater |
 
 The shirt marks are visible from either side. Each app keeps its character regardless of which job starts first. When two windows use the same app, check the trim and the window number on the label. Click a worker or its label to return to that window.
+
+## Open an existing Claude profile
+
+Press **F8 → Claude** on Linux or macOS. Choose **New code session** to start in the active project, **Resume session** for Claude Code’s own session picker, or **Chat history** for Claude Desktop on Mac and [recent Claude chats](https://claude.ai/recents) in the browser. The Mac shortcut falls back to Safari if Claude Desktop is absent. Choose the same account and workspace you used for those chats. A browser profile that has never used Claude will need a sign-in.
+
+Install [Claude Code](https://code.claude.com/docs/en/setup) for the current OS user. The game launches the installed CLI and leaves its provider, sign-in, skills, plugins, hooks, MCP servers and project trust settings in place. The CLI uses the same home and any inherited `CLAUDE_CONFIG_DIR`. A WSL installation uses the Linux account. In the terminal, use `/resume`, `/skills` and `/mcp` to inspect what Claude Code sees. Desktop conversations and Desktop-only integrations stay in Claude Desktop. The game never imports those private databases into a save.
+
+Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/docs/en/hooks) for the current launch. They report activity names and short-lived worker identifiers. Prompts, tool arguments, file paths and replies stay out of the island’s activity feed. Set `PUFFIN_CLAUDE_EVENTS=0` before starting the game to disable these hooks. The CLI also runs if Python 3 is unavailable or a policy blocks hooks, with no visitor updates. On Mac, the native desktop option opens Terminal directly, without tracking its activity.
 
 ## Manage a visit
 
@@ -69,6 +78,7 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 | Pip on Linux and Windows | Each active corner gets an otter. Delegated jobs get their own helpers. | The owning Pip chat, including work reported inside it |
 | Managed Linux OpenCode 2.5.1 | Each open tab with a session ID and each working subagent gets a red panda. | The exact tab or child conversation, even after reordering tabs |
 | Managed Linux Codex CLI 0.177.4 | Each observed thread or child task gets a fox. Local status and writer locks identify the threads owned by this terminal. | The owning terminal. Use the CLI's thread switcher if another conversation is active. |
+| Claude Code in a hosted Linux or Mac terminal | The active session and its reported subagents each get a puffin. | The terminal where the parent and its helpers are running. |
 | Linux T3 Code launched from the island | Each live local thread and subagent gets a rabbit. | The managed desktop opens the matching conversation. An inline helper shares its parent's chat. |
 
 Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
@@ -88,6 +98,8 @@ The label shows the source and a short action. Pip’s activity panel can show f
 Tool reports can arrive faster than an animation. The worker shows a short sequence of recent actions. A question, cancellation or completion takes priority. Shutting down ends running work.
 
 ## Reproduce the checks
+
+Run `bash linux/run.sh --test-claude` to exercise New, Resume, separate worker events and profile preservation with disposable local terminals. The fixture needs no provider credentials.
 
 Run these from a prepared [Linux checkout](Linux.md) with the managed CLIs installed and support for unprivileged user and network namespaces. The loopback tests use isolated fixtures and local provider responses. They need no account login.
 

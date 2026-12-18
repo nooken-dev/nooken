@@ -32,7 +32,7 @@ fn managed(home: &Path, search: &OsStr) -> bool {
 }
 
 fn identify(command: &mut Command, kind: &str, token: &str) {
-    if matches!(kind, "codex" | "opencode" | "t3") {
+    if matches!(kind, "codex" | "opencode" | "t3" | "claude") {
         // An opt-in MCP helper can identify its own live window without guessing
         // from a title or a screen slot. This is an identifier, not a secret.
         command.env("PUFFIN_CLIENT_TOKEN", token);

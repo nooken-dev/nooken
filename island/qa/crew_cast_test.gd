@@ -2,7 +2,7 @@ extends "res://qa/agent_world_test.gd"
 ## Feed the Linux crew registry structured events in a different order each time.
 ## The stage, job bindings, label placement and assignment gestures are live.
 
-const CAST := {"codex":"fox", "opencode":"red_panda", "t3":"rabbit"}
+const CAST := {"codex":"fox", "opencode":"red_panda", "t3":"rabbit", "claude":"puffin"}
 
 class Preview:
     var token := ""
@@ -70,7 +70,7 @@ func exercise():
     crew = game.modules.crew
     var clients := []
     var seen := {}
-    for kind in ["t3","codex","opencode","codex"]:
+    for kind in ["t3","codex","opencode","codex","claude"]:
         var ticket: String = kind + str(clients.size())
         var info := {"token":ticket,"kind":kind,"state":"live","instance":int(seen.has(kind)),
             "agent_activity":{"serial":1,"activity":"search"},"computer":game.monitors.workspace.computer}
