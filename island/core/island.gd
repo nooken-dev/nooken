@@ -6,6 +6,7 @@ const Props=preload("res://world/props.gd")
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Files=preload("res://desktop/file_picker.gd")
 const SharePicker=preload("res://desktop/share_picker.gd")
+const LaunchScreen := preload("res://ui/launch_screen.gd")
 const ORBIT_SLOP:=5.
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
@@ -45,7 +46,8 @@ var errors:=[]
 var power_time:=0.
 var wall_clock_mode:="Day"
 var last_rect:=Vector2.ZERO
-var startup:CanvasLayer
+var startup:LaunchScreen
+var startup_assets: Array[Resource] = []
 var file_picker
 var share_picker
 signal screen_change(previous:String,next:String)
@@ -58,24 +60,13 @@ func _ready():
     var win=get_window()
     win.title="GameOS   ·   Puffin Bay"
     win.min_size=Vector2i(1000,654)
-    startup=CanvasLayer.new()
-    startup.layer=60;add_child(startup)
-    var veil=ColorRect.new()
-    veil.color=Color("125b59")
-    startup.add_child(veil)
-    U.fill(veil)
-    var middle=U.center(veil)
-    U.fill(middle)
-    var column=U.col(middle,7,BoxContainer.ALIGNMENT_CENTER)
-    var symbol=U.Art.icon("house",0)
-    if ResourceLoader.exists("res://badges/game.svg"):symbol=load("res://badges/game.svg")
-    U.texture(column,symbol,162.)
-    U.txt(column,"Puffin Bay",49,U.PAPER,980,HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(column,"Opening your island…",19,U.MINT,760,HORIZONTAL_ALIGNMENT_CENTER)
+    if not startup and DisplayServer.get_name()!="headless":
+        startup = LaunchScreen.new()
+        add_child(startup)
     _boot.call_deferred()
 
 func _boot():
-    if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+    await _loading("Opening your island…",.30)
     var mac_check:bool=OS.get_name()=="macOS" and "--verify-mac-window" in OS.get_cmdline_user_args()
     var diagnostic:bool=qa_path.is_empty() and (mac_check or "--verify-island" in OS.get_cmdline_user_args())
     if diagnostic:
@@ -86,29 +77,23 @@ func _boot():
     var directory=preload("res://desktop/platform.gd").profile() if not qa_path else qa_path
     var problem:String=db.setup(directory)
     if problem:
-        U.clear(startup)
-        var ve=U.layer(startup)
-        var error=U.sheet(ve,U.PAPER,34,32,32,13)
-        U.anchor(error,Control.PRESET_CENTER,Vector2(614,250))
-        var col=U.col(error,15)
-        U.txt(col,"Puffin Bay",31,U.DARK,920)
-        U.wrap(U.txt(col,problem,21))
-        U.button(col,"Close",get_tree().quit,U.PINE,U.WHITE)
+        if startup: startup.failed(problem)
         printerr(problem)
-        if diagnostic:get_tree().quit(2)
+        if diagnostic or not startup: get_tree().quit(2)
         return
     catalog=db.catalog
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
     set_vsync(db.vsync_enabled())
+    await _loading("Building the island…",.45)
     add_child(sound)
     sound.setup()
     U.audio=weakref(sound)
     stage.sound=sound
     add_child(stage)
     stage.setup(db)
-    if DisplayServer.get_name()!="headless":stage.prepare_travel()
     stage.player.set_visor(db.settings.get("visor",false))
     stage.footpath.blocked.connect(func(message:String):toast(message,"location"))
+    await _loading("Preparing tools and controls…",.66)
     add_child(service)
     service.setup(db,not qa_path.is_empty())
     service.notice.connect(_arrival)
@@ -160,11 +145,18 @@ func _boot():
     work_focus.setup(self)
     # Resolve saved app IDs before a shortcut or corner can open a profile.
     if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
+    if DisplayServer.get_name() != "headless" and (qa_path.is_empty() or "--test-tutorial" in OS.get_cmdline_user_args()):
+        ui.start_tutorial()
+    ui.shortcuts.start()
+    startup_assets.clear()
+    if startup:
+        await _loading("Warming graphics…",.86)
+        await _warm_graphics()
+        await startup.finish()
+        startup = null
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
     initialized=true
-    if DisplayServer.get_name() != "headless" and (qa_path.is_empty() or "--test-tutorial" in OS.get_cmdline_user_args()):
-        ui.start_tutorial()
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
         if not ui.teaching():
@@ -187,12 +179,42 @@ func _boot():
         if mac_check: test.mac_window.call_deferred(self)
         else: test.run.call_deferred(self)
     if db.warning:toast(db.warning,"help")
-    for i in 4:await get_tree().process_frame
-    if is_instance_valid(startup):
-        var intro=startup.get_child(0)
-        intro.create_tween().tween_property(intro,"modulate:a",0.,.36)
-        await get_tree().create_timer(.4).timeout
-        startup.queue_free()
+
+func _loading(message: String, progress: float) -> void:
+    if not startup: return
+    startup.progress(message,progress)
+    await get_tree().process_frame
+    await RenderingServer.frame_post_draw
+
+func _warm_graphics() -> void:
+    var rack: Node3D = stage.prepare_travel()
+    var paths: Node3D = stage.footpath.prepare_draw()
+    stage.weather.prepare_draw()
+    var display := preload("res://desktop/monitor_surface.gd").new()
+    rack.add_child(display)
+    display.setup(0,db.area,func(_info):return null)
+    display.scale = Vector3.ONE * .085
+    display.position = Vector3(-.34,-.12,0.)
+    var sample := preload("res://badges/game.svg")
+    display.present({"state":"live","width":sample.get_width(),"height":sample.get_height()},sample)
+    var flat := TextureRect.new()
+    flat.name = "StartupWindow"
+    flat.texture = sample
+    flat.size = sample.get_size()
+    var clip := ShaderMaterial.new()
+    clip.shader = preload("res://desktop/window_corners.gdshader")
+    clip.set_shader_parameter("half_size",flat.size*.5)
+    clip.set_shader_parameter("radius",12.)
+    flat.material = clip
+    ui.screen.add_child(flat)
+    # The renderer needs a real draw with the current device and preset.
+    # Remove samples before the curtain becomes translucent.
+    await RenderingServer.frame_post_draw
+    flat.queue_free()
+    rack.queue_free()
+    paths.queue_free()
+    await get_tree().process_frame
+    await RenderingServer.frame_post_draw
 
 func install(key:String,path:String):
     if not ResourceLoader.exists(path):return

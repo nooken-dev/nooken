@@ -6,6 +6,7 @@ signal blocked(message: String)
 
 const Bay := preload("res://scenery/bay.gd")
 const TARGET := preload("res://world/footpath.gdshader")
+const Trail := preload("res://world/walk_trail.gd")
 const CLOSE := .013
 const RIPPLE := .34
 const DRAG_PIXELS := 8.
@@ -36,7 +37,7 @@ var _mouse := Vector2.ZERO
 var _tip := Vector2.ZERO
 var _queue: Array[Vector2] = []
 var _origin := Vector2.ZERO
-var _trail := preload("res://world/walk_trail.gd").new()
+var _trail := Trail.new()
 var _dirty := false
 var _marker := Vector2.INF
 var _subject := ""
@@ -63,6 +64,22 @@ func setup(stage) -> void:
     _cursor.visible = false
     add_child(_trail)
     add_child(_cursor)
+
+func prepare_draw() -> Node3D:
+    var sample := Node3D.new()
+    sample.name = "StartupPath"
+    add_child(sample)
+    var at: Vector2 = _db.player + Vector2(.38,.84)
+    var marker := MeshInstance3D.new()
+    marker.material_override = _ink
+    marker.mesh = _flat_cursor
+    marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    marker.position = Vector3(at.x,_stage.altitude(at)+.024,at.y)
+    sample.add_child(marker)
+    var trail := Trail.new()
+    sample.add_child(trail)
+    trail.rebuild(_stage,_db.player,PackedVector2Array([at]))
+    return sample
 
 
 ## Slice the two real triangles per beach section at the walking limit.

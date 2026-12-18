@@ -110,7 +110,7 @@ func setup(database) -> void:
     flight.prepare(player)
     snap_view()
 
-func prepare_travel() -> void:
+func prepare_travel() -> Node3D:
     # On the first render of a room, the driver can synchronously compile
     # several new pipelines. Submit one sample of each missing furnishing
     # under the opaque startup curtain. Do not open files or alter the save.
@@ -123,6 +123,7 @@ func prepare_travel() -> void:
     if db.outdoors(db.area):
         for kind in ["window","wall","arch"]:samples[kind]=0
     var rack:=Node3D.new()
+    rack.name = "StartupSamples"
     camera.add_child(rack)
     rack.position.z=-1.
     for kind in samples:
@@ -151,7 +152,7 @@ func prepare_travel() -> void:
         var floor_sample := _foundation(Vector3.ONE*.032)
         rack.add_child(floor_sample)
         floor_sample.position=Vector3(.27,.16,0.)
-    RenderingServer.frame_post_draw.connect(rack.queue_free,CONNECT_ONE_SHOT)
+    return rack
 
 func add_visitor(id:String,kind:String,start:Vector2,outfit:=0) -> Dictionary:
     var actor:=Actor.new()
