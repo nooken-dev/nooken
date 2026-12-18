@@ -59,7 +59,16 @@ func run_desks():
     await click(right.badge)
     await pause(.45)
     check(_only(second,first),"The second worker opens only OpenCode 2")
+    check_compact_agent(second)
     await shot("agent-only")
+    var view = space.views[second]
+    var resized: Dictionary = feeds.resize_client(second,Vector2i(900,500))
+    var resize_deadline := Time.get_ticks_msec()+3500
+    while view.display_rect.size.x >= view.allocated.size.x-1. and Time.get_ticks_msec()<resize_deadline:
+        await process_frame
+    check(not resized.has("error") and view.display_rect.size.x < view.allocated.size.x-1.,
+        "The test app returns a buffer narrower than its allocation")
+    check_compact_agent(second)
     crew.external(a,"done")
     await pause(.81)
     check(not left.reviewed,"A focused sibling cannot acknowledge a reply")
@@ -111,6 +120,7 @@ func run_desks():
     await hit(point)
     await pause(.83)
     check(_only(first,second) and left.reviewed,"The first worker opens just OpenCode and sees its reply")
+    check_compact_agent(first)
     desk.leave()
     await pause(.86)
     check(left.passage!=null,"The reviewed visit departs after returning to the island")
@@ -123,3 +133,10 @@ func run_desks():
     desk.leave()
     await pause(1.94)
     check(not crew.for_app(a.token) and not crew.for_app(b.token).is_empty(),"Only the reviewed visitor leaves")
+    var remaining = crew.by_visitor.get(crew.for_app(b.token))
+    if remaining:
+        await click(remaining.badge)
+        await pause(.35)
+        await click(view._maximize)
+        await pause(.35)
+        check(_only(second,first) and view.allocated==space.room(),"The title bar still expands the chosen window")
