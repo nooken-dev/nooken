@@ -26,6 +26,8 @@ mod pixels;
 mod registry;
 #[path = "session.rs"]
 mod session;
+#[path = "desktop/share.rs"]
+mod share;
 #[path = "desktop/t3_events.rs"]
 mod t3_events;
 #[path = "telemetry.rs"]
@@ -70,6 +72,7 @@ struct Api {
     #[cfg(feature = "godot")]
     present: Option<Present>,
     bounds: Option<Bounds>,
+    generation: Option<unsafe extern "C" fn(Server) -> u64>,
     #[cfg(feature = "godot")]
     cursor: Option<cursor::Api>,
     clipboard: Option<clipboard::Clipboard>,
@@ -121,6 +124,7 @@ impl Api {
             });
             Ok(Self {
                 bgra: native.is_some(),
+                generation: lib.get(b"pb_window_generation\0").ok().map(|s| *s),
                 #[cfg(feature = "godot")]
                 cursor: cursor::Api::load(&lib),
                 clipboard: clipboard::Clipboard::load(&lib)?,
@@ -234,7 +238,8 @@ fn application(kind: &str) -> Result<(&'static str, &'static [&'static str], i32
             "google-chrome-stable",
             &[
                 "--ozone-platform=wayland",
-                "--disable-gpu",
+                // Keep shared-memory presentation while WebGL uses the GPU.
+                "--disable-gpu-compositing",
                 "--no-first-run",
                 "--no-default-browser-check",
             ],
@@ -487,13 +492,35 @@ impl Client {
             .env_remove("PUFFIN_PACING_FEEDBACK")
             .env_remove("PUFFIN_PACING_SAMPLE")
             .env_remove("PUFFIN_COMPOSITOR_LIBRARY")
+            .env_remove("PUFFIN_SHARE_HELPER")
             .env_remove("PUFFIN_SERVE")
             .env("GSK_RENDERER", "cairo")
             .env("GTK_CSD", "0")
-            .env("LIBGL_ALWAYS_SOFTWARE", "1")
             .env("NO_AT_BRIDGE", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::null());
+        if portal
+            && private_browser
+            && client.api.generation.is_some()
+            && let Some(helper) = std::env::var_os("PUFFIN_COMPOSITOR_LIBRARY")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .map(|p| p.with_file_name("puffin-share"))
+                .filter(|p| p.is_file())
+        {
+            command.env("PUFFIN_SHARE_HELPER", helper);
+        }
+        if kind == "chrome" {
+            // Ozone alone does not enable Chrome's PipeWire source picker.
+            command.env("XDG_SESSION_TYPE", "wayland");
+            command.env_remove("LIBGL_ALWAYS_SOFTWARE");
+            if Path::new("/dev/dxg").exists() {
+                // WSL exposes the Windows adapter to Mesa through D3D12.
+                command.env("GALLIUM_DRIVER", "d3d12");
+            }
+        } else {
+            command.env("LIBGL_ALWAYS_SOFTWARE", "1");
+        }
         if kind == "nautilus" {
             files::environment(&mut command);
         }
@@ -818,6 +845,8 @@ pub(crate) struct Desktop {
     app_theme: theme::Theme,
     picker: Option<files::Picker>,
     prompt: Option<files::Prompt>,
+    share: Option<share::Share>,
+    handoff: Option<share::Handoff>,
     clients: BTreeMap<String, Client>,
     slots: BTreeMap<i64, String>,
     active: Option<i64>,
@@ -866,7 +895,11 @@ impl Desktop {
                 .find_map(|(&id, token)| (k == token).then_some(id));
             if let Some(id) = slot {
                 if let Some(mask) = mask {
-                    c.covered = c.serial != 0 && !c.closed && !c.suspended && mask & (1 << id) != 0;
+                    c.covered = c.serial != 0
+                        && !c.closed
+                        && !c.suspended
+                        && mask & (1 << id) != 0
+                        && !self.share.as_ref().is_some_and(|s| s.source == *k);
                 }
                 if c.covered {
                     covered |= 1 << id;
@@ -914,6 +947,8 @@ impl Desktop {
             "shutdown" => {
                 self.picker = None;
                 self.prompt = None;
+                self.share = None;
+                self.handoff = None;
                 self.blur();
                 self.telemetry = None;
                 self.slots.clear();
@@ -1044,6 +1079,7 @@ impl Desktop {
             }
             _ if !(0..LIMIT as i64).contains(&slot) => return Err("Choose a screen.".into()),
             "portal_reply" => return self.portal_reply(slot, argument),
+            "share_stop" => return self.share_stop(slot, argument),
             "bind" => {
                 if !self.clients.get(argument).is_some_and(|c| !c.closed) {
                     return Err(GONE.into());

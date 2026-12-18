@@ -408,9 +408,13 @@ impl Launch {
                     option.push(profile.join("chrome"));
                     command.env_remove("CHROME_USER_DATA_DIR").arg(option);
                     if let Some(base) = qa {
-                        command
-                            .stderr(Stdio::null())
-                            .args(["--disable-sync", "--disable-background-networking"]);
+                        // Disposable profiles must not create a host keyring
+                        // or block the fixture on a first-launch prompt.
+                        command.stderr(Stdio::null()).args([
+                            "--disable-sync",
+                            "--disable-background-networking",
+                            "--password-store=basic",
+                        ]);
                         let fixture = base.join("page.html");
                         if self.url.is_none()
                             && fixture.is_file()

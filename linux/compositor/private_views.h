@@ -67,7 +67,7 @@ struct server {
     struct wl_list views, view_link;
     struct wl_listener drag_request;
     bool file_dropped;
-    uint64_t id, parent, next_id;
+    uint64_t id, parent, next_id, generation;
     bool split, claimed;
     double pointer_x, pointer_y;
     struct wl_display *display;

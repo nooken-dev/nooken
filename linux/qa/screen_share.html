@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:">
+<title>Puffin share ready</title>
+<style>
+  body { background: #162838; color: white; font: 20px sans-serif; }
+</style>
+<body>
+Click to request a display. Press S to turn this window into the source.
+<video muted autoplay playsinline hidden></video>
+<script>
+// This fixture is loaded in two isolated Chrome windows. Keep the incoming
+// video offscreen so the test can't sample a copy of its own preview.
+const video = document.querySelector("video");
+const canvas = document.createElement("canvas");
+canvas.width = canvas.height = 1;
+const ctx = canvas.getContext("2d", {willReadFrequently: true});
+let busy = false;
+let track;
+let received;
+
+function statusText(text) {
+  document.title = "Puffin share " + text;
+  document.body.firstChild.textContent = document.title;
+}
+
+document.onkeydown = event => {
+  if (event.code === "KeyS" && !busy) {
+    busy = true;
+    statusText("source");
+    let phase = false;
+    setInterval(() => {
+      phase = !phase;
+      document.body.style.background = phase ? "#ed2431" : "#13cbe6";
+    }, 220);
+  } else if (event.code === "KeyX" && track) {
+    track.stop();
+    finish("stopped " + received);
+  }
+};
+
+function finish(state) {
+  track = null;
+  video.srcObject = null;
+  busy = false;
+  statusText(state);
+}
+
+document.onclick = async () => {
+  if (busy) return;
+  busy = true;
+  statusText("waiting");
+  received = "no frames";
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true, audio: false, selfBrowserSurface: "exclude",
+      monitorTypeSurfaces: "include", surfaceSwitching: "exclude"
+    });
+    track = stream.getVideoTracks()[0];
+    // Chrome's floating share toolbar temporarily owns the native window
+    // title. Repeat the pixel verdict when the page regains it on stop.
+    track.onended = () => finish("ended " + received);
+    video.srcObject = stream;
+    await video.play();
+    statusText("streaming");
+    let previous = 0;
+    let changes = 0;
+    function frame() {
+      if (stream !== video.srcObject) return;
+      ctx.drawImage(video, video.videoWidth >> 1, video.videoHeight >> 1, 1, 1, 0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      // Require two changes of the same source (A to B and back). A black
+      // frame, a static thumbnail or the other source cannot satisfy this.
+      let phase = 0;
+      if (r > 175 && g < 90 && b < 95) phase = 1;
+      if (r < 85 && g > 145 && b > 165) phase = 2;
+      if (r > 175 && g > 175 && b < 95) phase = 3;
+      if (r > 175 && g < 95 && b > 175) phase = 4;
+      if (phase && phase !== previous) {
+        const pair = phase + previous;
+        changes = previous && (pair === 3 || pair === 7) ? changes + 1 : 0;
+        previous = phase;
+      }
+      if (changes < 2) return video.requestVideoFrameCallback(frame);
+      received = phase <= 2 ? "window" : "game";
+      statusText("received " + received);
+    }
+    video.requestVideoFrameCallback(frame);
+  } catch (err) {
+    if (track) track.stop();
+    finish("denied " + err.name);
+  }
+};
+</script>

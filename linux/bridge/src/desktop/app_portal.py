@@ -1,4 +1,4 @@
-"""Private file chooser and appearance portal for one nested app. Embedded by the Linux bridge."""
+"""Private file, screen sharing and appearance portals for one nested app."""
 
 import json
 import os
@@ -121,6 +121,11 @@ class Portal:
         self.bus.register_object(PORTAL, self.interfaces.lookup_interface(CHOOSER),
                                  self.called, self.get_property)
         self.appearance = Appearance(self.bus)
+        self.cast = None
+        helper = os.environ.pop("PUFFIN_SHARE_HELPER", "")
+        if (os.path.isabs(helper) and os.path.isfile(helper) and os.access(helper, os.X_OK)
+                and os.access("/usr/bin/pipewire", os.X_OK)):
+            self.cast = ScreenCast(self, helper)
 
     def dbus(self, method, signature, args):
         return self.bus.call_sync(
@@ -132,23 +137,33 @@ class Portal:
     def get_property(*_):
         return GLib.Variant("u", 4)
 
+    def owns(self, sender):
+        # Helpers can use their own process groups, but must still belong
+        # to this particular application launch.
+        pid = self.dbus("GetConnectionUnixProcessID", "(s)", (sender,))
+        return os.getsid(pid) == self.app_pid
+
+    @staticmethod
+    def object_path(sender, opts, session=False):
+        key = "session_handle_token" if session else "handle_token"
+        token = opts[key] if key in opts else secrets.token_hex(16)
+        if not isinstance(token, str) or not re.fullmatch("[a-zA-Z0-9_]{1,256}", token):
+            raise ValueError
+        kind = "session" if session else "request"
+        return f"{PORTAL}/{kind}/{sender[1:].replace('.', '_')}/{token}"
+
     def called(self, _bus, sender, _path, interface, method, parameters, invocation):
         try:
-            # App helpers may use separate process groups, but must be
-            # in this launcher's dedicated session. Reject unrelated bus peers.
-            pid = self.dbus("GetConnectionUnixProcessID", "(s)", (sender,))
-            if os.getsid(pid) != self.app_pid:
+            if not self.owns(sender):
                 invocation.return_dbus_error("org.freedesktop.DBus.Error.AccessDenied", "Wrong session")
                 return
             if parameters.get_size() > 4 * OUT_LIMIT:
                 raise ValueError
             _, title, opts = parameters.unpack()
-            token = opts["handle_token"] if "handle_token" in opts else secrets.token_hex(16)
-            if not isinstance(token, str) or not re.fullmatch("[a-zA-Z0-9_]{1,256}", token):
-                raise ValueError
-            path = f"{PORTAL}/request/{sender[1:].replace('.', '_')}/{token}"
-            if self.request or self.outgoing:
-                if self.request and path == self.request["path"]:
+            path = self.object_path(sender, opts)
+            if self.request or self.outgoing or (self.cast and self.cast.request):
+                if ((self.request and path == self.request["path"])
+                        or (self.cast and path == self.cast.request)):
                     raise ValueError
                 invocation.return_value(GLib.Variant("(o)", (path,)))
                 self.respond(sender, path, 1)
@@ -205,6 +220,8 @@ class Portal:
             result = json.loads(raw.decode("utf-8"))
             if isinstance(result, dict) and set(result) == {"theme"}:
                 self.appearance.set_theme(result["theme"])
+                return
+            if self.cast and isinstance(result, dict) and self.cast.reply(result):
                 return
             if not self.request:
                 return
@@ -371,6 +388,8 @@ def launch(argv):
             def check():
                 if not running() or parent != os.getppid() or portal.bus.is_closed():
                     return stop()
+                if portal.cast:
+                    portal.cast.check()
                 return True
 
             GLib.timeout_add(200, check)
@@ -384,6 +403,8 @@ def launch(argv):
                     break
         return child.returncode or 0
     finally:
+        if portal and portal.cast:
+            portal.cast.stop()
         if child.poll() is None:
             try:
                 os.killpg(child.pid, signal.SIGTERM)

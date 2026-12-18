@@ -102,6 +102,20 @@ def cursor_page(path):
     return PAGE + CURSOR_TARGETS
 
 
+def chrome_command(env, profile, url, *flags, executable="/usr/bin/google-chrome-stable"):
+    # Match Client::launch's GPU selection and private Wayland display in all
+    # Chrome fixtures. Only the disposable tests use the offline proxy.
+    for key in ("DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "LIBGL_ALWAYS_SOFTWARE",
+                "GALLIUM_DRIVER", "MESA_LOADER_DRIVER_OVERRIDE", "VK_DRIVER_FILES"):
+        env.pop(key, None)
+    if Path("/dev/dxg").exists():
+        env["GALLIUM_DRIVER"] = "d3d12"
+    return [executable, "--ozone-platform=wayland", "--disable-gpu-compositing",
+            "--no-first-run", "--no-default-browser-check", *flags,
+            "--disable-background-networking", "--proxy-server=127.0.0.1:9",
+            "--user-data-dir=" + str(profile), url]
+
+
 def exercise(lib, path, chrome=False):
     profile = path / "check-profile"
     profile.mkdir()
@@ -124,10 +138,7 @@ def exercise(lib, path, chrome=False):
     command = [Path.home() / ".local/bin/puffin-firefox", page.as_uri()]
     if chrome:
         env["HOME"] = str(path)
-        command = ["/usr/bin/google-chrome-stable", "--ozone-platform=wayland",
-                   "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-                   "--disable-background-networking", "--proxy-server=127.0.0.1:9",
-                   "--user-data-dir=" + str(profile), page.as_uri()]
+        command = chrome_command(env, profile, page.as_uri())
     proc = None
 
     def wait(test, description):

@@ -1,0 +1,298 @@
+extends CanvasLayer
+## One private portal request at a time. The compositor streams a chosen app
+## directly. Only an explicit whole-game grant reads the Godot viewport.
+const U = preload("res://ui/paint.gd")
+const Apps = preload("res://desktop/linux_apps.gd")
+const Files = preload("res://desktop/file_picker.gd")
+const SCREEN := 1
+const WINDOW := 2
+const FRAME_USEC := 41667 # At most 24 fps, even on a high refresh rate desktop.
+
+var choosing := false
+var sharing := false
+var _game
+var _owner := {}
+var _shade: Panel
+var _buttons: Array[Button] = []
+var _confirm: Button
+var _selected: Button
+var _indicator: PanelContainer
+var _stop: Button
+var _next_frame := 0
+
+
+static func portal(game, request: Dictionary) -> void:
+    var current = game.share_picker
+    if is_instance_valid(current) and current.owns(request):
+        if request.get("cancelled",false): current.shutdown(false)
+        return
+    if request.get("cancelled",false): return
+    var owner := {"slot":int(request.slot),"token":str(request.token),"id":int(request.id)}
+    # Chrome transfers its preview to a stream with a fresh request id.
+    # Only the bridge can mark a verified, same-source handoff as restored.
+    var restored: bool = request.get("restored",false)
+    var types := int(request.get("types",0)) & (SCREEN | WINDOW)
+    if OS.get_name() != "Linux" or (not restored and not types) or not owner.token or is_instance_valid(current) \
+            or game._choosing_file() or game.feeds.active != owner.slot or not Files._present(game,owner):
+        if restored: _stop_stream(game,owner)
+        else: Files._reply(game,owner,"cancelled")
+        return
+    var picker := new()
+    game.share_picker = picker
+    game.add_child(picker)
+    picker.name = "SharePicker"
+    picker.layer = 72
+    picker._game = game
+    picker._owner = owner
+    if restored: picker._restore(int(request.source_type),str(request.source))
+    else: picker._open(game,owner,types)
+
+
+static func _stop_stream(game, owner: Dictionary) -> void:
+    game.feeds._call("share_stop",owner.slot,JSON.stringify({"token":owner.token,"id":owner.id}))
+
+
+func owns(request: Dictionary) -> bool:
+    return request.get("token") == _owner.token and int(request.get("id",-1)) == _owner.id \
+        and int(request.get("slot",-1)) == _owner.slot
+
+
+func _window(slot: int) -> Dictionary:
+    var info: Dictionary = _game.feeds.info(slot)
+    if not info.get("token") or info.token == _owner.token or info.get("state") != "live" \
+            or info.get("suspended",false) or info.get("minimized",false): return {}
+    return info
+
+
+func _restore(type: int, token: String) -> void:
+    if type == SCREEN and token == "" and _game.feeds.native.has_method("desktop_share_frame"):
+        _show_stream(true,"Puffin Bay")
+        return
+    if type == WINDOW and token:
+        for slot: int in _game.feeds.clients:
+            var info := _window(slot)
+            if info.get("token") == token:
+                _show_stream(false,Apps.name_of(info))
+                return
+    _stop_stream(_game,_owner)
+    shutdown(false)
+
+
+func _open(game, owner: Dictionary, types: int) -> void:
+    choosing = true
+    # Reuse the modal guard checked by keyboard shortcuts, native popups and
+    # agent controls. Release it when consent ends, even if the stream stays up.
+    _shade = U.panel(self,Color("071f289e"),0)
+    game.file_picker = _shade
+    U.fill(_shade)
+    _shade.theme = U.theme()
+    _shade.mouse_filter = Control.MOUSE_FILTER_STOP
+    _shade.mouse_force_pass_scroll_events = false
+    _shade.gui_input.connect(_outside)
+    var focus := get_viewport().gui_get_focus_owner()
+    if focus: focus.release_focus()
+    game.monitors._blur()
+    game.monitors.workspace.keys.reset()
+
+    var center := U.center(_shade)
+    U.fill(center)
+    var frame := U.sheet(center,U.PAPER,24,22,20,8)
+    frame.custom_minimum_size.x = 506
+    frame.mouse_filter = Control.MOUSE_FILTER_STOP
+    frame.mouse_force_pass_scroll_events = false
+    var body := U.col(frame,12)
+    var heading := U.row(body,10)
+    U.glyph(heading,"laptop",26.,U.PINE)
+    U.txt(heading,"Choose what to share",24,U.INK,920)
+    var requester := Apps.name_of(game.feeds.info(owner.slot))
+    U.wrap(U.txt(body,"%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private." % requester,16,U.SOFT,720))
+    if types & SCREEN:
+        _choice(body,-1,"Entire Puffin Bay screen","Includes notifications and every app you switch to.")
+    if types & WINDOW:
+        var slots: Array[int] = []
+        for slot: int in game.feeds.clients:
+            if _window(slot): slots.append(slot)
+        U.txt(body,"One app window",16,U.PINE,880)
+        if slots.is_empty():
+            U.txt(body,"No other windows are open.",16,U.SOFT,720)
+        else:
+            var list := U.col(U.scroll(body,mini(3,slots.size()) * 68 - 6),6)
+            U.stretch(list)
+            for slot in slots:
+                var info := _window(slot)
+                var caption := Apps.caption(info).strip_escapes().strip_edges().left(140)
+                _choice(list,slot,Apps.name_of(info),caption if caption else "Only this window",info)
+    var actions := U.row(body,10,BoxContainer.ALIGNMENT_END)
+    _register(U.button(actions,"Cancel",shutdown,U.FOG,U.INK,"",42,20,15,17),"CancelShare")
+    _confirm = U.button(actions,"Share",_approve,U.PINE,U.WHITE,"check",42,20,15,17)
+    _register(_confirm,"ConfirmShare")
+    _confirm.disabled = true
+    _buttons[0].grab_focus()
+
+
+func _register(button: Button, id: String) -> void:
+    button.name = id
+    button.focus_mode = Control.FOCUS_ALL
+    button.add_theme_stylebox_override("focus",U.plate(U.CLEAR,15,0,0,0,U.TEAL,2))
+    _buttons.append(button)
+
+
+func _choice(parent: Control, slot: int, title: String, detail: String, info := {}) -> void:
+    var button := U.button(parent,"",Callable(),U.WHITE,U.PINE,"",62,0,15)
+    _register(button,"ShareScreen" if slot < 0 else "ShareWindow"+str(slot))
+    button.set_meta("slot",slot)
+    button.set_meta("token",info.get("token",""))
+    button.set_meta("label",title)
+    button.accessibility_name = title + ". " + detail
+    button.toggle_mode = true
+    button.add_theme_stylebox_override("pressed",U.plate(U.MINT,15,0,0,0,U.PINE,2))
+    button.add_theme_stylebox_override("hover_pressed",button.get_theme_stylebox("pressed"))
+    var row := U.row(U.fill(U.pad(button,14,5)),12)
+    if slot < 0: U.glyph(row,"laptop",30.,U.PINE)
+    else: U.texture(row,_game.ui.badge(Apps.choice(info.kind)[2]),30.)
+    var words := U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(words)
+    U.trim(U.txt(words,title,17,U.INK,860))
+    U.trim(U.txt(words,detail,15,U.SOFT,700))
+    var check := U.glyph(row,"check",22.,U.PINE)
+    check.visible = false
+    button.toggled.connect(check.set_visible)
+    button.pressed.connect(_select.bind(button))
+
+
+func _select(button: Button) -> void:
+    if _selected and button != _selected: _selected.button_pressed = false
+    _selected = button
+    button.button_pressed = true
+    _confirm.disabled = false
+
+
+func _outside(event: InputEvent) -> void:
+    if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+        _shade.accept_event()
+        shutdown()
+
+
+func _input(event: InputEvent) -> void:
+    if not choosing or not event is InputEventKey: return
+    get_viewport().set_input_as_handled()
+    if not event.pressed or event.echo: return
+    var key: int = event.keycode if event.keycode else event.physical_keycode
+    if key == KEY_ESCAPE:
+        shutdown()
+        return
+    var focused := get_viewport().gui_get_focus_owner()
+    var index := _buttons.find(focused)
+    if key in [KEY_TAB,KEY_LEFT,KEY_UP,KEY_RIGHT,KEY_DOWN]:
+        var step := -1 if event.shift_pressed or key in [KEY_LEFT,KEY_UP] else 1
+        index = posmod(index + step,_buttons.size())
+        if _buttons[index].disabled: index = posmod(index + step,_buttons.size())
+        _buttons[index].grab_focus()
+    elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE] and index >= 0 and not _buttons[index].disabled:
+        _buttons[index].pressed.emit()
+
+
+func _approve() -> void:
+    if not choosing or not _selected: return
+    var feeds = _game.feeds
+    feeds.refresh()
+    if not (get_window().has_focus() or _game.force_input) or feeds.active not in [-1,_owner.slot] \
+            or not Files._present(_game,_owner) or _game.file_picker != _shade:
+        shutdown()
+        return
+    var slot: int = _selected.get_meta("slot")
+    var token: String = _selected.get_meta("token")
+    var size := get_window().size
+    if slot >= 0:
+        var info := _window(slot)
+        if not info or info.token != token:
+            shutdown()
+            _game.toast("That window is no longer available.","laptop")
+            return
+        size = Vector2i(info.width,info.height)
+    if size.x < 2 or size.y < 2 or (slot < 0 and not feeds.native.has_method("desktop_share_frame")):
+        shutdown()
+        _game.toast("Screen sharing is unavailable.","laptop")
+        return
+    var fit := minf(1.,minf(1920. / size.x,1080. / size.y))
+    var reply := {"token":_owner.token,"id":_owner.id,"status":"ok","source":token,
+        "source_type":WINDOW if slot >= 0 else SCREEN,
+        "width":maxi(2,floori(size.x * fit) & ~1),"height":maxi(2,floori(size.y * fit) & ~1)}
+    var result: Dictionary = feeds._call("portal_reply",_owner.slot,JSON.stringify(reply))
+    if not result.get("sent",false):
+        shutdown()
+        _game.toast("Couldn’t start sharing. Try again.","laptop")
+        return
+    var label: String = "Puffin Bay" if slot < 0 else _selected.get_meta("label")
+    _dismiss()
+    _show_stream(slot < 0,label)
+
+
+func _show_stream(screen: bool, label: String) -> void:
+    sharing = true
+    _indicator = U.sheet(self,U.NIGHT,20,6,5,4)
+    _indicator.mouse_filter = Control.MOUSE_FILTER_STOP
+    var row := U.row(_indicator,9)
+    U.gap(row,3)
+    U.glyph(row,"laptop",19.,U.MINT)
+    U.txt(row,"Sharing " + label.left(24),15,U.WHITE)
+    _stop = U.button(row,"Stop sharing",shutdown,Color("b13b3c"),U.WHITE,"stop",32,12,15,15)
+    _stop.name = "StopSharing"
+    _stop.focus_mode = Control.FOCUS_NONE
+    U.anchor(_indicator,Control.PRESET_CENTER_TOP,Vector2.ZERO,Vector2(0,6))
+    if screen: RenderingServer.frame_post_draw.connect(_capture)
+
+
+func routes_pointer(event: InputEvent) -> bool:
+    if not sharing or not event is InputEventMouse or _game.monitors._held: return false
+    if not _stop.button_pressed and not _indicator.get_global_rect().has_point(event.position): return false
+    _game.feeds.cursor.leave()
+    return true
+
+
+func _capture() -> void:
+    var now := Time.get_ticks_usec()
+    if not sharing or now < _next_frame: return
+    _next_frame = now + FRAME_USEC
+    if not _game.feeds.native.desktop_share_ready(_owner.token,_owner.id): return
+    var image := get_viewport().get_texture().get_image()
+    if not image or image.is_empty(): return
+    if image.get_format() != Image.FORMAT_RGBA8: image.convert(Image.FORMAT_RGBA8)
+    if not _game.feeds.native.desktop_share_frame(_owner.token,_owner.id,image.get_width(),image.get_height(),image.get_data()):
+        shutdown()
+
+
+func _process(_delta: float) -> void:
+    if choosing and not Files._present(_game,_owner):
+        shutdown()
+    elif sharing:
+        var info: Dictionary = _game.feeds.info(_owner.slot)
+        if info.get("token") != _owner.token or info.get("state") in ["closed","error"]:
+            shutdown()
+
+
+func _dismiss() -> void:
+    choosing = false
+    _shade.hide()
+    _shade.queue_free()
+    if _game.file_picker == _shade: _game.file_picker = null
+    _buttons.clear()
+    _selected = null
+    if _game.feeds.active in [-1,_owner.slot] and Files._present(_game,_owner):
+        _game.monitors._return_token = _owner.token
+        if get_window().has_focus() or _game.force_input: _game.monitors._focus_in()
+
+
+func shutdown(notify := true) -> void:
+    if _game.share_picker != self: return
+    _game.share_picker = null
+    if choosing:
+        if notify: Files._reply(_game,_owner,"cancelled")
+        _dismiss()
+    if sharing:
+        sharing = false
+        if RenderingServer.frame_post_draw.is_connected(_capture):
+            RenderingServer.frame_post_draw.disconnect(_capture)
+        if notify: _stop_stream(_game,_owner)
+    hide()
+    queue_free()

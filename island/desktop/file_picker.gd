@@ -402,6 +402,9 @@ func _input(event: InputEvent) -> void:
         elif not _keys.erase(code): return
         _feeds._send_key(SLOT,event)
     elif event is InputEventMouse and ready_for_input():
+        # A moved Files title bar can sit directly under Stop sharing.
+        if not (_held or _move or _sizing) and is_instance_valid(_game.share_picker) and _game.share_picker.routes_pointer(event):
+            return
         if _drag_frame(event):
             get_viewport().set_input_as_handled()
             return

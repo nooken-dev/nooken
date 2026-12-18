@@ -26,6 +26,15 @@ endif
 
 all: $(OUT)/libpuffin_wayland.so
 
+# Sharing is optional. The compositor itself has no PipeWire dependency.
+ifneq ($(shell pkg-config --exists libpipewire-0.3 && echo yes),)
+all: $(OUT)/puffin-share
+endif
+
+$(OUT)/puffin-share: puffin_share.c
+	mkdir -p $(OUT)
+	$(CC) $(filter-out -std=c11 -Wpedantic,$(CFLAGS)) -std=gnu11 -o $@ $< $(shell pkg-config --cflags --libs libpipewire-0.3)
+
 $(OUT)/libpuffin_wayland.so: compositor.c private_views.c private_views.h private_dialog.c $(DIALOG_DEPS) puffin_wayland.h flat_shm.c flat_shm.h private_x11.c private_x11.h private_cursor.c private_cursor.h private_clipboard.c private_clipboard.h $(OUT)/cursor-shape-v1-protocol.h $(OUT)/xdg-shell-protocol.h $(OUT)/presentation-time.h $(OUT)/presentation-time.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -shared -Wl,-z,defs -o $@ compositor.c private_views.c private_dialog.c $(DIALOG_SRC) flat_shm.c private_x11.c private_cursor.c private_clipboard.c $(OUT)/presentation-time.c $(LDLIBS)
 

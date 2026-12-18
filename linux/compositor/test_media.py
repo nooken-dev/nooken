@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 
+from test_browser import chrome_command
 from test_wayland import bind
 
 
@@ -71,15 +72,11 @@ def exercise(lib, folder):
     env = dict(os.environ, WAYLAND_DISPLAY=lib.pb_socket(display).decode(),
                HOME=str(folder), XDG_CONFIG_HOME=str(folder / "config"),
                XDG_DATA_HOME=str(folder / "data"), XDG_CACHE_HOME=str(folder / "cache"))
-    env.pop("DISPLAY", None)
     # Scope consent to this disposable offline process. No fake tracks,
     # remote pages, screenshots, playback through speakers or user cookies.
-    command = ["/usr/bin/google-chrome-stable", "--ozone-platform=wayland",
-               "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-               "--disable-background-networking", "--proxy-server=127.0.0.1:9",
-               "--auto-accept-camera-and-microphone-capture",
-               "--autoplay-policy=no-user-gesture-required",
-               "--user-data-dir=" + str(folder / "profile"), page.as_uri()]
+    command = chrome_command(env, folder / "profile", page.as_uri(),
+                             "--auto-accept-camera-and-microphone-capture",
+                             "--autoplay-policy=no-user-gesture-required")
     size = c.c_int(), c.c_int(), c.c_ulonglong()
     refs = tuple(map(c.byref, size))
     proc = None
