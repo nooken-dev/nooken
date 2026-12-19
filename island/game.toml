@@ -80,11 +80,14 @@ watch = false
 watch_band = 0
 
 [preferences.hud_animation]
-# App focus animation for the HUD and dock. Use "slide", "center", "edges", "fade" or "instant". Applies to the next transition.
+# Animation for the HUD, app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
+# Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change.
+# Applies to the next transition or window opening.
 style = "slide"
 # Milliseconds for the HUD and dock to leave, from 60 to 600 in 10 ms increments.
 exit_ms = 180
-# Milliseconds for the HUD and dock to return, from 60 to 600 in 10 ms increments.
+# Milliseconds for the HUD and dock to return or an in-game window to open, from 60 to 600 in 10 ms increments.
+# Game windows also use ui.motion.duration_scale. Changes apply to the next entrance.
 return_ms = 220
 # Milliseconds between the first and last HUD icons when staggered, from 0 to 300 in 10 ms increments.
 stagger_ms = 120

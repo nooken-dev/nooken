@@ -107,7 +107,44 @@ func customize() -> void:
     await press("HudDone")
     check(empty_hud(), "Remove all hides both shortcut groups and frame rate")
     await capture("empty")
+    await check_window_entrance()
     await customize_animation()
+
+func check_window_entrance() -> void:
+    var ui = game.ui
+    if game.feeds.nested:
+        var palette = game.monitors.workspace.palette
+        palette.open()
+        var entry: Tween = palette._entry
+        var center: Control = palette._panel.get_parent()
+        check(entry != null and palette._field.has_focus() and palette._root.modulate.a < 1. and center.scale.x < 1.,
+            "The Launcher animates while its query is ready for typing")
+        if entry: entry.custom_step(.09)
+        check(palette._root.modulate.a > 0. and center.scale.x < 1., "The Launcher eases into view across frames")
+        palette.dismiss()
+        palette.open()
+        await create_timer(.28).timeout
+        center = palette._panel.get_parent()
+        check(palette._root.modulate.a == 1. and center.scale == Vector2.ONE and palette._field.has_focus(),
+            "Quickly reopening the Launcher settles at full size without losing focus")
+        palette.dismiss()
+    game.open("settings")
+    var settings: Tween = ui._window_entry
+    check(settings != null and ui.overlay.modulate.a < 1. and ui._window_panel.scale.x < 1.,
+        "In-game windows open with a shared eased entrance")
+    game.close_all()
+    check(ui.overlay.modulate.a == 1. and ui.overlay.get_child_count() == 0,
+        "Dismissing an opening window restores the overlay for the next page")
+    db.settings.hud_animation = {"style":"fade"}
+    game.open("settings")
+    check(ui.overlay.modulate.a < 1. and ui._window_panel.scale == Vector2.ONE, "Fade opens the window without resizing it")
+    game.close_all()
+    db.settings.hud_animation.style = "instant"
+    game.open("settings")
+    check(not ui._window_entry and ui.overlay.modulate.a == 1. and ui._window_panel.scale == Vector2.ONE,
+        "Instant opens the window immediately")
+    game.close_all()
+    db.settings.erase("hud_animation")
 
 func check_dock(slot: int) -> void:
     var desk = game.monitors

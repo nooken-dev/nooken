@@ -482,6 +482,7 @@ func _menu(which: String) -> bool:
     if same: return false
     menu = U.sheet(self,U.PAPER,22,14,14,10)
     menu.name = which
+    space.desk.app.ui.open_popup(menu,menu)
     return true
 
 func _position_menu(parent: Control) -> void:

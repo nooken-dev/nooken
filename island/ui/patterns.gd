@@ -158,7 +158,7 @@ func open_studio(params: Dictionary) -> void:
     _footer(main)
     _sync(true)
     set_process_input(true)
-    U.pop(center)
+    app.ui.set_window_panel(center)
 
 
 func _header(main: Control) -> void:
@@ -640,7 +640,7 @@ func _dialog(title: String, small := false) -> VBoxContainer:
     var top := U.row(body,12)
     U.stretch(U.txt(top,title,26,U.DARK,920))
     _popup.close = U.round_btn(top,"close","Cancel    Esc",_close_modal,41)
-    U.pop(center,Vector2(0,8),.15)
+    app.ui.open_popup(shade,center)
     return body
 
 

@@ -5,7 +5,7 @@ const Motion := preload("res://ui/hud_motion.gd")
 const STYLE_BANK := "HudMotionStyle"
 const TIMINGS := {"exit_ms": "Exit time", "return_ms": "Return time", "stagger_ms": "Stagger spread"}
 const TIMING_HINTS := {
-    "exit_ms": "How long each icon takes to leave.", "return_ms": "How long each icon takes to return.",
+    "exit_ms": "How long each icon takes to leave.", "return_ms": "How long the HUD and dock take to return or a game window takes to open.",
     "stagger_ms": "Delay between the first and last icons.",
 }
 
@@ -27,7 +27,7 @@ func draw(_args: Dictionary) -> void:
     _sliders.clear()
     _readings.clear()
     _values = Motion.preferences(_options.db.settings.get("hud_animation"))
-    var box: VBoxContainer = _options._page("HUD animation", "Switching between the island and app windows", "grid", 780, 485)
+    var box: VBoxContainer = _options._page("HUD animation", "Island HUD, app dock and game windows", "grid", 780, 485)
     var styles := U.col(U.sheet(box, U.WHITE, 21, 14, 11), 7)
     U.txt(styles, "Style", 18, U.INK, 870)
     _options._choices(styles, STYLE_BANK, Motion.STYLES.values(), Motion.STYLES.keys().find(_values.style), _choose)

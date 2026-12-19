@@ -138,7 +138,7 @@ func _page(_args: Dictionary) -> void:
     app.ui.overlay.add_child(face)
     face.setup(self,app.back)
     U.anchor(face,Control.PRESET_CENTER_LEFT,Face.EXTENT,Vector2(86,0))
-    U.pop(face,Vector2(-35,30),.23)
+    app.ui.set_window_panel(face)
 
 
 func dock_button(row: Control, dock, compact: bool) -> void:

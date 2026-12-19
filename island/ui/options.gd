@@ -173,8 +173,7 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
         U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
     var close: Callable = app.back if app.mode == "window_settings" and app.args.has("return_window") else app.close_all
     U.round_btn(header, "close", "Close", close, 43, U.FOG).name = "CloseOptions"
-    panel.modulate.a = 0.
-    panel.create_tween().tween_property(panel, "modulate:a", 1., .145)
+    ui.set_window_panel(center)
     return content
 
 
