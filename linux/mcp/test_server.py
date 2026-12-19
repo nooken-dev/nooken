@@ -126,6 +126,7 @@ class TestBridge(unittest.TestCase):
                         restart = tool("puffin_debug_logs", after="0"*16 + ":99999", limit=1)
                         self.assertTrue(restart["cursor_reset"])
                         self.assertIn("error", tool("puffin_debug_logs", source="engine"))
+                        self.assertIn("error", tool("puffin_debug_logs", source="terminal"))
                         self.assertIn("error", tool("puffin_debug_window", app="Calculator"))
                         self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
                         expired = folder / ("a"*32 + ".req")
