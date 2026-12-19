@@ -8,7 +8,6 @@ const MUTED := &"hud_widgets.muted"
 const PRINTING := &"plugins.puffin.snapmaker.widget_progress"
 const PAUSED := &"plugins.puffin.snapmaker.widget_paused"
 const TROUBLE := &"plugins.puffin.snapmaker.widget_error"
-const GAUGE_X := 47.
 
 var _app
 var _status: Status
@@ -36,28 +35,28 @@ func attach(app, status: Status) -> Button:
     U.watch_draw(self)
 
     _printer_art = U.texture(self, U.Art.icon("printer"), 0)
-    U.anchor(_printer_art, Control.PRESET_CENTER_LEFT, Vector2(62, 62), Vector2(GAUGE_X - 31., 0))
-    _progress = U.txt(self, "", 19, INK, 900, HORIZONTAL_ALIGNMENT_CENTER)
+    _progress = U.txt(self, "", U.BODY, INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     _progress.name = "PrinterWidgetProgress"
-    U.anchor(_progress, Control.PRESET_CENTER_LEFT, Vector2(66, 40), Vector2(GAUGE_X - 33., 0))
+    U.watch_palette(self, _fit_gauge)
+    _fit_gauge()
 
-    var body := U.col(self, 2, BoxContainer.ALIGNMENT_CENTER)
+    var body := U.col(self, U.XXS, BoxContainer.ALIGNMENT_CENTER)
     U.fill(body)
-    body.offset_left = 91
-    body.offset_right = -40
-    _title = U.trim(U.txt(body, "", 18, INK, 900))
-    _state = U.trim(U.txt(body, "", 14, MUTED, 840))
+    U.inset_x(body, U.WIDGET_LEADING, U.TOOL)
+    _title = U.trim(U.txt(body, "", U.BODY, INK, U.HEAVY))
+    _state = U.trim(U.txt(body, "", U.CAPTION, MUTED, U.STRONG))
     _state.name = "PrinterWidgetState"
-    _job = U.trim(U.txt(body, "", 13, MUTED))
-    var filament := U.row(body, 5)
+    _job = U.trim(U.txt(body, "", U.CAPTION, MUTED))
+    var filament := U.row(body, U.XS)
     for i in 4:
         var swatch := U.panel(filament)
-        swatch.custom_minimum_size = Vector2(11, 11)
+        U.min_width(swatch, U.ICON_XS)
+        U.min_height(swatch, U.ICON_XS)
         swatch.size_flags_vertical = U.MID
         swatch.add_theme_stylebox_override("panel",
-            U.plate(U.CLEAR, 6, 0, 0, 0, &"plugins.puffin.snapmaker.widget_swatch_border", 1))
+            U.plate(U.CLEAR, U.R_CHIP, 0, 0, 0, &"plugins.puffin.snapmaker.widget_swatch_border", U.RULE))
         _swatches.append(swatch)
-    _spool = U.trim(U.txt(filament, "", 14, INK, 840))
+    _spool = U.trim(U.txt(filament, "", U.CAPTION, INK, U.STRONG))
     _spool.name = "PrinterWidgetSpool"
 
     _status.updated.connect(_refresh)
@@ -143,14 +142,21 @@ func _state_paint() -> StringName:
         _: return MUTED
 
 
+func _fit_gauge() -> void:
+    var diameter := U.px(U.WIDGET_RING) * 2
+    var offset := Vector2((U.px(U.WIDGET_LEADING) - diameter) * .5, 0)
+    U.anchor(_printer_art, Control.PRESET_CENTER_LEFT, Vector2.ONE * diameter, offset)
+    U.anchor(_progress, Control.PRESET_CENTER_LEFT, Vector2(diameter, U.px(U.TOOL)), offset)
+
+
 func _draw() -> void:
     if not is_instance_valid(_progress) or not _progress.visible: return
-    var center := Vector2(GAUGE_X, size.y * .5)
+    var center := Vector2(U.px(U.WIDGET_LEADING) * .5, size.y * .5)
     var start := -PI * .5
-    draw_arc(center, 32., start, start + TAU, 60, U.color(&"hud_widgets.track"), 4., true)
+    draw_arc(center, U.px(U.WIDGET_RING), start, start + TAU, 60, U.color(&"hud_widgets.track"), U.px(U.RIM), true)
     if _snapshot.progress > 0.:
         var paint := U.color(_state_paint())
-        draw_arc(center, 32., start, start + TAU * _snapshot.progress, 60, paint, 4., true)
+        draw_arc(center, U.px(U.WIDGET_RING), start, start + TAU * _snapshot.progress, 60, paint, U.px(U.RIM), true)
 
 
 func _open() -> void:

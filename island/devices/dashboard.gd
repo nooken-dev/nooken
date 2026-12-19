@@ -30,18 +30,18 @@ func header(_parent: Control, _id: String) -> void:
 
 
 func draw(parent: Control, record: Dictionary) -> void:
-    var panel := U.sheet(parent, &"devices.pale", 24, 24, 19)
+    var panel := U.sheet(parent, &"devices.pale", U.R_GROUP, U.XXL, U.XL)
     U.stretch(panel, true)
-    var box := U.col(panel, 10, BoxContainer.ALIGNMENT_CENTER)
+    var box := U.col(panel, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     U.texture(box, U.Art.icon("hub"), 177).size_flags_horizontal = U.MID
     var address := Links.dashboard(record.url)
-    var label := U.trim(U.txt(box, address if address else "Edit this address before opening it.", 19, U.DARK, 850, HORIZONTAL_ALIGNMENT_CENTER))
+    var label := U.trim(U.txt(box, address if address else "Edit this address before opening it.", U.BODY, U.DARK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
     label.mouse_filter = Control.MOUSE_FILTER_PASS
     label.tooltip_text = address
-    var button := U.button(box, "Open dashboard", app.open.bind("browser", {"url": address}), U.PINE, U.WHITE, "browser", 51)
+    var button := U.button(box, "Open dashboard", app.open.bind("browser", {"url": address}), U.PINE, U.WHITE, "browser", U.LARGE)
     button.disabled = address.is_empty()
     button.size_flags_horizontal = U.MID
-    U.txt(parent, "Opens in your current work corner’s browser.", 16, U.SOFT, 750, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(parent, "Opens in your current work corner’s browser.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func update_prop(node: Node3D, id: String, _animate: bool) -> void:

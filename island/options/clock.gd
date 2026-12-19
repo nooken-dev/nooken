@@ -30,7 +30,7 @@ func setup(_controller, host) -> void:
 
 
 func draw(parent: VBoxContainer) -> void:
-    _body = U.col(parent, 12)
+    _body = U.col(parent, U.MD)
     U.stretch(_body, true)
     if _task.is_empty(): _send({"action":"status"})
     else: _render()
@@ -118,23 +118,23 @@ func _render() -> void:
 func _overview() -> void:
     var busy := not _task.is_empty()
     var automatic: bool = _state.get("ntp", false)
-    var header := U.sheet(_body, U.WHITE, 26, 22, 16, 0)
+    var header := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(header, true)
-    var line := U.row(header, 18)
-    var icon := U.sheet(line, U.MINT, 28, 18, 18, 0)
+    var line := U.row(header, U.LG)
+    var icon := U.sheet(line, U.MINT, U.R_DIALOG, U.LG, U.LG)
     icon.size_flags_vertical = U.MID
-    U.glyph(icon, "history", 42, U.PINE)
-    var clock := U.col(line, -6, BoxContainer.ALIGNMENT_CENTER)
+    U.glyph(icon, "history", U.ICON_FEATURE, U.PINE)
+    var clock := U.col(line, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(clock)
-    _time = U.txt(clock, "", 47, U.DARK, 960)
+    _time = U.txt(clock, "", U.CLOCK, U.DARK, U.HEAVY)
     _time.name = "LocalTime"
-    _date = U.txt(clock, "", 18, U.SOFT, 800)
+    _date = U.txt(clock, "", U.BODY, U.SOFT)
     _date.name = "LocalDate"
     _last_second = -1
     tick(0.)
     var hint := "Changes apply to all apps on this computer."
     if not _state.is_empty():
-        var manual := U.button(line, "Set manually", _manual, U.MINT, U.PINE, "edit", 46, 16, 16, 17)
+        var manual := U.button(line, "Set manually", _manual, U.MINT, U.PINE, "edit", U.TOOL)
         manual.name = "SetClock"
         manual.disabled = busy or automatic
         if automatic:
@@ -142,7 +142,7 @@ func _overview() -> void:
             manual.tooltip_text = hint
         var zone := _setting("location", "Time zone", _state.timezone.replace("_", " "), "ClockZone")
         var choose := U.button(zone, "Change zone", _send.bind({"action":"zones"}),
-            U.MINT, U.PINE, "find", 44, 16, 16, 17)
+            U.MINT, U.PINE, "find", U.TOOL)
         choose.name = "ChooseZone"
         choose.disabled = busy
         var detail := "Off · The clock is set manually."
@@ -152,7 +152,7 @@ func _overview() -> void:
         var ntp := _setting("browser", "Automatic time", detail, "ClockSync")
         var toggle := U.button(ntp, "Turn off" if automatic else "Turn on",
             _send.bind({"action":"ntp", "value":not automatic}),
-            U.FOG if automatic else U.PINE, U.DARK if automatic else U.WHITE, "", 44, 18, 16, 17)
+            U.FOG if automatic else U.PINE, U.DARK if automatic else U.WHITE, "", U.TOOL)
         toggle.name = "ClockNtp"
         toggle.disabled = busy or not _state.can_ntp
     match _task.get("action", ""):
@@ -160,46 +160,46 @@ func _overview() -> void:
         "zones": hint = "Loading time zones…"
         "": pass
         _: hint = "Applying changes…"
-    var footer := U.row(_body, 10)
-    var status := U.trim(U.txt(footer, _problem if _problem else hint, 16, BRICK if _problem else U.SOFT, 770))
+    var footer := U.row(_body, U.GAP)
+    var status := U.trim(U.txt(footer, _problem if _problem else hint, U.SMALL, BRICK if _problem else U.SOFT))
     status.name = "ClockError" if _problem else "ClockStatus"
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     status.tooltip_text = status.text
-    var refresh := U.button(footer, "Refresh", _send.bind({"action":"status"}), U.MINT, U.PINE, "reload", 39, 13, 14, 16)
+    var refresh := U.button(footer, "Refresh", _send.bind({"action":"status"}), U.MINT, U.PINE, "reload", U.TOOL)
     refresh.name = "RefreshClock"
     refresh.disabled = busy
 
 
 func _setting(icon: String, title: String, detail: String, id: String) -> HBoxContainer:
-    var panel := U.sheet(_body, U.WHITE, 26, 22, 14, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.MD)
     U.stretch(panel, true)
-    var row := U.row(panel, 14)
-    U.glyph(row, icon, 28, U.PINE)
-    var text := U.col(row, -1, BoxContainer.ALIGNMENT_CENTER)
+    var row := U.row(panel)
+    U.glyph(row, icon, U.ICON_LG, U.PINE)
+    var text := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(text)
-    U.txt(text, title, 21, U.DARK, 930)
-    var info := U.trim(U.txt(text, detail, 17, U.SOFT, 740))
+    U.txt(text, title, U.LEAD, U.DARK, U.HEAVY)
+    var info := U.trim(U.txt(text, detail, U.SMALL, U.SOFT, U.REGULAR))
     info.name = id
     info.tooltip_text = detail
     return row
 
 
 func _panel(align := BoxContainer.ALIGNMENT_CENTER) -> VBoxContainer:
-    var panel := U.sheet(_body, U.WHITE, 26, 22, 18, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
-    return U.col(panel, 15, align)
+    return U.col(panel, U.LG, align)
 
 
 func _picker() -> void:
     var card := _panel(BoxContainer.ALIGNMENT_BEGIN)
-    var header := U.row(card, 12)
-    U.round_btn(header, "back", "Back to clock", cancel_prompt, 40).name = "CancelClock"
-    U.txt(header, "Choose a time zone", 23, U.DARK, 930)
+    var header := U.row(card)
+    U.round_btn(header, "back", "Back to clock", cancel_prompt, U.TOOL).name = "CancelClock"
+    U.txt(header, "Choose a time zone", U.HEADING, U.DARK, U.HEAVY)
     var search := U.input(header, "Search by region or city")
     search.name = "ZoneSearch"
     search.grab_focus.call_deferred()
     var scroll := U.scroll(card)
-    var list := U.col(scroll, 8)
+    var list := U.col(scroll, U.SM)
     U.stretch(list)
     var bar := scroll.get_v_scroll_bar()
     bar.value_changed.connect(func(value):
@@ -216,7 +216,7 @@ func _filter(query: String, list: VBoxContainer) -> void:
     for zone: String in _zones:
         if query.is_empty() or zone.findn(query) >= 0: _matches.append(zone)
     if _matches.is_empty():
-        U.txt(list, "No matching time zones", 18, U.SOFT, 790, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(list, "No matching time zones", U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     else:
         _more(list)
 
@@ -229,7 +229,7 @@ func _more(list: VBoxContainer) -> void:
         var current: bool = zone == _state.timezone
         var button := U.button(list, zone.replace("_", " "), _choose.bind(zone),
             U.MINT if current else U.FOG, U.PINE if current else U.DARK,
-            "check" if current else "location", 46, 16, 15, 17)
+            "check" if current else "location", U.TOOL)
         button.name = "TimeZone" + str(index)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.tooltip_text = zone
@@ -251,15 +251,15 @@ func _manual() -> void:
 
 func _editor() -> void:
     var card := _panel()
-    U.txt(card, "Set date and time", 26, U.DARK, 940, HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(card, "Local time in " + _state.timezone.replace("_", " "), 18, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER)
-    var fields := U.row(U.pad(card, 90, 8), 14)
-    var date := U.col(fields, 6)
-    var time := U.col(fields, 6)
+    U.txt(card, "Set date and time", U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(card, "Local time in " + _state.timezone.replace("_", " "), U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
+    var fields := U.row(U.pad(card, U.GUTTER, U.SM))
+    var date := U.col(fields, U.SNUG)
+    var time := U.col(fields, U.SNUG)
     U.stretch(date)
     U.stretch(time)
-    U.txt(date, "Date · YYYY-MM-DD", 16, U.PINE, 890)
-    U.txt(time, "Time · HH:MM:SS", 16, U.PINE, 890)
+    U.txt(date, "Date · YYYY-MM-DD", U.SMALL, U.PINE, U.HEAVY)
+    U.txt(time, "Time · HH:MM:SS", U.SMALL, U.PINE, U.HEAVY)
     var day := U.input(date, "YYYY-MM-DD", _draft_date)
     day.name = "ClockDate"
     var hour := U.input(time, "HH:MM:SS", _draft_time)
@@ -268,8 +268,8 @@ func _editor() -> void:
     day.grab_focus.call_deferred()
     hour.text_submitted.connect(func(_text): _apply(day, hour))
     if _problem:
-        U.wrap(U.txt(card, _problem, 17, BRICK, 780, HORIZONTAL_ALIGNMENT_CENTER)).name = "ClockError"
-    var actions := U.row(card, 10, BoxContainer.ALIGNMENT_CENTER)
+        U.wrap(U.txt(card, _problem, U.SMALL, BRICK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)).name = "ClockError"
+    var actions := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     U.button(actions, "Cancel", cancel_prompt).name = "CancelClock"
     U.button(actions, "Set time", _apply.bind(day, hour), U.PINE, U.WHITE, "check").name = "ApplyClock"
 
@@ -284,16 +284,16 @@ func _apply(day: LineEdit, hour: LineEdit) -> void:
 
 func _approval() -> void:
     var card := _panel()
-    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock", 40, U.PINE)
+    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock", U.ICON_FEATURE, U.PINE)
     var title := ""
     match _retry.action:
         "timezone": title = "Set the time zone to %s?" % _retry.value.replace("_", " ")
         "time": title = "Set local time to %s?" % _retry.value
         "ntp": title = "Turn on automatic time?" if _retry.value else "Turn off automatic time?"
-    U.wrap(U.txt(card, title, 25, U.DARK, 940, HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     U.wrap(U.txt(card, "The system couldn’t apply this change. Try again as an administrator in Terminal, then refresh the clock.",
-        18, U.SOFT, 750, HORIZONTAL_ALIGNMENT_CENTER))
-    var actions := U.row(card, 10, BoxContainer.ALIGNMENT_CENTER)
+        U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+    var actions := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     U.button(actions, "Cancel", cancel_prompt).name = "CancelClock"
     U.button(actions, "Open Terminal", _confirm, U.PINE, U.WHITE, "terminal").name = "AuthorizeClock"
 

@@ -59,16 +59,16 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
     hide()
     visibility_changed.connect(func():
         if not is_visible_in_tree(): _disarm())
-    var row := U.row(self,9,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(row,10.)
-    _badge = U.glyph(row,"agent",27,U.PINE)
+    var row := U.row(self,U.SM,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(row,U.GAP)
+    _badge = U.glyph(row,"agent",U.ICON_LG,U.PINE)
     _talk_key = U.key(row,"E",U.DARK,U.WHITE)
-    var labels := U.stretch(U.col(row,-3,BoxContainer.ALIGNMENT_CENTER))
-    _title = U.trim(U.txt(labels,"",14,U.PINE,860))
+    var labels := U.stretch(U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER))
+    _title = U.trim(U.txt(labels,"",U.CAPTION,U.PINE,U.HEAVY))
     _title.max_lines_visible = 1
-    _action = U.trim(U.txt(labels,"",17,U.DARK,930))
-    _tip = U.panel(self,U.WHITE,2)
-    _tip_fill = U.plate(U.CLEAR,2,0,0,0,U.CLEAR,0,false)
+    _action = U.trim(U.txt(labels,"",U.SMALL,U.DARK,U.HEAVY))
+    _tip = U.panel(self,U.WHITE,U.R_TRACK)
+    _tip_fill = U.plate(U.CLEAR,U.R_TRACK,0,0,0,U.CLEAR,0,false)
     _tip.add_theme_stylebox_override("panel",_tip_fill)
     _tip.size = Vector2(13,13)
     _tip.pivot_offset = _tip.size*.5
@@ -138,7 +138,7 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     U.font_color(_title,&"worker_tag.request_title" if attention else (U.INK if failed else accent))
     U.font_color(_action,accent if attention else U.DARK)
     U.glyph_icon(_badge,glyph,&"worker_tag.failed_icon" if failed else accent)
-    _talk_key.add_theme_stylebox_override("panel",U.plate(U.GOLD if attention else U.DARK,9,8,2))
+    _talk_key.add_theme_stylebox_override("panel",U.plate(U.GOLD if attention else U.DARK,U.R_CHIP,U.SM,U.XXS))
     U.font_color(_talk_key.get_child(0),U.GOLD_INK if attention else U.WHITE)
     accessibility_name = title
     if can_open:
@@ -151,13 +151,13 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
     var surface := &"worker_tag.request_background" if attention else (&"worker_tag.completed" if work.live=="done" else U.WHITE)
     var edge := &"worker_tag.request_border" if attention else U.CLEAR
-    var resting := U.plate(surface,23,0,0,0,edge,2 if attention else 0)
+    var resting := U.plate(surface,U.R_GROUP,0,0,0,edge,U.FOCUS if attention else 0)
     add_theme_stylebox_override("normal",resting)
     add_theme_stylebox_override("disabled",resting)
     var hover := &"worker_tag.request_hover" if attention else &"worker_tag.hover"
     var pressed := &"worker_tag.request_pressed" if attention else &"worker_tag.pressed"
-    add_theme_stylebox_override("hover",U.plate(hover,23,0,0,0,edge if attention else accent,2))
-    var down := U.plate(pressed,23,0,0,0,edge if attention else accent,2)
+    add_theme_stylebox_override("hover",U.plate(hover,U.R_GROUP,0,0,0,edge if attention else accent,U.FOCUS))
+    var down := U.plate(pressed,U.R_GROUP,0,0,0,edge if attention else accent,U.FOCUS)
     add_theme_stylebox_override("pressed",down)
     add_theme_stylebox_override("hover_pressed",down)
     _match_tip()

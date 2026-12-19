@@ -112,77 +112,77 @@ func render():
     root=app.ui.action
     U.clear(root)
     buttons.clear()
-    var head=U.sheet(root,U.PAPER,26,12,10,7)
+    var head=U.sheet(root,U.PAPER,U.R_GROUP,U.MD,U.GAP)
     U.anchor(head,Control.PRESET_TOP_LEFT,Vector2(0,67),Vector2(27,24))
-    var line=U.row(head,7)
-    U.texture(line,app.ui.badge("build"),46)
-    U.txt(line,"Builder",25,U.INK,950)
-    U.gap(line,8)
+    var line=U.row(head,U.SNUG)
+    U.texture(line,app.ui.badge("build"),U.ICON_HERO)
+    U.txt(line,"Builder",U.HEADING,U.INK,U.HEAVY)
+    U.gap(line,U.SM)
     if not b.only_place:
         _icon(line,"undo","Undo   Ctrl + Z",b.history.bind(true)).disabled=db.history_index(true,db.area)<0
         _icon(line,"redo","Redo   Ctrl + Y",b.history.bind(false)).disabled=db.history_index(false,db.area)<0
-        U.gap(line,6)
+        U.gap(line,U.SNUG)
     var step:float=b.snap_spacing()
     var fine:bool=step<b.grid_spacing()
     var grid_text:="Fine · %d cm"%roundi(step*100.) if fine else "%.2f m"%step
-    var grid_btn=U.button(line,grid_text,b.cycle_grid,U.MINT,U.PINE,"grid",43,12,16,17)
+    var grid_btn=U.button(line,grid_text,b.cycle_grid,U.MINT,U.PINE,"grid", U.TOOL)
     grid_btn.tooltip_text="Change snap size   G\nHold Shift for %s cm furniture placement." % str(snappedf(b.fine_spacing()*100.,.1))
     if fine:
         grid_btn.tooltip_text="Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"%[roundi(step*100.),roundi(b.grid_spacing()*100.)]+grid_btn.tooltip_text
     buttons.Grid=grid_btn
-    var roof=U.button(line,"Show roofs" if app.stage.hide_roofs else "Hide roofs",b.cycle_roofs,U.FOG,U.INK,"eye",43,12,16,17)
+    var roof=U.button(line,"Show roofs" if app.stage.hide_roofs else "Hide roofs",b.cycle_roofs,U.FOG,U.INK,"eye", U.TOOL)
     roof.tooltip_text="Toggle roof cutaway   H"
     if not b.only_place:
         buttons.Islands=_icon(line,"location","Visit or create an island",app.open.bind("islands"))
-    var done=U.button(root,"Done",app.close_all,U.PINE,U.WHITE,"check",60,25,26,21)
+    var done=U.button(root,"Done",app.close_all,U.PINE,U.WHITE,"check",U.HERO)
     U.anchor(done,Control.PRESET_TOP_RIGHT,Vector2(137,60),Vector2(-28,23))
-    var tools=U.sheet(root,U.PAPER,26,10,10,6)
+    var tools=U.sheet(root,U.PAPER,U.R_GROUP,U.GAP,U.GAP)
     tools.visible=not b.only_place
     U.anchor(tools,Control.PRESET_CENTER_LEFT,Vector2(0,0),Vector2(27,-52))
-    var toolset=U.col(tools,7)
+    var toolset=U.col(tools,U.SNUG)
     for t in [["pointer","Select · Shift-drag to add","select"],["move","Move a selected piece · M","move"],["paint","Paint furniture and buildings","paint"],["bag","Put objects in your pockets","lift"],["grid","Lift a path or floor","scrub"],["trash","Remove scenery and empty furniture","erase"]]:
         var active:bool=b.mode==t[2]
-        var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),51,U.TEAL if active else U.PAPER,U.WHITE if active else U.INK)
+        var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),U.LARGE,U.TEAL if active else U.PAPER,U.WHITE if active else U.INK)
         tool.disabled=t[2]=="move" and not b.selected
     if b.selected and b.mode=="select":
         _selection()
     elif b.mode in ["place","move","brush","scrub","paint","room"]:_placement()
     var deep:int=84 if minimized or b.only_place else 206
-    var tray=U.sheet(root,U.PAPER,31,17,11,8)
+    var tray=U.sheet(root,U.PAPER,U.R_FRAME,U.LG,U.GAP)
     var target_w=1110. if b.only_place else 1224.
     U.anchor(tray,Control.PRESET_CENTER_BOTTOM,Vector2(target_w,deep),Vector2(0,-23))
-    var main=U.col(tray,7)
-    var tabs=U.row(main,8)
+    var main=U.col(tray,U.SNUG)
+    var tabs=U.row(main,U.SM)
     if not b.only_place:
         if category=="Find":
             _icon(tabs,"back","Back to categories",close_search)
-            U.glyph(tabs,"find",27,U.PINE)
-            find_box=U.input(tabs,"Find something to build…",query,44)
+            U.glyph(tabs,"find",U.ICON_LG,U.PINE)
+            find_box=U.input(tabs,"Find something to build…",query,U.ACTION)
             find_box.text_changed.connect(_query)
             find_box.text_submitted.connect(_submit)
             if wants_focus:
                 wants_focus=false
                 find_box.call_deferred("grab_focus")
                 find_box.call_deferred("select_all")
-            U.txt(tabs,"Enter to place    ·    Right-click to pin",16,U.SOFT,790)
+            U.txt(tabs,"Enter to place    ·    Right-click to pin",U.SMALL,U.SOFT)
         else:
             for group in CATEGORIES+db.build_collections.keys():
                 var selected:bool=b.section==group
-                var cat=U.button(tabs,group,_pick_category.bind(group),U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"",44,16,16,18)
+                var cat=U.button(tabs,group,_pick_category.bind(group),U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"")
                 buttons[group]=cat
             U.gap(tabs)
             buttons.Find=_icon(tabs,"find","Search everything    Ctrl + F",start_search)
-        buttons.Pins=U.round_btn(tabs,"pin","Pinned pieces    ·    Right-click a piece to pin it",_pick_category.bind("Pins"),45,U.PINE if category=="Pins" else U.FOG,U.WHITE if category=="Pins" else U.INK)
+        buttons.Pins=U.round_btn(tabs,"pin","Pinned pieces    ·    Right-click a piece to pin it",_pick_category.bind("Pins"),U.ACTION,U.PINE if category=="Pins" else U.FOG,U.WHITE if category=="Pins" else U.INK)
         _icon(tabs,"folder","My layouts",app.modules.plans.library)
         _icon(tabs,"up" if minimized else "down","Expand" if minimized else "Collapse",_collapse)
     else:
-        U.texture(tabs,U.Art.item(db,b.base[0]),61)
-        U.trim(U.txt(tabs,db.title(b.base[0].id),21,U.INK,940))
-        U.txt(tabs,"Aim at a surface to set it down",17,U.SOFT,730)
+        U.texture(tabs,U.Art.item(db,b.base[0]),U.EMBLEM)
+        U.trim(U.txt(tabs,db.title(b.base[0].id),U.LEAD,U.INK,U.HEAVY))
+        U.txt(tabs,"Aim at a surface to set it down",U.SMALL,U.SOFT,U.REGULAR)
         U.button(tabs,"Cancel",app.close_all)
     if not minimized and not b.only_place:
         dock=U.scroll(main,124,true)
-        var choices=U.row(dock,8)
+        var choices=U.row(dock,U.SM)
         list_row=choices
         visible_choices=[]
         if category in ["Find","Pins"]:_results()
@@ -215,9 +215,9 @@ func render():
             _tile(choices,kind,spec.name,kind)
         dock.set_deferred("scroll_horizontal",scroll_position)
     else:dock=null
-    hint_shell=U.sheet(root,&"catalog.render_panel",19,16,9,4)
+    hint_shell=U.sheet(root,&"catalog.render_panel",U.R_CARD,U.LG,U.SM)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    hint=U.txt(hint_shell,"",17,U.WHITE,840)
+    hint=U.txt(hint_shell,"",U.SMALL,U.WHITE)
     U.anchor(hint_shell,Control.PRESET_CENTER_BOTTOM,Vector2(0,42),Vector2(0,-deep-36))
     _feedback("",true)
     b.fingerprint=""
@@ -231,7 +231,7 @@ func _feedback(words:String,valid:bool):
     hint_shell.position.x=roundf((app.ui.screen.size.x-hint_shell.size.x)*.5)
 
 func _icon(p:Control,key:String,tooltip:String,click:Callable)->Button:
-    return U.round_btn(p,key,tooltip,click,45,U.FOG,U.INK)
+    return U.round_btn(p,key,tooltip,click,U.ACTION,U.FOG,U.INK)
 func _catalog_art(id:String,kind:String,style:int)->Texture2D:
     # The first three columns are the furnished plans. The last two
     # distinguish an in-place room from a house with a separate interior.
@@ -245,20 +245,20 @@ func _catalog_art(id:String,kind:String,style:int)->Texture2D:
 
 func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),style:=-1):
     var active:bool=(id==b.kind or b.plan.get("uid","")==id) and b.mode!="move"
-    var tile=U.button(p,"",action if action.is_valid() else b.choose.bind(id),U.MINT if active else U.WHITE,U.PINE,"",112,0,18)
-    tile.custom_minimum_size.x=122.
+    var tile=U.button(p,"",action if action.is_valid() else b.choose.bind(id),U.MINT if active else U.WHITE,U.PINE,"",U.TILE_MD,0,U.R_CARD)
+    U.min_width(tile, U.NORMAL)
     tile.tooltip_text=label+("   ·   Right-click to unpin" if id in pinned else "   ·   Right-click to pin")
     if id in HOME_HELP:tile.tooltip_text+="\n"+HOME_HELP[id]
     tile.gui_input.connect(_pin_event.bind(id))
     visible_choices.append(id)
-    if active:tile.add_theme_stylebox_override("normal",U.plate(U.MINT,18,0,0,0,U.TEAL,3))
+    if active:tile.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.TEAL,U.SELECT))
     var items=U.col(tile,0,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(items,3)
+    U.fill(items,U.XXS)
     U.texture(items,_catalog_art(id,k,style if style>=0 else b.tint),77)
-    var caption=U.trim(U.txt(items,label,13 if label.length()>14 else 15,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER))
+    var caption=U.trim(U.txt(items,label,U.MICRO if label.length()>14 else U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
     caption.tooltip_text=label
     if id in pinned:
-        var icon=U.glyph(tile,"pin",19,&"catalog.tile_icon",true)
+        var icon=U.glyph(tile,"pin",U.ICON_MD,&"catalog.tile_icon",true)
         U.anchor(icon,Control.PRESET_TOP_RIGHT,Vector2(19,19),Vector2(-8,7))
     buttons[id]=tile
 
@@ -357,9 +357,9 @@ func _results():
             return a[1]<c[1])
     for entry in options:_tile(list_row,entry[0],entry[1],entry[2],entry[3],entry[4])
     if options.is_empty():
-        U.gap(list_row,24)
-        U.glyph(list_row,"pin" if category=="Pins" else "find",35,U.TEAL)
-        U.txt(list_row,"Right-click a piece in the catalog to keep it here." if category=="Pins" else "No matches here. Try a shorter name.",19,U.SOFT,780)
+        U.gap(list_row,U.XXL)
+        U.glyph(list_row,"pin" if category=="Pins" else "find",U.ICON_XL,U.TEAL)
+        U.txt(list_row,"Right-click a piece in the catalog to keep it here." if category=="Pins" else "No matches here. Try a shorter name.",U.BODY,U.SOFT)
 
 func _pick_category(next:String):
     b.section=next
@@ -371,16 +371,16 @@ func _collapse():
 
 func _selection():
     var id:String=b.selected[0]
-    var wrap=U.sheet(root,U.PAPER,27,18,17,8)
+    var wrap=U.sheet(root,U.PAPER,U.R_DIALOG,U.LG,U.LG)
     U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(274,416),Vector2(-27,-56))
-    var stack=U.col(wrap,7)
+    var stack=U.col(wrap,U.SNUG)
     U.texture(stack,U.Art.item(db,db.objects[id]),74)
-    U.trim(U.txt(stack,db.title(id) if b.selected.size()==1 else "%d selected"%b.selected.size(),21,U.INK,940,HORIZONTAL_ALIGNMENT_CENTER))
+    U.trim(U.txt(stack,db.title(id) if b.selected.size()==1 else "%d selected"%b.selected.size(),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
     U.button(stack,"Move   M",b.moving,U.PINE,U.WHITE,"move")
     if not db.file_or_link(db.objects[id]):
-        var pair=U.row(stack,5)
-        U.stretch(U.button(pair,"Copy",b.copy_selection.bind(false),U.FOG,U.INK,"copy",43,9,14,17)).tooltip_text="Duplicate   Ctrl + D"
-        U.stretch(U.button(pair,"Save set",b.copy_selection.bind(true),U.FOG,U.INK,"folder",43,9,14,17)).tooltip_text="Save a layout   Ctrl + S"
+        var pair=U.row(stack,U.XS)
+        U.stretch(U.button(pair,"Copy",b.copy_selection.bind(false),U.FOG,U.INK,"copy",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)).tooltip_text="Duplicate   Ctrl + D"
+        U.stretch(U.button(pair,"Save set",b.copy_selection.bind(true),U.FOG,U.INK,"folder",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)).tooltip_text="Save a layout   Ctrl + S"
     if b.selected.size()>1:
         var grouped=not db.objects[id].group.is_empty()
         U.button(stack,"Ungroup" if grouped else "Group",b.make_group.bind(not grouped),U.MINT,U.PINE,"group")
@@ -390,98 +390,98 @@ func _selection():
     if not db.spec(id).get("file",false):U.button(stack,"Remove",b.erase_selected,U.FOG,&"catalog.selection_button","trash")
     U.button(stack,"Clear selection",b.reset,U.CLEAR,U.PINE)
 func _placement():
-    var wrap=U.sheet(root,U.PAPER,26,16,15,7)
+    var wrap=U.sheet(root,U.PAPER,U.R_GROUP,U.LG,U.LG)
     var group_move:bool=b.mode=="move" and b.base.size()>1
     U.anchor(wrap,Control.PRESET_CENTER_RIGHT,Vector2(231,168 if group_move else 245),Vector2(-27,-84 if b.mode=="room" else -55))
-    var stack=U.col(wrap,9)
+    var stack=U.col(wrap,U.SM)
     var name:String=NAMES.get(b.kind,db.catalog.get(b.kind,{}).get("name",NAMES.get(b.mode,"Place")))
     if b.kind=="layout":name=b.plan.name
     if group_move:name="Move %d pieces"%b.base.size()
-    U.trim(U.txt(stack,name,21,U.INK,910,HORIZONTAL_ALIGNMENT_CENTER))
+    U.trim(U.txt(stack,name,U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
     if b.mode in ["move","place","room"]:
-        var line=U.row(stack,3,BoxContainer.ALIGNMENT_CENTER)
+        var line=U.row(stack,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         _icon(line,"left","Rotate left",b.rotate.bind(false,-1.))
-        var value=U.txt(line,"%d°"%roundi(rad_to_deg(b.angle)),18,U.INK,810,HORIZONTAL_ALIGNMENT_CENTER)
-        value.custom_minimum_size.x=78
+        var value=U.txt(line,"%d°"%roundi(rad_to_deg(b.angle)),U.BODY,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+        U.min_width(value, U.SHORT)
         _icon(line,"rotate","Rotate   R · Shift + R for 15°",b.rotate)
         if b.mode=="room":
             for axis in ["width","depth"]:
-                var row=U.row(stack,5,BoxContainer.ALIGNMENT_CENTER)
+                var row=U.row(stack,U.XS,BoxContainer.ALIGNMENT_CENTER)
                 _icon(row,"minus","Smaller",_resize.bind(axis,-1))
-                var reading=U.txt(row,"%s %d m"%["W" if axis=="width" else "D",2*(b.prefab_width if axis=="width" else b.prefab_depth)],17,U.INK,920,HORIZONTAL_ALIGNMENT_CENTER)
-                reading.custom_minimum_size.x=79
+                var reading=U.txt(row,"%s %d m"%["W" if axis=="width" else "D",2*(b.prefab_width if axis=="width" else b.prefab_depth)],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+                U.min_width(reading, U.SHORT)
                 _icon(row,"plus","Larger",_resize.bind(axis,1))
             if db.outdoors(db.area):
-                U.button(stack,"Roof included" if b.prefab_roof else "Open top",_toggle_top,U.MINT,U.PINE,"home",41,7,14,17)
+                U.button(stack,"Roof included" if b.prefab_roof else "Open top",_toggle_top,U.MINT,U.PINE,"home",U.TOOL,U.SNUG)
         elif b.mode=="place" and b.kind in b.Props.Patterns.IDS and app.pages.has("patterns"):
             var options:Dictionary={"kind":b.kind,"style":b.tint}
             if b.base and b.base[0].has("pattern"):options.pattern=b.base[0].pattern
-            U.button(stack,"Design pattern",app.open.bind("patterns",options),U.MINT,U.PINE,"paint",40,8,12,16)
+            U.button(stack,"Design pattern",app.open.bind("patterns",options),U.MINT,U.PINE,"paint",U.TOOL,U.SM)
         elif b.kind=="layout":
-            U.txt(stack,"%d pieces"%b.plan.pieces.size(),16,U.SOFT,800,HORIZONTAL_ALIGNMENT_CENTER)
-            U.button(stack,"Original finishes",_reset_finishes,U.MINT,U.PINE,"paint",40,8,12,16)
+            U.txt(stack,"%d pieces"%b.plan.pieces.size(),U.SMALL,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+            U.button(stack,"Original finishes",_reset_finishes,U.MINT,U.PINE,"paint",U.TOOL,U.SM)
         elif b.kind=="project_home":
             _project_plan(stack,wrap)
         elif b.kind in b.SETS:
-            U.trim(U.txt(stack,db.project().name,15,U.PINE,860,HORIZONTAL_ALIGNMENT_CENTER))
+            U.trim(U.txt(stack,db.project().name,U.CAPTION,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
         elif group_move:
-            if b.tabletop_set():U.txt(stack,"Alt · Use the ground",16,U.SOFT,800,HORIZONTAL_ALIGNMENT_CENTER)
+            if b.tabletop_set():U.txt(stack,"Alt · Use the ground",U.SMALL,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
         elif db.catalog[b.kind].get("small",false):
-            var z=U.row(stack,5,BoxContainer.ALIGNMENT_CENTER)
+            var z=U.row(stack,U.XS,BoxContainer.ALIGNMENT_CENTER)
             _icon(z,"down","Lower   [",_lift.bind(-.05))
-            var height=U.txt(z,"%.2f m"%b.lift,16,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER)
-            height.custom_minimum_size.x=80
+            var height=U.txt(z,"%.2f m"%b.lift,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+            U.min_width(height, U.SHORT)
             _icon(z,"up","Raise   ]",_lift.bind(.05))
     if b.mode in ["brush","scrub"]:
         U.button(stack,["1 × 1 brush","3 × 3 brush","5 × 5 brush"][b.brush_radius],_radius,U.MINT,U.PINE,"paint")
     var sample:String=b.plan.get("icon","") if b.kind=="layout" else b.kind
     if sample in b.Props.Christmas.PORTRAITS and not group_move:
-        var palette=U.grid(stack,3,6)
+        var palette=U.grid(stack,3,U.SNUG)
         palette.size_flags_horizontal=U.MID
         for i in 6:
             var current:int=b.plan_dye if b.kind=="layout" else b.tint
-            var button=U.button(palette,"",b.tint_to.bind(i),U.MINT if i==current else U.WHITE,U.PINE,U.Art.icon(sample,i),54,0,15)
-            button.custom_minimum_size.x=56
+            var button=U.button(palette,"",b.tint_to.bind(i),U.MINT if i==current else U.WHITE,U.PINE,U.Art.icon(sample,i),U.HERO,0)
+            U.min_width(button, U.HERO)
             button.tooltip_text="Finish %d"%(i+1)
-            button.add_theme_constant_override("icon_max_width",50)
-            if current==i:button.add_theme_stylebox_override("normal",U.plate(U.MINT,14,0,0,0,U.TEAL,2))
+            U.icon_width(button, U.ICON_HERO)
+            if current==i:button.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_SMALL,0,0,0,U.TEAL,U.FOCUS))
             buttons["swatch_"+str(i)]=button
     elif b.kind in Streams.KINDS:
         var finishes=Streams.WATER if b.kind=="water" else Streams.MEADOW
-        U.txt(stack,finishes[b.tint],18,U.PINE,910,HORIZONTAL_ALIGNMENT_CENTER)
-        var palette=U.grid(stack,3,6)
+        U.txt(stack,finishes[b.tint],U.BODY,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        var palette=U.grid(stack,3,U.SNUG)
         palette.size_flags_horizontal=U.MID
         for i in finishes.size():
-            var btn=U.button(palette,"",b.tint_to.bind(i),U.MINT if b.tint==i else U.WHITE,U.PINE,U.Art.icon(b.kind,i),58,0,15)
+            var btn=U.button(palette,"",b.tint_to.bind(i),U.MINT if b.tint==i else U.WHITE,U.PINE,U.Art.icon(b.kind,i),U.HERO,0)
             btn.tooltip_text=finishes[i]
-            btn.custom_minimum_size.x=59
-            btn.add_theme_constant_override("icon_max_width",55)
-            if b.tint==i:btn.add_theme_stylebox_override("normal",U.plate(U.MINT,14,0,0,0,U.TEAL,2))
+            U.min_width(btn, U.HERO)
+            U.icon_width(btn, U.BADGE)
+            if b.tint==i:btn.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_SMALL,0,0,0,U.TEAL,U.FOCUS))
             buttons["swatch_"+str(i)]=btn
     elif b.mode!="scrub" and not group_move:
-        var grid=U.grid(stack,6 if b.kind=="project_home" else 3,6 if b.kind=="project_home" else 9)
+        var grid=U.grid(stack,6 if b.kind=="project_home" else 3,U.SNUG if b.kind=="project_home" else U.SM)
         grid.size_flags_horizontal=U.MID
         var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES
         for i in 6:
             var current:int=b.plan_dye if b.kind=="layout" else b.tint
-            var button=U.round_btn(grid,"check" if current==i else "","Finish %d"%(i+1),b.tint_to.bind(i),39 if b.kind=="project_home" else 46,colors[i],U.WHITE)
+            var button=U.round_btn(grid,"check" if current==i else "","Finish %d"%(i+1),b.tint_to.bind(i),U.TOOL if b.kind=="project_home" else U.ACTION,colors[i],U.WHITE)
             buttons["swatch_"+str(i)]=button
             if current!=i:button.icon=null
     if b.kind=="project_home":
-        var options=U.row(stack,6)
-        buttons.FindPlot=U.button(options,"Next plot" if b.plot_count>1 else "Find plot",b.find_plot,U.MINT,U.PINE,"location",46,8,15,16)
+        var options=U.row(stack,U.SNUG)
+        buttons.FindPlot=U.button(options,"Next plot" if b.plot_count>1 else "Find plot",b.find_plot,U.MINT,U.PINE,"location",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
         buttons.FindPlot.tooltip_text="Find clear ground and leave room for the front door"
         U.stretch(buttons.FindPlot)
-        buttons.PlaceHome=U.button(options,"Build here",b.place_center,U.PINE,U.WHITE,"check",46,8,15,16)
+        buttons.PlaceHome=U.button(options,"Build here",b.place_center,U.PINE,U.WHITE,"check",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
         buttons.PlaceHome.tooltip_text="Build at the center of the view. Click on the ground to place elsewhere."
         U.stretch(buttons.PlaceHome)
-    U.button(stack,"Cancel",app.close_all if b.only_place else b.reset,U.FOG,U.INK,"close",42,10,16,17)
+    U.button(stack,"Cancel",app.close_all if b.only_place else b.reset,U.FOG,U.INK,"close",U.TOOL)
 
 func _project_plan(stack:Control,card:Control):
     U.anchor(card,Control.PRESET_CENTER_RIGHT,Vector2(298,562),Vector2(-27,-79))
-    var choice=U.row(stack,6)
+    var choice=U.row(stack,U.SNUG)
     buttons.PreviousPlan=_icon(choice,"left","Previous layout",b.cycle_home.bind(-1))
-    U.trim(U.txt(choice,b.Homes.LABELS[b.home_plan],19,U.DARK,950,HORIZONTAL_ALIGNMENT_CENTER))
+    U.trim(U.txt(choice,b.Homes.LABELS[b.home_plan],U.BODY,U.DARK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
     buttons.NextPlan=_icon(choice,"right","Next layout",b.cycle_home.bind(1))
     var cut=AtlasTexture.new()
     cut.atlas=load("res://art/plans/%d.jpg"%b.home_plan)
@@ -490,8 +490,8 @@ func _project_plan(stack:Control,card:Control):
     var preview=U.texture(stack,cut,266,167)
     preview.tooltip_text=b.Homes.BLURBS[b.home_plan]
     preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    U.trim(U.txt(stack,db.project().name,18,U.PINE,860,HORIZONTAL_ALIGNMENT_CENTER))
-    U.wrap(U.txt(stack,b.Homes.BLURBS[b.home_plan],16,U.SOFT,750,HORIZONTAL_ALIGNMENT_CENTER))
+    U.trim(U.txt(stack,db.project().name,U.BODY,U.PINE,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(stack,b.Homes.BLURBS[b.home_plan],U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
 
 func _reset_finishes():
     b.plan_dye=-1

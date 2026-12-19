@@ -24,7 +24,7 @@ func setup() -> void:
     size_flags_vertical = U.H
     mouse_default_cursor_shape = CURSOR_DRAG
     tooltip_text = "Drag to turn  ·  Double-click to reset"
-    _sky = U.plate(&"patterns.preview_background", 23)
+    _sky = U.plate(&"patterns.preview_background", U.R_GROUP)
     studio = SubViewport.new()
     studio.own_world_3d = true
     studio.size = Vector2i(584, 544)

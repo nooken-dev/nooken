@@ -95,7 +95,7 @@ func _make_card():
 func link_sheet(p:Dictionary):
     var box=ui.window("Open a link from this PDF?",711,327,"The page will open in a separate browser tab.")
     var area=U.scroll(box,50)
-    U.wrap(U.txt(area,p.url,18,U.DARK,720))
+    U.wrap(U.txt(area,p.url,U.BODY,U.DARK,U.REGULAR))
     var bar=U.row(box)
     U.button(bar,"Back to report",app.back)
     U.gap(bar)
@@ -112,33 +112,33 @@ func show_report(p:Dictionary):
     var frame=U.layer(ui.overlay)
     frame.mouse_filter=Control.MOUSE_FILTER_STOP
     U.fill(U.panel(frame,TOP,0))
-    var line=U.row(frame,8)
-    U.fill(line,7.)
+    var line=U.row(frame,U.SM)
+    U.fill(line,U.SNUG)
     line.anchor_bottom=0
     line.offset_bottom=47.
-    U.gap(line,3)
-    U.button(line,"Back" if app.trail else "Island",app.back,U.GHOST,U.WHITE,"back" if app.trail else "home",40,14,14,16).tooltip_text="Return    Ctrl + W"
+    U.gap(line,U.XXS)
+    U.button(line,"Back" if app.trail else "Island",app.back,U.GHOST,U.WHITE,"back" if app.trail else "home",U.TOOL).tooltip_text="Return    Ctrl + W"
     U.texture(line,U.Art.icon("pdf"),41,39)
-    U.trim(U.txt(line,db.title(current),18,U.WHITE,860))
-    U.button(line,"Notes",_toggle,U.GHOST,U.WHITE,"edit",39,13,13,16)
-    U.button(line,"Send to",app.open.bind("send_to",{"id":current}),U.CLEAR,U.WHITE,"send",39,12,13,16)
-    U.button(line,"Export",app.modules.pockets._export.bind(current),U.CLEAR,U.WHITE,"upload",39,12,13,16)
-    U.round_btn(line,"more","Item details",app.open.bind("item",{"id":current}),39,U.GHOST,U.WHITE)
-    U.gap(line,4)
+    U.trim(U.txt(line,db.title(current),U.BODY,U.WHITE,U.HEAVY))
+    U.button(line,"Notes",_toggle,U.GHOST,U.WHITE,"edit",U.TOOL)
+    U.button(line,"Send to",app.open.bind("send_to",{"id":current}),U.CLEAR,U.WHITE,"send",U.TOOL)
+    U.button(line,"Export",app.modules.pockets._export.bind(current),U.CLEAR,U.WHITE,"upload",U.TOOL)
+    U.round_btn(line,"more","Item details",app.open.bind("item",{"id":current}),U.TOOL,U.GHOST,U.WHITE)
+    U.gap(line,U.XS)
     dock=U.layer(frame)
     dock.offset_top=54.
     var cover=U.center(dock)
     U.fill(cover)
-    var col=U.col(cover,15,BoxContainer.ALIGNMENT_CENTER)
+    var col=U.col(cover,U.LG,BoxContainer.ALIGNMENT_CENTER)
     U.texture(col,U.Art.icon("pdf"),111)
-    var notice=U.txt(col,"Opening report…",22,U.PAPER,940,HORIZONTAL_ALIGNMENT_CENTER)
+    var notice=U.txt(col,"Opening report…",U.LEAD,U.PAPER,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     notice.custom_minimum_size.x=552.
     U.wrap(notice)
     panel=U.panel(frame,U.PAPER,0)
     U.fill(panel);panel.anchor_left=1.;panel.offset_left=-414.;panel.offset_top=54.
-    var pad=U.pad(panel,21,20)
+    var pad=U.pad(panel,U.XL,U.XL)
     U.fill(pad)
-    _notes(U.col(pad,13),true)
+    _notes(U.col(pad,U.MD),true)
     panel.visible=p.get("notes",false)
     dock.offset_right=-414. if panel.visible else 0.
     var result=command("open",target.asset)
@@ -156,10 +156,10 @@ func show_notes(p:Dictionary):
 
 func _notes(box:VBoxContainer,embedded:bool):
     var head=U.row(box)
-    U.txt(head,"Reading notes",22,U.DARK,910)
+    U.txt(head,"Reading notes",U.LEAD,U.DARK,U.HEAVY)
     U.gap(head)
-    mark=U.txt(head,"Saved",16,U.PINE,790)
-    if embedded:U.round_btn(head,"close","Hide notes",_toggle,38,U.FOG)
+    mark=U.txt(head,"Saved",U.SMALL,U.PINE)
+    if embedded:U.round_btn(head,"close","Hide notes",_toggle,U.COMPACT,U.FOG)
     note=U.text_box(box,"Notes stay with this report.")
     U.stretch(note,true)
     note.text=db.journal.reports.get(target.asset,"")

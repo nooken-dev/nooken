@@ -72,56 +72,56 @@ func open() -> void:
         y.anchor_bottom = y.anchor_top
         y.anchor_right = 1.
         y.offset_bottom = 1.45
-    var left := U.row(overlay, 11)
+    var left := U.row(overlay, U.GAP)
     U.anchor(left, Control.PRESET_TOP_LEFT, Vector2(294, 56), Vector2(32, 28))
-    var back := U.round_btn(left, "close", "Leave camera    Esc", app.back, 51, U.PAPER, U.PINE)
+    var back := U.round_btn(left, "close", "Leave camera    Esc", app.back, U.LARGE, U.PAPER, U.PINE)
     back.name = "LeaveCamera"
-    var chip := U.sheet(left, GLASS, 23, 14, 8, 3)
+    var chip := U.sheet(left, GLASS, U.R_GROUP, U.MD, U.SM)
     chip.size_flags_vertical = U.MID
-    var logo := U.row(chip, 8)
-    U.texture(logo, app.ui.badge("camera"), 31)
-    U.txt(logo, "Camera", 19, U.WHITE, 900)
-    var right := U.row(overlay, 10, BoxContainer.ALIGNMENT_END)
+    var logo := U.row(chip, U.SM)
+    U.texture(logo, app.ui.badge("camera"), U.ICON_XL)
+    U.txt(logo, "Camera", U.BODY, U.WHITE, U.HEAVY)
+    var right := U.row(overlay, U.GAP, BoxContainer.ALIGNMENT_END)
     U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2(435, 56), Vector2(-32, 28))
-    _grid = U.round_btn(right, "grid", "Rule of thirds    G", _toggle_grid, 49, GLASS, U.WHITE)
+    _grid = U.round_btn(right, "grid", "Rule of thirds    G", _toggle_grid, U.LARGE, GLASS, U.WHITE)
     _grid.name = "PhotoGrid"
-    U.round_btn(right, "undo", "Reset view    Middle click", _reset, 49, GLASS, U.WHITE).name = "ResetPhoto"
-    U.button(right, "Album", app.open.bind("album"), U.PAPER, U.PINE, app.ui.badge("album"), 50, 17, 23).name = "PhotoAlbum"
-    var bottom := U.row(overlay, 16, BoxContainer.ALIGNMENT_CENTER)
+    U.round_btn(right, "undo", "Reset view    Middle click", _reset, U.LARGE, GLASS, U.WHITE).name = "ResetPhoto"
+    U.button(right, "Album", app.open.bind("album"), U.PAPER, U.PINE, app.ui.badge("album"), U.LARGE, U.LG, U.R_GROUP).name = "PhotoAlbum"
+    var bottom := U.row(overlay, U.LG, BoxContainer.ALIGNMENT_CENTER)
     U.anchor(bottom, Control.PRESET_CENTER_BOTTOM, Vector2(720, 94), Vector2(0, -67))
-    var lens_plate := U.sheet(bottom, GLASS, 31, 7, 7, 4)
+    var lens_plate := U.sheet(bottom, GLASS, U.R_FRAME, U.SNUG, U.SNUG)
     lens_plate.custom_minimum_size.x = 268
     lens_plate.size_flags_vertical = U.MID
-    var lenses := U.row(lens_plate, 4)
+    var lenses := U.row(lens_plate, U.XS)
     _lens_buttons.clear()
     for i in LENSES.size():
-        var choice := U.button(lenses, _lens_label(i), _set_lens.bind(i), U.CLEAR, U.WHITE, "", 46, 9, 23, 18)
+        var choice := U.button(lenses, _lens_label(i), _set_lens.bind(i), U.CLEAR, U.WHITE, "", U.ACTION, U.SM, U.R_GROUP)
         choice.name = "Lens" + str(i)
         U.stretch(choice)
         _lens_buttons.append(choice)
-    _shutter = U.round_btn(bottom, "camera", "Take photo    Space", snapshot, 88, U.WHITE, U.PINE)
+    _shutter = U.round_btn(bottom, "camera", "Take photo    Space", snapshot, U.SHUTTER, U.WHITE, U.PINE)
     _shutter.name = "Shutter"
     _shutter.disabled = saving
-    _shutter.add_theme_constant_override("icon_max_width", 38)
-    _shutter.add_theme_stylebox_override("normal", U.plate(&"camera_overlay.shutter_normal",44,0,0,6,&"camera_overlay.shutter_border",6))
-    _shutter.add_theme_stylebox_override("hover", U.plate(&"camera_overlay.shutter_hover",44,0,0,6,&"camera_overlay.shutter_border",6))
-    _shutter.add_theme_stylebox_override("pressed", U.plate(&"camera_overlay.shutter_pressed",44,0,0,6,&"camera_overlay.shutter_border",6))
-    var tools := U.sheet(bottom, GLASS, 31, 7, 7, 4)
+    U.icon_width(_shutter, U.ICON_FEATURE)
+    _shutter.add_theme_stylebox_override("normal", U.plate(&"camera_overlay.shutter_normal",U.R_FRAME,0,0,6,&"camera_overlay.shutter_border",U.RIM))
+    _shutter.add_theme_stylebox_override("hover", U.plate(&"camera_overlay.shutter_hover",U.R_FRAME,0,0,6,&"camera_overlay.shutter_border",U.RIM))
+    _shutter.add_theme_stylebox_override("pressed", U.plate(&"camera_overlay.shutter_pressed",U.R_FRAME,0,0,6,&"camera_overlay.shutter_border",U.RIM))
+    var tools := U.sheet(bottom, GLASS, U.R_FRAME, U.SNUG, U.SNUG)
     tools.size_flags_vertical = U.MID
     tools.custom_minimum_size.x = 268
-    var actions := U.row(tools, 4)
-    _wave = U.button(actions, "Wave", _pose, U.CLEAR, U.WHITE, "heart", 46, 14, 23, 17)
+    var actions := U.row(tools, U.XS)
+    _wave = U.button(actions, "Wave", _pose, U.CLEAR, U.WHITE, "heart", U.ACTION, U.LG, U.R_GROUP, U.SMALL)
     _wave.name = "Wave"
-    _hide = U.button(actions, "Hide me", _visibility, U.CLEAR, U.WHITE, "eye", 46, 14, 23, 17)
+    _hide = U.button(actions, "Hide me", _visibility, U.CLEAR, U.WHITE, "eye", U.ACTION, U.LG, U.R_GROUP, U.SMALL)
     _hide.name = "HidePlayer"
     U.stretch(_wave)
     U.stretch(_hide)
-    var tips := U.sheet(overlay, GLASS, 20, 16, 7, 2)
+    var tips := U.sheet(overlay, GLASS, U.R_CARD, U.LG, U.SNUG)
     tips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var legend := U.row(tips, 10)
+    var legend := U.row(tips, U.GAP)
     for entry in [["Drag", "Pan"], ["Right drag", "Orbit"], ["Wheel", "Zoom"], ["Space", "Take photo"]]:
         U.key(legend, entry[0])
-        U.txt(legend, entry[1], 16, U.WHITE, 800)
+        U.txt(legend, entry[1], U.SMALL, U.WHITE)
     U.anchor(tips, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -21))
     _lens = -2
     _reflect()

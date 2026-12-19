@@ -109,7 +109,7 @@ func machine(p:Dictionary):
         _:app.back.call_deferred()
 
 func _controls(root:Control,o:Dictionary)->HBoxContainer:
-    var line=U.row(root,9)
+    var line=U.row(root,U.SM)
     U.round_btn(line,"more","Item options",app.open.bind("item",{"id":o.id}))
     if o.kind!="toolbox":
         U.button(line,"Tray" if o.kind=="sorter" else ("Change photo" if o.kind=="plotter" else "Files"),app.open.bind("storage",{"id":o.id}),U.MINT,U.PINE,"folder")
@@ -121,41 +121,41 @@ func _sorter(o:Dictionary):
     var id:String=o.id
     var items:Array=db.inside(id)
     var root=ui.window(db.title(id),934,753,"Connect each kind of delivery to a place on your island.")
-    var bar=U.row(U.sheet(root,U.SEA,23,16,9,0))
+    var bar=U.row(U.sheet(root,U.SEA,U.R_GROUP,U.LG,U.SM))
     U.texture(bar,U.Art.item(db,o),99,91)
-    var text=U.col(bar,1)
+    var text=U.col(bar,U.HAIR)
     U.stretch(text)
-    U.trim(U.txt(text,db.project().name,22,U.DARK,960))
+    U.trim(U.txt(text,db.project().name,U.LEAD,U.DARK,U.HEAVY))
     var incoming:bool=app.service.inbox()==id
-    U.trim(U.txt(text,"Drops and downloads arrive here" if incoming else "Drops and downloads go to "+db.title(app.service.inbox()),17,U.DARK,730))
+    U.trim(U.txt(text,"Drops and downloads arrive here" if incoming else "Drops and downloads go to "+db.title(app.service.inbox()),U.SMALL,U.DARK,U.REGULAR))
     if db.stored(id):U.badge(bar,"Place on island",U.PAPER,U.DARK)
     else:U.button(bar,"Use pockets" if incoming else "Receive here",_set_inbox.bind("" if incoming else id),U.WHITE,U.PINE,"download")
     var head=U.row(root)
-    U.txt(head,"Delivery routes",21,U.INK,930)
+    U.txt(head,"Delivery routes",U.LEAD,U.INK,U.HEAVY)
     U.badge(head,"%d in tray"%items.size(),U.FOG,U.INK)
     U.gap(head)
     var auto:bool=o.get("automatic",false)
-    U.button(head,"Sort on arrival" if auto else "Sort by hand",_automatic.bind(id,not auto),U.MINT if auto else U.FOG,U.PINE if auto else U.INK,"check" if auto else "pointer",40)
+    U.button(head,"Sort on arrival" if auto else "Sort by hand",_automatic.bind(id,not auto),U.MINT if auto else U.FOG,U.PINE if auto else U.INK,"check" if auto else "pointer",U.TOOL)
     scroll=U.scroll(root,290.)
-    var stack=U.col(scroll,6)
+    var stack=U.col(scroll,U.SNUG)
     U.stretch(stack)
     for kind in TYPES:
         var dst:String=o.get("routes",{}).get(kind,"")
         var linked:bool=_can(dst,kind)
-        var row=U.row(U.sheet(stack,U.WHITE,17,10,4,0),10)
+        var row=U.row(U.sheet(stack,U.WHITE,U.R_CONTROL,U.GAP,U.XS),U.GAP)
         U.texture(row,U.Art.icon(kind),54,49)
-        U.txt(row,TYPES[kind],18,U.INK,900).custom_minimum_size.x=138
-        U.glyph(row,"forward",24,U.SOFT)
+        U.txt(row,TYPES[kind],U.BODY,U.INK,U.HEAVY).custom_minimum_size.x=138
+        U.glyph(row,"forward",U.ICON,U.SOFT)
         if linked:
             U.texture(row,U.Art.item(db,db.objects[dst]),55,48)
-            U.trim(U.txt(row,db.title(dst),18,U.PINE,900))
+            U.trim(U.txt(row,db.title(dst),U.BODY,U.PINE,U.HEAVY))
             var n:int=db.inside(dst).size()
             var cap:int=db.spec(dst).capacity
-            U.badge(row,"%d / %d"%[n,cap],U.SUN if n>=cap else U.MINT,U.DARK,14)
+            U.badge(row,"%d / %d"%[n,cap],U.SUN if n>=cap else U.MINT,U.DARK,U.CAPTION)
         else:
-            U.trim(U.txt(row,"No connection" if not dst else "Missing destination",17,U.SOFT,700))
-        U.button(row,"Change" if linked else "Connect",_choose.bind(id,kind,"route"),U.FOG if linked else U.MINT,U.PINE,"",37,14,14,16)
-        U.round_btn(row,"pointer","Pick a destination in the world",_choose.bind(id,kind,"wire"),38,U.SEA,U.DARK)
+            U.trim(U.txt(row,"No connection" if not dst else "Missing destination",U.SMALL,U.SOFT,U.REGULAR))
+        U.button(row,"Change" if linked else "Connect",_choose.bind(id,kind,"route"),U.FOG if linked else U.MINT,U.PINE,"", U.COMPACT)
+        U.round_btn(row,"pointer","Pick a destination in the world",_choose.bind(id,kind,"wire"),U.COMPACT,U.SEA,U.DARK)
     scroll.set_deferred("scroll_vertical",routes_scroll)
     var foot=_controls(root,o)
     U.button(foot,"Sort tray",distribute.bind(id),U.PINE,U.WHITE,"send").disabled=items.is_empty()
@@ -174,23 +174,23 @@ func _choose(id:String,kind:String,page:String):
 
 func route(p:Dictionary):
     var root=ui.window("Send "+TYPES[p.kind].to_lower()+" to…",732,720,"A full destination leaves deliveries in the tray.")
-    var stack=U.col(U.scroll(root,311),8)
+    var stack=U.col(U.scroll(root,311),U.SM)
     U.stretch(stack)
     var options:Array=[]
     for it in db.objects:
         if _can(it,p.kind):options.append(it)
     options.sort_custom(func(a,b):return db.title(a).naturalnocasecmp_to(db.title(b))<0)
     for dst in options:
-        var row=U.row(U.sheet(stack,U.WHITE,22,14,5,0))
+        var row=U.row(U.sheet(stack,U.WHITE,U.R_CARD,U.MD,U.XS))
         U.texture(row,U.Art.item(db,db.objects[dst]),73,63)
         var details=U.col(row,0)
         U.stretch(details)
-        U.trim(U.txt(details,db.title(dst),20,U.INK,900))
-        U.trim(U.txt(details,db.location(dst),16,U.SOFT,740))
+        U.trim(U.txt(details,db.title(dst),U.LEAD,U.INK,U.HEAVY))
+        U.trim(U.txt(details,db.location(dst),U.SMALL,U.SOFT,U.REGULAR))
         var count:int=db.inside(dst).size()
         var cap:int=db.spec(dst).capacity
         U.badge(row,"%d / %d"%[count,cap],U.SUN if count>=cap else U.MINT,U.DARK)
-        U.round_btn(row,"send","Connect",connect_route.bind(p,dst),42,U.PINE,U.WHITE)
+        U.round_btn(row,"send","Connect",connect_route.bind(p,dst),U.TOOL,U.PINE,U.WHITE)
     var footer=U.row(root)
     U.button(footer,"Disconnect",connect_route.bind(p,""),U.FOG,U.INK,"close")
     U.gap(footer)
@@ -213,14 +213,14 @@ func connect_route(p:Dictionary,dest:String):
 func wire(p:Dictionary):
     ink=U.layer(ui.overlay)
     ink.draw.connect(_draw)
-    var capsule=U.sheet(ui.overlay,U.PAPER,26,20,10,7)
+    var capsule=U.sheet(ui.overlay,U.PAPER,U.R_GROUP,U.XL,U.GAP)
     U.anchor(capsule,Control.PRESET_CENTER_TOP,Vector2(803,85),Vector2(0,30))
     var bar=U.row(capsule)
     U.texture(bar,U.Art.icon(p.kind),68,62)
     var tags=U.col(bar,0)
     U.stretch(tags)
-    U.trim(U.txt(tags,TYPES[p.kind]+"  ·  Pick a destination",21,U.INK,940))
-    hint=U.trim(U.txt(tags,"Move with WASD, then click a place to connect.",16,U.SOFT,730))
+    U.trim(U.txt(tags,TYPES[p.kind]+"  ·  Pick a destination",U.LEAD,U.INK,U.HEAVY))
+    hint=U.trim(U.txt(tags,"Move with WASD, then click a place to connect.",U.SMALL,U.SOFT,U.REGULAR))
     U.button(bar,"All places",_swap.bind("route",p),U.MINT,U.PINE,"list")
     U.round_btn(bar,"close","Cancel",app.back)
 
@@ -258,44 +258,44 @@ func _plotter(o:Dictionary):
     var pages:Array=db.inside(id)
     var root=ui.window(db.title(id),965,686 if pages else 507,"Adjust a copy of your photo. The original stays in the tray.")
     if not pages:
-        var header=U.row(U.sheet(root,U.SEA,19,18,6,0),14)
+        var header=U.row(U.sheet(root,U.SEA,U.R_CARD,U.LG,U.SNUG))
         U.texture(header,U.Art.item(db,o),137,113)
-        var copy=U.col(header,3)
-        U.txt(copy,"Choose a photo from your pockets",22,U.DARK,910)
-        U.txt(copy,"You can also insert a picture by hand.",17,U.DARK,740)
-        var grid=U.grid(U.scroll(root,97.,true),1,10)
+        var copy=U.col(header,U.XXS)
+        U.txt(copy,"Choose a photo from your pockets",U.LEAD,U.DARK,U.HEAVY)
+        U.txt(copy,"You can also insert a picture by hand.",U.SMALL,U.DARK,U.REGULAR)
+        var grid=U.grid(U.scroll(root,97.,true),1)
         grid.columns=200
         for it in db.inside("bag"):
             if it.kind=="photo":app.modules.pockets._tile(grid,it,app.modules.pockets._insert.bind(it.id,id),"",132,125)
-        if grid.get_child_count()==0:U.txt(grid,"No photos here yet. Import a picture or take a camera shot.",18,U.SOFT)
+        if grid.get_child_count()==0:U.txt(grid,"No photos here yet. Import a picture or take a camera shot.",U.BODY,U.SOFT)
         _controls(root,o)
         return
     var original:Dictionary=pages[0]
     var thumb:Texture2D=Props.image(db.image_path(original))
     if not thumb:
-        U.txt(root,"This picture has no preview. Try a PNG or JPEG.",17,U.SOFT)
+        U.txt(root,"This picture has no preview. Try a PNG or JPEG.",U.SMALL,U.SOFT)
         _controls(root,o)
         return
     if last_source!=original.id:
         recipe={"name":original.filename.get_basename()+" print","shape":"original","finish":"natural","edge":3072,"jpeg":false,"rotation":0}
         last_source=original.id
-    var middle=U.row(root,21)
+    var middle=U.row(root,U.XL)
     U.stretch(middle,true)
-    var paper=U.col(U.sheet(middle,&"workshop.plotter_panel",22,18,17,0),11)
-    var paper_title=U.row(paper,6)
-    U.trim(U.txt(paper_title,db.title(original.id),19,U.DARK,900))
-    U.round_btn(paper_title,"rotate","Rotate clockwise",_turn,39,U.WHITE,U.DARK)
-    var mount=U.sheet(paper,U.WHITE,12,10,10,3)
+    var paper=U.col(U.sheet(middle,&"workshop.plotter_panel",U.R_CARD,U.LG,U.LG))
+    var paper_title=U.row(paper,U.SNUG)
+    U.trim(U.txt(paper_title,db.title(original.id),U.BODY,U.DARK,U.HEAVY))
+    U.round_btn(paper_title,"rotate","Rotate clockwise",_turn,U.TOOL,U.WHITE,U.DARK)
+    var mount=U.sheet(paper,U.WHITE,U.R_SMALL,U.GAP,U.GAP)
     U.stretch(mount,true)
     proof=U.texture(mount,null,374,308)
     U.stretch(proof,true)
     proof.material=ShaderMaterial.new()
     proof.material.shader=preload("res://shaders/proof.gdshader")
-    print_size=U.txt(paper,"",16,U.DARK,780,HORIZONTAL_ALIGNMENT_CENTER)
-    var controls=U.col(middle,8,BoxContainer.ALIGNMENT_CENTER)
+    print_size=U.txt(paper,"",U.SMALL,U.DARK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+    var controls=U.col(middle,U.SM,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(controls)
-    U.txt(controls,"New file",18,U.DARK,920)
-    var file=U.input(controls,"Print name",recipe.name,43)
+    U.txt(controls,"New file",U.BODY,U.DARK,U.HEAVY)
+    var file=U.input(controls,"Print name",recipe.name,U.ACTION)
     file.max_length=120
     file.text_changed.connect(func(t):recipe.name=t)
     _choice(controls,"Center crop","shape",SHAPES)
@@ -304,7 +304,7 @@ func _plotter(o:Dictionary):
     _choice(controls,"File type","jpeg",{false:"PNG",true:"JPEG"})
     var foot=_controls(root,o)
     if db.objects.has(result.get(id,"")):U.button(foot,"Last print",app.open.bind("item",{"id":result[id]}),U.MINT,U.PINE,"eye")
-    go=U.button(foot,"Printing…" if jobs.has(id) else "Print to pockets",make_print.bind(id),U.PINE,U.WHITE,"camera",49)
+    go=U.button(foot,"Printing…" if jobs.has(id) else "Print to pockets",make_print.bind(id),U.PINE,U.WHITE,"camera",U.LARGE)
     go.disabled=jobs.has(id)
     _update_proof(original)
 
@@ -313,11 +313,11 @@ func _turn():
     app.redraw()
 
 func _choice(parent:Control,title:String,key:String,values:Dictionary):
-    U.txt(parent,title,18,U.DARK,890)
-    var row=U.row(parent,5)
+    U.txt(parent,title,U.BODY,U.DARK,U.HEAVY)
+    var row=U.row(parent,U.XS)
     for option in values:
         var on:bool=recipe[key]==option
-        var btn=U.button(row,values[option],_option.bind(key,option),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",42,10,13,16)
+        var btn=U.button(row,values[option],_option.bind(key,option),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",U.TOOL)
         U.stretch(btn)
 
 func _option(key:String,value):
@@ -371,22 +371,22 @@ func _storage(o:Dictionary):
     var cap:int=db.spec(id).capacity
     var used:=0
     for entry in contents:used+=int(entry.get("bytes",0))
-    var banner=U.row(U.sheet(root,U.SEA,24,20,8,0),14)
+    var banner=U.row(U.sheet(root,U.SEA,U.R_GROUP,U.XL,U.SM))
     U.texture(banner,U.Art.item(db,o),132,120)
-    var text=U.col(banner,3)
+    var text=U.col(banner,U.XXS)
     U.stretch(text)
-    U.txt(text,"%d of %d slots"%[contents.size(),cap],25,U.DARK,960)
-    U.txt(text,String.humanize_size(used)+"  ·  Stored on the island",17,U.DARK,790)
+    U.txt(text,"%d of %d slots"%[contents.size(),cap],U.HEADING,U.DARK,U.HEAVY)
+    U.txt(text,String.humanize_size(used)+"  ·  Stored on the island",U.SMALL,U.DARK)
     var row=U.row(root)
-    U.txt(row,"Backup folder",21,U.INK,910)
+    U.txt(row,"Backup folder",U.LEAD,U.INK,U.HEAVY)
     U.gap(row)
     U.button(row,"Choose folder",_choose_dir.bind(id),U.MINT,U.PINE,"folder")
     var saved:String=o.get("backup","")
-    var path=U.trim(U.txt(U.sheet(root,U.WHITE,17,15,12,0),saved if saved else "No destination selected",17,U.DARK,710))
+    var path=U.trim(U.txt(U.sheet(root,U.WHITE,U.R_CONTROL,U.LG,U.MD),saved if saved else "No destination selected",U.SMALL,U.DARK,U.REGULAR))
     path.tooltip_text=saved
-    U.wrap(U.txt(root,"Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place.",17,U.SOFT,730))
+    U.wrap(U.txt(root,"Each backup creates a new ZIP with the files in this machine. Use Open ZIP to bring back copies. Existing files stay in place.",U.SMALL,U.SOFT,U.REGULAR))
     if result.has(id):
-        var label=U.trim(U.txt(root,"Last backup · "+result[id].get_file(),17,U.PINE,860))
+        var label=U.trim(U.txt(root,"Last backup · "+result[id].get_file(),U.SMALL,U.PINE,U.HEAVY))
         label.tooltip_text=result[id]
     U.gap(root)
     var foot=_controls(root,o)
@@ -420,16 +420,16 @@ func _saved(response:Dictionary,id:String):
 
 func _caddy(o:Dictionary):
     var root=ui.window(db.title(o.id),727,664,"Choose a set to place and customize. Each piece is usable.")
-    var stack=U.col(U.scroll(root,180.),10)
+    var stack=U.col(U.scroll(root,180.))
     U.stretch(stack)
     for plan in [["station","computer","Work corner","Computer, lamp, keyboard, USB and chair"],["atelier","plotter","Print shop","Connected sorter, photo plotter and storage"],["screening","tv","Movie night","TV, stereo, sofa and a media case"],["room","house","Quick room","Walls, windows, entrance and optional roof"]]:
-        var line=U.row(U.sheet(stack,U.WHITE,22,14,7,0),14)
+        var line=U.row(U.sheet(stack,U.WHITE,U.R_CARD,U.MD,U.SNUG))
         U.texture(line,U.Art.icon(plan[1],int(o.style)),94,85)
-        var copy=U.col(line,2)
+        var copy=U.col(line,U.XXS)
         U.stretch(copy)
-        U.trim(U.txt(copy,plan[2],21,U.INK,940))
-        U.trim(U.txt(copy,plan[3],16,U.SOFT,730))
-        U.button(line,"Place",app.open.bind("build",{"kind":plan[0]}),U.PINE,U.WHITE,"build",44)
+        U.trim(U.txt(copy,plan[2],U.LEAD,U.INK,U.HEAVY))
+        U.trim(U.txt(copy,plan[3],U.SMALL,U.SOFT,U.REGULAR))
+        U.button(line,"Place",app.open.bind("build",{"kind":plan[0]}),U.PINE,U.WHITE,"build")
     var foot=_controls(root,o)
     U.button(foot,"Your layouts",app.modules.plans.library,U.MINT,U.PINE,"folder")
     U.button(foot,"All pieces",app.open.bind("build"),U.MINT,U.PINE,"grid")

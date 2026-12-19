@@ -48,12 +48,12 @@ func area_changed(_previous: String, current: String) -> void:
 func draw(_args: Dictionary) -> void:
     var box: VBoxContainer = _app.modules.options._page("Add-ons", "Commands and items from enabled plugins.", "settings", 807, 550)
     _scroll = U.scroll(box, 350)
-    _list = U.stretch(U.col(_scroll, 10)) as VBoxContainer
+    _list = U.stretch(U.col(_scroll)) as VBoxContainer
     _list.name = "AddonList"
-    var footer := U.row(box, 10)
-    U.button(footer, "Manage plugins", _app.open.bind("plugins"), U.MINT, U.PINE, "group", 44, 13, 16, 16).name = "ManagePlugins"
+    var footer := U.row(box, U.GAP)
+    U.button(footer, "Manage plugins", _app.open.bind("plugins"), U.MINT, U.PINE, "group", U.TOOL).name = "ManagePlugins"
     U.gap(footer)
-    U.button(footer, "Done", _app.back, U.PINE, U.WHITE, "check", 44, 17, 16, 16).name = "DoneAddons"
+    U.button(footer, "Done", _app.back, U.PINE, U.WHITE, "check", U.TOOL).name = "DoneAddons"
     _refresh()
 
 
@@ -75,9 +75,9 @@ func _refresh() -> void:
                 var button := _contribution(section, plugin.id, group, item)
                 if button.get_meta(&"addon_key") == focus_key: focus = button
     if not any:
-        var empty := U.col(U.sheet(_list, U.WHITE, 18, 16, 13), 4)
-        U.txt(empty, "No add-on commands or items", 19, U.INK, 880)
-        U.wrap(U.txt(empty, "Install and enable an add-on in Plugins to use it here.", 16, U.SOFT, 760))
+        var empty := U.col(U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD), U.XS)
+        U.txt(empty, "No add-on commands or items", U.BODY, U.INK, U.HEAVY)
+        U.wrap(U.txt(empty, "Install and enable an add-on in Plugins to use it here.", U.SMALL, U.SOFT, U.REGULAR))
     _scroll.set_deferred(&"scroll_vertical", position)
     if focus: focus.grab_focus.call_deferred()
 
@@ -90,31 +90,31 @@ func _contributions(plugin: Dictionary) -> int:
 
 func _plugin(plugin: Dictionary) -> VBoxContainer:
     var group: String = "plugins." + plugin.id + "."
-    var section := U.col(U.sheet(_list, group + "white", 19, 14, 12), 7)
-    var title := U.row(section, 10)
+    var section := U.col(U.sheet(_list, group + "white", U.R_CARD, U.MD, U.MD), U.SNUG)
+    var title := U.row(section, U.GAP)
     var icon := _icon(plugin.id, plugin.icon)
-    if icon: U.texture(title, icon, 32.)
-    else: U.glyph(title, "group", 24, group + "pine")
-    U.trim(U.txt(title, plugin.name, 20, group + "ink", 900))
+    if icon: U.texture(title, icon, U.ICON_XL)
+    else: U.glyph(title, "group", U.ICON, group + "pine")
+    U.trim(U.txt(title, plugin.name, U.LEAD, group + "ink", U.HEAVY))
     return section
 
 
 func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> Button:
     var key := _key(plugin, item.id)
     var palette := "plugins." + plugin + "."
-    var row := U.row(U.sheet(parent, palette + "fog", 13, 10, 5), 9)
+    var row := U.row(U.sheet(parent, palette + "fog", U.R_SMALL, U.GAP, U.XS), U.SM)
     var icon := _icon(plugin, item.icon)
-    if icon: U.texture(row, icon, 30.)
-    else: U.glyph(row, GROUPS[group][1], 21, palette + "pine")
-    var names := U.stretch(U.col(row, 1))
-    U.trim(U.txt(names, item.name, 17, palette + "ink", 850))
-    U.txt(names, GROUPS[group][0], 14, palette + "soft", 760)
+    if icon: U.texture(row, icon, U.ICON_LG)
+    else: U.glyph(row, GROUPS[group][1], U.ICON_MD, palette + "pine")
+    var names := U.stretch(U.col(row, U.HAIR))
+    U.trim(U.txt(names, item.name, U.SMALL, palette + "ink"))
+    U.txt(names, GROUPS[group][0], U.CAPTION, palette + "soft", U.REGULAR)
     var action := "Run"
     if group == "wearables":
         action = "Take off" if _wearing(key) else "Wear"
     elif group != "commands":
         action = "Remove" if _placed.has(key) else "Place nearby"
-    var button := U.button(row, action, _perform.bind(plugin, group, item), palette + "mint", palette + "pine", "", 38, 13, 13, 15)
+    var button := U.button(row, action, _perform.bind(plugin, group, item), palette + "mint", palette + "pine", "", U.COMPACT)
     button.name = "AddonAction_" + key.validate_node_name()
     button.accessibility_name = action + " " + item.name
     button.set_meta(&"addon_key", key)

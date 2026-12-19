@@ -39,8 +39,8 @@ func begin(at:Vector2,add:bool,target:=""):
     click_target=target
     dragged=false
     active=true
-    frame=U.panel(app.ui.floating,&"marquee.fill",9)
-    frame.add_theme_stylebox_override("panel",U.plate(&"marquee.selection",10,0,0,0,&"marquee.border",2))
+    frame=U.panel(app.ui.floating,&"marquee.fill",U.R_CHIP)
+    frame.add_theme_stylebox_override("panel",U.plate(&"marquee.selection",U.R_CHIP,0,0,0,&"marquee.border",U.FOCUS))
     frame.visible=false
 
 func drag(at:Vector2):

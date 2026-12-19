@@ -228,18 +228,18 @@ func _compose() -> void:
         old.queue_free()
     controls = {}
     switches = []
-    var shell := U.sheet(app.ui.overlay, U.PAPER, 34, 23, 18, 15)
+    var shell := U.sheet(app.ui.overlay, U.PAPER, U.R_FRAME, U.XXL, U.LG)
     controls.shell = shell
     U.anchor(shell, Control.PRESET_CENTER, Vector2(1322 if editing else 704, 808))
-    var root := U.col(shell, 11)
+    var root := U.col(shell)
     _header(root)
-    var body := U.row(root, 22)
+    var body := U.row(root, U.XL)
     U.stretch(body, true)
     _rack(body)
     if editing:
-        var surface := U.sheet(body, &"keypad.compose_panel", 25, 17, 15, 0)
+        var surface := U.sheet(body, &"keypad.compose_panel", U.R_GROUP, U.LG, U.LG)
         U.stretch(surface, true)
-        controls.inspector = U.col(surface, 9)
+        controls.inspector = U.col(surface, U.SM)
         inspector.draw()
     controls.footer = U.col(root, 0)
     refresh_keys()
@@ -247,52 +247,52 @@ func _compose() -> void:
     app.ui.set_window_panel(shell)
 
 func _header(parent: Control) -> void:
-    var line := U.row(parent, 13)
-    U.texture(line, app.ui.badge("keypad"), 68)
-    var legend := U.col(line, -3, BoxContainer.ALIGNMENT_CENTER)
+    var line := U.row(parent)
+    U.texture(line, app.ui.badge("keypad"), U.EMBLEM)
+    var legend := U.col(line, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(legend)
-    U.txt(legend, "Edit desk keys" if editing else "Desk keys", 29, U.DARK, 960)
+    U.txt(legend, "Edit desk keys" if editing else "Desk keys", U.TITLE, U.DARK, U.HEAVY)
     var item: Dictionary = db.objects.get(source, {})
     var name: String = "Shared by this corner’s keyboards"
     if item.get("kind") == "keyboard":
         name = "On this keyboard and its desk pad"
     var instructions := "Drag to swap or tap a key to change its action." if editing else name
     if app.args.has("corner"): instructions = db.projects[corner].name+"  ·  "+instructions
-    U.trim(U.txt(legend, instructions, 17, U.SOFT, 740))
+    U.trim(U.txt(legend, instructions, U.SMALL, U.SOFT, U.REGULAR))
     if editing:
-        controls.count = U.txt(line, "", 18, U.PINE, 870)
-        controls.swap = U.button(line, "Swap", _swap_mode, U.SEA, U.PINE, "move", 47, 15)
+        controls.count = U.txt(line, "", U.BODY, U.PINE, U.HEAVY)
+        controls.swap = U.button(line, "Swap", _swap_mode, U.SEA, U.PINE, "move", U.LARGE)
         controls.swap.tooltip_text = "Swap this key with another"
-        controls.cancel = U.button(line, _return_label(), _cancel, U.FOG, U.INK, "back", 47, 15)
+        controls.cancel = U.button(line, _return_label(), _cancel, U.FOG, U.INK, "back", U.LARGE)
     else:
-        U.button(line, "Edit draft" if drafts.has(corner) else "Edit keys", edit_layout, U.SUN, U.INK, "edit", 47, 15)
-        U.round_btn(line, "close", "Back to island", app.back, 47, U.FOG, U.INK)
+        U.button(line, "Edit draft" if drafts.has(corner) else "Edit keys", edit_layout, U.SUN, U.INK, "edit", U.LARGE)
+        U.round_btn(line, "close", "Back to island", app.back, U.LARGE, U.FOG, U.INK)
 
 func _rack(parent: Control) -> void:
     var tint: StringName = BODIES[_style()]
-    var rack := U.sheet(parent, tint, 37, 19, 12, 5)
+    var rack := U.sheet(parent, tint, U.R_FRAME, U.XL, U.MD)
     rack.custom_minimum_size.x = 656
     rack.size_flags_vertical = U.MID
     if not editing:
         U.stretch(rack)
-    var housing := U.plate(tint, 37, 18, 13, 5, U.blend(tint, &"keypad.case_shade", 0.22), 1)
-    housing.border_width_bottom = 8
+    var housing := U.plate(tint, U.R_FRAME, U.LG, U.MD, 5, U.blend(tint, &"keypad.case_shade", 0.22), U.RULE)
+    U.bind_appearance(housing, ^"border_width_bottom", U.px.bind(U.SM))
     rack.add_theme_stylebox_override("panel", housing)
-    var front := U.col(rack, 9)
-    var title := U.row(front, 7)
-    U.gap(title, 7)
+    var front := U.col(rack, U.SM)
+    var title := U.row(front, U.SNUG)
+    U.gap(title, U.SNUG)
     for light in [&"keypad.ready_indicator", &"keypad.activity_indicator", &"keypad.alert_indicator"]:
-        var bulb := U.panel(title, light, 7)
+        var bulb := U.panel(title, light, U.R_CHIP)
         bulb.custom_minimum_size = Vector2(13, 13)
         bulb.size_flags_vertical = U.MID
-    U.trim(U.txt(title, db.projects[corner].name, 21, U.WHITE, 900, HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text = db.projects[corner].name
+    U.trim(U.txt(title, db.projects[corner].name, U.LEAD, U.WHITE, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text = db.projects[corner].name
     for i in 4:
-        var groove := U.panel(title, U.blend(tint, &"keypad.case_shade", 0.32), 5)
+        var groove := U.panel(title, U.blend(tint, &"keypad.case_shade", 0.32), U.R_TRACK)
         groove.custom_minimum_size = Vector2(8, 16)
         groove.size_flags_vertical = U.MID
-    U.gap(title, 7)
-    var bed := U.sheet(front, &"keypad.rack_panel", 35, 14, 14, 0)
-    var grid := U.grid(bed, 3, 12)
+    U.gap(title, U.SNUG)
+    var bed := U.sheet(front, &"keypad.rack_panel", U.R_FRAME, U.MD, U.MD)
+    var grid := U.grid(bed, 3, U.MD)
     for i in 9:
         var cap = Cap.new()
         cap.name = "DeskKey%d" % (i + 1)
@@ -308,30 +308,30 @@ func _rack(parent: Control) -> void:
 
 func _footer() -> void:
     U.clear(controls.footer)
-    var line := U.row(controls.footer, 10)
-    line.custom_minimum_size.y = 50
+    var line := U.row(controls.footer, U.GAP)
+    U.min_height(line, U.LARGE)
     if not editing:
-        controls.hint = U.trim(U.txt(line, "", 18, U.PINE, 815))
+        controls.hint = U.trim(U.txt(line, "", U.BODY, U.PINE))
         _hover(-1)
         U.key(line, "Alt + 0", U.MINT, U.PINE)
-        U.txt(line, "Open", 17, U.SOFT, 800)
+        U.txt(line, "Open", U.SMALL, U.SOFT)
     elif confirm:
-        U.glyph(line, "help", 29, COLOUR_ERROR)
-        U.stretch(U.txt(line, "Discard your unsaved changes?", 20, COLOUR_ERROR, 880))
-        U.button(line, "Keep editing", _keep_editing, U.MINT, U.PINE, "edit", 49)
-        U.button(line, "Discard changes", _cancel, U.CORAL, U.WHITE, "trash", 49)
+        U.glyph(line, "help", U.ICON_LG, COLOUR_ERROR)
+        U.stretch(U.txt(line, "Discard your unsaved changes?", U.LEAD, COLOUR_ERROR, U.HEAVY))
+        U.button(line, "Keep editing", _keep_editing, U.MINT, U.PINE, "edit", U.LARGE)
+        U.button(line, "Discard changes", _cancel, U.CORAL, U.WHITE, "trash", U.LARGE)
     else:
-        var helper := U.row(line, 7)
+        var helper := U.row(line, U.SNUG)
         helper.custom_minimum_size.x = 655
         U.key(helper, "1 – 9", U.FOG, U.INK)
-        U.txt(helper, "Select a key", 17, U.SOFT)
-        U.gap(helper, 11)
+        U.txt(helper, "Select a key", U.SMALL, U.SOFT)
+        U.gap(helper, U.GAP)
         U.key(helper, "Ctrl + S", U.FOG, U.INK)
-        U.txt(helper, "Save", 17, U.SOFT)
+        U.txt(helper, "Save", U.SMALL, U.SOFT)
         U.gap(helper)
-        U.button(helper, "Reset key", _reset, U.FOG, U.INK, "reload", 44, 12, 14, 17)
-        controls.note = U.trim(U.txt(line, "", 17, U.SOFT, 780))
-        U.button(line, "Save keys", save, U.PINE, U.WHITE, "check", 50, 23)
+        U.button(helper, "Reset key", _reset, U.FOG, U.INK, "reload", U.TOOL)
+        controls.note = U.trim(U.txt(line, "", U.SMALL, U.SOFT))
+        U.button(line, "Save keys", save, U.PINE, U.WHITE, "check", U.LARGE)
         _status()
 
 func _return_label() -> String:

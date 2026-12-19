@@ -83,26 +83,26 @@ func present(params: Dictionary) -> void:
     var profile := "Test save" if app.session_profile else "Main save"
     var frame: VBoxContainer = app.ui.window("Debug Console", 600, 418 if app.session_profile else 352,
         "%s   ·   %s   ·   Revision %d" % [profile, app.db.title(app.db.area), app.db.revision])
-    var row := U.row(U.sheet(frame, U.DARK, 24, 15, 12), 12)
+    var row := U.row(U.sheet(frame, U.DARK, U.R_GROUP, U.LG, U.MD))
     U.texture(row, U.Art.icon("debug_console"), 78)
     var title := U.col(row, 0)
-    U.txt(title, "Live diagnostics", 23, U.WHITE, 940)
-    U.txt(title, "Island and Builder HUD", 16, U.MINT)
+    U.txt(title, "Live diagnostics", U.HEADING, U.WHITE, U.HEAVY)
+    U.txt(title, "Island and Builder HUD", U.SMALL, U.MINT)
     U.gap(row)
     for enabled in [false, true]:
         var active: bool = enabled == _enabled
         var button := U.button(row, "ON" if enabled else "OFF", _toggle.bind(enabled),
-            U.SUN if active else U.GHOST, U.INK if active else U.WHITE, "", 46, 17)
+            U.SUN if active else U.GHOST, U.INK if active else U.WHITE, "")
         button.name = "DebugOn" if enabled else "DebugOff"
         button.accessibility_name = button.text + (" selected" if active else "")
     U.gap(frame)
-    var actions := U.row(frame, 9)
-    U.stretch(U.button(actions, "Reset game", _request.bind("reset"), U.FOG, U.INK, "history", 50)).name = "DebugReset"
-    U.stretch(U.button(actions, "Clear area", app.open.bind("debug_clear"), &"debug_console.clear_button", U.INK, "trash", 50)).name = "DebugClearArea"
-    U.stretch(U.button(actions, "Start fresh", _request.bind("fresh"), U.MINT, U.PINE, "home", 50)).name = "DebugFresh"
+    var actions := U.row(frame, U.SM)
+    U.stretch(U.button(actions, "Reset game", _request.bind("reset"), U.FOG, U.INK, "history", U.LARGE)).name = "DebugReset"
+    U.stretch(U.button(actions, "Clear area", app.open.bind("debug_clear"), &"debug_console.clear_button", U.INK, "trash", U.LARGE)).name = "DebugClearArea"
+    U.stretch(U.button(actions, "Start fresh", _request.bind("fresh"), U.MINT, U.PINE, "home", U.LARGE)).name = "DebugFresh"
     if app.session_profile:
-        U.button(frame, "Return to main save", _request.bind("main"), U.PINE, U.WHITE, "back", 50).name = "DebugMain"
-    U.txt(frame, "Start fresh opens a separate test save.", 16, U.SOFT)
+        U.button(frame, "Return to main save", _request.bind("main"), U.PINE, U.WHITE, "back", U.LARGE).name = "DebugMain"
+    U.txt(frame, "Start fresh opens a separate test save.", U.SMALL, U.SOFT)
 
 
 func _toggle(enabled: bool) -> void:
@@ -121,10 +121,10 @@ func _confirm_clear(_params: Dictionary) -> void:
     var db = app.db
     var patch := World.console_removal(app)
     var frame: VBoxContainer = app.ui.window("Clear area?", 555, 350, db.title(db.area))
-    var summary := U.col(U.sheet(frame, U.FOG, 18, 18, 14), 6)
-    U.txt(summary, "Remove %d pieces here" % patch.remove.size() if patch.remove else "Nothing to remove here", 23).name = "ClearSummary"
-    U.wrap(U.txt(summary, "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports.", 17, U.SOFT))
-    U.txt(frame, "Use Ctrl + Z on the island to undo.", 17)
+    var summary := U.col(U.sheet(frame, U.FOG, U.R_CONTROL, U.LG, U.MD), U.SNUG)
+    U.txt(summary, "Remove %d pieces here" % patch.remove.size() if patch.remove else "Nothing to remove here", U.HEADING).name = "ClearSummary"
+    U.wrap(U.txt(summary, "Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports.", U.SMALL, U.SOFT))
+    U.txt(frame, "Use Ctrl + Z on the island to undo.", U.SMALL)
     var row := U.row(frame)
     U.stretch(U.button(row, "Cancel", app.back)).name = "CancelClear"
     var confirm := U.button(row, "Clear area", _clear.bind(db.area, db.revision, patch), &"debug_console.clear_confirm", U.WHITE, "trash")

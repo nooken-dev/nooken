@@ -195,43 +195,43 @@ func compose(_args:Dictionary):
     U.fill(background)
     var body=U.col(background,0)
     U.fill(body)
-    var top=U.row(U.pad(U.sheet(body,U.PAPER,0,0,0,0),24,14),10)
-    U.round_btn(top,"back","Cancel and return   Esc",app.back,44,U.FOG,U.PINE)
-    U.texture(top,app.ui.badge("camera"),43)
-    U.txt(top,title,25,U.INK,950)
+    var top=U.row(U.pad(U.sheet(body,U.PAPER,0,0,0),U.XXL,U.MD),U.GAP)
+    U.round_btn(top,"back","Cancel and return   Esc",app.back,U.ACTION,U.FOG,U.PINE)
+    U.texture(top,app.ui.badge("camera"),U.ICON_FEATURE)
+    U.txt(top,title,U.HEADING,U.INK,U.HEAVY)
     U.gap(top)
     shapes.clear()
     for i in RATIOS.size():
-        var shape=U.button(top,LABELS[i],set_ratio.bind(i),U.FOG,U.INK,"",42,16,16,17)
+        var shape=U.button(top,LABELS[i],set_ratio.bind(i),U.FOG,U.INK,"",U.TOOL)
         shape.name="Shape"+str(i)
         shapes.append(shape)
-    U.button(top,"Reset crop",reset,U.FOG,U.INK,"undo",42,13,16,17).tooltip_text="Select all the visible pixels again. Double-click the picture to reset."
+    U.button(top,"Reset crop",reset,U.FOG,U.INK,"undo",U.TOOL).tooltip_text="Select all the visible pixels again. Double-click the picture to reset."
     U.gap(top)
-    U.round_btn(top,"minus","Zoom out",magnify.bind(false),41)
-    zoom=U.button(top,"Fit",fit,U.FOG,U.PINE,"",41,13,15,17)
+    U.round_btn(top,"minus","Zoom out",magnify.bind(false),U.TOOL)
+    zoom=U.button(top,"Fit",fit,U.FOG,U.PINE,"",U.TOOL)
     zoom.tooltip_text="Fit in view"
-    zoom.custom_minimum_size.x=85
-    U.round_btn(top,"plus","Zoom in",magnify.bind(true),41)
-    U.gap(top,14)
-    pixels=U.txt(top,"",17,U.SOFT,870,HORIZONTAL_ALIGNMENT_RIGHT)
-    pixels.custom_minimum_size.x=160
+    U.min_width(zoom, U.SHORT)
+    U.round_btn(top,"plus","Zoom in",magnify.bind(true),U.TOOL)
+    U.gap(top,U.MD)
+    pixels=U.txt(top,"",U.SMALL,U.SOFT,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
+    U.min_width(pixels, U.WIDE)
     sheet=Crop.new()
     sheet.name="Crop"
     body.add_child(sheet)
     U.stretch(sheet,true)
     sheet.configure(ImageTexture.create_from_image(source))
-    var tips=U.row(U.pad(body,30,10),10,BoxContainer.ALIGNMENT_CENTER)
-    U.txt(tips,"Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan",17,U.WHITE,770)
-    var bottom=U.row(U.pad(U.sheet(body,U.PAPER,0,0,0,0),26,17),14)
-    U.txt(bottom,"Name",17,U.SOFT,860)
+    var tips=U.row(U.pad(body,U.SECTION,U.GAP),U.GAP,BoxContainer.ALIGNMENT_CENTER)
+    U.txt(tips,"Drag to crop   ·   Pull the handles to resize   ·   Arrows to nudge   ·   Scroll to zoom   ·   Middle drag to pan",U.SMALL,U.WHITE)
+    var bottom=U.row(U.pad(U.sheet(body,U.PAPER,0,0,0),U.XXL,U.LG))
+    U.txt(bottom,"Name",U.SMALL,U.SOFT,U.HEAVY)
     var stamp=Time.get_time_string_from_system().replace(":",".")
-    filename=U.input(bottom,"Photo name",default_name+" "+stamp,48)
+    filename=U.input(bottom,"Photo name",default_name+" "+stamp,U.LARGE)
     filename.max_length=64
     filename.custom_minimum_size.x=294
     filename.select_all_on_focus=true
     filename.text_submitted.connect(func(_title):save(false))
     filename.name="PhotoName"
-    var label=U.trim(U.txt(bottom,"Only the selected pixels go into the PNG.",16,U.SOFT,760))
+    var label=U.trim(U.txt(bottom,"Only the selected pixels go into the PNG.",U.SMALL,U.SOFT,U.REGULAR))
     U.stretch(label)
     var cancel=U.button(bottom,"Cancel",app.back,U.FOG,U.INK)
     cancel.name="Discard"
@@ -269,7 +269,7 @@ func refresh():
         var button=shapes[i]
         if button.get_meta("highlight",-1)==int(active):continue
         button.set_meta("highlight",int(active))
-        button.add_theme_stylebox_override("normal",U.plate(U.PINE if active else U.FOG,16,16,0))
+        button.add_theme_stylebox_override("normal",U.plate(U.PINE if active else U.FOG,U.R_CONTROL,U.LG,0))
         U.font_color(button,U.WHITE if active else U.INK)
         U.font_color(button,U.WHITE if active else U.INK,&"font_focus_color")
 

@@ -64,6 +64,7 @@ func _exercise() -> void:
     app.db.settings.app_theme = "light"
     U.apply_theme("light")
     await _variable_reload(app,patch)
+    await _metric_reload(app,patch,defaults.ui.metrics)
 
     var button := U.button(app.ui.overlay,"Palette probe")
     const PHONE_BADGE := "res://badges/phone.svg"
@@ -142,6 +143,67 @@ func _await_paint(style: StyleBoxFlat, expected: Color) -> bool:
     while not style.bg_color.is_equal_approx(expected) and Time.get_ticks_msec() < deadline:
         await create_timer(.05,true,false,true).timeout
     return style.bg_color.is_equal_approx(expected)
+
+
+func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
+    _check(metrics.size() == U.RULES.size(), "Every size has a documented fallback")
+    for key: StringName in U.RULES:
+        _check(metrics.get(key) == U.RULES[key][0], "Stock size for " + String(key))
+    var sheet := U.sheet(app.ui.overlay)
+    var row := U.row(sheet)
+    var action := U.button(row, "Save", Callable(), U.PINE, U.WHITE, "check")
+    var large := U.button(row, "Long label ".repeat(12))
+    var icon := U.round_btn(row, "close", "Close")
+    var toggle := U.toggle(row, "Sound", false, Callable())
+    var dropdown := U.dropdown(row, "Island")
+    dropdown.add_item("Bay")
+    dropdown.add_item("Cove")
+    dropdown.select(1)
+    var face: StyleBoxFlat = action.get_theme_stylebox("normal")
+    _check(action.custom_minimum_size == Vector2.ONE * U.px(U.ACTION) and
+        large.custom_maximum_size.x == U.px(U.LIMIT) and large.tooltip_text == large.text,
+        "Bound standalone button extents and preserve the full label")
+    _check(icon.accessibility_name == "Close" and toggle.text == "Off", "Name icon and two-state controls")
+    U.set_toggle(toggle,true)
+    _check(toggle.text == "On" and "Sound" in toggle.accessibility_name, "Announce the saved switch value")
+    _check(_save_patch(patch, """[ui.metrics]
+button_action = 1000
+font_body = 20
+space_md = 14
+space_lg = 18
+radius_control = 10
+icon_default = 28
+width_picker = 190
+line_focus = 3
+font_small = 16.5
+[ui.sizing]
+font_scale = 1.2
+control_scale = 1.25
+spacing_scale = 0.75
+corner_scale = 0.5
+icon_scale = 0.75
+"""), "Save a size and scale override")
+    var deadline := Time.get_ticks_msec() + 6000
+    while action.custom_minimum_size.y != 60 and Time.get_ticks_msec() < deadline:
+        await create_timer(.05,true,false,true).timeout
+    _check(action.custom_minimum_size == Vector2(60,60) and icon.custom_minimum_size == Vector2(60,60),
+        "Clamp before scaling text and icon buttons")
+    _check(action.get_theme_font_size("font_size") == 24 and action.get_theme_constant("icon_max_width") == 21,
+        "Apply text and icon scales exactly once")
+    _check(row.get_theme_constant("separation") == 11 and face.content_margin_left == 14 and
+        face.corner_radius_top_left == 5, "Update open row, padding and corners")
+    for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+        _check(action.get_theme_stylebox(state).corner_radius_top_left == 5, "Keep the same shape in " + state)
+    _check(action.get_theme_stylebox("focus").border_width_top == 3, "Bind focus outline")
+    _check(dropdown.custom_minimum_size.x == 238 and dropdown.selected == 1 and
+        dropdown.get_popup().get_theme_font_size("font_size") == 19,
+        "Retain popup selection and fall back on invalid fractional type size")
+    DirAccess.remove_absolute(patch)
+    deadline = Time.get_ticks_msec() + 6000
+    while action.custom_minimum_size.y != metrics.button_action and Time.get_ticks_msec() < deadline:
+        await create_timer(.05,true,false,true).timeout
+    _check(face.corner_radius_top_left == metrics.radius_control, "Removing the patch restores live defaults")
+    sheet.queue_free()
 
 
 func _variable_reload(app, patch: String) -> void:

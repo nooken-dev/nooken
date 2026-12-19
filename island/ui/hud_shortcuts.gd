@@ -181,7 +181,7 @@ func _group(frame: ScrollContainer, corner: String) -> void:
     ui._reveal(frame,not ids.is_empty())
     if ids.is_empty(): return
 
-    var gap: int = ui.SHORTCUT_GAP if top else Config.integer("ui.hud","bottom_shortcut_gap_px",11,0,24)
+    var gap: Variant = U.SM if top else Config.integer("ui.hud","bottom_shortcut_gap_px",11,0,24)
     var margin: float = ui.EDGE_MARGIN if top else Config.integer("ui.hud","bottom_shortcut_margin_px",34,0,64)
     var body := U.col(frame,gap)
     var separation := body.get_theme_constant("separation")
@@ -210,7 +210,7 @@ func _group(frame: ScrollContainer, corner: String) -> void:
 
 
 func _place_buttons(body: VBoxContainer, corner: String, ids: Array, direction: String,
-        gap: int, separation: int, side: float, available: Vector2) -> void:
+        gap: Variant, separation: int, side: float, available: Vector2) -> void:
     var top := corner == "top"
     var step := side + separation
     var row_length := ids.size()

@@ -121,7 +121,7 @@ func draw_dividers() -> void:
             # title bar on top of both the painted grip and its hit target.
             space.move_child(hit,space.stack_clip.get_index())
             hit.tooltip_text = "Drag to resize the split. Double-click to make it even."
-            U.panel(hit,U.PAPER,3).mouse_filter = Control.MOUSE_FILTER_IGNORE
+            U.panel(hit,U.PAPER,U.R_TRACK).mouse_filter = Control.MOUSE_FILTER_IGNORE
             _controls.append(hit)
         var node := _controls[i]
         var rect: Rect2 = _bars[i].rect

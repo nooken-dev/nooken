@@ -4,7 +4,6 @@ extends RefCounted
 const SPAN := 60000
 const LABELS := ["CPU", "Memory", "Disk free"]
 const SHORT := ["CPU", "RAM", "FREE"]
-const COLORS := [Color("ff8c72"), Color("5ce5bc"), Color("ffd26c")]
 
 var serial := 0
 var system := ""

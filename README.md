@@ -30,6 +30,8 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 ## Game configuration
 
+Open the [UI design guide](docs/ui-guide.html) in a browser to preview both appearances, look up colors and sizes, and see the component rules for game and plugin screens. Override individual [metrics](island/config.d/ui-metrics.toml) in `[ui.metrics]` or change a family multiplier in `[ui.sizing]`. Saving updates open bound controls. Reopen views that measure content only on creation.
+
 Gameplay, layout, animation, and controls start in [island/game.toml](island/game.toml). The game then merges every `.toml` file directly in [island/config.d](island/config.d/) in alphabetical filename order. Later values take precedence for the same key. Adding, editing, renaming, or removing a file reloads those settings in about a second. A malformed edit leaves the last good settings active and reports the filename and error in the game log.
 
 Set `lighting = "Night"` under `[preferences.world]` to change the island light on save. Use `"saved"` to return to the island’s saved lighting choice.

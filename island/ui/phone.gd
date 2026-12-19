@@ -45,32 +45,32 @@ func draw(hud):
     ui = hud
     app = ui.app
     ui.dim(Config.number("ui.phone","backdrop_opacity",.25,0.,1.))
-    _frame = U.panel(ui.overlay, U.config_color("ui.phone","frame_color",&"phone.frame"), 39)
+    _frame = U.panel(ui.overlay, U.config_color("ui.phone","frame_color",&"phone.frame"), U.R_FRAME)
     _frame.name = "IslandPhone"
     _frame.mouse_filter = Control.MOUSE_FILTER_STOP
     _frame.clip_contents = true
-    var face := U.panel(_frame, U.PAPER, 32)
-    U.fill(face, 7.)
-    var layout := U.col(face, 11)
-    U.fill(layout, 14.)
-    var head := U.row(layout, 10)
+    var face := U.panel(_frame, U.PAPER, U.R_FRAME)
+    U.fill(face, U.SNUG)
+    var layout := U.col(face)
+    U.fill(layout, U.MD)
+    var head := U.row(layout, U.GAP)
     var header := U.col(head, 0)
     U.stretch(header)
-    _time = U.trim(U.txt(header, "", 14, U.SOFT, 850))
+    _time = U.trim(U.txt(header, "", U.CAPTION, U.SOFT))
     var corner_name: String = app.db.project().get("name", "Work corners")
     var corner := U.button(header, corner_name, app.open.bind("projects"), U.CLEAR, U.DARK,
-        "work", 36, 0, 11, 20)
+        "work", U.COMPACT, 0, U.R_SMALL, U.LEAD)
     corner.name = "PhoneCorners"
     corner.tooltip_text = "Switch work corner"
     corner.clip_text = true
     corner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     corner.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    U.badge_button(head, "close", "Close phone · Tab or Esc", app.close_all, 38).name = "PhoneClose"
+    U.badge_button(head, "close", "Close phone · Tab or Esc", app.close_all, U.COMPACT).name = "PhoneClose"
     _scroll = U.scroll(layout)
     _scroll.name = "PhoneScroll"
-    _page = U.col(_scroll, 12)
+    _page = U.col(_scroll, U.MD)
     U.stretch(_page)
-    _tabs = U.row(U.sheet(layout, U.FOG, 18, 4, 4), 4)
+    _tabs = U.row(U.sheet(layout, U.FOG, U.R_CONTROL, U.XS, U.XS), U.XS)
     ui.overlay.resized.connect(_fit)
     Config.watch(_frame,["ui.phone"],_refresh_layout)
     _refresh_layout()
@@ -145,7 +145,7 @@ func _draw_tabs():
         var active := tab == _tab
         var title: String = TABS[tab][0]
         var button := U.button(_tabs, title, _select.bind(tab), U.PINE if active else U.CLEAR,
-            U.WHITE if active else U.INK, TABS[tab][1], 42, 5, 14, 15)
+            U.WHITE if active else U.INK, TABS[tab][1], U.TOOL, U.XS, U.R_SMALL, U.CAPTION)
         button.name = "Phone" + tab.capitalize()
         button.clip_text = true
         button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -163,58 +163,58 @@ func _update_badge():
 
 func _controls():
     var options = app.modules.options
-    var cards := U.row(_page, 8)
+    var cards := U.row(_page, U.SM)
     for radio: String in RADIOS:
         var button := U.button(cards, "", app.open.bind("connections", {"radio":radio}),
-            U.WHITE, U.PINE, "", 68, 0, 17)
+            U.WHITE, U.PINE, "", U.ROW_SM, 0, U.R_CONTROL)
         U.stretch(button)
         button.name = "PhoneConnections" if radio == "wifi" else "PhoneBluetooth"
         button.accessibility_name = RADIOS[radio]
         button.tooltip_text = "Open %s settings" % RADIOS[radio]
-        var row := U.row(button, 9)
-        U.fill(row, 10.)
-        U.glyph(row, radio, 22, U.PINE)
-        var labels := U.col(row, -1, BoxContainer.ALIGNMENT_CENTER)
+        var row := U.row(button, U.SM)
+        U.fill(row, U.GAP)
+        U.glyph(row, radio, U.ICON_MD, U.PINE)
+        var labels := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
         U.stretch(labels)
-        U.trim(U.txt(labels, RADIOS[radio], 17, U.DARK, 920))
+        U.trim(U.txt(labels, RADIOS[radio], U.SMALL, U.DARK, U.HEAVY))
         var desc := "Windows settings" if options.connections.managed_by_windows() else "Open settings"
         if options.connections.request.is_valid(): desc = "Checking…"
-        _radio_labels[radio] = U.trim(U.txt(labels, desc, 13, U.SOFT, 820))
-    var audio := U.col(U.sheet(_page, U.WHITE, 19, 13, 10), 4)
+        _radio_labels[radio] = U.trim(U.txt(labels, desc, U.MICRO, U.SOFT))
+    var audio := U.col(U.sheet(_page, U.WHITE, U.R_CARD, U.MD, U.GAP), U.XS)
     if options.system.transport.is_valid():
         _native_volume = true
         _volume.setup(app, options.system)
         _volume.draw(audio, "quick")
     else:
         options._level(audio, "effects", "Game sound effects")
-    var sound := U.row(audio, 8)
-    _shortcut(sound, "Steps & keys", "volume", app.open.bind("sound_detail"), 35)
+    var sound := U.row(audio, U.SM)
+    _shortcut(sound, "Steps & keys", "volume", app.open.bind("sound_detail"), U.COMPACT)
     if options.system.supported():
-        _shortcut(sound, "System sound", "settings", app.open.bind("system_panel", {"tab":"sound"}), 35)
-    var media_header := U.row(_page, 6)
-    U.stretch(U.txt(media_header, "Now playing", 17, U.DARK, 930))
-    U.button(media_header, "Players", app.open.bind("media"), U.CLEAR, U.PINE, "right", 33, 8, 12, 14)
-    _media = U.col(_page, 6)
+        _shortcut(sound, "System sound", "settings", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
+    var media_header := U.row(_page, U.SNUG)
+    U.stretch(U.txt(media_header, "Now playing", U.SMALL, U.DARK, U.HEAVY))
+    U.button(media_header, "Players", app.open.bind("media"), U.CLEAR, U.PINE, "right", U.DENSE)
+    _media = U.col(_page, U.SNUG)
     _media.hide()
     if not app.feeds.nested:
-        var sound_row := U.row(_media, 6)
-        _local_sound = U.button(sound_row, "", app.open.bind("media"), U.WHITE, U.PINE, "note", 49, 12, 16, 16)
+        var sound_row := U.row(_media, U.SNUG)
+        _local_sound = U.button(sound_row, "", app.open.bind("media"), U.WHITE, U.PINE, "note", U.ACTION)
         _local_sound.clip_text = true
         _local_sound.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         U.stretch(_local_sound)
-        _local_pause = U.round_btn(sound_row, "pause", "Pause island player", app.modules.media.pause, 42, U.PINE, U.WHITE)
+        _local_pause = U.round_btn(sound_row, "pause", "Pause island player", app.modules.media.pause, U.TOOL, U.PINE, U.WHITE)
     app.modules.tuner.phone_strip(_page)
-    var bottom := U.row(_page, 8)
-    _shortcut(bottom, "Game settings", "settings", app.open.bind("settings"), 43).name = "PhoneSettings"
+    var bottom := U.row(_page, U.SM)
+    _shortcut(bottom, "Game settings", "settings", app.open.bind("settings"), U.ACTION).name = "PhoneSettings"
     if options.system.supported():
-        _shortcut(bottom, "System tray", "grid", app.open.bind("system_panel"), 43)
+        _shortcut(bottom, "System tray", "grid", app.open.bind("system_panel"), U.ACTION)
     _next_poll = 0
     _read_radios()
     _refresh_media()
 
 
-func _shortcut(parent: Control, title: String, icon: String, action: Callable, height: int) -> Button:
-    var button := U.button(parent, title, action, U.FOG, U.PINE, icon, height, 7, 13, 14)
+func _shortcut(parent: Control, title: String, icon: String, action: Callable, height: StringName) -> Button:
+    var button := U.button(parent, title, action, U.FOG, U.PINE, icon, height, U.SNUG, U.R_SMALL, U.CAPTION)
     button.clip_text = true
     button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     button.tooltip_text = title
@@ -286,23 +286,23 @@ func _refresh_media():
 
 
 func _heading(parent: Control, title: String):
-    U.txt(parent, title, 16, U.DARK, 930)
+    U.txt(parent, title, U.SMALL, U.DARK, U.HEAVY)
 
 
 func _island():
     _heading(_page, "Island tools")
     for i in range(0, TOOLS.size(), 2):
-        var row := U.row(_page, 8)
+        var row := U.row(_page, U.SM)
         for tool in TOOLS.slice(i, i + 2):
             var button := U.button(row, tool[0], app.open.bind(tool[2]), U.WHITE, U.DARK,
-                tool[1], 57, 11, 17, 16)
+                tool[1], U.HERO, U.GAP, U.R_CARD, U.SMALL)
             button.name = "PhoneTool" + tool[2].capitalize()
             button.clip_text = true
             button.alignment = HORIZONTAL_ALIGNMENT_LEFT
             button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
             button.tooltip_text = tool[0]
             U.stretch(button)
-    _shortcut(_page, "Add-ons", "group", app.open.bind("plugin_content"), 44).name = "PhoneAddons"
+    _shortcut(_page, "Add-ons", "group", app.open.bind("plugin_content"), U.ACTION).name = "PhoneAddons"
 
 
 func notice(message: String, icon: String):
@@ -340,16 +340,16 @@ func update_tasks(summary: String, count: int):
 
 
 func _updates():
-    var header := U.row(_page, 9)
-    U.stretch(U.txt(header, "Recent updates", 19, U.DARK, 930))
-    _all_read = U.button(header, "Clear", _clear_notices, U.FOG, U.PINE, "", 32, 12, 11, 15)
+    var header := U.row(_page, U.SM)
+    U.stretch(U.txt(header, "Recent updates", U.BODY, U.DARK, U.HEAVY))
+    _all_read = U.button(header, "Clear", _clear_notices, U.FOG, U.PINE, "", U.DENSE)
     _all_read.name = "PhoneClear"
-    _tasks = U.button(_page, "", app.open.bind("codex_tasks"), U.MINT, U.PINE, "agent", 47, 12, 15, 16)
+    _tasks = U.button(_page, "", app.open.bind("codex_tasks"), U.MINT, U.PINE, "agent", U.ACTION)
     _tasks.name = "PhoneTasks"
     _tasks.clip_text = true
     _tasks.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     update_tasks(_task_text, _task_count)
-    _list = U.col(_page, 7)
+    _list = U.col(_page, U.SNUG)
     _render_notices()
 
 
@@ -362,9 +362,9 @@ func _render_notices():
     U.clear(_list)
     _all_read.visible = not _notices.is_empty()
     if _notices.is_empty():
-        U.wrap(U.txt(U.sheet(_list, U.WHITE, 17, 13, 16), "No recent updates", 16, U.SOFT, 780))
+        U.wrap(U.txt(U.sheet(_list, U.WHITE, U.R_CONTROL, U.MD, U.LG), "No recent updates", U.SMALL, U.SOFT))
         return
     for entry in _notices:
-        var row := U.row(U.sheet(_list, U.WHITE, 17, 12, 10), 10)
-        U.glyph(row, entry.icon, 21, U.PINE)
-        U.wrap(U.txt(row, entry.message, 16, U.INK, 780))
+        var row := U.row(U.sheet(_list, U.WHITE, U.R_CONTROL, U.MD, U.GAP), U.GAP)
+        U.glyph(row, entry.icon, U.ICON_MD, U.PINE)
+        U.wrap(U.txt(row, entry.message, U.SMALL))

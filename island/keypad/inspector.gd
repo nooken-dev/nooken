@@ -51,10 +51,10 @@ func draw(target := "") -> void:
     var root: VBoxContainer = pad.controls.inspector
     U.clear(root)
     if target:
-        var bar := U.row(root, 9)
-        U.round_btn(bar, "back", "Back to key", draw, 43, U.WHITE, U.PINE)
+        var bar := U.row(root, U.SM)
+        U.round_btn(bar, "back", "Back to key", draw, U.ACTION, U.WHITE, U.PINE)
         var title := str({"actions": "Choose an action", "visit": "Choose a destination", "item": "Choose a saved item", "corner": "Choose a work corner", "tabs": "Add a browser tab"}[target])
-        U.stretch(U.txt(bar, title, 23, U.DARK, 925))
+        U.stretch(U.txt(bar, title, U.HEADING, U.DARK, U.HEAVY))
         U.key(bar, "Key %d" % (pad.selected + 1), U.WHITE, U.PINE)
         if target == "actions":
             _actions(root)
@@ -63,16 +63,16 @@ func draw(target := "") -> void:
         return
 
     var entry := key()
-    var name := U.row(root, 10)
-    U.txt(name, "Key %d" % (pad.selected + 1), 23, U.DARK, 940)
-    var label := U.input(name, "Key label", entry.label, 45)
+    var name := U.row(root, U.GAP)
+    U.txt(name, "Key %d" % (pad.selected + 1), U.HEADING, U.DARK, U.HEAVY)
+    var label := U.input(name, "Key label", entry.label, U.ACTION)
     fields.label = label
     label.max_length = 22
     label.editable = entry.action != "clear"
     label.accessibility_name = "Key label"
     label.text_changed.connect(_label)
     label.text_submitted.connect(func(_value): label.release_focus())
-    fields.undo = U.round_btn(name, "undo", "Undo changes to this key", _undo_key, 43, U.WHITE, U.PINE)
+    fields.undo = U.round_btn(name, "undo", "Undo changes to this key", _undo_key, U.ACTION, U.WHITE, U.PINE)
     fields.undo.disabled = entry == pad.saved[pad.selected]
 
     var action: Array = Layout.ACTIONS[entry.action]
@@ -89,19 +89,19 @@ func draw(target := "") -> void:
     _picked()
 
 func _card(parent: Control, icon: Variant, title: String, detail: String, cta: String, callback: Callable) -> Button:
-    var button := U.button(parent, "", callback, U.WHITE, U.INK, "", 73, 0, 19)
+    var button := U.button(parent, "", callback, U.WHITE, U.INK, "", U.ROW_MD, 0, U.R_CONTROL)
     button.tooltip_text = cta + " · " + title
     button.accessibility_name = button.tooltip_text
-    var row := U.row(button, 12)
-    U.fill(row, 12)
-    if icon is String: U.glyph(row, icon, 40, U.PINE)
-    else: U.texture(row, icon, 40)
-    var stack := U.col(row, -1, BoxContainer.ALIGNMENT_CENTER)
+    var row := U.row(button)
+    U.fill(row, U.MD)
+    if icon is String: U.glyph(row, icon, U.ICON_FEATURE, U.PINE)
+    else: U.texture(row, icon, U.ICON_FEATURE)
+    var stack := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(stack)
-    U.trim(U.txt(stack, title, 20, U.DARK, 920))
-    U.trim(U.txt(stack, detail, 16, U.SOFT, 730)).tooltip_text = detail
-    U.txt(row, cta, 17, U.PINE, 905)
-    U.glyph(row, "right", 19, U.PINE)
+    U.trim(U.txt(stack, title, U.LEAD, U.DARK, U.HEAVY))
+    U.trim(U.txt(stack, detail, U.SMALL, U.SOFT, U.REGULAR)).tooltip_text = detail
+    U.txt(row, cta, U.SMALL, U.PINE, U.HEAVY)
+    U.glyph(row, "right", U.ICON_MD, U.PINE)
     return button
 
 func _label(value: String) -> void:
@@ -118,9 +118,9 @@ func _undo_key() -> void:
     pad.select_key(pad.selected)
 
 func _default(parent: Control, entry: Dictionary) -> void:
-    var section := U.col(parent, 5, BoxContainer.ALIGNMENT_CENTER)
+    var section := U.col(parent, U.XS, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(section, true)
-    var line := U.row(section, 12)
+    var line := U.row(section)
     var item := ""
     var main := str(db.projects[pad.corner].name)
     var sub := "Opens in this work corner."
@@ -177,13 +177,13 @@ func _default(parent: Control, entry: Dictionary) -> void:
             "editor": sub = "Use Files to open a specific project file."
             "native", "desktop_browser": sub = pad.actions.explanation(entry.action)
     U.texture(line, U.Art.icon(item, pad._style()), 86)
-    var words := U.col(line, 1, BoxContainer.ALIGNMENT_CENTER)
+    var words := U.col(line, U.HAIR, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(words)
-    U.trim(U.txt(words, main, 21, U.DARK, 890))
-    U.wrap(U.txt(words, sub, 17, U.SOFT, 750))
+    U.trim(U.txt(words, main, U.LEAD, U.DARK, U.HEAVY))
+    U.wrap(U.txt(words, sub, U.SMALL, U.SOFT, U.REGULAR))
 
 func _web(parent: Control, entry: Dictionary) -> void:
-    var area := U.text_box(parent, "One address per line, up to four\nhttps://example.org/", 148)
+    var area := U.text_box(parent, "One address per line, up to four\nhttps://example.org/", U.EDIT_MEDIUM)
     fields.addresses = area
     area.text = str(entry.get("addresses", ""))
     area.accessibility_name = "Web links, one per line"
@@ -192,13 +192,13 @@ func _web(parent: Control, entry: Dictionary) -> void:
         pad.changed()
         _enable_undo()
         fields.tab.disabled = Actions.urls(key()).size() >= Actions.MAX_TABS)
-    var row := U.row(parent, 10)
-    fields.tab = U.button(row, "From open tabs", draw.bind("tabs"), U.WHITE, U.PINE, "plus", 42, 13, 15, 17)
+    var row := U.row(parent, U.GAP)
+    fields.tab = U.button(row, "From open tabs", draw.bind("tabs"), U.WHITE, U.PINE, "plus", U.TOOL)
     fields.tab.disabled = Actions.urls(entry).size() >= Actions.MAX_TABS
     fields.tab.tooltip_text = "Add a link from this corner’s open tabs"
     U.stretch(fields.tab)
     fields.tab.visible = not pad.app.feeds.nested
-    var split := U.button(row, "Split with code", _toggle, U.WHITE, U.INK, "split", 42, 13, 15, 17)
+    var split := U.button(row, "Split with code", _toggle, U.WHITE, U.INK, "split", U.TOOL)
     U.stretch(split)
     fields.split = split
     _sync_split()
@@ -214,18 +214,18 @@ func _sync_split() -> void:
     var button: Button = fields.split
     button.text = pad.actions.split_label() + ("  ·  On" if paired else "")
     U.glyph_icon(button, "check" if paired else "split", U.PINE)
-    button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, 15, 13, 0, 0, U.TEAL if paired else U.CLEAR, 2))
+    button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, U.R_CONTROL, U.MD, 0, 0, U.TEAL if paired else U.CLEAR, U.FOCUS))
     button.tooltip_text = "Tile Mousepad next to Firefox" if pad.app.feeds.nested else "Open Workbench next to these pages"
 
 func _draft(parent: Control, entry: Dictionary) -> void:
-    var area := U.text_box(parent, "Write a prompt to review before sending…", 148)
+    var area := U.text_box(parent, "Write a prompt to review before sending…", U.EDIT_MEDIUM)
     fields.body = area
     area.accessibility_name = "Unsent Pip prompt" if pad.app.feeds.nested else "Unsent Codex prompt"
     area.text = str(entry.get("body", ""))
-    var row := U.row(parent, 5)
-    U.glyph(row, "lock", 20, U.PINE)
-    U.stretch(U.txt(row, "Appends to your draft. Never sends.", 16, U.PINE, 840))
-    var count := U.txt(row, "%d / %d" % [area.text.length(), Actions.MAX_DRAFT], 16, U.SOFT)
+    var row := U.row(parent, U.XS)
+    U.glyph(row, "lock", U.ICON_MD, U.PINE)
+    U.stretch(U.txt(row, "Appends to your draft. Never sends.", U.SMALL, U.PINE))
+    var count := U.txt(row, "%d / %d" % [area.text.length(), Actions.MAX_DRAFT], U.SMALL, U.SOFT)
     area.text_changed.connect(func():
         key().body = area.text
         count.text = "%d / %d" % [area.text.length(), Actions.MAX_DRAFT]
@@ -236,9 +236,9 @@ func _target(parent: Control, entry: Dictionary) -> void:
     var id: String = entry.get("target", "")
     var mode: String = entry.action
     var label := str({"visit": "Destination", "item": "Island item", "corner": "Work corner"}[mode])
-    var info := U.col(parent, 5, BoxContainer.ALIGNMENT_CENTER)
+    var info := U.col(parent, U.XS, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info, true)
-    U.txt(info, label, 17, U.SOFT, 830)
+    U.txt(info, label, U.SMALL, U.SOFT)
     var picture: Variant = "plus"
     var title := "Choose a destination"
     var about := "A key remembers its target even when it moves."
@@ -254,9 +254,9 @@ func _target(parent: Control, entry: Dictionary) -> void:
     _card(info, picture, title, about, "Choose", draw.bind(mode))
 
 func _colour_row(parent: Control) -> void:
-    var row := U.row(parent, 8)
+    var row := U.row(parent, U.SM)
     for i in Layout.HUES.size():
-        var btn := U.button(row, "", _pick_hue.bind(i), Color(Layout.PAINT[i]), U.INK, "", 44, 0, 17)
+        var btn := U.button(row, "", _pick_hue.bind(i), Color(Layout.PAINT[i]), U.INK, "", U.ACTION, 0)
         btn.tooltip_text = Layout.HUES[i] + " keycap"
         btn.accessibility_name = btn.tooltip_text
         btn.disabled = key().action == "clear"
@@ -264,9 +264,9 @@ func _colour_row(parent: Control) -> void:
         paints[i] = btn
 
 func _glyph_grid(parent: Control) -> void:
-    var grid := U.grid(parent, 8, 6)
+    var grid := U.grid(parent, 8, U.SNUG)
     for symbol in Layout.ICONS:
-        var btn := U.button(grid, "", _pick_icon.bind(symbol), U.WHITE, U.INK, symbol, 43, 0, 13)
+        var btn := U.button(grid, "", _pick_icon.bind(symbol), U.WHITE, U.INK, symbol, U.ACTION, 0)
         btn.tooltip_text = symbol.capitalize() + " icon"
         btn.accessibility_name = btn.tooltip_text
         btn.disabled = key().action == "clear"
@@ -292,23 +292,23 @@ func _picked() -> void:
         var base := Color(Layout.PAINT[i])
         if selected: U.glyph_icon(paints[i], "check", U.INK)
         else: paints[i].icon = null
-        paints[i].add_theme_stylebox_override("normal", U.plate(base, 16, 0, 0, 0, U.PINE if selected else &"keypad.swatch_border", 3 if selected else 1))
+        paints[i].add_theme_stylebox_override("normal", U.plate(base, U.R_CONTROL, 0, 0, 0, U.PINE if selected else &"keypad.swatch_border", U.SELECT if selected else U.RULE))
         var hover := U.blend(base, &"keypad.swatch_hover_tint", 0.09)
-        paints[i].add_theme_stylebox_override("hover", U.plate(hover, 16, 0, 0, 0, U.PINE if selected else U.TEAL, 3 if selected else 2))
+        paints[i].add_theme_stylebox_override("hover", U.plate(hover, U.R_CONTROL, 0, 0, 0, U.PINE if selected else U.TEAL, U.SELECT if selected else U.FOCUS))
     var paint: Variant = &"keypad.cap_unassigned" if entry.action == "clear" else Layout.tint(entry)
     for symbol in glyphs:
         var selected: bool = entry.icon == symbol
         var base: Variant = paint if selected else U.WHITE
-        glyphs[symbol].add_theme_stylebox_override("normal", U.plate(base, 14, 0, 0, 0, U.PINE if selected else U.CLEAR, 2))
-        glyphs[symbol].add_theme_stylebox_override("hover", U.plate(base if selected else U.MINT, 14, 0, 0, 0, U.PINE if selected else U.TEAL, 2))
+        glyphs[symbol].add_theme_stylebox_override("normal", U.plate(base, U.R_SMALL, 0, 0, 0, U.PINE if selected else U.CLEAR, U.FOCUS))
+        glyphs[symbol].add_theme_stylebox_override("hover", U.plate(base if selected else U.MINT, U.R_SMALL, 0, 0, 0, U.PINE if selected else U.TEAL, U.FOCUS))
 
 func _actions(parent: Control) -> void:
     var view := U.scroll(parent)
-    var list := U.col(view, 7)
+    var list := U.col(view, U.SNUG)
     U.stretch(list)
     for section in GROUPS:
-        U.txt(list, section, 18, U.SOFT, 860)
-        var grid := U.grid(list, 3, 7)
+        U.txt(list, section, U.BODY, U.SOFT, U.HEAVY)
+        var grid := U.grid(list, 3, U.SNUG)
         for id in GROUPS[section]:
             if pad.app.feeds.nested and id in ["native","desktop_browser","wechat"]: continue
             if not pad.app.feeds.nested and id=="app_set":continue
@@ -318,7 +318,7 @@ func _actions(parent: Control) -> void:
                 label = "Resume other"
             var bg: Variant = Color(Layout.PAINT[entry[2]]) if id == key().action else U.WHITE
             var icon = pad.app.ui.badge(id) if id in ["t3", "desktop_browser", "wechat"] else entry[1]
-            var btn := U.button(grid, label, _action.bind(id), bg, U.INK, icon, 51, 7, 15, 17)
+            var btn := U.button(grid, label, _action.bind(id), bg, U.INK, icon, U.LARGE, U.SNUG, U.R_CONTROL, U.SMALL)
             btn.name = "Action_" + id
             btn.tooltip_text = pad.actions.explanation(id)
             if id in Actions.OPEN_NATIVE and not pad.actions.desktop_available(id):
@@ -348,21 +348,21 @@ func _action(action: String) -> void:
         fields["body" if action == "draft" else "addresses"].grab_focus()
 
 func _picker(parent: Control) -> void:
-    var box := U.input(parent, "Search by name or location", "", 42)
+    var box := U.input(parent, "Search by name or location", "", U.TOOL)
     fields.search = box
     box.text_changed.connect(_filter)
     box.text_submitted.connect(_choose_first)
     if page in ["visit", "item"]:
-        var groups := U.row(parent, 7)
+        var groups := U.row(parent, U.SNUG)
         fields.groups = {}
         var options := ["Computers", "Desks", "Studio", "Media", "All"] if page == "visit" else ["All", "Files", "Studio", "Media", "Storage"]
         for category in options:
-            var btn := U.button(groups, category, _group.bind(category), U.WHITE, U.INK, "", 37, 9, 13, 16)
+            var btn := U.button(groups, category, _group.bind(category), U.WHITE, U.INK, "", U.COMPACT, U.SM, U.R_SMALL, U.SMALL)
             fields.groups[category] = btn
             U.stretch(btn)
-    fields.list = U.col(parent, 6)
+    fields.list = U.col(parent, U.SNUG)
     U.stretch(fields.list, true)
-    fields.nav = U.row(parent, 10)
+    fields.nav = U.row(parent, U.GAP)
     _collect()
     if page in ["item", "visit"]:
         _group("Computers" if page == "visit" else "All")
@@ -399,7 +399,7 @@ func _group(category: String) -> void:
     group = category
     for name in fields.groups:
         var bg := U.SUN if name == category else U.WHITE
-        fields.groups[name].add_theme_stylebox_override("normal", U.plate(bg, 14, 9, 0))
+        fields.groups[name].add_theme_stylebox_override("normal", U.plate(bg, U.R_SMALL, U.SM, 0))
     _filter(fields.search.text)
     fields.search.grab_focus()
 
@@ -419,15 +419,15 @@ func _rows() -> void:
     var list: VBoxContainer = fields.list
     U.clear(list)
     if not matches:
-        var center := U.col(list, 8, BoxContainer.ALIGNMENT_CENTER)
+        var center := U.col(list, U.SM, BoxContainer.ALIGNMENT_CENTER)
         U.stretch(center, true)
-        U.glyph(center, "find", 41, U.PINE)
+        U.glyph(center, "find", U.ICON_FEATURE, U.PINE)
         var empty := "No matches. Try another name."
         if not choice and page == "tabs":
             empty = "No open web pages in this work corner."
         elif not choice and page == "visit":
             empty = "Place a desk or a gadget to visit it."
-        U.txt(center, empty, 18, U.SOFT, 790, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(center, empty, U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     for i in range(offset, mini(offset + PAGE_SIZE, matches.size())):
         var item: Dictionary = matches[i]
         var texture: Texture2D
@@ -438,25 +438,25 @@ func _rows() -> void:
                 continue
             texture = U.Art.item(db, db.objects[item.id])
         var selected: bool = item.id == key().get("target", "")
-        var btn := U.button(list, "", _choose.bind(item.id), U.MINT if selected else U.WHITE, U.INK, "", 54, 0, 15)
+        var btn := U.button(list, "", _choose.bind(item.id), U.MINT if selected else U.WHITE, U.INK, "", U.HERO, 0)
         btn.tooltip_text = item.name + "\n" + item.detail
         btn.accessibility_name = item.name
-        var row := U.row(btn, 12)
-        U.fill(row, 6)
+        var row := U.row(btn)
+        U.fill(row, U.SNUG)
         var art := U.texture(row, texture, 54, 44)
         if not texture: U.bind_appearance(art, ^"texture", U.glyph_texture.bind("browser", U.PINE))
-        var stack := U.col(row, -3, BoxContainer.ALIGNMENT_CENTER)
+        var stack := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
         U.stretch(stack)
-        U.trim(U.txt(stack, item.name, 18, U.INK, 890))
-        U.trim(U.txt(stack, item.detail, 15, U.SOFT, 720))
-        U.glyph(row, "check" if selected else "right", 23, U.PINE)
-        U.gap(row, 5)
+        U.trim(U.txt(stack, item.name, U.BODY, U.INK, U.HEAVY))
+        U.trim(U.txt(stack, item.detail, U.CAPTION, U.SOFT, U.REGULAR))
+        U.glyph(row, "check" if selected else "right", U.ICON, U.PINE)
+        U.gap(row, U.XS)
     var nav: HBoxContainer = fields.nav
     U.clear(nav)
     var upto := mini(offset + PAGE_SIZE, matches.size())
-    U.stretch(U.txt(nav, "%d – %d of %d" % [offset + 1, upto, matches.size()] if matches else "No matches", 16, U.SOFT))
-    U.round_btn(nav, "left", "Previous results", _turn.bind(-1), 38, U.WHITE).disabled = offset == 0
-    U.round_btn(nav, "right", "More results", _turn.bind(1), 38, U.WHITE).disabled = upto == matches.size()
+    U.stretch(U.txt(nav, "%d – %d of %d" % [offset + 1, upto, matches.size()] if matches else "No matches", U.SMALL, U.SOFT))
+    U.round_btn(nav, "left", "Previous results", _turn.bind(-1), U.COMPACT, U.WHITE).disabled = offset == 0
+    U.round_btn(nav, "right", "More results", _turn.bind(1), U.COMPACT, U.WHITE).disabled = upto == matches.size()
 
 func _turn(direction: int) -> void:
     offset = maxi(0, offset + PAGE_SIZE * direction)

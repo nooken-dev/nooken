@@ -50,43 +50,43 @@ class Keycap extends Button:
         var field:=Rect2(Vector2.ZERO,size)
         var over:=is_hovered()
         var background := &"typing_switches.tile_selected" if active else (&"typing_switches.tile_hover" if over else &"typing_switches.tile")
-        draw_style_box(U.plate(background,20,0,0,0,&"typing_switches.tile_selected_border",2 if active else 0,false),field)
+        draw_style_box(U.plate(background,U.R_CARD,0,0,0,&"typing_switches.tile_selected_border",U.FOCUS if active else 0,false),field)
         var x:=roundf(size.x*.5)
         var c: Array = FINISH[idx]
         var y:=roundf(12.+depression*7.)
-        draw_style_box(U.plate(&"typing_switches.key_shadow",14,0,0,0,U.CLEAR,0,false),Rect2(x-34,26,68,52))
-        draw_style_box(U.plate(c[0],13,0,0,0,U.CLEAR,0,false),Rect2(x-34,y+3.,68,70.-y))
-        draw_style_box(U.plate(c[1],13,0,0,0,U.CLEAR,0,false),Rect2(x-33,y,66,49))
-        draw_style_box(U.plate(c[2],12,0,0,0,U.CLEAR,0,false),Rect2(x-30,y+2,60,41))
+        draw_style_box(U.plate(&"typing_switches.key_shadow",U.R_SMALL,0,0,0,U.CLEAR,0,false),Rect2(x-34,26,68,52))
+        draw_style_box(U.plate(c[0],U.R_SMALL,0,0,0,U.CLEAR,0,false),Rect2(x-34,y+3.,68,70.-y))
+        draw_style_box(U.plate(c[1],U.R_SMALL,0,0,0,U.CLEAR,0,false),Rect2(x-33,y,66,49))
+        draw_style_box(U.plate(c[2],U.R_SMALL,0,0,0,U.CLEAR,0,false),Rect2(x-30,y+2,60,41))
         var legend := U.color(&"typing_switches.key_legend_ink" if idx==4 else &"typing_switches.key_legend")
         if idx>0:
-            draw_string(U.font(940),Vector2(x-28,y+32),TITLES[idx].left(1),HORIZONTAL_ALIGNMENT_CENTER,56,25,legend)
+            draw_string(U.font(U.HEAVY),Vector2(x-28,y+32),TITLES[idx].left(1),HORIZONTAL_ALIGNMENT_CENTER,56,U.px(U.HEADING),legend)
         else:
             draw_line(Vector2(x-9,y+23),Vector2(x+9,y+23),legend,3.,true)
         if active:
             draw_circle(Vector2(size.x-16,17),9,U.color(&"typing_switches.selection_marker"),true,-1.,true)
             draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.color(&"typing_switches.selection_check"),2.1,true)
-        draw_string(U.font(900),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,18,U.foreground(U.PINE if active else U.INK))
-        draw_string(U.font(690),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,15,U.foreground(U.SOFT))
+        draw_string(U.font(U.HEAVY),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.BODY),U.foreground(U.PINE if active else U.INK))
+        draw_string(U.font(U.REGULAR),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,U.px(U.CAPTION),U.foreground(U.SOFT))
 
 func render(parent:Control,controller,project:String):
     app=controller
     corner=project if app.db.projects.has(project) else app.db.active
     caps.clear()
-    var top=U.row(parent,12)
-    U.glyph(top,"volume",25,U.PINE)
-    U.txt(top,"Typing in Workbench",21,U.DARK,900)
-    var project_name=U.trim(U.txt(top,app.db.projects[corner].name,17,U.PINE,790,HORIZONTAL_ALIGNMENT_RIGHT))
+    var top=U.row(parent)
+    U.glyph(top,"volume",U.ICON,U.PINE)
+    U.txt(top,"Typing in Workbench",U.LEAD,U.DARK,U.HEAVY)
+    var project_name=U.trim(U.txt(top,app.db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
     project_name.tooltip_text=project_name.text
     U.stretch(project_name)
-    var row=U.row(parent,9)
+    var row=U.row(parent,U.SM)
     for i in IDS.size():
         var cap=Keycap.new(i)
         row.add_child(cap)
         U.stretch(cap)
         caps.append(cap)
         cap.pressed.connect(select.bind(i))
-    hint=U.trim(U.txt(parent,"",16,U.SOFT,760))
+    hint=U.trim(U.txt(parent,"",U.SMALL,U.SOFT,U.REGULAR))
     refresh()
 
 func refresh():

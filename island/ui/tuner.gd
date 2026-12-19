@@ -280,14 +280,14 @@ func _work_button():
     var enabled:=_allow()
     work.text="Play at work"
     U.glyph_icon(work,"check" if enabled else "minus",U.PINE)
-    work.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,17,14))
+    work.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,U.R_CONTROL,U.MD))
     work.disabled=Config.prefers_file("audio.radio","play_at_work")
     work.tooltip_text="While using work apps in "+db.project().name+", "+("fade the radio out." if enabled else "let the station keep playing.")
     if Config.flag("audio.ducking","pause_for_media",true):work.tooltip_text+=" Videos always take priority."
     work.accessibility_name="Keep playing at work. "+("On" if enabled else "Off")
     var own:=_separate(db.active)
     U.glyph_icon(personal,"check" if own else "minus",U.PINE)
-    personal.add_theme_stylebox_override("normal",U.plate(U.MINT if own else U.FOG,17,13))
+    personal.add_theme_stylebox_override("normal",U.plate(U.MINT if own else U.FOG,U.R_CONTROL,U.MD))
     personal.tooltip_text="Return to the shared station and song." if own else "Remember the station, song and position for this corner."
     personal.accessibility_name="Remember station in this corner. "+("On" if own else "Off")
     caption.text="Own station and listening position" if own else "Playing the shared island station"
@@ -363,7 +363,7 @@ func _sync():
             cover.playing=not deck.quiet() and deck.ready()
             for key in rows:
                 var active:bool=key==deck.current
-                rows[key].button.add_theme_stylebox_override("normal",U.plate(U.MINT if active else U.WHITE,15))
+                rows[key].button.add_theme_stylebox_override("normal",U.plate(U.MINT if active else U.WHITE,U.R_CONTROL))
                 rows[key].dot.visible=active
                 if active:_scroll_to.call_deferred(key)
     if not phone:
@@ -459,20 +459,20 @@ func shortcut(e:InputEventKey)->bool:
     return true
 
 func phone_strip(parent:Control):
-    var row:=U.row(parent,7)
-    var btn:=U.button(row,"",app.open.bind("tuner"),U.WHITE,U.DARK,"",58,0,17)
+    var row:=U.row(parent,U.SNUG)
+    var btn:=U.button(row,"",app.open.bind("tuner"),U.WHITE,U.DARK,"",U.HERO,0)
     btn.name="PhoneRadio"
     btn.tooltip_text="Tune Cove Radio"
     U.stretch(btn)
-    var content:=U.row(btn,11)
-    U.fill(content,9)
-    phone_art=U.texture(content,U.Art.icon("tuner"),39)
-    var copy:=U.col(content,-1,BoxContainer.ALIGNMENT_CENTER)
+    var content:=U.row(btn,U.GAP)
+    U.fill(content,U.SM)
+    phone_art=U.texture(content,U.Art.icon("tuner"),U.ICON_FEATURE)
+    var copy:=U.col(content,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(copy)
-    phone_track=U.trim(U.txt(copy,"Cove Radio",17,U.DARK,905))
-    phone_state=U.trim(U.txt(copy,"",13,U.SOFT,800))
-    U.glyph(content,"right",16,U.PINE)
-    phone_toggle=U.round_btn(row,"play","Play Cove Radio",_toggle,43,U.PINE,U.WHITE)
+    phone_track=U.trim(U.txt(copy,"Cove Radio",U.SMALL,U.DARK,U.HEAVY))
+    phone_state=U.trim(U.txt(copy,"",U.MICRO,U.SOFT))
+    U.glyph(content,"right",U.ICON_SM,U.PINE)
+    phone_toggle=U.round_btn(row,"play","Play Cove Radio",_toggle,U.ACTION,U.PINE,U.WHITE)
     phone_toggle.name="PhoneRadioPlay"
     _last_art=""
     _last_status=""
@@ -481,95 +481,95 @@ func phone_strip(parent:Control):
 
 func present(_args:Dictionary):
     ui.dim(.33)
-    var sheet:=U.sheet(ui.overlay,U.PAPER,36,25,21,12)
+    var sheet:=U.sheet(ui.overlay,U.PAPER,U.R_FRAME,U.XXL,U.XL)
     sheet.name="Radio"
     U.anchor(sheet,Control.PRESET_CENTER,Vector2(934.,766.))
-    var box:=U.col(sheet,13)
-    var bar:=U.row(box,12)
+    var box:=U.col(sheet,U.MD)
+    var bar:=U.row(box)
     U.texture(bar,U.Art.icon("tuner"),69.,58.)
-    U.txt(bar,"Cove Radio",30,U.DARK,970)
+    U.txt(bar,"Cove Radio",U.TITLE,U.DARK,U.HEAVY)
     U.gap(bar)
     U.key(bar,"Space",U.FOG,U.INK)
-    U.txt(bar,"Pause",16,U.SOFT,805)
+    U.txt(bar,"Pause",U.SMALL,U.SOFT)
     U.key(bar,"←  →",U.FOG,U.INK)
-    U.txt(bar,"Skip",16,U.SOFT,805)
-    U.gap(bar,7)
-    U.round_btn(bar,"close","Back    Esc",app.back,43,U.FOG)
-    var row:=U.row(box,8)
+    U.txt(bar,"Skip",U.SMALL,U.SOFT)
+    U.gap(bar,U.SNUG)
+    U.round_btn(bar,"close","Back    Esc",app.back,U.ACTION,U.FOG)
+    var row:=U.row(box,U.SM)
     stations={}
     for key in Deck.LISTS:
-        var btn:=U.button(row,Deck.NAMES[key],_station.bind(key),U.FOG,U.PINE,"",44,8,16,18)
+        var btn:=U.button(row,Deck.NAMES[key],_station.bind(key),U.FOG,U.PINE,"",U.ACTION)
         btn.name="Station"+key
         U.stretch(btn)
         stations[key]=btn
-    var parts:=U.row(box,14)
+    var parts:=U.row(box)
     U.stretch(parts,true)
-    var side:=U.sheet(parts,U.DARK,23,18,14,0)
+    var side:=U.sheet(parts,U.DARK,U.R_GROUP,U.LG,U.MD)
     side.custom_minimum_size.x=416.
-    var left:=U.col(side,5,BoxContainer.ALIGNMENT_CENTER)
+    var left:=U.col(side,U.XS,BoxContainer.ALIGNMENT_CENTER)
     cover=Sleeve.new()
     left.add_child(cover)
-    song=U.trim(U.txt(left,_track()[0],25,U.WHITE,970,HORIZONTAL_ALIGNMENT_CENTER))
-    status=U.trim(U.txt(left,"",17,&"media.radio_status_text",820,HORIZONTAL_ALIGNMENT_CENTER))
-    U.gap(left,0,3)
-    var scrub:=U.row(left,10)
-    elapsed=U.txt(scrub,"0:00",16,U.WHITE,840)
+    song=U.trim(U.txt(left,_track()[0],U.HEADING,U.WHITE,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
+    status=U.trim(U.txt(left,"",U.SMALL,&"media.radio_status_text",U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
+    U.gap(left,0,U.XXS)
+    var scrub:=U.row(left,U.GAP)
+    elapsed=U.txt(scrub,"0:00",U.SMALL,U.WHITE)
     seek=_slider(scrub,0.,1.)
     seek.name="Seek"
     seek.step=.05
     seek.drag_started.connect(_dragging)
     seek.drag_ended.connect(_scrubbed)
     seek.value_changed.connect(_seek_to)
-    total=U.txt(scrub,"0:00",16,U.WHITE,840)
-    var transport:=U.row(left,21,BoxContainer.ALIGNMENT_CENTER)
-    U.round_btn(transport,"previous","Previous track",_step.bind(-1),46,U.GHOST,U.WHITE).name="Previous"
-    play=U.round_btn(transport,"play","Play Cove Radio",_toggle,59,U.TEAL,U.WHITE)
+    total=U.txt(scrub,"0:00",U.SMALL,U.WHITE)
+    var transport:=U.row(left,U.XL,BoxContainer.ALIGNMENT_CENTER)
+    U.round_btn(transport,"previous","Previous track",_step.bind(-1),U.ACTION,U.GHOST,U.WHITE).name="Previous"
+    play=U.round_btn(transport,"play","Play Cove Radio",_toggle,U.HERO,U.TEAL,U.WHITE)
     play.name="RadioPlay"
-    U.round_btn(transport,"next","Next track",_step.bind(1),46,U.GHOST,U.WHITE).name="Next"
-    U.gap(left,0,4)
-    var volume:=U.row(left,12,BoxContainer.ALIGNMENT_CENTER)
-    U.gap(volume,29)
-    U.glyph(volume,"volume",24,U.WHITE)
+    U.round_btn(transport,"next","Next track",_step.bind(1),U.ACTION,U.GHOST,U.WHITE).name="Next"
+    U.gap(left,0,U.XS)
+    var volume:=U.row(left,U.MD,BoxContainer.ALIGNMENT_CENTER)
+    U.gap(volume,U.SECTION)
+    U.glyph(volume,"volume",U.ICON,U.WHITE)
     level=_slider(volume,deck.volume*100.,100.)
     level.name="Volume"
     level.tooltip_text="Radio volume"
     level.value_changed.connect(_volume)
-    level_text=U.txt(volume,"%d%%"%roundi(level.value),16,U.WHITE,850,HORIZONTAL_ALIGNMENT_RIGHT)
-    level_text.custom_minimum_size.x=43.
+    level_text=U.txt(volume,"%d%%"%roundi(level.value),U.SMALL,U.WHITE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT)
+    U.min_width(level_text, U.ACTION)
     _sync_volume()
-    U.gap(volume,29)
-    var right:=U.sheet(parts,U.WHITE,23,11,12,0)
+    U.gap(volume,U.SECTION)
+    var right:=U.sheet(parts,U.WHITE,U.R_GROUP,U.GAP,U.MD)
     U.stretch(right)
-    var col:=U.col(right,8)
-    var title:=U.row(col,11)
-    U.gap(title,4)
-    U.txt(title,"Track list",22,U.DARK,920)
+    var col:=U.col(right,U.SM)
+    var title:=U.row(col,U.GAP)
+    U.gap(title,U.XS)
+    U.txt(title,"Track list",U.LEAD,U.DARK,U.HEAVY)
     U.gap(title)
-    U.txt(title,"Choose a song to play",15,U.SOFT,735)
-    U.gap(title,6)
+    U.txt(title,"Choose a song to play",U.CAPTION,U.SOFT,U.REGULAR)
+    U.gap(title,U.SNUG)
     roll=U.scroll(col)
     U.stretch(roll,true)
-    playlist=U.col(roll,4)
+    playlist=U.col(roll,U.XS)
     U.stretch(playlist)
-    var merch:=U.row(col,6)
+    var merch:=U.row(col,U.SNUG)
     collect={}
     for kind in ["record","art"]:
-        var btn:=U.button(merch,"Take record" if kind=="record" else "Print cover",_copy.bind(kind),U.FOG,U.PINE,"note" if kind=="record" else "camera",45,6,15,16)
+        var btn:=U.button(merch,"Take record" if kind=="record" else "Print cover",_copy.bind(kind),U.FOG,U.PINE,"note" if kind=="record" else "camera",U.ACTION,U.SNUG,U.R_CONTROL,U.SMALL)
         btn.name="Collect"+kind
         U.stretch(btn)
         collect[kind]=btn
-    var foot:=U.row(box,12)
-    U.texture(foot,U.Art.icon("computer",1),52)
+    var foot:=U.row(box)
+    U.texture(foot,U.Art.icon("computer",1),U.ICON_HERO)
     var copy:=U.col(foot,0)
     U.stretch(copy)
-    U.trim(U.txt(copy,db.project().name,18,U.INK,915))
-    caption=U.trim(U.txt(copy,"",16,U.SOFT,750))
-    personal=U.button(foot,"Own station",_personal,U.MINT,U.PINE,"minus",47,13,16,17)
+    U.trim(U.txt(copy,db.project().name,U.BODY,U.INK,U.HEAVY))
+    caption=U.trim(U.txt(copy,"",U.SMALL,U.SOFT,U.REGULAR))
+    personal=U.button(foot,"Own station",_personal,U.MINT,U.PINE,"minus", U.ACTION)
     personal.name="OwnStation"
-    work=U.button(foot,"Play at work",_switch_desk,U.MINT,U.PINE,"check",47,14,16,17)
+    work=U.button(foot,"Play at work",_switch_desk,U.MINT,U.PINE,"check", U.ACTION)
     work.name="Working"
     _work_button()
-    U.button(foot,"Place radio",_build,U.PINE,U.WHITE,"plus",47,17,16,17).name="BuildRadio"
+    U.button(foot,"Place radio",_build,U.PINE,U.WHITE,"plus", U.ACTION).name="BuildRadio"
     _last_art=""
     _last_status=""
     _songs()
@@ -583,16 +583,14 @@ func _slider(parent:Control,v:float,limit:float)->HSlider:
     slider.step=1.
     slider.value=v
     slider.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-    slider.custom_minimum_size.y=30.
+    U.min_height(slider, U.MINI)
     U.bind_appearance(slider,^"theme_override_icons/grabber",_slider_thumb.bind(&"media.radio_slider_thumb"))
     U.bind_appearance(slider,^"theme_override_icons/grabber_highlight",_slider_thumb.bind(&"media.radio_slider_thumb_hover"))
     U.bind_appearance(slider,^"theme_override_icons/grabber_disabled",_slider_thumb.bind(&"media.radio_slider_thumb_disabled"))
     var paints := {"slider":&"media.radio_slider_track","grabber_area":&"media.radio_slider_progress",
         "grabber_area_highlight":&"media.radio_slider_progress_hover"}
     for key in ["slider","grabber_area","grabber_area_highlight"]:
-        var plate:=U.plate(paints[key],3)
-        plate.content_margin_top=3.
-        plate.content_margin_bottom=3.
+        var plate:=U.plate(paints[key],U.R_TRACK,0,U.XS)
         slider.add_theme_stylebox_override(key,plate)
     slider.focus_mode=Control.FOCUS_CLICK
     parent.add_child(slider)
@@ -603,8 +601,8 @@ func _slider_thumb(paint: StringName) -> Texture2D:
     var fill:=U.color(paint)
     var edge:=U.color(&"media.radio_slider_thumb_edge")
     var handle:=Image.new()
-    handle.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19"><circle cx="9.5" cy="9.5" r="8.5" fill="#%s" fill-opacity="%s" stroke="#%s" stroke-opacity="%s" stroke-width="2"/></svg>'
-        % [fill.to_html(false),fill.a,edge.to_html(false),edge.a])
+    handle.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 19" width="%d" height="%d"><circle cx="9.5" cy="9.5" r="8.5" fill="#%s" fill-opacity="%s" stroke="#%s" stroke-opacity="%s" stroke-width="2"/></svg>'
+        % [U.px(U.ICON_MD),U.px(U.ICON_MD),fill.to_html(false),fill.a,edge.to_html(false),edge.a])
     return ImageTexture.create_from_image(handle)
 
 func _build():
@@ -617,25 +615,25 @@ func _songs():
     for key in stations:
         var selected:bool=deck.channel==key
         stations[key].disabled=Config.prefers_file("audio.radio","station")
-        U.style_button(stations[key],U.PINE if selected else U.FOG,U.WHITE if selected else U.PINE,16,8)
+        U.style_button(stations[key],U.PINE if selected else U.FOG,U.WHITE if selected else U.PINE,U.R_CONTROL,U.SM)
     for key in Deck.LISTS[deck.channel]:
         var name:String=Deck.TRACKS[key][0]
-        var btn:=U.button(playlist,"",_choose.bind(key),U.WHITE,U.INK,"",67,0,15,16)
+        var btn:=U.button(playlist,"",_choose.bind(key),U.WHITE,U.INK,"",U.ROW_SM,0,U.R_CONTROL,U.SMALL)
         U.stretch(btn)
         btn.name="Song"+key
         btn.accessibility_name="Play "+name
         btn.tooltip_text="Play "+name
-        var row:=U.row(btn,12)
-        U.fill(row,7.)
+        var row:=U.row(btn)
+        U.fill(row,U.SNUG)
         var art:=Deck.art(key)
-        var thumb:=U.texture(row,art if art else U.Art.icon("tuner"),53.)
+        var thumb:=U.texture(row,art if art else U.Art.icon("tuner"),U.BADGE)
         thumb.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-        var col:=U.col(row,-1,BoxContainer.ALIGNMENT_CENTER)
+        var col:=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(col)
-        U.trim(U.txt(col,name,19,U.INK,925))
-        U.trim(U.txt(col,Deck.TRACKS[key][1],16,U.SOFT,710))
-        var dot:=U.glyph(row,"note",24,U.PINE)
-        U.gap(row,6)
+        U.trim(U.txt(col,name,U.BODY,U.INK,U.HEAVY))
+        U.trim(U.txt(col,Deck.TRACKS[key][1],U.SMALL,U.SOFT,U.REGULAR))
+        var dot:=U.glyph(row,"note",U.ICON,U.PINE)
+        U.gap(row,U.SNUG)
         rows[key]={"button":btn,"dot":dot}
     _last_status=""
 

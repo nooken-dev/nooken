@@ -33,6 +33,9 @@ func run() -> void:
             break
         await create_timer(0.04).timeout
     await create_timer(0.63).timeout
+    # Welcome media can occupy every starter pocket. Leave room for the
+    # two imported sheets and copies used below, just as the UI suites do.
+    check(not game.db.change(game.db.pocket_resize(10)), "Reserve pockets for the table fixtures")
     table = game.modules.table
     table.write_clipboard = func(text: String): clip = text
     table.read_clipboard = func(): return clip

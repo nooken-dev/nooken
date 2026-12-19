@@ -184,16 +184,16 @@ func dismiss() -> void:
 func invite(id: String) -> void:
     dismiss()
     _invited = id
-    _invitation = U.sheet(app.ui.play_top, U.DARK, 25, 8, 8, 6)
+    _invitation = U.sheet(app.ui.play_top, U.DARK, U.R_GROUP, U.SM, U.SM)
     _invitation.name = "MeetingReady"
     U.anchor(_invitation, Control.PRESET_CENTER_TOP, Vector2(440,62), Vector2(0,114))
-    var bar := U.row(_invitation,6)
+    var bar := U.row(_invitation,U.SNUG)
     var title: String = db.objects[id].get("meeting",{}).get("title","")
     var button := U.button(bar, "Review  ·  " + (title.left(28) if title else "Meeting ready"),
         app.open.bind("meetings",{"id":id}), U.MINT, U.DARK, "check")
     button.name = "ReviewMeeting"
     button.clip_text = true
     U.stretch(button)
-    U.round_btn(bar,"close","Dismiss",dismiss,42,U.DARK,U.WHITE)
+    U.round_btn(bar,"close","Dismiss",dismiss,U.TOOL,U.DARK,U.WHITE)
     U.pop(_invitation,Vector2(0,-12))
     app.toast("Your meeting is ready to review.", "check")

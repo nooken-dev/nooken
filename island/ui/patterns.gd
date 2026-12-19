@@ -132,28 +132,28 @@ func open_studio(params: Dictionary) -> void:
     controls = {}
     app.ui.dim(.45)
     var center := U.center(app.ui.overlay)
-    U.fill(center,12)
-    var shell := U.sheet(center,U.PAPER,36,24,20,16)
+    U.fill(center,U.MD)
+    var shell := U.sheet(center,U.PAPER,U.R_FRAME,U.XXL,U.XL)
     shell.name = "PatternStudio"
     controls.shell = shell
-    var main := U.col(shell,17)
+    var main := U.col(shell,U.LG)
     _header(main)
-    var body := U.row(main,18)
-    var tools := U.sheet(body,U.WHITE,25,19,16,0)
+    var body := U.row(main,U.LG)
+    var tools := U.sheet(body,U.WHITE,U.R_GROUP,U.XL,U.LG)
     tools.custom_minimum_size.x = 301
-    _tools(U.col(tools,10))
+    _tools(U.col(tools))
     var loom := Loom.new()
     body.add_child(loom)
     grid = Grid.new()
     loom.add_child(grid)
-    U.fill(grid,24)
+    U.fill(grid,U.XXL)
     grid.setup(doc)
     grid.ink_changed.connect(_changed_image)
     grid.committed.connect(_committed)
     grid.picked.connect(_sync_tools)
-    var right := U.sheet(body,U.WHITE,25,19,16,0)
+    var right := U.sheet(body,U.WHITE,U.R_GROUP,U.XL,U.LG)
     right.custom_minimum_size.x = 362
-    _fitting(U.col(right,12))
+    _fitting(U.col(right,U.MD))
     _footer(main)
     _sync(true)
     set_process_input(true)
@@ -161,23 +161,23 @@ func open_studio(params: Dictionary) -> void:
 
 
 func _header(main: Control) -> void:
-    var line := U.row(main,12)
+    var line := U.row(main)
     if app.trail:
-        U.round_btn(line,"back","Back",app.back,43)
-    U.texture(line, app.ui.badge("patterns"),69)
-    var title := U.col(line,-4,BoxContainer.ALIGNMENT_CENTER)
-    U.txt(title,"Pattern Studio",31,U.DARK,970)
-    U.txt(title,"24 × 24 stitches",17,U.SOFT)
-    U.gap(line,18.)
-    U.txt(line,"Name",18,U.SOFT,830)
-    var field := U.input(line,"Untitled",doc.title,48)
+        U.round_btn(line,"back","Back",app.back,U.ACTION)
+    U.texture(line, app.ui.badge("patterns"),U.EMBLEM)
+    var title := U.col(line,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
+    U.txt(title,"Pattern Studio",U.DISPLAY,U.DARK,U.HEAVY)
+    U.txt(title,"24 × 24 stitches",U.SMALL,U.SOFT)
+    U.gap(line,U.LG)
+    U.txt(line,"Name",U.BODY,U.SOFT)
+    var field := U.input(line,"Untitled",doc.title,U.LARGE)
     field.max_length = Design.MAX_NAME
     field.custom_minimum_size.x = 256
     field.text_changed.connect(_renamed)
     field.text_submitted.connect(func(_v): field.release_focus())
     field.focus_exited.connect(_finish_title)
     controls.title = field
-    U.gap(line,11.)
+    U.gap(line,U.GAP)
     controls.blank = U.button(line,"Blank",_blank,U.FOG,U.INK)
     U.glyph_icon(controls.blank,"blank",U.INK)
     if source.begins_with("photo:"):
@@ -186,11 +186,11 @@ func _header(main: Control) -> void:
     controls.photos = U.button(line,"Photo",_photos,U.FOG,U.INK,"camera")
     controls.library = U.button(line,"Library",_library,U.MINT,U.PINE)
     U.glyph_icon(controls.library,"library",U.PINE)
-    U.round_btn(line,"close","Close Pattern Studio",app.close_all,46)
+    U.round_btn(line,"close","Close Pattern Studio",app.close_all,U.ACTION)
 
 
 func _choice(p: Control, label: String, icon: String, action: Callable, width: int) -> Button:
-    var b := U.button(p,label,action,U.FOG,U.INK,"",47,7,15,17)
+    var b := U.button(p,label,action,U.FOG,U.INK,"",U.LARGE,U.SNUG,U.R_CONTROL,U.SMALL)
     U.glyph_icon(b,icon,U.INK)
     b.custom_minimum_size.x = width
     b.set_meta("glyph",icon)
@@ -204,34 +204,34 @@ func _select(b: Button, active: bool) -> void:
     U.glyph_icon(b,b.get_meta("glyph"),fg)
     for state in ["normal","hover","pressed","hover_pressed"]:
         var fill: Variant = bg if state == "normal" else (&"patterns.tab_hover_active" if active else &"patterns.tab_hover")
-        b.add_theme_stylebox_override(state,U.plate(fill,15,7))
+        b.add_theme_stylebox_override(state,U.plate(fill,U.R_CONTROL,U.SNUG))
     for label in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:
         U.font_color(b,fg,label)
 
 
 func _tools(box: Control) -> void:
-    U.txt(box,"Tools",22,U.DARK,914)
-    var t := U.grid(box,2,8)
+    U.txt(box,"Tools",U.LEAD,U.DARK,U.HEAVY)
+    var t := U.grid(box,2,U.SM)
     controls.tools = []
     for i in TOOLS.size():
         var data: Array = TOOLS[i]
         var tool := _choice(t,data[0],data[1],_tool.bind(i),125)
         tool.tooltip_text = data[2]
         controls.tools.append(tool)
-    U.gap(box,1.,1.)
-    U.txt(box,"Mirror",19,U.DARK,908)
-    var mirror := U.row(box,8)
+    U.gap(box,U.HAIR,U.HAIR)
+    U.txt(box,"Mirror",U.BODY,U.DARK,U.HEAVY)
+    var mirror := U.row(box,U.SM)
     controls.mx = _choice(mirror,"Left–right","mirror_x",_mirror.bind(true),125)
     controls.my = _choice(mirror,"Up–down","mirror_y",_mirror.bind(false),125)
     controls.mx.tooltip_text = "Reflect across the vertical axis    X"
     controls.my.tooltip_text = "Reflect across the horizontal axis    Y"
     U.gap(box)
-    U.txt(box,"Thread box",22,U.DARK,914)
-    var presets := U.row(box,5)
-    U.round_btn(presets,"left","Previous palette",_cycle_palette.bind(-1),38)
-    controls.palette = U.stretch(U.button(presets,"",_palettes,U.MINT,U.PINE,"",39,10,14,17))
-    U.round_btn(presets,"right","Next palette",_cycle_palette.bind(1),38)
-    var swatches := U.grid(U.center(box),4,7)
+    U.txt(box,"Thread box",U.LEAD,U.DARK,U.HEAVY)
+    var presets := U.row(box,U.XS)
+    U.round_btn(presets,"left","Previous palette",_cycle_palette.bind(-1),U.COMPACT)
+    controls.palette = U.stretch(U.button(presets,"",_palettes,U.MINT,U.PINE,"",U.TOOL))
+    U.round_btn(presets,"right","Next palette",_cycle_palette.bind(1),U.COMPACT)
+    var swatches := U.grid(U.center(box),4,U.SNUG)
     controls.swatches = []
     for i in 16:
         var b := Swatch.new()
@@ -239,18 +239,18 @@ func _tools(box: Control) -> void:
         b.setup(55.,_pick.bind(i))
         b.double_tapped.connect(_mix.bind(i))
         controls.swatches.append(b)
-    controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,"",45)
+    controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,"")
     U.glyph_icon(controls.mix,"threads",U.PINE)
     controls.mix.tooltip_text = "Edit all stitches using this thread"
 
 
 func _fitting(box: Control) -> void:
-    var title := U.row(box,7)
-    U.txt(title,"Live preview",22,U.DARK,914)
+    var title := U.row(box,U.SNUG)
+    U.txt(title,"Live preview",U.LEAD,U.DARK,U.HEAVY)
     U.gap(title)
-    U.glyph_icon(U.texture(title,null,23),"turn",U.SOFT)
-    U.txt(title,"Drag to turn",16,U.SOFT,755)
-    var tabs := U.row(box,6)
+    U.glyph_icon(U.texture(title,null,U.ICON),"turn",U.SOFT)
+    U.txt(title,"Drag to turn",U.SMALL,U.SOFT,U.REGULAR)
+    var tabs := U.row(box,U.SNUG)
     controls.kinds = []
     for i in Kit.IDS.size():
         var b := _choice(tabs,TYPES[i],TYPES[i].to_lower(),_frame.bind(Kit.IDS[i]),100)
@@ -259,31 +259,31 @@ func _fitting(box: Control) -> void:
     box.add_child(preview)
     preview.setup()
     var trim := U.row(box)
-    U.txt(trim,"Trim",20,U.DARK,880)
+    U.txt(trim,"Trim",U.LEAD,U.DARK,U.HEAVY)
     U.gap(trim)
-    controls.trim_name = U.txt(trim,"",17,U.SOFT)
-    var dyes := U.row(U.center(box),7)
+    controls.trim_name = U.txt(trim,"",U.SMALL,U.SOFT)
+    var dyes := U.row(U.center(box),U.SNUG)
     controls.dyes = []
     for i in 6:
         var b := Swatch.new()
         dyes.add_child(b)
         b.setup(46.,_trim.bind(i))
         controls.dyes.append(b)
-    var row := U.row(box,8)
-    controls.place = U.stretch(U.button(row,"Place flag",_place,U.PINE,U.WHITE,"build",55,14,18,20))
-    controls.another = U.round_btn(row,"copy","Place a new copy",_build,52,U.MINT,U.PINE)
+    var row := U.row(box,U.SM)
+    controls.place = U.stretch(U.button(row,"Place flag",_place,U.PINE,U.WHITE,"build",U.HERO))
+    controls.another = U.round_btn(row,"copy","Place a new copy",_build,U.LARGE,U.MINT,U.PINE)
 
 
 func _footer(main: Control) -> void:
-    var line := U.row(main,10)
-    controls.undo = U.round_btn(line,"undo","Undo    Ctrl + Z",_history.bind(false),46)
-    controls.redo = U.round_btn(line,"redo","Redo    Ctrl + Y",_history.bind(true),46)
-    U.round_btn(line,"rotate","Turn pattern clockwise    R",_turn,46)
-    controls.grid = U.round_btn(line,"grid","Hide or show stitches    H",_grid,46,U.MINT,U.PINE)
-    controls.hint = U.trim(U.txt(line,"",18,U.SOFT,785,HORIZONTAL_ALIGNMENT_CENTER))
-    controls.png = U.button(line,"PNG to pockets",_export,U.FOG,U.INK,"download",49,16,17,18)
-    controls.save = U.button(line,"Save to library",_save,U.SUN,U.DARK,"check",49,18,17,18)
-    controls.save.custom_minimum_size.x = 204
+    var line := U.row(main,U.GAP)
+    controls.undo = U.round_btn(line,"undo","Undo    Ctrl + Z",_history.bind(false),U.ACTION)
+    controls.redo = U.round_btn(line,"redo","Redo    Ctrl + Y",_history.bind(true),U.ACTION)
+    U.round_btn(line,"rotate","Turn pattern clockwise    R",_turn,U.ACTION)
+    controls.grid = U.round_btn(line,"grid","Hide or show stitches    H",_grid,U.ACTION,U.MINT,U.PINE)
+    controls.hint = U.trim(U.txt(line,"",U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
+    controls.png = U.button(line,"PNG to pockets",_export,U.FOG,U.INK,"download",U.LARGE)
+    controls.save = U.button(line,"Save to library",_save,U.SUN,U.DARK,"check",U.LARGE)
+    U.min_width(controls.save, U.PICKER)
     controls.save.tooltip_text = "Keep this version in your personal library    Ctrl + S"
 
 
@@ -636,34 +636,34 @@ func _dialog(title: String, small := false) -> VBoxContainer:
     U.fill(center)
     if small:
         center.offset_right = -1036
-    var shell := U.sheet(center,U.PAPER,27,22,19,12)
+    var shell := U.sheet(center,U.PAPER,U.R_DIALOG,U.XL,U.XL)
     shell.mouse_filter = Control.MOUSE_FILTER_STOP
     _popup.shell = shell
-    var body := U.col(shell,13)
-    var top := U.row(body,12)
-    U.stretch(U.txt(top,title,26,U.DARK,920))
-    _popup.close = U.round_btn(top,"close","Cancel    Esc",_close_modal,41)
+    var body := U.col(shell,U.MD)
+    var top := U.row(body)
+    U.stretch(U.txt(top,title,U.HEADING,U.DARK,U.HEAVY))
+    _popup.close = U.round_btn(top,"close","Cancel    Esc",_close_modal,U.TOOL)
     app.ui.open_popup(shade,center)
     return body
 
 
 func _palettes() -> void:
     var body := _dialog("Thread boxes")
-    U.txt(body,"Choose a set to recolour the whole design.",18,U.SOFT,750)
+    U.txt(body,"Choose a set to recolour the whole design.",U.BODY,U.SOFT,U.REGULAR)
     for label: String in Design.Motifs.PALETTES:
         var colors := Design.decode_palette(Design.Motifs.PALETTES[label])
-        var row := U.row(body,14)
-        U.texture(row,ImageTexture.create_from_image(Design.image_for(colors,doc.pixels)),52).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        var row := U.row(body)
+        U.texture(row,ImageTexture.create_from_image(Design.image_for(colors,doc.pixels)),U.ICON_HERO).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
         var line := U.button(row,label,_choose_palette.bind(label),U.MINT if label == _palette_name() else U.WHITE,
-            U.DARK,"",53,18,16,18)
+            U.DARK,"",U.HERO,U.XL,U.R_CARD,U.BODY)
         line.custom_minimum_size.x = 580
         line.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        var sample := U.row(line,5,BoxContainer.ALIGNMENT_END)
-        U.fill(sample,14)
+        var sample := U.row(line,U.XS,BoxContainer.ALIGNMENT_END)
+        U.fill(sample,U.MD)
         for color in colors:
-            var chip := U.panel(sample,color,9,0,false)
+            var chip := U.panel(sample,color,U.R_CHIP,0,false)
             chip.custom_minimum_size.x = 23
-    U.txt(body,"You can always go back with Undo.",16,U.SOFT,730)
+    U.txt(body,"You can always go back with Undo.",U.SMALL,U.SOFT,U.REGULAR)
 
 
 func _mix(index: int = -1) -> void:
@@ -672,22 +672,22 @@ func _mix(index: int = -1) -> void:
         _pick(index)
     _mixer_prior = doc.data()
     var value := doc.palette[doc.color]
-    U.txt(body,"Thread %d   ·   All matching stitches" % (doc.color + 1),17,U.SOFT,780)
+    U.txt(body,"Thread %d   ·   All matching stitches" % (doc.color + 1),U.SMALL,U.SOFT)
     var mixer := Mixer.new()
     body.add_child(mixer)
     mixer.setup(value)
     _popup.mixer = mixer
-    var row := U.row(body,11)
-    var current := U.panel(row,value,13,0,false)
+    var row := U.row(body,U.GAP)
+    var current := U.panel(row,value,U.R_SMALL,0,false)
     current.custom_minimum_size = Vector2(47,45)
     _popup.chip = current
-    var field := U.input(row,"#RRGGBB","#"+value.to_html(false).to_upper(),45)
+    var field := U.input(row,"#RRGGBB","#"+value.to_html(false).to_upper(),U.ACTION)
     field.max_length = 7
-    field.custom_minimum_size.x = 177
+    U.min_width(field, U.WIDE)
     _popup.hex = field
-    var line := U.row(body,9)
-    U.stretch(U.button(line,"Cancel",_close_modal,U.FOG,U.INK,"",46))
-    _popup.accept = U.stretch(U.button(line,"Use colour",_use_dye,U.PINE,U.WHITE,"check",46))
+    var line := U.row(body,U.SM)
+    U.stretch(U.button(line,"Cancel",_close_modal,U.FOG,U.INK,""))
+    _popup.accept = U.stretch(U.button(line,"Use colour",_use_dye,U.PINE,U.WHITE,"check"))
     mixer.picked.connect(_set_dye)
     field.text_changed.connect(_hex)
     field.text_submitted.connect(func(_t): _use_dye())
@@ -705,7 +705,7 @@ func _hex(text: String) -> void:
 
 func _set_dye(value: Color, from_mixer: bool = true) -> void:
     doc.palette[doc.color] = value
-    _popup.chip.add_theme_stylebox_override("panel",U.plate(value,13,0,0,0,U.CLEAR,0,false))
+    _popup.chip.add_theme_stylebox_override("panel",U.plate(value,U.R_SMALL,0,0,0,U.CLEAR,0,false))
     if from_mixer:
         _popup.hex.text = "#"+value.to_html(false).to_upper()
         _popup.accept.disabled = false
@@ -735,29 +735,29 @@ func _gallery(section: String, page: int = 0) -> void:
     var photos := section == "Photos"
     var body := _dialog("Start from a photo" if photos else "Pattern library")
     body.custom_minimum_size.x = 935
-    var top := U.row(body,9)
+    var top := U.row(body,U.SM)
     _popup.options = {}
     if photos:
-        U.txt(top,"Choose any photograph on your islands.",18,U.SOFT,760)
+        U.txt(top,"Choose any photograph on your islands.",U.BODY,U.SOFT,U.REGULAR)
     else:
         for group: String in ["Saved","Starters","Recent"]:
             var tab := U.button(top,group,_library.bind(group),U.PINE if group == section else U.FOG,
-                U.WHITE if group == section else U.INK,"",42,20,14,17)
+                U.WHITE if group == section else U.INK,"",U.TOOL)
             _popup.options[group] = tab
     U.gap(top)
-    var search := U.input(top,"Find a photo" if photos else "Find a pattern","",43)
+    var search := U.input(top,"Find a photo" if photos else "Find a pattern","",U.ACTION)
     search.custom_minimum_size.x = 255
     search.size_flags_horizontal = Control.SIZE_SHRINK_END
     _popup.section = section
     _popup.query = search
-    _popup.body = U.col(body,12)
+    _popup.body = U.col(body,U.MD)
     _popup.body.custom_minimum_size = Vector2(934,196)
-    var footer := U.row(body,10)
-    _popup.info = U.trim(U.txt(footer,"",17,U.SOFT,760))
-    _popup.left = U.round_btn(footer,"left","Previous page",_browse.bind(-1),40)
-    _popup.page = U.txt(footer,"",17,U.INK,811,HORIZONTAL_ALIGNMENT_CENTER)
-    _popup.page.custom_minimum_size.x = 70
-    _popup.right = U.round_btn(footer,"right","Next page",_browse.bind(1),40)
+    var footer := U.row(body,U.GAP)
+    _popup.info = U.trim(U.txt(footer,"",U.SMALL,U.SOFT,U.REGULAR))
+    _popup.left = U.round_btn(footer,"left","Previous page",_browse.bind(-1),U.TOOL)
+    _popup.page = U.txt(footer,"",U.SMALL,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+    U.min_width(_popup.page, U.ROW_SM)
+    _popup.right = U.round_btn(footer,"right","Next page",_browse.bind(1),U.TOOL)
     var cards := []
     if section == "Saved":
         cards = shelf.library
@@ -802,7 +802,7 @@ func _gallery_page(wanted: int) -> void:
     if not cards:
         var empty := U.center(_popup.body)
         U.stretch(empty,true)
-        var note := U.col(empty,9)
+        var note := U.col(empty,U.SM)
         U.texture(note,app.ui.badge("patterns"),95)
         var hint := "No matches for this search."
         if not query:
@@ -811,9 +811,9 @@ func _gallery_page(wanted: int) -> void:
                 hint = "Import an image or take a photo on the island."
             elif section == "Recent":
                 hint = "Start drawing to keep your first draft here."
-        U.txt(note,hint,22,U.DARK,800)
+        U.txt(note,hint,U.LEAD,U.DARK)
         return
-    var matrix := U.grid(_popup.body,5,14)
+    var matrix := U.grid(_popup.body,5,U.MD)
     _popup.body.custom_minimum_size.y = 395. if cards.size() > 5 else 196.
     for card: Dictionary in cards.slice(page*10,(page+1)*10):
         _gallery_card(matrix,card,section)
@@ -821,34 +821,34 @@ func _gallery_page(wanted: int) -> void:
 
 func _gallery_card(parent: Control, card: Dictionary, section: String) -> void:
     var photos := section == "Photos"
-    var slot := U.col(parent,6)
+    var slot := U.col(parent,U.SNUG)
     var action := _crop_photo.bind(card.id) if photos else _replace.bind(card)
-    var button := U.button(slot,"",action,U.WHITE,U.INK,"",148,0,18)
-    button.custom_minimum_size.x = 175
+    var button := U.button(slot,"",action,U.WHITE,U.INK,"",U.TILE_LG,0,U.R_CARD)
+    U.min_width(button, U.WIDE)
     button.tooltip_text = card.name
     var image: Image = _load_photo(db.objects[card.id],true) if photos else Design.picture(card)
     if image:
         var tex := U.texture(button,ImageTexture.create_from_image(image),1.)
         if not photos:
             tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-        U.fill(tex,10.)
+        U.fill(tex,U.GAP)
     else:
         button.text = "No preview"
         button.disabled = true
     _popup.entries.append(button)
-    var row := U.row(slot,3)
-    U.trim(U.txt(row,card.name,17,U.DARK,846,HORIZONTAL_ALIGNMENT_CENTER))
+    var row := U.row(slot,U.XXS)
+    U.trim(U.txt(row,card.name,U.SMALL,U.DARK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
     if section == "Saved":
-        var remove := U.round_btn(row,"trash","Remove from the library",_ask_remove.bind(card),32,U.FOG,U.SOFT)
+        var remove := U.round_btn(row,"trash","Remove from the library",_ask_remove.bind(card),U.DENSE,U.FOG,U.SOFT)
         _popup.removes.append(remove)
 
 
 func _ask_remove(value: Dictionary) -> void:
     var body := _dialog("Remove this pattern?")
     U.texture(body,ImageTexture.create_from_image(Design.picture(value)),116).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    U.txt(body,value.name,20,U.INK,858,HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(body,"Placed items and exported PNGs will keep their copies.",17,U.SOFT,710)
-    var row := U.row(body,10)
+    U.txt(body,value.name,U.LEAD,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(body,"Placed items and exported PNGs will keep their copies.",U.SMALL,U.SOFT,U.REGULAR)
+    var row := U.row(body,U.GAP)
     U.stretch(U.button(row,"Keep",_library))
     _popup.accept = U.stretch(U.button(row,"Remove from library",_remove.bind(value),U.CORAL,U.WHITE,"trash"))
 
@@ -881,23 +881,23 @@ func _crop_photo(id: String) -> void:
         return
     _photo_title = Design.clean_title(db.title(id).get_basename())
     var body := _dialog("Frame your photo")
-    var row := U.row(body,19)
+    var row := U.row(body,U.XL)
     _popup.photo_mode = 0
-    var original := U.col(row,11)
-    var title := U.row(original,7)
-    U.trim(U.txt(title,_photo_title,19,U.INK,840))
+    var original := U.col(row)
+    var title := U.row(original,U.SNUG)
+    U.trim(U.txt(title,_photo_title))
     _crop = Crop.new()
-    _popup.out = U.col(row,11)
-    U.txt(_popup.out,"24 × 24 preview",19,U.INK,840)
+    _popup.out = U.col(row)
+    U.txt(_popup.out,"24 × 24 preview")
     _popup.preview = U.texture(_popup.out,null,317)
     _popup.preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    U.round_btn(title,"minus","Zoom out",_crop.magnify.bind(false),36)
-    U.round_btn(title,"plus","Zoom in",_crop.magnify.bind(true),36)
-    U.round_btn(title,"reload","Reset framing",_crop.reset,36)
+    U.round_btn(title,"minus","Zoom out",_crop.magnify.bind(false),U.COMPACT)
+    U.round_btn(title,"plus","Zoom in",_crop.magnify.bind(true),U.COMPACT)
+    U.round_btn(title,"reload","Reset framing",_crop.reset,U.COMPACT)
     _popup.out.get_child(0).custom_minimum_size.y = 36
     original.add_child(_crop)
     _crop.reframed.connect(_reframe)
-    var modes := U.row(body,10)
+    var modes := U.row(body,U.GAP)
     _popup.photo_modes = []
     for i in 3:
         var label: String = ["Natural","Vivid","This palette"][i]
@@ -910,9 +910,9 @@ func _crop_photo(id: String) -> void:
         ][i]
         _popup.photo_modes.append(pick)
     _crop.setup(image)
-    var bottom := U.row(body,12)
-    U.round_btn(bottom,"back","Choose another photo",_photos,44)
-    U.stretch(U.txt(bottom,"Drag to crop   ·   Scroll to zoom",17,U.SOFT,756))
+    var bottom := U.row(body)
+    U.round_btn(bottom,"back","Choose another photo",_photos,U.ACTION)
+    U.stretch(U.txt(bottom,"Drag to crop   ·   Scroll to zoom",U.SMALL,U.SOFT,U.REGULAR))
     _popup.accept = U.button(bottom,"Use photo",_accept_photo,U.PINE,U.WHITE,"check")
 
 

@@ -168,19 +168,20 @@ fullscreen_at_start = "auto"
 # Island frame-rate ceiling on battery, in frames per second from 30 to 120. Applies immediately.
 battery_frame_cap = 60
 
-# UI color variables and roles live in config.d/ui-*.toml. See config.d/ui-colors.toml
-# for common names such as primary, secondary, and dialog_surface.
+# Game and plugin design reference: docs/ui-guide.html in the project.
+# Edit named sizes in config.d/ui-metrics.toml and colors in config.d/ui-colors.toml.
+# Override individual keys locally in game.local.toml. Scales below apply once, after lookup.
 
 [ui.sizing]
 # Shared label, button and text field font multiplier (0.75–1.3). Updates open controls.
 font_scale = 1.0
 # Shared line glyph and button icon size multiplier (0.6–1.3). Updates open controls.
 icon_scale = 1.0
-# Shared button and text field minimum size multiplier (0.8–1.25). Updates open controls.
+# Control, row and tile size multiplier (0.8–1.25). Updates open bound controls.
 control_scale = 1.0
-# Shared row, grid and padding multiplier (0.6–1.35). Panel margins apply when recreated.
+# Gaps, gutters, padding and margins (0.6–1.35). Updates open bound controls.
 spacing_scale = 1.0
-# Shared panel and button corner radius multiplier (0–1.5). Applies to newly drawn or created surfaces.
+# Panel and button corner radius multiplier (0–1.5). Updates open bound surfaces and new drawings.
 corner_scale = 1.0
 
 [ui.motion]

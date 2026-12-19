@@ -65,52 +65,52 @@ func present(params:Dictionary):
         app.modules.app_library.refresh()
         filters=Index.WORK_FILTERS.filter(func(k):return not corner or k not in ["Tools","Island"])
     ui.dim(.38)
-    var shell:=U.sheet(ui.overlay,U.PAPER,34,24,21,13)
+    var shell:=U.sheet(ui.overlay,U.PAPER,U.R_FRAME,U.XXL,U.XL)
     U.anchor(shell,Control.PRESET_CENTER,Vector2(910 if app.feeds.nested else 850,765))
     shell.name="QuickFind"
-    var box:=U.col(shell,12)
-    var top:=U.row(box,10)
-    U.texture(top,ui.badge("find"),54)
-    U.txt(top,"Quick find",29,U.INK,960)
+    var box:=U.col(shell,U.MD)
+    var top:=U.row(box,U.GAP)
+    U.texture(top,ui.badge("find"),U.BADGE)
+    U.txt(top,"Quick find",U.TITLE,U.INK,U.HEAVY)
     U.key(top,"Ctrl  Alt  K",U.FOG,U.SOFT)
     U.gap(top)
     if corner:
-        U.trim(U.txt(top,db.projects[corner].name,17,U.PINE,850,HORIZONTAL_ALIGNMENT_RIGHT),94.)
-        U.button(top,"All corners",_everywhere,U.MINT,U.PINE,"close",40,12,14,16).name="EveryCorner"
+        U.trim(U.txt(top,db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
+        U.button(top,"All corners",_everywhere,U.MINT,U.PINE,"close",U.TOOL).name="EveryCorner"
     else:
-        U.trim(U.txt(top,"All corners" if app.feeds.nested else db.project().name,17,U.PINE,800,HORIZONTAL_ALIGNMENT_RIGHT),94.)
-    U.round_btn(top,"close","Go back    Esc",app.back,42,U.FOG)
-    query=U.input(box,"Search windows, apps, chats, corners and files" if app.feeds.nested else "Find a corner, tab, file, card, place or tool",params.get("query",""),55)
+        U.trim(U.txt(top,"All corners" if app.feeds.nested else db.project().name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
+    U.round_btn(top,"close","Go back    Esc",app.back,U.TOOL,U.FOG)
+    query=U.input(box,"Search windows, apps, chats, corners and files" if app.feeds.nested else "Find a corner, tab, file, card, place or tool",params.get("query",""),U.HERO)
     query.name="Query"
     query.max_length=200
-    query.add_theme_font_size_override("font_size",21)
-    var categories:=U.row(box,6)
+    U.type_size(query, U.LEAD)
+    var categories:=U.row(box,U.SNUG)
     chips={}
     for k in filters:
-        chips[k]=U.button(categories,k,choose.bind(k),U.FOG,U.PINE,"",37,11,14,16)
+        chips[k]=U.button(categories,k,choose.bind(k),U.FOG,U.PINE,"", U.COMPACT)
         chips[k].name="Filter"+k
     U.gap(categories)
-    count=U.txt(categories,"",16,U.SOFT,840)
-    var pad:=U.sheet(box,U.WHITE,19,8,8,0)
+    count=U.txt(categories,"",U.SMALL,U.SOFT)
+    var pad:=U.sheet(box,U.WHITE,U.R_CARD,U.SM,U.SM)
     U.stretch(pad,true)
     scroll=U.scroll(pad)
-    list=U.col(scroll,4)
+    list=U.col(scroll,U.XS)
     U.stretch(list)
-    var foot:=U.row(box,8)
+    var foot:=U.row(box,U.SM)
     U.key(foot,"↑ ↓",U.FOG,U.INK)
-    U.txt(foot,"Move",16,U.SOFT,760)
-    U.gap(foot,4)
+    U.txt(foot,"Move",U.SMALL,U.SOFT,U.REGULAR)
+    U.gap(foot,U.XS)
     U.key(foot,"Tab",U.FOG,U.INK)
-    U.txt(foot,"Filter",16,U.SOFT,760)
+    U.txt(foot,"Filter",U.SMALL,U.SOFT,U.REGULAR)
     U.gap(foot)
     if app.feeds.nested:
-        rename=U.button(foot,"Name",_name_result,U.FOG,U.PINE,"edit",48,13,15,17)
+        rename=U.button(foot,"Name",_name_result,U.FOG,U.PINE,"edit", U.ACTION)
         rename.name="NameWindow"
         rename.tooltip_text="Give this app a name you can find again"
-    visit=U.button(foot,"Visit",follow.bind(true),U.MINT,U.PINE,"location",48,16,16,17)
+    visit=U.button(foot,"Visit",follow.bind(true),U.MINT,U.PINE,"location", U.ACTION)
     visit.name="GoThere"
     visit.tooltip_text="Walk over to this object    Ctrl + Enter"
-    action=U.button(foot,"Open",follow.bind(false),U.PINE,U.WHITE,"right",48,18,16,17)
+    action=U.button(foot,"Open",follow.bind(false),U.PINE,U.WHITE,"right", U.ACTION)
     action.name="OpenResult"
     action.tooltip_text="Open the highlighted match    Enter"
     index.rebuild(app)
@@ -170,7 +170,7 @@ func choose(target:String):
     filter=target if target in filters else "All"
     for category in chips:
         var active: bool = category == filter
-        U.style_button(chips[category],U.PINE if active else U.FOG,U.WHITE if active else U.PINE,14,11)
+        U.style_button(chips[category],U.PINE if active else U.FOG,U.WHITE if active else U.PINE,U.R_SMALL,U.GAP)
         chips[category].tooltip_text="Search "+category.to_lower()
     _find(query.text)
     query.grab_focus()
@@ -194,11 +194,11 @@ func _find(value:String):
     if not results:
         var placeholder:=U.center(list)
         placeholder.custom_minimum_size.y=320.
-        var help:=U.col(placeholder,8,BoxContainer.ALIGNMENT_CENTER)
+        var help:=U.col(placeholder,U.SM,BoxContainer.ALIGNMENT_CENTER)
         U.texture(help,U.Art.icon("puffin"),95).size_flags_horizontal=U.MID
-        U.txt(help,"Nothing here yet",23,U.INK,920,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(help,"Try another corner or search all corners." if corner else "Try a shorter name or switch to All.",17,U.SOFT,710)
-        U.button(help,"Search all corners" if corner else "Clear search",_everywhere if corner else _clear,U.MINT,U.PINE,"find",41)
+        U.txt(help,"Nothing here yet",U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(help,"Try another corner or search all corners." if corner else "Try a shorter name or switch to All.",U.SMALL,U.SOFT,U.REGULAR)
+        U.button(help,"Search all corners" if corner else "Clear search",_everywhere if corner else _clear,U.MINT,U.PINE,"find",U.TOOL)
         visit.visible=false
         if app.feeds.nested:rename.visible=false
         action.disabled=true
@@ -225,36 +225,36 @@ func _append(more:Button=null):
     var until:=mini(results.size(),buttons.size()+CHUNK)
     for n in range(buttons.size(),until):
         var r:Dictionary=results[n]
-        var btn:=U.button(list,"",_open.bind(n),U.WHITE,U.INK,"",70,0,16)
+        var btn:=U.button(list,"",_open.bind(n),U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
         U.stretch(btn)
         btn.name="Hit"+str(n)
         btn.tooltip_text=r.title+"\n"+r.detail
-        var row:=U.row(btn,12)
-        U.fill(row,7.)
-        U.texture(row,_symbol(r),53)
-        var labels:=U.col(row,-1,BoxContainer.ALIGNMENT_CENTER)
+        var row:=U.row(btn)
+        U.fill(row,U.SNUG)
+        U.texture(row,_symbol(r),U.BADGE)
+        var labels:=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(labels)
-        U.trim(U.txt(labels,r.title,19,U.INK,910))
-        U.trim(U.txt(labels,r.detail,16,U.SOFT,715))
+        U.trim(U.txt(labels,r.title,U.BODY,U.INK,U.HEAVY))
+        U.trim(U.txt(labels,r.detail,U.SMALL,U.SOFT,U.REGULAR))
         var badge:Variant=U.SEA if r.type in ["tab","star"] else U.FOG
         if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
         if r.tag in ["Detached","Minimized","New reply","Needs input"]:badge=U.SUN
         if r.type=="chat" and r.tag=="Pip chat":badge=U.SEA
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
         if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
-        U.badge(row,r.tag.left(25),badge,U.INK,15)
+        U.badge(row,r.tag.left(25),badge,U.INK,U.CAPTION)
         if r.type=="window":
-            U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),40,U.FOG,U.PINE).name="NameHit"+str(n)
+            U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),U.TOOL,U.FOG,U.PINE).name="NameHit"+str(n)
         var travel_label:String=app.modules.travel.label(r.get("visit",""))
         if travel_label:
-            U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),40,U.MINT,U.PINE)
+            U.round_btn(row,"location",travel_label+" · "+r.title,_go.bind(n),U.TOOL,U.MINT,U.PINE)
         else:
-            var next:=U.glyph(row,"right",23,U.SOFT)
-            next.custom_minimum_size.x=40.
-        U.gap(row,3)
+            var next:=U.glyph(row,"right",U.ICON,U.SOFT)
+            U.min_width(next, U.TOOL)
+        U.gap(row,U.XXS)
         buttons.append(btn)
     if until<results.size():
-        var next:=U.button(list,"More results",Callable(),U.FOG,U.INK,"down",44,12,15,17)
+        var next:=U.button(list,"More results",Callable(),U.FOG,U.INK,"down", U.TOOL)
         next.name="More"
         next.pressed.connect(_append.bind(next))
 
@@ -262,9 +262,9 @@ func _select(n:int,reveal:=true):
     if not results:return
     n=clampi(n,0,results.size()-1)
     while n>=buttons.size():_append(list.get_node_or_null("More"))
-    if selected>=0 and selected<buttons.size():buttons[selected].add_theme_stylebox_override("normal",U.plate(U.WHITE,16))
+    if selected>=0 and selected<buttons.size():buttons[selected].add_theme_stylebox_override("normal",U.plate(U.WHITE,U.R_CONTROL))
     selected=n
-    buttons[n].add_theme_stylebox_override("normal",U.plate(U.MINT,16,0,0,0,U.TEAL,2))
+    buttons[n].add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS))
     action.text=results[n].action+"    ↵"
     action.disabled=false
     if app.feeds.nested:rename.visible=results[n].type=="window"
@@ -314,15 +314,15 @@ func window_name(params:Dictionary):
     var space=app.monitors.workspace
     var name_text:=Index.Apps.name_of(params)
     var root=ui.window("Name this window",626,350,name_text+"   ·   "+space.title(params.owner))
-    alias_box=U.input(root,"e.g. Release checks",space.sessions.nickname(params),54)
+    alias_box=U.input(root,"e.g. Release checks",space.sessions.nickname(params),U.HERO)
     alias_box.name="WindowLabel"
     alias_box.max_length=36
     alias_box.text_submitted.connect(func(_text):_save_name())
-    U.wrap(U.txt(root,"Use this name in the dock and Quick find. It stays with "+name_text+" on this computer when you reopen it. Clear the name to use the app title again.",17,U.SOFT,740))
+    U.wrap(U.txt(root,"Use this name in the dock and Quick find. It stays with "+name_text+" on this computer when you reopen it. Clear the name to use the app title again.",U.SMALL,U.SOFT,U.REGULAR))
     U.gap(root)
-    var row=U.row(root,10,BoxContainer.ALIGNMENT_END)
-    U.button(row,"Cancel",app.back,U.FOG,U.INK,"",48)
-    U.button(row,"Save name",_save_name,U.PINE,U.WHITE,"check",48).name="SaveWindowName"
+    var row=U.row(root,U.GAP,BoxContainer.ALIGNMENT_END)
+    U.button(row,"Cancel",app.back,U.FOG,U.INK,"",U.LARGE)
+    U.button(row,"Save name",_save_name,U.PINE,U.WHITE,"check",U.LARGE).name="SaveWindowName"
     alias_box.grab_focus()
     alias_box.select_all()
 

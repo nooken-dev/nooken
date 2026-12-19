@@ -54,8 +54,8 @@ func request(job: String, args: Dictionary, callback: Callable) -> void:
 
 func draw(args: Dictionary) -> void:
     var box: VBoxContainer = app.modules.options._page("System", "Controls for this computer", "settings", 910, 662)
-    _tabs = U.row(box, 8)
-    _body = U.col(box, 12)
+    _tabs = U.row(box, U.SM)
+    _body = U.col(box, U.MD)
     U.stretch(_body, true)
     _select(args.get("tab","tray"))
 
@@ -69,7 +69,7 @@ func _select(key: String) -> void:
     for kind: String in TABS:
         var selected := kind == key
         var b := U.button(_tabs, TABS[kind][0], _select.bind(kind), U.PINE if selected else U.WHITE,
-            U.WHITE if selected else U.PINE, TABS[kind][1], 46, 12, 16, 17)
+            U.WHITE if selected else U.PINE, TABS[kind][1], U.TOOL)
         U.stretch(b)
         b.name = "SystemTab" + kind.capitalize()
         b.disabled = _sending
@@ -84,11 +84,11 @@ func _select(key: String) -> void:
 
 
 func _host_page() -> void:
-    var box := U.col(U.sheet(_body, U.WHITE, 24, 24, 24, 0), 16, BoxContainer.ALIGNMENT_CENTER)
+    var box := U.col(U.sheet(_body, U.WHITE, U.R_GROUP, U.XXL, U.XXL), U.LG, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(box.get_parent(), true)
-    U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), TABS[_tab][1], 50, U.PINE)
-    U.txt(box, "Managed by Windows", 24, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(box, "These controls are available in Windows Settings.", 17, U.SOFT, 710, HORIZONTAL_ALIGNMENT_CENTER)
+    U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), TABS[_tab][1], U.ICON_HERO, U.PINE)
+    U.txt(box, "Managed by Windows", U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box, "These controls are available in Windows Settings.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     var name: String = "Taskbar" if _tab == "tray" else TABS[_tab][0]
     U.button(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), "Open " + name, _open_windows, U.MINT, U.PINE, "launch")
 
@@ -151,16 +151,16 @@ func session(action: String) -> void:
     _clear()
     _prompt = action
     var detail: Array = ACTIONS[action]
-    var box := U.col(U.sheet(_body, U.WHITE, 24, 30, 24, 0), 16, BoxContainer.ALIGNMENT_CENTER)
+    var box := U.col(U.sheet(_body, U.WHITE, U.R_GROUP, U.SECTION, U.XXL), U.LG, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(box.get_parent(), true)
-    U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), detail[1], 48, U.PINE)
-    U.wrap(U.txt(box, detail[2], 24, U.DARK, 940, HORIZONTAL_ALIGNMENT_CENTER))
+    U.glyph(U.row(box, 0, BoxContainer.ALIGNMENT_CENTER), detail[1], U.ICON_HERO, U.PINE)
+    U.wrap(U.txt(box, detail[2], U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     if action != "suspend":
         var text := "Save your work first. Unsaved changes in other apps may be lost."
         if app.modules.options.has_pending_work():
             text = "There’s unfinished work. Save it before continuing or you may lose changes."
-        U.wrap(U.txt(box, text, 18, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER))
-    var buttons := U.row(box, 12, BoxContainer.ALIGNMENT_CENTER)
+        U.wrap(U.txt(box, text, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+    var buttons := U.row(box, U.MD, BoxContainer.ALIGNMENT_CENTER)
     U.button(buttons, "Cancel", cancel_prompt).name = "CancelSession"
     U.button(buttons, detail[0], _submit.bind(action), U.PINE if action == "suspend" else &"settings.destructive_fill",
         U.WHITE, detail[1]).name = "ConfirmSession"

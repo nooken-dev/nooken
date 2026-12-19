@@ -83,7 +83,7 @@ func open(page := "launcher") -> void:
     var center := U.center(_root)
     center.mouse_filter = Control.MOUSE_FILTER_IGNORE
     U.fill(center)
-    _panel = U.sheet(center,U.PAPER,28,22,19,15)
+    _panel = U.sheet(center,U.PAPER,U.R_DIALOG,U.XL,U.XL)
     _panel.name = "Launcher" if kind=="launcher" else "KeyboardShortcuts"
     if opening or changed:
         _entry = game.ui.open_popup(_root if opening else center,center)
@@ -92,30 +92,30 @@ func open(page := "launcher") -> void:
         editor.draw(self,_panel)
         return
     _panel.custom_minimum_size.x = 704.
-    var body := U.col(_panel,12)
-    var header := U.row(body,10)
+    var body := U.col(_panel,U.MD)
+    var header := U.row(body,U.GAP)
     if kind == "launcher":
-        U.texture(header,game.ui.badge("launcher"),38.)
+        U.texture(header,game.ui.badge("launcher"),U.ICON_FEATURE)
     else:
-        U.glyph(header,"keyboard",25.,U.PINE)
-    U.txt(header,"Launcher" if kind=="launcher" else "Keyboard shortcuts",24,U.INK,920)
+        U.glyph(header,"keyboard",U.ICON,U.PINE)
+    U.txt(header,"Launcher" if kind=="launcher" else "Keyboard shortcuts",U.HEADING,U.INK,U.HEAVY)
     U.gap(header)
     if kind=="launcher":
-        U.badge(header,"Workspace "+str(space.pages.current()),U.MINT,U.PINE,15)
-        U.badge_button(header,"all_apps","All apps    "+space.keys.hint("app_library","Super + Alt + Space"),_grid,37).name = "LaunchGrid"
-        U.round_btn(header,"keyboard" if space.keys.bindings else "help","Keyboard shortcuts    "+space.keys.hint("keys","Super + K"),open.bind("keys"),37,U.FOG,U.PINE)
+        U.badge(header,"Workspace "+str(space.pages.current()),U.MINT,U.PINE,U.CAPTION)
+        U.badge_button(header,"all_apps","All apps    "+space.keys.hint("app_library","Super + Alt + Space"),_grid,U.COMPACT).name = "LaunchGrid"
+        U.round_btn(header,"keyboard" if space.keys.bindings else "help","Keyboard shortcuts    "+space.keys.hint("keys","Super + K"),open.bind("keys"),U.COMPACT,U.FOG,U.PINE)
     else:
         var on: bool = space.keys.alternate()
-        var switcher := U.button(header,"Use Ctrl + Alt    "+("On" if on else "Off"),_alias,U.MINT if on else U.FOG,U.PINE,"",37,11,14,15)
+        var switcher := U.button(header,"Use Ctrl + Alt    "+("On" if on else "Off"),_alias,U.MINT if on else U.FOG,U.PINE,"",U.COMPACT)
         switcher.name = "AlternatePrefix"
         switcher.tooltip_text = "Use Ctrl + left Alt in place of Super when the host intercepts shortcuts."
-    U.badge_button(header,"close","Dismiss    Esc",dismiss,37).name = "DismissPalette"
-    _field = U.input(body,"Search installed apps and open windows" if kind=="launcher" else "Filter by shortcut or action","",51)
+    U.badge_button(header,"close","Dismiss    Esc",dismiss,U.COMPACT).name = "DismissPalette"
+    _field = U.input(body,"Search installed apps and open windows" if kind=="launcher" else "Filter by shortcut or action","",U.LARGE)
     _field.name = "LauncherQuery"
     _field.text_changed.connect(_search)
-    _list = U.col(body,4)
+    _list = U.col(body,U.XS)
     _list.custom_minimum_size.y = ROWS*53.-4.
-    _hint = U.trim(U.txt(body,"",15,U.SOFT,760))
+    _hint = U.trim(U.txt(body,"",U.CAPTION,U.SOFT,U.REGULAR))
     _field.grab_focus()
     if kind == "launcher":
         _index()
@@ -237,22 +237,22 @@ func _render() -> void:
     _suggestions.clear()
     for i in range(_offset,mini(_entries.size(),_offset+ROWS)):
         var item := _entries[i]
-        var button := U.button(_list,"",_choose.bind(i,false),U.CLEAR,U.INK,"",49,0,14,16)
+        var button := U.button(_list,"",_choose.bind(i,false),U.CLEAR,U.INK,"",U.LARGE,0,U.R_CONTROL,U.SMALL)
         button.name = "Result"+str(i)
         button.focus_mode = Control.FOCUS_NONE
         button.accessibility_name = item.name+"   ·   "+item.tag
         button.tooltip_text = item.name
         _suggestions.append(button)
-        var row := U.row(button,12)
-        U.fill(row,10)
+        var row := U.row(button)
+        U.fill(row,U.GAP)
         if item.has("app"):
-            U.texture(row,desk.controls._icon(item.icon),29.).size_flags_vertical = U.MID
+            U.texture(row,desk.controls._icon(item.icon),U.ICON_LG).size_flags_vertical = U.MID
         elif item.has("icon"):
-            U.glyph(row,item.icon,24.,U.PINE)
-        U.stretch(U.trim(U.txt(row,item.name,17,U.INK,830)))
-        U.badge(row,item.tag,&"desktop.launcher_tag",U.PINE,15)
+            U.glyph(row,item.icon,U.ICON,U.PINE)
+        U.stretch(U.trim(U.txt(row,item.name,U.SMALL)))
+        U.badge(row,item.tag,&"desktop.launcher_tag",U.PINE,U.CAPTION)
     if not _entries:
-        U.txt(_list,"No matches. Try a shorter name.",19,U.SOFT,800,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(_list,"No matches. Try a shorter name.",U.BODY,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
     _mark()
 
 
@@ -260,8 +260,8 @@ func _mark() -> void:
     for i in _suggestions.size():
         var chosen := _selected == _offset+i
         var button := _suggestions[i]
-        button.add_theme_stylebox_override("normal",U.plate(U.MINT if chosen else U.CLEAR,14,0,0,0,U.TEAL,2 if chosen else 0))
-        button.add_theme_stylebox_override("hover",U.plate(U.SEA,14,0,0))
+        button.add_theme_stylebox_override("normal",U.plate(U.MINT if chosen else U.CLEAR,U.R_SMALL,0,0,0,U.TEAL,U.FOCUS if chosen else 0))
+        button.add_theme_stylebox_override("hover",U.plate(U.SEA,U.R_SMALL,0,0))
     var count := "%d / %d" % [(_selected+1 if _entries else 0),_entries.size()]
     if kind=="keys":
         var alt := "Ctrl + Alt can replace Super. Ctrl + Alt + / opens this list." if space.keys.alternate() else "Super is the Windows or Command key."

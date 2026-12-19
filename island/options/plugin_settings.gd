@@ -24,15 +24,15 @@ func draw(_args: Dictionary) -> void:
     var box: VBoxContainer = _options._page("Plugins", "Enable or disable plugins while you play.", "settings", 800, 528)
     _scroll = U.scroll(box, 332)
     _scroll.name = "InstalledPlugins"
-    _list = U.stretch(U.col(_scroll, 8)) as VBoxContainer
-    _feedback = U.wrap(U.txt(box, "", 15, U.SOFT, 790))
+    _list = U.stretch(U.col(_scroll, U.SM)) as VBoxContainer
+    _feedback = U.wrap(U.txt(box, "", U.CAPTION, U.SOFT))
     _feedback.name = "PluginFeedback"
     _feedback.hide()
-    var actions := U.row(box, 10)
-    _install_button = U.button(actions, "Install from ZIP…", _pick_package, U.MINT, U.PINE, "download", 44, 13, 16, 16)
+    var actions := U.row(box, U.GAP)
+    _install_button = U.button(actions, "Install from ZIP…", _pick_package, U.MINT, U.PINE, "download", U.TOOL)
     _install_button.name = "InstallPlugin"
     U.gap(actions)
-    U.button(actions, "Done", _options.app.back, U.PINE, U.WHITE, "check", 44, 18, 16, 16).name = "DonePlugins"
+    U.button(actions, "Done", _options.app.back, U.PINE, U.WHITE, "check", U.TOOL).name = "DonePlugins"
     _refresh()
 
 
@@ -65,7 +65,7 @@ func _refresh(focus_id := "", focus_action := &"") -> void:
     U.clear(_list)
     var entries: Array[Dictionary] = _manager.list_plugins()
     if entries.is_empty():
-        U.txt(U.sheet(_list, U.WHITE, 17, 16, 12), "No plugins installed.", 17, U.SOFT, 780)
+        U.txt(U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD), "No plugins installed.", U.SMALL, U.SOFT)
     var selected: Control
     for entry in entries:
         var row := _entry(entry)
@@ -80,37 +80,37 @@ func _refresh(focus_id := "", focus_action := &"") -> void:
 func _entry(entry: Dictionary) -> Control:
     var id: String = entry.id
     var title: String = entry.name
-    var panel := U.sheet(_list, U.WHITE, 18, 15, 12)
+    var panel := U.sheet(_list, U.WHITE, U.R_CONTROL, U.LG, U.MD)
     panel.name = "Plugin_" + id.validate_node_name()
-    var content := U.col(panel, 5)
-    var header := U.row(content, 12)
-    var names := U.stretch(U.col(header, 1))
-    U.trim(U.txt(names, title, 20, U.INK, 900))
+    var content := U.col(panel, U.XS)
+    var header := U.row(content)
+    var names := U.stretch(U.col(header, U.HAIR))
+    U.trim(U.txt(names, title, U.LEAD, U.INK, U.HEAVY))
     var origin := "Built in" if entry.bundled else "Installed"
-    U.trim(U.txt(names, "%s · %s" % [origin, entry.version], 14, U.SOFT, 760))
+    U.trim(U.txt(names, "%s · %s" % [origin, entry.version], U.CAPTION, U.SOFT, U.REGULAR))
     var status := "Enabled" if entry.active else ("Inactive" if entry.enabled else "Disabled")
-    U.badge(header, status, U.MINT if entry.active else U.FOG, U.PINE if entry.active else U.INK, 14)
+    U.badge(header, status, U.MINT if entry.active else U.FOG, U.PINE if entry.active else U.INK, U.CAPTION)
     if id == _removing:
         _remove_prompt(content, id, title)
         return panel
     var change := "Disable" if entry.enabled else "Enable"
     var toggle := U.button(header, change, _toggle.bind(id, not entry.enabled),
-        U.FOG if entry.enabled else U.PINE, U.INK if entry.enabled else U.WHITE, "", 39, 14, 14, 15)
+        U.FOG if entry.enabled else U.PINE, U.INK if entry.enabled else U.WHITE, "", U.COMPACT)
     toggle.name = "TogglePlugin"
     toggle.accessibility_name = "%s %s" % [change, title]
     toggle.set_meta(&"plugin_id", id)
     if not entry.bundled:
-        var remove := U.round_btn(header, "trash", "Remove " + title, _ask_remove.bind(id), 39, U.FOG, WARNING)
+        var remove := U.round_btn(header, "trash", "Remove " + title, _ask_remove.bind(id), U.TOOL, U.FOG, WARNING)
         remove.name = "RemovePlugin"
         remove.accessibility_name = "Remove " + title
         remove.set_meta(&"plugin_id", id)
     var description: String = entry.description
-    if not description.is_empty(): U.wrap(U.txt(content, description, 15, U.INK, 730))
+    if not description.is_empty(): U.wrap(U.txt(content, description, U.CAPTION, U.INK, U.REGULAR))
     var permissions := PackedStringArray(entry.permissions)
     if not permissions.is_empty():
-        U.wrap(U.txt(content, "Access · " + ", ".join(permissions), 14, U.SOFT, 750))
+        U.wrap(U.txt(content, "Access · " + ", ".join(permissions), U.CAPTION, U.SOFT, U.REGULAR))
     var error: String = entry.error
-    if not error.is_empty(): U.wrap(U.txt(content, error, 15, WARNING, 810))
+    if not error.is_empty(): U.wrap(U.txt(content, error, U.CAPTION, WARNING))
     return panel
 
 
@@ -134,12 +134,12 @@ func _ask_remove(id: String) -> void:
 
 
 func _remove_prompt(content: VBoxContainer, id: String, title: String) -> void:
-    var row := U.row(content, 9)
-    U.wrap(U.txt(row, "Remove %s?" % title, 17, U.INK, 850))
-    var cancel := U.button(row, "Cancel", cancel_prompt, U.FOG, U.INK, "", 39, 13, 14, 15)
+    var row := U.row(content, U.SM)
+    U.wrap(U.txt(row, "Remove %s?" % title, U.SMALL))
+    var cancel := U.button(row, "Cancel", cancel_prompt, U.FOG, U.INK, "", U.COMPACT)
     cancel.name = "CancelPluginRemoval"
     cancel.set_meta(&"plugin_id", id)
-    var remove := U.button(row, "Remove plugin", _remove.bind(id), REMOVE_FILL, U.WHITE, "trash", 39, 13, 14, 15)
+    var remove := U.button(row, "Remove plugin", _remove.bind(id), REMOVE_FILL, U.WHITE, "trash", U.COMPACT)
     remove.name = "ConfirmPluginRemoval"
     remove.set_meta(&"plugin_id", id)
 

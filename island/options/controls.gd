@@ -47,7 +47,7 @@ func setup(_controller, host) -> void:
 
 
 func draw(parent: VBoxContainer, tab: String) -> void:
-    _body = U.col(parent, 12)
+    _body = U.col(parent, U.MD)
     U.stretch(_body, true)
     _tab = tab
     _render()
@@ -148,14 +148,14 @@ func _render() -> void:
         _quick_sound()
         return
     if not _state.get("available", false):
-        var panel := U.sheet(_body, U.WHITE, 26, 20, 18, 0)
+        var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
         U.stretch(panel, true)
-        var empty := U.col(panel, 12, BoxContainer.ALIGNMENT_CENTER)
-        U.glyph(U.row(empty, 0, BoxContainer.ALIGNMENT_CENTER), "volume" if _tab == "sound" else "power", 40, U.PINE)
+        var empty := U.col(panel, U.MD, BoxContainer.ALIGNMENT_CENTER)
+        U.glyph(U.row(empty, 0, BoxContainer.ALIGNMENT_CENTER), "volume" if _tab == "sound" else "power", U.ICON_FEATURE, U.PINE)
         var hint := "Checking this computer…" if _state.is_empty() and not _problem else "System controls unavailable"
-        U.txt(empty, hint, 23, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(empty, hint, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         if _state.get("message", ""):
-            U.wrap(U.txt(empty, _state.message, 17, U.SOFT, 720, HORIZONTAL_ALIGNMENT_CENTER))
+            U.wrap(U.txt(empty, _state.message, U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     elif _picker:
         _devices()
     elif _tab == "sound":
@@ -163,10 +163,10 @@ func _render() -> void:
         _sound_card("input", "Microphone", "mic", "mic_volume", "mic_mute")
     else:
         _power()
-    var footer := U.row(_body, 10)
-    _status = U.trim(U.txt(footer, "", 16, U.SOFT, 770))
+    var footer := U.row(_body, U.GAP)
+    _status = U.trim(U.txt(footer, "", U.SMALL, U.SOFT))
     _status.mouse_filter = Control.MOUSE_FILTER_PASS
-    _refresh = U.button(footer, "Refresh", _read, U.MINT, U.PINE, "reload", 39, 13, 14, 16)
+    _refresh = U.button(footer, "Refresh", _read, U.MINT, U.PINE, "reload", U.TOOL)
     _refresh.name = "RefreshControls"
     _sync()
 
@@ -225,13 +225,13 @@ func _level(row: HBoxContainer, key: String, id: String, title: String, hint: St
     bar.min_value = 1. if key == "brightness" else 0.
     bar.max_value = 100.
     bar.step = 1.
-    bar.custom_minimum_size.y = 42
+    U.min_height(bar, U.TOOL)
     bar.focus_mode = Control.FOCUS_CLICK
     U.stretch(bar)
-    var label := U.txt(row, "", 21, U.PINE, 930, HORIZONTAL_ALIGNMENT_RIGHT)
+    var label := U.txt(row, "", U.LEAD, U.PINE, U.HEAVY, HORIZONTAL_ALIGNMENT_RIGHT)
     label.name = id + "Value"
-    label.custom_minimum_size.x = 62
-    _levels[key] = {"bar":bar, "label":label, "hint":U.wrap(U.txt(row, hint, 16, U.SOFT, 730))}
+    U.min_width(label, U.ROW_SM)
+    _levels[key] = {"bar":bar, "label":label, "hint":U.wrap(U.txt(row, hint, U.SMALL, U.SOFT, U.REGULAR))}
     bar.drag_started.connect(func(): _drag = key)
     bar.value_changed.connect(_sample.bind(key))
     bar.drag_ended.connect(_released)
@@ -251,41 +251,41 @@ func _released(_changed: bool) -> void:
 
 
 func _quick_sound() -> void:
-    U.txt(_body, "Device volume", 17, U.DARK, 920)
-    var row := U.row(_body, 6)
+    U.txt(_body, "Device volume", U.SMALL, U.DARK, U.HEAVY)
+    var row := U.row(_body, U.SNUG)
     _audio.quick_mute = U.round_btn(row, "volume", "Mute this computer",
-        func(): _change("mute", not _state.get("muted", false)), 34, U.FOG, U.PINE)
+        func(): _change("mute", not _state.get("muted", false)), U.DENSE, U.FOG, U.PINE)
     _audio.quick_mute.name = "PhoneMute"
     _level(row, "volume", "PhoneVolume", "Device volume", "")
-    _levels.volume.bar.custom_minimum_size.y = 34
-    _levels.volume.label.custom_minimum_size.x = 54
-    _status = U.trim(U.txt(_body, "", 14, BRICK, 780))
+    U.min_height(_levels.volume.bar, U.DENSE)
+    U.min_width(_levels.volume.label, U.HERO)
+    _status = U.trim(U.txt(_body, "", U.CAPTION, BRICK))
     _sync()
 
 
 func _sound_card(key: String, title: String, icon: String, level: String, mute: String) -> void:
-    var panel := U.sheet(_body, U.WHITE, 26, 22, 16, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
-    var card := U.col(panel, 19, BoxContainer.ALIGNMENT_CENTER)
-    var header := U.row(card, 14)
-    U.glyph(U.sheet(header, U.MINT if key == "output" else U.SEA, 20, 14, 12, 0), icon, 30, U.PINE)
-    var text := U.col(header, -2)
+    var card := U.col(panel, U.XL, BoxContainer.ALIGNMENT_CENTER)
+    var header := U.row(card)
+    U.glyph(U.sheet(header, U.MINT if key == "output" else U.SEA, U.R_CARD, U.MD, U.MD), icon, U.ICON_LG, U.PINE)
+    var text := U.col(header, U.TIGHT)
     U.stretch(text)
-    var heading := U.row(text, 10)
-    U.txt(heading, title, 23, U.DARK, 930)
-    var muted := U.badge(heading, "Muted", &"settings.warning_background", BRICK, 15)
-    var device := U.trim(U.txt(text, "", 17, U.SOFT, 740))
+    var heading := U.row(text, U.GAP)
+    U.txt(heading, title, U.HEADING, U.DARK, U.HEAVY)
+    var muted := U.badge(heading, "Muted", &"settings.warning_background", BRICK, U.CAPTION)
+    var device := U.trim(U.txt(text, "", U.SMALL, U.SOFT, U.REGULAR))
     device.name = "System" + key.capitalize() + "Name"
     device.mouse_filter = Control.MOUSE_FILTER_PASS
-    var choose := U.button(header, "Choose " + key, _pick.bind(key), U.MINT, U.PINE, "down", 43, 15, 16, 17)
+    var choose := U.button(header, "Choose " + key, _pick.bind(key), U.MINT, U.PINE, "down", U.TOOL)
     choose.name = "System" + key.capitalize()
     choose.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    var row := U.row(card, 15)
+    var row := U.row(card, U.LG)
     var id := "System" if key == "output" else "SystemMic"
     _level(row, level, id + "Volume", title + " level", "")
-    var toggle := U.button(row, "", Callable(), U.FOG, U.DARK, "", 43, 14, 16, 17)
+    var toggle := U.button(row, "", Callable(), U.FOG, U.DARK, "", U.TOOL)
     toggle.name = id + "Mute"
-    toggle.custom_minimum_size.x = 116
+    U.min_width(toggle, U.NORMAL)
     toggle.pressed.connect(func(): _change(mute, not _state.get(mute + "d", false)))
     _audio[key] = {"level":level, "mute":mute, "device":device, "choose":choose, "toggle":toggle, "muted":muted}
 
@@ -328,13 +328,13 @@ func _pick(key: String) -> void:
 
 
 func _devices() -> void:
-    var panel := U.sheet(_body, U.WHITE, 26, 20, 16, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
-    var card := U.col(panel, 14)
-    var header := U.row(card, 12)
-    U.round_btn(header, "back", "Back to sound", cancel_prompt, 40).name = "CancelDevice"
-    U.txt(header, "Choose " + _picker, 23, U.DARK, 930)
-    var list := U.col(U.scroll(card), 8)
+    var card := U.col(panel, U.MD)
+    var header := U.row(card)
+    U.round_btn(header, "back", "Back to sound", cancel_prompt, U.TOOL).name = "CancelDevice"
+    U.txt(header, "Choose " + _picker, U.HEADING, U.DARK, U.HEAVY)
+    var list := U.col(U.scroll(card), U.SM)
     U.stretch(list)
     var devices: Array = _state[_picker + "s"]
     for i in devices.size():
@@ -342,7 +342,7 @@ func _devices() -> void:
         var current: bool = entry.id == _state.get(_picker)
         var icon := "volume" if _picker == "output" else "mic"
         var button := U.button(list, _name(entry), _choose.bind(entry.id), U.MINT if current else U.FOG,
-            U.PINE if current else U.DARK, "check" if current else icon, 52, 15, 16, 17)
+            U.PINE if current else U.DARK, "check" if current else icon, U.ACTION)
         button.name = "System" + _picker.capitalize() + str(i)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.clip_text = true
@@ -357,48 +357,48 @@ func _choose(id: String) -> void:
 
 
 func _power() -> void:
-    var row := U.row(_body, 12)
+    var row := U.row(_body)
     U.stretch(row, true)
-    var battery := U.sheet(row, U.WHITE, 26, 21, 16, 0)
+    var battery := U.sheet(row, U.WHITE, U.R_GROUP, U.XL, U.LG)
     battery.custom_minimum_size.x = 262
-    var left := U.col(battery, 9, BoxContainer.ALIGNMENT_CENTER)
-    var heading := U.row(left, 9)
-    _battery_icon = U.glyph(heading, "battery", 27, U.PINE)
-    _line_icon = U.glyph(heading, "power", 27, U.PINE)
-    _source_title = U.txt(heading, "", 21, U.DARK, 930)
-    _battery = U.txt(heading, "", 23, U.PINE, 950, HORIZONTAL_ALIGNMENT_RIGHT)
+    var left := U.col(battery, U.SM, BoxContainer.ALIGNMENT_CENTER)
+    var heading := U.row(left, U.SM)
+    _battery_icon = U.glyph(heading, "battery", U.ICON_LG, U.PINE)
+    _line_icon = U.glyph(heading, "power", U.ICON_LG, U.PINE)
+    _source_title = U.txt(heading, "", U.LEAD, U.DARK, U.HEAVY)
+    _battery = U.txt(heading, "", U.HEADING, U.PINE, U.HEAVY, HORIZONTAL_ALIGNMENT_RIGHT)
     U.stretch(_battery)
     _battery.name = "SystemBattery"
     _charge = ProgressBar.new()
     _charge.show_percentage = false
-    _charge.custom_minimum_size.y = 11
-    _charge.add_theme_stylebox_override("background", U.plate(U.FOG, 6))
+    U.min_height(_charge, U.GAP)
+    _charge.add_theme_stylebox_override("background", U.plate(U.FOG, U.R_TRACK))
     left.add_child(_charge)
-    _supply = U.trim(U.txt(left, "", 16, U.SOFT, 770))
+    _supply = U.trim(U.txt(left, "", U.SMALL, U.SOFT))
     _supply.name = "SystemPowerSource"
-    var screen := U.sheet(row, U.WHITE, 26, 21, 16, 0)
+    var screen := U.sheet(row, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(screen)
-    var right := U.col(screen, 12, BoxContainer.ALIGNMENT_CENTER)
-    var title := U.row(right, 10)
-    U.glyph(title, "sun", 27, U.PINE)
-    U.txt(title, "Screen brightness", 21, U.DARK, 930)
-    _level(U.row(right, 12), "brightness", "SystemBrightness", "Screen brightness",
+    var right := U.col(screen, U.MD, BoxContainer.ALIGNMENT_CENTER)
+    var title := U.row(right, U.GAP)
+    U.glyph(title, "sun", U.ICON_LG, U.PINE)
+    U.txt(title, "Screen brightness", U.LEAD, U.DARK, U.HEAVY)
+    _level(U.row(right), "brightness", "SystemBrightness", "Screen brightness",
         "Use the brightness controls on your display.")
-    var panel := U.sheet(_body, U.WHITE, 26, 21, 16, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
-    var profiles := U.col(panel, 15, BoxContainer.ALIGNMENT_CENTER)
-    var line := U.row(profiles, 10)
-    U.glyph(line, "settings", 27, U.PINE)
-    U.txt(line, "Power profile", 21, U.DARK, 930)
-    _profile = U.trim(U.txt(line, "", 16, U.SOFT, 740, HORIZONTAL_ALIGNMENT_RIGHT))
+    var profiles := U.col(panel, U.LG, BoxContainer.ALIGNMENT_CENTER)
+    var line := U.row(profiles, U.GAP)
+    U.glyph(line, "settings", U.ICON_LG, U.PINE)
+    U.txt(line, "Power profile", U.LEAD, U.DARK, U.HEAVY)
+    _profile = U.trim(U.txt(line, "", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_RIGHT))
     _profile.name = "SystemPowerProfile"
-    _choices = U.row(profiles, 8)
-    var buttons := U.row(_body, 10)
+    _choices = U.row(profiles, U.SM)
+    var buttons := U.row(_body, U.GAP)
     for action: String in SESSION:
         var info: Array = SESSION[action]
         var danger := action == "shutdown"
         var button := U.button(buttons, info[0], _session.bind(action), &"settings.warning_background" if danger else U.FOG,
-            BRICK if danger else U.DARK, info[1], 48, 12, 17, 17)
+            BRICK if danger else U.DARK, info[1], U.ACTION)
         U.stretch(button)
         button.name = "Session" + action.capitalize()
         _actions[action] = button
@@ -420,7 +420,7 @@ func _sync_power() -> void:
     elif status == "Discharging": status = "On battery"
     _supply.text = status
     _supply.tooltip_text = status
-    _charge.add_theme_stylebox_override("fill", U.plate(U.CORAL if level <= 15 else U.TEAL, 6))
+    _charge.add_theme_stylebox_override("fill", U.plate(U.CORAL if level <= 15 else U.TEAL, U.R_TRACK))
     for action: String in _actions:
         var button: Button = _actions[action]
         button.disabled = not _state.get(SESSION[action][2], false)
@@ -438,7 +438,7 @@ func _sync_power() -> void:
         var info: Array = PROFILES[key]
         var selected := current == key
         var button := U.button(_choices, info[0], _change.bind("profile", key), U.PINE if selected else U.FOG,
-            U.WHITE if selected else U.DARK, "check" if selected else "", 46, 12, 16, 17)
+            U.WHITE if selected else U.DARK, "check" if selected else "", U.TOOL)
         U.stretch(button)
         button.name = info[1]
         button.tooltip_text = info[2]

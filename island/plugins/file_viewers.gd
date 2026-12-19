@@ -76,12 +76,12 @@ func _draw(args: Dictionary) -> void:
         return
     var group: String = "plugins." + viewer.plugin + "."
     var frame: VBoxContainer = _app.ui.window(viewer.label, 730, 575, item.filename, false, group)
-    var status := U.wrap(U.txt(frame, "Preparing preview…", 17, group + "soft"))
+    var status := U.wrap(U.txt(frame, "Preparing preview…", U.SMALL, group + "soft"))
     var scroll := U.scroll(frame, 160)
     U.stretch(scroll, true)
-    var content := U.sheet(scroll, group + "white", 18, 18, 14)
+    var content := U.sheet(scroll, group + "white", U.R_CONTROL, U.LG, U.MD)
     U.stretch(content)
-    var result := U.wrap(U.txt(content, "", 18, group + "ink", 740))
+    var result := U.wrap(U.txt(content, "", U.BODY, group + "ink", U.REGULAR))
     var receive := func(response: Dictionary):
         if not is_instance_valid(status): return
         if response.has("error"):

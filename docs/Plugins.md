@@ -78,6 +78,12 @@ The game prefers a bundled viewer when it recognizes the extension. Other viewer
 printnote = "example.print-notes:notes"
 ```
 
+### Shared UI
+
+The [UI design guide](ui-guide.html#plugins) covers sizes, color roles, states and examples. Installed API 1 packages supply content. Puffin Bay builds the controls for commands, items, HUD statuses and file previews. Updating the host theme also updates existing packages. Use a short verb for a command, include a plain-text label with every icon and leave room for translated text. The manifest needs no layout or font settings.
+
+The host uses the `COMPACT` recipe for a contribution button and `CAPTION` for its label and HUD status. To customize both, change `font_caption` under `[ui.metrics]` in the player's local patch. The [metric catalog](../island/config.d/ui-metrics.toml) lists the supported values. Bound controls update in place. Built-in plugins should call [Paint](../island/ui/paint.gd) with named tokens and use scoped roles with a shared fallback.
+
 ### Plugin colors
 
 A package can declare `colors` with `shared`, `light`, and `dark` tables. Each role accepts a hex color or a reference to a game color variable such as `"$dialog_surface"`. The game uses these roles in plugin views. For ZIP add-ons, the file preview uses `paper` for the window, `white` for the content, and `ink` and `soft` for text. The Add-ons page and HUD also use scoped roles, including `fog`, `mint`, and `pine`. Roles without a declared color inherit the corresponding game role.

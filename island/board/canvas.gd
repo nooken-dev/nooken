@@ -66,10 +66,10 @@ func _init() -> void:
     custom_minimum_size = Data.SIZE
     size = Data.SIZE
     for shade in Data.HUES:
-        paper_styles.append(U.plate(shade, 6))
-    outline = U.plate(U.CLEAR, 9, 0, 0, 0, &"board.selection_border", 4)
-    highlight = U.plate(U.CLEAR, 8, 0, 0, 0, &"board.selection_inner_border", 3)
-    hover_outline = U.plate(U.CLEAR, 8, 0, 0, 0, &"board.hover_border", 3)
+        paper_styles.append(U.plate(shade, U.R_TRACK))
+    outline = U.plate(U.CLEAR, U.R_CHIP, 0, 0, 0, &"board.selection_border", U.RIM)
+    highlight = U.plate(U.CLEAR, U.R_CHIP, 0, 0, 0, &"board.selection_inner_border", U.SELECT)
+    hover_outline = U.plate(U.CLEAR, U.R_CHIP, 0, 0, 0, &"board.hover_border", U.SELECT)
     mouse_exited.connect(func(): hovered = ""; queue_redraw())
 
 func _ready() -> void:
@@ -127,17 +127,17 @@ func _prepare(db, card: Dictionary) -> void:
         state.missing = item.is_empty()
         state.art = art
         state.type = "photo" if item.get("kind") == "photo" else "item"
-        state.caption = _lines(display, 16, 910, 1)
-        state.label = _lines(db.location(item.id) if item else "File unavailable", 14, 760, 1)
+        state.caption = _lines(display, U.px(U.SMALL), U.metric(U.HEAVY), 1)
+        state.label = _lines(db.location(item.id) if item else "File unavailable", U.px(U.CAPTION), U.metric(U.REGULAR), 1)
         state.ext = item.get("filename", "").get_extension().to_upper().left(5)
     elif card.kind == "web":
-        state.label = _lines(Data.host(card.url), 14, 875, 1, 134)
-        state.title = _lines(display, 17, 920, 2)
+        state.label = _lines(Data.host(card.url), U.px(U.CAPTION), U.metric(U.HEAVY), 1, 134)
+        state.title = _lines(display, U.px(U.SMALL), U.metric(U.HEAVY), 2)
         var extra: String = card.note if card.note else card.quote
-        state.body = _lines(extra if extra else card.url, 15, 720, 2)
+        state.body = _lines(extra if extra else card.url, U.px(U.CAPTION), U.metric(U.REGULAR), 2)
     else:
-        state.title = _lines(display, 19, 950, 2)
-        state.body = _lines(card.note, 16, 735, 3 if state.title.size() == 2 else 4, 148)
+        state.title = _lines(display, U.px(U.BODY), U.metric(U.HEAVY), 2)
+        state.body = _lines(card.note, U.px(U.SMALL), U.metric(U.REGULAR), 3 if state.title.size() == 2 else 4, 148)
     prepared[card.uid] = state
 
 func position_of(card: Dictionary) -> Vector2:
@@ -280,29 +280,29 @@ func _card(card: Dictionary) -> void:
     var pine := _editor_color(&"board.card_link", PINE)
     match info.type:
         "note":
-            var y := _block(Vector2(13, 17), info.title, 19, 950, 22, ink)
-            _block(Vector2(13, y + 4), info.body, 16, 735, 20, ink)
+            var y := _block(Vector2(13, 17), info.title, U.px(U.BODY), U.metric(U.HEAVY), U.px(U.LEAD), ink)
+            _block(Vector2(13, y + 4), info.body, U.px(U.SMALL), U.metric(U.REGULAR), U.px(U.LEAD), ink)
             draw_colored_polygon(PackedVector2Array([Vector2(160,135), Vector2(183,112), Vector2(183,135)]), Data.HUES[hue].darkened(.12))
             draw_colored_polygon(PackedVector2Array([Vector2(160,135), Vector2(183,112), Vector2(160,112)]), Data.HUES[hue].lightened(.36))
         "photo":
             _photo(info.art)
             if info.caption:
-                _line(Vector2(92,106), info.caption[0], 16, 910, ink, true)
+                _line(Vector2(92,106), info.caption[0], U.px(U.SMALL), U.metric(U.HEAVY), ink, true)
         "web":
             draw_texture_rect(U.Ink.line("browser", pine), Rect2(12,18,19,19), false)
-            _block(Vector2(36,18), info.label, 14, 875, 18, pine)
-            var y := _block(Vector2(12,43), info.title, 17, 920, 19, ink)
-            _block(Vector2(12,y + 5), info.body, 15, 720, 17, aside)
+            _block(Vector2(36,18), info.label, U.px(U.CAPTION), U.metric(U.HEAVY), U.px(U.BODY), pine)
+            var y := _block(Vector2(12,43), info.title, U.px(U.SMALL), U.metric(U.HEAVY), U.px(U.BODY), ink)
+            _block(Vector2(12,y + 5), info.body, U.px(U.CAPTION), U.metric(U.REGULAR), U.px(U.SMALL), aside)
         "item":
             if info.ext:
-                _line(Vector2(10, 10), info.ext, 13, 930, aside)
+                _line(Vector2(10, 10), info.ext, U.px(U.MICRO), U.metric(U.HEAVY), aside)
             var art: Texture2D = U.Ink.line("file", aside) if info.missing else info.art
             if art:
                 draw_texture_rect(art, Rect2(53,11,78,78), false)
             if info.caption:
-                _line(Vector2(92,88), info.caption[0], 16, 910, ink, true)
+                _line(Vector2(92,88), info.caption[0], U.px(U.SMALL), U.metric(U.HEAVY), ink, true)
             if info.label:
-                _line(Vector2(92,109), info.label[0], 14, 760, aside, true)
+                _line(Vector2(92,109), info.label[0], U.px(U.CAPTION), U.metric(U.REGULAR), aside, true)
     if card.kind != "note" and card.note:
         draw_colored_polygon(PackedVector2Array([Vector2(161,0), Vector2(174,0), Vector2(174,22), Vector2(167,17), Vector2(161,22)]), _editor_color(&"board.pin_rim", OXIDE))
     _pin(PUSH)

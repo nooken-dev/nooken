@@ -21,10 +21,10 @@ var _look_again := 0.
 var _ground := Vector2.INF
 var _target: Control
 var _skip: Button
-var _outline := U.plate(&"tutorial.target_fill",26,0,0,0,&"tutorial.target_border",3)
-var _chip := U.plate(&"tutorial.hint_background",15)
-var _mouse := U.plate(&"tutorial.mouse_background",13)
-var _font := U.font(900)
+var _outline := U.plate(&"tutorial.target_fill",U.R_GROUP,0,0,0,&"tutorial.target_border",U.SELECT)
+var _chip := U.plate(&"tutorial.hint_background",U.R_CONTROL)
+var _mouse := U.plate(&"tutorial.mouse_background",U.R_SMALL)
+var _font := U.font(U.HEAVY)
 
 
 func setup(app, first: int) -> void:
@@ -33,7 +33,7 @@ func setup(app, first: int) -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     U.fill(self)
     U.watch_draw(self)
-    _skip = U.button(self,"Skip tutorial",_finish,U.DARK,U.PAPER,"next",42,13,15,16)
+    _skip = U.button(self,"Skip tutorial",_finish,U.DARK,U.PAPER,"next",U.TOOL)
     _skip.name = "SkipTutorial"
     U.anchor(_skip,Control.PRESET_CENTER_TOP,Vector2(157,42),Vector2(-54,18))
     app.screen_change.connect(_screen_changed)
@@ -247,8 +247,8 @@ func _key_hint() -> String:
 
 
 func _keycap(at: Vector2, key: String) -> void:
-    var extent := _font.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1.,16)
+    var extent := _font.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1.,U.px(U.SMALL))
     var box := Vector2(extent.x+20.,32.)
     at = at.clamp(box*.5+Vector2(8,8),size-box*.5-Vector2(8,8))
     draw_style_box(_chip,Rect2(at-box*.5,box))
-    draw_string(_font,at+Vector2(-extent.x*.5,5.),key,HORIZONTAL_ALIGNMENT_LEFT,-1.,16,U.color(&"tutorial.key_hint"))
+    draw_string(_font,at+Vector2(-extent.x*.5,5.),key,HORIZONTAL_ALIGNMENT_LEFT,-1.,U.px(U.SMALL),U.color(&"tutorial.key_hint"))

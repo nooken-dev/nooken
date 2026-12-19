@@ -7,8 +7,10 @@ const Apps=preload("res://desktop/linux_apps.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
-const EDGE_MARGIN := 18.
-const SHORTCUT_GAP := 8
+var EDGE_MARGIN: float:
+    get: return U.px(U.XL)
+var SHORTCUT_GAP: int:
+    get: return U.px(U.SM)
 const CORNER_SURFACE := &"hud.corner_background"
 var app
 var db
@@ -109,7 +111,7 @@ func setup(controller):
     db.changed.connect(_on_items)
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
-    Config.watch(self,["ui.hud","ui.sizing"],_refresh_hud_layout)
+    Config.watch(self,["ui.hud","ui.sizing",U.METRICS],_refresh_hud_layout)
     agent_status(db.active)
     refresh_bar()
 
@@ -120,9 +122,9 @@ func badge(id:String,center_glyph:=false)->Texture2D:
     var path="res://badges/"+id+".svg"
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 
-func _style_shortcut(c: Button, bg: Variant, radius: int, hover: Variant = &"hud.shortcut_hover") -> void:
+func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &"hud.shortcut_hover") -> void:
     U.style_button(c, bg, U.INK, radius)
-    c.add_theme_stylebox_override("hover", U.plate(hover, radius, 0, 0, 0, &"hud.shortcut_hover_border", 2))
+    c.add_theme_stylebox_override("hover", U.plate(hover, radius, 0, 0, 0, &"hud.shortcut_hover_border", U.FOCUS))
     c.add_theme_stylebox_override("focus", U.focus_ring(radius))
 
 func shortcut_side(top := true, compact := false) -> int:
@@ -135,7 +137,7 @@ func shortcut_side(top := true, compact := false) -> int:
 func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false)->Button:
     var has_custom_art := Apps.uses_native_icon(app_id) and Apps.custom_icon(app_id) != null
     var bare: bool = has_custom_art and not shortcuts.appearance.custom_icon_circles
-    var radius := (14 if top and not compact else 13) if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
+    var radius: Variant = U.R_SMALL if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
     var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,radius)
     b.tooltip_text=tip
     b.accessibility_name=tip
@@ -143,7 +145,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
         var clear := U.plate(U.CLEAR,0)
         for state in ["normal","hover","pressed","hover_pressed","disabled"]:
             b.add_theme_stylebox_override(state,clear)
-        b.add_theme_stylebox_override("focus",U.focus_ring(5))
+        b.add_theme_stylebox_override("focus",U.focus_ring(U.R_TRACK))
     else:
         _style_shortcut(b,U.PAPER,radius)
     var pic=U.texture(b,null,0)
@@ -151,9 +153,9 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     pic.name="ShortcutIcon"
     _size_shortcut(b,top,compact,bare)
     if key_text and not bare:
-        var keycap=U.sheet(b,U.DARK,6,4,1)
+        var keycap=U.sheet(b,U.DARK,U.R_TRACK,U.XS,U.HAIR)
         keycap.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        U.txt(keycap,key_text,11,U.WHITE,900,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(keycap,key_text,U.MICRO,U.WHITE,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
         keycap.name="Hotkey"
         U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(3,3))
     return b
@@ -246,54 +248,54 @@ func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
 
 func _hud():
-    _left=U.row(play_top,SHORTCUT_GAP)
+    _left=U.row(play_top,U.SM)
     phone_btn=_shortcut(play_motion.slot(_left),"phone","Tab",app.open.bind("phone"),"Open your phone")
-    var work=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.PINE,"",34,0,13)
+    var work=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.PINE,"",U.DENSE,0)
     corner_btn=work
-    _style_shortcut(work,CORNER_SURFACE,13)
-    var body=U.row(work,6)
-    U.fill(body,8)
-    U.glyph(body,"work",18,U.PINE)
-    corner=U.trim(U.txt(body,"",14,U.INK,850))
-    U.glyph(body,"down",13,U.PINE)
+    _style_shortcut(work,CORNER_SURFACE,U.R_SMALL)
+    var body=U.row(work,U.SNUG)
+    U.fill(body,U.SM)
+    U.glyph(body,"work",U.ICON_SM,U.PINE)
+    corner=U.trim(U.txt(body,"",U.CAPTION))
+    U.glyph(body,"down",U.ICON_XS,U.PINE)
     _left.minimum_size_changed.connect(_place_left)
     _place_left()
     shortcuts.setup(app)
-    task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
+    task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",U.LARGE,0,U.R_GROUP)
     U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(EDGE_MARGIN,91))
-    _style_shortcut(task_bar,U.DARK,25,&"hud.shortcut_task_hover")
-    var task_row=U.row(task_bar,10)
-    U.fill(task_row,9)
-    U.texture(task_row,Art.icon("otter"),35)
-    status_text=U.trim(U.txt(task_row,"Codex",18,U.PAPER,840))
-    U.glyph(task_row,"right",17,U.MINT)
-    clock=U.col(play_bottom,-5)
+    _style_shortcut(task_bar,U.DARK,U.R_GROUP,&"hud.shortcut_task_hover")
+    var task_row=U.row(task_bar,U.GAP)
+    U.fill(task_row,U.SM)
+    U.texture(task_row,Art.icon("otter"),U.ICON_XL)
+    status_text=U.trim(U.txt(task_row,"Codex",U.BODY,U.PAPER))
+    U.glyph(task_row,"right",U.ICON_SM,U.MINT)
+    clock=U.col(play_bottom,U.TIGHT)
     U.anchor(clock,Control.PRESET_BOTTOM_LEFT,Vector2(274,106),Vector2(38,-31))
-    var top=U.row(clock,12)
-    stamp=U.over_world(U.txt(top,"",45,U.WHITE,950),3)
-    badge_clock=U.glyph(top,"sun",35,U.SUN)
-    date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
+    var top=U.row(clock)
+    stamp=U.over_world(U.txt(top,"",U.CLOCK,U.WHITE,U.HEAVY),U.SELECT)
+    badge_clock=U.glyph(top,"sun",U.ICON_XL,U.SUN)
+    date=U.over_world(U.txt(clock,"",U.LEAD,U.WHITE))
     play_bottom.add_child(widgets)
     widgets.setup(self)
-    quickbar=U.row(play_bottom,13,BoxContainer.ALIGNMENT_CENTER)
+    quickbar=U.row(play_bottom,U.MD,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
     quickbar.resized.connect(func(): shortcuts.relayout.call_deferred())
-    info=U.sheet(_play_hints,&"hud.hint_background",20,13,7)
+    info=U.sheet(_play_hints,&"hud.hint_background",U.R_CARD,U.MD,U.SNUG)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    var panel=U.row(info,9)
+    var panel=U.row(info,U.SM)
     _keycaps.interact=U.key(panel,"E")
-    info_text=U.txt(panel,"Use",18,U.WHITE,860)
+    info_text=U.txt(panel,"Use",U.BODY,U.WHITE,U.HEAVY)
     info.visible=false
-    caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",48,0,24)
-    _style_shortcut(caller,U.PAPER,24)
-    var line=U.row(caller,9)
-    U.fill(line,9)
-    U.glyph(line,"right",21,U.PINE)
-    prompt_label=U.trim(U.txt(line,"",18,U.INK,860))
+    caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
+    _style_shortcut(caller,U.PAPER,U.R_GROUP)
+    var line=U.row(caller,U.SM)
+    U.fill(line,U.SM)
+    U.glyph(line,"right",U.ICON_MD,U.PINE)
+    prompt_label=U.trim(U.txt(line,"",U.BODY,U.INK,U.HEAVY))
     caller.visible=false
-    instruction=U.sheet(notices,U.DARK,18,14,8)
+    instruction=U.sheet(notices,U.DARK,U.R_CONTROL,U.MD,U.SM)
     U.anchor(instruction,Control.PRESET_CENTER_TOP,Vector2(0,42),Vector2(0,111))
-    instruction_text=U.txt(instruction,"",17,U.WHITE,840)
+    instruction_text=U.txt(instruction,"",U.SMALL,U.WHITE)
     instruction.visible=false
     _clock()
 
@@ -416,13 +418,13 @@ func refresh_bar():
         if hint.length() in [1,2,3]:
             var keycap=U.key(dot,hint,U.DARK if not picked else U.PINE,U.WHITE)
             keycap.name = "Hotkey"
-            U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(21,21),Vector2(4,4))
+            U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2.ONE * U.px(U.XS))
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
 func _style_pocket(button: Button, radius: int, selected: bool) -> void:
     var fill := &"hud.quickbar_selected_background" if selected else &"hud.quickbar_empty_background"
     var edge := &"hud.quickbar_selected_border" if selected else &"hud.quickbar_empty_border"
-    var ring := 4 if selected else 3
+    var ring := U.RIM if selected else U.SELECT
     var resting := U.plate(fill,radius,0,0,0,edge,ring)
     button.add_theme_stylebox_override("normal",resting)
     button.add_theme_stylebox_override("disabled",resting)
@@ -521,11 +523,11 @@ func toast(words:String,icon:="check"):
     handset.notice(words, icon)
     if is_instance_valid(toast_node):
         toast_node.free()
-    toast_node=U.sheet(notices,&"hud.toast_background",24,18,13)
+    toast_node=U.sheet(notices,&"hud.toast_background",U.R_GROUP,U.LG,U.MD)
     toast_node.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    var content=U.row(toast_node,11)
-    U.glyph(content,icon,25,U.SUN)
-    var text=U.txt(content,words,19,U.WHITE,780)
+    var content=U.row(toast_node,U.GAP)
+    U.glyph(content,icon,U.ICON,U.SUN)
+    var text=U.txt(content,words,U.BODY,U.WHITE)
     if words.length()>62:
         text.custom_minimum_size.x=612
         U.wrap(text)
@@ -586,17 +588,17 @@ func set_backdrop_opacity(amount: float) -> void:
 
 func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="")->VBoxContainer:
     dim()
-    var shell=U.sheet(overlay,U.scoped(group,U.PAPER),34,27,22)
+    var shell=U.sheet(overlay,U.scoped(group,U.PAPER),U.R_FRAME,U.XXL,U.XL)
     if side:U.anchor(shell,Control.PRESET_CENTER_RIGHT,Vector2(w,h),Vector2(-41,0))
     else:U.anchor(shell,Control.PRESET_CENTER,Vector2(w,h))
-    var content=U.col(shell,14)
-    var header=U.row(content,12)
-    if app.trail.size()>0:U.round_btn(header,"back","Back",app.back,43,U.scoped(group,U.FOG),U.scoped(group,U.INK))
+    var content=U.col(shell,U.MD)
+    var header=U.row(content)
+    if app.trail.size()>0:U.round_btn(header,"back","Back",app.back,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK))
     var copy=U.col(header,0)
     U.stretch(copy)
-    U.trim(U.txt(copy,title,32,U.scoped(group,U.INK),960))
-    if subtitle:U.trim(U.txt(copy,subtitle,17,U.scoped(group,U.SOFT),740))
-    U.round_btn(header,"close","Close    Esc",app.close_all,43,U.scoped(group,U.FOG),U.scoped(group,U.INK)).name="WindowClose"
+    U.trim(U.txt(copy,title,U.DISPLAY,U.scoped(group,U.INK),U.HEAVY))
+    if subtitle:U.trim(U.txt(copy,subtitle,U.SMALL,U.scoped(group,U.SOFT),U.REGULAR))
+    U.round_btn(header,"close","Close    Esc",app.close_all,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK)).name="WindowClose"
     set_window_panel(shell)
     return content
 

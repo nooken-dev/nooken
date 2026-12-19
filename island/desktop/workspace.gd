@@ -70,9 +70,9 @@ func setup(controller) -> void:
     stack_clip.mouse_filter = MOUSE_FILTER_IGNORE
     add_child(stack_clip)
     stack = U.layer(stack_clip)
-    _hovered_title = U.trim(U.txt(self,"",13,U.WHITE,680,HORIZONTAL_ALIGNMENT_CENTER))
+    _hovered_title = U.trim(U.txt(self,"",U.MICRO,U.WHITE,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     _hovered_title.name = "HoveredWindowTitle"
-    _hovered_title.add_theme_stylebox_override("normal", U.plate(&"desktop.window_hover_title",7,8,3))
+    _hovered_title.add_theme_stylebox_override("normal", U.plate(&"desktop.window_hover_title",U.R_CHIP,U.SM,U.XXS))
     _hovered_title.hide()
     get_window().mouse_exited.connect(hide_title)
     tiles.setup(self)
@@ -83,7 +83,7 @@ func setup(controller) -> void:
     palette.setup(self)
     _setup_backdrop()
     _guide = U.panel(self,U.CLEAR)
-    _guide.add_theme_stylebox_override("panel", U.plate(&"desktop.snap_preview",10,0,0,0,&"desktop.snap_preview_edge",3))
+    _guide.add_theme_stylebox_override("panel", U.plate(&"desktop.snap_preview",U.R_CHIP,0,0,0,&"desktop.snap_preview_edge",U.SELECT))
     _guide.hide()
     add_child(dock)
     dock.setup(self)

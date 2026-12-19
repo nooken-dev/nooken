@@ -47,7 +47,7 @@ static func paint(c: Control, height: float, accent: Color, fade: bool, sunset: 
         var base := Vector2(bank.x, bank.y)
         for offset in [Vector3(13, 0, 12), Vector3(47, -5, 32), Vector3(81, 1, 20), Vector3(104, 2, 11)]:
             c.draw_circle(base + Vector2(offset.x, offset.y) * bank.z, offset.z * bank.z, SHELL, true, -1, true)
-        c.draw_style_box(U.plate(SHELL, 6), Rect2(base, Vector2(146, 13) * bank.z))
+        c.draw_style_box(U.plate(SHELL, U.R_TRACK), Rect2(base, Vector2(146, 13) * bank.z))
     for bird in [Vector3(82, -232, 19), Vector3(166, -263, 14), Vector3(205, -218, 10)]:
         for side in [-1, 1]:
             c.draw_arc(Vector2(bird.x + side * bird.z * .84, bird.y), bird.z,

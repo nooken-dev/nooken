@@ -54,22 +54,22 @@ func setup(controller):
     view.mouse_filter = Control.MOUSE_FILTER_STOP
     view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     view.gui_input.connect(_tap)
-    var edge := U.sheet(layout, W.NIGHT, 0, 8, 4, 0)
-    var tray := U.col(edge, 1)
+    var edge := U.sheet(layout, W.NIGHT, 0, U.SM, U.XS)
+    var tray := U.col(edge, U.HAIR)
     progress = W.timeline(tray, m, true, true)
-    var row := U.row(tray, 4)
-    prev_button = W.button(row, "previous", "Previous   B", m.previous, 33, U.CLEAR, W.LIGHT)
-    play_button = W.button(row, "play", "Play or pause    Space", m.pause, 36, U.SUN)
+    var row := U.row(tray, U.XS)
+    prev_button = W.button(row, "previous", "Previous   B", m.previous, U.DENSE, U.CLEAR, W.LIGHT)
+    play_button = W.button(row, "play", "Play or pause    Space", m.pause, U.COMPACT, U.SUN)
     play_button.name = "FloatPlay"
-    next_button = W.button(row, "next", "Next in queue   N", _next, 33, U.CLEAR, W.LIGHT)
+    next_button = W.button(row, "next", "Next in queue   N", _next, U.DENSE, U.CLEAR, W.LIGHT)
     next_button.name = "FloatNext"
-    time = U.trim(U.txt(row, "", 14, W.LIGHT, 800, HORIZONTAL_ALIGNMENT_CENTER))
-    mute_button = W.button(row, "volume", "Mute   M", m._mute, 34, U.CLEAR, W.LIGHT)
+    time = U.trim(U.txt(row, "", U.CAPTION, W.LIGHT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
+    mute_button = W.button(row, "volume", "Mute   M", m._mute, U.DENSE, U.CLEAR, W.LIGHT)
     mute_button.name = "FloatMute"
     volume = W.volume(row, m, true, 69)
-    caption_button = W.button(row, "captions", "Captions   C", m.captions.bind(true), 34, U.CLEAR, W.LIGHT)
-    W.button(row, "full", "Return to player   P", m._expand_pip, 35, U.GHOST, W.LIGHT).name = "FloatExpand"
-    W.button(row, "close", "Return video to TV   Esc", m._close_pip, 35, U.GHOST, W.LIGHT).name = "FloatClose"
+    caption_button = W.button(row, "captions", "Captions   C", m.captions.bind(true), U.DENSE, U.CLEAR, W.LIGHT)
+    W.button(row, "full", "Return to player   P", m._expand_pip, U.COMPACT, U.GHOST, W.LIGHT).name = "FloatExpand"
+    W.button(row, "close", "Return video to TV   Esc", m._close_pip, U.COMPACT, U.GHOST, W.LIGHT).name = "FloatClose"
     close_requested.connect(m._close_pip)
     window_input.connect(_keyboard)
     size_changed.connect(_layout)

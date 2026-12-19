@@ -53,21 +53,21 @@ func history(params:Dictionary):
     _sessions=[]
     _status="Looking for Claude Code sessions on this computer…"
     var root=app.ui.window("Claude chats" if _claude else "Pip chats",774,822,db.project().name,true)
-    var head=U.row(root,10)
+    var head=U.row(root,U.GAP)
     query=U.input(head,"Search chats and folders" if _claude else "Search titles, drafts and messages")
     query.text_changed.connect(_list)
-    U.button(head,"Tasks",owner.follow_task,U.FOG,U.INK,"work",48)
-    U.button(head,"New chat",_select.bind(""),U.PINE,U.WHITE,"plus",48)
-    chat_list=U.col(U.scroll(root),10)
+    U.button(head,"Tasks",owner.follow_task,U.FOG,U.INK,"work",U.LARGE)
+    U.button(head,"New chat",_select.bind(""),U.PINE,U.WHITE,"plus",U.LARGE)
+    chat_list=U.col(U.scroll(root))
     U.stretch(chat_list)
     _list("")
     query.grab_focus()
     if _claude:
         jobs.request("claude_sessions",{},_loaded.bind(_request))
-        var account=U.row(root,8)
-        U.wrap(U.txt(account,"Looking for a Claude Desktop or web chat?",16,U.SOFT,740))
+        var account=U.row(root,U.SM)
+        U.wrap(U.txt(account,"Looking for a Claude Desktop or web chat?",U.SMALL,U.SOFT,U.REGULAR))
         U.gap(account)
-        U.button(account,"Open Claude Desktop" if OS.get_name()=="macOS" else "Open claude.ai",_account,U.FOG,U.INK,app.ui.badge("claude"),44)
+        U.button(account,"Open Claude Desktop" if OS.get_name()=="macOS" else "Open claude.ai",_account,U.FOG,U.INK,app.ui.badge("claude"))
 
 func _list(q:String):
     rows.clear()
@@ -95,31 +95,31 @@ func _list(q:String):
         if needle and needle not in chat.name.to_lower() and needle not in draft.to_lower() and not titles.has(id) and needle not in chat.get("source_folder","").to_lower():continue
         var active:bool=id==project.chat
         var bg=U.MINT if active else U.WHITE
-        var stack=U.row(U.sheet(chat_list,bg,19,8,8,0),8)
-        var btn=U.button(stack,"",_select.bind(id),U.CLEAR,U.PINE,"",76,0)
+        var stack=U.row(U.sheet(chat_list,bg,U.R_CARD,U.SM,U.SM),U.SM)
+        var btn=U.button(stack,"",_select.bind(id),U.CLEAR,U.PINE,"",U.ROW_MD,0)
         rows[id]=btn
         btn.accessibility_name=chat.name
         U.stretch(btn)
-        var header=U.row(btn,10)
-        U.fill(header,8)
-        U.glyph(header,"split" if chat.has("parent") else "agent",23,U.PINE)
-        var c=U.col(header,3,BoxContainer.ALIGNMENT_CENTER)
+        var header=U.row(btn,U.GAP)
+        U.fill(header,U.SM)
+        U.glyph(header,"split" if chat.has("parent") else "agent",U.ICON,U.PINE)
+        var c=U.col(header,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(c)
-        U.trim(U.txt(c,chat.name,20,U.DARK,920))
+        U.trim(U.txt(c,chat.name,U.LEAD,U.DARK,U.HEAVY))
         var turns:int=count.get(id,0)
         var label:String="%d turn%s"%[turns,"" if turns==1 else "s"] if turns else "Draft"
         if turns and (draft or owner.files.has_items(db.active,id)):label+="    ·    Draft"
         if chat.last>0:label+="    ·    "+owner._date(chat.last)
         if active:label+="    ·    Selected"
-        _labels[id]=U.trim(U.txt(c,label,16,U.SOFT,730))
+        _labels[id]=U.trim(U.txt(c,label,U.SMALL,U.SOFT,U.REGULAR))
         _labels[id].set_meta("description",label)
         if chat.thread:
-            var branch=U.round_btn(stack,"split","Continue on a new branch",_branch.bind(id),44,U.FOG)
+            var branch=U.round_btn(stack,"split","Continue on a new branch",_branch.bind(id),U.ACTION,U.FOG)
             forks[id]=branch
-        U.round_btn(stack,"edit","Rename conversation",app.open.bind("rename_chat",{"id":id}),44,U.FOG)
+        U.round_btn(stack,"edit","Rename conversation",app.open.bind("rename_chat",{"id":id}),U.ACTION,U.FOG)
     if _claude:_local_sessions(linked,needle)
     elif not rows:
-        U.wrap(U.txt(chat_list,"No matches in this corner." if needle else "Conversations in this work corner will appear here.",19,U.SOFT,750))
+        U.wrap(U.txt(chat_list,"No matches in this corner." if needle else "Conversations in this work corner will appear here.",U.BODY,U.SOFT,U.REGULAR))
     _update_status(db.active)
 
 func _account():
@@ -141,8 +141,8 @@ func _loaded(data:Dictionary,ticket:int):
     _list(query.text)
 
 func _local_sessions(linked:Dictionary,needle:String):
-    U.txt(chat_list,"Claude Code on this computer",19,U.DARK,920)
-    if _status:U.wrap(U.txt(chat_list,_status,17,U.SOFT,740))
+    U.txt(chat_list,"Claude Code on this computer",U.BODY,U.DARK,U.HEAVY)
+    if _status:U.wrap(U.txt(chat_list,_status,U.SMALL,U.SOFT,U.REGULAR))
     var n:=0
     for item in _sessions:
         if linked.has(item.thread):continue
@@ -150,22 +150,22 @@ func _local_sessions(linked:Dictionary,needle:String):
         if n>=_limit:
             U.button(chat_list,"Show more",_more,U.FOG,U.PINE)
             break
-        var btn=U.button(chat_list,"",_resume.bind(item.thread),U.WHITE,U.INK,"",76,0)
+        var btn=U.button(chat_list,"",_resume.bind(item.thread),U.WHITE,U.INK,"",U.ROW_MD,0)
         btn.name="Local_"+item.thread
         btn.disabled=not _opening.is_empty()
         btn.accessibility_name=item.title
         btn.tooltip_text=item.folder
-        var row=U.row(btn,10)
-        U.fill(row,12)
-        U.texture(row,app.ui.badge("claude"),38)
-        var c=U.col(row,3,BoxContainer.ALIGNMENT_CENTER)
+        var row=U.row(btn,U.GAP)
+        U.fill(row,U.MD)
+        U.texture(row,app.ui.badge("claude"),U.ICON_FEATURE)
+        var c=U.col(row,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(c)
-        U.trim(U.txt(c,item.title,19,U.DARK,920))
-        U.trim(U.txt(c,item.folder,16,U.SOFT,720))
-        U.txt(row,"Opening…" if item.thread==_opening else owner._date(item.last),15,U.SOFT)
+        U.trim(U.txt(c,item.title,U.BODY,U.DARK,U.HEAVY))
+        U.trim(U.txt(c,item.folder,U.SMALL,U.SOFT,U.REGULAR))
+        U.txt(row,"Opening…" if item.thread==_opening else owner._date(item.last),U.CAPTION,U.SOFT)
         n+=1
     if not n and not _status:
-        U.wrap(U.txt(chat_list,"No other sessions match." if needle else "No other local sessions found.",17,U.SOFT))
+        U.wrap(U.txt(chat_list,"No other sessions match." if needle else "No other local sessions found.",U.SMALL,U.SOFT))
 
 func _more():
     _limit+=30
@@ -201,7 +201,7 @@ func _received_chat(data:Dictionary,ticket:int):
 
 func claude_profile(_params:Dictionary):
     var root=app.ui.window("Claude profile",670,645,"Claude Code on this computer",true)
-    var content=U.col(U.scroll(root),14)
+    var content=U.col(U.scroll(root),U.MD)
     U.stretch(content)
     var folder:String=store.current(db.active).get("source_folder",db.project().path)
     var latest:Dictionary={}
@@ -213,22 +213,22 @@ func claude_profile(_params:Dictionary):
         if chat.get("source_folder",db.project().path)==folder:
             latest=task
             break
-    var card=U.row(U.sheet(content,U.WHITE,18,14,14,0),12)
-    U.texture(card,app.ui.badge("claude"),56)
-    var heading=U.col(card,4)
+    var card=U.row(U.sheet(content,U.WHITE,U.R_CONTROL,U.MD,U.MD))
+    U.texture(card,app.ui.badge("claude"),U.BADGE)
+    var heading=U.col(card,U.XS)
     U.stretch(heading)
-    U.trim(U.txt(heading,latest.get("model","") if latest.get("model") else "Configured model",21,U.DARK,920))
-    U.wrap(U.txt(heading,folder,16,U.SOFT))
+    U.trim(U.txt(heading,latest.get("model","") if latest.get("model") else "Configured model",U.LEAD,U.DARK,U.HEAVY))
+    U.wrap(U.txt(heading,folder,U.SMALL,U.SOFT))
     if latest:
-        U.wrap(U.txt(content,"Reported by Claude Code on the last turn in this folder.",17,U.SOFT))
+        U.wrap(U.txt(content,"Reported by Claude Code on the last turn in this folder.",U.SMALL,U.SOFT))
         for pair in [["MCP servers","mcp_servers"],["Skills","skills"]]:
             var names:Array=latest.get(pair[1],[])
-            U.txt(content,"%s  ·  %d"%[pair[0],names.size()],19,U.DARK,920)
-            U.wrap(U.txt(content,",  ".join(names) if names else "None reported",17,U.INK,720))
+            U.txt(content,"%s  ·  %d"%[pair[0],names.size()],U.BODY,U.DARK,U.HEAVY)
+            U.wrap(U.txt(content,",  ".join(names) if names else "None reported",U.SMALL,U.INK,U.REGULAR))
     else:
-        U.wrap(U.txt(content,"Send a message to see the model, skills and MCP servers reported by Claude Code for this folder.",18,U.INK))
-    U.wrap(U.txt(content,"Your existing Claude Code settings and sign-in stay on this computer. Use Ask to edit to review individual edits and MCP tool requests.",16,U.SOFT))
-    U.button(root,"Back to chat",app.back,U.PINE,U.WHITE,"back",48).name="ClaudeProfileBack"
+        U.wrap(U.txt(content,"Send a message to see the model, skills and MCP servers reported by Claude Code for this folder."))
+    U.wrap(U.txt(content,"Your existing Claude Code settings and sign-in stay on this computer. Use Ask to edit to review individual edits and MCP tool requests.",U.SMALL,U.SOFT))
+    U.button(root,"Back to chat",app.back,U.PINE,U.WHITE,"back",U.LARGE).name="ClaudeProfileBack"
 
 func _update_status(project:String):
     if app.mode!="chats" or project!=_history_key or project!=db.active or not is_instance_valid(chat_list):return
@@ -263,7 +263,7 @@ func rename_chat(args:Dictionary):
     rename_field=U.input(box,"Name",chat.name)
     rename_field.max_length=84
     rename_field.text_submitted.connect(func(_s):_save_name(chat))
-    var row=U.row(box,9,BoxContainer.ALIGNMENT_END)
+    var row=U.row(box,U.SM,BoxContainer.ALIGNMENT_END)
     U.button(row,"Cancel",app.back)
     U.button(row,"Save",_save_name.bind(chat),U.PINE,U.WHITE,"check")
     rename_field.grab_focus()
@@ -288,14 +288,14 @@ func model_picker(params:Dictionary):
     var root=app.ui.window("Codex model",810,844,"The next message in "+project.name+" will use this setting.",not params.has("corner"))
     picked=project.get("model","")
     effort=project.get("effort","")
-    model_list=U.col(U.scroll(root),7)
+    model_list=U.col(U.scroll(root),U.SNUG)
     U.stretch(model_list)
-    effort_box=U.col(root,7)
-    var row=U.row(root,10)
-    U.button(row,"Refresh list",_refresh,U.FOG,U.INK,"reload",50)
+    effort_box=U.col(root,U.SNUG)
+    var row=U.row(root,U.GAP)
+    U.button(row,"Refresh list",_refresh,U.FOG,U.INK,"reload",U.LARGE)
     U.gap(row)
-    U.button(row,"Cancel",app.back,U.FOG,U.INK,"",50)
-    choice=U.button(row,"Save for this corner",_save,U.PINE,U.WHITE,"check",50)
+    U.button(row,"Cancel",app.back,U.FOG,U.INK,"",U.LARGE)
+    choice=U.button(row,"Save for this corner",_save,U.PINE,U.WHITE,"check",U.LARGE)
     if not models and not waiting:_refresh()
     else:_options()
 
@@ -321,26 +321,26 @@ func _options():
     U.clear(model_list)
     model_cards.clear()
     _model_row({"model":"","name":"CLI settings","description":"Use the default set on this computer."})
-    if waiting:U.txt(model_list,"Loading available models…",17,U.SOFT,760)
-    if problem:U.wrap(U.txt(model_list,problem,17,U.CORAL,760))
+    if waiting:U.txt(model_list,"Loading available models…",U.SMALL,U.SOFT,U.REGULAR)
+    if problem:U.wrap(U.txt(model_list,problem,U.SMALL,U.CORAL,U.REGULAR))
     for item in models:_model_row(item)
     _mark()
 
 func _model_row(m:Dictionary):
-    var card=U.button(model_list,"",_choose.bind(m.model),U.WHITE,U.INK,"",69,0,19)
+    var card=U.button(model_list,"",_choose.bind(m.model),U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
     model_cards[m.model]=card
     U.stretch(card)
-    var row=U.row(card,10)
-    U.fill(row,9)
-    U.glyph(row,"agent",27,U.PINE)
+    var row=U.row(card,U.GAP)
+    U.fill(row,U.SM)
+    U.glyph(row,"agent",U.ICON_LG,U.PINE)
     var stack=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(stack)
-    U.trim(U.txt(stack,m.name if m.name else m.model,19,U.INK,920))
+    U.trim(U.txt(stack,m.name if m.name else m.model,U.BODY,U.INK,U.HEAVY))
     var desc:String=m.description if m.get("description") else m.model
-    U.trim(U.txt(stack,desc,15,U.SOFT,730))
+    U.trim(U.txt(stack,desc,U.CAPTION,U.SOFT,U.REGULAR))
     card.tooltip_text=desc
     if m.get("selected",false):U.badge(row,"Default",U.SEA)
-    if m.get("vision",false):U.glyph(row,"camera",21,U.PINE)
+    if m.get("vision",false):U.glyph(row,"camera",U.ICON_MD,U.PINE)
 
 func _choose(m:String):
     if picked!=m:effort=""
@@ -353,17 +353,17 @@ func _mark():
         for state in ["normal","hover"]:
             var tone: StringName = U.MINT if on else U.WHITE
             if state == "hover": tone = &"conversations.model_selected_hover" if on else &"conversations.model_hover"
-            model_cards[key].add_theme_stylebox_override(state,U.plate(tone,18,0,0,0,U.TEAL if on else U.FOG,2 if on else 0))
+            model_cards[key].add_theme_stylebox_override(state,U.plate(tone,U.R_CONTROL,0,0,0,U.TEAL if on else U.FOG,U.FOCUS if on else 0))
     choice.disabled=not model_cards.has(picked)
     U.clear(effort_box)
     for m in models:
         if picked!=m.model:continue
-        U.txt(effort_box,"Reasoning effort",18,U.DARK,920)
-        var choices=U.grid(effort_box,4,7)
+        U.txt(effort_box,"Reasoning effort",U.BODY,U.DARK,U.HEAVY)
+        var choices=U.grid(effort_box,4,U.SNUG)
         for level in [""]+m.efforts:
             var label:String=level.capitalize() if level else "Default"
             var on:bool=level==effort
-            var btn=U.button(choices,label,_level.bind(level),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",44,8,15,16)
+            var btn=U.button(choices,label,_level.bind(level),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
             btn.name="Effort"+label
             U.stretch(btn)
 
@@ -396,12 +396,12 @@ func review(args:Dictionary):
     text.editable=false
     text.draw_tabs=false
     text.draw_spaces=false
-    text.add_theme_stylebox_override("normal",U.plate(U.NIGHT,18,16,12,0))
-    text.add_theme_stylebox_override("read_only",U.plate(U.NIGHT,18,16,12,0))
+    text.add_theme_stylebox_override("normal",U.plate(U.NIGHT,U.R_CONTROL,U.LG,U.MD,0))
+    text.add_theme_stylebox_override("read_only",U.plate(U.NIGHT,U.R_CONTROL,U.LG,U.MD,0))
     var face=SystemFont.new()
     face.font_names=PackedStringArray(["Cascadia Mono","Consolas"])
     text.add_theme_font_override("font",face)
-    text.add_theme_font_size_override("font_size",17)
+    U.type_size(text, U.SMALL)
     U.font_color(text,U.WHITE,&"font_readonly_color")
     U.font_color(text,U.WHITE,&"font_color")
     text.text=patch
@@ -410,9 +410,9 @@ func review(args:Dictionary):
         if line.begins_with("@@") or line.begins_with("diff "):text.set_line_background_color(n,U.color(&"conversations.review_line"))
         elif line.begins_with("+"):text.set_line_background_color(n,U.color(&"conversations.review_line_2"))
         elif line.begins_with("-"):text.set_line_background_color(n,U.color(&"conversations.review_line_3"))
-    var row=U.row(root,12)
-    U.button(row,"Copy patch",owner._copy.bind(patch),U.FOG,U.INK,"copy",48)
+    var row=U.row(root)
+    U.button(row,"Copy patch",owner._copy.bind(patch),U.FOG,U.INK,"copy",U.LARGE)
     U.gap(row)
-    U.button(row,"Mousepad" if app.feeds.nested else "Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",48)
-    U.button(row,"Return to chat",app.back,U.PINE,U.WHITE,"back",48)
+    U.button(row,"Mousepad" if app.feeds.nested else "Workbench",app.open.bind("editor"),U.MINT,U.PINE,"terminal",U.LARGE)
+    U.button(row,"Return to chat",app.back,U.PINE,U.WHITE,"back",U.LARGE)
 

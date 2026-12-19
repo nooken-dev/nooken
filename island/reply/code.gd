@@ -16,13 +16,13 @@ static var _tag=RegEx.create_from_string(r"^[a-zA-Z0-9_+#.-]{1,24}$")
 static var _token=RegEx.create_from_string(r"""(//[^\n]*|#[ \t][^\n]*)|("(?:[^"\\\n]|\\.)*+"|'(?:[^'\\\n]|\\.)*+')|\b(if|else|elif|while|for|fn|let|mut|pub|func|function|const|var|return|def|async|await|match|from|enum|as|in|import|class|extends|export|static|switch|case|break|continue|type|use|new|impl|struct|try|catch|except|raise|throw|void|self|this|and|or|not)\b|\b(true|false|null|True|False|None|[0-9]+(?:\.[0-9]+)?)\b|(\\.)""")
 
 static func render(parent:Control,language:String,raw:String,compact:bool,label:RichTextLabel,copy:Callable):
-    var panel=U.sheet(parent,U.NIGHT,14,11 if compact else 15,10,0)
-    var body=U.col(panel,8)
-    var bar=U.row(body,7)
+    var panel=U.sheet(parent,U.NIGHT,U.R_SMALL,U.GAP if compact else U.LG,U.GAP)
+    var body=U.col(panel,U.SM)
+    var bar=U.row(body,U.SNUG)
     var tag=language.to_lower() if _tag.search(language) else ""
-    U.glyph(bar,"terminal",18,U.SEA)
-    U.trim(U.txt(bar,NAMES.get(tag,language if tag else "Code"),15,U.SEA,880))
-    var button=U.button(bar,"Copy code",copy.bind(raw),U.GHOST,U.WHITE,"copy",32,10,10,14)
+    U.glyph(bar,"terminal",U.ICON_SM,U.SEA)
+    U.trim(U.txt(bar,NAMES.get(tag,language if tag else "Code"),U.CAPTION,U.SEA,U.HEAVY))
+    var button=U.button(bar,"Copy code",copy.bind(raw),U.GHOST,U.WHITE,"copy",U.DENSE)
     button.tooltip_text="Copy the full example"
     button.disabled=raw.is_empty()
     label.autowrap_trim_flags=0
@@ -36,7 +36,7 @@ static func render(parent:Control,language:String,raw:String,compact:bool,label:
     if lines>limit or text.length()>chars:
         var sample="\n".join(text.split("\n",true,limit).slice(0,limit)).left(chars)
         var caption="Show all %d lines"%lines if lines>limit else "Show full code"
-        var more=U.button(body,caption,Callable(),U.GHOST,U.SEA,"down",32,8,10,14)
+        var more=U.button(body,caption,Callable(),U.GHOST,U.SEA,"down",U.DENSE)
         more.toggle_mode=true
         more.toggled.connect(_fold.bind(more,label,tag,text,sample,caption))
         U.watch_palette(label,func(): _draw(label,tag,text if more.button_pressed else sample))

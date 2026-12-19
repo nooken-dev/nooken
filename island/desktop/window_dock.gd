@@ -246,7 +246,7 @@ func _build(ids: Array[int]) -> void:
     var scroll_at := _scroll.scroll_horizontal if _scroll else 0
     _scroll = null
     U.clear(bar)
-    var plate := U.plate(_ink, 15, 5, _pad)
+    var plate := U.plate(_ink, U.R_CONTROL, U.XS, _pad)
     bar.add_theme_stylebox_override("panel", plate)
     var row := U.row(bar, _gap, BoxContainer.ALIGNMENT_CENTER)
     # The shelf still catches clicks while the editor is open. Its controls stay inert.
@@ -341,14 +341,14 @@ func _add_item(row: Control, key: String, ids: Array[int], count: int) -> Button
 func _pip_button(row: Control) -> void:
     var needs_attention := _unread > 0 or _questions > 0
     var pip := U.button(row, "?" if _questions else str(_running + _unread), space.desk.app.open.bind("codex_tasks"),
-        U.GOLD if needs_attention else U.SEA, U.GOLD_INK if needs_attention else U.DARK, "agent", item_size, 9, 12, 15)
+        U.GOLD if needs_attention else U.SEA, U.GOLD_INK if needs_attention else U.DARK, "agent", item_size, U.SM, U.R_SMALL, U.CAPTION)
     pip.name = "PipActivity"
     pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running, _unread]
     if _questions: pip.tooltip_text += "   ·   Needs your input"
     pip.accessibility_name = pip.tooltip_text
 
 func _tool(row: Control, key: String, icon: String, title: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.WHITE) -> Button:
-    var button := U.button(row, title, action, bg, fg, icon, item_size, 8 if title else 0, 12, 14)
+    var button := U.button(row, title, action, bg, fg, icon, item_size, U.SM if title else 0, U.R_SMALL, U.CAPTION)
     button.custom_minimum_size.x = U.control_size(item_size)
     button.add_theme_constant_override("icon_max_width", _tool_icon)
     button.name = key
@@ -388,7 +388,7 @@ func _highlight(button: Button, active: bool) -> void:
     if not is_instance_valid(button): return
     var bg := U.MINT if active else U.GHOST
     var fg := U.PINE if active else U.WHITE
-    U.style_button(button, bg, fg, 12, 0, U.PINE if active else U.CLEAR)
+    U.style_button(button, bg, fg, U.R_SMALL, 0, U.PINE if active else U.CLEAR)
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _desk_button(row: Control, ids: Array[int]) -> Button:
@@ -396,19 +396,19 @@ func _desk_button(row: Control, ids: Array[int]) -> Button:
     var short := title.get_slice("  ·  ",0)
     var page: int = space.pages.current()
     var numbered: bool = page != 1 or ids.any(func(id): return space.pages.number(id) != page)
-    var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",item_size,0,12)
+    var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",item_size,0,U.R_SMALL)
     switcher.name = "SwitchComputer"
     switcher.tooltip_text = "Computers and workspaces    ·    " + title + "    ·    Workspace " + str(page)
     switcher.accessibility_name = switcher.tooltip_text
-    var identity := U.row(switcher,5,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(identity,4)
-    U.glyph(identity,"laptop" if space.computer else "phone",17.,U.MINT)
-    var label := U.txt(identity,short,14,U.WHITE,850)
+    var identity := U.row(switcher,U.XS,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(identity,U.XS)
+    U.glyph(identity,"laptop" if space.computer else "phone",U.ICON_SM,U.MINT)
+    var label := U.txt(identity,short,U.CAPTION,U.WHITE)
     var label_width := minf(100.,ceilf(label.get_minimum_size().x))
     U.trim(label)
     if numbered:
-        U.txt(identity,str(page),14,U.SUN,920).name = "WorkspaceNumber"
-    var arrow := U.glyph(identity,"down" if edge == "top" else "up",11.,U.MINT)
+        U.txt(identity,str(page),U.CAPTION,U.SUN,U.HEAVY).name = "WorkspaceNumber"
+    var arrow := U.glyph(identity,"down" if edge == "top" else "up",U.ICON_XS,U.MINT)
     switcher.set_meta("workspace_label",label)
     switcher.set_meta("workspace_arrow",arrow)
     switcher.custom_minimum_size.x = identity.get_combined_minimum_size().x + label_width + 12.
@@ -416,9 +416,9 @@ func _desk_button(row: Control, ids: Array[int]) -> Button:
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
-    var list := U.col(menu,10)
-    var header := U.row(list,10)
-    U.stretch(U.txt(header,"Window layout",19,U.INK,920))
+    var list := U.col(menu)
+    var header := U.row(list,U.GAP)
+    U.stretch(U.txt(header,"Window layout",U.BODY,U.INK,U.HEAVY))
     var shortcut: String = space.keys.prefix_hint("layout","L")
     if shortcut: U.key(header,shortcut,U.FOG,U.PINE)
     LayoutPicker.draw(list,space.layout_name,_select_layout)
@@ -431,15 +431,15 @@ func _options() -> void:
     _position_menu(bar.find_child("WindowOptions",true,false))
 
 func _option(list: Control, key: String, icon: String, title: String, hint: String, action: Callable, active := false) -> Button:
-    var button := U.button(list,"",action,U.MINT if active else U.WHITE,U.INK,"",43,0,13)
+    var button := U.button(list,"",action,U.MINT if active else U.WHITE,U.INK,"",U.ACTION,0)
     button.name = key
     button.accessibility_name = title + "    " + hint
-    var row := U.row(button,9)
-    U.fill(row,11)
-    U.glyph(row,icon,20.,U.PINE)
-    U.trim(U.txt(row,title,16,U.INK,840))
-    if active: U.glyph(row,"check",17.,U.PINE)
-    U.txt(row,hint,14,U.SOFT,780)
+    var row := U.row(button,U.SM)
+    U.fill(row,U.GAP)
+    U.glyph(row,icon,U.ICON_MD,U.PINE)
+    U.trim(U.txt(row,title,U.SMALL))
+    if active: U.glyph(row,"check",U.ICON_SM,U.PINE)
+    U.txt(row,hint,U.CAPTION,U.SOFT)
     return button
 
 func _select_layout(mode: String) -> void:
@@ -451,20 +451,20 @@ func _focus() -> void:
     space.set_focus(not space.desk.app.work_focus.active)
 
 func _workspaces(list: Control) -> void:
-    var header := U.row(list,8)
-    U.txt(header,"Workspaces",18,U.INK,910)
-    U.trim(U.txt(header,space.title(space.computer),14,U.SOFT,790,HORIZONTAL_ALIGNMENT_RIGHT))
-    var grid := U.grid(list,10,4)
+    var header := U.row(list,U.SM)
+    U.txt(header,"Workspaces",U.BODY,U.INK,U.HEAVY)
+    U.trim(U.txt(header,space.title(space.computer),U.CAPTION,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
+    var grid := U.grid(list,10,U.XS)
     var ids: Array[int] = space.ids(space.computer)
     for index in range(1,11):
         var count := ids.filter(func(id): return space.pages.number(id)==index).size()
         var selected: bool = space.pages.current() == index
-        var tile := U.button(grid,str(index),_jump.bind(index),U.PINE if selected else (U.MINT if count else U.WHITE),U.WHITE if selected else U.PINE,"",34,3,10,15)
+        var tile := U.button(grid,str(index),_jump.bind(index),U.PINE if selected else (U.MINT if count else U.WHITE),U.WHITE if selected else U.PINE,"",U.DENSE,U.XXS)
         tile.name = "Workspace"+str(index)
         tile.custom_minimum_size.x = 33.
         tile.tooltip_text = "%d window%s    ·    %s" % [count,"" if count==1 else "s",space.keys.prefix_hint("page%d"%index,str(index%10))]
         tile.tooltip_text += "\nMove here    " + space.keys.prefix_hint("move%d"%index,"Shift + %d"%(index%10))
-    U.gap(list,1.,5.)
+    U.gap(list,U.HAIR,U.XS)
 
 func _jump(index: int) -> void:
     dismiss()
@@ -499,7 +499,7 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     var info: Dictionary = space.feeds.info(id)
     var minimized: bool = space.hidden(id)
     var item := _choice(info.kind)
-    var button := U.button(row,"",_press.bind(id),U.GHOST,U.WHITE,"",item_size,0,12)
+    var button := U.button(row,"",_press.bind(id),U.GHOST,U.WHITE,"",item_size,0,U.R_SMALL)
     button.name = "Window%d" % id
     button.custom_minimum_size.x = width
     button.tooltip_text = _tip(id)
@@ -508,19 +508,19 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     button.gui_input.connect(_task_menu.bind(id))
     _tasks[id] = button
     var named := width >= 96.
-    var group := U.row(button,4,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(group,5. if named else 0.)
+    var group := U.row(button,U.XS,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(group,U.XS if named else 0)
     var badge := U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
     audio.mark(badge,info.token)
     if space.pages.number(id) != space.pages.current():
         _task_marker(button,str(space.pages.number(id)),U.MINT,U.PINE,PRESET_TOP_LEFT)
     var instance := int(info.get("instance",0))
     if named:
-        var label := U.txt(group,_label(info,ids),14,U.WHITE,850)
+        var label := U.txt(group,_label(info,ids),U.CAPTION,U.WHITE)
         var labels: Array[Label] = [label]
         # A shortened app name must never hide which copy this button raises.
         if instance and not space.sessions.nickname(info):
-            var number_label := U.txt(group,str(instance+1),14,U.WHITE,900)
+            var number_label := U.txt(group,str(instance+1),U.CAPTION,U.WHITE,U.HEAVY)
             number_label.name = "Instance"
             labels.append(number_label)
         button.custom_minimum_size.x = minf(width,ceilf(group.get_combined_minimum_size().x) + 14.)
@@ -532,13 +532,13 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
         var question := _task_marker(button,"?",U.GOLD,U.GOLD_INK,PRESET_TOP_RIGHT)
         question.name = "NeedsInput"
     if minimized:
-        var dash := U.panel(button,U.GOLD,2)
+        var dash := U.panel(button,U.GOLD,U.R_TRACK)
         U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(18,3),Vector2(0,-2))
 
 func _task_marker(button: Button, words: String, bg: StringName, fg: StringName, anchor: int) -> PanelContainer:
-    var marker := U.sheet(button,bg,5,3,1)
+    var marker := U.sheet(button,bg,U.R_TRACK,U.XXS,U.HAIR)
     marker.mouse_filter = MOUSE_FILTER_IGNORE
-    U.txt(marker,words,10,fg,900,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(marker,words,U.MICRO,fg,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     U.anchor(marker,anchor,Vector2.ZERO,Vector2(0,-2))
     return marker
 
@@ -554,7 +554,7 @@ func _task_menu(event: InputEvent, id: int) -> void:
     var state := _task_state(id)
     menu.set_meta("task_slot", id)
     menu.set_meta("task_state", state)
-    var list := U.col(menu,5)
+    var list := U.col(menu,U.XS)
     list.custom_minimum_size.x = 224.
     var keys = space.keys
     if state.minimized:
@@ -589,7 +589,7 @@ func _menu(which: String) -> bool:
     var same := is_instance_valid(menu) and menu.name == which
     dismiss()
     if same: return false
-    menu = U.sheet(self,U.PAPER,22,14,14,10)
+    menu = U.sheet(self,U.PAPER,U.R_CARD,U.MD,U.MD)
     menu.name = which
     space.desk.app.ui.open_popup(menu,menu)
     return true
@@ -612,62 +612,62 @@ func _position_menu(parent: Control) -> void:
 
 func _computers() -> void:
     if not _menu("Computers"): return
-    var list := U.col(menu,5)
+    var list := U.col(menu,U.XS)
     _workspaces(list)
-    var header := U.row(list,9)
-    U.stretch(U.txt(header,"Computers",19,U.INK,920))
-    U.button(header,"Corners",space.desk.app.open.bind("projects"),U.MINT,U.PINE,"work",37,10,12,15).name = "DockCorners"
+    var header := U.row(list,U.SM)
+    U.stretch(U.txt(header,"Computers",U.BODY,U.INK,U.HEAVY))
+    U.button(header,"Corners",space.desk.app.open.bind("projects"),U.MINT,U.PINE,"work",U.COMPACT).name = "DockCorners"
     var running: Array = space.all_windows()
     var owners := _owners()
     for info: Dictionary in running:
         if info.computer not in owners: owners.append(info.computer)
     var rows = list
     if owners.size()>5:
-        rows = U.stretch(U.col(U.scroll(list,310),5))
+        rows = U.stretch(U.col(U.scroll(list,310),U.XS))
         list.custom_minimum_size.x = 367.
     for owner in owners:
         var label: String = space.title(owner)
-        var target := U.button(rows,"",space.switch_to.bind(owner),U.MINT if owner == space.computer else U.WHITE,U.INK,"",58,0,14)
+        var target := U.button(rows,"",space.switch_to.bind(owner),U.MINT if owner == space.computer else U.WHITE,U.INK,"",U.HERO,0)
         target.custom_minimum_size.x = 348
         target.set_meta("computer",owner)
         target.accessibility_name = "Switch to " + label
-        var row := U.row(target,10)
-        U.fill(row,9.)
-        U.glyph(row,"laptop" if owner else "phone",23.,U.PINE)
-        var text := U.stretch(U.col(row,-3,BoxContainer.ALIGNMENT_CENTER))
-        U.trim(U.txt(text,label,17,U.INK,900))
+        var row := U.row(target,U.GAP)
+        U.fill(row,U.SM)
+        U.glyph(row,"laptop" if owner else "phone",U.ICON,U.PINE)
+        var text := U.stretch(U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER))
+        U.trim(U.txt(text,label,U.SMALL,U.INK,U.HEAVY))
         var location: String = space.sessions.description(owner)
         target.tooltip_text = label + "\n" + location
-        U.trim(U.txt(text,location,14,U.SOFT,770))
+        U.trim(U.txt(text,location,U.CAPTION,U.SOFT))
         var count := running.filter(func(info): return space.belongs(info,owner)).size()
-        U.txt(row,str(count),16,U.PINE,850)
-        if owner == space.computer: U.glyph(row,"check",19.,U.PINE)
+        U.txt(row,str(count),U.SMALL,U.PINE)
+        if owner == space.computer: U.glyph(row,"check",U.ICON_MD,U.PINE)
     _position_menu(bar.find_child("SwitchComputer",true,false))
 
 func _new_window() -> void:
     if not _menu("WindowLauncher"): return
     var owner: String = space.launch_owner()
     menu.set_meta("owner",owner)
-    var list := U.col(menu,10)
-    var header := U.row(list,9)
-    U.stretch(U.txt(header,"New window",19,U.INK,920))
-    var launcher := U.button(header,"Launcher",space.palette.open,U.FOG,U.PINE,"find",37,10,12,15)
+    var list := U.col(menu)
+    var header := U.row(list,U.SM)
+    U.stretch(U.txt(header,"New window",U.BODY,U.INK,U.HEAVY))
+    var launcher := U.button(header,"Launcher",space.palette.open,U.FOG,U.PINE,"find",U.COMPACT)
     launcher.name = "QuickLauncher"
     launcher.tooltip_text = "Search apps and windows    " + space.keys.prefix_hint("launcher","Space")
-    var all := U.button(header,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":owner}),U.MINT,U.PINE,"grid",37,10,12,15)
+    var all := U.button(header,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":owner}),U.MINT,U.PINE,"grid",U.COMPACT)
     all.name = "NewAllApps"
     all.tooltip_text = "Open any installed Linux app in a new window"
-    var grid := U.grid(list,5,6)
+    var grid := U.grid(list,5,U.SNUG)
     for entry in Apps.shortcuts():
-        var tile := U.button(grid,"",_launch.bind(entry[0]),U.WHITE,U.INK,"",74,0,15)
+        var tile := U.button(grid,"",_launch.bind(entry[0]),U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
         tile.name = "New"+str(entry[0]).capitalize()
         tile.accessibility_name = "New "+str(entry[1])+" window"
         tile.tooltip_text = "Open a separate profile" if space.sessions.scoped(owner) and entry[0] in ["firefox","chrome","t3"] else tile.accessibility_name
         tile.custom_minimum_size.x = 97
-        var items := U.col(tile,1,BoxContainer.ALIGNMENT_CENTER)
+        var items := U.col(tile,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
         U.fill(items)
-        U.texture(items,space.desk.controls._icon(entry[2]),32.).size_flags_horizontal = U.MID
-        U.txt(items,entry[1],15,U.INK,870,HORIZONTAL_ALIGNMENT_CENTER)
+        U.texture(items,space.desk.controls._icon(entry[2]),U.ICON_XL).size_flags_horizontal = U.MID
+        U.txt(items,entry[1],U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     _position_menu(bar.find_child("NewWindow",true,false))
 
 func _launch(kind: String) -> void:

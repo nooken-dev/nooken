@@ -123,17 +123,17 @@ func _begin():
     receiver=preload("res://ui/drop_target.gd").new()
     ui.notices.add_child(receiver)
     U.fill(receiver)
-    card=U.sheet(ui.notices,U.DARK,22,13,9,4)
+    card=U.sheet(ui.notices,U.DARK,U.R_CARD,U.MD,U.SM)
     card.name="Carrying"
     card.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    var row:=U.row(card,10)
-    var portrait:=U.sheet(row,U.PAPER,14,5,5,0)
+    var row:=U.row(card,U.GAP)
+    var portrait:=U.sheet(row,U.PAPER,U.R_SMALL,U.XS,U.XS)
     portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    U.texture(portrait,U.Art.item(db,origin),46.)
+    U.texture(portrait,U.Art.item(db,origin),U.ICON_HERO)
     var copy:=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
-    U.trim(U.txt(copy,db.title(source),15,&"carry.item_title",780),218.)
-    caption=U.trim(U.txt(copy,"",19,U.WHITE,920),246.)
-    hint=U.trim(U.txt(copy,"",14,U.SUN,770),246.)
+    U.trim(U.txt(copy,db.title(source),U.CAPTION,&"carry.item_title"),218.)
+    caption=U.trim(U.txt(copy,"",U.BODY,U.WHITE,U.HEAVY),246.)
+    hint=U.trim(U.txt(copy,"",U.CAPTION,U.SUN),246.)
     revision=-1
     last_point=Vector2.INF
     follow()

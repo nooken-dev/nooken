@@ -102,18 +102,18 @@ func _read(item: Dictionary, reload: bool) -> void:
 
 func _loading(error := "") -> void:
     U.clear(page)
-    var bar := U.row(U.sheet(page, TOP, 0, 24, 11, 0), 15)
-    U.button(bar, "Island", app.close_all, U.GHOST, U.WHITE, "home", 44)
-    U.txt(bar, "Tables", 24, U.WHITE, 930)
+    var bar := U.row(U.sheet(page, TOP, 0, U.XXL, U.GAP), U.LG)
+    U.button(bar, "Island", app.close_all, U.GHOST, U.WHITE, "home")
+    U.txt(bar, "Tables", U.HEADING, U.WHITE, U.HEAVY)
     var middle := U.center(page)
     U.stretch(middle, true)
-    var box := U.col(middle, 10)
+    var box := U.col(middle)
     box.custom_minimum_size.x = 490
     U.texture(box, U.Art.icon("sheet"), 145).size_flags_horizontal = U.MID
-    U.txt(box, "Table unavailable" if error else "Reading your table…", 29, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box, "Table unavailable" if error else "Reading your table…", U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     if error:
-        U.wrap(U.txt(box, error, 20, U.INK, 740, HORIZONTAL_ALIGNMENT_CENTER))
-        var options := U.row(box, 10, BoxContainer.ALIGNMENT_CENTER)
+        U.wrap(U.txt(box, error, U.LEAD, U.INK, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+        var options := U.row(box, U.GAP, BoxContainer.ALIGNMENT_CENTER)
         U.button(options, "Go back", app.back, U.FOG, U.DARK, "back")
         var item: Dictionary = db.objects.get(app.args.get("id", ""), {})
         if _supported(item):
@@ -150,17 +150,17 @@ func _received(data: Dictionary, item: Dictionary, generation: int, reload: bool
 func _draw_table() -> void:
     U.clear(page)
     _header()
-    var margins := U.pad(page, 24, 13)
+    var margins := U.pad(page, U.XXL, U.MD)
     U.stretch(margins, true)
-    var body := U.col(margins, 10)
+    var body := U.col(margins)
     _tools(body)
-    notice = U.sheet(body, CAUTION, 16, 14, 7, 0)
-    var warning := U.row(notice, 10)
-    U.glyph(warning, "help", 23, BROWN)
-    problem = U.trim(U.txt(warning, "", 18, BROWN, 850))
-    controls.dismiss = U.round_btn(warning, "close", "Dismiss", _dismiss, 32, U.CLEAR, BROWN)
+    notice = U.sheet(body, CAUTION, U.R_CONTROL, U.MD, U.SNUG)
+    var warning := U.row(notice, U.GAP)
+    U.glyph(warning, "help", U.ICON, BROWN)
+    problem = U.trim(U.txt(warning, "", U.BODY, BROWN))
+    controls.dismiss = U.round_btn(warning, "close", "Dismiss", _dismiss, U.DENSE, U.CLEAR, BROWN)
     _edit_bar(body)
-    var board := U.sheet(body, U.WHITE, 21, 6, 6, 3)
+    var board := U.sheet(body, U.WHITE, U.R_CARD, U.SNUG, U.SNUG)
     U.stretch(board, true)
     grid = Grid.new()
     board.add_child(grid)
@@ -173,93 +173,93 @@ func _draw_table() -> void:
     grid.grab_focus()
 
 func _header() -> void:
-    var bar := U.row(U.sheet(page, TOP, 0, 24, 12, 0), 11)
+    var bar := U.row(U.sheet(page, TOP, 0, U.XXL, U.MD), U.GAP)
     if app.trail:
-        U.round_btn(bar, "back", "Back", app.back, 43, U.GHOST, U.WHITE)
-    U.button(bar, "Island", app.close_all, U.GHOST, U.WHITE, "home", 44, 16, 17)
-    U.gap(bar, 5)
-    U.texture(bar, U.Art.icon("sheet"), 49)
-    U.button(bar, "Tables", _chooser, U.CLEAR, U.MINT, "down", 44, 8, 14, 20).tooltip_text = "Choose another table"
-    U.txt(bar, "/", 24, &"table.header_text", 700)
-    var title := U.trim(U.txt(bar, active.filename, 24, U.WHITE, 900))
+        U.round_btn(bar, "back", "Back", app.back, U.ACTION, U.GHOST, U.WHITE)
+    U.button(bar, "Island", app.close_all, U.GHOST, U.WHITE, "home")
+    U.gap(bar, U.XS)
+    U.texture(bar, U.Art.icon("sheet"), U.ICON_HERO)
+    U.button(bar, "Tables", _chooser, U.CLEAR, U.MINT, "down", U.ACTION).tooltip_text = "Choose another table"
+    U.txt(bar, "/", U.HEADING, &"table.header_text", U.REGULAR)
+    var title := U.trim(U.txt(bar, active.filename, U.HEADING, U.WHITE, U.HEAVY))
     title.tooltip_text = active.filename
-    status = U.txt(bar, "", 17, U.MINT, 870)
-    U.gap(bar, 4)
-    controls.reload = U.button(bar, "Reload", _reload, U.GHOST, U.WHITE, "reload", 43, 15, 16, 17)
-    controls.duplicate_file = U.button(bar, "Save a copy", _save.bind(true), U.GHOST, U.WHITE, "copy", 43, 15, 16, 17)
+    status = U.txt(bar, "", U.SMALL, U.MINT, U.HEAVY)
+    U.gap(bar, U.XS)
+    controls.reload = U.button(bar, "Reload", _reload, U.GHOST, U.WHITE, "reload", U.TOOL)
+    controls.duplicate_file = U.button(bar, "Save a copy", _save.bind(true), U.GHOST, U.WHITE, "copy", U.TOOL)
     controls.duplicate_file.tooltip_text = "Keep a separate copy in Pockets    Ctrl + Shift + S"
-    controls.save = U.button(bar, "Save", _save.bind(false), U.SUN, U.DARK, "check", 44, 21, 16, 18)
+    controls.save = U.button(bar, "Save", _save.bind(false), U.SUN, U.DARK, "check", U.ACTION)
     controls.save.tooltip_text = "Save this island copy    Ctrl + S"
 
 func _separator(parent: Control) -> void:
-    var rule := U.panel(parent, &"table.separator_panel", 1)
+    var rule := U.panel(parent, &"table.separator_panel", U.R_TRACK)
     rule.custom_minimum_size = Vector2(2, 28)
     rule.size_flags_vertical = U.MID
 
 func _tools(body: VBoxContainer) -> void:
-    var tools := U.row(body, 9)
-    controls.undo = U.round_btn(tools, "undo", "Undo    Ctrl + Z", _history.bind(false), 43, U.WHITE)
-    controls.redo = U.round_btn(tools, "redo", "Redo    Ctrl + Y", _history.bind(true), 43, U.WHITE)
+    var tools := U.row(body, U.SM)
+    controls.undo = U.round_btn(tools, "undo", "Undo    Ctrl + Z", _history.bind(false), U.ACTION, U.WHITE)
+    controls.redo = U.round_btn(tools, "redo", "Redo    Ctrl + Y", _history.bind(true), U.ACTION, U.WHITE)
     _separator(tools)
-    U.button(tools, "Copy", _copy.bind(false), U.WHITE, U.DARK, "copy", 43, 14, 16, 17).tooltip_text = "Copy selected cells    Ctrl + C"
-    U.button(tools, "Paste", _paste, U.WHITE, U.DARK, "download", 43, 14, 16, 17).tooltip_text = "Paste at the first selected cell    Ctrl + V"
+    U.button(tools, "Copy", _copy.bind(false), U.WHITE, U.DARK, "copy", U.TOOL).tooltip_text = "Copy selected cells    Ctrl + C"
+    U.button(tools, "Paste", _paste, U.WHITE, U.DARK, "download", U.TOOL).tooltip_text = "Paste at the first selected cell    Ctrl + V"
     _separator(tools)
-    controls.row = U.button(tools, "Row", _add.bind(false), U.WHITE, U.DARK, "plus", 43, 14, 16, 17)
+    controls.row = U.button(tools, "Row", _add.bind(false), U.WHITE, U.DARK, "plus", U.TOOL)
     controls.row.tooltip_text = "Append a row"
-    controls.column = U.button(tools, "Column", _add.bind(true), U.WHITE, U.DARK, "plus", 43, 14, 16, 17)
+    controls.column = U.button(tools, "Column", _add.bind(true), U.WHITE, U.DARK, "plus", U.TOOL)
     controls.column.tooltip_text = "Append a column"
-    controls.header = U.button(tools, "Header", _toggle_header, U.MINT, U.DARK, "pin", 43, 14, 16, 17)
+    controls.header = U.button(tools, "Header", _toggle_header, U.MINT, U.DARK, "pin", U.TOOL)
     controls.header.tooltip_text = "Pin the first row and keep it out of sorts"
     _separator(tools)
-    controls.asc = U.button(tools, "Sort", _sort.bind(true), U.WHITE, U.DARK, "up", 43, 14, 16, 17)
-    controls.desc = U.button(tools, "Sort", _sort.bind(false), U.WHITE, U.DARK, "down", 43, 14, 16, 17)
+    controls.asc = U.button(tools, "Sort", _sort.bind(true), U.WHITE, U.DARK, "up", U.TOOL)
+    controls.desc = U.button(tools, "Sort", _sort.bind(false), U.WHITE, U.DARK, "down", U.TOOL)
     U.gap(tools)
-    var finder := U.row(U.sheet(tools, U.WHITE, 17, 12, 0, 0), 3)
-    U.glyph(finder, "find", 22, U.PINE)
-    search = U.input(finder, "Find in table", active.query, 43)
-    search.custom_minimum_size.x = 202.0
-    search.add_theme_stylebox_override("normal", U.plate(U.WHITE, 13, 10, 5))
-    search.add_theme_stylebox_override("focus", U.plate(SOFT, 13, 10, 5))
+    var finder := U.row(U.sheet(tools, U.WHITE, U.R_CONTROL, U.MD, 0), U.XXS)
+    U.glyph(finder, "find", U.ICON_MD, U.PINE)
+    search = U.input(finder, "Find in table", active.query, U.ACTION)
+    U.min_width(search, U.PICKER)
+    search.add_theme_stylebox_override("normal", U.plate(U.WHITE, U.R_SMALL, U.GAP, U.XS))
+    search.add_theme_stylebox_override("focus", U.plate(SOFT, U.R_SMALL, U.GAP, U.XS))
     search.text_changed.connect(_search_changed)
-    count = U.txt(finder, "", 16, U.SOFT, 850, HORIZONTAL_ALIGNMENT_CENTER)
-    count.custom_minimum_size.x = 73
-    U.round_btn(finder, "up", "Previous match    Shift + F3", _match.bind(-1), 35, U.CLEAR, U.PINE)
-    U.round_btn(finder, "down", "Next match    F3", _match.bind(1), 35, U.CLEAR, U.PINE)
+    count = U.txt(finder, "", U.SMALL, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
+    U.min_width(count, U.SHORT)
+    U.round_btn(finder, "up", "Previous match    Shift + F3", _match.bind(-1), U.COMPACT, U.CLEAR, U.PINE)
+    U.round_btn(finder, "down", "Next match    F3", _match.bind(1), U.COMPACT, U.CLEAR, U.PINE)
 
 func _edit_bar(body: VBoxContainer) -> void:
-    var edit := U.row(body, 10)
-    address = U.input(edit, "A1", "", 49)
+    var edit := U.row(body, U.GAP)
+    address = U.input(edit, "A1", "", U.LARGE)
     address.size_flags_horizontal = Control.SIZE_FILL
-    address.custom_minimum_size.x = 162
+    U.min_width(address, U.WIDE)
     address.alignment = HORIZONTAL_ALIGNMENT_CENTER
     address.max_length = 22
     address.clear_button_enabled = false
     address.text_submitted.connect(_go)
     address.tooltip_text = "Jump to a cell    Ctrl + G"
-    address.add_theme_font_override("font", U.font(890))
+    address.add_theme_font_override("font", U.font(U.HEAVY))
     U.font_color(address,U.PINE)
-    var strip := U.sheet(edit, U.WHITE, 16, 13, 0, 0)
+    var strip := U.sheet(edit, U.WHITE, U.R_CONTROL, U.MD, 0)
     U.stretch(strip)
-    var value := U.row(strip, 8)
-    U.glyph(value, "edit", 22, U.SOFT)
-    entry = U.text_box(value, "Type a value or double-click a cell", 49)
+    var value := U.row(strip, U.SM)
+    U.glyph(value, "edit", U.ICON_MD, U.SOFT)
+    entry = U.text_box(value, "Type a value or double-click a cell", U.LARGE)
     entry.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
     entry.scroll_fit_content_height = false
     entry.scroll_smooth = false
-    entry.add_theme_stylebox_override("normal", U.plate(U.WHITE, 13, 10, 7))
-    entry.add_theme_stylebox_override("focus", U.plate(SOFT, 13, 10, 7))
+    entry.add_theme_stylebox_override("normal", U.plate(U.WHITE, U.R_SMALL, U.GAP, U.SNUG))
+    entry.add_theme_stylebox_override("focus", U.plate(SOFT, U.R_SMALL, U.GAP, U.SNUG))
     entry.text_changed.connect(_draft)
     entry.focus_exited.connect(_blur)
-    U.round_btn(value, "check", "Apply cell and move down    Enter", _apply_entry, 36, U.MINT, U.PINE)
+    U.round_btn(value, "check", "Apply cell and move down    Enter", _apply_entry, U.COMPACT, U.MINT, U.PINE)
 
 func _footer(body: VBoxContainer) -> void:
-    var bottom := U.row(body, 12)
+    var bottom := U.row(body)
     var delimiter: String = active.style.delimiter
     var kind := "TSV" if delimiter == "\t" else ("CSV · semicolon" if delimiter == ";" else "CSV")
-    U.badge(bottom, kind + "  ·  UTF-8", SOFT, U.PINE, 15)
-    dimensions = U.txt(bottom, "", 16, U.SOFT, 830)
-    selection = U.trim(U.txt(bottom, "", 17, U.DARK, 880, HORIZONTAL_ALIGNMENT_CENTER))
-    U.txt(bottom, "F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find", 16, U.SOFT, 750)
+    U.badge(bottom, kind + "  ·  UTF-8", SOFT, U.PINE, U.CAPTION)
+    dimensions = U.txt(bottom, "", U.SMALL, U.SOFT)
+    selection = U.trim(U.txt(bottom, "", U.SMALL, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    U.txt(bottom, "F2  Edit     ·     Tab  Next cell     ·     Ctrl + F  Find", U.SMALL, U.SOFT, U.REGULAR)
 
 func _highlight(button: Button, on: bool, icon: String) -> void:
     var fg := U.WHITE if on else U.DARK
@@ -267,7 +267,7 @@ func _highlight(button: Button, on: bool, icon: String) -> void:
     U.glyph_icon(button,icon,fg)
     for state in ["normal", "hover", "pressed"]:
         var tint := bg if state == "normal" else (U.TEAL if on else U.MINT)
-        button.add_theme_stylebox_override(state, U.plate(tint, 16, 14))
+        button.add_theme_stylebox_override(state, U.plate(tint, U.R_CONTROL, U.MD))
     for key in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
         U.font_color(button,fg,key)
 
@@ -340,7 +340,7 @@ func _selection() -> void:
     _refresh()
 
 func _height() -> void:
-    entry.custom_minimum_size.y = 49.0 + mini(entry.get_line_count() - 1, 3) * 25.0
+    entry.custom_minimum_size.y = U.px(U.LARGE) + mini(entry.get_line_count() - 1, 3) * entry.get_line_height()
 
 func _draft(leaving := false) -> void:
     if changed_by_code or not active or (not leaving and not entry.has_focus()):
@@ -624,9 +624,9 @@ func _popup() -> VBoxContainer:
     U.fill(U.panel(modal, &"table.popup_panel", 0))
     var center := U.center(modal)
     U.fill(center)
-    var card := U.sheet(center, U.PAPER, 29, 25, 24, 12)
+    var card := U.sheet(center, U.PAPER, U.R_DIALOG, U.XXL, U.XXL)
     card.custom_minimum_size.x = 575
-    return U.col(card, 14)
+    return U.col(card, U.MD)
 
 func _close_popup() -> void:
     if is_instance_valid(modal):
@@ -641,25 +641,25 @@ func _chooser() -> void:
         return
     var content := _popup()
     var title := U.row(content)
-    U.txt(title, "Island tables", 28, U.DARK, 930)
+    U.txt(title, "Island tables", U.TITLE, U.DARK, U.HEAVY)
     U.gap(title)
-    U.round_btn(title, "close", "Close list", _close_popup, 42)
+    U.round_btn(title, "close", "Close list", _close_popup, U.TOOL)
     var list: Array = []
     for obj: Dictionary in db.objects.values():
         if _supported(obj):
             list.append(obj)
     list.sort_custom(func(a, b): return a.filename.naturalnocasecmp_to(b.filename) < 0)
-    var items := U.col(U.scroll(content, minf(535.0, list.size() * 85.0)), 9)
+    var items := U.col(U.scroll(content, minf(535.0, list.size() * 85.0)), U.SM)
     U.stretch(items)
     for item in list:
-        var row := U.row(U.sheet(items, U.WHITE, 19, 12, 10, 0), 10)
-        U.texture(row, U.Art.icon("sheet"), 49)
-        var info := U.col(row, -2)
+        var row := U.row(U.sheet(items, U.WHITE, U.R_CARD, U.MD, U.GAP), U.GAP)
+        U.texture(row, U.Art.icon("sheet"), U.ICON_HERO)
+        var info := U.col(row, U.TIGHT)
         U.stretch(info)
-        U.trim(U.txt(info, item.filename, 19, U.DARK, 900))
-        U.trim(U.txt(info, db.location(item.id), 16, U.SOFT))
+        U.trim(U.txt(info, item.filename, U.BODY, U.DARK, U.HEAVY))
+        U.trim(U.txt(info, db.location(item.id), U.SMALL, U.SOFT))
         if sessions.has(item.asset) and sessions[item.asset].dirty():
-            U.badge(row, "Draft", CAUTION, BROWN, 15)
+            U.badge(row, "Draft", CAUTION, BROWN, U.CAPTION)
         if item.asset == active.asset:
             U.button(row, "Here", _close_popup, U.MINT, U.DARK, "check")
         else:
@@ -675,9 +675,9 @@ func _reload() -> void:
         return
     if active.dirty():
         var box := _popup()
-        U.txt(box, "Reload this table?", 27, U.DARK, 920)
-        U.wrap(U.txt(box, "Reloading replaces your unsaved edits with the current island copy. Save a copy first to keep both.", 20, U.INK, 730))
-        var buttons := U.row(box, 12, BoxContainer.ALIGNMENT_END)
+        U.txt(box, "Reload this table?", U.TITLE, U.DARK, U.HEAVY)
+        U.wrap(U.txt(box, "Reloading replaces your unsaved edits with the current island copy. Save a copy first to keep both.", U.LEAD, U.INK, U.REGULAR))
+        var buttons := U.row(box, U.MD, BoxContainer.ALIGNMENT_END)
         U.button(buttons, "Cancel", _close_popup)
         U.button(buttons, "Reload table", _confirm_reload, U.CORAL, U.WHITE, "reload")
     else:

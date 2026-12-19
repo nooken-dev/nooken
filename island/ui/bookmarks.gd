@@ -22,17 +22,17 @@ func attach(page:Control):
     strip.anchor_bottom=0.
     strip.offset_top=108.
     strip.offset_bottom=149.
-    var line=U.row(strip,6)
-    U.fill(line,4)
-    U.gap(line,6)
+    var line=U.row(strip,U.SNUG)
+    U.fill(line,U.XS)
+    U.gap(line,U.SNUG)
     var scroll=U.scroll(line,0,true)
     scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
     scroll.gui_input.connect(func(e):
         if e is InputEventMouseButton and e.pressed:
             if e.button_index==MOUSE_BUTTON_WHEEL_UP:scroll.scroll_horizontal-=140
             elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN:scroll.scroll_horizontal+=140)
-    links=U.row(scroll,6)
-    U.round_btn(line,"right","All favorites   Ctrl + Shift + O",browser.panel.bind("favorites"),32,U.CLEAR)
+    links=U.row(scroll,U.SNUG)
+    U.round_btn(line,"right","All favorites   Ctrl + Shift + O",browser.panel.bind("favorites"),U.DENSE,U.CLEAR)
     strip.visible=false
     rebuild()
 
@@ -41,12 +41,12 @@ func rebuild():
     U.clear(links)
     if not data.get("favorites_bar",false):return
     if not data.stars:
-        U.txt(links,"Press Ctrl + D to save a page here.",16,U.SOFT,730)
-        U.button(links,"Import favorites",pick.bind(false),U.WHITE,U.INK,"folder",32,9,12,16)
+        U.txt(links,"Press Ctrl + D to save a page here.",U.SMALL,U.SOFT,U.REGULAR)
+        U.button(links,"Import favorites",pick.bind(false),U.WHITE,U.INK,"folder",U.DENSE)
     for i in mini(80,data.stars.size()):
         var item:Dictionary=data.stars[i]
         var title:String=item.title if item.title else item.url.get_slice("/",2)
-        var btn=U.button(links,title.left(24)+("…" if title.length()>24 else ""),browser.navigate.bind(item.url),&"bookmarks.button",U.INK,"pin",32,10,12,15)
+        var btn=U.button(links,title.left(24)+("…" if title.length()>24 else ""),browser.navigate.bind(item.url),&"bookmarks.button",U.INK,"pin",U.DENSE)
         btn.tooltip_text=title+"\n"+item.url.left(240)
         btn.gui_input.connect(_alt.bind(i))
 
@@ -64,17 +64,17 @@ func toggle():
     if browser.side in ["favorites","prefs"]:browser.panel(browser.side,true)
 
 func toolbar(container:Control):
-    var row=U.row(container,6)
-    var btn=U.button(row,"Import",pick.bind(false),U.WHITE,U.PINE,"download",42,10,13,16)
+    var row=U.row(container,U.SNUG)
+    var btn=U.button(row,"Import",pick.bind(false),U.WHITE,U.PINE,"download",U.TOOL)
     btn.disabled=busy
     U.stretch(btn)
-    btn=U.button(row,"Export",pick.bind(true),U.WHITE,U.PINE,"upload",42,10,13,16)
+    btn=U.button(row,"Export",pick.bind(true),U.WHITE,U.PINE,"upload",U.TOOL)
     btn.disabled=busy or not data.stars
     U.stretch(btn)
     var shown:bool=data.get("favorites_bar",false)
-    U.round_btn(row,"eye","Hide favorites bar    Ctrl + Shift + B" if shown else "Show favorites bar    Ctrl + Shift + B",toggle,43,U.TEAL if shown else U.WHITE,U.WHITE if shown else U.PINE)
-    if busy:U.txt(container,"Moving favorites…",16,U.SOFT,760)
-    elif not data.stars:U.wrap(U.txt(container,"Bring a bookmarks HTML file from another browser or press Ctrl + D to save a site.",17,U.SOFT,720))
+    U.round_btn(row,"eye","Hide favorites bar    Ctrl + Shift + B" if shown else "Show favorites bar    Ctrl + Shift + B",toggle,U.ACTION,U.TEAL if shown else U.WHITE,U.WHITE if shown else U.PINE)
+    if busy:U.txt(container,"Moving favorites…",U.SMALL,U.SOFT,U.REGULAR)
+    elif not data.stars:U.wrap(U.txt(container,"Bring a bookmarks HTML file from another browser or press Ctrl + D to save a site.",U.SMALL,U.SOFT,U.REGULAR))
 
 func collections(box:Control,query:LineEdit):
     filter=query
@@ -86,10 +86,10 @@ func collections(box:Control,query:LineEdit):
     if names.is_empty():return
     var areas=U.scroll(box,42,true)
     areas.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
-    var row=U.row(areas,6)
-    U.button(row,"All",_select.bind(""),U.WHITE,U.PINE,"",35,10,12,15)
+    var row=U.row(areas,U.SNUG)
+    U.button(row,"All",_select.bind(""),U.WHITE,U.PINE,"",U.COMPACT)
     for key in names:
-        var chip=U.button(row,key.split(" / ")[-1].left(26),_select.bind(key),U.MINT,U.PINE,"folder",35,10,12,15)
+        var chip=U.button(row,key.split(" / ")[-1].left(26),_select.bind(key),U.MINT,U.PINE,"folder",U.COMPACT)
         chip.tooltip_text=key
 
 func _select(name:String):

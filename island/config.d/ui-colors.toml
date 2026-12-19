@@ -299,6 +299,9 @@ watch_strap_2_surface_dark = "#4b332d"
 watch_strap_3_surface = "#9580e7"
 # Color used by watch.straps.graphite_swatch, watch.straps.graphite_body.
 watch_strap_4_surface = "#435974"
+# Whiteboard check marks and empty checkbox outlines on drawing paper.
+whiteboard_check_fill = "#057968"
+whiteboard_check_outline = "#386362"
 # Color used by whiteboard.handle_inner, whiteboard.swatch_dot.
 whiteboard_control_highlight = "#e4fff6"
 # Color used by widget_icons.color_808080ff, widgets.color_808080ff.

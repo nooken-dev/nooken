@@ -23,7 +23,7 @@ func setup(_controller, host) -> void:
 
 
 func draw(parent: VBoxContainer) -> void:
-    _body = U.col(parent, 12)
+    _body = U.col(parent, U.MD)
     U.stretch(_body, true)
     if _loading: _render()
     else: _refresh()
@@ -72,78 +72,78 @@ func _received(result: Dictionary, page_id: int) -> void:
 
 func _render() -> void:
     U.clear(_body)
-    var panel := U.sheet(_body, U.WHITE, 26, 21, 17, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
     if _prompt:
         # Keep the entire login visible even for long existing usernames.
-        var prompt := U.col(U.scroll(panel), 14)
+        var prompt := U.col(U.scroll(panel), U.MD)
         U.stretch(prompt, true)
         _confirmation(prompt)
         return
-    var card := U.col(panel, 14)
+    var card := U.col(panel, U.MD)
     var admin := _users.any(func(u): return u.current and u.admin)
     if _users.is_empty():
         card.alignment = BoxContainer.ALIGNMENT_CENTER
-        U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "laptop", 42, U.PINE)
+        U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "laptop", U.ICON_FEATURE, U.PINE)
         var title := "Reading local accounts…" if _loading else "Local accounts unavailable"
-        U.txt(card, title, 23, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     else:
-        var heading := U.row(card, 10)
-        U.glyph(heading, "laptop", 28, U.PINE)
-        U.stretch(U.txt(heading, "On this computer", 23, U.DARK, 930))
+        var heading := U.row(card, U.GAP)
+        U.glyph(heading, "laptop", U.ICON_LG, U.PINE)
+        U.stretch(U.txt(heading, "On this computer", U.HEADING, U.DARK, U.HEAVY))
         if admin:
-            var add := U.button(heading, "Add user", _choose.bind("add", {}), U.PINE, U.WHITE, "plus", 43, 16, 16, 17)
+            var add := U.button(heading, "Add user", _choose.bind("add", {}), U.PINE, U.WHITE, "plus", U.TOOL)
             add.name = "AddAccount"
             add.disabled = _loading
-        var list := U.col(U.scroll(card), 9)
+        var list := U.col(U.scroll(card), U.SM)
         U.stretch(list)
         for user: Dictionary in _users:
             _row(list, user, admin)
-    var footer := U.row(_body, 10)
+    var footer := U.row(_body, U.GAP)
     var hint := "Complete changes in Terminal, then reopen Accounts to see the result."
     if not admin: hint = "An administrator can edit names and manage other accounts."
     if _loading: hint = "Reading local accounts…"
     if _problem: hint = _problem
-    var status := U.trim(U.txt(footer, hint, 16, BRICK if _problem else U.SOFT, 770))
+    var status := U.trim(U.txt(footer, hint, U.SMALL, BRICK if _problem else U.SOFT))
     status.name = "AccountsError" if _problem else "AccountsStatus"
     status.mouse_filter = Control.MOUSE_FILTER_PASS
     status.tooltip_text = hint
-    var refresh := U.button(footer, "Refresh", _refresh, U.MINT, U.PINE, "reload", 39, 13, 14, 16)
+    var refresh := U.button(footer, "Refresh", _refresh, U.MINT, U.PINE, "reload", U.TOOL)
     refresh.name = "RefreshAccounts"
     refresh.disabled = _loading
 
 
 func _row(parent: VBoxContainer, user: Dictionary, admin: bool) -> void:
     var mine: bool = user.current
-    var panel := U.sheet(parent, U.MINT if mine else &"settings.inactive_card", 18, 14, 12, 0)
+    var panel := U.sheet(parent, U.MINT if mine else &"settings.inactive_card", U.R_CONTROL, U.MD, U.MD)
     panel.name = "Account" + str(int(user.uid))
-    var row := U.row(panel, 11)
+    var row := U.row(panel, U.GAP)
     var title: String = user.full_name if user.full_name else user.username
-    var avatar := U.sheet(row, U.WHITE, 24, 0, 0, 0)
+    var avatar := U.sheet(row, U.WHITE, U.R_GROUP, 0, 0)
     avatar.custom_minimum_size = Vector2(46, 46)
     avatar.size_flags_vertical = U.MID
-    U.txt(avatar, title.left(1).to_upper(), 23, U.PINE, 940, HORIZONTAL_ALIGNMENT_CENTER)
-    var text := U.col(row, -1, BoxContainer.ALIGNMENT_CENTER)
+    U.txt(avatar, title.left(1).to_upper(), U.HEADING, U.PINE, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    var text := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(text)
-    var label := U.trim(U.txt(text, title, 20, U.DARK, 930))
+    var label := U.trim(U.txt(text, title, U.LEAD, U.DARK, U.HEAVY))
     label.name = "AccountTitle"
     label.mouse_filter = Control.MOUSE_FILTER_PASS
     label.tooltip_text = title
     var role := "Administrator" if user.admin else "Standard"
     var detail: String = role if title == user.username else user.username + "  ·  " + role
     if mine: detail = "You  ·  " + detail
-    var info := U.trim(U.txt(text, detail, 16, U.SOFT, 760))
+    var info := U.trim(U.txt(text, detail, U.SMALL, U.SOFT, U.REGULAR))
     info.name = "AccountDetails"
     info.mouse_filter = Control.MOUSE_FILTER_PASS
     info.tooltip_text = detail
     if admin:
-        var edit := U.button(row, "Edit name", _choose.bind("name", user), U.WHITE, U.DARK, "edit", 41, 13, 15, 16)
+        var edit := U.button(row, "Edit name", _choose.bind("name", user), U.WHITE, U.DARK, "edit", U.TOOL)
         edit.name = "EditAccountName"
         edit.disabled = _loading
     if mine or admin:
         var words := "Change password" if mine else "Set password"
         var password := U.button(row, words, _choose.bind("password", user),
-            U.PINE if mine else U.WHITE, U.WHITE if mine else U.DARK, "lock", 41, 13, 15, 16)
+            U.PINE if mine else U.WHITE, U.WHITE if mine else U.DARK, "lock", U.TOOL)
         password.name = "ChangePassword" if mine else "ResetPassword"
         password.disabled = _loading
 
@@ -172,11 +172,11 @@ func _confirmation(card: VBoxContainer) -> void:
         else:
             title = "Set a password for %s?" % _target.username
             hint = "This replaces any existing password. Confirm as an administrator in Terminal, then enter the new password twice."
-    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), icon, 40, U.PINE)
-    U.wrap(U.txt(card, title, 25, U.DARK, 940, HORIZONTAL_ALIGNMENT_CENTER))
-    U.wrap(U.txt(card, hint, 18, U.SOFT, 740, HORIZONTAL_ALIGNMENT_CENTER))
+    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), icon, U.ICON_FEATURE, U.PINE)
+    U.wrap(U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(card, hint, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     if _prompt != "password":
-        var fields := U.row(U.pad(card, 62, 0), 14)
+        var fields := U.row(U.pad(card, U.GUTTER, 0))
         if add:
             _username = _field(fields, "Username", "alex", "AccountUsername")
             _username.text_submitted.connect(func(_text): _full_name.grab_focus())
@@ -184,10 +184,10 @@ func _confirmation(card: VBoxContainer) -> void:
         _full_name.text = _target.get("full_name", "")
         _full_name.text_submitted.connect(func(_text): _confirm())
         _focus_entry.call_deferred()
-        _error = U.wrap(U.txt(card, "", 16, BRICK, 790, HORIZONTAL_ALIGNMENT_CENTER))
+        _error = U.wrap(U.txt(card, "", U.SMALL, BRICK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
         _error.name = "AccountsError"
         _error.visible = false
-    var buttons := U.row(card, 10, BoxContainer.ALIGNMENT_CENTER)
+    var buttons := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     U.button(buttons, "Cancel", cancel_prompt).name = "CancelAccount"
     U.button(buttons, "Open Terminal", _confirm, U.PINE, U.WHITE, "terminal").name = "ConfirmAccount"
 
@@ -198,9 +198,9 @@ func _focus_entry() -> void:
 
 
 func _field(parent: Control, label: String, hint: String, id: String) -> LineEdit:
-    var col := U.col(parent, 6)
+    var col := U.col(parent, U.SNUG)
     U.stretch(col)
-    U.txt(col, label, 16, U.PINE, 890)
+    U.txt(col, label, U.SMALL, U.PINE, U.HEAVY)
     var field := U.input(col, hint)
     field.name = id
     field.accessibility_name = label

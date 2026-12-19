@@ -38,26 +38,26 @@ func setup(watch, dismiss: Callable) -> void:
     name = "WatchFace"
     custom_minimum_size = EXTENT
     mouse_filter = MOUSE_FILTER_STOP
-    var close := U.round_btn(self,"close","Close watch    Esc",dismiss,39,U.GHOST,U.config_color("ui.watch","foreground",Art.FOREGROUND))
+    var close := U.round_btn(self,"close","Close watch    Esc",dismiss,U.TOOL,U.GHOST,U.config_color("ui.watch","foreground",Art.FOREGROUND))
     close.name = "CloseWatch"
     close.position = Vector2(411,110)
     close.accessibility_name = "Close watch"
     for i in 3:
-        var button := U.button(self,"",_select.bind(i),U.CLEAR,Art.FOREGROUND,"",64,0,16)
+        var button := U.button(self,"",_select.bind(i),U.CLEAR,Art.FOREGROUND,"",U.ROW_SM,0,U.R_CONTROL)
         button.name = ["WatchCPU","WatchMemory","WatchDisk"][i]
         button.position = Vector2(239,169+i*70)
         button.size = Vector2(217,64)
         button.draw.connect(_row.bind(button,i))
         _rows.append(button)
     for i in Device.COLORS.size():
-        var swatch := U.button(self,"",_choose.bind(i),U.CLEAR,Art.FOREGROUND,"",37,0,18)
+        var swatch := U.button(self,"",_choose.bind(i),U.CLEAR,Art.FOREGROUND,"",U.COMPACT,0)
         swatch.name = "Band"+str(i)
         swatch.tooltip_text = Device.STRAPS[i]+" band"
         swatch.position = Vector2(59+i*42,529)
         swatch.size = Vector2(37,37)
         swatch.draw.connect(_swatch.bind(swatch,i))
         _swatches.append(swatch)
-    _wear = U.button(self,"",_toggle,U.MINT,U.DARK,"",47,13,24,18)
+    _wear = U.button(self,"",_toggle,U.MINT,U.DARK,"",U.LARGE,U.LG,U.R_GROUP)
     _wear.name = "WearWatch"
     _wear.position = Vector2(285,517)
     _wear.size = Vector2(162,47)
@@ -122,45 +122,45 @@ func _row(button: Button, i: int) -> void:
     var ink := Art.metric_color(i)
     if i == _metric:
         var shade: StringName = METRIC_PAINT[i][SELECTION_HOVER if button.is_hovered() else SELECTION]
-        Art.box(button,Rect2(Vector2.ZERO,button.size),shade,16)
+        Art.box(button,Rect2(Vector2.ZERO,button.size),shade,U.R_CONTROL)
     button.draw_circle(Vector2(15,22),4.,ink,true,-1.,true)
-    Art.text(button,Vector2(27,28),Data.LABELS[i],17,ink,900)
-    Art.text(button,Vector2(114,29),d.value(i),20 if i == 2 else 23,Art.foreground(),960,90,HORIZONTAL_ALIGNMENT_RIGHT)
-    Art.text(button,Vector2(14,50),d.detail(i),14,Art.secondary(),730,195)
+    Art.text(button,Vector2(27,28),Data.LABELS[i],U.SMALL,ink,U.HEAVY)
+    Art.text(button,Vector2(114,29),d.value(i),U.LEAD if i == 2 else U.HEADING,Art.foreground(),U.HEAVY,90,HORIZONTAL_ALIGNMENT_RIGHT)
+    Art.text(button,Vector2(14,50),d.detail(i),U.CAPTION,Art.secondary(),U.REGULAR,195)
 
 
 func _draw() -> void:
     if not _watch: return
     var d: Data = _watch.readings
     _hardware()
-    Art.text(self,Vector2(65,139),"Puffin Watch",25,Art.foreground(),960)
+    Art.text(self,Vector2(65,139),"Puffin Watch",U.HEADING,Art.foreground(),U.HEAVY)
     var system: String = d.system if d.system else OS.get_name()
-    Art.text(self,Vector2(234,136),system+"   ·   "+_watch.app.ui.stamp.text,17,Art.secondary(),840,161,HORIZONTAL_ALIGNMENT_RIGHT)
+    Art.text(self,Vector2(234,136),system+"   ·   "+_watch.app.ui.stamp.text,U.SMALL,Art.secondary(),U.STRONG,161,HORIZONTAL_ALIGNMENT_RIGHT)
     Art.rings(self,Vector2(142,270),76.,d.levels,_metric)
     _chart(d)
-    Art.text(self,Vector2(64,520),Device.STRAPS[_band]+" band",15,Art.secondary(),840)
-    Art.text(self,Vector2(258,508),"On your wrist" if _watch.worn else "Preview",14,Art.secondary(),780,216,HORIZONTAL_ALIGNMENT_CENTER)
+    Art.text(self,Vector2(64,520),Device.STRAPS[_band]+" band",U.CAPTION,Art.secondary(),U.STRONG)
+    Art.text(self,Vector2(258,508),"On your wrist" if _watch.worn else "Preview",U.CAPTION,Art.secondary(),U.STRONG,216,HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _chart(d: Data) -> void:
     var ink := Art.metric_color(_metric)
-    Art.box(self,Rect2(55,387,401,100),U.config_color("ui.watch","chart_background",&"watch.chart_background"),23)
+    Art.box(self,Rect2(55,387,401,100),U.config_color("ui.watch","chart_background",&"watch.chart_background"),U.R_GROUP)
     var title: String = "Island storage" if _metric == 2 else Data.LABELS[_metric]+"  ·  Last minute"
-    Art.text(self,Vector2(76,417),title,17,Art.foreground(),900)
+    Art.text(self,Vector2(76,417),title,U.SMALL,Art.foreground(),U.HEAVY)
     var value: float = d.levels[_metric]
     if value < 0.:
-        Art.text(self,Vector2(76,460),"Taking a reading…" if d.serial < 2 and _watch.supported else "Reading unavailable",17,Art.secondary())
+        Art.text(self,Vector2(76,460),"Taking a reading…" if d.serial < 2 and _watch.supported else "Reading unavailable",U.SMALL,Art.secondary())
         return
     if _metric == 2:
         var remaining := Data.capacity(d.disk_available)+" available"
-        Art.text(self,Vector2(254,417),remaining,16,ink,890,181,HORIZONTAL_ALIGNMENT_RIGHT)
-        Art.box(self,Rect2(76,437,358,12),_screen_color(),6)
-        if value > 0.: Art.box(self,Rect2(76,437,maxf(2.,358*value),12),ink,6)
-        Art.text(self,Vector2(76,471),"Free to use on this volume",14,Art.secondary(),790)
+        Art.text(self,Vector2(254,417),remaining,U.SMALL,ink,U.HEAVY,181,HORIZONTAL_ALIGNMENT_RIGHT)
+        Art.box(self,Rect2(76,437,358,12),_screen_color(),U.R_TRACK)
+        if value > 0.: Art.box(self,Rect2(76,437,maxf(2.,358*value),12),ink,U.R_TRACK)
+        Art.text(self,Vector2(76,471),"Free to use on this volume",U.CAPTION,Art.secondary(),U.STRONG)
         return
     var peak := value
     for level in d.history: peak = maxf(peak,level[_metric])
-    Art.text(self,Vector2(290,417),"Peak %d%%" % roundi(peak*100.),16,ink,870,145,HORIZONTAL_ALIGNMENT_RIGHT)
+    Art.text(self,Vector2(290,417),"Peak %d%%" % roundi(peak*100.),U.SMALL,ink,U.HEAVY,145,HORIZONTAL_ALIGNMENT_RIGHT)
     for y in [430.,450.,470.]:
         draw_dashed_line(Vector2(76,y),Vector2(434,y),U.color(&"watch.chart_grid"),1.,4.)
     # Plot only measured time, leaving the unsampled part of the minute empty.

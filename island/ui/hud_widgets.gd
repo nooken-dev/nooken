@@ -2,10 +2,7 @@ extends VBoxContainer
 ## HUD widgets share the watch’s footprint and one saved on-island order.
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
-const EXTENT := Vector2(317, 104)
-const RADIUS := 31
-const EDGE := Vector2(32, 31)
-const GAP := 8
+const RADIUS := U.R_FRAME
 const DEFAULT_ORDER := ["tailscale", "watch", "printer"]
 const PREFERENCES := "preferences.hud_widgets"
 
@@ -20,7 +17,8 @@ func setup(ui) -> void:
     _ui = ui
     name = "WearableWidgets"
     mouse_filter = Control.MOUSE_FILTER_PASS
-    U.bind_appearance(self, ^"theme_override_constants/separation", U._separation.bind(GAP))
+    U.separation(self, U.SM)
+    U.watch_palette(self, reflow)
     minimum_size_changed.connect(reflow, CONNECT_DEFERRED)
     _ui.clock.resized.connect(reflow, CONNECT_DEFERRED)
     _accept_drops(self)
@@ -34,16 +32,16 @@ func create_card(id: String, title: String, open: Callable) -> Button:
     card.hide()
     card.focus_mode = Control.FOCUS_ALL
     card.size_flags_horizontal = Control.SIZE_FILL
-    U.bind_appearance(card, ^"custom_minimum_size:y", func(): return maxf(EXTENT.y, U.control_size(EXTENT.y)))
+    U.bind_appearance(card, ^"custom_minimum_size:y", func(): return maxf(U.metric(U.WIDGET_HEIGHT), U.px(U.WIDGET_HEIGHT)))
     _ui._style_shortcut(card, color, RADIUS, &"watch.clock_hover_background")
-    var grip := U.button(card, "", Callable(), U.CLEAR, &"hud_widgets.muted", "grip", 25, 0, 9)
+    var grip := U.button(card, "", Callable(), U.CLEAR, &"hud_widgets.muted", "grip", U.MINI, 0)
     grip.name = "WidgetGrip"
     grip.tooltip_text = "Drag %s to reorder · Alt + ↑ / ↓" % title
     grip.accessibility_name = "Reorder " + title
     grip.focus_mode = Control.FOCUS_ALL
     grip.mouse_default_cursor_shape = Control.CURSOR_DRAG
-    U.bind_appearance(grip, ^"theme_override_constants/icon_max_width", U._icon_width.bind(18))
-    U.anchor(grip, Control.PRESET_TOP_RIGHT, Vector2(25, 25), Vector2(-11, 10))
+    U.icon_width(grip, U.ICON_SM)
+    U.anchor(grip, Control.PRESET_TOP_RIGHT, Vector2.ONE * U.px(U.MINI), Vector2(-1, 1) * U.px(U.GAP))
     grip.z_index = 1
     grip.gui_input.connect(_grip_key.bind(id, grip))
     _accept_drops(card, _drag.bind(id, title, card))
@@ -69,9 +67,9 @@ func reflow() -> void:
     if not visible: return
     var managed := Config.prefers_file(PREFERENCES, "order")
     for id: String in shown: _grips[id].visible = shown.size() > 1 and not managed
-    var bottom := EDGE.y
-    if _ui.clock.visible: bottom += _ui.clock.size.y + GAP
-    U.anchor(self, Control.PRESET_BOTTOM_LEFT, Vector2(EXTENT.x, get_combined_minimum_size().y), Vector2(EDGE.x, -bottom))
+    var bottom := U.px(U.SECTION)
+    if _ui.clock.visible: bottom += _ui.clock.size.y + U.px(U.SM)
+    U.anchor(self, Control.PRESET_BOTTOM_LEFT, Vector2(U.px(U.WIDGET_WIDTH), get_combined_minimum_size().y), Vector2(U.px(U.SECTION), -bottom))
 
 
 func _read_order() -> void:
@@ -133,9 +131,9 @@ func _accept_drops(control: Control, start := Callable()) -> void:
 
 func _drag(_at: Vector2, id: String, title: String, source: Control) -> Variant:
     if Config.prefers_file(PREFERENCES, "order") or _visible_ids().size() < 2: return null
-    var preview := U.sheet(null, &"watch.clock_background", 14, 12, 6)
+    var preview := U.sheet(null, &"watch.clock_background", U.R_SMALL, U.MD, U.SNUG)
     preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    U.txt(preview, title, 15, &"hud_widgets.ink", 850)
+    U.txt(preview, title, U.CAPTION, &"hud_widgets.ink")
     source.set_drag_preview(preview)
     return {"wearable_widget": id}
 
@@ -145,7 +143,7 @@ func _can_drop(at: Vector2, data: Variant, target: Control) -> bool:
     if Config.prefers_file(PREFERENCES, "order"): return false
     var shown := _visible_ids()
     var slot := _drop_slot(_local_y(at, target), shown)
-    _marker = size.y + GAP * .5 if slot == shown.size() else _cards[shown[slot]].position.y - GAP * .5
+    _marker = size.y + U.px(U.SM) * .5 if slot == shown.size() else _cards[shown[slot]].position.y - U.px(U.SM) * .5
     queue_redraw()
     return true
 

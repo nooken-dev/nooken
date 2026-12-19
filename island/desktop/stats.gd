@@ -22,18 +22,18 @@ func _ready():
 
 func _layout():
     if box:return
-    box=U.sheet(self,&"desktop.performance_panel",18,17,13,3)
+    box=U.sheet(self,&"desktop.performance_panel",U.R_CONTROL,U.LG,U.MD)
     box.name="DesktopPerformance"
     box.mouse_filter=Control.MOUSE_FILTER_IGNORE
     box.position=Vector2(18,92)
-    var col:=U.col(box,3)
+    var col:=U.col(box,U.XXS)
     col.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    caption=U.txt(col,"Measuring…",17,U.MINT,910)
-    detail=U.txt(col,"",14,U.WHITE,730)
-    per_monitor=U.txt(col,"",14,U.SUN,850)
+    caption=U.txt(col,"Measuring…",U.SMALL,U.MINT,U.HEAVY)
+    detail=U.txt(col,"",U.CAPTION,U.WHITE,U.REGULAR)
+    per_monitor=U.txt(col,"",U.CAPTION,U.SUN)
     for text:Label in [caption,detail,per_monitor]:
         text.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        text.add_theme_constant_override("line_spacing",1)
+        U.separation(text, U.HAIR, &"line_spacing")
 
 func start(clients:Dictionary):
     if enabled:return

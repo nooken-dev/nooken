@@ -12,12 +12,9 @@ static func paint_icon(target: Control, key: String, paint: Variant) -> void:
 
 
 static func button(row: Node, key: String, tip: String, action: Callable,
-        size := 42, bg := U.CLEAR, fg := U.INK) -> Button:
-    var result := U.button(row, "", action, bg, fg, "", size, 0, size / 2)
+        size: Variant = U.TOOL, bg := U.CLEAR, fg := U.INK) -> Button:
+    var result := U.round_btn(row, "", tip, action, size, bg, fg)
     paint_icon(result, key, fg)
-    result.custom_minimum_size.x = size
-    result.add_theme_constant_override("icon_max_width", roundi(size * .55))
-    result.tooltip_text = tip
     result.focus_mode = Control.FOCUS_NONE
     return result
 
@@ -31,10 +28,10 @@ static func slider(row: Node, width: int, dark: bool, thin := false) -> HSlider:
     item.size_flags_vertical = U.MID
     item.scrollable = false
     var mode := "video" if dark else "record"
-    var thick := 2 if thin else 3
-    item.add_theme_stylebox_override("slider", U.plate(_slider_paint(mode, "track"), 6, 5, thick))
-    item.add_theme_stylebox_override("grabber_area", U.plate(_slider_paint(mode, "progress"), 6, 5, thick))
-    item.add_theme_stylebox_override("grabber_area_highlight", U.plate(_slider_paint(mode, "progress_hover"), 6, 5, thick))
+    var thick := U.XXS if thin else U.XS
+    item.add_theme_stylebox_override("slider", U.plate(_slider_paint(mode, "track"), U.R_TRACK, U.XS, thick))
+    item.add_theme_stylebox_override("grabber_area", U.plate(_slider_paint(mode, "progress"), U.R_TRACK, U.XS, thick))
+    item.add_theme_stylebox_override("grabber_area_highlight", U.plate(_slider_paint(mode, "progress_hover"), U.R_TRACK, U.XS, thick))
     var size := 11 if thin else 15
     for style: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
         var part := "thumb" if style == "grabber" else ("thumb_hover" if style == "grabber_highlight" else "thumb_disabled")
@@ -76,10 +73,10 @@ static func timeline(parent: Node, m, dark: bool, thin := false) -> HSlider:
 
 static func _preview(bar: HSlider, m, dark: bool, thin: bool) -> void:
     # Scrubbing only updates this label. One exact seek is sent on release.
-    var bubble := U.sheet(bar, U.PAPER if dark else U.PINE, 13, 10, 5, 3)
+    var bubble := U.sheet(bar, U.PAPER if dark else U.PINE, U.R_SMALL, U.GAP, U.XS)
     bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
     bubble.hide()
-    var hint := U.trim(U.txt(bubble, "", 15, U.INK if dark else U.WHITE, 870, HORIZONTAL_ALIGNMENT_CENTER))
+    var hint := U.trim(U.txt(bubble, "", U.CAPTION, U.INK if dark else U.WHITE, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     hint.name = "PlaybackCue"
     var radius := 5.5 if thin else 7.5
     bar.mouse_exited.connect(bubble.hide)
@@ -101,7 +98,7 @@ static func _preview(bar: HSlider, m, dark: bool, thin: bool) -> void:
                 break
         if hint.text != cue or not bubble.visible:
             hint.text = cue
-            var text_width := hint.get_theme_font("font").get_string_size(cue, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+            var text_width := hint.get_theme_font("font").get_string_size(cue, HORIZONTAL_ALIGNMENT_LEFT, -1, hint.get_theme_font_size("font_size")).x
             bubble.size = Vector2(minf(ceilf(text_width + 25.), minf(320., bar.size.x)), 33.)
         bubble.position = Vector2(clampf(event.position.x - bubble.size.x * .5, .0, maxf(.0, bar.size.x - bubble.size.x)), -38.)
         bubble.show()

@@ -22,7 +22,7 @@ var base: StyleBoxFlat
 var rim: StyleBoxFlat
 var chip: StyleBoxFlat
 var highlight: StyleBoxFlat
-var label_size := 22
+var label_size := U.px(U.LEAD)
 var nameplate := ""
 
 func _ready() -> void:
@@ -52,18 +52,18 @@ func set_key(index: int, value: Dictionary, edit: bool, active: bool, changed: b
     warning = issue
     target = false
     var dye: Variant = &"keypad.cap_unassigned" if item.action == "clear" else Layout.tint(item)
-    base = U.plate(U.blend(dye, &"keypad.cap_base_shade", 0.33), 29, 0, 0, 4, &"keypad.cap_base_border", 2)
-    face = U.plate(dye, 27, 0, 0, 0, U.blend(dye, &"keypad.cap_edge_tint", 0.32), 2)
-    rim = U.plate(U.CLEAR, 30, 0, 0, 0, &"keypad.cap_selection_border", 5, false)
-    chip = U.plate(&"keypad.cap_number_fill", 11)
-    highlight = U.plate(U.CLEAR, 26, 0, 0, 0, U.CLEAR, 0, false)
+    base = U.plate(U.blend(dye, &"keypad.cap_base_shade", 0.33), U.R_DIALOG, 0, 0, 4, &"keypad.cap_base_border", U.FOCUS)
+    face = U.plate(dye, U.R_DIALOG, 0, 0, 0, U.blend(dye, &"keypad.cap_edge_tint", 0.32), U.FOCUS)
+    rim = U.plate(U.CLEAR, U.R_DIALOG, 0, 0, 0, &"keypad.cap_selection_border", U.RIM, false)
+    chip = U.plate(&"keypad.cap_number_fill", U.R_SMALL)
+    highlight = U.plate(U.CLEAR, U.R_GROUP, 0, 0, 0, U.CLEAR, 0, false)
     nameplate = item.label if item.action != "clear" else "Assign a key"
     if not nameplate.strip_edges():
         nameplate = Layout.default_label(item.action)
     accessibility_name = "%d. %s" % [index + 1, nameplate]
-    var font := U.font(900)
-    label_size = 23
-    while label_size > 17 and font.get_string_size(nameplate, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > 163:
+    var font := U.font(U.HEAVY)
+    label_size = U.px(U.HEADING)
+    while label_size > U.px(U.SMALL) and font.get_string_size(nameplate, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > 163:
         label_size -= 1
     if font.get_string_size(nameplate, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > 163:
         while nameplate and font.get_string_size(nameplate + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > 163:
@@ -108,11 +108,11 @@ func _draw() -> void:
     draw_style_box(highlight, box)
     # Double rounded edges, a pressed number and a clear etched glyph.
     draw_style_box(chip, Rect2(14, 12 + top, 29, 27))
-    draw_string(U.font(950), Vector2(14, top + 32.0), str(slot + 1), HORIZONTAL_ALIGNMENT_CENTER, 29, 18, ink)
+    draw_string(U.font(U.HEAVY), Vector2(14, top + 32.0), str(slot + 1), HORIZONTAL_ALIGNMENT_CENTER, 29, U.px(U.BODY), ink)
     var stroke := 63 if item.action != "clear" else 45
     var mid := Vector2(size.x * 0.5, top + height * 0.416)
     draw_texture_rect(U.Ink.line(item.icon, ink), Rect2(mid - Vector2.ONE * stroke * 0.5, Vector2.ONE * stroke), false)
-    draw_string(U.font(900), Vector2(9, top + height - 19), nameplate, HORIZONTAL_ALIGNMENT_CENTER, size.x - 18, label_size, ink)
+    draw_string(U.font(U.HEAVY), Vector2(9, top + height - 19), nameplate, HORIZONTAL_ALIGNMENT_CENTER, size.x - 18, label_size, ink)
     if warning or touched:
         var dot := Vector2(size.x - 25, top + 25.0)
         draw_circle(dot, 11, U.color(&"keypad.cap_badge_edge"), true, -1, true)
