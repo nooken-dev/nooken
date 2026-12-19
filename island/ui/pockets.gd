@@ -600,6 +600,8 @@ func item(params:Dictionary):
     elif o.kind=="computer" and on_island:
         U.button(buttons,"Computer menu" if app.modules.screens.default_app(id) else "Work here",app.open.bind("computer",{"id":id}),U.PINE,U.WHITE,"laptop",52).name="ComputerMenu"
         _item_action(id,buttons,"USB port",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
+    elif o.kind=="debug_console":
+        _item_action(id,buttons,"Use console",app.use.bind(id),U.PINE,U.WHITE,"terminal",52).name="UseDebugConsole"
     elif o.kind=="tuner":
         _item_action(id,buttons,"Tune Cove Radio",app.open.bind("tuner",{"id":id}),U.PINE,U.WHITE,"note",52)
     elif o.kind=="cabinet":

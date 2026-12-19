@@ -7,6 +7,7 @@ const Desktop=preload("res://ui/desktop_apps.gd")
 const Files=preload("res://desktop/file_picker.gd")
 const SharePicker=preload("res://desktop/share_picker.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
+const Platform := preload("res://desktop/platform.gd")
 const ORBIT_SLOP:=5.
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
@@ -30,6 +31,7 @@ var busy:=false
 var initialized:=false
 var auto_save:=0.
 var qa_path:=""
+var session_profile:=""
 var focus_id:=""
 var mouse_id:=""
 var _resting_cursor:=Vector2.INF
@@ -56,6 +58,7 @@ signal tick(delta:float)
 signal applied_settings
 
 func _ready():
+    preload("res://debug_console/logs.gd").start()
     get_tree().auto_accept_quit=false
     var win=get_window()
     win.title="GameOS   ·   Puffin Bay"
@@ -74,8 +77,14 @@ func _boot():
         if temp.is_empty():temp=OS.get_user_data_dir()
         qa_path=temp.path_join("PuffinBayChecks").path_join(str(Time.get_unix_time_from_system())+"-"+str(randi()))
         print("Diagnostic profile ",qa_path)
-    var directory=preload("res://desktop/platform.gd").profile() if not qa_path else qa_path
+    var directory := session_profile if session_profile else _main_profile()
     var problem:String=db.setup(directory)
+    if problem and session_profile:
+        push_error(problem)
+        session_profile = ""
+        db = preload("res://core/state.gd").new()
+        problem = db.setup(_main_profile())
+        if not problem: db.warning = "Couldn’t open the test save. Returned to your main save."
     if problem:
         if startup: startup.failed(problem)
         printerr(problem)
@@ -112,6 +121,7 @@ func _boot():
     install("watch","res://ui/watch.gd")
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
     install("pockets","res://ui/pockets.gd")
+    install("debug_console","res://debug_console/panel.gd")
     install("postcards","res://ui/postcards.gd")
     install("display","res://ui/display.gd")
     install("versions","res://ui/versions.gd")
@@ -168,6 +178,7 @@ func _boot():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)
+    print("Puffin Bay island ready (save revision %d)"%db.revision)
     started.emit()
     if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
         monitors.start_mac_desktop()
@@ -899,6 +910,7 @@ func label_for(id:String) -> String:
         "door","gate":return "Close" if o.open else "Open"
         "display_rack":return "Arrange display"
         "tuner":return "Tune Cove Radio"
+        "debug_console":return "Use Debug Console"
         "keyboard":return "Customize keys"
         "keypad":return "Desk keys"
         "cabinet":return "Archive "+db.title(db.hand) if modules.archive.can_archive(db.hand) else "Island archive"
@@ -942,6 +954,9 @@ func interaction_target()->String:
     return mouse_id if mouse_id else focus_id
 
 func use_hover():
+    if db.objects.get(db.hand,{}).get("kind")=="debug_console":
+        use(db.hand)
+        return
     var id=interaction_target()
     if id:use_world(id)
     elif db.hand:open("item",{"id":db.hand})
@@ -1033,7 +1048,7 @@ func _world_action(id:String)->WorldAction:
         "lamp":
             if modules.has("smarthome") and modules.smarthome.linked(id):return WorldAction.APPROACH
         "house","shop","door","gate","lamp_desk","wall_light","fan",\
-        "chair","sofa","bed","garden_bench","desk_chair","tuner","keyboard","keypad",\
+        "chair","sofa","bed","garden_bench","desk_chair","tuner","keyboard","keypad","debug_console",\
         "cabinet","crest_rug","garden_flag","studio_sign","printer","hub","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
         "book_divider","files_drawer","tv","wall_cinema","radio":
@@ -1114,6 +1129,7 @@ func use(id:String):
             else:open("computer",{"id":id})
         "display_rack":open("display",{"id":id})
         "tuner":open("tuner",{"id":id})
+        "debug_console":open("debug_console",{"id":id})
         "keyboard":open("customize",{"id":id})
         "keypad":open("keypad",{"id":id})
         "cabinet":
@@ -1358,6 +1374,30 @@ func request_quit():
     checking_quit=true
     await shutdown()
     get_tree().quit()
+
+func _main_profile() -> String:
+    return Platform.profile() if not qa_path else qa_path
+
+func reload_session(action: String) -> void:
+    if busy or checking_quit: return
+    var profile := session_profile
+    match action:
+        "reset": pass
+        "fresh":
+            var main := _main_profile()
+            var test_saves := main.get_base_dir().path_join(main.get_file()+" Debug Saves")
+            profile = test_saves.path_join(db.native.uid())
+        "main": profile = ""
+        _: return
+    checking_quit = true
+    await shutdown()
+    var launcher := preload("res://core/launch.gd").new()
+    launcher.qa_path = qa_path
+    launcher.session_profile = profile
+    # The old scene and its native profile lock must be released before boot.
+    var tree := get_tree()
+    tree.process_frame.connect(tree.root.add_child.bind(launcher), CONNECT_ONE_SHOT)
+    queue_free()
 
 func shutdown():
     if not initialized:return

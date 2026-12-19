@@ -587,7 +587,7 @@ func _warnings() -> Array:
     elif app.modules.has("web_photo") and app.modules.web_photo.pending():
         warnings.append(["camera", "You have an unsaved picture."])
     if app.feeds.has_nested_apps():
-        warnings.append(["computer", "Save your Linux work. Quitting disconnects all Wayland apps."])
+        warnings.append(["computer", "Save your Linux work. Closing this session disconnects Wayland apps."])
     return warnings
 
 
@@ -595,7 +595,15 @@ func has_pending_work() -> bool:
     return not _warnings().is_empty()
 
 
-func confirm_quit(_args: Dictionary) -> void:
+const SESSION_PROMPTS := {
+    "reset": ["Reset game?", "Reload your current island from its saved state.", "Reset game"],
+    "fresh": ["Start fresh?", "Open a new test save with the starter island. You can return to your main save from the console.", "Start fresh"],
+    "main": ["Return to main save?", "Your test save stays on disk.", "Return to main save"],
+}
+
+
+func confirm_quit(params: Dictionary) -> void:
+    var session: Array = SESSION_PROMPTS.get(params.get("session_action", ""), [])
     ui.dim(.42)
     var panel := U.sheet(U.center(ui.overlay), U.PAPER, 31, 27, 25, 15)
     U.fill(panel.get_parent())
@@ -605,8 +613,11 @@ func confirm_quit(_args: Dictionary) -> void:
     var title := U.row(box, 12)
     U.texture(title, U.Art.icon("puffin"), 64)
     var text := U.col(title, -1)
-    U.txt(text, "Leave Puffin Bay?", 29, U.INK, 950)
-    U.txt(text, "Your island saves automatically.", 18, U.SOFT, 760)
+    U.txt(text, session[0] if session else "Leave Puffin Bay?", 29, U.INK, 950)
+    var explanation := U.txt(text, session[1] if session else "Your island saves automatically.", 18, U.SOFT, 760)
+    if session:
+        U.stretch(text)
+        U.wrap(explanation).custom_minimum_size.x = 420
     _quit_state = _warnings()
     if _quit_state:
         var paper := U.sheet(box, Color("ffebd9"), 18, 13, 13, 0)
@@ -628,7 +639,8 @@ func confirm_quit(_args: Dictionary) -> void:
         if _quit_state.size() > 1:
             message += " Other unfinished work can still be lost."
         U.wrap(U.txt(actions, message, 17, U.PINE, 760))
-        var keep := U.button(actions, "Keeping drafts…" if _keeping else "Keep drafts and quit", _keep_and_quit, U.PINE, U.WHITE, "edit", 48, 14, 17, 18)
+        var keep_label := "Keep drafts and continue" if session else "Keep drafts and quit"
+        var keep := U.button(actions, "Keeping drafts…" if _keeping else keep_label, _keep_and_quit, U.PINE, U.WHITE, "edit", 48, 14, 17, 18)
         keep.name = "KeepDrafts"
         keep.disabled = _keeping or not editor.launched
     if _keep_error:
@@ -637,6 +649,7 @@ func confirm_quit(_args: Dictionary) -> void:
     var stay := U.button(buttons, "Stay here", app.back, U.MINT if dirty else U.PINE, U.PINE if dirty else U.WHITE, "back", 49, 13, 18, 18)
     U.stretch(stay).name = "CancelQuit"
     var exit_text := "Discard and quit" if dirty else ("Quit anyway" if _quit_state else "Save and quit")
+    if session: exit_text = "Discard drafts and continue" if dirty else session[2]
     var exit := U.button(buttons, exit_text, _quit, U.FOG, DANGER, "", 49, 13, 18, 18)
     U.stretch(exit).name = "ApproveQuit"
     stay.disabled = _keeping
@@ -668,8 +681,7 @@ func _keep_and_quit() -> void:
     if _keep_error or _quit_state != _warnings():
         app.redraw()
         return
-    app.quittable = true
-    app.request_quit()
+    _leave_session()
 
 
 func _quit() -> void:
@@ -685,6 +697,14 @@ func _quit() -> void:
             _keep_error = result.error
             app.redraw()
             return
+    _leave_session()
+
+
+func _leave_session() -> void:
+    var action: String = app.args.get("session_action", "")
+    if action:
+        app.reload_session(action)
+        return
     app.quittable = true
     app.request_quit()
 
