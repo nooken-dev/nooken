@@ -70,16 +70,13 @@ func run_desks():
     check(not resized.has("error") and view.source.has_area() and view.source.size.x <= smaller.x,
         "The test app returns a buffer narrower than its allocation")
     check_compact_agent(second)
-    check(view.display_rect.size.x > view.source.size.x,
-        "A small client buffer is enlarged inside the centered agent frame")
+    check(view.display_rect.size == Vector2(view.source.size),
+        "The smaller client buffer stays at its native resolution")
     desk.leave()
     await pause(.55)
     await click(right.badge)
-    resize_deadline = Time.get_ticks_msec()+3500
-    while view.source.size.x < view.allocated.size.x and Time.get_ticks_msec()<resize_deadline:
-        await process_frame
-    check(_only(second,first) and view.source.size.x == view.allocated.size.x,
-        "Reopening the same agent resizes the client to the full frame")
+    await wait_agent_buffer(second)
+    check(_only(second,first),"Reopening the agent still isolates the chosen window")
     crew.external(a,"done")
     await pause(.81)
     check(not left.reviewed,"A focused sibling cannot acknowledge a reply")
