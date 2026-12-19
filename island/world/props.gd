@@ -17,6 +17,7 @@ static var _shadow:PlaneMesh
 static var _images:Dictionary={}
 
 static func make(kind:String,style:int=0) -> Node3D:
+    if kind=="debug_console":return preload("res://debug_console/model.gd").make(style)
     if kind=="wall_cinema":return Cinema.make(style)
     if kind in Meetings.IDS:return Meetings.make(kind,style)
     if kind in ["cabinet","files_drawer"]:

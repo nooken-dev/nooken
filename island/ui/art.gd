@@ -10,12 +10,21 @@ const BASE=[
 ]+preload("res://garden/garden.gd").IDS+preload("res://workshop/kit.gd").IDS+preload("res://interiors/interiors.gd").IDS+preload("res://board/kit.gd").IDS+preload("res://streams/streams.gd").KINDS+preload("res://patterns/kit.gd").IDS+preload("res://keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
 const IDS=BASE+MEETING
 const CELL=224
+const CONSOLE_ART=preload("res://debug_console/miniatures.png")
 static var bank:Dictionary={}
 static var icons:Dictionary={}
 static func icon(kind:String,style:int=0)->Texture2D:
     style=posmod(style,6)
     var key=kind+str(style)
     if icons.has(key):return icons[key]
+    if kind=="debug_console":
+        var console:=AtlasTexture.new()
+        console.atlas=CONSOLE_ART
+        var side:=CONSOLE_ART.get_height()
+        console.region=Rect2(style*side,0,side,side)
+        console.filter_clip=true
+        icons[key]=console
+        return console
     var meeting:=kind in MEETING
     var atlas:=-1 if meeting else style
     if not bank.has(atlas):

@@ -1026,6 +1026,12 @@
     ],
     "small": true
   },
+  "debug_console": {
+    "name": "Debug Console",
+    "section": "Studio",
+    "size": [0.56, 0.36, 0.25],
+    "small": true
+  },
   "cabinet": {
     "name": "Archive cabinet",
     "section": "Storage",

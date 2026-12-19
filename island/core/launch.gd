@@ -1,6 +1,7 @@
 extends Node
 ## Draw a small scene first, then load the game and its shared dependencies.
 const Screen := preload("res://ui/launch_screen.gd")
+const Logs := preload("res://debug_console/logs.gd")
 const GAME := "res://core/island.gd"
 const RESOURCES := [
     "res://people/player.glb","res://people/kitt_portal.glb","res://people/otter.glb",
@@ -8,9 +9,12 @@ const RESOURCES := [
     "res://scenery/headland.glb","res://audio/meadow.ogg","res://audio/shore.ogg",
     "res://art/miniatures0.png"
 ]
+var qa_path := ""
+var session_profile := ""
 
 
 func _ready() -> void:
+    Logs.start()
     get_window().title = "GameOS · Puffin Bay"
     get_window().min_size = Vector2i(1000,654)
     _launch.call_deferred()
@@ -32,6 +36,8 @@ func _launch() -> void:
         else: get_tree().quit(2)
         return
     var game: Node = script.new()
+    game.qa_path = qa_path
+    game.session_profile = session_profile
     if screen:
         remove_child(screen)
         game.add_child(screen)

@@ -41,6 +41,12 @@ Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is s
 
 Take the watch off and close the preview to stop sampling and clear the graph. The island saves only the band and whether you wear it.
 
+## Debug Console
+
+Place a **Debug Console** from **Builder → Studio**, then click it or press **E** nearby. You can also choose **Use console** in the item’s Pockets details. On a new island, look for one on the tea table west of the starting path.
+
+The console shows recent game logs and can filter or copy them. **Reset game** reloads the current save. **Start fresh** opens a separate starter island, and **Return to main save** switches back. Test saves stay in the **Puffin Bay Debug Saves** folder beside the main save. A normal launch opens the main save. Type `help` in the console for the command list.
+
 ## Bring files into the world
 
 Drag a local file from a hosted app like T3 Code onto the island. Use **Floating** to expose the ground beside the app. When **Copy here** appears, release on open ground, a tabletop, a display shelf or a storage container. The original stays in place. This works for apps that offer local files through Wayland, including under WSL. Links and selected text don’t create files.
