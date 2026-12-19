@@ -71,6 +71,14 @@ func exercise() -> void:
         "size": [root.size.x, root.size.y], "vsync": DisplayServer.window_get_vsync_mode(),
         "display": DisplayServer.get_name(), "boot_ms": (Time.get_ticks_usec() - boot_start) * .001,
     }))
+    var gate := OS.get_environment("PUFFIN_PERF_GATE")
+    if not gate.is_empty():
+        check(gate.is_absolute_path(), "Benchmark start gate is an absolute path")
+        print("PERF_WAITING")
+        var deadline := Time.get_ticks_msec() + 120000
+        while not failures and not FileAccess.file_exists(gate) and Time.get_ticks_msec() < deadline:
+            await create_timer(.1).timeout
+        check(FileAccess.file_exists(gate), "External workload released the start gate")
     for name in requested:
         if failures: break
         print("PERF_BEGIN ", name)

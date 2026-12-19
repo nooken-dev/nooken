@@ -17,6 +17,8 @@ PUFFIN_PERF_CASES is a comma-separated list. The default covers four graphics
 presets, furnished and crowded walks, rain, crew, building and a room.
 PUFFIN_PERF_SECONDS defaults to 12 seconds per case after warm-up.
 PUFFIN_PERF_VSYNC=1 measures synchronized rendering.
+PUFFIN_PERF_GATE can hold a booted run until an external load creates the given
+absolute file. The gate times out after two minutes.
 PUFFIN_PERF_SCRIPTS=1 enables Godot's GDScript profiler.
 PUFFIN_PERF_BROWSER_URL supplies the loopback dashboard for browser_ultra
 and focus_ultra. Start browser_load.py --serve-only --tabs 3 first.
