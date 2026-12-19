@@ -10,6 +10,7 @@ const FileViewers := preload("res://plugins/file_viewers.gd")
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
+const TAILSCALE := "puffin.tailscale"
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -54,6 +55,11 @@ func setup(controller) -> void:
         "permissions": ["printer_status"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/snapmaker/snapmaker.gd"),
         "default_enabled": U.Config.flag("plugins", "snapmaker_enabled", true)}
+    _records[TAILSCALE] = {"manifest": {"id": TAILSCALE, "name": "Tailscale", "version": "1.0.0",
+        "description": "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.",
+        "permissions": []}, "bundled": true, "error": "",
+        "script": preload("res://plugins/tailscale/tailscale.gd"),
+        "default_enabled": U.Config.flag("plugins", "tailscale_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
@@ -82,6 +88,7 @@ func list_plugins() -> Array[Dictionary]:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
         var permissions: Array[String] = []
+        if id == TAILSCALE: permissions.append("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")
         for permission: String in manifest.permissions:
             permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
