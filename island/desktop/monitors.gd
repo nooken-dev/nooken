@@ -175,6 +175,7 @@ func _restore_screen() -> void:
     spatial.clear()
 
 func _enter(next: Mode, id: int) -> void:
+    var slide_hud: bool = next == Mode.USE and not app.mode
     if workspace and next != Mode.USE: workspace.set_focus(false)
     _restore_screen()
     if app.mode:
@@ -185,7 +186,7 @@ func _enter(next: Mode, id: int) -> void:
     app.stage.footpath.cancel()
     app.stage.velocity = Vector2.ZERO
     app.stage.interest = ""
-    app.ui.play.hide()
+    app.ui.set_play_visible(false, slide_hud)
     selected = id
     mode = next
     mode_changed.emit()
@@ -217,12 +218,14 @@ func leave(keep_focus := false, keep_add := false) -> void:
     if not is_focused():
         return
     _blur()
+    var was_using_app := mode == Mode.USE
     mode = Mode.WALK
     mode_changed.emit()
     refresh_surfaces()
     if workspace: workspace.refresh_dock()
     lens.restore()
-    app.ui.play.visible = app.mode == "" and not app.work_focus.active
+    var show_hud: bool = not app.mode and not app.work_focus.active
+    app.ui.set_play_visible(show_hud, show_hud and was_using_app)
     _saved.clear()
 
 func _resize() -> void:

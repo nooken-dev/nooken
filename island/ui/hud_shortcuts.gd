@@ -22,9 +22,9 @@ var _revision := -1
 func setup(controller) -> void:
     app = controller
     ui = app.ui
-    _top = U.col(ui.play, 12)
+    _top = U.col(ui.play_top, 12)
     _top.name = "HudTop"
-    _bottom = U.col(ui.play, 11)
+    _bottom = U.col(ui.play_bottom, 11)
     _bottom.name = "HudBottom"
 
 
