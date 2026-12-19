@@ -96,14 +96,17 @@ const STROKES={
     "corner":"M4 9H19M9 4V20M4 5L4 19Q4 20 5 20H19Q20 20 20 19V5Q20 4 19 4H5Q4 4 4 5",
 }
 static var cache:={}
-static func line(key:String,paint:Variant=Palette.WHITE,solid:=false)->Texture2D:
+static func line(key:String,paint:Variant=Palette.WHITE,solid:=false,centered:=false)->Texture2D:
     var color := Palette.resolve(paint,"text")
     var hex="#"+color.to_html(false)
-    var id=key+color.to_html()+str(solid)
+    var id=key+color.to_html()+str(solid)+str(centered)
     if cache.has(id):return cache[id]
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24"><path fill="%s" stroke="%s" fill-opacity="%f" stroke-opacity="%f" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>'%[hex if solid else "none",hex,color.a,color.a,"3.4" if key in ["pause","more"] else "2.1",STROKES.get(key,STROKES.help)]
     var img:=Image.new()
     img.load_svg_from_string(svg)
+    if centered:
+        var content := img.get_used_rect()
+        if content.has_area(): img = img.get_region(content)
     img.generate_mipmaps()
     cache[id]=ImageTexture.create_from_image(img)
     return cache[id]

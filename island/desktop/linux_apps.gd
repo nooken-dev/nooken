@@ -1,5 +1,6 @@
 extends RefCounted
 ## One set of names for the launcher, picker, dock, saved windows and search.
+const Icons := preload("res://desktop/app_icons.gd")
 const SHORTCUTS := [
     ["firefox", "Firefox"], ["chrome", "Chrome"],
     ["nautilus", "Files"], ["t3", "T3 Code"],
@@ -88,6 +89,14 @@ static func display_name(kind: String) -> String:
 static func uses_native_icon(key: String) -> bool:
     return key.begins_with("app_") or key in OPTIONAL or desktop_id(key)
 
+static func refresh_icons() -> void:
+    if Icons.refresh(): revision += 1
+
+static func icon(key: String) -> Texture2D:
+    var kind := key.trim_prefix("app_")
+    var custom := Icons.texture([kind, display_name(kind)])
+    return custom if custom else native_icon(kind)
+
 static func _icon_data(kind: String, rows: Dictionary, icons: Dictionary) -> String:
     var image: String = rows.get(kind,{}).get("icon","")
     return image if image else icons.get(kind,"")
@@ -104,8 +113,7 @@ static func native_icon(key: String) -> Texture2D:
     if not png.is_empty():
         var image := Image.new()
         if image.load_png_from_buffer(png) == OK and image.get_width() <= 128 and image.get_height() <= 128:
-            image.generate_mipmaps()
-            _textures[key] = ImageTexture.create_from_image(image)
+            _textures[key] = Icons.centered(image)
             return _textures[key]
     return null
 
