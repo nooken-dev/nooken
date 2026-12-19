@@ -335,18 +335,16 @@ impl Picker {
             .prefix("puffin-picker-")
             .tempdir_in(parent)
             .map_err(|_| PIPE_ERROR)?;
-        let mut cmd = bus();
-        cmd.args([
-            "--",
-            PYTHON,
-            "-I",
-            "-B",
-            "-c",
-            include_str!("system_picker.py"),
-        ])
-        .env("XDG_RUNTIME_DIR", runtime.path())
-        .env("GTK_CSD", "0")
-        .env("GSK_RENDERER", "cairo");
+        let mut cmd = Command::new(PYTHON);
+        cmd.args(["-I", "-B", "-c", include_str!("system_picker.py")])
+            .env("XDG_RUNTIME_DIR", runtime.path())
+            .env("GTK_CSD", "0")
+            .env("GSK_RENDERER", "cairo")
+            .env("DBUS_SESSION_BUS_ADDRESS", "disabled:")
+            .env_remove("DBUS_STARTER_ADDRESS")
+            .env_remove("DBUS_STARTER_BUS_TYPE")
+            .env_remove("G_DBUS_DEBUG")
+            .stderr(Stdio::null());
         display_environment(&mut cmd, socket, None, false);
         let pipe = Pipe::attach(&mut cmd)?;
         let child = cmd.spawn().map_err(|_| PIPE_ERROR)?;
