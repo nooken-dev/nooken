@@ -1,33 +1,34 @@
 extends Control
-## The shelf stays available after the last window is minimized. One set
-## of tasks per computer, with an explicit switcher for other workspaces.
+## One dock follows the current computer across the island and flat app views.
 const Apps = preload("res://desktop/linux_apps.gd")
 const U = preload("res://ui/paint.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Motion = preload("res://ui/hud_motion.gd")
 const Config = preload("res://config/game_config.gd")
-enum Placement { HIDDEN, ISLAND, DESKTOP, SOUND }
+const SECTION := "desktop.dock"
+const EDGES := ["top", "bottom"]
 
 class Shelf extends PanelContainer:
-    var placement: Placement
     var resting := Vector2.ZERO
     var phase := 1.
     var slides := true
     var tween: Tween
 
 var space
-var bar: Shelf
+var bar := Shelf.new()
 var menu: PanelContainer
 var audio := preload("res://desktop/sound_sources.gd").new()
 var item_size := 36
+var edge := "top"
 var _pad := 5
-var _bottom := 8.
-var _island_top := 34.
+var _edge_margin := 8.
 var _gap := 4
 var _tool_icon := 20
 var _app_icon := 23.
 var _ink := Color("143b3c")
-var _departing: Dictionary[Placement, Shelf] = {}
+var _shown := false
+var _island_button: Button
+var _active_task := -1
 var _sound_only := false
 var _next_audio := 0
 var _captured := false
@@ -47,22 +48,26 @@ func setup(manager) -> void:
     hide()
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
-    resized.connect(_arrange)
+    bar.name = "Shelf"
+    add_child(bar)
+    resized.connect(_resized)
 
 func apply_config() -> void:
-    item_size = Config.integer("desktop.dock", "item_size_px", 36, 28, 64)
-    _pad = Config.integer("desktop.dock", "vertical_padding_px", 5, 0, 18)
-    _bottom = Config.number("desktop.dock", "desktop_bottom_px", 8., 0., 48.)
-    _island_top = Config.number("desktop.dock", "island_top_px", 34., 8., 128.)
-    _gap = Config.integer("desktop.dock", "item_gap_px", 4, 0, 14)
-    _tool_icon = mini(item_size - 4, Config.integer("desktop.dock", "tool_icon_px", 20, 10, 40))
-    _app_icon = minf(item_size - 4., Config.number("desktop.dock", "app_icon_px", 23., 12., 44.))
-    _ink = Config.color("desktop.dock", "background_color", Color("143b3c"))
+    var saved: Variant = space.desk.app.db.settings.get("dock_position")
+    edge = Config.preferred({"position": saved if saved in EDGES else null}, SECTION, "position", "top", EDGES)
+    item_size = Config.integer(SECTION, "item_size_px", 36, 28, 64)
+    _pad = Config.integer(SECTION, "vertical_padding_px", 5, 0, 18)
+    _edge_margin = Config.number(SECTION, "edge_margin_px", 8., 0., 48.)
+    _gap = Config.integer(SECTION, "item_gap_px", 4, 0, 14)
+    _tool_icon = mini(item_size - 4, Config.integer(SECTION, "tool_icon_px", 20, 10, 40))
+    _app_icon = minf(item_size - 4., Config.number(SECTION, "app_icon_px", 23., 12., 44.))
+    _ink = Config.color(SECTION, "background_color", Color("143b3c"))
     _last = ""
 
 func reserved_height() -> float:
     var spacing := Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
-    return U.control_size(item_size) + 2. * _pad * spacing + _bottom
+    var cell_height := U.control_size(item_size) + 2. * _pad * spacing
+    return maxf(cell_height, bar.get_combined_minimum_size().y) + _edge_margin
 
 # Local playback can start before the first app or monitor is created.
 func _process(_dt: float) -> void:
@@ -99,192 +104,190 @@ func _choice(kind: String) -> Array:
 
 func _place(panel: Control, at: Vector2) -> void:
     panel.size = panel.get_combined_minimum_size()
-    panel.position = at.round().clamp(Vector2(8,8),size-panel.size-Vector2(8,8))
+    var margin := Vector2(8, 8)
+    panel.position = at.round().clamp(margin, (size - panel.size - margin).max(margin))
 
-func resting_rect() -> Rect2:
-    return get_global_transform() * Rect2(bar.resting, bar.size) if bar else Rect2()
-
-func _arrange_shelf(shelf: Shelf) -> void:
-    var extent := shelf.get_combined_minimum_size()
-    var at: Vector2
-    if shelf.placement == Placement.SOUND:
-        var watch = space.desk.app.modules.get("watch")
-        at = Vector2(32,size.y-193) if watch and watch.worn else Vector2(214,size.y-68)
-    else:
-        at = Vector2((size.x - extent.x)*.5, size.y - extent.y - _bottom if shelf.placement == Placement.DESKTOP else _island_top)
-    shelf.size = extent
-    shelf.resting = at.round().clamp(Vector2(8,8),size-extent-Vector2(8,8))
-    _pose_shelf(shelf.phase, shelf)
+func _resized() -> void:
+    _arrange()
+    if _shown: refresh.call_deferred()
 
 func _arrange() -> void:
-    for shelf in _departing.values(): _arrange_shelf(shelf)
-    if not is_instance_valid(bar): return
-    _arrange_shelf(bar)
-    if bar.placement == Placement.ISLAND: space.desk.app.ui.shortcuts.position_top()
-    if is_instance_valid(menu) and menu.name=="WindowLauncher":
-        _position_menu(bar.find_child("NewWindow",true,false))
-    if is_instance_valid(menu) and menu.name=="SoundMenu":
-        _position_menu(bar.find_child("SoundSources",true,false))
+    var extent := bar.get_combined_minimum_size()
+    var y := _edge_margin if edge == "top" else size.y - extent.y - _edge_margin
+    bar.size = extent
+    bar.resting = Vector2(maxf(0., (size.x - extent.x) * .5), y).round()
+    _pose_shelf(bar.phase)
+    _reserve_hud_space()
+    if is_instance_valid(menu) and menu.has_meta("anchor"):
+        _position_menu(bar.find_child(menu.get_meta("anchor"), true, false))
 
-func _pose_shelf(phase: float, shelf: Shelf) -> void:
-    shelf.phase = phase
+func _reserve_hud_space() -> void:
+    var insets := Vector2.ZERO
+    if _shown:
+        if edge == "top" and not _sound_only: insets.x = maxf(0., bar.resting.y + bar.size.y - 18.)
+        if edge == "bottom": insets.y = maxf(0., size.y - bar.resting.y - 11.)
+    space.desk.app.ui.play_motion.reserve_edges(insets)
+
+func _pose_shelf(phase: float) -> void:
+    bar.phase = phase
     var offset := phase * phase
-    var travel := -shelf.resting.y - shelf.size.y - 8. if shelf.placement == Placement.ISLAND else size.y - shelf.resting.y + 8.
-    shelf.position = shelf.resting + Vector2(0., travel * offset if shelf.slides else 0.)
-    shelf.modulate.a = 1. - offset
-    if shelf == bar:
-        shelf.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if phase == 1. else Control.MOUSE_BEHAVIOR_INHERITED
+    var travel := -bar.resting.y - bar.size.y - 8. if edge == "top" else size.y - bar.resting.y + 8.
+    bar.position = bar.resting + Vector2(0., travel * offset if bar.slides else 0.)
+    bar.modulate.a = 1. - offset
 
-func _animate_shelf(shelf: Shelf, target: float, values: Dictionary) -> void:
-    if shelf.tween: shelf.tween.kill()
-    var duration := Motion.seconds(values, target == 0., false) * absf(shelf.phase - target)
+func _set_present(present: bool) -> void:
+    if _shown == present: return
+    _shown = present
+    bar.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if present else Control.MOUSE_BEHAVIOR_DISABLED
+    bar.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if present else Control.FOCUS_BEHAVIOR_DISABLED
+    if present:
+        show()
+        _arrange()
+    else:
+        dismiss()
+        _captured = false
+        _reserve_hud_space()
+    if bar.tween:
+        bar.tween.kill()
+        bar.tween = null
+    var values := Motion.preferences(space.desk.app.db.settings.get("hud_animation"))
+    if bar.phase == 0. or bar.phase == 1.: bar.slides = values.style != "fade"
+    var target := 0. if present else 1.
+    var duration := Motion.seconds(values, present, false) * absf(bar.phase - target)
     if values.style == "instant" or is_zero_approx(duration):
-        _pose_shelf(target, shelf)
-        _shelf_arrived(shelf, target)
+        _pose_shelf(target)
+        _finish_transition()
         return
-    shelf.tween = shelf.create_tween().set_ignore_time_scale(true)
-    shelf.tween.tween_method(_pose_shelf.bind(shelf), shelf.phase, target, duration)
-    shelf.tween.tween_callback(_shelf_arrived.bind(shelf, target))
+    bar.tween = bar.create_tween().set_ignore_time_scale(true)
+    bar.tween.tween_method(_pose_shelf, bar.phase, target, duration)
+    bar.tween.tween_callback(_finish_transition)
 
-func _shelf_arrived(shelf: Shelf, target: float) -> void:
-    shelf.tween = null
-    if target == 1.:
-        _remove_shelf(shelf)
-        if not bar and _departing.is_empty(): hide()
-
-func _remove_shelf(shelf: Shelf) -> void:
-    if shelf.tween: shelf.tween.kill()
-    if _departing.get(shelf.placement) == shelf: _departing.erase(shelf.placement)
-    if bar == shelf: bar = null
-    remove_child(shelf)
-    shelf.queue_free()
-
-func _depart_bar(values: Dictionary) -> void:
-    if not bar: return
-    var shelf := bar
-    bar = null
-    _captured = false
-    if shelf.phase == 0.: shelf.slides = values.style != "fade"
-    shelf.name = "DepartingShelf"
-    shelf.show_behind_parent = true
-    shelf.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-    shelf.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-    _departing[shelf.placement] = shelf
-    _animate_shelf(shelf, 1., values)
-
-func _present_bar(values: Dictionary) -> void:
-    _arrange()
-    show()
-    _animate_shelf(bar, 0., values)
-    _arrange.call_deferred()
+func _finish_transition() -> void:
+    bar.tween = null
+    if not _shown: hide()
 
 func refresh() -> void:
     var desk = space.desk
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
-    var owners := _owners()
     _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()
-    var placement := Placement.HIDDEN
-    if space.fullscreen_id < 0:
-        if space.showing: placement = Placement.DESKTOP
-        elif walking and not _sound_only: placement = Placement.ISLAND
-        elif _sound_only and not audio.sources.is_empty(): placement = Placement.SOUND
-    if placement == Placement.HIDDEN:
-        dismiss()
-        if bar:
-            _depart_bar(Motion.preferences(desk.app.db.settings.get("hud_animation")))
-            desk.app.ui.shortcuts.position_top()
+    if space.fullscreen_id >= 0 or not (space.showing or walking) or (_sound_only and audio.sources.is_empty()):
+        _set_present(false)
         return
     var watch = desk.app.modules.get("watch")
-    var meter: bool = space.showing and watch != null and watch.worn
-    var key := str([Apps.revision,size,meter,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions,_sound_only,audio.sources.is_empty()])
+    var meter: bool = watch != null and watch.worn
+    var key := str([Apps.revision, size, meter, space.computer, space.title(space.computer), space.layout_name,
+        desk.app.work_focus.active, space.pages.current(), ids, _owners(), _running, _unread, _questions,
+        _sound_only, audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
-        key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])
+        key += str([info.token, space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)])
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
-            task.accessibility_name = _tip(id)
-            task.tooltip_text = task.accessibility_name + "\nRight-click for window actions"
-            var label = task.get_meta("window_label") if task.has_meta("window_label") else null
-            if is_instance_valid(label): label.text = _label(info,ids)
-    if key == _last and is_instance_valid(bar):
-        if _sound_only: _arrange()
-        return
-    _last = key
-    # A task completing or a client mapping can rebuild the shelf while the
-    # player is choosing an app. Keep the same menu and keyboard focus.
-    var values := Motion.preferences(desk.app.db.settings.get("hud_animation"))
-    var changing_edge := not bar or bar.placement != placement
-    var keep_audio := is_instance_valid(menu) and menu.name=="SoundMenu" and not audio.sources.is_empty()
-    if changing_edge or (is_instance_valid(menu) and not keep_audio and (menu.name!="WindowLauncher" or menu.get_meta("owner","")!=space.computer)):
-        dismiss()
-    # Rebuilding a shelf or returning to a departing edge starts from the pose already on screen.
-    var previous: Shelf = _departing.get(placement) if changing_edge else bar
-    var phase := previous.phase if previous else 1.
-    var slides: bool = previous.slides if previous and previous.phase > 0. else values.style != "fade"
-    if previous: _remove_shelf(previous)
-    if changing_edge: _depart_bar(values)
+            _task_tip(task, id)
+            if task.has_meta("window_label"): task.get_meta("window_label").text = _label(info, ids)
+    if key != _last:
+        _last = key
+        var previous_height := reserved_height()
+        _build(ids, watch if meter else null)
+        _arrange.call_deferred()
+        if space.showing and not is_equal_approx(previous_height, reserved_height()): space.reflow.call_deferred()
+    _sync_selection()
+    _set_present(true)
+
+func _build(ids: Array[int], watch) -> void:
+    # A task completing or a client mapping can rebuild the controls while
+    # the player is choosing an app. Keep that menu and its keyboard focus.
+    if is_instance_valid(menu):
+        var keep: bool = (menu.name == "SoundMenu" and not audio.sources.is_empty()) \
+            or (menu.name == "WindowLauncher" and menu.get_meta("owner", "") == space.computer and not _sound_only)
+        if not keep: dismiss()
     _tasks.clear()
-    bar = Shelf.new()
-    bar.name = "Shelf"
-    bar.placement = placement
-    bar.phase = phase
-    bar.slides = slides
-    bar.add_theme_stylebox_override("panel",U.plate(_ink,19,6,_pad))
-    add_child(bar)
-    move_child(bar, 0)
-    var row := U.row(bar,_gap,BoxContainer.ALIGNMENT_CENTER)
+    _island_button = null
+    _active_task = -1
+    U.clear(bar)
+    bar.add_theme_stylebox_override("panel", U.plate(_ink, 19, 6, _pad))
+    var row := U.row(bar, _gap, BoxContainer.ALIGNMENT_CENTER)
     if _sound_only:
         audio.button(row)
-        _present_bar(values)
         return
+    var desk = space.desk
     _desk_button(row, ids)
-    if ids: _line(row)
-    var task_index := row.get_child_count()
-    _tool(row,"NewWindow","plus","New window on " + space.title(space.computer),_new_window,U.MINT,U.PINE)
     _line(row)
-    _tool(row,"FindWindows","find","Find windows, apps and chats    " + space.keys.hint("quick_find","Ctrl + Alt + K"),desk.app.open.bind("quick_find"))
+    var task_index := row.get_child_count()
+    var tools: Array[Button] = []
+    tools.append(_tool(row, "NewWindow", "plus", "New", "Open a new window on " + space.title(space.computer), _new_window, U.MINT, U.PINE))
+    _line(row)
+    tools.append(_tool(row, "FindWindows", "find", "Find", "Find windows, apps and chats    " + space.keys.hint("quick_find", "Ctrl + Alt + K"), desk.app.open.bind("quick_find")))
     if audio.sources: audio.button(row)
-    if OS.get_name() in ["Linux","Windows"]:
-        _tool(row,"DockSystemTray","sliders","System tray and controls",desk.app.open.bind("system_panel"))
-    if space.showing:
-        if _running + _unread:
-            var pip := U.button(row,"?" if _questions else str(_running+_unread),desk.app.open.bind("codex_tasks"),U.SUN if _unread or _questions else U.SEA,U.DARK,"agent",item_size,9,12,15)
-            pip.name = "PipActivity"
-            pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running,_unread]
-            if _questions: pip.tooltip_text += "   ·   Needs your input"
-            pip.accessibility_name = pip.tooltip_text
-        if meter: watch.dock_button(row,self,ids.size() > 3 or size.x < 1680.)
-        if desk.app.work_focus.active:
-            _tool(row,"ExitFocus","moon","Resume the island    " + space.keys.prefix_hint("focus","P"),space.set_focus.bind(false),U.SUN,_ink)
-        var hint: String = "Window layout and Focus    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout","L")
-        _tool(row,"WindowOptions",space.layout_name,hint,_options,U.GHOST,U.WHITE,true)
-        _tool(row,"ReturnIsland","island","Return to the island    " + space.keys.hint("back","Esc"),desk.leave)
-    # Measure fixed controls first. Give the remaining space to app names.
+    if OS.get_name() in ["Linux", "Windows"]:
+        tools.append(_tool(row, "DockSystemTray", "sliders", "System", "Open the system tray and controls", desk.app.open.bind("system_panel")))
+    if _running + _unread:
+        var pip := U.button(row, "?" if _questions else str(_running + _unread), desk.app.open.bind("codex_tasks"),
+            U.SUN if _unread or _questions else U.SEA, U.DARK, "agent", item_size, 9, 12, 15)
+        pip.name = "PipActivity"
+        pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running, _unread]
+        if _questions: pip.tooltip_text += "   ·   Needs your input"
+        pip.accessibility_name = pip.tooltip_text
+    if watch: watch.dock_button(row, self, ids.size() > 3 or size.x < 1680.)
+    if desk.app.work_focus.active:
+        _tool(row, "ExitFocus", "moon", "", "Resume the island    " + space.keys.prefix_hint("focus", "P"),
+            space.set_focus.bind(false), U.SUN, _ink)
+    _line(row)
+    var layout_hint: String = "Window layout and Focus mode    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
+    tools.append(_tool(row, "WindowOptions", space.layout_name, "Layout", layout_hint, _options, U.GHOST))
+    _island_button = _tool(row, "ReturnIsland", "island", "Island", "", desk.leave)
+    tools.append(_island_button)
+    # Keep fixed actions available even when ten windows share the bar.
+    var cell := U.control_size(item_size)
+    var gap := row.get_theme_constant("separation")
     var room := size.x - bar.get_combined_minimum_size().x - 20.
-    var width := clampf(floorf(room / maxi(1,ids.size())) - row.get_theme_constant("separation"),item_size,170.)
+    if room < ids.size() * (cell + gap):
+        for button in tools:
+            button.text = ""
+            button.expand_icon = true
+            button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        room = size.x - bar.get_combined_minimum_size().x - 20.
+    var width := clampf(floorf(room / maxi(1, ids.size())) - gap, cell, 170.)
     for id in ids:
-        _task(row,id,width,ids)
-        row.move_child(_tasks[id],task_index)
+        _task(row, id, width, ids)
+        row.move_child(_tasks[id], task_index)
         task_index += 1
-    _present_bar(values)
 
-func _tool(row: Control, key: String, icon: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.WHITE, caret := false) -> void:
-    var button := U.button(row,"",action,bg,fg,icon,item_size,7 if caret else 0,12)
-    button.custom_minimum_size.x = item_size + 14. if caret else item_size
-    if caret:
-        button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-        U.anchor(U.glyph(button,"up",14.,U.MINT),PRESET_CENTER_RIGHT,Vector2(14,14),Vector2(-6,0))
-    button.add_theme_constant_override("icon_max_width",_tool_icon)
+func _tool(row: Control, key: String, icon: String, title: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.WHITE) -> Button:
+    var button := U.button(row, title, action, bg, fg, icon, item_size, 8 if title else 0, 12, 14)
+    button.custom_minimum_size.x = U.control_size(item_size)
+    button.add_theme_constant_override("icon_max_width", _tool_icon)
     button.name = key
     button.tooltip_text = hint
     button.accessibility_name = hint
+    return button
+
+func _sync_selection() -> void:
+    if _island_button:
+        _island_button.disabled = not space.showing
+        _island_button.tooltip_text = ("Return to the island    " + space.keys.hint("back", "Esc")) if space.showing else "You are on the island"
+        _island_button.accessibility_name = _island_button.tooltip_text
+    var selected: int = space.desk.selected if space.showing else -1
+    if selected == _active_task: return
+    _highlight(_tasks.get(_active_task), false)
+    _active_task = selected
+    _highlight(_tasks.get(selected), true)
+
+func _highlight(button: Button, active: bool) -> void:
+    if not is_instance_valid(button): return
+    var bg := U.MINT if active else U.GHOST
+    var fg := _ink if active else U.WHITE
+    button.add_theme_stylebox_override("normal", U.plate(bg, 12))
+    button.add_theme_stylebox_override("hover", U.plate(bg.lightened(.10), 12))
+    button.add_theme_stylebox_override("pressed", U.plate(bg.darkened(.088), 12))
+    for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _desk_button(row: Control, ids: Array[int]) -> void:
     var title: String = space.title(space.computer)
     var short := title.get_slice("  ·  ",0) if title.begins_with("Desk ") else title
     var page: int = space.pages.current()
-    var numbered: bool = space.showing and (page != 1 or ids.any(func(id): return space.pages.number(id) != page))
+    var numbered: bool = page != 1 or ids.any(func(id): return space.pages.number(id) != page)
     var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",item_size,0,12)
     switcher.name = "SwitchComputer"
     switcher.tooltip_text = "Computers and workspaces    ·    " + title + "    ·    Workspace " + str(page)
@@ -297,7 +300,7 @@ func _desk_button(row: Control, ids: Array[int]) -> void:
     U.trim(label)
     if numbered:
         U.txt(identity,str(page),14,U.SUN,920).name = "WorkspaceNumber"
-    U.glyph(identity,"up" if space.showing else "down",14.,U.MINT)
+    U.glyph(identity,"down" if edge == "top" else "up",14.,U.MINT)
     switcher.custom_minimum_size.x = identity.get_combined_minimum_size().x + label_width + 16.
 
 func _options() -> void:
@@ -369,6 +372,10 @@ func _tip(id: int) -> String:
     var verb := "Restore" if space.hidden(id) else ("Minimize" if space.showing and id == space.desk.selected else "Focus")
     return verb + " " + space.sessions.window_title(info) + "    ·    Workspace "+str(space.pages.number(id)) + ("   ·   Needs your input" if _waiting(info) else "")
 
+func _task_tip(button: Button, id: int) -> void:
+    button.accessibility_name = _tip(id)
+    button.tooltip_text = button.accessibility_name + "\nRight-click for window actions"
+
 func _label(info: Dictionary, ids: Array[int]) -> String:
     var instance := int(info.get("instance",0))
     for sibling in ids:
@@ -384,9 +391,8 @@ func _label(info: Dictionary, ids: Array[int]) -> String:
 func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     var info: Dictionary = space.feeds.info(id)
     var minimized: bool = space.hidden(id)
-    var active: bool = space.showing and id == space.desk.selected
     var item := _choice(info.kind)
-    var button := U.button(row,"",_press.bind(id),U.MINT if active else U.GHOST,U.WHITE,"",item_size,0,12)
+    var button := U.button(row,"",_press.bind(id),U.GHOST,U.WHITE,"",item_size,0,12)
     button.name = "Window%d" % id
     button.custom_minimum_size.x = width
     button.tooltip_text = _tip(id)
@@ -406,14 +412,16 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     if minimized: badge.modulate = Color("ffffffcb")
     var instance := int(info.get("instance",0))
     if width >= 96.:
-        var color := _ink if active else U.WHITE
-        var label := U.txt(group,_label(info,ids),14 if compact else 15,color,850)
+        var label := U.txt(group,_label(info,ids),14 if compact else 15,U.WHITE,850)
+        var labels: Array[Label] = [label]
         # A shortened app name must never hide which copy this button raises.
         if instance and not space.sessions.nickname(info):
-            U.txt(group,str(instance+1),14,color,900).name = "Instance"
-        if minimized: U.glyph(group,"up",16,U.MINT)
+            var number_label := U.txt(group,str(instance+1),14,U.WHITE,900)
+            number_label.name = "Instance"
+            labels.append(number_label)
         button.custom_minimum_size.x = minf(width,maxf(100.,ceilf(group.get_combined_minimum_size().x) + 20.))
         button.set_meta("window_label",U.trim(label))
+        button.set_meta("labels",labels)
     elif instance and not _waiting(info):
         var number := U.badge(button,str(instance+1),U.SUN,U.INK,12)
         U.anchor(number,PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(1,-2))
@@ -461,15 +469,17 @@ func _menu(which: String) -> bool:
     return true
 
 func _position_menu(parent: Control) -> void:
-    if not is_instance_valid(parent) or not is_instance_valid(bar) or not is_instance_valid(menu): return
-    var rect := parent.get_global_rect()
+    if not is_instance_valid(parent) or not is_instance_valid(menu): return
+    menu.set_meta("anchor", parent.name)
+    var center := get_global_transform().affine_inverse() * parent.get_global_rect().get_center()
     var extent := menu.get_combined_minimum_size()
-    _place(menu,Vector2(rect.get_center().x - extent.x*.5,bar.resting.y-extent.y-9. if space.showing or _sound_only else bar.resting.y+bar.size.y+9.))
+    var y := bar.resting.y + bar.size.y + 9. if edge == "top" else bar.resting.y - extent.y - 9.
+    _place(menu, Vector2(center.x - extent.x * .5, y))
 
 func _computers() -> void:
     if not _menu("Computers"): return
     var list := U.col(menu,5)
-    if space.showing: _workspaces(list)
+    _workspaces(list)
     var header := U.row(list,9)
     U.stretch(U.txt(header,"Computers",19,U.INK,920))
     U.button(header,"Corners",space.desk.app.open.bind("projects"),U.MINT,U.PINE,"work",37,10,12,15).name = "DockCorners"
@@ -530,7 +540,7 @@ func _launch(kind: String) -> void:
     space.launch(kind,space.computer,true)
 
 func accepts(event: InputEventMouse) -> bool:
-    if not visible or not is_instance_valid(bar) or bar.phase == 1.:
+    if not _shown or not visible or bar.phase == 1.:
         _captured = false
         return false
     var over := bar.get_global_rect().has_point(event.position) or (is_instance_valid(menu) and menu.get_global_rect().has_point(event.position))

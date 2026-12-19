@@ -174,7 +174,7 @@ func _restore_screen() -> void:
     flat.clear()
     spatial.clear()
 
-func _enter(next: Mode, id: int) -> void:
+func _enter(next: Mode, id: int, refresh_dock := true) -> void:
     var animate_hud: bool = next == Mode.USE and not app.mode
     if workspace and next != Mode.USE: workspace.set_focus(false)
     _restore_screen()
@@ -192,7 +192,9 @@ func _enter(next: Mode, id: int) -> void:
     mode_changed.emit()
     refresh_surfaces()
     controls.clear()
-    if workspace: workspace.refresh_dock()
+    # A flat workspace refreshes after setting showing. Until then its
+    # transition looks like a spatial app focus and would hide the dock.
+    if workspace and refresh_dock: workspace.refresh_dock()
 
 func _save_edits() -> void:
     if mode != Mode.EDIT: return

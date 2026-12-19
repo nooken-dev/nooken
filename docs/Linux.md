@@ -58,7 +58,7 @@ Click the ground to walk to a destination, or hold and drag to draw up to 40 met
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
-Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Open the layout menu beside the island icon, choose **Dwindle**, then choose **+ → Mousepad** to split the focused pane. Set the default for desks in **Settings → Window layout**. Desks with a saved choice keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Window defaults**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
 ### Find a sound
 
@@ -106,7 +106,7 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
 | Use the same app profile | Press **Ctrl + N** inside the browser or pull a tab away from the tab strip and release. Both windows share your session and cookies. Move, resize, minimize or close them independently. Drag a tab to the other window’s tab strip to put it back. |
 | Open an isolated instance | Choose **+** in the dock, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 use a separate profile for each instance. |
-| Minimize and restore | Click **−** or the active app in the dock. A yellow line marks a minimized app. The dock moves to the top of the island when you return to walking. Click the app to restore it. |
+| Minimize and restore | Click the active app in the dock to minimize it. A yellow line marks a minimized app. Click it again to restore it. Right-click an app for more window actions. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |

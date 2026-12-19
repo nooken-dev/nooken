@@ -36,6 +36,7 @@ var _top: Control
 var _bottom: Control
 var _overlays: Array[Control]
 var _slots: Array[Slot] = []
+var _insets := Vector2.ZERO
 var _style := "slide"
 var _spread := 0.
 
@@ -95,14 +96,20 @@ func begin(values: Dictionary, returning: bool) -> void:
     _spread = values.stagger_ms * .001 / seconds(values, returning) if staggered(_style) else 0.
 
 
+func reserve_edges(insets: Vector2) -> void:
+    _top.position.y += insets.x - _insets.x
+    _bottom.position.y -= insets.y - _insets.y
+    _insets = insets
+
+
 func pose(progress: float) -> void:
     phase = progress
     var motion := _progress(phase, _spread * .5)
     var slides := _style in ["slide", "center", "edges"]
     var top := -_distance(_top, true) if slides else 0.
     var bottom := _distance(_bottom, false) if slides else 0.
-    _top.position.y = top * motion
-    _bottom.position.y = bottom * motion
+    _top.position.y = _insets.x + top * motion
+    _bottom.position.y = -_insets.y + bottom * motion
     _surface.modulate.a = 1. if _spread > 0. else 1. - motion
     for overlay in _overlays:
         overlay.modulate.a = 1. - motion if _spread > 0. else 1.
@@ -111,8 +118,8 @@ func pose(progress: float) -> void:
 
 func settle(progress: float) -> void:
     phase = progress
-    _top.position.y = 0.
-    _bottom.position.y = 0.
+    _top.position.y = _insets.x
+    _bottom.position.y = -_insets.y
     _surface.modulate.a = 1.
     for overlay in _overlays: overlay.modulate.a = 1.
     for item in _slots: item.pose(0., 1.)
@@ -149,4 +156,4 @@ func _distance(band: Control, top: bool) -> float:
         if not child.visible: continue
         var bounds := child.get_rect()
         distance = maxf(distance, bounds.end.y if top else band.size.y - bounds.position.y)
-    return distance + 12.
+    return distance + 12. + (_insets.x if top else _insets.y)

@@ -79,7 +79,7 @@ Hover the top edge of an app to see its title. Right-click its dock icon to maxi
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 
-Choose a default under **Settings → Window layout**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Window defaults → Use default** in the dock’s layout menu.
+Choose a default under **Settings → Window defaults**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window defaults → Use default** from the dock.
 
 **Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. The numbered workspaces hold separate live window arrangements. Moving between them keeps the same application, browser profile, project folder and account. The live split trees and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
 

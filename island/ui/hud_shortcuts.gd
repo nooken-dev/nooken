@@ -31,9 +31,7 @@ func setup(controller) -> void:
 
 
 func start() -> void:
-    if app.feeds.nested:
-        app.modules.app_library.indexed.connect(_catalog)
-        app.monitors.workspace.dock.visibility_changed.connect(position_top)
+    if app.feeds.nested: app.modules.app_library.indexed.connect(_catalog)
     _catalog()
     Config.watch(ui,[PREFERENCES,"profile"],_load_pins)
     ui.refresh_keys()
@@ -131,11 +129,6 @@ func rebuild() -> void:
 func position_top() -> void:
     var y := 30.
     var width := maxf(336.,_top.get_combined_minimum_size().x)
-    if app.feeds.nested:
-        var dock = app.monitors.workspace.dock
-        if dock.visible and not dock._sound_only and not app.monitors.workspace.showing and is_instance_valid(dock.bar):
-            var bar: Rect2 = dock.resting_rect()
-            if bar.end.x + 16. > ui.screen.size.x - width - 36.: y = bar.end.y + 18.
     U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2(width,0),Vector2(-36,y))
     if _top.visible: y += _top.size.y + 13.
     U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(100,34),Vector2(-36,y))

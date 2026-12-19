@@ -94,8 +94,17 @@ func density() -> Vector2:
 func room() -> Rect2:
     var margin := Vector2.ONE * Layout.margin()
     var extent := Vector2(get_window().size) - margin * 2.
-    extent.y -= ceilf(dock.reserved_height() * density().y)
-    return Rect2(margin,extent.max(Vector2(160,120)))
+    var reserved := ceilf(dock.reserved_height() * density().y)
+    extent.y -= reserved
+    if dock.edge == "top": margin.y += reserved
+    return Rect2(margin, extent.max(Vector2(160,120)))
+
+func set_dock_position(edge: String) -> void:
+    if edge not in Dock.EDGES or dock.edge == edge or Config.prefers_file(Dock.SECTION, "position"): return
+    desk.app.db.settings.dock_position = edge
+    dock.apply_config()
+    reflow()
+    desk.app.db.remember()
 
 func tile_gap() -> float:
     return Config.number("desktop.layout", "tile_gap_px", GAP, 4., 48.)
@@ -434,7 +443,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
             return
     if not showing or owner != computer:
         if not select_computer(owner): return
-        desk._enter(desk.Mode.USE,id)
+        desk._enter(desk.Mode.USE, id, false)
         desk.close_up = true
         desk.lens.restore()
         showing = true
