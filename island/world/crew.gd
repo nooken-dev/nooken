@@ -417,6 +417,10 @@ func _title(work: Runner) -> String:
     if work.session: return work.source
     return work.source+"   ·   "+db.projects.get(work.project,{}).get("name","Personal")
 
+func _chat_title(work: Runner) -> String:
+    if work.token: return work.chat_title
+    return db.projects.get(work.project,{}).get("chats",{}).get(work.chat,{}).get("name","")
+
 func _face(actor) -> Rect2:
     var head: Vector3 = actor.head_center()
     var camera: Camera3D = world.camera
@@ -461,7 +465,7 @@ func render() -> void:
         if not guest.actor.visible or not guest.passing.selectable() or not worker.selectable() or worker.live=="stopping":
             worker.badge.hide()
             continue
-        worker.badge.refresh(worker,_title(worker),target==id)
+        worker.badge.refresh(worker,_title(worker),_chat_title(worker),target==id)
         var anchor: Vector2 = world.screen_anchor(id)
         worker.badge.project(anchor,heads[worker.name],_occupied,app.ui.screen.size,world.clock)
         worker.badge.offer(worker,guest.actor,world.camera,app.ui.screen.size,_accept)
@@ -817,6 +821,7 @@ func _sessions(client: Dictionary, records: Array) -> void:
         var work: Runner = workers.get(_app_key(token,session))
         if not work: continue
         work.parent_session = record.get("parent","")
+        work.chat_title = record.get("title","")
         work.inline_child = record.get("inline",false)
         work.selected = selected==session or (work.inline_child and selected!="" and selected==work.parent_session)
         var tab := int(record.get("tab",0))

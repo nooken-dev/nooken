@@ -93,19 +93,19 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 
 Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
 
-Workers keep their identity when you move a tab or minimize the app. The label shows the current OpenCode tab position or a local conversation number. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
+Workers keep their identity when you move a tab or minimize the app. The label shows the chat title when available and the current OpenCode tab position or a local conversation number. Long titles fit on one line, with more of the title available on hover. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
 
 When OpenCode requests permission, its red panda approaches with the handheld approval device. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
 
 Opening a window alone does not acknowledge every reply. A completed worker waits for you to view its conversation. You can also archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
 
-The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
+The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses chat titles, run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
 
 Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `linux/install-agents.sh`. The optional MCP server requires `--mcp`.
 
 ### Privacy and limits
 
-The label shows the source and a short action. Pip’s activity panel can show file basenames. No commands, paths, question text or answers are copied onto the label. Recent activity and live question forms last for the turn. Normal chat history and replies still follow the project’s save rules. Avoid entering secrets. Secret fields and unsupported requests are declined. The question form grants no permission to run commands or change the selected sandbox. The agent may read project files even in read-only mode.
+The label shows the source, available chat title and a short action. Pip’s activity panel can show file basenames. No commands, paths, question text or answers are copied onto the label. Recent activity and live question forms last for the turn. Normal chat history and replies still follow the project’s save rules. Avoid entering secrets. Secret fields and unsupported requests are declined. The question form grants no permission to run commands or change the selected sandbox. The agent may read project files even in read-only mode.
 
 Tool reports can arrive faster than an animation. The worker shows a short sequence of recent actions. A question, cancellation or completion takes priority. Shutting down ends running work.
 

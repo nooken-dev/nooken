@@ -109,6 +109,8 @@ func parallel():
     var a = crew.by_visitor[worker]
     var b = crew.by_visitor[second]
     check(a.job==91001 and b.job==91002 and a.chat==primary and b.chat==other and a.tint!=b.tint,"Distinct colors and exact chat ownership")
+    check(crew._chat_title(a)=="Find the ferry files." and crew._chat_title(b)=="Check the lighthouse repairs.",
+        "Each Pip worker gets the title from its own chat")
     check(actor.assignment=="carry" and stage.visitors[second].actor.assignment=="command","A folder and computer coexist on separate workers")
     check(jobs.turns.studio.steps.back().file=="harbour.txt","History limits file details to a leaf")
     check(not "harbour.txt" in JSON.stringify(db.prefs("tasks")),"Work props do not persist live file details")
@@ -117,6 +119,8 @@ func parallel():
     await photo("parallel")
     var chosen = a if a.badge.is_visible_in_tree() else b
     if chosen.badge.is_visible_in_tree():
+        check(chosen.badge._chat_title.is_visible_in_tree() and chosen.badge._chat_title.text==crew._chat_title(chosen),
+            "The visible task bubble includes the chat title")
         await click(chosen.badge)
         await wait_for_walk()
         await advance(.21)

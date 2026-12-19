@@ -1,6 +1,6 @@
 //! Codex 0.177.4 publishes the foreground thread in its terminal title.
 //! A private CLI process owns writer locks for its background work as well.
-//! Never parse terminal output, open a rollout or forward a title or UUID.
+//! Never parse terminal output, open a rollout or forward a terminal title or UUID.
 #[path = "codex_threads.rs"]
 mod threads;
 use rustix::fs::{Access, AtFlags, CWD, accessat};

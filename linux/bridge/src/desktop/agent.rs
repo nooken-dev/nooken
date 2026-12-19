@@ -16,6 +16,21 @@ use std::{
 // interpret the plugin protocol or --standalone differently.
 const MANAGED: &str = ".local/opt/puffin/opencode-2.5.1/opencode";
 
+pub(super) fn chat_title(title: &str) -> String {
+    title
+        .trim()
+        .split(['\r', '\n', '\u{2028}', '\u{2029}'])
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .chars()
+        .filter(|c| {
+            !c.is_control() && !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        })
+        .take(160)
+        .collect()
+}
+
 fn managed(home: &Path, search: &OsStr) -> bool {
     let expected = home.join(MANAGED);
     for dir in std::env::split_paths(search) {
@@ -101,6 +116,7 @@ struct Worker {
     history: History,
     parent: u32,
     tab: u32,
+    title: String,
     permission: Option<Permission>,
 }
 
@@ -120,7 +136,7 @@ pub(super) struct Activity {
 }
 
 const FIFO_FLAGS: i32 = (OFlags::NONBLOCK.bits() | OFlags::NOFOLLOW.bits()) as i32;
-const MAX_LINE: usize = 1 + 4 * (1 + 10) + 1 + 1024; // status, ids and optional JSON label
+const MAX_LINE: usize = 2100; // Status, IDs, title and permission fit in one atomic FIFO write.
 
 impl Activity {
     fn install(command: &mut Command, runtime: &Path) -> io::Result<Self> {
@@ -214,27 +230,33 @@ impl Activity {
         let Ok(line) = std::str::from_utf8(&self.line) else {
             return;
         };
-        let mut fields = line.splitn(6, ' ');
+        let mut fields = line.splitn(5, ' ');
         let marker = fields.next().unwrap_or_default();
         let mut number = || fields.next()?.parse::<u32>().ok();
         let (Some(id), Some(parent), Some(tab)) = (number(), number(), number()) else {
             return;
         };
-        let permission = match (fields.next(), fields.next()) {
-            (None, None) => None,
-            (Some(number), Some(prompt)) if marker == "?" && prompt.len() <= 1024 => {
-                let (Ok(number), Ok(prompt)) = (
-                    number.parse::<u32>(),
-                    serde_json::from_str::<String>(prompt),
-                ) else {
-                    return;
-                };
-                if number == 0 || prompt.is_empty() {
-                    return;
+        let (title, permission) = if let Some(metadata) = fields.next() {
+            let Ok((title, approval)) =
+                serde_json::from_str::<(String, Option<(u32, String)>)>(metadata)
+            else {
+                return;
+            };
+            let permission = match approval {
+                None => None,
+                Some((number, prompt))
+                    if marker == "?"
+                        && number > 0
+                        && !prompt.is_empty()
+                        && prompt.len() <= 1024 =>
+                {
+                    Some(Permission { number, prompt })
                 }
-                Some(Permission { number, prompt })
-            }
-            _ => return,
+                _ => return,
+            };
+            (chat_title(&title), permission)
+        } else {
+            (String::new(), None)
         };
         if marker == "@" {
             self.selected = id;
@@ -262,9 +284,10 @@ impl Activity {
         let worker = self.workers.entry(id).or_default();
         worker.parent = parent;
         worker.tab = tab;
+        worker.title = title;
         worker.permission = permission;
         if !worker.history.push(next) {
-            return; // Tab reordering does not represent a new action.
+            return; // A title change or tab reorder is not a new action.
         }
 
         // Preserve the single-window view. A sibling finishing cannot
@@ -332,6 +355,9 @@ impl Activity {
                 "selected": self.selected == id, "activity": worker.history.recent.back(),
                 "serial": worker.history.serial, "recent": worker.history.recent
             });
+            if !worker.title.is_empty() {
+                info["title"] = json!(worker.title);
+            }
             if let Some(pending) = &worker.permission {
                 info["permission"] =
                     json!({"request":pending.number.to_string(), "prompt":pending.prompt});
