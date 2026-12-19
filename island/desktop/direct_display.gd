@@ -34,6 +34,7 @@ func _eligible(id: int) -> bool:
     if is_instance_valid(app.ui.toast_node) and app.ui.toast_node.is_visible_in_tree(): return false
     var space = app.monitors.workspace
     if not space or not space.showing or space.fullscreen_id!=id or space.palette.visible or space.dock.visible: return false
+    if not space.native_windows.pictures.is_empty(): return false
     if not space.views.has(id): return false
     var view = space.views[id]
     var frame := Rect2i(Vector2i.ZERO,root.size)
