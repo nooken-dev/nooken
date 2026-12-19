@@ -26,6 +26,13 @@ func step(change: String, expected: String, session := "1") -> bool:
     check(false,description)
     return false
 
+func wait_review_button(worker) -> bool:
+    var deadline := Time.get_ticks_msec()+4000
+    while Time.get_ticks_msec()<deadline:
+        if worker.badge.review and worker.badge.review.is_visible_in_tree(): return true
+        await process_frame
+    return false
+
 func run_desks():
     if not FileAccess.file_exists(output.path_join("t3-crew.fixture")) or OS.get_data_dir()!=output.path_join("data"):
         check(false,"Use --test-t3-crew")
@@ -87,7 +94,8 @@ func run_desks():
     check(not crew.needs_attention(token) and worker.live=="web","The parent keeps working after both results")
     if not await step("file_change","edit"): return
     if not await step("command_execution","command"): return
-    if not await step("user_input_request","question"): return
+    game.stage.arrive(db.area,Vector2(0.,10.2),0.)
+    if not await step("approval_request","question"): return
     var deadline := Time.get_ticks_msec()+10000
     while Time.get_ticks_msec()<deadline and (not worker.seeking or actor.position.distance_to(game.stage.player.position)>1.9):
         await process_frame
@@ -98,11 +106,16 @@ func run_desks():
         if worker.badge.is_visible_in_tree(): break
         game.stage.orbit = orbit+angle
         await pause(.42)
-    await shot("t3-question")
     check(worker.badge.is_visible_in_tree(),"The rabbit has a visible input request")
     check(worker.badge._title.text=="Ferry timetable" and worker.badge._title.get_parent().get_child_count()==2,
         "The question bubble shows the chat title and activity on two lines")
-    await click(worker.badge)
+    var has_button := await wait_review_button(worker)
+    check(has_button and actor._field.kit.review.is_visible_in_tree()
+        and not actor._field.kit.approve.is_visible_in_tree() and not actor._field.kit.decline.is_visible_in_tree(),
+        "A T3 approval offers one review button")
+    if not has_button: return
+    await shot("t3-question")
+    await click(worker.badge.review)
     check(not game.stage.footpath.approaching(),"Reopening an agent window does not start a walk")
     deadline = Time.get_ticks_msec()+3000
     while (feeds.active!=slot or space.hidden(slot)) and Time.get_ticks_msec()<deadline:
@@ -111,7 +124,13 @@ func run_desks():
     await wait_agent_buffer(slot)
     check_compact_agent(slot)
     await shot("t3-compact-conversation")
+    await keyboard(KEY_ESCAPE)
+    check(not desk.is_focused(),"Escape returns from the T3 window to the island")
+    check(await wait_review_button(worker) and worker.seeking and crew.needs_attention(token),
+        "Returning from T3 leaves the unanswered approval button available")
     if not await step("assistant_message","reply"): return
+    await pause(.5)
+    check(not worker.badge.review.is_visible_in_tree(),"The review button goes away when the request ends")
     space.minimize(slot)
     if not await step("finish","done"): return
     await pause(4.)

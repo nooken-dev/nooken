@@ -160,14 +160,17 @@ func confirmation():
         return
     var button: Button = work.badge.accept
     var kit = visitor.actor._field.kit
-    check(work.seeking and position_of(worker).distance_to(db.player)<1.94 and kit.check.is_visible_in_tree(),"Bring the switchbox within reach")
+    check(work.seeking and position_of(worker).distance_to(db.player)<1.94 and kit.check.is_visible_in_tree(),"Bring the buttons within reach")
+    check(kit.approve.get_parent().position.x<0. and kit.decline.get_parent().position.x>0.
+        and not kit.review.is_visible_in_tree(),"Each paw holds its own quick-choice button")
     check(button.text.is_empty() and button.accessibility_name.ends_with("  Yes") and work.badge.decline.accessibility_name.ends_with("  No"),"Use the actual choice labels without drawing a UI button")
     var at: Vector2 = button.get_global_rect().get_center()
     var center: Vector2 = stage.camera.unproject_position(kit.approve.to_global(Vector3.BACK*kit.TOP))
     check(at.distance_to(center)<2. and not button._has_point(Vector2.ZERO),"Pick just the projected keycap")
     pointer(at,true)
     await advance(.09)
-    check(kit.approve.position.z<kit.APPROVE.z-.04 and kit.decline.position.z==kit.DECLINE.z and not streams.answers,"Only the held plunger moves and a press alone never answers")
+    check(kit.approve.position.z<kit.CAP_Z-.04 and is_equal_approx(kit.decline.position.z,kit.CAP_Z)
+        and not streams.answers,"Only the held plunger moves and a press alone never answers")
     streams.reply(1,question("second"))
     flush()
     await advance(.12)
@@ -183,9 +186,9 @@ func confirmation():
     pointer(at,false)
     check(game.sound._voices.any(func(voice):return voice.playing and voice.stream==game.sound._FX.switch),"Play the mechanical switch sound on a successful answer")
     await advance(.06)
-    check(kit.check.is_visible_in_tree() and kit.approve.position.z<kit.APPROVE.z-.01,"A quick tap drives a visible click after dispatch")
+    check(kit.check.is_visible_in_tree() and kit.approve.position.z<kit.CAP_Z-.01,"A quick tap drives a visible click after dispatch")
     await advance(.29)
-    check(is_equal_approx(kit.approve.position.z,kit.APPROVE.z),"The key springs back to rest")
+    check(is_equal_approx(kit.approve.position.z,kit.CAP_Z),"The key springs back to rest")
     var answer: Dictionary = streams.answers[0] if streams.answers else {}
     check(streams.answers.size()==1 and answer.id==91001 and answer.request=="second" and answer.answers=={"paint":"Yes"},"Click the actual prop to answer the right job once")
     check(not work.seeking and not ready() and not jobs.question_count(),"Answering stops the approach and dismisses the button")

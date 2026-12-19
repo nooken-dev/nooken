@@ -74,11 +74,11 @@ Automatic capture is specific to the local Electron build pinned by `linux/insta
 
 A worker runs over only for pending input. A gold label identifies the worker without taking over the keyboard.
 
-- **Quick choice**. For a single clear yes/no question, the worker holds up a switchbox within talking distance. Hover over either key to read the question and its answer. The large green check accepts and the red × declines. Release on the key to send your choice, or drag off it to cancel. A successful press plays a click and the key springs back. Click Pip's caption for the full question form. A managed agent can also ask for an ordinary decision using `puffin_confirm`.
+- **Quick choice**. For a single clear yes/no question, the worker holds up one button in each paw within talking distance. Hover over either button to read the question and its answer. The green check accepts and the red × declines. Release on the button to send your choice, or drag off it to cancel. A successful press plays a click and the button springs back. Click Pip's caption for the full question form. A managed agent can also ask for an ordinary decision using `puffin_confirm`.
 - **Live question**. Open the worker, choose an answer or type one if allowed, then select **Send answer**. For multiple questions, use **Next** to review them before sending. This replies to the same turn. The chat draft stays separate. A replaced or cancelled question cannot accept a late click.
 - **Later** gives you a minute without being followed. The request stays available. Use **Ctrl + Alt + K** on Linux and search **waiting**, or open Pip’s task list. If you return through chat, select **Answer**.
 - **Done · Question** on a finished reply is a reading reminder. Puffin Bay checks the last line of an unread reply for a closing question mark. Open it to read the full message. A follow-up needs a new turn.
-- **Native app**. Select the worker to bring back the original Linux window, even after changing computers, minimizing the app or detaching its display. Answer prompts from the app itself there, including permission requests. A status signal alone cannot answer a terminal prompt.
+- **Native app**. Click the gold button or select the worker to bring back the original Linux window, even after changing computers, minimizing the app or detaching its display. Answer prompts from the app itself there, including permission requests. The button stays available on the island while the request is pending.
 
 ## Which activities reach the island
 
@@ -95,7 +95,7 @@ Minimize T3 Code or press **Esc** to see its worker. Click the worker or press *
 
 Workers keep their identity when you move a tab or minimize the app. The bubble shows the chat title above the activity and starts with **Subagent** for delegated work. A bubble with no available parent is informational. Hover to see more of a long title, the app name and any tab or conversation number. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
 
-When OpenCode requests permission, its red panda approaches with the handheld approval device. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
+When OpenCode requests permission, its red panda approaches with a green button in one paw and a red button in the other. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
 
 You can archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
 

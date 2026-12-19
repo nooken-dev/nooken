@@ -828,7 +828,7 @@ func _visit(id:String,dt:float):
         gaze=work.outing.wildlife.position
         if v.passing.speed<.46: facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
     if a.assignment=="confirm" and v.passing.speed<.46:
-        # Present the switchbox to the viewer while keeping an eye on Kitt.
+        # Present the request buttons to the viewer while keeping an eye on Kitt.
         var view := camera.global_basis.z
         facing=Vector2(view.x,view.z).normalized()+.18*toward.normalized()
     if facing.length()>.08 and (not work or not work.props.island_seat):

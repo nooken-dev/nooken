@@ -45,7 +45,7 @@ def launch(db, thread, ordinal, child=False):
 
 
 def set_item(db, thread, category):
-    status = "waiting" if category == "user_input_request" else "running"
+    status = "waiting" if category in ("approval_request", "user_input_request") else "running"
     db.execute("""UPDATE orchestration_v2_projection_turn_items SET type=?, status=?
                WHERE thread_id=? AND turn_item_id=?""", (category, status, thread, thread + "-item"))
 
@@ -67,7 +67,7 @@ with sqlite3.connect(paths[0].as_uri() + "?mode=rw", uri=True) as db:
         name, mode = step.split("_")
         item = "file_search" if name == "child" else "reasoning"
         set_item(db, "qa-" + name, "user_input_request" if mode == "question" else item)
-    elif step in ("web_search", "file_change", "command_execution", "user_input_request", "assistant_message"):
+    elif step in ("web_search", "file_change", "command_execution", "user_input_request", "approval_request", "assistant_message"):
         set_item(db, "qa", step)
     elif step in ("finish", "peer_finish", "peer_cancel"):
         thread = "qa" if step == "finish" else "qa-peer"

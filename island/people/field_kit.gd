@@ -18,15 +18,17 @@ var sheet := MeshInstance3D.new()
 var terminal := MeshInstance3D.new()
 var lid := MeshInstance3D.new()
 var cursor := MeshInstance3D.new()
-var check := MeshInstance3D.new()
+var check := Node3D.new()
 var approve := MeshInstance3D.new()
 var decline := MeshInstance3D.new()
-# Both picking and modelling use the dimensions of the actual keycaps.
-const APPROVE := Vector3(-.115,.0,.103)
-const DECLINE := Vector3(.263,.0,.103)
-const BIG := .188
-const SMALL := .101
+var review := MeshInstance3D.new()
+var _decline_base := MeshInstance3D.new()
+# Keep the paw positions and picking aligned with the separate button meshes.
+const PAW_X := .317
+const RADIUS := .168
+const CAP_Z := .078
 const TOP := .092
+var review_only := false
 var held := 0
 var hover := 0
 var recoil := .0
@@ -45,11 +47,18 @@ func _init() -> void:
 	_piece(self, terminal, "Terminal", _keyboard)
 	_piece(terminal, lid, "Lid", _lid)
 	_piece(lid, cursor, "Cursor", _cursor)
-	_piece(self, check, "Switchbox", _check)
-	_piece(check, approve, "Approve", _approve)
-	_piece(check, decline, "Decline", _decline)
-	approve.position = APPROVE
-	decline.position = DECLINE
+	check.name = "RequestButtons"
+	add_child(check)
+	var left := MeshInstance3D.new()
+	_piece(check, left, "ButtonBase", _button_base)
+	_piece(check, _decline_base, "ButtonBase", _button_base)
+	left.position.x = -PAW_X
+	_decline_base.position.x = PAW_X
+	_piece(left, approve, "Approve", _approve)
+	_piece(left, review, "Review", _review)
+	_piece(_decline_base, decline, "Decline", _decline)
+	for cap in [approve, decline, review]: cap.position.z = CAP_Z
+	review.hide()
 	check.hide()
 	lid.position = Vector3(.0, .015, .091)
 	cursor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -58,36 +67,43 @@ func _init() -> void:
 	terminal.hide()
 
 
-func _check() -> void:
-	# Rubber bumper, brass seam, enamel face and two recessed sockets.
-	_tile(Vector3(.0,.0,-.036), Vector3(.876,.521,.16), .159, INK)
-	_tile(Vector3(.0,.0,.006), Vector3(.871,.514,.093), .15, BRASS)
-	_tile(Vector3(.0,.0,.044), Vector3(.856,.503,.101), .145, SEA)
-	_tile(Vector3(.0,.0,.078), Vector3(.807,.471,.053), .131, IVORY)
-	for origin: Vector3 in [APPROVE, DECLINE]:
-		var r := BIG if origin==APPROVE else SMALL
-		_turned(origin, [[r+.042,-.009],[r+.041,.003,DARK],[r+.033,.02,BRASS],
-			[r+.018,.022,HONEY],[r+.012,.026,INK],[r-.027,.026,INK],[.0,.0,DARK]],32)
-	for sign_y in [-1.,1.]:
-		for x in [-.318,.21]:
-			_turned(Vector3(x,.167*sign_y,.104),[[.017,-.003],[.015,.005,DARK],[.0,.007,BRASS]],10)
+func present_review(enabled: bool) -> void:
+	if review_only == enabled: return
+	review_only = enabled
+	review.visible = enabled
+	approve.visible = not enabled
+	_decline_base.visible = not enabled
 
 
-func _cap(r: float, side: Color, face: Color, edge: Color) -> void:
+func _button_base() -> void:
+	var r := RADIUS
+	_turned(Vector3.ZERO, [[.0,-.077],[r-.018,-.077,INK],[r+.025,-.054,INK],
+		[r+.036,-.024,DARK],[r+.036,.039,SEA],[r+.028,.056,BRASS],
+		[r+.016,.072,IVORY],[r-.013,.073,IVORY],[.0,.051,INK]],32)
+
+
+func _cap(side: Color, face: Color, edge: Color) -> void:
+	var r := RADIUS
 	_turned(Vector3.ZERO,[[r-.01,-.024],[r,.046,side],[r-.006,.065,face],
 		[r-.017,.079,edge],[r-.031,.085,face],[.0,TOP,face]],32)
 
 
 func _approve() -> void:
-	_cap(BIG, Color("025440"),Color("00bc78"),Color("63f5bd"))
-	_tile(Vector3(-.059,-.021,TOP),Vector3(.137,.048,.023),.023,Color.WHITE,Vector3(.0,.0,-.79))
-	_tile(Vector3(.039,.006,TOP),Vector3(.217,.048,.023),.023,Color.WHITE,Vector3(.0,.0,.81))
+	_cap(Color("025440"),Color("00bc78"),Color("63f5bd"))
+	_tile(Vector3(-.052,-.021,TOP),Vector3(.112,.042,.023),.021,Color.WHITE,Vector3(.0,.0,-.79))
+	_tile(Vector3(.035,.003,TOP),Vector3(.186,.042,.023),.021,Color.WHITE,Vector3(.0,.0,.81))
 
 
 func _decline() -> void:
-	_cap(SMALL, Color("992936"),PEPPER,Color("ffb287"))
+	_cap(Color("992936"),PEPPER,Color("ffb287"))
 	for angle in [-.785,.785]:
-		_tile(Vector3(.0,.0,TOP),Vector3(.133,.033,.022),.016,Color.WHITE,Vector3(.0,.0,angle))
+		_tile(Vector3(.0,.0,TOP),Vector3(.174,.043,.022),.021,Color.WHITE,Vector3(.0,.0,angle))
+
+
+func _review() -> void:
+	_cap(Color("a6642b"),BRASS,IVORY)
+	for x in [-.074,.0,.074]:
+		_turned(Vector3(x,.0,TOP), [[.019,.0,INK],[.024,.004,INK],[.02,.014,INK],[.0,.016,INK]],16)
 
 
 func clicked(positive: bool) -> void:
@@ -110,10 +126,11 @@ func animate_keys(dt: float) -> void:
 	else:
 		_press = move_toward(_press,1. if down else .0,dt*24.)
 	recoil = maxf(.0,_press)
-	approve.position.z = APPROVE.z - (.053*_press if _key==1 else .0)
-	decline.position.z = DECLINE.z - (.053*_press if _key==-1 else .0)
+	approve.position.z = CAP_Z - (.053*_press if _key==1 else .0)
+	decline.position.z = CAP_Z - (.053*_press if _key==-1 else .0)
 	if not down and hover==1: approve.position.z += .012
 	if not down and hover==-1: decline.position.z += .012
+	review.position.z = approve.position.z
 
 
 func _piece(parent: Node3D, part: MeshInstance3D, key: String, build: Callable) -> void:
@@ -126,7 +143,7 @@ func _piece(parent: Node3D, part: MeshInstance3D, key: String, build: Callable) 
 		paint.vertex_color_is_srgb = true
 		paint.metallic = .24 if key == "Lens" else .045
 		paint.roughness = .31 if key == "Lens" else .6
-		if key in ["Approve", "Decline"]:
+		if key in ["Approve", "Decline", "Review"]:
 			paint.roughness = .29
 			paint.emission_enabled = true
 			paint.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
