@@ -97,6 +97,8 @@ def main(root):
 
 
 if __name__ == "__main__":
+    # Real desktop services sometimes log to stdout on activation.
+    print("File chooser fixture started", flush=True)
     with (Path(sys.argv[1]) / "file-picker-portal.log").open("a", buffering=1) as log:
         with redirect_stderr(log):
             main(sys.argv[1])

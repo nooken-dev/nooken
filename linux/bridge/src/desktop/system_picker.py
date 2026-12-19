@@ -1,9 +1,12 @@
 """Request the Linux chooser on Puffin Bay’s private Wayland display."""
 
+from contextlib import contextmanager
 import json
 import os
 import secrets
+import select
 import signal
+import subprocess
 import sys
 
 DESKTOP = "org.freedesktop.portal.Desktop"
@@ -230,15 +233,50 @@ def gtk_picker(request):
         dialog.destroy()
 
 
+@contextmanager
+def private_bus():
+    # Activated desktop services can write to stdout. Give D-Bus a separate
+    # address pipe so only the chooser's JSON ever reaches the game.
+    read_fd, write_fd = os.pipe()
+    daemon = None
+    with os.fdopen(read_fd, encoding="ascii") as address:
+        try:
+            daemon = subprocess.Popen(
+                ["/usr/bin/dbus-daemon", "--session", "--nofork", f"--print-address={write_fd}"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                pass_fds=(write_fd,))
+        except OSError:
+            pass
+        finally:
+            os.close(write_fd)
+        try:
+            if daemon and select.select([address], [], [], 3)[0]:
+                yield address.readline(4096).strip()
+            else:
+                yield ""
+        finally:
+            if daemon and daemon.poll() is None:
+                daemon.terminate()
+                try:
+                    daemon.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    daemon.kill()
+                    daemon.wait()
+
+
 def main():
     try:
         raw = sys.stdin.buffer.read()
         if not raw:
             return CANCELLED
         request = json.loads(raw)
-        try:
-            return portal_picker(request)
-        except PortalUnavailable:
+        with private_bus() as address:
+            if address:
+                os.environ["DBUS_SESSION_BUS_ADDRESS"] = address
+                try:
+                    return portal_picker(request)
+                except PortalUnavailable:
+                    pass
             return gtk_picker(request)
     except (OSError, TypeError, ValueError, KeyError):
         return error("Couldn’t complete the system file picker request.")
