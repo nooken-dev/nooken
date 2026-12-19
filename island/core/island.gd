@@ -34,7 +34,7 @@ var auto_save:=0.
 var _auto_save_seconds:=18.
 var _clock_seconds:=30.
 var _keyboard_orbit_rate:=1.92
-var _orbit_slop:=5.
+var orbit_drag_threshold:=5.
 var qa_path:=""
 var session_profile:=""
 var focus_id:=""
@@ -280,7 +280,7 @@ func _configure_gameplay() -> void:
     _auto_save_seconds = Config.number("game.session","autosave_seconds",18.,1.,600.)
     _clock_seconds = Config.number("world.time","update_seconds",30.,1.,600.)
     _keyboard_orbit_rate = Config.number("world.camera","keyboard_orbit_rate",1.92,0.,12.)
-    _orbit_slop = Config.number("world.camera","orbit_drag_threshold",5.,0.,64.)
+    orbit_drag_threshold = Config.number("world.camera","orbit_drag_threshold",5.,0.,64.)
 
 func _reload_preferences() -> void:
     apply_settings()
@@ -498,7 +498,7 @@ func _input(event:InputEvent):
     if event is InputEventMouseButton:
         if not event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and moving_view:
             moving_view=false
-            var tapped:=drag_total<_orbit_slop and view_start.distance_to(event.position)<_orbit_slop
+            var tapped:=drag_total<orbit_drag_threshold and view_start.distance_to(event.position)<orbit_drag_threshold
             if tapped and mode=="":
                 var id=stage.pick(event.position)
                 if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
