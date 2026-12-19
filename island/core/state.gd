@@ -27,7 +27,10 @@ var islands: Dictionary={}
 var revision := 0
 var info: Dictionary
 var settings: Dictionary
-var settings_autosaving := false
+var _preference_jobs: Dictionary[String, bool] = {}
+var _queued_preferences: Dictionary[String, Dictionary] = {}
+var settings_autosaving: bool:
+    get: return _preference_jobs.has("settings")
 var projects: Dictionary
 var devices: Dictionary
 var profiles: Dictionary
@@ -164,14 +167,26 @@ func project() -> Dictionary:
     return projects[active]
 
 func prefs(group: String) -> Dictionary:
+    if _queued_preferences.has(group): persist(group, _queued_preferences[group])
     var result: Dictionary = JSON.parse_string(native.prefs(group,""))
     if result.has("error"):
         warning = "Couldn’t read %s settings. %s"%[group,result.error]
         return {}
     return result
 
-func persist(group: String, data: Dictionary) -> bool:
-    return _saved(group, JSON.parse_string(native.prefs(group,JSON.stringify(data))))
+func persist(group: String, data: Dictionary, background := false) -> bool:
+    if background and native.has_method("write_preferences"):
+        # Keep just the latest pending snapshot while an earlier one is writing.
+        if _preference_jobs.has(group):
+            _queued_preferences[group] = data
+            return true
+        var queued: Dictionary = JSON.parse_string(native.write_preferences(group, JSON.stringify(data)))
+        if queued.get("ok", false):
+            _preference_jobs[group] = true
+            return true
+    var saved := _saved(group, JSON.parse_string(native.prefs(group, JSON.stringify(data))))
+    if saved: _queued_preferences.erase(group)
+    return saved
 
 func _saved(group: String, result: Dictionary) -> bool:
     if result.has("error"):
@@ -180,21 +195,23 @@ func _saved(group: String, result: Dictionary) -> bool:
         return false
     return true
 
-func poll_autosave() -> void:
-    var result: String = native.poll_settings_autosave()
-    if result.is_empty(): return
-    settings_autosaving = false
-    _saved("settings", JSON.parse_string(result))
+func poll_preferences() -> void:
+    if _preference_jobs.is_empty(): return
+    for group: String in _preference_jobs.keys():
+        var result: String = native.poll_preferences(group)
+        if result.is_empty(): continue
+        _preference_jobs.erase(group)
+        _saved(group, JSON.parse_string(result))
+        if _queued_preferences.has(group):
+            var data: Dictionary = _queued_preferences[group]
+            _queued_preferences.erase(group)
+            persist(group, data, true)
 
-func remember(automatic := false) -> void:
+func remember(background := false) -> void:
     settings.where=[area,player.x,player.y,heading]
     settings.hand=hand
     settings.corner=active
-    if automatic and native.has_method("autosave_settings"):
-        var result: Dictionary = JSON.parse_string(native.autosave_settings(JSON.stringify(settings)))
-        settings_autosaving = result.get("ok", false)
-        if settings_autosaving: return
-    persist("settings",settings)
+    persist("settings", settings, background)
 
 func spec(id: String) -> Dictionary:
     if id=="bag":return {"capacity":pocket_slots}

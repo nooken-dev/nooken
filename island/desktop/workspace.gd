@@ -236,7 +236,7 @@ func remember_focus(id: int) -> void:
     _starting.erase(info.get("token",""))
     if info.get("state") != "live" or not belongs(info,computer): return
     _front[computer] = id
-    if sessions.remember(info): desk.app.db.remember()
+    if sessions.remember(info): desk.app.db.remember(true)
     if sessions.corner(computer) == desk.app.db.active:
         desk.app.modules.studio.remember("linux_window",info)
 
@@ -471,11 +471,19 @@ func _view(id: int):
 func open_view(id: int, mode := OpenMode.DESK) -> void:
     desk.panel_transition.finish()
     id = native_windows.focus_target(id)
+    var old_view = desk.flat
+    var from_palette: bool = palette.visible
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
     var owner: String = info.get("computer","")
     if sessions.on_desktop(info,computer): owner = computer
-    if hidden(id) or info.get("minimized",false):
+    var minimized: bool = hidden(id) or info.get("minimized",false)
+    var same_layout: bool = showing and mode == OpenMode.DESK and owner == computer \
+        and not minimized and not from_palette and layout_name == "floating" \
+        and zoomed < 0 and _agent_view < 0 and _panel_view < 0 and fullscreen_id < 0 \
+        and pages.number(id) == pages.current() and views.has(id) and views[id].visible \
+        and _bound.get(id) == info.get("token") and not _split and not _niri_drag
+    if minimized:
         var reply: Dictionary = feeds.suspend(id,false)
         if reply.has("error"):
             _warn(reply.error)
@@ -507,7 +515,15 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     desk.flat.centered = mode == OpenMode.PANEL
     desk.flat.move_to_front()
     dock.dismiss()
-    reflow(mode == OpenMode.AGENT)
+    if same_layout:
+        # Raising an already visible floating window changes only its stack
+        # order and focus. Keep the other app sizes and transforms intact.
+        cancel_preview()
+        if old_view != desk.flat: old_view.highlight(false)
+        desk.flat.highlight(true)
+        refresh_dock()
+    else:
+        reflow(mode == OpenMode.AGENT)
     desk._pending_focus = info.get("state") == "starting"
     if info.get("state") == "live": desk._keyboard = feeds.focus(id)
 
@@ -601,7 +617,7 @@ func _remember_starts() -> void:
         if bound and desk.mode == desk.Mode.USE and desk.selected == id and belongs(info,computer):
             remember_focus(id)
         elif sessions.remember(info,false): changed = true
-    if changed: desk.app.db.remember()
+    if changed: desk.app.db.remember(true)
 
 func poll() -> void:
     var now := Time.get_ticks_msec()

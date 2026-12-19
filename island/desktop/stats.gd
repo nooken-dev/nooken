@@ -76,8 +76,8 @@ func begin(now:int):
         if measuring:history.frames.push_back(ms)
     last_tick=now
 
-func received(id:int,size:Vector2i,age:int,stamp:int,cost:int):
-    var total:=size.x*size.y*4
+func received(id:int,size:Vector2i,age:int,stamp:int,cost:int,bytes:=-1):
+    var total:=bytes if bytes>=0 else size.x*size.y*4
     if age>=-1000000:pending.push_back(stamp-age)
     _record(interval,id,total,cost)
     if measuring:_record(history,id,total,cost)

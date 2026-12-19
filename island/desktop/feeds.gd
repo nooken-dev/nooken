@@ -29,6 +29,8 @@ var running:=false
 var nested := preload("res://desktop/platform.gd").wayland()
 var _has_apps := false
 var _patches := false
+var _threaded_patches := false
+var _queued_uploads := {}
 var next_update:=0
 var next_counter:=0
 var last_problem:=""
@@ -39,6 +41,7 @@ func setup(controller):
     app=controller
     native=app.db.native
     _patches = (nested or OS.get_name()=="macOS") and is_instance_valid(native) and native.has_method("desktop_texture_frame") and WindowTexture.supported()
+    _threaded_patches = _patches and not RenderingServer.is_on_render_thread()
     if nested and OS.get_environment("PUFFIN_APP_HZ").is_empty():
         # Give each private Wayland output the display's actual cadence.
         var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
@@ -118,7 +121,7 @@ func suspend(id: int, hidden: bool) -> Dictionary:
     if not result.has("error"):
         clients[id].suspended = hidden
         clients[id].minimized = hidden
-        if hidden: images.erase(id)
+        if hidden: _erase_texture(id)
     return result
 
 func close_app(id:int)->Dictionary:
@@ -142,7 +145,7 @@ func bind_window(id:int,token:String)->Dictionary:
         _scroll_remainder = Vector2.ZERO
         active=-1
     clients[id]=response
-    images.erase(id)
+    _erase_texture(id)
     next_update=0
     set_process(true)
     return response
@@ -150,7 +153,7 @@ func bind_window(id:int,token:String)->Dictionary:
 func release(id:int)->void:
     if cursor.slot==id: cursor.leave()
     if active==id:blur()
-    images.erase(id)
+    _erase_texture(id)
     clients.erase(id)
     _call("release",id)
     if OS.get_name()=="macOS":agent_snapshot.emit(clients.values(),[])
@@ -280,9 +283,14 @@ func refresh():
     for snap:Dictionary in result.monitors:
         var id:=int(snap.id)
         if not clients.has(id):continue
+        if _queued_uploads.has(id):
+            # Capture counters can move ahead of the texture still on screen.
+            var published:Dictionary = clients[id]
+            for key:String in ["frames","width","height"]:
+                snap[key] = published.get(key,0)
         clients[id]=snap
         if snap.state in ["closed","error","paused","minimized"]:
-            images.erase(id)
+            _erase_texture(id)
     if nested or OS.get_name()=="macOS":agent_snapshot.emit(result.monitors,result.get("detached_agents",[]))
 
 static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
@@ -295,6 +303,56 @@ static func frame_texture(packet:Array,previous:Texture2D)->Texture2D:
         previous.update(image)
         return previous
     return ImageTexture.create_from_image(image)
+
+func _erase_texture(id:int) -> void:
+    _queued_uploads.erase(id)
+    images.erase(id)
+
+func _wake_canvas() -> void:
+    # RenderingDevice uploads do not wake an idle canvas on their own.
+    if OS.low_processor_usage_mode and app.monitors.workspace:
+        app.monitors.workspace.queue_redraw()
+
+func _publish_frame(id:int,image:Texture2D,packet:Array,stamp:int,upload_usec:int) -> void:
+    if not image: return
+    var dimensions:Vector2i = packet[0]
+    var record:Dictionary = clients[id]
+    images[id] = image
+    record.frames = packet[2]
+    record.width = dimensions.x
+    record.height = dimensions.y
+    record.state = "live"
+    if stats.enabled:
+        var bytes := -1
+        if packet[1] is int: bytes = packet[1]
+        if packet[1] is PackedByteArray: bytes = packet[1].size()
+        stats.received(id,dimensions,packet[3],stamp,packet[4]+upload_usec,bytes)
+
+func _publish_upload(id:int,job:Dictionary,result:Dictionary) -> void:
+    _queued_uploads.erase(id)
+    var image:WindowTexture = job.image
+    if result.written:
+        var packet:Array = result.packet
+        image.confirm_upload(packet)
+        if images.get(id)!=image: _wake_canvas()
+        _publish_frame(id,image,packet,job.stamp,result.upload_usec)
+        return
+    # A failed patch cannot be used as the base for any subsequent damage.
+    _patches = false
+    var full:Array = native.desktop_texture_frame(id,0)
+    if full.is_empty(): return
+    var started := Time.get_ticks_usec()
+    var fallback := frame_texture(full,images.get(id))
+    _publish_frame(id,fallback,full,started,Time.get_ticks_usec()-started)
+
+func _single_running_client() -> bool:
+    var count := 0
+    for id:int in clients:
+        var record:Dictionary = clients[id]
+        if record.state in ["closed","error","paused","minimized"] or record.get("suspended",false): continue
+        count += 1
+        if count>1: return false
+    return true
 
 func _process(_dt:float):
     var start:=Time.get_ticks_usec()
@@ -328,38 +386,60 @@ func _process(_dt:float):
             agent_snapshot.emit([],[])
             set_process(false)
     var direct_id: int = direct.update(covered)
+    var threaded_damage := _threaded_patches and _single_running_client()
     for id:int in clients:
         if id==direct_id: continue
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue
         if covered.has(id):continue
+        var job:Dictionary = _queued_uploads.get(id,{})
+        if not job.is_empty():
+            var result:Dictionary = job.image.take_upload()
+            if result.is_empty(): continue
+            _publish_upload(id,job,result)
         var previous:Texture2D = images.get(id)
         var version:int = previous.sequence if previous is WindowTexture else 0
-        var packet:Array = native.desktop_texture_frame(id,version) if _patches else native.desktop_frame(id)
+        # Multiple running clients compete for render time even if one is
+        # briefly covered. Keep their standard full-frame upload path.
+        var use_patches := _patches and (not _threaded_patches or (threaded_damage and active==id))
+        var request_damage := use_patches and (not _threaded_patches or not previous or previous is WindowTexture)
+        var packet:Array = native.desktop_texture_frame(id,version) if request_damage else native.desktop_frame(id)
         if packet.is_empty():continue
-        var dimensions:Vector2i=packet[0]
         var stamp:=Time.get_ticks_usec()
+        var matching_size := previous!=null and previous.get_size()==Vector2(packet[0])
+        if threaded_damage and packet.size()<=5 and previous is WindowTexture and matching_size:
+            if previous.update_full(packet):
+                _publish_frame(id,previous,packet,stamp,Time.get_ticks_usec()-stamp)
+                continue
+            _patches = false
+            use_patches = false
+        # Publish resized buffers immediately through the standard path.
+        if _threaded_patches and previous and not matching_size: use_patches = false
         var image:Texture2D
-        if _patches:
-            image = previous if previous is WindowTexture and previous.get_size()==Vector2(dimensions) else WindowTexture.new()
-            if not image.upload(packet):
+        if use_patches:
+            var updated:WindowTexture = previous if previous is WindowTexture and matching_size else WindowTexture.new()
+            if _threaded_patches:
+                # Keep the old texture until a new or resized image is ready.
+                # Bound queued work to one upload per app under render load.
+                _queued_uploads[id] = {"image":updated,"stamp":stamp}
+                updated.queue_upload(packet)
+                if updated==previous:
+                    # A same-size patch updates the existing view before its
+                    # draw. Report receipt when queued, as for a full update.
+                    record.frames = packet[2]
+                    _wake_canvas()
+                continue
+            if updated.upload(packet):
+                image = updated
+                _wake_canvas()
+            else:
                 # Retry the entire current frame, even if the app is idle.
                 _patches = false
+                use_patches = false
                 if packet.size()>5: packet = native.desktop_texture_frame(id,0)
                 if packet.is_empty(): continue
-                dimensions = packet[0]
-        if not _patches: image = frame_texture(packet,previous)
-        if not image:continue
-        # The rendering device doesn't wake an idle canvas on its own.
-        if _patches and OS.low_processor_usage_mode and app.monitors.workspace:
-            app.monitors.workspace.queue_redraw()
-        images[id]=image
-        record.frames=packet[2]
-        record.width=dimensions.x
-        record.height=dimensions.y
-        record.state="live"
-        if stats.enabled:
-            stats.received(id,dimensions,packet[3],stamp,packet[4]+Time.get_ticks_usec()-stamp)
+        if not use_patches: image = frame_texture(packet,previous)
+        _publish_frame(id,image,packet,stamp,Time.get_ticks_usec()-stamp)
     if start>=next_update:
         next_update=start+235000
         refresh()
@@ -375,6 +455,7 @@ func shutdown():
     set_process(false)
     blur()
     stats.stop()
+    _queued_uploads.clear()
     images.clear()
     clients.clear()
     _call("shutdown")

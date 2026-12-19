@@ -71,6 +71,30 @@ func play(world: PackedVector3Array, view: View, duration: float, on_return := C
 func returning() -> bool:
     return _on_return.is_valid()
 
+func hold(pressed: bool) -> void:
+    if not _tween: return
+    if pressed: _tween.pause()
+    else: _tween.play()
+
+func client_hit(point: Vector2, grabbed := false) -> Dictionary:
+    if not is_instance_valid(_view) or not _view.is_visible_in_tree() or not _view.source.has_area(): return {}
+    var client := _view.display_rect
+    var quad := _project_frame(client, client)
+    var origin := quad[0]
+    var right := quad[1] - origin
+    var down := quad[3] - origin
+    # Solve the projected position on the same homogeneous plane the
+    # shader draws. Dividing the corners first would skew a tilted hit.
+    var x := Vector2(right.x, right.y) - point * right.z
+    var y := Vector2(down.x, down.y) - point * down.z
+    var target := point * origin.z - Vector2(origin.x, origin.y)
+    var determinant := x.cross(y)
+    if is_zero_approx(determinant): return {}
+    var uv := Vector2(target.cross(y), x.cross(target)) / determinant
+    if origin.z + right.z * uv.x + down.z * uv.y < NEAR_DEPTH: return {}
+    var hit := _view.hit((client.position + client.size * uv) / _view.density, grabbed)
+    return hit if grabbed or hit.get("inside", false) else {}
+
 func complete() -> void:
     var on_return := _on_return
     finish()

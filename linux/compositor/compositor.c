@@ -180,6 +180,13 @@ static void layout(struct window *win) {
                 offset_x = box.x - requested->x;
                 offset_y = box.y - requested->y;
                 box = *requested;
+            } else if (s->front && !(win->surface->current.committed & (
+                    WLR_SURFACE_STATE_BUFFER | WLR_SURFACE_STATE_VIEWPORT |
+                    WLR_SURFACE_STATE_SCALE | WLR_SURFACE_STATE_TRANSFORM))) {
+                // An acknowledged geometry on the old buffer cannot fill
+                // the requested viewport. Retain the last complete output
+                // until its buffer or sampling changes.
+                return;
             }
         }
     } else {
@@ -200,10 +207,13 @@ static void layout(struct window *win) {
             width = s->width;
             height = s->height;
         }
-        if ((width != s->output->width || height != s->output->height)
-            && !set_mode(s, width, height)) {
-            s->failed = true;
-            return;
+        if (width != s->output->width || height != s->output->height) {
+            if (!set_mode(s, width, height)) {
+                s->failed = true;
+                return;
+            }
+            // The first frame in the new mode can run on this dispatch.
+            s->next_frame_ns = 0;
         }
         wlr_scene_node_set_position(&win->tree->node, (width - box.width) / 2 + offset_x,
                                     (height - box.height) / 2 + offset_y);

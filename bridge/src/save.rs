@@ -176,26 +176,31 @@ pub fn prefs(root: &Path, key: &str, body: &str) -> Result<Value, String> {
     Ok(json!({"ok":true}))
 }
 
-/// One native settings snapshot at a time. Synchronous settings operations
-/// finish the pending snapshot before accessing the same file.
+/// One native snapshot at a time for a preference group. Synchronous
+/// operations finish the pending snapshot before accessing the same file.
 #[cfg(feature = "godot")]
 #[derive(Default)]
-pub(crate) struct SettingsAutosave {
+pub(crate) struct PreferenceWriter {
     worker: Option<std::thread::JoinHandle<Result<(), String>>>,
 }
 
 #[cfg(feature = "godot")]
-impl SettingsAutosave {
-    pub(crate) fn start(&mut self, root: std::path::PathBuf, body: String) -> Result<(), String> {
+impl PreferenceWriter {
+    pub(crate) fn start(
+        &mut self,
+        root: std::path::PathBuf,
+        group: &'static str,
+        body: String,
+    ) -> Result<(), String> {
         if self.worker.is_some() {
-            return Err("A settings autosave is still pending.".into());
+            return Err("A preference write is still pending.".into());
         }
         if body.is_empty() {
             return Err("Settings must be an object.".into());
         }
         let worker = std::thread::Builder::new()
-            .name("puffin-autosave".into())
-            .spawn(move || prefs(&root, "settings", &body).map(|_| ()))
+            .name("puffin-preferences".into())
+            .spawn(move || prefs(&root, group, &body).map(|_| ()))
             .map_err(|error| error.to_string())?;
         self.worker = Some(worker);
         Ok(())
@@ -218,12 +223,12 @@ impl SettingsAutosave {
         };
         worker
             .join()
-            .unwrap_or_else(|_| Err("The settings autosave stopped.".into()))
+            .unwrap_or_else(|_| Err("The preference writer stopped.".into()))
     }
 }
 
 #[cfg(feature = "godot")]
-impl Drop for SettingsAutosave {
+impl Drop for PreferenceWriter {
     fn drop(&mut self) {
         let _ = self.finish();
     }
@@ -253,23 +258,29 @@ mod tests {
     fn autosave_finishes_before_explicit_settings_and_flushes_on_drop() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let mut autosave = SettingsAutosave::default();
+        let mut autosave = PreferenceWriter::default();
         prefs(root, "projects", r#"{"draft":true}"#).unwrap();
         autosave
-            .start(root.into(), r#"{"where":["bay",1,2,3]}"#.into())
+            .start(root.into(), "settings", r#"{"where":["bay",1,2,3]}"#.into())
             .unwrap();
-        assert!(autosave.start(root.into(), "{}".into()).is_err());
+        assert!(
+            autosave
+                .start(root.into(), "settings", "{}".into())
+                .is_err()
+        );
         autosave.finish().unwrap();
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 1);
 
         prefs(root, "settings", r#"{"where":["bay",4,5,6]}"#).unwrap();
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 4);
-        autosave.start(root.into(), "[]".into()).unwrap();
+        autosave
+            .start(root.into(), "settings", "[]".into())
+            .unwrap();
         assert!(autosave.finish().is_err());
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 4);
 
         autosave
-            .start(root.into(), r#"{"where":["bay",7,8,9]}"#.into())
+            .start(root.into(), "settings", r#"{"where":["bay",7,8,9]}"#.into())
             .unwrap();
         drop(autosave);
         assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 7);
@@ -278,9 +289,29 @@ mod tests {
 
     #[cfg(feature = "godot")]
     #[test]
+    fn project_and_settings_snapshots_write_independently() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut projects = PreferenceWriter::default();
+        let mut settings = PreferenceWriter::default();
+        projects
+            .start(root.into(), "projects", r#"{"tab":2}"#.into())
+            .unwrap();
+        settings
+            .start(root.into(), "settings", r#"{"focus":true}"#.into())
+            .unwrap();
+        projects.finish().unwrap();
+        prefs(root, "projects", r#"{"tab":3}"#).unwrap();
+        settings.finish().unwrap();
+        assert_eq!(prefs(root, "projects", "").unwrap(), json!({"tab":3}));
+        assert_eq!(prefs(root, "settings", "").unwrap(), json!({"focus":true}));
+    }
+
+    #[cfg(feature = "godot")]
+    #[test]
     fn polling_returns_while_a_write_is_pending() {
         let (ready, wait) = std::sync::mpsc::channel();
-        let mut autosave = SettingsAutosave {
+        let mut autosave = PreferenceWriter {
             worker: Some(std::thread::spawn(move || {
                 wait.recv_timeout(std::time::Duration::from_secs(3))
                     .map_err(|error| error.to_string())

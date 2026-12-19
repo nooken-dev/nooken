@@ -3,6 +3,49 @@ extends "res://qa/managed_windows.gd"
 const VISOR := "puffin.visor"
 
 
+func _pointer(point: Vector2, pressed: bool) -> void:
+    var event := InputEventMouseButton.new()
+    event.position = point
+    event.global_position = point
+    event.button_index = MOUSE_BUTTON_LEFT
+    event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+    event.pressed = pressed
+    root.push_input(event, true)
+
+
+func _open_and_click(slot: int, screen) -> void:
+    var uv := Vector2(.7, .4)
+    var offset: Vector2 = (uv - Vector2(.5, .5)) * screen.content
+    var point := root.get_camera_3d().unproject_position(screen.panel.to_global(Vector3(offset.x, -offset.y, 0.)))
+    var started := Time.get_ticks_usec()
+    desk.open_panel(slot)
+    var opening := Time.get_ticks_usec() - started
+    var transition = desk.panel_transition
+    check(transition.visible and feeds.active == slot, "The headset panel starts moving with the browser focused")
+    var region: Rect2i = desk.flat.source
+    var expected := region.position + Vector2i((Vector2(region.size) * uv).floor())
+    var pressed_at := Time.get_ticks_usec()
+    _pointer(point, true)
+    var dispatch := Time.get_ticks_usec() - pressed_at
+    var delivered: bool = (desk._held & MOUSE_BUTTON_MASK_LEFT) != 0
+    check(delivered and desk._last_pixel.distance_to(expected) <= 1.,
+        "The moving browser accepts a click at the projected client pixel")
+    var held_at: float = transition._flatness
+    await process_frame
+    check(transition.visible and transition._flatness == held_at,
+        "The moving browser holds its click target until the pointer is released")
+    _pointer(point, false)
+    check(not desk._held, "The projected click also releases the native button")
+    var focused := await title_has(slot, "Puffin focused", 1.)
+    check(focused, "Firefox acknowledges the click from the opening headset panel")
+    print("VISOR_INPUT ", JSON.stringify({
+        "delivered_during_open": delivered,
+        "open_ms": opening * .001,
+        "pointer_dispatch_ms": dispatch * .001 if delivered else null,
+        "browser_acknowledged": focused
+    }))
+
+
 func run_desks() -> void:
     game.open("computer", {"id": "shore"})
     var browser: Button = game.ui.overlay.find_child("DeskBrowser", true, false)
@@ -22,7 +65,7 @@ func run_desks() -> void:
     var point := root.get_camera_3d().unproject_position(pose.origin)
     check(desk.wearing_visor() and screen.visible and desk.ray_at(point).get("id", -1) == slot,
         "The headset displays and picks the real browser screen")
-    desk.focus_screen(slot)
+    await _open_and_click(slot, screen)
     await pause(.25)
     check(game.plugins.set_enabled(VISOR, false).is_empty(), "Disable the headset with the flat browser open")
     check(space.showing and feeds.active == slot and feeds.info(slot).token == token and not window._world.visible,
