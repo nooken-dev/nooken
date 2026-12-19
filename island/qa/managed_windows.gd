@@ -104,6 +104,39 @@ func exercise():
     await pause(1.)
     await done()
 
+func check_floating_dock_size(id: int) -> void:
+    var task := "Window" + str(id)
+    var selected: int = desk.selected
+    if selected != id and not await tap_named(space, task): return
+    var view = space.views[id]
+    var screen = desk.screens[id]
+    var original: Vector2 = view.bounds.size
+    var corner: Vector2 = view.bounds.end + Vector2(3., 3.)
+    await drag(corner / view.density, (corner - Vector2(96., 80.)) / view.density)
+    await pause(.65)
+    var resized: Rect2 = view.bounds
+    check(resized.size.x < original.x and resized.size.y < original.y, "Dragging the corner resizes the floating window")
+
+    var previous_frame: Vector2 = screen.frame
+    var previous_density: float = screen.frame_density
+    var world_pixels: Vector2i = screen.pixels + Vector2i(84, 64)
+    screen.set_frame(Vector2(world_pixels) / 220., 220.)
+    game.set_visor(true)
+    await keyboard(KEY_ESCAPE)
+    var deadline := Time.get_ticks_msec() + 3000
+    while screen.pixels != world_pixels and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(screen.visible and screen.pixels == world_pixels, "The island screen uses its own size while the app is hidden")
+
+    if await tap_named(space, task):
+        deadline = Time.get_ticks_msec() + 3000
+        while view.bounds != resized and Time.get_ticks_msec() < deadline:
+            await process_frame
+        check(view.bounds == resized, "The dock restores both the position and size of the resized floating window")
+    screen.set_frame(previous_frame, previous_density)
+    game.set_visor(false)
+    if space.showing and selected != id: desk.focus_screen(selected)
+
 func check_visor(web: int, edit: int, original: String) -> void:
     var actor = game.stage.player
     var screen = desk.screens[web]
@@ -319,6 +352,7 @@ func run_desks():
     check(absf(b.bounds.size.x*2. + space.GAP - space.room().size.x)<2., "Snapped window grows back with game")
     check(a.place_floating(space.room().position + Vector2(18.,25.),Vector2i.ZERO)
         and a.bounds.get_center().distance_to(space.room().get_center()) > 10., "Move the browser off center before entering VR")
+    await check_floating_dock_size(web)
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     await check_visor(web,edit,original)
