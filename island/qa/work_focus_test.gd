@@ -63,6 +63,7 @@ func run_desks():
     await _media(false)
     await _media(true)
     await _reports()
+    await _arrivals()
 
 
 func _media(movie: bool) -> void:
@@ -115,6 +116,51 @@ func _media(movie: bool) -> void:
         media.stop()
         focus.leave()
         check(not media.source and not media.device,"A stopped record stays stopped")
+
+
+func _arrivals() -> void:
+    var owner: String = space.computer
+    var opened: bool = space.launch("firefox",owner)
+    check(opened,"Open the disposable Firefox window")
+    if not opened: return
+    var slot: int = desk.selected
+    var ready := await _until(func(): return feeds.info(slot).get("state")=="live" and feeds.texture(slot)!=null,12.)
+    check(ready,"Firefox has a live window to open during the animation")
+    desk.leave()
+    if not ready:
+        feeds.close_app(slot)
+        return
+    var crew = game.modules.crew
+    for focused: bool in [false,true]:
+        var view := "Work Focus" if focused else "a browser window"
+        var worker = crew._allocate("arrival-"+str(focused))
+        worker.model = "rabbit"
+        worker.push("think")
+        var started := await _until(func(): return worker.passage != null and worker.passage.phase < .95)
+        check(started,"The agent is still spawning before opening "+view)
+        if not started: continue
+        var phase: float = worker.passage.phase
+        var actor = game.stage.visitors[worker.name].actor
+        desk.focus_screen(slot)
+        if focused: space.set_focus(true)
+        check(space.showing and desk.selected==slot and game.work_focus.active==focused,
+            "Firefox stays open in "+view)
+        check(await _until(func(): return worker.passage == null or worker.passage.phase < phase),
+            "The spawn animation advances with "+view+" open")
+        check(await _until(func(): return worker.passage == null) and actor._model.visible and space.showing,
+            "The agent finishes spawning with "+view+" open")
+        desk.leave()
+        crew._dismiss(worker)
+        if focused:
+            check(await _until(func(): return worker.passage != null and worker.passage.phase > 0.),
+                "The agent starts its departure on the island")
+            desk.focus_screen(slot)
+            space.set_focus(true)
+            check(await _until(func(): return not crew.workers.has(worker.identity)) and space.showing and game.work_focus.active,
+                "The agent finishes departing with Work Focus open")
+            desk.leave()
+    feeds.close_app(slot)
+    check(await _until(func(): return feeds.info(slot).get("state","closed")=="closed"),"Close the disposable Firefox window")
 
 
 func _reports() -> void:
