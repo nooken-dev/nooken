@@ -12,6 +12,7 @@ const FINISHED := ["done","failed","stopping"]
 var name := ""
 var project := ""
 var chat := ""
+var chat_title := ""
 var token := ""
 var identity := ""
 var session := ""

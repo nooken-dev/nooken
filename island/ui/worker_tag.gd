@@ -1,11 +1,12 @@
 extends Button
-## A short diegetic caption. Keep permission details on the device's hover
-## target, and private conversation content out of the shared captions.
+## A short diegetic caption. Show the conversation title and current action.
+## Keep permission details on the device's hover target.
 const U = preload("res://ui/paint.gd")
 const Work = preload("res://core/worker_activity.gd")
 const COLORS := [Color("126f67"),Color("6946a3"),Color("a64436"),Color("285f9e")]
 signal context_requested(visitor: String, at: Vector2)
 var _title: Label
+var _chat_title: Label
 var _action: Label
 var _badge: TextureRect
 var _talk_key: PanelContainer
@@ -53,12 +54,17 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
         if not is_visible_in_tree(): _disarm())
     var row := U.row(self,9,BoxContainer.ALIGNMENT_CENTER)
     U.fill(row,10.)
+    row.offset_top = 4.
+    row.offset_bottom = -4.
     _badge = U.glyph(row,"agent",27,U.PINE)
     _talk_key = U.key(row,"E",U.DARK,U.WHITE)
     var labels := U.stretch(U.col(row,-3,BoxContainer.ALIGNMENT_CENTER))
     _title = U.trim(U.txt(labels,"",14,U.PINE,860))
+    _chat_title = U.trim(U.txt(labels,"",13,U.INK,800))
+    _chat_title.max_lines_visible = 1
     _action = U.trim(U.txt(labels,"",17,U.DARK,930))
     _tip = U.panel(self,U.WHITE,2)
+    move_child(_tip,0)
     _tip.size = Vector2(13,13)
     _tip.pivot_offset = _tip.size*.5
     _tip.rotation = PI*.25
@@ -80,17 +86,19 @@ func _highlight(on: bool) -> void:
     if on: color=color.lerp(U.MINT,.72)
     _tip.add_theme_stylebox_override("panel",U.plate(color,2))
 
-func refresh(work, title: String, highlight: bool) -> void:
+func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
     var action: String = work.action
     var attention: bool = not work.aside and (work.live=="question" or work.prompt)
     var following: bool = work.follows_player()
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
     var confirmation := str(work.confirmation.get("request",""))
-    var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.reviewed]
+    var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.reviewed,chat_title]
     _job = work.job
     if _last == key: return
     _last = key
     _title.text = title
+    _chat_title.text = chat_title
+    _chat_title.visible = not chat_title.is_empty()
     _action.text = "Question for you" if work.prompt else Work.label(action)
     if confirmation and work.seeking:
         _action.text = "Permission required" if work.confirmation.get("native",false) else "Review request"
@@ -103,7 +111,9 @@ func refresh(work, title: String, highlight: bool) -> void:
     var accent: Color = Color("784819") if attention else COLORS[work.tint]
     _title.add_theme_color_override("font_color",accent)
     _badge.texture = U.Ink.line(("moon" if minutes else "pin") if work.aside else ("help" if attention else ("person" if following else Work.glyph(action))),accent)
-    accessibility_name = "Talk to "+title+"   ·   "+Work.label(work.status())
+    accessibility_name = "Talk to "+title
+    if chat_title: accessibility_name += "   ·   "+chat_title
+    accessibility_name += "   ·   "+Work.label(work.status())
     if following: accessibility_name += "   ·   Following"
     tooltip_text = accessibility_name+"\nRight-click for options"
     var base: Color = U.SUN if attention else U.WHITE

@@ -1,5 +1,6 @@
 //! One observer per hosted T3 Code launch. Read only the local v2 status
 //! projections. Never open the event stream, message bodies or tool payloads.
+use super::agent::chat_title;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
 use std::{
@@ -16,18 +17,19 @@ use std::{
 // run_id. An inline child has no thread of its own and shares the parent's
 // run, so only its own node can describe its work or ask for attention.
 const ACTIVE: &str = "
-WITH work(thread, parent, source, agent, phase, started, item_run) AS (
+WITH work(thread, parent, source, agent, phase, started, item_run, title) AS (
     SELECT t.thread_id,
            (SELECT s.thread_id FROM orchestration_v2_projection_subagents s
              WHERE s.child_thread_id=t.thread_id ORDER BY s.updated_at DESC LIMIT 1),
-           r.run_id, 0, r.status, r.requested_at, r.run_id
+           r.run_id, 0, r.status, r.requested_at, r.run_id, t.title
       FROM orchestration_v2_projection_threads t
       CROSS JOIN orchestration_v2_projection_runs r ON r.thread_id=t.thread_id
       WHERE t.deleted_at IS NULL AND t.archived_at IS NULL
         AND r.status IN ('preparing','starting','running','waiting') AND r.completed_at IS NULL
     UNION ALL
     SELECT s.child_thread_id, s.thread_id, s.subagent_id, 1, s.status,
-           COALESCE(s.started_at,s.updated_at), CASE WHEN s.child_thread_id IS NULL THEN s.run_id END
+           COALESCE(s.started_at,s.updated_at), CASE WHEN s.child_thread_id IS NULL THEN s.run_id END,
+           CASE WHEN s.child_thread_id IS NULL THEN t.title ELSE c.title END
       FROM orchestration_v2_projection_threads t
       CROSS JOIN orchestration_v2_projection_subagents s ON s.thread_id=t.thread_id
       LEFT JOIN orchestration_v2_projection_threads c ON c.thread_id=s.child_thread_id
@@ -54,7 +56,8 @@ SELECT w.thread, w.parent, w.source, w.agent, w.phase,
                         SELECT 1 FROM orchestration_v2_projection_subagents s
                          WHERE s.subagent_id=i.node_id AND s.thread_id=i.thread_id)
                END
-         ORDER BY i.ordinal DESC LIMIT 1) AS item
+         ORDER BY i.ordinal DESC LIMIT 1) AS item,
+       w.title
 FROM work w
 ORDER BY w.agent, attention DESC, w.started DESC, w.source";
 
@@ -119,6 +122,7 @@ struct Worker {
     thread: Option<String>,
     parent: Option<String>,
     source: Source,
+    title: String,
     activity: &'static str,
     serial: u64,
     preview: bool,
@@ -129,6 +133,7 @@ impl Worker {
         let thread: Option<String> = row.get(0)?;
         let phase: String = row.get(4)?;
         let item: Option<String> = row.get(6)?;
+        let title: Option<String> = row.get(7)?;
         let activity = activity(&phase, row.get(5)?, item.as_deref().unwrap_or_default());
         Ok(Self {
             preview: thread.is_some()
@@ -141,6 +146,7 @@ impl Worker {
             } else {
                 Source::Run(row.get(2)?)
             },
+            title: chat_title(title.as_deref().unwrap_or_default()),
             activity,
             serial: 1,
         })
@@ -222,6 +228,7 @@ impl Marker {
                     thread: Some(parent.clone()),
                     parent: None,
                     source: Source::Parent,
+                    title: child.title.clone(),
                     activity: "idle",
                     serial: 1,
                     preview: false,
@@ -267,8 +274,12 @@ impl Marker {
         let workers = self.workers.iter().enumerate().map(|(index, worker)| {
             let parent = worker.parent.as_deref().and_then(|id| self.slot(id))
                 .map(|i| (i + 1).to_string()).unwrap_or_default();
-            json!({"id": (index+1).to_string(), "parent":parent, "inline":worker.thread.is_none(),
-                   "activity":worker.activity, "serial":worker.serial, "selected":false})
+            let mut info = json!({"id": (index+1).to_string(), "parent":parent, "inline":worker.thread.is_none(),
+                                 "activity":worker.activity, "serial":worker.serial, "selected":false});
+            if !worker.title.is_empty() {
+                info["title"] = json!(worker.title);
+            }
+            info
         }).collect::<Vec<_>>();
         Some(json!({"activity":self.activity, "serial":self.serial, "workers":workers}))
     }
@@ -476,20 +487,20 @@ mod tests {
         }
     }
 
-    // Only the metadata columns exist. Reading a title, prompt, payload,
-    // provider response or tool output would break these fixtures.
+    // Only metadata columns exist. Prompts, payloads and results are absent.
     fn profile(path: &Path) -> Connection {
         let db = Connection::open(path).unwrap();
         db.execute_batch("
             PRAGMA journal_mode=WAL;
-            CREATE TABLE orchestration_v2_projection_threads(thread_id, archived_at, deleted_at);
+            CREATE TABLE orchestration_v2_projection_threads(thread_id, archived_at, deleted_at, title);
             CREATE TABLE orchestration_v2_projection_runs(run_id, thread_id, status, requested_at, completed_at);
             CREATE TABLE orchestration_v2_projection_nodes(node_id, run_id, kind);
             CREATE TABLE orchestration_v2_projection_runtime_requests(thread_id, node_id, kind, status);
             CREATE TABLE orchestration_v2_projection_turn_items(thread_id, run_id, node_id, type, status, ordinal);
             CREATE TABLE orchestration_v2_projection_subagents(
                 subagent_id, thread_id, run_id, child_thread_id, status, started_at, updated_at, completed_at);
-            INSERT INTO orchestration_v2_projection_threads VALUES ('a',NULL,NULL),('b',NULL,NULL),('c',1,NULL);
+            INSERT INTO orchestration_v2_projection_threads VALUES
+                ('a',NULL,NULL,'Ferry repairs'),('b',NULL,NULL,'Lantern supplies'),('c',1,NULL,NULL);
             INSERT INTO orchestration_v2_projection_runs VALUES
                 ('old','a','cancelled',1,2), ('archived','c','running',9,NULL);
             INSERT INTO orchestration_v2_projection_nodes VALUES ('stale','old','run'),('new','one','run');
@@ -569,10 +580,22 @@ mod tests {
         let summary = watch.marker.summary().unwrap();
         assert_eq!(summary["serial"], 1);
         assert_eq!(summary["workers"].as_array().unwrap().len(), 2);
+        assert_eq!(summary["workers"][0]["title"], "Ferry repairs");
+        assert_eq!(summary["workers"][1]["title"], "Lantern supplies");
         for worker in summary["workers"].as_array().unwrap() {
             assert_eq!(worker["activity"], "think");
             assert_eq!(worker["serial"], 1);
         }
+
+        db.execute(
+            "UPDATE orchestration_v2_projection_threads SET title=?1 WHERE thread_id='a'",
+            ["  Ferry map\nsecond line"],
+        )
+        .unwrap();
+        assert_eq!(watch.read(&path), Some("think"));
+        let summary = watch.marker.summary().unwrap();
+        assert_eq!(summary["workers"][0]["title"], "Ferry map");
+        assert_eq!(summary["workers"][0]["serial"], 1);
 
         db.execute_batch("
             UPDATE orchestration_v2_projection_runs SET status='completed', completed_at=5 WHERE run_id='first';
@@ -671,6 +694,7 @@ mod tests {
         let summary = events.summary().unwrap();
         assert_eq!(summary["workers"][0]["activity"], "think");
         assert_eq!(summary["workers"][0]["parent"], "2");
+        assert_eq!(summary["workers"][0]["title"], "Ferry repairs");
         assert_eq!(summary["workers"][1]["activity"], "idle");
         assert_eq!(events.worker_for_thread("a").as_deref(), Some("2"));
         assert_eq!(events.thread_for_worker("1").as_deref(), Some("a"));
@@ -785,8 +809,8 @@ mod tests {
         assert_eq!(
             events.summary(),
             Some(json!({"activity":"think","serial":1, "workers":[
-                {"id":"1","parent":"","inline":false,"activity":"think","serial":1,"selected":false},
-                {"id":"2","parent":"","inline":false,"activity":"tool","serial":1,"selected":false}
+                {"id":"1","parent":"","inline":false,"activity":"think","serial":1,"selected":false,"title":"Lantern supplies"},
+                {"id":"2","parent":"","inline":false,"activity":"tool","serial":1,"selected":false,"title":"Ferry repairs"}
             ]}))
         );
         assert_eq!(events.worker_for_thread("a").as_deref(), Some("2"));
@@ -886,7 +910,7 @@ mod tests {
         assert_eq!(
             events.summary(),
             Some(json!({"activity":"command","serial":1,"workers":[
-                {"id":"1","parent":"","inline":false,"activity":"command","serial":1,"selected":false}
+                {"id":"1","parent":"","inline":false,"activity":"command","serial":1,"selected":false,"title":"Ferry repairs"}
             ]}))
         );
     }

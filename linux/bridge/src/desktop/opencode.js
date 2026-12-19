@@ -1,5 +1,5 @@
 // OpenCode 2.5.1 TUI plugin, private to one --standalone terminal. Only
-// launch-local numbers, status and permission summaries cross the FIFO boundary.
+// launch-local numbers, status, chat titles and permission summaries cross the FIFO.
 import { constants, openSync, closeSync, fstatSync, readSync, writeSync } from "node:fs"
 
 const types = [
@@ -68,11 +68,14 @@ export default {
         pending.set(key, line)
       }
     }
-    function publish(entry) {
+    function publish(sessionID, entry, tabTitle) {
       const marker = entry.waiting.size ? "?" : entry.state
       if (!marker) return
       const approval = nextPermission(entry)
-      const suffix = approval ? ` ${approval.number} ${JSON.stringify(approval.prompt)}` : ""
+      const title = (ctx.data.session.get(sessionID)?.title ?? tabTitle ?? "").trim().slice(0, 160)
+      const suffix = title || approval
+        ? ` ${JSON.stringify([title, approval ? [approval.number, approval.prompt] : null])}`
+        : ""
       const line = `${marker} ${entry.id} ${entry.parent} ${entry.tab}${suffix}\n`
       if (entry.last === line) return
       send(entry.id, line)
@@ -163,7 +166,7 @@ export default {
         default:
           return
       }
-      publish(entry)
+      publish(session, entry)
     }
 
     // Navigation and permission replies have independent fixed-size messages.
@@ -224,21 +227,22 @@ export default {
       // Only inspect this TUI's actual tabs. Listing session history here
       // would resurrect tasks from previous terminal launches.
       const tabs = new Set()
-      for (const [index, {sessionID}] of ctx.ui.tabs.list().entries()) {
+      for (const [index, {sessionID, title}] of ctx.ui.tabs.list().entries()) {
         if (!sessionID || ctx.data.session.get(sessionID)?.time?.archived) continue
         const entry = worker(sessionID)
         if (entry.archived) continue
-        tabs.add(entry)
+        tabs.add(sessionID)
         entry.tab = index + 1
         entry.state ??= "H"
-        publish(entry)
+        publish(sessionID, entry, title)
       }
-      for (const entry of visible) {
-        if (tabs.has(entry)) continue
+      for (const sessionID of visible) {
+        if (tabs.has(sessionID)) continue
+        const entry = sessions.get(sessionID)
         entry.tab = 0
         const unstarted = entry.state === "H"
         if (unstarted) entry.state = "I"
-        publish(entry)
+        publish(sessionID, entry)
         if (unstarted) entry.state = undefined
       }
       visible = tabs
@@ -247,6 +251,7 @@ export default {
       const route = ctx.ui.router.current()
       const current = route.type === "session" && sessions.get(route.sessionID)
       const id = current && current.last && !current.archived ? current.id : 0
+      if (id && !tabs.has(route.sessionID)) publish(route.sessionID, current)
       if (id === selected) return
       selected = id
       send(0, `@ ${id} 0 0\n`)
@@ -258,9 +263,9 @@ export default {
       }
     }
     // Replay current states if a configuration change reopened the FIFO.
-    for (const entry of sessions.values()) {
+    for (const [sessionID, entry] of sessions) {
       entry.last = undefined
-      publish(entry)
+      publish(sessionID, entry)
     }
     timer = setInterval(() => {
       try { refresh() } catch { close() }

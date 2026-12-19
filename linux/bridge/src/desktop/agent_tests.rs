@@ -125,13 +125,14 @@ fn permission_replies_are_bound_to_a_live_worker_and_request() {
         .open(state.files.0.join("permission"))
         .unwrap();
     events
-        .write_all(b"? 1 0 1 36 \"read\\nlocal.txt\"\n? 2 0 2\n")
+        .write_all(b"? 1 0 1 [\"Ferry map\",[36,\"read\\nlocal.txt\"]]\n? 2 0 2\n")
         .unwrap();
     state.poll();
     assert_eq!(
         state.summary().unwrap()["workers"][0]["permission"],
         json!({"request":"36","prompt":"read\nlocal.txt"})
     );
+    assert_eq!(state.summary().unwrap()["workers"][0]["title"], "Ferry map");
     assert!(!state.answer_permission("2", "36", true));
     assert!(!state.answer_permission("1", "035", true));
     assert!(state.answer_permission("1", "36", true));
@@ -139,7 +140,7 @@ fn permission_replies_are_bound_to_a_live_worker_and_request() {
     replies.read_exact(&mut wire).unwrap();
     assert_eq!(wire, [1, 0, 0, 0, 36, 0, 0, 0, 1, 0, 0, 0]);
     events
-        .write_all(b"? 1 0 1 37 \"read\\nanother.txt\"\n")
+        .write_all(b"? 1 0 1 [\"Ferry map\",[37,\"read\\nanother.txt\"]]\n")
         .unwrap();
     state.poll();
     assert!(!state.answer_permission("1", "36", true));
@@ -161,7 +162,11 @@ fn parallel_tabs_and_child_keep_independent_histories_and_routes() {
         .open(state.files.0.join("events"))
         .unwrap();
     writer
-        .write_all(b"H 1 0 1\nH 2 0 2\nT 1 0 1\n? 1 0 1\nR 2 0 2\nE 3 1 0\n@ 3 0 0\n")
+        .write_all(
+            b"H 1 0 1\nH 2 0 2\nT 1 0 1\n\
+              ? 1 0 1 [\"Ferry map\",null]\nR 2 0 2 [\"Lantern supplies\",null]\n\
+              E 3 1 0\n@ 3 0 0\n",
+        )
         .unwrap();
     state.poll();
     let feed = state.summary().unwrap();
@@ -174,6 +179,15 @@ fn parallel_tabs_and_child_keep_independent_histories_and_routes() {
     assert_eq!(workers[2]["parent"], "1");
     assert_eq!(workers[0]["selected"], false);
     assert_eq!(workers[2]["selected"], true);
+    assert_eq!(workers[0]["title"], "Ferry map");
+    assert_eq!(workers[1]["title"], "Lantern supplies");
+    writer
+        .write_all(b"R 2 0 2 [\"Lantern inventory\",null]\n")
+        .unwrap();
+    state.poll();
+    let updated = state.summary().unwrap();
+    assert_eq!(updated["workers"][1]["title"], "Lantern inventory");
+    assert_eq!(updated["workers"][1]["serial"], workers[1]["serial"]);
 
     // A held terminal with no plugin listening cannot accept a request.
     assert!(!state.select_worker("1"));
@@ -190,7 +204,7 @@ fn parallel_tabs_and_child_keep_independent_histories_and_routes() {
     requests.read_exact(&mut request).unwrap();
     assert_eq!(u32::from_le_bytes(request), 2);
     // Sending a request is not evidence that the player saw this reply.
-    assert_eq!(state.summary().unwrap(), feed);
+    assert_eq!(state.summary().unwrap(), updated);
 
     writer
         .write_all(b"@ 2 0 0\n? 1 0 2\nR 2 0 1\nD 2 0 1\nI 3 1 0\n")

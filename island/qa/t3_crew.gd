@@ -66,7 +66,9 @@ func run_desks():
     check(crew.by_visitor.size()==3 and child.parent_session==worker.session and not peer.parent_session,
         "Two T3 threads and a delegated task have three visitors with the right parent")
     check(worker.source!=peer.source and peer.source!=child.source and worker.live=="web" and actor.visible,
-        "Same-title threads keep independent labels and actions")
+        "Threads keep independent labels and actions")
+    check(worker.chat_title=="Ferry timetable" and peer.chat_title=="Lantern inventory" and
+        child.chat_title=="Find the harbor map","T3 visitors each receive their own chat title")
     await shot("t3-parallel")
     if not await step("peer_question","question","2"): return
     check(crew.needs_attention(token) and child.live=="search" and worker.live=="web",
@@ -84,6 +86,8 @@ func run_desks():
     check(worker.seeking and actor.position.distance_to(game.stage.player.position)<=1.9,"A pending question brings the rabbit to the player")
     await shot("t3-question")
     check(worker.badge.is_visible_in_tree(),"The rabbit has a visible input request")
+    check(worker.badge._chat_title.is_visible_in_tree() and worker.badge._chat_title.text=="Ferry timetable",
+        "The question bubble includes the owning chat title")
     await click(worker.badge)
     check(not game.stage.footpath.approaching(),"Reopening an agent window does not start a walk")
     deadline = Time.get_ticks_msec()+3000

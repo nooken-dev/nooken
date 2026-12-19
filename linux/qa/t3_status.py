@@ -20,11 +20,12 @@ if len(paths) != 1 or paths[0] != paths[0].resolve() or paths[0].stat().st_nlink
 
 
 def launch(db, thread, ordinal, child=False):
+    title = {"qa": "Ferry timetable", "qa-peer": "Lantern inventory", "qa-child": "Find the harbor map"}[thread]
     db.execute("""INSERT INTO orchestration_v2_projection_threads
                (thread_id, project_id, title, default_provider, runtime_mode, interaction_mode,
                 created_at, updated_at, payload_json)
-               VALUES (?, 'fixture', 'Test', 'codex', 'default', 'default', ?, ?, '{}')""",
-               (thread, ordinal, ordinal))
+               VALUES (?, 'fixture', ?, 'codex', 'default', 'default', ?, ?, '{}')""",
+               (thread, title, ordinal, ordinal))
     run = None if child else thread + "-run"
     if child:
         # Native child turns have their own thread, with no app-level run.

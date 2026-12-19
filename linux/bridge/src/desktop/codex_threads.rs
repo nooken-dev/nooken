@@ -1,6 +1,7 @@
 //! Local metadata for one --no-daemon Codex TUI. Only IDs whose writer
 //! lock belongs to the launched binary can enter the roster. In particular,
 //! neither a matching project nor a recent turn establishes ownership.
+use super::super::agent::chat_title;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
 use std::{
@@ -36,6 +37,7 @@ pub(super) fn prefix(id: &str) -> Option<&[u8]> {
 pub(super) struct Row {
     thread: String,
     parent: Option<String>,
+    title: String,
     loaded: bool,
     turn: Option<String>,
     activity: &'static str,
@@ -121,10 +123,12 @@ impl Roster {
                 .and_then(|id| self.slots.iter().position(|s| &s.row.thread == id))
                 .map(|p| (p + 1).to_string())
                 .unwrap_or_default();
-            workers.push(
-                json!({"id":(i+1).to_string(),"parent":parent,"activity":slot.activity,
-                "serial":slot.serial,"selected":self.selected == Some(i)}),
-            );
+            let mut info = json!({"id":(i+1).to_string(),"parent":parent,"activity":slot.activity,
+                "serial":slot.serial,"selected":self.selected == Some(i)});
+            if !slot.row.title.is_empty() {
+                info["title"] = json!(slot.row.title);
+            }
+            workers.push(info);
         }
         (!workers.is_empty()).then_some(Value::Array(workers))
     }
@@ -235,7 +239,8 @@ impl Watch {
             .as_ref()?
             .prepare(
                 "SELECT archived, (SELECT parent_thread_id FROM thread_spawn_edges
-             WHERE child_thread_id=?1) FROM threads WHERE id=?1",
+             WHERE child_thread_id=?1), COALESCE(NULLIF(trim(name), ''), title)
+             FROM threads WHERE id=?1",
             )
             .ok()?;
         let mut latest = self
@@ -259,13 +264,18 @@ impl Watch {
             .take(32)
             .map(|r| (&r.thread, r.turn.as_deref()));
         for (thread, prior) in owned.iter().map(|id| (id, None)).chain(retained) {
-            let parent = match status
-                .query_row([thread], |r| Ok((r.get::<_, bool>(0)?, r.get(1)?)))
+            let (parent, title) = match status
+                .query_row([thread], |r| {
+                    let title: Option<String> = r.get(2)?;
+                    Ok((r.get::<_, bool>(0)?, r.get(1)?, title))
+                })
                 .optional()
                 .ok()?
             {
-                Some((false, parent)) => parent,
-                None if prior.is_none() => None,
+                Some((false, parent, title)) => {
+                    (parent, chat_title(title.as_deref().unwrap_or_default()))
+                }
+                None if prior.is_none() => (None, String::new()),
                 _ => continue,
             };
             let turn = if let Some(query) = &mut latest {
@@ -301,6 +311,7 @@ impl Watch {
             rows.push(Row {
                 thread: thread.clone(),
                 parent,
+                title,
                 loaded: prior.is_none(),
                 turn: turn.map(|(id, _, _)| id),
                 activity,
@@ -435,6 +446,7 @@ mod tests {
         let row = |id: &str| Row {
             thread: id.into(),
             parent: (id == CHILD).then(|| ROOT.to_owned()),
+            title: String::new(),
             loaded: true,
             turn: Some("private".into()),
             activity: "think",
@@ -486,14 +498,15 @@ mod tests {
         let ids = BTreeSet::from(["a".into(), "b".into(), "c".into()]);
         assert_eq!(watch.read(path, &ids), None);
         assert!(!path.join("state_5.sqlite").exists());
-        // No prompt, title, tool or response columns exist in these fixtures.
+        // The fixture contains titles and turn states only.
         let state = Connection::open(path.join("state_5.sqlite")).unwrap();
         state
             .execute_batch(
                 "
-            CREATE TABLE threads(id,archived);
+            CREATE TABLE threads(id,archived,name,title);
             CREATE TABLE thread_spawn_edges(parent_thread_id,child_thread_id);
-            INSERT INTO threads VALUES ('a',0),('b',0),('c',0),('foreign',0);
+            INSERT INTO threads VALUES ('a',0,'Ferry map','Old name'),
+                ('b',0,NULL,'Lantern supplies'),('c',0,NULL,NULL),('foreign',0,NULL,'Other terminal');
             INSERT INTO thread_spawn_edges VALUES ('a','b'),('a','foreign');",
             )
             .unwrap();
@@ -511,6 +524,9 @@ mod tests {
         assert!(watch.state.as_ref().unwrap().is_readonly("main").unwrap());
         assert!(watch.history.as_ref().unwrap().is_readonly("main").unwrap());
         assert_eq!(watch.previous.len(), 3);
+        assert_eq!(watch.previous[0].title, "Ferry map");
+        assert_eq!(watch.previous[1].title, "Lantern supplies");
+        assert!(watch.previous[2].title.is_empty());
         assert_eq!(watch.previous[1].parent.as_deref(), Some("a"));
         assert_eq!(watch.previous[2].activity, "idle");
         assert_eq!(watch.read(path, &ids), Some(false));
