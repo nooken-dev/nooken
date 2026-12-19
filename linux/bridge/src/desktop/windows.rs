@@ -23,6 +23,8 @@ pub(super) const GONE: i32 = 1;
 pub(super) const FIXED: i32 = 2;
 pub(super) const MODAL: i32 = 4;
 const BOUNDED: i32 = 8;
+pub(super) const XDG_TOPLEVEL: i32 = 16;
+pub(super) const XWAYLAND: i32 = 32;
 
 pub(super) fn is_picture(kind: &str, title: &str, flags: i32) -> bool {
     // Chromium sets both size bounds on its video and document PiP windows.

@@ -1,8 +1,9 @@
 extends Node
 ## Private local input for the optional Puffin MCP server. Validate every
-## operation here as well as in the stdio adapter. No native app data leaves.
+## operation here as well as in the stdio adapter. Native app contents stay private.
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
 const World := preload("res://desktop/agent_world.gd")
+const Diagnostics := preload("res://debug_console/agent_diagnostics.gd")
 const Surface := preload("res://desktop/monitor_surface.gd")
 const EXTENSIONS := [
     preload("res://desktop/agent_game.gd"),
@@ -107,7 +108,10 @@ func _confirm(args: Dictionary) -> Dictionary:
     return game.modules.crew.confirm(info,args.get("prompt","").strip_edges(),args.get("request",""))
 
 func _call_tool(tool, args) -> Dictionary:
-    if not tool is String or not args is Dictionary or not game.initialized or game.busy:
+    if not tool is String or not args is Dictionary or not game.initialized:
+        return {"error":"Island unavailable."}
+    if tool in Diagnostics.TOOLS: return Diagnostics.call_tool(game, tool, args)
+    if game.busy:
         return {"error":"Island unavailable."}
     if tool == "puffin_scene" and args.is_empty(): return _scene()
     if tool == "puffin_confirm": return _confirm(args)

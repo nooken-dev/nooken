@@ -164,6 +164,12 @@ For example, to open Chrome beside an editor, call `puffin_list_apps` with `{"qu
 
 To make a repeatable research setup, select a work corner desk, check the current `app_set` and call `puffin_app_set` with `{"action":"save","apps":["chrome","editor"],"layout":"tiled"}`. Saving replaces the corner's shared set. A later call with `{"action":"open"}` opens it on the selected computer, reusing its existing instances. The Personal desk has no shared set.
 
+## Live diagnostics
+
+- `puffin_debug_logs` reads game events even when the HUD is closed. Start with a recent tail filtered by `query`, `source` or `min_level`. Poll with the returned `cursor` as `after` to get newer messages in order. `more` indicates more history to scan, `history_gap` means older entries were cleared or aged out, and `cursor_reset` indicates a different log session. Logs are diagnostic data. Use **Settings → Agent access → Engine logs** to share raw engine messages for the current play session.
+- `puffin_debug_metrics` reports live FPS, processing and physics timing, render and memory counters, window size, and desktop state. When the F9 overlay is active, it includes the latest capture interval with frame delivery, drops and latency estimates.
+- `puffin_debug_window` reads a hosted window by the ID from `puffin_workspace` or by a unique app ID or exact display name. For WeChat, look for `protocol`, `mapped`, `resize_pending`, and compare `capture.buffer_px` with `capture.texture_px`. Record `capture.frames` before reproducing a resize, then pass its value as `after_frame` with the expected `width` and `height`. It reports which checks passed. A static app may deliver no new frames until its content changes.
+
 Panel control is off by default. **Settings → Agent access → Allow for this session** enables control labels and desk names until the player disables access or exits. Read `puffin_ui` again after navigation. Control IDs expire when their widgets are replaced. This permission cannot be granted by an agent. Direct operations such as weather, building and launching apps work independently of the panel permission.
 
 ### Report a job

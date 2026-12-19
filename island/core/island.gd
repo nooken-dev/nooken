@@ -301,7 +301,7 @@ func _process(dt:float):
     var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not (feeds.nested and monitors.workspace.palette.visible) and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
     var move=Vector2.ZERO
     var owner=get_viewport().gui_get_focus_owner()
-    if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
+    if free and not carry.dragging and not (owner is LineEdit or owner is TextEdit or modules.debug_console.has_text_focus()) and (get_window().has_focus() or force_input) and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_ALT) and not Input.is_key_pressed(KEY_META):
         var bindings = monitors.workspace.keys.bindings if feeds.nested else null
         if bindings:
             move = Vector2(float(bindings.walking("right")) - float(bindings.walking("left")),
@@ -398,6 +398,7 @@ func _input(event:InputEvent):
         return
     if not initialized or busy:return
     if _choosing_file():return
+    if event is InputEventKey and modules.debug_console.route_key(event):return
     var custom: bool = feeds.nested and monitors.workspace.keys.bindings != null
     if feeds.nested:
         var workspace = monitors.workspace

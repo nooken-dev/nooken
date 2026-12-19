@@ -20,47 +20,59 @@ func setup(controller) -> void:
     app.pages.debug_console = present
     app.pages.debug_clear = _confirm_clear
     app.screen_change.connect(_navigate)
+    _trace = Trace.new()
+    add_child(_trace)
+    _trace.setup(app, _logs)
     _timer.wait_time = .25
     _timer.timeout.connect(_sample)
     add_child(_timer)
     if app.db.settings.get("debug_console_on", false): _activate(true)
+    _timer.start()
 
 
 func _activate(enabled: bool) -> void:
     _enabled = enabled
     if not enabled:
-        _timer.stop()
-        _trace.free()
         _monitor.hide()
         return
     if not _monitor:
         _monitor = Monitor.new()
         app.ui.screen.add_child(_monitor)
         app.ui.screen.move_child(_monitor, app.ui.overlay.get_index())
-        _monitor.setup(_logs)
-    _trace = Trace.new()
-    add_child(_trace)
-    _trace.setup(app, _logs)
+        _monitor.setup(app, _logs)
     _sample()
-    _timer.start()
 
 
 func _navigate(previous: String, page: String) -> void:
-    if not _enabled: return
     if previous != page: _logs.event("View  ·  " + (page.capitalize() if page else "Island"))
-    _visibility()
+    if _enabled: _visibility()
 
 
 func _visibility() -> void:
     _monitor.visible = app.mode in ["", "build"] and not app.work_focus.active
-    _monitor.position = Vector2(118, 108) if app.mode == "build" else Vector2(34, 188)
+    _monitor.set_builder(app.mode == "build")
 
 
 func _sample() -> void:
-    if not _enabled: return
     _trace.sample()
+    if not _enabled: return
     _visibility()
     if _monitor.visible: _monitor.refresh()
+
+
+func has_text_focus() -> bool:
+    return _monitor != null and _monitor.has_text_focus()
+
+
+func route_key(event: InputEventKey) -> bool:
+    if _monitor == null or not _monitor.is_visible_in_tree(): return false
+    var editing := _monitor.has_text_focus()
+    if event.is_action_pressed("ui_cancel") and (_monitor.dismiss_expanded() or editing):
+        var focus := app.get_viewport().gui_get_focus_owner() as Control
+        if focus and _monitor.is_ancestor_of(focus): focus.release_focus()
+        app.consume()
+        return true
+    return editing
 
 
 func present(params: Dictionary) -> void:

@@ -801,10 +801,18 @@ impl Client {
             "starting"
         };
         let flags = self.window_flags();
+        let protocol = if flags & windows::XWAYLAND != 0 {
+            "xwayland"
+        } else if flags & windows::XDG_TOPLEVEL != 0 {
+            "wayland"
+        } else {
+            "unknown"
+        };
         let mut info = json!({"token":token, "exe":self.exe, "kind":self.launch.kind,
             "computer":self.launch.computer, "instance":self.launch.instance, "pid":self.application.as_ref().and_then(|a|a.pid()),
             "title":self.launch.title(name,&self.exe), "state":state,
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
+            "mapped":self.has_window(), "protocol":protocol,
             "resizable":flags & windows::FIXED == 0, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames,
             "received":self.frames + self.dropped, "dropped":self.dropped});
         if self.float_on_launch {

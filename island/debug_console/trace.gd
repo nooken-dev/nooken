@@ -1,5 +1,5 @@
 extends Node
-## Records transitions while the HUD is enabled. Only game-defined labels and
+## Records transitions for the log and MCP. Only game-defined labels and
 ## locations are rendered. Avoid window titles, file names and chat contents.
 
 const Activity = preload("res://core/worker_activity.gd")
@@ -29,7 +29,7 @@ func setup(controller, logs: Logs) -> void:
     path.route_started.connect(_route)
     path.route_ended.connect(_stop)
     path.blocked.connect(_blocked)
-    _logs.event("Diagnostics on  ·  Save revision %d" % db.revision)
+    _logs.event("Island loaded  ·  Save revision %d" % db.revision)
     _settings()
     _agents("")
 
@@ -116,10 +116,13 @@ func _apps() -> void:
         var info: Dictionary = app.feeds.clients[slot]
         var state: String = info.get("state", "")
         if state == "closed": continue
-        var label := Apps.name_of(info) if info.get("kind", "") in Apps.TERMS else "App"
+        var kind: String = info.get("kind", "")
+        var label := Apps.name_of(info).left(80).strip_escapes() if kind in Apps.TERMS or Apps.desktop_id(kind) else "App"
         var status := "Open" if state == "live" else state.capitalize()
         if info.get("minimized", false): status = "Minimized"
         elif slot == app.feeds.active: status = "Focused"
+        if int(info.get("frames", 0)) > 0:
+            status += "  ·  %d × %d" % [info.width, info.height]
         windows[info.get("token", slot)] = ["%s #%d" % [label, slot + 1], status]
     _diff(_windows, windows, "Closed")
     _windows = windows

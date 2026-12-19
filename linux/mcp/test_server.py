@@ -79,6 +79,7 @@ class TestBridge(unittest.TestCase):
                 self.assertTrue({"puffin_workspace", "puffin_list_apps", "puffin_open_app",
                                  "puffin_ui", "puffin_control", "puffin_app_set",
                                  "puffin_position_window"} <= names)
+                self.assertTrue({"puffin_debug_logs", "puffin_debug_metrics", "puffin_debug_window"} <= names)
                 self.assertNotIn(env["PUFFIN_CLIENT_TOKEN"], json.dumps(tools))
                 destructive = {t["name"] for t in tools if t["annotations"]["destructiveHint"]}
                 self.assertTrue({"puffin_despawn", "puffin_clear_area"} <= destructive)
@@ -103,6 +104,29 @@ class TestBridge(unittest.TestCase):
                             self.assertLess(time.monotonic(), deadline)
                             time.sleep(.05)
                         folder = next(Path(temp).glob("puffin-mcp-*"))
+                        metrics = tool("puffin_debug_metrics")
+                        self.assertEqual(metrics["display_driver"], "headless")
+                        self.assertGreaterEqual(metrics["save_revision"], 0)
+                        self.assertIn("error", tool("puffin_debug_metrics", raw=True))
+                        recent = tool("puffin_debug_logs", query="FIXTURE WINDOW")
+                        self.assertFalse(recent["engine_logs_shared"])
+                        self.assertEqual([entry["message"] for entry in recent["entries"]],
+                                         ["Fixture window opened", "Fixture window resized",
+                                          "Fixture window validated"])
+                        self.assertFalse(tool("puffin_debug_logs", after=recent["cursor"])["entries"])
+                        self.assertFalse(tool("puffin_debug_logs", query="Private engine diagnostic fixture")["entries"])
+                        cursor = recent["cursor"].split(":")[0] + ":0"
+                        first = tool("puffin_debug_logs", after=cursor, source="game", limit=1)
+                        self.assertTrue(first["more"])
+                        self.assertEqual(first["entries"][0]["message"], "Fixture window opened")
+                        rest = tool("puffin_debug_logs", after=first["cursor"], query="resized")
+                        self.assertEqual([entry["message"] for entry in rest["entries"]],
+                                         ["Fixture window resized"])
+                        self.assertFalse(rest["more"])
+                        restart = tool("puffin_debug_logs", after="0"*16 + ":99999", limit=1)
+                        self.assertTrue(restart["cursor_reset"])
+                        self.assertIn("error", tool("puffin_debug_logs", source="engine"))
+                        self.assertIn("error", tool("puffin_debug_window", app="Calculator"))
                         self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
                         expired = folder / ("a"*32 + ".req")
                         expired.write_text(json.dumps({"expiry":time.time()-10, "name":"puffin_place_decor",
