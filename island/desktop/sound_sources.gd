@@ -95,7 +95,7 @@ func poll(now: int) -> void:
         else: dock.dismiss()
 
 func button(row: Control) -> void:
-    _button = U.button(row,"",_toggle,U.SUN,U.WHITE,"",dock.item_size,0,13)
+    _button = U.button(row,"",_toggle,U.GHOST,U.MINT,"",dock.item_size,0,12)
     _button.name = "SoundSources"
     _button.custom_minimum_size.x = 50
     _button.draw.connect(_wave.bind(_button))
@@ -108,14 +108,13 @@ func _update_button() -> void:
         lines.append(item.name+"  ·  "+_status(item))
     _button.tooltip_text = "\n".join(lines)
     _button.accessibility_name = _button.tooltip_text
-    var back := U.SUN if _playing else U.GHOST
-    _button.add_theme_stylebox_override("normal",U.plate(back,12,0,0))
-    _button.add_theme_stylebox_override("hover",U.plate(back.lightened(.18),12,0,0))
+    var active := _playing > 0
+    U.style_button(_button,U.GOLD if active else U.GHOST,U.GOLD_INK if active else U.MINT,12)
     _button.queue_redraw()
 
 func _wave(target: Button) -> void:
     var active := _playing>0
-    var ink := U.DARK if active else U.MINT
+    var ink := target.get_theme_color("font_color")
     var count := _playing if active else sources.size()
     var center := target.size*.5
     if count>1:
@@ -128,10 +127,10 @@ func _wave(target: Button) -> void:
         target.draw_line(Vector2(x,center.y-span),Vector2(x,center.y+span),ink,2.65,true)
 
 func mark(badge: TextureRect, token: String) -> void:
-    var speaker := U.panel(badge,U.SUN,8)
+    var speaker := U.panel(badge,U.GOLD,8)
     speaker.name = "AudioBadge"
     U.anchor(speaker,Control.PRESET_BOTTOM_RIGHT,Vector2(16,16),Vector2(4,4))
-    U.anchor(U.glyph(speaker,"volume",12,U.DARK),Control.PRESET_CENTER,Vector2(12,12))
+    U.anchor(U.glyph(speaker,"volume",12,U.GOLD_INK),Control.PRESET_CENTER,Vector2(12,12))
     _marks[token] = speaker
     _mark_state(speaker,token)
 
@@ -178,12 +177,12 @@ func update_phone_source(card: Control, item: Dictionary) -> void:
     jump.accessibility_name = title
     var pause := card.find_child("SoundPause", true, false) as Button
     if pause:
-        pause.icon = U.Ink.line("pause" if item.playing else "play", U.WHITE)
+        U.glyph_icon(pause,"pause" if item.playing else "play",U.WHITE)
         pause.tooltip_text = ("Pause " if item.playing else "Resume ") + title
         pause.accessibility_name = pause.tooltip_text
     var mute := card.find_child("SoundMute", true, false) as Button
     if mute:
-        mute.icon = U.Ink.line("mute" if item.muted else "volume", U.PINE)
+        U.glyph_icon(mute,"mute" if item.muted else "volume",U.PINE)
         mute.tooltip_text = ("Unmute " if item.muted else "Mute ") + item.name
         mute.accessibility_name = mute.tooltip_text
 

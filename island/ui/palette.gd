@@ -10,21 +10,28 @@ const TEAL := Color("12a58d")
 const MINT := Color("d8f1dd")
 const SEA := Color("cdece9")
 const SUN := Color("ffd46d")
+const GOLD := Color("ffd374")
+const GOLD_INK := Color("35281d")
 const TANGERINE := Color("ff8650")
 const CORAL := Color("ee6457")
 const FOG := Color("efeada")
 const NIGHT := Color("1c363b")
+const SHORTCUT_HOVER := Color("ffedb5")
 
 const DARK_SURFACES := {
     PAPER: Color("192427"), WHITE: Color("243235"), FOG: Color("314144"),
     MINT: Color("274a42"), SEA: Color("2a4a50"), SUN: Color("6b5129"),
+    GOLD: Color("edb45b"),
     TANGERINE: Color("794631"), CORAL: Color("88403e"),
     PINE: Color("166459"), TEAL: Color("237c6e"), DARK: Color("163536"),
     INK: Color("1b2b2e"), NIGHT: Color("142226"),
+    SHORTCUT_HOVER: Color("2c474b"),
+    Color("ffedba"): Color("2c474b"), Color("fae4b2"): Color("2c474b"),
 }
 const DARK_TEXT := {
     INK: Color("e6efec"), SOFT: Color("adbfbb"), DARK: Color("c5e3dc"),
     PINE: Color("8cdac5"), TEAL: Color("77dfc7"), NIGHT: Color("c5d9dc"),
+    GOLD_INK: GOLD_INK,
 }
 
 const MODES := ["dark", "light", "system"]
@@ -52,6 +59,10 @@ static func border(light: Color) -> Color:
     if light.a == 0.: return light
     if light.get_luminance() > .7: return Color("516764", light.a)
     return text(light) if light.a >= .45 else light
+
+
+static func dark_hover(color: Color) -> Color:
+    return Color.from_hsv(color.h, color.s, minf(1., color.v + .10), color.a)
 
 
 static func apply(mode: String) -> bool:
