@@ -105,6 +105,15 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
     await keyboard(KEY_ESCAPE)
     await pause(.25)
     check(not space.showing and picture.visible, label + " stays visible on the island")
+    if not document and not firefox:
+        var original := Rect2i(picture.position, picture.size)
+        await move_pointer(Vector2(original.position) + Vector2(18, 18))
+        check(DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_FDIAGSIZE, "Hovering a corner shows the resize cursor")
+        var point := Vector2(original.position) + Vector2(original.size) * .25
+        var alias: bool = space.keys.alternate()
+        await drag(point, point - Vector2(62, 46), not alias, MOUSE_BUTTON_RIGHT, alias)
+        check(picture.size == original.size + Vector2i(62, 46) and picture.position + picture.size == original.end,
+            "The desktop resize shortcut grows an unfocused video from its interior")
     if not document: await shot("firefox-pip-island" if firefox else "video-pip-island")
     space.open_view(chrome)
     space.toggle_fullscreen(chrome)
@@ -126,14 +135,19 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
     await hit(center)
     if document:
         check(await title_has(chrome,"Puffin PiP clicked",2.), "A click reaches the floating document")
-        var original_size := picture.size
-        var corner := Vector2(picture.position + picture.size) - Vector2(7, 7)
-        await drag(corner, corner - Vector2(30, 24))
-        check(picture.size == original_size - Vector2i(30, 24), "The floating document resizes from its corner")
     elif not firefox:
         check(await title_has(chrome, "Puffin video paused", 2.), "A click pauses the video through Chrome's controls")
         await hit(center)
         check(await title_has(chrome, "Puffin video playing", 2.), "A click resumes the video through Chrome's controls")
+    for edge: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+        var original := Rect2i(picture.position, picture.size)
+        var inset := Vector2i(18 if edge.x < 0 else original.size.x - 18,
+            18 if edge.y < 0 else original.size.y - 18)
+        var corner := Vector2(original.position + inset)
+        var shrink := Vector2i(24, 12)
+        await drag(corner, corner - Vector2(edge * shrink))
+        check(picture.size == original.size - shrink and picture.position == original.position + (-edge).max(Vector2i.ZERO) * shrink,
+            "%s resizes from corner %s and keeps the opposite corner anchored" % [label, edge])
     await keyboard(KEY_ESCAPE)
     await pause(.35)
     check(pictures.is_empty() and feeds.info(chrome).state == "live", label + " closes independently of its browser")

@@ -86,6 +86,18 @@ func window_modifier(event: InputEventWithModifiers) -> bool:
     return _prefix(event)
 
 
+func resize_drag(event: InputEventMouseButton) -> bool:
+    if bindings: return not _right_alt and bindings.lookup(event) == "size"
+    return event.button_index == MOUSE_BUTTON_RIGHT and _prefix(event)
+
+
+func track_alt(event: InputEventKey) -> void:
+    var physical: int = event.physical_keycode if event.physical_keycode else event.keycode
+    if physical != KEY_ALT: return
+    if event.location == KEY_LOCATION_RIGHT: _right_alt = event.pressed
+    else: _left_alt = event.pressed
+
+
 func _swallow(event: InputEventKey, code: int) -> bool:
     if not event.echo: _claimed[code] = true
     return true
@@ -96,9 +108,7 @@ func handle(event: InputEvent) -> bool:
     if not event is InputEventKey: return false
     var physical: int = event.physical_keycode if event.physical_keycode else event.keycode
     var key: int = event.keycode if event.keycode else physical
-    if physical == KEY_ALT:
-        if event.location == KEY_LOCATION_RIGHT: _right_alt = event.pressed
-        else: _left_alt = event.pressed
+    track_alt(event)
     # The press may have opened a panel or switched the keyboard seat. Its
     # release must never reach the new app, even after releasing Super first.
     if not event.pressed:

@@ -138,12 +138,14 @@ func window_action(id: int, action: String) -> bool:
     check(invoked, "Dock menu invokes " + action)
     return invoked
 
-func drag(at: Vector2, to: Vector2, with_super := false):
+func drag(at: Vector2, to: Vector2, with_super := false, button := MOUSE_BUTTON_LEFT, with_ctrl_alt := false):
     for down in [true, false]:
         var press := InputEventMouseButton.new()
         press.pressed = down
-        press.button_index = MOUSE_BUTTON_LEFT
+        press.button_index = button
         press.meta_pressed = with_super and down
+        press.ctrl_pressed = with_ctrl_alt and down
+        press.alt_pressed = with_ctrl_alt and down
         press.position = at if down else to
         press.global_position = press.position
         root.push_input(press, true)
@@ -152,8 +154,10 @@ func drag(at: Vector2, to: Vector2, with_super := false):
             var move := InputEventMouseMotion.new()
             move.position = to
             move.global_position = to
-            move.button_mask = MOUSE_BUTTON_MASK_LEFT
+            move.button_mask = 1 << (button - 1)
             move.meta_pressed = with_super
+            move.ctrl_pressed = with_ctrl_alt
+            move.alt_pressed = with_ctrl_alt
             root.push_input(move, true)
             await process_frame
 
