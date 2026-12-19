@@ -34,7 +34,9 @@ Edit [island/game.toml](island/game.toml) for the Godot game’s palette, layout
 
 Set `lighting = "Night"` under `[preferences.world]` to change the island light on save. Use `"saved"` to return to the island’s saved lighting choice.
 
-The `[ui.palette.light]` and `[ui.palette.dark]` tables and their subsections control game-drawn overlays, hover and pressed states, line icons, badge artwork, and built-in widgets. Appearance in Settings selects the active palette. Use `[ui.palette]` in a local patch for shared colors that should apply in both modes.
+The `[ui.palette.light]` and `[ui.palette.dark]` tables and their subsections control game-drawn overlays, hover and pressed states, line icons, badge artwork, and built-in widgets. Appearance in Settings selects the active palette. `[ui.palette.shared]` supplies role defaults to both modes. A role in `[ui.palette]` overrides it in both modes.
+
+Define reusable hex colors under `[ui.colors]`. A role can use a reference such as `paper = "$cream"` or an explicit color such as `paper = "#fff9e9"`. Use `[ui.colors.light]` or `[ui.colors.dark]` to override a variable for one appearance. Saving a variable repaints every live role that references it, including roles already on screen.
 
 To customize an individual machine or agent session, put just the settings you want to change in `island/game.local.toml` or launch with `PUFFIN_GAME_CONFIG` set to an absolute path to a TOML patch. Packaged builds also read `game.toml` beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
 

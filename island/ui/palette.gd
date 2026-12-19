@@ -34,24 +34,27 @@ static func resolve(paint: Variant, usage := "surface") -> Color:
     if paint is Callable: return paint.call(usage)
     if not (paint is String or paint is StringName): return Color.TRANSPARENT
     var name := String(paint)
-    var table := section()
     var split := name.rfind(".")
-    if split >= 0:
-        table += "." + name.left(split)
-        name = name.substr(split + 1)
-    else:
-        # A shared override also works with existing machine-local palette patches.
-        var shared: Variant = Config.color_value("ui.palette", name)
-        if shared is Color: return shared
-    var state := "%s_%s" % [name, usage]
-    var value: Variant = Config.color_value(table, state)
-    if value is Color: return value
-    value = Config.color_value(table, name)
-    if value is Color: return value
-    value = Config.color_value(table, state, true)
-    if value is Color: return value
-    value = Config.color_value(table, name, true)
+    var group := name.left(split) if split >= 0 else ""
+    var value: Variant = color_value(group, name.substr(split + 1), usage)
     return value if value is Color else Color.TRANSPARENT
+
+
+static func color_value(group: String, key: String, usage := "") -> Variant:
+    var suffix := "." + group if group else ""
+    var variables := PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light", "ui.colors"])
+    if group.is_empty():
+        # Existing machine-local overrides at the palette root still take precedence.
+        var shared_override: Variant = Config.color_value("ui.palette", key, false, variables)
+        if shared_override is Color: return shared_override
+    var tables := [section() + suffix, "ui.palette.shared" + suffix]
+    var keys := [key + "_" + usage, key] if usage else [key]
+    for bundled: bool in [false, true]:
+        for name: String in keys:
+            for table: String in tables:
+                var value: Variant = Config.color_value(table, name, bundled, variables)
+                if value is Color: return value
+    return null
 
 
 static func apply(mode: String) -> bool:

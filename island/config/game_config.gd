@@ -162,19 +162,27 @@ static func color(section: String, key: String, fallback: Color) -> Color:
     return value if value is Color else fallback
 
 
-static func color_value(section: String, key: String, bundled := false) -> Variant:
-    var value: Variant
-    if bundled:
-        if not _bundled_loaded and ClassDB.class_exists("GameConfigParser"):
-            _bundled_loaded = true
-            var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
-            var parsed: Dictionary = parser.parse(FileAccess.get_file_as_string(MASTER))
-            if parsed.has("values"): _index_sections(parsed.values, "", _bundled)
-        var entries: Dictionary = _bundled.get(section, {})
-        value = entries.get(key)
-    else:
-        value = _value(section, key)
+static func color_value(section: String, key: String, bundled := false, variables := PackedStringArray()) -> Variant:
+    var value: Variant = _color_setting(section, key, bundled)
+    if value is String and value.begins_with("$"):
+        var name: String = value.substr(1)
+        for use_defaults: bool in [false, true]:
+            for table in variables:
+                var hex: Variant = _color_setting(table, name, use_defaults)
+                if hex is String and Color.html_is_valid(hex): return Color.html(hex)
+        return null
     return Color.html(value) if value is String and Color.html_is_valid(value) else null
+
+
+static func _color_setting(section: String, key: String, bundled: bool) -> Variant:
+    if not bundled: return _value(section, key)
+    if not _bundled_loaded and ClassDB.class_exists("GameConfigParser"):
+        _bundled_loaded = true
+        var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
+        var parsed: Dictionary = parser.parse(FileAccess.get_file_as_string(MASTER))
+        if parsed.has("values"): _index_sections(parsed.values, "", _bundled)
+    var entries: Dictionary = _bundled.get(section, {})
+    return entries.get(key)
 
 
 static func _coordinates(section: String, key: String, count: int) -> Array:
