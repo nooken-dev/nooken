@@ -14,6 +14,33 @@ class Preview:
         if previous==serial: return [serial]
         return [serial,page.get_width(),page.get_height(),page.get_data()]
 
+class ParentNavigation:
+    extends Node
+    var feeds = self
+    var monitors = self
+    var workspace = self
+    var nested := true
+    var mode := ""
+    var busy := false
+    var accepts := true
+    var requested := []
+    var opened := []
+    var toasts := []
+
+    func select_agent(token: String, session: String) -> bool:
+        requested.append([token,session])
+        return accepts
+
+    func attach(token: String, _slot: int, _solo: bool) -> bool:
+        opened.append(token)
+        return true
+
+    func is_focused() -> bool:
+        return false
+
+    func toast(message: String, _glyph: String) -> void:
+        toasts.append(message)
+
 func preview(client: Dictionary, work) -> void:
     var guest: Dictionary = stage.visitors[work.name]
     guest.passing.place(stage,guest,Vector2(-2.3,9.7))
@@ -154,11 +181,63 @@ func helper_lifecycle() -> void:
     crew._native_events([],[])
     for frame in 19: crew.advance(.065)
 
+func parent_shortcut() -> void:
+    var root_record := {"id":"1","serial":1,"activity":"think"}
+    var other_record := {"id":"2","serial":1,"activity":"think","selected":true}
+    var child_record := {"id":"3","serial":1,"activity":"search","parent":"1","title":"/root/workspace_media"}
+    var unknown_record := {"id":"4","serial":1,"activity":"think","subagent":true}
+    var records := [root_record,other_record,child_record,unknown_record]
+    var token := "parent-shortcut"
+    var client := {"token":token,"kind":"t3","state":"live","instance":0,
+        "agent_activity":{"workers":records},"computer":game.monitors.workspace.computer}
+    crew._native_events([client],[])
+    for frame in 19: crew.advance(.065)
+    var child = crew.workers["app:parent-shortcut:3"]
+    var unknown = crew.workers["app:parent-shortcut:4"]
+    var navigation := ParentNavigation.new()
+    var processing: bool = game.is_processing()
+    var polling: bool = game.feeds.is_processing()
+    game.set_process(false)
+    game.feeds.set_process(false)
+    crew.app = navigation
+
+    child.badge.refresh(child,crew._title(child),crew._chat_title(child),true,crew._can_open(child))
+    check(child.badge._title.text=="Subagent 3 · /root/workspace_media" and child.badge._title.get_parent().get_child_count()==2,
+        "The helper's role stays in front of its title in the two-line bubble")
+    unknown.badge.refresh(unknown,crew._title(unknown),crew._chat_title(unknown),true,crew._can_open(unknown))
+    crew.open(unknown.name)
+    check(unknown.badge._title.text=="Subagent 4" and unknown.badge.disabled and not unknown.badge._talk_key.visible
+        and navigation.requested.is_empty() and navigation.opened.is_empty(),"A helper without a parent has an informational bubble")
+
+    crew.open(child.name)
+    crew._sessions(client,records)
+    await process_frame
+    check(navigation.requested==[[token,"1"]] and navigation.opened.is_empty(),
+        "The child requests its own parent and waits while an unrelated chat is selected")
+    other_record.selected = false
+    root_record.selected = true
+    crew._sessions(client,records)
+    await process_frame
+    check(navigation.opened==[token],"Only confirmation of the parent opens the app")
+
+    navigation.accepts = false
+    navigation.opened.clear()
+    crew.open(child.name)
+    check(navigation.opened.is_empty() and navigation.toasts==["Parent conversation unavailable."],
+        "A rejected parent shortcut leaves the island in view")
+    crew.app = game
+    game.feeds.set_process(polling)
+    game.set_process(processing)
+    navigation.free()
+    crew._native_events([],[])
+    for frame in 19: crew.advance(.065)
+
 func exercise():
     await setup_workers()
     crew = game.modules.crew
     wardrobe()
     helper_lifecycle()
+    await parent_shortcut()
     var clients := []
     var seen := {}
     for kind in ["t3","codex","opencode","codex","claude"]:
