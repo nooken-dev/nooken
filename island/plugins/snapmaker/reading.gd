@@ -2,12 +2,14 @@ extends RefCounted
 ## A single read-only snapshot drives both the phone and the physical prop.
 ## Missing optional Moonraker fields stay missing, including tool temperatures.
 const Props=preload("res://world/props.gd")
+const U=preload("res://ui/paint.gd")
 const STATES={
     "standby":"Ready", "printing":"Printing", "paused":"Paused",
     "complete":"Finished", "cancelled":"Cancelled", "error":"Printer error",
     "not ready":"Not ready", "unknown":"Waiting", "offline":"Offline"
 }
-const REELS=[Color("ff8652"),Color("42b8be"),Color("f5ce55"),Color("d77aae")]
+const REELS=[&"plugins.puffin.snapmaker.reel_1", &"plugins.puffin.snapmaker.reel_2",
+    &"plugins.puffin.snapmaker.reel_3", &"plugins.puffin.snapmaker.reel_4"]
 
 var state:String
 var filename:String
@@ -98,6 +100,9 @@ func build_fraction()->float:
     return progress
 
 func reel(index:int)->Color:
+    return U.color(reel_paint(index))
+
+func reel_paint(index:int)->Variant:
     if index>=0 and index<colours.size() and colours[index].a>0.:return colours[index]
     return REELS[clampi(index,0,3)]
 

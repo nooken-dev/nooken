@@ -89,30 +89,32 @@ func _contributions(plugin: Dictionary) -> int:
 
 
 func _plugin(plugin: Dictionary) -> VBoxContainer:
-    var section := U.col(U.sheet(_list, U.WHITE, 19, 14, 12), 7)
+    var group: String = "plugins." + plugin.id + "."
+    var section := U.col(U.sheet(_list, group + "white", 19, 14, 12), 7)
     var title := U.row(section, 10)
     var icon := _icon(plugin.id, plugin.icon)
     if icon: U.texture(title, icon, 32.)
-    else: U.glyph(title, "group", 24, U.PINE)
-    U.trim(U.txt(title, plugin.name, 20, U.INK, 900))
+    else: U.glyph(title, "group", 24, group + "pine")
+    U.trim(U.txt(title, plugin.name, 20, group + "ink", 900))
     return section
 
 
 func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> Button:
     var key := _key(plugin, item.id)
-    var row := U.row(U.sheet(parent, U.FOG, 13, 10, 5), 9)
+    var palette := "plugins." + plugin + "."
+    var row := U.row(U.sheet(parent, palette + "fog", 13, 10, 5), 9)
     var icon := _icon(plugin, item.icon)
     if icon: U.texture(row, icon, 30.)
-    else: U.glyph(row, GROUPS[group][1], 21, U.PINE)
+    else: U.glyph(row, GROUPS[group][1], 21, palette + "pine")
     var names := U.stretch(U.col(row, 1))
-    U.trim(U.txt(names, item.name, 17, U.INK, 850))
-    U.txt(names, GROUPS[group][0], 14, U.SOFT, 760)
+    U.trim(U.txt(names, item.name, 17, palette + "ink", 850))
+    U.txt(names, GROUPS[group][0], 14, palette + "soft", 760)
     var action := "Run"
     if group == "wearables":
         action = "Take off" if _wearing(key) else "Wear"
     elif group != "commands":
         action = "Remove" if _placed.has(key) else "Place nearby"
-    var button := U.button(row, action, _perform.bind(plugin, group, item), U.MINT, U.PINE, "", 38, 13, 13, 15)
+    var button := U.button(row, action, _perform.bind(plugin, group, item), palette + "mint", palette + "pine", "", 38, 13, 13, 15)
     button.name = "AddonAction_" + key.validate_node_name()
     button.accessibility_name = action + " " + item.name
     button.set_meta(&"addon_key", key)

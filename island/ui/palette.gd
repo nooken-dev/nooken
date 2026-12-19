@@ -23,6 +23,9 @@ const GHOST := &"ghost"
 const SHORTCUT_HOVER := &"shortcut_hover"
 
 static var dark := false
+static var _plugin_defaults: Dictionary = {}
+static var _plugin_overrides: Dictionary = {}
+static var _theme_packages: Array = []
 
 
 static func section() -> String:
@@ -45,6 +48,10 @@ static func resolve(paint: Variant, usage := "surface") -> Color:
 
 
 static func color_value(group: String, key: String, usage := "") -> Variant:
+    if group.begins_with("plugins."):
+        var scoped: Variant = _plugin_color(group.trim_prefix("plugins."), key, usage)
+        if scoped is Color: return scoped
+        return color_value("", key, usage)
     var suffix := "." + group if group else ""
     var variables := variable_tables()
     if group.is_empty():
@@ -58,6 +65,53 @@ static func color_value(group: String, key: String, usage := "") -> Variant:
             for table: String in tables:
                 var value: Variant = Config.color_value(table, name, bundled, variables)
                 if value is Color: return value
+    return null
+
+
+static func set_plugin_colors(id: String, defaults: Dictionary, overrides: Dictionary) -> void:
+    if defaults.is_empty(): _plugin_defaults.erase(id)
+    else: _plugin_defaults[id] = defaults
+    if overrides.is_empty(): _plugin_overrides.erase(id)
+    else: _plugin_overrides[id] = overrides
+    _theme_packages = _plugin_overrides.keys()
+    _theme_packages.sort()
+
+
+static func plugin_state(paint: Variant, state: String, usage := "") -> Variant:
+    if not (paint is String or paint is StringName): return null
+    var name := String(paint)
+    var split := name.rfind(".")
+    if split < 8 or not name.begins_with("plugins."): return null
+    return _plugin_color(name.substr(8, split - 8), name.substr(split + 1) + "_" + state, usage)
+
+
+static func _plugin_color(id: String, role: String, usage: String) -> Variant:
+    var mode := "dark" if dark else "light"
+    var variables := variable_tables()
+    var keys := [role + "_" + usage, role] if usage else [role]
+    for key: String in keys:
+        for layer: String in [mode, "shared"]:
+            var value: Variant = Config.color_value("ui.palette.%s.plugins.%s" % [layer, id], key, false, variables)
+            if value is Color: return value
+    for package: String in _theme_packages:
+        var value: Variant = _package_color(_plugin_overrides[package].get(id, {}), keys, mode, variables)
+        if value is Color: return value
+    var authored: Variant = _package_color(_plugin_defaults.get(id, {}), keys, mode, variables)
+    if authored is Color: return authored
+    for bundled: bool in [false, true]:
+        for key: String in keys:
+            for layer: String in [mode, "shared"]:
+                var value: Variant = Config.color_value("ui.palette.%s.plugin_defaults.%s" % [layer, id], key, bundled, variables)
+                if value is Color: return value
+    return null
+
+
+static func _package_color(palette: Dictionary, keys: Array, mode: String, variables: PackedStringArray) -> Variant:
+    for key: String in keys:
+        for layer: String in [mode, "shared"]:
+            var table: Dictionary = palette.get(layer, {})
+            var value: Variant = Config.resolve_color(table.get(key), variables)
+            if value is Color: return value
     return null
 
 

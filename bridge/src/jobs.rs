@@ -1,5 +1,8 @@
 //! Native jobs own their data. Godot polls the queue at 15 Hz on the main thread.
-use crate::{codex, printer};
+use crate::{
+    codex,
+    plugins::snapmaker::{model, printer, toolpath},
+};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -299,11 +302,14 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         #[cfg(all(target_os = "linux", feature = "godot"))]
         "bluetooth" => crate::wireless::bluetooth::run(&args),
         "meeting_art" => crate::artwork::store(root, &args),
-        "model" => crate::model::execute(root, &args),
+        "plugin_file_preview" => crate::files::plugin_preview(root, &args),
+        "model" => model::execute(root, &args),
         "table" => crate::table::execute(ctx, root, &args),
         "drawer" => crate::drawer::execute(ctx, root, &args),
         "bookmarks" => crate::bookmarks::execute(&args),
         "home" => crate::smarthome::execute(root, &args),
+        "print_toolpath" => toolpath::execute(ctx, root, &args),
+        "printer_suggestions" => Ok(json!({"printers": printer::known()})),
         "printer" => printer::query(root, args["host"].as_str().unwrap_or("")),
         #[cfg(unix)]
         "claude_sessions" => crate::claude_history::list(&crate::claude::profile()?),

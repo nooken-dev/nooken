@@ -37,9 +37,13 @@ static var _palettes: Dictionary = {}
 static var _screens: Dictionary = {}
 static var _glass: StandardMaterial3D
 
+static func model_path(kind: String) -> String:
+	if kind == "printer": return "res://plugins/snapmaker/assets/printer.glb"
+	return "res://objects/meshes/%s.glb" % kind
+
 static func make(kind: String, style: int = 0) -> Node3D:
 	if not _models.has(kind):
-		var path := "res://objects/meshes/%s.glb" % kind
+		var path := model_path(kind)
 		if not ResourceLoader.exists(path, "PackedScene"):
 			push_error("Unknown object '%s'" % kind)
 			return Node3D.new()

@@ -11,7 +11,7 @@ const _LAYERS := [
 	preload("res://audio/shore.ogg"),
 	preload("res://audio/night.ogg"),
 	preload("res://audio/foley/lap.ogg"),
-	preload("res://audio/foley/stepper.ogg"),
+	preload("res://plugins/snapmaker/assets/stepper.ogg"),
 ]
 const _FX := {
 	"build": preload("res://audio/fx/build.ogg"),

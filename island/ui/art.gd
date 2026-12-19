@@ -11,20 +11,21 @@ const BASE=[
 const IDS=["debug_console"]+BASE+MEETING
 const CELL=224
 const CONSOLE_ART=preload("res://debug_console/miniatures.png")
+const PRINTER_ART=preload("res://plugins/snapmaker/assets/miniatures.png")
 static var bank:Dictionary={}
 static var icons:Dictionary={}
 static func icon(kind:String,style:int=0)->Texture2D:
     style=posmod(style,6)
     var key=kind+str(style)
     if icons.has(key):return icons[key]
-    if kind=="debug_console":
-        var console:=AtlasTexture.new()
-        console.atlas=CONSOLE_ART
-        var side:=CONSOLE_ART.get_height()
-        console.region=Rect2(style*side,0,side,side)
-        console.filter_clip=true
-        icons[key]=console
-        return console
+    if kind in ["debug_console","printer"]:
+        var cropped:=AtlasTexture.new()
+        cropped.atlas=CONSOLE_ART if kind=="debug_console" else PRINTER_ART
+        var side:=cropped.atlas.get_height()
+        cropped.region=Rect2(style*side,0,side,side)
+        cropped.filter_clip=true
+        icons[key]=cropped
+        return cropped
     var meeting:=kind in MEETING
     var atlas:=-1 if meeting else style
     if not bank.has(atlas):

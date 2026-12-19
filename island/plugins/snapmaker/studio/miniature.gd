@@ -5,32 +5,49 @@ const GROUP := "island_model_displays"
 const MAX_FACES := 1200
 const CLEARANCE := Vector3(0.488, 0.362, 0.316)
 const GLAZES = ["Lagoon", "Papaya", "Marigold", "Periwinkle", "Orchid", "Porcelain"]
-const PAINT = [Color("1ca58c"), Color("ef7057"), Color("eeaa31"),
-               Color("5683c4"), Color("ae76b6"), Color("f4ecdb")]
+const U := preload("res://ui/paint.gd")
+const Colors := preload("res://plugins/snapmaker/colors.gd")
 
 static var listener: WeakRef
+static var formats := []
 static var cache: Dictionary = {}
 static var finishes: Dictionary = {}
 static var bed: CylinderMesh
 
-static func setup(studio: Node) -> void:
+static func setup(studio: Node, extensions: Array) -> void:
     listener = weakref(studio)
+    formats = extensions
     # The first room is placed before the UI modules are installed.
     for node in studio.get_tree().get_nodes_in_group(GROUP):
         var asset: String = node.get_meta("model_asset", "")
-        if asset and not node.has_node("Sculpture"):
-            studio.request_miniature(asset)
+        if asset and node.get_meta("model_extension", "") in formats:
+            _load_display(studio.db, node, asset)
+
+static func stop(tree: SceneTree) -> void:
+    listener = null
+    formats = []
+    for node in tree.get_nodes_in_group(GROUP):
+        for child: String in ["Sculpture", "PrintBed"]:
+            var display: Node = node.get_node_or_null(child)
+            if display: display.free()
+        var craft: Node3D = node.get_node_or_null("Craft")
+        if craft: craft.show()
+
+static func glaze_role(paint: int) -> StringName:
+    return StringName(Colors.GROUP + "glaze_" + GLAZES[paint].to_lower())
 
 static func apply(db, node: Node3D, item: Dictionary) -> void:
     var asset: String = item.get("asset", "")
     if asset.length() != 32 or not asset.is_valid_hex_number():
         return
     var extension: String = item.get("filename", "").get_extension().to_lower()
-    if extension not in ["stl", "obj", "3mf"]:
-        return
     node.set_meta("model_asset", asset)
+    node.set_meta("model_extension", extension)
     if not node.is_in_group(GROUP):
         node.add_to_group(GROUP)
+    if extension in formats: _load_display(db, node, asset)
+
+static func _load_display(db, node: Node3D, asset: String) -> void:
     var mesh := _cached(db, asset)
     if mesh:
         _mount(node, mesh, pose(db, asset))
@@ -53,7 +70,7 @@ static func pose(db, asset: String) -> Dictionary:
     var look: Dictionary = saved[asset]
     var angle := float(look.get("yaw", 0.0))
     return {"yaw": angle if is_finite(angle) else 0.0, "y": bool(look.get("y", false)),
-        "paint": clampi(int(look.get("paint", 0)), 0, PAINT.size() - 1)}
+        "paint": clampi(int(look.get("paint", 0)), 0, GLAZES.size() - 1)}
 
 static func _cached(db, asset: String) -> ArrayMesh:
     var path: String = db.root.path_join("Preview/Models").path_join(asset + ".mini")
@@ -111,7 +128,7 @@ static func _mount(node: Node3D, mesh: ArrayMesh, look: Dictionary) -> void:
             bed.radial_segments = 48
             bed.rings = 4
             var surface := ShaderMaterial.new()
-            surface.shader = preload("res://models/bed.gdshader")
+            surface.shader = preload("res://plugins/snapmaker/studio/bed.gdshader")
             bed.material = surface
         var platform := MeshInstance3D.new()
         platform.name = "PrintBed"
@@ -128,8 +145,8 @@ static func _mount(node: Node3D, mesh: ArrayMesh, look: Dictionary) -> void:
     var paint: int = look.get("paint", 0)
     if not finishes.has(paint):
         var glaze := ShaderMaterial.new()
-        glaze.shader = preload("res://models/finish.gdshader")
-        glaze.set_shader_parameter("pigment", PAINT[paint])
+        glaze.shader = preload("res://plugins/snapmaker/studio/finish.gdshader")
+        U.bind_color(glaze,^"shader_parameter/pigment",glaze_role(paint))
         glaze.set_shader_parameter("rounded", true)
         finishes[paint] = glaze
     sculpture.mesh = mesh

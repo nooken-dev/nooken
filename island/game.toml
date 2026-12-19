@@ -28,6 +28,14 @@ watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
 visor_enabled = true
+# Default for the bundled Snapmaker U1 on profiles without a saved Plugins choice.
+# Read at island startup. Settings → Plugins applies changes immediately.
+snapmaker_enabled = true
+
+[plugins.file_viewers]
+# Optional preference per extension, lowercase without a dot. Use "plugin.id:viewer_id".
+# Applies the next time the file opens. Missing or disabled viewers fall back automatically.
+# gcode = "puffin.snapmaker:toolpath"
 
 [game.new_island]
 # Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.

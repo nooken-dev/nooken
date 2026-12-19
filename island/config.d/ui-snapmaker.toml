@@ -1,0 +1,153 @@
+# Authored defaults for the bundled Snapmaker U1. See docs/Plugins.md for local overrides.
+[ui.palette.shared.plugin_defaults.puffin.snapmaker]
+# Accent used by the printer’s status and pairing controls.
+cream = "$table_ribbon_surface"
+# Accent used by the printer’s status and pairing controls.
+pale = "#eaf5ef"
+# Accent used by the printer’s status and pairing controls.
+pink = "#ffe0d4"
+# Accent used by the printer’s status and pairing controls.
+rust = "#963c2e"
+# Accent used by the printer’s status and pairing controls.
+deep = "#134f50"
+# Track behind the print progress bar.
+render_live_background = "#347072"
+# Border around a filament color swatch.
+temperature_panel = "#48231420"
+# X axis and its marker on the model orientation overlay.
+axis_x = "#c95147"
+# Y axis and its marker on the model orientation overlay.
+axis_y = "#0d8070"
+# Z axis and its marker on the model orientation overlay.
+axis_z = "#436caa"
+# Backing around each axis marker.
+axis_outline = "#fffff7d9"
+# Letter drawn over each axis marker.
+axis_letter = "$raised_surface"
+# Top finish of the model preview pedestal.
+pedestal_top = "$dialog_surface"
+# Dashed measurement line.
+ruler_line = "$selection_accent"
+# Ring on the selected measurement points.
+ruler_point_border = "$raised_surface"
+# Center of each selected measurement point.
+ruler_point = "$warning_accent"
+# Text on the measurement label.
+ruler_label = "$raised_surface"
+# Color of the Lagoon glaze chip in the model studio.
+glaze_lagoon = "#1ca58c"
+# Hover color of the Lagoon glaze chip.
+glaze_lagoon_hover = "#37b09a"
+# Color of the Papaya glaze chip in the model studio.
+glaze_papaya = "#ef7057"
+# Hover color of the Papaya glaze chip.
+glaze_papaya_hover = "#f1816b"
+# Color of the Marigold glaze chip in the model studio.
+glaze_marigold = "#eeaa31"
+# Hover color of the Marigold glaze chip.
+glaze_marigold_hover = "#f0b44a"
+# Color of the Periwinkle glaze chip in the model studio.
+glaze_periwinkle = "#5683c4"
+# Hover color of the Periwinkle glaze chip.
+glaze_periwinkle_hover = "#6a92cb"
+# Color of the Orchid glaze chip in the model studio.
+glaze_orchid = "#ae76b6"
+# Hover color of the Orchid glaze chip.
+glaze_orchid_hover = "#b886bf"
+# Color of the Porcelain glaze chip in the model studio.
+glaze_porcelain = "#f4ecdb"
+# Hover color of the Porcelain glaze chip.
+glaze_porcelain_hover = "#f5eedf"
+# Overlay color for models topology.
+topology_paint = "#ffe6ba"
+# Overlay color for models topology.
+topology_paint_2 = "#8f512b"
+# Surface fill for models dye.
+dye_panel = "#31594b21"
+# Backdrop or fill for models photo.
+photo_background = "#fffaebab"
+# Hover fill for the selected model tool.
+highlight_hover_active = "#2d7d75"
+# Accent on the printer display when ready, printing, or complete.
+display_ready = "$snapmaker_display_ready"
+# Accent on the printer display when paused or waiting for attention.
+display_paused = "$snapmaker_display_paused"
+# Accent on the printer display when a reading fails.
+display_error = "$snapmaker_display_error"
+# Filament swatches when the slicer supplies no color metadata.
+reel_1 = "$snapmaker_reel_1"
+reel_2 = "$snapmaker_reel_2"
+reel_3 = "$snapmaker_reel_3"
+reel_4 = "$snapmaker_reel_4"
+# Line color of deposited filament in a G-code preview.
+toolpath_line = "$snapmaker_toolpath_line"
+
+[ui.palette.light.plugin_defaults.puffin.snapmaker]
+# Fill on the printer job thumbnail button.
+render_live_button = "$device_active_surface"
+# Fill behind the printer icon when no slicer thumbnail is available.
+render_live_disabled = "$device_disabled_surface"
+# Top of the model preview backdrop.
+backdrop_top = "#9fd0ce"
+# Bottom of the model preview backdrop.
+backdrop_bottom = "#f6f2d6"
+# Light in the center of the model preview backdrop.
+backdrop_glow = "$dialog_surface"
+# Shadow under the model pedestal in the preview.
+backdrop_shadow = "#56756e"
+# Outline of measurement lines and points.
+ruler_edge = "$heading"
+# Fill behind the measurement label.
+ruler_label_background = "$heading"
+# Surface fill for models measurements.
+measurements_panel = "$measurements_surface"
+# Hover fill for an inactive model tool.
+highlight_hover = "#e3dfcf"
+# Pressed fill for the selected model tool.
+highlight_pressed = "#14655d"
+# Pressed fill for an inactive model tool.
+highlight_pressed_idle = "#dcd7c9"
+
+[ui.palette.dark.plugin_defaults.puffin.snapmaker]
+# Fill on the printer job thumbnail button.
+render_live_button = "$device_active_surface_dark"
+# Text color for devices render live.
+render_live_button_text = "$device_active_surface"
+# Border color for devices render live.
+render_live_button_border = "$outline_dark"
+# Fill behind the printer icon when no slicer thumbnail is available.
+render_live_disabled = "$workshop_surface_dark"
+# Text color for devices render live.
+render_live_disabled_text = "$device_disabled_surface"
+# Border color for devices render live.
+render_live_disabled_border = "$outline_dark"
+# Text color for devices temperature.
+temperature_panel_text = "#a08d8520"
+# Top of the model preview backdrop.
+backdrop_top = "#34484d"
+# Bottom of the model preview backdrop.
+backdrop_bottom = "#294343"
+# Light in the center of the model preview backdrop.
+backdrop_glow = "#4f655f"
+# Shadow under the model pedestal in the preview.
+backdrop_shadow = "$world_shadow_dark"
+# Outline of measurement lines and points.
+ruler_edge = "$heading_dark"
+# Fill behind the measurement label.
+ruler_label_background = "$heading_dark"
+# Surface fill for models measurements.
+measurements_panel = "$measurements_surface_dark"
+# Text color for models measurements.
+measurements_panel_text = "$measurements_surface"
+# Border color for models measurements.
+measurements_panel_border = "$outline_dark"
+# Text color for models dye.
+dye_panel_text = "#94a9a121"
+# Hover fill for an inactive model tool.
+highlight_hover = "#374549"
+# Pressed fill for the selected model tool.
+highlight_pressed = "#11564d"
+# Pressed fill for an inactive model tool.
+highlight_pressed_idle = "#263537"
+# Line color of deposited filament against the dark preview backdrop.
+toolpath_line = "$snapmaker_toolpath_line_dark"

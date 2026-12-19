@@ -4,7 +4,8 @@ extends TextureRect
 ## from images captured directly from this scene.
 
 const U = preload("res://ui/paint.gd")
-const Axis = preload("res://models/axis.gd")
+const Colors = preload("res://plugins/snapmaker/colors.gd")
+const Axis = preload("res://plugins/snapmaker/studio/axis.gd")
 const HOME_YAW := -0.56
 const HOME_PITCH := 0.39
 const DEPTH := 0.173
@@ -29,7 +30,7 @@ var grab := Vector2.ZERO
 var traveled := 0.0
 var back: ColorRect
 var glaze := ShaderMaterial.new()
-var paper := preload("res://models/backdrop.gd").material()
+var paper := preload("res://models/backdrop.gd").material(Colors.GROUP)
 var dims: Vector3
 var half: Vector3
 var radius := 1.0
@@ -43,11 +44,12 @@ var edges := false
 var y_up := false
 var dragging := 0
 
-func setup(mesh: ArrayMesh, vectors: Dictionary, bounds: Array, pigment: Color) -> void:
+func setup(mesh: ArrayMesh, vectors: Dictionary, bounds: Array, pigment: Variant, toolpath := false) -> void:
     set_process(false)
-    picker = vectors.picker
-    corners = vectors.points
-    rounded = not vectors.normals.is_empty()
+    picker = vectors.get("picker")
+    corners = vectors.get("points",PackedVector3Array())
+    rounded = not vectors.get("normals",PackedVector3Array()).is_empty()
+    show_stage = not toolpath
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     expand_mode = EXPAND_IGNORE_SIZE
     stretch_mode = STRETCH_SCALE
@@ -89,18 +91,25 @@ func setup(mesh: ArrayMesh, vectors: Dictionary, bounds: Array, pigment: Color) 
     rotor = Node3D.new()
     rotor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     viewport.add_child(rotor)
-    glaze.shader = preload("res://models/finish.gdshader")
-    glaze.set_shader_parameter("pigment", pigment)
-    glaze.set_shader_parameter("rounded", rounded)
     object = MeshInstance3D.new()
     object.mesh = mesh
-    object.material_override = glaze
-    object.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+    if toolpath:
+        var line := StandardMaterial3D.new()
+        line.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        U.bind_color(line,^"albedo_color",pigment)
+        object.material_override = line
+        object.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    else:
+        glaze.shader = preload("res://plugins/snapmaker/studio/finish.gdshader")
+        glaze.set_shader_parameter("rounded", rounded)
+        U.bind_color(glaze,^"shader_parameter/pigment",pigment)
+        object.material_override = glaze
+        object.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
     rotor.add_child(object)
     dims = Vector3(bounds[0], bounds[1], bounds[2])
     dims /= dims[dims.max_axis_index()]
     texture = viewport.get_texture()
-    ruler = preload("res://models/ruler.gd").new()
+    ruler = preload("res://plugins/snapmaker/studio/ruler.gd").new()
     add_child(ruler)
     gauge = Axis.new()
     add_child(gauge)
@@ -108,6 +117,7 @@ func setup(mesh: ArrayMesh, vectors: Dictionary, bounds: Array, pigment: Color) 
     resized.connect(_resize)
     _stand()
     _resize()
+    U.watch_palette(self,refresh)
 
 func _softbox(direction: Vector3, tint: Color, power: float, shadows: bool) -> void:
     var source := DirectionalLight3D.new()
@@ -148,9 +158,9 @@ func _stand() -> void:
     podium = Node3D.new()
     podium.position.y = -half.y - 0.001
     rotor.add_child(podium)
-    var top := _disc(radius - 0.012, radius, 0.026, -0.013, U.color(&"model_view.pedestal_top"))
+    var top := _disc(radius - 0.012, radius, 0.026, -0.013, U.color(&"plugins.puffin.snapmaker.pedestal_top"))
     var dial := ShaderMaterial.new()
-    dial.shader = preload("res://models/plate.gdshader")
+    dial.shader = preload("res://plugins/snapmaker/studio/plate.gdshader")
     dial.set_shader_parameter("radius", radius)
     top.material_override = dial
     _disc(radius, radius - 0.004, 0.014, -0.033, Color("e5b458"))
@@ -207,8 +217,8 @@ func _process(dt: float) -> void:
     yaw = wrapf(yaw + minf(dt, 0.05) * 0.68, -PI, PI)
     _pose()
 
-func paint(tint: Color) -> void:
-    glaze.set_shader_parameter("pigment", tint)
+func paint(tint: Variant) -> void:
+    U.bind_color(glaze,^"shader_parameter/pigment",tint)
     refresh()
 
 func smooth() -> void:

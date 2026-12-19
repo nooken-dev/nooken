@@ -6,6 +6,7 @@ use crate::{
     save,
 };
 mod versions;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
     collections::HashSet,
@@ -41,9 +42,8 @@ pub fn classify(name: &str) -> &'static str {
         | "tscn" | "ini" | "dockerfile" => "code",
         "pdf" | "ppt" | "pptx" | "epub" | "odp" => "pdf",
         "xls" | "xlsx" | "xlsm" | "csv" | "tsv" | "ods" | "numbers" => "sheet",
-        "obj" | "stl" | "3mf" | "step" | "stp" | "glb" | "gltf" | "blend" | "fbx" | "gcode" => {
-            "model"
-        }
+        "obj" | "stl" | "3mf" | "step" | "stp" | "glb" | "gltf" | "blend" | "fbx" | "gcode"
+        | "gco" => "model",
         "eml" | "msg" | "mbox" => "mail",
         "txt" | "md" | "rst" | "rtf" | "doc" | "docx" | "odt" | "tex" | "log" | "pages" | "org" => {
             "paper"
@@ -144,6 +144,33 @@ pub fn file_path(root: &Path, id: &str) -> Result<PathBuf, String> {
     Ok(PathBuf::from(
         info(root, id)?["path"].as_str().ok_or("Missing file.")?,
     ))
+}
+
+pub(crate) fn confined_copy(root: &Path, id: &str) -> Result<PathBuf, String> {
+    let expected = root
+        .canonicalize()
+        .map_err(msg)?
+        .join("Objects")
+        .join(id)
+        .join("content");
+    let path = file_path(root, id)?.canonicalize().map_err(msg)?;
+    if path.parent() != Some(expected.as_path()) {
+        return Err("Use an imported file from this island.".into());
+    }
+    Ok(path)
+}
+
+pub(crate) fn plugin_preview(root: &Path, args: &Value) -> Result<Value, String> {
+    const LIMIT: u64 = 8 * 1024;
+    let id = args["asset"].as_str().ok_or("Choose an island file.")?;
+    let path = confined_copy(root, id)?;
+    let file = File::open(path).map_err(|_| "Couldn’t open this island copy.")?;
+    let size = file.metadata().map_err(msg)?.len();
+    let mut bytes = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(msg)?;
+    let truncated = size > LIMIT || bytes.len() as u64 > LIMIT;
+    bytes.truncate(LIMIT as usize);
+    Ok(json!({"base64": STANDARD.encode(bytes), "size": size, "truncated": truncated}))
 }
 pub(crate) fn copy(
     ctx: &Context,
@@ -671,6 +698,35 @@ pub fn execute(ctx: &Context, root: &Path, name: &str, args: &Value) -> Result<V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn viewer_reads_only_a_bounded_managed_file_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("report.example");
+        let contents = vec![b'a'; 9000];
+        fs::write(&source, &contents).unwrap();
+        let item = import(&Context::isolated(), dir.path(), &json!({"path":source})).unwrap();
+        let args = json!({"asset": item["asset"], "path": dir.path().join("unused")});
+        let preview = plugin_preview(dir.path(), &args).unwrap();
+        assert_eq!(preview["size"], 9000);
+        assert_eq!(preview["truncated"], true);
+        assert_eq!(
+            STANDARD
+                .decode(preview["base64"].as_str().unwrap())
+                .unwrap(),
+            contents[..8192]
+        );
+        assert!(plugin_preview(dir.path(), &json!({"asset": source})).is_err());
+
+        #[cfg(unix)]
+        {
+            let copy = file_path(dir.path(), item["asset"].as_str().unwrap()).unwrap();
+            fs::remove_file(&copy).unwrap();
+            std::os::unix::fs::symlink(&source, &copy).unwrap();
+            assert!(plugin_preview(dir.path(), &args).is_err());
+        }
+    }
+
     #[test]
     fn broken_or_unsupported_zip_never_leaves_lost_items_in_recovery() {
         for (second, corrupt) in [

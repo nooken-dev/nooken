@@ -121,6 +121,8 @@ def target(key):
     return -25.5,-11.4
 
 def file(key):
+    if key == "stepper":
+        return GAME.parent / "plugins/snapmaker/assets/stepper.ogg"
     return GAME/("songs" if key in MUSIC else "foley")/(key+".ogg")
 
 def press(key,src):

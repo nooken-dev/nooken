@@ -1,6 +1,8 @@
 extends SceneTree
 ## Real isolated island records. No device discovery, external app or network IO.
 const Links=preload("res://devices/links.gd")
+const Poll=preload("res://plugins/snapmaker/poll.gd")
+const Printer=preload("res://plugins/snapmaker/status.gd")
 
 class Profile extends "res://core/state.gd":
     func _setup_info()->Dictionary:
@@ -17,6 +19,8 @@ class Services extends "res://core/services.gd":
 var db:=Profile.new()
 var service:=Services.new()
 var links:=Links.new()
+var poll:=Poll.new()
+var printer:=Printer.new()
 var notices:=[]
 var arrivals:=[]
 var changes:=0
@@ -33,12 +37,16 @@ func _initialize():
         check(not db.change(db.pocket_resize(10)),"Reserve six slots for the delivery fixtures")
         db.settings.souvenirs=true
         service.setup(db,false)
-        links.setup(db,service)
+        links.setup(db)
+        links.register("printer",printer.source())
+        poll.setup(links,service)
         deliveries()
         locations()
         missing_welcome()
         printers()
     print("SERVICE QA: ",checks," checks, ",failures," failures")
+    poll.stop()
+    printer.free()
     service.free()
     quit(1 if failures else 0)
 
@@ -73,29 +81,30 @@ func printers():
         "Slicer suggestions are neither paired nor stored by default")
     var first:String=links.save("printer","","First","127.0.0.2","u1").id
     var second:String=links.save("printer","","Second","127.0.0.3","").id
-    service.query_devices()
-    service.query_printer(first)
-    check(service.reads.size()==2 and service.printer_busy.size()==2,"One in-flight read per paired printer")
+    poll.query_all()
+    poll.query(first)
+    check(service.reads.size()==2 and poll.jobs.size()==2,"One in-flight read per paired printer")
     var renamed:=links.save("printer",second,"Renamed","127.0.0.3:7125","")
     check(not renamed.changed and links.remove(first) and not links.linked("u1"),"Rename and remove while both are busy")
     service.reads[0].reply.call({"error":"obsolete"})
-    check(service.printer_busy.has(0) and not service.printer_data,"Removed printer cannot clear the shifted ticket")
+    check(poll.jobs.has(second) and not poll.readings,"Removed printer cannot clear the shifted ticket")
     service.reads[1].reply.call({"state":"printing"})
-    check(service.printer_data[0].state=="printing" and not service.printer_busy and links.entry(second).name=="Renamed",
+    check(poll.readings.get(second,{}).get("data",{}).get("state")=="printing" and not poll.jobs and links.entry(second).name=="Renamed",
         "The pending reading follows the renamed printer to its new slot")
-    service.query_devices()
-    service.query_printer(first)
+    poll.query_all()
+    poll.query(first)
     check(service.reads.size()==2,"Automatic reads respect cooldown and a missing ID stays offline")
-    service.query_printer(second)
+    poll.query(second)
     var stale:Callable=service.reads.back().reply
     check(links.remove(second),"Forget a printer with a fresh reading pending")
     var current:String=links.save("printer","","Re-paired","127.0.0.3","u1").id
-    service.query_printer(current)
+    poll.query(current)
     stale.call({"error":"obsolete"})
-    check(current!=second and service.printer_busy.has(0) and not service.printer_data and not service.printer_cooldowns,
+    check(current!=second and poll.jobs.has(current) and not poll.readings and not poll.cooldowns,
         "Reusing an endpoint cannot revive a removed reading or clear the new check")
     service.reads.back().reply.call({"state":"standby"})
-    check(service.reads.size()==4 and not service.printer_busy and service.printer_data[0].state=="standby","New ticket completes")
+    check(service.reads.size()==4 and not poll.jobs and poll.readings.get(current,{}).get("data",{}).get("state")=="standby","New ticket completes")
+    poll.stop()
     db.native=null # Release the profile lock as a normal shutdown would.
     var reopened:=Profile.new()
     var issue:=reopened.setup(db.root)
@@ -104,7 +113,11 @@ func printers():
     if issue:return
     var resumed:=Services.new()
     resumed.setup(reopened,false)
+    links.setup(reopened)
+    poll.setup(links,resumed)
+    poll.query_all()
     check(resumed.reads.size()==1 and resumed.reads[0].host=="127.0.0.3","Only the previously paired printer is polled after restart")
+    poll.stop()
     resumed.free()
 
 func file(kind:String,label:String)->Dictionary:

@@ -6,7 +6,9 @@ extends SceneTree
 ## HTTP fixture instead of intercepting the browser page route.
 const App=preload("res://core/island.gd")
 const Links=preload("res://devices/links.gd")
-const Reading=preload("res://devices/reading.gd")
+const Reading=preload("res://plugins/snapmaker/reading.gd")
+const Poll=preload("res://plugins/snapmaker/poll.gd")
+const SNAPMAKER="puffin.snapmaker"
 var OUTPUT := ProjectSettings.globalize_path("res://../target/devices").simplify_path()+"/"
 const PREVIEW="""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="336" viewBox="0 0 336 336">
 <defs>
@@ -52,6 +54,9 @@ class FixtureService extends "res://core/services.gd":
     var pause:=false
     var pending_reads:Array[Callable]=[]
     func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Callable())->int:
+        if job=="printer_suggestions":
+            complete.call_deferred({"printers":db.info.printers})
+            return 0
         if job!="printer":return super.request(job,args,complete,progress)
         hosts.append(args.host)
         if pause:pending_reads.append(complete)
@@ -61,6 +66,7 @@ class FixtureService extends "res://core/services.gd":
 var game
 var db
 var devices
+var printer_status
 var actual:=false
 var external:=false
 var server:TCPServer
@@ -88,6 +94,7 @@ func boot():
         game.service.free()
         game.service=FixtureService.new()
         game.db=FixtureState.new()
+        if not external: game.feeds.nested=false
     game.qa_path=path
     root.add_child(game)
     await game.started
@@ -97,6 +104,7 @@ func boot():
     await create_timer(.62).timeout
     db=game.db
     devices=game.modules.devices
+    printer_status=game.plugins.plugin(SNAPMAKER).status
 
 func run():
     DirAccess.make_dir_recursive_absolute(path)
@@ -175,8 +183,10 @@ func fake_reading()->Dictionary:
         "model":{"image":image_path,"estimated":5800.,"height":209.,"layer_height":.26,
                  "materials":"PLA;PLA;PLA+;PETG","colours":"#fff2bf;#ff793b;#2b9686;#ac6242"}}
 
-func simulate(data:Dictionary):
-    game.service._received_print(data,0,db.devices.printers[0].host)
+func simulate(data:Dictionary,index:=0):
+    var record: Dictionary = db.devices.printers[index]
+    printer_status.poll.readings[record.id] = {"host": record.host, "data": data}
+    printer_status._received(record.id,data)
 
 func scenarios():
     fixture=fake_reading()
@@ -224,6 +234,31 @@ func scenarios():
     await pair_printer()
     await network_console()
     validate_inputs()
+    await plugin_toggle()
+
+func plugin_toggle():
+    var dashboard: Dictionary = devices.links.save("hub","","Saved dashboard","https://unit.invalid/panel","")
+    var uid: String = devices.links.linked("u1")
+    var count: int = game.service.hosts.size()
+    var prop: Node3D = game.stage.nodes.u1
+    game.use("u1")
+    game.service.pause = true
+    printer_status.poll.query(uid)
+    var pending: Callable = game.service.pending_reads.pop_front()
+    check(game.plugins.set_enabled(SNAPMAKER,false).is_empty(),"Disable Snapmaker while a status request is active")
+    pending.call(fixture)
+    await create_timer(.4).timeout
+    check(game.service.hosts.size()==count+1 and not prop.has_meta("snapshot")
+        and not prop.has_node("Bed/Print") and devices.links.linked("u1")==uid,
+        "Disabling stops polling, restores the physical prop, and retains its pairing")
+    check(devices.links.kinds==["hub"] and devices.links.entry(dashboard.get("id","")).get("name")=="Saved dashboard",
+        "Dashboards stay available")
+    game.service.pause = false
+    check(game.plugins.set_enabled(SNAPMAKER,true).is_empty(),"Re-enable Snapmaker")
+    printer_status=game.plugins.plugin(SNAPMAKER).status
+    printer_status.poll.query(uid)
+    await create_timer(.35).timeout
+    check(printer_status._reading(uid).state=="printing" and prop.has_node("Bed/Print"),"The retained pairing and live display work after re-enable")
 
 func exercise_print():
     var node:Node3D=game.stage.nodes.u1
@@ -266,7 +301,7 @@ func pair_printer():
     game.close_all()
     game.open("devices")
     await click("Pair printer")
-    check(devices._available_printers().size()==2,"Offer valid, distinct and unpaired slicer presets")
+    check(printer_status._available_printers(db.info.printers).size()==2,"Offer valid, distinct and unpaired slicer presets")
     await click("Use saved printer from slicer")
     var inputs:Array=game.ui.overlay.find_children("*","LineEdit",true,false)
     check(inputs[0].text=="Workshop" and inputs[1].text=="127.0.0.2:7181","Populate editable fields from a saved printer")
@@ -303,7 +338,7 @@ func pair_printer():
     var result:=fixture.duplicate(true)
     result.state="complete"
     result.progress=1.
-    game.service._received_print(result,1,db.devices.printers[1].host)
+    simulate(result,1)
     await click("Snapmaker U1")
     await click("Edit or remove")
     await click("Remove")
@@ -311,20 +346,19 @@ func pair_printer():
     check(db.devices.printers.size()==2,"Removal asks for confirmation")
     await click("Remove device")
     check(db.devices.printers.size()==1 and db.devices.printers[0].id==second and devices.links.linked("u1")==second,"Remove a printer without redirecting the paired prop")
-    check(game.service.printer_data.get(0,{}).get("state")=="complete","Moved records keep the correct status")
-    game.service._received_print({"error":"obsolete"},0,"127.0.0.1")
-    check(devices._reading(second).state=="complete","Ignore a late result from the removed host")
+    check(printer_status.poll.readings.get(second,{}).get("data",{}).get("state")=="complete","Moved records keep the correct status")
+    check(printer_status._reading(second).state=="complete","The retained printer keeps its reading")
     await click("Edit or remove")
     fields("Cove printer","127.0.0.3")
     game.service.pause=true
-    game.service.query_printer(second)
+    printer_status.poll.query(second)
     var stale:Callable=game.service.pending_reads.pop_front()
     game.service.pause=false
     await click("Save")
     check(game.service.hosts.back()=="127.0.0.3","Check a new address immediately while an old reading is pending")
     stale.call({"error":"obsolete"})
     await create_timer(.35).timeout
-    check(devices._reading(second).state=="printing","An edited address ignores a late reading")
+    check(printer_status._reading(second).state=="printing","An edited address ignores a late reading")
     check(db.devices.printers[0].host=="127.0.0.3" and db.devices.printers[0].id==second,"Editing an endpoint retains its ID")
     await click("Edit or remove")
     await click("Remove")
@@ -398,9 +432,9 @@ func network_console():
 
 func validate_inputs():
     for item in ["10.0.0.4","172.16.1.1","172.31.0.10:80","192.168.0.30:65535","127.0.0.1"]:
-        check(not Links.printer_host(item).is_empty(),"Accept valid private printer input")
+        check(not Poll.printer_host(item).is_empty(),"Accept valid private printer input")
     for item in ["172.32.0.0","172.15.1.3","localhost","10.0.0.01","10.0.0.256","0.0.0.0","203.0.113.1","10.0.0.1:0","127.0.0.1:65536","127.0.0.1:2:3","user@127.0.0.1"]:
-        check(Links.printer_host(item).is_empty(),"Reject invalid printer input")
+        check(Poll.printer_host(item).is_empty(),"Reject invalid printer input")
     for item in ["http://localhost:8123/energy","https://console.home.lan/","http://[::1]:8088/view","https://my-plant.local/soil%20sensor"]:
         check(not Links.dashboard(item).is_empty(),"Accept dashboard address")
     for item in ["file:///abc","ftp://example.org","http://","http://localhost:65536","http:///example","https://host@localhost","https://bad label/","https://-label","https://a.b/secret=123","https://a.b/%3Fkey","https://a.b/#token","https://a.b/%0aheader"]:
@@ -435,8 +469,13 @@ func local_dashboard(address:String):
 
 func live():
     var known:Dictionary={}
-    for printer in db.info.get("printers",[]):
-        if "snapmaker u1" in printer.name.to_lower() and Links.printer_host(printer.host):
+    var suggestions := []
+    game.service.request("printer_suggestions",{},func(result): suggestions.assign(result.get("printers",[])))
+    for _frame in 100:
+        if suggestions: break
+        await create_timer(.05).timeout
+    for printer in suggestions:
+        if "snapmaker u1" in printer.name.to_lower() and Poll.printer_host(printer.host):
             known=printer.duplicate(true)
             known.id=db.native.uid()
             break
@@ -446,14 +485,14 @@ func live():
     db.devices.printers=[known]
     db.devices.bindings={"u1":known.id}
     game.use("u1")
-    game.service.query_printer(known.id)
+    printer_status.poll.query(known.id)
     for i in 250:
-        if game.service.printer_data.has(0):break
+        if printer_status.poll.readings.has(known.id):break
         await create_timer(.05).timeout
-    var data:Dictionary=game.service.printer_data.get(0,{})
+    var data:Dictionary=printer_status.poll.readings.get(known.id,{}).get("data",{})
     check(not data.is_empty() and not data.has("error"),"Read-only status received from configured machine")
     if not data or data.has("error"):return
-    var s:Reading=devices._reading(known.id)
+    var s:Reading=printer_status._reading(known.id)
     check(s.tools.size()==4 and s.bed.get("temperature")!=null,"Tool and bed readings received")
     check(devices.selected==known.id and game.mode=="devices","Live selection reached the device page")
     await create_timer(.78).timeout

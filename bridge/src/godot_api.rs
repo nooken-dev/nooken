@@ -215,7 +215,7 @@ impl IslandBridge {
     #[func]
     fn setup_info(&self) -> GString {
         answer(Ok(
-            json!({"printers":printer::known(),"apps":codex::installed(),"studio":self.root.join("Studio")}),
+            json!({"apps":codex::installed(),"studio":self.root.join("Studio")}),
         ))
     }
     #[func]

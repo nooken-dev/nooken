@@ -440,10 +440,10 @@ func model() -> void:
     await settle()
     board._open_card(card_id(id))
     for i in 140:
-        if game.modules.models.preview:
+        if game.plugins.plugin("puffin.snapmaker").studio.preview:
             break
         await create_timer(0.03).timeout
-    check(game.mode == "model" and game.modules.models.preview != null, "Board opens the native parsed mesh viewer")
+    check(game.mode == "model" and game.plugins.plugin("puffin.snapmaker").studio.preview != null, "Board opens the native parsed mesh viewer")
     game.back()
     await settle()
     await key(KEY_Z, true)

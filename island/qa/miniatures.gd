@@ -39,6 +39,7 @@ func render_all():
     var meeting_only:="--meeting" in OS.get_cmdline_user_args()
     var ids:=Art.MEETING if meeting_only else Art.BASE
     var extras:=Image.create_empty(Art.MEETING.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
+    var printer_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
     for style in 6:
         var sheet:=extras if meeting_only else Image.create_empty(8*Art.CELL,ceili(ids.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
         for i in ids.size():
@@ -53,7 +54,7 @@ func render_all():
             elif kind in ["path","floor"]:
                 obj=paver(kind,style)
             else:
-                if not meeting_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists("res://objects/meshes/"+kind+".glb"):
+                if not meeting_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
                     print("Missing piece: ",kind)
                     continue
                 obj=Props.make(kind,style)
@@ -86,12 +87,16 @@ func render_all():
                 return
             image.fix_alpha_edges()
             var cell:=Vector2i(i,style) if meeting_only else Vector2i(i%8,floori(i/8.))
-            sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
+            if kind=="printer":
+                printer_art.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),Vector2i(style*Art.CELL,0))
+            else:
+                sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
             obj.free()
             total+=1
         if not meeting_only:sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
         print("Palette ",style," rendered")
     if meeting_only:extras.save_png(ProjectSettings.globalize_path("res://meeting/miniatures.png"))
+    else:printer_art.save_png(ProjectSettings.globalize_path("res://plugins/snapmaker/assets/miniatures.png"))
     print("Finished ",total," portraits")
     quit()
 

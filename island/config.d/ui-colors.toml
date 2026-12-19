@@ -160,13 +160,13 @@ catalog_selection_outline = "#d49d95"
 crop_handle = "#fffdf2"
 # Color used by t3_desk.show_desk_panel, t3_desk.show_desk_panel_text.
 desk_status_surface = "#e2eee1"
-# Color used by devices.render_live_button, devices.render_live_button_text.
+# Light print thumbnail button and its dark appearance text.
 device_active_surface = "#e5f4e7"
-# Color used by devices.render_live_button, t3_desk.show_desk_panel.
+# Dark print thumbnail button and work desk panel.
 device_active_surface_dark = "#293937"
 # Color used by display.describe_text_text, display.describe_text_border.
 device_description_outline = "#ce9892"
-# Color used by devices.render_live_disabled, devices.render_live_disabled_text.
+# Light placeholder around the printer icon when the slicer has no thumbnail.
 device_disabled_surface = "#dcf0e2"
 # Color used by badges.color_fffceb, guide.icons.transfers_document_paper.
 document_preview_surface = "#fffceb"
@@ -238,7 +238,7 @@ sync_hover = "#ffedba"
 table_header_text = "#8accb5"
 # Color used by table.popup_panel_text, table.popup_panel_border.
 table_popup_outline = "#8392987b"
-# Color used by devices.cream, table.ribbon.
+# Temperature tile and table ribbon surface.
 table_ribbon_surface = "#f6f3e6"
 # Color used by table.separator_panel, table.separator_panel_text.
 table_separator_surface = "#d6d9c9"
@@ -309,7 +309,7 @@ app_status_track = "#bbd8d1"
 app_status_track_dark = "#36565d"
 # Color used by workshop.plotter_panel, workshop.plotter_panel_text.
 workshop_plotter_surface = "#ece8d6"
-# Color used by devices.render_live_disabled, guide.banner_workshop.
+# Dark printer icon placeholder and workshop guide banner.
 workshop_surface_dark = "#293b38"
 # Color used by world_hint_text, world_hint_border.
 world_hint_outline = "#859f9ef2"
@@ -319,6 +319,21 @@ world_hint_tint = "#144744f2"
 world_outline_dark = "#c5d9dc"
 # Color used by night, model_view.backdrop_shadow.
 world_shadow_dark = "#142226"
+
+# Printer LCD when ready, printing, or complete.
+snapmaker_display_ready = "#5cf0bd"
+# Printer LCD when paused or waiting for attention.
+snapmaker_display_paused = "#ffd361"
+# Printer LCD after a failed reading.
+snapmaker_display_error = "#fe8758"
+# Default filament colors when a slicer supplies no swatches.
+snapmaker_reel_1 = "#ff8652"
+snapmaker_reel_2 = "#42b8be"
+snapmaker_reel_3 = "#f5ce55"
+snapmaker_reel_4 = "#d77aae"
+# Deposited filament in the light and dark toolpath previews.
+snapmaker_toolpath_line = "#164c50"
+snapmaker_toolpath_line_dark = "#8ff9d9"
 
 [ui.palette]
 # A role added directly here overrides that role in both appearances.
