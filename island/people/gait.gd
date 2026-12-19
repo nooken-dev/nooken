@@ -37,7 +37,8 @@ var turn := 0.0
 var _cycle := 0.0
 var _period := .0
 var _initialized := false
-var _previous: Transform3D
+var _previous_origin := Vector3.ZERO
+var _previous_heading := .0
 var _bird := false
 var seat_pelvis := Vector3(.0, .458, .009)
 var _hip := Vector3.ZERO
@@ -90,16 +91,17 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 		seat: float, dip: float, tiptoe: float, age: float) -> Vector3:
 	seat = clampf(seat, .0, 1.)
 	var scale := frame.basis.y.length()
-	var delta := frame.origin - _previous.origin
+	var delta := frame.origin - _previous_origin
 	var flat := Vector2(delta.x, delta.z).length()
 	var heading := atan2(frame.basis.z.x, frame.basis.z.z)
-	var yaw_step := wrapf(heading - atan2(_previous.basis.z.x, _previous.basis.z.z), -PI, PI)
 	var follow := _initialized and flat > .00001 and flat < .50 and seat < .01
-	_previous = frame
+	var yaw_step := wrapf(heading - _previous_heading, -PI, PI) if follow else .0
+	_previous_origin = frame.origin
+	_previous_heading = heading
 	_initialized = true
 	var local_speed := clampf(pace / scale, .0, 6.5) * (1. - seat)
 	speed = lerpf(speed, local_speed, 1. - exp(-19. * dt))
-	turn = lerpf(turn, clampf(yaw_step / maxf(dt, .001) * .105, -1., 1.) * float(follow), 1. - exp(-10. * dt))
+	turn = lerpf(turn, clampf(yaw_step / maxf(dt, .001) * .105, -1., 1.), 1. - exp(-10. * dt))
 	move = smoothstep(.02, .66, speed) * (1. - seat)
 	jog = smoothstep(1.08, 2.48, speed) * move
 	run = smoothstep(2.53, 5.46, speed) * move
@@ -210,21 +212,23 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		var front := maxf(.123, foot.toe)
 		var back := maxf(.084, -foot.heel)
 		var along: float = floor_height.call(world + ahead * front)
-		var n := Vector3((y - across) / (.083 * scale), 1., (y - along) / (front * scale))
-		# On the curved bank, support the heel as well as the toe. A flat
-		# path needs only the three samples above. Ignore actual drop-offs.
-		var rise := .0
-		if n.length_squared() > 1.002:
-			var inside: float = floor_height.call(world - side * .083)
-			var rear: float = floor_height.call(world - ahead * back)
-			n.x = (inside - across) / (.166 * scale)
-			n.z = (rear - along) / ((front + back) * scale)
-			rise = maxf((inside + across) * .5, lerpf(rear, along, back / (front + back))) - y
-		if n.length_squared() <= 2.21:
-			base += maxf(.0, rise / scale)
-			normal = n
-			foot.sole = Basis(Quaternion(Vector3.UP, n.normalized())) * foot.sole
-			clearance *= n.length()
+		# Equal samples leave the sole aligned with its existing pitch.
+		if across != y or along != y:
+			var n := Vector3((y - across) / (.083 * scale), 1., (y - along) / (front * scale))
+			# On the curved bank, support the heel as well as the toe.
+			# Ignore actual drop-offs.
+			var rise := .0
+			if n.length_squared() > 1.002:
+				var inside: float = floor_height.call(world - side * .083)
+				var rear: float = floor_height.call(world - ahead * back)
+				n.x = (inside - across) / (.166 * scale)
+				n.z = (rear - along) / ((front + back) * scale)
+				rise = maxf((inside + across) * .5, lerpf(rear, along, back / (front + back))) - y
+			if n.length_squared() <= 2.21:
+				base += maxf(.0, rise / scale)
+				normal = n
+				foot.sole = Basis(Quaternion(Vector3.UP, n.normalized())) * foot.sole
+				clearance *= n.length()
 		foot.target.y = base
 	foot.in_air = lift
 	foot.target.y += lift + clearance
@@ -247,8 +251,8 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 
 func _bend(foot: Foot, seat: float, age: float) -> void:
 	var side := foot.side
-	var hip := _hip + Vector3(side * .098, .0, .0)
-	foot.thigh.position = hip.lerp(seat_pelvis + Vector3(side * .098, .0, .0), seat)
+	var offset := Vector3(side * .098, .0, .0)
+	var hip := _hip + offset
 	var thigh := Basis.IDENTITY
 	var knee := .0
 	var sole := foot.sole
@@ -274,6 +278,6 @@ func _bend(foot: Foot, seat: float, age: float) -> void:
 		thigh = thigh.slerp(seated_thigh, seat)
 		knee = lerpf(knee, 1.045 + kick, seat)
 		sole = sole.slerp(seated_sole, seat)
-	foot.thigh.basis = thigh
+	foot.thigh.transform = Transform3D(thigh, hip.lerp(seat_pelvis + offset, seat))
 	foot.calf.rotation.x = knee
 	foot.shoe.basis = (thigh * foot.calf.basis).transposed() * sole

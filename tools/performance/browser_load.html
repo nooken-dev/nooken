@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Puffin Bay browser workload</title>
+<style>
+  body { margin: 12px; color: #eceef2; background: #242931; font: 14px system-ui; }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  video, canvas, iframe { width: 100%; aspect-ratio: 16 / 9; display: block; background: black; border: 0; }
+  h1, h2 { margin: 6px 0; font-size: 1em; }
+</style>
+<h1>Puffin Bay browser workload</h1>
+<main>
+  <section><h2>Video 1</h2><video src="/clip.mp4?stream=1" autoplay loop muted playsinline></video></section>
+  <section><h2>Video 2</h2><video src="/clip.mp4?stream=2" autoplay loop muted playsinline></video></section>
+  <section><h2>WebGL terrain 1</h2><canvas width="960" height="540"></canvas></section>
+  <section><h2>WebGL terrain 2</h2><canvas width="960" height="540"></canvas></section>
+</main>
+<script>
+function terrain(canvas, index) {
+  const gl = canvas.getContext("webgl2", {antialias: true, alpha: false});
+  if (!gl) throw new Error("WebGL 2 is unavailable");
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  const program = gl.createProgram();
+  function attach(kind, source) {
+    const shader = gl.createShader(kind);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  attach(gl.VERTEX_SHADER, `#version 300 es
+    uniform float time;
+    uniform float phase;
+    out vec3 shade;
+    out vec3 point;
+    vec3 corners[8] = vec3[8](vec3(-1,-1,-1), vec3(1,-1,-1), vec3(1,1,-1), vec3(-1,1,-1),
+                                vec3(-1,-1,1), vec3(1,-1,1), vec3(1,1,1), vec3(-1,1,1));
+    int indices[36] = int[36](0,2,1,0,3,2, 4,5,6,4,6,7, 4,7,3,4,3,0,
+                               1,2,6,1,6,5, 0,1,5,0,5,4, 3,7,6,3,6,2);
+    vec3 normals[6] = vec3[6](vec3(0,0,-1), vec3(0,0,1), vec3(-1,0,0),
+                               vec3(1,0,0), vec3(0,-1,0), vec3(0,1,0));
+    void main() {
+      float id = float(gl_InstanceID);
+      vec2 tile = vec2(mod(id, 64.0), floor(id / 64.0)) - vec2(31.5);
+      float waves = .55 * sin(tile.x * .31 + phase) + .42 * cos(tile.y * .36 - phase);
+      float h = max(.28, 1.6 + 1.8 * waves - .035 * length(tile));
+      float seed = fract(sin(id * 12.9898 + phase) * 43758.5453);
+      vec3 normal = normals[gl_VertexID / 6];
+      vec3 cube = corners[indices[gl_VertexID]];
+      point = vec3(tile.x, h - 1.0, tile.y) + cube * vec3(.49, h, .49);
+      vec3 sun = normalize(vec3(cos(time * .3), 1.1, -.5));
+      vec3 earth = mix(vec3(.16,.31,.19), vec3(.48,.63,.24), seed);
+      vec3 cliff = mix(earth, vec3(.31,.25,.2), .65);
+      shade = mix(cliff, earth, abs(normal.y)) * (.52 + .48 * max(0.0, dot(normal, sun)));
+      float angle = time * .2 + phase;
+      vec3 eye = vec3(38.0 * cos(angle), 23.0 + sin(time * .6) * 4.0, 38.0 * sin(angle));
+      vec3 forward = normalize(-eye);
+      vec3 right = normalize(cross(forward, vec3(0,1,0)));
+      vec3 up = cross(right, forward);
+      vec3 rel = point - eye;
+      float z = dot(rel, forward);
+      gl_Position = vec4(dot(rel, right) * 1.0125, dot(rel, up) * 1.8, 1.005 * z - .45, z);
+    }`);
+  attach(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float;
+    uniform float time;
+    in vec3 shade;
+    in vec3 point;
+    out vec4 color;
+    void main() {
+      float pattern = .92 + .08 * sin(point.x * 4.3 + sin(point.z * 3.7));
+      float light = pow(max(0.0, cos(length(point.xz - vec2(sin(time)*8.0, cos(time)*8.0)) * .13)), 6.0);
+      vec3 lit = shade * pattern + vec3(.27,.17,.045) * light;
+      float fog = clamp((gl_FragCoord.z - .985) * 45.0, 0.0, .5);
+      color = vec4(mix(lit, vec3(.34,.52,.61), fog), 1.0);
+    }`);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.clearColor(.34, .52, .61, 1);
+  const clock = gl.getUniformLocation(program, "time");
+  gl.uniform1f(gl.getUniformLocation(program, "phase"), index * 1.7);
+  const pixel = new Uint8Array(4);
+  const start = performance.now();
+  let frames = 0;
+  let reported = start;
+  let checkedPixels = false;
+  function draw() {
+    const now = performance.now();
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(clock, (now - start) / 1000);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, 64 * 64);
+    frames++;
+    if (now - reported >= 750) {
+      if (!checkedPixels) {
+        gl.readPixels(canvas.width >> 1, canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        checkedPixels = true;
+      }
+      const error = gl.getError();
+      if (error || !pixel[3]) throw new Error(`WebGL render failed (${error})`);
+      postMessage({frames, renderer, unmasked: !!info, width: canvas.width, height: canvas.height});
+      reported = now;
+    }
+    setTimeout(draw, Math.max(0, 1000 / 60 - (performance.now() - now)));
+  }
+  draw();
+}
+
+const videos = [...document.querySelectorAll("video")];
+const canvases = [...document.querySelectorAll("canvas")];
+const games = canvases.map(() => ({frames: 0, renderer: "", unmasked: false}));
+const workers = canvases.map((canvas, index) => {
+  const body = `const terrain = ${terrain.toString()}; self.onmessage = e => terrain(e.data.canvas, e.data.index);`;
+  const url = URL.createObjectURL(new Blob([body], {type: "text/javascript"}));
+  const worker = new Worker(url);
+  const offscreen = canvas.transferControlToOffscreen();
+  worker.onmessage = e => { games[index] = e.data; };
+  worker.onerror = e => { games[index] = {frames: 0, renderer: "", error: e.message}; };
+  worker.postMessage({canvas: offscreen, index}, [offscreen]);
+  return worker;
+});
+
+const players = [];
+async function loadYouTube() {
+  const {youtube} = await (await fetch("/config.json")).json();
+  if (!youtube.length) return;
+  window.onYouTubeIframeAPIReady = () => {
+    for (const [index, id] of youtube.entries()) {
+      const slot = document.createElement("section");
+      const frame = document.createElement("iframe");
+      frame.allow = "autoplay; encrypted-media";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.src = `https://www.youtube.com/embed/${id}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&playsinline=1`;
+      slot.append(frame);
+      document.querySelector("main").prepend(slot);
+      players[index] = {state: -1, error: null};
+      const player = new YT.Player(frame, {events: {
+        onReady: ({target}) => { target.mute(); target.playVideo(); },
+        onStateChange: ({data}) => { players[index].state = data; },
+        onError: ({data}) => { players[index].error = data; },
+      }});
+      players[index].player = player;
+    }
+  };
+  const script = document.createElement("script");
+  script.src = "https://www.youtube.com/iframe_api";
+  document.head.append(script);
+}
+
+loadYouTube().catch(console.error);
+setInterval(() => {
+  fetch("/sample", {method: "POST", body: JSON.stringify({
+    kind: "media", visibility: document.visibilityState, width: innerWidth, height: innerHeight,
+    games, videos: videos.map(video => {
+      const quality = video.getVideoPlaybackQuality();
+      return {playing: !video.paused && video.readyState >= 2, time: video.currentTime,
+        width: video.videoWidth, height: video.videoHeight, frames: quality.totalVideoFrames,
+        dropped: quality.droppedVideoFrames, error: video.error?.code ?? null};
+    }),
+    youtube: players.map(({player, state, error}) => ({state, error, time: player?.getCurrentTime?.() ?? 0})),
+  })}).catch(console.error);
+}, 1000);
+</script>

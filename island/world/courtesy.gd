@@ -6,6 +6,34 @@ const RADIUS := .315
 const SPACE := 1.024
 const FRIEND := .90
 
+# The stage moves visitors in order. Share their footprints across the pass,
+# updating each one before the next visitor checks it. Hidden actors don't
+# occupy a footprint, even when another visitor made them fade this frame.
+class Crowd:
+	var positions := PackedVector2Array()
+	var current := 0
+
+	func begin(guests: Array) -> void:
+		positions.resize(guests.size())
+		for i in guests.size():
+			positions[i] = _visible_position(guests[i].actor)
+
+	func moved(actor: Node3D) -> void:
+		positions[current] = _visible_position(actor)
+
+	func clear_at(point: Vector2, distance := FRIEND) -> bool:
+		for i in positions.size():
+			if i != current and point.distance_to(positions[i]) < distance:
+				return false
+		return true
+
+	static func _visible_position(actor: Node3D) -> Vector2:
+		if not actor.visible:
+			return Vector2.INF
+		var at := actor.position
+		return Vector2(at.x, at.z)
+
+
 var speed := .0
 var _side := .0
 var _axis := Vector2.ZERO
@@ -21,7 +49,8 @@ var _connected := false
 
 
 static func _position(actor: Node3D) -> Vector2:
-	return Vector2(actor.position.x, actor.position.z)
+	var at := actor.position
+	return Vector2(at.x, at.z)
 
 
 # Clip only inward motion. The result stays on the original movement segment.
@@ -35,6 +64,18 @@ static func _shorten(start: Vector2, end: Vector2, centre: Vector2, gap: float) 
 	var across := delta.cross(dir)
 	var stop := delta.dot(dir) - sqrt(maxf(.0, gap * gap - across * across))
 	return start + dir * maxf(.0, stop - .0002)
+
+
+static func _clip_crowd(start: Vector2, end: Vector2, crowd: Crowd) -> Vector2:
+	var positions := crowd.positions
+	for i in positions.size():
+		if i == crowd.current:
+			continue
+		var centre := positions[i]
+		# _shorten returns immediately when the endpoint is this far away.
+		if end.distance_squared_to(centre) < FRIEND * FRIEND:
+			end = _shorten(start, end, centre, FRIEND)
+	return end
 
 
 # A shoulder can be occupied by another resident. If a sidestep would
@@ -96,7 +137,7 @@ func _same_side(world, start: Vector2, at: Vector2) -> bool:
 
 # Probe both shoulders with exactly the same swept walk used for a real step.
 # Commit to one side for a short time, even when the heading varies a little.
-func _choose(world, guest: Dictionary, at: Vector2, forward: Vector2, lateral: float, lane: float) -> void:
+func _choose(world, guest: Dictionary, at: Vector2, forward: Vector2, lateral: float, lane: float, crowd: Crowd) -> void:
 	_axis = forward
 	_choose_in = .17
 	var best := .0
@@ -105,7 +146,7 @@ func _choose(world, guest: Dictionary, at: Vector2, forward: Vector2, lateral: f
 		var delta: Vector2 = forward.orthogonal() * (lane * sign_dir - lateral)
 		var point: Vector2 = world._try_move(at, delta, RADIUS)
 		var space: float = (lateral + (point - at).dot(forward.orthogonal())) * sign_dir
-		if space < lane - .09 or not _other_clear(world, guest, point):
+		if space < lane - .09 or not crowd.clear_at(point):
 			continue
 		var score := 3. - delta.length()
 		# If both exits are equally clear, the pair split across the lane.
@@ -118,7 +159,7 @@ func _choose(world, guest: Dictionary, at: Vector2, forward: Vector2, lateral: f
 	# around the furniture in front of us. Keep the same shoulder if possible.
 	if _side * lateral < -.57:
 		var escape: Vector2 = world._try_move(at, forward * .55, RADIUS)
-		if (escape - at).dot(forward) > .24 and _other_clear(world, guest, escape):
+		if (escape - at).dot(forward) > .24 and crowd.clear_at(escape):
 			_side = .0
 
 
@@ -126,12 +167,12 @@ func _choose(world, guest: Dictionary, at: Vector2, forward: Vector2, lateral: f
 # the last metre of a route, even if both are running for the same player.
 # A head-on pair both turn to their own right. Probe the other side if a
 # wall blocks that turn. The normal swept step still enforces clearance.
-func _pass_resident(world, guest: Dictionary, at: Vector2, direction: Vector2) -> Vector2:
+func _pass_resident(world, at: Vector2, direction: Vector2, crowd: Crowd) -> Vector2:
 	var obstacle := Vector2.ZERO
 	var best := 1.48 * 1.48
-	for other: Dictionary in world.visitors.values():
-		if other.actor == guest.actor or not other.actor.visible: continue
-		var delta := _position(other.actor)-at
+	for i in crowd.positions.size():
+		if i == crowd.current: continue
+		var delta := crowd.positions[i]-at
 		if delta.length_squared() >= best or delta.dot(direction) <= .0: continue
 		if absf(delta.cross(direction)) >= FRIEND + .12: continue
 		best = delta.length_squared()
@@ -144,12 +185,12 @@ func _pass_resident(world, guest: Dictionary, at: Vector2, direction: Vector2) -
 	for sign_dir in [1.,-1.]:
 		var bend: Vector2 = (tangent*sign_dir+inward*forward).normalized()
 		var reach: Vector2 = world._try_move(at,bend*.49,RADIUS)
-		if (reach-at).dot(bend)>.34 and _other_clear(world,guest,reach,FRIEND-.04):
+		if (reach-at).dot(bend)>.34 and crowd.clear_at(reach,FRIEND-.04):
 			return bend
 	return direction
 
 
-func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2, gap: float, dt: float) -> Vector2:
+func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2, gap: float, dt: float, crowd: Crowd) -> Vector2:
 	_choose_in -= dt
 	var step := goal - start
 	var relative := at - start
@@ -164,7 +205,7 @@ func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2
 	var acceleration := 4.3
 	if closing:
 		if _choose_in <= .0 or ahead.dot(_axis) < .82:
-			_choose(world, guest, at, ahead, offset, lane)
+			_choose(world, guest, at, ahead, offset, lane, crowd)
 		acceleration = 24.
 		if _side:
 			var shift := lane * _side - offset
@@ -191,7 +232,7 @@ func _steer(world, guest: Dictionary, at: Vector2, start: Vector2, goal: Vector2
 				var side := signf(direction.dot(lateral))
 				if not side: side = 1.
 				direction = (lateral * side + direction * .26).normalized()
-			wish = _pass_resident(world,guest,at,direction) * pace_limit
+			wish = _pass_resident(world,at,direction,crowd) * pace_limit
 	elif guest.vel.length() > .95:
 		acceleration = 18.
 	elif relative.length() > 1.73 and dest.length() > .14:
@@ -226,14 +267,14 @@ func place(world, guest: Dictionary, point: Vector2) -> void:
 	_opacity(world, guest, .999)
 
 
-func _return(world, guest: Dictionary, player: Vector2, dt: float) -> void:
+func _return(world, guest: Dictionary, player: Vector2, dt: float, crowd: Crowd) -> void:
 	guest.actor.visible = false
 	_away -= dt
 	if _away > .0:
 		return
 	for i in 48:
 		var p: Vector2 = guest.home + Vector2.RIGHT.rotated(i * 2.4) * (sqrt(float(i)) * .59 + float(i) * .08)
-		if p.distance_to(player) < 1.68 or not _other_clear(world, guest, p):
+		if p.distance_to(player) < 1.68 or not crowd.clear_at(p):
 			continue
 		if (world.db.outdoors(world.db.area) and not world.bay.can_walk(p)) or not world.db.native.can_stand(world.db.area, p, .51):
 			continue
@@ -242,15 +283,15 @@ func _return(world, guest: Dictionary, player: Vector2, dt: float) -> void:
 	_away = .52
 
 
-func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: Vector2, dt: float) -> Vector2:
+func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: Vector2, dt: float, crowd: Crowd) -> Vector2:
 	speed = .0
 	if _away > .0:
-		_return(world, guest, goal, dt)
+		_return(world, guest, goal, dt, crowd)
 		return goal
 	var actor = guest.actor
 	if not actor.visible:
 		return goal
-	var at := _position(actor)
+	var at := crowd.positions[crowd.current]
 	var work = guest.get("work")
 	if actor._knockout > .0 or (work and work.live == "failed"):
 		guest.vel = Vector2.ZERO
@@ -265,7 +306,7 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 		var buffer := .43 if guest.has("work") else .1
 		if (relative.length() > gap + buffer and relative.dot(intended - start) <= .0) or not _same_side(world, start, at):
 			gap = .0
-	if (gap > .0 and start.distance_to(at) < .66) or not _other_clear(world, guest, at, .65):
+	if (gap > .0 and start.distance_to(at) < .66) or not crowd.clear_at(at, .65):
 		# Arriving at a destination already occupied by a resident.
 		_opacity(world, guest, 1.)
 		_away = .22
@@ -275,12 +316,10 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 	if guest.timer < .0 and not guest.has("work"):
 		guest.target = guest.home + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(.7, 2.6)
 		guest.timer = randf_range(3.84, 9.25) * Config.number("world.crew","resident_pause_scale",1.,.25,4.)
-	guest.vel = _steer(world, guest, at, start, intended, gap, dt)
+	guest.vel = _steer(world, guest, at, start, intended, gap, dt, crowd)
 	var arrived: Vector2 = world._try_move(at, guest.vel * dt, RADIUS)
 	var point := _round_player(world, at, arrived, start, gap)
-	for other: Dictionary in world.visitors.values():
-		if other.actor != actor and other.actor.visible:
-			point = _shorten(at, point, _position(other.actor), FRIEND)
+	point = _clip_crowd(at, point, crowd)
 	point = _shorten(at, point, start, gap)
 	if point != arrived and (not world.db.native.can_stand(world.db.area, point, RADIUS) or (world.db.outdoors(world.db.area) and not world.bay.can_walk(point))):
 		point = at

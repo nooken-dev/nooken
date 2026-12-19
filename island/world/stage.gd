@@ -14,11 +14,19 @@ const BUILDER_CAMERA := "builder.camera"
 const SNAPSHOT_CAMERA := "photo.camera"
 const MIN_ORBIT_ZOOM := 1.
 const MAX_ORBIT_ZOOM := 80.
+const PROP_QUERY_CELL := 4.
 const ORBIT_ZOOM_DEFAULTS := {
     WALKING_CAMERA: Vector2(3.31,21.),
     BUILDER_CAMERA: Vector2(3.4,43.),
     SNAPSHOT_CAMERA: Vector2(3.31,21.),
 }
+
+class PropQueryBin:
+    var pick_bounds: AABB
+    var pick_ids: Array[String] = []
+    var nearby_bounds: Rect2
+    var nearby_ids: Array[String] = []
+
 var db
 var footpath:=preload("res://world/footpath.gd").new()
 var flight:=preload("res://world/gust_trip.gd").new()
@@ -35,11 +43,14 @@ var player:=Actor.new()
 var table:=Node3D.new()
 var room_shell:=Node3D.new()
 var visitors:Dictionary={}
+var _walking_crowd:=Courtesy.Crowd.new()
 var _searches:Dictionary={}
 var _lid_tweens:Dictionary={}
 var nodes:Dictionary={}
 var boxes:Dictionary={}
 var blocks:Dictionary={}
+var _prop_query_bins: Array[PropQueryBin] = []
+var _prop_queries_dirty := true
 var hidden:Dictionary={}
 var _masked_actors:Dictionary={}
 var _near_pear:Mesh
@@ -300,6 +311,7 @@ func rebuild():
     for child in table.get_children():child.free()
     nodes.clear()
     boxes.clear()
+    _prop_queries_dirty=true
     blocks.clear()
     hidden.clear()
     rotating.clear()
@@ -412,6 +424,7 @@ func _add(o:Dictionary) -> void:
     var box:=AABB(Vector3(-extent.x*.5,0.,-extent.z*.5),extent)
     if o.kind in Props.Interiors.WALL_IDS:box.position.z=-.076
     boxes[o.id]={"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind}
+    _prop_queries_dirty=true
     if spec.has("shelves"):
         boxes[o.id].sections=preload("res://core/display_levels.gd").sections(box,spec.shelves)
     if spec.get("wall",false):
@@ -476,6 +489,7 @@ func _update(ids:Array,tile_keys:Array):
                 nodes[key].free()
             nodes.erase(key)
             boxes.erase(key)
+            _prop_queries_dirty=true
             blocks.erase(key)
             hidden.erase(key)
         if db.objects.has(key):_add(db.objects[key])
@@ -499,10 +513,7 @@ func set_screen(id:String,texture:Texture2D):
 func altitude(at:Vector2) -> float:
     if not db.outdoors(db.area):return .014
     if absf(at.x)<19 and absf(at.y)<15:
-        var tile:Dictionary=db.tiles.get("%s:%d:%d"%[db.area,floori(at.x),floori(at.y)],{})
-        if not tile:return .002
-        if tile.kind in ["water","meadow"]:return ground.streams.height_at(at)
-        return .013
+        return ground.painted_height(at)
     return bay.ground_height(at)+.003
 
 func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
@@ -531,13 +542,18 @@ func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
     var dest:=start if sit else _try_move(start,velocity*dt,RADIUS)
     var intended:=dest
     var outside:bool=db.outdoors(db.area)
-    for guest:Dictionary in visitors.values():
+    var guests:=visitors.values()
+    _walking_crowd.begin(guests)
+    for index in guests.size():
+        var guest:Dictionary=guests[index]
         # The real seat already occupies the ground beneath this visitor.
         if guest.has("work") and guest.work.props.island_seat:
             guest.wave=maxf(guest.wave-dt,.0)
             continue
         if (outside or guest.has("work")) and not guest.get("parked",false):
-            dest=guest.passing.advance(self,guest,start,intended,dest,dt)
+            _walking_crowd.current=index
+            dest=guest.passing.advance(self,guest,start,intended,dest,dt,_walking_crowd)
+            _walking_crowd.moved(guest.actor)
     if not sit:
         var travel:Vector2=dest-db.player
         speed=travel.length()/maxf(dt,.00001)
@@ -856,41 +872,88 @@ func point(mouse:Vector2,y:=0.) -> Variant:
     var ray=camera.project_ray_normal(mouse)
     return Plane(Vector3.UP,y).intersects_ray(camera.project_ray_origin(mouse),ray)
 
+func _refresh_prop_queries() -> void:
+    if not _prop_queries_dirty: return
+    _prop_queries_dirty=false
+    var cells: Dictionary[Vector2i, PropQueryBin] = {}
+    var order := 0
+    for id: String in boxes:
+        var data: Dictionary = boxes[id]
+        var kind: String = data.kind
+        var center: Vector3 = data.center
+        var local: AABB = data.box
+        var inverse: Transform3D = data.inv
+        var pose := inverse.affine_inverse()
+        data.pick_box = local.grow(.032 if db.catalog[kind].get("small",false) else .004)
+        data.pick_order = order
+        order += 1
+        var key := Vector2i(floori(center.x / PROP_QUERY_CELL), floori(center.z / PROP_QUERY_CELL))
+        var cell: PropQueryBin = cells.get(key)
+        var world_bounds: AABB = pose * data.pick_box
+        # A margin keeps the coarse ray test conservative around rotated faces.
+        world_bounds = world_bounds.grow(.001)
+        if cell == null:
+            cell = PropQueryBin.new()
+            cells[key] = cell
+            cell.pick_bounds = world_bounds
+        else:
+            cell.pick_bounds = cell.pick_bounds.merge(world_bounds)
+        cell.pick_ids.append(id)
+
+        if kind in ["wall","window","fence","arch","roof","rug","pear_tree","fir","bush","rock","flowers"]:
+            continue
+        var entry := kind in ["house","shop"]
+        var aim := pose * Vector3(0.,0.,2.36) if entry else center
+        # Furniture has a squared center cutoff of 8 m². For a room,
+        # the 1.84 m use radius is measured from its doorway instead.
+        var margin := Vector2.ONE * (1.85 if entry else 2.84)
+        var reach := Rect2(Vector2(aim.x,aim.z)-margin,2.*margin)
+        cell.nearby_bounds = cell.nearby_bounds.merge(reach) if cell.nearby_ids else reach
+        cell.nearby_ids.append(id)
+
+    _prop_query_bins.assign(cells.values())
+
 func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String:
-    var lens=camera if view==null else view
-    var origin=lens.project_ray_origin(mouse)
-    var dir=lens.project_ray_normal(mouse)
+    var lens:=camera if view==null else view
+    var origin:=lens.project_ray_origin(mouse)
+    var dir:=lens.project_ray_normal(mouse)
     var mounting:=for_kind=="mount"
     var closest:=1e10
+    var best_order := -1
     var found:=""
     var falling:=vanish.falling
-    for id:String in boxes:
-        if id==footpath.carried or id in skip or float(hidden.get(id,0.))>.48 or (falling and id in falling):continue
-        var data:Dictionary=boxes[id]
-        if data.kind=="roof" and hide_roofs:continue
-        # Mounting needs the nearest solid, even when it cannot accept
-        # the piece. Ignore low ground cover and the entire moving set.
-        if mounting and (carried_by_builder.has(id) or db.catalog[data.kind].get("walk",false)):continue
-        if for_kind=="segment" and not db.catalog[data.kind].get("segment",false):continue
-        if for_kind=="brush" and data.kind in ["rug","roof","wall_frame","wall_cinema"]:continue
-        if for_kind=="solid" and data.kind in ["rug","roof","flowers"]:continue
-        var inv:Transform3D=data.inv
-        var bounds:AABB=data.box
-        var start:Vector3=inv*origin
-        var grow:=.032 if db.catalog[data.kind].get("small",false) else .004
-        var hit=bounds.grow(grow).intersects_ray(start,inv.basis*dir)
-        if hit!=null:
+    _refresh_prop_queries()
+    for cell in _prop_query_bins:
+        if cell.pick_bounds.intersects_ray(origin,dir)==null:continue
+        for id in cell.pick_ids:
+            if id==footpath.carried or id in skip or float(hidden.get(id,0.))>.48 or (falling and id in falling):continue
+            var data:Dictionary=boxes[id]
+            if data.kind=="roof" and hide_roofs:continue
+            # Mounting needs the nearest solid, even when it cannot accept
+            # the piece. Ignore low ground cover and the entire moving set.
+            if mounting and (carried_by_builder.has(id) or db.catalog[data.kind].get("walk",false)):continue
+            if for_kind=="segment" and not db.catalog[data.kind].get("segment",false):continue
+            if for_kind=="brush" and data.kind in ["rug","roof","wall_frame","wall_cinema"]:continue
+            if for_kind=="solid" and data.kind in ["rug","roof","flowers"]:continue
+            var inv:Transform3D=data.inv
+            var bounds:AABB=data.pick_box
+            var start:Vector3=inv*origin
+            var ray := inv.basis*dir
+            var hit=bounds.intersects_ray(start,ray)
+            if hit==null:continue
             var depth=start.distance_to(hit)
             if data.has("sections") and not mounting:
-                depth=preload("res://core/display_levels.gd").depth(start,inv.basis*dir,data)
+                depth=preload("res://core/display_levels.gd").depth(start,ray,data)
                 if is_inf(depth):continue
             # A selectable opening still lets us place through its clear part.
             if (not editing or mounting) and data.has("passage"):
                 depth=data.passage.distance(origin,origin+dir*lens.far)
                 if is_inf(depth):continue
             if db.objects[id].on:depth-=.045
-            if depth<closest:
+            var order: int = data.pick_order
+            if depth<closest or (depth==closest and order<best_order):
                 closest=depth
+                best_order=order
                 found=id
     if not editing and not for_kind:
         var furniture:=found
@@ -961,34 +1024,39 @@ func nearby()->String:
             best=d
     var ahead=Vector2.DOWN.rotated(-db.heading)
     var falling:=vanish.falling
-    for id:String in boxes:
-        if falling and id in falling:continue
-        var data:Dictionary=boxes[id]
-        if hidden.get(id,0.)>.58 and data.kind not in ["door","gate"]:continue
-        var k:String=data.kind
-        if k in ["wall","window","fence","arch","roof","rug","pear_tree","fir","bush","rock","flowers"]:continue
-        var box:AABB=data.box
-        var local:Vector3=data.inv*Vector3(at.x,.65,at.y)
-        var pt=Vector2(local.x,local.z)
-        if k in ["house","shop"]:
-            pt-=Vector2(0,2.36)
-            if pt.length()<best:
-                best=pt.length()
+    var hand: Dictionary = db.objects.get(db.hand,{})
+    var player_at := Vector3(at.x,.65,at.y)
+    var best_order := -1
+    _refresh_prop_queries()
+    for cell in _prop_query_bins:
+        if not cell.nearby_bounds.has_point(at):continue
+        for id in cell.nearby_ids:
+            if falling and id in falling:continue
+            var data:Dictionary=boxes[id]
+            var k:String=data.kind
+            if hidden.get(id,0.)>.58 and k not in ["door","gate"]:continue
+            var score: float
+            if k in ["house","shop"]:
+                var local: Vector3 = data.inv * player_at
+                score = (Vector2(local.x,local.z)-Vector2(0,2.36)).length()
+            else:
+                var center: Vector3 = data.center
+                var toward := Vector2(center.x,center.z)-at
+                if toward.length_squared()>8.:continue
+                var box: AABB = data.box
+                var local: Vector3 = data.inv * player_at
+                var pt := Vector2(local.x,local.z)-Vector2(box.get_center().x,box.get_center().z)
+                var ext := Vector2(box.size.x,box.size.z)*.5
+                var dist := pt.distance_to(pt.clamp(-ext,ext))
+                score=dist+.23*(1.-toward.normalized().dot(ahead))
+                if k in ["desk","table","chair","desk_chair","plant","floor_plant","keyboard"]:score+=.53
+                if k in ["computer","tv","wall_cinema","printer","case","usb","frame","radio"]:score-=.21
+                if hand and db.accepts(id,hand):score-=.48
+            var order: int = data.pick_order
+            if score<best or (score==best and order<best_order):
+                best=score
+                best_order=order
                 found=id
-            continue
-        var center:Vector3=data.center
-        var toward=Vector2(center.x,center.z)-at
-        if toward.length_squared()>8.:continue
-        var ext=Vector2(box.size.x,box.size.z)*.5
-        pt-=Vector2(box.get_center().x,box.get_center().z)
-        var dist=pt.distance_to(pt.clamp(-ext,ext))
-        var score:float=dist+.23*(1.-toward.normalized().dot(ahead))
-        if k in ["desk","table","chair","desk_chair","plant","floor_plant","keyboard"]:score+=.53
-        if k in ["computer","tv","wall_cinema","printer","case","usb","frame","radio"]:score-=.21
-        if db.hand and db.objects.has(db.hand) and db.accepts(id,db.objects[db.hand]):score-=.48
-        if score<best:
-            best=score
-            found=id
     return found
 
 func seat_slot_at(id:String,mouse:Vector2,view:Camera3D=null) -> int:
