@@ -194,7 +194,8 @@ func _widget_stack() -> void:
     await process_frame
     await process_frame
     _check(clock.position.y < widget.position.y, "Dragging the watch above Tailscale reorders the stack")
-    _check(_app.db.prefs("settings").get("hud_widget_order") == ["watch", "tailscale"], "Widget order persists in the profile")
+    _check(_app.db.prefs("settings").get("hud_widget_order") == ["watch", "tailscale", "printer"],
+        "Saved widget order keeps the printer’s position")
     watch.equip(false)
     await process_frame
     _check(_app.ui.clock.visible and widget.get_global_rect().end.y < _app.ui.clock.get_global_rect().position.y,
