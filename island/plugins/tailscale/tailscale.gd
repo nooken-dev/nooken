@@ -32,6 +32,7 @@ var _preview_button: Button
 func activate(controller, manager) -> void:
     app = controller
     _active = true
+    client.command_service = app.service
     add_child(client)
     add_child(_timer)
     _timer.ignore_time_scale = true

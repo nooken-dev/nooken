@@ -49,6 +49,9 @@ mod system_watch;
 #[cfg(windows)]
 mod t3;
 mod table;
+#[cfg(all(target_os = "linux", feature = "godot"))]
+#[path = "../../linux/bridge/src/tailscale.rs"]
+mod tailscale;
 #[cfg(windows)]
 mod terminal;
 #[cfg(windows)]
