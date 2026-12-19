@@ -375,6 +375,11 @@ func _follow(work: Runner, enabled: bool) -> void:
     work.departure_delay = 0.
     app.toast(work.source+(" is following you" if enabled else " stopped following"),"agent")
 
+func _arrive(work: Runner, dt: float) -> void:
+    if work.passage and work.passage.advance(dt,false):
+        work.passage.clear()
+        work.passage = null
+
 func _depart(identity: String, work: Runner, dt: float) -> void:
     if not work.name:
         _release(identity)
@@ -426,31 +431,32 @@ func advance(dt: float, animate := true) -> void:
             continue
         if work.token and not work.is_helper():
             work.review(foreground==work.token and work.selected and not _opening.has(work.token),dt)
-        # Keep observing every job while the desktop covers the island.
-        # Do not spend either end of the animation behind an opaque window.
-        if not animate: continue
-        if not work.token and work.live=="question":
+        # Finish transitions already underway even when Work Focus suspends the island.
+        if not animate and not work.passage: continue
+        if animate and not work.token and work.live=="question":
             work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         if work.dismissed or (work.reviewed and not work.aside and not work.follow_player):
-            if not island: continue
+            if not island and not work.passage: continue
             work.departure_delay += step
             if work.dismissed or work.departure_delay>=.38:
                 _depart(identity,work,step)
+            else:
+                _arrive(work,step)
+            continue
+        if not animate:
+            _arrive(work,step)
             continue
         # A question can bring a new visitor into view beside an app.
         # Other arrivals still wait for the player to return to the island.
         var calling: bool = attention and not app.get_viewport().disable_3d and work.wants_attention()
-        if not (island or calling) and (not work.name or work.passage or work.area!=db.area): continue
+        if not (island or calling) and (not work.name or work.area!=db.area): continue
         if not work.name: _appoint(work)
         var guest: Dictionary = world.visitors[work.name]
         if _place(work,guest,dt,island and not app.carry.dragging):
-            if work.passage:
-                if work.passage.advance(step,false):
-                    work.passage.clear()
-                    work.passage = null
-                elif not work.selectable():
-                    guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
-                    continue
+            _arrive(work,step)
+            if work.passage and not work.selectable():
+                guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
+                continue
             if work.live=="failed":
                 work.props.clear(world)
                 guest.actor.set_assignment("")
