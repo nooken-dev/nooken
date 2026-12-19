@@ -32,6 +32,8 @@ struct IslandBridge {
     tasks: jobs::Jobs,
     movie: media::Media,
     land: layout::Layout,
+    // Finish the settings worker before releasing the profile lock.
+    settings_autosave: save::SettingsAutosave,
     lock: Option<std::fs::File>,
 }
 
@@ -209,8 +211,32 @@ impl IslandBridge {
         self.land.cancel_path();
     }
     #[func]
-    fn prefs(&self, key: GString, body: GString) -> GString {
-        answer(save::prefs(&self.root, &key.to_string(), &body.to_string()))
+    fn prefs(&mut self, key: GString, body: GString) -> GString {
+        let key = key.to_string();
+        if key == "settings"
+            && let Err(error) = self.settings_autosave.finish()
+        {
+            godot_error!("Couldn’t save settings. {error}");
+        }
+        answer(save::prefs(&self.root, &key, &body.to_string()))
+    }
+    #[func]
+    fn autosave_settings(&mut self, body: GString) -> GString {
+        if self.lock.is_none() {
+            return answer(Err("Open the island before saving settings.".into()));
+        }
+        answer(
+            self.settings_autosave
+                .start(self.root.clone(), body.to_string())
+                .map(|()| json!({"ok":true})),
+        )
+    }
+    #[func]
+    fn poll_settings_autosave(&mut self) -> GString {
+        self.settings_autosave
+            .poll()
+            .map(|result| answer(result.map(|()| json!({"ok":true}))))
+            .unwrap_or_default()
     }
     #[func]
     fn setup_info(&self) -> GString {

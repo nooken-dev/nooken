@@ -176,6 +176,59 @@ pub fn prefs(root: &Path, key: &str, body: &str) -> Result<Value, String> {
     Ok(json!({"ok":true}))
 }
 
+/// One native settings snapshot at a time. Synchronous settings operations
+/// finish the pending snapshot before accessing the same file.
+#[cfg(feature = "godot")]
+#[derive(Default)]
+pub(crate) struct SettingsAutosave {
+    worker: Option<std::thread::JoinHandle<Result<(), String>>>,
+}
+
+#[cfg(feature = "godot")]
+impl SettingsAutosave {
+    pub(crate) fn start(&mut self, root: std::path::PathBuf, body: String) -> Result<(), String> {
+        if self.worker.is_some() {
+            return Err("A settings autosave is still pending.".into());
+        }
+        if body.is_empty() {
+            return Err("Settings must be an object.".into());
+        }
+        let worker = std::thread::Builder::new()
+            .name("puffin-autosave".into())
+            .spawn(move || prefs(&root, "settings", &body).map(|_| ()))
+            .map_err(|error| error.to_string())?;
+        self.worker = Some(worker);
+        Ok(())
+    }
+
+    pub(crate) fn poll(&mut self) -> Option<Result<(), String>> {
+        if self
+            .worker
+            .as_ref()
+            .is_some_and(|worker| !worker.is_finished())
+        {
+            return None;
+        }
+        Some(self.finish())
+    }
+
+    pub(crate) fn finish(&mut self) -> Result<(), String> {
+        let Some(worker) = self.worker.take() else {
+            return Ok(());
+        };
+        worker
+            .join()
+            .unwrap_or_else(|_| Err("The settings autosave stopped.".into()))
+    }
+}
+
+#[cfg(feature = "godot")]
+impl Drop for SettingsAutosave {
+    fn drop(&mut self) {
+        let _ = self.finish();
+    }
+}
+
 #[cfg(unix)]
 pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
@@ -194,6 +247,51 @@ pub fn publish_new(src: &Path, dst: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "godot")]
+    #[test]
+    fn autosave_finishes_before_explicit_settings_and_flushes_on_drop() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut autosave = SettingsAutosave::default();
+        prefs(root, "projects", r#"{"draft":true}"#).unwrap();
+        autosave
+            .start(root.into(), r#"{"where":["bay",1,2,3]}"#.into())
+            .unwrap();
+        assert!(autosave.start(root.into(), "{}".into()).is_err());
+        autosave.finish().unwrap();
+        assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 1);
+
+        prefs(root, "settings", r#"{"where":["bay",4,5,6]}"#).unwrap();
+        assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 4);
+        autosave.start(root.into(), "[]".into()).unwrap();
+        assert!(autosave.finish().is_err());
+        assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 4);
+
+        autosave
+            .start(root.into(), r#"{"where":["bay",7,8,9]}"#.into())
+            .unwrap();
+        drop(autosave);
+        assert_eq!(prefs(root, "settings", "").unwrap()["where"][1], 7);
+        assert_eq!(prefs(root, "projects", "").unwrap(), json!({"draft":true}));
+    }
+
+    #[cfg(feature = "godot")]
+    #[test]
+    fn polling_returns_while_a_write_is_pending() {
+        let (ready, wait) = std::sync::mpsc::channel();
+        let mut autosave = SettingsAutosave {
+            worker: Some(std::thread::spawn(move || {
+                wait.recv_timeout(std::time::Duration::from_secs(3))
+                    .map_err(|error| error.to_string())
+            })),
+        };
+        assert!(autosave.poll().is_none());
+        ready.send(()).unwrap();
+        autosave.finish().unwrap();
+        assert!(matches!(autosave.poll(), Some(Ok(()))));
+    }
+
     #[test]
     fn checked_documents_reject_later_writers_and_create_without_clobber() {
         let dir = tempfile::tempdir().unwrap();
