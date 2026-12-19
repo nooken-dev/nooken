@@ -25,6 +25,7 @@ var app_revision := 0
 var _seen := {}
 var _archived := {}
 var _opening := {}
+var _parent_open := {}
 var _labels: Control
 var _occupied := []
 var _door := Door.new()
@@ -40,6 +41,7 @@ func setup(game) -> void:
     app.pages["worker_menu"] = _menu
     jobs.work_changed.connect(_on_turn)
     app.feeds.agent_snapshot.connect(_native_events)
+    app.screen_change.connect(func(_from,_to): _parent_open = {})
     _labels = Control.new()
     _labels.name = "WorkerTags"
     game.ui.play_world.add_child(_labels)
@@ -490,7 +492,7 @@ func render() -> void:
         if not guest.actor.visible or not guest.passing.selectable() or not worker.selectable() or worker.live=="stopping":
             worker.badge.hide()
             continue
-        worker.badge.refresh(worker,_title(worker),_chat_title(worker),target==id)
+        worker.badge.refresh(worker,_title(worker),_chat_title(worker),target==id,_can_open(worker))
         var anchor: Vector2 = world.screen_anchor(id)
         worker.badge.project(anchor,heads[worker.name],_occupied,app.ui.screen.size,world.clock)
         worker.badge.offer(worker,guest.actor,world.camera,app.ui.screen.size,_accept)
@@ -558,15 +560,17 @@ func _menu(params: Dictionary) -> void:
         U.trim(U.txt(details,"Helping "+(parent.source if parent else "#"+work.parent_session),14,U.PINE))
     U.round_btn(row,"close","Close",app.back,32)
     var choices := [
-        ["Open","Open conversation","launch","Return to this agent’s window."],
         ["Settle","Settle","pin","Walk to the side and wait there until called."],
         ["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."],
         ["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
-    if work.aside: choices[1] = ["Resume","Resume","play","Return to the task on the island."]
+    if work.aside: choices[0] = ["Resume","Resume","play","Return to the task on the island."]
     if work.follow_player:
-        choices.insert(1,["StopFollowing","Stop following","close","Return to their usual activity."])
+        choices.push_front(["StopFollowing","Stop following","close","Return to their usual activity."])
     else:
-        choices.insert(1,["Follow","Follow me","person","Walk with you and wait at closed rooms."])
+        choices.push_front(["Follow","Follow me","person","Walk with you and wait at closed rooms."])
+    if _can_open(work):
+        choices.push_front(["Open","Open parent conversation","launch","Return to the parent agent’s conversation."]
+            if work.is_helper() else ["Open","Open conversation","launch","Return to this agent’s window."])
     for item: Array in choices:
         var main: bool = item[0]=="Open"
         var button := U.button(box,item[1],_choose.bind(params,item[0]),U.PINE if main else U.WHITE,
@@ -596,10 +600,52 @@ func _choose(params: Dictionary, action: String) -> void:
             if not work.token or work.live not in ["done","failed"]: _archived[work.identity] = work.job
             _dismiss(work)
 
+func _has_chat(work: Runner) -> bool:
+    return db.projects.get(work.project,{}).get("chats",{}).has(work.chat)
+
+func _can_open(work: Runner) -> bool:
+    if not work.is_helper(): return true
+    if not work.token: return _has_chat(work)
+    if not app.feeds.nested or not work.parent_session or work.parent_session==work.session: return false
+    if work.agent_kind in ["t3","opencode"]: return true
+    var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
+    return work.agent_kind=="codex" and parent!=null and parent.selected
+
+func _open_parent(work: Runner) -> void:
+    if not _can_open(work): return
+    if not work.token:
+        if work.aside: _aside(work,false)
+        app.modules.studio.prompt.monitor.view_chat(work.project,work.chat)
+        return
+    if not app.feeds.select_agent(work.token,work.parent_session):
+        app.toast("Parent conversation unavailable.","agent")
+        return
+    var request := {"worker":work,"session":work.parent_session}
+    _parent_open = request
+    get_tree().create_timer(3.).timeout.connect(func():
+        if not is_same(_parent_open,request): return
+        _parent_open = {}
+        if not app.mode and not app.busy and not app.monitors.is_focused():
+            app.toast("Parent conversation unavailable.","agent"))
+
+func _show_parent(request: Dictionary) -> void:
+    if not is_same(_parent_open,request): return
+    _parent_open = {}
+    if app.mode or app.busy or app.monitors.is_focused(): return
+    var work: Runner = request.worker
+    if work.parent_session!=request.session: return
+    if app.monitors.workspace.attach(work.token,-1,true) and by_visitor.get(work.name)==work and not work.dismissed:
+        if work.aside: _aside(work,false)
+        if work.live=="question": work.quiet_until = Time.get_ticks_msec()+60000
+
 func open(name_: String) -> bool:
     var worker: Runner = by_visitor.get(name_)
     if not worker: return false
+    _parent_open = {}
     if worker.dismissed: return true
+    if worker.is_helper():
+        _open_parent(worker)
+        return true
     if worker.token:
         if not app.feeds.nested:
             for id in app.feeds.clients:
@@ -617,13 +663,12 @@ func open(name_: String) -> bool:
             return true
         if space.attach(worker.token,-1,true):
             if worker.session:
-                var target := worker.parent_session if worker.inline_child else worker.session
-                _opening[worker.token] = target
+                _opening[worker.token] = worker.session
                 if not app.feeds.select_agent(worker.token,worker.session) and not worker.selected:
                     app.toast("Select this conversation in "+Apps.name_of(info)+".","agent")
             if worker.aside: _aside(worker,false)
             if worker.live=="question": worker.quiet_until = Time.get_ticks_msec()+60000
-    elif db.projects.get(worker.project,{}).get("chats",{}).has(worker.chat):
+    elif _has_chat(worker):
         if worker.aside: _aside(worker,false)
         app.modules.studio.prompt.monitor.view_chat(worker.project,worker.chat)
     else: app.open("codex_tasks")
@@ -873,6 +918,9 @@ func _sessions(client: Dictionary, records: Array) -> void:
                 "label":"Allow once","negative":"Reject pending permissions in this conversation"}
         elif work.confirmation.get("native",false):
             work.confirmation = {}
+    # Foreground the window only after its adapter reports the exact parent.
+    if _parent_open and _parent_open.worker.token==token and _parent_open.session==selected:
+        _show_parent.call_deferred(_parent_open)
 
 func _native_events(monitors: Array, detached: Array) -> void:
     # A browser can exit independently of a long-lived agent. Fold away

@@ -77,29 +77,36 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
             context_requested.emit(visitor,event.global_position))
     button_down.connect(func():_armed=_job)
     pressed.connect(func():
-        if _armed==_job and visible: talk.call(visitor)
+        if _armed==_job and visible and not disabled: talk.call(visitor)
         _armed = -1)
 
 func _highlight(on: bool) -> void:
     if not _last: return
     var color := _surface
-    if on: color=color.lerp(U.MINT,.72)
+    if on and not disabled: color=color.lerp(U.MINT,.72)
     _tip.add_theme_stylebox_override("panel",U.plate(color,2))
 
-func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
+func refresh(work, title: String, chat_title: String, highlight: bool, can_open := true) -> void:
     var action: String = work.action
+    var helper: bool = work.is_helper()
     var attention: bool = not work.aside and (work.live=="question" or work.prompt)
     var finished: bool = work.live in ["done","failed"]
     var following: bool = work.follows_player()
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
     var confirmation := str(work.confirmation.get("request",""))
     var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.aside,chat_title]
-    key.append_array([work.model_id,work.harness,work.palette])
+    key.append_array([work.model_id,work.harness,work.palette,helper,can_open])
     _job = work.job
     if _last == key: return
     _last = key
+    disabled = not can_open
+    mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if can_open else Control.CURSOR_ARROW
     _title.text = chat_title
-    _title.visible = not chat_title.is_empty()
+    if helper:
+        var role := "Subagent"
+        if work.session.is_valid_int() and work.session.length()<=4: role += " "+work.session
+        _title.text = role+" · "+chat_title if chat_title else role
+    _title.visible = not _title.text.is_empty()
     _action.text = Work.label(action)
     var glyph := Work.glyph(action)
     if finished:
@@ -114,20 +121,22 @@ func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
     elif following and not attention:
         _action.text = "Following"
         glyph = "person"
-    _talk_key.visible = highlight
-    _badge.visible = not highlight
+    _talk_key.visible = highlight and can_open
+    _badge.visible = not _talk_key.visible
     var accent: Color = Color("784819") if attention else accent_for(work)
     _title.add_theme_color_override("font_color",accent)
     _badge.texture = U.Ink.line(glyph,accent)
-    accessibility_name = "Talk to "+title
+    accessibility_name = title
+    if can_open:
+        accessibility_name = ("Open parent conversation for " if helper else "Talk to ")+title
     if chat_title: accessibility_name += "   ·   "+chat_title
     accessibility_name += "   ·   "+Work.label(work.status())
     if following: accessibility_name += "   ·   Following"
     var identity := Appearance.details(work)
     tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
     _surface = U.SUN if attention else (U.WHITE.lerp(U.MINT,.4) if work.live=="done" else U.WHITE)
-    for s: String in ["normal","hover","pressed"]:
-        var color := _surface if s=="normal" else _surface.lerp(U.MINT,.72)
+    for s: String in ["normal","hover","pressed","disabled"]:
+        var color := _surface if s in ["normal","disabled"] else _surface.lerp(U.MINT,.72)
         add_theme_stylebox_override(s,U.plate(color,23,0,0,4,accent if s=="hover" else U.CLEAR,2))
     _highlight(is_hovered())
 

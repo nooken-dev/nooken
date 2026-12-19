@@ -253,20 +253,27 @@ impl Marker {
                 worker.finish(worker.source.terminal(db)?);
             }
         }
-        // An inline task may outlive its parent's turn. When attaching in
-        // the middle, reserve its chat address without replaying a reply.
+        // A child may outlive its parent's turn. Keep the parent's address
+        // available without replaying its reply or spawning a visitor.
         for i in 0..self.workers.len() {
             let child = &self.workers[i];
-            if child.thread.is_none()
-                && child.activity != "idle"
+            if child.activity != "idle"
                 && let Some(parent) = &child.parent
                 && self.slot(parent).is_none()
+                && let Some(title) = db
+                    .query_row(
+                        "SELECT COALESCE(title, '') FROM orchestration_v2_projection_threads
+                         WHERE thread_id=?1 AND archived_at IS NULL AND deleted_at IS NULL",
+                        [parent],
+                        |row| row.get::<_, String>(0),
+                    )
+                    .optional()?
             {
                 self.workers.push(Worker {
                     thread: Some(parent.clone()),
                     parent: None,
                     source: Source::Parent,
-                    title: child.title.clone(),
+                    title: chat_title(&title),
                     harness: None,
                     model: None,
                     activity: "idle",
@@ -302,11 +309,10 @@ impl Marker {
     fn addressable(&self, worker: &Worker) -> bool {
         worker.activity != "idle"
             || (worker.thread.is_some()
-                && self.workers.iter().any(|child| {
-                    child.thread.is_none()
-                        && child.parent == worker.thread
-                        && child.activity != "idle"
-                }))
+                && self
+                    .workers
+                    .iter()
+                    .any(|child| child.parent == worker.thread && child.activity != "idle"))
     }
 
     fn summary(&self) -> Option<Value> {
@@ -711,8 +717,12 @@ mod tests {
         let mut late = Watch::default();
         assert_eq!(late.read(&path), Some("think"));
         let summary = late.marker.summary().unwrap();
-        assert_eq!(summary["workers"][0]["parent"], "");
-        assert_eq!(summary["workers"][0]["subagent"], true);
+        assert_eq!(summary["workers"][0]["parent"], "2");
+        assert_eq!(summary["workers"][1]["activity"], "idle");
+        assert_eq!(summary["workers"][1]["title"], "Ferry repairs");
+        let parent = &late.marker.workers[1];
+        assert_eq!(parent.thread.as_deref(), Some("a"));
+        assert!(late.marker.addressable(parent));
         db.execute_batch(
             "UPDATE orchestration_v2_projection_subagents
             SET status='failed',completed_at=6 WHERE subagent_id='job'",
