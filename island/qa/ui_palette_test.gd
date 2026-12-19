@@ -3,16 +3,25 @@ extends SceneTree
 const App := preload("res://core/island.gd")
 const Config := preload("res://config/game_config.gd")
 const U := preload("res://ui/paint.gd")
+const Worker := preload("res://world/worker_walk.gd")
+const WorkerTag := preload("res://ui/worker_tag.gd")
+const FieldKit := preload("res://people/field_kit.gd")
 const PINK := Color("ff1493")
 const PAGES := [
     "phone", "settings", "hud_shortcuts", "hud_animation", "help", "watch", "camera", "style",
     "bag", "build", "islands", "region_form", "projects", "quick_find", "organize", "archive", "devices",
-    "postcards", "keypad", "patterns", "board", "drawer", "models", "tuner"
+    "postcards", "keypad", "patterns", "board", "drawer", "models", "tuner", "confirm_quit", "connections",
+    "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail", "home_assistant", "home_disconnect",
+    "corner_form", "corner_settings", "corner_desks", "corner_preset", "corner_sites", "codex", "chats", "codex_tasks"
 ]
+const WORKSPACE_PAGES := ["app_library","window_settings","dock_settings","corner_settings","corner_desks","corner_preset"]
+const BUTTON_INK := {"normal":&"font_color", "hover":&"font_hover_color", "pressed":&"font_pressed_color",
+    "hover_pressed":&"font_hover_pressed_color", "focus":&"font_focus_color", "disabled":&"font_disabled_color"}
 
 var _failures := 0
 var _role_checks := 0
 var _visible_checks := 0
+var _contrast_checks := 0
 
 
 func _initialize() -> void:
@@ -35,6 +44,7 @@ func _exercise() -> void:
         quit(1)
         return
     _check(Config.color_value("ui.colors","primary") is Color,"Load the palette fragment at startup")
+    await _audit_stock(app,folder)
     var modes: Dictionary = defaults.ui.palette
     var variables: Dictionary = defaults.ui.colors
     var pink_variables := {}
@@ -81,7 +91,7 @@ func _exercise() -> void:
         app.db.settings.app_theme = mode
         U.apply_theme(mode)
         for page: String in PAGES:
-            app.open(page)
+            if not _open_page(app,page): continue
             await process_frame
             _check(app.mode == page and U.Palette.dark == (mode == "dark"),"Navigate to %s in %s appearance" % [page,mode])
             _audit_controls(app.ui.overlay if page != "build" else app.ui.action,page+" "+mode)
@@ -106,7 +116,8 @@ func _exercise() -> void:
         await create_timer(.05,true,false,true).timeout
     _check(not _pink(U.color(U.PAPER)),"Removing the color patch restores the normal palette")
     await app.shutdown()
-    print("UI PALETTE %d individual colors, %d visible paint checks, %d failures" % [_role_checks,_visible_checks,_failures])
+    print("UI PALETTE %d individual colors, %d visible paint checks, %d contrast checks, %d failures" %
+        [_role_checks,_visible_checks,_contrast_checks,_failures])
     quit(1 if _failures else 0)
 
 
@@ -207,12 +218,12 @@ func _audit_controls(top: Control, label: String) -> void:
         if control is ColorRect and control.material == null:
             _inspect(control.color,label+" "+str(control.name)+" fill")
         if control is Label or control is BaseButton or control is LineEdit or control is TextEdit:
-            for color in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_focus_color",&"font_disabled_color"]:
+            for color in BUTTON_INK.values():
                 if control.has_theme_color(color): _inspect(control.get_theme_color(color),label+" "+str(control.name)+" "+color)
         elif control is RichTextLabel and control.has_theme_color(&"default_color"):
             _inspect(control.get_theme_color(&"default_color"),label+" "+str(control.name)+" text")
         var states: Array[String] = []
-        if control is BaseButton: states.assign(["normal","hover","pressed","disabled","hover_pressed"])
+        if control is BaseButton: states.assign(BUTTON_INK.keys())
         elif control is Panel or control is PanelContainer: states.assign(["panel"])
         elif control is LineEdit or control is TextEdit: states.assign(["normal","read_only","focus"])
         elif control is Range: states.assign(["fill","background","slider","grabber_area","grabber_area_highlight"])
@@ -224,6 +235,150 @@ func _audit_controls(top: Control, label: String) -> void:
                 if [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM].any(func(side): return box.get_border_width(side) > 0):
                     _inspect(box.border_color,label+" "+str(control.name)+" "+state+" edge")
                 if box.shadow_size > 0: _inspect(box.shadow_color,label+" "+str(control.name)+" "+state+" shadow")
+
+
+func _audit_stock(app, folder: String) -> void:
+    for mode: String in ["light","dark"]:
+        app.modules.options.set_theme_index(U.Palette.MODES.find(mode))
+        var previous := _contrast_checks
+        for page: String in [""] + PAGES:
+            if page and not _open_page(app,page): continue
+            await process_frame
+            if page == "home_assistant":
+                var deadline := Time.get_ticks_msec() + 2500
+                while not app.modules.smarthome.checked and Time.get_ticks_msec() < deadline:
+                    await process_frame
+                _check(app.modules.smarthome.checked,"Render the device setup form")
+            _check(app.mode == page,"Open %s for the %s contrast audit" % [page,mode])
+            for control: Control in app.ui.find_children("*","Control",true,false):
+                if control.is_visible_in_tree(): _contrast_control(control,mode+"/"+page)
+            if page:
+                app.close_all()
+                await process_frame
+        _check(_contrast_checks-previous > 1000,"Audit rendered control states in " + mode)
+        await _reported_controls(app,mode,folder)
+
+
+func _open_page(app, page: String) -> bool:
+    if page in WORKSPACE_PAGES and not app.feeds.nested: return false
+    app.open(page,{"key":app.db.active} if page.begins_with("corner_") else {})
+    return true
+
+
+func _contrast_control(control: Control, context: String) -> void:
+    if control is Button and control.text:
+        for state in BUTTON_INK:
+            if control.disabled != (state == "disabled"): continue
+            _sample(control,control.text,BUTTON_INK[state],state,context)
+    elif control is Label and control.text:
+        _sample(control,control.text,&"font_color","normal",context)
+        var parent := control.get_parent()
+        while parent is Control and not parent is BaseButton: parent = parent.get_parent()
+        if parent is BaseButton and not parent.disabled:
+            for state in ["hover","pressed","hover_pressed"]:
+                _sample(control,control.text,&"font_color",state,context)
+    elif control is RichTextLabel and control.get_parsed_text():
+        _sample(control,control.get_parsed_text(),&"default_color","normal",context)
+    elif control is LineEdit or control is TextEdit:
+        var words: String = control.text if control.text else control.placeholder_text
+        var ink := &"font_placeholder_color" if control.text.is_empty() else &"font_color"
+        if words: _sample(control,words,ink,"normal" if control.editable else "read_only",context)
+
+
+func _sample(control: Control, words: String, ink: StringName, state: String, context: String) -> void:
+    var behind := _surface(control,state)
+    if behind.a < .99: return
+    var foreground := control.get_theme_color(ink)
+    if control is Label and control.label_settings: foreground = control.label_settings.font_color
+    _assert_contrast(foreground,behind,3. if state == "disabled" else 4.5,
+        "%s · %s · %s" % [context,words.replace("\n"," ").left(65),state])
+
+
+func _surface(control: Control, state: String) -> Color:
+    var composite := Color(0,0,0,0)
+    var node: Node = control
+    while node:
+        var style := ""
+        if node is PanelContainer or node is Panel: style = "panel"
+        elif node is Button: style = "disabled" if node.disabled else ("normal" if state == "focus" else state)
+        elif node is LineEdit or node is TextEdit: style = "normal" if node.editable else "read_only"
+        if style and node.has_theme_stylebox(style):
+            var box: StyleBox = node.get_theme_stylebox(style)
+            if box is StyleBoxFlat and box.draw_center: composite = box.bg_color.blend(composite)
+        elif node is ColorRect: composite = node.color.blend(composite)
+        if composite.a >= .99: break
+        node = node.get_parent()
+    return composite
+
+
+func _assert_contrast(ink: Color, surface: Color, minimum: float, label: String) -> void:
+    var a := surface.blend(ink).srgb_to_linear().get_luminance()
+    var b := surface.srgb_to_linear().get_luminance()
+    var ratio := (maxf(a,b)+.05)/(minf(a,b)+.05)
+    _contrast_checks += 1
+    _check(ratio >= minimum,"%s has %.2f to 1 contrast, need %.1f (#%s on #%s)" %
+        [label,ratio,minimum,ink.to_html(),surface.to_html()])
+
+
+func _reported_controls(app, mode: String, folder: String) -> void:
+    var resize: Dictionary = app.db.pocket_resize(10)
+    if not resize.is_empty(): _check(not app.db.change(resize),"Open all ten pocket slots")
+    var pockets: Array = app.db.pocket_bar()
+    _check(pockets.size() == 10 and pockets.has(""),"Audit both occupied and empty slots")
+    var occupied := pockets.find_custom(func(id): return not id.is_empty())
+    if occupied >= 0: app.equip(pockets[occupied])
+    var states := ["normal","hover","pressed","hover_pressed"]
+    for index in pockets.size():
+        var button: Button = app.ui.quick_slot(index)
+        var rest: StyleBoxFlat = button.get_theme_stylebox("normal")
+        var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
+        var pressed: StyleBoxFlat = button.get_theme_stylebox("pressed")
+        var focus: StyleBoxFlat = button.get_theme_stylebox("focus")
+        _check(rest.bg_color != hover.bg_color and hover.bg_color != pressed.bg_color and not focus.draw_center,
+            "%s slot %d distinguishes hover, press and focus" % [mode,index+1])
+        _assert_contrast(focus.border_color,hover.bg_color,3.,"%s pocket focus outline" % mode)
+        var keycap: PanelContainer = button.get_node("Hotkey")
+        var key: Label = keycap.get_child(0)
+        var key_style: StyleBoxFlat = keycap.get_theme_stylebox("panel")
+        _assert_contrast(key.get_theme_color("font_color"),key_style.bg_color,4.5,"%s pocket shortcut" % mode)
+        if pockets[index].is_empty():
+            var mark: TextureRect = button.get_child(0)
+            _check(mark.texture == U.glyph_texture("plus",&"hud.quickbar_icon"),"Use the pocket foreground for Add")
+            for state in states:
+                var fill: Color = button.get_theme_stylebox(state).bg_color
+                _assert_contrast(U.foreground(&"hud.quickbar_icon"),fill,4.5,"%s empty pocket %s" % [mode,state])
+    if occupied >= 0: app.equip(pockets[occupied])
+    var worker := Worker.new()
+    worker.live = "question"
+    worker.action = "question"
+    worker.seeking = true
+    worker.confirmation = {"request":"palette-review","native":true}
+    var tag := WorkerTag.new()
+    tag.setup(app.ui.screen,"Palette",func(_visitor: String): pass)
+    tag.refresh(worker,"Pip","Ferry timetable",true)
+    tag.position = Vector2(290,110)
+    tag.show()
+    _check(tag._action.text == "Review permission" and tag._action.get_index() < tag._title.get_index(),
+        "The permission action appears before the chat title")
+    for state in states:
+        var box: StyleBoxFlat = tag.get_theme_stylebox(state)
+        for line in [tag._title,tag._action]:
+            _assert_contrast(line.get_theme_color("font_color"),box.bg_color,4.5,"%s request %s" % [mode,state])
+        _assert_contrast(box.border_color,box.bg_color,3.,"%s request outline %s" % [mode,state])
+    var kit := FieldKit.new()
+    for face in [[kit.approve,&"worker_tag.decision_symbol"],[kit.decline,&"worker_tag.decision_symbol"],[kit.review,U.GOLD_INK]]:
+        var material: StandardMaterial3D = face[0].get_node("Face").material_override
+        _assert_contrast(U.foreground(face[1]),material.albedo_color,4.5,"%s %s key" % [mode,face[0].name])
+    kit.free()
+    if DisplayServer.get_name() != "headless" and "--capture-themes" in OS.get_cmdline_user_args():
+        var motion := InputEventMouseMotion.new()
+        var empty := pockets.find("")
+        motion.position = app.ui.quick_slot(empty).get_global_rect().get_center()
+        motion.global_position = motion.position
+        root.push_input(motion,true)
+        await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_png(folder.path_join("pockets-and-request-"+mode+".png"))
+    tag.queue_free()
 
 
 func _inspect(value: Color, label: String) -> void:

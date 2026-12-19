@@ -203,7 +203,7 @@ func _select(b: Button, active: bool) -> void:
     var bg := U.PINE if active else U.FOG
     var fg := U.WHITE if active else U.INK
     Icons.apply(b,b.get_meta("glyph"),fg)
-    for state in ["normal","hover","pressed"]:
+    for state in ["normal","hover","pressed","hover_pressed"]:
         var fill: Variant = bg if state == "normal" else (&"patterns.tab_hover_active" if active else &"patterns.tab_hover")
         b.add_theme_stylebox_override(state,U.plate(fill,15,7))
     for label in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:

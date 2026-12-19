@@ -90,11 +90,11 @@ static func action(button: Button, selected: bool, icon_name := "", light: Varia
     for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
         var tint: Variant = base
         if state == "hover":
-            tint = U.blend(base, &"project_drawer.hover_tint", 0.25)
+            tint = U.blend(base, &"project_drawer.active_hover_tint" if selected else &"project_drawer.hover_tint", 0.25)
         elif state in ["pressed", "hover_pressed"]:
             tint = U.blend(base, &"project_drawer.pressed_tint", 0.055)
         button.add_theme_stylebox_override(state, U.plate(tint, 15, 13))
-    for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+    for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
         U.font_color(button, ink, key)
     if icon_name:
         U.glyph_icon(button, icon_name, ink)

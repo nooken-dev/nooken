@@ -11,16 +11,18 @@ func _background(control: Control, item := "panel") -> Color:
 func _check_work_hover(dark: bool) -> void:
     var work: Button = game.ui.corner_btn
     var style: StyleBoxFlat = work.get_theme_stylebox("hover")
-    if not dark:
-        check(style.bg_color == U.Palette.SHORTCUT_HOVER, "Light keeps the warm Work hover")
-        return
     var fill := style.bg_color
     var label: Label = game.ui.corner
     var ink := label.get_theme_color("font_color").srgb_to_linear().get_luminance()
     var luminance := fill.srgb_to_linear().get_luminance()
+    var contrast := (maxf(ink,luminance)+.05)/(minf(ink,luminance)+.05)
+    check(fill != _background(work,"normal") and contrast >= 4.5,"Work hover keeps its label readable")
+    if not dark:
+        check(fill == U.background(U.Palette.SHORTCUT_HOVER),"Light keeps the warm Work hover")
+        return
     var edge := style.border_color.srgb_to_linear().get_luminance()
-    check(fill.b > fill.r and fill.g > fill.r and (ink+.05)/(luminance+.05) >= 4.5 and
-        (edge+.05)/(luminance+.05) >= 3., "Dark Work hover has a cool fill, readable text and a visible outline")
+    check(fill.b > fill.r and fill.g > fill.r and (edge+.05)/(luminance+.05) >= 3.,
+        "Dark Work hover has a cool fill and a visible outline")
 
 
 func _check_config(patch: String) -> void:
@@ -41,7 +43,7 @@ func _check_config(patch: String) -> void:
     for i in 80:
         if not U.Palette.dark: break
         await create_timer(.05).timeout
-    check(not U.Palette.dark and _background(page) == U.PAPER,
+    check(not U.Palette.dark and _background(page) == U.background(U.PAPER),
         "Removing the file override restores the saved appearance on the open panel")
 
 
@@ -56,7 +58,7 @@ func exercise() -> void:
     await boot(directory.path_join("appearance"))
     var restored := "--verify-light" in OS.get_cmdline_user_args()
     var hud: Button = game.ui.phone_btn
-    check(U.Palette.dark != restored and (_background(hud,"normal") == U.PAPER) == restored,
+    check(U.Palette.dark != restored and _background(hud,"normal") == U.background(U.PAPER),
         "The HUD uses the saved appearance on its first frame")
     if restored:
         check(db.settings.get("app_theme") == "light","Light survives a restart")
@@ -80,11 +82,12 @@ func exercise() -> void:
     if DisplayServer.get_name() != "headless": await capture("settings-dark")
 
     light.pressed.emit()
-    check(_background(page) == U.PAPER and _background(hud,"normal") == U.PAPER,
+    check(_background(page) == U.background(U.PAPER) and _background(hud,"normal") == U.background(U.PAPER),
         "Light repaints the open Settings panel and the existing HUD")
+    _check_work_hover(false)
     var input := U.input(page,"Search","keep this text")
     dark.pressed.emit()
-    check(input.text == "keep this text" and input.get_theme_color("font_color") == U.Palette.text(U.INK),
+    check(input.text == "keep this text" and input.get_theme_color("font_color") == U.foreground(U.INK),
         "Open controls retain their state and receive new text colors")
     input.queue_free()
 

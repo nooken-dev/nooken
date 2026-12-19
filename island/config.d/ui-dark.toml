@@ -69,6 +69,11 @@ pine = "$primary_dark"
 pine_text = "$primary_text_on_dark"
 # Border color when a control uses the pine role as its edge.
 pine_border = "$primary_text_on_dark"
+# Outline on a focused button.
+button_focus = "$primary_text_on_dark"
+# Neutral fill and readable text for a disabled button with a solid background.
+button_disabled_background = "$raised_surface_dark"
+button_disabled_text = "$text_secondary_on_dark"
 # Border around an unselected numbered pocket slot.
 quickbar_border = "$tray_item_surface_dark"
 # Foreground and line icon color when the quickbar border role is used for text or icons.
@@ -133,10 +138,11 @@ white_border = "$outline_dark"
 world_hint_text = "$world_hint_outline"
 # Border color when a control uses the world hint role as its edge.
 world_hint_border = "$world_hint_outline"
-# Hover fill on a button with a transparent resting surface.
-button_hover_transparent = "#e6efec2e"
-# Pressed fill on a button with a transparent resting surface.
-button_pressed_transparent = "#e6efec2d"
+# Cool tint blended into opaque buttons on hover.
+button_hover_tint = "$primary_text_on_dark"
+# Hover and pressed fills on controls that rest on a transparent surface.
+button_hover_transparent = "#8cdac52e"
+button_pressed_transparent = "#8cdac541"
 # Fraction of the hover tint blended with the resting fill, from 0 to 1.
 button_hover_blend = 0.1
 # Fraction of the accent blended into bright button surfaces on hover, from 0 to 1.
@@ -169,6 +175,8 @@ one_accent_text = "$assistant_accent"
 one_accent_border = "$outline_dark"
 
 [ui.palette.dark.board]
+# Background of the card list beside the board.
+pale = "$studio_detail_surface_dark"
 # Text color for board popup.
 popup_panel_text = "$board_popup_outline"
 # Border color for board popup.
@@ -368,15 +376,19 @@ banner_pc_apps = "$studio_action_surface_dark"
 # Resting fill on an unselected pocket slot.
 quickbar_empty_background = "#192427f0"
 # Resting fill on the active pocket slot.
-quickbar_selected_background = "$selection_accent_dark"
+quickbar_selected_background = "$pocket_selected_dark"
 # Fill of a pocket slot on hover.
-quickbar_hover_background = "$selection_accent_dark"
+quickbar_hover_background = "$pocket_hover_dark"
+# Fill of a pocket slot while pressed.
+quickbar_pressed_background = "$pocket_pressed_dark"
 # Border of an unselected pocket slot.
-quickbar_empty_border = "$outline_dark"
+quickbar_empty_border = "$pocket_outline_dark"
 # Border of the active pocket slot.
 quickbar_selected_border = "$primary_text_on_dark"
-# Border of a pocket slot on hover.
-quickbar_hover_border = "$outline_dark"
+# Border of a pocket slot on hover, press and keyboard focus.
+quickbar_hover_border = "$primary_text_on_dark"
+# Add-file icon on empty pocket slots.
+quickbar_icon = "$primary_text_on_dark"
 # Fill of a pale island shortcut on hover.
 shortcut_hover = "$shortcut_hover_dark"
 # Fill of the active headset shortcut on hover.
@@ -577,6 +589,8 @@ item_button_2_text = "$pockets_action_outline"
 item_button_2_border = "$pockets_action_outline"
 
 [ui.palette.dark.project_drawer]
+# Background behind project files and their empty state.
+surface = "$device_active_surface_dark"
 # Surface fill for project drawer open drawer.
 open_drawer_panel = "#293a36"
 # Text color for project drawer open drawer.
@@ -621,6 +635,8 @@ pull_shine = "#ac7947"
 pull_screw = "#795839"
 # Tint blended into hovered drawer actions and files.
 hover_tint = "#ac8050"
+# Tint blended into the active file direction or filter when hovered.
+active_hover_tint = "$primary_text_on_dark"
 # Shade blended into pressed drawer actions.
 pressed_tint = "#050e10"
 # Background of a selected file card.
@@ -678,7 +694,7 @@ inactive_card = "$file_contents_dark"
 # Hover fill of an unselected Settings option.
 choice_off_hover = "$selected_surface_dark"
 # Fill while a Settings choice is pressed.
-choice_pressed = "$focus_accent_dark"
+choice_pressed = "$choice_pressed_fill"
 # Hover fill of a Settings toggle that is on.
 switch_on_hover = "$secondary_dark"
 # Hover fill of a Settings toggle that is off.
@@ -696,7 +712,24 @@ tray_attention_background = "$tray_notice_surface_dark"
 # Resting background of a system tray item.
 tray_item_background = "$tray_item_surface_dark"
 
+[ui.palette.dark.smarthome]
+# Background of a light's summary card.
+warm = "$tray_notice_surface_dark"
+# Background of warnings and secondary disconnect controls.
+peach = "$device_warning_surface_dark"
+# Warning text and line icons, including on colored cards.
+brick_text = "$danger_text_on_dark"
+# Background of the introduction, fan summary and linked prop cards.
+cool = "$secondary_dark"
+
 [ui.palette.dark.studio]
+# Tinted surfaces that distinguish each work corner in Dark.
+corner_finish_1 = "$selected_surface_dark"
+corner_finish_2 = "$studio_action_surface_dark"
+corner_finish_3 = "$corner_ink_surface_dark"
+corner_finish_4 = "$corner_wisteria_surface_dark"
+corner_finish_5 = "$secondary_dark"
+corner_finish_6 = "$corner_sunflower_surface_dark"
 # Surface fill for studio shortcuts.
 shortcuts_panel = "$studio_detail_surface_dark"
 # Text color for studio shortcuts.
@@ -897,8 +930,35 @@ swatch_dot = "$whiteboard_control_highlight"
 [ui.palette.dark.worker_tag]
 # Hovered conversation badge and its pointer.
 hover = "$selected_surface_dark"
+# Pressed conversation badge and its pointer.
+pressed = "$heading_dark"
 # Conversation badge after an agent finishes.
 completed = "#283d3b"
+# Request bubble and pointer while waiting, hovered and pressed.
+request_background = "$request_surface_dark"
+request_hover = "$request_hover_dark"
+request_pressed = "$request_pressed_dark"
+# Outline that marks a request awaiting the player.
+request_border = "$request_outline_dark"
+# Primary action and glyph in the request bubble.
+refresh_paint = "$request_heading_dark"
+# Conversation name below the action in the request bubble.
+request_title = "$text_primary_on_dark"
+# Error symbol on a failed conversation.
+failed_icon = "$danger_text_on_dark"
+# Conversation accents for fallback and assigned agent looks.
+colors = "$primary_text_on_dark"
+colors_2 = "$agent_violet_on_dark"
+colors_3 = "$danger_text_on_dark"
+colors_4 = "$agent_blue_on_dark"
+appearance_accent_0 = "$primary_text_on_dark"
+appearance_accent_1 = "$agent_blue_on_dark"
+appearance_accent_2 = "$danger_text_on_dark"
+appearance_accent_3 = "$agent_violet_on_dark"
+appearance_accent_4 = "$agent_gold_on_dark"
+appearance_accent_5 = "$agent_rose_on_dark"
+appearance_accent_6 = "$agent_leaf_on_dark"
+appearance_accent_7 = "$agent_slate_on_dark"
 
 [ui.palette.dark.workshop]
 # Surface fill for workshop plotter.

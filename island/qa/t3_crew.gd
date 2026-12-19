@@ -139,6 +139,15 @@ func run_desks():
         and not actor._field.kit.approve.is_visible_in_tree() and not actor._field.kit.decline.is_visible_in_tree(),
         "A T3 approval offers one review button")
     if not has_button: return
+    check(worker.badge._action.text == "Review request", "The agent names the action that opens the conversation")
+    var options = game.modules.options
+    var theme: int = options.theme_index()
+    for index in [0,1]:
+        options.set_theme_index(index)
+        await process_frame
+        check(worker.badge.review.is_visible_in_tree(),"Switching appearance keeps the same review action available")
+        await shot("t3-request-dark" if index == 0 else "t3-request-light")
+    options.set_theme_index(theme)
     await shot("t3-question")
     await click(worker.badge.review)
     check(not game.stage.footpath.approaching(),"Reopening an agent window does not start a walk")
