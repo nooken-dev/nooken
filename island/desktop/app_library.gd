@@ -132,7 +132,14 @@ func present(params: Dictionary) -> void:
 
 func _open_icons() -> void:
     var folder := Apps.Icons.folder()
-    if DirAccess.make_dir_recursive_absolute(folder) == OK and OS.shell_open(folder) == OK: return
+    if DirAccess.make_dir_recursive_absolute(folder) == OK:
+        var explorer := "/mnt/c/Windows/explorer.exe"
+        if OS.has_environment("WSL_DISTRO_NAME") and FileAccess.file_exists(explorer):
+            var windows_path := []
+            if OS.execute("/usr/bin/wslpath", ["-w", folder], windows_path) == 0 \
+                    and OS.create_process(explorer, [windows_path[0].strip_edges()]) > 0:
+                return
+        if OS.shell_open(folder) == OK: return
     app.toast("Could not open the icon folder at " + folder, "folder")
 
 func _mode(extra: bool) -> void:

@@ -56,7 +56,9 @@ func check_custom_icon() -> void:
     if not file:
         check(false, "Write a custom icon into the disposable data directory")
         return
-    file.store_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="8" y="36" width="30" height="16" fill="red"/></svg>')
+    file.store_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+        + '<rect width="64" height="64" fill="red" fill-opacity="0.008"/>'
+        + '<rect x="8" y="36" width="30" height="16" fill="red"/></svg>')
     file.close()
     game.open("app_library", {"query":"T3 Code"})
     if library.pending: await library.indexed
@@ -65,7 +67,7 @@ func check_custom_icon() -> void:
     var pictures := card.find_children("*", "TextureRect", true, false) if card else []
     check(custom != original and custom.get_size() == Vector2(30, 16)
         and not pictures.is_empty() and pictures[0].texture == custom,
-        "All apps loads the case-insensitive name match and trims uneven transparent padding")
+        "All apps loads the case-insensitive name match and ignores faint pixels when trimming padding")
     check(control("HudT3").get_node("ShortcutIcon").texture == custom
         and game.monitors.controls.window_icon({"kind":"t3"}) == custom,
         "The existing HUD pin and window picker use the same custom artwork")

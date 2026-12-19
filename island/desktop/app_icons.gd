@@ -63,6 +63,12 @@ static func _load(filename: String) -> Texture2D:
 static func centered(image: Image) -> Texture2D:
     var content := image.get_used_rect()
     if not content.has_area(): return null
+    if image.detect_alpha() == Image.ALPHA_BLEND:
+        # The mask rounds away near-transparent specks without altering the artwork.
+        var mask := image.duplicate() as Image
+        mask.convert(Image.FORMAT_RGBA4444)
+        var visible := mask.get_used_rect()
+        if visible.has_area(): content = visible
     if content.size != image.get_size(): image = image.get_region(content)
     var longest := maxi(content.size.x, content.size.y)
     if longest > TEXTURE_SIDE:
