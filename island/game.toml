@@ -354,7 +354,8 @@ builder_zoom_step = 1.104
 builder_pan_rate = 0.647
 # Keyboard panning speed in Builder while running, in current camera distances per second, 0.05–4.
 builder_fast_pan_rate = 1.27
-# Pointer travel in canvas pixels before a right click becomes an orbit drag, from 0 to 64.
+# Pointer travel in canvas pixels that separates a click from a drag, from 0 to 64.
+# Applies to right-click orbit and clicks in the side-by-side island view. Reloads on save.
 orbit_drag_threshold = 5.0
 
 [world.walking_guide]

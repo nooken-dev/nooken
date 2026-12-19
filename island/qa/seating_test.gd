@@ -24,6 +24,7 @@ func exercise():
             await click_both_sides(area, id)
         await share_sofa(area)
         check_sofa_availability(area)
+        await click_side_view(area)
         await switch_to_walking(area)
         check_desk()
     await done()
@@ -113,6 +114,10 @@ func click_seat(area: String, seat: Node3D, id: String, slot: int) -> void:
     var point: Vector2 = stage.camera.unproject_position(seat.to_global(cushion))
     check(stage.pick(point) == id, id + " cushion is under the pointer")
     await hit(point)
+    await finish_approach()
+
+
+func finish_approach() -> void:
     for tick in 300:
         stage.walk(STEP, Vector2.ZERO, false)
         stage.footpath.perform()
@@ -175,6 +180,32 @@ func check_sofa_availability(area: String) -> void:
         "A full sofa keeps both visitors seated and the player standing")
     stage.remove_visitor("first_guest")
     stage.remove_visitor("second_guest")
+
+
+func click_side_view(area: String) -> void:
+    var seat: Node3D = stage.nodes.sofa
+    var start := seat.to_global(Vector3(0., 0., 3.3))
+    stage.arrive(area, Vector2(start.x, start.z), seat.rotation.y)
+    var side = game.modules.island_view
+    side.surface = "editor"
+    side._build(game.ui.play)
+    side.panel.offset_right = 500.
+    stage.work_view.clear()
+    stage.frame_screens(seat.rotation.y + .58, seat.position + Vector3.UP * .54, 6., 39.)
+    await process_frame
+    await process_frame
+    var cushion: Vector3 = stage.Seating.SURFACES.sofa[1]
+    var preview: Vector2 = side.camera.unproject_position(seat.to_global(cushion))
+    var local: Vector2 = preview * side.picture.size / Vector2(side.view.size)
+    check(side._pick(local) == "sofa", "The right cushion is visible in the side view")
+    await hit(side.picture.global_position + local)
+    await finish_approach()
+    var finish: Vector3 = seat.to_global(stage.seat_offset("sofa", null, 1))
+    check(stage.sit == "sofa" and stage.player.position.distance_to(finish) < .001,
+        "A click in the side view chooses the right cushion")
+    stage.stand(true)
+    side._clear()
+    side.surface = ""
 
 
 func switch_to_walking(area: String) -> void:

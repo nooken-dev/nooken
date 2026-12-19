@@ -290,7 +290,7 @@ func _input_view(event:InputEvent):
                 drag_button=event.button_index
             elif drag_button==event.button_index:
                 drag_button=MOUSE_BUTTON_NONE
-                if drag_at.distance_to(event.position)>=app.ORBIT_SLOP:return
+                if drag_at.distance_to(event.position)>app.orbit_drag_threshold:return
                 var id:=_pick(event.position)
                 if event.button_index==MOUSE_BUTTON_RIGHT:
                     if db.objects.has(id):app.open("item",{"id":id})
@@ -300,7 +300,7 @@ func _input_view(event:InputEvent):
         elif event.pressed and event.button_index==MOUSE_BUTTON_MIDDLE:_reset()
     elif event is InputEventMouseMotion and drag_button!=MOUSE_BUTTON_NONE:
         # Crossing the threshold consumes the click even if the drag returns.
-        if drag_at.distance_to(event.position)>=app.ORBIT_SLOP:drag_at=Vector2.INF
+        if drag_at.distance_to(event.position)>app.orbit_drag_threshold:drag_at=Vector2.INF
         if drag_button==MOUSE_BUTTON_RIGHT and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
             profile.yaw-=event.relative.x*.011
             profile.pitch=clampf(profile.pitch+event.relative.y*.19,8.,61.)
