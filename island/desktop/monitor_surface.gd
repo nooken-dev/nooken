@@ -35,10 +35,7 @@ var _window_icon: Callable
 var _logo_app := ""
 var _logo_revision := -1
 var panel := MeshInstance3D.new()
-var light := MeshInstance3D.new()
-var number := Label3D.new()
 var video := StandardMaterial3D.new()
-var status := StandardMaterial3D.new()
 var state := ""
 
 # Godot's YXZ order turns around world up, then tilts around the screen's
@@ -55,8 +52,6 @@ func setup(slot: int, room: String, window_icon: Callable) -> void:
     add_child(_visual)
     _visual.add_child(shell)
     _visual.add_child(panel)
-    _visual.add_child(number)
-    _visual.add_child(light)
     shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _enamel.shader = preload("res://desktop/monitor_case.gdshader")
     shell.material_override = _enamel
@@ -70,22 +65,6 @@ func setup(slot: int, room: String, window_icon: Callable) -> void:
     video.texture_repeat = false
     panel.material_override = video
     panel.hide()
-    number.font = U.font(960)
-    number.text = "%02d" % (id + 1)
-    number.font_size = 54
-    number.pixel_size = .00039
-    number.modulate = U.DARK
-    number.outline_size = 0
-    number.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    var led := SphereMesh.new()
-    led.radius = .006
-    led.height = .012
-    led.radial_segments = 14
-    led.rings = 6
-    light.mesh = led
-    light.material_override = status
-    status.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    status.albedo_color = U.SOFT
     _fit()
 
 # Scale the visuals about the eye to preserve every projected pixel and
@@ -105,14 +84,7 @@ func project_view(camera: Camera3D, arranging: bool) -> void:
     foreground = front
 
 func present(info: Dictionary, image: Texture2D) -> void:
-    var next: String = info.get("state", "")
-    if state != next:
-        state = next
-        match state:
-            "live": status.albedo_color = Color("15e196")
-            "error", "closed": status.albedo_color = U.CORAL
-            "starting", "paused", "minimized": status.albedo_color = U.SUN
-            _: status.albedo_color = U.SOFT
+    state = info.get("state", "")
     var empty := state in ["", "closed", "error"]
     if empty:
         image = null
@@ -198,8 +170,6 @@ func _fit() -> void:
     if not shell.mesh or not size.is_equal_approx(aperture):
         aperture = size
         shell.mesh = _case_mesh()
-        number.position = Vector3(-size.x * .5 + .031, -size.y * .5 - .022, -.003)
-        light.position = Vector3(size.x * .5 - .024, number.position.y, -.003)
     content = aperture if frame_density > 0. else Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
     panel.mesh.size = content
 
