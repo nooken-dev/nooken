@@ -36,6 +36,7 @@ func exercise() -> void:
         await done()
         return
     await read_at_rest()
+    await work_walks()
     await barrier()
     await doorway()
     await replace_ground()
@@ -163,6 +164,43 @@ func read_at_rest():
     await advance(.74)
     check(view.dot(visitor.global_basis.z)>.99,"An orbit leaves the worker absorbed in the same page")
     stage.orbit-=1.32
+
+func work_walks() -> void:
+    var runner = crew.by_visitor[worker]
+    var start := Vector2(3.,3.6)
+    start_at("puffin",Vector2(6.,5.))
+    start_at(worker,start)
+    runner.home = start
+    streams.reply(1,{"activity":"think","state":"Thinking"})
+    flush()
+
+    var stops: Array[Vector2] = []
+    var previous := start
+    var safe := true
+    var deadline := Time.get_ticks_msec()+14500
+    while Time.get_ticks_msec()<deadline:
+        await process_frame
+        var at := position_of(worker)
+        safe = safe and previous.distance_to(at)<.68 and db.native.can_stand(db.area,at,.30)
+        previous = at
+        if runner.action!="think": continue
+        if runner._reached and (stops.is_empty() or at.distance_to(stops.back())>1.4):
+            stops.append(at)
+            streams.reply(1,{"activity":"think","state":"Thinking"})
+            flush()
+        if stops.size()>=2 and at.distance_to(stops.back())>.8: break
+    check(safe,"A thinking worker uses continuous, collision-checked steps")
+    check(stops.size()>=2 and previous.distance_to(stops.back())>.8 and runner.live=="think",
+        "Thinking visits multiple spots and starts another leg without a new activity")
+
+    streams.reply(1,{"activity":"command","state":"Working"})
+    flush()
+    await advance(.2)
+    var station := position_of(worker)
+    check(runner.action=="command" and runner._reached,"Stop briefly to use the field kit on an empty island")
+    await advance(4.25)
+    check(runner.live=="command" and position_of(worker).distance_to(station)>1.4,
+        "A long command resumes walking after the stop")
 
 func barrier():
     start_at("puffin",Vector2(5,2))

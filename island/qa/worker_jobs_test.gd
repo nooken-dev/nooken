@@ -73,7 +73,6 @@ func browsing():
     visitor.passing.place(stage,visitor,Vector2(-2.3,9.7))
     visitor.actor.rotation.y = -PI*.75
     blocked_seat()
-    var facing: Vector3 = visitor.actor.global_basis.z
     var count: int = db.objects.size()
     streams.reply(1,{"activity":"web"})
     flush()
@@ -91,6 +90,9 @@ func browsing():
     await advance(.54)
     check(work.browser_token==token and not work.props.unfolded,"Even a linked Chrome window needs a live frame")
     var image := ImageTexture.create_from_image(Image.create_empty(160,90,false,Image.FORMAT_RGBA8))
+    visitor.passing.place(stage,visitor,Vector2(-2.3,9.7))
+    visitor.actor.rotation.y = -PI*.75
+    var facing: Vector3 = visitor.actor.global_basis.z
     game.feeds.images[slot] = image
     if not await wait_until(func():return work.props.seated and visitor.actor.assignment=="browse"):
         check(false,"Unpack the chair and sit down")

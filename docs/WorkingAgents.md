@@ -43,6 +43,8 @@ Game-hosted terminals add temporary [Claude Code hooks](https://code.claude.com/
 
 Press **Esc** to return to the island after starting a job. New visitors arrive in a swirl of light when the island is visible. Pip already lives here, so the light marks the start and end of an assignment.
 
+While thinking, visitors walk to different spots around their work area. They also take short walks between stops for file and desk work.
+
 When you go inside, a visitor following you knocks and rings the bell. Choose **Let in** to invite that visitor through the doorway or **Not now** to leave them outside. Any question stays open either way. You can still answer in the conversation. Each visitor needs a separate invitation each time you enter a room.
 
 Click a visitor or their label to see just that agent’s window. It opens centered at up to 80% of the workspace width. The title-bar maximize button expands it when you need more room. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
