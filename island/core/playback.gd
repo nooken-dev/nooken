@@ -8,8 +8,8 @@ const Deck = preload("res://core/media/deck.gd")
 const Controls = preload("res://core/media/controls.gd")
 const Panels = preload("res://core/media/panels.gd")
 const Picture = preload("res://core/media/picture.gd")
+const Config = preload("res://config/game_config.gd")
 const RATES = [.5, .75, 1., 1.25, 1.5, 1.75, 2.]
-const SKIP = 10.
 
 var app
 var db
@@ -32,6 +32,7 @@ var idle_since := 0.
 var gain := 54.
 var last_volume := 54.
 var rate := 1.
+var rates := RATES.duplicate()
 var repeat := false
 var large_text := false
 var resume := true
@@ -56,6 +57,9 @@ var photo_at := Vector2.ZERO
 var photo_holder: TextureRect
 var photo_clip: Control
 var photo_moving := false
+var _status_interval := .066
+var _save_interval := 8.
+var _resume_guard := 1.25
 
 
 func setup(controller):
@@ -66,11 +70,8 @@ func setup(controller):
     deck = Deck.new(db)
     panels = Panels.new(self)
     controls = Controls.new(self)
-    gain = clampf(db.settings.get("volume", 54.), 0., 100.)
-    last_volume = clampf(db.settings.get("last_volume", gain if gain else 54.), 1., 100.)
-    repeat = db.settings.get("repeat", false)
-    resume = db.settings.get("media_resume", true)
-    large_text = db.settings.get("media_large_text", false)
+    _apply_config()
+    Config.watch(self, ["media.playback", "media.controls", "media.picture", "media.photo", "profile"], _apply_config)
     for section in ["positions", "media_tracks"]:
         if not db.journal.get(section) is Dictionary:
             db.journal[section] = {}
@@ -79,6 +80,55 @@ func setup(controller):
     app.screen_change.connect(_change)
     app.applied_settings.connect(_mix)
     app.tick.connect(_update)
+
+
+func _apply_config() -> void:
+    var choices := []
+    for value: Variant in Config.array("media.playback", "rates", RATES):
+        if (value is int or value is float) and float(value) >= .25 and float(value) <= 3. and float(value) not in choices:
+            choices.append(float(value))
+        if choices.size() == 16: break
+    rates = RATES.duplicate() if choices.is_empty() else choices
+    _status_interval = Config.number("media.playback", "status_interval_seconds", .066, .025, .25)
+    _save_interval = Config.number("media.playback", "save_interval_seconds", 8., 1., 60.)
+    _resume_guard = Config.number("media.playback", "resume_edge_seconds", 1.25, 0., 15.)
+    _apply_preferences()
+    sync_quality()
+    if is_instance_valid(photo_holder):
+        _set_photo_zoom(photo_zoom)
+    if panels.visible(): panels.refresh()
+
+
+func _rate_for_source() -> float:
+    var stored: float = Config.preferred(db.settings, "media.playback", "tape_rate" if is_movie else "disc_rate", 1.)
+    if stored in rates: return stored
+    return 1. if 1. in rates else rates.front()
+
+
+func _apply_preferences() -> void:
+    var old_gain := gain
+    var old_rate := rate
+    var old_repeat := repeat
+    var old_text := large_text
+    gain = clampf(Config.preferred(db.settings, "media.playback", "volume", 54.), 0., 100.)
+    last_volume = clampf(db.settings.get("last_volume", gain if gain else 54.), 1., 100.)
+    repeat = Config.preferred(db.settings, "media.playback", "repeat", false)
+    resume = Config.preferred(db.settings, "media.playback", "media_resume", true)
+    large_text = Config.preferred(db.settings, "media.playback", "media_large_text", false)
+    rate = _rate_for_source()
+    if not device: return
+    if old_gain != gain: native("volume", str(gain))
+    if old_rate != rate: native("speed", str(rate))
+    if old_repeat != repeat: native("loop", "yes" if repeat else "no")
+    if old_text != large_text: native("large", "yes" if large_text else "no")
+
+
+func preference_managed(key: String) -> bool:
+    return Config.prefers_file("media.playback", key)
+
+
+func rate_managed() -> bool:
+    return preference_managed("tape_rate" if is_movie else "disc_rate")
 
 
 func native(command: String, value := "") -> Dictionary:
@@ -154,8 +204,7 @@ func _start(item: Dictionary) -> void:
     source = item.id
     is_movie = item.kind == "tape"
     var pref: Dictionary = db.journal.media_tracks.get(source, {})
-    var stored: float = db.settings.get("tape_rate" if is_movie else "disc_rate", 1.)
-    rate = stored if stored in RATES else 1.
+    rate = _rate_for_source()
     _last_track = int(pref.get("subtitle", 0))
     _quality = _target_quality()
     _raised = app.mode == "cinema"
@@ -200,7 +249,7 @@ func _save() -> void:
     var committed: bool = _pending_seek >= .0 or (not player.get("seeking", false) and _scrub < .0)
     if _save_position and resume and player.get("duration", .0) > .0 and committed:
         var mark := _pending_seek if _pending_seek >= .0 else position()
-        if mark < 1.25 or player.duration - mark < 1.25 or (player.get("ended", false) and _pending_seek < .0):
+        if mark < _resume_guard or player.duration - mark < _resume_guard or (player.get("ended", false) and _pending_seek < .0):
             mark = .0
         if absf(float(db.journal.positions.get(source, .0)) - mark) > .15:
             changed = true
@@ -324,7 +373,8 @@ func _target_quality() -> String:
     if app.mode == "cinema":
         return "high"
     if pip_visible:
-        return "normal" if pip_window.size.x >= 800 else "low"
+        var threshold := Config.integer("media.picture", "normal_quality_width_px", 800, 318, 1920)
+        return "normal" if pip_window.size.x >= threshold else "low"
     return "normal" if stage.nodes.has(device) and not app.get_viewport().disable_3d else "low"
 
 
@@ -378,7 +428,7 @@ func _update(dt: float) -> void:
     _remembered += dt
     _poll -= dt
     if _poll <= .0:
-        _poll = .066
+        _poll = _status_interval
         _read_status()
         if not device:
             return
@@ -435,9 +485,9 @@ func _read_status() -> void:
         if deck.queue:
             next(true)
             return
-    if (player.paused and not old.get("paused", false)) or _remembered > 8. or (_track_save and limit >= _track_save):
+    if (player.paused and not old.get("paused", false)) or _remembered > _save_interval or (_track_save and limit >= _track_save):
         _save()
-        if _remembered > 8.:
+        if _remembered > _save_interval:
             _remembered = .0
         _track_save = .0
 
@@ -465,7 +515,7 @@ func position() -> float:
     if player.get("ended", false):
         return length()
     if not waiting() and not player.get("seeking", false):
-        actual += minf(.12, _since_read) * rate
+        actual += minf(maxf(.12, _status_interval), _since_read) * rate
     return clampf(actual, .0, length())
 
 
@@ -507,13 +557,25 @@ func _step(seconds: float) -> void:
     seek(position() + seconds)
 
 
+func skip_seconds() -> float:
+    return Config.number("media.controls", "seek_step_seconds", 10., .25, 120.)
+
+
+func skip(direction: float) -> void:
+    _step(direction * skip_seconds())
+
+
+func volume_step(direction: float) -> void:
+    var step := Config.number("media.controls", "volume_step_percent", 5., 1., 25.)
+    _volume(gain + direction * step)
+
+
 func _volume(value: float):
-    gain = clampf(roundf(value), .0, 100.)
-    if gain > .0:
-        last_volume = gain
-    native("volume", str(gain))
-    db.settings.volume = gain
-    db.settings.last_volume = last_volume
+    if preference_managed("volume"): return
+    var wanted := clampf(roundf(value), .0, 100.)
+    db.settings.volume = wanted
+    db.settings.last_volume = wanted if wanted > .0 else last_volume
+    _apply_preferences()
     _prefs_due = .35
     _poll = .0
     wake()
@@ -524,38 +586,38 @@ func _mute():
 
 
 func _speed(step := 1):
-    set_speed(RATES[posmod(RATES.find(rate) + step, RATES.size())])
+    set_speed(rates[posmod(rates.find(rate) + step, rates.size())])
 
 
 func set_speed(value: float) -> void:
-    if value not in RATES:
+    if rate_managed() or value not in rates:
         return
-    rate = value
-    db.settings["tape_rate" if is_movie else "disc_rate"] = rate
-    native("speed", str(rate))
+    db.settings["tape_rate" if is_movie else "disc_rate"] = value
+    _apply_preferences()
     _prefs_due = .3
     update_controls()
 
 
 func _loop():
-    repeat = not repeat
-    db.settings.repeat = repeat
-    native("loop", "yes" if repeat else "no")
+    if preference_managed("repeat"): return
+    db.settings.repeat = not repeat
+    _apply_preferences()
     _prefs_due = .3
     update_controls()
 
 
 func toggle_resume() -> void:
-    resume = not resume
-    db.settings.media_resume = resume
+    if preference_managed("media_resume"): return
+    db.settings.media_resume = not resume
+    _apply_preferences()
     _prefs_due = .3
     update_controls()
 
 
 func toggle_text() -> void:
-    large_text = not large_text
-    db.settings.media_large_text = large_text
-    native("large", "yes" if large_text else "no")
+    if preference_managed("media_large_text"): return
+    db.settings.media_large_text = not large_text
+    _apply_preferences()
     _prefs_due = .3
     update_controls()
 
@@ -642,7 +704,7 @@ func cinema(_args: Dictionary):
     if not device or not is_movie:
         app.close_all.call_deferred()
         return
-    cinema_focus = true
+    cinema_focus = Config.flag("media.controls", "auto_hide", true)
     controls.cinema()
     wake()
     sync_quality()
@@ -700,10 +762,10 @@ func key(event: InputEventKey, floating: bool) -> bool:
             if floating: _expand_pip()
             else: _floating()
         KEY_K, KEY_SPACE: pause()
-        KEY_LEFT, KEY_J: _step(-SKIP)
-        KEY_RIGHT, KEY_L: _step(SKIP)
-        KEY_UP: _volume(gain + 5.)
-        KEY_DOWN: _volume(gain - 5.)
+        KEY_LEFT, KEY_J: skip(-1.)
+        KEY_RIGHT, KEY_L: skip(1.)
+        KEY_UP: volume_step(1.)
+        KEY_DOWN: volume_step(-1.)
         KEY_M: _mute()
         KEY_F:
             if not is_movie: return false
@@ -748,23 +810,23 @@ func photo(params:Dictionary):
         app.toast("This photograph is unavailable.","help")
         app.back.call_deferred()
         return
-    ui.dim(.76)
+    ui.dim(Config.number("media.photo", "backdrop_opacity", .76, 0., 1.))
     var panel=U.pad(ui.overlay,60,28)
     U.fill(panel)
     var layout=U.col(panel,17)
     var header=U.row(layout,13)
     U.round_btn(header,"back","Back",app.back,48,U.GHOST,U.WHITE)
     U.trim(U.txt(header,db.title(id),27,U.WHITE,920))
-    U.round_btn(header,"minus","Zoom out",_zoom.bind(.8),48,U.GHOST,U.WHITE)
-    U.round_btn(header,"plus","Zoom in",_zoom.bind(1.25),48,U.GHOST,U.WHITE)
+    U.round_btn(header,"minus","Zoom out",_zoom_step.bind(false,false),48,U.GHOST,U.WHITE)
+    U.round_btn(header,"plus","Zoom in",_zoom_step.bind(true,false),48,U.GHOST,U.WHITE)
     U.round_btn(header,"close","Return to island",app.close_all,48,U.GHOST,U.WHITE)
     photo_clip=Control.new()
     photo_clip.clip_contents=true
     U.stretch(photo_clip,true)
     layout.add_child(photo_clip)
     photo_holder=U.texture(photo_clip,image,0)
-    photo_zoom=1.
     photo_at=Vector2.ZERO
+    _set_photo_zoom(1.)
     photo_clip.resized.connect(_position_photo)
     photo_clip.gui_input.connect(_photo_event)
     var toolbar=U.row(layout,11,BoxContainer.ALIGNMENT_CENTER)
@@ -774,24 +836,36 @@ func photo(params:Dictionary):
     U.button(toolbar,"Export",app.modules.pockets._export.bind(id),U.PAPER,U.INK,"upload",51)
     _position_photo.call_deferred()
 
-func _zoom(factor:float):
-    photo_zoom=clampf(photo_zoom*factor,1.,6.)
+func _set_photo_zoom(value: float) -> void:
+    var minimum := Config.number("media.photo", "min_zoom", 1., .25, 12.)
+    var maximum := Config.number("media.photo", "max_zoom", 6., .25, 12.)
+    photo_zoom = clampf(value, minimum, maximum) if minimum <= maximum else clampf(value, 1., 6.)
     _position_photo()
+
+func _zoom_step(zoom_in: bool, via_wheel: bool) -> void:
+    var factor := Config.number("media.photo", "wheel_zoom_factor", 1.22, 1.01, 3.) if via_wheel else Config.number("media.photo", "button_zoom_factor", 1.25, 1.01, 3.)
+    if not zoom_in: factor = snappedf(1. / factor, .01) if via_wheel else 1. / factor
+    _zoom(factor)
+
+func _zoom(factor:float):
+    _set_photo_zoom(photo_zoom*factor)
 
 func _position_photo():
     if not is_instance_valid(photo_holder):return
     var size:=photo_clip.size
     photo_holder.size=size*photo_zoom
-    var room=(photo_holder.size-size)*.5
+    var center: Vector2=(size-photo_holder.size)*.5
+    var room=(-center).max(Vector2.ZERO)
     photo_at=photo_at.clamp(-room,room)
-    photo_holder.position=-room+photo_at
+    photo_holder.position=center+photo_at
 
 func _photo_event(e:InputEvent):
     if e is InputEventMouseButton:
-        if e.button_index==MOUSE_BUTTON_WHEEL_UP:_zoom(1.22)
-        elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN:_zoom(.82)
+        if e.button_index==MOUSE_BUTTON_WHEEL_UP:_zoom_step(true,true)
+        elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN:_zoom_step(false,true)
         if e.button_index==MOUSE_BUTTON_LEFT:
-            if e.double_click:_zoom(.1)
+            if e.double_click:
+                _set_photo_zoom(1.)
             photo_moving=e.pressed
     if e is InputEventMouseMotion and photo_moving:
         photo_at+=e.relative

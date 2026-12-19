@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pick a place to spend time between work stops. Route and collision checks
 ## stay with the worker and the island's path planner.
+const Config := preload("res://config/game_config.gd")
 const Courtesy := preload("res://world/courtesy.gd")
 const SEATS := ["garden_bench","chair","sofa"]
 const LANDMARKS := ["koi_pond","rose_arch","cherry_tree","stone_lantern","windmill","picnic","parasol"]
@@ -111,7 +112,7 @@ func _approach(world, work, guest: Dictionary, at: Vector2, target: Vector2) -> 
     return Vector2.INF
 
 func _choose_wildlife(world, work, guest: Dictionary, at: Vector2) -> Vector2:
-    if not world.ecology.visible or not world.db.settings.get("wildlife",true): return Vector2.INF
+    if not world.ecology.visible or not Config.preferred(world.db.settings,"preferences.world","wildlife",true): return Vector2.INF
     var best := INF
     var result := Vector2.INF
     var animals := []

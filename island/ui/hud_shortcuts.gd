@@ -2,7 +2,9 @@ extends RefCounted
 ## The two shortcut groups share one list of actions. Saves contain stable
 ## action IDs, never labels, commands, window tokens or textures.
 const U := preload("res://ui/paint.gd")
+const Config := U.Config
 const Apps := preload("res://desktop/linux_apps.gd")
+const PREFERENCES := "preferences.hud_shortcuts"
 const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
 const NAMES := {"visor":"ToggleVisor", "launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
@@ -33,10 +35,15 @@ func start() -> void:
         app.modules.app_library.indexed.connect(_catalog)
         app.monitors.workspace.dock.visibility_changed.connect(position_top)
     _catalog()
+    Config.watch(ui,[PREFERENCES,"profile"],_load_pins)
     ui.refresh_keys()
 
 
 func defaults() -> Dictionary:
+    return read_pins(null)
+
+
+func _default_pins() -> Dictionary:
     var bottom := ["camera","tuner","codex","app_library" if OS.get_name() == "macOS" else "t3"]
     if app.feeds.nested:
         bottom.push_front("launcher")
@@ -71,18 +78,26 @@ func _catalog() -> void:
             actions.app_library = ["Mac apps","grid"]
             actions.mac_claude = ["Claude Code","claude"]
             actions.mac_claude_chat = ["Claude Chats","claude"]
+    _load_pins()
+
+
+func _load_pins() -> void:
     pins = read_pins(app.db.settings.get("hud_shortcuts"))
     rebuild()
     if app.mode == "hud_shortcuts": app.modules.options.shortcut_editor.refresh()
 
 
 func read_pins(saved: Variant) -> Dictionary:
-    var fallback := defaults()
+    var fallback := _default_pins()
     var result := {"top":[], "bottom":[]}
     for corner: String in result:
-        var ids: Variant = saved.get(corner) if saved is Dictionary else null
-        # An empty array is a saved choice, distinct from an absent setting.
-        if not ids is Array: ids = fallback[corner]
+        var key := corner
+        if corner == "bottom":
+            if app.feeds.nested: key = "bottom_wayland"
+            elif OS.get_name() == "macOS": key = "bottom_macos"
+        var saved_ids: Variant = saved.get(corner) if saved is Dictionary else null
+        var prior := {key:saved_ids} if saved_ids is Array else {}
+        var ids: Array = Config.preferred(prior,PREFERENCES,key,fallback[corner])
         for id in ids:
             if result[corner].size() >= capacity(corner): break
             if id is String and actions.has(id) and id not in result.top and id not in result.bottom:
@@ -99,6 +114,7 @@ func capacity(corner: String) -> int:
 func save() -> void:
     app.db.settings.hud_shortcuts = pins.duplicate(true)
     app.db.remember()
+    pins = read_pins(app.db.settings.hud_shortcuts)
     rebuild()
 
 
@@ -114,12 +130,13 @@ func rebuild() -> void:
 
 func position_top() -> void:
     var y := 30.
+    var width := maxf(336.,_top.get_combined_minimum_size().x)
     if app.feeds.nested:
         var dock = app.monitors.workspace.dock
         if dock.visible and not dock._sound_only and not app.monitors.workspace.showing and is_instance_valid(dock.bar):
             var bar: Rect2 = dock.resting_rect()
-            if bar.end.x + 16. > ui.screen.size.x - 372.: y = bar.end.y + 18.
-    U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2(336,0),Vector2(-36,y))
+            if bar.end.x + 16. > ui.screen.size.x - width - 36.: y = bar.end.y + 18.
+    U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2(width,0),Vector2(-36,y))
     if _top.visible: y += _top.size.y + 13.
     U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(100,34),Vector2(-36,y))
 
@@ -129,11 +146,14 @@ func _group(box: VBoxContainer, corner: String) -> void:
     var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else pins[corner]
     ui._reveal(box, not ids.is_empty())
     var top := corner == "top"
+    var compact_size := Config.integer("ui.hud","compact_shortcut_size_px",53,38,70)
+    var large_size := Config.integer("ui.hud","large_shortcut_size_px",69,48,88)
+    var icon_size := minf(compact_size - 8.,Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62))
     var row: HBoxContainer
     for index in ids.size():
         if index % COLUMNS[corner] == 0:
             row = U.row(box,20 if top else 11,BoxContainer.ALIGNMENT_END)
-            row.custom_minimum_size.y = 74 if top else 53
+            row.custom_minimum_size.y = large_size + 5 if top else compact_size
         var id: String = ids[index]
         var title: String = actions[id][0]
         var icon: String = actions[id][1]
@@ -141,19 +161,20 @@ func _group(box: VBoxContainer, corner: String) -> void:
         var slot: Control = ui.play_motion.slot(row)
         var button: Button
         if id == "system_panel":
-            button = U.round_btn(slot,icon,title,action,53,U.PINE,U.WHITE)
+            button = U.round_btn(slot,icon,title,action,compact_size,U.PINE,U.WHITE)
         elif id in ["launcher","help"]:
-            var size := 46 if id == "help" and top else 53
+            var small_help := id == "help" and top
+            var size := compact_size - 7 if small_help else compact_size
             button = U.round_btn(slot,icon,title,action,size,U.PAPER,U.PINE)
-            ui._style_shortcut(button,U.PAPER,23 if size == 46 else 20)
+            ui._style_shortcut(button,U.PAPER,23 if small_help else 20)
         elif top:
             var key: String = ui.key_hint(id,KEYS.get(id,""))
             button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
         else:
-            button = U.button(slot,"",action,U.PAPER,U.DARK,"",53,0,21)
-            button.custom_minimum_size.x = 53
+            button = U.button(slot,"",action,U.PAPER,U.DARK,"",compact_size,0,21)
+            button.custom_minimum_size.x = compact_size
             ui._style_shortcut(button,U.PAPER,20)
-            U.anchor(U.texture(button,ui.badge(icon),40),Control.PRESET_CENTER,Vector2(40,40))
+            U.anchor(U.texture(button,ui.badge(icon),icon_size),Control.PRESET_CENTER,Vector2.ONE * icon_size)
         button.name = NAMES.get(id,"Hud_" + id)
         button.accessibility_name = TIPS.get(id,title)
         if app.monitors.workspace and app.monitors.workspace.keys.bindings:

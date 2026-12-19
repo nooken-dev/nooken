@@ -1,14 +1,14 @@
 extends Camera3D
 ## A temporary lens leaves the player's orbit, zoom and saved view alone.
 const Surface = preload("res://desktop/monitor_surface.gd")
-const DURATION := .24
-const DESK_PITCH := 12.
+const Config = preload("res://config/game_config.gd")
 var _stage
 var walking: Camera3D
 var neutral: Environment
 var _from := Transform3D.IDENTITY
 var _target := Transform3D.IDENTITY
-var _elapsed := DURATION
+var _elapsed := .0
+var _duration := .0
 
 func setup(stage) -> void:
     _stage = stage
@@ -29,12 +29,13 @@ func setup(stage) -> void:
 func _aim(pose: Transform3D, animate: bool) -> void:
     _from = global_transform if current else walking.global_transform
     _target = pose
-    _elapsed = 0. if animate else DURATION
+    _duration = Config.number("desktop.spatial", "camera_transition_seconds", .24, 0., 3.) if animate else .0
+    _elapsed = .0
     make_current()
     _process(0.)
 
 func ready_for_input() -> bool:
-    return not current or _elapsed >= DURATION
+    return not current or _elapsed >= _duration
 
 func hold(pressed: bool) -> void:
     if not ready_for_input():
@@ -43,8 +44,8 @@ func hold(pressed: bool) -> void:
 func _process(dt: float) -> void:
     if not current:
         return
-    _elapsed = minf(_elapsed + dt, DURATION)
-    var k := 1. - pow(1. - _elapsed / DURATION, 3.)
+    _elapsed = minf(_elapsed + dt, _duration)
+    var k := 1. - pow(1. - _elapsed / _duration, 3.) if _duration > .0 else 1.
     global_transform = _from.interpolate_with(_target, k)
     if ready_for_input():
         set_process(false)
@@ -53,7 +54,8 @@ func frame_screen(screen: Surface, sidebar: float, animate := true) -> void:
     var rect := get_viewport().get_visible_rect().size
     var basis3 := screen.global_basis.orthonormalized()
     var size := (screen.aperture + Vector2.ONE * Surface.RIM * 2.) * Vector2(screen.global_basis.x.length(), screen.global_basis.y.length())
-    var room := rect - Vector2(sidebar + 92., 64.)
+    var padding := Config.vector2("desktop.spatial", "focus_padding_px", Vector2(92, 64)).clamp(Vector2.ZERO, rect * .5)
+    var room := (rect - Vector2(sidebar, 0.) - padding).max(Vector2.ONE)
     var unit := maxf(size.x / room.x, size.y / room.y)
     var offset := Vector2(sidebar, 0.) * .5
     var distance := unit * rect.y * .5 / tan(deg_to_rad(fov * .5))
@@ -73,9 +75,10 @@ func frame_walk(frames: Array, recall := true) -> void:
 
 func _compose(frames: Array, editing: bool, animate: bool) -> void:
     var angle: float = _stage.player.global_rotation.y + PI
-    var axes := Basis(Vector3.UP,angle) * Basis(Vector3.RIGHT,-deg_to_rad(DESK_PITCH))
+    var pitch := Config.number("desktop.spatial", "overview_pitch_degrees", 12., 0., 55.)
+    var axes := Basis(Vector3.UP,angle) * Basis(Vector3.RIGHT,-deg_to_rad(pitch))
     var rect := get_viewport().get_visible_rect().size
-    var margin := Vector2(90., 152.)
+    var margin := Config.vector2("desktop.spatial", "overview_padding_px", Vector2(90, 152)).max(Vector2.ZERO)
     var slope := 2. * tan(deg_to_rad(fov * .5)) / rect.y * (rect * .5 - margin).max(rect * .25)
     var points := PackedVector3Array()
     points.append(axes.inverse() * _stage.player.global_position)
@@ -97,7 +100,7 @@ func _compose(frames: Array, editing: bool, animate: bool) -> void:
     var center := Vector3(focus.x,focus.y,points[0].z)
     var distance := maxf(6., maxf(depth.x,depth.y) - center.z)
     if not editing:
-        _stage.frame_screens(angle, axes * center, distance, DESK_PITCH)
+        _stage.frame_screens(angle, axes * center, distance, pitch)
         return
     environment = null
     set_process(true)

@@ -3,6 +3,7 @@ extends Node
 ## level). Directional layers use private buses scoped to this island.
 
 const DEFAULT_MUSIC := .42
+const Config := preload("res://config/game_config.gd")
 const Deck := preload("res://audio/deck.gd")
 const RECORD_PATH := "res://audio/tidepool.ogg"
 const _LAYERS := [
@@ -86,12 +87,37 @@ var _night := .0
 var _effects := .78
 var _ambience := .65
 var _music := .0
+var _max_pan := .65
+var _pause_for_media := true
+var _browser_hold := 3.25
+var _recording_hold := 1.25
+var _media_scale := .055
+var _work_scale := .085
+var _ambience_blend := 3.9
+var _duck_blend := 12.
+var _meadow_coast_reduction := .47
+var _meadow_night_reduction := .57
+var _shore_minimum := .045
+var _shore_curve := 1.3
+var _night_coast_reduction := .39
+var _water_level := .54
+var _motor_level := .61
+var _chime_level := .45
+var _chime_interval := Vector2(59., 102.)
+var _bird_interval := Vector2(9.1, 26.5)
+var _bird_night_cutoff := .87
+var _common_cue_gain := .70
+var _cue_gain := .86
+var _step_interval := .068
+var _key_interval := .032
+var _greet_interval := 1.05
 
 
 func setup() -> void:
 	if not _loops.is_empty():
 		return
 	_rng.randomize()
+	_apply_config()
 	for label:String in SURFACES+SWITCHES+GREETINGS:
 		var batch:Array[AudioStream]=[]
 		for i in (3 if label in GREETINGS else 4):
@@ -104,13 +130,51 @@ func setup() -> void:
 		var layer := _new_player(source.resource_path.get_file().get_basename())
 		layer.stream = local
 		_loops.append(layer)
-	for i in 8:
+	for i in Config.integer("audio.effects", "concurrent_voices", 8, 2, 32):
 		_voices.append(_new_player("Effect%d" % i))
 	_bird = _new_player("Birdsong")
 	_accent = _new_player("Windchimes")
 	placement.connect_sources([_loops[3],_loops[4],_accent])
 	deck.setup(_new_player("DeckA"),_new_player("DeckB"))
 	set_mix(_effects, _ambience, _music)
+	Config.watch(self, ["audio.radio", "audio.ducking", "audio.ambience", "audio.effects", "audio.spatial"], _apply_config)
+
+
+func _apply_config() -> void:
+	deck.apply_config()
+	_max_pan = Config.number("audio.spatial", "max_pan", .65, 0., 1.)
+	placement.response_rate = Config.number("audio.spatial", "pan_response", 10., .1, 40.)
+	_pause_for_media = Config.flag("audio.ducking", "pause_for_media", true)
+	_browser_hold = Config.number("audio.ducking", "browser_hold_seconds", 3.25, 0., 20.)
+	_recording_hold = Config.number("audio.ducking", "recording_hold_seconds", 1.25, 0., 20.)
+	_media_scale = Config.number("audio.ducking", "media_ambience_fraction", .055, 0., 1.)
+	_work_scale = Config.number("audio.ducking", "workspace_ambience_fraction", .085, 0., 1.)
+	_duck_blend = Config.number("audio.ducking", "ambience_duck_response", 12., .1, 60.)
+	_ambience_blend = Config.number("audio.ambience", "mix_response", 3.9, .1, 40.)
+	_meadow_coast_reduction = Config.number("audio.ambience", "meadow_coast_reduction", .47, 0., 1.)
+	_meadow_night_reduction = Config.number("audio.ambience", "meadow_night_reduction", .57, 0., 1.)
+	_shore_minimum = Config.number("audio.ambience", "shore_minimum", .045, 0., 1.)
+	_shore_curve = Config.number("audio.ambience", "shore_falloff_power", 1.3, .1, 4.)
+	_night_coast_reduction = Config.number("audio.ambience", "night_coast_reduction", .39, 0., 1.)
+	_water_level = Config.number("audio.ambience", "water_gain", .54, 0., 1.)
+	_motor_level = Config.number("audio.ambience", "printer_gain", .61, 0., 1.)
+	_chime_level = Config.number("audio.ambience", "chime_gain", .45, 0., 1.)
+	_chime_interval = Config.vector2("audio.ambience", "chime_interval_seconds", Vector2(59, 102)).clamp(Vector2.ONE, Vector2(600, 600))
+	_bird_interval = Config.vector2("audio.ambience", "bird_interval_seconds", Vector2(9.1, 26.5)).clamp(Vector2.ONE, Vector2(600, 600))
+	_bird_night_cutoff = Config.number("audio.ambience", "bird_night_cutoff", .87, 0., 1.)
+	_common_cue_gain = Config.number("audio.effects", "common_action_gain", .70, 0., 1.)
+	_cue_gain = Config.number("audio.effects", "action_gain", .86, 0., 1.)
+	_step_interval = Config.number("audio.effects", "footstep_min_interval_seconds", .068, 0., 1.)
+	_key_interval = Config.number("audio.effects", "key_min_interval_seconds", .032, 0., 1.)
+	_greet_interval = Config.number("audio.effects", "greeting_min_interval_seconds", 1.05, 0., 10.)
+	placement.target = placement.target.clampf(-_max_pan, _max_pan)
+	if not _pause_for_media:
+		deck.media = false
+		_hang = 0.
+	elif web_audio or file_audio:
+		deck.media = true
+		_hang = _browser_hold if web_audio else _recording_hold
+	_rebalance()
 
 
 func _new_player(label: String) -> AudioStreamPlayer:
@@ -146,12 +210,12 @@ func set_night(value: float) -> void:
 
 
 func set_places(water:float, motor:float, garden:float, side:=Vector3.ZERO):
-	placement.target=side.clampf(-.65,.65)
+	placement.target=side.clampf(-_max_pan,_max_pan)
 	near_water=clampf(water,0.,1.)
 	near_motor=clampf(motor,0.,1.)
 	_max_garden=clampf(garden,0.,1.)
 	if _max_garden>.15 and _chime_in<=0. and not working and not deck.media:
-		_chime_in=_rng.randf_range(59.,102.)
+		_chime_in=_rng.randf_range(_chime_interval.x,_chime_interval.y)
 		_accent.pitch_scale=_rng.randf_range(.82,1.05)
 		_accent.stream=CHIMES
 		if _ambience>.01:_accent.play()
@@ -167,17 +231,17 @@ func set_focus(at_work:bool,allow_music:bool):
 func set_playback(source:String,on:bool):
 	if source=="browser":web_audio=on
 	elif source=="file":file_audio=on
-	if file_audio or web_audio:
+	if _pause_for_media and (file_audio or web_audio):
 		# Browser output detection can drop during a pause in speech. Keep
 		# both the island and the most recent playhead quiet across that gap.
-		_hang=3.25 if web_audio else 1.25
+		_hang=_browser_hold if web_audio else _recording_hold
 		if not deck.media:
 			deck.media=true
 			_rebalance()
 
 func ambience_scale()->float:
-	if deck.media:return .055
-	return .085 if working else 1.
+	if deck.media:return _media_scale
+	return _work_scale if working else 1.
 
 func inserted(kind:String)->void:
 	match kind:
@@ -189,16 +253,16 @@ func inserted(kind:String)->void:
 		_:cue("drop")
 
 func _rebalance() -> void:
-	_targets[0] = _ambience * (1. - .47 * _coast) * (1. - .57 * _night)
-	_targets[1] = _ambience * lerpf(.045, 1., pow(_coast, 1.3))
-	_targets[2] = _ambience * _night * (1. - .39 * _coast)
-	_targets[3] = _ambience * near_water * .54
-	_targets[4] = _ambience * near_motor * .61
+	_targets[0] = _ambience * (1. - _meadow_coast_reduction * _coast) * (1. - _meadow_night_reduction * _night)
+	_targets[1] = _ambience * lerpf(_shore_minimum, 1., pow(_coast, _shore_curve))
+	_targets[2] = _ambience * _night * (1. - _night_coast_reduction * _coast)
+	_targets[3] = _ambience * near_water * _water_level
+	_targets[4] = _ambience * near_motor * _motor_level
 	var scale:=ambience_scale()
 	for i in _targets.size():_targets[i]*=scale
 	if is_instance_valid(_bird):
 		_bird.volume_db = linear_to_db(maxf(.0001, _ambience * (1. - _night) * scale))
-		_accent.volume_db = linear_to_db(maxf(.0001, _ambience * _max_garden * scale * .45))
+		_accent.volume_db = linear_to_db(maxf(.0001, _ambience * _max_garden * scale * _chime_level))
 
 
 func _process(delta: float) -> void:
@@ -212,7 +276,7 @@ func _process(delta: float) -> void:
 	deck.tick(delta)
 	placement.blend(delta)
 	_chime_in=maxf(0.,_chime_in-delta)
-	var fade := 1. - exp((-12. if deck.media else -3.9) * delta)
+	var fade := 1. - exp(-(_duck_blend if deck.media else _ambience_blend) * delta)
 	for i in _loops.size():
 		var level := lerpf(_gains[i], _targets[i], fade)
 		var track := _loops[i]
@@ -237,8 +301,8 @@ func _process(delta: float) -> void:
 
 
 func _sing() -> void:
-	_bird_delay = _rng.randf_range(9.1, 26.5)
-	if working or deck.media or _night >= .87 or _ambience <= .001 or _bird.playing:
+	_bird_delay = _rng.randf_range(_bird_interval.x, _bird_interval.y)
+	if working or deck.media or _night >= _bird_night_cutoff or _ambience <= .001 or _bird.playing:
 		return
 	# The third call is a distant gull and belongs by the sea.
 	_bird_sample = (_bird_sample + _rng.randi_range(1, _BIRDS.size() - 1)) % _BIRDS.size()
@@ -264,7 +328,7 @@ func cue(kind: String) -> void:
 	if key in ["drop", "open", "close", "page", "door", "camera", "click"]:
 		pitch = _rng.randf_range(.945, 1.053)
 	# Frequent actions should leave space for music and speech.
-	var gain:=.70 if key in ["door","pickup","satchel","drop","print","dial","page"] else .86
+	var gain:=_common_cue_gain if key in ["door","pickup","satchel","drop","print","dial","page"] else _cue_gain
 	_play(_FX[key], pitch, gain)
 
 
@@ -287,7 +351,7 @@ func step(surface: String, speed:=2.8) -> void:
 	setup()
 	if _step_delay > .0 or _effects * footsteps <= .001:
 		return
-	_step_delay = .068
+	_step_delay = _step_interval
 	var key=surface if surface in SURFACES else "grass"
 	var weight:=lerpf(.53,1.,smoothstep(.15,3.1,speed))*_rng.randf_range(.89,1.02)
 	_play(_take(key), _rng.randf_range(.953, 1.055), weight, "feet")
@@ -295,7 +359,7 @@ func step(surface: String, speed:=2.8) -> void:
 
 func greet(visitor:String):
 	if visitor not in GREETINGS or _effects<=.001 or _greet_gap>0. or deck.media:return
-	_greet_gap=1.05
+	_greet_gap=_greet_interval
 	_play(_take(visitor),_rng.randf_range(.961,1.046),.83)
 
 
@@ -305,7 +369,7 @@ func typing_enabled(corner:String)->bool:
 
 func keystroke(corner:String):
 	if _key_gap>0. or deck.media or not typing_enabled(corner):return
-	_key_gap=.032
+	_key_gap=_key_interval
 	_play(_take(switches[corner]),_rng.randf_range(.957,1.041),1.,"keys")
 
 

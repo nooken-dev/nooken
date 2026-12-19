@@ -201,7 +201,7 @@ func _buttons():
 func turn_view():
     if view.turning():return
     _reset_preview()
-    view.flip(not db.settings.get("reduced_motion",false))
+    view.flip(not U.Config.preferred(db.settings,"preferences.display","reduced_motion",false))
     if selected and item_data.holder=="bag":angle=wrapf(angle+PI,-PI,PI)
     app.args.rear=view.rear
     app.sound.cue("page")

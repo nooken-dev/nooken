@@ -2,9 +2,9 @@ extends Node
 ## The normal orbit controller still owns the follow camera and collision.
 ## Pan in the camera plane so moving the frame never moves the character.
 const U = preload("res://ui/paint.gd")
+const Config = preload("res://config/game_config.gd")
 const GLASS := Color("143c3cec")
 const LENSES := [17.35, 10.72, 5.36, 3.57]
-const FACTORS := ["0.6×", "1×", "2×", "3×"]
 var app
 var stage
 var saving := false
@@ -21,12 +21,31 @@ var _hide: Button
 var _shutter: Button
 var _lens_buttons := []
 var _lens := -1
+var _distances := LENSES.duplicate()
+var _pan_speed := 1.
+var _pan_response := 20.
 
 
 func setup(controller) -> void:
     app = controller
     stage = app.stage
+    _configure()
+    Config.watch(self,["photo.camera"],_configure)
     set_process(false)
+
+
+func _configure() -> void:
+    var presets := ["wide_distance", "standard_distance", "zoom_in_distance", "close_distance"]
+    for i in presets.size():
+        var configured := Config.number("photo.camera",presets[i],LENSES[i])
+        _distances[i] = stage.clamp_zoom(configured,stage.SNAPSHOT_CAMERA)
+    _pan_speed = Config.number("photo.camera","pan_speed",1.,.1,4.)
+    _pan_response = Config.number("photo.camera","pan_response",20.,1.,100.)
+    for i in _lens_buttons.size(): _lens_buttons[i].text = _lens_label(i)
+
+
+func _lens_label(index: int) -> String:
+    return str(snappedf(_distances[1] / _distances[index],.1)).trim_suffix(".0") + "×"
 
 
 func open() -> void:
@@ -36,7 +55,7 @@ func open() -> void:
             "h": stage.camera.h_offset, "v": stage.camera.v_offset,
             "visible": stage.player.visible
         }
-        _pan = Vector2.ZERO
+        _reset()
     stage.free_cam = true
     var overlay: Control = app.ui.overlay
     _guides = U.layer(overlay)
@@ -76,7 +95,7 @@ func open() -> void:
     var lenses := U.row(lens_plate, 4)
     _lens_buttons.clear()
     for i in LENSES.size():
-        var choice := U.button(lenses, FACTORS[i], _set_lens.bind(i), U.CLEAR, U.WHITE, "", 46, 9, 23, 18)
+        var choice := U.button(lenses, _lens_label(i), _set_lens.bind(i), U.CLEAR, U.WHITE, "", 46, 9, 23, 18)
         choice.name = "Lens" + str(i)
         U.stretch(choice)
         _lens_buttons.append(choice)
@@ -134,7 +153,8 @@ func _toggle_grid() -> void:
 func _reset() -> void:
     stage.orbit = _saved.orbit
     stage.pitch = _saved.pitch
-    stage.zoom = _saved.zoom
+    var walking_distance: float = stage.clamp_zoom(_saved.zoom,stage.WALKING_CAMERA)
+    stage.zoom = stage.clamp_zoom(walking_distance,stage.SNAPSHOT_CAMERA)
     _pan = Vector2.ZERO
 
 
@@ -161,7 +181,15 @@ func _reflect() -> void:
 
 
 func _set_lens(index: int) -> void:
-    stage.zoom = LENSES[index]
+    stage.zoom = _distances[index]
+    _mark_lens(index)
+
+
+func _mark_lens(index: int) -> void:
+    if _lens == index: return
+    _lens = index
+    for i in _lens_buttons.size():
+        _highlight(_lens_buttons[i], i == index)
 
 
 func _highlight(button: Button, on: bool, icon: String = "") -> void:
@@ -193,7 +221,7 @@ func _input(event: InputEvent) -> void:
             return
         var height := get_viewport().get_visible_rect().size.y
         var span: float = 2. * stage.distance * tan(deg_to_rad(stage.camera.fov * .5))
-        _pan += Vector2(-event.relative.x, event.relative.y) * (span / maxf(height, 1.))
+        _pan += Vector2(-event.relative.x, event.relative.y) * (_pan_speed * span / maxf(height, 1.))
         app.consume()
 
 
@@ -216,14 +244,15 @@ func _process(dt: float) -> void:
         _finish(result)
     if _saved.is_empty():
         return
-    var index := -1
-    for i in LENSES.size():
-        if is_equal_approx(stage.zoom, LENSES[i]):
-            index = i
-    if _lens != index:
-        _lens = index
-        for i in _lens_buttons.size():
-            _highlight(_lens_buttons[i], i == index)
+    var zoom: float = stage.clamp_zoom(stage.zoom,stage.SNAPSHOT_CAMERA)
+    var index := _lens
+    if index < 0 or not is_equal_approx(zoom,_distances[index]):
+        index = -1
+        for i in _distances.size():
+            if is_equal_approx(zoom,_distances[i]):
+                index = i
+                break
+    _mark_lens(index)
     if _wave.disabled != (not stage.player.visible or not stage.sit.is_empty()):
         _reflect()
     if stage.player_action in stage.Actor.PHOTO_POSES:
@@ -233,7 +262,7 @@ func _process(dt: float) -> void:
     # Keep the shifted lens above the island at the lowest permitted pitch.
     var limit := minf(4., maxf(.1, stage.camera.position.y - .46))
     _pan = _pan.clamp(Vector2(-6., -limit), Vector2(6., 4.))
-    var blend := 1. - exp(-20. * dt)
+    var blend := 1. - exp(-_pan_response * dt)
     stage.camera.h_offset = lerpf(stage.camera.h_offset, _pan.x, blend)
     stage.camera.v_offset = maxf(-limit, lerpf(stage.camera.v_offset, _pan.y, blend))
 
@@ -259,12 +288,12 @@ func snapshot() -> void:
         app.startup.visible = true
     if app.mode == "camera":
         var flash := ColorRect.new()
-        flash.color = Color(1., .98, .91, .68)
+        flash.color = Config.color("photo.camera","flash_color",Color(1., .98, .91, .68))
         flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
         app.ui.overlay.add_child(flash)
         U.fill(flash)
         var fade := flash.create_tween()
-        fade.tween_property(flash, "modulate:a", 0., .18)
+        fade.tween_property(flash, "modulate:a", 0., Config.number("photo.camera","flash_seconds",.18,0.,2.))
         fade.tween_callback(flash.queue_free)
     if image == null or image.is_empty():
         _finish(ERR_CANT_ACQUIRE_RESOURCE)

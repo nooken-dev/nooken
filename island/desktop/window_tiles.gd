@@ -77,17 +77,18 @@ func calculate(slots: Array[int]) -> Dictionary:
         if id in slots and is_tile(id): visible.append(id)
         else: hidden.append(id)
     var area: Rect2 = space.room()
+    var gap: float = space.tile_gap()
     if space.layout_name == "dwindle":
-        frames = tree.layout(area,all_ids,space.desk.selected,space.GAP,hidden)
+        frames = tree.layout(area,all_ids,space.desk.selected,gap,hidden)
         _bars = tree.dividers
         space.ratio = tree.root_ratio
     elif space.layout_name == "tiled":
-        frames = Layout.tiles(area,visible,space.GAP,space.ratio)
+        frames = Layout.tiles(area,visible,gap,space.ratio)
         var axis := Layout.split_axis(area,visible.size())
         if axis >= 0:
             var rect := area
             rect.position[axis] = frames[visible[0]].end[axis]
-            rect.size[axis] = space.GAP
+            rect.size[axis] = gap
             _bars = [{"id":0,"axis":axis,"rect":rect,"area":area,"count":visible.size()}]
     else:
         frames = {}
@@ -138,7 +139,7 @@ func _save() -> void:
 
 
 func _ratio(bar: Dictionary, point: Vector2) -> float:
-    if bar.id == 0: return Layout.split_ratio(bar.area,bar.count,point,space.GAP)
+    if bar.id == 0: return Layout.split_ratio(bar.area,bar.count,point,space.tile_gap())
     var axis: int = bar.axis
     var free: float = bar.area.size[axis] - bar.rect.size[axis]
     return clampf((point[axis]-bar.area.position[axis]-bar.rect.size[axis]*.5)/free,bar.min,bar.max)

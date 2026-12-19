@@ -22,3 +22,4 @@
 *.p12
 *.key
 *.pem
+/island/game.local.toml

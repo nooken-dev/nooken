@@ -2,12 +2,20 @@ extends Node3D
 ## Permanent, unfurnished terrain. The buildable rectangle is level at Y=0.
 ## UV.x is distance in metres from the surf, UV.y locates the grass/sand seam.
 
+const Config := preload("res://config/game_config.gd")
 const Pieces := preload("res://scenery/pieces.gd")
 const Archipelago := preload("res://scenery/archipelago.gd")
 const Region := preload("res://regions/region.gd")
 const MEADOW := preload("res://scenery/meadow.gdshader")
 const WATER := preload("res://scenery/water.gdshader")
 const REFLECTIONS := preload("res://regions/reflection_atlas.res")
+const WATER_COLORS := {
+	"bay": [Vector3(.179,.628,.496),Vector3(.033,.464,.449),Vector3(.013,.264,.401)],
+	"coral": [Vector3(.26,.778,.584),Vector3(.015,.589,.58),Vector3(.012,.314,.592)],
+	"alpine": [Vector3(.122,.472,.41),Vector3(.024,.289,.344),Vector3(.022,.144,.278)],
+	"autumn": [Vector3(.359,.533,.313),Vector3(.13,.367,.324),Vector3(.028,.224,.297)],
+	"mist": [Vector3(.107,.347,.365),Vector3(.047,.214,.312),Vector3(.039,.103,.218)],
+}
 const SLICES := 288
 const TIDE := -.83
 const PIER_LEVEL := -.377
@@ -45,6 +53,28 @@ func setup() -> void:
 	_region.setup()
 	set_region(region)
 	set_time(_evening)
+	_configure_ocean()
+	Config.watch(self,["world.ocean","world.ocean.coral","world.ocean.alpine","world.ocean.autumn","world.ocean.mist"],_configure_ocean)
+
+
+func _configure_ocean() -> void:
+	for surface in _surfaces:
+		if surface.shader != WATER:
+			continue
+		surface.set_shader_parameter("wave_speed",Config.number("world.ocean","wave_speed",1.,0.,4.))
+		surface.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
+		surface.set_shader_parameter("harbour_reflections",Config.flag("world.ocean","harbour_reflections",true))
+		surface.set_shader_parameter("foam_color",Config.vector3("world.ocean","foam_color",Vector3(.85,.971,.876)).clamp(Vector3.ZERO,Vector3.ONE))
+		surface.set_shader_parameter("horizon_tint",Config.vector3("world.ocean","horizon_water",Vector3(.191,.473,.621)).clamp(Vector3.ZERO,Vector3.ONE))
+		_water_palette(surface)
+
+
+func _water_palette(surface: ShaderMaterial) -> void:
+	var section := "world.ocean" if region=="bay" else "world.ocean."+region
+	var colors: Array = WATER_COLORS[region]
+	surface.set_shader_parameter("shallow_tint",Config.vector3(section,"shallow_water",colors[0]).clamp(Vector3.ZERO,Vector3.ONE))
+	surface.set_shader_parameter("lagoon_tint",Config.vector3(section,"lagoon_water",colors[1]).clamp(Vector3.ZERO,Vector3.ONE))
+	surface.set_shader_parameter("deep_tint",Config.vector3(section,"open_water",colors[2]).clamp(Vector3.ZERO,Vector3.ONE))
 
 
 func set_region(kind: String) -> void:
@@ -55,6 +85,7 @@ func set_region(kind: String) -> void:
 	for surface in _surfaces:
 		surface.set_shader_parameter("region_id", index)
 		if surface.shader == WATER:
+			_water_palette(surface)
 			var cape := Archipelago.HEADLAND if index==0 else Region.ANCHOR
 			surface.set_shader_parameter("landmark_position",Vector2(cape.x,cape.z))
 	_seascape.set_home(region == "bay")
@@ -215,7 +246,6 @@ func _make_coast(ocean: bool) -> void:
 	if ocean:
 		skin.set_shader_parameter("harbour_map",REFLECTIONS)
 		skin.set_shader_parameter("berths",PackedVector4Array(Archipelago.MOORINGS))
-		skin.set_shader_parameter("harbour_reflections",true)
 	_surfaces.append(skin)
 	var item := MeshInstance3D.new()
 	item.mesh = mesh

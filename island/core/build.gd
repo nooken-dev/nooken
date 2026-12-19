@@ -4,6 +4,7 @@ extends Node
 const Props=preload("res://world/props.gd")
 const GRID=preload("res://shaders/plan.gdshader")
 const Homes=preload("res://core/project_home.gd")
+const Config=preload("res://config/game_config.gd")
 const SETS={"project_home":"Project home","station":"Workstation","atelier":"Print shop","screening":"Movie night"}
 const STEPS=[.5,.25,.05]
 const STYLES=["Harbour","Apricot","Ink","Wisteria","Tide","Sunflower"]
@@ -19,6 +20,10 @@ var tint:=0
 var angle:=0.
 var lift:=0.
 var step_index:=1
+var _grid_steps:=STEPS.duplicate()
+var _guide_spacing:=.25
+var _fine_spacing:=.01
+var _snap_changed:=false
 var selected:Array=[]
 var base:Array=[]
 var patch:Dictionary={}
@@ -80,21 +85,39 @@ func setup(controller):
     stage.add_child(lines)
     stage.add_child(ghosts)
     lines.position.y=.021
+    _configure_grid()
+    Config.watch(self,["builder.grid"],_configure_grid)
+
+func _configure_grid() -> void:
+    _grid_steps = [Config.number("builder.grid","coarse_spacing",.5,.01,2.),
+        Config.number("builder.grid","normal_spacing",.25,.01,2.),Config.number("builder.grid","fine_spacing",.05,.01,2.)]
+    _guide_spacing = Config.number("builder.grid","minimum_guide_spacing",.25,.05,2.)
+    _fine_spacing = Config.number("builder.grid","shift_spacing",.01,.005,2.)
+    fingerprint = ""
+    if stage.editing: set_grid()
+
+func reset_camera(selected := false) -> void:
+    if selected:
+        stage.plan_zoom = stage.clamp_zoom(Config.number("builder.camera","selection_distance",8.2),stage.BUILDER_CAMERA)
+        stage.plan_pitch = Config.number("builder.camera","selection_pitch",44.,18.,83.)
+    else:
+        stage.plan_zoom = stage.clamp_zoom(Config.number("builder.camera","distance",13.8),stage.BUILDER_CAMERA)
+        stage.plan_pitch = Config.number("builder.camera","pitch",52.,18.,83.)
 
 func enter(id:="",pick_kind:="",place_only:=false,options:Dictionary={}):
     stage.stand()
     only_place=place_only
     stage.editing=true
     stage.plan_center=db.player
-    stage.plan_zoom=8.2 if id else 13.8
-    stage.plan_pitch=44. if id else 52.
+    reset_camera(not id.is_empty())
     stage.hide_roofs=true
     stage.velocity=Vector2.ZERO
     stage.plan_center-=Vector2.DOWN.rotated(-stage.yaw)*.05
     var size:Vector2=db.dimensions(db.area)*2.
     lines.mesh.size=size
     lines.material_override.set_shader_parameter("full_size",size)
-    step_index=clampi(int(db.settings.get("snap",1)),0,STEPS.size()-1)
+    step_index=clampi(Config.preferred(db.settings,"preferences.builder","snap",1),0,STEPS.size()-1)
+    _snap_changed=false
     set_grid(false)
     reset(false)
     if id and db.objects.has(id):
@@ -116,7 +139,7 @@ func leave():
     lines.visible=false
     stage.hide_roofs=false
     stage.editing=false
-    db.settings.snap=step_index
+    if _snap_changed: db.settings.snap=step_index
     db.remember()
 
 func _unghost():
@@ -220,7 +243,7 @@ func restore(data:Dictionary):
     if data.has("center"):stage.plan_center=data.center
     stage.orbit=data.get("orbit",stage.orbit)
     stage.hide_roofs=data.get("cutaway",stage.hide_roofs)
-    stage.plan_zoom=data.get("zoom",stage.plan_zoom)
+    stage.plan_zoom=stage.clamp_zoom(data.get("zoom",stage.plan_zoom),stage.BUILDER_CAMERA)
     stage.plan_pitch=data.get("pitch",stage.plan_pitch)
     section=data.get("section",section)
     var selected_tool:String=data.get("tool","select")
@@ -258,7 +281,7 @@ func find_plot(automatic:=false):
         plot_index=posmod(plot_index+1,lots.size())
         plot_center=lots[plot_index]
         stage.plan_center=plot_center
-        stage.plan_zoom=18.3
+        stage.plan_zoom=stage.clamp_zoom(18.3,stage.BUILDER_CAMERA)
         stage.plan_pitch=40.
         plot_mouse=app.get_viewport().get_mouse_position()
     fingerprint=""
@@ -334,7 +357,8 @@ func moving():
 func rotate(fine:=false,sign_dir:=1.):
     if not kind:return
     var regular:bool=kind=="room" or (kind=="layout" and plan.get("structure",false)) or db.catalog.get(kind,{}).get("segment",false) or db.catalog.get(kind,{}).get("roof",false)
-    angle=wrapf(angle+deg_to_rad(15. if fine and not regular else 90.)*sign_dir,-PI,PI)
+    var step := Config.number("builder.grid","fine_rotation_degrees",15.,1.,90.) if fine and not regular else 90.
+    angle=wrapf(angle+deg_to_rad(step)*sign_dir,-PI,PI)
     fingerprint=""
     refresh.emit()
 
@@ -356,13 +380,20 @@ func raise_by(step:float):
 
 func cycle_grid():
     step_index=(step_index+1)%STEPS.size()
+    _snap_changed=true
     grid_enabled=true
     set_grid()
+
+func snap_spacing() -> float:
+    return _grid_steps[step_index]
+
+func fine_spacing() -> float:
+    return _fine_spacing
 
 func grid_spacing()->float:
     # Five-centimeter lines shimmer at normal zoom. Keep a quarter-meter
     # guide in fine mode while the actual snap stays at five centimeters.
-    return maxf(.25,STEPS[step_index])
+    return maxf(_guide_spacing,snap_spacing())
 
 func set_grid(redraw:=true):
     lines.visible=stage.editing and grid_enabled
@@ -382,7 +413,7 @@ func snap(p:Vector2,k:String,rot:float,fine:bool)->Vector2:
     if descriptor.get("roof",false) or k=="room":
         var shift:=Vector2.ONE if k!="room" else Vector2(float(prefab_width%2),float(prefab_depth%2)).rotated(-rot).abs().round()
         return (p-shift).snapped(Vector2.ONE*2.)+shift
-    return p.snapped(Vector2.ONE*(.01 if fine else STEPS[step_index]))
+    return p.snapped(Vector2.ONE*(fine_spacing() if fine else snap_spacing()))
 
 func _surface(mouse:Vector2,desc:Dictionary,entry:Dictionary)->String:
     var wall:bool=desc.get("wall",false)

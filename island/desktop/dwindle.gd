@@ -3,7 +3,7 @@ extends RefCounted
 ## Call layout after a mutation. Only the visible branches get dividers.
 const X := Vector2.AXIS_X
 const Y := Vector2.AXIS_Y
-const MIN_FRAME := Vector2(208, 134)
+const Layout = preload("res://desktop/window_layout.gd")
 const DRAG_ROOM := 8.
 
 
@@ -118,7 +118,7 @@ func _insert(slot: int, target: int, room: Rect2, gap: float, hidden: Array) -> 
 # Prefer the long axis unless that would needlessly squeeze the controls.
 # Check the full tree because an ancestor can give the new pair more space.
 func _fit_axis(node: Pane, size: Vector2, gap: float, hidden: Array) -> void:
-    var capacity := (size + Vector2.ONE * gap) / (MIN_FRAME + Vector2.ONE * gap)
+    var capacity := (size + Vector2.ONE * gap) / (Layout.tile_size() + Vector2.ONE * gap)
     var need := _measure(_root, hidden) / capacity
     if need[node.axis] <= 1.: return
     node.axis = 1 - node.axis
@@ -181,7 +181,8 @@ func _project(room: Rect2, gap: float, hidden: Array) -> void:
     var count := _measure(_root, hidden)
     if count == Vector2.ZERO: return
     var space := Vector2.ONE * gap
-    var unit := MIN_FRAME
+    var minimum := Layout.tile_size()
+    var unit := minimum
     for axis in 2:
         # Share a shortage across the entire tree instead of crushing
         # the deepest pair. Even very large gaps leave pixels for panes.
@@ -189,10 +190,10 @@ func _project(room: Rect2, gap: float, hidden: Array) -> void:
         var free := room.size[axis] - (count[axis] - 1.) * space[axis]
         var share := free / count[axis]
         if share < 1.: return
-        if share < MIN_FRAME[axis]:
+        if share < minimum[axis]:
             # Leave some travel for drag/keyboard controls as the viewport
             # shrinks, reserving about 80% of a fair share for every leaf.
-            var slack := minf(MIN_FRAME[axis] - share, share * .2)
+            var slack := minf(minimum[axis] - share, share * .2)
             unit[axis] = maxf(1., floorf(share - slack))
     _place(_root, room, space, unit)
 
@@ -219,7 +220,7 @@ func _place(node: Pane, area: Rect2, gap: Vector2, unit: Vector2) -> void:
         # space to a large outer pane. Under pressure all panes share the
         # shortage. A manual drag can still use the full range above.
         var share := (area.size[axis] + gutter) / node.units[axis]
-        var reserve := minf(share, MIN_FRAME[axis] + gutter + DRAG_ROOM)
+        var reserve := minf(share, Layout.tile_size()[axis] + gutter + DRAG_ROOM)
         target = clampf(target, node.first.units[axis] * reserve - gutter,
             area.size[axis] - node.second.units[axis] * reserve)
     var cut := clampf(roundf(target), low, high)

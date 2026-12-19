@@ -1,6 +1,7 @@
 extends RefCounted
 ## One worker per conversation or subagent. The game supplies a destination,
 ## the shared route planner finds the bends and Courtesy sweeps every step.
+const Config := preload("res://config/game_config.gd")
 const Work = preload("res://core/worker_activity.gd")
 const Courtesy = preload("res://world/courtesy.gd")
 const FieldProps = preload("res://world/worker_props.gd")
@@ -428,6 +429,7 @@ func _arrive(world,guest: Dictionary) -> void:
     elif outing.wildlife: _pause = 4.6+2.3*variation
     elif _taking_walk: _pause = 5.2+3.6*variation
     else: _pause = 7.+3.8*variation
+    _pause *= Config.number("world.crew","outing_pause_scale",1.,.25,4.)
     look_at = _look
     if look_at.is_finite() and (action in ["carry","command","tool"] or (action=="read" and not station)):
         look_at = _portable_pose(world,guest,_look)
@@ -515,6 +517,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     if seeking or following: pace = clampf(at.distance_to(player)*1.33,2.85,5.8)
     elif _taking_walk: pace = 1.22+.24*float(posmod(identity.hash(),7))/6.
     else: pace = 1.68
+    pace *= Config.number("world.crew","worker_movement_speed",1.,.65,1.5)
     _blocked = _blocked+dt if guest.passing.speed<.13 else .0
     if aside or following or action=="browse" or _taking_walk:
         # Side-stepping in a crowd can show nonzero speed while the visitor

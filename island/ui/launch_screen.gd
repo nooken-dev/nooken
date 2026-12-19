@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## This screen can draw before the island's scripts and their assets are loaded.
 const BASE_FONT := preload("res://art/fonts/Nunito.ttf")
+const Config := preload("res://config/game_config.gd")
 const PAPER := Color("f4efe1")
 const SOFT := Color("a8c1b9")
 const TRACK := Color("365954")
@@ -16,7 +17,8 @@ func _ready() -> void:
     name = "LaunchScreen"
     layer = 60
     _veil = ColorRect.new()
-    _veil.color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+    var background: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+    _veil.color = Config.color("ui.loading","background",background)
     add_child(_veil)
     _veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -24,21 +26,23 @@ func _ready() -> void:
     _veil.add_child(center)
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _stack = VBoxContainer.new()
-    _stack.custom_minimum_size.x = 280.
+    _stack.custom_minimum_size.x = Config.integer("ui.loading","message_width_px",280,160,550)
     _stack.add_theme_constant_override("separation",12)
     center.add_child(_stack)
 
-    _label("Puffin Bay",36,820,PAPER)
+    var title_size := Config.integer("ui.loading","title_size_px",36,22,64)
+    _label("Puffin Bay",title_size,820,Config.color("ui.loading","title_color",PAPER))
     _bar = ProgressBar.new()
     _bar.custom_minimum_size = Vector2(192.,4.)
     _bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     _bar.max_value = 1.
     _bar.step = 0.
     _bar.show_percentage = false
-    _bar.add_theme_stylebox_override("background",_plate(TRACK,2))
-    _bar.add_theme_stylebox_override("fill",_plate(FILL,2))
+    _bar.add_theme_stylebox_override("background",_plate(Config.color("ui.loading","track_color",TRACK),2))
+    _bar.add_theme_stylebox_override("fill",_plate(Config.color("ui.loading","progress_color",FILL),2))
     _stack.add_child(_bar)
-    _status = _label("Loading game resources…",15,650,SOFT)
+    var status_size := Config.integer("ui.loading","message_size_px",15,12,28)
+    _status = _label("Loading game resources…",status_size,650,Config.color("ui.loading","message_color",SOFT))
     _status.name = "LoadingStage"
     _status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -62,9 +66,12 @@ func failed(message: String) -> void:
 
 func finish() -> void:
     progress("Ready",1.)
-    var fade := create_tween()
-    fade.tween_property(_veil,"modulate:a",0.,.24).set_trans(Tween.TRANS_SINE)
-    await fade.finished
+    var duration := Config.number("ui.loading","fade_seconds",.24,0.,2.)
+    duration *= Config.number("ui.motion","duration_scale",1.,0.,4.)
+    if duration > 0.:
+        var fade := create_tween()
+        fade.tween_property(_veil,"modulate:a",0.,duration).set_trans(Tween.TRANS_SINE)
+        await fade.finished
     queue_free()
 
 

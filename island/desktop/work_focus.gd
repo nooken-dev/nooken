@@ -1,6 +1,7 @@
 extends RefCounted
 ## Suspend just the island. The root, compositor, desktop controls, services
 ## and agents keep processing input and updates on the regular scene tree.
+const Config = preload("res://config/game_config.gd")
 const RETURN_PANELS := ["app_library","quick_find","window_name","codex_tasks","drawer","system_panel","window_settings"]
 const DESKTOP_PANELS := RETURN_PANELS + ["app_shortcuts","confirm_quit"]
 
@@ -64,13 +65,14 @@ func enter() -> void:
     _scale = _viewport.scaling_3d_scale
     _viewport.disable_3d = true
     # Godot retains its full-size depth, color and MSAA buffers on disable.
-    # Reconfigure just those targets at 1% area. The 2D canvas stays native.
-    _viewport.scaling_3d_scale = .1
+    # Shrink just those targets. The 2D canvas stays native.
+    _viewport.scaling_3d_scale = Config.number("desktop.work_focus", "world_render_scale", .1, .1, 1.)
     _space = _viewport.find_world_3d().space
     _space_active = PhysicsServer3D.space_is_active(_space)
     if _space_active: PhysicsServer3D.space_set_active(_space, false)
     _physics_rate = Engine.physics_ticks_per_second
-    Engine.physics_ticks_per_second = mini(_physics_rate, 30)
+    var physics_cap := Config.integer("desktop.work_focus", "max_physics_hz", 30, 10, 120)
+    Engine.physics_ticks_per_second = mini(_physics_rate, physics_cap)
 
     _mouse_mode = _game.feeds.cursor.base_mouse_mode
     _game.feeds.cursor.base_mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -78,7 +80,8 @@ func enter() -> void:
     _sleep_usec = OS.low_processor_usage_mode_sleep_usec
     # Skip unchanged frames. A live window can still update at display rate.
     var hz := DisplayServer.screen_get_refresh_rate(_game.get_window().current_screen)
-    OS.low_processor_usage_mode_sleep_usec = floori(1000000. / maxf(60., hz))
+    var idle := Config.number("desktop.work_focus", "min_idle_poll_hz", 60., 30., 360.)
+    OS.low_processor_usage_mode_sleep_usec = floori(1000000. / maxf(idle, hz))
     OS.low_processor_usage_mode = true
     _burst_until = 0
 
@@ -88,14 +91,17 @@ func enter() -> void:
 # frames or increasing the virtual output refresh rate. Never boost motion.
 func input_burst(typing := false) -> void:
     # Stay alert across a short gap between letters, then restore idle pacing.
-    var until := Time.get_ticks_usec() + (150000 if typing else 32000)
+    var ms := Config.integer("desktop.work_focus", "typing_burst_ms", 150, 0, 500) if typing else Config.integer("desktop.work_focus", "click_burst_ms", 32, 0, 150)
+    if ms == 0: return
+    var until := Time.get_ticks_usec() + ms * 1000
     if not active:
         if typing: _game.feeds.direct.typing_burst(until)
         return
     if not OS.low_processor_usage_mode: return
     if not _burst_until: _normal_sleep = OS.low_processor_usage_mode_sleep_usec
     _burst_until = maxi(_burst_until, until)
-    OS.low_processor_usage_mode_sleep_usec = mini(1500,_normal_sleep)
+    var interval := Config.integer("desktop.work_focus", "burst_poll_interval_us", 1500, 500, 16000)
+    OS.low_processor_usage_mode_sleep_usec = mini(interval,_normal_sleep)
 
 
 func end_burst(now := 0) -> void:

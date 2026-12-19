@@ -2,12 +2,18 @@ extends Control
 ## The framing handle is the image itself. Drag, turn the wheel, or use the
 ## buttons for the exact same crop. The original image remains untouched.
 const Photo := preload("res://patterns/photo.gd")
+const Config := preload("res://config/game_config.gd")
+const SECTION := "photo.fabric_crop"
 signal reframed
 var source: Image
 var _texture: ImageTexture
 var window: Rect2i
 var zoom := 1.
 var dragging := false
+
+
+func _ready() -> void:
+    Config.watch(self,[SECTION],_apply_zoom_bounds)
 
 
 func setup(photo: Image) -> void:
@@ -19,14 +25,29 @@ func setup(photo: Image) -> void:
 
 
 func reset() -> void:
-    zoom = 1.
+    zoom = _clamp_zoom(1.)
     window = Photo.crop(source.get_size(), Vector2.ZERO, zoom)
     queue_redraw()
     reframed.emit()
 
 
-func magnify(amount: float) -> void:
-    var next := clampf(zoom+amount,1.,4.)
+func magnify(inward: bool) -> void:
+    var step := Config.number(SECTION,"zoom_step",.25,.01,2.)
+    _set_zoom(zoom + step if inward else zoom - step)
+
+
+func _clamp_zoom(scale: float) -> float:
+    var minimum := Config.number(SECTION,"min_zoom",1.,1.,12.)
+    var maximum := Config.number(SECTION,"max_zoom",4.,1.,12.)
+    return clampf(scale,minimum,maximum) if minimum <= maximum else clampf(scale,1.,4.)
+
+
+func _apply_zoom_bounds() -> void:
+    if source and not dragging: _set_zoom(zoom)
+
+
+func _set_zoom(target: float) -> void:
+    var next := _clamp_zoom(target)
     if next == zoom:
         return
     zoom = next
@@ -52,12 +73,14 @@ func _gui_input(e: InputEvent) -> void:
     if e is InputEventMouseButton:
         if e.button_index == MOUSE_BUTTON_LEFT:
             dragging = e.pressed
+            if not dragging: _apply_zoom_bounds()
         if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-            magnify(.25 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -.25)
+            magnify(e.button_index == MOUSE_BUTTON_WHEEL_UP)
         accept_event()
     if e is InputEventMouseMotion and dragging:
         if not e.button_mask & MOUSE_BUTTON_MASK_LEFT:
             dragging = false
+            _apply_zoom_bounds()
             return
         var limit := source.get_size()-window.size
         var step := Vector2i((e.relative/size*Vector2(window.size)).round())

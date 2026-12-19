@@ -8,7 +8,7 @@ const PAPER = Color("fff3d8")
 
 
 static func crop(size: Vector2i, offset: Vector2, zoom: float) -> Rect2i:
-    var side := maxi(1, roundi(mini(size.x,size.y) / clampf(zoom,1.,4.)))
+    var side := maxi(1, roundi(mini(size.x,size.y) / clampf(zoom,1.,12.)))
     var limit := size-Vector2i.ONE*side
     var at := Vector2i((Vector2(limit)*.5 - offset*side).round()).clamp(Vector2i.ZERO,limit)
     return Rect2i(at,Vector2i.ONE*side)

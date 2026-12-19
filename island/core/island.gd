@@ -8,7 +8,8 @@ const Files=preload("res://desktop/file_picker.gd")
 const SharePicker=preload("res://desktop/share_picker.gd")
 const LaunchScreen := preload("res://ui/launch_screen.gd")
 const Platform := preload("res://desktop/platform.gd")
-const ORBIT_SLOP:=5.
+const Config := preload("res://config/game_config.gd")
+var game_config: Config
 var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
@@ -30,6 +31,10 @@ var trail:Array=[]
 var busy:=false
 var initialized:=false
 var auto_save:=0.
+var _auto_save_seconds:=18.
+var _clock_seconds:=30.
+var _keyboard_orbit_rate:=1.92
+var _orbit_slop:=5.
 var qa_path:=""
 var session_profile:=""
 var focus_id:=""
@@ -60,10 +65,14 @@ signal item_used(kind:String)
 
 func _ready():
     preload("res://debug_console/logs.gd").start()
+    if not game_config: game_config = Config.new()
+    if not game_config.is_inside_tree(): add_child(game_config)
+    _configure_gameplay()
+    Config.watch(self,["game.session","world.camera","world.time"],_configure_gameplay)
     get_tree().auto_accept_quit=false
     var win=get_window()
     win.title="GameOS   ·   Puffin Bay"
-    win.min_size=Vector2i(1000,654)
+    win.min_size=windows.configured_minimum()
     if not startup and DisplayServer.get_name()!="headless":
         startup = LaunchScreen.new()
         add_child(startup)
@@ -101,7 +110,7 @@ func _boot():
     stage.sound=sound
     add_child(stage)
     stage.setup(db)
-    stage.player.set_visor(db.settings.get("visor",false))
+    stage.player.set_visor(Config.preferred(db.settings,"preferences.controls","visor",false))
     stage.footpath.blocked.connect(func(message:String):toast(message,"location"))
     await _loading("Preparing tools and controls…",.66)
     add_child(service)
@@ -156,7 +165,8 @@ func _boot():
     work_focus.setup(self)
     # Resolve saved app IDs before a shortcut or corner can open a profile.
     if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
-    if DisplayServer.get_name() != "headless" and (qa_path.is_empty() or "--test-tutorial" in OS.get_cmdline_user_args()):
+    if DisplayServer.get_name() != "headless" and (
+            "--test-tutorial" in OS.get_cmdline_user_args() or (qa_path.is_empty() and Config.flag("game.session","tutorial_enabled",true))):
         ui.start_tutorial()
     ui.shortcuts.start()
     startup_assets.clear()
@@ -168,6 +178,10 @@ func _boot():
     get_window().files_dropped.connect(receive_files)
     get_viewport().size_changed.connect(_resized)
     initialized=true
+    Config.watch(self,["preferences.world","preferences.display","preferences.sound","world.time","profile"],_reload_preferences)
+    Config.watch(self,["display.window"],windows.apply_minimum)
+    windows.apply_minimum()
+    _reload_preferences()
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
         monitors.prepare_screens()
         if not ui.teaching():
@@ -183,8 +197,10 @@ func _boot():
     started.emit()
     if OS.get_name()=="macOS" and (qa_path.is_empty() or (mac_check and "--native-desktop" in OS.get_cmdline_user_args())):
         monitors.start_mac_desktop()
-        if qa_path.is_empty() and db.settings.get("fullscreen",true):
-            windows.fullscreen(true)
+    var first_window := Config.text("display.window","fullscreen_at_start","auto",["auto","on","off"])
+    if qa_path.is_empty():
+        if first_window != "auto": windows.fullscreen(first_window == "on")
+        elif OS.get_name()=="macOS" and db.settings.get("fullscreen",true): windows.fullscreen(true)
     if diagnostic:
         var test=load("res://core/diagnostic.gd").new()
         add_child(test)
@@ -259,27 +275,47 @@ func _resized():
 func set_vsync(enabled: bool) -> void:
     windows.set_vsync(enabled)
 
+func _configure_gameplay() -> void:
+    _auto_save_seconds = Config.number("game.session","autosave_seconds",18.,1.,600.)
+    _clock_seconds = Config.number("world.time","update_seconds",30.,1.,600.)
+    _keyboard_orbit_rate = Config.number("world.camera","keyboard_orbit_rate",1.92,0.,12.)
+    _orbit_slop = Config.number("world.camera","orbit_drag_threshold",5.,0.,64.)
+
+func _reload_preferences() -> void:
+    apply_settings()
+    set_vsync(db.vsync_enabled())
+
 func apply_settings():
-    wall_clock_mode=db.settings.get("lighting","Day")
+    wall_clock_mode=Config.preferred(db.settings,"preferences.world","lighting","Day",["Day","Sunset","Night","Local time"])
     var value=daylight()
     if absf(stage.night-value)>.002:stage.lighting(value)
-    stage.light.set_quality(int(db.settings.get("quality",2)))
-    stage.weather.set_weather(db.settings.get("weather","Clear"))
-    sound.placement.enabled=db.settings.get("directional",true)
-    sound.key_level=clampf(db.settings.get("key_level",.66),0.,1.)
-    sound.footsteps=clampf(db.settings.get("footsteps",1.),0.,1.)
-    if db.settings.get("typing_switches") is Dictionary:sound.switches=db.settings.typing_switches
-    sound.set_mix(db.settings.get("effects",.73),db.settings.get("ambience",.57),db.settings.get("music",sound.DEFAULT_MUSIC))
+    stage.light.set_quality(db.graphics_quality())
+    stage.weather.set_weather(Config.preferred(db.settings,"preferences.world","weather","Clear",["Clear","Rain","Snow"]))
+    apply_sound_settings()
     applied_settings.emit()
+
+func apply_sound_settings() -> void:
+    var mix := "preferences.sound"
+    sound.placement.enabled=Config.preferred(db.settings,mix,"directional",true)
+    sound.key_level=clampf(Config.preferred(db.settings,mix,"key_level",.66),0.,1.)
+    sound.footsteps=clampf(Config.preferred(db.settings,mix,"footsteps",1.),0.,1.)
+    if db.settings.get("typing_switches") is Dictionary:sound.switches=db.settings.typing_switches
+    sound.set_mix(Config.preferred(db.settings,mix,"effects",.73),Config.preferred(db.settings,mix,"ambience",.57),
+        Config.preferred(db.settings,mix,"music",sound.DEFAULT_MUSIC))
 
 func daylight()->float:
     match wall_clock_mode:
-        "Sunset":return .53
-        "Night":return .98
+        "Sunset":return Config.number("world.time","sunset_darkness",.53,0.,1.)
+        "Night":return Config.number("world.time","night_darkness",.98,0.,1.)
         "Local time":
             var moment=Time.get_time_dict_from_system()
             var h:float=moment.hour+moment.minute/60.
-            return 1.-smoothstep(4.9,8.1,h)+smoothstep(16.3,20.1,h)
+            var dawn := Config.vector2("world.time","dawn_hours",Vector2(4.9,8.1))
+            var dusk := Config.vector2("world.time","dusk_hours",Vector2(16.3,20.1))
+            if not (0. <= dawn.x and dawn.x < dawn.y and dawn.y <= dusk.x and dusk.x < dusk.y and dusk.y <= 24.):
+                dawn = Vector2(4.9,8.1)
+                dusk = Vector2(16.3,20.1)
+            return 1.-smoothstep(dawn.x,dawn.y,h)+smoothstep(dusk.x,dusk.y,h)
         _:return 0.
 
 func _process(dt:float):
@@ -289,13 +325,13 @@ func _process(dt:float):
     tick.emit(dt)
     auto_save+=dt
     power_time+=dt
-    if auto_save>18. and not stage.flight.active:
+    if auto_save>_auto_save_seconds and not stage.flight.active:
         save()
         auto_save=0.
     if work_focus.active:
         modules.crew.advance(dt,false)
         return
-    if power_time>30.:
+    if power_time>_clock_seconds:
         power_time=0.
         if wall_clock_mode=="Local time":stage.lighting(daylight())
     var free:bool=not busy and not _choosing_file() and not monitors.is_focused() and not (feeds.nested and monitors.workspace.palette.visible) and not monitors.spatial.busy() and (mode in ["","build","camera","wire"])
@@ -307,14 +343,14 @@ func _process(dt:float):
             move = Vector2(float(bindings.walking("right")) - float(bindings.walking("left")),
                 float(bindings.walking("backward")) - float(bindings.walking("forward")))
             if not stage.editing:
-                stage.orbit += dt * 1.92 * (float(bindings.held("orbit_left")) - float(bindings.held("orbit_right")))
+                stage.orbit += dt * _keyboard_orbit_rate * (float(bindings.held("orbit_left")) - float(bindings.held("orbit_right")))
         else:
             move=Vector2(
                 float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
                 float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
             )
             if not stage.editing:
-                stage.orbit+=dt*1.92*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
+                stage.orbit+=dt*_keyboard_orbit_rate*(float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_R)))
     modules.crew.advance(dt)
     stage.tick(dt,move,Input.is_key_pressed(KEY_SHIFT))
     stage.footpath.perform()
@@ -458,7 +494,7 @@ func _input(event:InputEvent):
     if event is InputEventMouseButton:
         if not event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and moving_view:
             moving_view=false
-            var tapped:=drag_total<ORBIT_SLOP and view_start.distance_to(event.position)<ORBIT_SLOP
+            var tapped:=drag_total<_orbit_slop and view_start.distance_to(event.position)<_orbit_slop
             if tapped and mode=="":
                 var id=stage.pick(event.position)
                 if id.begins_with("@") and modules.crew.options(id.substr(1),event.position):
@@ -688,11 +724,9 @@ func _unhandled_input(event:InputEvent):
                 if stage.editing:
                     # Preserve the current plot under the camera, even far
                     # from the player, and leave the walking view untouched.
-                    stage.plan_pitch=52.
-                    stage.plan_zoom=13.8
+                    builder.reset_camera()
                 else:
-                    stage.pitch=31. if db.outdoors(db.area) else 36.
-                    stage.zoom=10.72 if db.outdoors(db.area) else 9.45
+                    stage.reset_walking_view()
             MOUSE_BUTTON_LEFT:
                 if mode=="build":
                     builder.down(event.position,false,event.get_modifiers_mask())

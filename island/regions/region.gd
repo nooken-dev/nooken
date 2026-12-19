@@ -2,6 +2,7 @@ extends Node3D
 ## Replace only the offshore composition. The common coast, sand, jetty,
 ## gameplay map, height sampler and existing paths stay exactly where they are.
 
+const Config := preload("res://config/game_config.gd")
 const Pieces := preload("res://scenery/pieces.gd")
 const Garden := preload("res://garden/garden.gd")
 const WASH := preload("res://scenery/shorewash.gdshader")
@@ -56,10 +57,17 @@ func setup() -> void:
     _district.name = "Offshore"
     add_child(_district)
     _wash.shader = WASH
+    _configure_ocean()
+    Config.watch(self,["world.ocean"],_configure_ocean)
     _veil.shader = DRIFT
     set_process(false)
     Pieces.set_region(0)
     Garden.set_region(0)
+
+
+func _configure_ocean() -> void:
+    _wash.set_shader_parameter("wave_speed",Config.number("world.ocean","wave_speed",1.,0.,4.))
+    _wash.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
 
 
 func _exit_tree() -> void:

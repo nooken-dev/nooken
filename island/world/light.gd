@@ -1,4 +1,6 @@
 extends Node3D
+
+const Config:=preload("res://config/game_config.gd")
 var daylight:=DirectionalLight3D.new()
 var bounce:=DirectionalLight3D.new()
 var env:=Environment.new()
@@ -77,22 +79,12 @@ func setup(camera: Camera3D) -> void:
     env.ssao_light_affect=.34
     env.ssao_detail=.55
     env.glow_enabled=true
-    env.glow_intensity=.46
-    env.glow_bloom=.018
     env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
     env.adjustment_enabled=true
-    env.adjustment_contrast=1.033
-    env.adjustment_saturation=1.055
     if compatibility:
         env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
-        env.adjustment_contrast=.92
-        env.adjustment_saturation=.90
     env.fog_enabled=true
     env.fog_mode=Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin=16.
-    env.fog_depth_end=104.
-    env.fog_depth_curve=1.28
-    env.fog_density=.87
     env.fog_sky_affect=.04
     env.fog_light_energy=.89
     add_child(daylight)
@@ -102,7 +94,6 @@ func setup(camera: Camera3D) -> void:
     daylight.shadow_bias=.042
     daylight.shadow_normal_bias=1.18
     daylight.light_angular_distance=.53
-    daylight.directional_shadow_max_distance=41.
     daylight.directional_shadow_blend_splits=true
     daylight.directional_shadow_split_1=.24
     daylight.directional_shadow_split_2=.426
@@ -116,13 +107,9 @@ func setup(camera: Camera3D) -> void:
         var glow=OmniLight3D.new()
         glow.omni_range=9.
         glow.position=Vector3(-2.8+i*5.6,3.5,0.)
-        glow.light_color=Color("ffbb76")
-        glow.light_energy=.88
         glow.light_specular=.52
         lamps.add_child(glow)
     camera.attributes=lens
-    lens.dof_blur_far_transition=8.
-    lens.dof_blur_amount=.049
     var overlay=CanvasLayer.new()
     overlay.layer=1
     add_child(overlay)
@@ -131,7 +118,35 @@ func setup(camera: Camera3D) -> void:
     vignette.shader=preload("res://shaders/lens.gdshader")
     edge.material=vignette
     overlay.add_child(edge)
+    configure()
     apply(0.,false)
+
+func configure() -> void:
+    env.glow_intensity=Config.number("world.lighting","glow_intensity",.46,0.,2.)
+    env.glow_bloom=Config.number("world.lighting","glow_bloom",.018,0.,1.)
+    if compatibility:
+        env.adjustment_contrast=Config.number("world.lighting","compatibility_contrast",.92,.2,3.)
+        env.adjustment_saturation=Config.number("world.lighting","compatibility_saturation",.90,0.,3.)
+    else:
+        env.adjustment_contrast=Config.number("world.lighting","contrast",1.033,.2,3.)
+        env.adjustment_saturation=Config.number("world.lighting","saturation",1.055,0.,3.)
+    env.fog_depth_curve=Config.number("world.lighting","fog_curve",1.28,.1,4.)
+    lens.dof_blur_far_transition=Config.number("world.lighting","focus_transition",8.,.1,40.)
+    lens.dof_blur_amount=Config.number("world.lighting","focus_amount",.049,0.,.5)
+    var lamp_color:=Config.color("world.lighting","room_lamp_color",Color("ffbb76"))
+    var lamp_energy:=Config.number("world.lighting","room_lamp_energy",.88,0.,5.)
+    for lamp:OmniLight3D in lamps.get_children():
+        lamp.light_color=lamp_color
+        lamp.light_energy=lamp_energy
+    _shadow_reach()
+
+func _shadow_reach() -> void:
+    if quality==0:
+        daylight.directional_shadow_max_distance=Config.number("world.lighting","light_shadow_distance",20.,5.,90.)
+    elif quality==1 and compact_gpu():
+        daylight.directional_shadow_max_distance=Config.number("world.lighting","balanced_compact_shadow_distance",24.,5.,90.)
+    else:
+        daylight.directional_shadow_max_distance=Config.number("world.lighting","shadow_distance",41.,5.,90.)
 
 # Change the budget only when opening or leaving the flat desktop. Repeated
 # focus and tile changes must not reallocate render targets.
@@ -225,7 +240,6 @@ func set_quality(value:int):
         var filtering := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if value==0 else RenderingServer.SHADOW_QUALITY_SOFT_LOW
         if compact: filtering = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
         RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
-        daylight.directional_shadow_max_distance=20. if value==0 else 24.
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
     else:
         RenderingServer.directional_shadow_atlas_set_size(4096,false)
@@ -233,8 +247,8 @@ func set_quality(value:int):
         if ultra:
             filtering = RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if dense_filter else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
         RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
-        daylight.directional_shadow_max_distance=41.
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    _shadow_reach()
     if ultra:
         # Godot scales the disk radius by 4 for Ultra and 3 for High.
         daylight.shadow_blur=.72 if dense_filter else .96
@@ -261,12 +275,26 @@ func apply(value:float,inside:bool):
     atmosphere.set_shader_parameter("interior",inside)
     env.sky.sky_material=atmosphere
     var sweet=sin(value*PI)
-    env.ambient_light_color=Color("c9e3ff").lerp(Color("8089d6"),value)
-    env.ambient_light_energy=.58 if room else lerpf(.58,.39,value)
-    env.fog_light_color=Color("d2f5ff").lerp(Color("f9c595"),sweet*.64).lerp(Color("556eac"),value*value)
-    env.tonemap_exposure=.82+value*.125
-    daylight.light_color=Color("fff0ce").lerp(Color("ffbb6e"),sweet*.84).lerp(Color("b4caff"),value*value)
-    daylight.light_energy=(1.07 if room else 1.3)*(1.-value*.832)
+    var ambient_day:=Config.color("world.lighting","ambient_day_color",Color("c9e3ff"))
+    var ambient_night:=Config.color("world.lighting","ambient_night_color",Color("8089d6"))
+    env.ambient_light_color=ambient_day.lerp(ambient_night,value)
+    var ambient_energy:=Config.number("world.lighting","ambient_day_energy",.58,0.,5.)
+    env.ambient_light_energy=ambient_energy if room else lerpf(ambient_energy,Config.number("world.lighting","ambient_night_energy",.39,0.,5.),value)
+    env.fog_depth_begin=Config.number("world.lighting","fog_start",16.,0.,100.)
+    env.fog_depth_end=Config.number("world.lighting","fog_end",104.,env.fog_depth_begin+1.,170.)
+    env.fog_density=Config.number("world.lighting","fog_density",.87,0.,1.)
+    var fog_day:=Config.color("world.lighting","fog_day_color",Color("d2f5ff"))
+    var fog_sunset:=Config.color("world.lighting","fog_sunset_color",Color("f9c595"))
+    var fog_night:=Config.color("world.lighting","fog_night_color",Color("556eac"))
+    env.fog_light_color=fog_day.lerp(fog_sunset,sweet*.64).lerp(fog_night,value*value)
+    var exposure:=Config.number("world.lighting","exposure",.82,.05,3.)
+    env.tonemap_exposure=exposure+value*Config.number("world.lighting","night_exposure_boost",.125,0.,2.)
+    var sun_day:=Config.color("world.lighting","sun_day_color",Color("fff0ce"))
+    var sun_sunset:=Config.color("world.lighting","sun_sunset_color",Color("ffbb6e"))
+    var sun_night:=Config.color("world.lighting","sun_night_color",Color("b4caff"))
+    daylight.light_color=sun_day.lerp(sun_sunset,sweet*.84).lerp(sun_night,value*value)
+    var sun_energy:=Config.number("world.lighting","room_sun_energy",1.07,0.,5.) if room else Config.number("world.lighting","sun_energy",1.3,0.,5.)
+    daylight.light_energy=sun_energy*(1.-value*Config.number("world.lighting","sun_night_dimming",.832,0.,1.))
     if compatibility:
         env.ambient_light_energy *= 1.30
         env.tonemap_exposure *= 1.12
@@ -274,4 +302,5 @@ func apply(value:float,inside:bool):
     daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*16.,-36.-value*26.,0.)
     bounce.light_energy=.116 if room else .142-value*.052
     bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
-    vignette.set_shader_parameter("amount",.113 if room else .085)
+    var vignette_amount:=Config.number("world.lighting","room_vignette",.113,0.,.5) if room else Config.number("world.lighting","outdoor_vignette",.085,0.,.5)
+    vignette.set_shader_parameter("amount",vignette_amount)

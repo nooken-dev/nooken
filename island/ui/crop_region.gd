@@ -7,6 +7,8 @@ const DOTS=[Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),
 const CURSORS=[CURSOR_FDIAGSIZE,CURSOR_BDIAGSIZE,CURSOR_FDIAGSIZE,CURSOR_BDIAGSIZE,
                CURSOR_HSIZE,CURSOR_HSIZE,CURSOR_VSIZE,CURSOR_VSIZE]
 const MIN_EDGE=8
+const Config=preload("res://config/game_config.gd")
+const SECTION="photo.web_crop"
 var photo:Texture2D
 var source:=Vector2.ZERO
 var selected:=Rect2()
@@ -24,6 +26,7 @@ func _ready():
     clip_contents=true
     mouse_filter=Control.MOUSE_FILTER_STOP
     resized.connect(_resized)
+    Config.watch(self,[SECTION],_apply_zoom_bounds)
 
 func configure(image:Texture2D):
     photo=image
@@ -49,7 +52,7 @@ func _resized():
     home()
 
 func home():
-    zoom=1.
+    zoom=clamp_zoom(1.)
     pan=Vector2.ZERO
     _refresh()
 
@@ -75,11 +78,24 @@ func _limit_pan():
 func _photo_space(p:Vector2)->Vector2:
     return ((p-frame().position)/fit()).clamp(Vector2.ZERO,source)
 
+func clamp_zoom(scale:float)->float:
+    var minimum:=Config.number(SECTION,"min_zoom",1.,.25,12.)
+    var maximum:=Config.number(SECTION,"max_zoom",6.,.25,12.)
+    return clampf(scale,minimum,maximum) if minimum<=maximum else clampf(scale,1.,6.)
+
+func _apply_zoom_bounds():
+    if not photo or action or scrolling:return
+    var next:=clamp_zoom(zoom)
+    if next==zoom:return
+    zoom=next
+    _limit_pan()
+    _refresh()
+
 func magnify(multiplier:float,at:=Vector2.INF):
     if action!="":return
     if not at.is_finite():at=screen().get_center()
     var focus:=_photo_space(at)
-    zoom=clampf(zoom*multiplier,1.,6.)
+    zoom=clamp_zoom(zoom*multiplier)
     pan=at-size*.5-(focus-.5*source)*fit()
     _limit_pan()
     _refresh()
@@ -176,6 +192,7 @@ func cancel():
     if action:selected=initial
     action=""
     scrolling=false
+    _apply_zoom_bounds()
     _refresh()
 
 func _cursor(p:Vector2):
@@ -190,6 +207,7 @@ func _gui_input(event:InputEvent):
         match event.button_index:
             MOUSE_BUTTON_MIDDLE:
                 scrolling=event.pressed and zoom>1. and not action
+                if not scrolling:_apply_zoom_bounds()
             MOUSE_BUTTON_RIGHT:
                 if event.pressed:cancel()
             MOUSE_BUTTON_LEFT:
@@ -199,9 +217,12 @@ func _gui_input(event:InputEvent):
                     else:_begin(event.position)
                 else:
                     action=""
+                    _apply_zoom_bounds()
                     _refresh()
             MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:
-                if event.pressed:magnify(1.24 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.24,event.position)
+                if event.pressed:
+                    var factor:=Config.number(SECTION,"wheel_zoom_factor",1.24,1.01,3.)
+                    magnify(factor if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1./factor,event.position)
         _cursor(event.position)
         accept_event()
     elif event is InputEventMouseMotion:

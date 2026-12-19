@@ -95,7 +95,7 @@ func poll(now: int) -> void:
         else: dock.dismiss()
 
 func button(row: Control) -> void:
-    _button = U.button(row,"",_toggle,U.SUN,U.WHITE,"",36,0,13)
+    _button = U.button(row,"",_toggle,U.SUN,U.WHITE,"",dock.item_size,0,13)
     _button.name = "SoundSources"
     _button.custom_minimum_size.x = 50
     _button.draw.connect(_wave.bind(_button))

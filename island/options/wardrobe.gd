@@ -2,6 +2,7 @@ extends RefCounted
 ## One separately lit player in a transparent 3D viewport. Edits stay local
 ## until Wear it is pressed. The island actor keeps its pose and attachments.
 const U = preload("res://ui/paint.gd")
+const Config = preload("res://config/game_config.gd")
 const Actor = preload("res://people/actor.gd")
 const PALETTES = preload("res://people/palettes.gd").SWATCHES
 const NAMES := {
@@ -34,7 +35,7 @@ func draw(controller, parent: Control) -> void:
     if not app.args.has("look"):
         var initial := {}
         for key in NAMES:
-            initial[key] = posmod(int(app.db.settings.get(key, 0)), NAMES[key].size())
+            initial[key] = posmod(int(Config.preferred(app.db.settings,"preferences.appearance",key,0)), NAMES[key].size())
         app.args.look = initial
     draft = app.args.look
     if not draft.has("watch"): draft.watch = app.modules.watch.worn
@@ -259,14 +260,13 @@ func _refresh() -> void:
 func _apply() -> void:
     for key in NAMES:
         app.db.settings[key] = draft[key]
-    app.stage.player.set_style(draft.outfit)
-    app.stage.features()
+    app.stage.features(true)
     app.set_visor(draft.visor,false)
     app.modules.watch.equip(draft.watch,-1,false)
     app.db.remember()
     app.close_all()
     app.sound.cue("success")
-    app.toast("Wearing " + NAMES.outfit[draft.outfit], "check")
+    app.toast("Wearing " + NAMES.outfit[app.stage.player.style], "check")
 
 
 # Draw these small stickers from the model's real fabric palette. Cache once

@@ -2,6 +2,7 @@ extends RefCounted
 ## Two lightweight Vorbis voices. Music belongs to the island, so walking
 ## through a doorway or checking a message doesn't restart the song.
 signal changed
+const Config = preload("res://config/game_config.gd")
 const TRACKS={
     "sprout":["First Sprout","Marimba and piano"],
     "postcard":["Postcard from the Pier","Seaside bossa"],
@@ -27,7 +28,6 @@ const LISTS={
 const NAMES={"island":"Island mix","sun":"Daytrip","jazz":"Blue Hour","studio":"Studio","quiet":"Stillwater"}
 const COLOUR={"sun":"ffdb8b","jazz":"e3d8f6","studio":"b1e7ee","quiet":"c8edda","island":"faebca"}
 const FIRST={"build":"paperboats","rain":"fog","winter":"dew","indoors":"tidepool","evening":"docklights","night":"lanterns","day":"sprout"}
-const FADE:=.84
 var channel:="island"
 var mood:="day"
 var current:=""
@@ -45,6 +45,14 @@ var _worker:Thread
 var _working_on:=""
 var _pending:=""
 var _pending_pos:=0.
+var _crossfade:=.84
+var _pause_fade:=.19
+var _track_tail:=.95
+
+func apply_config() -> void:
+    _crossfade = Config.number("audio.radio", "crossfade_seconds", .84, .01, 8.)
+    _pause_fade = Config.number("audio.radio", "pause_fade_seconds", .19, .01, 4.)
+    _track_tail = Config.number("audio.radio", "advance_early_seconds", .95, 0., 3.)
 
 static func path(key:String)->String:
     if key=="tidepool":return "res://art/samples/Tidepool.bin"
@@ -192,14 +200,14 @@ func tick(dt:float):
     if active.playing:
         position=active.get_playback_position()
         # Leave a soft tail when switching between recordings with silence at the end.
-        if not silent and duration-position<.95 and not _pending:
+        if not silent and duration - position < minf(_track_tail, duration * .25) and not _pending:
             step(1)
     for i in 2:
         var p=_players[i]
         # Godot reports playing=false while a live stream is paused.
         if not p.playing and not p.stream_paused:continue
         var goal:=volume if i==_active and not silent else 0.
-        var seconds:=.19 if media or paused or volume<=0. else FADE
+        var seconds:=_pause_fade if media or paused or volume<=0. else _crossfade
         var gain:=move_toward(float(_gain[i]),goal,maxf(.28,maxf(float(_gain[i]),volume))*dt/seconds)
         if gain<=.0001 and goal==0.:
             if i==_active:

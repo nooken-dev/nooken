@@ -1,10 +1,24 @@
 extends RefCounted
 ## The wrist, clock and workspace shelf all use the same three measures.
 const U = preload("res://ui/paint.gd")
+const Config = U.Config
 const Data = preload("res://devices/watch_readings.gd")
 const INK := Color("102f36")
 const SOFT := Color("adc9c6")
 const FOREGROUND := Color("fff9eb")
+const METRIC_KEYS := ["cpu_color","memory_color","disk_color"]
+
+
+static func foreground() -> Color:
+    return Config.color("ui.watch","foreground",FOREGROUND)
+
+
+static func secondary() -> Color:
+    return Config.color("ui.watch","secondary",SOFT)
+
+
+static func metric_color(index: int) -> Color:
+    return Config.color("ui.watch",METRIC_KEYS[index],Data.COLORS[index])
 
 
 static func text(c: CanvasItem, at: Vector2, words: String, px: int, color: Color,
@@ -25,11 +39,13 @@ static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color) ->
 
 static func rings(c: CanvasItem, center: Vector2, radius: float, values: Vector3, selected := -1) -> void:
     var stroke := maxf(1.9, radius*.159)
+    var background := Config.color("ui.watch","ring_track",INK)
+    var highlight := foreground()
     for i in 3:
         var r := radius * (1. - i * .229)
         var width := stroke + (1.5 if selected == i else 0.)
-        var ink: Color = Data.COLORS[i]
-        var track := ink.lerp(INK,.82)
+        var ink := metric_color(i)
+        var track := ink.lerp(background,.82)
         var count := maxi(28,ceili(PI * r * .6))
         c.draw_arc(center,r,-PI*.5,TAU-PI*.5,count+1,track,width,true)
         if values[i] < 0.: continue
@@ -41,5 +57,5 @@ static func rings(c: CanvasItem, center: Vector2, radius: float, values: Vector3
             c.draw_circle(start,width*.5,ink,true,-1.,true)
         c.draw_circle(end,width*.5,ink,true,-1.,true)
         if radius > 50.:
-            c.draw_circle(end,width*.17,FOREGROUND,true,-1.,true)
-    if radius >= 28.: pulse(c,center,radius/59.,FOREGROUND)
+            c.draw_circle(end,width*.17,highlight,true,-1.,true)
+    if radius >= 28.: pulse(c,center,radius/59.,highlight)

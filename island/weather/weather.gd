@@ -2,6 +2,7 @@ extends Node3D
 ## World-space precipitation. One instanced draw for the drops, one for impacts.
 ## The 48 m shelter map is rebuilt on committed layout changes, never on orbit.
 
+const Config := preload("res://config/game_config.gd")
 const MODES := ["Clear", "Rain", "Snow"]
 const FALL = preload("res://weather/fall.gdshader")
 const IMPACT = preload("res://weather/impact.gdshader")
@@ -17,7 +18,6 @@ var mode := "Clear"
 var _stage
 var _active := false
 var _quality := -1
-var _fog := Vector3.ZERO
 var _mask: Image
 var _cover: ImageTexture
 var _plan: Array = []
@@ -37,15 +37,29 @@ func setup(world: Node3D) -> void:
         return
     _stage = world
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-    var env: Environment = _stage.light.env
-    _fog = Vector3(env.fog_depth_begin, env.fog_depth_end, env.fog_density)
     _stage.regenerated.connect(_layout)
     _audio.name = "Weather"
     add_child(_audio)
     set_process(false)
-    set_weather(str(_stage.db.settings.get("weather", mode)))
+    set_weather(str(Config.preferred(_stage.db.settings,"preferences.world","weather",mode,MODES)))
     if not _drops:
         relight()
+    Config.watch(self,["world.weather"],_configure)
+
+
+func _configure() -> void:
+    if _drops: _configure_parameters()
+    _quality = -1
+    if _active: _process(0.)
+    relight()
+
+
+func _configure_parameters() -> void:
+    _rain.set_shader_parameter("rain_speed",Config.number("world.weather","rain_speed",1.,.05,4.))
+    _rain.set_shader_parameter("snow_speed",Config.number("world.weather","snow_speed",1.,.05,4.))
+    _rain.set_shader_parameter("rain_size",Config.number("world.weather","rain_size",1.,.1,3.))
+    _rain.set_shader_parameter("snow_size",Config.number("world.weather","snow_size",1.,.1,3.))
+    _splash.set_shader_parameter("rain_speed",Config.number("world.weather","rain_speed",1.,.05,4.))
 
 
 func _exit_tree() -> void:
@@ -119,20 +133,18 @@ func relight() -> void:
     var env: Environment = lighting.env
     var sun: DirectionalLight3D = lighting.daylight
     lighting.apply(dusk, not outside)
-    env.fog_depth_begin = _fog.x
-    env.fog_depth_end = _fog.y
-    env.fog_density = _fog.z
     if visible_weather:
-        var haze := Color("d3e4f1") if snow else Color("a0bacb")
-        var wash := Color("e4eeff") if snow else Color("c6e1f2")
+        var haze := Config.color("world.weather","snow_fog_color",Color("d3e4f1")) if snow else Config.color("world.weather","rain_fog_color",Color("a0bacb"))
+        var wash := Config.color("world.weather","snow_light_color",Color("e4eeff")) if snow else Config.color("world.weather","rain_light_color",Color("c6e1f2"))
         sun.light_color = sun.light_color.lerp(wash, .68 * (1. - dusk))
         sun.light_energy *= .77 if snow else .596
         env.ambient_light_color = env.ambient_light_color.lerp(wash, .348 * (1. - dusk))
         env.ambient_light_energy *= 1.071 if snow else 1.034
         env.fog_light_color = env.fog_light_color.lerp(haze.lerp(Color("354469"), dusk), .672)
-        env.fog_depth_begin = 14.6
-        env.fog_depth_end = 58. if snow else 52.
-        env.fog_density = .944
+        env.fog_depth_begin = Config.number("world.weather","fog_start",14.6,0.,40.)
+        var minimum := env.fog_depth_begin+1.
+        env.fog_depth_end = Config.number("world.weather","snow_fog_end",58.,minimum,170.) if snow else Config.number("world.weather","rain_fog_end",52.,minimum,170.)
+        env.fog_density = Config.number("world.weather","fog_density",.944,0.,1.)
     lighting.atmosphere.set_shader_parameter("precipitation", fx)
     _rain.set_shader_parameter("evening", dusk)
     _splash.set_shader_parameter("evening", dusk)
@@ -152,6 +164,7 @@ func _build() -> void:
     _splash.set_shader_parameter("weather_cover", _cover)
     _drops = _field("Precipitation", RAIN.back(), _rain, 1)
     _ripples = _field("Impacts", SPLASH.back(), _splash, 3)
+    _configure_parameters()
 
 func prepare_draw() -> void:
     if not _drops: _build()
@@ -314,8 +327,11 @@ func _process(delta: float) -> void:
     var quality: int = clampi(_stage.light.quality, 0, 3)
     if quality != _quality:
         _quality = quality
-        _drops.multimesh.visible_instance_count = SNOW[quality] if mode=="Snow" else RAIN[quality]
-        _ripples.multimesh.visible_instance_count = SPLASH[quality]
+        var rain := Config.number("world.weather","rain_density",1.,0.,1.)
+        var snow := Config.number("world.weather","snow_density",1.,0.,1.)
+        var spray := Config.number("world.weather","splash_density",1.,0.,1.)
+        _drops.multimesh.visible_instance_count = roundi(SNOW[quality]*snow if mode=="Snow" else RAIN[quality]*rain)
+        _ripples.multimesh.visible_instance_count = mini(roundi(SPLASH[quality]*spray),roundi(RAIN[quality]*rain))
     var rendering := not get_viewport().disable_3d
     if _drops.visible != rendering:
         _drops.visible = rendering
@@ -331,7 +347,8 @@ func _process(delta: float) -> void:
         if _cutaway != revealed:
             _cutaway = revealed
             _rain.set_shader_parameter("cutaway", revealed)
-    var gain := clampf(float(_stage.db.settings.get("ambience", .57)), 0., 1.)
+    var gain := clampf(float(Config.preferred(_stage.db.settings,"preferences.sound","ambience",.57)), 0., 1.)
+    gain *= Config.number("world.weather","ambience_gain",1.,0.,2.)
     if _stage.sound:gain*=_stage.sound.ambience_scale()
     if gain<.0001:
         if _audio.playing:
@@ -340,7 +357,7 @@ func _process(delta: float) -> void:
         _audio.volume_db = -80.
         return
     if is_sheltered(_stage.db.player):
-        gain *= .314
+        gain *= Config.number("world.weather","shelter_gain",.314,0.,1.)
     _level = lerpf(_level, gain, 1.-exp(-4.8*delta))
     _audio.volume_db = linear_to_db(maxf(.0001,_level))
     if not _audio.playing and is_inside_tree():

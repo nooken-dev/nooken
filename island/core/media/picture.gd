@@ -3,6 +3,7 @@ extends Window
 ## transport as the TV. Closing this window leaves the tape running.
 const U = preload("res://ui/paint.gd")
 const W = preload("res://core/media/widgets.gd")
+const Config = preload("res://config/game_config.gd")
 
 var m
 var view: TextureRect
@@ -23,9 +24,11 @@ func setup(controller):
     # the game viewport there, where Godot owns its stacking order.
     var main: Window = m.app.get_window()
     force_native = DisplayServer.get_name() != "Wayland" or not main.gui_embed_subwindows
-    always_on_top = true
+    _apply_window_options()
     min_size = Vector2i(318, 224)
-    size = Vector2i(570, 383)
+    var initial := Config.vector2("media.picture", "initial_size_px", Vector2(570, 383))
+    size = Vector2i(initial.clamp(Vector2(min_size), Vector2(1600, 1200)))
+    if not force_native: size = size.min(Vector2i(main.get_visible_rect().size) - Vector2i(16, 40)).max(min_size)
     if not force_native:
         position = Vector2i(main.get_visible_rect().size) - size - Vector2i(24, 74)
         _keep_in_view(main)
@@ -39,6 +42,7 @@ func setup(controller):
             position = position.clamp(area.position + Vector2i(0, 36), (area.end - size).max(area.position + Vector2i(0, 36)))
     theme = U.theme()
     m.add_child(self)
+    Config.watch(self, ["media.picture"], _apply_window_options)
     var black := ColorRect.new()
     black.color = Color("081012")
     add_child(black)
@@ -73,6 +77,10 @@ func setup(controller):
     show()
     m.app.windows.restore(m.app.windows.FILM, self)
     _layout()
+
+
+func _apply_window_options() -> void:
+    always_on_top = Config.flag("media.picture", "always_on_top", true)
 
 
 func _keep_in_view(main: Window) -> void:
@@ -117,8 +125,8 @@ func _tap(event: InputEvent):
     if event is InputEventMouseButton and event.pressed:
         match event.button_index:
             MOUSE_BUTTON_LEFT: m.pause()
-            MOUSE_BUTTON_WHEEL_UP: m._volume(m.gain + 5.)
-            MOUSE_BUTTON_WHEEL_DOWN: m._volume(m.gain - 5.)
+            MOUSE_BUTTON_WHEEL_UP: m.volume_step(1.)
+            MOUSE_BUTTON_WHEEL_DOWN: m.volume_step(-1.)
 
 
 func tick():
@@ -137,4 +145,6 @@ func refresh():
     volume.set_value_no_signal(m.gain)
     mute_button.icon = W.icon("mute" if m.gain == .0 else "volume", W.LIGHT)
     mute_button.tooltip_text = ("Unmute" if m.gain == .0 else "Mute") + "    M"
+    mute_button.disabled = m.preference_managed("volume")
+    volume.editable = not mute_button.disabled
     caption_button.icon = W.icon("captions", W.ACTIVE if int(m.player.get("subtitle", 0)) > 0 else W.LIGHT)

@@ -2,6 +2,8 @@ extends Node
 ## Draw a small scene first, then load the game and its shared dependencies.
 const Screen := preload("res://ui/launch_screen.gd")
 const Logs := preload("res://debug_console/logs.gd")
+const Config := preload("res://config/game_config.gd")
+const Windows := preload("res://core/window_layout.gd")
 const GAME := "res://core/island.gd"
 const RESOURCES := [
     "res://people/player.glb","res://people/kitt_portal.glb","res://people/otter.glb",
@@ -16,11 +18,17 @@ var session_profile := ""
 func _ready() -> void:
     Logs.start()
     get_window().title = "GameOS · Puffin Bay"
-    get_window().min_size = Vector2i(1000,654)
     _launch.call_deferred()
 
 
 func _launch() -> void:
+    var tree := get_tree()
+    var config := Config.active()
+    if not config:
+        config = Config.new()
+        config.name = "MasterConfig"
+        tree.root.add_child(config)
+    get_window().min_size = Windows.configured_minimum()
     var screen: Screen
     var assets: Array[Resource] = []
     if DisplayServer.get_name() != "headless":
@@ -36,6 +44,7 @@ func _launch() -> void:
         else: get_tree().quit(2)
         return
     var game: Node = script.new()
+    game.game_config = config
     game.qa_path = qa_path
     game.session_profile = session_profile
     if screen:
@@ -43,7 +52,6 @@ func _launch() -> void:
         game.add_child(screen)
         game.startup = screen
         game.startup_assets = assets
-    var tree := get_tree()
     name = "Launcher"
     game.name = "PuffinBay"
     tree.root.add_child(game)

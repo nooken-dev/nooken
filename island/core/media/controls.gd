@@ -2,6 +2,7 @@ extends RefCounted
 const U = preload("res://ui/paint.gd")
 const W = preload("res://core/media/widgets.gd")
 const Record = preload("res://core/media/record.gd")
+const Config = preload("res://config/game_config.gd")
 var m
 var bar: Control
 var head: Control
@@ -25,6 +26,8 @@ var track_button: Button
 var focus_button: Button
 var prev_button: Button
 var next_button: Button
+var back_seek: Button
+var forward_seek: Button
 var compact := false
 var dark := false
 var delayed_click := .0
@@ -45,6 +48,8 @@ func reset():
     view = null
     disc = null
     message = null
+    back_seek = null
+    forward_seek = null
     delayed_click = .0
 
 
@@ -63,10 +68,11 @@ func dock(width: float) -> void:
     preview = view.create_tween().set_parallel(true)
     preview.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
     var pad := 24. if width > .0 else .0
-    preview.tween_property(view, "offset_left", pad, .18)
-    preview.tween_property(view, "offset_right", -width - 2. * pad, .18)
-    preview.tween_property(view, "offset_top", 112. if width > .0 else .0, .18)
-    preview.tween_property(view, "offset_bottom", -155. if width > .0 else .0, .18)
+    var seconds := Config.number("media.controls", "settings_slide_seconds", .18, 0., 2.)
+    preview.tween_property(view, "offset_left", pad, seconds)
+    preview.tween_property(view, "offset_right", -width - 2. * pad, seconds)
+    preview.tween_property(view, "offset_top", 112. if width > .0 else .0, seconds)
+    preview.tween_property(view, "offset_bottom", -155. if width > .0 else .0, seconds)
 
 
 func new_source():
@@ -96,8 +102,8 @@ func _input(event: InputEvent) -> void:
     m.wake()
     if event is InputEventMouseButton and event.pressed:
         match event.button_index:
-            MOUSE_BUTTON_WHEEL_UP: m._volume(m.gain + 5.)
-            MOUSE_BUTTON_WHEEL_DOWN: m._volume(m.gain - 5.)
+            MOUSE_BUTTON_WHEEL_UP: m.volume_step(1.)
+            MOUSE_BUTTON_WHEEL_DOWN: m.volume_step(-1.)
             MOUSE_BUTTON_LEFT:
                 if m.panels.visible():
                     m.panels.dismiss()
@@ -105,7 +111,7 @@ func _input(event: InputEvent) -> void:
                     delayed_click = .0
                     m._switch_focus()
                 else:
-                    delayed_click = Time.get_ticks_msec() * .001 + .24
+                    delayed_click = Time.get_ticks_msec() * .001 + Config.number("media.controls", "click_delay_seconds", .24, .1, .6)
 
 
 func tick() -> void:
@@ -117,7 +123,8 @@ func tick() -> void:
             delayed_click = .0
             m.pause()
         var show_bar: bool = not m.cinema_focus or m.waiting() or not m.ready() or m.panels.visible()
-        show_bar = show_bar or m._scrub >= .0 or now - m.idle_since < 2.6
+        var delay := Config.number("media.controls", "hide_after_seconds", 2.6, .1, 30.)
+        show_bar = show_bar or m._scrub >= .0 or now - m.idle_since < delay
         if not show_bar and bar.visible:
             var hover: Control = m.get_viewport().gui_get_hovered_control()
             if hover and (bar.is_ancestor_of(hover) or head.is_ancestor_of(hover) or toolbar.is_ancestor_of(hover)):
@@ -178,6 +185,8 @@ func refresh() -> void:
     play_button.tooltip_text = ("Try again" if failed else ("Play" if waiting else "Pause")) + "    Space"
     mute_button.icon = W.icon("mute" if m.gain == 0. else "volume", ink)
     mute_button.tooltip_text = ("Unmute" if m.gain == 0. else "Mute") + "    M"
+    mute_button.disabled = m.preference_managed("volume")
+    volume.editable = not mute_button.disabled
     if not volume.has_focus():
         volume.set_value_no_signal(m.gain)
     volume.tooltip_text = "Volume   %d%%" % roundi(m.gain)
@@ -185,8 +194,17 @@ func refresh() -> void:
     queue_button.text = "Up next" + ("   %d" % m.deck.queue.size() if m.deck.queue else "")
     prev_button.tooltip_text = ("Previous   ·   " + m.db.title(m.deck.previous[0]) if m.deck.previous else "Restart") + "    B"
     next_button.tooltip_text = ("Next   ·   " + next_name if next_name else "Choose what plays next") + "    N"
+    if is_instance_valid(back_seek):
+        var step: float = m.skip_seconds()
+        var amount := String.num(step, 2)
+        var ten := is_equal_approx(step, 10.)
+        back_seek.icon = W.icon("previous10" if ten else "rewind", ink)
+        forward_seek.icon = W.icon("next10" if ten else "fast_forward", ink)
+        back_seek.tooltip_text = "Back %s seconds   J" % amount
+        forward_seek.tooltip_text = "Forward %s seconds   L" % amount
     loop_button.icon = W.icon("repeat", active if m.repeat else ink)
     loop_button.tooltip_text = ("Stop repeating" if m.repeat else "Repeat this recording") + "    R"
+    loop_button.disabled = m.preference_managed("repeat")
     loop_button.text = ("Repeat on" if m.repeat else "Repeat") if not compact else ""
     var selected := int(status.get("subtitle", 0)) > 0
     track_button.icon = W.icon("captions" if dark else "tracks", active if selected else ink)
@@ -203,11 +221,11 @@ func _transport(parent):
     prev_button = W.button(row, "previous", "Previous   B", m.previous, 42, U.CLEAR, ink)
     prev_button.name = "PlaybackPrevious"
     if not compact:
-        W.button(row, "previous10", "Back ten seconds   J", m._step.bind(-10.), 42, U.CLEAR, ink)
+        back_seek = W.button(row, "previous10", "Back ten seconds   J", m.skip.bind(-1.), 42, U.CLEAR, ink)
     play_button = W.button(row, "play", "Play or pause   Space", m.pause, 53, U.SUN)
     play_button.name = "PlaybackToggle"
     if not compact:
-        W.button(row, "next10", "Forward ten seconds   L", m._step.bind(10.), 42, U.CLEAR, ink)
+        forward_seek = W.button(row, "next10", "Forward ten seconds   L", m.skip.bind(1.), 42, U.CLEAR, ink)
     next_button = W.button(row, "next", "Next   N", m.next, 42, U.CLEAR, ink)
     next_button.name = "PlaybackNext"
     U.gap(row, 8)

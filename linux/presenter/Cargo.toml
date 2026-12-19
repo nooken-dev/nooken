@@ -9,6 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 godot = { version = "=0.5.6", default-features = false, features = ["api-4-7"] }
+toml = { version = "1.1", default-features = false, features = ["parse", "serde", "std"] }
 
 [profile.release]
 strip = "debuginfo"

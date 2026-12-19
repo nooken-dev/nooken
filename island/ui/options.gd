@@ -4,6 +4,11 @@ extends Node
 const U = preload("res://ui/paint.gd")
 const Guide = preload("res://options/guide.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
+const Config = preload("res://config/game_config.gd")
+const Platform = preload("res://desktop/platform.gd")
+const DISPLAY := "preferences.display"
+const WORLD := "preferences.world"
+const SOUND := "preferences.sound"
 const WEATHER := ["Clear", "Rain", "Snow"]
 const LIGHTS := ["Day", "Sunset", "Night", "Local time"]
 const APP_THEMES := ["Dark", "Light", "Default"]
@@ -16,6 +21,8 @@ const DETAIL := [
     "Smoother shadows, finer close-ups and skylight"
 ]
 const VOLUMES := {"effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
+const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
+    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"]}
 var switch_set = preload("res://options/switches.gd").new()
 const DANGER := Color("a5422e")
 
@@ -36,6 +43,8 @@ var _save_delay := .0
 var _switches := {}
 var _knobs := {}
 var _banks := {}
+var _levels := {}
+var _active_theme := ""
 var _quality_text: Label
 var _quit_state := []
 var _keeping := false
@@ -46,8 +55,6 @@ func setup(controller) -> void:
     app = controller
     db = app.db
     ui = app.ui
-    glove.set_enabled(db.settings.get("glove_cursor", false))
-    if supports_themes(): set_theme_index(theme_index())
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
@@ -63,13 +70,15 @@ func setup(controller) -> void:
     photo.setup(app)
     app.screen_change.connect(_changing_page)
     app.tick.connect(_tick)
+    app.applied_settings.connect(_refresh_preferences)
+    Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
     _fps.name = "FrameRate"
     _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _reading = U.txt(_fps, "", 16, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
     U.anchor(_fps, Control.PRESET_TOP_RIGHT, Vector2(100, 34), Vector2(-36, 117))
-    _fps.visible = db.settings.get("fps", false)
+    _refresh_preferences()
 
 
 func _exit_tree() -> void:
@@ -105,6 +114,7 @@ func _changing_page(previous: String, next: String) -> void:
     if previous in ["settings","sound_detail","hud_shortcuts","hud_animation"]:
         _switches.clear()
         _banks.clear()
+        _levels.clear()
         if _save_delay > 0.:
             _save_delay = 0.
             db.remember()
@@ -170,16 +180,22 @@ func supports_themes() -> bool:
 
 
 func theme_index() -> int:
-    return maxi(0,APP_MODES.find(db.settings.get("app_theme","dark")))
+    return maxi(0,APP_MODES.find(Config.preferred(db.settings,DISPLAY,"app_theme","dark",APP_MODES)))
 
 
 func set_theme_index(index: int) -> bool:
-    if not supports_themes() or index < 0 or index >= APP_MODES.size(): return false
+    if not supports_themes() or index < 0 or index >= APP_MODES.size() or Config.prefers_file(DISPLAY,"app_theme"): return false
     var mode: String = APP_MODES[index]
+    if not _apply_theme(mode): return false
+    db.settings.app_theme = mode
+    return true
+
+
+func _apply_theme(mode: String) -> bool:
     var result: Variant = JSON.parse_string(db.native.set_app_theme(mode))
     if not result is Dictionary or result.get("theme") != mode:
         return false
-    db.settings.app_theme = mode
+    _active_theme = mode
     return true
 
 
@@ -191,6 +207,7 @@ func _edit_keys() -> void:
 func settings(_args: Dictionary) -> void:
     _banks.clear()
     _switches.clear()
+    _levels.clear()
     var box := _page("Settings", "Changes save automatically.", "settings", 944, 682)
     var body := U.row(box, 14)
     U.stretch(body, true)
@@ -200,9 +217,9 @@ func settings(_args: Dictionary) -> void:
     _heading(display, "sun", "Island light")
     _choices(display, "lighting", LIGHTS, LIGHTS.find(app.wall_clock_mode))
     _heading(display, "cloud", "Weather")
-    _choices(display, "weather", WEATHER, WEATHER.find(db.settings.get("weather", "Clear")))
+    _choices(display, "weather", WEATHER, WEATHER.find(_weather()))
     _heading(display, "spark", "Graphics")
-    var quality := clampi(int(db.settings.get("quality", 2)), 0, QUALITY.size() - 1)
+    var quality: int = db.graphics_quality()
     _choices(display, "quality", QUALITY, quality)
     _quality_text = U.txt(display, DETAIL[quality], 16, U.SOFT, 760)
     var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
@@ -338,6 +355,9 @@ func _choices(target: Control, key: String, names: Array, selected: int, select 
 func _paint_choices(key: String, selected: int) -> void:
     for i in _banks[key].size():
         var c: Button = _banks[key][i]
+        if CHOICE_KEYS.has(key):
+            var binding: Array = CHOICE_KEYS[key]
+            c.disabled = _managed(binding[0],binding[1])
         var active: bool = i == selected
         var bg := U.PINE if active else U.FOG
         var fg := U.WHITE if active else U.INK
@@ -410,7 +430,15 @@ func _flag(key: String) -> bool:
     if key == "fullscreen":
         return _fullscreen()
     if key == "vsync": return db.vsync_enabled()
-    return db.settings.get(key, key != "fps")
+    var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
+    return Config.preferred(db.settings,section,key,key != "fps")
+
+
+func _managed(section: String, key: String) -> bool:
+    if key == "vsync":
+        if Platform.hosted(): key = "host_vsync"
+        if Config.text(DISPLAY,key,"auto",["auto","on","off"]) == "auto": return false
+    return Config.prefers_file(section,key)
 
 
 func _paint_switch(key: String) -> void:
@@ -418,8 +446,10 @@ func _paint_switch(key: String) -> void:
         return
     var on := _flag(key)
     var toggle: Button = _switches[key]
-    toggle.disabled = key == "focus" and int(db.settings.get("quality", 2)) < 2
-    on = on and not toggle.disabled
+    var unavailable: bool = key == "focus" and db.graphics_quality() < 2
+    var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
+    toggle.disabled = unavailable or _managed(section,key)
+    on = on and not unavailable
     toggle.text = "On" if on else "Off"
     toggle.accessibility_name = str(toggle.get_meta("setting_title")) + "   ·   " + toggle.text
     toggle.icon = U.Ink.line("check" if on else "minus", U.PINE if on else U.SOFT)
@@ -430,6 +460,7 @@ func _paint_switch(key: String) -> void:
 
 
 func set_frame_rate_visible(value: bool) -> void:
+    if _managed(DISPLAY,"fps"): return
     _fps.visible = value
     _timer = 0.
     db.settings.fps = value
@@ -438,6 +469,8 @@ func set_frame_rate_visible(value: bool) -> void:
 
 
 func _toggle(key: String) -> void:
+    var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
+    if _managed(section,key): return
     var value := not _flag(key)
     match key:
         "fullscreen":
@@ -461,10 +494,12 @@ func _level(parent: Control, key: String, title: String) -> void:
     var group := U.col(parent, 4, BoxContainer.ALIGNMENT_CENTER)
     group.size_flags_vertical = U.H
     var row := U.row(group, 8)
-    var value := roundi(float(db.settings.get(key, VOLUMES[key])) * 100.)
+    var value := _level_percent(key)
     U.stretch(U.txt(row, title, 18, U.INK, 820))
     var label := U.txt(row, "%d%%" % value, 17, U.PINE, 880)
     var bar := _slider(group, key, Vector2(0., 100.), 1., value)
+    bar.editable = not _managed(SOUND,key)
+    _levels[key] = [bar,label]
     bar.value_changed.connect(_volume.bind(key, label))
 
 
@@ -496,13 +531,41 @@ func _volume(value: float, key: String, label: Label) -> void:
     db.settings[key] = value * .01
     label.text = "%d%%" % roundi(value)
     # Apply each drag sample to the mixer. Coalesce writes to disk.
-    var data: Dictionary = db.settings
-    app.sound.footsteps = data.get("footsteps", 1.)
-    app.sound.key_level = data.get("key_level", .66)
-    app.sound.set_mix(data.get("effects", .73), data.get("ambience", .57), data.get("music", VOLUMES.music))
+    app.apply_sound_settings()
     if app.mode == "sound_detail": switch_set.refresh()
     if key in ["key_level","effects"]: app.modules.editor.refresh_typing()
     _save_delay = .24
+
+
+func _level_percent(key: String) -> int:
+    return roundi(clampf(Config.preferred(db.settings,SOUND,key,VOLUMES[key]),0.,1.) * 100.)
+
+
+func _weather() -> String:
+    return Config.preferred(db.settings,WORLD,"weather","Clear",WEATHER)
+
+
+func _refresh_preferences() -> void:
+    var pointer: bool = Config.preferred(db.settings,DISPLAY,"glove_cursor",false)
+    if pointer != glove.enabled: glove.set_enabled(pointer)
+    _fps.visible = _flag("fps")
+    var mode: String = APP_MODES[theme_index()]
+    if supports_themes() and mode != _active_theme: _apply_theme(mode)
+    if app.mode == "settings" and _banks.has("quality"):
+        var quality: int = db.graphics_quality()
+        _paint_choices("quality",quality)
+        _quality_text.text = DETAIL[quality]
+        _paint_choices("lighting",LIGHTS.find(app.wall_clock_mode))
+        _paint_choices("weather",WEATHER.find(_weather()))
+        _paint_choices("cursor",int(glove.enabled))
+        if _banks.has("app_theme"): _paint_choices("app_theme",theme_index())
+    for key: String in _switches: _paint_switch(key)
+    for key: String in _levels:
+        var value := _level_percent(key)
+        var bar: HSlider = _levels[key][0]
+        bar.set_value_no_signal(value)
+        bar.editable = not _managed(SOUND,key)
+        _levels[key][1].text = "%d%%" % value
 
 
 func _backup_tool() -> String:

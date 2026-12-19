@@ -5,11 +5,7 @@ const Apps = preload("res://desktop/linux_apps.gd")
 const U = preload("res://ui/paint.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Motion = preload("res://ui/hud_motion.gd")
-const ITEM := 36
-const PAD := 5
-const BOTTOM := 8
-const HEIGHT := ITEM + 2 * PAD + BOTTOM
-const INK := Color("143b3c")
+const Config = preload("res://config/game_config.gd")
 enum Placement { HIDDEN, ISLAND, DESKTOP, SOUND }
 
 class Shelf extends PanelContainer:
@@ -23,6 +19,14 @@ var space
 var bar: Shelf
 var menu: PanelContainer
 var audio := preload("res://desktop/sound_sources.gd").new()
+var item_size := 36
+var _pad := 5
+var _bottom := 8.
+var _island_top := 34.
+var _gap := 4
+var _tool_icon := 20
+var _app_icon := 23.
+var _ink := Color("143b3c")
 var _departing: Dictionary[Placement, Shelf] = {}
 var _sound_only := false
 var _next_audio := 0
@@ -35,6 +39,7 @@ var _questions := 0
 
 func setup(manager) -> void:
     space = manager
+    apply_config()
     audio.setup(self)
     space.desk.app.service.agent_changed.connect(_progress)
     _unread = space.desk.app.service.update_count()
@@ -43,6 +48,21 @@ func setup(manager) -> void:
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
     resized.connect(_arrange)
+
+func apply_config() -> void:
+    item_size = Config.integer("desktop.dock", "item_size_px", 36, 28, 64)
+    _pad = Config.integer("desktop.dock", "vertical_padding_px", 5, 0, 18)
+    _bottom = Config.number("desktop.dock", "desktop_bottom_px", 8., 0., 48.)
+    _island_top = Config.number("desktop.dock", "island_top_px", 34., 8., 128.)
+    _gap = Config.integer("desktop.dock", "item_gap_px", 4, 0, 14)
+    _tool_icon = mini(item_size - 4, Config.integer("desktop.dock", "tool_icon_px", 20, 10, 40))
+    _app_icon = minf(item_size - 4., Config.number("desktop.dock", "app_icon_px", 23., 12., 44.))
+    _ink = Config.color("desktop.dock", "background_color", Color("143b3c"))
+    _last = ""
+
+func reserved_height() -> float:
+    var spacing := Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
+    return U.control_size(item_size) + 2. * _pad * spacing + _bottom
 
 # Local playback can start before the first app or monitor is created.
 func _process(_dt: float) -> void:
@@ -91,7 +111,7 @@ func _arrange_shelf(shelf: Shelf) -> void:
         var watch = space.desk.app.modules.get("watch")
         at = Vector2(32,size.y-193) if watch and watch.worn else Vector2(214,size.y-68)
     else:
-        at = Vector2((size.x - extent.x)*.5, size.y - extent.y - BOTTOM if shelf.placement == Placement.DESKTOP else 34.)
+        at = Vector2((size.x - extent.x)*.5, size.y - extent.y - _bottom if shelf.placement == Placement.DESKTOP else _island_top)
     shelf.size = extent
     shelf.resting = at.round().clamp(Vector2(8,8),size-extent-Vector2(8,8))
     _pose_shelf(shelf.phase, shelf)
@@ -210,10 +230,10 @@ func refresh() -> void:
     bar.placement = placement
     bar.phase = phase
     bar.slides = slides
-    bar.add_theme_stylebox_override("panel",U.plate(INK,19,6,PAD))
+    bar.add_theme_stylebox_override("panel",U.plate(_ink,19,6,_pad))
     add_child(bar)
     move_child(bar, 0)
-    var row := U.row(bar,4,BoxContainer.ALIGNMENT_CENTER)
+    var row := U.row(bar,_gap,BoxContainer.ALIGNMENT_CENTER)
     if _sound_only:
         audio.button(row)
         _present_bar(values)
@@ -229,20 +249,20 @@ func refresh() -> void:
         _tool(row,"DockSystemTray","sliders","System tray and controls",desk.app.open.bind("system_panel"))
     if space.showing:
         if _running + _unread:
-            var pip := U.button(row,"?" if _questions else str(_running+_unread),desk.app.open.bind("codex_tasks"),U.SUN if _unread or _questions else U.SEA,U.DARK,"agent",ITEM,9,12,15)
+            var pip := U.button(row,"?" if _questions else str(_running+_unread),desk.app.open.bind("codex_tasks"),U.SUN if _unread or _questions else U.SEA,U.DARK,"agent",item_size,9,12,15)
             pip.name = "PipActivity"
             pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running,_unread]
             if _questions: pip.tooltip_text += "   ·   Needs your input"
             pip.accessibility_name = pip.tooltip_text
         if meter: watch.dock_button(row,self,ids.size() > 3 or size.x < 1680.)
         if desk.app.work_focus.active:
-            _tool(row,"ExitFocus","moon","Resume the island    " + space.keys.prefix_hint("focus","P"),space.set_focus.bind(false),U.SUN,INK)
+            _tool(row,"ExitFocus","moon","Resume the island    " + space.keys.prefix_hint("focus","P"),space.set_focus.bind(false),U.SUN,_ink)
         var hint: String = "Window layout and Focus    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout","L")
         _tool(row,"WindowOptions",space.layout_name,hint,_options,U.GHOST,U.WHITE,true)
         _tool(row,"ReturnIsland","island","Return to the island    " + space.keys.hint("back","Esc"),desk.leave)
     # Measure fixed controls first. Give the remaining space to app names.
     var room := size.x - bar.get_combined_minimum_size().x - 20.
-    var width := clampf(floorf(room / maxi(1,ids.size())) - row.get_theme_constant("separation"),ITEM,170.)
+    var width := clampf(floorf(room / maxi(1,ids.size())) - row.get_theme_constant("separation"),item_size,170.)
     for id in ids:
         _task(row,id,width,ids)
         row.move_child(_tasks[id],task_index)
@@ -250,12 +270,12 @@ func refresh() -> void:
     _present_bar(values)
 
 func _tool(row: Control, key: String, icon: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.WHITE, caret := false) -> void:
-    var button := U.button(row,"",action,bg,fg,icon,ITEM,7 if caret else 0,12)
-    button.custom_minimum_size.x = 50. if caret else ITEM
+    var button := U.button(row,"",action,bg,fg,icon,item_size,7 if caret else 0,12)
+    button.custom_minimum_size.x = item_size + 14. if caret else item_size
     if caret:
         button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
         U.anchor(U.glyph(button,"up",14.,U.MINT),PRESET_CENTER_RIGHT,Vector2(14,14),Vector2(-6,0))
-    button.add_theme_constant_override("icon_max_width",20)
+    button.add_theme_constant_override("icon_max_width",_tool_icon)
     button.name = key
     button.tooltip_text = hint
     button.accessibility_name = hint
@@ -265,7 +285,7 @@ func _desk_button(row: Control, ids: Array[int]) -> void:
     var short := title.get_slice("  ·  ",0) if title.begins_with("Desk ") else title
     var page: int = space.pages.current()
     var numbered: bool = space.showing and (page != 1 or ids.any(func(id): return space.pages.number(id) != page))
-    var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",ITEM,0,12)
+    var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",item_size,0,12)
     switcher.name = "SwitchComputer"
     switcher.tooltip_text = "Computers and workspaces    ·    " + title + "    ·    Workspace " + str(page)
     switcher.accessibility_name = switcher.tooltip_text
@@ -366,7 +386,7 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     var minimized: bool = space.hidden(id)
     var active: bool = space.showing and id == space.desk.selected
     var item := _choice(info.kind)
-    var button := U.button(row,"",_press.bind(id),U.MINT if active else U.GHOST,U.WHITE,"",ITEM,0,12)
+    var button := U.button(row,"",_press.bind(id),U.MINT if active else U.GHOST,U.WHITE,"",item_size,0,12)
     button.name = "Window%d" % id
     button.custom_minimum_size.x = width
     button.tooltip_text = _tip(id)
@@ -377,16 +397,16 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     var compact := width < 132.
     var group := U.row(button,3 if compact else 6,BoxContainer.ALIGNMENT_CENTER)
     U.fill(group,4. if compact else 6.)
-    var badge := U.texture(group,space.desk.controls._icon(item[2]),21. if compact else 23.)
+    var badge := U.texture(group,space.desk.controls._icon(item[2]),_app_icon - 2. if compact else _app_icon)
     audio.mark(badge,info.token)
     if space.pages.number(id) != space.pages.current():
         button.modulate = Color("ffffffaa")
-        var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,INK,12)
+        var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,_ink,12)
         U.anchor(number_tag,PRESET_TOP_LEFT,Vector2.ZERO,Vector2(-1,-2))
     if minimized: badge.modulate = Color("ffffffcb")
     var instance := int(info.get("instance",0))
     if width >= 96.:
-        var color := INK if active else U.WHITE
+        var color := _ink if active else U.WHITE
         var label := U.txt(group,_label(info,ids),14 if compact else 15,color,850)
         # A shortened app name must never hide which copy this button raises.
         if instance and not space.sessions.nickname(info):
@@ -441,6 +461,7 @@ func _menu(which: String) -> bool:
     return true
 
 func _position_menu(parent: Control) -> void:
+    if not is_instance_valid(parent) or not is_instance_valid(bar) or not is_instance_valid(menu): return
     var rect := parent.get_global_rect()
     var extent := menu.get_combined_minimum_size()
     _place(menu,Vector2(rect.get_center().x - extent.x*.5,bar.resting.y-extent.y-9. if space.showing or _sound_only else bar.resting.y+bar.size.y+9.))

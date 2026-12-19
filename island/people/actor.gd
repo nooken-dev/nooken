@@ -2,6 +2,7 @@ extends Node3D
 ## Pose-driven character. The owner supplies heading and distance per second.
 ## Local +Z points forward, +Y points up, (0,0,0) is centered on the ground.
 
+const Config := preload("res://config/game_config.gd")
 const STYLE_NAMES := ["Citrus Post", "Blueberry", "Lemon Soda", "Tidepool"]
 const HAIR_NAMES := ["Auto", "Chestnut", "Espresso", "Strawberry", "Honey", "Midnight", "Ash", "Lilac"]
 const SKIN_NAMES := ["Auto", "Pearl", "Peach", "Warm", "Caramel", "Umber", "Cocoa"]
@@ -565,18 +566,19 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	if not _model:
 		return
 	var dt := clampf(delta, 0., .1)
-	_age += dt
+	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
+	_age += pose_dt
 	var on_assignment := _field != null and (assignment != "" or _field.gear != "")
 	if on_assignment:
 		action = _field.advance(assignment, action, dt)
-	_actions(action, seated, dt, seat_weight)
-	_desk.update(self, dt, _seated, _work, _POSE_RATE)
+	_actions(action, seated, pose_dt, seat_weight)
+	_desk.update(self, pose_dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
 	if _walls:
 		_frame.origin += _walls.begin(self, dt)
 	if _daily.active:
-		_daily.update(self, action, dt)
-	_attend(dt)
+		_daily.update(self, action, pose_dt)
+	_attend(pose_dt)
 	var breath := sin(_age * 2.83)
 	var cheer := _joy * (1. - _sit) * (1. - _gait.move)
 	var toe := cheer * (.175 + .105 * cos(_joy_time * 8.6))
@@ -622,7 +624,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			-.211 * sin(_age * 3.12) - .174 * sway + .192 * _wave * sin(7. * _age), .0)
 	if on_assignment: _field.prepare(self, torso, assignment)
 	if _courier:
-		_courier.advance(self, dt)
+		_courier.advance(self, pose_dt)
 	_head(breath, idle)
 	if on_assignment: _field.face(self, _part.Head, assignment)
 	_prepare_hands(breath, stoop, uphill)

@@ -888,8 +888,8 @@ func _crop_photo(id: String) -> void:
     U.txt(_popup.out,"24 × 24 preview",19,U.INK,840)
     _popup.preview = U.texture(_popup.out,null,317)
     _popup.preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    U.round_btn(title,"minus","Zoom out",_crop.magnify.bind(-.25),36)
-    U.round_btn(title,"plus","Zoom in",_crop.magnify.bind(.25),36)
+    U.round_btn(title,"minus","Zoom out",_crop.magnify.bind(false),36)
+    U.round_btn(title,"plus","Zoom in",_crop.magnify.bind(true),36)
     U.round_btn(title,"reload","Reset framing",_crop.reset,36)
     _popup.out.get_child(0).custom_minimum_size.y = 36
     original.add_child(_crop)

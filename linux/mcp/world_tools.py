@@ -82,8 +82,9 @@ def tools(tool):
              "pathfinding. Poll puffin_area to check progress. Use stop=true alone to cancel.",
              {"x": number(-30, 30), "z": number(-30, 30), "stop": flag}, []),
         tool("puffin_camera", "Set the walking camera orbit yaw, downward pitch or zoom distance. "
+             "Zoom is in metres and obeys the configured walking camera limits. "
              "Use reset=true alone for defaults. Keeps desktop app focus intact.",
-             {"yaw": angle, "pitch": number(7, 64), "zoom": number(3.31, 21), "reset": flag}, []),
+             {"yaw": angle, "pitch": number(7, 64), "zoom": number(1, 80), "reset": flag}, []),
         tool("puffin_travel", "Visit an island by ID from puffin_area with optional x,z, enter a "
              "local house or shop by object ID, exit a room, go home or go to a local object. "
              "Room transitions take a moment. Check puffin_area after arrival.",

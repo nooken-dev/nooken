@@ -2,6 +2,7 @@ extends RefCounted
 ## A step has a fixed footprint while weight is on it. During flight the heel
 ## and toe roll about the actual outline of each kind of shoe or paw.
 
+const Config := preload("res://config/game_config.gd")
 const A := .177101666
 const B := .156115341
 const SHIN := .104
@@ -102,7 +103,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	move = smoothstep(.02, .66, speed) * (1. - seat)
 	jog = smoothstep(1.08, 2.48, speed) * move
 	run = smoothstep(2.53, 5.46, speed) * move
-	var cadence := .80 + .515 * sqrt(speed) + .088 * speed
+	var cadence := (.80 + .515 * sqrt(speed) + .088 * speed) * Config.number("world.animation","footstep_cadence",1.,.8,1.6)
 	var stride := speed / cadence
 	# Two steps per cycle. The stance covers the same ground at walk and
 	# sprint. Faster travel shortens contact and adds an aerial interval.

@@ -9,6 +9,7 @@ const WEB = "web"
 const FILM = "film"
 const MIN_MAIN = Vector2i(1000, 654)
 const DEFAULT = Vector2i(1600, 960)
+const Config := preload("res://config/game_config.gd")
 var enabled := false
 var positions: Dictionary = {}
 var main: Window
@@ -39,6 +40,20 @@ func setup(window: Window, settings: Dictionary, isolated: bool) -> void:
     remember(MAIN, main)
     if settings.get("fullscreen", false):
         fullscreen(true)
+
+
+static func configured_minimum() -> Vector2i:
+    return Vector2i(Config.integer("display.window","minimum_width",MIN_MAIN.x,640,3840),
+        Config.integer("display.window","minimum_height",MIN_MAIN.y,400,2160))
+
+
+func apply_minimum() -> void:
+    var minimum := configured_minimum()
+    if enabled:
+        var work := DisplayServer.screen_get_usable_rect(main.current_screen)
+        var frame := (main.get_size_with_decorations() - main.size).max(Vector2i.ZERO)
+        if work.has_area(): minimum = minimum.min((work.size - frame).max(Vector2i.ONE))
+    main.min_size = minimum
 
 
 static func valid(value: Variant) -> bool:
@@ -120,7 +135,7 @@ func restore(key: String, win: Window) -> void:
         (win.get_size_with_decorations() - win.size).max(Vector2i.ZERO))
     var proposed := Rect2i(win.position, win.size)
     if key == MAIN:
-        win.min_size = MIN_MAIN.min((work.size - frame.size).max(Vector2i.ONE))
+        win.min_size = configured_minimum().min((work.size - frame.size).max(Vector2i.ONE))
         proposed.position = work.get_center() - proposed.size / 2
     var target := fit(work, frame, win.min_size, proposed, saved)
     if win.size != target.size:win.size = target.size

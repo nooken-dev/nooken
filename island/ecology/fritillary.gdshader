@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_disabled;
 
 uniform float dusk = .0;
+uniform float motion_speed = 1.;
 instance uniform vec3 fore : source_color = vec3(1.,.55,.12);
 instance uniform vec3 hind : source_color = vec3(1.,.81,.36);
 instance uniform float phase=.0;
@@ -15,9 +16,9 @@ void vertex() {
     flash=.0;
     if (group==3 || group==4) {
         float speed=29.7+1.7*fract(phase*.617);
-        float beat=TIME*speed+phase+1.8*sin(TIME*2.15+phase);
+        float beat=TIME*motion_speed*speed+phase+1.8*sin(TIME*motion_speed*2.15+phase);
         float flick=sin(beat)+.11*sin(beat*2.);
-        float pause=sin(TIME*4.1+phase);
+        float pause=sin(TIME*motion_speed*4.1+phase);
         float a=mix(.436+.797*flick, .848+.398*pause, rest);
         a+=.066*cos(beat)*smoothstep(.02,.101,abs(VERTEX.x));
         flash=.37*(.5+.5*cos(2.6*a));

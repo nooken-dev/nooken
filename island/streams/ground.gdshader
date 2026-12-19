@@ -7,6 +7,7 @@ uniform sampler2D garden_map : filter_nearest, repeat_disable;
 uniform vec2 origin;
 uniform float evening = 0.;
 uniform bool wading = false;
+uniform float current_speed = 1.;
 uniform vec4 wakes[4];
 varying vec2 ground;
 
@@ -94,7 +95,7 @@ float crossing(vec2 p,float style) {
 }
 
 vec3 creek(vec2 p,vec3 dye,float level,vec2 flow,float grain,float fade,float pixel,float style) {
-    float t=TIME;
+    float t=TIME*current_speed;
     float ripple=current(p,flow,t);
     float under=wx_cloud(p*2.645+vec2(.066*t,-.027*t));
     float shelf=wx_cloud(p*.979+5.3);

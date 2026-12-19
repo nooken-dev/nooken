@@ -1,6 +1,7 @@
 extends RefCounted
 ## One mesh per prop, six shared palette materials. +Y up, +Z faces the player.
 ## The water, fish, wind, petals and mill sails move entirely on the GPU.
+const Config := preload("res://config/game_config.gd")
 const IDS: Array = [
     "koi_pond", "cherry_tree", "rose_arch", "garden_bench",
     "parasol", "hedge", "tulips", "sunflowers", "stepping_stones",
@@ -58,8 +59,19 @@ static func _material(style: int) -> ShaderMaterial:
         skin.set_shader_parameter("foliage", row.back())
         skin.set_shader_parameter("island_time", _time)
         skin.set_shader_parameter("region_id", _region)
+        _configure_material(skin)
         _palettes[style] = skin
     return _palettes[style]
+
+
+static func _configure_material(skin: ShaderMaterial) -> void:
+    skin.set_shader_parameter("pond_speed",Config.number("world.garden","pond_surface_speed",1.,0.,4.))
+
+
+static func configure() -> void:
+    for skin: ShaderMaterial in _palettes.values():
+        _configure_material(skin)
+    _refresh()
 
 
 static func set_region(value: int) -> void:
@@ -92,8 +104,6 @@ static func make(kind: String, style: int = 0) -> Node3D:
         var glow := OmniLight3D.new()
         glow.name = "Light"
         glow.position.y = .962
-        glow.light_color = Color("ffae65")
-        glow.omni_range = 2.846
         glow.omni_attenuation = 1.09
         node.add_child(glow)
         if _lamps.size() >= _limit:
@@ -120,7 +130,9 @@ static func _shade(root: Node3D, size: Vector2, offset: float = 0.) -> void:
 
 static func _lamp(glow: OmniLight3D, value: float) -> void:
     glow.visible = value > .035
-    glow.light_energy = .88 * value
+    glow.light_color = Config.color("world.garden","lantern_color",Color("ffae65"))
+    glow.omni_range = Config.number("world.garden","lantern_radius",2.846,.1,12.)
+    glow.light_energy = Config.number("world.garden","lantern_energy",.88,0.,5.) * value
 
 
 static func _refresh() -> void:
