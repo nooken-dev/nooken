@@ -34,6 +34,7 @@ var _app_icon := 23.
 var _ink := Color("143b3c")
 var _shown := false
 var _has_items := false
+var _previewing := false
 var _auto_hide := false
 var _hide_at := 0
 var _pointer := Vector2.INF
@@ -59,6 +60,7 @@ func setup(manager) -> void:
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
     bar.name = "Shelf"
+    bar.mouse_filter = MOUSE_FILTER_STOP
     add_child(bar)
     resized.connect(_resized)
     get_window().mouse_exited.connect(_pointer_left)
@@ -145,7 +147,7 @@ func _arrange() -> void:
 
 func _reserve_hud_space() -> void:
     var insets := Vector2.ZERO
-    if _shown:
+    if _shown and not _previewing:
         if edge == "top" and not _sound_only: insets.x = maxf(0., bar.resting.y + bar.size.y - 18.)
         if edge == "bottom": insets.y = maxf(0., size.y - bar.resting.y - 11.)
     space.desk.app.ui.play_motion.reserve_edges(insets)
@@ -158,10 +160,10 @@ func _pose_shelf(phase: float) -> void:
     bar.modulate.a = 1. - offset
 
 func _set_present(present: bool) -> void:
+    bar.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if present and not _previewing else Control.FOCUS_BEHAVIOR_DISABLED
     if _shown == present: return
     _shown = present
     bar.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if present else Control.MOUSE_BEHAVIOR_DISABLED
-    bar.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if present else Control.FOCUS_BEHAVIOR_DISABLED
     if present:
         show()
         _arrange()
@@ -190,10 +192,12 @@ func _finish_transition() -> void:
 
 func refresh() -> void:
     var desk = space.desk
+    _previewing = desk.app.mode == "dock_settings"
+    if _previewing: dismiss()
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
     _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()
-    if space.fullscreen_id >= 0 or not (space.showing or walking):
+    if not _previewing and (space.fullscreen_id >= 0 or not (space.showing or walking)):
         _auto_hide = false
         _hide_at = 0
         _set_present(false)
@@ -203,7 +207,7 @@ func refresh() -> void:
     var meter: bool = watch != null and watch.worn
     var key := str([Apps.revision, size, meter, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active, space.pages.current(), ids, _owners(), _running, _unread, _questions,
-        _sound_only, audio.sources.is_empty()])
+        _sound_only, _previewing, audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
         key += str([info.token, space.pages.number(id), space.hidden(id), space.sessions.nickname(info), _waiting(info)])
@@ -219,7 +223,7 @@ func refresh() -> void:
         if space.showing and not is_equal_approx(previous_height, reserved_height()): space.reflow.call_deferred()
     _sync_selection()
     var was_auto := _auto_hide
-    _auto_hide = _has_items and space.showing and visibility_mode == "auto_hide"
+    _auto_hide = _has_items and not _previewing and space.showing and visibility_mode == "auto_hide"
     if not _auto_hide:
         _set_present(_has_items)
     elif not was_auto:
@@ -240,6 +244,8 @@ func _build(ids: Array[int], watch) -> void:
     U.clear(bar)
     bar.add_theme_stylebox_override("panel", U.plate(_ink, 19, 6, _pad))
     var row := U.row(bar, _gap, BoxContainer.ALIGNMENT_CENTER)
+    # The shelf still catches clicks while the editor is open. Its controls stay inert.
+    if _previewing: row.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     if _sound_only:
         _has_items = "audio" in items and not audio.sources.is_empty()
         if _has_items: audio.button(row)
@@ -259,18 +265,12 @@ func _build(ids: Array[int], watch) -> void:
 
     var task_rows := {}
     var tools: Array[Button] = []
-    var previous_group := -1
     for key in items:
-        var index := row.get_child_count()
         if windows.has(key):
             task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
         else:
             var tool := _add_item(row, key, ids, watch, count)
             if tool: tools.append(tool)
-        if row.get_child_count() == index: continue
-        var group := Items.group(key)
-        if previous_group >= 0 and group != previous_group: row.move_child(_line(row), index)
-        previous_group = group
 
     _has_items = row.get_child_count() > 0
     # Keep fixed actions available even when ten windows share the bar.
@@ -292,6 +292,11 @@ func _build(ids: Array[int], watch) -> void:
 func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) -> Button:
     var desk = space.desk
     match key:
+        Items.DIVIDER:
+            var line := U.panel(row, Color("ffffff38"), 0)
+            line.name = "Divider%d" % row.get_child_count()
+            line.custom_minimum_size = Vector2(1, 21)
+            line.size_flags_vertical = U.MID
         "workspace":
             _desk_button(row, ids)
         "new":
@@ -432,12 +437,6 @@ func _workspaces(list: Control) -> void:
 func _jump(index: int) -> void:
     dismiss()
     space.pages.go(index)
-
-func _line(row: Control) -> Control:
-    var line := U.panel(row,Color("ffffff38"),0)
-    line.custom_minimum_size = Vector2(1,21)
-    line.size_flags_vertical = U.MID
-    return line
 
 func _waiting(info: Dictionary) -> bool:
     var crew = space.desk.app.modules.get("crew")

@@ -1143,13 +1143,15 @@ title_text_px = 13
 button_icon_px = 16
 
 [desktop.dock]
-# Edge used by the dock on the island and in app views. Use "top" or "bottom". Reloads on save and follows the profile policy.
+# Edge used by the dock on the island, in app views and in the dock editor's live preview.
+# Use "top" or "bottom". Reloads on save and follows the profile policy.
 position = "top"
 # Dock elements from left to right. Omit controls to hide them. An empty array hides the dock and releases any reserved space.
 # "windows" shows open windows for unlisted apps. Use "app:<kind>" to place an app's open windows (for example "app:chrome"),
-# or "hide:<kind>" to hide that app's windows from the dock. The first entry for each control or app wins. Unknown controls are ignored.
+# or "hide:<kind>" to hide that app's windows from the dock. Use "divider" as often as needed, including at either end.
+# The first entry for each other control or app wins. Unknown controls are ignored.
 # Sound, Pip, the watch and Exit Focus mode appear when relevant. Reloads on save and follows the profile policy.
-items = ["workspace", "windows", "new", "find", "audio", "system", "pip", "watch", "focus", "layout", "island"]
+items = ["workspace", "divider", "windows", "new", "divider", "find", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
 # Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
 # Space between the dock and its edge in canvas pixels, from 0 to 48.

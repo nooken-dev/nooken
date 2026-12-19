@@ -1,21 +1,23 @@
 extends RefCounted
 
 const WINDOWS := "windows"
+const DIVIDER := "divider"
 const APP := "app:"
 const HIDDEN_APP := "hide:"
-const DEFAULT := ["workspace", WINDOWS, "new", "find", "audio", "system", "pip", "watch", "focus", "layout", "island"]
+const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "find", "audio", "system", "pip", "watch", "focus", DIVIDER, "layout", "island"]
 const CONTROLS := {
-    "workspace": ["Computers & workspaces", "laptop", 0],
-    WINDOWS: ["Other open windows", "grid", 1],
-    "new": ["New window", "plus", 1],
-    "find": ["Find", "find", 2],
-    "audio": ["Sound sources", "volume", 2],
-    "system": ["System", "sliders", 2],
-    "pip": ["Pip activity", "agent", 2],
-    "watch": ["CPU, RAM & free space", "clock", 2],
-    "focus": ["Exit Focus mode", "moon", 2],
-    "layout": ["Layout", "dwindle", 3],
-    "island": ["Return to island", "island", 3],
+    "workspace": ["Computers & workspaces", "laptop"],
+    WINDOWS: ["Other open windows", "grid"],
+    "new": ["New window", "plus"],
+    "find": ["Find", "find"],
+    "audio": ["Sound sources", "volume"],
+    "system": ["System", "sliders"],
+    "pip": ["Pip activity", "agent"],
+    "watch": ["CPU, RAM & free space", "clock"],
+    "focus": ["Exit Focus mode", "moon"],
+    "layout": ["Layout", "dwindle"],
+    "island": ["Return to island", "island"],
+    DIVIDER: ["Divider", "divider"],
 }
 
 static func clean(entries: Array) -> Array[String]:
@@ -23,6 +25,9 @@ static func clean(entries: Array) -> Array[String]:
     var seen := {}
     for entry: Variant in entries:
         if not entry is String: continue
+        if entry == DIVIDER:
+            result.append(entry)
+            continue
         var key: String = entry
         if key.begins_with(HIDDEN_APP): key = APP + key.trim_prefix(HIDDEN_APP)
         if not CONTROLS.has(key):
@@ -32,6 +37,3 @@ static func clean(entries: Array) -> Array[String]:
         seen[key] = true
         result.append(entry)
     return result
-
-static func group(key: String) -> int:
-    return CONTROLS.get(key, CONTROLS[WINDOWS])[2]

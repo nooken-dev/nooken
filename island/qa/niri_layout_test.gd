@@ -174,10 +174,21 @@ func check_dock_visibility(id: int) -> void:
         "Auto-hide reveals at the selected bottom edge too")
 
 func check_dock_customization(id: int) -> void:
-    space.set_dock_visibility("reserved")
     if not await tap_named(space, "WindowOptions") or not await tap_named(space, "CustomizeDock"): return
-    if not await tap_named(game.ui, "dock_position0") or not await tap_named(game.ui, "dock_position1"): return
+    var bar: Control = space.dock.bar
+    await pause(.6)
+    check(bar.is_visible_in_tree() and space.dock.visibility_mode == "auto_hide",
+        "The live preview stays visible in the editor with Auto-hide enabled")
+    space.set_dock_visibility("reserved")
+    if not await tap_named(game.ui, "dock_position0"): return
+    check(bar.global_position.y < root.get_visible_rect().get_center().y,
+        "The live preview moves to the top before closing the editor")
+    if not await tap_named(game.ui, "dock_position1"): return
     check(db.prefs("settings").get("dock_position") == "bottom", "The dock editor saves the selected edge")
+    var find_preview: Control = bar.find_child("FindWindows", true, false)
+    if find_preview:
+        await click(find_preview)
+        check(game.mode == "dock_settings", "Clicking the dock preview leaves the editor open")
     var shown: ScrollContainer = game.ui.find_child("ShownDockItems", true, false)
     var hidden: ScrollContainer = game.ui.find_child("HiddenDockItems", true, false)
     if not shown or not hidden: return
@@ -194,15 +205,15 @@ func check_dock_customization(id: int) -> void:
     await drag_dock(editor, find.get_global_rect().position + Vector2(50, 6))
     check(db.prefs("settings").get("dock_items", []).slice(0, 2) == ["app:editor", "find"],
         "A running app can move ahead of other dock controls and saves its position")
-    if not await tap_named(game.ui, "DoneDockSettings"): return
-    var bar: Control = space.dock.bar
     var find_button: Control = bar.find_child("FindWindows", true, false)
     var task: Control = bar.find_child("Window%d" % id, true, false)
-    check(task and find_button and task.global_position.x < find_button.global_position.x
+    check(bar.is_visible_in_tree() and task and find_button and task.global_position.x < find_button.global_position.x
         and bar.global_position.y > root.get_visible_rect().get_center().y
         and not bar.find_child("DockSystemTray", true, false),
-        "The real dock applies order, hidden controls, and bottom placement")
+        "The live preview applies order, hidden controls, and bottom placement")
+    await check_dock_dividers(shown, hidden, bar)
 
+    if not await tap_named(game.ui, "DoneDockSettings"): return
     if not await tap_named(space, "WindowOptions") or not await tap_named(space, "CustomizeDock"): return
     shown = game.ui.find_child("ShownDockItems", true, false)
     hidden = game.ui.find_child("HiddenDockItems", true, false)
@@ -229,7 +240,7 @@ func check_dock_customization(id: int) -> void:
     game.open("settings")
     if not await tap_named(game.ui, "OpenDockSettings"): return
     var reset: Button = game.ui.find_child("ResetDockItems", true, false)
-    check(reset.disabled and not db.settings.dock_items.is_empty(),
+    check(reset.disabled and not db.settings.dock_items.is_empty() and not bar.is_visible_in_tree(),
         "Settings can open the editor with no dock and the file override preserves saved items")
     DirAccess.remove_absolute(patch)
     await pause(1.2)
@@ -237,7 +248,34 @@ func check_dock_customization(id: int) -> void:
     check(not db.prefs("settings").has("dock_items") and space.dock.items == space.dock.Items.DEFAULT,
         "Reset items restores the configured defaults")
 
-func drag_dock(source: Control, target: Vector2) -> void:
+func check_dock_dividers(shown: ScrollContainer, hidden: ScrollContainer, bar: Control) -> void:
+    var add: Control = game.ui.find_child("AddDockDivider", true, false)
+    var app_item: Control = shown.find_child("DockItem_app_editor", true, false)
+    if not add or not app_item:
+        check(false, "Find the divider source and first app row")
+        return
+    var first := app_item.get_global_rect().position + Vector2(50, 6)
+    await drag_dock(add, first)
+    var entries: Array = db.prefs("settings").get("dock_items", [])
+    var preview_row := bar.get_child(0)
+    check(entries.slice(0, 3) == ["divider", "app:editor", "find"] and entries.count("divider") == 4
+        and str(preview_row.get_child(0).name).begins_with("Divider"),
+        "Drag in another divider at the start and see it on the dock immediately")
+    var divider: Control = shown.find_child("DockItem_divider_0", true, false)
+    var find: Control = shown.find_child("DockItem_find", true, false)
+    await drag_dock(divider, find.get_global_rect().end - Vector2(55, 5))
+    check(db.settings.dock_items.slice(0, 3) == ["app:editor", "find", "divider"],
+        "Moving a divider puts it exactly between the chosen controls")
+    divider = shown.find_child("DockItem_divider_0", true, false)
+    await drag_dock(divider, hidden.get_global_rect().get_center())
+    check(db.settings.dock_items.count("divider") == 3,
+        "Dropping a divider in Hidden removes only that divider")
+    var bottom := Vector2(shown.get_global_rect().get_center().x, shown.get_global_rect().end.y - 5.)
+    await drag_dock(add, bottom, .75)
+    check(shown.scroll_vertical > 0 and db.settings.dock_items.back() == "divider",
+        "Dragging to the edge scrolls the list and places a divider at the end")
+
+func drag_dock(source: Control, target: Vector2, hold := 0.) -> void:
     if not source:
         check(false, "Find the dock row to drag")
         return
@@ -254,6 +292,7 @@ func drag_dock(source: Control, target: Vector2) -> void:
         root.push_input(motion, true)
         previous = point
         await process_frame
+    if hold > 0.: await pause(hold)
     await _button(target, MOUSE_BUTTON_LEFT, false)
     await pause(.2)
 
