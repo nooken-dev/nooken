@@ -42,12 +42,8 @@ func shot(label: String):
     var image := root.get_texture().get_image()
     check(image.save_png(path) == OK, "Render " + label)
     if label == "calculator":
-        # An incomplete small-texture upload on Dozen can hide every panel
-        # while clicks keep working. Sample an empty part of the title bar.
-        var at: Vector2i = Vector2i(desk.flat.bounds.get_center().x, desk.flat.bounds.position.y + 5.)
-        var actual := image.get_pixelv(at)
-        var ink: Color = desk.flat.INK
-        check(absf(actual.r-ink.r)+absf(actual.g-ink.g)+absf(actual.b-ink.b) < .06, "Opaque game window decorations")
+        check(desk.flat.display_rect.position == desk.flat.bounds.position
+            and not desk.workspace._hovered_title.visible, "The app fills the frame without a title bar")
     if label == "world" and OS.get_environment("PUFFIN_DOZEN") == "1":
         # In the fixed QA scene this patch is bare grass. Incorrect AO layer
         # selection darkens every other column on every other row.
@@ -106,11 +102,42 @@ func measure(label: String):
     }, "  "))
     report.close()
 
-func drag(at: Vector2, to: Vector2):
+func move_pointer(at: Vector2) -> void:
+    var event := InputEventMouseMotion.new()
+    event.position = at
+    event.global_position = at
+    root.push_input(event,true)
+    await process_frame
+
+func window_action(id: int, action: String) -> bool:
+    var dock = desk.workspace.dock
+    var until := Time.get_ticks_msec() + 1800
+    while (not is_instance_valid(dock.bar) or dock.bar.phase > 0.) and Time.get_ticks_msec() < until:
+        await process_frame
+    if not is_instance_valid(dock.bar):
+        check(false, "Dock is visible")
+        return false
+    var task: Control = dock.bar.find_child("Window%d" % id, true, false)
+    if not is_instance_valid(task):
+        check(false, "Dock contains window %d" % id)
+        return false
+    await hit(task.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, true)
+    await pause(.12)
+    var item: Control = dock.menu.find_child(action,true,false) if is_instance_valid(dock.menu) else null
+    var offered := item != null and item.is_visible_in_tree() and item.size.x > 0.
+    check(offered, "Dock menu offers " + action)
+    if not offered: return false
+    await click(item)
+    var invoked := not is_instance_valid(dock.menu)
+    check(invoked, "Dock menu invokes " + action)
+    return invoked
+
+func drag(at: Vector2, to: Vector2, with_super := false):
     for down in [true, false]:
         var press := InputEventMouseButton.new()
         press.pressed = down
         press.button_index = MOUSE_BUTTON_LEFT
+        press.meta_pressed = with_super and down
         press.position = at if down else to
         press.global_position = press.position
         root.push_input(press, true)
@@ -120,6 +147,7 @@ func drag(at: Vector2, to: Vector2):
             move.position = to
             move.global_position = to
             move.button_mask = MOUSE_BUTTON_MASK_LEFT
+            move.meta_pressed = with_super
             root.push_input(move, true)
             await process_frame
 
@@ -149,8 +177,8 @@ func exercise():
     var flat = desk.flat
     var origin: Vector2 = flat.bounds.position
     var at: Vector2 = (origin + Vector2(85., 17.)) / flat.density
-    await drag(at, at - Vector2(86.,40.) / flat.density)
-    check(flat.bounds.position != origin, "Move app via title")
+    await drag(at, at - Vector2(86.,40.) / flat.density, true)
+    check(flat.bounds.position != origin, "Move app using Super and a drag")
     var saved: Vector2i = desk.screens[0].pixels
     var grip: Vector2 = (flat.bounds.end + Vector2(4.,4.)) / flat.density
     await drag(grip, grip + Vector2(80., 60.) / flat.density)
@@ -176,7 +204,9 @@ func exercise():
     await pause(.45)
     check(int(feeds.info(0).frames)>before, "Server received new calculator commits after keys")
     await shot("answer")
-    await click(flat._world)
+    if not await window_action(0,"ShowInWorld"):
+        await done()
+        return
     await pause(.25)
     check(game.stage.player.visor_equipped and not desk.is_focused() and desk.screens[0].visible, "VR wears the headset and reveals the calculator")
     var screen: Node3D = desk.screens[0]

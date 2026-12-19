@@ -6,10 +6,7 @@ func point(view, fraction: float) -> Vector2:
     return view.point_for(Vector2(view.source.size) * Vector2(fraction,.60))
 
 func hover(at: Vector2) -> void:
-    var e := InputEventMouseMotion.new()
-    e.position = at
-    e.global_position = at
-    root.push_input(e,true)
+    await move_pointer(at)
     await pause(.17)
 
 func verify_shape(view, fraction: float, expected: int, name_: String, allow_bitmap := false) -> void:
@@ -56,8 +53,10 @@ func run_desks():
     var a = space.views[web]
     space.set_layout("floating")
     await pause(.6)
-    print("CURSOR header=",a._header," density=",a.density)
-    check(a._header >= 28 and a._header <= 32 and a._close.size.y <= a._header, "Compact bar fits all controls")
+    var bounds: Rect2 = a.bounds
+    var content: Rect2 = a.display_rect
+    check(a._header == 0 and content.position == bounds.position and not space._hovered_title.visible,
+        "A floating app has no extra title bar")
     check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":"shore"}) == "T3 Code (Nightly)", "One T3 Code title")
     check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":"shore","instance":1}) == "T3 Code 2 (Nightly)", "Numbered T3 Code title keeps its instance")
     # Firefox can use native shape requests or submit its own cursor images.
@@ -67,14 +66,20 @@ func run_desks():
     var link := Vector2i(pointer.shape,bitmap_hash())
     check(caret != Vector2i.ZERO and link != Vector2i.ZERO and caret != link, "Link and text supply distinct cursors")
     await verify_shape(a,.58,-1,"Firefox hidden")
-    await hover((a.bounds.position + Vector2(100,a._header * .5)) / a.density)
-    check(pointer.slot == -1 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_MOVE, "Title restores move cursor")
+    var top_pixel := Vector2i(a.source.get_center().x, a.source.position.y + 1)
+    var top: Vector2 = a.point_for(Vector2(top_pixel))
+    await hover(top)
+    check(space._hovered_title.visible and "Puffin" in space._hovered_title.text
+        and pointer.slot == web, "The title appears at the top edge while the app keeps the pointer")
+    check(a.bounds == bounds and a.display_rect == content, "Hovering leaves client geometry in place")
+    await hit(top)
+    check(desk._last_pixel == top_pixel and not a._drag, "A top-edge click goes to the app")
     await hover((a.bounds.position + Vector2(-3,a.bounds.size.y * .5)) / a.density)
-    check(DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_HSIZE, "Resize cursor on the outside grip")
-    await hover(a._close.get_global_rect().get_center())
-    check(DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_POINTING_HAND, "Title button hover")
+    check(not space._hovered_title.visible and DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_HSIZE,
+        "Leaving the window hides its title and restores the resize cursor")
+    await hover(top)
     await verify_shape(a,.94,0,"Custom SVG")
-    check(not a._close.is_hovered(),"Close hover clears on entry to the app")
+    check(not space._hovered_title.visible,"The title hides over app content")
     check(pointer.hotspot == Vector2i(3,5),"App supplies the exact hotspot")
     await hit(point(a,.94))
     await pause(.22)
@@ -88,8 +93,7 @@ func run_desks():
     space.set_layout("tiled")
     await pause(.75)
     var b = space.views[chrome]
-    print("CURSOR full=",root.size," header=",b._header," density=",b.density)
-    check(b._header <= 32 and b.display_rect.size.y == b.bounds.size.y - b._header, "All remaining tile height goes to the app")
+    check(b._header == 0 and b.display_rect.size.y == b.bounds.size.y, "The app uses the full height of its tile")
     await shot("cursors")
     await verify_shape(b,.25,9,"Chrome I-beam")
     await verify_shape(b,.46,4,"Chrome hand")
@@ -111,7 +115,8 @@ func run_desks():
     check(pointer.slot == chrome and pointer.shape == 4,"Scroll keeps the pointer over the link")
     space.toggle_fullscreen(chrome)
     await pause(.75)
-    check(b._header == 0 and not b._close.visible,"Fullscreen has no bar")
+    await hover(b.point_for(Vector2(b.source.get_center().x, b.source.position.y + 1)))
+    check(not space._hovered_title.visible,"Fullscreen has no hover title")
     print("CURSOR direct=",feeds.direct.slot)
     var direct: bool = feeds.direct.slot == chrome
     await verify_shape(b,.94,0,"Fullscreen custom")

@@ -126,7 +126,7 @@ func run_desks() -> void:
     game.stage.orbit = 2.2
     game.stage.snap_view()
     await pause(.25)
-    await click(space.views[web]._world)
+    if not await window_action(web,"ShowInWorld"): return
     await pause(.4)
     var camera: Camera3D = game.stage.camera
     var center := camera.unproject_position(screen.global_position)
@@ -235,8 +235,8 @@ func run_desks() -> void:
     game.stage.snap_view()
     desk.focus_screen(web)
     await pause(.25)
-    check(space.views[web]._world.text == "3D","Headset is on for a second recall")
-    await click(space.views[web]._world)
+    check(game.stage.player.visor_equipped,"Headset is on for a second recall")
+    if not await window_action(web,"ShowInWorld"): return
     await pause(.4)
     center = camera.unproject_position(screen.global_position)
     check_facing(screen,camera)

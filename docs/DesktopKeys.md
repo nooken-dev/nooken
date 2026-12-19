@@ -52,6 +52,8 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 
 ## Arrange windows
 
+Hover the top edge of an app to see its title. Right-click its dock icon to maximize, minimize, close it, or view it on the island with the headset.
+
 | Action | Keys or gesture |
 | --- | --- |
 | Focus a neighbor | **Super + arrow** |

@@ -87,9 +87,9 @@ func run_desks():
     await pause(.78)
     check(feeds.active==first and left.reviewed,"Opening the first worker acknowledges only its reply")
     var first_view = space.views[first]
-    await click(first_view._maximize)
+    if not await window_action(first,"MaximizeApp"): return
     check(feeds.active==first and first_view.visible and first_view.bounds==space.room()
-        and not space.views[second].visible and space.hidden(second),"The title bar still expands the chosen window")
+        and not space.views[second].visible and space.hidden(second),"The dock menu expands the chosen window")
     crew.external(a,"command")
     desk.leave()
     await pause(1.75)

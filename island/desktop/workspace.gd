@@ -10,6 +10,7 @@ const Dock = preload("res://desktop/window_dock.gd")
 const GAP := 12.
 const MARGIN := 10.
 const AGENT_WINDOW_SCALE := Vector2(.8, .92)
+const TITLE_HOVER_HEIGHT := 8.
 enum OpenMode { DESK, AGENT, PANEL }
 
 var desk
@@ -43,6 +44,7 @@ var _front := {}
 # Store edges instead of pixel bounds so snaps survive DPI and display changes.
 var _snaps: Dictionary[int,Vector2] = {}
 var _guide: Panel
+var _hovered_title: Label
 var _split := false
 var _next_check := 0
 var _membership := ""
@@ -57,6 +59,11 @@ func setup(controller) -> void:
     U.fill(self)
     theme = U.theme()
     stack = U.layer(self)
+    _hovered_title = U.trim(U.txt(self,"",13,U.WHITE,680,HORIZONTAL_ALIGNMENT_CENTER))
+    _hovered_title.name = "HoveredWindowTitle"
+    _hovered_title.add_theme_stylebox_override("normal", U.plate(Color("192f35"),7,8,3))
+    _hovered_title.hide()
+    get_window().mouse_exited.connect(hide_title)
     tiles.setup(self)
     native_windows.space = self
     pages.space = self
@@ -640,7 +647,7 @@ func toggle_fullscreen(id: int) -> void:
 func zoom(id: int) -> void:
     var was_compact := compact_agent(id)
     _agent_view = -1
-    if id != desk.selected: desk.focus_screen(id)
+    if not showing or id != desk.selected: desk.focus_screen(id)
     zoomed = -1 if zoomed == id and not was_compact else id
     reflow()
 
@@ -661,6 +668,30 @@ func hit(point: Vector2) -> Dictionary:
             if found: return found
     return {}
 
+func hover_title(front: Dictionary, point: Vector2) -> void:
+    if not front or fullscreen_id >= 0 or palette.visible:
+        hide_title()
+        return
+    var view = views[front.id]
+    var frame: Rect2 = view.bounds
+    var pixel: Vector2 = point * view.density
+    if not frame.has_point(pixel) or pixel.y >= frame.position.y + TITLE_HOVER_HEIGHT:
+        hide_title()
+        return
+    var title: String = sessions.window_title(feeds.info(front.id))
+    var font := _hovered_title.get_theme_font("font")
+    var font_size := _hovered_title.get_theme_font_size("font_size")
+    var text_width := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+    var width := minf(frame.size.x, minf(440., ceilf(text_width) + 16.))
+    _hovered_title.text = title
+    _hovered_title.size = Vector2(width, _hovered_title.get_minimum_size().y)
+    _hovered_title.scale = Vector2.ONE / view.density
+    _hovered_title.position = Vector2(frame.get_center().x - width * .5, frame.position.y + TITLE_HOVER_HEIGHT).round() / view.density
+    _hovered_title.show()
+
+func hide_title() -> void:
+    _hovered_title.hide()
+
 func _guide_at(area: Rect2) -> void:
     _guide.visible = area.has_area()
     if _guide.visible:
@@ -671,6 +702,7 @@ func cancel_preview() -> bool:
     var was_split := _split
     tiles.cancel()
     _guide.hide()
+    hide_title()
     return was_split
 
 func _target(id: int, point: Vector2) -> int:

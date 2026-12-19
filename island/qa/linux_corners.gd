@@ -240,7 +240,7 @@ func test_recovery(web: int,second: int,token: String) -> void:
     await keyboard(KEY_L,true)
     await pause(.5)
     check(feeds.active==web and feeds.info(web).token==token,"Browser keyboard shortcut follows this computer")
-    await click(space.views[web]._minimize)
+    if not await window_action(web,"MinimizeApp"): return
     await pause(.4)
     await from_dock("writing")
     var result := await seek("seaside firefox minimized","Windows")
@@ -284,9 +284,9 @@ func snap_right(id:int):
     var view=space.views[id]
     var extent:=root.get_visible_rect().size
     await pause(.36)
-    await drag((view.bounds.position+Vector2(76.,19.))/view.density,Vector2(extent.x-1.,extent.y*.5))
+    await drag(view.bounds.get_center()/view.density,Vector2(extent.x-1.,extent.y*.5),true)
     await pause(.52)
-    check(on_right(id),"Drag a floating title to the right to snap it")
+    check(on_right(id),"Super-drag a floating window to the right to snap it")
 
 func test_chats() -> void:
     studio.activate("studio","codex")

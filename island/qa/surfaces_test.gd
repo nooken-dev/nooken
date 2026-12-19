@@ -167,8 +167,8 @@ func run_desks():
     await pause(.7)
     var before: Rect2 = original.bounds
     var first: Rect2 = child.bounds
-    var bar: Vector2 = (first.position + Vector2(86.,14.))/child.density
-    await drive(bar,bar+Vector2(116,52),10)
+    var start: Vector2 = first.get_center()/child.density
+    await drag(start,start+Vector2(116,52),true)
     check(child.bounds.position != first.position and original.bounds == before,"Moving the detached tab leaves its sibling still")
     var pixels: Vector2i = child.source.size
     var corner: Vector2 = child.bounds.end / child.density
@@ -210,8 +210,8 @@ func run_desks():
     var modal = space.views[prompt]
     var prompt_before: Rect2 = modal.bounds
     var owner_before: Rect2 = space.views[ed].bounds
-    bar = (modal.bounds.position+Vector2(99.,14.))/modal.density
-    await drive(bar,bar+Vector2(-155.,132.),8)
+    start = modal.bounds.get_center()/modal.density
+    await drag(start,start+Vector2(-155.,132.),true)
     check(prompt_before.position != modal.bounds.position and owner_before == space.views[ed].bounds,"Moving a native dialog leaves its parent in place")
     await page_click(ed,Vector2(.20,.19))
     check(feeds.active==prompt and not feeds.info(prompt).resizable,"A blocked parent brings its fixed confirmation back to the front")
