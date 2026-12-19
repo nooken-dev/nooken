@@ -95,7 +95,7 @@ func refresh() -> void:
         return
     var watch = desk.app.modules.get("watch")
     var meter: bool = space.showing and watch != null and watch.worn
-    var key := str([size,meter,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions,_sound_only,audio.sources.is_empty()])
+    var key := str([Apps.revision,size,meter,space.computer,space.title(space.computer),space.layout_name,space.showing,desk.app.work_focus.active,space.pages.current(),desk.selected,ids,owners,_running,_unread,_questions,_sound_only,audio.sources.is_empty()])
     for id in ids:
         var info: Dictionary = space.feeds.info(id)
         key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])

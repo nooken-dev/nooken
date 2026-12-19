@@ -2,9 +2,16 @@
 //! terms and scaled icon belong in a picker response. Keep argv in the bridge.
 use serde::Deserialize;
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
+
+#[derive(Default, Deserialize, PartialEq, Eq)]
+pub(super) struct Catalog {
+    pub apps: Vec<Entry>,
+    pub icons: BTreeMap<String, String>,
+}
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub(super) struct Entry {
@@ -82,29 +89,32 @@ fn scanner() -> Command {
     command
 }
 
-fn read_catalog(command: &mut Command) -> Result<Vec<Entry>, String> {
+fn read_catalog(command: &mut Command) -> Result<Catalog, String> {
     let output = command
         .output()
         .map_err(|_| "Install /usr/bin/python3 to find Linux applications.")?;
     if !output.status.success() {
         return Err("Could not list Linux apps. Check python3-gi and gir1.2-gtk-3.0.".into());
     }
-    let mut entries: Vec<Entry> =
+    let mut catalog: Catalog =
         serde_json::from_slice(&output.stdout).map_err(|_| "Invalid Linux app list.")?;
     let home = dirs::home_dir().unwrap_or_default();
-    for entry in &mut entries {
+    for entry in &mut catalog.apps {
         entry.kind = entry.identifier(&home);
     }
-    Ok(entries)
+    Ok(catalog)
 }
 
-pub(super) fn scan() -> Result<Vec<Entry>, String> {
+pub(super) fn scan() -> Result<Catalog, String> {
     let mut command = scanner();
     if let Some(home) = dirs::home_dir()
         && super::files::available(&home)
         && let Some(binary) = super::files::executable(&home)
     {
-        command.arg(binary);
+        command.arg("--files").arg(binary);
+    }
+    if let Ok(viewer) = super::pdf::viewer() {
+        command.args(["--pdf", viewer]);
     }
     read_catalog(&mut command)
 }
@@ -155,9 +165,16 @@ mod tests {
     }
 
     fn fixture_with_files(dir: &Path, files: Option<&Path>) -> Vec<Entry> {
+        fixture_catalog(dir, files).apps
+    }
+
+    fn fixture_catalog(dir: &Path, files: Option<&Path>) -> Catalog {
+        let mut command = scanner();
+        if let Some(path) = files {
+            command.arg("--files").arg(path);
+        }
         read_catalog(
-            scanner()
-                .args(files)
+            command
                 .env("HOME", dir)
                 .env("LANG", "C.UTF-8")
                 .env("LANGUAGE", "fr")
@@ -170,6 +187,36 @@ mod tests {
                 .env("XDG_CACHE_HOME", dir.join("cache")),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn desktop_icon_is_available_to_builtin_shortcut_without_changing_its_launch_id() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("user");
+        let icons = root.join("icons");
+        fs::create_dir_all(&icons).unwrap();
+        let image = icons.join("packaged.png");
+        image::RgbaImage::from_pixel(96, 96, image::Rgba([49, 167, 85, 255]))
+            .save(&image)
+            .unwrap();
+        symlink("/usr/share/mime", root.join("mime")).unwrap();
+        desktop(
+            &root,
+            "com.t3tools.T3Code",
+            &format!(
+                "Exec=/usr/bin/true --alternate-profile\nIcon={}",
+                image.display()
+            ),
+        );
+        let catalog = fixture_catalog(temp.path(), None);
+        let entry = catalog
+            .apps
+            .iter()
+            .find(|entry| entry.name == "com.t3tools.T3Code")
+            .unwrap();
+        assert!(entry.kind.starts_with("xdg-"));
+        assert!(!entry.icon.is_empty());
+        assert_eq!(catalog.icons.get("t3"), Some(&entry.icon));
     }
 
     #[test]

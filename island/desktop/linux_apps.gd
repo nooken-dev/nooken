@@ -1,12 +1,12 @@
 extends RefCounted
 ## One set of names for the launcher, picker, dock, saved windows and search.
 const SHORTCUTS := [
-    ["firefox", "Firefox", "desktop_browser"], ["chrome", "Chrome", "chrome"],
-    ["nautilus", "Files", "nautilus"], ["t3", "T3 Code", "t3"],
-    ["codex", "Codex CLI", "agent"], ["opencode", "OpenCode", "work"],
-    ["claude", "Claude Code", "claude"], ["claude_chat", "Claude Chats", "claude"],
-    ["calculator", "Calculator", "calculator"], ["editor", "Mousepad", "mousepad"],
-    ["terminal", "Terminal", "editor"], ["animation", "Fishbowl", "browser"]
+    ["firefox", "Firefox"], ["chrome", "Chrome"],
+    ["nautilus", "Files"], ["t3", "T3 Code"],
+    ["codex", "Codex CLI"], ["opencode", "OpenCode"],
+    ["claude", "Claude Code"], ["claude_chat", "Claude Chats"],
+    ["calculator", "Calculator"], ["editor", "Mousepad"],
+    ["terminal", "Terminal"], ["animation", "Fishbowl"]
 ]
 const TERMS := {
     "firefox":"mozilla browser browsers internet web tabs websites research",
@@ -39,11 +39,12 @@ static var revision := 0
 static var _installed := {}
 static var _textures := {}
 static var _labels := {}
+static var _shortcut_icons := {}
 
 static func desktop_id(kind: String) -> bool:
     return kind.length() == 36 and kind.begins_with("xdg-") and kind.substr(4).is_valid_hex_number(false)
 
-static func update(rows: Array) -> void:
+static func update(rows: Array, icons: Dictionary = {}) -> void:
     var current := {}
     for item: Dictionary in rows:
         var kind: String = item.get("kind","")
@@ -51,17 +52,22 @@ static func update(rows: Array) -> void:
         if not item.get("name",""): continue
         current[kind] = item
         _labels[kind] = item.name
-    if current == _installed: return
+    if current == _installed and icons == _shortcut_icons: return
     for key in _textures.keys():
-        if current.get(key) != _installed.get(key): _textures.erase(key)
+        if _icon_data(key,current,icons) != _icon_data(key,_installed,_shortcut_icons):
+            _textures.erase(key)
     _installed = current
+    _shortcut_icons = icons
     revision += 1
 
 static func available(kind: String) -> bool:
     return _installed.has(kind) or (TERMS.has(kind) and kind not in OPTIONAL)
 
 static func shortcuts() -> Array:
-    return SHORTCUTS.filter(func(item): return available(item[0]))
+    var result := []
+    for item in SHORTCUTS:
+        if available(item[0]): result.append([item[0],item[1],"app_"+item[0]])
+    return result
 
 static func entries() -> Array:
     var result := shortcuts()
@@ -70,28 +76,31 @@ static func entries() -> Array:
     return result
 
 static func choice(kind: String) -> Array:
-    if kind == "pdf": return ["pdf","Document Viewer","pdf"]
+    if kind == "pdf": return ["pdf","Document Viewer","app_pdf"]
     for item in SHORTCUTS:
-        if item[0] == kind: return item
-    if desktop_id(kind): return [kind,_labels.get(kind,"Linux app"),kind]
-    return [kind,kind.capitalize(),"laptop"]
+        if item[0] == kind: return [kind,item[1],"app_"+kind]
+    if desktop_id(kind): return [kind,_labels.get(kind,"Linux app"),"app_"+kind]
+    return [kind,kind.capitalize(),"app_"+kind]
 
 static func display_name(kind: String) -> String:
     return "Google Chrome" if kind == "chrome" else choice(kind)[1]
 
 static func uses_native_icon(key: String) -> bool:
-    return key == "pdf" or key in OPTIONAL or desktop_id(key)
+    return key.begins_with("app_") or key in OPTIONAL or desktop_id(key)
+
+static func _icon_data(kind: String, rows: Dictionary, icons: Dictionary) -> String:
+    var image: String = rows.get(kind,{}).get("icon","")
+    return image if image else icons.get(kind,"")
 
 static func native_icon(key: String) -> Texture2D:
-    if key == "pdf": return preload("res://ui/art.gd").icon("pdf")
+    key = key.trim_prefix("app_")
+    if key=="claude_chat": key = "claude"
     if _textures.has(key): return _textures[key]
-    var encoded: String = _installed.get(key,{}).get("icon","")
+    var encoded := _icon_data(key,_installed,_shortcut_icons)
+    if not encoded and key in ["codex","opencode","claude"]: return native_icon("terminal")
     var png := PackedByteArray()
     if encoded and encoded.length() <= 65536:
         png = Marshalls.base64_to_raw(encoded)
-    elif key == "firefox":
-        var path := OS.get_environment("HOME").path_join(".local/opt/puffin-firefox/icon.png")
-        if FileAccess.file_exists(path): png = FileAccess.get_file_as_bytes(path)
     if not png.is_empty():
         var image := Image.new()
         if image.load_png_from_buffer(png) == OK and image.get_width() <= 128 and image.get_height() <= 128:
@@ -99,6 +108,13 @@ static func native_icon(key: String) -> Texture2D:
             _textures[key] = ImageTexture.create_from_image(image)
             return _textures[key]
     return null
+
+static func icon_fallback(key: String) -> String:
+    key = key.trim_prefix("app_")
+    if key == "nautilus": return "folder"
+    if key == "pdf": return "file"
+    if key in ["terminal","codex","opencode","claude","claude_chat"]: return "terminal"
+    return "grid"
 
 static func file_manager() -> String:
     if available("nautilus"): return "nautilus"

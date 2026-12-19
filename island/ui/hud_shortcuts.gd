@@ -57,6 +57,7 @@ func _catalog() -> void:
     }
     if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
     if app.feeds.nested:
+        actions.t3[1] = "app_t3"
         actions.launcher = ["Launcher","grid"]
         actions.quick_find = ["Quick find","find"]
         actions.app_library = ["All apps","desktop_browser"]

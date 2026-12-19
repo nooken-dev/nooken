@@ -81,10 +81,28 @@ func run_desks():
         return
     DirAccess.make_dir_recursive_absolute(desktops)
     if not await finished_scan(): return
-    check(Apps.available("chrome") and Apps.native_icon("chrome") != null, "Linux Chrome with its desktop icon")
-    check(Apps.available("firefox") and Apps.entries().filter(func(a):return a[0] == "chrome").size() == 1,"Both browsers, no duplicate Chrome")
+    var icons_only: bool = "--native-icons-only" in OS.get_cmdline_user_args()
+    if not icons_only:
+        check(Apps.available("chrome") and Apps.native_icon("chrome") != null, "Linux Chrome with its desktop icon")
+        check(Apps.available("firefox") and Apps.entries().filter(func(a):return a[0] == "chrome").size() == 1,"Both browsers, no duplicate Chrome")
     game.open("computer",{"id":"shore"})
     await pause(.32)
+    var browser: String = space.browser(space.sessions.for_desk("shore"))
+    for entry in [["DeskBrowser",browser],["DeskT3","t3"],["DeskCode","editor"],["DeskTerminal","terminal"],
+            ["DeskCodex","codex"],["DeskOpenCode","opencode"]]:
+        var item := Apps.choice(entry[1])
+        var button: Node = game.ui.find_child(entry[0],true,false)
+        var textures := button.find_children("*","TextureRect",true,false) if button else []
+        var expected: Texture2D = game.ui.badge(item[2])
+        check(not textures.is_empty() and textures[0].texture==expected
+            and desk.controls.window_icon({"kind":entry[1]})==expected,
+            entry[1]+" uses the same native icon in the corner and window picker")
+    check(Apps.native_icon("firefox")!=null and Apps.native_icon("editor")!=null and Apps.native_icon("terminal")!=null,
+        "Firefox, Mousepad and Terminal decode their installed artwork")
+    if FileAccess.file_exists(desktops.path_join("com.t3tools.T3Code.desktop")):
+        check(Apps.native_icon("t3")!=null,"T3 Code gets its own desktop launcher artwork")
+    await shot("native-corner-icons")
+    if icons_only: return
     if not await tap_named(game.ui,"OpenMonitors"):return
     if not await finished_scan():return
     check(game.mode == "app_library" and library._owner == "shore","All apps belongs to the selected desk")

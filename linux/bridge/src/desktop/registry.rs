@@ -1,6 +1,6 @@
 //! Desktop IDs are opaque. Keep executable paths, arguments and working
 //! directories on the Linux side, including when using the Windows presenter.
-use super::catalog::{self, Entry};
+use super::catalog::{self, Catalog, Entry};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
 use std::{
@@ -18,11 +18,11 @@ pub(super) fn installed_id(kind: &str) -> bool {
     })
 }
 
-type Scan = Result<Vec<Entry>, String>;
+type Scan = Result<Catalog, String>;
 
 #[derive(Default)]
 pub(super) struct Registry {
-    entries: Vec<Entry>,
+    catalog: Catalog,
     revision: u64,
     scanning: Option<JoinHandle<Scan>>,
     error: Option<String>,
@@ -43,10 +43,10 @@ impl Registry {
     pub(super) fn query(&mut self, refresh: bool, known: &str) -> Value {
         if let Some(scan) = self.scanning.take_if(|scan| scan.is_finished()) {
             match scan.join() {
-                Ok(Ok(entries)) => {
-                    if self.entries != entries {
+                Ok(Ok(catalog)) => {
+                    if self.catalog != catalog {
                         self.revision += 1;
-                        self.entries = entries;
+                        self.catalog = catalog;
                     }
                     self.error = None;
                 }
@@ -68,13 +68,16 @@ impl Registry {
         let mut response = json!({"pending": pending, "revision": self.revision});
         // The UI already has this revision, including its decoded icon cache.
         if (refresh || !pending) && known.parse::<u64>().ok() != Some(self.revision) {
-            response["apps"] = Value::Array(self.entries.iter().map(|entry| {
+            response["apps"] = Value::Array(self.catalog.apps.iter().map(|entry| {
                 let mut row = json!({"kind":entry.kind, "name":entry.name, "terms":entry.terms, "icon":entry.icon});
                 if entry.file_manager {
                     row["file_manager"] = Value::Bool(true);
                 }
                 row
             }).collect());
+            if !self.catalog.icons.is_empty() {
+                response["icons"] = json!(self.catalog.icons);
+            }
         }
         if let Some(error) = &self.error {
             response["error"] = json!(error);
@@ -84,7 +87,8 @@ impl Registry {
 
     pub(super) fn lookup(&self, kind: &str) -> Result<&Entry, String> {
         // A launcher or its package can be removed while the picker is open.
-        self.entries
+        self.catalog
+            .apps
             .iter()
             .find(|e| e.kind == kind)
             .filter(|e| {
@@ -156,7 +160,10 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let (tx, rx) = mpsc::channel();
         let mut registry = Registry {
-            entries: vec![fixture(root.path())],
+            catalog: Catalog {
+                apps: vec![fixture(root.path())],
+                ..Catalog::default()
+            },
             revision: 2,
             scanning: Some(thread::spawn(move || rx.recv().unwrap())),
             error: None,
@@ -165,7 +172,7 @@ mod tests {
         let cached = registry.query(true, "");
         let known = registry.query(true, "2");
         let polling = registry.query(false, "2");
-        tx.send(Ok(vec![])).unwrap();
+        tx.send(Ok(Catalog::default())).unwrap();
         assert_eq!(
             cached,
             json!({"pending":true, "revision":2, "apps":[{
@@ -199,7 +206,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let entry = fixture(root.path());
         let mut registry = Registry::default();
-        registry.entries.push(entry.clone());
+        registry.catalog.apps.push(entry.clone());
         std::os::unix::fs::symlink(&entry.binary, &entry.source).unwrap();
         fs::write(&entry.binary, "test").unwrap();
         fs::set_permissions(&entry.binary, fs::Permissions::from_mode(0o700)).unwrap();

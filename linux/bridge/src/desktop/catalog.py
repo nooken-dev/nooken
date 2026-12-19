@@ -70,6 +70,44 @@ def icon_for(icon):
     return ""
 
 
+def desktop_icon(apps, *ids):
+    for desktop_id in ids:
+        app = apps.get(desktop_id)
+        if app:
+            image = icon_for(app.get_icon())
+            if image:
+                return image
+    return ""
+
+
+def shortcut_icons(apps, pdf):
+    # A built-in shortcut can use a different wrapper or arguments from the
+    # distribution's launcher. Read its icon without borrowing that command.
+    ids = {
+        "firefox": ("firefox.desktop", "org.mozilla.firefox.desktop"),
+        "chrome": ("google-chrome.desktop", "com.google.Chrome.desktop"),
+        "t3": ("com.t3tools.T3Code.desktop",),
+        "editor": ("org.xfce.mousepad.desktop", "mousepad.desktop"),
+        "terminal": ("xfce4-terminal.desktop", "foot.desktop", "org.codeberg.dnkl.foot.desktop"),
+        "calculator": ("galculator.desktop",),
+        "opencode": ("opencode.desktop", "ai.opencode.desktop"),
+        "codex": ("codex.desktop", "com.openai.codex.desktop"),
+        "claude": ("claude-code.desktop", "claude.desktop"),
+        "animation": ("gtk3-demo.desktop", "org.gtk.Demo4.desktop"),
+    }
+    icons = {kind: desktop_icon(apps, *desktop_ids) for kind, desktop_ids in ids.items()}
+    firefox = os.path.expanduser("~/.local/opt/puffin-firefox/icon.png")
+    icons["firefox"] = icon_for(Gio.FileIcon.new(Gio.File.new_for_path(firefox))) or icons["firefox"]
+    icons["terminal"] = icons["terminal"] or icon_for(Gio.ThemedIcon.new("utilities-terminal"))
+    viewers = {
+        "papers": ("org.gnome.Papers.desktop",),
+        "evince": ("org.gnome.Evince.desktop", "evince.desktop"),
+        "zathura": ("org.pwmt.zathura.desktop", "zathura.desktop"),
+    }
+    icons["pdf"] = desktop_icon(apps, *viewers.get(pdf, ()))
+    return {kind: image for kind, image in icons.items() if image}
+
+
 def linux_program(name, search=search_path):
     # WSL adds Windows programs to PATH. Interop programs open outside the
     # nested display instead of presenting a Linux GUI.
@@ -192,7 +230,8 @@ def files_entry(binary):
 entries = []
 # GIO resolves desktop IDs, user overrides, Hidden tombstones, TryExec,
 # localized keys, NoDisplay and desktop-specific visibility rules.
-for app in Gio.AppInfo.get_all():
+desktop_apps = {app.get_id(): app for app in Gio.AppInfo.get_all()}
+for app in desktop_apps.values():
     try:
         item = entry(app)
         if item:
@@ -202,9 +241,11 @@ for app in Gio.AppInfo.get_all():
 # Only the bridge can supply the canonical Files executable. Keep all
 # desktop entries and the registered handler when it is unavailable.
 manager = None
-if len(sys.argv) == 2 and linux_program(sys.argv[1]):
+options = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+files = options.get("--files")
+if files and linux_program(files):
     try:
-        manager = files_entry(sys.argv[1])
+        manager = files_entry(files)
     except OSError:
         pass  # Uninstalled during the scan.
 if manager:
@@ -245,4 +286,4 @@ try:
 except OSError:
     pass
 entries.sort(key=lambda item: (item["name"].casefold(), item["id"]))
-print(json.dumps(entries))
+print(json.dumps(dict(apps=entries, icons=shortcut_icons(desktop_apps, options.get("--pdf")))))
