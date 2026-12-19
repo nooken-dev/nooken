@@ -179,7 +179,7 @@ func remember_focus(id: int) -> void:
 func all_windows() -> Array:
     # Query the compositor on demand. A detached window no longer has a
     # Godot slot but remains a live process and counts toward the limit.
-    var clients: Array = feeds.windows().filter(Apps.running)
+    var clients: Array = feeds.windows().filter(func(info): return Apps.running(info) and not info.get("picture", false))
     # The compositor maps random process tokens. Preserve physical screen
     # order in the picker and a stable order for windows with no screen.
     var slots := {}
@@ -205,7 +205,7 @@ func local_for(key: String) -> String:
     return sessions.preferred(key)
 
 func belongs(info: Dictionary, owner: String) -> bool:
-    return info.get("computer","") == owner and info.get("state","") in ["live","starting"]
+    return not info.get("picture", false) and info.get("computer","") == owner and info.get("state","") in ["live","starting"]
 
 func hidden(id: int) -> bool:
     return feeds.info(id).get("suspended",false)
@@ -371,6 +371,7 @@ func _warn(message: String) -> void:
     else: desk.app.toast(message,"computer")
 
 func forget(id: int) -> void:
+    native_windows.forget(id)
     if views.has(id):
         views[id].clear()
         views[id].forget(id)
@@ -538,6 +539,9 @@ func poll() -> void:
     var signature := str(desk.app.modules.crew.app_revision)
     for id: int in feeds.clients:
         var info: Dictionary = feeds.info(id)
+        if native_windows.pictures.has(id):
+            if info.get("state") in ["closed", "error"]: native_windows.forget(id)
+            continue
         if info.get("state") == "closed":
             if views.has(id) and views[id].visible: _removed(id)
             continue
@@ -766,6 +770,7 @@ func covered_mask() -> int:
     if not showing and not desk.app.work_focus.active: return 0
     var mask := 0
     for id: int in feeds.clients:
+        if native_windows.pictures.has(id): continue
         if not feeds.texture(id) and not desk.app.work_focus.active: continue
         if not showing or not views.has(id) or not views[id].visible:
             mask |= 1 << id

@@ -325,7 +325,7 @@ The **fullscreen** test starts in a normal or tiled window. It checks F11, Setti
 
 The **graphics** test walks a repeatable route, checks the 3D and desktop resolutions, enters and leaves Focus and switches graphics presets. [The benchmark guide](LinuxPerformance.md#4k-on-integrated-intel-graphics) covers fullscreen, tiled and live app measurements.
 
-The native **apps** suite needs Chrome stable, Firefox, Galculator and Xwayland. It opens both browsers on local HTML, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
+The native **apps** suite needs Chrome stable, Firefox, Galculator, Xwayland and FFmpeg. It opens both browsers on local HTML, checks picture-in-picture against a generated video, sends real clicks, text and wheel input, checks the dock and desk choice, adds and removes a personal shortcut and discovers new Wayland and X11 entries. The **controls** suite uses the real MCP stdio client and visible game controls on a disposable island. See the [MCP checks](../linux/mcp/README.md#verify).
 
 The cursor test uses Chrome and Firefox with disposable profiles and a local page. Use a Wayland session with a pointer. It checks both cursor protocols, hidden pointers, custom image hotspots, title controls, scrolling, focus across tiles and fullscreen transitions.
 

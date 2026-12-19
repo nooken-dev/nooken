@@ -1,5 +1,5 @@
 extends Window
-## A native always-on-top preview. Input and controls operate the same
+## An always-on-top preview. Input and controls operate the same
 ## transport as the TV. Closing this window leaves the tape running.
 const U = preload("res://ui/paint.gd")
 const W = preload("res://core/media/widgets.gd")
@@ -19,17 +19,24 @@ var time: Label
 func setup(controller):
     m = controller
     visible = false
-    force_native = true
+    # Wayland has no xdg-toplevel always-on-top flag. Keep playback inside
+    # the game viewport there, where Godot owns its stacking order.
+    var main: Window = m.app.get_window()
+    force_native = DisplayServer.get_name() != "Wayland" or not main.gui_embed_subwindows
     always_on_top = true
     min_size = Vector2i(318, 224)
     size = Vector2i(570, 383)
-    var main: Window = m.app.get_window()
-    position = main.position + main.size - size - Vector2i(26, 42)
-    if m.app.qa_path:
-        position = Vector2i(4930, 505)
+    if not force_native:
+        position = Vector2i(main.get_visible_rect().size) - size - Vector2i(24, 74)
+        _keep_in_view(main)
+        main.size_changed.connect(_keep_in_view.bind(main))
     else:
-        var area := DisplayServer.screen_get_usable_rect(main.current_screen)
-        position = position.clamp(area.position + Vector2i(0, 36), (area.end - size).max(area.position + Vector2i(0, 36)))
+        position = main.position + main.size - size - Vector2i(26, 42)
+        if m.app.qa_path:
+            position = Vector2i(4930, 505)
+        else:
+            var area := DisplayServer.screen_get_usable_rect(main.current_screen)
+            position = position.clamp(area.position + Vector2i(0, 36), (area.end - size).max(area.position + Vector2i(0, 36)))
     theme = U.theme()
     m.add_child(self)
     var black := ColorRect.new()
@@ -66,6 +73,12 @@ func setup(controller):
     show()
     m.app.windows.restore(m.app.windows.FILM, self)
     _layout()
+
+
+func _keep_in_view(main: Window) -> void:
+    var margin := Vector2i(8, 32)
+    var extent := Vector2i(main.get_visible_rect().size)
+    position = position.clamp(margin, (extent - size - Vector2i(8, 8)).max(margin))
 
 
 func new_source() -> void:

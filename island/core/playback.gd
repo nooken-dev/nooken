@@ -369,7 +369,7 @@ func _update(dt: float) -> void:
         _prefs_due -= dt
         if _prefs_due <= .0:
             _commit_prefs()
-    if app.work_focus.active:return
+    if app.work_focus.active and not pip_visible:return
     if not device:
         return
     if is_movie and player.get("state") != "error":

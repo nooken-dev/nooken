@@ -184,10 +184,17 @@ elif sys.argv[2] == '--test-files':
     PAGE = Path('linux/qa/upload.html').read_text()
 elif sys.argv[2] == '--test-share':
     PAGE = Path('linux/qa/screen_share.html').read_text()
+elif sys.argv[2] == '--test-apps':
+    from test_browser import PICTURE
+    SCROLL_PAGE += PICTURE
 (base / 'page.html').write_text(PAGE)
 (base / 'second.html').write_text(SCROLL_PAGE)
 (profile / 'user.js').write_text(PREFS + '\nuser_pref("browser.startup.page", 1);\nuser_pref("browser.startup.homepage", "' + (base / 'page.html').as_uri() + '");\n')
 PY
+  if [[ $suite == --test-apps ]]; then
+    ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=480x270:rate=25' \
+      -c:v libvpx -b:v 1M -t 8 "$PUFFIN_WORKSPACE_QA/video.webm"
+  fi
   export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
   export PUFFIN_VERIFY_AGENTS=0
   if [[ ${1:-} == --agents ]]; then

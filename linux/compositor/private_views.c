@@ -129,11 +129,13 @@ int pb_window_flags(void *handle) {
     if (!s || !s->root->split) return 0;
     struct window *win = s->main;
     if (!win) return wl_list_empty(&s->windows) ? PB_GONE : 0;
-    bool fixed = false, modal = false;
+    bool fixed = false, modal = false, bounded = false;
     if (win->toplevel) {
         const struct wlr_xdg_toplevel_state *state = &win->toplevel->current;
         fixed = state->min_width && state->min_height && state->min_width == state->max_width &&
                 state->min_height == state->max_height;
+        bounded = state->min_width && state->min_height && state->max_width > state->min_width &&
+                  state->max_height > state->min_height;
         // GTK3 transients without an explicit modal hint rely on a client
         // grab. Keep the common fixed confirmation dialog in front on focus.
         struct wlr_xdg_dialog_v1 *dialog =
@@ -149,7 +151,7 @@ int pb_window_flags(void *handle) {
         modal = win->xsurface->modal;
     }
 #endif
-    return (fixed ? PB_FIXED : 0) | (modal ? PB_MODAL : 0);
+    return (fixed ? PB_FIXED : 0) | (modal ? PB_MODAL : 0) | (bounded ? PB_BOUNDED : 0);
 }
 
 void pb_window_release(void *handle) {

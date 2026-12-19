@@ -239,6 +239,7 @@ func _process(dt: float) -> void:
     if workspace: workspace.poll()
     var camera := get_viewport().get_camera_3d()
     for screen: Surface in screens.values():
+        if workspace and workspace.native_windows.pictures.has(screen.id): continue
         var info: Dictionary = feeds.info(screen.id)
         screen.visible = _in_world(screen, info)
         if screen.visible and camera: screen.project_view(camera, mode == Mode.EDIT or mode == Mode.PICK)

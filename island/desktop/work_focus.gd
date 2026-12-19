@@ -23,7 +23,6 @@ var _modes := {}
 var _layers: Array[CanvasLayer] = []
 var _paused: Array[AudioStreamPlayer] = []
 var _recording := ""
-var _picture: Window
 
 
 func setup(game) -> void:
@@ -148,10 +147,8 @@ func _restore_engine() -> void:
 # Only resume the same recording if we were the ones to pause it.
 func _pause_media() -> void:
     var media = _game.modules.media
-    if media.pip_visible and is_instance_valid(media.pip_window) and media.pip_window.visible:
-        _picture = media.pip_window
-        _picture.hide()
-    if media.source and not media.waiting():
+    # A floating TV is still visible over the focused desktop.
+    if media.source and not media.pip_visible and not media.waiting():
         _recording = media.source
         media.pause()
 
@@ -161,9 +158,6 @@ func _resume_media() -> void:
     if _recording and media.source == _recording and media.waiting() and not media.player.has("error") and not media.player.get("ended", false):
         media.pause()
     _recording = ""
-    if is_instance_valid(_picture) and media.pip_visible and media.pip_window == _picture:
-        _picture.show()
-    _picture = null
 
 
 func shutdown() -> void:

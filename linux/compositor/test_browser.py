@@ -53,6 +53,26 @@ addEventListener("keydown", event => {
 });
 </script>"""
 
+
+# Added to the installed-app test's local second page. No network video,
+# DRM or user media is required for either kind of native Chrome PiP.
+PICTURE = """
+<video muted autoplay loop playsinline src="video.webm" style="position:fixed;top:0;left:0;width:160px"></video>
+<script>
+const video = document.querySelector('video');
+addEventListener('keydown', async event => {
+  if (event.repeat) return;
+  if (event.code === 'KeyP') await video.requestPictureInPicture();
+  if (event.code === 'KeyD' && window.documentPictureInPicture) {
+    const picture = await window.documentPictureInPicture.requestWindow({width: 360, height: 210});
+    picture.document.body.innerHTML = '<button style="width:100%;height:100vh">PiP controls</button>';
+    picture.document.body.style.margin = '0';
+    picture.document.querySelector('button').onclick = () => document.title = 'Puffin PiP clicked';
+    picture.onpagehide = () => document.title = 'Puffin scrolled';
+  }
+});
+</script>"""
+
 # Match Mozilla's automated test settings only in this throwaway profile.
 # No consent state or preferences in the player's profile are touched.
 PREFS = """
