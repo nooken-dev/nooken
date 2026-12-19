@@ -407,6 +407,24 @@ fi
 if (( host )); then
   ( run_presenter "$@" ) 9>&-
   exit $?
+elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
+  # Both D3D12 adapters report the same experimental status. Keep the raw
+  # driver output on disk and summarize the known startup probes once.
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+    tee -- "$cache/wslg-renderer.log" 9>&- |
+    awk '
+      /^Vulkan .*Using Device/ { initialized = 1 }
+      !initialized && $0 == "WARNING: dzn is not a conformant Vulkan implementation, testing use only." {
+        if (!reported++) {
+          print "WSLg graphics: experimental Mesa Dozen (Vulkan over Direct3D 12)."
+          fflush()
+        }
+        next
+      }
+      !initialized && $0 == "Dropped Escape call with ulEscapeCode : 0x03007703" { next }
+      { print; fflush() }
+    ' 9>&-
+  exit $?
 else
   "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&-
   exit $?

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Godot 4.8 Wayland fixes for shutdown, cursor lifetime, tiled fullscreen and Intel VSync.
+# Godot 4.8 Wayland fixes for shutdown, cursor lifetime, fullscreen, VSync and optional protocols.
 # Keep the system Godot and the renderer of any open game untouched.
 set -euo pipefail
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || {
@@ -34,7 +34,10 @@ fi
 if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 78fb6cf3779899884dfe05033686407e87fb6033e85c2805d2922503df8bdcf1 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-fullscreen.patch"
 fi
-echo "9e87d03f5a6a93067517519132144e5b76c0b11e3077a0ff3a226f7e1857dc88  $thread" | sha256sum -c -
+if [[ $(sha256sum "$thread" | cut -d' ' -f1) == 9e87d03f5a6a93067517519132144e5b76c0b11e3077a0ff3a226f7e1857dc88 ]]; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-startup.patch"
+fi
+echo "cafb558f2896c5de8725b6cbefa9e177180f585030819eac9a341e615a17faa4  $thread" | sha256sum -c -
 
 if git diff --quiet HEAD -- "$display"; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-wayland-intel.patch"

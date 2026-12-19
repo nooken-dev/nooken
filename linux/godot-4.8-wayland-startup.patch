@@ -1,0 +1,87 @@
+diff --git a/platform/linuxbsd/wayland/wayland_thread.cpp b/platform/linuxbsd/wayland/wayland_thread.cpp
+--- a/platform/linuxbsd/wayland/wayland_thread.cpp
++++ b/platform/linuxbsd/wayland/wayland_thread.cpp
+@@ -5291,0 +5292,3 @@
++	if (!registry.xdg_activation) {
++		return;
++	}
+@@ -5292,0 +5296,5 @@
++	if (ws.pending_xdg_activation_token) {
++		xdg_activation_token_v1_destroy(ws.pending_xdg_activation_token);
++	}
++
++	ws.pending_xdg_activation_token = xdg_activation_v1_get_activation_token(registry.xdg_activation);
+@@ -5294,14 +5302,12 @@
+-
+-	uint32_t last_serial = MAX(MAX(ss->pointer_data.button_serial, ss->last_key_pressed_serial), ss->pointer_enter_serial);
+-
+-	// Try to find a reasonable requesting surface
+-	WindowState *focused_window = nullptr;
+-	if (ss) {
+-		if (ss->focused_id != DisplayServerEnums::INVALID_WINDOW_ID) {
+-			focused_window = window_get_state(ss->focused_id);
+-		}
+-		DisplayServerEnums::WindowID pointed_window_id = pointer_get_pointed_window_id();
+-		if (!focused_window && pointed_window_id != DisplayServerEnums::INVALID_WINDOW_ID) {
+-			focused_window = window_get_state(pointed_window_id);
+-		}
+-		if (!focused_window && ss->dnd_id != DisplayServerEnums::INVALID_WINDOW_ID) {
++	if (p_hint_strong_focus && ss) {
++		uint32_t last_serial = MAX(MAX(ss->pointer_data.button_serial, ss->last_key_pressed_serial), ss->pointer_enter_serial);
++		if (last_serial != 0) {
++			xdg_activation_token_v1_set_serial(ws.pending_xdg_activation_token, last_serial, wl_seat_current);
++		}
++
++		// A seat may disappear, or have no suitable requesting surface yet.
++		WindowState *focused_window = window_get_state(ss->focused_id);
++		if (!focused_window) {
++			focused_window = window_get_state(pointer_get_pointed_window_id());
++		}
++		if (!focused_window) {
+@@ -5310,20 +5316,6 @@
+-	}
+-
+-	if (registry.xdg_activation) {
+-		if (ws.pending_xdg_activation_token) {
+-			xdg_activation_token_v1_destroy(ws.pending_xdg_activation_token);
+-			ws.pending_xdg_activation_token = nullptr;
+-		}
+-
+-		// Window attention requests are done through the XDG activation protocol.
+-		ws.pending_xdg_activation_token = xdg_activation_v1_get_activation_token(registry.xdg_activation);
+-		// Set additional data on activation token when we want strong attention
+-		if (p_hint_strong_focus) {
+-			xdg_activation_token_v1_set_serial(ws.pending_xdg_activation_token, last_serial, wl_seat_current);
+-			if (focused_window) {
+-				xdg_activation_token_v1_set_surface(ws.pending_xdg_activation_token, focused_window->wl_surface);
+-			}
+-		}
+-		xdg_activation_token_v1_add_listener(ws.pending_xdg_activation_token, &xdg_activation_token_listener, &ws);
+-		xdg_activation_token_v1_commit(ws.pending_xdg_activation_token);
+-	}
++		if (focused_window) {
++			xdg_activation_token_v1_set_surface(ws.pending_xdg_activation_token, focused_window->wl_surface);
++		}
++	}
++	xdg_activation_token_v1_add_listener(ws.pending_xdg_activation_token, &xdg_activation_token_listener, &ws);
++	xdg_activation_token_v1_commit(ws.pending_xdg_activation_token);
+@@ -5723,3 +5715,3 @@
+-			WARN_PRINT("Can't obtain the XDG decoration manager. Libdecor will be used for drawing CSDs, if available.");
+-#else
+-			WARN_PRINT("Can't obtain the XDG decoration manager. Decorations won't show up.");
++			if (libdecor_context) {
++				print_verbose("Wayland: drawing window decorations with libdecor.");
++			} else
+@@ -5726,0 +5719,3 @@
++			{
++				WARN_PRINT("Wayland provides no window decorations and libdecor is unavailable.");
++			}
+@@ -5730 +5725 @@
+-			WARN_PRINT("xdg-toplevel-icon protocol not found! Cannot set window icon.");
++			print_verbose("Wayland: this compositor does not support per-window icons.");
+@@ -5735 +5730 @@
+-		WARN_PRINT("Can't obtain the XDG activation global. Attention requesting won't work!");
++		print_verbose("Wayland: this compositor does not support application-requested activation.");
+@@ -5745 +5740 @@
+-		WARN_PRINT("FIFO protocol not found! Frame pacing will be degraded.");
++		print_verbose("Wayland: FIFO is unavailable. VSync uses frame callbacks.");
