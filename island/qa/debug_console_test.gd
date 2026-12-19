@@ -10,6 +10,7 @@ func exercise() -> void:
     _check_log_ring()
     var profiles := profile_root().path_join("debug-console-%d-%d" % [Time.get_ticks_usec(), randi()])
     _check_pocket_delivery(profiles.path_join("spare"))
+    _check_terminal_output(profiles.path_join("terminal-qa.log"))
     var main_path := profiles.path_join("main")
     var existing := _legacy_save(main_path, true)
     await boot(main_path)
@@ -52,10 +53,22 @@ func exercise() -> void:
     print("Console QA info message")
     push_warning("Console QA warning message")
     printerr("Console QA error message")
+    var logs := Logs.start() as Logs
+    var original_terminal := logs._terminal.path
+    var terminal_path := profiles.path_join("window-output.log")
+    var transcript := FileAccess.open(terminal_path, FileAccess.WRITE)
+    transcript.store_line("00:11:09.193 [ERROR] [xwayland/xwm.c:2001] xcb error: op 19:0, code 3")
+    transcript.close()
+    if not original_terminal:
+        logs._terminal.path = terminal_path
     await create_timer(.48).timeout
     var messages := log_view.get_parsed_text()
     check("Console QA info message" in messages and "Console QA warning message" in messages,
         "Live engine output reaches the island HUD")
+    if not original_terminal:
+        check("[terminal] 00:11:09.193 [ERROR] [xwayland/xwm.c:2001] xcb error" in messages,
+            "Binary Xwayland errors reach the island HUD")
+        logs._terminal.path = original_terminal
     check("Rain" in messages and "Use  ·  Debug Console" in messages and "View  ·  Island" in messages,
         "Settings, item use and navigation produce live events")
     check("Puffin Bay" in messages and "Route started" in messages and "Route cancelled" in messages
@@ -77,6 +90,8 @@ func exercise() -> void:
     messages = log_view.get_parsed_text()
     check("Console QA error message" in messages and "Console QA warning message" not in messages,
         "The error filter hides warnings")
+    if not original_terminal:
+        check("xcb error: op 19:0, code 3" in messages, "Terminal errors appear in the Errors filter")
     await click(filter)
     await click(hud.find_child("DebugClearLog", true, false))
     check(log_view.get_parsed_text().is_empty(), "Clear log empties the monitor")
@@ -162,6 +177,39 @@ func _check_log_ring() -> void:
         "Full history keeps the newest entries in order and evicts old error counts")
     logs.clear()
     check(logs.snapshot(snapshot.version).entries.is_empty(), "Clear advances the history cursor")
+
+
+func _check_terminal_output(path: String) -> void:
+    var logs := Logs.new()
+    logs._terminal.path = path
+    var file := FileAccess.open(path, FileAccess.WRITE_READ)
+    var hello := "Native process ready · 波".to_utf8_buffer()
+    file.store_buffer(hello.slice(0, hello.size() - 1))
+    file.flush()
+    logs.collect_terminal()
+    check(logs.snapshot(-1).entries.is_empty(), "Keep partial terminal output until the line is complete")
+    file.store_buffer(hello.slice(hello.size() - 1))
+    file.store_8(10)
+    logs._log_message("Engine echo", false)
+    file.store_line("Engine echo")
+    file.store_line("\u001b[33m[WARN]\u001b[0m Renderer fallback")
+    file.flush()
+    logs.collect_terminal()
+    var entries: Array[Dictionary] = logs.snapshot(-1).entries
+    check(entries.size() == 3 and entries[1].message == "Native process ready · 波"
+        and entries[1].source == "terminal" and entries[1].level == Logs.Level.INFO
+        and entries[2].message == "[WARN] Renderer fallback" and entries[2].level == Logs.Level.WARNING,
+        "Terminal lines keep their text and severity without echoing Godot messages")
+    file.store_string("A partial line before clear")
+    file.flush()
+    logs.clear()
+    file.store_line(" that finishes later")
+    file.store_line("A new terminal message")
+    file.close()
+    logs.collect_terminal()
+    entries = logs.snapshot(-1).entries
+    check(entries.size() == 1 and entries[0].message == "A new terminal message",
+        "Clear skips terminal output already in the transcript")
 
 
 func _manage_history(hud, log_view: RichTextLabel, profiles: String) -> void:

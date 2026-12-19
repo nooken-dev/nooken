@@ -54,6 +54,7 @@ func _visibility() -> void:
 
 
 func _sample() -> void:
+    _logs.collect_terminal()
     _trace.sample()
     if not _enabled: return
     _visibility()

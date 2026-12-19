@@ -31,11 +31,11 @@ static func _logs(game, args: Dictionary) -> Dictionary:
     var limit = args.get("limit", 24)
     var source = args.get("source", "all")
     var minimum := LEVELS.find(args.get("min_level", "info"))
-    if not _integer(limit, 40, 1) or not _text(query, 160) or source not in ["all", "game", "engine"] or minimum < 0:
+    if not _integer(limit, 40, 1) or not _text(query, 160) or source not in ["all", "game", "engine", "terminal"] or minimum < 0:
         return INVALID
     var sharing: bool = game.modules.has("agent_access") and game.modules.agent_access.engine_logs
-    if source == "engine" and not sharing:
-        return {"error": "The player can share engine logs in Settings > Agent access."}
+    if source in ["engine", "terminal"] and not sharing:
+        return {"error": "The player can share engine and terminal logs in Settings > Agent access."}
     var logs := Logs.start() as Logs
     var update := logs.snapshot(-1)
     var entries: Array[Dictionary] = update.entries

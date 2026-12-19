@@ -49,7 +49,7 @@ func present(params: Dictionary) -> void:
     U.badge(row,"Shared" if engine_logs else "Off",U.MINT if engine_logs else U.FOG,U.PINE,16)
     U.gap(row)
     U.button(row,"Stop sharing" if engine_logs else "Share for this session",_toggle_engine_logs,U.PINE,U.WHITE,"terminal",44,17,17,17).name = "ToggleEngineLogs"
-    U.wrap(U.txt(body,"Agents can already see game events and metrics. Sharing engine logs can expose local paths and error details.",17,U.INK,740))
+    U.wrap(U.txt(body,"Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.",17,U.INK,740))
     if OS.get_name() == "Linux":
         U.gap(body,0,6)
         row = U.row(body,10)

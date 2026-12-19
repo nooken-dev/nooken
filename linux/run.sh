@@ -427,6 +427,13 @@ fi
 
 # Parse the exit with the launch so a source edit during play cannot make
 # Bash resume partway through a newer version of this file after shutdown.
+if ((! host)); then
+  terminal_log="$cache/terminal.log"
+  if [[ ${PUFFIN_DOZEN:-} == 1 ]]; then terminal_log="$cache/wslg-renderer.log"; fi
+  transcript=$(mktemp -- "$terminal_log.XXXXXXXX")
+  mv -T -- "$transcript" "$terminal_log"
+  export PUFFIN_TERMINAL_LOG="$terminal_log"
+fi
 if (( host )); then
   ( run_presenter "$@" ) 9>&-
   exit $?
@@ -434,7 +441,7 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
   # Both D3D12 adapters report the same experimental status. Keep the raw
   # driver output on disk and summarize the known startup probes once.
   "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
-    tee -- "$cache/wslg-renderer.log" 9>&- |
+    tee -- "$PUFFIN_TERMINAL_LOG" 9>&- |
     awk '
       /^Vulkan .*Using Device/ { initialized = 1 }
       !initialized && $0 == "WARNING: dzn is not a conformant Vulkan implementation, testing use only." {
@@ -449,6 +456,7 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
     ' 9>&-
   exit $?
 else
-  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&-
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+    tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
   exit $?
 fi

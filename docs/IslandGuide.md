@@ -51,6 +51,8 @@ Switch **Live diagnostics** on to see the island log during play and in Builder.
 
 The log keeps the latest 20,000 messages in memory. Search across the history, filter by level and use the arrows to move between pages. Scroll back or choose **Pause** to read, then choose **Resume** to catch up. Select text to copy it with **Ctrl + C** (**⌘ + C** on Mac) or the **Copy** button. With no selection, **Copy** includes every search match. Use the download button to save matching messages to a file, and the trash button to clear the log. Agents can read game events, metrics and hosted window diagnostics over local MCP. Share raw engine messages for the current session under **Settings → Agent access → Engine logs**.
 
+Linux and WSL launches also include the running game's terminal output. Lines marked **[terminal]** include messages from native code such as Xwayland. Tagged errors and warnings appear in the same severity filters as Godot messages.
+
 **Clear area** previews how many pieces will be removed here. Rooms, tiles, files, consoles, occupied and protected furniture and their supports stay in place. Confirm to clear, then press **Ctrl + Z** to undo the whole edit.
 
 **Reset game** reloads the current save. **Start fresh** opens a separate starter island, and **Return to main save** switches back. Test saves stay in the **Puffin Bay Debug Saves** folder beside the main save. A normal launch opens the main save.
