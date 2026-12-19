@@ -13,7 +13,9 @@ static func request(test) -> Dictionary:
 static func ready(test) -> bool:
     var until := Time.get_ticks_msec() + 6000
     while Time.get_ticks_msec() < until:
-        if test.game.file_picker is Picker and request(test): return true
+        if test.game.file_picker is Picker and request(test):
+            var picker = test.game.file_picker
+            if picker._focused and picker._view.source.has_area(): return true
         await test.pause(.05)
     test.check(false,"The system file picker received the request")
     return false

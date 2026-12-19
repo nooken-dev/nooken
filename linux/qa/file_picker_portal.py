@@ -1,12 +1,17 @@
 #!/usr/bin/python3
-"""Run an isolated game test against a desktop FileChooser portal fixture."""
+"""A FileChooser portal activated on the chooser's private bus during QA."""
 
+from contextlib import redirect_stderr
 import json
+import os
 from pathlib import Path
-import subprocess
 import sys
 
-from gi.repository import Gio, GLib
+import gi
+
+os.environ["GTK_USE_PORTAL"] = "0"
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gio, GLib, Gtk
 
 DESKTOP = "org.freedesktop.portal.Desktop"
 PORTAL = "/org/freedesktop/portal/desktop"
@@ -24,7 +29,7 @@ XML = """<node>
 </node>"""
 
 
-def main(root, command):
+def main(root):
     root = Path(root)
     request = root / "file-picker-request.json"
     response = root / "file-picker-response.json"
@@ -33,16 +38,16 @@ def main(root, command):
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
     loop = GLib.MainLoop()
     pending = {}
-    child = None
 
     def finish(handle):
-        _, registration = pending.pop(handle)
+        _, registration, window = pending.pop(handle)
         bus.unregister_object(registration)
+        window.destroy()
         request.unlink()
 
     def close(_bus, _sender, handle, _iface, _method, _params, invocation):
-        finish(handle)
         closed.write_text(handle)
+        finish(handle)
         invocation.return_value(None)
 
     def choose(connection, sender, _path, _iface, method, params, invocation):
@@ -51,7 +56,11 @@ def main(root, command):
         assert options["modal"] and not pending
         handle = f"{PORTAL}/request/{sender[1:].replace('.', '_')}/{token}"
         registration = connection.register_object(handle, info.interfaces[1], close)
-        pending[handle] = (sender, registration)
+        window = Gtk.Window(title=title)
+        window.set_default_size(680, 450)
+        window.add(Gtk.Label(label=title))
+        window.show_all()
+        pending[handle] = (sender, registration, window)
         invocation.return_value(GLib.Variant("(o)", (handle,)))
         options["current_folder"] = bytes(options["current_folder"]).rstrip(b"\0").decode()
         record = dict(handle=handle, method=method, parent=parent, title=title, options=options)
@@ -60,9 +69,6 @@ def main(root, command):
         tmp.rename(request)
 
     def poll():
-        if child.poll() is not None:
-            loop.quit()
-            return False
         if not response.exists():
             return True
         try:
@@ -72,7 +78,7 @@ def main(root, command):
         response.unlink()
         handle = chosen["handle"]
         if handle in pending:
-            sender, _ = pending[handle]
+            sender, _, _ = pending[handle]
             result = {}
             if chosen["status"] == 0:
                 uris = [GLib.filename_to_uri(p, None) for p in chosen["paths"]]
@@ -82,16 +88,15 @@ def main(root, command):
             finish(handle)
         return True
 
-    def ready(*_):
-        nonlocal child
-        child = subprocess.Popen(command)
-        GLib.timeout_add(25, poll)
-
+    bus.set_exit_on_close(False)
+    bus.connect("closed", lambda *_: loop.quit())
     bus.register_object(PORTAL, info.interfaces[0], choose)
-    Gio.bus_own_name_on_connection(bus, DESKTOP, Gio.BusNameOwnerFlags.NONE, ready, None)
+    Gio.bus_own_name_on_connection(bus, DESKTOP, Gio.BusNameOwnerFlags.NONE, None, None)
+    GLib.timeout_add(25, poll)
     loop.run()
-    return child.returncode
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], sys.argv[2:]))
+    with (Path(sys.argv[1]) / "file-picker-portal.log").open("a", buffering=1) as log:
+        with redirect_stderr(log):
+            main(sys.argv[1])

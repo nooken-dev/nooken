@@ -84,7 +84,6 @@ fi
 
 # Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
 opts=(--path "$game")
-qa_wrapper=()
 renderer="${PUFFIN_RENDERER:-auto}"
 wslg=0
 unset PUFFIN_WSLG PUFFIN_DOZEN
@@ -227,7 +226,17 @@ PY
   fi
   case "$suite" in
     --test-files|--test-apps|--test-surfaces)
-      qa_wrapper=(dbus-run-session -- /usr/bin/python3 -I -B "$repo/linux/qa/file_picker_portal.py" "$PUFFIN_WORKSPACE_QA")
+      /usr/bin/python3 -B - "$PUFFIN_WORKSPACE_QA" "$repo/linux/qa/file_picker_portal.py" <<'PYPORTAL'
+from pathlib import Path
+import shlex
+import sys
+root = Path(sys.argv[1])
+services = root / "data/dbus-1/services"
+services.mkdir(parents=True)
+command = shlex.join(["/usr/bin/python3", "-I", "-B", sys.argv[2], str(root)])
+(services / "org.freedesktop.portal.Desktop.service").write_text(
+    "[D-BUS Service]\nName=org.freedesktop.portal.Desktop\nExec=" + command + "\n")
+PYPORTAL
       ;;
   esac
   export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
@@ -457,7 +466,7 @@ if (( host )); then
 elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
   # Both D3D12 adapters report the same experimental status. Keep the raw
   # driver output on disk and summarize the known startup probes once.
-  "${qa_wrapper[@]}" "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
     tee -- "$PUFFIN_TERMINAL_LOG" 9>&- |
     awk '
       /^Vulkan .*Using Device/ { initialized = 1 }
@@ -473,7 +482,7 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
     ' 9>&-
   exit $?
 else
-  "${qa_wrapper[@]}" "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
     tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
   exit $?
 fi

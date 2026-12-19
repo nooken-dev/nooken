@@ -1,4 +1,4 @@
-"""One file chooser on the user's desktop, embedded by the Linux bridge."""
+"""Request the Linux chooser on Puffin Bay’s private Wayland display."""
 
 import json
 import os
@@ -119,7 +119,7 @@ def portal_picker(request):
     bus.signal_subscribe(DESKTOP, REQUEST, "Response", None, None,
                          Gio.DBusSignalFlags.NONE, response)
     method = "SaveFile" if save else "OpenFile"
-    params = GLib.Variant("(ssa{sv})", (request.get("parent", ""), request["title"], opts))
+    params = GLib.Variant("(ssa{sv})", ("", request["title"], opts))
     try:
         handle, = bus.call_sync(DESKTOP, PORTAL, CHOOSER, method, params,
                                 GLib.VariantType.new("(o)"), Gio.DBusCallFlags.NONE,
@@ -129,7 +129,9 @@ def portal_picker(request):
                 "org.freedesktop.DBus.Error.ServiceUnknown",
                 "org.freedesktop.DBus.Error.NameHasNoOwner",
                 "org.freedesktop.DBus.Error.UnknownInterface",
-                "org.freedesktop.DBus.Error.UnknownMethod"):
+                "org.freedesktop.DBus.Error.UnknownMethod",
+                "org.freedesktop.DBus.Error.Spawn.ChildExited",
+                "org.freedesktop.DBus.Error.Spawn.ExecFailed"):
             raise PortalUnavailable from exc
         return error("Couldn’t open the desktop file picker.")
     request_open = True
@@ -162,8 +164,8 @@ def watch_close(GLib, close):
 
 
 def gtk_picker(request):
-    # WSLg and some standalone Linux compositors have no FileChooser portal.
-    # GTK creates its usual chooser on the surrounding Linux desktop.
+    # WSLg and some Linux sessions have no FileChooser portal. Use the
+    # standard GTK chooser on the same private Wayland display.
     os.environ["GTK_USE_PORTAL"] = "0"
     try:
         import gi
@@ -173,6 +175,7 @@ def gtk_picker(request):
         return error("The Linux file picker is unavailable. Install the desktop’s file chooser portal or GTK 3.")
     if not Gtk.init_check()[0]:
         return error("Couldn’t open the Linux file picker on this display.")
+    Gtk.Settings.get_default().set_property("gtk-dialogs-use-header", False)
     mode = request["mode"]
     actions = Gtk.FileChooserAction
     action = {"folder": actions.SELECT_FOLDER, "save": actions.SAVE}.get(mode, actions.OPEN)

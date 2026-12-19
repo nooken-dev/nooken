@@ -1033,12 +1033,17 @@ impl Desktop {
     }
 
     fn client(&mut self, id: i64) -> Option<&mut Client> {
+        if id == files::PICKER_SLOT {
+            return self.picker.as_mut().map(|picker| &mut picker.client);
+        }
         self.clients.get_mut(self.slots.get(&id)?)
     }
 
     fn input(&mut self, id: i64) -> Option<&mut Client> {
         if self.picker.is_some() {
-            return None;
+            let picker = self.picker.as_mut()?;
+            return (id == files::PICKER_SLOT && picker.focused && picker.client.has_window())
+                .then_some(&mut picker.client);
         }
         if self.active != Some(id) {
             return None;
@@ -1170,7 +1175,10 @@ impl Desktop {
                 let c = self.input(slot).ok_or(GONE)?;
                 return Ok(json!({"cells":draft_probe::count(c).ok_or(GONE)?, "terminal":c.exe}));
             }
-            "picker_start" | "picker_cancel" | "picker_result" if slot == -1 => {
+            "picker_start" | "picker_cancel" | "picker_dismiss" | "picker_result"
+            | "picker_focus" | "picker_blur"
+                if slot == -1 =>
+            {
                 return self.file_picker(action, argument);
             }
             "shutdown" => {
@@ -1324,6 +1332,9 @@ impl Desktop {
                     .read());
             }
             "end_metrics" => self.telemetry = None,
+            "resize" if slot == files::PICKER_SLOT => {
+                return self.client(slot).ok_or(GONE)?.resize(argument);
+            }
             _ if !(0..LIMIT as i64).contains(&slot) => return Err("Choose a screen.".into()),
             "portal_reply" => return self.portal_reply(slot, argument),
             "share_stop" => return self.share_stop(slot, argument),

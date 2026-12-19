@@ -149,7 +149,7 @@ There are ten concurrent Linux client slots across the island, including minimiz
 
 Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + Shift + F**. GNOME Files opens in the current computer and starts in its project folder. You can tile it, minimize it and find it again in Launcher. Its operating system actions, including moves and deletes, affect real files.
 
-Open, save and folder requests use your desktop’s file picker. The Linux desktop portal chooses the dialog. In sessions without a file picker portal, including a standard PuffinBay WSL session, GTK opens the Linux chooser as its own desktop window. Managed Firefox and Chrome use the same picker for uploads, downloads and **Ctrl + O**.
+Open, save and folder requests show the Linux file picker inside Puffin Bay, using the same frame as other app windows. The Linux portal selects the picker. In sessions without a file picker portal, including a standard PuffinBay WSL installation, the game displays the standard GTK chooser. Press **Esc** or use the window’s close button to cancel. Managed Firefox and Chrome use the same chooser for uploads, downloads and **Ctrl + O**.
 
 Ubuntu 24.04 users can run `bash linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip that app integration.
 
