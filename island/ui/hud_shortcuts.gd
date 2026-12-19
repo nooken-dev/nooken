@@ -117,7 +117,7 @@ func position_top() -> void:
     if app.feeds.nested:
         var dock = app.monitors.workspace.dock
         if dock.visible and not dock._sound_only and not app.monitors.workspace.showing and is_instance_valid(dock.bar):
-            var bar: Rect2 = dock.bar.get_global_rect()
+            var bar: Rect2 = dock.resting_rect()
             if bar.end.x + 16. > ui.screen.size.x - 372.: y = bar.end.y + 18.
     U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2(336,0),Vector2(-36,y))
     if _top.visible: y += _top.size.y + 13.

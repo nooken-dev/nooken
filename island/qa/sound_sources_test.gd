@@ -12,7 +12,7 @@ func control(which: String) -> Button:
     return dock.find_child(which,true,false) as Button
 
 func tap(which: String) -> bool:
-    var found := await until(func(): return control(which) and control(which).is_visible_in_tree())
+    var found := await until(func(): return dock.bar and dock.bar.phase == 0. and control(which) and control(which).is_visible_in_tree())
     check(found, "Visible "+which)
     if found:
         await process_frame

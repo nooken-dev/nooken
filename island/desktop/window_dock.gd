@@ -4,15 +4,26 @@ extends Control
 const Apps = preload("res://desktop/linux_apps.gd")
 const U = preload("res://ui/paint.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
+const Motion = preload("res://ui/hud_motion.gd")
 const ITEM := 36
 const PAD := 5
 const BOTTOM := 8
 const HEIGHT := ITEM + 2 * PAD + BOTTOM
 const INK := Color("143b3c")
+enum Placement { HIDDEN, ISLAND, DESKTOP, SOUND }
+
+class Shelf extends PanelContainer:
+    var placement: Placement
+    var resting := Vector2.ZERO
+    var phase := 1.
+    var slides := true
+    var tween: Tween
+
 var space
-var bar: PanelContainer
+var bar: Shelf
 var menu: PanelContainer
 var audio := preload("res://desktop/sound_sources.gd").new()
+var _departing: Dictionary[Placement, Shelf] = {}
 var _sound_only := false
 var _next_audio := 0
 var _captured := false
@@ -31,6 +42,7 @@ func setup(manager) -> void:
     hide()
     U.fill(self)
     mouse_filter = MOUSE_FILTER_IGNORE
+    resized.connect(_arrange)
 
 # Local playback can start before the first app or monitor is created.
 func _process(_dt: float) -> void:
@@ -69,19 +81,82 @@ func _place(panel: Control, at: Vector2) -> void:
     panel.size = panel.get_combined_minimum_size()
     panel.position = at.round().clamp(Vector2(8,8),size-panel.size-Vector2(8,8))
 
-func _arrange() -> void:
-    if not is_instance_valid(bar): return
-    var extent := bar.get_combined_minimum_size()
-    if _sound_only:
+func resting_rect() -> Rect2:
+    return get_global_transform() * Rect2(bar.resting, bar.size) if bar else Rect2()
+
+func _arrange_shelf(shelf: Shelf) -> void:
+    var extent := shelf.get_combined_minimum_size()
+    var at: Vector2
+    if shelf.placement == Placement.SOUND:
         var watch = space.desk.app.modules.get("watch")
-        _place(bar,Vector2(32,size.y-193) if watch and watch.worn else Vector2(214,size.y-68))
+        at = Vector2(32,size.y-193) if watch and watch.worn else Vector2(214,size.y-68)
     else:
-        _place(bar,Vector2((size.x - extent.x)*.5, size.y - extent.y - BOTTOM if space.showing else 34.))
-    if visible and not space.showing: space.desk.app.ui.shortcuts.position_top()
+        at = Vector2((size.x - extent.x)*.5, size.y - extent.y - BOTTOM if shelf.placement == Placement.DESKTOP else 34.)
+    shelf.size = extent
+    shelf.resting = at.round().clamp(Vector2(8,8),size-extent-Vector2(8,8))
+    _pose_shelf(shelf.phase, shelf)
+
+func _arrange() -> void:
+    for shelf in _departing.values(): _arrange_shelf(shelf)
+    if not is_instance_valid(bar): return
+    _arrange_shelf(bar)
+    if bar.placement == Placement.ISLAND: space.desk.app.ui.shortcuts.position_top()
     if is_instance_valid(menu) and menu.name=="WindowLauncher":
         _position_menu(bar.find_child("NewWindow",true,false))
     if is_instance_valid(menu) and menu.name=="SoundMenu":
         _position_menu(bar.find_child("SoundSources",true,false))
+
+func _pose_shelf(phase: float, shelf: Shelf) -> void:
+    shelf.phase = phase
+    var offset := phase * phase
+    var travel := -shelf.resting.y - shelf.size.y - 8. if shelf.placement == Placement.ISLAND else size.y - shelf.resting.y + 8.
+    shelf.position = shelf.resting + Vector2(0., travel * offset if shelf.slides else 0.)
+    shelf.modulate.a = 1. - offset
+    if shelf == bar:
+        shelf.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if phase == 1. else Control.MOUSE_BEHAVIOR_INHERITED
+
+func _animate_shelf(shelf: Shelf, target: float, values: Dictionary) -> void:
+    if shelf.tween: shelf.tween.kill()
+    var duration := Motion.seconds(values, target == 0., false) * absf(shelf.phase - target)
+    if values.style == "instant" or is_zero_approx(duration):
+        _pose_shelf(target, shelf)
+        _shelf_arrived(shelf, target)
+        return
+    shelf.tween = shelf.create_tween().set_ignore_time_scale(true)
+    shelf.tween.tween_method(_pose_shelf.bind(shelf), shelf.phase, target, duration)
+    shelf.tween.tween_callback(_shelf_arrived.bind(shelf, target))
+
+func _shelf_arrived(shelf: Shelf, target: float) -> void:
+    shelf.tween = null
+    if target == 1.:
+        _remove_shelf(shelf)
+        if not bar and _departing.is_empty(): hide()
+
+func _remove_shelf(shelf: Shelf) -> void:
+    if shelf.tween: shelf.tween.kill()
+    if _departing.get(shelf.placement) == shelf: _departing.erase(shelf.placement)
+    if bar == shelf: bar = null
+    remove_child(shelf)
+    shelf.queue_free()
+
+func _depart_bar(values: Dictionary) -> void:
+    if not bar: return
+    var shelf := bar
+    bar = null
+    _captured = false
+    if shelf.phase == 0.: shelf.slides = values.style != "fade"
+    shelf.name = "DepartingShelf"
+    shelf.show_behind_parent = true
+    shelf.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+    shelf.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+    _departing[shelf.placement] = shelf
+    _animate_shelf(shelf, 1., values)
+
+func _present_bar(values: Dictionary) -> void:
+    _arrange()
+    show()
+    _animate_shelf(bar, 0., values)
+    _arrange.call_deferred()
 
 func refresh() -> void:
     var desk = space.desk
@@ -89,9 +164,16 @@ func refresh() -> void:
     var ids: Array[int] = space.ids(space.computer)
     var owners := _owners()
     _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()
-    visible = space.fullscreen_id < 0 and (space.showing or (walking and (not _sound_only or not audio.sources.is_empty())))
-    if not visible:
+    var placement := Placement.HIDDEN
+    if space.fullscreen_id < 0:
+        if space.showing: placement = Placement.DESKTOP
+        elif walking and not _sound_only: placement = Placement.ISLAND
+        elif _sound_only and not audio.sources.is_empty(): placement = Placement.SOUND
+    if placement == Placement.HIDDEN:
         dismiss()
+        if bar:
+            _depart_bar(Motion.preferences(desk.app.db.settings.get("hud_animation")))
+            desk.app.ui.shortcuts.position_top()
         return
     var watch = desk.app.modules.get("watch")
     var meter: bool = space.showing and watch != null and watch.worn
@@ -111,20 +193,30 @@ func refresh() -> void:
     _last = key
     # A task completing or a client mapping can rebuild the shelf while the
     # player is choosing an app. Keep the same menu and keyboard focus.
+    var values := Motion.preferences(desk.app.db.settings.get("hud_animation"))
+    var changing_edge := not bar or bar.placement != placement
     var keep_audio := is_instance_valid(menu) and menu.name=="SoundMenu" and not audio.sources.is_empty()
-    if is_instance_valid(menu) and not keep_audio and (menu.name!="WindowLauncher" or menu.get_meta("owner","")!=space.computer):
+    if changing_edge or (is_instance_valid(menu) and not keep_audio and (menu.name!="WindowLauncher" or menu.get_meta("owner","")!=space.computer)):
         dismiss()
-    if is_instance_valid(bar):
-        remove_child(bar)
-        bar.queue_free()
+    # Rebuilding a shelf or returning to a departing edge starts from the pose already on screen.
+    var previous: Shelf = _departing.get(placement) if changing_edge else bar
+    var phase := previous.phase if previous else 1.
+    var slides: bool = previous.slides if previous and previous.phase > 0. else values.style != "fade"
+    if previous: _remove_shelf(previous)
+    if changing_edge: _depart_bar(values)
     _tasks.clear()
-    bar = U.sheet(self,INK,19,6,PAD,5)
+    bar = Shelf.new()
     bar.name = "Shelf"
+    bar.placement = placement
+    bar.phase = phase
+    bar.slides = slides
+    bar.add_theme_stylebox_override("panel",U.plate(INK,19,6,PAD))
+    add_child(bar)
+    move_child(bar, 0)
     var row := U.row(bar,4,BoxContainer.ALIGNMENT_CENTER)
     if _sound_only:
         audio.button(row)
-        _arrange()
-        _arrange.call_deferred()
+        _present_bar(values)
         return
     _desk_button(row, ids)
     if ids: _line(row)
@@ -155,8 +247,7 @@ func refresh() -> void:
         _task(row,id,width,ids)
         row.move_child(_tasks[id],task_index)
         task_index += 1
-    _arrange()
-    _arrange.call_deferred()
+    _present_bar(values)
 
 func _tool(row: Control, key: String, icon: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.WHITE, caret := false) -> void:
     var button := U.button(row,"",action,bg,fg,icon,ITEM,7 if caret else 0,12)
@@ -328,7 +419,7 @@ func _menu(which: String) -> bool:
 func _position_menu(parent: Control) -> void:
     var rect := parent.get_global_rect()
     var extent := menu.get_combined_minimum_size()
-    _place(menu,Vector2(rect.get_center().x - extent.x*.5,bar.position.y-extent.y-9. if space.showing or _sound_only else bar.position.y+bar.size.y+9.))
+    _place(menu,Vector2(rect.get_center().x - extent.x*.5,bar.resting.y-extent.y-9. if space.showing or _sound_only else bar.resting.y+bar.size.y+9.))
 
 func _computers() -> void:
     if not _menu("Computers"): return
@@ -394,7 +485,7 @@ func _launch(kind: String) -> void:
     space.launch(kind,space.computer,true)
 
 func accepts(event: InputEventMouse) -> bool:
-    if not visible or not is_instance_valid(bar):
+    if not visible or not is_instance_valid(bar) or bar.phase == 1.:
         _captured = false
         return false
     var over := bar.get_global_rect().has_point(event.position) or (is_instance_valid(menu) and menu.get_global_rect().has_point(event.position))

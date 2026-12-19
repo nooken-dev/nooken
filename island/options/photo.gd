@@ -247,10 +247,14 @@ func snapshot() -> void:
     var startup_visible: bool = is_instance_valid(app.startup) and app.startup.visible
     if startup_visible:
         app.startup.visible = false
+    var desktop: CanvasLayer = app.monitors.controls
+    var desktop_visible := desktop.visible
+    desktop.hide()
     app.ui.visible = false
     await RenderingServer.frame_post_draw
     var image := get_viewport().get_texture().get_image()
     app.ui.visible = true
+    desktop.visible = desktop_visible
     if startup_visible and is_instance_valid(app.startup):
         app.startup.visible = true
     if app.mode == "camera":
