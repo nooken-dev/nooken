@@ -22,6 +22,18 @@ struct Info {
 pub(super) const GONE: i32 = 1;
 pub(super) const FIXED: i32 = 2;
 pub(super) const MODAL: i32 = 4;
+const BOUNDED: i32 = 8;
+
+pub(super) fn is_picture(kind: &str, title: &str, flags: i32) -> bool {
+    // Chromium sets both size bounds on its video and document PiP windows.
+    // Their titles can be localized or vary with the source page. Ordinary
+    // browser windows do not advertise an upper size limit.
+    match kind {
+        "chrome" => flags & BOUNDED != 0 || title.eq_ignore_ascii_case("Picture in picture"),
+        "firefox" => title.eq_ignore_ascii_case("Picture-in-Picture"),
+        _ => false,
+    }
+}
 
 pub(super) struct Api {
     pub(super) flags: super::Poll,

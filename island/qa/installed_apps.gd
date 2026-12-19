@@ -73,6 +73,52 @@ func manual_shortcut() -> bool:
     check(not Apps.available(kind) and FileAccess.file_exists("/usr/bin/galculator"),"Removing a private shortcut leaves the installed program intact")
     return true
 
+func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> bool:
+    if firefox:
+        # Wayland consumes the physical modifier edges on its private seat.
+        for step in [[KEY_CTRL,true],[KEY_SHIFT,true],[key,true],[key,false],[KEY_SHIFT,false],[KEY_CTRL,false]]:
+            var event := InputEventKey.new()
+            event.keycode = step[0]
+            event.physical_keycode = step[0]
+            event.pressed = step[1]
+            root.push_input(event,true)
+            await process_frame
+    else: await keyboard(key)
+    var pictures: Dictionary = space.native_windows.pictures
+    var until := Time.get_ticks_msec() + 7500
+    while Time.get_ticks_msec() < until:
+        if pictures.size() == 1 and feeds.texture(pictures.keys().front()): break
+        await pause(.06)
+    var label := "Firefox PiP" if firefox else ("Document PiP" if document else "Video PiP")
+    check(pictures.size() == 1, label + " opens in a dedicated floating window")
+    if pictures.size() != 1: return false
+    var slot: int = pictures.keys().front()
+    var picture: Window = pictures[slot]
+    check(picture.is_embedded() and picture.always_on_top and feeds.active == chrome,
+        label + " opens above the game and leaves the browser focused")
+    check(not space.ids("shore").has(slot), label + " does not occupy a workspace tile")
+    await keyboard(KEY_ESCAPE)
+    await pause(.25)
+    check(not space.showing and picture.visible, label + " stays visible on the island")
+    if not document: await shot("firefox-pip-island" if firefox else "video-pip-island")
+    space.open_view(chrome)
+    space.toggle_fullscreen(chrome)
+    await pause(.3)
+    check(picture.visible and picture.always_on_top, label + " stays on top of a fullscreen app")
+    if not document:
+        var previous: int = feeds.info(slot).frames
+        await pause(.25)
+        check(feeds.info(slot).frames > previous, "Video PiP continues to deliver frames outside app focus")
+    var center := Vector2(picture.position) + Vector2(picture.size) * .5
+    await hit(center)
+    if document: check(await title_has(chrome,"Puffin PiP clicked",2.), "A click reaches the floating document")
+    await keyboard(KEY_ESCAPE)
+    await pause(.35)
+    check(pictures.is_empty() and feeds.info(chrome).state == "live", label + " closes independently of its browser")
+    if space.fullscreen_id == chrome: space.toggle_fullscreen(chrome)
+    space.open_view(chrome)
+    return pictures.is_empty()
+
 func run_desks():
     library = game.modules.app_library
     desktops = output.path_join("data/applications")
@@ -81,6 +127,18 @@ func run_desks():
         return
     DirAccess.make_dir_recursive_absolute(desktops)
     if not await finished_scan(): return
+    if "--picture-only" in OS.get_cmdline_user_args():
+        space.launch("chrome", "shore")
+        var browser := await ready_slot("chrome", "shore")
+        if browser < 0: return
+        check(await title_has(browser, "Puffin ready"), "Chrome loads the local PiP fixture")
+        await hit(desk.point_for(browser, Vector2(desk.screens[browser].pixels) * .5))
+        await keyboard(KEY_ENTER)
+        var navigated := await title_has(browser, "Puffin second")
+        check(navigated, "Chrome opens the local video page")
+        if not navigated: return
+        if await check_picture(browser, KEY_P, false): await check_picture(browser, KEY_D, true)
+        return
     var icons_only: bool = "--native-icons-only" in OS.get_cmdline_user_args()
     if not icons_only:
         check(Apps.available("chrome") and Apps.native_icon("chrome") != null, "Linux Chrome with its desktop icon")
@@ -124,6 +182,8 @@ func run_desks():
     check(await title_has(chrome,"Puffin second",3.),"Chrome navigates to the next local page")
     await hit(desk.point_for(chrome,center),MOUSE_BUTTON_WHEEL_DOWN)
     check(await title_has(chrome,"Puffin scrolled",3.),"Chrome scroll changes the underlying page")
+    if not await check_picture(chrome, KEY_P, false): return
+    if not await check_picture(chrome, KEY_D, true): return
     var token: String = feeds.info(chrome).token
     if not await tap_named(space,"Window"+str(chrome)):return
     check(space.hidden(chrome),"Chrome minimizes to the shelf")
@@ -153,6 +213,12 @@ func run_desks():
     var firefox := await ready_slot("firefox","shore")
     if firefox < 0:return
     check(await title_has(firefox,"Puffin ready"),"Firefox is still a separate browser")
+    await hit(desk.point_for(firefox, Vector2(desk.screens[firefox].pixels) * .5))
+    await keyboard(KEY_ENTER)
+    if not await title_has(firefox,"Puffin second"):
+        check(false,"Firefox opens the local video page")
+        return
+    if not await check_picture(firefox, KEY_BRACKETRIGHT, false, true): return
     if not await choose_layout("TileWindows"):return
     await pause(.5)
     check(space.views[firefox].visible and space.views[chrome].visible,"The two browsers tile together")

@@ -1,10 +1,20 @@
 extends RefCounted
 ## Surface lifetime and position belong to a window. App profiles, logins
 ## and the worker process belong to the session that opened it.
+const Picture = preload("res://desktop/browser_picture.gd")
 var space
 var _pending: Array[Dictionary] = []
 var _full := false
 var _drop := {}
+var pictures := {}
+
+
+func forget(id: int) -> void:
+    var picture: Window = pictures.get(id)
+    if not is_instance_valid(picture): return
+    pictures.erase(id)
+    picture.hide()
+    picture.queue_free()
 
 
 func arrive(windows: Array) -> void:
@@ -47,6 +57,11 @@ func poll() -> void:
             and not space.palette.visible and not desk.app.mode and not space.hidden(origin)
         var result: Dictionary = desk.bind_window(slot,item.token,false)
         if result.has("error"): continue # Already withdrawn by the application.
+        if item.get("picture", false):
+            var picture := Picture.new()
+            pictures[slot] = picture
+            picture.setup(space, slot, item, pictures.size() - 1)
+            continue
         if origin >= 0:
             space.pages.place(slot,space.pages.number(origin))
             var screen = desk.screens[slot]

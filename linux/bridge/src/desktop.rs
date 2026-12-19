@@ -779,6 +779,8 @@ impl Client {
             if let Some(parent) = self.parent.as_ref() {
                 info["parent"] = json!(parent);
                 info["modal"] = json!(flags & windows::MODAL != 0);
+            } else if windows::is_picture(&self.launch.kind, name, flags) {
+                info["picture"] = json!(true);
             }
         }
         if !self.closed

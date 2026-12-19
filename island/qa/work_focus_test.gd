@@ -82,15 +82,20 @@ func _media(movie: bool) -> void:
         await process_frame
         check(media.pip_visible and media.pip_window.visible,"The floating TV is visible")
     game.close_all()
-    focus.enter()
-    if movie: check(not media.pip_window.visible,"Focus hides the floating TV")
-    check(await _until(func(): return media.native("status").get("paused",false) and media.waiting()),label+" pauses at the decoder")
     var point: float = media.native("status").get("position",-1.)
-    await pause(.24)
-    check(point>=0. and absf(float(media.native("status").get("position",-2.))-point)<.02,label+" keeps its place")
+    focus.enter()
+    if movie:
+        check(media.pip_window.visible and media.pip_window.is_embedded() and media.pip_window.always_on_top,
+            "Focus keeps the floating TV on top of the game")
+        check(await _until(func(): return not media.waiting() and media.position()>point+.1), "The floating TV keeps playing in Focus")
+    else:
+        check(await _until(func(): return media.native("status").get("paused",false) and media.waiting()),label+" pauses at the decoder")
+        point = media.native("status").get("position",-1.)
+        await pause(.24)
+        check(point>=0. and absf(float(media.native("status").get("position",-2.))-point)<.02,label+" keeps its place")
     focus.leave()
     check(await _until(func(): return not media.waiting() and media.position()>point+.05),label+" continues from the paused position")
-    if movie: check(media.pip_window.visible,"The same floating TV reappears")
+    if movie: check(media.pip_window.visible,"The same floating TV stays visible after leaving Focus")
     media.pause()
     check(await _until(func(): return media.native("status").get("paused",false)),"Manual pause reaches the "+label)
     focus.enter()
@@ -132,8 +137,7 @@ func _reports() -> void:
 
 
 func done():
-    # Leave a real playing TV hidden at quit. The shutdown path must not
-    # make the PiP visible between the desktop and media shutdown calls.
+    # Leave a real TV playing in Focus. Shutdown must tear it down cleanly.
     var media = game.modules.media
     media.play("telly",false)
     if await _until(func(): return media.ready() and not media.waiting()):
@@ -143,7 +147,7 @@ func done():
         if is_instance_valid(media.pip_window):
             media.pip_window.visibility_changed.connect(func():
                 if is_instance_valid(media.pip_window) and media.pip_window.visible: _reactivated_pip=true)
-    check(game.work_focus.active and media.pip_visible,"Shutdown starts with a hidden TV")
+    check(game.work_focus.active and media.pip_visible and media.pip_window.visible,"Shutdown starts with a floating TV")
     game.quittable=true
     await game.shutdown()
     check(not _reactivated_pip and not game.work_focus.active and _engine()==_before,"Quitting in Focus restores the engine without flashing PiP")

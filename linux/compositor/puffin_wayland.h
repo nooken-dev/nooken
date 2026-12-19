@@ -29,7 +29,7 @@ struct pb_window_info { uint64_t id, parent; int width, height; };
 void pb_windows_enable(void *display);
 void *pb_window_take(void *view, struct pb_window_info *info);
 void pb_window_release(void *view);
-enum pb_window_flag { PB_GONE = 1, PB_FIXED = 2, PB_MODAL = 4 };
+enum pb_window_flag { PB_GONE = 1, PB_FIXED = 2, PB_MODAL = 4, PB_BOUNDED = 8 };
 int pb_window_flags(void *view);
 /* Optional, session-local Wayland clipboard. Join displays before launching
  * clients. pb_destroy leaves automatically. Destroying a session detaches any
