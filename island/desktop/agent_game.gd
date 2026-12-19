@@ -11,7 +11,7 @@ const WEATHER := {"clear":"Clear", "sun":"Clear", "sunny":"Clear", "sunny day":"
 const LIGHT := {"day":"Day", "daytime":"Day", "sunset":"Sunset", "dusk":"Sunset",
     "evening":"Sunset", "night":"Night", "nighttime":"Night", "local":"Local time",
     "local time":"Local time"}
-const DISPLAY_FLAGS := ["focus","vsync","fullscreen","fps","wildlife"]
+const DISPLAY_FLAGS := ["focus","cinematic","vsync","fullscreen","fps","wildlife"]
 
 static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     match tool:
@@ -45,8 +45,8 @@ static func _graphics(game) -> Dictionary:
     var result := {"quality":Options.QUALITY[quality],
         "app_theme":Options.APP_THEMES[game.modules.options.theme_index()]}
     for key in DISPLAY_FLAGS: result[key] = game.modules.options._flag(key)
-    result.distance_blur_active = (quality >= 2 and result.focus and not game.stage.editing
-        and not game.stage.light.compatibility and not game.stage.light.room)
+    result.cinematic_active = game.stage.light.cinematic
+    result.distance_blur_active = game.stage.light.lens.dof_blur_far_enabled
     return result
 
 static func _sound(game) -> Dictionary:
