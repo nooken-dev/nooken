@@ -2,11 +2,11 @@
 //! metres. A support supplies a local frame (desk, wall), a holder hides an object
 //! in a numbered slot (pocket, drive, container or device).
 use crate::save;
-use glam::{Mat2, Vec2};
+use glam::{IVec2, Mat2, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     path::Path,
     sync::LazyLock,
@@ -286,6 +286,88 @@ impl Obb {
     }
 }
 
+const MAX_WALK_RADIUS: f32 = 0.7;
+
+struct WalkGrid(HashMap<IVec2, Vec<usize>>);
+
+impl WalkGrid {
+    const CELL_SIZE: f32 = 3.0;
+
+    fn cell(p: Vec2) -> IVec2 {
+        (p / Self::CELL_SIZE).floor().as_ivec2()
+    }
+
+    fn new(blocks: &[Obb]) -> Option<Self> {
+        if blocks.len() < 24 {
+            return None;
+        }
+        let mut cells: HashMap<IVec2, Vec<usize>> = HashMap::new();
+        for (i, block) in blocks.iter().enumerate() {
+            // Use the same enclosing radius as expel(), expanded for any
+            // valid walker. A little slack covers rounding at cell borders.
+            let broad = block.half.element_sum() + MAX_WALK_RADIUS + 0.001;
+            if !broad.is_finite() || broad > 30.0 || !block.center.is_finite() {
+                return None;
+            }
+            let lo = Self::cell(block.center - Vec2::splat(broad));
+            let hi = Self::cell(block.center + Vec2::splat(broad));
+            for z in lo.y..=hi.y {
+                for x in lo.x..=hi.x {
+                    cells.entry(IVec2::new(x, z)).or_default().push(i);
+                }
+            }
+        }
+        Some(Self(cells))
+    }
+
+    fn candidates(&self, cell: IVec2) -> &[usize] {
+        self.0.get(&cell).map_or(&[], Vec::as_slice)
+    }
+
+    fn expel(&self, blocks: &[Obb], mut p: Vec2, r: f32) -> Vec2 {
+        let mut cell = Self::cell(p);
+        let mut next = 0;
+        'visit_cell: loop {
+            let candidates = self.candidates(cell);
+            let start = candidates.partition_point(|&i| i < next);
+            for &i in &candidates[start..] {
+                let q = blocks[i].expel(p, r);
+                let changed = q != p;
+                p = q;
+                if !changed {
+                    continue;
+                }
+                let new_cell = Self::cell(p);
+                if new_cell != cell {
+                    // A push can bring another blocker into range. Resume
+                    // from the next blocker in the original resolution order.
+                    cell = new_cell;
+                    next = i + 1;
+                    continue 'visit_cell;
+                }
+            }
+            return p;
+        }
+    }
+}
+
+fn blocked_at(
+    blocks: &[Obb],
+    grid: Option<&WalkGrid>,
+    p: Vec2,
+    r: f32,
+    obstructs: impl Fn(f32) -> bool,
+) -> bool {
+    let test = |b: &Obb| obstructs(b.expel(p, r).distance_squared(p));
+    if let Some(grid) = grid {
+        grid.candidates(WalkGrid::cell(p))
+            .iter()
+            .any(|&i| test(&blocks[i]))
+    } else {
+        blocks.iter().any(test)
+    }
+}
+
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]
 struct Land {
@@ -331,6 +413,8 @@ pub struct Layout {
     courier: footpath::Planner,
     data: Land,
     blocks: BTreeMap<String, Vec<Obb>>,
+    // Derived once per committed layout, with the same order as blocks.
+    walk_grids: BTreeMap<String, WalkGrid>,
 }
 
 fn valid_id(s: &str) -> bool {
@@ -733,6 +817,14 @@ fn parse(bytes: &[u8]) -> Result<Land, String> {
     Ok(data)
 }
 impl Layout {
+    fn set_walk_blocks(&mut self, blocks: BTreeMap<String, Vec<Obb>>) {
+        self.walk_grids = blocks
+            .iter()
+            .filter_map(|(area, boxes)| WalkGrid::new(boxes).map(|grid| (area.clone(), grid)))
+            .collect();
+        self.blocks = blocks;
+    }
+
     fn state(&self) -> Value {
         serde_json::to_value(&self.data).expect("layout contains JSON data")
     }
@@ -757,7 +849,7 @@ impl Layout {
                 }
             };
         }
-        self.blocks = self.data.blocks();
+        self.set_walk_blocks(self.data.blocks());
         let mut value = self.state();
         value["recovered"] = json!(recovered);
         Ok(value)
@@ -853,7 +945,7 @@ impl Layout {
                 &serde_json::to_vec(&next).map_err(|e| e.to_string())?,
             )?;
             self.data = next;
-            self.blocks = blocks;
+            self.set_walk_blocks(blocks);
         }
         receipt["revision"] = json!(self.data.revision);
         Ok(receipt)
@@ -868,7 +960,7 @@ impl Layout {
         if !p.is_finite() || !radius.is_finite() {
             return false;
         }
-        let r = radius.clamp(0.12, 0.7) - 0.0005;
+        let r = radius.clamp(0.12, MAX_WALK_RADIUS) - 0.0005;
         let bounds = if outdoors(area) {
             Vec2::splat(44.)
         } else {
@@ -877,10 +969,9 @@ impl Layout {
         if p.abs().cmpgt(bounds).any() {
             return false;
         }
-        self.blocks.get(area).is_none_or(|blocks| {
-            blocks
-                .iter()
-                .all(|b| b.expel(p, r).distance_squared(p) < 1e-10)
+        let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
+        !blocked_at(blocks, self.walk_grids.get(area), p, r, |d| {
+            d >= 1e-10 || d.is_nan()
         })
     }
 
@@ -893,7 +984,7 @@ impl Layout {
         if !from.is_finite() || !delta.is_finite() || !radius.is_finite() {
             return from;
         }
-        let r = radius.clamp(0.12, 0.7);
+        let r = radius.clamp(0.12, MAX_WALK_RADIUS);
         // Outside the build area the terrain mesh supplies a separate shoreline and dock.
         let bounds = if outdoors(area) {
             Vec2::splat(44.)
@@ -901,25 +992,25 @@ impl Layout {
             limits - Vec2::splat(r)
         };
         let mut p = from.clamp(-bounds, bounds);
-        let blocks = self.blocks.get(area).map(Vec::as_slice).unwrap_or(&[]);
+        let blocks = self.blocks.get(area).map_or(&[][..], Vec::as_slice);
+        let grid = self.walk_grids.get(area);
         let step_count = ((delta.length() / (0.45 * r)).ceil() as usize).clamp(1, 1024);
         let step = delta.clamp_length_max(0.45 * r * 1024.) / step_count as f32;
         for _ in 0..step_count {
             let mut q = (p + step).clamp(-bounds, bounds);
             for _ in 0..5 {
                 let initial = q;
-                for b in blocks {
-                    q = b.expel(q, r)
-                }
+                q = if let Some(grid) = grid {
+                    grid.expel(blocks, q, r)
+                } else {
+                    blocks.iter().fold(q, |q, b| b.expel(q, r))
+                };
                 q = q.clamp(-bounds, bounds);
                 if initial.distance_squared(q) < 1e-10 {
                     break;
                 }
             }
-            if !blocks
-                .iter()
-                .any(|b| b.expel(q, r - 0.0005).distance_squared(q) > 1e-9)
-            {
+            if !blocked_at(blocks, grid, q, r - 0.0005, |d| d > 1e-9) {
                 p = q
             }
         }
@@ -931,6 +1022,55 @@ impl Layout {
 mod tests {
     use super::*;
     use std::f32::consts::{FRAC_PI_2, TAU};
+
+    #[test]
+    fn walking_grid_matches_the_ordered_sweep() {
+        let mut boxes = Vec::new();
+        for z in -4i32..4 {
+            for x in -5i32..5 {
+                let center = Vec2::new(x as f32 * 2.71, z as f32 * 2.82);
+                boxes.push(Obb {
+                    center,
+                    half: Vec2::new(0.44 + (x % 3).abs() as f32 * 0.37, 0.74),
+                    axes: Mat2::from_angle((x * 3 + z) as f32 * 0.23),
+                });
+            }
+        }
+        // A push can cross a cell boundary before reaching a later blocker.
+        for center in [Vec2::new(2.87, 1.5), Vec2::new(3.35, 1.3)] {
+            boxes.push(Obb {
+                center,
+                half: Vec2::new(0.29, 0.53),
+                axes: Mat2::IDENTITY,
+            });
+        }
+        let mut indexed = Layout::default();
+        indexed.set_walk_blocks(BTreeMap::from([("bay".into(), boxes.clone())]));
+        assert!(indexed.walk_grids.contains_key("bay"));
+        let mut linear = Layout::default();
+        linear.blocks.insert("bay".into(), boxes);
+        for i in 0..5000 {
+            let direction = i as f32 * 2.399963;
+            let start = if i % 5 == 0 {
+                Vec2::new(2.99, 1.5)
+            } else {
+                Vec2::new(direction.cos() * 15.0, (direction * 0.739).sin() * 13.0)
+            };
+            let delta = Vec2::new(direction.sin(), direction.cos()) * (i % 11) as f32 * 0.15;
+            let r = 0.12 + (i % 7) as f32 * 0.10;
+            assert_eq!(
+                indexed.walk("bay", start, delta, r),
+                linear.walk("bay", start, delta, r),
+                "sweep {i} from {start:?} by {delta:?} at radius {r}"
+            );
+            assert_eq!(
+                indexed.can_stand("bay", start, r),
+                linear.can_stand("bay", start, r),
+                "stand {i} at {start:?} and radius {r}"
+            );
+        }
+    }
+
     pub(super) fn commit(l: &mut Layout, root: &Path, p: Value) -> Result<Value, String> {
         l.apply(root, &p.to_string(), true)
     }

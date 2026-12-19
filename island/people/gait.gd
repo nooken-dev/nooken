@@ -88,7 +88,7 @@ func _clearance(foot: Foot, pitch: float) -> float:
 
 
 func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
-		seat: float, dip: float, tiptoe: float, age: float) -> Vector3:
+		seat: float, dip: float, tiptoe: float, age: float, flat_floor: Callable = Callable()) -> Vector3:
 	seat = clampf(seat, .0, 1.)
 	var scale := frame.basis.y.length()
 	var delta := frame.origin - _previous_origin
@@ -127,7 +127,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 	landed = false
 	_period += dt
 	var lock := follow and speed > .08
-	var inverse := frame.affine_inverse()
+	var inverse := frame.affine_inverse() if lock else Transform3D.IDENTITY
 	for i in 2:
 		var foot := feet[i]
 		var u := fposmod(_cycle + float(i) * .5 + support, 1.)
@@ -141,7 +141,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 			landed = true
 			_period = 0.
 		_step(foot, u, duty, stride, contact, lock, heading, frame, inverse,
-			floor_height, tiptoe, scale)
+			floor_height, flat_floor, tiptoe, scale)
 		foot.planted = contact and move > .04
 	for foot in feet:
 		_bend(foot, seat, age)
@@ -150,7 +150,7 @@ func update(frame: Transform3D, floor_height: Callable, pace: float, dt: float,
 
 func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		lock: bool, heading: float, frame: Transform3D, inverse: Transform3D,
-		floor_height: Callable, tiptoe: float, scale: float) -> void:
+		floor_height: Callable, flat_floor: Callable, tiptoe: float, scale: float) -> void:
 	var span := stride * duty
 	var lift := 0.
 	var behind := (.32 + .105 * jog + .058 * run) * move
@@ -202,16 +202,21 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 	if floor_height.is_valid():
 		var xz := frame * foot.target
 		var world := Vector2(xz.x, xz.z)
-		var y: float = floor_height.call(world)
-		var base := clampf((y - frame.origin.y) / scale, -.118, .132)
 		var side := Vector2(frame.basis.x.x, frame.basis.x.z)
 		var ahead := Vector2(frame.basis.z.x, frame.basis.z.z)
-		var across: float = floor_height.call(world + side * .083)
 		# Sample the actual length of the sole. The toe extends
 		# well beyond the ankle on the curved ground near the water.
 		var front := maxf(.123, foot.toe)
-		var back := maxf(.084, -foot.heel)
-		var along: float = floor_height.call(world + ahead * front)
+		var outer := world + side * .083
+		var toe := world + ahead * front
+		var y: float = flat_floor.call(world, outer, toe) if flat_floor.is_valid() else NAN
+		var across := y
+		var along := y
+		if is_nan(y):
+			y = floor_height.call(world)
+			across = floor_height.call(outer)
+			along = floor_height.call(toe)
+		var base := clampf((y - frame.origin.y) / scale, -.118, .132)
 		# Equal samples leave the sole aligned with its existing pitch.
 		if across != y or along != y:
 			var n := Vector3((y - across) / (.083 * scale), 1., (y - along) / (front * scale))
@@ -219,6 +224,7 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 			# Ignore actual drop-offs.
 			var rise := .0
 			if n.length_squared() > 1.002:
+				var back := maxf(.084, -foot.heel)
 				var inside: float = floor_height.call(world - side * .083)
 				var rear: float = floor_height.call(world - ahead * back)
 				n.x = (inside - across) / (.166 * scale)
@@ -279,5 +285,6 @@ func _bend(foot: Foot, seat: float, age: float) -> void:
 		knee = lerpf(knee, 1.045 + kick, seat)
 		sole = sole.slerp(seated_sole, seat)
 	foot.thigh.transform = Transform3D(thigh, hip.lerp(seat_pelvis + offset, seat))
-	foot.calf.rotation.x = knee
-	foot.shoe.basis = (thigh * foot.calf.basis).transposed() * sole
+	var calf := Basis(Vector3.RIGHT, knee)
+	foot.calf.basis = calf
+	foot.shoe.basis = (thigh * calf).transposed() * sole

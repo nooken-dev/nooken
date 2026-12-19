@@ -2,7 +2,9 @@ extends MeshInstance3D
 const INLAY=preload("res://shaders/inlay.gdshader")
 var material:=ShaderMaterial.new()
 var streams:=preload("res://streams/streams.gd").new()
-var _painted: Dictionary = {}
+var _painted_heights: Dictionary[Vector2i, float] = {}
+const NATURAL_HEIGHT := .002
+const PAINT_HEIGHT := .013
 const OFFSETS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const CORNERS=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.DOWN]
 const TRI=[0,1,2,2,3,0]
@@ -29,8 +31,12 @@ func rebuild(db, extra:Dictionary={}) -> void:
         if not key.begins_with(prefix) or tiles[key]==null:continue
         var loc=Vector2i(key.get_slice(":",1).to_int(),key.get_slice(":",2).to_int())
         map[loc]=tiles[key]
-    # Walking uses the committed tile kind even while the builder previews paint.
-    if extra.is_empty(): _painted = map if outdoors else {}
+    # Walking uses committed heights even while the builder previews paint.
+    if extra.is_empty():
+        _painted_heights.clear()
+        if outdoors:
+            for cell: Vector2i in map:
+                _painted_heights[cell] = NAN if map[cell].kind in ["water", "meadow"] else PAINT_HEIGHT
     map=streams.rebuild(map,outdoors)
     if map.is_empty():
         mesh=null
@@ -69,7 +75,13 @@ func rebuild(db, extra:Dictionary={}) -> void:
 
 
 func painted_height(at: Vector2) -> float:
-    var tile: Dictionary = _painted.get(Vector2i(at.floor()), {})
-    if not tile: return .002
-    if tile.kind in ["water", "meadow"]: return streams.height_at(at)
-    return .013
+    var flat: float = _painted_heights.get(Vector2i(at.floor()), NATURAL_HEIGHT)
+    return streams.height_at(at) if is_nan(flat) else flat
+
+
+func shared_height(at: Vector2, side: Vector2, toe: Vector2) -> float:
+    var cell := at.floor()
+    # The negative edge can contain an exact boundary point on the shore.
+    if absf(cell.x) >= 19. or absf(cell.y) >= 15.: return NAN
+    if side.floor() != cell or toe.floor() != cell: return NAN
+    return _painted_heights.get(Vector2i(cell), NATURAL_HEIGHT)
