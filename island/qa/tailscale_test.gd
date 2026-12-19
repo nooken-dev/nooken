@@ -1,0 +1,202 @@
+extends SceneTree
+## Exercise normal game controls with a disposable Linux CLI. --live-status reads only the real client.
+const App := preload("res://core/island.gd")
+const U := preload("res://ui/paint.gd")
+const ID := &"puffin.tailscale"
+const CLI := """#!/bin/sh
+set -eu
+fixture="$PUFFIN_TAILSCALE_FIXTURE"
+case "$1" in
+  status)
+    printf '{"BackendState":"%s","Self":{"ID":"local","HostName":"Harbor","DNSName":"harbor.example.ts.net.","TailscaleIPs":["fd7a:115c:a1e0::5","100.64.0.5"]},"Peer":{"k1":{"ID":"one","HostName":"Boathouse","DNSName":"boathouse.example.ts.net.","OS":"linux","Online":true,"ExitNodeOption":true,"TaildropTarget":1,"TailscaleIPs":["fd7a:115c:a1e0::6"]},"k2":{"ID":"two","HostName":"Lighthouse","Online":false,"TaildropTarget":5,"TailscaleIPs":["100.64.0.7"]}}}' "$(cat "$fixture/state")"
+    ;;
+  get)
+    printf '{"accept-dns":%s,"accept-routes":false,"ssh":false,"exit-node":"","hostname":""}' "$(cat "$fixture/dns")"
+    ;;
+  set)
+    printf '%s\\n' "$@" > "$fixture/last-command"
+    case "$2" in
+      --accept-dns=false) printf false > "$fixture/dns" ;;
+      --hostname=denied) printf 'Local operator permission required.\\n' >&2; exit 1 ;;
+    esac
+    ;;
+  down|up)
+    printf '%s\\n' "$@" > "$fixture/last-command"
+    if [ "$1" = down ]; then printf Stopped; else printf Running; fi > "$fixture/state"
+    ;;
+  file)
+    printf '%s\\n' "$@" > "$fixture/last-command"
+    if [ "$2" = cp ] && [ "${5##*/}" = delay ]; then exec /bin/sleep 30; fi
+    ;;
+  *) exit 2 ;;
+esac
+"""
+
+var _app: Node
+var _plugin
+var _folder: String
+var _checks := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+    _run.call_deferred()
+
+
+func _run() -> void:
+    var live := "--live-status" in OS.get_cmdline_user_args()
+    _folder = ProjectSettings.globalize_path("user://tailscale-qa-%d" % Time.get_ticks_usec())
+    DirAccess.make_dir_recursive_absolute(_folder)
+    if not live:
+        var executable := _folder.path_join("tailscale")
+        _write(executable, CLI)
+        if not _check(FileAccess.set_unix_permissions(executable, 0x1c0) == OK, "Make the test CLI executable"):
+            quit(1)
+            return
+        _write(_folder.path_join("state"), "Running")
+        _write(_folder.path_join("dns"), "true")
+        OS.set_environment("PUFFIN_TAILSCALE_FIXTURE", _folder)
+        OS.set_environment("PATH", _folder + ":" + OS.get_environment("PATH"))
+    _app = App.new()
+    _app.qa_path = _folder.path_join("island")
+    root.add_child(_app)
+    await _app.started
+    _plugin = _app.plugins.plugin(ID)
+    if _check(_plugin != null, "Load the bundled Tailscale plugin"):
+        if live: await _live()
+        else: await _fixture()
+    await _app.shutdown()
+    print("TAILSCALE QA %d checks, %d failures" % [_checks, _failures])
+    quit(1 if _failures else 0)
+
+
+func _live() -> void:
+    _press("OpenTailscale")
+    await _until(func(): return _plugin.client.state == "Running", "Read status from the installed client")
+    _press("TailscaleSettings")
+    await _until(func(): return _plugin.client.preferences.has("accept-dns"), "Read real preferences through the settings page")
+    print("Tailscale backend: %s" % _plugin.client.backend.get("label", "unavailable"))
+
+
+func _fixture() -> void:
+    var client = _plugin.client
+    _check(_plugin._timer.is_stopped() and client.backend.is_empty(), "An unworn pendant does not poll the CLI")
+    _press("OpenTailscale")
+    await _until(func(): return client.peers.size() == 2, "Read devices through the normal Tailscale panel")
+    if client.peers.size() != 2: return
+    _check(client.local.ips[0] == "100.64.0.5" and client.local.dns == "harbor.example.ts.net", "Local IPv4 is first and the MagicDNS name is copyable")
+    var devices := _node("TailscaleDevices") as ItemList
+    _check(devices and devices.get_item_text(0).ends_with("Online") and devices.get_item_text(1).ends_with("Offline"),
+        "List online devices first and show the offline status")
+    var panel := _node("TailscalePanel")
+    panel._search.text = "100.64.0.7"
+    panel._search.text_changed.emit(panel._search.text)
+    _check(devices.item_count == 1 and panel._send.disabled, "Search by address and disable unavailable Taildrop targets")
+    panel._search.clear()
+    panel._search.text_changed.emit("")
+    devices.select(0)
+    devices.item_selected.emit(0)
+    await _visuals("devices")
+    _press("WearTailscalePendant")
+    _app.close_all()
+    var pendant: Node3D = _app.stage.player.get_accessory(ID)
+    _check(pendant and pendant.get_parent().name == &"Body" and _node("TailscaleWidget").visible, "Wear the pendant on the torso and show its widget")
+    _check(_app.db.prefs("settings").get("tailscale_pendant") == true, "Persist the wear choice")
+    await _visuals("widget")
+    if DisplayServer.get_name() != "headless":
+        _press("TailscaleWidgetCopy")
+        _check(DisplayServer.clipboard_get() == "100.64.0.5", "Copy the local Tailscale IP from the widget")
+    _press("TailscaleWidgetToggle")
+    await _until(func(): return client.state == "Stopped", "Disconnect from the widget")
+    _check(_last() == ["down"], "Disconnect uses the CLI without extra flags")
+    _press("TailscaleWidgetToggle")
+    await _until(func(): return client.state == "Running" and client.peers.size() == 2, "Connect from the widget")
+    _press("TailscaleWidgetStatus")
+    _press("TailscaleSettings")
+    await _until(func(): return client.preferences.get("accept-dns") == true, "Read real preference values from the test CLI")
+    await _visuals("settings")
+    _press("TailscalePref_accept-dns")
+    await _until(func(): return client.preferences.get("accept-dns") == false, "Refresh an applied setting from the CLI")
+    _check(_last() == ["set", "--accept-dns=false"], "Only send the preference the player changed")
+    client.set_preference("exit-node", "fd7a:115c:a1e0::6")
+    await _until(func(): return not client.busy, "Apply an exit node from the peer list")
+    _check(_last() == ["set", "--exit-node=fd7a:115c:a1e0::6"], "Pass the IPv6 exit node as one argument")
+    client.set_preference("hostname", "denied")
+    await _until(func(): return not client.busy, "Return from a rejected settings change")
+    _check(_node("TailscalePanel")._feedback.text == "Local operator permission required.", "Show the CLI’s permission error")
+
+    var path := _folder.path_join("notes & maps '$HOME'.txt")
+    _write(path, "fixture")
+    client.send_files("one", [path])
+    await _until(func(): return not client.busy, "Complete the selected file transfer")
+    _check(_last() == ["file", "cp", "--update-interval=0", "--", path, "[fd7a:115c:a1e0::6]:"],
+        "Pass paths verbatim and bracket the IPv6 Taildrop target")
+    client.receive_files(_folder)
+    await _until(func(): return not client.busy, "Check the Taildrop inbox")
+    _check(_last() == ["file", "get", "--conflict=rename", "--verbose", "--", _folder], "Receiving preserves same-named files")
+    path = _folder.path_join("delay")
+    _write(path, "fixture")
+    client.send_files("one", [path])
+    _check(client.transferring, "A transfer can run while the game is interactive")
+    client.cancel_transfer()
+    _check(not client.transferring and not client.busy, "Cancel the child process and restore controls")
+
+    _app.open("style")
+    _press("PreviewTailscalePendant")
+    _press("DiscardLook")
+    _check(_plugin.worn and _app.stage.player.get_accessory(ID) == pendant, "Canceling an outfit fitting keeps the pendant")
+    _app.open("style")
+    await _visuals("fitting")
+    _press("PreviewTailscalePendant")
+    _press("Wear")
+    _check(not _plugin.worn and not _app.stage.player.get_accessory(ID) and _plugin._timer.is_stopped(),
+        "Taking off the pendant removes the mesh and stops background polling")
+    _check(_app.plugins.set_enabled(ID, false).is_empty() and not _app.pages.has("tailscale"), "Disable the bundled integration in Plugins")
+
+
+func _visuals(view: String) -> void:
+    if DisplayServer.get_name() == "headless": return
+    var output := OS.get_environment("PUFFIN_TAILSCALE_QA_SHOTS")
+    if not output: return
+    DirAccess.make_dir_recursive_absolute(output)
+    for mode in ["dark", "light"]:
+        _app.db.settings.app_theme = mode
+        U.apply_theme(mode)
+        await create_timer(.4).timeout
+        await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_png(output.path_join(view + "-" + mode + ".png"))
+
+
+func _until(ready: Callable, label: String) -> void:
+    var deadline := Time.get_ticks_msec() + 12000
+    while not ready.call() and Time.get_ticks_msec() < deadline:
+        await process_frame
+    _check(ready.call(), label)
+
+
+func _node(key: String) -> Node:
+    return _app.ui.find_child(key, true, false)
+
+
+func _press(key: String) -> void:
+    var button := _node(key) as Button
+    if not _check(button != null and not button.disabled, "Use %s" % key): return
+    if button.toggle_mode: button.set_pressed_no_signal(not button.button_pressed)
+    button.pressed.emit()
+
+
+func _last() -> Array:
+    return Array(FileAccess.get_file_as_string(_folder.path_join("last-command")).split("\n", false))
+
+
+func _check(ok: bool, label: String) -> bool:
+    _checks += 1
+    if not ok:
+        _failures += 1
+        printerr("FAIL ", label)
+    return ok
+
+
+func _write(path: String, content: String) -> void:
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    file.store_string(content)
