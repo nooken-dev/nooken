@@ -4,6 +4,10 @@ render_mode skip_vertex_transform, cull_disabled, blend_mix, unshaded, depth_dra
 
 uniform bool snow=false;
 uniform bool cutaway=false;
+uniform float rain_speed=1.;
+uniform float snow_speed=1.;
+uniform float rain_size=1.;
+uniform float snow_size=1.;
 varying flat float opacity;
 varying flat float spin;
 varying flat float shimmer;
@@ -12,16 +16,17 @@ void vertex() {
     vec4 k=INSTANCE_CUSTOM;
     vec2 pos=field_position(k);
     float edge=field_weight(pos);
+    float time=TIME*(snow ? snow_speed : rain_speed);
     float rate=snow ? .067+.062*k.w : rain_rate(k);
-    float age=fract(TIME*rate+k.z);
+    float age=fract(time*rate+k.z);
     float high=(1.-age)*HEIGHT;
     // A gust leans the streaks. Each path still reaches its own fixed impact.
-    vec2 slant=vec2(.137+.047*sin(TIME*.91+pos.y*.37),-.031);
-    float phase=k.z*37.1+TIME*(.784+.469*k.w);
+    vec2 slant=vec2(.137+.047*sin(time*.91+pos.y*.37),-.031);
+    float phase=k.z*37.1+time*(.784+.469*k.w);
     vec2 wind=vec2(.0);
     if (snow) {
         wind=vec2(.42*sin(phase)+.141*cos(phase*.73),.292*sin(phase*.913));
-        wind.x+=.5*sin(TIME*.39+pos.x*.24);
+        wind.x+=.5*sin(time*.39+pos.x*.24);
     }
     vec2 local=pos+wind-slant*high;
     float bottom=-.89*smoothstep(.0,.94,max(abs(local.x)-20.1,abs(local.y)-16.1));
@@ -47,7 +52,7 @@ void vertex() {
     } else if (snow) {
         float diameter=.026+.052*size*size;
         diameter*=.92+.144*sin(phase*1.64);
-        view.xy+=t*diameter;
+        view.xy+=t*diameter*snow_size;
         opacity=alpha*(.616+.342*size);
         spin=phase*1.14;
         shimmer=.73+.27*(.5+.5*sin(phase*.82));
@@ -56,8 +61,8 @@ void vertex() {
         vec2 across=normalize(vec2(axis.y,-axis.x)+vec2(.0001));
         float length_world=.121+.113*k.w+.047*size;
         float width_world=(.012+.011*size)*clamp(.67+depth*.037,.88,1.56);
-        view+=axis*(-t.y*length_world);
-        view.xy+=across*t.x*width_world;
+        view+=axis*(-t.y*length_world*rain_size);
+        view.xy+=across*t.x*width_world*rain_size;
         opacity=alpha*(.296+.228*size);
         spin=.0;
         shimmer=.78+.22*size;

@@ -14,7 +14,7 @@ On the configured Windows PC, open **Start** and search for **Puffin Bay**. The 
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/play.sh
 ```
 
-To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The launcher keeps a private snapshot of the current local Git commit under `~/.cache/puffin/player`. It includes no uncommitted changes. Save work in your Linux apps before quitting to load a new build. For development, to run uncommitted code, use `bash linux/run.sh --mcp`.
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The launcher runs a private snapshot of the current local Git commit under `~/.cache/puffin/player` and watches [island/game.toml](../island/game.toml) in the checkout for settings changes. Save work in your Linux apps before quitting to load a new build. For development, to run uncommitted code, use `bash linux/run.sh --mcp`.
 
 On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 

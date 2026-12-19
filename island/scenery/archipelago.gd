@@ -1,6 +1,7 @@
 extends Node3D
 ## Lighthouse headland, spring, off-shore islands and animated sky life.
 
+const Config := preload("res://config/game_config.gd")
 const Pieces := preload("res://scenery/pieces.gd")
 const FALL := preload("res://scenery/fall.gdshader")
 const FOAM := preload("res://scenery/foam.gdshader")
@@ -22,6 +23,13 @@ var _glow := MultiMeshInstance3D.new()
 var _beacon := SpotLight3D.new()
 var _harbor := OmniLight3D.new()
 var _elapsed := 0.
+var _boat_time := 0.
+var _cloud_time := 0.
+var _beacon_time := 0.
+var _scenery_speed := 1.
+var _cloud_speed := 1.
+var _beacon_speed := 1.
+var _boat_speed := 1.
 var _precipitation := Vector2.ZERO
 var _native := true
 var _homeland: Array[Node3D] = []
@@ -64,15 +72,38 @@ func setup(land: Node3D) -> void:
 		_wake(at,Vector2(1.29,2.569) if i==0 else Vector2(2.82,1.439),berth.z)
 	_sky_life()
 	_nightfall()
+	_configure_motion()
+	_configure_ocean()
+	Config.watch(self,["world.scenery"],_configure_motion)
+	Config.watch(self,["world.ocean"],_configure_ocean)
+
+
+func _configure_ocean() -> void:
+	var speed := Config.number("world.ocean","wave_speed",1.,0.,4.)
+	var height := Config.number("world.ocean","wave_height",1.,0.,2.)
+	for mat in _surfaces:
+		if mat.shader in [FOAM,SHOREWASH]:
+			mat.set_shader_parameter("wave_speed",speed)
+			mat.set_shader_parameter("wave_height",height)
+
+
+func _configure_motion() -> void:
+	_scenery_speed = Config.number("world.scenery","wildlife_motion",1.,0.,4.)
+	_cloud_speed = Config.number("world.scenery","cloud_drift",1.,0.,4.)
+	_beacon_speed = Config.number("world.scenery","lighthouse_rotation",1.,0.,4.)
+	_boat_speed = Config.number("world.scenery","boat_rocking",1.,0.,4.)
+	_beacon.light_color = Config.color("world.scenery","lighthouse_color",Color("ffd987"))
+	_harbor.light_color = Config.color("world.scenery","pier_lantern_color",Color("ffb063"))
+	set_time(_evening)
 
 
 func set_time(night: float) -> void:
 	_evening = night
 	_glow.visible = night > .43 and _precipitation.is_zero_approx()
 	_beacon.visible = _native and night > .26
-	_beacon.light_energy = night*4.846
+	_beacon.light_energy = night*Config.number("world.scenery","lighthouse_energy",4.846,0.,12.)
 	_harbor.visible = night > .04
-	_harbor.light_energy = night*1.19
+	_harbor.light_energy = night*Config.number("world.scenery","pier_lantern_energy",1.19,0.,8.)
 	for bird in _birds:
 		bird.visible = night < .86
 	for insect in _insects:
@@ -337,15 +368,18 @@ func _sky_life() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_elapsed += delta
+	_elapsed += delta*_scenery_speed
+	_boat_time += delta*_boat_speed
+	_cloud_time += delta*_cloud_speed
+	_beacon_time += delta*_beacon_speed
 	var t := _elapsed
-	_clouds.rotation.y = .00194*t
-	_beacon.rotation.y = t*.577
+	_clouds.rotation.y = .00194*_cloud_time
+	_beacon.rotation.y = _beacon_time*.577
 	for i in _boats.size():
-		var swaying := sin(t*1.421+float(i)*1.946)
+		var swaying := sin(_boat_time*1.421+float(i)*1.946)
 		_boats[i].position.y = _tide+.041*swaying
 		_boats[i].rotation.x = .0173*swaying
-		_boats[i].rotation.z = .041*cos(t*1.48+i)
+		_boats[i].rotation.z = .041*cos(_boat_time*1.48+i)
 	for i in _birds.size():
 		var path: Vector4 = GULL_PATHS[i]
 		var phase := t*(.432+.027*i)+i*2.133
@@ -386,11 +420,9 @@ func _nightfall() -> void:
 	_beacon.spot_angle = 8.5
 	_beacon.spot_range = 16.5
 	_beacon.spot_attenuation = .59
-	_beacon.light_color = Color("FFD987")
 	add_child(_beacon)
 	_harbor.name = "PierLantern"
 	_harbor.position = Vector3(-2.252,.456,28.84)
 	_harbor.omni_range = 3.126
-	_harbor.light_color = Color("FFB063")
 	add_child(_harbor)
 

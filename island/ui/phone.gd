@@ -1,6 +1,7 @@
 extends RefCounted
 
 const U := preload("res://ui/paint.gd")
+const Config := U.Config
 const AudioSources := preload("res://desktop/sound_sources.gd")
 const FRAME := Color("173f44")
 const TABS := {"controls":["Controls","settings"], "island":["Island","location"], "updates":["Updates","bell"]}
@@ -44,7 +45,7 @@ var _native_volume := false
 func draw(hud):
     ui = hud
     app = ui.app
-    ui.dim(.25)
+    ui.dim(Config.number("ui.phone","backdrop_opacity",.25,0.,1.))
     _frame = U.panel(ui.overlay, FRAME, 39)
     _frame.name = "IslandPhone"
     _frame.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -72,9 +73,10 @@ func draw(hud):
     U.stretch(_page)
     _tabs = U.row(U.sheet(layout, U.FOG, 18, 4, 4), 4)
     ui.overlay.resized.connect(_fit)
-    _fit()
+    Config.watch(_frame,["ui.phone"],_refresh_layout)
+    _refresh_layout()
     update_clock()
-    _select(app.args.get("phone_tab", "controls"))
+    _select(app.args.get("phone_tab",Config.text("ui.phone","opening_tab","controls",TABS.keys())))
     U.pop(_frame, Vector2(-18, 6), .21)
 
 
@@ -82,9 +84,18 @@ func _fit():
     if not is_instance_valid(_frame): return
     var space: Vector2 = ui.overlay.size
     var margin := clampf(minf(space.x, space.y) * .035, 8., 30.)
-    var extent := Vector2(minf(426., space.x - margin * 2.), minf(614., space.y - margin * 2.))
+    var width := Config.integer("ui.phone","max_width_px",426,330,730)
+    var height := Config.integer("ui.phone","max_height_px",614,350,940)
+    var extent := Vector2(minf(width,space.x-margin*2.),minf(height,space.y-margin*2.))
     _frame.size = extent
     _frame.position = Vector2(margin, (space.y - extent.y) * .5).round()
+
+func _refresh_layout() -> void:
+    var style: StyleBoxFlat = _frame.get_theme_stylebox("panel")
+    style.bg_color = Config.color("ui.phone","frame_color",FRAME)
+    ui.shade.color.a = Config.number("ui.phone","backdrop_opacity",.25,0.,1.)
+    _fit()
+    _trim_notices()
 
 
 func update_clock():
@@ -298,14 +309,27 @@ func _island():
 
 func notice(message: String, icon: String):
     var time := Time.get_ticks_msec()
-    if not _notices.is_empty() and _notices[0].message == message and time - _notices[0].time < 4000: return
+    var deduplication := Config.integer("ui.phone","duplicate_notice_ms",4000,0,60000)
+    if not _notices.is_empty() and _notices[0].message == message and time - _notices[0].time < deduplication: return
     _notices.push_front({"message":message, "icon":icon, "time":time})
-    if _notices.size() > 24: _notices.pop_back()
+    var limit := _notice_limit()
+    if _notices.size() > limit: _notices.resize(limit)
     if is_instance_valid(_list):
         _render_notices()
     else:
-        _unread = mini(_unread + 1, 24)
+        _unread = mini(_unread + 1, limit)
         _update_badge()
+
+func _notice_limit() -> int:
+    return Config.integer("ui.phone","notice_limit",24,1,80)
+
+func _trim_notices() -> void:
+    var limit := _notice_limit()
+    _unread = mini(_unread,limit)
+    if _notices.size() > limit:
+        _notices.resize(limit)
+        if is_instance_valid(_list): _render_notices()
+    _update_badge()
 
 
 func update_tasks(summary: String, count: int):

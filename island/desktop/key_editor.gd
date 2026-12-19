@@ -27,6 +27,8 @@ var _selected := 0
 var _capture := ""
 var _pending := -1
 var _message: Label
+var _current_value: Label
+var _default_button: Button
 
 
 func draw(host, panel: Control) -> void:
@@ -113,7 +115,7 @@ func _filter(keep := false) -> void:
     for id: String in model.rows:
         var row: Dictionary = model.rows[id]
         if _group == "Customized":
-            if model.bindings[id] == row.code: continue
+            if not model.customized(id): continue
         elif _group != "All shortcuts" and row.group != _group: continue
         var words := ("%s %s %s" % [row.group,row.title,model.label(model.bindings[id])]).to_lower()
         var found := true
@@ -140,7 +142,7 @@ func _render() -> void:
         var id := _matches[index]
         var row: Dictionary = model.rows[id]
         var code: int = model.bindings[id]
-        var custom: bool = row.code != code
+        var custom := model.customized(id)
         var button := U.button(_list,"",_edit.bind(id),U.SEA if index == _selected else U.WHITE,U.INK,"",45,0,14)
         button.name = "Bind_" + id
         button.accessibility_name = row.title + "    " + model.label(code)
@@ -229,7 +231,7 @@ func _edit(id: String) -> void:
     var current := U.row(col,10)
     U.txt(current,"Current shortcut",16,U.SOFT)
     U.gap(current)
-    U.badge(current,model.label(model.bindings[id]),U.MINT,U.PINE)
+    _current_value = U.badge(current,model.label(model.bindings[id]),U.MINT,U.PINE).get_child(0)
     var prompt := "Press the new shortcut. Esc cancels."
     match row.scope:
         "drag": prompt = "Hold a modifier and click the left or right mouse button."
@@ -240,13 +242,29 @@ func _edit(id: String) -> void:
     _message.custom_minimum_size.y = 54
     var actions := U.row(col,8)
     U.button(actions,"Unassign",_save.bind(0),U.FOG,U.INK,"minus",39,12,14,15).name = "ClearBinding"
-    var restore := U.button(actions,"Default",_propose.bind(row.code),U.FOG,U.INK,"reload",39,12,14,15)
-    restore.name = "DefaultBinding"
-    restore.tooltip_text = model.label(row.code)
+    _default_button = U.button(actions,"Default",_use_default,U.FOG,U.INK,"reload",39,12,14,15)
+    _default_button.name = "DefaultBinding"
+    _default_button.tooltip_text = model.label(model.default_code(id))
     U.gap(actions)
     var replace := U.button(actions,"Replace",_replace,U.PINE,U.WHITE,"check",39,12,14,15)
     replace.name = "ReplaceBinding"
     replace.hide()
+
+
+func _use_default() -> void:
+    _propose(model.default_code(_capture))
+
+
+func config_changed() -> void:
+    _prefixes()
+    _filter(true)
+    if not recording() or _capture.is_empty(): return
+    _current_value.text = model.label(model.bindings[_capture])
+    _default_button.tooltip_text = model.label(model.default_code(_capture))
+    if _pending >= 0:
+        _pending = -1
+        _modal.find_child("ReplaceBinding",true,false).hide()
+        _message.text = "Shortcuts changed. Press the combination again to check it."
 
 
 func record(event: InputEventKey) -> void:
@@ -292,7 +310,7 @@ func _save(code: int) -> void:
 
 func _reset_all() -> void:
     var box := _dialog("Restore all keyboard shortcuts?")
-    U.wrap(U.txt(box,"This clears custom shortcuts and makes the Windows key Super again.",17,U.INK))
+    U.wrap(U.txt(box,"This clears your custom shortcuts and restores the configured defaults, including the Super key.",17,U.INK))
     var actions := U.row(box,10,BoxContainer.ALIGNMENT_END)
     U.button(actions,"Cancel",_cancel,U.FOG,U.INK)
     U.button(actions,"Restore defaults",_restore,U.PINE,U.WHITE,"reload").name = "ConfirmKeyReset"

@@ -9,6 +9,7 @@ uniform vec3 sunpetal : source_color = vec3(1.,.74,.13);
 uniform vec3 paving : source_color = vec3(.78,.76,.72);
 uniform vec3 foliage = vec3(1.);
 uniform float island_time : hint_range(0.,1.) = 0.;
+uniform float pond_speed = 1.;
 #include "res://garden/garden_vertex.gdshaderinc"
 
 float seed(vec2 v) {
@@ -57,7 +58,7 @@ vec3 fish(vec3 water, vec2 point, float phase, vec2 radii, float size, float off
 }
 
 vec3 pond(vec2 uv) {
-    float t=TIME*.883;
+    float t=TIME*pond_speed*.883;
     vec2 p=uv-vec2(.0,.061);
     float depth=length(p*vec2(.741,.977));
     float ripples=grain(p*vec2(4.,14.)+vec2(-.43,t*.772));

@@ -2,20 +2,22 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 
 uniform float evening : hint_range(0.,1.) = 0.;
+uniform float wave_speed = 1.;
+uniform float wave_height = 1.;
 
 varying vec2 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xz;
-	float rolling = sin(TIME*1.42 + dot(world,vec2(.41,.69)));
-	VERTEX.y += .047*rolling + .014*sin(TIME*.67+world.x*.83);
+	float rolling = sin(TIME*wave_speed*1.42 + dot(world,vec2(.41,.69)));
+	VERTEX.y += wave_height*(.047*rolling + .014*sin(TIME*wave_speed*.67+world.x*.83));
 }
 
 void fragment() {
 	// Use metres along the shore. One bay may have a continuous cliff, while
 	// another has several tiny rock skerries, each with its own 0..1 strip.
 	float x = world.x;
-	float t = TIME*1.48;
+	float t = TIME*wave_speed*1.48;
 	float d = UV.y*2.199-.816;
 	float broken = .064*sin(x*4.81+t)+.047*cos(x*10.1-t*1.17)+.032*sin(x*16.33+t*1.41);
 	float line = d - .127*sin(x*1.62+t) + broken;

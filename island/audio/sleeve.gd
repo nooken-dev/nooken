@@ -2,12 +2,16 @@ extends Control
 ## The illustrated cover slides over a grooved disc. Artwork is local to the
 ## player and uses the same strong silhouettes as the little phone button.
 const U=preload("res://ui/paint.gd")
+const Config=preload("res://config/game_config.gd")
 var jacket:Panel
 var image:TextureRect
 var playing:=false
 var angle:=0.
 var elapsed:=0.
 var tint:=U.SUN
+var _spin_speed:=.92
+var _frame_interval:=.033
+var _slide:Tween
 
 func _init():
     mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -21,20 +25,27 @@ func _ready():
     jacket.clip_children=CanvasItem.CLIP_CHILDREN_ONLY
     image=U.texture(jacket,null,262.)
     U.fill(image)
+    _apply_config()
+    Config.watch(self,["audio.radio"],_apply_config)
+
+func _apply_config() -> void:
+    _spin_speed=Config.number("audio.radio","sleeve_spin_radians_per_second",.92,0.,8.)
+    _frame_interval=Config.number("audio.radio","sleeve_frame_interval_seconds",.033,.01,.12)
 
 func display(tex:Texture2D,accent:Color):
     image.texture=tex
     tint=accent
     queue_redraw()
-    var enter=create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+    if _slide: _slide.kill()
+    _slide=create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
     jacket.position.x=37.
-    enter.tween_property(jacket,"position:x",10.,.34)
+    _slide.tween_property(jacket,"position:x",10.,Config.number("audio.radio","sleeve_slide_seconds",.34,0.,3.))
 
 func _process(dt:float):
     if not playing:return
     elapsed+=dt
-    if elapsed>.033:
-        angle=fmod(angle+elapsed*.92,TAU)
+    if elapsed>_frame_interval:
+        angle=fmod(angle+elapsed*_spin_speed,TAU)
         elapsed=0.
         queue_redraw()
 

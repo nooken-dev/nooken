@@ -1,0 +1,200 @@
+class_name GameConfig
+extends Timer
+## One snapshot of the game's TOML settings. Accessors are safe before the
+## island starts so scenes and small standalone QA scripts can use them too.
+
+const MASTER := "res://game.toml"
+const LOCAL := "game.local.toml"
+const POLL_SECONDS := .35
+static var _active: GameConfig
+static var _sections: Dictionary = {}
+
+var paths: PackedStringArray
+var _parser: RefCounted
+var _observed: Array = []
+var _attempted: Array = []
+
+signal changed(sections: Array)
+
+
+static func active() -> GameConfig:
+    return _active if is_instance_valid(_active) else null
+
+
+func _ready() -> void:
+    _active = self
+    _sections = {}
+    if not ClassDB.class_exists("GameConfigParser"): return
+    _parser = ClassDB.instantiate("GameConfigParser")
+    if paths.is_empty(): paths = _config_paths()
+    _poll(true)
+    ignore_time_scale = true
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    timeout.connect(_poll)
+    start(POLL_SECONDS)
+
+
+func _exit_tree() -> void:
+    if _active == self:
+        _active = null
+        _sections = {}
+
+
+static func _config_paths() -> PackedStringArray:
+    var source := OS.get_environment("PUFFIN_GAME_CONFIG_SOURCE")
+    var selected := OS.get_environment("PUFFIN_GAME_CONFIG")
+    var result: PackedStringArray = [source if source else MASTER]
+    var folder := result[0].get_base_dir()
+    if not source and OS.has_feature("template"):
+        folder = OS.get_executable_path().get_base_dir()
+        if OS.get_name() == "macOS": folder = folder.path_join("../../..").simplify_path()
+        result.append(folder.path_join("game.toml"))
+    result.append(selected if selected else folder.path_join(LOCAL))
+    return result
+
+
+func _poll(immediate := false) -> void:
+    var sources: Array = []
+    for path in paths:
+        var file := FileAccess.open(path, FileAccess.READ)
+        if file:
+            sources.append(file.get_as_text())
+        else:
+            var error := FileAccess.get_open_error()
+            sources.append(null if error == ERR_FILE_NOT_FOUND else error)
+    # A file may briefly disappear or contain part of an edit during a save.
+    # Wait for the same contents on two polls and compare text, since several
+    # atomic replaces can happen within one filesystem timestamp tick.
+    if not immediate and sources != _observed:
+        _observed = sources
+        return
+    _observed = sources
+    if sources == _attempted: return
+    _attempted = sources
+    var values := {}
+    for i in sources.size():
+        var source: Variant = sources[i]
+        if source == null: continue
+        if source is int:
+            push_warning("Puffin Bay config kept its previous settings. Cannot read %s (%s)." % [paths[i], error_string(source)])
+            return
+        var parsed: Dictionary = _parser.parse(source)
+        if parsed.has("error"):
+            push_warning("Puffin Bay config kept its previous settings. %s\n%s" % [paths[i], parsed.error])
+            return
+        _merge_tables(values, parsed.values)
+    var sections := {}
+    _index_sections(values, "", sections)
+    var modified := []
+    for key in sections:
+        if _sections.get(key) != sections[key]: modified.append(key)
+    for key in _sections:
+        if not sections.has(key): modified.append(key)
+    _sections = sections
+    if not modified.is_empty(): changed.emit(modified)
+
+
+static func _merge_tables(target: Dictionary, patch: Dictionary) -> void:
+    for key in patch:
+        var value: Variant = patch[key]
+        if value is Dictionary and target.get(key) is Dictionary:
+            _merge_tables(target[key], value)
+        else:
+            target[key] = value
+
+
+static func _index_sections(values: Dictionary, path: String, sections: Dictionary) -> void:
+    var entries := {}
+    for key in values:
+        if values[key] is Dictionary:
+            _index_sections(values[key], key if path.is_empty() else path + "." + key, sections)
+        else:
+            entries[key] = values[key]
+    if not entries.is_empty(): sections[path] = entries
+
+
+static func watch(owner: Node, sections: Array, callback: Callable) -> void:
+    if not is_instance_valid(_active): return
+    var source := _active
+    var notify := func(modified: Array) -> void:
+        if not callback.is_valid(): return
+        if sections.is_empty() or sections.any(func(section): return section in modified):
+            callback.call()
+    source.changed.connect(notify)
+    owner.tree_exiting.connect(func():
+        if is_instance_valid(source) and source.changed.is_connected(notify): source.changed.disconnect(notify), CONNECT_ONE_SHOT)
+
+
+static func _value(section: String, key: String, fallback: Variant = null) -> Variant:
+    var entries: Variant = _sections.get(section)
+    return entries.get(key, fallback) if entries is Dictionary else fallback
+
+
+static func _numeric(value: Variant) -> bool:
+    return (value is int or value is float) and is_finite(float(value))
+
+
+static func integer(section: String, key: String, fallback: int, minimum := -2147483648, maximum := 2147483647) -> int:
+    var value: Variant = _value(section, key)
+    if not _numeric(value) or floorf(float(value)) != float(value): return fallback
+    return int(clampf(float(value), minimum, maximum))
+
+
+static func number(section: String, key: String, fallback: float, minimum := -INF, maximum := INF) -> float:
+    var value: Variant = _value(section, key)
+    return clampf(float(value), minimum, maximum) if _numeric(value) else fallback
+
+
+static func flag(section: String, key: String, fallback: bool) -> bool:
+    var value: Variant = _value(section, key)
+    return value if value is bool else fallback
+
+
+static func text(section: String, key: String, fallback: String, choices: Array = []) -> String:
+    var value: Variant = _value(section, key)
+    return value if value is String and (choices.is_empty() or value in choices) else fallback
+
+
+static func color(section: String, key: String, fallback: Color) -> Color:
+    var value: Variant = _value(section, key)
+    return Color.html(value) if value is String and Color.html_is_valid(value) else fallback
+
+
+static func _coordinates(section: String, key: String, count: int) -> Array:
+    var value: Variant = _value(section, key)
+    return value if value is Array and value.size() == count and value.all(_numeric) else []
+
+
+static func vector2(section: String, key: String, fallback: Vector2) -> Vector2:
+    var values := _coordinates(section, key, 2)
+    var result := Vector2(values[0], values[1]) if not values.is_empty() else fallback
+    return result if result.is_finite() else fallback
+
+
+static func vector3(section: String, key: String, fallback: Vector3) -> Vector3:
+    var values := _coordinates(section, key, 3)
+    var result := Vector3(values[0], values[1], values[2]) if not values.is_empty() else fallback
+    return result if result.is_finite() else fallback
+
+
+static func array(section: String, key: String, fallback: Array) -> Array:
+    var value: Variant = _value(section, key)
+    return value.duplicate(true) if value is Array else fallback.duplicate(true)
+
+
+static func prefers_file(section: String, key: String) -> bool:
+    return flag("profile", "override_saved_preferences", false) and _value(section, key) != null
+
+
+static func preferred(saved: Dictionary, section: String, key: String, fallback: Variant, choices: Array = []) -> Variant:
+    var profile_value: Variant = saved.get(key)
+    if profile_value != null and not prefers_file(section, key): return profile_value
+    # A value of the wrong type in TOML leaves an existing profile choice in place.
+    var default: Variant = profile_value if profile_value != null else fallback
+    match typeof(fallback):
+        TYPE_BOOL: return flag(section, key, bool(default))
+        TYPE_INT: return integer(section, key, int(default))
+        TYPE_FLOAT: return number(section, key, float(default))
+        TYPE_STRING: return text(section, key, str(default), choices)
+        TYPE_ARRAY: return array(section, key, default if default is Array else fallback)
+        _: return default

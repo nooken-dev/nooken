@@ -1,14 +1,24 @@
 extends Node3D
 ## The rendered room is a view of the Rust-validated save. Absolute X/Z are
 ## window-independent. All picking, carrying and assembly use the same poses.
+const Config=preload("res://config/game_config.gd")
 const Props=preload("res://world/props.gd")
 const Cutaway=preload("res://world/cutaway.gd")
 const Actor=preload("res://people/actor.gd")
 const Seating=preload("res://world/seating.gd")
 const RADIUS=.366
-const SCENERY_FADE=.84 # Keep 16% of the painted surface over the player.
 const Courtesy=preload("res://world/courtesy.gd")
 const Passage=preload("res://world/passage.gd")
+const WALKING_CAMERA := "world.camera"
+const BUILDER_CAMERA := "builder.camera"
+const SNAPSHOT_CAMERA := "photo.camera"
+const MIN_ORBIT_ZOOM := 1.
+const MAX_ORBIT_ZOOM := 80.
+const ORBIT_ZOOM_DEFAULTS := {
+    WALKING_CAMERA: Vector2(3.31,21.),
+    BUILDER_CAMERA: Vector2(3.4,43.),
+    SNAPSHOT_CAMERA: Vector2(3.31,21.),
+}
 var db
 var footpath:=preload("res://world/footpath.gd").new()
 var flight:=preload("res://world/gust_trip.gd").new()
@@ -41,11 +51,26 @@ var cut_faces:Dictionary={}
 var hands:Node3D
 var held:=""
 var velocity:=Vector2.ZERO
+var _walk_speed:=2.94
+var _run_speed:=5.45
+var _acceleration:=28.
+var _braking:=39.
+var _turn_response:=19.
+var _orbit_response:=14.
+var _follow_response:=13.
+var _focus_height:=1.21
+var _focus_lead:=.67
+var _scenery_fade:=.84
+var _clear_response:=21.
+var _restore_response:=15.
 var current_pitch:=31.
 var pitch:=31.
 var yaw:=0.
 var orbit:=0.
+# Keep the requested walking distance for persistence. File limits only
+# constrain the drawn view until the player explicitly changes the zoom.
 var zoom:=10.72
+var _zoom_limits:=ORBIT_ZOOM_DEFAULTS.duplicate()
 var distance:=10.72
 var look:=Vector3.ZERO
 var editing:=false
@@ -74,12 +99,15 @@ func setup(database) -> void:
     physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     add_child(camera)
     camera.current=true
-    camera.fov=39.8
+    _configure_camera()
+    _configure_zoom_limits()
+    _configure_movement()
     camera.near=.06
     camera.far=170.
     add_child(light)
     light.setup(camera)
-    light.set_quality(int(db.settings.get("quality",2)))
+    var quality:=int(db.graphics_quality()) if db.has_method("graphics_quality") else int(db.settings.get("quality",2))
+    light.set_quality(quality)
     add_child(bay)
     bay.setup()
     add_child(ground)
@@ -87,7 +115,7 @@ func setup(database) -> void:
     add_child(table)
     add_child(vanish)
     add_child(player)
-    player.setup("player",int(db.settings.get("outfit",0)))
+    player.setup("player",int(Config.preferred(db.settings,"preferences.appearance","outfit",0)))
     player.watch_walls(self)
     player.floor_height=altitude
     features()
@@ -98,8 +126,9 @@ func setup(database) -> void:
     db.changed.connect(_update)
     db.contents_dropped.connect(vanish.release_items.bind(nodes))
     orbit=float(db.settings.get("view",0.))
-    pitch=float(db.settings.get("pitch",31.))
-    zoom=float(db.settings.get("zoom",10.72))
+    Props.Garden.configure()
+    pitch=float(db.settings.get("pitch",walking_pitch(true)))
+    zoom=float(db.settings.get("zoom",walking_zoom(true)))
     if db.outdoors(db.area) and not bay.can_walk(db.player):db.player=Vector2(.16,4.95)
     rebuild()
     add_child(weather)
@@ -111,6 +140,63 @@ func setup(database) -> void:
     add_child(flight)
     flight.prepare(player)
     snap_view()
+    Config.watch(self,["world.movement"],_configure_movement)
+    Config.watch(self,[WALKING_CAMERA],_configure_camera)
+    Config.watch(self,[WALKING_CAMERA,BUILDER_CAMERA,SNAPSHOT_CAMERA],_configure_zoom_limits)
+    Config.watch(self,["world.lighting"],_configure_lighting)
+    Config.watch(self,["world.garden"],Props.Garden.configure)
+    Config.watch(self,["preferences.appearance","profile"],features.bind(true))
+
+func _configure_movement() -> void:
+    _walk_speed=Config.number("world.movement","walk_speed",2.94,1.5,4.)
+    _run_speed=Config.number("world.movement","run_speed",5.45,_walk_speed,8.)
+    _acceleration=Config.number("world.movement","acceleration",28.,12.,100.)
+    _braking=Config.number("world.movement","braking",39.,24.,100.)
+    _turn_response=Config.number("world.movement","turn_response",19.,1.,100.)
+
+func walking_speed(running:bool) -> float:
+    return _run_speed if running else _walk_speed
+
+func _configure_camera() -> void:
+    camera.fov=Config.number("world.camera","field_of_view",39.8,20.,85.)
+    _orbit_response=Config.number("world.camera","orbit_response",14.,1.,80.)
+    _follow_response=Config.number("world.camera","follow_response",13.,1.,80.)
+    _focus_height=Config.number("world.camera","follow_height",1.21,.3,3.)
+    _focus_lead=Config.number("world.camera","follow_lead",.67,0.,3.)
+    _scenery_fade=Config.number("world.camera","occluder_fade",.84,0.,.98)
+    _clear_response=Config.number("world.camera","occluder_clear_response",21.,1.,80.)
+    _restore_response=Config.number("world.camera","occluder_restore_response",15.,1.,80.)
+
+func walking_pitch(outdoors:bool) -> float:
+    return Config.number("world.camera","outdoor_pitch",31.,7.,64.) if outdoors else Config.number("world.camera","indoor_pitch",36.,7.,64.)
+
+func _configure_zoom_limits() -> void:
+    for section: String in ORBIT_ZOOM_DEFAULTS:
+        var defaults: Vector2 = ORBIT_ZOOM_DEFAULTS[section]
+        var minimum := Config.number(section,"min_zoom_distance",defaults.x,MIN_ORBIT_ZOOM,MAX_ORBIT_ZOOM)
+        var maximum := Config.number(section,"max_zoom_distance",defaults.y,MIN_ORBIT_ZOOM,MAX_ORBIT_ZOOM)
+        _zoom_limits[section] = Vector2(minimum,maxf(minimum,maximum))
+    if not flight.active and not work_view and not screen_view:
+        distance = clamp_zoom(distance)
+
+func clamp_zoom(value:float,section := "") -> float:
+    if section.is_empty():
+        section = BUILDER_CAMERA if editing else (SNAPSHOT_CAMERA if free_cam else WALKING_CAMERA)
+    var limits: Vector2 = _zoom_limits[section]
+    return clampf(value,limits.x,limits.y)
+
+func walking_zoom(outdoors:bool) -> float:
+    var target := Config.number(WALKING_CAMERA,"outdoor_distance",10.72) if outdoors else Config.number(WALKING_CAMERA,"indoor_distance",9.45)
+    return clamp_zoom(target,WALKING_CAMERA)
+
+func reset_walking_view() -> void:
+    var outdoors:bool=db.outdoors(db.area)
+    pitch=walking_pitch(outdoors)
+    zoom=walking_zoom(outdoors)
+
+func _configure_lighting() -> void:
+    light.configure()
+    lighting(night)
 
 func prepare_travel() -> Node3D:
     # On the first render of a room, the driver can synchronously compile
@@ -141,7 +227,7 @@ func prepare_travel() -> Node3D:
         var sample:=Props.make(kind)
         sample.scale*=.008
         sample.position=Vector3(-.27+.035*(rack.get_child_count()%3),.16,0.)
-        Cutaway.apply(sample,SCENERY_FADE,0.)
+        Cutaway.apply(sample,_scenery_fade,0.)
         rack.add_child(sample)
     # Keep the cutaway samples intact. The spell uses its own overlay pass.
     var piece:=Props.make("chair")
@@ -176,8 +262,13 @@ func remove_visitor(id:String) -> void:
     actor.hide()
     actor.queue_free()
 
-func features():
-    player.set_features(int(db.settings.get("hair",0)),int(db.settings.get("skin",0)),int(db.settings.get("hat",0)))
+func features(update_outfit := false):
+    var section := "preferences.appearance"
+    if update_outfit:
+        var outfit := posmod(int(Config.preferred(db.settings,section,"outfit",0)),Actor.STYLE_NAMES.size())
+        if outfit != player.style: player.set_style(outfit)
+    player.set_features(int(Config.preferred(db.settings,section,"hair",0)),
+        int(Config.preferred(db.settings,section,"skin",0)),int(Config.preferred(db.settings,section,"hat",0)))
 
 func lighting(value:float):
     night=value
@@ -423,8 +514,8 @@ func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
     if not move and footpath.approaching():running=true
     move=footpath.steer(dt,move,running)
     var input_vector:=move.rotated(-yaw).limit_length()
-    var rate:=5.45 if running else 2.94
-    velocity=velocity.move_toward(input_vector*rate,(28. if input_vector else 39.)*dt)
+    var rate:=walking_speed(running)
+    velocity=velocity.move_toward(input_vector*rate,(_acceleration if input_vector else _braking)*dt)
     var speed:=0.
     var start:Vector2=Vector2(player.position.x,player.position.z) if sit else db.player
     var dest:=start if sit else _try_move(start,velocity*dt,RADIUS)
@@ -440,7 +531,7 @@ func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
     if not sit:
         var travel:Vector2=dest-db.player
         speed=travel.length()/maxf(dt,.00001)
-        if velocity.length()>.06:db.heading=lerp_angle(db.heading,atan2(velocity.x,velocity.y),1.-exp(-19.*dt))
+        if velocity.length()>.06:db.heading=lerp_angle(db.heading,atan2(velocity.x,velocity.y),1.-exp(-_turn_response*dt))
         db.player=dest
         player.position=Vector3(dest.x,altitude(dest),dest.y)
         player.rotation.y=db.heading
@@ -487,7 +578,7 @@ func _look_target() -> Vector3:
     if editing:return Vector3(plan_center.x,.16,plan_center.y)
     if work_view:return player.position+Vector3.UP*.89+player.basis.z*(.385 if sit else .0)
     if screen_view:return screen_view.look
-    return player.position+Vector3.UP*1.21+Vector3.FORWARD.rotated(Vector3.UP,yaw)*.67
+    return player.position+Vector3.UP*_focus_height+Vector3.FORWARD.rotated(Vector3.UP,yaw)*_focus_lead
 
 func frame_screens(angle:float,focus:Vector3,range_to_desk:float,tilt:float):
     orbit=angle
@@ -497,25 +588,29 @@ func frame_screens(angle:float,focus:Vector3,range_to_desk:float,tilt:float):
 func snap_view():
     yaw=work_view.get("yaw",orbit)
     current_pitch=plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch))
-    distance=plan_zoom if editing else work_view.get("distance",screen_view.get("distance",zoom))
+    distance=_camera_zoom_target()
     look=_look_target()
     update_view(1.)
 
 func update_view(dt:float):
     if screen_view and (editing or work_view or orbit!=screen_view.orbit or not player.position.is_equal_approx(screen_view.at)):
         screen_view.clear()
-    var ease:=1.-exp(-14.*dt)
+    var ease:=1.-exp(-_orbit_response*dt)
     yaw=lerp_angle(yaw,work_view.get("yaw",orbit),ease)
     current_pitch=lerpf(current_pitch,plan_pitch if editing else work_view.get("pitch",screen_view.get("pitch",pitch)),ease)
-    distance=lerpf(distance,plan_zoom if editing else work_view.get("distance",screen_view.get("distance",zoom)),ease)
-    look=look.lerp(_look_target(),1.-exp(-13.*dt))
+    distance=lerpf(distance,_camera_zoom_target(),ease)
+    look=look.lerp(_look_target(),1.-exp(-_follow_response*dt))
     place_camera(dt)
+
+func _camera_zoom_target() -> float:
+    if editing: return clamp_zoom(plan_zoom,BUILDER_CAMERA)
+    return work_view.get("distance",screen_view.get("distance",clamp_zoom(zoom)))
 
 func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
     camera.look_at(look)
-    light.focus(distance,not editing and db.settings.get("focus",true))
+    light.focus(distance,not editing and Config.preferred(db.settings,"preferences.display","focus",true))
     cut_faces.clear()
     if not db.outdoors(db.area):
         # A shallow orbit near a corner can put the camera outside two sides
@@ -606,16 +701,16 @@ func _fade_blocker(id:String,data:Dictionary,goal:float,lens:float,dt:float):
     var initial:=float(hidden.get(id,0.))
     var speed:=float(data.get("fade_speed",0.))
     if initial==goal and speed==0. and lens<=initial:return
-    var rate:=21. if goal>initial else 15.
+    var rate:=_clear_response if goal>initial else _restore_response
     # Make room for the dive quickly, but bring the scenery back gently.
     if flight.active and goal>initial:rate=130.
     var change:=speed+rate*(initial-goal)
     var decay:=exp(-rate*dt)
     var value:=goal+(initial-goal+change*dt)*decay
     speed=(speed-rate*change*dt)*decay
-    if value>maxf(initial,SCENERY_FADE) and goal<=SCENERY_FADE:
+    if value>maxf(initial,_scenery_fade) and goal<=_scenery_fade:
         # A camera cut can release a much faster portal fade mid-flight.
-        value=maxf(initial,SCENERY_FADE)
+        value=maxf(initial,_scenery_fade)
         speed=0.
     if value<lens:
         value=lens
@@ -629,7 +724,7 @@ func _fade_blocker(id:String,data:Dictionary,goal:float,lens:float,dt:float):
     if value>0.:hidden[id]=value
     else:hidden.erase(id)
     target.visible=value<.995
-    var overlap:bool=flight.active and goal>SCENERY_FADE and data.kind in ["fir","pear_tree","cherry_tree","palm"]
+    var overlap:bool=flight.active and goal>_scenery_fade and data.kind in ["fir","pear_tree","cherry_tree","palm"]
     # Compensate for several translucent leaf layers on the same sightline.
     # Restore the depth pass as soon as a crown starts filling back in.
     var fade:=lerpf(value,1.,.56*value) if overlap else value
@@ -650,10 +745,10 @@ func _occlusion(dt:float):
             _actor_mask(guest.actor,eye,smoothstep(0.,1.,guest.passing._fade))
     var heart=flight.focus if flight.active else player.position+Vector3.UP*.88
     var open:={}
-    var ghost:=SCENERY_FADE
+    var ghost:=_scenery_fade
     if flight.active:
         # Match the normal X-ray opacity before the last frame of the trip.
-        ghost=lerpf(.953,SCENERY_FADE,smoothstep(.87,.967,flight.elapsed/flight.duration))
+        ghost=lerpf(.953,_scenery_fade,smoothstep(.87,.967,flight.elapsed/flight.duration))
     if not editing:
         for cluster in canopies:
             var reveal:=false
@@ -708,7 +803,8 @@ func tick(dt:float,move:Vector2,running:bool):
         for id in visitors:_visit(id,dt)
         return
     if editing:
-        var pan=move.rotated(-yaw).limit_length()*dt*plan_zoom*(1.27 if running else .647)
+        var rate:=Config.number("world.camera","builder_fast_pan_rate",1.27,.05,4.) if running else Config.number("world.camera","builder_pan_rate",.647,.05,4.)
+        var pan=move.rotated(-yaw).limit_length()*dt*clamp_zoom(plan_zoom,BUILDER_CAMERA)*rate
         var size:Vector2=db.dimensions(db.area)
         plan_center=(plan_center+pan).clamp(-size,size)
         move=Vector2.ZERO
@@ -969,8 +1065,7 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     else:_resolve_pose()
     if reset_angle:
         orbit=0.
-        pitch=31. if db.outdoors(where) else 36.
-        zoom=10.72 if db.outdoors(where) else 9.45
+        reset_walking_view()
     plan_center=db.player
     snap_view()
     db.remember()
@@ -1004,14 +1099,20 @@ func home():
 
 func manipulate_view(relative:Vector2):
     screen_view.clear()
-    orbit-=relative.x*.0063
-    if editing:plan_pitch=clampf(plan_pitch+relative.y*.198,17.,85.)
-    else:pitch=clampf(pitch+relative.y*.152,7.,64.)
+    orbit-=relative.x*Config.number("world.camera","mouse_orbit_sensitivity",.0063,.0001,.05)
+    if editing:
+        plan_pitch=clampf(plan_pitch+relative.y*Config.number("world.camera","builder_tilt_sensitivity",.198,.001,1.),17.,85.)
+    else:
+        pitch=clampf(pitch+relative.y*Config.number("world.camera","mouse_tilt_sensitivity",.152,.001,1.),7.,64.)
 
 func dolly(steps:float):
     screen_view.clear()
-    if editing:plan_zoom=clampf(plan_zoom*pow(1.104,steps),3.4,43.)
-    else:zoom=clampf(zoom*pow(1.135,steps),3.31,21.)
+    if editing:
+        var factor:=Config.number("world.camera","builder_zoom_step",1.104,1.01,2.)
+        plan_zoom=clamp_zoom(clamp_zoom(plan_zoom,BUILDER_CAMERA)*pow(factor,steps),BUILDER_CAMERA)
+    else:
+        var factor:=Config.number("world.camera","zoom_step",1.135,1.01,2.)
+        zoom=clamp_zoom(clamp_zoom(zoom)*pow(factor,steps))
 
 func toggle(id:String)->String:
     if not db.objects.has(id):return ""
@@ -1028,7 +1129,7 @@ func toggle(id:String)->String:
         Props.Kit.set_open(obj,start)
         if o.open:sliding[id]={"at":Vector2(o.x,o.z),"yaw":o.yaw,"half":db.catalog[o.kind].size[1]*.5}
         var tween=obj.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-        tween.tween_method(func(v):Props.Kit.set_open(obj,v),start,1.-start,.32)
+        tween.tween_method(func(v):Props.Kit.set_open(obj,v),start,1.-start,Config.number("world.animation","door_seconds",.32,.05,3.))
         tween.tween_callback(func():sliding.erase(id))
     elif o.kind in ["lamp_desk","wall_light","fan"]:
         o.lit=not o.get("lit",o.kind!="fan")
@@ -1064,8 +1165,8 @@ func _move_lid(id:String):
     var tween:=node.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
     _lid_tweens[id]=tween
     if kind=="case":
-        tween.tween_property(node.get_node("Lid"),"rotation:x",-1.41 if opened else 0.,.34)
+        tween.tween_property(node.get_node("Lid"),"rotation:x",-1.41 if opened else 0.,Config.number("world.animation","chest_seconds",.34,.05,3.))
     else:
         var current=(node as MeshInstance3D).get_instance_shader_parameter("drawer")
         var begin:float=0. if current==null else current
-        tween.tween_method(func(v):Props.Interiors.set_open(node,v),begin,1. if opened else 0.,.38)
+        tween.tween_method(func(v):Props.Interiors.set_open(node,v),begin,1. if opened else 0.,Config.number("world.animation","drawer_seconds",.38,.05,3.))

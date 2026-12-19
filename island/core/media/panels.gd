@@ -3,8 +3,7 @@ extends RefCounted
 ## rearranging the queue never reload the video or move data themselves.
 const U = preload("res://ui/paint.gd")
 const W = preload("res://core/media/widgets.gd")
-const BATCH = 48
-const WIDTH := 566.
+const Config = preload("res://config/game_config.gd")
 const LANG = {
     "eng":"English", "spa":"Spanish", "fre":"French", "fra":"French",
     "deu":"German", "ger":"German", "ita":"Italian", "jpn":"Japanese",
@@ -24,7 +23,7 @@ var notice: Label
 var count: Label
 var panel := ""
 var tab := ""
-var limit := BATCH
+var limit := 48
 
 
 func _init(controller):
@@ -56,7 +55,7 @@ func show(kind: String, collection := false) -> void:
     if not m.device and kind != "library":
         return
     panel = kind
-    limit = BATCH
+    limit = _batch_size()
     tab = kind
     if kind == "library":
         m.deck.prune()
@@ -75,13 +74,14 @@ func show(kind: String, collection := false) -> void:
     card.mouse_filter = Control.MOUSE_FILTER_STOP
     var inset := .0
     var height := minf(714., m.ui.screen.size.y - 56.)
+    var width := _panel_width(preview)
     if preview:
         inset = -22.
         height = maxf(420., minf(height, m.ui.screen.size.y - 265.))
-        m.controls.dock(WIDTH)
+        m.controls.dock(width)
     if kind == "speed":
         height = minf(536., height)
-    U.anchor(card, Control.PRESET_CENTER_RIGHT, Vector2(WIDTH, height), Vector2(-24, inset))
+    U.anchor(card, Control.PRESET_CENTER_RIGHT, Vector2(width, height), Vector2(-24, inset))
     stack = U.col(card, 12)
     var top := U.row(stack, 8)
     var heading := "Audio & captions" if m.is_movie else "Recording"
@@ -97,7 +97,7 @@ func show(kind: String, collection := false) -> void:
         search = U.input(stack, "Search by title or location", "", 44)
         search.name = "PlaybackSearch"
         search.text_changed.connect(func(_s):
-            limit = BATCH
+            limit = _batch_size()
             scroller.scroll_vertical = 0
             refresh()
         )
@@ -119,9 +119,20 @@ func _outside(event: InputEvent):
         m.wake()
 
 
+func _batch_size() -> int:
+    return Config.integer("media.library", "results_per_page", 48, 12, 120)
+
+
+func _panel_width(preview: bool) -> float:
+    var width := Config.number("media.library", "panel_width_px", 566., 420., 760.)
+    # Preserve space for the movie rectangle when a settings card is open.
+    var room: float = m.ui.screen.size.x - (400. if preview else 48.)
+    return minf(width, maxf(420., room))
+
+
 func _switch(to: String) -> void:
     tab = to
-    limit = BATCH
+    limit = _batch_size()
     if is_instance_valid(search):
         search.clear()
         search.release_focus()
@@ -174,7 +185,7 @@ func _label(words: String) -> void:
 
 
 func _more():
-    limit += BATCH
+    limit += _batch_size()
     refresh()
 
 
@@ -284,19 +295,21 @@ func _item(id: String, index: int):
 func _speed() -> void:
     _label("Playback speed")
     var grid := U.grid(list, 4, 7)
-    for i in m.RATES.size():
-        var value: float = m.RATES[i]
+    for i in m.rates.size():
+        var value: float = m.rates[i]
         var active := is_equal_approx(value, m.rate)
         var b := U.button(grid, str(value) + "×", m.set_speed.bind(value),
             U.PINE if active else U.WHITE, U.WHITE if active else U.INK, "", 42)
         b.name = "Rate" + str(i)
+        b.disabled = m.rate_managed()
         U.stretch(b)
     U.gap(list, 0, 4)
     _toggle("Repeat this recording", m.repeat, m._loop, "RepeatChoice")
     _toggle("Remember my place", m.resume, m.toggle_resume, "ResumeChoice")
     U.gap(list, 0, 3)
     _label("Keyboard")
-    U.wrap(U.txt(list, "Space   Pause     ·     M   Mute     ·     ↑ ↓   Volume\nJ / L   Skip 10 s     ·     B / N   Previous and next\n0–9   Jump by 10%     ·     [ ]   Speed     ·     Q   Queue" +
+    var seconds := String.num(m.skip_seconds(), 2)
+    U.wrap(U.txt(list, "Space   Pause     ·     M   Mute     ·     ↑ ↓   Volume\nJ / L   Skip %s s     ·     B / N   Previous and next\n0–9   Jump by 10%%     ·     [ ]   Speed     ·     Q   Queue" % seconds +
         ("\nC   Captions     ·     P   Float     ·     F   Controls" if m.is_movie else ""), 16, U.SOFT, 740))
 
 
@@ -306,6 +319,8 @@ func _toggle(words: String, on: bool, action: Callable, id: String):
     var b := U.button(row, "On" if on else "Off", action, U.MINT if on else U.FOG,
         U.PINE if on else U.SOFT, "check" if on else "", 35, 14, 13, 16)
     b.custom_minimum_size.x = 77
+    var key: String = {"RepeatChoice":"repeat", "ResumeChoice":"media_resume", "LargeText":"media_large_text"}.get(id, "")
+    if key: b.disabled = m.preference_managed(key)
     b.name = id
 
 

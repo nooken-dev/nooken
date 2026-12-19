@@ -1,9 +1,18 @@
 extends RefCounted
 ## Work in physical pixels so the live surface, preview and hit test agree.
 ## The caller removes the shelf and outer margins from the available room.
+const Config = preload("res://config/game_config.gd")
 const X := Vector2.AXIS_X
 const Y := Vector2.AXIS_Y
 const MIN_FRAME := Vector2(208, 134)
+
+
+static func margin() -> float:
+    return Config.number("desktop.layout", "margin_px", 10., 0., 64.)
+
+
+static func tile_size() -> Vector2:
+    return Config.vector2("desktop.layout", "preferred_tile_size_px", MIN_FRAME).clamp(Vector2(160, 96), Vector2(640, 480))
 
 
 static func _pixels(room: Rect2) -> Rect2:
@@ -28,7 +37,7 @@ static func _gap(length: float, count: int, gap: float) -> float:
 
 
 static func _weight(axis: int, space: float, ratio: float) -> float:
-    var low := clampf(MIN_FRAME[axis] / maxf(1., space), .2, .5)
+    var low := clampf(tile_size()[axis] / maxf(1., space), .2, .5)
     return clampf(ratio, low, 1. - low) if is_finite(ratio) else .5
 
 
@@ -76,8 +85,9 @@ static func tiles(room: Rect2, ids: Array[int], gap: float = 10., ratio: float =
     # target a landscape frame, keeping space for the title and controls.
     gap = maxf(0., roundf(gap))
     var ideal := sqrt(1.3 * count * room.size.y / room.size.x)
-    var max_rows := clampi(floori((room.size.y + gap) / (MIN_FRAME.y + gap)), 1, count)
-    var max_cols := maxi(1, floori((room.size.x + gap) / (MIN_FRAME.x + gap)))
+    var minimum := tile_size()
+    var max_rows := clampi(floori((room.size.y + gap) / (minimum.y + gap)), 1, count)
+    var max_cols := maxi(1, floori((room.size.x + gap) / (minimum.x + gap)))
     var min_rows := mini(max_rows, ceili(float(count) / max_cols))
     # Prefer a complete grid when two arrangements fit almost equally well.
     var rows := min_rows

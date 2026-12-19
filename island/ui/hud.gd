@@ -1,5 +1,6 @@
 extends CanvasLayer
 const U=preload("res://ui/paint.gd")
+const Config=U.Config
 const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
@@ -64,6 +65,7 @@ func setup(controller):
     layer=10
     screen=U.layer(self)
     screen.theme=U.theme()
+    U.watch_appearance(self)
     _play_canvas=CanvasLayer.new()
     _play_canvas.layer=layer-1
     screen.add_child(_play_canvas)
@@ -91,7 +93,7 @@ func setup(controller):
         notices=U.layer(screen)
     _hud()
     fade=ColorRect.new()
-    fade.color=U.DARK
+    fade.color=U.tint(U.DARK)
     fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
     fade.modulate.a=0.
     screen.add_child(fade)
@@ -99,32 +101,50 @@ func setup(controller):
     db.changed.connect(_on_items)
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
+    Config.watch(self,["ui.palette"],_recolor_fade)
+    Config.watch(self,["ui.hud"],_refresh_hud_layout)
     agent_status(db.active)
     refresh_bar()
 
 func badge(id:String)->Texture2D:
     if Apps.uses_native_icon(id):
         var native := Apps.native_icon(id)
-        return native if native else Ink.line(Apps.icon_fallback(id),U.PINE)
+        return native if native else U.glyph_texture(Apps.icon_fallback(id),U.PINE)
     var path="res://badges/"+id+".svg"
-    return load(path) if ResourceLoader.exists(path) else Ink.line(id,U.PINE)
+    return load(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE)
 
 func _style_shortcut(c:Button,bg:Color,r:int):
     c.add_theme_stylebox_override("normal",U.plate(bg,r))
-    c.add_theme_stylebox_override("hover",U.plate(bg.lightened(.082) if bg!=U.PAPER else Color("ffedb5"),r,0,0,0,U.WHITE,2))
+    c.add_theme_stylebox_override("hover",U.shortcut_hover(bg,r))
 
 func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String)->Button:
-    var b=U.button(row,"",action,U.PAPER,U.INK,"",69,0,26)
-    b.custom_minimum_size.x=69
+    var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,26)
     b.tooltip_text=tip
     _style_shortcut(b,U.PAPER,27)
-    var pic=U.texture(b,badge(app_id),50)
-    U.anchor(pic,Control.PRESET_CENTER,Vector2(50,50),Vector2(-1,-2))
+    var pic=U.texture(b,badge(app_id),0)
+    pic.name="ShortcutIcon"
+    _size_shortcut(b)
     if key_text:
         var keycap=U.key(b,key_text,U.DARK,U.WHITE)
         keycap.name="Hotkey"
         U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(26,25),Vector2(6,6))
     return b
+
+func _size_shortcut(button: Button) -> void:
+    var side := Config.integer("ui.hud","large_shortcut_size_px",69,48,88)
+    var icon_size := minf(side - 8.,Config.integer("ui.hud","large_shortcut_icon_size_px",50,24,80))
+    button.custom_minimum_size = Vector2.ONE * side
+    var picture: TextureRect = button.get_node("ShortcutIcon")
+    picture.custom_minimum_size = Vector2.ONE * icon_size
+    U.anchor(picture,Control.PRESET_CENTER,picture.custom_minimum_size,Vector2(-1,-2))
+
+func _refresh_hud_layout() -> void:
+    _size_shortcut(phone_btn)
+    if not shortcuts.pins.is_empty(): shortcuts.rebuild()
+    refresh_bar()
+
+func _recolor_fade() -> void:
+    fade.color = U.tint(U.DARK)
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -265,8 +285,9 @@ func _reveal(control: Control, on: bool) -> void:
     if control.visible == on: return
     control.visible = on
     if on:
-        control.modulate.a = 0.
-        control.create_tween().tween_property(control,"modulate:a",1.,.24)
+        var duration := U.seconds(.24)
+        control.modulate.a = 0. if duration > 0. else 1.
+        if duration > 0.: control.create_tween().tween_property(control,"modulate:a",1.,duration)
 
 func _clock():
     var now=Time.get_datetime_dict_from_system()
@@ -286,10 +307,11 @@ func refresh_bar():
     corner.text=db.project().name
     U.clear(quickbar)
     quick=db.pocket_bar()
-    var gap:=9 if quick.size()>8 else 13
-    var dim:=mini(68,floori((720.+gap)/quick.size())-gap)
+    var gap := Config.integer("ui.hud","quickbar_dense_gap_px",9,0,20) if quick.size()>8 else Config.integer("ui.hud","quickbar_gap_px",13,0,24)
+    var extent := Config.integer("ui.hud","quickbar_width_px",720,560,840)
+    var dim := mini(Config.integer("ui.hud","quickbar_slot_size_px",68,42,88),floori(float(extent+gap)/maxi(quick.size(),1))-gap)
     quickbar.add_theme_constant_override("separation",gap)
-    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(720,92),Vector2(0,-23))
+    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,92),Vector2(0,-23))
     for i in quick.size():
         var id:String=quick[i]
         var picked:bool=id!="" and id==db.hand
@@ -300,15 +322,17 @@ func refresh_bar():
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
         dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
         dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
-        var plate:=U.plate(U.SUN if picked else Color("fff9e9f0"),dim/2,0,0,0,U.PINE if picked else Color("fffff7"),4 if picked else 3)
+        var plate:=U.plate(U.SUN if picked else Color(U.PAPER,240./255.),dim/2,0,0,0,U.PINE if picked else Color("fffff7"),4 if picked else 3)
         dot.add_theme_stylebox_override("normal",plate)
         dot.add_theme_stylebox_override("hover",U.plate(U.SUN,dim/2,0,0,0,U.WHITE,3))
-        var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else Ink.line("plus",U.PINE),0)
-        U.fill(drawing,8. if id else dim*.33)
+        var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else null,0)
+        if not id: U.glyph_icon(drawing,"plus",U.PINE)
+        var inset := Config.number("ui.hud","quickbar_icon_padding_px",8.,0.,18.) if id else dim*.33
+        U.fill(drawing,inset)
         if hint.length() in [1,2,3]:
             var keycap=U.key(dot,hint,U.DARK if not picked else U.PINE,U.WHITE)
             U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(21,21),Vector2(4,4))
-    badge_clock.texture=Ink.line("moon" if app.stage.night>.63 else "sun",U.SUN)
+    U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
 func _follow_tasks():
     var jobs=app.service
@@ -341,7 +365,7 @@ func agent_status(_project:String):
     elif key and active+unread==1:
         status_text.text="Pip   ·   "+jobs.summary(key)
     else:status_text.text=line
-    status_text.add_theme_color_override("font_color",U.SUN if questions else U.PAPER)
+    U.font_color(status_text,U.SUN if questions else U.PAPER)
     task_bar.tooltip_text=line
     handset.update_tasks(line, active + unread)
 
@@ -412,8 +436,10 @@ func toast(words:String,icon:="check"):
     elif app.mode:toast_node.position.y=screen.size.y-toast_node.size.y-14.
     U.pop(toast_node)
     var tween=toast_node.create_tween()
-    tween.tween_interval(4.5 if words.length()>55 else 2.76)
-    tween.tween_property(toast_node,"modulate:a",0.,.24)
+    var dwell := Config.number("ui.motion","long_toast_seconds",4.5,.2,30.) if words.length()>55 else Config.number("ui.motion","toast_seconds",2.76,.2,30.)
+    var fade_time := U.seconds(Config.number("ui.motion","toast_fade_seconds",.24,0.,2.))
+    tween.tween_interval(dwell)
+    if fade_time > 0.: tween.tween_property(toast_node,"modulate:a",0.,fade_time)
     tween.tween_callback(toast_node.queue_free)
 
 func wipe():
@@ -427,9 +453,10 @@ func wipe():
     set_play_visible(app.mode.is_empty() and not app.work_focus.active and not app.monitors.is_focused())
     agent_status(db.active)
 
-func dim(amount:=.31):
+func dim(amount:=-1.):
     shade=ColorRect.new()
-    shade.color=Color(0.036,.122,.14,amount)
+    if amount < 0.: amount = Config.number("ui.hud","dialog_backdrop_opacity",.31,0.,1.)
+    shade.color=Color(Config.color("ui.hud","backdrop_color",Color(.036,.122,.14)),amount)
     overlay.add_child(shade)
     U.fill(shade)
     shade.gui_input.connect(func(e):

@@ -2,16 +2,12 @@ extends Control
 ## A second view of the existing GPU feed. The geometry here is in physical
 ## game-window pixels, independent of both canvas stretch and the 3D camera.
 const U = preload("res://ui/paint.gd")
+const Config = preload("res://config/game_config.gd")
+const Layout = preload("res://desktop/window_layout.gd")
 const CORNERS = preload("res://desktop/window_corners.gdshader")
 const GRIP := 8.
-# Keep the controls for captured desktop windows at the client's pixel density.
-const BAR := 28.
-const MAX_BAR := 32.
-const BUTTON_WIDTH := 30.
-const BUTTON_INSET := 7.
 const INK := Color("192f35")
 const GLYPH := Color("d7e5e5")
-const MARGIN := 10.
 
 var desk
 var id := -1
@@ -33,10 +29,19 @@ var _notice: Label
 var _surface := Node2D.new()
 var _corners := ShaderMaterial.new()
 var _radius := 0.
-var _plate := U.plate(INK, 10)
+var _plate := StyleBoxFlat.new()
 var _outline := U.plate(Color("49d8bf22"), 16, 0, 0, 0, U.MINT, 2)
 var _resize_ok := false
-var _header := BAR
+var _header := 28.
+var _bar_min := 28.
+var _bar_max := 32.
+var _grip := GRIP
+var _button_width := 30.
+var _button_inset := 7.
+var _corner_fraction := .8
+var _ink := INK
+var _inactive := Color("354448")
+var _glyph := GLYPH
 var _drag := false
 var _drag_button := MOUSE_BUTTON_LEFT
 var _frameless := false
@@ -64,7 +69,7 @@ var centered := false
 var _restore_float := {}
 var pending_place := {}
 var _last_target := Vector2i.ZERO
-var _selected := false
+var _selected := true
 var _grabbing_tile := false
 var _moved := false
 var _free_drag := Rect2()
@@ -72,7 +77,7 @@ var _free_drag := Rect2()
 # The whole cell is clickable. Only the hovered control gets a fill.
 func _action(icon: String, hint: String, action: Callable) -> Button:
     var button := U.button(self,"",action,U.CLEAR,GLYPH,icon,0,0,8,12)
-    button.add_theme_constant_override("icon_max_width", 16)
+    button.set_meta("chrome_icon", icon)
     button.tooltip_text = hint
     button.accessibility_name = hint
     return button
@@ -105,10 +110,38 @@ func setup(controller) -> void:
     # Only the frame and live feed share the mask. Leave the grip and
     # resize preview free to extend beyond the outline.
     _corners.shader = CORNERS
-    _surface.position = Vector2.ONE * GRIP
     _surface.show_behind_parent = true
     _surface.draw.connect(_draw_surface)
     add_child(_surface)
+    _plate.set_corner_radius_all(10)
+    _plate.corner_detail = 12
+    _refresh_chrome()
+    var config_sections := ["desktop.windows", "ui.sizing"]
+    if not desk.workspace: config_sections.append("desktop.layout")
+    Config.watch(self, config_sections, _refresh_chrome)
+
+func _refresh_chrome() -> void:
+    # Size the decorations in physical pixels, like the client frame.
+    _bar_min = Config.number("desktop.windows", "title_height_px", 28., 20., 56.)
+    _bar_max = maxf(_bar_min, Config.number("desktop.windows", "max_title_height_px", 32., 20., 72.))
+    _grip = Config.number("desktop.windows", "resize_grip_px", 8., 4., 24.)
+    _button_width = Config.number("desktop.windows", "button_width_px", 30., 22., 48.)
+    _button_inset = Config.number("desktop.windows", "button_inset_px", 7., 2., 16.)
+    _corner_fraction = Config.number("desktop.windows", "corner_radius_fraction", .8, 0., 1.)
+    _ink = Config.color("desktop.windows", "active_frame_color", INK)
+    _inactive = Config.color("desktop.windows", "inactive_frame_color", Color("354448"))
+    _glyph = Config.color("desktop.windows", "button_icon_color", GLYPH)
+    _plate.bg_color = _ink if _selected else _inactive
+    _notice.add_theme_stylebox_override("normal", U.plate(_ink, 8, 10, 6))
+    if _caption:
+        _caption.add_theme_font_size_override("font_size", Config.integer("desktop.windows", "title_text_px", 13, 10, 22))
+        var icon_size := Config.integer("desktop.windows", "button_icon_px", 16, 10, 28)
+        for button: Button in [_choose, _minimize, _maximize, _close]:
+            button.icon = U.Ink.line(button.get_meta("chrome_icon"), _glyph)
+            button.add_theme_constant_override("icon_max_width", icon_size)
+    _surface.position = Vector2.ONE * _grip
+    if id >= 0 and visible: refit()
+
 
 # Returning from the island can reuse a window without reopening its app.
 func _update_world_button() -> void:
@@ -190,7 +223,7 @@ func refresh(screen, info: Dictionary) -> void:
             _requested = Vector2i.ZERO
             if _restore_float and _restore_float.pixels == Vector2i.ZERO:
                 _restore_float.pixels = _full
-                _restore_float.at = ((_room() - Vector2(source.size) - Vector2(0,_header))*.5).max(Vector2.ZERO) + Vector2.ONE * MARGIN
+                _restore_float.at = ((_room() - Vector2(source.size) - Vector2(0,_header))*.5).max(Vector2.ZERO) + Vector2.ONE * Layout.margin()
         refit(_mac and _drag)
     # Wait until the client supplies real geometry. A tiled or snapped app
     # should keep its preferred free position for a later switch to Floating.
@@ -218,7 +251,7 @@ func refresh(screen, info: Dictionary) -> void:
 
 func _room() -> Vector2:
     if desk.workspace: return desk.workspace.room().size
-    return (Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.).max(Vector2(160, 120))
+    return (Vector2(get_window().size) - Vector2.ONE * Layout.margin() * 2.).max(Vector2(160, 120))
 
 func refit(keep_drag := false, refresh_size := false) -> void:
     if id < 0:
@@ -227,7 +260,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     if refresh_size: _last_target = Vector2i.ZERO
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     var fixed := allocated.has_area()
-    var bar_height := clampf(roundf(BAR * density.y), BAR, MAX_BAR)
+    var bar_height := clampf(roundf(_bar_min * density.y), _bar_min, _bar_max)
     _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
     _header = 0. if desk.workspace else bar_height
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
@@ -237,23 +270,25 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x), extent.y + _header)
-    var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
+    var center := ((_room() - frame) * .5).round() + Vector2.ONE*Layout.margin()
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     if centered: bounds.position = center
     if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else _from.position
     display_rect.size = extent
-    size = frame + Vector2.ONE * GRIP * 2.
+    size = frame + Vector2.ONE * _grip * 2.
     scale = Vector2.ONE / density
     _place(bounds.position)
-    var unit := minf(1., frame.x / (256. if desk.workspace else 180.))
-    _radius = minf(bar_height * .8 * unit, frame.y * .5)
+    var controls_width := _button_width * 4. + _button_inset * 2.
+    var design_width := 256. if desk.workspace else maxf(180., controls_width + 42.)
+    var unit := minf(1., frame.x / design_width)
+    _radius = minf(bar_height * _corner_fraction * unit, frame.y * .5)
     _surface.material = null if _frameless else _corners
     _corners.set_shader_parameter("half_size", frame * .5)
     _corners.set_shader_parameter("radius", _radius)
     _surface.queue_redraw()
     if not desk.workspace:
         _layout_capture_bar(frame.x, unit)
-    _notice.position = Vector2(GRIP + 7., GRIP + _header + 7.)
+    _notice.position = Vector2(_grip + 7., _grip + _header + 7.)
     _notice.size = Vector2((frame.x - 14.) / unit, 0.)
     _notice.scale = Vector2.ONE * unit
     if fixed and _resize_ok and source.has_area():
@@ -265,21 +300,21 @@ func refit(keep_drag := false, refresh_size := false) -> void:
 
 func _layout_capture_bar(width: float, unit: float) -> void:
     var height := _header - 4.
-    var line := Vector2(GRIP, GRIP + roundf((_header - height * unit) * .5))
-    var inset := BUTTON_INSET * unit
+    var line := Vector2(_grip, _grip + roundf((_header - height * unit) * .5))
+    var inset := _button_inset * unit
     var x := width - inset
     _maximize.visible = _resize_ok
     if _maximize.visible:
-        _maximize.icon = U.Ink.line("collapse" if _restore.has(id) else "full", GLYPH)
+        _maximize.icon = U.Ink.line("collapse" if _restore.has(id) else "full", _glyph)
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
-        var cell := BUTTON_WIDTH + (4. if button == _world else 0.)
+        var cell := _button_width + (4. if button == _world else 0.)
         x -= cell * unit
         button.position = line + Vector2(x, 0.)
         button.size = Vector2(cell, height)
     _choose.position = line + Vector2(inset, 0.)
-    _choose.size = Vector2(BUTTON_WIDTH, height)
-    var caption_start := BUTTON_INSET + BUTTON_WIDTH + 3.
+    _choose.size = Vector2(_button_width, height)
+    var caption_start := _button_inset + _button_width + 3.
     _caption.position = line + Vector2(caption_start * unit, 0.)
     _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
     _caption.visible = _caption.size.x >= 20.
@@ -289,7 +324,7 @@ func _layout_capture_bar(width: float, unit: float) -> void:
 func highlight(active: bool) -> void:
     if _selected == active: return
     _selected = active
-    _plate.bg_color = INK if active else Color("354448")
+    _plate.bg_color = _ink if active else _inactive
     if _caption: _caption.modulate = Color.WHITE if active else Color("c4dcda")
     _surface.queue_redraw()
     queue_redraw()
@@ -326,8 +361,8 @@ func offset_initial(delta: Vector2) -> void:
 
 func _place(at: Vector2) -> void:
     var room := _room()
-    bounds.position = Vector2.ZERO if _frameless else at.round().clamp(Vector2.ONE * MARGIN, room - bounds.size + Vector2.ONE * MARGIN)
-    position = (bounds.position - Vector2.ONE * GRIP) / density
+    bounds.position = Vector2.ZERO if _frameless else at.round().clamp(Vector2.ONE * Layout.margin(), room - bounds.size + Vector2.ONE * Layout.margin())
+    position = (bounds.position - Vector2.ONE * _grip) / density
     display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
 
 func _draw_surface() -> void:
@@ -336,7 +371,7 @@ func _draw_surface() -> void:
         _surface.draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position, display_rect.size), Rect2(source))
 
 func _draw() -> void:
-    var panel := Rect2(Vector2.ONE * GRIP, bounds.size)
+    var panel := Rect2(Vector2.ONE * _grip, bounds.size)
     if _resize_ok and not _locked():
         # Trace the curve in the resize gutter, outside the sampled pixels.
         var r := _radius * .7
@@ -363,7 +398,7 @@ func _on_bar(at: Vector2) -> bool:
 
 func hit(point: Vector2, drag := false) -> Dictionary:
     var at := point * density
-    if not drag and not bounds.grow(0. if _locked() else GRIP).has_point(at):
+    if not drag and not bounds.grow(0. if _locked() else _grip).has_point(at):
         return {}
     var clipped := not drag and _cut_corner(at)
     if clipped and (not _resize_ok or _locked()): return {}
@@ -400,7 +435,7 @@ func _locked() -> bool:
     return desk.workspace != null and (desk.workspace.tiles.is_tile(id) or desk.workspace.zoomed == id)
 
 func _edge_at(at: Vector2) -> Vector2:
-    if _locked() or not _resize_ok or not bounds.grow(GRIP).has_point(at):
+    if _locked() or not _resize_ok or not bounds.grow(_grip).has_point(at):
         return Vector2.ZERO
     if _cut_corner(at):
         return (at - bounds.get_center()).sign()
@@ -419,7 +454,7 @@ func _edge_at(at: Vector2) -> Vector2:
 # Resolve in local pixels. Changing a Control's default cursor during
 # _input would recursively update hover, including on inactive windows.
 func _get_cursor_shape(point: Vector2) -> Control.CursorShape:
-    var at := point + bounds.position - Vector2.ONE * GRIP
+    var at := point + bounds.position - Vector2.ONE * _grip
     var edge := _edge if _drag else _edge_at(at)
     if edge.x and edge.y: return CURSOR_FDIAGSIZE if edge.x == edge.y else CURSOR_BDIAGSIZE
     if edge.x: return CURSOR_HSIZE
@@ -489,7 +524,7 @@ func _motion(at: Vector2) -> void:
         if not _grabbing_tile: _place(_from.position + delta)
         return
     var min_size := Vector2(160., 90. + _header)
-    var margin := Vector2.ONE * MARGIN
+    var margin := Vector2.ONE * Layout.margin()
     var first := (_from.position + _edge.min(Vector2.ZERO).abs() * delta).clamp(margin, _from.end - min_size)
     var last := (_from.end + _edge.max(Vector2.ZERO) * delta).clamp(first + min_size, margin + _room())
     _preview = Rect2(first, last - first)
@@ -538,7 +573,7 @@ func _toggle_size() -> void:
         _request(old.pixels, old.at)
     else:
         _restore[id] = {"pixels": _mac_size if _mac_size != Vector2i.ZERO else _full, "at": _restore_position()}
-        _request(_client_size(Rect2(Vector2.ZERO, _room())), Vector2.ONE * MARGIN)
+        _request(_client_size(Rect2(Vector2.ZERO, _room())), Vector2.ONE * Layout.margin())
 
 func _request(pixels: Vector2i, at: Vector2) -> void:
     if not _send_size(pixels): return

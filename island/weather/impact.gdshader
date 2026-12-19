@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, blend_mix, unshaded, depth_draw_never, shadows_disabled, fog_disabled;
 #include "res://weather/field.gdshaderinc"
 
+uniform float rain_speed=1.;
+
 varying flat float opacity;
 varying flat float progress;
 varying flat float ring;
@@ -13,7 +15,7 @@ void vertex() {
     ring=step(part,.5);
     float rate=rain_rate(k);
     // Age is the time since the same drop reached the lawn, in seconds.
-    float elapsed=fract(TIME*rate+k.z)/rate;
+    float elapsed=fract((TIME*rain_speed)*rate+k.z)/rate;
     float life=ring>.5 ? .347+.072*k.w : .136+.044*k.w;
     progress=clamp(elapsed/life,.0,1.);
     float wet=1.-field_cover(pos).b;

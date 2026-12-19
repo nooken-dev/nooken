@@ -6,6 +6,9 @@ render_mode skip_vertex_transform, blend_mix, unshaded, cull_disabled, depth_dra
 uniform vec2 walker=vec2(.0);
 uniform float dusk=.0;
 uniform float weather=.0;
+uniform float wave_speed=1.;
+uniform float wave_height=1.;
+uniform float fish_speed=1.;
 varying vec2 body;
 varying flat float phase;
 varying flat float visibility;
@@ -16,9 +19,9 @@ void vertex() {
     vec2 center=MODEL_MATRIX[3].xz;
     vec2 across=normalize(MODEL_MATRIX[0].xz);
     vec2 outward=normalize(MODEL_MATRIX[2].xz);
-    float a=TIME*(.51+.078*k.x)+k.x*62.831853+k.z*.36;
+    float a=TIME*fish_speed*(.51+.078*k.x)+k.x*62.831853+k.z*.36;
     float near=1.-smoothstep(2.62,5.13,distance(walker,center));
-    float tail=TIME*(7.47+2.14*k.w)+13.63*k.z;
+    float tail=TIME*fish_speed*(7.47+2.14*k.w)+13.63*k.z;
     float sweep=1.45+sin(k.w*37.16)*.238;
     float arc=.64-.17*k.z;
     vec2 direction=normalize(across*(sweep*cos(a))-outward*(arc*sin(a)));
@@ -31,7 +34,7 @@ void vertex() {
     float length_fish=mix(.409,.736,k.y);
     vec2 perpendicular=vec2(-direction.y,direction.x);
     vec2 sea=fish+length_fish*(direction*.5*body.x+perpendicular*.318*body.y);
-    float wave=.047*sin(TIME*1.42+dot(sea,vec2(.41,.69)))+.014*sin(TIME*.67+sea.x*.83);
+    float wave=wave_height*(.047*sin(TIME*wave_speed*1.42+dot(sea,vec2(.41,.69)))+.014*sin(TIME*wave_speed*.67+sea.x*.83));
     vec3 p=vec3(sea.x,MODEL_MATRIX[3].y+.024+wave,sea.y);
     vec3 view=(VIEW_MATRIX*vec4(p,1.)).xyz;
     VERTEX=view;

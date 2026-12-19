@@ -41,7 +41,7 @@ static func _sky(game) -> Dictionary:
         "outdoors":game.db.outdoors(game.db.area)}
 
 static func _graphics(game) -> Dictionary:
-    var quality := clampi(int(game.db.settings.get("quality",2)),0,Options.QUALITY.size()-1)
+    var quality: int = game.db.graphics_quality()
     var result := {"quality":Options.QUALITY[quality]}
     if game.modules.options.supports_themes():
         result.app_theme = Options.APP_THEMES[game.modules.options.theme_index()]
@@ -51,10 +51,9 @@ static func _graphics(game) -> Dictionary:
     return result
 
 static func _sound(game) -> Dictionary:
-    var settings: Dictionary = game.db.settings
-    var result := {"directional":settings.get("directional",true)}
+    var result := {"directional":game.sound.placement.enabled}
     for key in Options.VOLUMES:
-        result[key] = roundi(float(settings.get(key,Options.VOLUMES[key]))*100.)
+        result[key] = game.modules.options._level_percent(key)
     var index := Switches.IDS.find(game.sound.switches.get(game.db.active,""))
     result.switch = Switches.TITLES[maxi(0,index)]
     return result
@@ -67,7 +66,7 @@ static func _outfit(game) -> Dictionary:
         "watch":game.modules.watch.worn, "watch_band":Watch.STRAPS[game.modules.watch.band]}
     for key in Wardrobe.NAMES:
         var options: Array = Wardrobe.NAMES[key]
-        result[key] = options[posmod(int(game.db.settings.get(key,0)),options.size())]
+        result[key] = options[game.stage.player.get("style" if key == "outfit" else key)]
     return result
 
 static func _radio(game) -> Dictionary:
@@ -187,8 +186,7 @@ static func _set_outfit(game, args: Dictionary) -> Dictionary:
             changes[key] = index
         else: return {"error":"Unknown or invalid outfit setting."}
     game.db.settings.merge(changes,true)
-    if changes.has("outfit"): game.stage.player.set_style(changes.outfit)
-    if changes: game.stage.features()
+    if changes: game.stage.features(changes.has("outfit"))
     if args.has("visor"): game.set_visor(args.visor,false)
     if args.has("watch") or changes.has("watch_band"):
         var watch = game.modules.watch

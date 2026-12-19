@@ -28,6 +28,12 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 [Watch Pip find a ferry brief and ask about the paint](evidence/desktop/pip-at-work.mp4) · [See which agents report live activity](docs/WorkingAgents.md)
 
+## Game configuration
+
+Edit [island/game.toml](island/game.toml) for the Godot game’s palette, layout, animation, controls, movement, world, audio and playback defaults. Each option documents its units, supported values and when it takes effect. The game picks up live changes about a second after saving. A malformed edit leaves the last good settings active and reports the TOML error in the game log.
+
+To customize an individual machine or agent session, put just the settings you want to change in `island/game.local.toml` or launch with `PUFFIN_GAME_CONFIG` set to an absolute path to a TOML patch. Packaged builds also read `game.toml` beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
+
 ## Play on Windows
 
 **Unreal Engine 5.9** · [UnrealWayland.cmd](UnrealWayland.cmd) runs the Linux game, private Wayland compositor and apps together inside PuffinBay WSL2. [Unreal.cmd](Unreal.cmd) runs the Windows renderer. **F8** opens apps and manages windows, **Tab** opens the phone, **H** the watch and **V** the headset. See the [Unreal guide](docs/Unreal.md) for [Wayland setup](docs/Unreal.md#run-with-wayland), Windows capture, controls and performance measurements.

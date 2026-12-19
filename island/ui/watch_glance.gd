@@ -36,14 +36,14 @@ func _draw() -> void:
         return
     if _mode == CLOCK:
         Face.rings(self, Vector2(48,52),32.,data.levels)
-        Face.text(self,Vector2(98,40),_watch.app.ui.stamp.text,30,Face.FOREGROUND,960)
-        Face.text(self,Vector2(189,37),_watch.app.ui.date.text,16,Face.SOFT)
+        Face.text(self,Vector2(98,40),_watch.app.ui.stamp.text,30,Face.foreground(),960)
+        Face.text(self,Vector2(189,37),_watch.app.ui.date.text,16,Face.secondary())
         draw_line(Vector2(98,49),Vector2(size.x-18.,49),Color("ffffff28"),1.)
     else:
         Face.rings(self, Vector2(21,20),13.,data.levels)
     for i in 3:
         var x: float = (98.+i*62.) if _mode == CLOCK else (43.+i*46.)
         var y: float = 68. if _mode == CLOCK else 15.
-        Face.text(self, Vector2(x,y),Data.SHORT[i],13 if _mode == CLOCK else 11,Data.COLORS[i],940)
+        Face.text(self, Vector2(x,y),Data.SHORT[i],13 if _mode == CLOCK else 11,Face.metric_color(i),940)
         Face.text(self, Vector2(x,y+(21. if _mode == CLOCK else 17.)),data.value(i),
-            (17 if i == 2 else 19) if _mode == CLOCK else 14,Face.FOREGROUND,890)
+            (17 if i == 2 else 19) if _mode == CLOCK else 14,Face.foreground(),890)

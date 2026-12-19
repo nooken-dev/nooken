@@ -3,6 +3,13 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float evening : hint_range(0.,1.) = 0.;
 uniform vec2 precipitation = vec2(.0);
+uniform float wave_speed = 1.;
+uniform float wave_height = 1.;
+uniform vec3 shallow_tint = vec3(.179,.628,.496);
+uniform vec3 lagoon_tint = vec3(.033,.464,.449);
+uniform vec3 deep_tint = vec3(.013,.264,.401);
+uniform vec3 horizon_tint = vec3(.191,.473,.621);
+uniform vec3 foam_color = vec3(.85,.971,.876);
 #include "res://regions/lagoon.gdshaderinc"
 #include "res://regions/reflections.gdshaderinc"
 varying vec2 world;
@@ -42,13 +49,13 @@ float droplets(vec2 p) {
 
 void vertex() {
 	world = VERTEX.xz;
-	float rolling = sin(TIME*1.42 + dot(world,vec2(.41,.69)));
-	VERTEX.y += .047*rolling + .014*sin(TIME*.67+world.x*.83);
+	float rolling = sin(TIME*wave_speed*1.42 + dot(world,vec2(.41,.69)));
+	VERTEX.y += wave_height*(.047*rolling + .014*sin(TIME*wave_speed*.67+world.x*.83));
 }
 
 void fragment() {
 	vec2 water = world;
-	float t = TIME*.81;
+	float t = TIME*wave_speed*.81;
 	float wide = swell(water*.33 + t*vec2(.043,-.08));
 	float fringe = swell(water*vec2(1.21,1.61)+ t*vec2(.091,.124));
 	float wave = swell(water*vec2(1.62,9.1)+t*vec2(.23,.3)+wide*.68);
@@ -56,11 +63,11 @@ void fragment() {
 	float crest = .34*wide + .66*fringe;
 	float distance_out = UV.x + .31*(crest-.5);
 	float shore = distance_out - .137*sin(t*1.67 + dot(water,vec2(.8,.34)));
-	vec3 lagoon = mix(vec3(.179,.628,.496),vec3(.033,.464,.449),smoothstep(.18,2.77,distance_out));
-	vec3 sea = mix(lagoon,vec3(.013,.264,.401),smoothstep(1.82,11.6,distance_out + 2.49*wide));
+	vec3 coastal = mix(shallow_tint,lagoon_tint,smoothstep(.18,2.77,distance_out));
+	vec3 sea = mix(coastal,deep_tint,smoothstep(1.82,11.6,distance_out + 2.49*wide));
 	sea = region_water(sea,distance_out,wide,water,t);
 	float far_fade = smoothstep(9.,67.,distance_out);
-	sea = mix(sea,vec3(.191,.473,.621),far_fade);
+	sea = mix(sea,horizon_tint,far_fade);
 	sea += vec3(.021,.036,.043)*(crest-.37);
 	float warmth = .0;
 	if (harbour_reflections) {
@@ -72,7 +79,7 @@ void fragment() {
 	float lace = smoothstep(.29,.96,wave) * (1.-smoothstep(.076,.26,abs(shore-.71)));
 	foam = max(foam,max(second,lace)*.75);
 	float gleam = sparkle(water*vec2(.773,1.674),t);
-	sea = mix(sea,vec3(.85,.971,.876),foam);
+	sea = mix(sea,foam_color,foam);
 	float weather = precipitation.x+precipitation.y;
 	if (weather>.0) {
 		float fade = 1.-smoothstep(.017,.114,length(fwidth(water)));

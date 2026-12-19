@@ -122,11 +122,11 @@ func render():
         _icon(line,"undo","Undo   Ctrl + Z",b.history.bind(true)).disabled=db.history_index(true,db.area)<0
         _icon(line,"redo","Redo   Ctrl + Y",b.history.bind(false)).disabled=db.history_index(false,db.area)<0
         U.gap(line,6)
-    var step:float=b.STEPS[b.step_index]
+    var step:float=b.snap_spacing()
     var fine:bool=step<b.grid_spacing()
     var grid_text:="Fine · %d cm"%roundi(step*100.) if fine else "%.2f m"%step
     var grid_btn=U.button(line,grid_text,b.cycle_grid,U.MINT,U.PINE,"grid",43,12,16,17)
-    grid_btn.tooltip_text="Change snap size   G\nHold Shift for 1 cm furniture placement."
+    grid_btn.tooltip_text="Change snap size   G\nHold Shift for %s cm furniture placement." % str(snappedf(b.fine_spacing()*100.,.1))
     if fine:
         grid_btn.tooltip_text="Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"%[roundi(step*100.),roundi(b.grid_spacing()*100.)]+grid_btn.tooltip_text
     buttons.Grid=grid_btn

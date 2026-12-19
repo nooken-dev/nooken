@@ -2,9 +2,11 @@ extends Node
 ## The game, wardrobe and shelf share one watch. The native reader sleeps
 ## when the watch is off and its preview is closed. Only clothing is saved.
 const U = preload("res://ui/paint.gd")
+const Config = U.Config
 const Device = preload("res://people/wristwatch.gd")
 const Face = preload("res://ui/watch_face.gd")
 const Glance = preload("res://ui/watch_glance.gd")
+const CLOCK_COLOR := Color("10363bf5")
 signal updated
 
 var app
@@ -15,6 +17,7 @@ var supported := false
 var _timer := Timer.new()
 var _clock: Button
 var _icon: Button
+var _icon_art: TextureRect
 
 
 func setup(controller) -> void:
@@ -22,30 +25,49 @@ func setup(controller) -> void:
     app.pages.watch = _page
     supported = app.db.native.has_method("system_vitals")
     app.screen_change.connect(_screen_changed)
-    _timer.wait_time = .2
     _timer.ignore_time_scale = true
     _timer.timeout.connect(_poll)
     add_child(_timer)
     var ui = app.ui
     var slot: Control = ui.play_motion.slot(ui.play_bottom)
-    _icon = U.button(slot,"",app.open.bind("watch"),U.PAPER,U.INK,"",53,0,21)
+    _icon = U.button(slot,"",app.open.bind("watch"),U.PAPER,U.INK,"",0,0,21)
     _icon.name = "OpenWatch"
     _icon.tooltip_text = "Puffin Watch    H\nWear to see CPU, memory and free disk space"
     _icon.accessibility_name = _icon.tooltip_text
     ui._style_shortcut(_icon,U.PAPER,21)
-    U.anchor(slot,Control.PRESET_BOTTOM_LEFT,Vector2(53,53),Vector2(229,-79))
-    U.anchor(U.texture(_icon,ui.badge("watch"),43),Control.PRESET_CENTER,Vector2(43,43))
+    _icon_art = U.texture(_icon,ui.badge("watch"),0.)
     var cap := U.key(_icon,"H",U.DARK,U.WHITE)
     cap.name = "Hotkey"
     U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2(24,23),Vector2(6,6))
-    _clock = U.button(ui.play_bottom,"",app.open.bind("watch"),Color("10363bf5"),U.WHITE,"",104,0,31)
+    _clock = U.button(ui.play_bottom,"",app.open.bind("watch"),CLOCK_COLOR,U.WHITE,"",104,0,31)
     _clock.name = "WatchClock"
-    ui._style_shortcut(_clock,Color("10363bf5"),31)
     U.anchor(_clock,Control.PRESET_BOTTOM_LEFT,Vector2(317,104),Vector2(32,-31))
     Glance.new().attach(self,_clock,Glance.CLOCK)
-    var strap: Variant = app.db.settings.get("watch_band",0)
-    var wear: Variant = app.db.settings.get("watch",false)
-    equip(wear is bool and wear,int(strap) if strap is float or strap is int else 0,false)
+    Config.watch(self,["ui.watch"],_apply_config)
+    Config.watch(self,["preferences.appearance","profile"],_read_equipment)
+    _apply_config()
+    _read_equipment()
+
+
+func _read_equipment() -> void:
+    var strap: Variant = Config.preferred(app.db.settings,"preferences.appearance","watch_band",0)
+    var wear: Variant = Config.preferred(app.db.settings,"preferences.appearance","watch",false)
+    equip(wear is bool and wear,int(strap) if strap is float or strap is int else 0,false,false)
+
+
+func _apply_config() -> void:
+    _timer.wait_time = Config.number("ui.watch","poll_seconds",.2,.1,1.25)
+    var side := Config.integer("ui.watch","shortcut_size_px",53,38,70)
+    var icon_size := minf(side - 8.,Config.integer("ui.watch","shortcut_icon_size_px",43,20,62))
+    _icon.custom_minimum_size = Vector2.ONE * side
+    U.anchor(_icon.get_parent(),Control.PRESET_BOTTOM_LEFT,Vector2.ONE * side,Vector2(229,-79))
+    _icon_art.custom_minimum_size = Vector2.ONE * icon_size
+    U.anchor(_icon_art,Control.PRESET_CENTER,_icon_art.custom_minimum_size)
+    var clock_color := Config.color("ui.watch","clock_background",CLOCK_COLOR)
+    app.ui._style_shortcut(_clock,clock_color,31)
+    if app.mode == "watch":
+        app.ui.shade.color.a = Config.number("ui.watch","backdrop_opacity",.22,0.,1.)
+    updated.emit()
 
 
 func refresh_key() -> void:
@@ -57,13 +79,16 @@ func refresh_key() -> void:
     cap.get_child(0).text = key
 
 
-func equip(on: bool, strap: int = -1, save_now := true) -> void:
+func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -> void:
+    if record_choice:
+        if Config.prefers_file("preferences.appearance","watch"): on = worn
+        else: app.db.settings.watch = on
+        if Config.prefers_file("preferences.appearance","watch_band"): strap = -1
+        else: app.db.settings.watch_band = clampi(strap,0,Device.STRAPS.size()-1) if strap >= 0 else band
     var changed := worn != on
     if strap >= 0: band = clampi(strap,0,Device.STRAPS.size()-1)
     worn = on
     app.stage.player.set_watch(worn,band)
-    app.db.settings.watch = worn
-    app.db.settings.watch_band = band
     refresh_hud(not app.ui.teaching() or app.ui.tutorial.step >= app.ui.Tutorial.Step.PHONE)
     _sync()
     if worn: app.stage.player.watch_levels(readings.levels)
@@ -108,7 +133,7 @@ func _poll() -> void:
 
 func _page(_args: Dictionary) -> void:
     app.stage.player_action = "watch" if worn else ""
-    app.ui.dim(.22)
+    app.ui.dim(Config.number("ui.watch","backdrop_opacity",.22,0.,1.))
     var face := Face.new()
     app.ui.overlay.add_child(face)
     face.setup(self,app.back)
@@ -117,9 +142,9 @@ func _page(_args: Dictionary) -> void:
 
 
 func dock_button(row: Control, dock, compact: bool) -> void:
-    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",dock.ITEM,0,12)
+    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",dock.item_size,0,12)
     button.name = "DockWatch"
-    button.custom_minimum_size.x = dock.ITEM if compact else 213.
+    button.custom_minimum_size.x = dock.item_size if compact else 213.
     Glance.new().attach(self,button,Glance.COMPACT if compact else Glance.DESK)
 
 

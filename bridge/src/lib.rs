@@ -20,6 +20,8 @@ mod display;
 mod downloads;
 mod drawer;
 mod files;
+#[cfg(feature = "godot")]
+mod game_config;
 mod handoff;
 mod jobs;
 mod layout;

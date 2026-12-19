@@ -207,11 +207,11 @@ func compose(_args:Dictionary):
         shapes.append(shape)
     U.button(top,"Reset crop",reset,U.FOG,U.INK,"undo",42,13,16,17).tooltip_text="Select all the visible pixels again. Double-click the picture to reset."
     U.gap(top)
-    U.round_btn(top,"minus","Zoom out",magnify.bind(.75),41)
+    U.round_btn(top,"minus","Zoom out",magnify.bind(false),41)
     zoom=U.button(top,"Fit",fit,U.FOG,U.PINE,"",41,13,15,17)
     zoom.tooltip_text="Fit in view"
     zoom.custom_minimum_size.x=85
-    U.round_btn(top,"plus","Zoom in",magnify.bind(1.33333),41)
+    U.round_btn(top,"plus","Zoom in",magnify.bind(true),41)
     U.gap(top,14)
     pixels=U.txt(top,"",17,U.SOFT,870,HORIZONTAL_ALIGNMENT_RIGHT)
     pixels.custom_minimum_size.x=160
@@ -255,7 +255,7 @@ func _restore_view(previous:Crop,scale:float,offset:Vector2):
     # after layout without transforming the selection in source pixels.
     await RenderingServer.frame_post_draw
     if not is_instance_valid(previous) or previous!=sheet:return
-    sheet.zoom=scale
+    sheet.zoom=sheet.clamp_zoom(scale)
     sheet.pan=offset
     sheet._limit_pan()
     sheet._refresh()
@@ -275,7 +275,9 @@ func refresh():
 
 func reset():sheet.aspect(0.,true)
 func fit():sheet.home()
-func magnify(amount:float):sheet.magnify(amount)
+func magnify(inward:bool):
+    var factor:=Crop.Config.number(Crop.SECTION,"button_zoom_factor",1.33333,1.01,3.)
+    sheet.magnify(factor if inward else snappedf(1./factor,.00001))
 func set_ratio(index:int):sheet.aspect(RATIOS[index])
 
 func shortcut(e:InputEventKey)->bool:

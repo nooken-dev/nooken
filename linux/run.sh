@@ -15,6 +15,7 @@ if [[ ${1:-} == --mcp ]]; then
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$repo}"
+export PUFFIN_GAME_CONFIG_SOURCE="${PUFFIN_GAME_CONFIG_SOURCE:-$repo/island/game.toml}"
 export PUFFIN_CODEX_EVENTS="${PUFFIN_CODEX_EVENTS:-1}"
 export PUFFIN_OPENCODE_EVENTS="${PUFFIN_OPENCODE_EVENTS:-1}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/puffin"
@@ -63,7 +64,7 @@ fi
   echo "Unexpected runtime folder at $game" >&2; exit 1;
 }
 rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
-  --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
+  --exclude='/game.local.toml' --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
 mkdir -p "$game/bin"
 if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
 if [[ ${1:-} == --test-typing ]]; then build_flags+=(--features typing-qa); fi

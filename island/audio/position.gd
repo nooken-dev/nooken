@@ -7,6 +7,7 @@ var effects:Array[AudioEffectPanner]=[]
 var target:=Vector3.ZERO
 var pan:=Vector3.ZERO
 var enabled:=true
+var response_rate:=10.
 
 func connect_sources(players:Array):
     for i in players.size():
@@ -24,7 +25,7 @@ func connect_sources(players:Array):
 func blend(dt:float):
     var aim:=target if enabled else Vector3.ZERO
     if aim==pan:return
-    pan=pan.lerp(aim,1.-exp(-10.*dt))
+    pan=pan.lerp(aim,1.-exp(-response_rate*dt))
     if pan.distance_squared_to(aim)<.0000001:pan=aim
     for i in effects.size():effects[i].pan=pan[i]
 

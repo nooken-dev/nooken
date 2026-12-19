@@ -2,6 +2,7 @@ extends Node3D
 ## A connected, wadeable overlay on the island's level building area.
 ## Input cells are the merged, area-local floor map, including brush previews.
 
+const Config := preload("res://config/game_config.gd")
 const WATER = ["Brook", "Lagoon", "Jade", "Stepping stones", "Timber E–W", "Timber N–S"]
 const MEADOW = ["Moss", "Clover", "Daisies", "Buttercups", "Poppies", "Lavender"]
 const KINDS = ["water", "meadow"]
@@ -9,7 +10,6 @@ const Ground = preload("res://streams/ground.gdshader")
 const Banks = preload("res://streams/banks.gd")
 const Currents = preload("res://streams/currents.gd")
 const LIM := Vector2i(19,15)
-const RIPPLE_TIME := 1.09
 const PADS := [Vector2.ZERO, Vector2(.337,.0), Vector2(-.337,.0), Vector2(.0,.337), Vector2(.0,-.337)]
 var _tiles := {}
 var _plane: MeshInstance3D
@@ -32,6 +32,12 @@ func _init() -> void:
 
 func _ready() -> void:
     set_process(false)
+    _configure()
+    Config.watch(self,["world.garden"],_configure)
+
+
+func _configure() -> void:
+    _paint.set_shader_parameter("current_speed",Config.number("world.garden","stream_speed",1.,0.,4.))
 
 
 func rebuild(map: Dictionary, outdoors: bool = true) -> Dictionary:
@@ -160,9 +166,10 @@ func _stop_wakes() -> void:
 
 func _process(delta: float) -> void:
     var active := false
+    var lifetime := Config.number("world.garden","wading_ripple_seconds",1.09,.1,5.)
     for i in _wakes.size():
         var pulse := _wakes[i]
-        pulse.z += delta/RIPPLE_TIME
+        pulse.z += delta/lifetime
         if pulse.z<1.:
             active = true
         _wakes[i] = pulse

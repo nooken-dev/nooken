@@ -4,6 +4,9 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never;
 // Little compass on the ground, with a single traveling wave on arrival.
 uniform vec2 motion;
 uniform bool blocked;
+uniform vec3 marker_outline=vec3(0.011,0.235,0.201);
+uniform vec3 blocked_outline=vec3(0.75,0.105,0.043);
+uniform vec3 marker_inlay=vec3(1.45,1.35,1.01);
 
 float paint(float distance_to_edge, float aa) {
     return 1.0 - smoothstep(-aa, aa, distance_to_edge);
@@ -20,8 +23,8 @@ void fragment() {
     float rim = 0.56 + 0.023 * pulse + 0.27 * exit;
     float wave = 1.0 - exp(-3.0*t);
     float ripple = paint(abs(r - (0.29 + 0.69 * wave)) - 0.019, aa) * (1.0 - wave);
-    vec3 ocean = blocked ? vec3(0.75,0.105,0.043) : vec3(0.011,0.235,0.201);
-    vec3 paper = vec3(1.45,1.35,1.01);
+    vec3 ocean = blocked ? blocked_outline : marker_outline;
+    vec3 paper = marker_inlay;
     float stroke = abs(r - rim);
     float ink = paint(stroke - 0.073, aa);
     float enamel = paint(stroke - 0.031, aa);

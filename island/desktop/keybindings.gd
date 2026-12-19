@@ -2,6 +2,7 @@ extends RefCounted
 ## Linux desktop shortcuts. A binding is a key plus Godot modifier bits, in
 ## logical Super coordinates. Translate once when reading input or drawing a
 ## label, so saved custom shortcuts follow a later change of Super.
+const Config := preload("res://config/game_config.gd")
 const WIN := KEY_MASK_META
 const CTRL := KEY_MASK_CTRL
 const ALT := KEY_MASK_ALT
@@ -9,6 +10,9 @@ const SHIFT := KEY_MASK_SHIFT
 const MODS := WIN | CTRL | ALT | SHIFT
 const PREFIXES := {WIN:"Windows", ALT:"Alt", CTRL:"Ctrl", CTRL | ALT:"Ctrl + Alt"}
 const SAVE := "linux_keybindings"
+const FILE_PREFIXES := {"windows": WIN, "alt": ALT, "ctrl": CTRL, "ctrl_alt": CTRL | ALT}
+const FILE_MODIFIERS := {"super": WIN, "win": WIN, "meta": WIN, "windows": WIN,
+    "ctrl": CTRL, "control": CTRL, "alt": ALT, "shift": SHIFT}
 # Private values between Unicode and Godot special key codes.
 const MOUSE := 0x300000
 const BUTTONS := {MOUSE_BUTTON_LEFT:"Left drag", MOUSE_BUTTON_RIGHT:"Right drag",
@@ -25,6 +29,10 @@ var _index := {}
 var _build := {}
 var _db
 var _group := "Desktop"
+var _defaults := {}
+var _changes := {}
+var _saved_prefix := 0
+var _resolved_prefix := WIN
 
 
 func _add(id: String, title: String, code: int, scope := "desktop") -> void:
@@ -152,22 +160,76 @@ func _init() -> void:
 func setup(db) -> void:
     _db = db
     var saved: Variant = db.settings.get(SAVE)
-    if not saved is Dictionary: saved = {}
-    var mod: Variant = saved.get("prefix")
-    if (mod is int or mod is float) and PREFIXES.has(int(mod)): prefix = int(mod)
-    var changes: Variant = saved.get("changes")
-    if not changes is Dictionary: changes = {}
-    # Load explicit choices first so a newly added default cannot steal one.
-    for custom in [true,false]:
-        for id: String in rows:
-            if bindings.has(id): continue
-            var value: Variant = changes.get(id) if custom else rows[id].code
-            if not (value is int or value is float) or not valid(id,int(value)): continue
-            var code := int(value)
-            if conflicts(id,code):
-                if custom: continue
-                code = 0
-            _put(id,code)
+    if saved is Dictionary:
+        var mod: Variant = saved.get("prefix")
+        if (mod is int or mod is float) and PREFIXES.has(int(mod)): _saved_prefix = int(mod)
+        var changes: Variant = saved.get("changes")
+        if changes is Dictionary:
+            for id: String in rows:
+                var code: Variant = changes.get(id)
+                if (code is int or code is float) and valid(id,int(code)): _changes[id] = int(code)
+    reload_defaults()
+
+
+func reload_defaults() -> bool:
+    var previous := bindings.duplicate()
+    var previous_defaults := _defaults.duplicate()
+    var previous_prefix := prefix
+    var key := Config.text("input","super_key","windows",FILE_PREFIXES.keys())
+    prefix = _saved_prefix if _saved_prefix else FILE_PREFIXES[key]
+    _resolved_prefix = prefix
+    _index.clear()
+    _build.clear()
+    bindings.clear()
+    for id: String in rows:
+        var raw: int = rows[id].code
+        var chord := _file_chord(Config.text("input.shortcuts",id,""))
+        _defaults[id] = chord if chord >= 0 and valid(id,chord) else raw
+    # Explicit profile choices keep their priority. Edited file defaults come
+    # before built-ins so a new default can replace another stock chord.
+    for id: String in _changes:
+        if not conflicts(id,_changes[id]): _put(id,_changes[id])
+    for id: String in rows:
+        if not bindings.has(id) and _defaults[id] != rows[id].code: _put_default(id)
+    for id: String in rows:
+        if not bindings.has(id): _put_default(id)
+    return prefix != previous_prefix or bindings != previous or _defaults != previous_defaults
+
+
+func default_code(id: String) -> int:
+    return _defaults[id]
+
+
+func customized(id: String) -> bool:
+    return _changes.has(id)
+
+
+func _put_default(id: String) -> void:
+    var code: int = _defaults[id]
+    _put(id,0 if conflicts(id,code) else code)
+
+
+static func _file_chord(source: String) -> int:
+    var normalized := source.strip_edges()
+    if normalized.to_lower() in ["off","unassigned"]: return 0
+    var parts := normalized.split("+")
+    var key_name := parts[parts.size()-1].strip_edges()
+    if key_name.is_empty(): return -1
+    var mask := 0
+    for i in range(parts.size()-1):
+        var flag: int = FILE_MODIFIERS.get(parts[i].strip_edges().to_lower(),0)
+        if not flag or mask & flag: return -1
+        mask |= flag
+    var key := 0
+    for button: int in BUTTONS:
+        if key_name.nocasecmp_to(BUTTONS[button]) == 0:
+            key = MOUSE + button
+            break
+    if not key:
+        var aliases := {"esc":"Escape", "−":"Minus", "=":"Equal", "[":"BracketLeft", "]":"BracketRight"}
+        key = OS.find_keycode_from_string(aliases.get(key_name.to_lower(),key_name))
+        if key == KEY_KP_ENTER: key = KEY_ENTER
+    return (mask | key) if key else -1
 
 
 func _put(id: String, code: int) -> void:
@@ -208,25 +270,29 @@ func valid(id: String, code: int) -> bool:
 
 func assign(id: String, code: int) -> void:
     if not valid(id,code): return
-    for other in conflicts(id,code): _put(other,0)
+    for other in conflicts(id,code):
+        _put(other,0)
+        _changes[other] = 0
     _put(id,code)
+    if code == _defaults[id]: _changes.erase(id)
+    else: _changes[id] = code
     save()
 
 
 func restore() -> void:
-    _index.clear()
-    _build.clear()
-    bindings.clear()
-    prefix = WIN
-    for id: String in rows: _put(id,rows[id].code)
+    _saved_prefix = 0
+    _changes.clear()
+    reload_defaults()
     save()
 
 
 func save() -> void:
-    var changes := {}
-    for id: String in bindings:
-        if rows[id].code != bindings[id]: changes[id] = bindings[id]
-    _db.settings[SAVE] = {"prefix":prefix, "changes":changes}
+    if prefix != _resolved_prefix:
+        _saved_prefix = prefix
+        _resolved_prefix = prefix
+    var settings := {"changes":_changes.duplicate()}
+    if _saved_prefix: settings.prefix = _saved_prefix
+    _db.settings[SAVE] = settings
     _db.remember()
 
 

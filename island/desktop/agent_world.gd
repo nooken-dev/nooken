@@ -1,6 +1,7 @@
 extends RefCounted
 ## The MCP transport carries public game data only. Resolve an opaque ID afresh
 ## against the current island or pockets before acting on the original object.
+const Stage := preload("res://world/stage.gd")
 const Build := preload("res://core/build.gd")
 const Homes := preload("res://core/project_home.gd")
 const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware"]
@@ -74,7 +75,7 @@ static func _valid(tool: String, args: Dictionary) -> bool:
             "pitch":
                 if not _number(value, 7., 64.): return false
             "zoom":
-                if not _number(value, 3.31, 21.): return false
+                if not _number(value, Stage.MIN_ORBIT_ZOOM, Stage.MAX_ORBIT_ZOOM): return false
             "y":
                 if not _number(value, 0., 3.): return false
     return true
@@ -162,7 +163,7 @@ static func _page(rows: Array, args: Dictionary) -> Dictionary:
 
 static func _view(stage) -> Dictionary:
     return {"yaw":wrapf(rad_to_deg(stage.orbit), -180., 180.),
-        "pitch":stage.pitch, "zoom":stage.zoom}
+        "pitch":stage.pitch, "zoom":stage.clamp_zoom(stage.zoom,Stage.WALKING_CAMERA)}
 
 
 static func _agent_edit(game, back: bool) -> bool:
@@ -628,15 +629,13 @@ static func _camera(game, args: Dictionary) -> Dictionary:
     var stage = game.stage
     if args.get("reset", false):
         if args.size() != 1: return INVALID
-        var outside: bool = game.db.outdoors(game.db.area)
         stage.orbit = 0.
-        stage.pitch = 31. if outside else 36.
-        stage.zoom = 10.72 if outside else 9.45
+        stage.reset_walking_view()
     else:
         if not (args.has("yaw") or args.has("pitch") or args.has("zoom")): return INVALID
         if args.has("yaw"): stage.orbit = deg_to_rad(args.yaw)
         if args.has("pitch"): stage.pitch = args.pitch
-        if args.has("zoom"): stage.zoom = args.zoom
+        if args.has("zoom"): stage.zoom = stage.clamp_zoom(args.zoom,Stage.WALKING_CAMERA)
     return _view(stage)
 
 

@@ -7,8 +7,8 @@ const Layout = preload("res://desktop/window_layout.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const Sessions = preload("res://desktop/corner_sessions.gd")
 const Dock = preload("res://desktop/window_dock.gd")
+const Config = preload("res://config/game_config.gd")
 const GAP := 12.
-const MARGIN := 10.
 const AGENT_WINDOW_SCALE := Vector2(.8, .92)
 const TITLE_HOVER_HEIGHT := 8.
 enum OpenMode { DESK, AGENT, PANEL }
@@ -81,25 +81,36 @@ func setup(controller) -> void:
     desk.app.db.corner_changed.connect(_on_corner)
     computer = sessions.preferred(desk.app.db.active)
     _read_layout()
+    Config.watch(self, ["desktop.layout", "desktop.dock", "ui.sizing", "profile"], _refresh_config)
+
+func _refresh_config() -> void:
+    dock.apply_config()
+    if follows_default: layout_name = default_layout()
+    reflow()
 
 func density() -> Vector2:
     return Vector2(get_window().size) / get_viewport().get_visible_rect().size
 
 func room() -> Rect2:
-    var extent := Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.
-    extent.y -= ceilf(dock.HEIGHT * density().y)
-    return Rect2(Vector2.ONE*MARGIN,extent.max(Vector2(160,120)))
+    var margin := Vector2.ONE * Layout.margin()
+    var extent := Vector2(get_window().size) - margin * 2.
+    extent.y -= ceilf(dock.reserved_height() * density().y)
+    return Rect2(margin,extent.max(Vector2(160,120)))
+
+func tile_gap() -> float:
+    return Config.number("desktop.layout", "tile_gap_px", GAP, 4., 48.)
 
 func compact_agent(id: int) -> bool:
     return id >= 0 and _agent_view == id and fullscreen_id != id and Apps.AGENTS.has(feeds.info(id).get("kind",""))
 
 func _agent_frame() -> Rect2:
     var area := room()
-    var extent := (area.size * AGENT_WINDOW_SCALE).round()
+    var fraction := Config.vector2("desktop.layout", "agent_window_fraction", AGENT_WINDOW_SCALE)
+    var extent := (area.size * fraction.clamp(Vector2(.3, .3), Vector2.ONE)).round()
     return Rect2((area.get_center() - extent * .5).round(), extent)
 
 func default_layout() -> String:
-    var value = desk.app.db.settings.get("default_window_layout","dwindle")
+    var value = Config.preferred(desk.app.db.settings, "desktop.layout", "default_window_layout", "dwindle", tiles.MODES)
     return value if value in tiles.MODES else "dwindle"
 
 func layout_for(owner: String) -> String:
@@ -111,7 +122,8 @@ func _read_layout() -> void:
     var saved := tiles.saved_mode(prefs,"")
     follows_default = saved.is_empty()
     layout_name = default_layout() if follows_default else saved
-    ratio = clampf(prefs.get("ratio",.5),0.,1.) if layout_name == "dwindle" else clampf(prefs.get("ratio",.5),.2,.8)
+    var initial := Config.number("desktop.layout", "initial_split_fraction", .5, .2, .8)
+    ratio = clampf(prefs.get("ratio",initial),0.,1.) if layout_name == "dwindle" else clampf(prefs.get("ratio",initial),.2,.8)
     pages.select()
 
 func _save_layout() -> void:
@@ -130,7 +142,8 @@ func title(owner: String) -> String:
     return sessions.title(owner)
 
 func browser(owner: String) -> String:
-    var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(owner,"firefox")
+    var fallback := Config.text("desktop.layout", "default_browser", "firefox", ["firefox", "chrome"])
+    var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(owner,fallback)
     return "chrome" if preferred == "chrome" and Apps.available("chrome") else "firefox"
 
 func set_browser(owner: String, kind: String) -> void:
@@ -614,7 +627,7 @@ func reflow(refresh_agent_size := false) -> void:
     refresh_dock()
 
 func set_default_layout(value: String) -> void:
-    if value not in tiles.MODES or value == default_layout(): return
+    if Config.prefers_file("desktop.layout", "default_window_layout") or value not in tiles.MODES or value == default_layout(): return
     desk.app.db.settings.default_window_layout = value
     if follows_default: set_layout("default",false)
     else: desk.app.db.remember()
@@ -654,7 +667,7 @@ func zoom(id: int) -> void:
 func _floating_frame(id: int) -> Rect2:
     if not _snaps.has(id): return Rect2()
     var bounds := room()
-    return Layout.snap(bounds,bounds.position + bounds.size * _snaps[id],1.,GAP)
+    return Layout.snap(bounds,bounds.position + bounds.size * _snaps[id],1.,tile_gap())
 
 func unsnap(id: int) -> void:
     _snaps.erase(id)
@@ -718,9 +731,11 @@ func preview_title(id: int, point: Vector2, locked: bool) -> void:
     else: _guide_at(_snap_preview(point))
 
 func _snap_preview(point: Vector2) -> Rect2:
+    if not Config.flag("desktop.layout", "snap_windows", true): return Rect2()
     var frame := room()
-    var radius := maxf(16.,24.*density().x)
-    return Layout.snap(frame,point.clamp(frame.position,frame.end),radius,GAP)
+    var distance := Config.number("desktop.layout", "snap_distance_px", 24., 4., 72.)
+    var radius := maxf(distance * 2. / 3., distance * density().x)
+    return Layout.snap(frame,point.clamp(frame.position,frame.end),radius,tile_gap())
 
 func drop_title(id: int, point: Vector2, locked: bool) -> void:
     cancel_preview()

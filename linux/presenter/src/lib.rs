@@ -1,6 +1,8 @@
 //! Windows builds of the optional WSL development renderer. The renderer
 //! owns the scene and input. The real IslandBridge and applications live
 //! inside the distro. No network listener or global desktop capture.
+#[path = "../../../bridge/src/game_config.rs"]
+mod game_config;
 #[allow(dead_code)] // both halves share their packet types
 mod wire;
 use godot::global::{bytes_to_var, var_to_bytes};

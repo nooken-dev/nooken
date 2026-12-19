@@ -2,6 +2,7 @@ extends RefCounted
 ## A queue holds reservations, never copies. Nothing moves until the deck
 ## takes an item. Reorganizing a reserved prop cancels that reservation.
 
+const Config = preload("res://config/game_config.gd")
 const LIMIT := 256
 const RECENT := 40
 var db
@@ -79,7 +80,8 @@ func prune() -> bool:
 func reserve(id: String, first := false) -> String:
     if not available(id):
         return "This item has moved or is already in a player."
-    if queue.size() >= LIMIT and id not in queue:
+    var capacity := Config.integer("media.library", "queue_capacity", LIMIT, 1, LIMIT)
+    if queue.size() >= capacity and id not in queue:
         return "The queue is full. Remove an item first."
     queue.erase(id)
     if first:

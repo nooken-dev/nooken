@@ -12,6 +12,7 @@ const PHOTO_FRAMES=["frame","wall_frame","wall_cinema"]
 const LOCKER := "@locker"
 const MAX_POCKETS := 10
 const POCKET_FULL := "Pockets are full. Free a slot or add one in Settings."
+const Config := preload("res://config/game_config.gd")
 var pocket_slots := 6
 
 var native
@@ -65,11 +66,6 @@ func setup(folder: String) -> String:
     revision = int(load_result.revision)
     if load_result.recovered: warning = "Recovered the last good save. Check your pockets for recovered files."
     settings = prefs("settings")
-    if not settings.has("quality") and preload("res://world/light.gd").compact_gpu():
-        settings.quality = 0
-    # WSLg double-paces OpenGL. Vulkan needs its regular presentation interval.
-    if OS.get_environment("PUFFIN_WSLG") == "1" and RenderingServer.get_current_rendering_method() == "gl_compatibility":
-        if not settings.has("vsync"): settings.vsync = false
     projects = prefs("projects")
     profiles = prefs("browser")
     devices = prefs("devices")
@@ -86,6 +82,7 @@ func setup(folder: String) -> String:
     if not devices.has("printers"): devices.printers = []
     if not devices.has("hubs"): devices.hubs = []
     if revision == 0:
+        pocket_slots = Config.integer("game.new_island","pocket_slots",6,4,MAX_POCKETS)
         var seed: Dictionary = preload("res://core/seed.gd").make(self)
         seed.pocket_slots = pocket_slots
         var problem: String = change(seed,false)
@@ -135,10 +132,21 @@ func replace_debug_console() -> String:
 # WSLg may need mailbox mode, while the Windows development view can
 # synchronize directly to its physical output. Remember each independently.
 func vsync_enabled() -> bool:
-    return settings.get("host_vsync" if preload("res://desktop/platform.gd").hosted() else "vsync",true)
+    var hosted := preload("res://desktop/platform.gd").hosted()
+    var key := "host_vsync" if hosted else "vsync"
+    var mode := Config.text("preferences.display",key,"auto",["auto","on","off"])
+    if settings.has(key) and (mode == "auto" or not Config.prefers_file("preferences.display",key)):
+        return settings[key]
+    if mode != "auto": return mode == "on"
+    return hosted or OS.get_environment("PUFFIN_WSLG") != "1" or RenderingServer.get_current_rendering_method() != "gl_compatibility"
 
 func store_vsync(value: bool) -> void:
     settings["host_vsync" if preload("res://desktop/platform.gd").hosted() else "vsync"] = value
+
+func graphics_quality() -> int:
+    var selected := int(Config.preferred(settings,"preferences.display","quality",-1))
+    if selected != -1: return clampi(selected,0,3)
+    return 0 if preload("res://world/light.gd").compact_gpu() else 2
 
 func _setup_info() -> Dictionary:
     return JSON.parse_string(native.setup_info())

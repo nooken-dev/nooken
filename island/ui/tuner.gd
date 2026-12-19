@@ -1,5 +1,6 @@
 extends Node
 const U=preload("res://ui/paint.gd")
+const Config=preload("res://config/game_config.gd")
 const Deck=preload("res://audio/deck.gd")
 const Sleeve=preload("res://audio/sleeve.gd")
 const DESKS=["t3","browser","web_photo","editor","codex","chats","chat_preview","models","message_content","codex_tasks","codex_files","review_patch","board","reader","table","drawer","document_link","rename_chat"]
@@ -43,6 +44,13 @@ var _dark:StandardMaterial3D
 var _last_zone:=""
 var _wind_timer:=0.
 var _close_shrub:=false
+var _printer_range:=Vector2(1.55,6.)
+var _pond_range:=Vector2(1.4,5.)
+var _chime_range:=Vector2(1.,7.)
+var _water_range:=Vector2(.85,2.95)
+var _shrub_distance:=1.04
+var _scan_interval:=.085
+var _desk_scan_interval:=.24
 
 func setup(game):
     app=game
@@ -59,7 +67,7 @@ func setup(game):
     _dark=StandardMaterial3D.new()
     _dark.albedo_color=Color("4e7567")
     _dark.roughness=.31
-    deck.paused=db.settings.get("radio_paused",false)
+    deck.paused=_paused_preference()
     if not db.settings.get("radio_corners") is Dictionary:db.settings.radio_corners={}
     _listen(db.active)
     db.corner_changed.connect(_follow)
@@ -70,13 +78,46 @@ func setup(game):
     app.screen_change.connect(_change)
     if app.feeds.nested:app.monitors.mode_changed.connect(_focus_changed)
     app.applied_settings.connect(_environment)
+    _apply_spatial_config()
+    Config.watch(self,["audio.spatial"],_apply_spatial_config)
+    Config.watch(self,["audio.radio","preferences.sound","profile"],_apply_radio_config)
+
+func _apply_spatial_config() -> void:
+    _printer_range=_hearing_range("printer_range_m",Vector2(1.55,6.))
+    _pond_range=_hearing_range("pond_range_m",Vector2(1.4,5.))
+    _chime_range=_hearing_range("chime_range_m",Vector2(1.,7.))
+    _water_range=_hearing_range("water_range_m",Vector2(.85,2.95))
+    _shrub_distance=Config.number("audio.spatial","foliage_rustle_distance_m",1.04,0.,4.)
+    _scan_interval=Config.number("audio.spatial","island_scan_seconds",.085,.04,1.)
+    _desk_scan_interval=Config.number("audio.spatial","workspace_scan_seconds",.24,.04,2.)
+    _next_scan=.0
+
+func _hearing_range(key: String, fallback: Vector2) -> Vector2:
+    var distance:=Config.vector2("audio.spatial",key,fallback).clamp(Vector2.ZERO,Vector2(10,10))
+    return Vector2(minf(distance.x,maxf(0.,distance.y-.01)),maxf(distance.y,.01))
+
+func _apply_radio_config() -> void:
+    deck.paused=_paused_preference()
+    if _station_preference(db.active)!=deck.channel:
+        _listen(db.active)
+        if app.mode=="tuner" and is_instance_valid(playlist):_songs()
+    _focus_changed()
+    if app.mode=="tuner" and is_instance_valid(work):
+        _work_button()
+        _sync_volume.call_deferred()
+        for station: Button in stations.values():station.disabled=Config.prefers_file("audio.radio","station")
+    _last_status=""
+    _frame=.0
+
+func _paused_preference() -> bool:
+    return Config.preferred(db.settings,"audio.radio","radio_paused",false)
 
 func _mood()->String:
     if app.stage.night>=.78:return "night"
     if app.stage.night>=.4:return "evening"
     if app.mode=="build":return "build"
     if not db.outdoors(db.area):return "indoors"
-    var weather=db.settings.get("weather","Clear")
+    var weather=app.stage.weather.mode
     if weather=="Snow":return "winter"
     if weather=="Rain":return "rain"
     return "day"
@@ -124,22 +165,22 @@ func _mix_places():
             "printer":
                 var live=node.get_meta("snapshot",null) if node.has_meta("snapshot") else null
                 if live and live.state=="printing":
-                    var level=1.-smoothstep(1.55,6.,d)
+                    var level=1.-smoothstep(_printer_range.x,_printer_range.y,d)
                     motor=maxf(motor,level)
                     weight.y+=level*level
                     side.y+=bearing*level*level
             "koi_pond":
-                var level=1.-smoothstep(1.4,5.,d)
+                var level=1.-smoothstep(_pond_range.x,_pond_range.y,d)
                 stream=maxf(stream,level)
                 weight.x+=level*level
                 side.x+=bearing*level*level
             "rose_arch":
-                var level=1.-smoothstep(1.,7.,d)
+                var level=1.-smoothstep(_chime_range.x,_chime_range.y,d)
                 garden=maxf(garden,level)
                 weight.z+=level*level
                 side.z+=bearing*level*level
             "bush","hedge":
-                if d<1.04:shrub=true
+                if d<_shrub_distance:shrub=true
             "tuner":
                 var led:MeshInstance3D=node.get_node_or_null("Indicator")
                 if led:
@@ -147,11 +188,12 @@ func _mix_places():
                     if led.material_override!=mat:led.material_override=mat
     if db.outdoors(db.area):
         var grid:Vector2i=Vector2i(floori(point.x),floori(point.z))
-        for x in range(grid.x-2,grid.x+3):
-            for z in range(grid.y-2,grid.y+3):
+        var radius:=floori(_water_range.y)
+        for x in range(grid.x-radius,grid.x+radius+1):
+            for z in range(grid.y-radius,grid.y+radius+1):
                 if db.tiles.get("%s:%d:%d"%[db.area,x,z],{}).get("kind","")=="water":
                     var delta=Vector3(x+.5,point.y,z+.5)-point
-                    var level=.72*(1.-smoothstep(.85,2.95,delta.length()))
+                    var level=.72*(1.-smoothstep(_water_range.x,_water_range.y,delta.length()))
                     stream=maxf(stream,level)
                     weight.x+=level*level
                     side.x+=.57*right.dot(delta)/maxf(1.25,delta.length())*level*level
@@ -185,7 +227,8 @@ func _change(_was:String,now:String):
         _frame=0.
 
 func _allow()->bool:
-    return db.settings.get("radio_desks",{}).get(db.active,false)
+    var selection: Variant=db.settings.get("radio_desks",{}).get(db.active)
+    return Config.preferred({"play_at_work":selection},"audio.radio","play_at_work",false)
 
 # By default all projects share a continuous playhead. A project that opts
 # in gets its own station and playhead, including across app restarts. The
@@ -196,9 +239,13 @@ func _separate(key:String)->bool:
 func _tuning(key:String)->Dictionary:
     return db.settings.radio_corners[key] if _separate(key) else db.settings
 
+func _station_preference(key: String) -> String:
+    var station: String=Config.preferred(_tuning(key),"audio.radio","station","island",Deck.LISTS.keys())
+    return station if station in Deck.LISTS else "island"
+
 func _listen(key:String):
     var data:=_tuning(key)
-    var selection:String=data.get("station","island")
+    var selection:=_station_preference(key)
     var song_id:String=data.get("song","")
     var offset:float=data.get("song_at",0.) if song_id in Deck.LISTS.get(selection,[]) else 0.
     deck.prime(selection,_mood(),song_id,offset)
@@ -219,17 +266,17 @@ func _personal():
         _listen(key)
     else:
         _remember(key)
-        db.settings.radio_corners[key]={}
+        db.settings.radio_corners[key]={} if Config.prefers_file("audio.radio","station") else {"station":deck.channel}
     _keep()
     _work_button()
     _songs()
     _sync()
 
 func _switch_desk():
+    if Config.prefers_file("audio.radio","play_at_work"):return
     var on:=not _allow()
     var desks:Dictionary=db.settings.get("radio_desks",{})
-    if on:desks[db.active]=true
-    else:desks.erase(db.active)
+    desks[db.active]=on
     db.settings.radio_desks=desks
     _work_button()
     _keep()
@@ -239,7 +286,9 @@ func _work_button():
     work.text="Play at work"
     work.icon=U.Ink.line("check" if enabled else "minus",U.PINE)
     work.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,17,14))
-    work.tooltip_text="While using work apps in "+db.project().name+", "+("fade the radio out." if enabled else "let the station keep playing.")+" Videos always take priority."
+    work.disabled=Config.prefers_file("audio.radio","play_at_work")
+    work.tooltip_text="While using work apps in "+db.project().name+", "+("fade the radio out." if enabled else "let the station keep playing.")
+    if Config.flag("audio.ducking","pause_for_media",true):work.tooltip_text+=" Videos always take priority."
     work.accessibility_name="Keep playing at work. "+("On" if enabled else "Off")
     var own:=_separate(db.active)
     personal.icon=U.Ink.line("check" if own else "minus",U.PINE)
@@ -257,9 +306,10 @@ func remember():
     _remember(db.active)
 
 func _remember(key:String):
-    db.settings.radio_paused=deck.paused
+    if db.settings.has("radio_paused") and not Config.prefers_file("audio.radio","radio_paused"):
+        db.settings.radio_paused=deck.paused
+    if Config.prefers_file("audio.radio","station"):return
     var save:=_tuning(key)
-    save.station=deck.channel
     if deck.current in Deck.TRACKS:
         save.song=deck.current
         save.song_at=deck.position
@@ -272,7 +322,7 @@ func _tick(dt):
     _next_scan-=dt
     _wind_timer-=dt
     if _next_scan<=0.:
-        _next_scan=.24 if sound.working else .085
+        _next_scan=_desk_scan_interval if sound.working else _scan_interval
         deck.mood=_mood()
         _mix_places()
     if app.mode not in ["phone","tuner"]:return
@@ -308,6 +358,7 @@ func _sync():
         var button:=phone_toggle if phone else play
         var name:="Play" if silent else "Pause"
         button.icon=U.Ink.line(name.to_lower(),U.WHITE,silent)
+        button.disabled=Config.prefers_file("audio.radio","radio_paused")
         button.tooltip_text=name+" Cove Radio"
         button.accessibility_name=button.tooltip_text
         if phone:
@@ -333,22 +384,27 @@ func _scroll_to(key:String):
         roll.ensure_control_visible(rows[key].button)
 
 func _unmute():
-    deck.paused=false
+    if not Config.prefers_file("audio.radio","radio_paused"):db.settings.radio_paused=false
+    deck.paused=_paused_preference()
     if not deck.volume:
-        _volume(roundf(sound.DEFAULT_MUSIC*100.))
-        if is_instance_valid(level):level.set_value_no_signal(deck.volume*100.)
+        var volume:=Config.number("preferences.sound","music",sound.DEFAULT_MUSIC,0.,1.)
+        _volume(roundf((volume if volume > .0 else sound.DEFAULT_MUSIC)*100.))
 
 func _toggle():
+    if Config.prefers_file("audio.radio","radio_paused"):return
     if deck.paused or not deck.volume:_unmute()
-    else:deck.paused=true
+    else:
+        db.settings.radio_paused=true
+        deck.paused=_paused_preference()
     _keep()
     _sync()
 
 func _station(key:String):
-    if key==deck.channel:return
+    if key==deck.channel or Config.prefers_file("audio.radio","station"):return
     _unmute()
     sound.cue("dial")
-    deck.change(key)
+    _tuning(db.active).station=key
+    deck.change(_station_preference(db.active))
     _keep()
     _songs()
     _sync()
@@ -367,10 +423,20 @@ func _step(amount:int):
     _sync()
 
 func _volume(value:float):
+    if Config.prefers_file("preferences.sound","music"):return
     db.settings.music=value*.01
-    sound.set_mix(db.settings.get("effects",.73),db.settings.get("ambience",.57),db.settings.music)
-    if is_instance_valid(level_text):level_text.text="%d%%"%roundi(value)
+    if app.has_method("apply_sound_settings"):
+        app.apply_sound_settings()
+    else:
+        sound.set_mix(Config.preferred(db.settings,"preferences.sound","effects",.73),Config.preferred(db.settings,"preferences.sound","ambience",.57),Config.preferred(db.settings,"preferences.sound","music",.42))
+    _sync_volume()
     _keep()
+
+func _sync_volume() -> void:
+    if is_instance_valid(level):
+        level.editable=not Config.prefers_file("preferences.sound","music")
+        level.set_value_no_signal(deck.volume*100.)
+    if is_instance_valid(level_text):level_text.text="%d%%"%roundi(deck.volume*100.)
 
 func _dragging():
     _drag=true
@@ -475,6 +541,7 @@ func present(_args:Dictionary):
     level.value_changed.connect(_volume)
     level_text=U.txt(volume,"%d%%"%roundi(level.value),16,U.WHITE,850,HORIZONTAL_ALIGNMENT_RIGHT)
     level_text.custom_minimum_size.x=43.
+    _sync_volume()
     U.gap(volume,29)
     var right:=U.sheet(parts,U.WHITE,23,11,12,0)
     U.stretch(right)
@@ -545,6 +612,7 @@ func _songs():
     roll.scroll_vertical=0
     for key in stations:
         var selected:bool=deck.channel==key
+        stations[key].disabled=Config.prefers_file("audio.radio","station")
         stations[key].add_theme_stylebox_override("normal",U.plate(U.PINE if selected else U.FOG,16,8))
         stations[key].add_theme_stylebox_override("hover",U.plate(U.TEAL if selected else U.SEA,16,8))
         stations[key].add_theme_stylebox_override("pressed",U.plate(U.DARK,16,8))

@@ -6,11 +6,11 @@ signal blocked(message: String)
 signal route_started(destination: Vector2)
 signal route_ended(arrived: bool)
 
+const Config := preload("res://config/game_config.gd")
 const Bay := preload("res://scenery/bay.gd")
 const TARGET := preload("res://world/footpath.gdshader")
 const Trail := preload("res://world/walk_trail.gd")
 const CLOSE := .013
-const RIPPLE := .34
 const DRAG_PIXELS := 8.
 const SPACING := .19
 const MAX_TRAIL_METRES := 40.
@@ -55,6 +55,7 @@ var _flat_cursor := PlaneMesh.new()
 var _ink := ShaderMaterial.new()
 var _age := 0.
 var _tail := 0.
+var _ripple_time := .34
 
 
 func setup(stage) -> void:
@@ -62,12 +63,20 @@ func setup(stage) -> void:
     _db = stage.db
     _shore = _outline(stage.bay)
     _ink.shader = TARGET
-    _flat_cursor.size = Vector2.ONE * 1.02
     _cursor.material_override = _ink
     _cursor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     _cursor.visible = false
     add_child(_trail)
     add_child(_cursor)
+    _configure_marker()
+    Config.watch(self,["world.walking_guide"],_configure_marker)
+
+
+func _configure_marker() -> void:
+    _flat_cursor.size = Vector2.ONE * Config.number("world.walking_guide","marker_diameter",1.02,.2,3.)
+    _ink.set_shader_parameter("marker_outline",Config.vector3("world.walking_guide","marker_outline",Vector3(.011,.235,.201)).clamp(Vector3.ZERO,Vector3.ONE))
+    _ink.set_shader_parameter("blocked_outline",Config.vector3("world.walking_guide","blocked_outline",Vector3(.75,.105,.043)).clamp(Vector3.ZERO,Vector3.ONE))
+    _ink.set_shader_parameter("marker_inlay",Config.vector3("world.walking_guide","marker_inlay",Vector3(1.45,1.35,1.01)).clamp(Vector3.ZERO,Vector3.ONE*2.))
 
 func prepare_draw() -> Node3D:
     var sample := Node3D.new()
@@ -470,7 +479,8 @@ func cancel() -> void:
 func _finish(reason := "") -> void:
     if active and not reason: route_ended.emit(true)
     _stop()
-    _tail = RIPPLE
+    _ripple_time = Config.number("world.walking_guide","arrival_ripple_seconds",.34,.05,3.)
+    _tail = _ripple_time
     if reason:
         _ink.set_shader_parameter("blocked", true)
         blocked.emit(reason)
@@ -571,7 +581,7 @@ func steer(dt: float, move: Vector2, running: bool) -> Vector2:
 
     var pos: Vector2 = _db.player
     if _drawing: _follow_stroke(dt,pos)
-    var rate := 5.45 if running else 2.94
+    var rate: float = _stage.walking_speed(running)
     var dist := pos.distance_to(_route[_step])
     var turn := _turn_speed(pos, rate)
     while _step + 1 < _route.size():
@@ -676,5 +686,5 @@ func _animate(dt: float) -> void:
     if not active and _tail <= 0.:
         _cursor.visible = false
         return
-    _ink.set_shader_parameter("motion", Vector2(_age, 0. if active else 1. - _tail / RIPPLE))
+    _ink.set_shader_parameter("motion", Vector2(_age, 0. if active else 1. - _tail / _ripple_time))
 

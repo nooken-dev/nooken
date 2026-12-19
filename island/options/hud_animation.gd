@@ -59,6 +59,12 @@ func leave() -> void:
     _sample = null
 
 
+func reload() -> void:
+    if not is_instance_valid(_sample): return
+    _values = Motion.preferences(_options.db.settings.get("hud_animation"))
+    _refresh()
+
+
 func _build_sample(parent: Control) -> void:
     var frame := U.panel(parent, U.DARK, 21)
     frame.custom_minimum_size.y = 147
@@ -93,11 +99,12 @@ func _refresh() -> void:
     buttons[1].tooltip_text = "Stagger icons from the middle of the screen outward."
     buttons[2].tooltip_text = "Stagger icons from the edges toward the middle."
     for index in buttons.size():
+        buttons[index].disabled = Motion.Config.prefers_file(Motion.SECTION,"style")
         buttons[index].accessibility_name = buttons[index].text + (", selected" if index == active else "")
     for key: String in _sliders:
         var slider := _sliders[key]
         slider.set_value_no_signal(_values[key])
-        slider.editable = _values.style != "instant" and (key != "stagger_ms" or Motion.staggered(_values.style))
+        slider.editable = not Motion.Config.prefers_file(Motion.SECTION,key) and _values.style != "instant" and (key != "stagger_ms" or Motion.staggered(_values.style))
         slider.get_parent().modulate.a = 1. if slider.editable else .55
         _readings[key].text = "%d ms" % _values[key]
 
@@ -115,13 +122,17 @@ func _change_time(value: float, key: String) -> void:
 
 
 func _restore() -> void:
-    _values = Motion.DEFAULTS.duplicate()
+    _values = Motion.defaults()
     _refresh()
     _save()
 
 
 func _save() -> void:
-    _options.db.settings.hud_animation = _values.duplicate()
+    var saved: Variant = _options.db.settings.get("hud_animation")
+    var values: Dictionary = saved.duplicate() if saved is Dictionary else {}
+    for key in _values:
+        if not Motion.Config.prefers_file(Motion.SECTION,key): values[key] = _values[key]
+    _options.db.settings.hud_animation = values
     _options._save_delay = .24
 
 

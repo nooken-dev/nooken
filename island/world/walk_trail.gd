@@ -1,8 +1,8 @@
 extends MeshInstance3D
 ## A single terrain-following ribbon. UV.x measures metres along the walk,
 ## so the ink can flow forward and recede underfoot without rebuilding it.
+const Config := preload("res://config/game_config.gd")
 const INK := preload("res://world/walk_trail.gdshader")
-const WIDTH := .145
 const STRIDE := .21
 
 var _paint := ShaderMaterial.new()
@@ -76,10 +76,11 @@ func rebuild(stage, origin: Vector2, route: PackedVector2Array) -> void:
     var uv := PackedVector2Array()
     vertices.resize(samples.size()*2)
     uv.resize(vertices.size())
+    var width := Config.number("world.walking_guide","trail_half_width",.145,.025,.5)
     for i in samples.size():
         var prev := samples[maxi(0,i-1)]
         var next := samples[mini(samples.size()-1,i+1)]
-        var side := prev.direction_to(next).orthogonal() * WIDTH
+        var side := prev.direction_to(next).orthogonal() * width
         var a := samples[i] - side
         var b := samples[i] + side
         vertices[i*2] = Vector3(a.x,stage.altitude(a)+.022,a.y)

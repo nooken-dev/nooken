@@ -1,6 +1,7 @@
 extends RefCounted
 ## One movement state per resident. Yield before the player gets close and
 ## preserve the requested line of travel, including click-to-walk routes.
+const Config := preload("res://config/game_config.gd")
 const RADIUS := .315
 const SPACE := 1.024
 const FRIEND := .90
@@ -266,7 +267,7 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 	guest.wave = maxf(guest.wave - dt, .0)
 	if guest.timer < .0 and not guest.has("work"):
 		guest.target = guest.home + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(.7, 2.6)
-		guest.timer = randf_range(3.84, 9.25)
+		guest.timer = randf_range(3.84, 9.25) * Config.number("world.crew","resident_pause_scale",1.,.25,4.)
 	guest.vel = _steer(world, guest, at, start, intended, gap, dt)
 	var arrived: Vector2 = world._try_move(at, guest.vel * dt, RADIUS)
 	var point := _round_player(world, at, arrived, start, gap)

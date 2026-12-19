@@ -1,6 +1,7 @@
 extends RefCounted
 ## The host may own Super combinations. Inside WSLg Ctrl + left Alt is
 ## an additional prefix. Never treat right Alt / AltGr text as a command.
+const Config := preload("res://config/game_config.gd")
 const DIR := {KEY_LEFT:Vector2.LEFT, KEY_RIGHT:Vector2.RIGHT, KEY_UP:Vector2.UP, KEY_DOWN:Vector2.DOWN}
 const ALIAS := "desktop_ctrl_alt"
 const Apps = preload("res://desktop/linux_apps.gd")
@@ -22,6 +23,20 @@ func setup(manager) -> void:
     if OS.get_name() == "Linux" and OS.get_environment("PUFFIN_WSLG") != "1" and not OS.has_environment("WSL_DISTRO_NAME"):
         bindings = Bindings.new()
         bindings.setup(game.db)
+    Config.watch(space,["input","input.shortcuts"],_reload_config)
+
+
+func _reload_config() -> void:
+    if bindings and not bindings.reload_defaults(): return
+    if not game.initialized: return
+    space.dock._last = ""
+    space.refresh_dock()
+    desk.flat.refresh_keys()
+    for view in space.views.values(): view.refresh_keys()
+    game.ui.shortcuts.rebuild()
+    game.ui.refresh_keys()
+    var editor = space.palette.editor
+    if editor: editor.config_changed()
 
 
 func hint(id: String, fallback: String) -> String:
@@ -35,10 +50,17 @@ func prefix_hint(id: String, key: String, alias := "") -> String:
 
 func alternate() -> bool:
     if bindings: return false
+    var choice := _alias_setting()
+    if choice != "auto": return choice == "on"
     return game.db.settings.get(ALIAS,OS.get_environment("PUFFIN_WSLG")=="1" or OS.get_name()=="Windows")
 
 
+func _alias_setting() -> String:
+    return Config.text("input","ctrl_alt_alias","auto",["auto","on","off"])
+
+
 func toggle_alternate() -> void:
+    if _alias_setting() != "auto": return
     game.db.settings[ALIAS] = not alternate()
     game.db.remember()
 

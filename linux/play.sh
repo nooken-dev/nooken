@@ -39,6 +39,7 @@ if git rev-parse --verify 'HEAD^{commit}' >/dev/null 2>&1; then
   cd "$release"
   # Archive mtimes can predate unfinished developer builds.
   export PUFFIN_SOURCE_PROJECT="$repo" CARGO_TARGET_DIR="$cache/player-target"
+  export PUFFIN_GAME_CONFIG_SOURCE="$repo/island/game.toml"
   export PUFFIN_COMPOSITOR_BUILD="$cache/player-compositor"
 fi
 # linux/run.sh acquires the same session lock, including when run by developers.

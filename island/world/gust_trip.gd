@@ -2,6 +2,7 @@ extends Node3D
 ## User-requested travel is a visual flight. The saved player never occupies
 ## a roof, pond or wall along the way. Only the stage's arrival resolver lands it.
 signal finished(landed: bool)
+const Config = preload("res://config/game_config.gd")
 const Courier = preload("res://people/courier.gd")
 const Effects = preload("res://world/gust_effects.gd")
 var active := false
@@ -102,10 +103,10 @@ func start(game, target: Dictionary) -> void:
     _initial = Vector3(_world.yaw,_world.current_pitch,_world.distance)
     _start_look = _world.look
     var outside: bool = game.db.outdoors(target.area)
-    _final = Vector3(target.yaw,31. if outside else 36.,10.72 if outside else 9.45)
+    _final = Vector3(target.yaw,_world.walking_pitch(outside),_world.walking_zoom(outside))
     _to = Vector3.INF
     _clip_length = _animation.get_animation("GoThere").length
-    duration = _clip_length+.52
+    duration = (_clip_length+.52)/Config.number("world.animation","travel_speed",1.,.5,3.)
     if game.db.area == target.area:
         var spot: Vector2 = _world.free_spot(target.area,target.spot)
         _to = Vector3(spot.x,_world.altitude(spot),spot.y)

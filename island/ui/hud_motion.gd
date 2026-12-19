@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Config := preload("res://config/game_config.gd")
+const SECTION := "preferences.hud_animation"
 const STYLES := {
     "slide": "Slide", "center": "Center first", "edges": "Edges first",
     "fade": "Fade", "instant": "Instant",
@@ -45,12 +47,22 @@ func _init(surface: Control, top: Control, bottom: Control, overlays: Array[Cont
     _overlays = overlays
 
 
-static func preferences(saved: Variant) -> Dictionary:
+static func defaults() -> Dictionary:
     var values := DEFAULTS.duplicate()
+    values.style = Config.text(SECTION,"style",DEFAULTS.style,STYLES.keys())
+    for key: String in LIMITS:
+        var limits: Vector2i = LIMITS[key]
+        values[key] = roundi(Config.integer(SECTION,key,DEFAULTS[key],limits.x,limits.y) / float(STEP_MS)) * STEP_MS
+    return values
+
+
+static func preferences(saved: Variant) -> Dictionary:
+    var values := defaults()
     if not saved is Dictionary: return values
     var style: Variant = saved.get("style")
-    if style is String and STYLES.has(style): values.style = style
+    if not Config.prefers_file(SECTION,"style") and style is String and STYLES.has(style): values.style = style
     for key: String in LIMITS:
+        if Config.prefers_file(SECTION,key): continue
         var value: Variant = saved.get(key)
         var limits: Vector2i = LIMITS[key]
         if (value is int or value is float) and is_finite(float(value)):

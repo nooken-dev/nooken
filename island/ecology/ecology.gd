@@ -2,6 +2,7 @@ extends Node3D
 ## Near-shore wildlife. Nothing here consumes input, participates in collisions,
 ## owns save records or moves the player. All positions live in island metres.
 
+const Config := preload("res://config/game_config.gd")
 const Habitat := preload("res://ecology/habitat.gd")
 const Piper := preload("res://ecology/sanderling.gd")
 const BRIMSTONE := preload("res://ecology/fritillary.gdshader")
@@ -26,6 +27,11 @@ var _stage
 var _time := .0
 var _night := .0
 var _weather := ""
+var _butterfly_speed := 1.
+var _butterfly_time := .0
+var _show_butterflies := true
+var _show_shorebirds := true
+var _show_visits := true
 var _place := ""
 var _quality := -1
 var _sea := ShaderMaterial.new()
@@ -77,9 +83,28 @@ func setup(world: Node3D) -> void:
         butterflies.append(insect)
         _startle.append(0.)
     _fish()
+    _configure_ocean()
+    _configure_wildlife()
+    Config.watch(self,["world.wildlife"],_configure_wildlife)
+    Config.watch(self,["world.ocean"],_configure_ocean)
     _stage.regenerated.connect(_layout)
     relight(_stage.night)
     _layout()
+
+
+func _configure_ocean() -> void:
+    _sea.set_shader_parameter("wave_speed",Config.number("world.ocean","wave_speed",1.,0.,4.))
+    _sea.set_shader_parameter("wave_height",Config.number("world.ocean","wave_height",1.,0.,2.))
+
+
+func _configure_wildlife() -> void:
+    _show_butterflies = Config.flag("world.wildlife","butterflies",true)
+    _show_shorebirds = Config.flag("world.wildlife","shorebirds",true)
+    _show_visits = Config.flag("world.wildlife","sanderling_visits",true)
+    _butterfly_speed = Config.number("world.wildlife","butterfly_speed",1.,0.,4.)
+    _wings.set_shader_parameter("motion_speed",_butterfly_speed)
+    shoal.visible = Config.flag("world.wildlife","fish",true)
+    _sea.set_shader_parameter("fish_speed",Config.number("world.wildlife","fish_speed",1.,0.,4.))
 
 
 func _mesh(kind: String) -> Mesh:
@@ -159,7 +184,7 @@ func relight(amount: float) -> void:
 
 
 func _process(delta: float) -> void:
-    var showing: bool = not _stage.editing and not get_viewport().disable_3d and _stage.db.settings.get("wildlife",true)
+    var showing: bool = not _stage.editing and not get_viewport().disable_3d and Config.preferred(_stage.db.settings,"preferences.world","wildlife",true)
     if visible != showing:
         visible = showing
         if not showing:
@@ -168,6 +193,7 @@ func _process(delta: float) -> void:
         return
     var dt := minf(.066,delta)
     _time += dt
+    _butterfly_time += dt*_butterfly_speed
     var hero := Vector2(_stage.player.position.x,_stage.player.position.z)
     if _last_hero != hero:
         _last_hero = hero
@@ -180,18 +206,18 @@ func _process(delta: float) -> void:
         _sea.set_shader_parameter("weather",.0 if _weather == "Clear" else 1.)
     for i in birds.size():
         var bird := birds[i]
-        bird.visible = _night<.803 and _weather != "Rain" and i<2+int(_quality>=2)
+        bird.visible = _show_shorebirds and _night<.803 and _weather != "Rain" and i<2+int(_quality>=2)
         if not bird.visible: continue
         var watcher := _nearest_bird_watcher(bird,hero)
         if bird.state != Piper.REST or watcher.distance_squared_to(Vector2(bird.position.x,bird.position.z))<400.:
             bird.forage(dt,watcher)
     var calm := _weather == "Clear" and _night<.632
     for i in butterflies.size():
-        var available: bool = calm and i<habitat.blooms.size() and i<COUNTS[_quality]
+        var available: bool = _show_butterflies and calm and i<habitat.blooms.size() and i<COUNTS[_quality]
         butterflies[i].visible = available
         if available:
             _flutter(i,hero,dt)
-    if calm:
+    if calm and _show_shorebirds and _show_visits:
         _visit(dt,hero)
     elif visit_state != AWAY or _quiet>.0:
         _reset_visit()
@@ -218,7 +244,7 @@ func _flutter(index: int, hero: Vector2, dt: float) -> void:
     var near := hero.distance_squared_to(at)<2.464 or habitat.near_walker(at,1.266)
     _startle[index] = move_toward(_startle[index],1. if near else .0,dt*(6.98 if near else .711))
     var escape := _startle[index]
-    var phase := _time*(1.362+.092*index)+1.22*index
+    var phase := _butterfly_time*(1.362+.092*index)+1.22*index
     var rest := smoothstep(.437,.884,sin(phase*.533+.203*index))*(1.-escape)
     var radius := .343-.301*rest
     var h := (.262+.139*sin(phase*2.06)+.039*sin(phase*5.25))*(1.-rest)

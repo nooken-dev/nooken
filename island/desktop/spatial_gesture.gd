@@ -3,10 +3,7 @@ extends CanvasLayer
 ## a drag changes its world pose, and both paths own the original release.
 const U = preload("res://ui/paint.gd")
 const Surface = preload("res://desktop/monitor_surface.gd")
-const SLOP := 5.
-const HANDLE := 12.
-const TURN_SPEED := deg_to_rad(.3)
-const TILT_SPEED := deg_to_rad(.125)
+const Config = preload("res://config/game_config.gd")
 const CORNERS := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
 const IDLE := Color("153e40f2")
 
@@ -84,7 +81,8 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
     if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
         if _button == MOUSE_BUTTON_LEFT and _edge == Vector2.ZERO:
             var direction := 1. if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.
-            _depth = clampf(_depth * pow(1.09, direction * event.factor), .7, 60.)
+            var step := Config.number("desktop.spatial", "scroll_depth_factor", 1.09, 1.01, 1.5)
+            _depth = clampf(_depth * pow(step, direction * event.factor), .7, 60.)
             _drag = true
             _motion(event)
     elif not event.pressed and event.button_index == _button:
@@ -152,7 +150,7 @@ func turn_label() -> String:
 func _motion(event: InputEventMouse) -> void:
     var previous := _last if _drag else _start
     _last = event.position
-    if not _drag and event.position.distance_to(_start) < SLOP:
+    if not _drag and event.position.distance_to(_start) < Config.number("desktop.spatial", "drag_threshold_px", 5., 1., 24.):
         return
     _drag = true
     var screen: Node3D = desk.screens[_id]
@@ -166,9 +164,10 @@ func _motion(event: InputEventMouse) -> void:
         var motion := event.position - previous
         if event is InputEventMouseMotion or previous == _start: _tilting = event.shift_pressed
         if _tilting:
-            _angles.x = clampf(_angles.x + motion.y * TILT_SPEED, -Surface.MAX_TILT, Surface.MAX_TILT)
+            var rate := deg_to_rad(Config.number("desktop.spatial", "tilt_degrees_per_px", .125, .01, 2.))
+            _angles.x = clampf(_angles.x + motion.y * rate, -Surface.MAX_TILT, Surface.MAX_TILT)
         else:
-            _angles.y += motion.x * TURN_SPEED
+            _angles.y += motion.x * deg_to_rad(Config.number("desktop.spatial", "turn_degrees_per_px", .3, .01, 2.))
         pose.basis = Basis.from_euler(_angles) * Basis.from_scale(_pose.basis.get_scale())
         words = turn_label() + ("    ·    Release Shift to turn" if _tilting else "    ·    Shift to tilt") + "    ·    Esc to cancel"
     elif _edge != Vector2.ZERO:
@@ -200,7 +199,8 @@ func nudge(id: int, direction: Vector2) -> void:
     var camera := get_viewport().get_camera_3d()
     var center := camera.unproject_position(screen.global_position)
     var area := get_viewport().get_visible_rect().grow(-32.)
-    var point := (center+direction*48.).clamp(area.position,area.end)
+    var distance := Config.number("desktop.spatial", "nudge_px", 48., 8., 160.)
+    var point := (center + direction * distance).clamp(area.position,area.end)
     var pose := screen.global_transform
     pose.origin = camera.project_position(point,-camera.to_local(pose.origin).z)
     _place(screen,camera,pose)
@@ -238,7 +238,8 @@ func _edge_at(points: PackedVector2Array, at: Vector2) -> Vector2:
     if not points:return Vector2.ZERO
     # The hit target stays easy to grab at any angle. Cap it for very
     # small panels so there is always a draggable centre.
-    var nearest := HANDLE
+    var handle := Config.number("desktop.spatial", "resize_handle_px", 12., 4., 32.)
+    var nearest := handle
     var edge := Vector2.ZERO
     for i in 4:
         var start := points[i]
@@ -246,7 +247,7 @@ func _edge_at(points: PackedVector2Array, at: Vector2) -> Vector2:
         var opposite := points[(i + 2) % 4]
         var width := start.distance_to(end)
         var thickness := absf((end - start).normalized().cross(opposite - start))
-        var limit := minf(HANDLE, thickness * .22)
+        var limit := minf(handle, thickness * .22)
         if at.distance_to(start) < minf(limit * 1.55, width * .34):
             return CORNERS[i]
         var distance := at.distance_to(Geometry2D.get_closest_point_to_segment(at, start, end))
