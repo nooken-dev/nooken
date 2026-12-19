@@ -18,6 +18,14 @@ On a Razer Blade with an RTX 2080 Max-Q, the [Omarchy measurements](../evidence/
 
 The tests used one game process at a time with the same furnished save, camera settings and movement inputs. Each engine loaded 151 outdoor objects, including the cottage and shop. The second pass reversed the launch order. We measured Wayland presentation timestamps at 1920 × 1080 and 144 Hz with VSync on. The engines differ in lighting, post-processing and character movement. These numbers apply to the island walk without open apps.
 
+## Mixed desktop latency
+
+Run `bash linux/run.sh --test-desktop-load --resolution 1920x1080` in a Linux Wayland session with Google Chrome, Mousepad and FFmpeg. Add `--render-thread separate` to exercise the render-worker path on a compatible engine. The test uses a private workspace with a browser input field, a browser playing two clip loops and running two WebGL scenes, and a native editor. Browser telemetry and game timings record the active load.
+
+The test reports keyboard dispatch to native painted glyphs, editor frame updates, drag motion to the next game draw, native buffers delivered during resize, and keyboard and mouse handoff when a visor screen opens flat. These software timings start at input injected into the test viewport. They exclude keyboard hardware and monitor scanout.
+
+For a hardware profile where the island backdrop competes with flat apps, `[desktop.background]` can cap its internal resolution. Native app textures and desktop controls are still drawn at output resolution.
+
 ## 4K on integrated Intel graphics
 
 Start with **Light** for walking and working at 4K. On integrated Linux hardware with Forward+, Light renders the island at up to 1536 × 864 pixels of detail. It uses FXAA and softer sun shadows. Balanced increases the budget to 1792 × 1008, adds ambient shading and glow, and uses SMAA. Both presets move some lighting calculations on scenery, paths and furniture to mesh vertices. The character, water, material textures and sun shadows keep per-pixel shading. Switching to High or Ultra restores per-pixel scenery shading, full geometry and native resolution.

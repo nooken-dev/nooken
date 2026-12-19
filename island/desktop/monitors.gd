@@ -265,7 +265,7 @@ func _save_edits() -> void:
             screen.placed = true
             screen.recalled_at = app.stage.camera.global_position
             if workspace and workspace.places.save_screen(id,false): changed = true
-    if changed: app.db.remember()
+    if changed: app.db.remember(true)
 
 func leave(keep_focus := false, keep_add := false) -> void:
     if workspace and not keep_focus: workspace.set_focus(false)
@@ -687,9 +687,14 @@ func _handle(event: InputEvent) -> bool:
         if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
             workspace.hide_title()
             return false
-    # During the move the app already has keyboard focus, while the pointer
-    # must wait for the live pixels to line up with the flat hit targets.
-    if panel_transition.visible and (event is InputEventMouse or event is InputEventPanGesture):
+    if panel_transition.visible and event is InputEventMouse:
+        var hit := panel_transition.client_hit(event.position, _held != 0)
+        if hit or _held: _app_input(event, hit, true)
+        return true
+    if panel_transition.visible and event is InputEventPanGesture:
+        if OS.get_name() == "macOS" and _keyboard and not _held:
+            var hit := panel_transition.client_hit(event.position)
+            if hit: feeds.scroll(selected, event, hit.pixel, event.delta)
         return true
     if mode == Mode.WALK:
         if not wearing_visor(): return false
@@ -788,18 +793,18 @@ func _handle(event: InputEvent) -> bool:
         return true
     return false
 
-func _app_input(event: InputEventMouse) -> bool:
-    var hit: Dictionary
+func _app_input(event: InputEventMouse, hit := {}, projected := false) -> bool:
     var grabbed: bool = _held != 0 and flat.visible and feeds.nested
     if _held:
-        if flat.visible:
-            hit = flat.hit(event.position, true)
-        else:
-            var camera := get_viewport().get_camera_3d()
-            hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
+        if not projected:
+            if flat.visible:
+                hit = flat.hit(event.position, true)
+            else:
+                var camera := get_viewport().get_camera_3d()
+                hit = screens[selected].ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position), true)
         if hit.is_empty() or (hit.pixel.x < 0 and not grabbed):
             hit = {"id":selected, "pixel":_last_pixel}
-    else:
+    elif not projected:
         hit = ray_at(event.position)
     var button := event as InputEventMouseButton
     var pressed := button != null and button.pressed
@@ -826,7 +831,7 @@ func _app_input(event: InputEventMouse) -> bool:
     if _keyboard:
         _last_pixel = hit.pixel
         var sent := false
-        var left_drag: bool = feeds.nested and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
+        var left_drag: bool = not projected and feeds.nested and _held & MOUSE_BUTTON_MASK_LEFT and feeds.cursor._can_drag
         var copying := false
         if left_drag and workspace and (not button or (not pressed and button.button_index == MOUSE_BUTTON_LEFT)):
             var other: Dictionary = ray_at(event.position)
@@ -854,6 +859,8 @@ func _app_input(event: InputEventMouse) -> bool:
             _held &= ~bit
         if button:
             lens.hold(_held != 0)
+            # Keep the projected hit target still through a click or drag.
+            if projected: panel_transition.hold(_held != 0)
         if not sent and pressed:
             controls.warning("Can’t send input to this window.")
     return button != null or _held != 0

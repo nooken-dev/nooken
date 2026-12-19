@@ -142,7 +142,7 @@ def bind(path):
 def resize_geometry(path, fixture):
     lib = bind(path)
     first = (620, 430)
-    target = (1556, 848)
+    target = (1556, 348)
     expected_colors = bytes.fromhex("327894ff"), bytes.fromhex("a24b19ff")
     with tempfile.TemporaryDirectory() as runtime:
         os.environ["XDG_RUNTIME_DIR"] = runtime
@@ -155,29 +155,37 @@ def resize_geometry(path, fixture):
         env.pop("WAYLAND_SOCKET", None)
         proc = subprocess.Popen([fixture.resolve()], env=env)
 
-        def wait_frame(expected):
+        def wait_frame(expected, previous=None):
             deadline = time.monotonic() + 3
             while time.monotonic() < deadline:
                 assert proc.poll() is None and lib.pb_poll(display) >= 0
                 pixels = lib.pb_frame(display, *refs)
-                if pixels and (w.value, h.value) == expected:
+                if not pixels:
+                    time.sleep(.001)
+                    continue
+                size = w.value, h.value
+                assert size == expected or size == previous, ("intermediate resize output", size)
+                if size == expected:
                     last = pixels + (w.value * h.value - 1) * 4
                     if (c.string_at(pixels, 4), c.string_at(last, 4)) == expected_colors:
                         return
-                time.sleep(.004)
+                time.sleep(.001)
             raise AssertionError(("native frame", expected, (w.value, h.value)))
 
         try:
             wait_frame(first)
-            lib.pb_resize(display, *target)
-            wait_frame(target)
-            lib.pb_resize(display, *first)
-            wait_frame(first)
+            # Growing one axis while shrinking the other lets the geometry
+            # commit temporarily clamp to dimensions the app never painted.
+            for _ in range(3):
+                lib.pb_resize(display, *target)
+                wait_frame(target, first)
+                lib.pb_resize(display, *first)
+                wait_frame(first, target)
         finally:
             proc.terminate()
             proc.wait(timeout=3)
             lib.pb_destroy(display)
-    print("PASS native pixels fill the resized output when window geometry arrives first")
+    print("PASS native resize retains the previous output until matching pixels arrive")
 
 
 def main():

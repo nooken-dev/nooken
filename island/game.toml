@@ -1191,6 +1191,11 @@ nudge_px = 48.0
 # Edge resize target in canvas pixels from 4 to 32. Small monitors retain a draggable center.
 resize_handle_px = 12.0
 
+[desktop.background]
+# Maximum internal 3D resolution behind flat apps as a percentage per axis, from 50 to 100.
+# Applies on save and when the flat desktop opens. App pixels and the island outside the desktop keep their own settings.
+render_percent = 100
+
 [desktop.work_focus]
 # Scale of suspended island render targets from 0.1 to 1. Applies next time Work Focus opens.
 world_render_scale = 0.1

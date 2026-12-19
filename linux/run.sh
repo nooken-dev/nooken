@@ -70,7 +70,7 @@ rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='
   --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
 mkdir -p "$game/bin"
 if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
-if [[ ${1:-} == --test-typing ]]; then build_flags+=(--features typing-qa); fi
+if [[ ${1:-} == --test-typing || ${1:-} == --test-desktop-load ]]; then build_flags+=(--features typing-qa); fi
 cargo build --locked --manifest-path linux/bridge/Cargo.toml "${build_flags[@]}"
 install -m 755 "$CARGO_TARGET_DIR/$profile/libgameos_bridge.so" "$game/bin/"
 compositor=${PUFFIN_COMPOSITOR_BUILD:-$cache/compositor}
@@ -183,7 +183,7 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   done
   exit 0
 fi
-if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
+if [[ ${1:-} == --test-audio || ${1:-} == --test-pdf || ${1:-} == --test-share || ${1:-} == --test-meeting || ${1:-} == --test-graphics || ${1:-} == --test-system || ${1:-} == --test-watch || ${1:-} == --test-visor || ${1:-} == --test-interapp || ${1:-} == --test-surfaces || ${1:-} == --test-cursor || ${1:-} == --test-typing || ${1:-} == --test-desktop-load || ${1:-} == --test-opencode-pacing || ${1:-} == --test-files || ${1:-} == --test-claude || ${1:-} == --test-app-drop || ${1:-} == --test-t3-crew || ${1:-} == --test-agent-visits || ${1:-} == --test-pacing || ${1:-} == --test-focus || ${1:-} == --test-shortcuts || ${1:-} == --test-niri || ${1:-} == --test-apps || ${1:-} == --test-controls || ${1:-} == --test-workspace || ${1:-} == --test-profiles || ${1:-} == --test-windows || ${1:-} == --test-screen-layout || ${1:-} == --test-gust || ${1:-} == --test-hud || ${1:-} == --test-keybindings || ${1:-} == --test-corners || ${1:-} == --test-crew ]]; then
   suite=$1
   shift
   umask 077
@@ -203,7 +203,7 @@ profile = base / 'firefox'
 profile.mkdir()
 if sys.argv[2] == '--test-pacing':
     PAGE = SCROLL_PAGE + Path('linux/qa/pacing.html').read_text()
-elif sys.argv[2] == '--test-typing':
+elif sys.argv[2] in ('--test-typing', '--test-desktop-load'):
     PAGE = Path('linux/qa/typing.html').read_text()
 elif sys.argv[2] in ('--test-interapp', '--test-surfaces'):
     PAGE = Path('linux/qa/surfaces.html').read_text()
@@ -286,7 +286,7 @@ PYPORTAL
       if [[ $suite == --test-keybindings ]]; then opts+=(--script res://qa/keybindings_test.gd)
       else opts+=(--script res://qa/hud_shortcuts_test.gd); fi
       ;;
-    --test-graphics|--test-system|--test-watch|--test-visor|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-niri|--test-focus|--test-pacing|--test-typing|--test-opencode-pacing|--test-files|--test-claude|--test-app-drop|--test-agent-visits|--test-t3-crew)
+    --test-graphics|--test-system|--test-watch|--test-visor|--test-interapp|--test-surfaces|--test-cursor|--test-apps|--test-controls|--test-shortcuts|--test-niri|--test-focus|--test-pacing|--test-typing|--test-desktop-load|--test-opencode-pacing|--test-files|--test-claude|--test-app-drop|--test-agent-visits|--test-t3-crew)
       (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
       export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
       if [[ $suite == --test-opencode-pacing || $suite == --test-agent-visits ]]; then
@@ -304,6 +304,28 @@ PYPORTAL
         else
           opts+=(--script res://qa/opencode_pacing.gd --audio-driver Dummy)
         fi
+      elif [[ $suite == --test-desktop-load ]]; then
+        command -v google-chrome-stable >/dev/null && command -v mousepad >/dev/null || {
+          echo "Install Chrome and Mousepad to run the mixed desktop test." >&2; exit 2
+        }
+        if [[ -z ${PUFFIN_PERF_BROWSER_URL:-} ]]; then
+          load_log="$PUFFIN_WORKSPACE_QA/browser-load.log"
+          python3 tools/performance/browser_load.py --serve-only --allow-software --tabs 3 \
+            --startup-timeout 150 --duration 180 --output "$PUFFIN_WORKSPACE_QA/browser-load" >"$load_log" 2>&1 9>&- &
+          load_pid=$!
+          trap 'kill "$load_pid" 2>/dev/null || :; wait "$load_pid" || :' EXIT
+          for ((i=0; i<300; i++)); do
+            if grep -q '^BROWSER_LOAD_URL ' "$load_log"; then break; fi
+            if ! kill -0 "$load_pid" 2>/dev/null; then cat "$load_log" >&2; exit 2; fi
+            sleep .1
+          done
+          PUFFIN_PERF_BROWSER_URL=$(awk '/^BROWSER_LOAD_URL / { print $2; exit }' "$load_log")
+        fi
+        [[ $PUFFIN_PERF_BROWSER_URL == http://127.0.0.1:* ]] || {
+          echo "The mixed desktop test needs a loopback browser workload." >&2; exit 2
+        }
+        export PUFFIN_PERF_BROWSER_URL
+        opts+=(--script res://qa/desktop_load.gd --audio-driver Dummy)
       elif [[ $suite == --test-typing ]]; then
         case "${PUFFIN_TYPING_BROWSER:-chrome}" in
           chrome) command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running $suite." >&2; exit 2; };;

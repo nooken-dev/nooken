@@ -18,6 +18,7 @@ var compatibility := RenderingServer.get_current_rendering_method()=="gl_compati
 var lamps:=Node3D.new()
 var contact: MeshInstance3D
 var _desktop := false
+var _desktop_render_limit := 1.
 var _ultra_detail := 1.
 var _render_percent := 100
 var _ultra_scale := 1.
@@ -135,6 +136,8 @@ func setup(camera: Camera3D) -> void:
     edge.material=vignette
     overlay.add_child(edge)
     configure()
+    _read_desktop_budget()
+    Config.watch(self, ["desktop.background"], _read_desktop_budget)
     apply(0.,false)
 
 func configure() -> void:
@@ -181,10 +184,18 @@ func _shadow_reach() -> void:
 
 # Change the budget only when opening or leaving the flat desktop. Repeated
 # focus and tile changes must not reallocate render targets.
+func _read_desktop_budget() -> void:
+    var limit := Config.number("desktop.background", "render_percent", 100., 50., 100.) * .01
+    if is_equal_approx(limit, _desktop_render_limit): return
+    _desktop_render_limit = limit
+    if _desktop: resize_world()
+
+
 func set_desktop(showing: bool) -> void:
     if _desktop == showing: return
     _desktop = showing
-    if quality == 0 and compact_gpu(): resize_world()
+    if _desktop_render_limit < 1. or (quality == 0 and compact_gpu()):
+        resize_world()
 
 
 # Scale only the world. Godot still draws the HUD, native app textures and
@@ -208,10 +219,11 @@ func resize_world() -> void:
         budget = BALANCED_PIXELS if integrated_scene() else 1440*810
     var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.
     var scaler := _scaling_mode
-    if quality == 3 and cinematic_supported and _ultra_scale < 1.:
+    if quality == 3 and cinematic_supported and (_ultra_scale < 1. or (_desktop and _desktop_render_limit < 1.)):
         scale = _ultra_scale
         scaler = Viewport.SCALING_3D_MODE_FSR
     scale = maxf(.1, scale * _render_percent * .01)
+    if _desktop: scale = minf(scale, _desktop_render_limit)
     if vp.scaling_3d_mode != scaler: vp.scaling_3d_mode = scaler
     if not is_equal_approx(vp.scaling_3d_scale,scale): vp.scaling_3d_scale = scale
     var detail := 1.

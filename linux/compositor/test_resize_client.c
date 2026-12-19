@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <time.h>
 #include <unistd.h>
 #include <wayland-client.h>
 #include "xdg-shell-client.h"
@@ -107,6 +108,9 @@ int main(void) {
         if (!client.repaint) continue;
         // Let the compositor process that commit before attaching new pixels.
         if (wl_display_roundtrip(display) < 0) return 1;
+        // Hold the old buffer for a couple of output frames so an incorrect
+        // geometry-only modeset cannot be hidden by the new buffer.
+        nanosleep(&(struct timespec){.tv_nsec = 40000000}, NULL);
         client.repaint = false;
         paint(&client);
     }

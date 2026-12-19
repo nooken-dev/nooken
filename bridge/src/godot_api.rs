@@ -32,8 +32,9 @@ struct IslandBridge {
     tasks: jobs::Jobs,
     movie: media::Media,
     land: layout::Layout,
-    // Finish the settings worker before releasing the profile lock.
-    settings_autosave: save::SettingsAutosave,
+    // Finish preference writes before releasing the profile lock.
+    settings_writer: save::PreferenceWriter,
+    projects_writer: save::PreferenceWriter,
     lock: Option<std::fs::File>,
 }
 
@@ -213,30 +214,47 @@ impl IslandBridge {
     #[func]
     fn prefs(&mut self, key: GString, body: GString) -> GString {
         let key = key.to_string();
-        if key == "settings"
-            && let Err(error) = self.settings_autosave.finish()
+        if let Some((writer, _)) = self.preference_writer(&key)
+            && let Err(error) = writer.finish()
         {
-            godot_error!("Couldn’t save settings. {error}");
+            godot_error!("Couldn’t save {key}. {error}");
         }
         answer(save::prefs(&self.root, &key, &body.to_string()))
     }
     #[func]
-    fn autosave_settings(&mut self, body: GString) -> GString {
+    fn write_preferences(&mut self, key: GString, body: GString) -> GString {
         if self.lock.is_none() {
-            return answer(Err("Open the island before saving settings.".into()));
+            return answer(Err("Open the island before saving preferences.".into()));
         }
+        let root = self.root.clone();
+        let Some((writer, group)) = self.preference_writer(&key.to_string()) else {
+            return answer(Err(
+                "This preference group requires a synchronous write.".into()
+            ));
+        };
         answer(
-            self.settings_autosave
-                .start(self.root.clone(), body.to_string())
+            writer
+                .start(root, group, body.to_string())
                 .map(|()| json!({"ok":true})),
         )
     }
     #[func]
-    fn poll_settings_autosave(&mut self) -> GString {
-        self.settings_autosave
-            .poll()
+    fn poll_preferences(&mut self, key: GString) -> GString {
+        self.preference_writer(&key.to_string())
+            .and_then(|(writer, _)| writer.poll())
             .map(|result| answer(result.map(|()| json!({"ok":true}))))
             .unwrap_or_default()
+    }
+
+    fn preference_writer(
+        &mut self,
+        group: &str,
+    ) -> Option<(&mut save::PreferenceWriter, &'static str)> {
+        match group {
+            "settings" => Some((&mut self.settings_writer, "settings")),
+            "projects" => Some((&mut self.projects_writer, "projects")),
+            _ => None,
+        }
     }
     #[func]
     fn setup_info(&self) -> GString {
@@ -296,7 +314,8 @@ impl IslandBridge {
     #[cfg(target_os = "linux")]
     #[func]
     fn desktop_agent_preview(&self, token: GString, previous: i64) -> VarArray {
-        self.spatial_desktop.agent_preview(&token.to_string(), previous)
+        self.spatial_desktop
+            .agent_preview(&token.to_string(), previous)
     }
     #[cfg(target_os = "linux")]
     #[func]

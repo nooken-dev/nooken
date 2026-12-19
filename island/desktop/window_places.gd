@@ -77,7 +77,7 @@ func save_screen(id: int, write := true) -> bool:
     else: place.erase("stretch_content")
     place.erase("frame_density")
     place.pose = [t.origin.x,t.origin.y,t.origin.z,a.x.x,a.x.y,a.x.z,a.y.x,a.y.y,a.y.z,a.z.x,a.z.y,a.z.z]
-    if write: db.remember()
+    if write: db.remember(true)
     return true
 
 func save_flat(id: int, at: Vector2, pixels: Vector2i) -> void:
@@ -90,7 +90,7 @@ func save_flat(id: int, at: Vector2, pixels: Vector2i) -> void:
         var room: Rect2 = space.room()
         var relative := ((at-room.position)/room.size).clamp(Vector2.ZERO,Vector2.ONE)
         place.floating = [relative.x,relative.y,pixels.x,pixels.y]
-    db.remember()
+    db.remember(true)
 
 func floating(id: int) -> Dictionary:
     var data = _place(id).get("floating")

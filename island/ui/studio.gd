@@ -111,7 +111,7 @@ func remember(page:String,params:Dictionary):
         if page=="reader" and params.get("notes",false):slot.notes=true
     if slot!=db.project().get("resume",{}):
         db.project().resume=slot
-        db.persist("projects",db.projects)
+        db.persist("projects", db.projects, page == "linux_window")
 
 func last_view(key:String)->Dictionary:
     var last:Dictionary=db.projects[key].get("resume",{})

@@ -353,7 +353,7 @@ func _process(dt:float):
     tick.emit(dt)
     auto_save+=dt
     power_time+=dt
-    if db.settings_autosaving: db.poll_autosave()
+    db.poll_preferences()
     if auto_save>_auto_save_seconds and not stage.flight.active and not db.settings_autosaving:
         save(true)
         auto_save=0.
