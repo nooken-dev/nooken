@@ -62,9 +62,9 @@ Use a computer on the island and select **All apps**. Open **Google Chrome**, **
 
 In **Settings → Window defaults → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
 
-Use **Settings → Window defaults → Window appearance** to show or hide the title bar, change the border thickness and color, round the corners, and tune the shadow. The title bar is on by default and can be dragged to move floating windows or swap tiles. The fullscreen app view uses the whole display.
+Edit `[desktop.windows]` to set the title bar, border width and color, corner radius, and shadow on open app windows. Saving applies the changes in about a second. For `border_color`, use `"palette"` to follow the desktop outline color, or supply a hex color or a `"$name"` variable from the palette. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`. [game.toml](../island/game.toml)
 
-Edit `[desktop.windows]` in [island/game.toml](../island/game.toml) for the same appearance defaults. They reload when saved and follow the profile override policy. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`.
+Drag the title bar to move a floating window or swap tiles. With the title bar hidden, hover the top edge to see the title. The fullscreen app view uses the whole display.
 
 ### Find a sound
 

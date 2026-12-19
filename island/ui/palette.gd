@@ -29,6 +29,10 @@ static func section() -> String:
     return "ui.palette.dark" if dark else "ui.palette.light"
 
 
+static func variable_tables() -> PackedStringArray:
+    return PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light", "ui.colors"])
+
+
 static func resolve(paint: Variant, usage := "surface") -> Color:
     if paint is Color: return paint
     if paint is Callable: return paint.call(usage)
@@ -42,7 +46,7 @@ static func resolve(paint: Variant, usage := "surface") -> Color:
 
 static func color_value(group: String, key: String, usage := "") -> Variant:
     var suffix := "." + group if group else ""
-    var variables := PackedStringArray(["ui.colors.dark" if dark else "ui.colors.light", "ui.colors"])
+    var variables := variable_tables()
     if group.is_empty():
         # Existing machine-local overrides at the palette root still take precedence.
         var shared_override: Variant = Config.color_value("ui.palette", key, false, variables)

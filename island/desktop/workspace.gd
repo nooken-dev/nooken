@@ -100,11 +100,6 @@ func _refresh_config() -> void:
     if follows_default: layout_name = default_layout()
     reflow()
 
-func refresh_window_appearance() -> void:
-    hide_title()
-    _blank.refresh_chrome()
-    for view in views.values(): view.refresh_chrome()
-
 func density() -> Vector2:
     return Vector2(get_window().size) / get_viewport().get_visible_rect().size
 
