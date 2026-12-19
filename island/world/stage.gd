@@ -133,6 +133,7 @@ func setup(database) -> void:
     player.setup("player",int(Config.preferred(db.settings,"preferences.appearance","outfit",0)))
     player.watch_walls(self)
     player.floor_height=altitude
+    player.flat_floor_height=shared_altitude
     features()
     Props.shade(player,1.04,.85,.025)
     for name:String in ["otter","puffin"]:
@@ -277,6 +278,7 @@ func add_visitor(id:String,kind:String,start:Vector2,outfit:=0) -> Dictionary:
     actor.setup(kind,outfit)
     actor.watch_walls(self)
     actor.floor_height=altitude
+    actor.flat_floor_height=shared_altitude
     Props.shade(actor,.98,.83,.025)
     actor.position=Vector3(start.x,.012,start.y)
     actor.rotation.y=.52 if kind=="otter" else -.68
@@ -530,6 +532,12 @@ func altitude(at:Vector2) -> float:
     if absf(at.x)<19 and absf(at.y)<15:
         return ground.painted_height(at)
     return bay.ground_height(at)+.003
+
+# The three probes share a height on one ordinary tile. Stream banks and the
+# natural shore still need independent samples for toe and heel support.
+func shared_altitude(at: Vector2, side: Vector2, toe: Vector2) -> float:
+    if not db.outdoors(db.area): return .014
+    return ground.shared_height(at, side, toe)
 
 func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
     if sliding:

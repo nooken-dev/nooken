@@ -92,7 +92,12 @@ class RigSide:
 	var brow_rest: Vector3
 
 ## Assign the stage's altitude(Vector2) function to stand on sloping ground.
-var floor_height: Callable
+var floor_height: Callable:
+	set(value):
+		floor_height = value
+		flat_floor_height = Callable()
+## Optional shared height for the three sole probes. Return NAN to sample each.
+var flat_floor_height: Callable
 var footfall := false
 ## Width, height and depth in metres. Mount held props centered on hand_socket.
 var held_size := Vector3(.222, .224, .18)
@@ -651,7 +656,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	dip -= .008 * _sleepy
 	if _walls:
 		dip -= _walls.duck
-	var pelvis := _gait.update(_frame, floor_height, speed, dt, _sit, dip, toe, _age)
+	var pelvis := _gait.update(_frame, floor_height, speed, dt, _sit, dip, toe, _age, flat_floor_height)
 	footfall = _gait.landed
 	var swing := _gait.swing
 	var sway := _gait.sway
@@ -932,10 +937,24 @@ func _arm(i: int, breath: float) -> void:
 		cuff = cuff.lerp(Vector3(-.32, .0, -.11 * s), _knockout)
 	# Rebuild unit bases. Assigning rotation on last frame's interpolated
 	# matrix would retain tiny scale errors and accumulate drift over time.
-	upper.transform = Transform3D(Basis.from_euler(sleeve), shoulder)
-	lower.basis = Basis.from_euler(cuff)
-	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
+	var shoulder_pose := Transform3D(Basis.from_euler(sleeve), shoulder)
+	var elbow_basis := Basis.from_euler(cuff)
+	var wrist_basis := Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
 		s * (wrist_roll + .145 * _joy)))
+	var checking := _checking if not right else .0
+	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
+	if amount == .0 and _sit == .0 and _motion == .0 and not _daily.active and not _field and not _courier:
+		# Keep the full swing and palm pose when no action needs inverse kinematics.
+		var elbow_pose := Transform3D(elbow_basis, _FOREARM_REST)
+		var wrist_pose := Transform3D(wrist_basis, _HAND_REST)
+		upper.transform = shoulder_pose
+		lower.transform = elbow_pose
+		hand.transform = wrist_pose
+		_palms[i] = _part[&"Body"].transform * shoulder_pose * elbow_pose * wrist_pose * Vector3(.0, -.042, .006)
+		return
+	upper.transform = shoulder_pose
+	lower.basis = elbow_basis
+	hand.basis = wrist_basis
 	if assignment == "screen_knock" and i == _field.knock.hand:
 		hand.rotate_object_local(Vector3.RIGHT, -.55 * _field.amount[i])
 	if _courier:
@@ -947,8 +966,6 @@ func _arm(i: int, breath: float) -> void:
 
 	# Blend the palm destinations before the shoulder solve. Simultaneous
 	# transitions (phone while sitting, carry after pickup) keep their grip.
-	var checking := _checking if not right else .0
-	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	# Fold dangling wrists as the hips meet the cushion, then settle on the lap.
 	var lap := maxf(.0, _sit - amount - hello - _joy)
 	var target := Vector3(s * .148, .118, .185 + .01 * s) * lap
