@@ -183,7 +183,7 @@ func dismiss() -> void:
 func invite(id: String) -> void:
     dismiss()
     _invited = id
-    _invitation = U.sheet(app.ui.play, U.DARK, 25, 8, 8, 6)
+    _invitation = U.sheet(app.ui.play_top, U.DARK, 25, 8, 8, 6)
     _invitation.name = "MeetingReady"
     U.anchor(_invitation, Control.PRESET_CENTER_TOP, Vector2(440,62), Vector2(0,114))
     var bar := U.row(_invitation,6)

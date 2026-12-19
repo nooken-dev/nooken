@@ -120,8 +120,19 @@ func _media(movie: bool) -> void:
 func _reports() -> void:
     var crew = game.modules.crew
     var mock := {"token":"disposable","kind":"t3","computer":space.computer,"state":"live"}
+    var hud = game.ui
+    var phone_at: Vector2 = hud.phone_btn.global_position
+    var pockets_at: Vector2 = hud.quickbar.global_position
     space.set_focus(true)
-    check(space.palette.visible and game.work_focus.active and not game.ui.play.visible,"Focus starts at Launcher when no application is open")
+    check(space.palette.visible and game.work_focus.active,"Focus starts at Launcher when no application is open")
+    var slide: Tween = hud._play_tween
+    check(slide != null and hud.play.visible and hud.play.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
+        "The departing HUD stays visible and releases pointer input")
+    if slide:
+        slide.custom_step(hud.PLAY_SLIDE_OUT * .5)
+        check(hud.phone_btn.global_position.y < phone_at.y and hud.quickbar.global_position.y > pockets_at.y,
+            "The HUD slides toward the top and bottom edges")
+    check(await _until(func(): return not hud.play.visible),"The HUD fully clears the focused desktop")
     var accepted: bool = crew.external(mock,"question",true)
     check(accepted and crew.reported_activity(mock.token)=="question","The dock receives an agent question during Focus")
     if accepted:
@@ -134,6 +145,12 @@ func _reports() -> void:
         "Notices remain visible without intercepting app input")
     space.palette.dismiss()
     check(_engine()==_before and not game.work_focus.active,"Dismissing the empty launcher restores the island")
+    check(hud.play.visible and hud.phone_btn.global_position.y < phone_at.y and hud.quickbar.global_position.y > pockets_at.y,
+        "The HUD returns from the edges")
+    check(await _until(func(): return (
+        hud.phone_btn.global_position.is_equal_approx(phone_at)
+        and hud.quickbar.global_position.is_equal_approx(pockets_at)
+        and hud.play.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED)), "The HUD settles and accepts clicks again")
 
 
 func done():

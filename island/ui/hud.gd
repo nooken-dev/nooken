@@ -4,10 +4,19 @@ const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
+const PLAY_SLIDE_OUT := .18
+const PLAY_SLIDE_IN := .22
+const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
 var app
 var db
 var screen:Control
 var play:Control
+var play_top: Control
+var play_bottom: Control
+var _play_canvas: CanvasLayer
+var _play_tween: Tween
+var _play_target := true
+var _play_offset := 0.
 var action:Control
 var overlay:Control
 var floating:Control
@@ -54,7 +63,14 @@ func setup(controller):
     layer=10
     screen=U.layer(self)
     screen.theme=U.theme()
-    play=U.layer(screen)
+    _play_canvas=CanvasLayer.new()
+    _play_canvas.layer=layer-1
+    screen.add_child(_play_canvas)
+    visibility_changed.connect(func(): _play_canvas.visible=visible)
+    play=U.layer(_play_canvas)
+    play.theme=screen.theme
+    play_top=U.layer(play)
+    play_bottom=U.layer(play)
     action=U.layer(screen)
     overlay=U.layer(screen)
     floating=U.layer(screen)
@@ -136,7 +152,7 @@ func refresh_visor():
     _style_shortcut(visor_btn,U.MINT if on else U.PAPER,27 if visor_btn.custom_minimum_size.x>53 else 20)
 
 func _hud():
-    var left=U.row(play,18)
+    var left=U.row(play_top,18)
     U.anchor(left,Control.PRESET_TOP_LEFT,Vector2(440,74),Vector2(35,30))
     phone_btn=_shortcut(left,"phone","Tab",app.open.bind("phone"),"Open your phone")
     var work=U.button(left,"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
@@ -151,7 +167,7 @@ func _hud():
     corner=U.trim(U.txt(body,"Seaside Studio",20,U.INK,880),136.)
     U.glyph(body,"down",20,U.PINE)
     shortcuts.setup(app)
-    task_bar=U.button(play,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
+    task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
     U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(34,124))
     _style_shortcut(task_bar,U.DARK,25)
     var task_row=U.row(task_bar,10)
@@ -159,13 +175,13 @@ func _hud():
     U.texture(task_row,Art.icon("otter"),35)
     status_text=U.trim(U.txt(task_row,"Codex",18,U.PAPER,840))
     U.glyph(task_row,"right",17,U.MINT)
-    clock=U.col(play,-5)
+    clock=U.col(play_bottom,-5)
     U.anchor(clock,Control.PRESET_BOTTOM_LEFT,Vector2(274,106),Vector2(38,-31))
     var top=U.row(clock,12)
     stamp=U.over_world(U.txt(top,"",45,U.WHITE,950),3)
     badge_clock=U.glyph(top,"sun",35,U.SUN)
     date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
-    quickbar=U.row(play,13,BoxContainer.ALIGNMENT_CENTER)
+    quickbar=U.row(play_bottom,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
     info=U.sheet(play,Color("144744f2"),20,13,7)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -185,6 +201,49 @@ func _hud():
     instruction_text=U.txt(instruction,"",17,U.WHITE,840)
     instruction.visible=false
     _clock()
+
+func set_play_visible(on: bool, slide := false) -> void:
+    if slide and _play_target == on: return
+    _play_target = on
+    if _play_tween: _play_tween.kill()
+    var target := 0. if on else 1.
+    if not slide or is_equal_approx(_play_offset, target):
+        _finish_play_slide()
+        return
+
+    # Let the window take input as soon as it opens, including under the moving HUD.
+    play.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+    play.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+    if not on: _play_canvas.layer = PLAY_TRANSITION_LAYER
+    _pose_play(_play_offset)
+    play.show()
+    var duration := (PLAY_SLIDE_IN if on else PLAY_SLIDE_OUT) * absf(target - _play_offset)
+    _play_tween = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_QUAD)
+    _play_tween.set_ease(Tween.EASE_OUT if on else Tween.EASE_IN)
+    _play_tween.tween_method(_pose_play, _play_offset, target, duration)
+    _play_tween.tween_callback(_finish_play_slide)
+
+func _pose_play(offset: float) -> void:
+    _play_offset = offset
+    play.modulate.a = 1. - offset
+    play_top.position.y = -offset * _play_slide_distance(play_top, true)
+    play_bottom.position.y = offset * _play_slide_distance(play_bottom, false)
+
+func _play_slide_distance(group: Control, top: bool) -> float:
+    var distance := 0.
+    for child: Control in group.get_children():
+        if not child.visible: continue
+        var bounds := child.get_rect()
+        distance = maxf(distance, bounds.end.y if top else group.size.y - bounds.position.y)
+    return distance + 12.
+
+func _finish_play_slide() -> void:
+    _play_tween = null
+    _play_canvas.layer = layer - 1
+    _pose_play(0. if _play_target else 1.)
+    play.visible = _play_target
+    play.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+    play.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 
 func teaching() -> bool:
     return is_instance_valid(tutorial) and tutorial.active()
@@ -368,7 +427,7 @@ func wipe():
     current=""
     info.visible=false
     caller.visible=false
-    play.visible=app.mode.is_empty() and not app.work_focus.active
+    set_play_visible(app.mode.is_empty() and not app.work_focus.active and not app.monitors.is_focused())
     agent_status(db.active)
 
 func dim(amount:=.31):

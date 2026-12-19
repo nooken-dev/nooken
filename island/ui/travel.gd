@@ -226,11 +226,11 @@ func _depart(target:Dictionary,build:bool,from_map:=false):
     if db.area!=target.area:_remember_landing()
     if way==Route.FLIGHT:
         app.busy=true
-        ui.play.hide()
+        ui.set_play_visible(false)
         app.stage.flight.start(app,target)
         var landed:bool=await app.stage.flight.finished
         app.busy=false
-        ui.play.show()
+        ui.set_play_visible(true)
         if app.feeds.nested:app.monitors.workspace.refresh_dock()
         if not landed or db.area!=target.area or (id and not db.objects.has(id)):
             app.toast("That destination has changed.","help")

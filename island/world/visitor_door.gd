@@ -74,7 +74,7 @@ func visit(app, work: Runner, guest: Dictionary, dt: float) -> void:
     if _delay>0.: return
     if not notice:
         notice = Notice.new()
-        app.ui.play.add_child(notice)
+        app.ui.play_top.add_child(notice)
         notice.setup(work,app.db.projects.get(work.project,{}).get("name","Personal"))
         notice.decided.connect(_decide.bind(app,notice))
     notice.advance(dt,app.sound)

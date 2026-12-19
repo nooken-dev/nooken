@@ -749,10 +749,10 @@ func set_focus(value: bool) -> void:
         game.moving_view = false
         game.stage.footpath.cancel()
         game.work_focus.enter()
-        game.ui.play.hide()
+        game.ui.set_play_visible(false, not game.mode)
     else:
         game.work_focus.leave()
-        game.ui.play.visible = not desk.is_focused() and not game.mode
+        game.ui.set_play_visible(not desk.is_focused() and not game.mode, not game.mode)
     _backdrop.visible = value
     desk.refresh_surfaces()
     refresh_dock()

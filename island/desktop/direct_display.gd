@@ -29,7 +29,7 @@ func _eligible(id: int) -> bool:
     var app = _feeds.app
     var root: Window = app.get_window()
     if root.mode!=Window.MODE_FULLSCREEN or not root.visible or not app.initialized: return false
-    if app.ui.instruction.is_visible_in_tree() or app.modules.media.pip_visible: return false
+    if app.ui.play.is_visible_in_tree() or app.ui.instruction.is_visible_in_tree() or app.modules.media.pip_visible: return false
     if app.mode or app.busy or app.checking_quit or is_instance_valid(app.file_picker) or is_instance_valid(app.share_picker): return false
     if is_instance_valid(app.ui.toast_node) and app.ui.toast_node.is_visible_in_tree(): return false
     var space = app.monitors.workspace

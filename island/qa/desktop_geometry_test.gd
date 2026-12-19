@@ -51,6 +51,12 @@ class Island extends Node:
         player.visor_equipped = equipped
         desktop.visor_changed()
 
+    func set_play_visible(on: bool, _slide := false):
+        play.visible = on
+
+    func badge(id: String) -> Texture2D:
+        return load("res://badges/" + id.trim_prefix("app_") + ".svg")
+
     func cancel(): pass
     func pick(_point): return blocker
     func blocks_pointer(): return false
@@ -201,7 +207,7 @@ func numbered_profiles():
 
 func check_case_logos():
     var screen := Monitors.Surface.new()
-    screen.setup(0, "bay", desk.controls.case_icon)
+    screen.setup(0, "bay", desk.controls.window_icon)
     var paint := screen.shell.material_override as ShaderMaterial
     var client := {"state":"live", "exe":"T3.exe", "width":360, "height":1080}
     var pixels := GradientTexture2D.new()

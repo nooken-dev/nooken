@@ -61,7 +61,7 @@ func setup(controller) -> void:
     app.screen_change.connect(_changing_page)
     app.tick.connect(_tick)
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
-    _fps = U.sheet(ui.play, Color("183c3be0"), 16, 13, 5, 2)
+    _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
     _fps.name = "FrameRate"
     _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _reading = U.txt(_fps, "", 16, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)

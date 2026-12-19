@@ -119,7 +119,7 @@ func _begin():
     if is_instance_valid(ui.toast_node):ui.toast_node.hide()
     ui.info.visible=false
     ui.overlay.visible=false
-    ui.play.visible=true
+    ui.set_play_visible(true)
     receiver=preload("res://ui/drop_target.gd").new()
     ui.notices.add_child(receiver)
     U.fill(receiver)
@@ -143,7 +143,7 @@ func cancel():
         if is_instance_valid(card):card.queue_free()
         if is_instance_valid(receiver):receiver.queue_free()
         ui.overlay.visible=true
-        ui.play.visible=app.mode==""
+        ui.set_play_visible(app.mode=="")
         if stage.carried_by_builder.has(source) and stage.nodes.has(source):stage.nodes[source].visible=true
         stage.carried_by_builder.erase(source)
         app.builder._unghost()
