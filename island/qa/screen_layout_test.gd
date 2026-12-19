@@ -122,10 +122,39 @@ func check_rotation(screen) -> void:
     screen.global_transform = start
     space.places.save_screen(screen.id)
 
+func check_round_trip(screen, camera: Camera3D) -> void:
+    var transition = desk.panel_transition
+    var duration: float = transition.seconds(db.settings.get("hud_animation"))
+    var before: Transform3D = screen.global_transform
+    var at := camera.unproject_position(screen.global_position)
+    await hit(at)
+    var view = desk.flat
+    check(view.id == screen.id and feeds.active == screen.id, "A VR tap focuses the live app")
+    if duration > 0.:
+        check(transition.visible and view._caption.get_viewport() == transition._capture,
+            "The title travels with the app into the flat view")
+        await pause(duration * .4)
+        await shot("panel-opening")
+    await pause(duration + .05)
+    check(not transition.visible and view._caption.get_viewport() == root, "The flat view restores its live title controls")
+    await hit(Vector2(2., root.get_visible_rect().end.y - 2.))
+    if duration > 0.:
+        check(transition.returning() and not screen.visible and view._caption.get_viewport() == transition._capture,
+            "Clicking outside animates the titled window back to the island")
+        await pause(duration * .25)
+        await shot("panel-returning")
+    await pause(duration + .05)
+    check(not transition.visible and screen.visible and screen.global_transform.is_equal_approx(before)
+        and view._caption.get_viewport() == root, "The browser returns to its original VR pose")
+    await hit(at)
+    await keyboard(KEY_ESCAPE)
+    await pause(duration + .05)
+    check(not transition.visible and screen.visible and not desk.is_focused(), "Escape during opening returns to the island")
+
 func run_desks() -> void:
     space.set_layout("floating")
     check(space.launch("firefox",space.computer), "Launch a private Firefox")
-    var web := await ready_slot("firefox",space.computer)
+    var web := await ready_slot("firefox",space.sessions.app_owner("firefox",space.computer))
     if web < 0: return
     var screen = desk.screens[web]
     var ui = desk.controls.root
@@ -146,6 +175,7 @@ func run_desks() -> void:
     check(not game.ui.info.visible or not desk.ray_at(game.ui.info.get_rect().get_center()),
         "Island interaction hints stay off the app")
     await shot("world-view")
+    await check_round_trip(screen, camera)
     await check_rotation(screen)
     await keyboard(KEY_F8)
     if not await tap_named(ui,"ArrangeScreens"): return

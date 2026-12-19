@@ -96,6 +96,7 @@ func _focus_out() -> void:
     var token := ""
     if (workspace or OS.get_name() == "macOS") and mode == Mode.USE and (_keyboard or _pending_focus):
         token = feeds.info(selected).get("token","")
+    if panel_transition.returning(): panel_transition.complete()
     _blur()
     _return_token = token
 
@@ -109,9 +110,9 @@ func _focus_in() -> void:
     _pending_focus = info.state == "starting" or flat.resizing()
     if not _pending_focus: _keyboard = feeds.focus(selected)
 
-func _blur() -> void:
+func _blur(keep_transition := false) -> void:
     _return_token = ""
-    panel_transition.finish()
+    if not keep_transition: panel_transition.finish()
     spatial.clear()
     if workspace:
         feeds.cursor.leave()
@@ -239,7 +240,7 @@ func leave(keep_focus := false, keep_add := false) -> void:
     _saved.clear()
 
 func _resize() -> void:
-    panel_transition.finish()
+    panel_transition.complete()
     spatial.clear()
     if workspace: workspace.reflow()
     if mode == Mode.PICK and screens[selected].visible:
@@ -502,12 +503,27 @@ func stop() -> void:
 func open_panel(id: int) -> void:
     var duration := PanelTransition.seconds(app.db.settings.get("hud_animation"))
     var start := PackedVector3Array()
-    if duration > 0. and screens.has(id):
+    if duration > 0. and screens.has(id) and screens[id].visible:
         start = PanelTransition.project(screens[id], get_viewport().get_camera_3d())
     _focus_screen(id, true, true)
     if not start.is_empty() and mode == Mode.USE and flat.id == id and flat.is_visible_in_tree():
         app.ui.hover("", "", get_viewport().get_mouse_position())
         panel_transition.play(start, flat, duration)
+
+func _return_to_island() -> void:
+    var spatial_panel: bool = workspace._panel_view == selected if workspace else flat.centered
+    var screen: Surface = screens.get(selected)
+    if mode == Mode.USE and flat.visible and spatial_panel and not app.work_focus.active and wearing_visor() \
+            and screen and screen.area == app.db.area and assigned(selected):
+        var duration := PanelTransition.seconds(app.db.settings.get("hud_animation"))
+        if duration > 0.:
+            var camera: Camera3D = app.stage.camera
+            screen.project_view(camera, false)
+            var world := PanelTransition.project(screen, camera)
+            if not world.is_empty():
+                _blur(true)
+                if panel_transition.play(world, flat, duration, leave): return
+    leave()
 
 func focus_screen(id: int, near_view := true) -> void:
     _focus_screen(id, near_view, false)
@@ -626,6 +642,7 @@ func handle(event: InputEvent) -> bool:
     return true
 
 func _handle(event: InputEvent) -> bool:
+    if panel_transition.returning(): return true
     if workspace:
         if workspace._niri_drag and event is InputEventMouse:
             return workspace.strip_input(event)
@@ -670,7 +687,7 @@ func _handle(event: InputEvent) -> bool:
                 if mode == Mode.PICK:
                     cancel_picker()
                     return true
-                leave()
+                _return_to_island()
             return true
         if mode == Mode.PICK:
             return controls.picker_key(event)
@@ -778,7 +795,7 @@ func _app_input(event: InputEventMouse) -> bool:
             if hit:
                 focus_screen(hit.id, close_up)
             elif not app.work_focus.active:
-                leave()
+                _return_to_island()
         return button != null
     if (hit.pixel.x < 0 and not grabbed) or screens[selected].state != "live":
         return button != null

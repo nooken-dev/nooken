@@ -1,17 +1,20 @@
 extends Node2D
-## A live client quad in canvas coordinates, moving from its projected
-## world pose to the flat window's client rectangle.
+## The live window, including its chrome, projected around the client quad
+## that connects the island screen to the flat layout.
 const Config := preload("res://config/game_config.gd")
 const U := preload("res://ui/paint.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const Surface := preload("res://desktop/monitor_surface.gd")
 const View := preload("res://desktop/flat_window.gd")
 const CORNERS: Array[Vector2] = [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
+const NEAR_DEPTH := .05
 
-var _start := PackedVector3Array()
+var _world := PackedVector3Array()
 var _view: View
-var _travel := 0.
+var _capture: SubViewport
+var _flatness := 0.
 var _tween: Tween
+var _on_return: Callable
 var _projection := ShaderMaterial.new()
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ static func seconds(settings: Variant) -> float:
     return U.seconds(Config.number("desktop.spatial", "panel_transition_seconds", .20, 0., 1.))
 
 static func project(screen: Surface, camera: Camera3D) -> PackedVector3Array:
-    if not camera or not screen.panel.is_visible_in_tree(): return []
+    if not camera or not screen.panel.visible: return []
     var pose := screen.panel.global_transform
     var eye := camera.get_camera_transform()
     if (eye.origin - pose.origin).dot(pose.basis.z) <= 0.: return []
@@ -42,49 +45,88 @@ static func project(screen: Surface, camera: Camera3D) -> PackedVector3Array:
         corners.append(Vector3(at.x, at.y, weight))
     return corners
 
-func play(start: PackedVector3Array, view: View, duration: float) -> void:
-    if not view.source.has_area() or not view._texture: return
-    _start = start
-    _view = view
-    _view.modulate.a = 0.
-    _travel = 0.
+func play(world: PackedVector3Array, view: View, duration: float, on_return := Callable()) -> bool:
+    if not view.source.has_area() or not view._texture: return false
+    var target := 0. if on_return.is_valid() else 1.
+    if _view != view:
+        finish()
+        _world = world
+        _view = view
+        _capture = view.begin_capture()
+        _flatness = 1. - target
+    _on_return = on_return
+    if _tween: _tween.kill()
+    var travel_time := duration * absf(target - _flatness)
+    if is_zero_approx(travel_time):
+        complete()
+        return true
     show()
     queue_redraw()
     _tween = create_tween().set_ignore_time_scale(true)
-    _tween.tween_method(_advance, 0., 1., duration)
-    _tween.finished.connect(finish)
+    _tween.tween_method(_advance, _flatness, target, travel_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    _tween.finished.connect(complete)
+    return true
+
+func returning() -> bool:
+    return _on_return.is_valid()
+
+func complete() -> void:
+    var on_return := _on_return
+    finish()
+    if on_return.is_valid(): on_return.call()
 
 func finish() -> void:
     if _tween:
         _tween.kill()
         _tween = null
-    if is_instance_valid(_view): _view.modulate.a = 1.
+    if is_instance_valid(_view): _view.end_capture(_capture)
     _view = null
+    _capture = null
+    _on_return = Callable()
     hide()
 
-func _advance(time: float) -> void:
+func _advance(flatness: float) -> void:
     if not is_instance_valid(_view) or not _view.is_visible_in_tree() or not _view._texture:
-        finish()
+        complete()
         return
-    _travel = smoothstep(0., 1., time)
-    _view.modulate.a = smoothstep(.90, 1., time)
+    _flatness = flatness
     queue_redraw()
 
+func _project_frame(frame: Rect2, client: Rect2) -> PackedVector3Array:
+    var quad := PackedVector3Array()
+    for corner: Vector2 in CORNERS:
+        var pixel := frame.position + corner * frame.size
+        var uv := (pixel - client.position) / client.size
+        var top := _world[0].lerp(_world[1], uv.x)
+        var bottom := _world[3].lerp(_world[2], uv.x)
+        var flat := pixel / _view.density
+        # Extend the client plane to the title bar and the rest of the frame.
+        quad.append(top.lerp(bottom, uv.y).lerp(Vector3(flat.x, flat.y, 1.), _flatness))
+    return quad
+
 func _draw() -> void:
-    if not _view or not _view._texture: return
-    var rect := _view.display_rect
+    if not is_instance_valid(_view) or not _view.source.has_area(): return
+    var frame := _view.capture_bounds(_capture)
+    var client := _view.display_rect
+    var uv := Rect2((client.position - frame.position) / frame.size, client.size / frame.size)
+    var quad := _project_frame(frame, client)
     var points := PackedVector2Array()
-    var inverse_depth := Vector4.ZERO
+    var texcoords := PackedVector2Array()
     for i in CORNERS.size():
-        var target := (rect.position + CORNERS[i] * rect.size) / _view.density
-        # Interpolate before dividing by depth so the live image stays
-        # planar as the perspective of the world screen flattens out.
-        var point := _start[i].lerp(Vector3(target.x, target.y, 1.), _travel)
-        points.append(Vector2(point.x, point.y) / point.z)
-        inverse_depth[i] = 1. / point.z
-    var texture := _view._texture
-    var offset := Vector2(_view.source.position) / texture.get_size()
-    var extent := Vector2(_view.source.size) / texture.get_size()
-    _projection.set_shader_parameter("source_rect", Vector4(offset.x, offset.y, extent.x, extent.y))
-    _projection.set_shader_parameter("inverse_depth", inverse_depth)
-    draw_polygon(points, [Color.WHITE], CORNERS, texture)
+        var point := quad[i]
+        if point.z >= NEAR_DEPTH:
+            points.append(Vector2(point.x, point.y) / point.z)
+            texcoords.append(CORNERS[i])
+        # A steeply tilted screen can leave part of its extended frame
+        # behind the camera. Clip before dividing by depth.
+        var next := (i + 1) % CORNERS.size()
+        if (point.z < NEAR_DEPTH) != (quad[next].z < NEAR_DEPTH):
+            var t := inverse_lerp(point.z, quad[next].z, NEAR_DEPTH)
+            var cut := point.lerp(quad[next], t)
+            points.append(Vector2(cut.x, cut.y) / NEAR_DEPTH)
+            texcoords.append(CORNERS[i].lerp(CORNERS[next], t))
+    if points.size() < 3: return
+    _projection.set_shader_parameter("depth", Vector4(quad[0].z, quad[1].z, quad[2].z, quad[3].z))
+    _projection.set_shader_parameter("client_rect", Vector4(uv.position.x, uv.position.y, uv.end.x, uv.end.y))
+    _projection.set_shader_parameter("chrome_opacity", smoothstep(0., .65, _flatness))
+    draw_polygon(points, [Color.WHITE], texcoords, _capture.get_texture())
