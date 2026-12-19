@@ -28,6 +28,7 @@ var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
+var _close_dialog: Callable
 var _visual := Control.new()
 var _shadow := Node2D.new()
 var _surface := Node2D.new()
@@ -90,8 +91,9 @@ func _action(icon: String, hint: String, action: Callable) -> Button:
     button.accessibility_name = hint
     return button
 
-func setup(controller) -> void:
+func setup(controller, close_dialog := Callable()) -> void:
     desk = controller
+    _close_dialog = close_dialog
     name = "FlatWindow"
     hide()
     mouse_filter = MOUSE_FILTER_STOP
@@ -106,7 +108,9 @@ func setup(controller) -> void:
     _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app)
     _minimize.name = "Minimize"
     _maximize = _action("full", "Maximize or restore", _toggle_size)
-    _close = _action("close", "Return window to Mac desktop" if _mac else "Disconnect and keep the app open", _disconnect)
+    var close_hint := "Close file picker" if _close_dialog.is_valid() else (
+        "Return window to Mac desktop" if _mac else "Disconnect and keep the app open")
+    _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect)
     _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
     _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
     refresh_keys()
@@ -161,7 +165,7 @@ func refresh_chrome() -> void:
     if id >= 0 and visible: refit()
 
 func refresh_keys() -> void:
-    if not desk.workspace: return
+    if not _managed(): return
     var keys = desk.workspace.keys
     _choose.tooltip_text = "Choose a window    " + keys.hint("screens","F8")
     _minimize.tooltip_text = "Minimize to dock    " + keys.hint("minimize","Super + M")
@@ -173,7 +177,7 @@ func refresh_keys() -> void:
 
 # Returning from the island can reuse a window without reopening its app.
 func _update_world_button() -> void:
-    if not is_visible_in_tree(): return
+    if not is_visible_in_tree() or _close_dialog.is_valid(): return
     var wearing: bool = desk.wearing_visor()
     _world.text = "3D" if wearing else "VR"
     _world.tooltip_text = "View this screen on the island" if wearing else "Put on the VR headset and view this screen on the island"
@@ -208,14 +212,18 @@ func forget(slot: int) -> void:
     allocated = Rect2()
 
 func open(slot: int, screen, info: Dictionary) -> void:
+    show_feed(slot)
+    refresh(screen, info)
+    refit()
+
+
+func show_feed(slot: int) -> void:
     id = slot
     _mac_size = Vector2i.ZERO
     _mac_sent = Vector2i.ZERO
     _warn_until = 0
     _requested = Vector2i.ZERO
     show()
-    refresh(screen, info)
-    refit()
 
 func resizing() -> bool:
     return visible and _requested != Vector2i.ZERO
@@ -248,12 +256,17 @@ func warn(words: String) -> void:
     _notice.show()
 
 func refresh(screen, info: Dictionary) -> void:
+    refresh_feed(screen.state, screen.pixels, screen.region, screen.video.albedo_texture, info)
+
+
+func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Texture2D,
+        info: Dictionary) -> void:
     var now := Time.get_ticks_msec()
-    var live: bool = screen.state == "live"
+    var live := state == "live"
     var can_resize: bool = live and info.get("resizable", false)
-    var changed: bool = screen.pixels != _full or screen.region != source
-    if _texture != screen.video.albedo_texture:
-        _texture = screen.video.albedo_texture
+    var changed := pixels != _full or region != source
+    if _texture != texture:
+        _texture = texture
         _surface.queue_redraw()
     var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
     if desk.workspace and info.has("kind"):
@@ -261,8 +274,8 @@ func refresh(screen, info: Dictionary) -> void:
     if _caption.text != title: _caption.text = title
     if changed or can_resize != _resize_ok:
         _resize_ok = can_resize
-        source = screen.region
-        _full = screen.pixels
+        source = region
+        _full = pixels
         if source.has_area() and changed:
             _requested = Vector2i.ZERO
             if _restore_float and _restore_float.pixels == Vector2i.ZERO:
@@ -289,7 +302,7 @@ func refresh(screen, info: Dictionary) -> void:
         return
     _notice.visible = not live or _texture == null
     if _notice.visible:
-        match screen.state:
+        match state:
             "closed": _notice.text = "Window closed. Choose another window    " + desk.app.ui.key_hint("screens","F8")
             "error": _notice.text = info.get("error", "Window unavailable.")
             "minimized", "paused": _notice.text = "Restore the app on your desktop to resume."
@@ -310,7 +323,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     var area := _room()
     var available := allocated.size if fixed else area.size
     var bar_height := clampf(roundf(_bar_min * density.y), _bar_min, _bar_max)
-    _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
+    _frameless = _managed() and desk.workspace.fullscreen_id == id
     var title_bar: bool = not desk.workspace or _appearance.show_title_bar
     _header = minf(bar_height, maxf(0., available.y - 1.)) if title_bar and not _frameless else 0.
     _border = 0.
@@ -378,10 +391,13 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
     var inset := _button_inset * unit
     var x := span - inset
-    _minimize.visible = desk.workspace != null or _mac
-    _maximize.visible = desk.workspace != null or _resize_ok
+    var dialog := _close_dialog.is_valid()
+    _choose.visible = not dialog
+    _world.visible = not dialog
+    _minimize.visible = not dialog and (desk.workspace != null or _mac)
+    _maximize.visible = _managed() or _resize_ok
     if _maximize.visible:
-        var maximized: bool = (desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)) if desk.workspace else _restore.has(id)
+        var maximized: bool = (desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)) if _managed() else _restore.has(id)
         _maximize.icon = U.Ink.line("collapse" if maximized else "full", _glyph)
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
@@ -391,7 +407,7 @@ func _layout_title_bar(width: float, design_width: float) -> void:
         button.size = Vector2(cell, height)
     _choose.position = line + Vector2(inset, 0.)
     _choose.size = Vector2(_button_width, height)
-    var caption_start := _button_inset + _button_width + 3.
+    var caption_start := _button_inset + (0. if dialog else _button_width + 3.)
     _caption.position = line + Vector2(caption_start * unit, 0.)
     _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
     _caption.visible = _caption.size.x >= 20.
@@ -563,8 +579,12 @@ func wants_gui(event: InputEventMouse) -> bool:
             return true
     return false
 
+func _managed() -> bool:
+    return desk.workspace != null and not _close_dialog.is_valid()
+
+
 func _locked() -> bool:
-    return desk.workspace != null and (desk.workspace.tiles.is_tile(id) or desk.workspace.zoomed == id)
+    return _managed() and (desk.workspace.tiles.is_tile(id) or desk.workspace.zoomed == id)
 
 func _edge_at(at: Vector2) -> Vector2:
     if _locked() or not _resize_ok or not bounds.grow(_grip).has_point(at):
@@ -604,19 +624,19 @@ func handle(event: InputEventMouse) -> bool:
             _drag = false
             if _edge == Vector2.ZERO:
                 if not _grabbing_tile and (_moved or bounds.position != _from.position): centered = false
-                if desk.workspace and _moved:
+                if _managed() and _moved:
                     desk.workspace.drop_title(id, at, _grabbing_tile)
                 if not centered and not allocated.has_area(): _places[id] = bounds.position
-                if desk.workspace and _moved and not _grabbing_tile and not _locked():
+                if _managed() and _moved and not _grabbing_tile and not _locked():
                     desk.workspace.places.save_flat(id,bounds.position,_requested if _requested != Vector2i.ZERO else _full)
             elif _preview != _from or (_mac and _mac_sent != Vector2i.ZERO):
                 centered = false
-                if desk.workspace: desk.workspace.unsnap(id)
+                if _managed(): desk.workspace.unsnap(id)
                 allocated = Rect2()
                 _restore_float.clear()
                 _restore.erase(id)
                 _request(_client_size(_preview), _preview.position)
-                if desk.workspace:
+                if _managed():
                     desk.workspace.places.save_flat(id,_places.get(id,bounds.position),_requested if _requested != Vector2i.ZERO else _full)
             _visual.queue_redraw()
         return true
@@ -625,7 +645,7 @@ func handle(event: InputEventMouse) -> bool:
     if not bar and edge == Vector2.ZERO:
         return false
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-        if bar and edge == Vector2.ZERO and event.double_click and (desk.workspace or _resize_ok):
+        if bar and edge == Vector2.ZERO and event.double_click and (_managed() or _resize_ok):
             _toggle_size()
         else:
             begin_drag(at,edge,MOUSE_BUTTON_LEFT)
@@ -649,7 +669,7 @@ func begin_drag(at: Vector2, edge: Vector2, button: MouseButton) -> void:
 func _motion(at: Vector2) -> void:
     var delta := (at - _start).round()
     if _edge == Vector2.ZERO:
-        if desk.workspace:
+        if _managed():
             if not _moved and delta.length_squared() < 9.: return
             _moved = true
             desk.workspace.preview_title(id,at,_grabbing_tile)
@@ -675,7 +695,7 @@ func cancel() -> bool:
         return false
     _drag = false
     allocated = _free_drag
-    if desk.workspace: desk.workspace.cancel_preview()
+    if _managed(): desk.workspace.cancel_preview()
     if _mac and _edge != Vector2.ZERO:
         _mac_size = _mac_original
         if _mac_sent != Vector2i.ZERO: _send_size(_client_size(_from))
@@ -699,7 +719,7 @@ func _client_size(frame: Rect2) -> Vector2i:
     return Vector2i(content_area(frame).size) + _full - source.size
 
 func _toggle_size() -> void:
-    if desk.workspace:
+    if _managed():
         desk.workspace.zoom(id)
         return
     if _restore.has(id):
@@ -736,5 +756,5 @@ func _send_size(pixels: Vector2i, refresh_size := false) -> bool:
         if _requested == _full:
             _requested = Vector2i.ZERO
         _waiting_until = Time.get_ticks_msec() + 1800
-        if not desk.workspace: desk.await_resize()
+        if not desk.workspace and not _close_dialog.is_valid(): desk.await_resize()
     return true

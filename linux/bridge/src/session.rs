@@ -13,7 +13,7 @@ use std::{
 
 /// A computer is the persistent object identity, never a numbered monitor.
 /// An empty computer ID with instance zero keeps the original personal profile.
-#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Deserialize)]
 #[cfg_attr(test, derive(Debug))]
 #[serde(deny_unknown_fields)]
 pub(super) struct Launch {
@@ -71,28 +71,19 @@ pub(crate) fn web_link(link: &str) -> bool {
 }
 
 impl Launch {
+    pub(super) fn with_kind(kind: &str) -> Self {
+        Self {
+            kind: kind.into(),
+            ..Self::default()
+        }
+    }
+
     pub(super) fn parse(argument: &str) -> Result<Self, String> {
         let mut request = if argument.trim_start().starts_with('{') {
             serde_json::from_str(argument)
                 .map_err(|_| "Invalid Linux app session. Check the app, folder, file and link.")?
         } else {
-            Self {
-                kind: argument.to_string(),
-                #[cfg(feature = "godot")]
-                authorization: None,
-                computer: String::new(),
-                instance: 0,
-                shared: false,
-                new_window: false,
-                previous_portable: None,
-                resume: false,
-                folder: None,
-                url: None,
-                extra_tabs: vec![],
-                relative: None,
-                pdf_asset: None,
-                pdf_name: None,
-            }
+            Self::with_kind(argument)
         };
         #[cfg(feature = "godot")]
         if request.authorization.is_some()

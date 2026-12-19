@@ -81,8 +81,8 @@ func files(id: int) -> bool:
     if not await picker.ready(self): return false
     var owner: Dictionary = game.file_picker._portal
     check(owner.get("slot")==id and owner.get("token")==token,"Files belongs to the active tab window")
-    check(game.file_picker.get_child_count() == 0 and not game.file_picker is CanvasLayer,
-        "The detached browser opens the desktop picker without in-game decoration")
+    check(game.file_picker._view.get_window() == root,
+        "The detached browser opens the Linux picker inside the game")
     if not await picker.respond(self,[],1): return false
     await pause(.3)
     check(feeds.active==id,"Picker returns to the exact same Chrome window")

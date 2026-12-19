@@ -1,6 +1,9 @@
-extends Node
-## The desktop owns the dialog. This node tracks its result and the app
-## entitled to receive it, and holds game input until the chooser closes.
+extends CanvasLayer
+## The Linux chooser has its own seat and uses the same window frame as
+## hosted apps. A selection belongs to the app that requested it.
+const View := preload("res://desktop/flat_window.gd")
+const Feeds := preload("res://desktop/feeds.gd")
+const START_TIMEOUT_MS := 20000
 const MODES := {
     FileDialog.FILE_MODE_OPEN_FILE: "open",
     FileDialog.FILE_MODE_OPEN_FILES: "multiple",
@@ -15,8 +18,19 @@ var _portal := {}
 var _return_control: Control
 var _return_token := ""
 var _pending := false
+var _dismissing := false
 var _closing := false
 var _linux := OS.get_name() == "Linux"
+var _view: View
+var _title: String
+var _slot := -1
+var _image: Texture2D
+var _pixels := Vector2i.ZERO
+var _deadline := 0
+var _foreground := false
+var _focused := false
+var _buttons := 0
+var _keys := {}
 
 
 # Requests come from a private app channel. The client token protects against
@@ -92,37 +106,147 @@ func open(game, action: int, title: String, callback: Callable, filename: String
         folder = base if base.is_absolute_path() else "/"
     var leaf := filename.get_file()
     if _linux:
-        var parent := ""
-        if DisplayServer.get_name() == "X11":
-            parent = "x11:%x" % DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
-        var request := {"mode":MODES[action],"title":title,"folder":folder,"name":leaf,
-            "filters":filters,"parent":parent}
-        var reply: Dictionary = game.feeds._call("picker_start",-1,JSON.stringify(request))
-        _pending = reply.get("status") == "pending"
-        if not _pending: _error(reply.get("error","Couldn’t open the system file picker."))
+        _open_linux(title,folder,leaf,filters)
     elif DisplayServer.file_dialog_show(title,folder,leaf,false,action as DisplayServer.FileDialogMode,
             filters,_native_done,get_window().get_window_id()) != OK:
         _error("Couldn’t open the system file picker.")
 
 
+func _open_linux(title: String, folder: String, leaf: String, filters: PackedStringArray) -> void:
+    var size := Vector2i((Vector2(get_window().size) * .76).round().clamp(Vector2(640,420),Vector2(1800,1200)))
+    var request := {"mode":MODES[_action],"title":title,"folder":folder,"name":leaf,
+        "filters":filters,"width":size.x,"height":size.y}
+    var reply: Dictionary = _game.feeds._call("picker_start",-1,JSON.stringify(request))
+    if reply.get("status") != "pending":
+        _error(reply.get("error","Couldn’t open the Linux file picker."))
+        return
+    _slot = int(reply.slot)
+    _title = title
+    _pending = true
+    _deadline = Time.get_ticks_msec() + START_TIMEOUT_MS
+    _foreground = get_window().has_focus()
+    name = "FilePicker"
+    layer = 70
+    _view = View.new()
+    add_child(_view)
+    _view.setup(_game.monitors,_cancel)
+    _view.show_feed(_slot)
+    _view.refresh_feed("starting",Vector2i.ZERO,Rect2i(),null,{"title":title})
+    _view.refit()
+    get_viewport().size_changed.connect(_view.refit)
+    get_window().focus_entered.connect(_focus_in)
+    get_window().focus_exited.connect(_focus_out)
+
+
 func _process(_delta: float) -> void:
     if _closing: return
-    if _portal and not _present(_game,_portal):
-        _finish("cancelled")
-        return
+    if _portal and not _dismissing and not _present(_game,_portal):
+        _cancel()
     if not _pending: return
     var result: Dictionary = _game.feeds._call("picker_result")
-    if result.get("status") == "pending": return
+    if result.get("status") == "pending":
+        _poll_window(result.get("resizable",false))
+        return
+    if result.get("status") == "dismissing": return
     _pending = false
     match result.get("status"):
-        "cancelled": _finish("cancelled")
+        "cancelled": _cancel()
         "ok": _finish("ok",PackedStringArray(result.paths),int(result.get("current_filter",-1)))
-        _: _error(result.get("error","Couldn’t open the system file picker."))
+        _: _error(result.get("error","Couldn’t open the Linux file picker."))
+
+
+func _poll_window(resizable: bool) -> void:
+    var frame: Array = _game.feeds.native.desktop_frame(_slot)
+    if frame.size() >= 2:
+        var image := Feeds.frame_texture(frame,_image)
+        if image:
+            _image = image
+            _pixels = frame[0]
+            _view.refresh_feed("live",_pixels,Rect2i(Vector2i.ZERO,_pixels),_image,
+                {"title":_title,"resizable":resizable})
+            _focus()
+    if not _image and Time.get_ticks_msec() >= _deadline:
+        _error("The Linux file picker took too long to open.")
+
+
+func _focus_in() -> void:
+    _foreground = true
+    _view.highlight(true)
+    _focus()
+
+
+func _focus() -> void:
+    if not _foreground or not _image or _focused or not _pending or _closing or _dismissing: return
+    _focused = _game.feeds._call("picker_focus").get("focused",false)
+
+
+func _focus_out() -> void:
+    _foreground = false
+    _buttons = 0
+    _keys.clear()
+    _view.cancel()
+    _view.highlight(false)
+    _leave_pointer()
+    if _pending and _focused: _game.feeds._call("picker_blur")
+    _focused = false
+
+
+func _leave_pointer() -> void:
+    if _slot >= 0 and _game.feeds.cursor.slot == _slot: _game.feeds.cursor.leave()
 
 
 func _input(event: InputEvent) -> void:
     if is_instance_valid(_game.share_picker) and _game.share_picker.routes_pointer(event): return
+    if _closing or _dismissing:
+        get_viewport().set_input_as_handled()
+        return
+    if event is InputEventMouse and _view:
+        if not _buttons and _view.wants_gui(event):
+            _leave_pointer()
+            return
+        _mouse(event)
+    elif event is InputEventKey and _linux:
+        var code: int = event.physical_keycode if event.physical_keycode else event.keycode
+        if event.pressed and not event.echo and code == KEY_ESCAPE:
+            _cancel()
+        elif _focused:
+            if event.pressed:
+                if not event.echo or _keys.has(code):
+                    _keys[code] = true
+                    _game.feeds._send_key(_slot,event)
+            elif _keys.erase(code):
+                _game.feeds._send_key(_slot,event)
     get_viewport().set_input_as_handled()
+
+
+func _mouse(event: InputEventMouse) -> void:
+    if not _buttons and _view.handle(event):
+        _leave_pointer()
+        return
+    _focus()
+    if not _focused: return
+    var hit := _view.hit(event.position,_buttons != 0)
+    if not _buttons and not hit.get("inside",false):
+        _leave_pointer()
+        return
+    if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,
+            MOUSE_BUTTON_MIDDLE,MOUSE_BUTTON_XBUTTON1,MOUSE_BUTTON_XBUTTON2]:
+        var bit: int = 1 << (event.button_index - 1)
+        if event.pressed: _buttons |= bit
+        elif _buttons & bit: _buttons &= ~bit
+        else: return
+    _game.feeds._send_pointer(_slot,event,hit.pixel)
+
+
+func _cancel() -> void:
+    if _pending:
+        _dismissing = true
+        _focused = false
+        _view.cancel()
+        _leave_pointer()
+        _game.feeds._call("picker_dismiss")
+    else:
+        _finish("cancelled")
 
 
 func _native_done(confirmed: bool, paths: PackedStringArray, _filter: int) -> void:
@@ -136,7 +260,7 @@ func _error(message: String) -> void:
 
 func withdraw() -> void:
     _portal = {} # The originating app already closed its request.
-    _finish("cancelled")
+    _cancel()
 
 
 func _finish(status: String, paths := PackedStringArray(), current_filter := -1) -> void:
@@ -168,6 +292,7 @@ func shutdown() -> void:
     _closing = true
     set_process_input(false)
     _stop()
+    hide()
     if _portal:
         _reply(_game,_portal,"cancelled")
         _portal = {}
@@ -176,6 +301,7 @@ func shutdown() -> void:
 
 
 func _stop() -> void:
+    _leave_pointer()
     if _pending:
         _pending = false
         _game.feeds._call("picker_cancel")

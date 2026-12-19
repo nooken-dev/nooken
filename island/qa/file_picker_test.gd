@@ -3,6 +3,7 @@ extends "res://qa/managed_windows.gd"
 ## selection and export stays in the disposable workspace created by run.sh.
 const Apps = preload("res://desktop/linux_apps.gd")
 const Picker = preload("res://qa/picker_controls.gd")
+const View = preload("res://desktop/flat_window.gd")
 const LETTER := "Meet at the pier at noon.\n"
 const SINGLE := "Postcard #1 雪.txt"
 const EXPORT := "Letter from the pier.txt"
@@ -56,8 +57,10 @@ func _single() -> bool:
     var folder := _folder.path_join("Postcards")
     check(request.title == "Choose a postcard" and request.method == "OpenFile"
         and request.options.current_folder == folder, "The desktop opens at the requested folder")
-    check(game.file_picker.get_child_count() == 0 and not game.file_picker is CanvasLayer
-        and feeds.windows().is_empty(), "The chooser creates no in-game surface or app slot")
+    var view = game.file_picker._view
+    check(view is View and view.get_window() == root
+        and root.get_visible_rect().encloses(view.get_global_rect()) and feeds.windows().is_empty(),
+        "The Linux chooser uses the shared window frame inside the game without taking an app slot")
     check(not search.has_focus() and game.mode == "bag","The modal chooser holds the game input")
     if not await Picker.respond(self,[folder.path_join(SINGLE)]): return false
     check(_calls == [folder.path_join(SINGLE)],"The portal preserves spaces, # and Unicode in a local path")
@@ -196,10 +199,30 @@ func _invalid_selection() -> bool:
 func _withdraw() -> bool:
     if not await _open(FileDialog.FILE_MODE_OPEN_FILE,"Withdraw this request","Postcards"): return false
     var handle: String = Picker.request(self).handle
-    game._stop_file_picker()
+    game.file_picker.withdraw()
     if not await Picker.closed(self): return false
     check(FileAccess.get_file_as_string(output.path_join("file-picker-closed")) == handle and _calls.is_empty(),
         "Withdrawing the game request closes the same desktop dialog without a callback")
+    return true
+
+
+func _recover_focus() -> bool:
+    if not await _open(FileDialog.FILE_MODE_OPEN_FILE,"Keep this chooser in the game","Postcards"): return false
+    var picker = game.file_picker
+    await hit(Vector2(8,8))
+    check(game.file_picker == picker and picker._focused,"Clicking outside keeps the chooser reachable")
+    root.focus_exited.emit()
+    check(not picker._focused and game.file_picker == picker,"Losing game focus releases the chooser’s seat")
+    root.focus_entered.emit()
+    check(picker._focused and picker._view.visible,"Returning to the game restores chooser input")
+    await keyboard(KEY_ESCAPE)
+    if not await Picker.closed(self): return false
+    check(_calls.is_empty(),"Escape dismisses the chooser after a focus change")
+
+    if not await _open(FileDialog.FILE_MODE_OPEN_FILE,"Open another chooser","Postcards"): return false
+    await click(game.file_picker._view._close)
+    if not await Picker.closed(self): return false
+    check(_calls.is_empty(),"The standard close button dismisses the next chooser")
     return true
 
 
@@ -238,9 +261,9 @@ func _upload_prompt(id: int, kind: String, token: String) -> bool:
     var picker = game.file_picker
     var owner: Dictionary = picker._portal
     var correct: bool = (owner.get("token") == token and owner.get("slot") == id and owner.has("id")
-        and Picker.request(self).method == "OpenFile" and picker.get_child_count() == 0
+        and Picker.request(self).method == "OpenFile" and picker._view.get_window() == root
         and feeds.active == -1 and feeds.windows().size() == count)
-    check(correct,kind+" owns the desktop chooser request without using a game window")
+    check(correct,kind+" owns the in-game chooser request without using an app slot")
     return correct
 
 
@@ -249,7 +272,7 @@ func _browser(kind: String) -> bool:
     if not space.launch(kind,owner):
         check(false,"Open the private "+kind+" profile")
         return false
-    var id := await ready_slot(kind,owner)
+    var id := await ready_slot(kind,space.sessions.app_owner(kind,owner))
     if id < 0: return false
     var token: String = feeds.info(id).token
     if not await title_has(id,"Puffin upload ready"):
@@ -286,6 +309,7 @@ func run_desks():
     if not await _save_copy(): return
     if not await _invalid_selection(): return
     if not await _withdraw(): return
+    if not await _recover_focus(): return
     if not await _corner_folder(): return
     if not await _cancel(): return
     if not await _browser("firefox"): return

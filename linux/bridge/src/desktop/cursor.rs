@@ -61,10 +61,11 @@ impl Info {
 
 impl Desktop {
     fn hover_client(&mut self, slot: i64) -> Option<&mut Client> {
-        if self.picker.is_some() {
-            return None;
-        }
-        let client = self.client(slot)?;
+        let client = if self.picker.is_some() {
+            self.input(slot)?
+        } else {
+            self.client(slot)?
+        };
         (client.has_window() && !client.suspended && !client.covered && !client.server.is_null())
             .then_some(client)
     }
