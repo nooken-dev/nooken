@@ -197,6 +197,7 @@ func rebuild():
     bay.set_region(db.region_style())
     for entry in visitors.values():
         # A room edit can rebuild the scene without changing areas.
+        if entry.has("work"): entry.work.props.leave_island_seat()
         entry.actor.visible=(entry.work.area==db.area and not entry.get("parked",false)) if entry.has("work") else outside
     for child in table.get_children():child.free()
     nodes.clear()
@@ -429,6 +430,10 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     var intended:=dest
     var outside:bool=db.outdoors(db.area)
     for guest:Dictionary in visitors.values():
+        # The real seat already occupies the ground beneath this visitor.
+        if guest.has("work") and guest.work.props.island_seat:
+            guest.wave=maxf(guest.wave-dt,.0)
+            continue
         if (outside or guest.has("work")) and not guest.get("parked",false):
             dest=guest.passing.advance(self,guest,start,intended,dest,dt)
     if not sit:
@@ -702,22 +707,27 @@ func _visit(id:String,dt:float):
     var v:Dictionary=visitors[id]
     var a=v.actor
     if not a.visible:return
+    var work = v.get("work")
     var toward:=Vector2(player.position.x-a.position.x,player.position.z-a.position.z)
-    var interact:bool=toward.length()<1.73 and (not v.has("work") or v.work.seeking)
+    var interact:bool=toward.length()<1.73 and (not work or work.seeking)
     var facing:Vector2=toward if interact and v.passing.speed<.81 else v.vel
     var gaze:Vector3=player.position+Vector3.UP*1.06 if interact else Vector3.INF
-    if v.has("work") and v.passing.speed<.46 and v.work.look_at.is_finite():
-        gaze=v.work.look_at
+    if work and v.passing.speed<.46 and work.look_at.is_finite():
+        gaze=work.look_at
         facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
+    if work and work.outing.wildlife and work.outing.wildlife.is_visible_in_tree():
+        gaze=work.outing.wildlife.position
+        if v.passing.speed<.46: facing=Vector2(gaze.x-a.position.x,gaze.z-a.position.z)
     if a.assignment=="confirm" and v.passing.speed<.46:
         # Present the switchbox to the viewer while keeping an eye on Kitt.
         var view := camera.global_basis.z
         facing=Vector2(view.x,view.z).normalized()+.18*toward.normalized()
-    if facing.length()>.08:a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
+    if facing.length()>.08 and (not work or not work.props.island_seat):
+        a.rotation.y=lerp_angle(a.rotation.y,atan2(facing.x,facing.y),1.-exp(-10.*dt))
     a.set_interest(gaze)
     # A pending task can precede its first detailed crew assignment.
-    var idle := "work" if id=="otter" and actor_busy and not v.has("work") else ""
-    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt,v.has("work") and v.work.props.seated)
+    var idle := "work" if id=="otter" and actor_busy and not work else ""
+    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt,work!=null and work.props.seated)
 
 
 func point(mouse:Vector2,y:=0.) -> Variant:
@@ -845,16 +855,24 @@ func nearby()->String:
             found=id
     return found
 
+func seat_offset(kind:String) -> Vector3:
+    match kind:
+        "sofa":return Vector3(-.43,.47-.36,.375)
+        "bed":return Vector3(0.,.56-.36,1.035)
+        "chair":return Vector3(0.,.51-.36,.305)
+        _:return Vector3(0.,.51-.36,.07)
+
 func settle(id:String):
     footpath.cancel()
     stand()
     if not nodes.has(id):return
     var o:Dictionary=db.objects[id]
     var seat:Node3D=nodes[id]
-    var pos:=Vector3(.0,.51-.36,.07)
-    if o.kind=="sofa":pos=Vector3(-.43,.47-.36,.375)
-    elif o.kind=="bed":pos=Vector3(0.,.56-.36,1.035)
-    elif o.kind=="chair":pos.z=.305
+    var pos:=seat_offset(o.kind)
+    for guest:Dictionary in visitors.values():
+        if guest.has("work") and guest.work.props.island_seat==id:
+            guest.work.reset_route()
+            guest.work.props.leave_island_seat()
     desk_keys=""
     if o.kind in ["chair","desk_chair"]:
         var closest=.9

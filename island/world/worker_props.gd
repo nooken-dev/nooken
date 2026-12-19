@@ -9,6 +9,12 @@ var seated := false
 var unfolded := false
 var chair: Node3D
 var screen: MeshInstance3D
+var island_seat := ""
+var _seat_actor: Node3D
+var _seat_from := Vector3.ZERO
+var _seat_to := Vector3.ZERO
+var _seat_yaw := .0
+var _seat_depth := .0
 var _paint: ShaderMaterial
 var _feed: Texture2D
 var _depth := 0.
@@ -18,6 +24,7 @@ var _clock := .0
 var _side := 1.
 
 func clear(world) -> void:
+    leave_island_seat()
     if opened: world.search_case(opened,false)
     opened = ""
     _search = 0.
@@ -37,6 +44,36 @@ func hide_page() -> void:
     screen.hide()
     _paint.set_shader_parameter("page",null)
     _feed = null
+
+func leave_island_seat() -> void:
+    if not island_seat: return
+    if is_instance_valid(_seat_actor): _seat_actor.position = _seat_from
+    island_seat = ""
+    _seat_actor = null
+    _seat_depth = .0
+    seated = false
+
+func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) -> void:
+    var id: String = work.outing.seat
+    var active: bool = stopped and not unfolded and id!="" and world.sit!=id and world.nodes.has(id)
+    if active and not island_seat:
+        var seat: Node3D = world.nodes[id]
+        island_seat = id
+        _seat_actor = guest.actor
+        _seat_from = _seat_actor.position
+        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind)
+        _seat_yaw = seat.rotation.y
+        guest.vel = Vector2.ZERO
+        guest.passing.speed = .0
+    if not island_seat: return
+    active = active and id==island_seat
+    _seat_depth = move_toward(_seat_depth,1. if active else .0,dt*1.9)
+    if _seat_depth<=.0:
+        leave_island_seat()
+        return
+    _seat_actor.position = _seat_from.lerp(_seat_to,smoothstep(.0,1.,_seat_depth))
+    _seat_actor.rotation.y = lerp_angle(_seat_actor.rotation.y,_seat_yaw,1.-exp(-7.*dt))
+    seated = _seat_depth>.29
 
 func _unpack(actor, tint: int, resting: bool) -> void:
     chair = Props.make("desk_chair",tint)
@@ -134,7 +171,8 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D) -> void:
         _search = .0
         if opened: game.stage.search_case(opened,true)
     if opened: _search += dt
-    var browsing: bool = stopped and page and work.look_at.is_finite()
+    _sit_on_island(game.stage,work,guest,stopped,dt)
+    var browsing: bool = stopped and not island_seat and page and work.look_at.is_finite()
     if unfolded and Vector2(actor.position.x,actor.position.z).distance_to(_place)>.29:
         work.reset_route()
         browsing = false
@@ -142,7 +180,7 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D) -> void:
         var aim: Vector3 = work.look_at-actor.position
         aim.y = 0.
         browsing = actor.global_basis.z.dot(aim.normalized())>.96
-    var resting: bool = work.aside and stopped and not work.dismissed
+    var resting: bool = work.aside and stopped and not island_seat and not work.dismissed
     if browsing or resting or unfolded:
         _seat(game,work,guest,page if browsing else null,resting,dt)
         if unfolded: return

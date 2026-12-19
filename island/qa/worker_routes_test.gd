@@ -37,6 +37,8 @@ func exercise() -> void:
         return
     await read_at_rest()
     await work_walks()
+    await bench_stop()
+    await wildlife_stop()
     await barrier()
     await doorway()
     await replace_ground()
@@ -169,38 +171,104 @@ func work_walks() -> void:
     var runner = crew.by_visitor[worker]
     var start := Vector2(3.,3.6)
     start_at("puffin",Vector2(6.,5.))
+    await launch("paper","Find a place to work by the shore")
+    var second: String = crew.for_corner("paper")
+    check(not second.is_empty(),"A second worker joins the same island")
+    if second.is_empty(): return
+    var peer = crew.by_visitor[second]
+    start_at(second,Vector2(4.61,3.6))
     start_at(worker,start)
-    runner.home = start
     streams.reply(1,{"activity":"think","state":"Thinking"})
+    streams.reply(2,{"activity":"think","state":"Thinking"})
     flush()
 
-    var stops: Array[Vector2] = []
-    var previous := start
+    var deadline := Time.get_ticks_msec()+4500
+    while Time.get_ticks_msec()<deadline and (runner.action!="think" or not runner.goal.is_finite() or not peer.goal.is_finite()):
+        await process_frame
+    check(runner.goal.is_finite() and peer.goal.is_finite() and runner.goal.distance_to(peer.goal)>=2.8,
+        "Workers starting together choose separate destinations")
+    check(runner.goal.distance_to(start)>5.6,"The first walk reaches beyond the starting cluster")
+
     var safe := true
-    var deadline := Time.get_ticks_msec()+14500
-    while Time.get_ticks_msec()<deadline:
+    deadline = Time.get_ticks_msec()+16000
+    var previous := position_of(worker)
+    while Time.get_ticks_msec()<deadline and not runner._reached:
         await process_frame
         var at := position_of(worker)
         safe = safe and previous.distance_to(at)<.68 and db.native.can_stand(db.area,at,.30)
         previous = at
-        if runner.action!="think": continue
-        if runner._reached and (stops.is_empty() or at.distance_to(stops.back())>1.4):
-            stops.append(at)
-            streams.reply(1,{"activity":"think","state":"Thinking"})
-            flush()
-        if stops.size()>=2 and at.distance_to(stops.back())>.8: break
     check(safe,"A thinking worker uses continuous, collision-checked steps")
-    check(stops.size()>=2 and previous.distance_to(stops.back())>.8 and runner.live=="think",
-        "Thinking visits multiple spots and starts another leg without a new activity")
-
+    check(runner._reached and position_of(worker).distance_to(start)>5.4,"The worker reaches a distinct part of the island")
+    var stop := position_of(worker)
     streams.reply(1,{"activity":"command","state":"Working"})
     flush()
+    await advance(2.5)
+    check(runner.action=="command" and runner._reached and runner.pace==0. and position_of(worker).distance_to(stop)<.25,
+        "An activity change keeps the worker resting at the stop")
+    streams.reply(2,{"error":"Task cancelled."},"failed")
+    flush()
+    await advance(1.85)
+
+func outing_pattern(runner, pattern: int) -> void:
+    runner.reset_route()
+    runner._taking_walk = true
+    runner._turn = posmod(pattern-runner.identity.hash(),5)
+
+func bench_stop() -> void:
+    var runner = crew.by_visitor[worker]
+    var bench: Dictionary = db.create("garden_bench","outing_bench",Vector2(7.,6.),PI*.5,1,land)
+    var issue: String = db.change({"put":[bench]})
+    check(not issue,"Place a bench for a working visitor")
+    if issue: return
     await advance(.2)
-    var station := position_of(worker)
-    check(runner.action=="command" and runner._reached,"Stop briefly to use the field kit on an empty island")
-    await advance(4.25)
-    check(runner.live=="command" and position_of(worker).distance_to(station)>1.4,
-        "A long command resumes walking after the stop")
+    start_at(worker,Vector2(3.,6.))
+    outing_pattern(runner,0)
+    var until := Time.get_ticks_msec()+7500
+    while Time.get_ticks_msec()<until and not runner.props.seated: await process_frame
+    check(runner.props.island_seat==bench.id and runner.props.seated and runner.live=="command",
+        "A working visitor sits on the island bench")
+    if runner.props.seated:
+        await advance(.65)
+        var actor = stage.visitors[worker].actor
+        var expected: Vector3 = stage.nodes[bench.id].transform*stage.seat_offset("garden_bench")
+        check(actor.position.distance_to(expected)<.08,"The worker stays in the seat while working")
+        stage.settle(bench.id)
+        check(stage.sit==bench.id and not runner.props.island_seat and not runner.props.seated,
+            "The worker gives up the bench when the player takes it")
+        stage.stand()
+        stage.arrive(land,Vector2(0,2.75),0.)
+    db.change({"remove":[bench.id]})
+    await advance(.23)
+
+func wildlife_stop() -> void:
+    var runner = crew.by_visitor[worker]
+    var life = stage.ecology
+    life.set_process(false)
+    life.show()
+    for bird: Node3D in life.birds: bird.hide()
+    for wing: Node3D in life.butterflies: wing.hide()
+    var wing: Node3D = life.butterflies[0]
+    wing.position = Vector3(6.7,.67,4.5)
+    wing.show()
+    start_at(worker,Vector2(3.,4.5))
+    outing_pattern(runner,1)
+    var until := Time.get_ticks_msec()+2500
+    while Time.get_ticks_msec()<until and not runner.goal.is_finite(): await process_frame
+    var first: Vector2 = runner.goal
+    check(runner.outing.wildlife==wing and first.is_finite(),"A butterfly gives the worker somewhere to go")
+    if first.is_finite():
+        wing.position += Vector3(3.3,0.,0.)
+        until = Time.get_ticks_msec()+5500
+        while Time.get_ticks_msec()<until and runner.goal==first: await process_frame
+        var second: Vector2 = runner.goal
+        check(runner.outing.wildlife==wing and second.is_finite() and second.distance_to(first)>2.5,
+            "The visitor follows a butterfly for one more leg")
+        wing.position += Vector3(3.6,0.,0.)
+        until = Time.get_ticks_msec()+5800
+        while Time.get_ticks_msec()<until and not runner._reached: await process_frame
+        check(runner._reached and runner.goal==second and runner.pace==0.,"The visitor stops to watch instead of chasing endlessly")
+    life.set_process(true)
+    life._process(0.)
 
 func barrier():
     start_at("puffin",Vector2(5,2))

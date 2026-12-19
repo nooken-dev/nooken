@@ -181,8 +181,10 @@ func _process(delta: float) -> void:
     for i in birds.size():
         var bird := birds[i]
         bird.visible = _night<.803 and _weather != "Rain" and i<2+int(_quality>=2)
-        if bird.visible and (bird.state != Piper.REST or hero.distance_squared_to(Vector2(bird.position.x,bird.position.z))<400.):
-            bird.forage(dt,hero)
+        if not bird.visible: continue
+        var watcher := _nearest_bird_watcher(bird,hero)
+        if bird.state != Piper.REST or watcher.distance_squared_to(Vector2(bird.position.x,bird.position.z))<400.:
+            bird.forage(dt,watcher)
     var calm := _weather == "Clear" and _night<.632
     for i in butterflies.size():
         var available: bool = calm and i<habitat.blooms.size() and i<COUNTS[_quality]
@@ -194,6 +196,20 @@ func _process(delta: float) -> void:
     elif visit_state != AWAY or _quiet>.0:
         _reset_visit()
 
+
+func _nearest_bird_watcher(bird: Piper, hero: Vector2) -> Vector2:
+    var at := Vector2(bird.position.x,bird.position.z)
+    var nearest := hero
+    var best := minf(9.,hero.distance_squared_to(at))
+    for visitor: Dictionary in _stage.visitors.values():
+        if not visitor.actor.visible or not visitor.has("work") or visitor.work.outing.wildlife!=bird: continue
+        var actor: Vector3 = visitor.actor.position
+        var point := Vector2(actor.x,actor.z)
+        var distance := point.distance_squared_to(at)
+        if distance<best:
+            best = distance
+            nearest = point
+    return nearest
 
 func _flutter(index: int, hero: Vector2, dt: float) -> void:
     var bud := habitat.blooms[index]
