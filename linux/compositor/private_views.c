@@ -145,7 +145,8 @@ int pb_window_flags(void *handle) {
 #if PB_HAVE_X11
     if (win->xsurface) {
         const xcb_size_hints_t *hints = win->xsurface->size_hints;
-        fixed = hints && (hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE) &&
+        fixed = !view_ignores_x11_max_size(s) && hints &&
+            (hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE) &&
             (hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE) &&
             hints->min_width > 0 && hints->min_height > 0 &&
             hints->min_width == hints->max_width && hints->min_height == hints->max_height;

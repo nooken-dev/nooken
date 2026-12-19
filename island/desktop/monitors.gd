@@ -415,6 +415,7 @@ func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
             if workspace:
                 workspace.forget(id)
                 workspace.pages.bind(id,feeds.info(id).get("computer",""))
+                if result.get("float_on_launch",false): workspace.tiles.float_window(id)
             else: flat.forget(id)
             finish_add(id)
             return result
@@ -425,6 +426,7 @@ func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
         if workspace:
             workspace.forget(id)
             workspace.pages.bind(id,feeds.info(id).get("computer",""))
+            if result.get("float_on_launch",false): workspace.tiles.float_window(id)
             workspace.places.bind(id)
         else: flat.forget(id)
         screens[id].present(feeds.info(id), feeds.texture(id))

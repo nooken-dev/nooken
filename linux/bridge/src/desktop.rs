@@ -91,6 +91,7 @@ struct Api {
     terminal_grid: Option<Action>,
     socket: Label,
     x11: Option<(Label, Label)>,
+    x11_ignore_max_size: Option<Action>,
     title: Label,
     poll: Poll,
     poll_covered: Poll,
@@ -151,6 +152,7 @@ impl Api {
                     .ok()
                     .zip(lib.get::<Label>(b"pb_xauthority\0").ok())
                     .map(|(display, authority)| (*display, *authority)),
+                x11_ignore_max_size: lib.get(b"pb_x11_ignore_max_size\0").ok().map(|s| *s),
                 title: sym!("title"),
                 poll,
                 // Legacy builds still dispatch every event without a pixel read.
@@ -223,6 +225,7 @@ struct Client {
     covered: bool,
     application: Option<Rc<windows::Application>>,
     window_id: u64,
+    float_on_launch: bool,
     opener: Option<String>,
     parent: Option<String>,
     created: Instant,
@@ -336,7 +339,7 @@ fn display_environment(
     socket: &[u8],
     x11: Option<(&[u8], &[u8])>,
     prefer_x11: bool,
-) {
+) -> bool {
     command
         .env("WAYLAND_DISPLAY", OsStr::from_bytes(socket))
         .env_remove("WAYLAND_SOCKET")
@@ -364,7 +367,9 @@ fn display_environment(
                 .env("GDK_BACKEND", "wayland,x11")
                 .env("QT_QPA_PLATFORM", "wayland;xcb");
         }
+        return true;
     }
+    false
 }
 
 impl Client {
@@ -420,6 +425,7 @@ impl Client {
             covered: false,
             application: Some(app),
             window_id,
+            float_on_launch: false,
             opener: None,
             parent: None,
             created: Instant::now(),
@@ -541,7 +547,17 @@ impl Client {
         // display when the nested Wayland renderer cannot supply DRM buffers.
         let prefer_x11 =
             entry.is_some_and(|app| app.binary.file_name() == Some(OsStr::new("wechat")));
-        display_environment(&mut command, socket, x11, prefer_x11);
+        let has_x11 = display_environment(&mut command, socket, x11, prefer_x11);
+        if prefer_x11
+            && has_x11
+            && let Some(ignore_max_size) = client.api.x11_ignore_max_size
+        {
+            // WeChat lowers its maximum to the last configured size.
+            // Let users enlarge it again and give it a draggable frame.
+            // SAFETY: this display is private, and no client has started yet.
+            unsafe { ignore_max_size(client.server) };
+            client.float_on_launch = true;
+        }
         command
             .env_remove("GDK_DEBUG")
             .env_remove("GALLIUM_DRIVER")
@@ -791,6 +807,9 @@ impl Client {
             "path":"Wayland SHM", "width":self.size.0,"height":self.size.1,
             "resizable":flags & windows::FIXED == 0, "minimized":self.minimized, "suspended":self.suspended, "frames":self.frames,
             "received":self.frames + self.dropped, "dropped":self.dropped});
+        if self.float_on_launch {
+            info["float_on_launch"] = json!(true);
+        }
         if let Some(opener) = self.opener.as_ref() {
             info["opener"] = json!(opener);
             if let Some(parent) = self.parent.as_ref() {
