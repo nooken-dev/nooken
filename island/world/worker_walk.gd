@@ -44,6 +44,7 @@ var seeking := false
 var window_attention := false
 var waving_for_attention := false
 var attention_placard := false
+var attention_hand := 0
 var quiet_until := 0
 var reported_until := 0
 var reviewed := false
@@ -376,9 +377,16 @@ func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, pl
             if target.distance_squared_to(point) < 1.02 * 1.02:
                 reserved = true
                 break
-        if reserved or not space.clear_sight(world, guest.actor, point, placard): continue
+        if reserved: continue
+        var hand := attention_hand
+        if placard:
+            hand = space.available_hand(world, guest.actor, point, hand, 10.)
+            if hand < 0: continue
+        elif not space.clear_sight(world, guest.actor, point): continue
         if not first.is_finite(): first = point
-        if skip == 0: return point
+        if skip == 0:
+            attention_hand = hand
+            return point
         skip -= 1
     # Exhausted sign routes can fall back to a wave in a reachable gap.
     return Vector2.INF if placard else first
@@ -394,9 +402,12 @@ func _hold_attention(space: Attention, placard: bool) -> void:
     look_at = space.camera.global_position
 
 func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
-    if space.fits(world, guest.actor, at, 0., true) \
-            and ((waving_for_attention and attention_placard) or space.clear_sight(world, guest.actor, at, true)):
+    var holding := waving_for_attention and attention_placard
+    var check_sight := not holding or _retry <= .0
+    if space.fits(world, guest.actor, at, 0. if holding else 7., true, attention_hand) \
+            and (not check_sight or space.clear_sight(world, guest.actor, at, true, attention_hand)):
         _hold_attention(space, true)
+        if check_sight: _retry = .28
         return true
     var body_visible := space.fits(world, guest.actor, at)
     if waving_for_attention and (attention_placard or not body_visible):
@@ -422,7 +433,7 @@ func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bo
         return true
     var destination := desired if desired.is_finite() else goal
     if _retry <= .0 and (pending or points or desired.is_finite()) \
-            and not space.fits(world, guest.actor, destination, 0., attention_placard):
+            and not space.fits(world, guest.actor, destination, 0., attention_placard, attention_hand):
         _new_plan()
     return false
 

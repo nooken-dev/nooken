@@ -211,7 +211,7 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     if pose=="confirm": actor._field.kit.present_review(review_only)
     if pose=="attention":
         var sign = actor._field.sign
-        sign.view = game.stage.camera
+        sign.hand = work.attention_hand
         sign.reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
         if work.confirmation.get("native", false):
             sign.message("permission")
