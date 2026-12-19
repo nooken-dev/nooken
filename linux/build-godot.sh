@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Godot 4.8 Wayland fixes and the Cinematic bokeh shader optimization.
+# Godot 4.8 Wayland, render-worker shutdown and Cinematic bokeh fixes.
 # Keep the system Godot and the renderer of any open game untouched.
 set -euo pipefail
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || {
@@ -17,11 +17,12 @@ revision=6b1d9928daae3867beddb1110a99468b4b09cf34
 thread=platform/linuxbsd/wayland/wayland_thread.cpp
 display=platform/linuxbsd/wayland/display_server_wayland.cpp
 bokeh=servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl
+render_server=servers/rendering/rendering_server_default.cpp
 if [[ ! -d source ]]; then
   git clone --single-branch --depth 1 --branch 4.8-stable https://github.com/godotengine/godot.git source
 fi
 cd source
-if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$display" ":(exclude)$bokeh"; then
+if [[ "$(git rev-parse HEAD)" != "$revision" ]] || ! git diff --quiet HEAD -- . ":(exclude)$thread" ":(exclude)$display" ":(exclude)$bokeh" ":(exclude)$render_server"; then
   echo "Unexpected engine sources in $PWD. Use a clean cache." >&2
   exit 1
 fi
@@ -46,9 +47,13 @@ fi
 if [[ $(sha256sum "$display" | cut -d' ' -f1) == e20ee2a6c1fe242e8d87b967fc4b20b78abb39ac20df33bf53ffc9af71888759 ]]; then
   git apply --unidiff-zero "${patch_file%/*}/godot-4.8-high-refresh.patch"
 fi
+if git diff --quiet HEAD -- "$render_server"; then
+  git apply --unidiff-zero "${patch_file%/*}/godot-4.8-render-thread.patch"
+fi
 sha256sum -c - <<CHECKS
 59c2fa1208b24992ae1a617cbbbe1ba65532eeb2eee24c0a0342a2dc1ab0c932  $display
 26fecc84a93a3257aedea9ebb2bd2e0ea563eb9e30c58ed608cd3484eb22403a  $bokeh
+65da579af7a8e1314c2f63f4c2abd85effa948e62f38ba1be17e4c491c5b07bb  $render_server
 CHECKS
 
 # Retain screen reader support. The installer is part of the pinned source.
