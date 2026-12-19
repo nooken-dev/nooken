@@ -650,7 +650,7 @@ func item(params:Dictionary):
     if db.file_or_link(o) and not o.group:
         _item_action(id,foot,"Archive",app.modules.archive.single.bind(id),U.FOG,U.INK,"folder",51,13).name="Shelve"
     elif not db.file_or_link(o) and not o.holder and db.objects.get(o.on,o).area==db.area:
-        var despawn:=_item_action(id,foot,"Despawn",app.builder.despawn.bind(id),Color("fce5da"),Color("993f32"),"trash",51,13)
+        var despawn:=U.button(foot,"Despawn",app.builder.despawn.bind(id),Color("fce5da"),Color("993f32"),"trash",51,13)
         despawn.name="Despawn"
         despawn.tooltip_text="Leave the contents on the floor. Ctrl + Z to undo." if db.inside(id) or db.mounted(id) else "Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
