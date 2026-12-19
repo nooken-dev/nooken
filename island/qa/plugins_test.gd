@@ -4,8 +4,11 @@ const Game := preload("res://core/island.gd")
 const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
 const VISOR := "puffin.visor"
+const SNAPMAKER := "puffin.snapmaker"
+const THEME := "example.qa-theme"
+const U := preload("res://ui/paint.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
-const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0c0205004180080b0400421d0b0b23010041000b1d7b22737461747573223a22514120706c7567696e20737461747573227d"
+const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042e7000b0b6d010041000b677b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d7d"
 
 var _app: Node
 var _checks := 0
@@ -69,6 +72,7 @@ func _run() -> void:
     await _status()
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
 
+    await _file_viewers(folder, config)
     _app.open("phone", {"phone_tab": "island"})
     _press(_app.ui, "PhoneAddons")
     _check(_app.mode == "plugin_content", "Phone Island opens the add-on contributions")
@@ -115,6 +119,109 @@ func _run() -> void:
     await _finish()
 
 
+func _file_viewers(folder: String, config: String) -> void:
+    var plugins = _app.plugins
+    var palette := U.Palette.dark
+    var coat := U.sheet(_app.ui.play, &"plugins.example.qa.paper")
+    var fill: StyleBoxFlat = coat.get_theme_stylebox("panel")
+    U.apply_theme("light")
+    _check(fill.bg_color == Color("daedd6"), "A visible plugin panel uses its author’s light palette")
+    U.apply_theme("dark")
+    _check(fill.bg_color == Color("31492c"), "Changing appearance repaints the existing panel")
+
+    var zip := ZIPPacker.new()
+    var theme_path := folder.path_join("theme.zip")
+    var theme := {"id": THEME, "name": "QA colors", "version": "1.0.0", "api": 1,
+        "permissions": ["theme_overrides"],
+        "color_overrides": {ID: {"shared": {"paper": "#535ea9"}}}}
+    zip.open(theme_path)
+    zip.start_file("plugin.json")
+    zip.write_file(JSON.stringify(theme).to_utf8_buffer())
+    zip.close_file()
+    zip.close()
+    _check(plugins.install_package(theme_path).is_empty() and fill.bg_color == Color("31492c"),
+        "A theme package needs approval before it paints another plugin")
+    _check(plugins.set_enabled(THEME, true).is_empty() and fill.bg_color == Color("535ea9"),
+        "An approved code-free theme repaints another plugin")
+
+    var packet := await _import(folder, "Report.QAFORMAT", "managed contents".rpad(8500, " "))
+    var print_file := await _import(folder, "Square.gcode",
+        "G90\nM83\nG0 X10 Y10 Z0.2\nG1 X30 E1\nG1 Y30 E1\nG1 X10 E1\nG1 Y10 E1\n")
+    if packet.is_empty() or print_file.is_empty():
+        _check(false, "Import both viewer fixtures as normal island files")
+        coat.queue_free()
+        return
+    var read: Array[Dictionary] = []
+    _app.service.request("plugin_file_preview", {"asset": _app.db.objects[packet].asset},
+        func(data: Dictionary): read.append(data))
+    for _frame in 80:
+        if read: break
+        await create_timer(.025).timeout
+    _check(read.size() == 1 and read[0].get("size") == 8500 and read[0].get("truncated") == true
+        and Marshalls.base64_to_raw(read[0].base64).size() == 8192, "A guest can receive only the documented prefix of a managed file")
+    _app.use(packet)
+    for _frame in 80:
+        if _has_preview(): break
+        await create_timer(.025).timeout
+    _check(_app.mode == "plugin_file_viewer" and _has_preview(), "A case-insensitive registered extension renders Wasm preview text")
+    var builtin = plugins.plugin(SNAPMAKER)
+    _app.use(print_file)
+    for _frame in 80:
+        if builtin.studio.preview: break
+        await create_timer(.025).timeout
+    _check(_app.mode == "toolpath" and is_instance_valid(builtin.studio.preview)
+        and builtin.studio.report.get("segments") == 4, "G-code opens the bundled viewer and renders extrusion geometry")
+
+    var original := FileAccess.get_file_as_string(config)
+    var patch := FileAccess.open(config, FileAccess.WRITE)
+    patch.store_string(original + "\n[ui.colors]\nqa_override = \"#62255b\"\n" +
+        "\n[ui.palette.dark.plugins.example.qa]\npaper = \"$qa_override\"\n" +
+        "\n[plugins.file_viewers]\ngcode = \"example.qa:packet\"\n")
+    patch.close()
+    for _frame in 60:
+        if fill.bg_color == Color("62255b"): break
+        await create_timer(.025).timeout
+    _check(fill.bg_color == Color("62255b"), "The game’s TOML palette wins over enabled theme packages")
+    _app.use(print_file)
+    _check(_app.mode == "plugin_file_viewer", "A configured viewer wins for an overlapping extension")
+    _check(plugins.set_enabled(ID,false).is_empty() and _app.mode != "plugin_file_viewer",
+        "Disabling the guest dismisses its open preview")
+    _app.use(print_file)
+    _check(_app.mode == "toolpath", "A disabled preference falls back to the bundled viewer")
+    _check(plugins.set_enabled(SNAPMAKER,false).is_empty(), "Disable the bundled Snapmaker")
+    _app.use(print_file)
+    _check(_app.mode == "item" and _app.pages.has("devices") and not _app.pages.has("model"),
+        "Disabling Snapmaker removes its viewers and keeps the generic file and device screens")
+
+    patch = FileAccess.open(config, FileAccess.WRITE)
+    patch.store_string(original)
+    patch.close()
+    _check(plugins.set_enabled(THEME,false).is_empty()
+        and plugins.set_enabled(SNAPMAKER,true).is_empty() and plugins.set_enabled(ID,true).is_empty(),
+        "Restore the viewer registrations after toggling the plugins")
+    U.apply_theme("dark" if palette else "light")
+    coat.queue_free()
+
+
+func _import(folder: String, filename: String, content: String) -> String:
+    var path := folder.path_join(filename)
+    var file := FileAccess.open(path,FileAccess.WRITE)
+    file.store_string(content)
+    file.close()
+    _app.service.queue_import(PackedStringArray([path]))
+    for _frame in 100:
+        for item: Dictionary in _app.db.objects.values():
+            if item.get("filename") == filename: return item.id
+        await create_timer(.025).timeout
+    return ""
+
+
+func _has_preview() -> bool:
+    for label: Label in _app.ui.overlay.find_children("*","Label",true,false):
+        if label.text == "The plugin opened the file." and label.is_visible_in_tree(): return true
+    return false
+
+
 func _boot(profile: String) -> void:
     _app = Game.new()
     _app.qa_path = profile
@@ -154,8 +261,10 @@ func _package(path: String, version: String, api := 1) -> bool:
     var icon := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
     icon.fill(Color.WHITE)
     var manifest := {"id": ID, "name": "Plugin QA", "version": version, "api": api,
-        "icon": "icon.png", "wasm": "plugin.wasm", "permissions": ["hud"], "events": ["area_entered"],
+        "icon": "icon.png", "wasm": "plugin.wasm", "permissions": ["hud", "file_preview"], "events": ["area_entered"],
         "commands": [{"id": "hello", "name": "Say hello", "icon": "icon.png"}],
+        "viewers": [{"id": "packet", "name": "Open packet", "extensions": ["qaformat", "gcode"]}],
+        "colors": {"shared": {"paper": "#daedd6"}, "dark": {"paper": "#31492c"}},
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
         "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"}],
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}

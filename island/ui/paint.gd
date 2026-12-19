@@ -56,6 +56,11 @@ static func apply_theme(mode: String) -> void:
     if Palette.apply(mode): _refresh_appearance()
 
 
+static func set_plugin_colors(id: String, defaults: Dictionary, overrides: Dictionary) -> void:
+    Palette.set_plugin_colors(id, defaults, overrides)
+    _refresh_appearance()
+
+
 static func _refresh_appearance() -> void:
     _prune_appearance()
     Badges.refresh()
@@ -109,6 +114,10 @@ static func watch_draw(owner: CanvasItem) -> void:
 
 static func color(paint: Variant) -> Color:
     return Palette.resolve(paint)
+
+
+static func scoped(group: String, role: StringName) -> StringName:
+    return StringName(group + String(role)) if group else role
 
 
 static func svg_color(paint: Variant) -> String:
@@ -439,7 +448,10 @@ static func button(p:Node,words:String,act:Callable=Callable(),bg:Variant=FOG,fg
     c.expand_icon=words.is_empty()
     if words.is_empty():c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
     style_button(c,bg,fg,r,padx,CLEAR,themed)
-    c.add_theme_stylebox_override("focus",focus_ring(r))
+    var focus := func(_usage: String) -> Color:
+        var custom: Variant = Palette.plugin_state(bg, "focus", "border")
+        return custom if custom is Color else _border(&"button_focus")
+    c.add_theme_stylebox_override("focus",focus_ring(r,focus))
     connect_click(c,act)
     attach(p,c)
     return c
@@ -454,15 +466,23 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: int, paddi
             if themed: bind_appearance(style,^"border_color",_border.bind(edge))
             else: style.border_color=_border(edge)
         c.add_theme_stylebox_override(state,style)
-    for key in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:
-        if themed: font_color(c,fg,key)
-        else: c.add_theme_color_override(key,foreground(fg))
+    for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+        var key := &"font_color" if state == "normal" else StringName("font_" + state + "_color")
+        var ink := func(_usage: String) -> Color:
+            var custom: Variant = Palette.plugin_state(fg, state, "text")
+            return custom if custom is Color else foreground(fg)
+        if themed: font_color(c,ink,key)
+        else: c.add_theme_color_override(key,ink.call("text"))
     var disabled_ink := func():
+        var custom: Variant = Palette.plugin_state(fg, "disabled", "text")
+        if custom is Color: return custom
         return foreground(&"button_disabled_text") if background(bg).a >= .3 else Color(foreground(fg),.72)
     if themed: bind_appearance(c,^"theme_override_colors/font_disabled_color",disabled_ink)
     else: c.add_theme_color_override("font_disabled_color",disabled_ink.call())
 
 static func _button_color(state: String, base_bg: Variant, _base_fg: Variant, _themed: bool) -> Color:
+    var custom: Variant = Palette.plugin_state(base_bg, state, "surface")
+    if custom is Color: return custom
     var bg := background(base_bg)
     var section := Palette.section()
     match state:
@@ -486,7 +506,7 @@ static func round_btn(p:Node,key:String,hint:String,action:Callable=Callable(),s
     c.tooltip_text=hint
     return c
 
-static func input(p:Node,hint:String,initial:="",height:=48)->LineEdit:
+static func input(p:Node,hint:String,initial:="",height:=48,group:="")->LineEdit:
     var c:=LineEdit.new()
     c.placeholder_text=hint
     c.text=initial
@@ -495,12 +515,12 @@ static func input(p:Node,hint:String,initial:="",height:=48)->LineEdit:
     c.clear_button_enabled=true
     bind_appearance(c, ^"theme_override_font_sizes/font_size", _font_size.bind(19))
     c.add_theme_font_override("font",font(680))
-    _editor_colors(c)
-    font_color(c,SOFT,&"clear_button_color")
-    c.add_theme_stylebox_override("normal",plate(WHITE,16,14,5,0,&"input_border",1))
-    c.add_theme_stylebox_override("read_only",plate(WHITE,16,14,5,0,&"input_border",1))
-    font_color(c,SOFT,&"font_uneditable_color")
-    c.add_theme_stylebox_override("focus",plate(CLEAR,16,14,5,0,TEAL,2))
+    _editor_colors(c,group)
+    font_color(c,scoped(group,SOFT),&"clear_button_color")
+    c.add_theme_stylebox_override("normal",plate(scoped(group,WHITE),16,14,5,0,scoped(group,&"input_border"),1))
+    c.add_theme_stylebox_override("read_only",plate(scoped(group,WHITE),16,14,5,0,scoped(group,&"input_border"),1))
+    font_color(c,scoped(group,SOFT),&"font_uneditable_color")
+    c.add_theme_stylebox_override("focus",plate(CLEAR,16,14,5,0,scoped(group,TEAL),2))
     attach(p,c)
     stretch(c)
     return c
@@ -521,11 +541,11 @@ static func text_box(p:Node,hint:String,height:=116.)->TextEdit:
     stretch(e)
     return e
 
-static func _editor_colors(c: Control) -> void:
-    font_color(c, INK)
-    font_color(c,SOFT,&"font_placeholder_color")
-    font_color(c,PINE,&"caret_color")
-    bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(&"text_selection"))
+static func _editor_colors(c: Control, group := "") -> void:
+    font_color(c,scoped(group,INK))
+    font_color(c,scoped(group,SOFT),&"font_placeholder_color")
+    font_color(c,scoped(group,PINE),&"caret_color")
+    bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(scoped(group,&"text_selection")))
 
 static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK)->PanelContainer:
     var c=sheet(p,bg,9,8,2)

@@ -2,7 +2,6 @@ extends Node
 ## Dispatches bounded native jobs. The main thread owns all Godot resources.
 ## Imported bytes are copied on workers and exposed only after an atomic save.
 signal notice(text:String, glyph:String)
-signal printer_changed(which:int, data:Dictionary)
 signal agent_changed(project:String)
 # Sent once for the beginning and end of each visual action. Token bursts
 # can still refresh chat text without scheduling hundreds of gestures.
@@ -13,12 +12,6 @@ signal arrived(holder:String,items:Array)
 signal landed(id:String)
 var db
 var callbacks:Dictionary={}
-var printer_data:Dictionary={}
-var printer_cooldowns:Dictionary={}
-# A pending request has a unique ticket. Device edits can move the ticket to
-# its new index or discard it before a late callback reaches this service.
-var printer_busy:Dictionary={}
-var _printer_ticket:=0
 var chats=preload("res://core/chats.gd").new()
 # Each work corner owns one independent stream, identified by the native job.
 # Keep references to the original task even when another corner opens.
@@ -64,7 +57,6 @@ func setup(database, isolated:bool):
         if entry.item.has("asset"):known.append(entry.item.asset)
     request("recover",{"known":known},_recover)
     auto_query=not isolated and db.settings.get("query_devices",true)
-    if auto_query:query_devices()
 
 func request(job:String,args:Dictionary,complete:Callable,progress:Callable=Callable())->int:
     var result:Dictionary=JSON.parse_string(db.native.start(job,JSON.stringify(args)))
@@ -91,7 +83,6 @@ func _process(delta:float):
             if not ongoing:callbacks.erase(id)
             var cb:Callable=cbs[1 if ongoing else 0]
             if cb.is_valid():cb.call(event.data)
-    if auto_query:query_devices()
     if turns and Time.get_ticks_msec()*.001>persist_time:
         db.persist("tasks",db.tasks)
         persist_time=Time.get_ticks_msec()*.001+4.
@@ -302,37 +293,6 @@ func export_item(id:String,path:String):
         if res.has("error"):notice.emit(res.error,"help")
         else:notice.emit("Exported "+res.path.get_file(),"check")
     )
-
-func query_devices(force:=false):
-    for i in db.devices.printers.size():_query_printer(i,force)
-
-func query_printer(uid:String):
-    if not uid:return
-    for i in db.devices.printers.size():
-        if db.devices.printers[i].get("id")==uid:
-            _query_printer(i,true)
-            return
-
-func _query_printer(index:int,force:bool):
-    if printer_busy.has(index):return
-    if not force and Time.get_ticks_msec()<printer_cooldowns.get(index,0):return
-    var host:String=db.devices.printers[index].host
-    _printer_ticket+=1
-    printer_busy[index]=_printer_ticket
-    request("printer",{"host":host},_finish_print.bind(_printer_ticket,host))
-
-func _finish_print(data:Dictionary,ticket:int,host:String):
-    var index:Variant=printer_busy.find_key(ticket)
-    if index==null:return
-    printer_busy.erase(index)
-    _received_print(data,index,host)
-
-func _received_print(data:Dictionary,which:int,host:String):
-    if which<0 or which>=db.devices.printers.size() or host!=db.devices.printers[which].host:return
-    printer_data[which]=data
-    var interval:=27000 if data.has("error") else (2300 if data.get("state")=="printing" else 12000)
-    printer_cooldowns[which]=Time.get_ticks_msec()+interval
-    printer_changed.emit(which,data)
 
 func turn_id(project:String)->int:
     return int(turns[project].id) if turns.has(project) else 0

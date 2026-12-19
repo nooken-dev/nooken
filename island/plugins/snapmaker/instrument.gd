@@ -1,30 +1,35 @@
 extends RefCounted
 ## All poses are local to the furniture, so a rotated or newly placed U1
 ## follows a new reading without rebuilding its model or changing collision.
-const Reading=preload("res://devices/reading.gd")
-const Relief=preload("res://devices/relief.gd")
+const Reading=preload("res://plugins/snapmaker/reading.gd")
+const Relief=preload("res://plugins/snapmaker/relief.gd")
 const LCD=preload("res://devices/display.gdshader")
-const PRINT=preload("res://devices/relief.gdshader")
+const PRINT=preload("res://plugins/snapmaker/relief.gdshader")
+const U=preload("res://ui/paint.gd")
 const SPAN_MM=270.
 const BED_TRAVEL=.426
-const MINT=Color("5cf0bd")
-const AMBER=Color("ffd361")
-const CORAL=Color("fe8758")
+const MINT=&"plugins.puffin.snapmaker.display_ready"
+const AMBER=&"plugins.puffin.snapmaker.display_paused"
+const CORAL=&"plugins.puffin.snapmaker.display_error"
 
-static func hub(node:Node3D,linked:bool):
-    if node.get_meta("paired",-1)==int(linked):return
-    node.set_meta("paired",int(linked))
-    var indicator:=node.get_node("Indicator") as MeshInstance3D
-    var led:=StandardMaterial3D.new()
-    led.albedo_color=MINT if linked else Color("668783")
-    led.emission_enabled=linked
-    led.emission=MINT
-    led.emission_energy_multiplier=1.35
-    indicator.material_override=led
-    if linked:_display(node,6,MINT)
-    else:node.get_node("Screen").material_override=null
+static func reset(node: Node3D) -> void:
+    if not node.has_meta("printer_rest"): return
+    if node.has_meta("travel"):
+        var tween: Tween = node.get_meta("travel")
+        if tween and tween.is_valid(): tween.kill()
+        node.remove_meta("travel")
+    var rest: Array = node.get_meta("printer_rest")
+    for index: int in rest.size():
+        var assembly: Node3D = node.get_node(["Carriage","Rails","Bed"][index])
+        assembly.position = rest[index]
+    for index in 4: node.get_node("Dock"+str(index)).show()
+    var part := node.get_node_or_null("Bed/Print")
+    if part: part.free()
+    node.get_node("Screen").material_override = null
+    node.remove_meta("printer_rest")
+    if node.has_meta("snapshot"): node.remove_meta("snapshot")
 
-static func _display(node:Node3D,mode:int,tint:Color,progress:=0.,preview:Texture2D=null):
+static func _display(node:Node3D,mode:int,tint:StringName,progress:=0.,preview:Texture2D=null):
     var panel:=node.get_node("Screen") as MeshInstance3D
     var material:=panel.material_override as ShaderMaterial
     if not material or material.shader!=LCD:
@@ -32,7 +37,7 @@ static func _display(node:Node3D,mode:int,tint:Color,progress:=0.,preview:Textur
         material.shader=LCD
         panel.material_override=material
     material.set_shader_parameter("status",mode)
-    material.set_shader_parameter("accent",tint)
+    material.set_shader_parameter("accent",U.color(tint))
     material.set_shader_parameter("progress",progress)
     material.set_shader_parameter("has_image",preview!=null)
     material.set_shader_parameter("preview",preview)
@@ -75,6 +80,8 @@ static func printer(node:Node3D,s:Reading,animate:bool):
     var carriage:=node.get_node("Carriage") as Node3D
     var rails:=node.get_node("Rails") as Node3D
     var bed:=node.get_node("Bed") as Node3D
+    if not node.has_meta("printer_rest"):
+        node.set_meta("printer_rest",[carriage.position,rails.position,bed.position])
     var head:=Vector3(0.,.784,.064)
     var room:=BED_TRAVEL
     match s.state:

@@ -188,12 +188,6 @@ snap_preview_edge = "$selected_surface"
 # Background of the category label on a launcher result.
 launcher_tag = "#fffefaab"
 
-[ui.palette.light.devices]
-# Button fill or label for devices render live.
-render_live_button = "$device_active_surface"
-# Disabled fill for devices render live.
-render_live_disabled = "$device_disabled_surface"
-
 [ui.palette.light.editor]
 # Text color for editor show editor.
 show_editor_text = "$editor_highlight_text"
@@ -337,20 +331,6 @@ backdrop_bottom = "#f6f2d6"
 backdrop_glow = "$dialog_surface"
 # Shadow under the model pedestal in the preview.
 backdrop_shadow = "#56756e"
-# Outline of measurement lines and points.
-ruler_edge = "$heading"
-# Fill behind the measurement label.
-ruler_label_background = "$heading"
-
-[ui.palette.light.models]
-# Surface fill for models measurements.
-measurements_panel = "$measurements_surface"
-# Hover fill for an inactive model tool.
-highlight_hover = "#e3dfcf"
-# Pressed fill for the selected model tool.
-highlight_pressed = "#14655d"
-# Pressed fill for an inactive model tool.
-highlight_pressed_idle = "#dcd7c9"
 
 [ui.palette.light.organize]
 # Hover fill or highlight for organize sync.

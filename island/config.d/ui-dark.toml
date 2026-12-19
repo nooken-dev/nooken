@@ -312,22 +312,6 @@ snap_preview_edge = "$outline_dark"
 # Background of the category label on a launcher result.
 launcher_tag = "#2b383bab"
 
-[ui.palette.dark.devices]
-# Button fill or label for devices render live.
-render_live_button = "$device_active_surface_dark"
-# Text color for devices render live.
-render_live_button_text = "$device_active_surface"
-# Border color for devices render live.
-render_live_button_border = "$outline_dark"
-# Disabled fill for devices render live.
-render_live_disabled = "$workshop_surface_dark"
-# Text color for devices render live.
-render_live_disabled_text = "$device_disabled_surface"
-# Border color for devices render live.
-render_live_disabled_border = "$outline_dark"
-# Text color for devices temperature.
-temperature_panel_text = "#a08d8520"
-
 [ui.palette.dark.display]
 # Text color for display describe.
 describe_text_text = "$device_description_outline"
@@ -495,26 +479,6 @@ backdrop_bottom = "#294343"
 backdrop_glow = "#4f655f"
 # Shadow under the model pedestal in the preview.
 backdrop_shadow = "$world_shadow_dark"
-# Outline of measurement lines and points.
-ruler_edge = "$heading_dark"
-# Fill behind the measurement label.
-ruler_label_background = "$heading_dark"
-
-[ui.palette.dark.models]
-# Surface fill for models measurements.
-measurements_panel = "$measurements_surface_dark"
-# Text color for models measurements.
-measurements_panel_text = "$measurements_surface"
-# Border color for models measurements.
-measurements_panel_border = "$outline_dark"
-# Text color for models dye.
-dye_panel_text = "#94a9a121"
-# Hover fill for an inactive model tool.
-highlight_hover = "#374549"
-# Pressed fill for the selected model tool.
-highlight_pressed = "#11564d"
-# Pressed fill for an inactive model tool.
-highlight_pressed_idle = "#263537"
 
 [ui.palette.dark.organize]
 # Hover fill or highlight for organize sync.

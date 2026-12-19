@@ -312,19 +312,11 @@ dock_disabled_icon = "#ffffffad"
 
 [ui.palette.shared.devices]
 # Overlay color for devices style.
-cream = "$table_ribbon_surface"
-# Overlay color for devices style.
 pale = "#eaf5ef"
 # Overlay color for devices style.
 pink = "#ffe0d4"
 # Overlay color for devices style.
 rust = "#963c2e"
-# Overlay color for devices style.
-deep = "#134f50"
-# Backdrop or fill for devices render live.
-render_live_background = "#347072"
-# Surface fill for devices temperature.
-temperature_panel = "#48231420"
 
 [ui.palette.shared.display]
 # Text color for display describe.
@@ -653,64 +645,6 @@ radio_slider_thumb_hover = "$radio_handle"
 radio_slider_thumb_disabled = "$radio_handle"
 # Ring around the Cove Radio slider handle.
 radio_slider_thumb_edge = "$dialog_surface"
-
-[ui.palette.shared.model_view]
-# X axis and its marker on the model orientation overlay.
-axis_x = "#c95147"
-# Y axis and its marker on the model orientation overlay.
-axis_y = "#0d8070"
-# Z axis and its marker on the model orientation overlay.
-axis_z = "#436caa"
-# Backing around each axis marker.
-axis_outline = "#fffff7d9"
-# Letter drawn over each axis marker.
-axis_letter = "$raised_surface"
-# Top finish of the model preview pedestal.
-pedestal_top = "$dialog_surface"
-# Dashed measurement line.
-ruler_line = "$selection_accent"
-# Ring on the selected measurement points.
-ruler_point_border = "$raised_surface"
-# Center of each selected measurement point.
-ruler_point = "$warning_accent"
-# Text on the measurement label.
-ruler_label = "$raised_surface"
-
-[ui.palette.shared.models]
-# Color of the Lagoon glaze chip in the model studio.
-glaze_lagoon = "#1ca58c"
-# Hover color of the Lagoon glaze chip.
-glaze_lagoon_hover = "#37b09a"
-# Color of the Papaya glaze chip in the model studio.
-glaze_papaya = "#ef7057"
-# Hover color of the Papaya glaze chip.
-glaze_papaya_hover = "#f1816b"
-# Color of the Marigold glaze chip in the model studio.
-glaze_marigold = "#eeaa31"
-# Hover color of the Marigold glaze chip.
-glaze_marigold_hover = "#f0b44a"
-# Color of the Periwinkle glaze chip in the model studio.
-glaze_periwinkle = "#5683c4"
-# Hover color of the Periwinkle glaze chip.
-glaze_periwinkle_hover = "#6a92cb"
-# Color of the Orchid glaze chip in the model studio.
-glaze_orchid = "#ae76b6"
-# Hover color of the Orchid glaze chip.
-glaze_orchid_hover = "#b886bf"
-# Color of the Porcelain glaze chip in the model studio.
-glaze_porcelain = "#f4ecdb"
-# Hover color of the Porcelain glaze chip.
-glaze_porcelain_hover = "#f5eedf"
-# Overlay color for models topology.
-topology_paint = "#ffe6ba"
-# Overlay color for models topology.
-topology_paint_2 = "#8f512b"
-# Surface fill for models dye.
-dye_panel = "#31594b21"
-# Backdrop or fill for models photo.
-photo_background = "#fffaebab"
-# Hover fill for the selected model tool.
-highlight_hover_active = "#2d7d75"
 
 [ui.palette.shared.patterns]
 # Backing behind the compact pattern editor.

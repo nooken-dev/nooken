@@ -3,11 +3,11 @@ extends Node
 ## asset and parses geometry. No resource path in a model is opened by Godot.
 
 const U = preload("res://ui/paint.gd")
-const Turntable = preload("res://models/turntable.gd")
-const Axis = preload("res://models/axis.gd")
-const Mini = preload("res://models/miniature.gd")
+const Colors = preload("res://plugins/snapmaker/colors.gd")
+const Turntable = preload("res://plugins/snapmaker/studio/turntable.gd")
+const Axis = preload("res://plugins/snapmaker/studio/axis.gd")
+const Mini = preload("res://plugins/snapmaker/studio/miniature.gd")
 const GLAZES = Mini.GLAZES
-const PAINT = Mini.PAINT
 const UNITS = ["mm", "cm", "in", "m"]
 const MM = [1.0, 10.0, 25.4, 1000.0]
 
@@ -37,17 +37,27 @@ var paint_name: Label
 var paint := 0
 var source_unit := 0
 var assumptions: Dictionary = {}
+var _active := false
+var _job := 0
+var _formats := []
 
-func setup(controller) -> void:
+func setup(controller, formats: Array) -> void:
     app = controller
     db = app.db
-    app.pages["model"] = show_model
+    _formats = formats
+    _active = true
     app.screen_change.connect(_leaving)
-    Mini.setup(self)
+    Mini.setup(self,formats)
     set_process(false)
 
+func stop() -> void:
+    _active = false
+    if _job: app.service.cancel(_job)
+    app.screen_change.disconnect(_leaving)
+    Mini.stop(get_tree())
+
 func _leaving(previous: String, _next: String) -> void:
-    if previous != "model":
+    if previous not in ["model","toolpath"]:
         return
     requested = ""
     needed = ""
@@ -59,15 +69,25 @@ func _leaving(previous: String, _next: String) -> void:
     measures.clear()
 
 func show_model(params: Dictionary) -> void:
+    _show(params,false)
+
+func show_toolpath(params: Dictionary) -> void:
+    _show(params,true)
+
+func _show(params: Dictionary, toolpath: bool) -> void:
     var item: Dictionary = db.objects.get(params.get("id", ""), {})
-    requested = item.get("asset", "") if item.get("kind") == "model" else ""
-    var content: VBoxContainer = app.ui.window("Model Studio", 1360, 840, item.get("filename", ""))
+    var extension: String = item.get("filename","").get_extension().to_lower()
+    requested = item.get("asset", "") if toolpath or extension in _formats else ""
+    var title := "Toolpath preview" if toolpath else "Model Studio"
+    var available := get_viewport().get_visible_rect().size
+    var content: VBoxContainer = app.ui.window(title, mini(1360,int(available.x)-36),
+        mini(840,int(available.y)-40), item.get("filename", ""), false, Colors.GROUP)
     var header := content.get_child(0)
-    pin = U.button(header, "Set miniature", _pin, U.MINT, U.DARK, "pin", 47, 17, 22)
+    pin = U.button(header, "Set miniature", _pin, Colors.MINT, Colors.DARK, "pin", 47, 17, 22)
     header.move_child(pin, header.get_child_count() - 2)
     pin.tooltip_text = "Use this glaze and orientation on the file prop"
     pin.visible = false
-    shutter = U.button(header, "Take photo", _photo, U.PINE, U.WHITE, "camera", 47, 20, 22)
+    shutter = U.button(header, "Take photo", _photo, Colors.PINE, Colors.WHITE, "camera", 47, 20, 22)
     header.move_child(shutter, header.get_child_count() - 2)
     shutter.tooltip_text = "Save a clean image of this view to Pockets"
     shutter.visible = false
@@ -75,7 +95,7 @@ func show_model(params: Dictionary) -> void:
     U.stretch(body, true)
     if requested.length() != 32 or not requested.is_valid_hex_number():
         requested = ""
-        _notice("Choose an imported STL, OBJ or 3MF from Pockets.")
+        _notice("Choose a G-code file from Pockets." if toolpath else "Choose an imported STL, OBJ or 3MF from Pockets.")
         return
     _notice()
     needed = requested
@@ -83,17 +103,17 @@ func show_model(params: Dictionary) -> void:
 
 func _notice(problem := "") -> void:
     U.clear(body)
-    var pad := U.sheet(body, U.SEA, 25, 30, 20, 0)
+    var pad := U.sheet(body, Colors.SEA, 25, 30, 20, 0)
     var col := U.col(U.center(pad), 7, BoxContainer.ALIGNMENT_CENTER)
     col.custom_minimum_size.x = 510.0
     var icon := U.texture(col, U.Art.icon("model"), 152)
     icon.size_flags_horizontal = U.MID
     U.txt(col, "Preview unavailable" if problem else "Preparing the turntable…",
-        27, U.DARK, 920, HORIZONTAL_ALIGNMENT_CENTER)
+        27, Colors.DARK, 920, HORIZONTAL_ALIGNMENT_CENTER)
     if problem:
-        U.wrap(U.txt(col, problem, 20, U.INK, 720, HORIZONTAL_ALIGNMENT_CENTER))
+        U.wrap(U.txt(col, problem, 20, Colors.INK, 720, HORIZONTAL_ALIGNMENT_CENTER))
         U.gap(col, 0, 14)
-        U.button(col, "Go back", app.back, U.PINE, U.WHITE, "back", 46, 19, 22).size_flags_horizontal = U.MID
+        U.button(col, "Go back", app.back, Colors.PINE, Colors.WHITE, "back", 46, 19, 22).size_flags_horizontal = U.MID
 
 func request_miniature(asset: String) -> void:
     if reading == asset or unavailable.has(asset):
@@ -104,19 +124,22 @@ func request_miniature(asset: String) -> void:
 func _start() -> void:
     # At most one parser and one temporary position stream at a time. Foreground
     # inspections come first, then the small displays that just entered a room.
-    if reading:
+    if reading or not _active:
         return
     if needed:
         reading = needed
         needed = ""
         queue.erase(reading)
-        app.service.request("model", {"asset": reading}, _parsed)
+        var operation := "print_toolpath" if app.mode == "toolpath" else "model"
+        _job = app.service.request(operation, {"asset": reading}, _parsed)
     elif not queue.is_empty():
         reading = queue.keys().front()
         queue.erase(reading)
-        app.service.request("model", {"asset": reading, "miniature": true}, _mounted)
+        _job = app.service.request("model", {"asset": reading, "miniature": true}, _mounted)
 
 func _mounted(result: Dictionary) -> void:
+    _job = 0
+    if not _active: return
     if result.get("miniature", false):
         Mini.refresh(get_tree(), db, reading)
     else:
@@ -126,13 +149,18 @@ func _mounted(result: Dictionary) -> void:
     _start()
 
 func _parsed(data: Dictionary) -> void:
+    _job = 0
+    if not _active: return
     if data.has("error"):
         _finish(data, {})
         return
     pending = data
-    var file: String = db.root.path_join("Preview/Models").path_join(reading + ".positions")
+    var toolpath := data.has("shown")
+    var folder := "Preview/Prints" if toolpath else "Preview/Models"
+    var filename := reading + (".lines" if toolpath else ".positions")
+    var file: String = db.root.path_join(folder).path_join(filename)
     reader = Thread.new()
-    var read := _read.bind(file, int(data.triangles), bool(data.get("normals", false)))
+    var read := _read_lines.bind(file,int(data.shown)) if toolpath else _read.bind(file,int(data.triangles),bool(data.get("normals",false)))
     if reader.start(read) == OK:
         set_process(true)
     else:
@@ -159,6 +187,15 @@ static func _read(path: String, triangles: int, normals: bool) -> Dictionary:
         return {}
     return {"points": points, "normals": smooth, "picker": picker}
 
+static func _read_lines(path: String, count: int) -> Dictionary:
+    if count < 1 or count > 150000: return {}
+    var file := FileAccess.open(path,FileAccess.READ)
+    if not file or file.get_length() != count * 24: return {}
+    var points := Mini.vectors(file,count * 24,false)
+    file.close()
+    DirAccess.remove_absolute(path)
+    return {"points":points} if not points.is_empty() else {}
+
 func _process(_delta: float) -> void:
     if reader and not reader.is_alive():
         var vectors: Dictionary = reader.wait_to_finish()
@@ -172,6 +209,7 @@ func _process(_delta: float) -> void:
     set_process(reader != null or writer != null)
 
 func _finish(data: Dictionary, vectors: Dictionary) -> void:
+    if not _active: return
     var completed := reading
     reading = ""
     if data.get("miniature", false):
@@ -180,7 +218,7 @@ func _finish(data: Dictionary, vectors: Dictionary) -> void:
     if needed == completed:
         needed = ""
     _start.call_deferred()
-    if requested != completed or app.mode != "model":
+    if requested != completed or app.mode not in ["model","toolpath"]:
         return
     if vectors.is_empty():
         _notice(data.get("error", "The preview is incomplete. Try opening this file again."))
@@ -188,12 +226,32 @@ func _finish(data: Dictionary, vectors: Dictionary) -> void:
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vectors.points
-    if not vectors.normals.is_empty():
+    var toolpath := data.has("shown")
+    if not toolpath and not vectors.normals.is_empty():
         arrays[Mesh.ARRAY_NORMAL] = vectors.normals
     var mesh := ArrayMesh.new()
-    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES if toolpath else Mesh.PRIMITIVE_TRIANGLES, arrays)
     report = data
-    _draw_studio(mesh, vectors)
+    if toolpath: _draw_toolpath(mesh)
+    else: _draw_studio(mesh, vectors)
+
+func _draw_toolpath(mesh: ArrayMesh) -> void:
+    U.clear(body)
+    var stage := U.col(body,12)
+    preview = Turntable.new()
+    stage.add_child(preview)
+    U.stretch(preview,true)
+    preview.setup(mesh,{},report.dimensions,&"plugins.puffin.snapmaker.toolpath_line",true)
+    var tools := U.row(stage,9)
+    U.button(tools,"Reset",preview.preset.bind("Studio"),Colors.FOG,Colors.DARK,"reload")
+    U.button(tools,"Top",preview.preset.bind("Top"),Colors.FOG,Colors.DARK)
+    U.gap(tools)
+    var size: Array = report.dimensions
+    U.txt(tools,"%.1f × %.1f × %.1f mm" % size,17,Colors.INK,850)
+    var notes := PackedStringArray(["Drag to orbit · Right-drag to pan · Scroll to zoom"])
+    if report.shown < report.segments: notes.append("Showing a sample of the extrusion moves.")
+    if report.skipped_arcs: notes.append("Some arcs use unsupported commands.")
+    U.wrap(U.txt(stage,"   ".join(notes),16,Colors.SOFT,750))
 
 func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     U.clear(body)
@@ -212,34 +270,34 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     U.stretch(preview, true)
     var look := Mini.pose(db, requested)
     paint = look.get("paint", 0)
-    preview.setup(mesh, vectors, report.dimensions, PAINT[paint])
+    preview.setup(mesh, vectors, report.dimensions, Mini.glaze_role(paint))
     if not look.is_empty():
         preview.orient(look.y)
         preview.yaw = look.yaw
-    var zoom_box := U.sheet(preview, U.alpha(U.WHITE,0.92), 24, 4, 4, 2)
+    var zoom_box := U.sheet(preview, U.alpha(Colors.WHITE,0.92), 24, 4, 4, 2)
     var lens := U.row(zoom_box, 0)
-    U.round_btn(lens, "minus", "Zoom out", preview.magnify.bind(1.0 / 1.25), 39, U.CLEAR, U.DARK)
-    zoom_label = U.txt(lens, "", 17, U.DARK, 900, HORIZONTAL_ALIGNMENT_CENTER)
+    U.round_btn(lens, "minus", "Zoom out", preview.magnify.bind(1.0 / 1.25), 39, Colors.CLEAR, Colors.DARK)
+    zoom_label = U.txt(lens, "", 17, Colors.DARK, 900, HORIZONTAL_ALIGNMENT_CENTER)
     zoom_label.custom_minimum_size.x = 66.0
-    U.round_btn(lens, "plus", "Zoom in", preview.magnify.bind(1.25), 39, U.CLEAR, U.DARK)
+    U.round_btn(lens, "plus", "Zoom in", preview.magnify.bind(1.25), 39, Colors.CLEAR, Colors.DARK)
     U.anchor(zoom_box, Control.PRESET_TOP_RIGHT, Vector2.ZERO, Vector2(-20, 19))
-    var badge := U.badge(preview, report.format, U.DARK, U.WHITE, 17)
+    var badge := U.badge(preview, report.format, Colors.DARK, Colors.WHITE, 17)
     U.anchor(badge, Control.PRESET_TOP_LEFT, Vector2.ZERO, Vector2(22, 21))
     var help := U.badge(preview, "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom",
-        U.alpha(U.WHITE,0.82), U.DARK, 16)
+        U.alpha(Colors.WHITE,0.82), Colors.DARK, 16)
     U.anchor(help, Control.PRESET_BOTTOM_RIGHT, Vector2.ZERO, Vector2(-20, -19))
     var tools := U.row(stage, 9)
-    U.button(tools, "Reset", preview.preset.bind("Studio"), U.FOG, U.DARK, "reload", 46, 16, 22)
+    U.button(tools, "Reset", preview.preset.bind("Studio"), Colors.FOG, Colors.DARK, "reload", 46, 16, 22)
     for angle in ["Front", "Side", "Top"]:
-        U.button(tools, angle, preview.preset.bind(angle), U.FOG, U.DARK, "", 46, 17, 22)
+        U.button(tools, angle, preview.preset.bind(angle), Colors.FOG, Colors.DARK, "", 46, 17, 22)
     U.gap(tools)
-    controls.spin = U.button(tools, "Spin", _spin, U.MINT, U.DARK, "play", 46, 16, 22)
+    controls.spin = U.button(tools, "Spin", _spin, Colors.MINT, Colors.DARK, "play", 46, 16, 22)
     if not vectors.normals.is_empty():
-        controls.smooth = U.button(tools, "Smooth", preview.smooth, U.MINT, U.DARK, "sun", 46, 16, 22)
+        controls.smooth = U.button(tools, "Smooth", preview.smooth, Colors.MINT, Colors.DARK, "sun", 46, 16, 22)
         controls.smooth.tooltip_text = "Blend the light across gentle curves"
-    controls.edges = U.button(tools, "Edges", preview.wire, U.MINT, U.DARK, "grid", 46, 16, 22)
+    controls.edges = U.button(tools, "Edges", preview.wire, Colors.MINT, Colors.DARK, "grid", 46, 16, 22)
     controls.edges.tooltip_text = "Show each triangle edge"
-    controls.stand = U.button(tools, "Stand", preview.stage, U.MINT, U.DARK, "eye", 46, 16, 22)
+    controls.stand = U.button(tools, "Stand", preview.stage, Colors.MINT, Colors.DARK, "eye", 46, 16, 22)
     controls.stand.tooltip_text = "Show the turntable base"
     var side := U.col(split, 13)
     side.custom_minimum_size.x = 356.0
@@ -253,85 +311,85 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     _units(int(assumptions.get(requested, 0)))
 
 func _measurements(side: VBoxContainer) -> void:
-    var card := U.sheet(side, U.WHITE, 24, 20, 16, 2)
+    var card := U.sheet(side, Colors.WHITE, 24, 20, 16, 2)
     U.stretch(card, true)
     var col := U.col(card, 6)
-    U.txt(col, "Measurements", 24, U.DARK, 940)
+    U.txt(col, "Measurements", 24, Colors.DARK, 940)
     if report.unitless:
         var unit_row := U.row(col, 5)
-        U.txt(unit_row, "File units", 17, U.SOFT, 800)
+        U.txt(unit_row, "File units", 17, Colors.SOFT, 800)
         U.gap(unit_row)
         for i in UNITS.size():
-            var unit := U.button(unit_row, UNITS[i], _units.bind(i), U.FOG, U.DARK, "", 35, 11, 17, 16)
+            var unit := U.button(unit_row, UNITS[i], _units.bind(i), Colors.FOG, Colors.DARK, "", 35, 11, 17, 16)
             unit.tooltip_text = "This file has no units. Read each unit as 1 " + UNITS[i] + "."
             units.append(unit)
     else:
-        U.txt(col, "Scaled from the 3MF file", 17, U.SOFT, 750)
+        U.txt(col, "Scaled from the 3MF file", 17, Colors.SOFT, 750)
     U.gap(col, 0, 2)
     for i in 3:
         var axis := U.row(col, 10)
         var chip := U.sheet(axis, Axis.AXES[i], 17, 0, 0, 0)
         chip.custom_minimum_size = Vector2(31, 31)
-        U.txt(chip, "XYZ"[i], 17, U.WHITE, 960, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(chip, "XYZ"[i], 17, Colors.WHITE, 960, HORIZONTAL_ALIGNMENT_CENTER)
         _number(axis, 22)
     U.gap(col)
-    var tape := U.sheet(col, &"models.measurements_panel", 15, 10, 9, 0)
+    var tape := U.sheet(col, &"plugins.puffin.snapmaker.measurements_panel", 15, 10, 9, 0)
     var row_tape := U.row(tape, 10)
-    controls.ruler = U.button(row_tape, "Measure", preview.measure, U.MINT, U.DARK, "move", 38, 11, 17, 16)
+    controls.ruler = U.button(row_tape, "Measure", preview.measure, Colors.MINT, Colors.DARK, "move", 38, 11, 17, 16)
     controls.ruler.tooltip_text = "Pick two points on the model. Nearby corners snap into place."
-    distance_label = U.trim(U.txt(row_tape, "", 17, U.DARK, 880, HORIZONTAL_ALIGNMENT_CENTER))
+    distance_label = U.trim(U.txt(row_tape, "", 17, Colors.DARK, 880, HORIZONTAL_ALIGNMENT_CENTER))
     U.gap(col)
-    U.panel(col, U.FOG, 2).custom_minimum_size.y = 2.0
+    U.panel(col, Colors.FOG, 2).custom_minimum_size.y = 2.0
     for title in ["Surface area", "Volume"]:
         var row := U.row(col, 10)
-        U.txt(row, title, 18, U.SOFT)
+        U.txt(row, title, 18, Colors.SOFT)
         _number(row, 19)
     measures[4].tooltip_text = ("Signed volume of the closed mesh" if report.volume != null else
         "Volume requires a closed surface with consistent face directions.")
 
 func _number(row: HBoxContainer, px: int) -> void:
-    var label := U.trim(U.txt(row, "", px, U.INK, 890, HORIZONTAL_ALIGNMENT_RIGHT))
+    var label := U.trim(U.txt(row, "", px, Colors.INK, 890, HORIZONTAL_ALIGNMENT_RIGHT))
     measures.append(label)
 
 func _topology(side: VBoxContainer) -> void:
-    var card := U.sheet(side, U.WHITE, 24, 20, 16, 2)
+    var card := U.sheet(side, Colors.WHITE, 24, 20, 16, 2)
     var col := U.col(card, 7)
     var header := U.row(col, 8)
-    U.txt(header, "Geometry", 23, U.DARK, 930)
+    U.txt(header, "Geometry", 23, Colors.DARK, 930)
     U.gap(header)
     var sealed := bool(report.closed)
     var badge := U.badge(header, "Closed mesh" if sealed else "Open seams",
-        U.MINT if sealed else &"models.topology_paint", U.PINE if sealed else &"models.topology_paint_2", 15)
+        Colors.MINT if sealed else &"plugins.puffin.snapmaker.topology_paint", Colors.PINE if sealed else &"plugins.puffin.snapmaker.topology_paint_2", 15)
     badge.tooltip_text = ("All edges are paired." if sealed else
         "Some edges are open, shared by several faces or wound inconsistently.")
     var info := U.row(col, 12)
     for field in ["triangles", "vertices"]:
         var pair := U.col(info, 0)
         U.stretch(pair)
-        U.txt(pair, _commas(int(report[field])), 22, U.INK, 920)
-        U.txt(pair, field.capitalize(), 16, U.SOFT, 740)
+        U.txt(pair, _commas(int(report[field])), 22, Colors.INK, 920)
+        U.txt(pair, field.capitalize(), 16, Colors.SOFT, 740)
     if int(report.discarded) > 0:
-        U.txt(col, "%s zero-area faces skipped" % _commas(int(report.discarded)), 16, U.SOFT)
+        U.txt(col, "%s zero-area faces skipped" % _commas(int(report.discarded)), 16, Colors.SOFT)
     if report.unitless:
         U.gap(col, 0, 2)
         var orient := U.row(col, 7)
-        U.txt(orient, "Upright axis", 17, U.SOFT)
+        U.txt(orient, "Upright axis", 17, Colors.SOFT)
         U.gap(orient)
-        controls.z = U.button(orient, "Z up", preview.orient.bind(false), U.FOG, U.DARK, "", 35, 13, 17, 16)
-        controls.y = U.button(orient, "Y up", preview.orient.bind(true), U.FOG, U.DARK, "", 35, 13, 17, 16)
+        controls.z = U.button(orient, "Z up", preview.orient.bind(false), Colors.FOG, Colors.DARK, "", 35, 13, 17, 16)
+        controls.y = U.button(orient, "Y up", preview.orient.bind(true), Colors.FOG, Colors.DARK, "", 35, 13, 17, 16)
 
 func _styles(side: VBoxContainer) -> void:
-    var card := U.sheet(side, U.WHITE, 24, 20, 16, 2)
+    var card := U.sheet(side, Colors.WHITE, 24, 20, 16, 2)
     var col := U.col(card, 12)
     var top := U.row(col, 6)
-    U.txt(top, "Glaze", 23, U.DARK, 940)
+    U.txt(top, "Glaze", 23, Colors.DARK, 940)
     U.gap(top)
-    paint_name = U.txt(top, "", 17, U.SOFT)
+    paint_name = U.txt(top, "", 17, Colors.SOFT)
     var colors := U.row(col, 10, BoxContainer.ALIGNMENT_CENTER)
-    for i in PAINT.size():
-        var role: String = "models.glaze_"+GLAZES[i].to_lower()
-        var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), 44, role, U.INK)
-        chip.add_theme_stylebox_override("hover", U.plate(role+"_hover", 22, 0, 0, 3, U.DARK, 2))
+    for i in GLAZES.size():
+        var role: String = "plugins.puffin.snapmaker.glaze_"+GLAZES[i].to_lower()
+        var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), 44, role, Colors.INK)
+        chip.add_theme_stylebox_override("hover", U.plate(role+"_hover", 22, 0, 0, 3, Colors.DARK, 2))
         swatches.append(chip)
 
 func _dye(index: int) -> void:
@@ -340,11 +398,11 @@ func _dye(index: int) -> void:
     for i in swatches.size():
         var active := i == paint
         var chip := swatches[i]
-        var ink: StringName = U.WHITE if i not in [2, 5] else U.DARK
+        var ink: StringName = Colors.WHITE if i not in [2, 5] else Colors.DARK
         U.bind_appearance(chip,^"icon",func() -> Texture2D: return U.glyph_texture("check",ink) if active else null)
         chip.add_theme_stylebox_override("normal",
-            U.plate("models.glaze_"+GLAZES[i].to_lower(), 22, 0, 0, 1, U.DARK if active else &"models.dye_panel", 3 if active else 1))
-    preview.paint(PAINT[index])
+            U.plate("plugins.puffin.snapmaker.glaze_"+GLAZES[i].to_lower(), 22, 0, 0, 1, Colors.DARK if active else &"plugins.puffin.snapmaker.dye_panel", 3 if active else 1))
+    preview.paint(Mini.glaze_role(index))
 
 static func _commas(value: int) -> String:
     var raw := str(value)
@@ -410,15 +468,15 @@ func _update_controls() -> void:
     zoom_label.text = "%d%%" % roundi(preview.zoom * 100.0)
 
 func _highlight(button: Button, active: bool, pad: int, icon := "") -> void:
-    var fg := U.WHITE if active else U.DARK
+    var fg := Colors.WHITE if active else Colors.DARK
     var radius := roundi(button.custom_minimum_size.y * 0.5)
-    var tint := U.PINE if active else (U.MINT if icon else U.FOG)
+    var tint := Colors.PINE if active else (Colors.MINT if icon else Colors.FOG)
     for variant in ["normal", "hover", "pressed"]:
         var bg: Variant = tint
         if variant == "hover":
-            bg = &"models.highlight_hover_active" if active else &"models.highlight_hover"
+            bg = &"plugins.puffin.snapmaker.highlight_hover_active" if active else &"plugins.puffin.snapmaker.highlight_hover"
         if variant == "pressed":
-            bg = &"models.highlight_pressed" if active else &"models.highlight_pressed_idle"
+            bg = &"plugins.puffin.snapmaker.highlight_pressed" if active else &"plugins.puffin.snapmaker.highlight_pressed_idle"
         button.add_theme_stylebox_override(variant, U.plate(bg, radius, pad))
     for key in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
         U.font_color(button,fg,key)
@@ -451,7 +509,7 @@ func _photo() -> void:
         return
     app.sound.cue("camera")
     var flash := ColorRect.new()
-    flash.color = U.color(&"models.photo_background")
+    flash.color = U.color(&"plugins.puffin.snapmaker.photo_background")
     flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
     subject.add_child(flash)
     U.fill(flash)

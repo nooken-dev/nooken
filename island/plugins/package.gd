@@ -2,13 +2,15 @@ extends RefCounted
 ## A plugin ZIP is read as data. Its paths are never mounted into res://.
 const API := 1
 const MAX_BYTES := 16 * 1024 * 1024
-const GROUPS := ["commands", "models", "characters", "wearables"]
+const GROUPS := ["commands", "models", "characters", "wearables", "viewers"]
 const EVENTS := ["area_entered", "item_used", "interval"]
 const SOCKETS := {"left_wrist": &"ForearmL", "right_wrist": &"ForearmR", "head": &"Head"}
 const PERMISSIONS := {
     "notifications": "Show game notifications",
     "hud": "Show a status line on the island HUD",
     "system_metrics": "Read aggregate CPU, memory, and free disk space",
+    "file_preview": "Read the first 8 KiB of an island file when you open its preview",
+    "theme_overrides": "Change colors used by other plugins",
 }
 
 
@@ -64,7 +66,7 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
     for group: String in GROUPS:
         var entries: Variant = data.get(group, [])
         if not entries is Array or entries.size() + seen.size() > 20:
-            return {"error": "List up to 20 commands, models, characters, and wearables per plugin."}
+            return {"error": "List up to 20 contributions per plugin."}
         var normalized: Array[Dictionary] = []
         for entry: Variant in entries:
             if not entry is Dictionary:
@@ -77,7 +79,17 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
             if not _text(entry_name, 60) or not _reference(entry_icon, ".png", files, full, true):
                 return {"error": "A plugin contribution has an invalid name or icon."}
             var item := {"id": entry_id, "name": entry_name, "icon": entry_icon}
-            if group != "commands":
+            if group == "viewers":
+                var extensions: Variant = entry.get("extensions")
+                if not extensions is Array or extensions.is_empty() or extensions.size() > 16:
+                    return {"error": "A file viewer needs 1 to 16 lowercase extensions."}
+                var formats := {}
+                for extension: Variant in extensions:
+                    if not extension is String or not _matches(extension, "^[a-z0-9][a-z0-9_-]{0,15}$") or formats.has(extension):
+                        return {"error": "Use unique lowercase file extensions without a leading dot."}
+                    formats[extension] = true
+                item.extensions = extensions
+            elif group != "commands":
                 var asset: Variant = entry.get("asset")
                 if not _reference(asset, ".glb", files, full):
                     return {"error": "A plugin contribution is missing its GLB model."}
@@ -90,9 +102,37 @@ static func _manifest(data: Dictionary, files: Dictionary, full: bool) -> Dictio
             normalized.append(item)
             seen[entry_id] = true
         manifest[group] = normalized
-    if wasm.is_empty() and (not manifest.commands.is_empty() or not events.is_empty() or not permissions.is_empty()):
+    if not manifest.viewers.is_empty() and "file_preview" not in permissions:
+        return {"error": "File viewers require the file_preview permission."}
+    if wasm.is_empty() and (not manifest.commands.is_empty() or not manifest.viewers.is_empty() or
+            not events.is_empty() or permissions.any(func(permission: String): return permission != "theme_overrides")):
         return {"error": "Commands, events, and permissions require a Wasm file."}
+    var colors: Variant = data.get("colors", {})
+    var overrides: Variant = data.get("color_overrides", {})
+    if not _palette(colors) or not overrides is Dictionary or overrides.size() > 8:
+        return {"error": "Use shared, light, or dark color tables with hex colors or $variable references."}
+    if not overrides.is_empty() and "theme_overrides" not in permissions:
+        return {"error": "Changing another plugin’s colors requires the theme_overrides permission."}
+    for target: String in overrides:
+        if target == id or target.length() > 80 or not _matches(target, "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)+$") or not _palette(overrides[target]):
+            return {"error": "A color override needs another plugin’s ID and valid color tables."}
+    manifest.colors = colors
+    manifest.color_overrides = overrides
     return manifest
+
+
+static func _palette(value: Variant) -> bool:
+    if not value is Dictionary or value.size() > 3: return false
+    for mode: String in value:
+        var roles: Variant = value[mode]
+        if mode not in ["shared", "light", "dark"] or not roles is Dictionary or roles.size() > 64: return false
+        for role: String in roles:
+            var color: Variant = roles[role]
+            if not _matches(role, "^[a-z][a-z0-9_]{0,63}$") or not color is String or color.length() > 65:
+                return false
+            if not Color.html_is_valid(color) and not _matches(color, "^\\$[a-z][a-z0-9_]{0,63}$"):
+                return false
+    return true
 
 
 static func _text(value: Variant, maximum: int, optional := false) -> bool:

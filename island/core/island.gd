@@ -130,6 +130,7 @@ func _boot():
     feeds.setup(self)
     add_child(monitors)
     monitors.setup(self,feeds)
+    install("devices","res://ui/devices.gd")
     add_child(plugins)
     plugins.setup(self)
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
@@ -142,7 +143,6 @@ func _boot():
     install("archive","res://ui/archive.gd")
     install("workshop","res://ui/workshop.gd")
     install("plans","res://ui/plans.gd")
-    install("models","res://ui/models.gd")
     install("reader","res://ui/reader.gd")
     install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
@@ -156,7 +156,6 @@ func _boot():
     install("studio","res://ui/studio.gd")
     install("t3","res://ui/t3_desk.gd")
     install("media","res://core/playback.gd")
-    install("devices","res://ui/devices.gd")
     install("smarthome","res://ui/smarthome.gd")
     install("browser","res://ui/browser.gd")
     install("web_photo","res://ui/web_photo.gd")
@@ -1069,6 +1068,8 @@ func _world_action(id:String)->WorldAction:
     if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
     if modules.has("meeting") and modules.meeting.action(kind):return WorldAction.VIEW
+    if db.spec(id).get("file",false) and plugins.file_viewers.match_file(db.objects[id]):return WorldAction.VIEW
+    if modules.has("devices") and modules.devices.handles(id):return WorldAction.APPROACH
     match kind:
         "board":
             if db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):
@@ -1084,7 +1085,7 @@ func _world_action(id:String)->WorldAction:
             if modules.has("smarthome") and modules.smarthome.linked(id):return WorldAction.APPROACH
         "house","shop","door","gate","lamp_desk","wall_light","fan",\
         "chair","sofa","bed","garden_bench","desk_chair","tuner","keyboard","keypad","debug_console",\
-        "cabinet","crest_rug","garden_flag","studio_sign","printer","hub","sorter","plotter",\
+        "cabinet","crest_rug","garden_flag","studio_sign","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
         "book_divider","files_drawer","tv","wall_cinema","radio":
             return WorldAction.APPROACH
@@ -1093,7 +1094,6 @@ func _world_action(id:String)->WorldAction:
 func _document_view(o:Dictionary)->String:
     var ext:String=o.get("filename","").get_extension().to_lower()
     if o.kind=="pdf":return "reader" if ext=="pdf" else ""
-    if o.kind=="model":return "model" if pages.has("model") and ext in ["obj","3mf","stl"] else ""
     if pages.has("table") and ext in ["csv","tsv"]:return "table"
     return "editor" if o.get("text",false) else ""
 
@@ -1132,6 +1132,10 @@ func use(id:String,seat_slot:=0):
         inserted(current,id)
         return
     var o:Dictionary=db.objects[id]
+    if db.spec(id).get("file",false) and plugins.file_viewers.open_file(id):return
+    if modules.devices.handles(id):
+        open("devices",{"id":id})
+        return
     if o.kind in ["lamp","lamp_desk","wall_light","fan"] and modules.has("smarthome") and modules.smarthome.linked(id):
         open("home_assistant",{"id":id})
         return
@@ -1177,7 +1181,6 @@ func use(id:String,seat_slot:=0):
             if modules.archive.can_archive(db.hand):modules.archive.single(db.hand)
             else:open("archive")
         "crest_rug","garden_flag","studio_sign":open("patterns",{"id":id})
-        "printer","hub":open("devices",{"id":id})
         "sorter","plotter","nas","toolbox":open("machine",{"id":id})
         "link":open("browser",{"url":o.get("url","https://duckduckgo.com/")})
         "code_pin":open_source(o)

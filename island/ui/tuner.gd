@@ -44,7 +44,6 @@ var _dark:StandardMaterial3D
 var _last_zone:=""
 var _wind_timer:=0.
 var _close_shrub:=false
-var _printer_range:=Vector2(1.55,6.)
 var _pond_range:=Vector2(1.4,5.)
 var _chime_range:=Vector2(1.,7.)
 var _water_range:=Vector2(.85,2.95)
@@ -83,7 +82,6 @@ func setup(game):
     Config.watch(self,["audio.radio","preferences.sound","profile"],_apply_radio_config)
 
 func _apply_spatial_config() -> void:
-    _printer_range=_hearing_range("printer_range_m",Vector2(1.55,6.))
     _pond_range=_hearing_range("pond_range_m",Vector2(1.4,5.))
     _chime_range=_hearing_range("chime_range_m",Vector2(1.,7.))
     _water_range=_hearing_range("water_range_m",Vector2(.85,2.95))
@@ -138,7 +136,7 @@ func _refresh_places():
     _things.clear()
     for id in app.stage.nodes:
         var k=db.objects.get(id,{}).get("kind","")
-        if k in ["printer","tuner","koi_pond","rose_arch","bush","hedge"]:
+        if k in ["tuner","koi_pond","rose_arch","bush","hedge"]:
             _things[id]=k
     _next_scan=.0
 
@@ -153,6 +151,10 @@ func _mix_places():
     var shore:=Vector3(signf(point.x)*maxf(0.,absf(point.x)-15.),0.,signf(point.z)*maxf(0.,absf(point.z)-11.))
     var weight:=Vector3(stream*stream,0.,0.)
     var side:=Vector3(.42*weight.x*right.dot(shore.normalized()),0.,0.)
+    for source: Vector3 in app.plugins.call_hook(&"mechanical_ambience",[point,right]):
+        motor=maxf(motor,source.x)
+        weight.y+=source.y
+        side.y+=source.z
     var shrub:=false
     var audible:=not deck.quiet() and deck.ready()
     for id in _things:
@@ -162,13 +164,6 @@ func _mix_places():
         var d:=offset.length()
         var bearing:=.63*offset.dot(right)/maxf(1.25,d)
         match _things[id]:
-            "printer":
-                var live=node.get_meta("snapshot",null) if node.has_meta("snapshot") else null
-                if live and live.state=="printing":
-                    var level=1.-smoothstep(_printer_range.x,_printer_range.y,d)
-                    motor=maxf(motor,level)
-                    weight.y+=level*level
-                    side.y+=bearing*level*level
             "koi_pond":
                 var level=1.-smoothstep(_pond_range.x,_pond_range.y,d)
                 stream=maxf(stream,level)

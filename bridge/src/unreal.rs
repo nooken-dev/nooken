@@ -88,7 +88,7 @@ impl Session {
         let rect = std::array::from_fn(|i| v["rect"][i].as_i64().unwrap_or(0) as i32);
         match op {
             "printer_address" => {
-                let parsed = crate::printer::base_url(arg)?;
+                let parsed = crate::plugins::snapmaker::printer::base_url(arg)?;
                 let host = parsed.host_str().ok_or("Missing host.")?;
                 let port = parsed.port_or_known_default().ok_or("Missing port.")?;
                 let address = if port == 7125 {

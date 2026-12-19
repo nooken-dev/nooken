@@ -43,7 +43,10 @@ func run() -> void:
             break
         await create_timer(0.04).timeout
     await create_timer(0.63).timeout
-    studio = game.modules.models
+    for item: Dictionary in game.db.inside("bag"):
+        game.db.transfer(item.id,game.db.LOCKER)
+    check(game.db.change(game.db.pocket_resize(10)).is_empty(),"Reserve Pockets for imported models and photos")
+    studio = game.plugins.plugin("puffin.snapmaker").studio
     await scenarios()
     print("MODEL STUDIO QA: ", checked, " checks, ", bad, " failures")
     game.quittable = true
@@ -221,7 +224,8 @@ func rendered() -> bool:
         return false
     var center := img.get_pixel(img.get_width() / 2, img.get_height() / 2)
     var outside := img.get_pixel(4, 4)
-    return center.g > center.r * 1.3 and absf(center.r - outside.r) > 0.1
+    var contrast := Vector3(center.r - outside.r, center.g - outside.g, center.b - outside.b)
+    return center.g > center.r * 1.3 and contrast.length() > 0.16
 
 func scenarios() -> void:
     var data := vase()

@@ -1,138 +1,121 @@
 extends RefCounted
-## Addresses live in device preferences. A prop refers only to a durable ID,
-## so moving it, switching rooms or editing a host never changes its pairing.
-const KINDS={"printer":"printers","hub":"hubs"}
+## Addresses live in device preferences. A prop refers only to a durable ID.
+signal changed
 var db
-var service
+var kinds: Array[String] = []
+var sources: Dictionary[String, Dictionary] = {}
 
-func setup(database,services):
-    db=database
-    service=services
-    # The starter U1 originally stored a slicer index. Migrate that reference
-    # before any deletions can change the order. Save with the next edit.
-    db.devices=db.devices.duplicate(true)
-    if not db.devices.get("bindings") is Dictionary:db.devices.bindings={}
-    for group in KINDS.values():
-        for entry:Dictionary in db.devices[group]:
-            if not entry.get("id"):entry.id=db.native.uid()
-    for o:Dictionary in db.objects.values():
-        if o.kind!="printer" or not o.has("printer") or db.devices.bindings.has(o.id):continue
-        var n:=int(o.printer)
-        db.devices.bindings[o.id]=db.devices.printers[n].id if n>=0 and n<db.devices.printers.size() else ""
 
-func items(kind:String)->Array:
-    return db.devices[KINDS[kind]]
+func setup(database) -> void:
+    db = database
+    if not db.devices.get("bindings") is Dictionary: db.devices.bindings = {}
 
-func entry(uid:String)->Dictionary:
+
+func register(kind: String, source: Dictionary) -> void:
+    kinds.push_front(kind)
+    sources[kind] = source
+    for entry: Dictionary in items(kind):
+        if not entry.get("id"): entry.id = db.native.uid()
+
+
+func unregister(kind: String) -> void:
+    kinds.erase(kind)
+    sources.erase(kind)
+
+
+func items(kind: String) -> Array:
+    return db.devices[sources[kind].group] if sources.has(kind) else []
+
+
+func kind_for(uid: String) -> String:
     if uid:
-        for group in KINDS.values():
-            for item:Dictionary in db.devices[group]:
-                if item.id==uid:return item
+        for kind: String in kinds:
+            for record: Dictionary in items(kind):
+                if record.id == uid: return kind
+    return ""
+
+
+func entry(uid: String) -> Dictionary:
+    for record: Dictionary in items(kind_for(uid)):
+        if record.id == uid: return record
     return {}
 
-func index(uid:String)->int:
-    for n in db.devices.printers.size():
-        if db.devices.printers[n].id==uid:return n
-    return -1
 
-func prop_kind(prop:String)->String:
-    var kind:String=db.objects.get(prop,{}).get("kind","")
-    return kind if KINDS.has(kind) else ""
+func prop_kind(prop: String) -> String:
+    var kind: String = db.objects.get(prop, {}).get("kind", "")
+    return kind if sources.has(kind) else ""
 
-func linked(prop:String)->String:
-    return db.devices.bindings.get(prop,"")
 
-func attached(uid:String)->Array:
-    var ids:=[]
-    for prop in db.devices.bindings:
-        if linked(prop)==uid and prop_kind(prop):ids.append(prop)
+func linked(prop: String) -> String:
+    return db.devices.bindings.get(prop, "")
+
+
+func attached(uid: String) -> Array:
+    var ids := []
+    for prop: String in db.devices.bindings:
+        if linked(prop) == uid and prop_kind(prop): ids.append(prop)
     return ids
 
-func _commit(next:Dictionary)->bool:
-    if not db.persist("devices",next):return false
-    # Keep readings, timers and in-flight tickets together across renames
-    # and reordering. An edited address or removed device loses its ticket.
-    var fresh:={}
-    var timers:={}
-    var busy:={}
-    for i in next.printers.size():
-        var old:=index(next.printers[i].id)
-        if old<0 or db.devices.printers[old].host!=next.printers[i].host:continue
-        if service.printer_data.has(old):fresh[i]=service.printer_data[old]
-        if service.printer_cooldowns.has(old):timers[i]=service.printer_cooldowns[old]
-        if service.printer_busy.has(old):busy[i]=service.printer_busy[old]
-    db.devices.merge(next,true)
-    service.printer_data=fresh
-    service.printer_cooldowns=timers
-    service.printer_busy=busy
+
+func _commit(next: Dictionary) -> bool:
+    if not db.persist("devices", next): return false
+    db.devices = next
+    changed.emit()
     return true
 
-func attach(prop:String,uid:String)->bool:
-    var kind:=prop_kind(prop)
-    if not kind:return false
-    if uid and (entry(uid).is_empty() or (index(uid)>=0)!=(kind=="printer")):return false
-    var next:Dictionary=db.devices.duplicate(true)
-    next.bindings[prop]=uid
+
+func attach(prop: String, uid: String) -> bool:
+    var kind := prop_kind(prop)
+    if not kind or (uid and kind_for(uid) != kind): return false
+    var next: Dictionary = db.devices.duplicate(true)
+    next.bindings[prop] = uid
     return _commit(next)
 
-func remove(uid:String)->bool:
-    if not entry(uid):return false
-    var next:Dictionary=db.devices.duplicate(true)
-    for group in KINDS.values():
-        next[group]=next[group].filter(func(record:Dictionary):return record.id!=uid)
-    for prop in next.bindings:
-        if next.bindings[prop]==uid:next.bindings[prop]=""
+
+func remove(uid: String) -> bool:
+    var kind := kind_for(uid)
+    if not kind: return false
+    var next: Dictionary = db.devices.duplicate(true)
+    var group: String = sources[kind].group
+    next[group] = next[group].filter(func(record: Dictionary): return record.id != uid)
+    for prop: String in next.bindings:
+        if next.bindings[prop] == uid: next.bindings[prop] = ""
     return _commit(next)
 
-func save(kind:String,uid:String,label:String,address:String,prop:String)->Dictionary:
-    var printer:=kind=="printer"
-    label=label.strip_escapes().strip_edges()
-    if not label or label.length()>48:return {"error":"Choose a name up to 48 characters long."}
-    var url:=printer_host(address) if printer else dashboard(address)
-    if not url:
-        return {"error":"Use a private IPv4 address and optional port." if printer else "Use http:// or https:// with no login, query or fragment."}
-    var key:="host" if printer else "url"
-    for item:Dictionary in items(kind):
-        var existing:=printer_host(item.host) if printer else dashboard(item.url)
-        if item.id!=uid and existing==url:
-            return {"error":"This address is already in your devices."}
-    var next:Dictionary=db.devices.duplicate(true)
-    var group:Array=next[KINDS[kind]]
-    var fresh:=uid.is_empty()
-    var value:Dictionary={}
+
+func save(kind: String, uid: String, label: String, address: String, prop: String) -> Dictionary:
+    var source: Dictionary = sources.get(kind, {})
+    if source.is_empty(): return {"error": "This device type is unavailable."}
+    label = label.strip_escapes().strip_edges()
+    if not label or label.length() > 48: return {"error": "Choose a name up to 48 characters long."}
+    var url: String = source.validate.call(address)
+    if not url: return {"error": source.address_error}
+    var key: String = source.address_field
+    for record: Dictionary in items(kind):
+        var existing: String = source.validate.call(record[key])
+        if record.id != uid and existing == url: return {"error": "This address is already in your devices."}
+    var next: Dictionary = db.devices.duplicate(true)
+    var group: Array = next[source.group]
+    var fresh := uid.is_empty()
+    var value := {}
     if fresh:
-        uid=db.native.uid()
-        value={"id":uid,"type":"moonraker" if printer else "dashboard"}
+        uid = db.native.uid()
+        value = {"id": uid, "type": source.type}
         group.append(value)
     else:
-        for record:Dictionary in group:
-            if record.id==uid:value=record
-        if value.is_empty():return {"error":"This device is no longer available."}
-    var changed:bool=printer and value.get(key)!=url
-    value.name=label
-    value[key]=url
-    # Adding from an object pairs to that object. Adding from the phone
-    # saves an unattached device until the player picks its place.
-    if fresh and prop and prop_kind(prop)==kind:next.bindings[prop]=uid
-    if not _commit(next):return {"error":"Couldn’t save your device settings."}
-    return {"id":uid,"changed":changed}
+        for record: Dictionary in group:
+            if record.id == uid: value = record
+        if value.is_empty(): return {"error": "This device is no longer available."}
+    var changed_address: bool = value.get(key) != url
+    value.name = label
+    value[key] = url
+    if fresh and prop and prop_kind(prop) == kind: next.bindings[prop] = uid
+    if not _commit(next): return {"error": "Couldn’t save your device settings."}
+    return {"id": uid, "changed": changed_address}
+
 
 static func _port(value:String)->bool:
     return value.length()<=5 and value.is_valid_int() and value.left(1) not in ["+","-"] and int(value)>0 and int(value)<65536
-
-static func printer_host(address:String)->String:
-    var pair:=address.strip_edges().split(":")
-    if pair.size()>2 or (pair.size()==2 and not _port(pair[1])):return ""
-    if not pair[0].is_valid_ip_address():return ""
-    var parts:=pair[0].split(".")
-    if parts.size()!=4:return ""
-    for part in parts:
-        if str(int(part))!=part:return ""
-    var a:=int(parts[0])
-    var b:=int(parts[1])
-    if not (a==10 or a==127 or (a==172 and b>=16 and b<32) or (a==192 and b==168)):return ""
-    var port:=int(pair[1]) if pair.size()==2 else 7125
-    return pair[0] if port==7125 else pair[0]+":"+str(port)
 
 static func dashboard(address:String)->String:
     # These are plain launch links, never a place for login data or tokens.

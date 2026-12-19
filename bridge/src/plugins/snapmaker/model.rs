@@ -48,14 +48,10 @@ pub fn execute(root: &Path, args: &Value) -> Result<Value> {
     let id = args["asset"]
         .as_str()
         .ok_or("Choose a model on the island.")?;
-    let path = files::file_path(root, id)?;
+    let path = files::confined_copy(root, id)?;
     let here = root
         .canonicalize()
         .map_err(|_| "The island folder is missing.")?;
-    let path = path.canonicalize().map_err(|_| "This model is missing.")?;
-    if path.parent() != Some(here.join("Objects").join(id).join("content").as_path()) {
-        return Err("Use an imported model from the island.".into());
-    }
     let format = path
         .extension()
         .and_then(|s| s.to_str())

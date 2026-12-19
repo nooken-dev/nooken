@@ -494,19 +494,19 @@ func set_backdrop_opacity(amount: float) -> void:
         return U.color(U.alpha(backdrop,opacity)))
 
 
-func window(title:String,w:=628,h:=668,subtitle:="",side:=false)->VBoxContainer:
+func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="")->VBoxContainer:
     dim()
-    var shell=U.sheet(overlay,U.PAPER,34,27,22)
+    var shell=U.sheet(overlay,U.scoped(group,U.PAPER),34,27,22)
     if side:U.anchor(shell,Control.PRESET_CENTER_RIGHT,Vector2(w,h),Vector2(-41,0))
     else:U.anchor(shell,Control.PRESET_CENTER,Vector2(w,h))
     var content=U.col(shell,14)
     var header=U.row(content,12)
-    if app.trail.size()>0:U.round_btn(header,"back","Back",app.back,43,U.FOG)
+    if app.trail.size()>0:U.round_btn(header,"back","Back",app.back,43,U.scoped(group,U.FOG),U.scoped(group,U.INK))
     var copy=U.col(header,0)
     U.stretch(copy)
-    U.trim(U.txt(copy,title,32,U.INK,960))
-    if subtitle:U.trim(U.txt(copy,subtitle,17,U.SOFT,740))
-    U.round_btn(header,"close","Close    Esc",app.close_all,43,U.FOG).name="WindowClose"
+    U.trim(U.txt(copy,title,32,U.scoped(group,U.INK),960))
+    if subtitle:U.trim(U.txt(copy,subtitle,17,U.scoped(group,U.SOFT),740))
+    U.round_btn(header,"close","Close    Esc",app.close_all,43,U.scoped(group,U.FOG),U.scoped(group,U.INK)).name="WindowClose"
     set_window_panel(shell)
     return content
 

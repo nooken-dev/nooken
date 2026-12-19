@@ -29,7 +29,7 @@ static func validate(manifest: Dictionary, files: Dictionary) -> String:
     for group: String in Package.GROUPS:
         for entry: Dictionary in manifest[group]:
             if not entry.icon.is_empty(): icons[entry.icon] = true
-            if group != "commands": models[entry.asset] = true
+            if entry.has("asset"): models[entry.asset] = true
     for path: String in icons:
         var bytes: PackedByteArray = files.get(path, PackedByteArray())
         if _png_pixels(bytes, 0, bytes.size(), ICON_EDGE) == 0:

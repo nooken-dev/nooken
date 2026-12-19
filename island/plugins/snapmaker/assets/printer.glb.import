@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b4s13cuhywdsy"
-path="res://.godot/imported/printer.glb-cd4069c81bd7403de43058dffb40fc3d.scn"
+path="res://.godot/imported/printer.glb-e9e6d0d00341e4f79a1f05eba9744eec.scn"
 
 [deps]
 
-source_file="res://objects/meshes/printer.glb"
-dest_files=["res://.godot/imported/printer.glb-cd4069c81bd7403de43058dffb40fc3d.scn"]
+source_file="res://plugins/snapmaker/assets/printer.glb"
+dest_files=["res://.godot/imported/printer.glb-e9e6d0d00341e4f79a1f05eba9744eec.scn"]
 
 [params]
 

@@ -2,7 +2,8 @@ extends Control
 ## Same coordinate convention as the measurements, even with a Y-up OBJ.
 
 const U = preload("res://ui/paint.gd")
-const AXES = [&"model_view.axis_x", &"model_view.axis_y", &"model_view.axis_z"]
+const Colors = preload("res://plugins/snapmaker/colors.gd")
+const AXES = [&"plugins.puffin.snapmaker.axis_x", &"plugins.puffin.snapmaker.axis_y", &"plugins.puffin.snapmaker.axis_z"]
 var basis := Basis.IDENTITY
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _draw() -> void:
         var tint := U.color(AXES[i])
         var endpoint := center + Vector2(ray.x, -ray.y) * 43.0
         draw_line(center, endpoint, Color(tint, 0.72), 3.8, true)
-        draw_circle(endpoint, 14.0, U.color(&"model_view.axis_outline"), true, -1.0, true)
+        draw_circle(endpoint, 14.0, U.color(&"plugins.puffin.snapmaker.axis_outline"), true, -1.0, true)
         draw_circle(endpoint, 12.0, tint, true, -1.0, true)
         draw_string(U.font(950), endpoint + Vector2(-12, 5.2), "XYZ"[i],
-            HORIZONTAL_ALIGNMENT_CENTER, 24, 15, U.foreground(&"model_view.axis_letter"))
+            HORIZONTAL_ALIGNMENT_CENTER, 24, 15, U.foreground(&"plugins.puffin.snapmaker.axis_letter"))

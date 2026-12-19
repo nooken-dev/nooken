@@ -6,8 +6,10 @@ const U := preload("res://ui/paint.gd")
 const Package := preload("res://plugins/package.gd")
 const Assets := preload("res://plugins/assets.gd")
 const Content := preload("res://plugins/content.gd")
+const FileViewers := preload("res://plugins/file_viewers.gd")
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
+const SNAPMAKER := "puffin.snapmaker"
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -18,6 +20,7 @@ var _app
 var _archive: RefCounted
 var _runner: RefCounted
 var _content := Content.new()
+var file_viewers := FileViewers.new()
 var _timer := Timer.new()
 var _records: Dictionary[String, Dictionary] = {}
 var _active: Dictionary[String, Dictionary] = {}
@@ -46,9 +49,16 @@ func setup(controller) -> void:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/visor/headset.gd"),
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
+    _records[SNAPMAKER] = {"manifest": {"id": SNAPMAKER, "name": "Snapmaker U1", "version": "1.0.0",
+        "description": "Check a paired 3D printer, inspect mesh files, and preview G-code toolpaths.",
+        "permissions": ["printer_status"]}, "bundled": true, "error": "",
+        "script": preload("res://plugins/snapmaker/snapmaker.gd"),
+        "default_enabled": U.Config.flag("plugins", "snapmaker_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
+    add_child(file_viewers)
+    file_viewers.setup(_app, self)
     add_child(_timer)
     _timer.ignore_time_scale = true
     _timer.wait_time = INTERVAL_SECONDS
@@ -73,7 +83,8 @@ func list_plugins() -> Array[Dictionary]:
         var manifest: Dictionary = record.manifest
         var permissions: Array[String] = []
         for permission: String in manifest.permissions:
-            permissions.append(Package.PERMISSIONS[permission])
+            permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
+                else Package.PERMISSIONS[permission])
         entries.append({"id": id, "name": manifest.name, "version": manifest.version,
             "description": manifest.description, "bundled": record.bundled, "enabled": _enabled(id),
             "active": _active.has(id), "error": record.error, "permissions": permissions})
@@ -202,6 +213,17 @@ func register_page(id: String, page: String, draw: Callable) -> void:
     _app.pages[page] = draw
 
 
+func register_file_viewer(id: String, viewer: String, label: String, extensions: Array, page: String) -> void:
+    if not plugin(id) or not _active[id].pages.has(page): return
+    file_viewers.register(id, viewer, label, extensions, page)
+
+
+func request_file_preview(id: String, data: Dictionary, receive: Callable) -> bool:
+    if not _active.has(id) or _records[id].bundled or "file_preview" not in _records[id].manifest.permissions:
+        return false
+    return _enqueue(id, "file_open", data, receive)
+
+
 func own(id: String, node: Node) -> void:
     if not plugin(id): return
     var nodes: Array = _active[id].nodes
@@ -308,6 +330,12 @@ func _activate(id: String) -> String:
         return "WebAssembly plugins are unavailable in this build."
     _sequence += 1
     _active[id] = {"files": data.files, "generation": _sequence}
+    for viewer: Dictionary in data.manifest.viewers:
+        var icon := Assets.icon(asset_bytes(id, viewer.icon)) if viewer.icon else null
+        file_viewers.register(id, viewer.id, viewer.name, viewer.extensions, FileViewers.PAGE,
+            icon if icon else "eye")
+    if data.manifest.colors or data.manifest.color_overrides:
+        U.set_plugin_colors(id, data.manifest.colors, data.manifest.color_overrides)
     if _running: _start_external(id)
     return ""
 
@@ -315,6 +343,7 @@ func _activate(id: String) -> String:
 func _deactivate(id: String) -> void:
     if not _active.has(id): return
     var active := _active[id]
+    file_viewers.forget(id, _stopping)
     var instance: Node = active.get("node")
     if instance:
         instance.deactivate()
@@ -337,6 +366,8 @@ func _deactivate(id: String) -> void:
         _content.forget(id)
         _jobs = _jobs.filter(func(job: Dictionary): return job.plugin != id)
         _clear_status(id)
+        var manifest: Dictionary = _records[id].manifest
+        if manifest.colors or manifest.color_overrides: U.set_plugin_colors(id, {}, {})
     _active.erase(id)
     release_system_metrics(id)
     _sync_timer()
@@ -384,11 +415,12 @@ func _sync_timer() -> void:
     _timer.stop()
 
 
-func _enqueue(id: String, event: String, data: Dictionary) -> bool:
+func _enqueue(id: String, event: String, data: Dictionary, receive := Callable()) -> bool:
     for job: Dictionary in _jobs:
-        if job.plugin == id and job.event == event and job.data == data: return event != "command"
+        if not receive.is_valid() and job.plugin == id and job.event == event and job.data == data:
+            return event != "command"
     if _jobs.size() >= MAX_QUEUED and event != "enabled": return false
-    _jobs.append({"plugin": id, "event": event, "data": data, "generation": _active[id].generation})
+    _jobs.append({"plugin": id, "event": event, "data": data, "generation": _active[id].generation, "receive": receive})
     set_process(true)
     return true
 
@@ -432,11 +464,16 @@ func _receive(reply: String) -> void:
     if data.has("error"):
         _fault(id, data.error)
         return
-    if data.output.is_empty(): return
+    if data.output.is_empty():
+        if job.receive.is_valid(): job.receive.call({})
+        return
     var output: Variant = JSON.parse_string(data.output)
     if not output is Dictionary:
         _fault(id, "The plugin returned an invalid response.")
         return
+    if job.receive.is_valid():
+        var view: Variant = output.get("preview", {})
+        job.receive.call(view if view is Dictionary else {"error": "The plugin returned an invalid preview."})
     var permissions: Array = _records[id].manifest.permissions
     if "notifications" in permissions and output.get("notice") is String:
         var notice: String = output.notice.substr(0, 140).replace("\n", " ").replace("\r", " ")
@@ -461,8 +498,9 @@ func _set_status(id: String, text: String) -> void:
         if not _status_stack:
             _status_stack = U.col(_app.ui.play_top, 4)
             _status_stack.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
-        var panel := U.sheet(_status_stack, U.PAPER, 12, 10, 4)
-        _status_labels[id] = U.txt(panel, "", 14, U.INK)
+        var group := "plugins." + id + "."
+        var panel := U.sheet(_status_stack, group + "paper", 12, 10, 4)
+        _status_labels[id] = U.txt(panel, "", 14, group + "ink")
     _status_labels[id].text = text
     U.anchor(_status_stack, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 74))
 

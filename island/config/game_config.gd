@@ -202,7 +202,10 @@ static func color(section: String, key: String, fallback: Color) -> Color:
 
 
 static func color_value(section: String, key: String, bundled := false, variables := PackedStringArray()) -> Variant:
-    var value: Variant = _color_setting(section, key, bundled)
+    return resolve_color(_color_setting(section, key, bundled), variables)
+
+
+static func resolve_color(value: Variant, variables: PackedStringArray) -> Variant:
     if value is String and value.begins_with("$"):
         var name := PaletteNames.current(value.substr(1))
         for use_defaults: bool in [false, true]:

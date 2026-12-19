@@ -4,6 +4,8 @@ Use **Settings → Plugins → Install from ZIP…** to install an add-on. Revie
 
 The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
+The bundled **Snapmaker U1** reads a paired Moonraker printer, animates the island printer, and opens print files from Pockets, the research board, or the island. It inspects STL, OBJ and 3MF meshes and draws the deposited filament of G-code and GCO files. The G-code viewer handles linear moves and XY arcs with I/J centers, up to 128 MiB and four million extrusion segments. Large toolpaths display an even sample of the moves. Disabling Snapmaker stops its reads and restores the idle printer prop. Saved pairings, print files and web dashboards remain available.
+
 To update an add-on, import a new ZIP with the same plugin ID and a new version. The replacement starts disabled so you can review its permissions again. Share release ZIPs directly. The game checks the package format during local installation, with publisher verification left to the player.
 
 ## Package format
@@ -39,12 +41,72 @@ Put `plugin.json` at the root of a ZIP. This example declares one model and its 
 | `models` | `asset` pointing to a GLB | Choose **Place nearby** to display the model in the current area. |
 | `characters` | `asset` pointing to a GLB | Choose **Place nearby** to display a static character. |
 | `wearables` | `asset` pointing to a GLB and `socket` | Choose **Wear** to attach the model. Supported sockets are `left_wrist`, `right_wrist`, and `head`. |
+| `viewers` | `extensions`, a `wasm` module, and `file_preview` permission | The item’s Open action runs the file viewer. |
 
 ### Models and wearables
 
 Export a self-contained binary glTF 2.0 (`.glb`) with one scene, static triangle meshes, core glTF materials, and embedded PNG textures. Turn off Blender custom properties, animations, skins, morph targets, cameras, and glTF extensions. Keep each GLB at most 8 MiB, with at most 48 nodes, 24 meshes, 40 surfaces, and 30,000 triangles including mesh instances. Embedded textures may be up to 1,024 pixels per edge and 2,097,152 pixels total per GLB.
 
 The game scales down placed models to fit within 2.4 m in height and 0.66 m in horizontal radius. A wearable keeps its authored origin. Place that origin at the attachment point when modeling and keep the geometry within 0.34 m for a wrist or 0.62 m for the head. Placed and worn add-on models are temporary displays. They go away when their plugin is disabled or the play session ends.
+
+### File viewers
+
+Declare up to 16 lowercase extensions per viewer, without the leading dot. The game matches them case-insensitively against the filename of an imported island copy.
+
+```json
+{
+  "id": "example.print-notes",
+  "name": "Print notes",
+  "version": "1.0.0",
+  "api": 1,
+  "wasm": "viewer.wasm",
+  "permissions": ["file_preview"],
+  "viewers": [{"id": "notes", "name": "Read print notes", "extensions": ["printnote"]}]
+}
+```
+
+The game sends `file_open` when the player explicitly opens a matching file. `data` gives the viewer ID, filename, lowercase extension, total byte `size`, the first 8 KiB in `base64`, and a boolean `truncated`. The module receives the imported copy’s prefix without a local path or filesystem access. Return `{"preview":{"title":"Print notes","text":"Preview text"}}` to draw a title and up to 8,000 characters of plain text in the game’s viewer.
+
+The game prefers a bundled viewer when it recognizes the extension. Other viewers are ordered by plugin ID and contribution ID. To choose a different one, set the extension’s preference in `game.local.toml`. A preference takes effect on the next open. If that viewer is unavailable, the next matching enabled viewer is selected.
+
+```toml
+[plugins.file_viewers]
+printnote = "example.print-notes:notes"
+```
+
+### Plugin colors
+
+A package can declare `colors` with `shared`, `light`, and `dark` tables. Each role accepts a hex color or a reference to a game color variable such as `"$dialog_surface"`. The game uses these roles in plugin views. For ZIP add-ons, the file preview uses `paper` for the window, `white` for the content, and `ink` and `soft` for text. The Add-ons page and HUD also use scoped roles, including `fog`, `mint`, and `pine`. Roles without a declared color inherit the corresponding game role.
+
+To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full plugin ID and request `theme_overrides`. A theme package can omit `wasm`.
+
+```json
+{
+  "id": "example.workshop-theme",
+  "name": "Workshop theme",
+  "version": "1.0.0",
+  "api": 1,
+  "permissions": ["theme_overrides"],
+  "color_overrides": {
+    "puffin.snapmaker": {
+      "dark": {"deep": "#172a32", "toolpath_line": "#ffe4a8"}
+    }
+  }
+}
+```
+
+The game’s palette overrides take precedence over enabled theme packages. If multiple theme packages set the same role, the first by plugin ID wins. Then come the author’s colors and the shared game fallback. Local TOML colors reload in the open game.
+
+```toml
+[ui.colors]
+my_print_line = "#f3ad6e"
+
+[ui.palette.dark.plugins.puffin.snapmaker]
+toolpath_line = "$my_print_line"
+render_live_button_hover = "#466171"
+```
+
+Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../island/config.d/ui-snapmaker.toml).
 
 ## WebAssembly events
 
@@ -54,6 +116,7 @@ Put the path to a core WebAssembly module in `wasm`. List the events you subscri
 | --- | --- | --- |
 | `enabled` | Sent when the plugin becomes active. | Empty object |
 | `command` | Sent when the player chooses **Run**. | `command` is the manifest command ID. |
+| `file_open` | Sent to the selected viewer when the player opens a matching file. | `viewer`, `filename`, `extension`, `size`, `base64`, and `truncated`. |
 | `area_entered` | Subscribe to receive changes of area. | `indoors` is a boolean. |
 | `item_used` | Subscribe to receive supported island item interactions. | `kind` is the item kind. |
 | `interval` | Subscribe to receive a tick about every two seconds. | Empty object |
@@ -65,6 +128,8 @@ An event is UTF-8 JSON. A command can receive `{"api":1,"event":"command","data"
 | `notifications` | Return a `notice` string of up to 140 characters to show an in-game message. |
 | `hud` | Return a `status` string of up to 80 characters for a line on the island HUD. Return an empty `status` to clear it. |
 | `system_metrics` | Include aggregate CPU, memory, and disk measurements in the event sent to the module. |
+| `file_preview` | Receive a bounded sample of a matching file during an explicit open. |
+| `theme_overrides` | Apply a theme to other plugins while this package is enabled. |
 
 For each invocation, the host calls `puffin_alloc(len: i32) -> i32` and writes the event at the returned byte offset. It then calls `puffin_event(ptr: i32, len: i32) -> i64`. Return `0` for no reply, or pack the reply pointer in the high 32 bits and length in the low 32 bits. A reply is a UTF-8 JSON object, such as `{"notice":"Hello from an add-on!"}`. The guest module can be up to 1 MiB. Each event and reply can be up to 16 KiB. Each invocation has up to 8 MiB of linear memory and 500,000 Wasmi fuel units.
 

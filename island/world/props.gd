@@ -90,7 +90,7 @@ static func update_model(db,node:Node3D,o:Dictionary):
         "photo": screen(node,image(db.image_path(o)))
         "pdf":
             if o.get("filename","").get_extension().to_lower()=="pptx":Meetings.deck_cover(node)
-        "model":preload("res://models/miniature.gd").apply(db,node,o)
+        "model":preload("res://plugins/snapmaker/studio/miniature.gd").apply(db,node,o)
         "wall_light":Interiors.set_lit(node,o.get("lit",true))
         "book_divider","workbench","tea_table":Interiors.set_contents(node,db.inside(o.id).size())
         "plotter":

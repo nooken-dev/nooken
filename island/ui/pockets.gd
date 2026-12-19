@@ -575,7 +575,12 @@ func item(params:Dictionary):
     var on_island:bool=not db.stored(id)
     var travel_label:String=app.modules.travel.label(id)
     var file:bool=spec.get("file",false)
-    if o.kind in ["tape","disc"]:
+    var viewer: Dictionary = app.plugins.file_viewers.match_file(o) if file else {}
+    if viewer:
+        var palette: String = "plugins." + viewer.plugin + "."
+        U.button(buttons,viewer.label,app.plugins.file_viewers.open_file.bind(id),
+            palette + "pine",palette + "white",viewer.icon,52)
+    elif o.kind in ["tape","disc"]:
         var device:String="tv" if o.kind=="tape" else "radio"
         var label:String="Play on a TV" if o.kind=="tape" else "Play on a stereo"
         _item_action(id,buttons,label,app.open.bind("send_to",{"id":id,"device":device}),U.PINE,U.WHITE,"play",52)
@@ -584,8 +589,6 @@ func item(params:Dictionary):
     elif o.kind=="code_pin":
         U.button(buttons,"Open live file",app.open_source.bind(o),U.PINE,U.WHITE,"terminal",52).name="OpenSource"
         U.wrap(U.txt(buttons,"Saves go to the project file. Moving or removing this pin leaves that file in place.",17,U.SOFT,760))
-    elif file and o.kind=="model" and app.pages.has("model") and o.get("filename","").get_extension().to_lower() in ["stl","obj","3mf"]:
-        U.button(buttons,"Inspect model",app.open.bind("model",{"id":id}),U.PINE,U.WHITE,"eye",52)
     elif file and o.get("filename","").get_extension().to_lower()=="pdf":
         U.button(buttons,"Read report",app.open.bind("reader",{"id":id}),U.PINE,U.WHITE,"file",52).name="ReadReport"
         if app.feeds.nested:
@@ -622,7 +625,7 @@ func item(params:Dictionary):
         if o.kind!="toolbox":_item_action(id,buttons,"Manage contents",app.open.bind("storage",{"id":id}),U.MINT,U.PINE,"folder")
     elif spec.get("capacity",0)>0 and (on_island or o.kind in ["case","basket","shelf","usb"]):
         _item_action(id,buttons,"Manage contents" if o.kind!="usb" else "Open drive",app.open.bind("storage",{"id":id}),U.PINE,U.WHITE,"folder",52)
-    elif o.kind in ["printer","link","fan","hub","lamp_desk","wall_light","door","gate"] and not o.holder:
+    elif (app.modules.devices.handles(id) or o.kind in ["link","fan","lamp_desk","wall_light","door","gate"]) and not o.holder:
         U.button(buttons,app.label_for(id),_use.bind(id),U.PINE,U.WHITE,"right",52)
     if file and o.get("text",false) and app.pages.has("versions"):
         U.button(buttons,"Version history",app.open.bind("versions",{"id":id}),U.FOG,U.INK,"history")
@@ -642,7 +645,7 @@ func item(params:Dictionary):
     if o.kind=="link" and o.holder:U.button(buttons,"Open in browser",app.open.bind("browser",{"url":o.url}),U.PINE,U.WHITE,"browser",52)
     if o.kind in ["lamp","lamp_desk","wall_light","fan"] and app.pages.has("home_assistant"):
         _item_action(id,buttons,"Home Assistant",app.open.bind("home_assistant",{"id":id}),U.MINT,U.PINE,"wifi")
-    if o.kind in ["hub","printer"]:_item_action(id,buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")
+    if app.modules.devices.handles(id):_item_action(id,buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
     if can_carry and not o.group:
         var pair=U.row(buttons,9)
