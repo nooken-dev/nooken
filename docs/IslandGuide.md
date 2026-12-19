@@ -97,6 +97,8 @@ You can drag small objects, travel chests and baskets directly from the world, P
 
 Right-click the object and choose **Despawn**. Anything stored inside or resting on top tumbles onto nearby clear floor. A drive that falls from a shelf keeps its files. If there isn't room for everything, the object and its contents stay in place.
 
+Despawn a furnished house from outside to move its room contents to **Pockets → Locker**. Files stay inside their drives and containers.
+
 **Ctrl + Z** restores the object and its original arrangement. **Ctrl + Y** repeats the removal. For individual files, links and source pins, use **Archive**.
 
 ## Check a full drive

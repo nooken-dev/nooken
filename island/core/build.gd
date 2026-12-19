@@ -904,15 +904,24 @@ func erase_selected():
 func despawn(id:String):
     var item:Dictionary=db.objects.get(id,{})
     if not item or item.holder or db.objects.get(item.on,item).area!=db.area or db.file_or_link(item):return
-    var title:String=db.title(id)
-    if _remove([id],true):
-        app.close_all()
-        db.remember()
-        app.toast("Despawned "+title+"   ·   Ctrl + Z to undo","check")
+    _remove([id],true)
+
+func _store_room_contents(rooms:Dictionary)->Array:
+    if not rooms:return []
+    var slot:=0
+    for item:Dictionary in db.inside(db.LOCKER):slot=maxi(slot,int(item.slot)+1)
+    var stored:=[]
+    for item:Dictionary in db.objects.values():
+        # Keep files and other stored items in their containers. Use the
+        # support's area for older mounted pieces with a stale area field.
+        if item.holder or not rooms.has(db.objects.get(item.on,item).area):continue
+        stored.append(db.at_slot(item,db.LOCKER,slot))
+        slot+=1
+    return stored
 
 func _remove(ids:Array,direct:bool)->bool:
-    var flooring:={}
     var tables:=[]
+    var rooms:={}
     for id in ids:
         if not db.objects.has(id):return false
         var spec:Dictionary=db.spec(id)
@@ -923,18 +932,23 @@ func _remove(ids:Array,direct:bool)->bool:
         # The object menu removes only the selected piece, never its children.
         if not direct and spec.get("surface",false) and not spec.get("capacity",0) and not spec.has("shelves"):
             tables.append(id)
-        if db.spec(id).get("room",false):
-            for o in db.objects.values():
-                if o.area==id:
-                    app.toast("Empty this room before removing the house.","home")
-                    return false
-            # The floor belongs to the room. Undo must restore both together.
-            for key:String in db.tiles:
-                if key.begins_with(id+":"):flooring[key]=null
+        if spec.get("room",false):rooms[id]=true
+    var flooring:={}
+    if rooms:
+        for key:String in db.tiles:
+            if rooms.has(key.get_slice(":",0)):flooring[key]=null
     var accessories:=_pack(tables,false) if tables else []
-    var edit:={"remove":ids.duplicate(),"put":accessories,"tiles":flooring,"spill":true}
+    var stored:=_store_room_contents(rooms)
+    var title:String=db.title(ids[0]) if direct else ""
+    var edit:={"remove":ids.duplicate(),"put":accessories+stored,"tiles":flooring,"spill":true}
     if not commit(edit,{"direct":true,"despawn":true} if direct else {}):return false
-    if accessories:app.toast("Moved tabletop items to your pockets.","bag")
+    if direct:
+        app.close_all()
+        db.remember()
+        var contents:="   ·   Contents moved to Locker" if stored else ""
+        app.toast("Despawned "+title+contents+"   ·   Ctrl + Z to undo","check")
+    elif stored:app.toast("Room contents moved to Pockets → Locker.","bag")
+    elif accessories:app.toast("Moved tabletop items to your pockets.","bag")
     return true
 
 func make_group(group:bool):
