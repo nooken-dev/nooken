@@ -3,6 +3,7 @@ extends "res://qa/ui_test.gd"
 ## visitor route, collision checks and animation all run in the game scene.
 
 const Attention := preload("res://world/worker_attention.gd")
+const Sign := preload("res://people/attention_sign.gd")
 var crew
 var stage
 var work
@@ -24,7 +25,8 @@ func _holding_sign() -> bool:
 
 func _in_view() -> bool:
     var visibility := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
-    return visibility.fits(stage, actor, _at(), 0., true) and visibility.clear_sight(stage, actor, _at(), true)
+    return visibility.fits(stage, actor, _at(), 0., true, work.attention_hand) \
+        and visibility.clear_sight(stage, actor, _at(), true, work.attention_hand)
 
 func _picture(frame: Rect2, slot: int) -> Window:
     var picture := Window.new()
@@ -39,28 +41,38 @@ func _picture(frame: Rect2, slot: int) -> Window:
 
 func _presentation() -> void:
     var sign = actor._field.sign
+    var initial: Vector3 = (actor.global_basis.inverse() * sign.global_basis).z
+    var spun := 1.
+    var clear := true
+    while sign.visible and actor._field.elapsed < 1.46:
+        var normal: Vector3 = (actor.global_basis.inverse() * sign.global_basis).z
+        spun = minf(spun, initial.dot(normal))
+        var clearance := Sign.sweep_bounds(stage.camera, actor.global_position, actor.pick_height(), sign.hand)
+        clear = clear and clearance.grow(2.).encloses(sign.bounds(stage.camera))
+        await process_frame
+    check(spun < .65 and clear, "The rigid paddle turns through a wide arc within its reserved window space")
     check(await _wait(func(): return actor._wave > .45 and sign.visible),
-        "The worker holds the sign while waving with its other paw")
+        "The worker holds the paddle while waving with its other paw")
     var bounds: Rect2 = sign.bounds(stage.camera)
-    check(bounds.size.x >= 132. and sign._lettering.text == "INPUT\nNEEDED"
-        and sign._board.global_basis.z.normalized().dot(stage.camera.global_basis.z) > .99,
-        "The sign faces the camera and shows large, readable lettering")
-    var left_paw: Vector3 = actor.to_global(actor._model.transform * actor._palms[0])
-    check(sign._pole.to_global(Vector3.DOWN * .5).distance_to(left_paw) < .05,
-        "The sign's handle follows the worker's left paw")
+    check(bounds.size.x >= 57. and sign._lettering.text == "INPUT" and sign._lettering.depth > .01
+        and is_equal_approx(sign.global_basis.determinant(), 1.),
+        "The paddle has raised lettering and keeps its physical scale")
+    var palm: Vector3 = actor.to_global(actor._model.transform * actor._palms[sign.hand])
+    check(sign.global_position.distance_to(palm) < .05, "The handle pivots in the worker's paw")
     check(await _wait(func(): return sign.visible and actor._wave < .08 and actor._field.elapsed > 2.),
         "The sign stays up through a quiet reading pause")
     check(await _wait(func(): return sign.visible and actor._wave > .45),
         "A brief reminder wave follows the reading pause")
     game.db.settings.reduced_motion = true
-    check(await _wait(func(): return sign.visible and actor._wave < .08 and actor._field._sign_lift == .0),
-        "Reduced motion keeps the placard steady")
+    check(await _wait(func(): return (sign.visible and actor._wave < .08
+        and (actor.global_basis.inverse() * sign.global_basis).is_equal_approx(Sign.turn(0., true, sign.hand)))),
+        "Reduced motion keeps the paddle steady in the paw")
     var since: float = actor._field.elapsed
     work.confirmation = {"request":"permit", "native":true, "prompt":"A private example", "label":"Allow", "negative":"Reject"}
-    check(await _wait(func(): return sign._lettering.text == "PERMISSION\nREQUEST") and actor._field.elapsed > since,
+    check(await _wait(func(): return sign._lettering.text == "PERMISSION") and actor._field.elapsed > since,
         "Permission lettering updates in place without showing the prompt or restarting the animation")
     work.confirmation.native = false
-    check(await _wait(func(): return sign._lettering.text == "REVIEW\nREQUEST"),
+    check(await _wait(func(): return sign._lettering.text == "REVIEW"),
         "A review request gets its own neutral wording")
     game.db.settings.reduced_motion = false
 
@@ -108,7 +120,7 @@ func exercise():
         check(false, "The new worker finds exposed ground with room for the sign")
         await done()
         return
-    check(_in_view(), "The worker and both lines of the placard clear the app window")
+    check(_in_view(), "The worker and the paddle's swing clear the app window")
     await _presentation()
     var first := _at()
     for position: Vector2 in [right, Vector2.ZERO]:
@@ -120,11 +132,15 @@ func exercise():
             "The worker runs to a different spot and raises the sign again")
         first = _at()
     var sign = actor._field.sign
+    check(await _wait(func(): return sign.visible and actor._field.elapsed > 1.47),
+        "The paddle settles before the picture-in-picture check")
     var face: Rect2 = sign.bounds(stage.camera)
-    var picture := _picture(Rect2(face.position, Vector2(face.size.x, face.size.y * .5)), 1)
+    var edge := Rect2(face.position, face.size * Vector2(.22, .65))
+    if sign.hand == 1: edge.position.x = face.end.x - edge.size.x
+    var picture := _picture(edge, 1)
     var blocked := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
     check(picture.is_embedded() and blocked.fits(stage, actor, first)
-        and not blocked.fits(stage, actor, first, 0., true),
+        and not blocked.fits(stage, actor, first, 0., true, sign.hand),
         "A picture-in-picture can cover the sign while the worker's face stays visible")
     await process_frame
     await process_frame

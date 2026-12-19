@@ -40,12 +40,18 @@ claude_tint = "#ffe7d8"
 text_paint = "$reply_label_tint"
 
 [ui.palette.shared.attention_sign]
-# Enamel face of the placard an agent holds while asking for attention.
-face = "$selection_accent"
-# Rim and handle of an agent's placard.
-frame = "$heading"
-# Lettering on the face of an agent's placard.
-lettering = "$text_primary"
+# Ivory enamel inside the signal paddle's rolled rim.
+face = "$request_surface_light"
+# Cast red body of the signal paddle.
+frame = "$danger_fill"
+# Brass rim and hardware.
+hardware = "$selection_accent"
+# Hardwood handle and back plate.
+wood = "$attention_paddle_wood"
+# Leather wrapped around the handle.
+grip = "$heading"
+# Raised question mark and request lettering.
+lettering = "$heading"
 
 [ui.palette.shared.board]
 # Overlay color for board style.

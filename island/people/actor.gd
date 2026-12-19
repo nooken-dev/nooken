@@ -854,7 +854,8 @@ func _arm(i: int, breath: float) -> void:
 	if _desk.view:
 		upper.position += Vector3(-.006 * s, .045, .044) * _work
 		upper.position += Vector3(.0, .067, .037) * sin(_joy * PI)
-	var hello := _wave if right else .0
+	var wave_hand := 1 - _field.sign.hand if assignment == "attention" else 1
+	var hello := _wave if i == wave_hand else .0
 	var shake := _age * 9.81 + sin(2.37 * _age)
 	var flap := .23 if kind in ["puffin", "owl"] else .0
 	var typing := _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
@@ -866,9 +867,9 @@ func _arm(i: int, breath: float) -> void:
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
 	var wave_angle := 1.579 if kind == "player" else 1.772
-	var sleeve := idle_arm.lerp(Vector3(.244, -.124, wave_angle + .096 * sin(shake)), hello) \
+	var sleeve := idle_arm.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello) \
 		.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
-	var cuff := idle_elbow.lerp(Vector3(.127, .0, .895 - flap + (.422 - .39 * flap) * sin(shake + .53)), hello) \
+	var cuff := idle_elbow.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello) \
 		.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
 	if _stow > .001 and right:
 		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
@@ -881,7 +882,7 @@ func _arm(i: int, breath: float) -> void:
 	upper.basis = Basis.from_euler(sleeve)
 	lower.basis = Basis.from_euler(cuff)
 	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
-		.217 * hello * sin(shake + .053) + s * .145 * _joy))
+		s * (.217 * hello * sin(shake + .053) + .145 * _joy)))
 	if _courier:
 		hand.rotate_object_local(Vector3.BACK, -.18 * s * (1. - maxf(_gait.move, maxf(hello, _joy))))
 		_courier.arms(i, upper, lower, hand)
