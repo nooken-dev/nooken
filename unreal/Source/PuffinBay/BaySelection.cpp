@@ -169,7 +169,7 @@ bool FIsland::DrawDesk(UCanvas* Canvas, double Left, double Top, double Scale)
         Row(483, Flag(Project, TEXT("wrap")) ? TEXT("Word wrap on") : TEXT("Word wrap off"), TEXT("profile:wrap"));
         Row(532, Flag(Project, TEXT("typing")) ? TEXT("Typing sounds on") : TEXT("Typing sounds off"),
             TEXT("profile:typing"));
-        PairKeys(581, TEXT("Island photos"), TEXT("Album"), TEXT("Project postcards"), TEXT("studio:postcards"));
+        Row(581, TEXT("Island photos"), TEXT("Album"));
         PairKeys(630, TEXT("Search projects"), TEXT("Search"), TEXT("Patterns"), TEXT("studio:open"));
     }
     else if (Panel == TEXT("Keypad"))

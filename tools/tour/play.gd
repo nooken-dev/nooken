@@ -107,39 +107,6 @@ func handoff(tile:Vector2,to:Vector2,tag:String):
     await press(false)
     await wait(.69)
 
-func make_card() -> String:
-    var cards=game.modules.postcards
-    var action=game.ui.overlay.find_child("MakePostcard",true,false)
-    if not action:return ""
-    await choose(action,.63,.57)
-    if game.mode!="postcard" or not cards.caption.has_focus():return ""
-    tip.visible=false
-    for letter in "South Pier":
-        for down in [true,false]:
-            var event=InputEventKey.new()
-            event.keycode=letter.to_upper().unicode_at(0)
-            event.unicode=letter.unicode_at(0)
-            event.pressed=down
-            root.push_input(event,true)
-        await wait(.09 if letter!=" " else .21)
-    if cards.caption.text!="South Pier":return ""
-    await choose(cards.finish_buttons[1],.62,.41)
-    await choose(cards.show_name,.41,.71)
-    tip.visible=false
-    await mark("05_press")
-    await choose(cards.save_btn,.54,.52)
-    tip.visible=false
-    var tick:=Time.get_ticks_msec()
-    while cards.saving and Time.get_ticks_msec()-tick<9000:
-        await process_frame
-    var id:String=cards.latest
-    print("Pressed in ",Time.get_ticks_msec()-tick," ms   ",game.mode,"   ",id)
-    if game.mode!="photo" or not db.objects.has(id) or db.objects[id].postcard.corner!="paper":return ""
-    await wait(.39)
-    await mark("05_pier")
-    await wait(.83)
-    return id
-
 func exercise():
     snapshot="--stills" in OS.get_cmdline_user_args()
     await boot()
@@ -185,8 +152,6 @@ func exercise():
     check(game.mode=="photo","Look at the pier")
     await mark("05_photo")
     await wait(.47)
-    var print_id:=await make_card()
-    check(not print_id.is_empty(),"Print a postcard for the selected corner")
     if failures:await done();return
     game.close_all()
     await wait(.35)
@@ -242,10 +207,11 @@ func exercise():
     if failures:await done();return
     await mark("12_display")
     var frame=rack.view.global_position+rack.view.project(Vector3(-.41,2.14,0))
-    check(rack.controls.has(print_id),"Take the new print from Pockets")
+    var print_id:="gift_picture"
+    check(rack.controls.has(print_id),"Take the photograph from Pockets")
     if failures:await done();return
     await handoff(rack.controls[print_id].get_global_rect().get_center(),frame,"13_frame")
-    check(db.objects[print_id].holder==shelf+"_photo","Frame the project postcard")
+    check(db.objects[print_id].holder==shelf+"_photo","Frame the photograph")
     var ledge=rack.view.global_position+rack.view.project(Vector3(-.38,1.27,0.))
     await handoff(rack.controls.gift_tape.get_global_rect().get_center(),ledge,"14_tape")
     check(db.objects.gift_tape.on==shelf,"Put the tape on the middle shelf")

@@ -738,8 +738,7 @@ void FIsland::Draw(UCanvas* Canvas)
             D.FitImage(Picture(Profile / TEXT("Objects") / Str(Item(Selected), TEXT("asset")) / TEXT("preview.png")), L,
                        T, 396, 480);
             T += 492;
-            Two(TEXT("Design from photo"), TEXT("studio:fromphoto"), TEXT("Make postcard"), TEXT("studio:postcard"));
-            if (Child(Item(Selected), TEXT("postcard"))) Row(TEXT("Resume this corner"), TEXT("studio:resume"));
+            Row(TEXT("Design from photo"), TEXT("studio:fromphoto"));
         }
     }
     if (Panel == TEXT("Camera"))

@@ -83,7 +83,6 @@ static FString PromptTitle(const FString& Mode)
     if (Mode == TEXT("projecteffort")) return TEXT("Reasoning effort");
     if (Mode == TEXT("patternname")) return TEXT("Name your pattern");
     if (Mode == TEXT("threadhex")) return TEXT("Thread colour (six hex digits)");
-    if (Mode == TEXT("postcardcaption")) return TEXT("Postcard caption");
     if (Mode == TEXT("printname")) return TEXT("Name this print");
     if (Mode == TEXT("exportpath")) return TEXT("Export a copy to a new file");
     if (Mode == TEXT("traysearch")) return TEXT("Find a file on the island");

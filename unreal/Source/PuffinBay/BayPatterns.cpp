@@ -7,7 +7,7 @@ namespace Bay
 {
 void FIsland::CloseStudio(const FString& Next)
 {
-    if (!Studio || Next == TEXT("Patterns") || Next == TEXT("Postcards")) return;
+    if (!Studio || Next == TEXT("Patterns")) return;
     if (Studio->Dirty) Studio->Persist(*this, false);
     Studio.Reset();
 }
@@ -48,31 +48,6 @@ void FIsland::StudioAction(const FString& Value)
         Open(TEXT("Patterns"));
         Studio = S;
         if (Name == TEXT("fromphoto") && !S->ReadPhoto(*this, Photo)) Toast(TEXT("This photo has no local preview"));
-        return;
-    }
-    if (Name == TEXT("postcards") || Name == TEXT("postcard"))
-    {
-        const FString Photo = Selected;
-        Open(TEXT("Postcards"));
-        Studio = MakeShared<StudioState>();
-        Studio->ListPhotos(*this, true);
-        if (Name == TEXT("postcard") && !Studio->ReadPhoto(*this, Photo))
-            Toast(TEXT("This photo has no local preview"));
-        return;
-    }
-    if (Name == TEXT("resume"))
-    {
-        FString Key = Selected;
-        if (Studio && Studio->Photos.IsValidIndex(Studio->CardIndex)) Key = Studio->Photos[Studio->CardIndex];
-        const auto Project = Str(Child(Item(Key), TEXT("postcard")), TEXT("corner"));
-        if (!Child(Projects, Project))
-        {
-            Toast(TEXT("The project is no longer available"));
-            return;
-        }
-        Corner = Project;
-        Save();
-        ResumeCorner();
         return;
     }
     if (!Studio) return;
@@ -167,9 +142,7 @@ void FIsland::StudioAction(const FString& Value)
     else if (Name == TEXT("cloth"))
         S.View = Mode::Cloth;
     else if (Name == TEXT("choose"))
-        S.ListPhotos(*this, false);
-    else if (Name == TEXT("collection"))
-        S.ListPhotos(*this, true);
+        S.ListPhotos(*this);
     else if (Name == TEXT("image"))
     {
         if (!S.ReadPhoto(*this, Arg)) Toast(TEXT("Could not load this photograph"));
@@ -188,7 +161,7 @@ void FIsland::StudioAction(const FString& Value)
         }
         else
             S.Zoom = FMath::Clamp(S.Zoom * (N > 0 ? 1.12 : 1. / 1.12), 1., 6.);
-        if (S.View == Mode::Crop) S.SamplePhoto();
+        S.SamplePhoto();
     }
     else if (Name == TEXT("transfer") && S.Sample)
     {
@@ -228,45 +201,6 @@ void FIsland::StudioAction(const FString& Value)
         Style = Trim;
         PrintBrush = Pattern;
     }
-    else if (Name == TEXT("caption"))
-        Ask(TEXT("postcardcaption"), S.Caption);
-    else if (Name == TEXT("stamp"))
-        S.Stamp = FMath::Clamp(N, 0, 2);
-    else if (Name == TEXT("corner"))
-        S.PrintCorner = !S.PrintCorner;
-    else if (Name == TEXT("print"))
-    {
-        if (S.PrintCard(*this))
-            Toast(TEXT("Postcard sent to your pockets"));
-        else
-            Toast(TEXT("Could not print the postcard"));
-    }
-    else if (Name == TEXT("browse") && S.Photos.Num())
-        S.CardIndex = (S.CardIndex + N + S.Photos.Num()) % S.Photos.Num();
-    else if (Name == TEXT("locate") && S.Photos.IsValidIndex(S.CardIndex))
-    {
-        const auto Key = S.Photos[S.CardIndex];
-        auto O = Item(Key);
-        for (int I = 0; I < 10 && O; ++I)
-        {
-            const auto Holder = Str(O, TEXT("holder")), Support = Str(O, TEXT("on"));
-            if (Holder == TEXT("bag"))
-            {
-                Open(TEXT("Inspect"), Key);
-                return;
-            }
-            if (Holder.IsEmpty() && Support.IsEmpty()) break;
-            O = Item(Holder.IsEmpty() ? Support : Holder);
-        }
-        if (!O) return;
-        const auto Destination = Str(O, TEXT("area"));
-        const auto Location = XY(O);
-        Travel(Destination);
-        const Point Landing = Location + Rotate({0., 1.1}, -Num(O, TEXT("yaw")));
-        if (Shore(Landing)) Player = Native.Move(Area, Landing, Point::ZeroVector);
-        Camera(0., true);
-        Toast(Title(Key) + TEXT(" • ") + Title(Str(O, TEXT("id"))));
-    }
 }
 
 bool FIsland::StudioSubmit(const FString& Mode, const FString& Value)
@@ -300,8 +234,6 @@ bool FIsland::StudioSubmit(const FString& Mode, const FString& Value)
         Threads = Threads.Left(S.Thread * 6) + Color + Threads.Mid(S.Thread * 6 + 6);
         S.Design->SetStringField(TEXT("palette"), Threads);
     }
-    else if (Mode == TEXT("postcardcaption"))
-        S.Caption = Value.Left(64);
     else
         return false;
     return true;
@@ -309,7 +241,7 @@ bool FIsland::StudioSubmit(const FString& Mode, const FString& Value)
 
 bool FIsland::StudioInput()
 {
-    if (!Studio || (Panel != TEXT("Patterns") && Panel != TEXT("Postcards"))) return false;
+    if (!Studio || Panel != TEXT("Patterns")) return false;
     using Mode = StudioState::Page;
     auto& S = *Studio;
     auto Hit = [this](FKey Key) { return PC->WasInputKeyJustPressed(Key); };
@@ -319,12 +251,10 @@ bool FIsland::StudioInput()
     const bool Inside = S.Bounds.bIsValid && S.Bounds.IsInside(Mouse);
     if (Hit(EKeys::Escape))
     {
-        if (S.View == Mode::Cloth || S.View == Mode::Collection)
+        if (S.View == Mode::Cloth)
             Back();
-        else if (Panel == TEXT("Patterns"))
-            S.View = Mode::Cloth;
         else
-            S.ListPhotos(*this, true);
+            S.View = Mode::Cloth;
         return true;
     }
     if (S.View == Mode::Cloth)
@@ -391,9 +321,8 @@ bool FIsland::StudioInput()
         if (S.Adjust == 2)
             S.Mixed.R = FMath::Clamp((Mouse.X - S.HueRibbon.Min.X) / S.HueRibbon.GetSize().X, 0., 1.) * 359.99;
     }
-    else if (S.View == Mode::Press || S.View == Mode::Crop)
+    else if (S.View == Mode::Crop)
     {
-        if (Ctrl && Hit(EKeys::S) && S.View == Mode::Press) StudioAction(TEXT("print"));
         if (Inside && Hit(EKeys::LeftMouseButton))
         {
             S.Panning = true;
@@ -405,15 +334,10 @@ bool FIsland::StudioInput()
             const Point Pan = S.Crop - (Mouse - S.LastMouse) / S.Bounds.GetSize() * (2. / S.Zoom);
             S.Crop = {FMath::Clamp(Pan.X, 0., 1.), FMath::Clamp(Pan.Y, 0., 1.)};
             S.LastMouse = Mouse;
-            if (S.View == Mode::Crop) S.SamplePhoto();
+            S.SamplePhoto();
         }
         if (Hit(EKeys::MouseScrollUp)) StudioAction(TEXT("zoom:1"));
         if (Hit(EKeys::MouseScrollDown)) StudioAction(TEXT("zoom:-1"));
-    }
-    else if (S.View == Mode::Collection)
-    {
-        if (Hit(EKeys::Left)) StudioAction(TEXT("browse:-1"));
-        if (Hit(EKeys::Right)) StudioAction(TEXT("browse:1"));
     }
     else
     {
@@ -492,17 +416,9 @@ bool FIsland::VerifyStudio()
     if (!Check(!Native.Request(TEXT("validate"), Proposal)->HasField(TEXT("error")), TEXT("pattern validation")))
         return false;
     Open(TEXT(""));
-    Open(TEXT("Photo"), TEXT("gift_snap"));
-    StudioAction(TEXT("postcard"));
-    if (!Check(Studio && Studio->View == Mode::Press, TEXT("postcard source"))) return false;
-    StudioSubmit(TEXT("postcardcaption"), TEXT("A day on the island"));
-    StudioAction(TEXT("stamp:1"));
-    StudioAction(TEXT("corner"));
-    if (!Check(Studio->PrintCard(*this, true), TEXT("postcard 1500 x 1000 PNG"))) return false;
-    Open(TEXT(""));
     UE_LOG(LogTemp, Display,
            TEXT("BAY studio check passed: motifs, import, painting, history, library, material, clothing, placement, "
-                "pattern and postcard PNGs"));
+                "pattern PNG export"));
     return true;
 }
 } // namespace Bay

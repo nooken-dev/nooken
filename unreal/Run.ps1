@@ -229,7 +229,7 @@ function Build-BayPackage([string]$SdkRoot) {
 $assets = @(
     'Meshes.bin','Coast.bin','Island.json','Interface.png','catalog.json','Welcome\Tidepool.ogg',
     'Welcome\North Point.jpg','Welcome\South pier.jpg','Welcome\Welcome to Puffin Bay.mp4',
-    'audio\songs\sprout.ogg','audio\art\sprout.png','stamp0.png','stamp1.png','stamp2.png'
+    'audio\songs\sprout.ogg','audio\art\sprout.png'
 ) + (0..5 | ForEach-Object { "miniatures$_.png" })
 $required = @(
     "$bin\BayServices.dll", "$bin\puffin_desk.exe", "$bin\UnrealEditor-PuffinBay.dll", "$bin\UnrealEditor.modules",

@@ -21,7 +21,6 @@ const TOOLS=[
     ["Builder","build","build","design house construction furniture walls"],
     ["Camera","camera","camera","photo screenshot"],
     ["Photo album","album","album","images gallery photographs"],
-    ["Project postcards","camera","postcards","print work corner photo collection milestones"],
     ["Devices","devices","devices","3D printer home assistant lights fan"],
     ["Desk keys","keypad","keypad","keyboard shortcuts macros"],
     ["Island archive","cabinet","archive","recover restore files"],
@@ -151,7 +150,7 @@ func rebuild(app):
     for tool in tools:
         if linux and tool[2] in ["browser","editor","codex"]:continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":db.project().name if tool[2] in ["browser","editor","codex","board","drawer","keypad","postcards"] else "Puffin Bay"},tool[3],24)
+            "detail":db.project().name if tool[2] in ["browser","editor","codex","board","drawer","keypad"] else "Puffin Bay"},tool[3],24)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:

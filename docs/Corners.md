@@ -115,21 +115,6 @@ After relaunch, look for **Kept drafts** in Work corners. Open Workbench to resu
 
 Windows protects these local copies under the current account. Save your files to keep a permanent copy before backing up, moving computers or relocating a linked folder. For recovery between saves, press **Ctrl + ,** in Workbench and enable **Recover unsaved edits**. This is optional per corner. It also works while you visit other projects. A crash can lose edits made since the last completed copy. See the [recovery limits](../workbench/README.md#recover-unsaved-edits).
 
-## Make a project postcard
-
-After finishing a design or publishing a page, capture the part you want to remember. The island camera, a [web page photo](Browser.md#take-a-page-photo), a [film still](Playback.md#take-a-still-from-a-movie) or a personal photograph can all become prints.
-
-1. Press **M**, select the corner and click **Postcards**. Select **Choose a picture** or **New postcard**, then choose an image from the island. You can also open a photo and use **Make postcard** for the active corner.
-2. Drag the image to frame it. Add a short caption, pick a stamp and choose whether to print the corner name. **Center** resets the crop. Check the picture for private information.
-3. Choose **Print to Pockets** or press **Ctrl + S**. The new 1500 × 1000 PNG is a separate photograph. **Esc** leaves the design without printing.
-4. Put it on a display rack, store it in a USB drive or mount it in a picture frame. Open the print and select **Resume corner** to pick up that project’s latest work. Looking at the print alone never switches projects or sends a request.
-
-![A project postcard on the print bench with an illustrated lighthouse stamp](../evidence/native/postcard_press.png)
-
-Use **←** and **→** in the collection to browse by date. **Find on island** takes you to the physical print. Putting one away in the [archive](IslandGuide.md#put-away-older-files) hides it from the collection until you bring it back.
-
-The link lives on the island item. An exported PNG shares the visible artwork, caption and date. It includes the corner name only if you chose to print it. Copying or reimporting the image leaves it as a regular photograph. **Resume corner** follows the latest workspace, so a postcard cannot restore a previous version of your files.
-
 ## Finish a project
 
 Choose **Put away** to remove a corner from Working and free its shortcut. This keeps the original folder, desk links, app profiles, notes and conversations. The game leaves any running task alone. Putting away the current corner switches to the first remaining working corner. Keep one working corner available.

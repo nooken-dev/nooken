@@ -140,25 +140,18 @@ void StudioState::ListDesigns(int Tab)
     }
 }
 
-void StudioState::ListPhotos(FIsland& Game, bool CardsOnly)
+void StudioState::ListPhotos(FIsland& Game)
 {
     Sheet = 0;
-    View = CardsOnly ? Page::Collection : Page::Photos;
+    View = Page::Photos;
     Photos.Reset();
     for (const auto& It : Game.Objects->Values)
     {
         auto O = It.Value->AsObject();
         if (Str(O, TEXT("kind")) != TEXT("photo") || Str(O, TEXT("asset")).IsEmpty()) continue;
-        if (CardsOnly && Str(Child(O, TEXT("postcard")), TEXT("corner")) != Game.Corner) continue;
         Photos.Add(FString(It.Key));
     }
-    Photos.Sort([&](const FString& A, const FString& B) {
-        if (CardsOnly)
-            return Num(Child(Game.Item(A), TEXT("postcard")), TEXT("at")) >
-                   Num(Child(Game.Item(B), TEXT("postcard")), TEXT("at"));
-        return Game.Title(A) < Game.Title(B);
-    });
-    CardIndex = 0;
+    Photos.Sort([&Game](const FString& A, const FString& B) { return Game.Title(A) < Game.Title(B); });
 }
 
 bool StudioState::ReadPhoto(FIsland& Game, const FString& Key)
@@ -168,37 +161,25 @@ bool StudioState::ReadPhoto(FIsland& Game, const FString& Key)
     const FString Path = Game.Profile / TEXT("Objects") / Asset / TEXT("preview.png");
     if (!Game.Picture(Path)) return false;
     SourcePixels.Empty();
-    if (Game.Panel == TEXT("Patterns"))
-    {
-        auto& Codec = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
-        auto Decoder = Codec.CreateImageWrapper(EImageFormat::PNG);
-        TArray<uint8> Bytes;
-        if (!Decoder || !FFileHelper::LoadFileToArray(Bytes, *Path) ||
-            !Decoder->SetCompressed(Bytes.GetData(), Bytes.Num()))
-            return false;
-        if (Decoder->GetWidth() < 1 || Decoder->GetHeight() < 1 || Decoder->GetWidth() > 8192 ||
-            Decoder->GetHeight() > 8192)
-            return false;
-        Resolution = {int(Decoder->GetWidth()), int(Decoder->GetHeight())};
-        if (!Decoder->GetRaw(ERGBFormat::BGRA, 8, SourcePixels) ||
-            SourcePixels.Num() != int64(Resolution.X) * Resolution.Y * 4)
-            return false;
-    }
+    auto& Codec = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
+    auto Decoder = Codec.CreateImageWrapper(EImageFormat::PNG);
+    TArray<uint8> Bytes;
+    if (!Decoder || !FFileHelper::LoadFileToArray(Bytes, *Path) ||
+        !Decoder->SetCompressed(Bytes.GetData(), Bytes.Num()))
+        return false;
+    if (Decoder->GetWidth() < 1 || Decoder->GetHeight() < 1 || Decoder->GetWidth() > 8192 ||
+        Decoder->GetHeight() > 8192)
+        return false;
+    Resolution = {int(Decoder->GetWidth()), int(Decoder->GetHeight())};
+    if (!Decoder->GetRaw(ERGBFormat::BGRA, 8, SourcePixels) ||
+        SourcePixels.Num() != int64(Resolution.X) * Resolution.Y * 4)
+        return false;
     ImageKey = Key;
     Crop = Point(.5, .5);
     Zoom = 1.;
     Panning = false;
-    if (Game.Panel == TEXT("Patterns"))
-    {
-        View = Page::Crop;
-        SamplePhoto();
-    }
-    else
-    {
-        View = Page::Press;
-        Caption = FPaths::GetBaseFilename(Game.Title(Key)).Left(60);
-        Date = FDateTime::Now().ToString(TEXT("%d %b %Y")).ToUpper();
-    }
+    View = Page::Crop;
+    SamplePhoto();
     return true;
 }
 
@@ -334,7 +315,7 @@ bool StudioState::Persist(FIsland& Game, bool Archive)
 }
 
 bool StudioState::SavePixels(FIsland& Game, const TArray<FColor>& Pixels, FIntPoint Size, const FString& Directory,
-                             const FString& Name, const Obj& Mark, bool Verify)
+                             const FString& Name, bool Verify)
 {
     if (Pixels.Num() != Size.X * Size.Y || (Verify && (!Game.Testing || !Game.Profile.Contains(TEXT("/Saved/QA/")))))
         return false;
@@ -348,9 +329,7 @@ bool StudioState::SavePixels(FIsland& Game, const TArray<FColor>& Pixels, FIntPo
     FImageUtils::PNGCompressImageArray(Size.X, Size.Y, Pixels, Compressed);
     if (Compressed.IsEmpty() || !FFileHelper::SaveArrayToFile(Compressed, *File)) return false;
     if (Verify) return IFileManager::Get().FileSize(*File) > 0;
-    Obj Params = Json({{TEXT("path"), File}, {TEXT("holder"), TEXT("bag")}});
-    if (Mark) Params->SetObjectField(TEXT("postcard"), Mark);
-    Game.Task(TEXT("import"), Params);
+    Game.Task(TEXT("import"), Json({{TEXT("path"), File}, {TEXT("holder"), TEXT("bag")}}));
     return true;
 }
 
@@ -366,6 +345,6 @@ bool StudioState::Print(FIsland& Game, bool Verify)
     for (int Y = 0; Y < 768; ++Y)
         for (int X = 0; X < 768; ++X)
             Raster[X + 768 * Y] = Threads[FParse::HexDigit(Pixels[X / 32 + (Y / 32) * 24])];
-    return SavePixels(Game, Raster, {768, 768}, TEXT("Patterns"), Str(Design, TEXT("name")), nullptr, Verify);
+    return SavePixels(Game, Raster, {768, 768}, TEXT("Patterns"), Str(Design, TEXT("name")), Verify);
 }
 } // namespace Bay

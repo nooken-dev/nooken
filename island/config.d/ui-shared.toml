@@ -572,22 +572,6 @@ item_button_2 = "#993f32"
 # Surface fill for pockets swatches.
 swatches_panel = "#59616330"
 
-[ui.palette.shared.postcards]
-# Overlay color for postcards style.
-inks = "#147772"
-# Overlay color for postcards style.
-inks_2 = "#b84533"
-# Overlay color for postcards style.
-inks_3 = "#4e5695"
-# Overlay color for postcards style.
-stock = "#d2ece1"
-# Overlay color for postcards style.
-stock_2 = "#f9dfce"
-# Overlay color for postcards style.
-stock_3 = "#e1e3f6"
-# Tint blended into the postcard finish control on hover.
-finish_hover_tint = "$default_tint"
-
 [ui.palette.shared.project_drawer]
 # Overlay color for project drawer style.
 surface = "#e3ebdd"

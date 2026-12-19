@@ -75,8 +75,6 @@ void FIsland::Deliver(const Obj& Result)
         const FString Pressing = Str(ReplyParams, TEXT("radio_item"));
         if (!Pressing.IsEmpty() && (Item(Pressing) || Child(Archive, Pressing))) continue;
         Obj O = NewItem(Kind, Pressing);
-        if (Kind == TEXT("photo"))
-            if (const auto Mark = Child(ReplyParams, TEXT("postcard"))) O->SetObjectField(TEXT("postcard"), Mark);
         for (const FString K : {TEXT("name"), TEXT("filename"), TEXT("asset"), TEXT("bytes"), TEXT("text")})
             if (Data->HasField(K)) O->SetField(K, Data->TryGetField(K));
         if (!Pressing.IsEmpty())

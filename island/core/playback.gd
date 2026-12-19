@@ -830,7 +830,6 @@ func photo(params:Dictionary):
     photo_clip.resized.connect(_position_photo)
     photo_clip.gui_input.connect(_photo_event)
     var toolbar=U.row(layout,11,BoxContainer.ALIGNMENT_CENTER)
-    app.modules.postcards.photo_actions(toolbar,o)
     U.button(toolbar,"Display in a frame",app.open.bind("send_to",{"id":id}),U.MINT,U.PINE,"eye",51)
     U.button(toolbar,"Options",app.open.bind("item",{"id":params.get("frame",id)}),U.PAPER,U.INK,"more",51)
     U.button(toolbar,"Export",app.modules.pockets._export.bind(id),U.PAPER,U.INK,"upload",51)

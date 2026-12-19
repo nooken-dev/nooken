@@ -447,7 +447,6 @@ func run(game):
     await check_desktop()
     await check_music()
     await check_notepad()
-    await check_postcard()
     app.open("phone")
     verify(app.mode=="phone" and is_instance_valid(app.ui.phone_time),"Phone")
     app.close_all()
@@ -576,22 +575,6 @@ func check_music():
         var path=db.root.path_join("Objects").path_join(result.asset).path_join("content").path_join(result.filename)
         saved=FileAccess.get_sha256(path)==FileAccess.get_sha256(deck.path(expected))
     verify(saved and db.objects.get(print_id,{}).get("kind","")=="photo","Full Ogg and PNG souvenirs from the packaged game")
-    app.close_all()
-
-func check_postcard():
-    var cards=app.modules.postcards
-    if not app.db.objects.has("gift_picture"):
-        verify(false,"Photo ready for project postcard")
-        return
-    app.open("postcard",{"key":"paper","id":"gift_picture","caption":"Low tide","finish":2})
-    await get_tree().create_timer(.24).timeout
-    verify(app.mode=="postcard" and cards.surface and cards.surface.size==Vector2i(1500,1000),"Postcard design and custom stamp")
-    if app.mode=="postcard":
-        await cards._print()
-        var until=Time.get_ticks_msec()+6200
-        while cards.saving and Time.get_ticks_msec()<until:await get_tree().process_frame
-    var item=app.db.objects.get(cards.latest,{})
-    verify(app.mode=="photo" and item.get("postcard",{}).get("corner")=="paper" and app.db.stored(item.id) and app.db.active=="studio","Print a linked postcard without switching projects")
     app.close_all()
 
 func check_notepad():

@@ -7,7 +7,7 @@ namespace Bay
 {
 bool FIsland::DrawStudio(UCanvas* Canvas, double Left, double Top, double Scale)
 {
-    if (!Studio || (Panel != TEXT("Patterns") && Panel != TEXT("Postcards"))) return false;
+    if (!Studio || Panel != TEXT("Patterns")) return false;
     using Mode = StudioState::Page;
     auto& S = *Studio;
     const auto Paper = Dye(TEXT("fff9e9")), Ink = Dye(TEXT("164841")), Sea = Dye(TEXT("196f68")),
@@ -199,7 +199,7 @@ bool FIsland::DrawStudio(UCanvas* Canvas, double Left, double Top, double Scale)
         else
             Text({Left + 198, Top + 17}, 390, TEXT("Choose a picture"), Sea, 23.);
         if (Total > 9) Two(68, TEXT("Previous"), TEXT("prev"), TEXT("Next"), TEXT("next"));
-        Key(Left, Top + 140, 396, TEXT("Back"), Panel == TEXT("Patterns") ? TEXT("cloth") : TEXT("collection"));
+        Key(Left, Top + 140, 396, TEXT("Back"), TEXT("cloth"));
     }
     else if (S.View == Mode::Crop)
     {
@@ -215,39 +215,6 @@ bool FIsland::DrawStudio(UCanvas* Canvas, double Left, double Top, double Scale)
                             : TEXT("This palette"),
             TEXT("method"));
         Two(472, TEXT("Cancel"), TEXT("cloth"), TEXT("Use photo"), TEXT("transfer"), false, true);
-    }
-    else if (S.View == Mode::Press)
-    {
-        const double W = Left - 92.;
-        S.DrawPostcard(*this, Canvas, (Center - Point(W * .5, W / 3.)) * Scale, W * Scale / 1500., true);
-        Text({Left + 198, Top + 21}, 390, TEXT("Drag the photo to frame it"), Ink, 20.);
-        Key(Left, Top + 65, 396, S.Caption.IsEmpty() ? TEXT("Add caption") : S.Caption.Left(41), TEXT("caption"));
-        Key(Left, Top + 122, 396, S.PrintCorner ? TEXT("Project name included") : TEXT("Project name hidden"),
-            TEXT("corner"), S.PrintCorner);
-        Key(Left, Top + 181, 126, TEXT("Puffin"), TEXT("stamp:0"), S.Stamp == 0);
-        Key(Left + 134, Top + 181, 126, TEXT("Beacon"), TEXT("stamp:1"), S.Stamp == 1);
-        Key(Left + 268, Top + 181, 128, TEXT("Lantern"), TEXT("stamp:2"), S.Stamp == 2);
-        Two(240, TEXT("Zoom out"), TEXT("zoom:-1"), TEXT("Zoom in"), TEXT("zoom:1"));
-        Two(290, TEXT("Center"), TEXT("center"), TEXT("New picture"), TEXT("choose"));
-        Key(Left, Top + 365, 396, TEXT("Print to pockets     Ctrl S"), TEXT("print"), true);
-        Key(Left, Top + 419, 396, TEXT("Project postcards"), TEXT("collection"));
-    }
-    else
-    {
-        const bool Any = S.Photos.IsValidIndex(S.CardIndex);
-        if (Any)
-        {
-            const auto KeyId = S.Photos[S.CardIndex];
-            const double Width = Left - 92.;
-            Image(Photo(KeyId), Center - Point(Width * .5, Width / 3.), Point(Width, Width * 2. / 3.), false);
-            Text({Left + 198, Top + 24}, 390, Title(KeyId).Left(42), Ink, 21.);
-            Text({Left + 198, Top + 68}, 390, Str(Child(Item(KeyId), TEXT("postcard")), TEXT("dated")), Sea);
-            Two(105, TEXT("Previous"), TEXT("browse:-1"), TEXT("Next"), TEXT("browse:1"));
-            Two(165, TEXT("Resume corner"), TEXT("resume"), TEXT("Find on island"), TEXT("locate"));
-        }
-        else
-            Text({Left + 198, Top + 90}, 384, TEXT("Make the first postcard for this corner"), Ink, 19.);
-        Key(Left, Top + 252, 396, TEXT("Choose a picture"), TEXT("choose"), true);
     }
     return true;
 }
