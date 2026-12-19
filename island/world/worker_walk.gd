@@ -43,7 +43,7 @@ var prompt := false
 var seeking := false
 var window_attention := false
 var waving_for_attention := false
-var attention_placard := false
+var attention_lantern := false
 var attention_hand := 0
 var quiet_until := 0
 var reported_until := 0
@@ -94,7 +94,7 @@ var _last_station := ""
 var _reached := false
 var _reading_delivery := false
 var _taking_walk := false
-var _last_sign_windows: Array[Rect2] = []
+var _last_lantern_windows: Array[Rect2] = []
 
 func is_helper() -> bool:
     return subagent or (not token and not session.is_empty())
@@ -212,7 +212,7 @@ func reset_route() -> void:
     _stalled = .0
     _reached = false
     waving_for_attention = false
-    attention_placard = false
+    attention_lantern = false
     _reset = true
 
 func _new_plan() -> void:
@@ -362,10 +362,10 @@ func _follow_spot(world, guest: Dictionary, player: Vector2) -> Vector2:
             return point
     return Vector2.INF
 
-func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, placard: bool) -> Vector2:
+func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, lantern: bool) -> Vector2:
     var first := Vector2.INF
     var skip := _turn
-    for point: Vector2 in space.spots(world, guest.actor, at, placard):
+    for point: Vector2 in space.spots(world, guest.actor, at, lantern):
         if not _safe(world, guest, point, 1.28): continue
         # Give agents who receive questions together their own standing room.
         var reserved := false
@@ -379,7 +379,7 @@ func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, pl
                 break
         if reserved: continue
         var hand := attention_hand
-        if placard:
+        if lantern:
             hand = space.available_hand(world, guest.actor, point, hand, 10.)
             if hand < 0: continue
         elif not space.clear_sight(world, guest.actor, point): continue
@@ -388,21 +388,21 @@ func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, pl
             attention_hand = hand
             return point
         skip -= 1
-    # Exhausted sign routes can fall back to a wave in a reachable gap.
-    return Vector2.INF if placard else first
+    # Exhausted lantern routes can fall back to a wave in a reachable gap.
+    return Vector2.INF if lantern else first
 
-func _hold_attention(space: Attention, placard: bool) -> void:
+func _hold_attention(space: Attention, lantern: bool) -> void:
     if not waving_for_attention:
         reset_route()
         _reset = false
         _turn = 0
         _reached = true
         waving_for_attention = true
-    attention_placard = placard
+    attention_lantern = lantern
     look_at = space.camera.global_position
 
 func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
-    var holding := waving_for_attention and attention_placard
+    var holding := waving_for_attention and attention_lantern
     var check_sight := not holding or _retry <= .0
     if space.fits(world, guest.actor, at, 0. if holding else 7., true, attention_hand) \
             and (not check_sight or space.clear_sight(world, guest.actor, at, true, attention_hand)):
@@ -410,21 +410,21 @@ func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bo
         if check_sight: _retry = .28
         return true
     var body_visible := space.fits(world, guest.actor, at)
-    if waving_for_attention and (attention_placard or not body_visible):
-        # The board can be covered even while the visitor's face is clear.
+    if waving_for_attention and (attention_lantern or not body_visible):
+        # The lantern can be covered even while the visitor's face is clear.
         reset_route()
-    if not _reset and not attention_placard and body_visible \
+    if not _reset and not attention_lantern and body_visible \
             and (waving_for_attention or space.clear_sight(world, guest.actor, at)):
         # A narrow gap can fit the visitor alone. Keep waving there while
         # checking for a better spot when the windows move.
-        if _retry <= .0 and _last_sign_windows != space.windows:
-            _last_sign_windows.assign(space.windows)
+        if _retry <= .0 and _last_lantern_windows != space.windows:
+            _last_lantern_windows.assign(space.windows)
             _turn = 0
             var point := _attention_spot(world, guest, at, space, true)
             if point.is_finite():
                 reset_route()
                 _reset = false
-                attention_placard = true
+                attention_lantern = true
                 desired = point
                 _retry = .21
                 return false
@@ -433,7 +433,7 @@ func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bo
         return true
     var destination := desired if desired.is_finite() else goal
     if _retry <= .0 and (pending or points or desired.is_finite()) \
-            and not space.fits(world, guest.actor, destination, 0., attention_placard, attention_hand):
+            and not space.fits(world, guest.actor, destination, 0., attention_lantern, attention_hand):
         _new_plan()
     return false
 
@@ -441,12 +441,12 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2, space: Atte
     if aside: return _rest_spot(world,guest,at)
     if seeking:
         if window_attention:
-            if _last_sign_windows != space.windows:
-                _last_sign_windows.assign(space.windows)
+            if _last_lantern_windows != space.windows:
+                _last_lantern_windows.assign(space.windows)
                 _turn = 0
             var point := _attention_spot(world, guest, at, space, true)
-            attention_placard = point.is_finite()
-            if attention_placard: return point
+            attention_lantern = point.is_finite()
+            if attention_lantern: return point
             if space.fits(world, guest.actor, at) and space.clear_sight(world, guest.actor, at): return at
             return _attention_spot(world, guest, at, space, false)
         _target_actor = player

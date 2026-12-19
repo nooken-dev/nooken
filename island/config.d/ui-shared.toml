@@ -39,19 +39,17 @@ claude_tint = "#ffe7d8"
 # Overlay color for assistant text.
 text_paint = "$reply_label_tint"
 
-[ui.palette.shared.attention_sign]
-# Ivory enamel inside the signal paddle's rolled rim.
-face = "$request_surface_light"
-# Cast red body of the signal paddle.
-frame = "$danger_fill"
-# Brass rim and hardware.
-hardware = "$selection_accent"
-# Hardwood handle and back plate.
-wood = "$attention_paddle_wood"
-# Leather wrapped around the handle.
-grip = "$heading"
-# Raised question mark and request lettering.
-lettering = "$heading"
+[ui.palette.shared.attention_lantern]
+# Enamel inside the shutters and on the lantern's case.
+enamel = "$primary"
+# Brass shutter edges, handle bands and fittings.
+brass = "$selection_accent"
+# Amber light inside the lens and its warm spill.
+ember = "$warning_accent"
+# Pale bands around the lens.
+light = "$request_surface_light"
+# Gold light motes that rise as the shutters open.
+mote = "$selection_accent"
 
 [ui.palette.shared.board]
 # Overlay color for board style.

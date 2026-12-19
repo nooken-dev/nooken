@@ -502,8 +502,8 @@ func render() -> void:
         heads[name_] = face
         _occupied.append(face)
         var field = visitor.actor._field
-        if field and field.sign and field.sign.is_visible_in_tree():
-            _occupied.append(field.sign.bounds(world.camera))
+        if field and field.lantern and field.lantern.is_visible_in_tree():
+            _occupied.append(field.lantern.bounds(world.camera))
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
     _occupied.append_array(_window_rects)

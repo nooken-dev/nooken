@@ -1,9 +1,9 @@
 extends RefCounted
-## Project the space a standing visitor and their sign need. Window frames and
+## Project the space a standing visitor and their lantern need. Window frames and
 ## camera projections are both in viewport coordinates.
-const Sign := preload("res://people/attention_sign.gd")
+const Lantern := preload("res://people/attention_lantern.gd")
 const SAMPLES := [.1, .3, .5, .7, .9]
-const PADDLE_SAMPLES := [.08, .22, .36, .5, .64, .78, .92]
+const LANTERN_SAMPLES := [.08, .22, .36, .5, .64, .78, .92]
 var camera: Camera3D
 var viewport: Rect2
 var windows: Array[Rect2]
@@ -15,7 +15,7 @@ func _init(view: Camera3D, bounds: Rect2, frames: Array[Rect2]) -> void:
     viewport = bounds
     windows = frames
 
-func fits(world, actor, at: Vector2, margin := 0., placard := false, hand := -1) -> bool:
+func fits(world, actor, at: Vector2, margin := 0., lantern := false, hand := -1) -> bool:
     var height: float = actor.pick_height()
     var feet := Vector3(at.x, world.altitude(at), at.y)
     var chest := feet + Vector3.UP * height * .44
@@ -28,12 +28,12 @@ func fits(world, actor, at: Vector2, margin := 0., placard := false, hand := -1)
     body = body.expand(camera.unproject_position(chest - side))
     body = body.expand(camera.unproject_position(chest + side))
     if not _uncovered(body.grow(margin)): return false
-    if not placard: return true
-    if hand >= 0: return _paddle_uncovered(feet, height, hand, margin)
-    return _paddle_uncovered(feet, height, 0, margin) or _paddle_uncovered(feet, height, 1, margin)
+    if not lantern: return true
+    if hand >= 0: return _lantern_uncovered(feet, height, hand, margin)
+    return _lantern_uncovered(feet, height, 0, margin) or _lantern_uncovered(feet, height, 1, margin)
 
-func _paddle_uncovered(feet: Vector3, height: float, hand: int, margin: float) -> bool:
-    var sweep := Sign.sweep_bounds(camera, feet, height, hand)
+func _lantern_uncovered(feet: Vector3, height: float, hand: int, margin: float) -> bool:
+    var sweep := Lantern.sweep_bounds(camera, feet, height, hand)
     return sweep.has_area() and _uncovered(sweep.grow(margin))
 
 func _uncovered(frame: Rect2) -> bool:
@@ -42,20 +42,20 @@ func _uncovered(frame: Rect2) -> bool:
         if window.intersects(frame): return false
     return true
 
-func clear_sight(world, actor, at: Vector2, placard := false, hand := 0) -> bool:
+func clear_sight(world, actor, at: Vector2, lantern := false, hand := 0) -> bool:
     var feet := Vector3(at.x, world.altitude(at), at.y)
     var height: float = actor.pick_height()
     var head := feet + Vector3.UP * height * .86
     if not _clear_ray(world, head): return false
-    if not placard: return true
-    var paddle := Sign.estimated_grip(camera, feet, height, hand) * (Sign.turn(0., true, hand).y * Sign.HEAD_AT)
-    return _clear_ray(world, paddle) or _clear_ray(world, paddle + Vector3.UP * .15)
+    if not lantern: return true
+    var light := Lantern.estimated_grip(camera, feet, height, hand) * (Lantern.turn(0., true, hand) * Lantern.LIGHT_AT)
+    return _clear_ray(world, light) or _clear_ray(world, light + Vector3.UP * .15)
 
 func available_hand(world, actor, at: Vector2, preferred: int, margin: float) -> int:
     var feet := Vector3(at.x, world.altitude(at), at.y)
     var height: float = actor.pick_height()
     for hand: int in [preferred, 1 - preferred]:
-        if _paddle_uncovered(feet, height, hand, margin) and clear_sight(world, actor, at, true, hand):
+        if _lantern_uncovered(feet, height, hand, margin) and clear_sight(world, actor, at, true, hand):
             return hand
     return -1
 
@@ -81,7 +81,7 @@ static func _cut(area: Rect2, window: Rect2, exposed: Array[Rect2]) -> void:
     ]:
         if piece.has_area(): exposed.append(piece)
 
-func spots(world, actor, start: Vector2, placard := false) -> Array[Vector2]:
+func spots(world, actor, start: Vector2, lantern := false) -> Array[Vector2]:
     if not _sampled:
         _sampled = true
         _exposed = [viewport]
@@ -90,17 +90,17 @@ func spots(world, actor, start: Vector2, placard := false) -> Array[Vector2]:
             for area: Rect2 in _exposed: _cut(area, window, remainder)
             _exposed = remainder
     var candidates: Array[Vector2] = []
-    if placard:
-        # The paddle stands to one side of the visitor. Try short steps
+    if lantern:
+        # The lantern stands to one side of the visitor. Try short steps
         # around the current spot before sampling the larger open areas.
         var side := Vector2(camera.global_basis.x.x, camera.global_basis.x.z).normalized()
         for distance: float in [.38, .68, 1.02, 1.48, 2.08]:
             for direction in 8:
                 var nearby := start + side.rotated(direction * TAU / 8.) * distance
                 if fits(world, actor, nearby, 10., true): candidates.append(nearby)
-    var height: float = world.altitude(start) + actor.pick_height() * (.94 if placard else .72)
+    var height: float = world.altitude(start) + actor.pick_height() * (.94 if lantern else .72)
     var plane := Plane(Vector3.UP, height)
-    var samples := PADDLE_SAMPLES if placard else SAMPLES
+    var samples := LANTERN_SAMPLES if lantern else SAMPLES
     for area: Rect2 in _exposed:
         for y: float in samples:
             for x: float in samples:
@@ -108,6 +108,6 @@ func spots(world, actor, start: Vector2, placard := false) -> Array[Vector2]:
                 var hit = plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
                 if hit == null: continue
                 var at := Vector2(hit.x, hit.z)
-                if fits(world, actor, at, 10., placard): candidates.append(at)
+                if fits(world, actor, at, 10., lantern): candidates.append(at)
     candidates.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(start) < b.distance_squared_to(start))
     return candidates
