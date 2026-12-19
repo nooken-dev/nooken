@@ -223,7 +223,8 @@ func refresh(screen, info: Dictionary) -> void:
             _requested = Vector2i.ZERO
             if _restore_float and _restore_float.pixels == Vector2i.ZERO:
                 _restore_float.pixels = _full
-                _restore_float.at = ((_room() - Vector2(source.size) - Vector2(0,_header))*.5).max(Vector2.ZERO) + Vector2.ONE * Layout.margin()
+                var area := _room()
+                _restore_float.at = ((area.size - Vector2(source.size) - Vector2(0,_header)) * .5).max(Vector2.ZERO) + area.position
         refit(_mac and _drag)
     # Wait until the client supplies real geometry. A tiled or snapped app
     # should keep its preferred free position for a later switch to Floating.
@@ -249,9 +250,10 @@ func refresh(screen, info: Dictionary) -> void:
             "minimized", "paused": _notice.text = "Restore the app on your desktop to resume."
             _: _notice.text = "Connecting…"
 
-func _room() -> Vector2:
-    if desk.workspace: return desk.workspace.room().size
-    return (Vector2(get_window().size) - Vector2.ONE * Layout.margin() * 2.).max(Vector2(160, 120))
+func _room() -> Rect2:
+    if desk.workspace: return desk.workspace.room()
+    var margin := Vector2.ONE * Layout.margin()
+    return Rect2(margin, (Vector2(get_window().size) - margin * 2.).max(Vector2(160, 120)))
 
 func refit(keep_drag := false, refresh_size := false) -> void:
     if id < 0:
@@ -265,12 +267,13 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     _header = 0. if desk.workspace else bar_height
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
-    var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
+    var area := _room()
+    var room := ((allocated.size if fixed else area.size) - Vector2(0., _header)).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x), extent.y + _header)
-    var center := ((_room() - frame) * .5).round() + Vector2.ONE*Layout.margin()
+    var center := (area.get_center() - frame * .5).round()
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     if centered: bounds.position = center
     if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else _from.position
@@ -361,7 +364,7 @@ func offset_initial(delta: Vector2) -> void:
 
 func _place(at: Vector2) -> void:
     var room := _room()
-    bounds.position = Vector2.ZERO if _frameless else at.round().clamp(Vector2.ONE * Layout.margin(), room - bounds.size + Vector2.ONE * Layout.margin())
+    bounds.position = Vector2.ZERO if _frameless else at.round().clamp(room.position, room.end - bounds.size)
     position = (bounds.position - Vector2.ONE * _grip) / density
     display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
 
@@ -524,9 +527,9 @@ func _motion(at: Vector2) -> void:
         if not _grabbing_tile: _place(_from.position + delta)
         return
     var min_size := Vector2(160., 90. + _header)
-    var margin := Vector2.ONE * Layout.margin()
-    var first := (_from.position + _edge.min(Vector2.ZERO).abs() * delta).clamp(margin, _from.end - min_size)
-    var last := (_from.end + _edge.max(Vector2.ZERO) * delta).clamp(first + min_size, margin + _room())
+    var room := _room()
+    var first := (_from.position + _edge.min(Vector2.ZERO).abs() * delta).clamp(room.position, _from.end - min_size)
+    var last := (_from.end + _edge.max(Vector2.ZERO) * delta).clamp(first + min_size, room.end)
     _preview = Rect2(first, last - first)
     if _mac and (_preview != _from or _mac_sent != Vector2i.ZERO):
         _mac_size = _client_size(_preview)
@@ -573,7 +576,8 @@ func _toggle_size() -> void:
         _request(old.pixels, old.at)
     else:
         _restore[id] = {"pixels": _mac_size if _mac_size != Vector2i.ZERO else _full, "at": _restore_position()}
-        _request(_client_size(Rect2(Vector2.ZERO, _room())), Vector2.ONE * Layout.margin())
+        var room := _room()
+        _request(_client_size(room), room.position)
 
 func _request(pixels: Vector2i, at: Vector2) -> void:
     if not _send_size(pixels): return

@@ -93,7 +93,7 @@ func customize() -> void:
         var info: Dictionary = game.feeds.info(slot)
         check(info.get("kind") == "calculator" and info.get("state") == "live", "Pinned Linux app opens in the current desk")
         if info.get("state") == "live" and info.get("kind") == "calculator":
-            await check_dock_animation(slot)
+            await check_dock(slot)
             game.feeds.close_app(slot)
         await create_timer(.65).timeout
         game.monitors.leave()
@@ -109,38 +109,60 @@ func customize() -> void:
     await capture("empty")
     await customize_animation()
 
-func check_dock_animation(slot: int) -> void:
+func check_dock(slot: int) -> void:
     var desk = game.monitors
     var space = desk.workspace
     var dock = space.dock
-    await create_timer(.26).timeout
-    var desktop: Control = dock.bar
-    var dock_y := desktop.position.y
-    desk.leave()
-    var departing: Tween = desktop.tween
-    var entering: Tween = dock.bar.tween
-    check(departing != null and entering != null and desktop.is_visible_in_tree()
-        and desktop.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
-        "Switching back keeps the outgoing shelf visible without taking input")
-    if not departing or not entering: return
-    departing.custom_step(.09)
-    entering.custom_step(.09)
-    var leaving_y := desktop.position.y
-    check(leaving_y > dock_y and dock.bar.position.y < dock.bar.resting.y,
-        "The desktop shelf leaves downward and the island shelf enters from above")
-    desk.focus_screen(slot)
-    check(is_equal_approx(dock.bar.position.y, leaving_y), "Reversing app focus resumes the shelf from its current position")
-    await create_timer(.27).timeout
-    check(dock._departing.is_empty() and dock.bar.phase == 0., "The dock finishes with only the current shelf")
+    await create_timer(.28).timeout
+    check(dock.edge == "top", "A new profile places the dock at the top")
+    await check_dock_in_place(slot)
+    await click(dock.bar.find_child("WindowOptions", true, false))
+    var settings: Control = dock.menu.find_child("WindowSettings", true, false) if dock.menu else null
+    if not settings:
+        check(false, "Window defaults opens from Layout")
+        return
+    await click(settings)
+    if not await press("dock_position1"): return
+    check(dock.edge == "bottom" and db.prefs("settings").dock_position == "bottom", "Selecting Bottom applies and saves the dock position")
+    if not await press("DoneWindowSettings"): return
+    await create_timer(.28).timeout
+    await check_dock_in_place(slot)
     space.toggle_fullscreen(slot)
     var event := InputEventMouseMotion.new()
-    event.position = Vector2(root.get_visible_rect().size.x * .5, dock_y + 15.)
-    check(dock.visible and not dock.bar and not dock.accepts(event), "The fullscreen app gets pointer input during the dock exit")
+    event.position = dock.bar.get_global_rect().get_center()
+    check(dock.visible and not dock.accepts(event), "The fullscreen app gets pointer input during the dock exit")
     await create_timer(.24).timeout
-    check(not dock.visible, "The dock clears fullscreen after the exit")
+    check(not dock.visible, "The dock is hidden in fullscreen")
     space.toggle_fullscreen(slot)
     await create_timer(.28).timeout
-    check(dock.bar.phase == 0. and dock.accepts(event), "Exiting fullscreen restores the dock at its interactive position")
+    check(dock.bar.phase == 0. and dock.accepts(event), "Exiting fullscreen returns the interactive dock to the chosen edge")
+
+func check_dock_in_place(slot: int) -> void:
+    var desk = game.monitors
+    var space = desk.workspace
+    var dock = space.dock
+    var bar: Control = dock.bar
+    var bounds := bar.get_global_rect()
+    var task: Button = bar.find_child("Window%d" % slot, true, false)
+    if not task:
+        check(false, "The dock contains the hosted app")
+        return
+    var task_bounds := task.get_global_rect()
+    desk.leave()
+    check(dock.bar == bar and dock.bar.tween == null and bounds == bar.get_global_rect() and task_bounds == task.get_global_rect(),
+        "The dock and its controls stay in place on returning to the island")
+    await click(task)
+    check(space.showing and desk.selected == slot and task_bounds == task.get_global_rect() and dock.bar.tween == null,
+        "Focusing an app leaves the dock in place")
+    var room: Rect2 = space.room()
+    var edge := room.position.y if dock.edge == "top" else room.end.y
+    var dock_edge := bounds.end.y if dock.edge == "top" else bounds.position.y
+    var edge_px := dock_edge * float(space.density().y)
+    check(edge >= edge_px if dock.edge == "top" else edge <= edge_px, "App layout reserves space at the chosen dock edge")
+    await hit(task_bounds.get_center(), MOUSE_BUTTON_RIGHT)
+    check(dock.menu != null and (dock.menu.position.y >= bounds.end.y if dock.edge == "top" else dock.menu.get_rect().end.y <= bounds.position.y),
+        "The window actions open toward the middle of the screen")
+    dock.dismiss()
 
 func customize_animation() -> void:
     game.open("settings")
@@ -188,6 +210,8 @@ func empty_hud() -> bool:
 
 func restore() -> void:
     check(empty_hud(), "A deliberate empty layout survives a new process")
+    if game.feeds.nested:
+        check(game.monitors.workspace.dock.edge == "bottom", "Dock position survives a new process")
     var preferences := Motion.preferences(db.settings.get("hud_animation"))
     check(preferences == {"style":"center", "exit_ms":320, "return_ms":400, "stagger_ms":200},
         "The animation style and timings survive a new process")

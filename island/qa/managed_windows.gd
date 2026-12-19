@@ -47,8 +47,10 @@ func choose_layout(button: String) -> bool:
 
 func check_dock(web: int) -> bool:
     var bar: Control = space.dock.bar
-    check(bar.size.y <= 46 and bar.size.x < 650 and not bar.find_child("TileWindows",true,false),
-        "One app leaves room for more tasks and keeps layouts in a menu")
+    var layout := bar.find_child("WindowOptions", true, false) as Button
+    check(bar.size.y <= 46 and bar.size.x < root.get_visible_rect().size.x * .5
+        and layout and layout.text == "Layout" and not bar.find_child("TileWindows", true, false),
+        "One app leaves room for more tasks and the labeled Layout button opens a menu")
     if not await tap_named(space,"WindowOptions"): return false
     await shot("window-layout")
     if not await tap_named(space,"FloatWindows"): return false

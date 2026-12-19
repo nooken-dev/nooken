@@ -1114,14 +1114,14 @@ title_text_px = 13
 button_icon_px = 16
 
 [desktop.dock]
+# Edge used by the dock on the island and in app views. Use "top" or "bottom".
+position = "top"
+# Space between the dock and its edge in canvas pixels, from 0 to 48.
+edge_margin_px = 8.0
 # Height of dock cells in canvas pixels, from 28 to 64.
 item_size_px = 36
 # Vertical space around dock cells in canvas pixels, from 0 to 18.
 vertical_padding_px = 5
-# Distance from the bottom of the desktop to the dock in canvas pixels, from 0 to 48.
-desktop_bottom_px = 8.0
-# Distance from the top of the island view to the dock in canvas pixels, from 8 to 128.
-island_top_px = 34.0
 # Space between dock cells in canvas pixels, from 0 to 14.
 item_gap_px = 4
 # Dock tool icon size in canvas pixels, from 10 to 40 and limited by the cell height.

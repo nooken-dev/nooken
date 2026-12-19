@@ -402,7 +402,7 @@ static func _topic(app, chapter: int) -> Dictionary:
     if not model: return topic
     topic = topic.duplicate(true)
     if item.name == "PC apps":
-        topic.tip = "Super uses %s. Set your default in Settings → Window layout or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
+        topic.tip = "Super uses %s. Set your default in Settings → Window defaults or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
         topic.keys = []
         for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","escape","back"]:
             topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])

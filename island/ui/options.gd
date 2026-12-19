@@ -22,7 +22,8 @@ const DETAIL := [
 ]
 const VOLUMES := {"effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
-    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"]}
+    "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
+    "dock_position":["desktop.dock","position"]}
 var switch_set = preload("res://options/switches.gd").new()
 const DANGER := Color("a5422e")
 
@@ -73,6 +74,7 @@ func setup(controller) -> void:
     app.applied_settings.connect(_refresh_preferences)
     DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
     Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
+    Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_position.call_deferred())
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
     _fps.name = "FrameRate"
@@ -227,7 +229,7 @@ func settings(_args: Dictionary) -> void:
     var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
     if app.feeds.nested:
         var tools := U.row(display,7)
-        var layouts := U.button(tools,"Window layout",app.open.bind("window_settings"),U.MINT,U.PINE,app.monitors.workspace.default_layout(),42,12,15,16)
+        var layouts := U.button(tools,"Window defaults",app.open.bind("window_settings"),U.MINT,U.PINE,app.monitors.workspace.default_layout(),42,12,15,16)
         layouts.name = "OpenWindowSettings"
         U.stretch(layouts)
         var shortcuts := U.button(tools,"Keyboard shortcuts",_edit_keys,U.MINT,U.PINE,"keyboard",42,12,15,16)
@@ -278,11 +280,27 @@ func settings(_args: Dictionary) -> void:
 
 
 func window_settings(_args: Dictionary) -> void:
-    var box := _page("Window layout", "Applies to all desks without a custom layout.", "settings", 694, 400)
+    var box := _page("Window defaults", "Choose the default layout and where the dock sits.", "settings", 694, 476)
     _layout_choices(U.col(box,15))
+    var dock := U.row(U.sheet(box,U.WHITE,18,15,12,0),12)
+    U.stretch(U.txt(dock,"Dock position",18,U.INK,900))
+    var shelf = app.monitors.workspace.dock
+    _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
     var footer := U.row(box,12)
-    U.stretch(U.txt(footer,"Choose a different layout for this desk from the app bar.",15,U.SOFT,750))
+    U.stretch(U.txt(footer,"Use Layout in the dock to change this desk only.",15,U.SOFT,750))
     U.button(footer,"Done",app.back,U.PINE,U.WHITE,"check",43,21,16,17).name = "DoneWindowSettings"
+
+
+func _pick_dock_position(index: int) -> void:
+    var space = app.monitors.workspace
+    space.set_dock_position(space.dock.EDGES[index])
+    _refresh_dock_position()
+
+
+func _refresh_dock_position() -> void:
+    if app.mode != "window_settings" or not _banks.has("dock_position"): return
+    var shelf = app.monitors.workspace.dock
+    _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
 
 
 func _layout_choices(box: Control) -> void:
