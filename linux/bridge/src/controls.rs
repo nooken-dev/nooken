@@ -27,6 +27,7 @@ const POWER_FAILED: &str = "The system blocked this action. Check permissions an
 enum Request<'a> {
     Status {},
     Summary {},
+    PowerSource {},
     Volume { value: u8 },
     MicVolume { value: u8 },
     Mute { value: bool },
@@ -65,6 +66,7 @@ impl Controls<'_> {
         match request {
             Summary {} => return Ok(self.status(false)),
             Status {} => return Ok(self.status(true)),
+            PowerSource {} => return Ok(json!({"source":self.power_source()})),
             _ if !self.desktop => return Err(UNAVAILABLE.into()),
             Volume { value } => self.volume(SINK, value)?,
             MicVolume { value } => self.volume(SOURCE, value)?,
@@ -145,7 +147,7 @@ impl Controls<'_> {
                     status[muted] = json!(mute);
                 }
             }
-            self.supply(&mut status);
+            self.supply_status(&mut status);
             if let Some((_, level)) = self.backlight() {
                 status["brightness"] = json!(level);
             }
@@ -271,27 +273,16 @@ impl Controls<'_> {
             })
     }
 
-    fn supply(&self, status: &mut Value) {
-        let chassis = read(&self.root.join("sys/class/dmi/id/chassis_type"));
-        status["laptop"] = json!(matches!(
-            chassis.as_str(),
-            "8" | "9" | "10" | "14" | "30" | "31" | "32"
-        ));
+    fn supplies(&self) -> (Option<bool>, Vec<PathBuf>) {
         let mut ac = None;
-        let mut capacities = Vec::new();
+        let mut batteries = Vec::new();
         for path in entries(&self.root.join("sys/class/power_supply")) {
             // Ignore wireless peripherals and absent hot-swappable batteries.
             if read(&path.join("scope")) == "Device" || read(&path.join("present")) == "0" {
                 continue;
             }
             match read(&path.join("type")).as_str() {
-                "Battery" => {
-                    status["laptop"] = json!(true);
-                    if let Some(level) = battery_percent(&path) {
-                        capacities.push(level);
-                        status["battery_status"] = json!(read(&path.join("status")));
-                    }
-                }
+                "Battery" => batteries.push(path),
                 "Mains" | "USB" | "USB_C" | "USB_PD" | "USB_PD_DRP" | "Wireless" => {
                     match read(&path.join("online")).as_str() {
                         "1" => ac = Some(true),
@@ -302,10 +293,47 @@ impl Controls<'_> {
                 _ => {}
             }
         }
+        (ac, batteries)
+    }
+
+    fn supply_status(&self, status: &mut Value) {
+        let (ac, batteries) = self.supplies();
+        let chassis = read(&self.root.join("sys/class/dmi/id/chassis_type"));
+        status["laptop"] = json!(
+            !batteries.is_empty()
+                || matches!(
+                    chassis.as_str(),
+                    "8" | "9" | "10" | "14" | "30" | "31" | "32"
+                )
+        );
+        let mut capacities = Vec::new();
+        for path in batteries {
+            if let Some(level) = battery_percent(&path) {
+                capacities.push(level);
+                status["battery_status"] = json!(read(&path.join("status")));
+            }
+        }
         if !capacities.is_empty() {
             status["battery"] = json!(capacities.iter().sum::<u32>() / capacities.len() as u32);
         }
         status["ac"] = json!(ac);
+    }
+
+    fn power_source(&self) -> &'static str {
+        if !self.desktop {
+            return "unknown";
+        }
+        let (ac, batteries) = self.supplies();
+        if ac == Some(true) {
+            "external"
+        } else if batteries
+            .iter()
+            .any(|path| read(&path.join("status")) == "Discharging")
+        {
+            "battery"
+        } else {
+            "unknown"
+        }
     }
 
     fn session(&self) -> Option<String> {
@@ -519,6 +547,84 @@ mod tests {
         let removed = controls.status(false);
         assert_eq!(removed["battery"], -1);
         assert_eq!(removed["battery_status"], "");
+    }
+
+    #[test]
+    fn power_source_tracks_laptop_plugging_without_capacity_or_subprocesses() {
+        let temp = fixture();
+        let controls = Controls {
+            root: temp.path(),
+            desktop: true,
+            command: &|_, _, _, _| panic!("Power source query invoked a subprocess"),
+        };
+        let source = || controls.execute(&json!({"action":"power_source"})).unwrap();
+        let set_supply = |entry, value| {
+            write(
+                temp.path(),
+                &format!("sys/class/power_supply/{entry}"),
+                value,
+            );
+        };
+
+        set_supply("BAT0/type", "Battery");
+        set_supply("BAT0/status", "Discharging");
+        assert_eq!(source(), json!({"source":"external"}));
+
+        set_supply("AC0/online", "0");
+        assert_eq!(source(), json!({"source":"battery"}));
+
+        set_supply("AC0/online", "");
+        assert_eq!(source(), json!({"source":"battery"}));
+
+        set_supply("usb-c/type", "USB_PD");
+        set_supply("usb-c/online", "1");
+        assert_eq!(source(), json!({"source":"external"}));
+
+        set_supply("usb-c/scope", "Device");
+        assert_eq!(source(), json!({"source":"battery"}));
+
+        set_supply("BAT0/status", "Not charging");
+        assert_eq!(source(), json!({"source":"unknown"}));
+    }
+
+    #[test]
+    fn power_source_ignores_peripheral_and_absent_batteries_and_nonlocal_sessions() {
+        let temp = fixture();
+        let mut controls = Controls {
+            root: temp.path(),
+            desktop: true,
+            command: &|_, _, _, _| panic!("Power source query invoked a subprocess"),
+        };
+        let request = json!({"action":"power_source"});
+        for (entry, value) in [
+            ("AC0/online", "0"),
+            ("mouse/status", "Discharging"),
+            ("BAT0/type", "Battery"),
+            ("BAT0/status", "Discharging"),
+            ("BAT0/present", "0"),
+        ] {
+            write(
+                temp.path(),
+                &format!("sys/class/power_supply/{entry}"),
+                value,
+            );
+        }
+        assert_eq!(
+            controls.execute(&request).unwrap(),
+            json!({"source":"unknown"})
+        );
+
+        write(temp.path(), "sys/class/power_supply/BAT0/present", "1");
+        assert_eq!(
+            controls.execute(&request).unwrap(),
+            json!({"source":"battery"})
+        );
+
+        controls.desktop = false;
+        assert_eq!(
+            controls.execute(&request).unwrap(),
+            json!({"source":"unknown"})
+        );
     }
 
     #[test]

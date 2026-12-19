@@ -236,6 +236,8 @@ func settings(_args: Dictionary) -> void:
     _quality_text = U.txt(display, DETAIL[quality], 16, U.SOFT, 760)
     _switch(display, "cinematic", "Cinematic effects", "Softer lighting and close-up bokeh at Ultra with Forward+.")
     _switch(display, "focus", "Distance blur", "Softens outdoor scenery at High and Ultra quality.")
+    if app.battery_saver.supported():
+        _switch(display, "battery_saver", "Battery saver", "Limit island frame rate while on battery power.")
     var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
     if app.feeds.nested:
         var tools := U.row(display,7)
@@ -542,6 +544,7 @@ func _toggle(key: String) -> void:
     if key == "vsync": db.store_vsync(value)
     else: db.settings[key] = value
     if key in ["focus","cinematic"]: app.stage.apply_graphics()
+    if key == "battery_saver": app.configure_battery_saver()
     _paint_switch(key)
     db.remember()
 

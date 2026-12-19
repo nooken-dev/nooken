@@ -59,6 +59,8 @@ cinematic = true
 vsync = "auto"
 # VSync in the Windows high-refresh presenter. Use "on", "off" or "auto" for the platform default.
 host_vsync = "auto"
+# Limit the visible 3D island to the battery frame cap when native Linux reports it is discharging. Applies immediately.
+battery_saver = true
 # Show a frame-rate counter on the island HUD.
 fps = false
 # Use the glove cursor instead of the system pointer.
@@ -162,6 +164,8 @@ minimum_width = 1000
 minimum_height = 654
 # Full screen at launch. Use "auto" for the platform's usual behavior, "on" or "off".
 fullscreen_at_start = "auto"
+# Island frame-rate ceiling on battery, in frames per second from 30 to 120. Applies immediately.
+battery_frame_cap = 60
 
 # UI color variables and roles live in config.d/ui-*.toml. See config.d/ui-colors.toml
 # for common names such as primary, secondary, and dialog_surface.
