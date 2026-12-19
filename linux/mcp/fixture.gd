@@ -26,6 +26,9 @@ class Worker:
 class Actor:
     var visor_equipped := false
     var style := 0
+    var hair := 0
+    var hat := 0
+    var skin := 0
     func set_style(index: int): style = index
 
 class Stand extends Node3D:
@@ -35,8 +38,12 @@ class Stand extends Node3D:
     var player := Actor.new()
     var weather := {"mode":"Clear"}
     var editing := false
-    var light := {"room":false, "compatibility":false}
-    func features(): pass
+    var light := {"room":false, "compatibility":false, "cinematic":false, "lens":{"dof_blur_far_enabled":false}}
+    func features(update_outfit := false):
+        var settings: Dictionary = get_tree().db.settings
+        if update_outfit: player.set_style(settings.outfit)
+        for key in ["hat","skin","hair"]: player.set(key,settings.get(key,0))
+    func wearing_visor(): return player.visor_equipped
     func refresh_typing(): pass
     enum Mode { WALK, PICK, USE, EDIT }
     var screens := {}
@@ -48,6 +55,19 @@ class Stand extends Node3D:
     func is_focused(): return mode != Mode.WALK
     func altitude(_point): return 0.
 
+# The fixture has no plugin host. Use the headset’s own validation for
+# spatial screens and keep equipment changes on the fixture actor.
+class Accessories:
+    var headset := preload("res://plugins/visor/headset.gd").new()
+    func call_hook(hook: StringName, params: Array) -> Array:
+        match hook:
+            &"outfit_validate": return [headset._outfit_validate(params[0],params[1])]
+            &"outfit_values": headset._outfit_values(params[0])
+            &"outfit_apply":
+                if params[0].has("visor"): headset._app.set_visor(params[0].visor,false)
+        return []
+
+var plugins := Accessories.new()
 var windows = preload("res://core/window_layout.gd").new()
 var stage := Stand.new()
 var monitors := stage
@@ -67,6 +87,8 @@ var carry := {"source":""}
 func toast(text, _icon): print(text)
 
 func set_vsync(_value): pass
+
+func configured_lighting() -> String: return ""
 
 func set_visor(equipped, _save_now):
     stage.player.visor_equipped = equipped
@@ -121,6 +143,9 @@ func boot():
         quit(2)
         return
     root.add_child(stage)
+    stage.add_child(plugins.headset)
+    plugins.headset._app = self
+    plugins.headset._active = true
     stage.add_child(stage.camera)
     stage.camera.position = Vector3(0,2,9)
     stage.spatial = stage

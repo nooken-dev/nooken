@@ -1,6 +1,6 @@
 # Island guide
 
-You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Settings → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
+You play as Kitt, the bay’s courier. Look for the paper plane on Kitt’s cap and the sealed envelope on the shirt. Open **Phone → Island → Outfits** to change clothes, hair, headwear and skin tone. Drag Kitt to turn the model and choose **Wear it** to save your look.
 
 Click open ground to walk there. **Hold the left mouse button and drag** to draw a route. Kitt follows the glowing trail as you draw and finishes it when you let go. Press **Esc** to stop, use **WASD** to take over, or click a new destination. Drag with the right mouse button to turn the view and scroll to zoom.
 
@@ -23,13 +23,25 @@ House windows look out over a miniature of the region. The light, weather and an
 - **Ctrl + Shift + J** puts Codex beside a website or the editor. The palm tree button can show a live island view while you work. Take a seat or mirror the page on a nearby desk.
 - **Ctrl + J** on the island opens [Codex](Connections.md). A Draft key leaves the message unsent. Check the corner, attachments and edit permission before choosing **Send** or pressing **Ctrl + Enter**.
 
+## Settings
+
+Press **Esc** with empty hands on the island. Choose a category on the left or use the category menu in a narrow window. Changes save automatically. Use **Back** to return from a detail page or **×** to close Settings.
+
+- **Environment** shows a live view outdoors. Choose the time of day, weather and whether birds, fish and butterflies appear. Local time follows your computer’s clock.
+- **Appearance** controls the app theme and reduced motion. Choose **System** to follow the desktop theme.
+- **Display & graphics** shows FPS, average time per frame and 3D resolution. For lighter desktop use, try **Low** and **30 FPS**. Adjusting 3D render scale keeps app and HUD text sharp.
+- **Audio** has a master fader and individual levels for sound effects, ambience and Cove Radio. [Footsteps & typing](Playback.md) opens sound previews.
+- **Desktop & HUD** contains shortcut placement, animation and available window and dock controls. **Controls** contains pointers and keyboard help.
+- **Connectivity** opens Wi-Fi and Bluetooth. **Integrations** opens plugins and available services.
+- **System** contains computer controls, backups and **Quit game**. Quitting asks for confirmation and can disconnect running apps.
+
 ## Wi-Fi and Bluetooth
 
-Press **Esc** on the island and choose **Wi-Fi & Bluetooth**, or click the Wi-Fi symbol at the top of the phone. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
+Press **Esc** on the island and choose **Connectivity**, or click the Wi-Fi symbol at the top of the phone. On [Linux](Linux.md#wi-fi-and-bluetooth), use **Scan** to find networks or nearby accessories. Switching off a radio affects the whole computer. **Disconnect** keeps a saved connection. **Forget** removes it from the computer. Windows and WSLg open the corresponding Windows Settings page.
 
 ## System controls
 
-Click the sliders on the island or app shelf, or press **Esc** and choose **System**. The **Tray** shows app icons, volume, power and local time. Choose **Sound** to switch speakers or mute your microphone. **Power** shows AC power or battery charge and lets you adjust brightness and the power profile on supported computers.
+Click the sliders on the island or app shelf, or press **Esc** and choose **System → Computer settings**. The **Tray** shows app icons, volume, power and local time. Choose **Sound** to switch speakers or mute your microphone. **Power** shows AC power or battery charge and lets you adjust brightness and the power profile on supported computers.
 
 Use **Lock** when you step away. You’ll be asked to confirm **Sleep**, **Restart** and **Shut down**. Save open work before restarting or shutting down. **Date & time** and **Accounts** manage the computer’s clock and local users. See [Linux system controls](Linux.md#system-controls) for details. On Windows and WSLg, these tabs open Windows Settings.
 
@@ -39,7 +51,7 @@ Press **H** with empty hands, select the watch next to the clock or open **Phone
 
 Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
 
-Take the watch off and close the preview to stop sampling and clear the graph. **Settings → Plugins** turns off Puffin Watch and restores the regular clock. Turning it back on restores your saved band and whether you wear it.
+Take the watch off and close the preview to stop sampling and clear the graph. **Settings → Integrations → Plugins** turns off Puffin Watch and restores the regular clock. Turning it back on restores your saved band and whether you wear it.
 
 ## Debug Console
 
@@ -49,7 +61,7 @@ If the last console disappears, open **Pockets → Replace Debug Console** and c
 
 Switch **Live diagnostics** on to see the island log during play and in Builder. Drag its title to move it. Choose **Expand** for a larger view, or minimize it to a round icon that you can drag and click to reopen. Each save remembers the switch, position, minimized state and text size.
 
-The log keeps the latest 20,000 messages in memory. Search across the history, filter by level and use the arrows to move between pages. Scroll back or choose **Pause** to read, then choose **Resume** to catch up. Select text to copy it with **Ctrl + C** (**⌘ + C** on Mac) or the **Copy** button. With no selection, **Copy** includes every search match. Use the download button to save matching messages to a file, and the trash button to clear the log. Agents can read game events, metrics and hosted window diagnostics over local MCP. Share raw engine messages for the current session under **Settings → Agent access → Engine logs**.
+The log keeps the latest 20,000 messages in memory. Search across the history, filter by level and use the arrows to move between pages. Scroll back or choose **Pause** to read, then choose **Resume** to catch up. Select text to copy it with **Ctrl + C** (**⌘ + C** on Mac) or the **Copy** button. With no selection, **Copy** includes every search match. Use the download button to save matching messages to a file, and the trash button to clear the log. Agents can read game events, metrics and hosted window diagnostics over local MCP. Share raw engine messages for the current session under **Settings → Integrations → Agent access → Engine logs**.
 
 Linux and WSL launches also include the running game's terminal output. Lines marked **[terminal]** include messages from native code such as Xwayland. Tagged errors and warnings appear in the same severity filters as Godot messages.
 
@@ -93,7 +105,7 @@ Press **Ctrl + V** to place a copy on the island or in the open storage panel. T
 
 Each circle holds one item. Use the item in slot 1 and that circle stays empty. Slot 2 keeps its number. Press **1–9** or **0** for the tenth slot. Click an empty circle to import a file into that slot.
 
-Choose **Settings → Pockets** to set the number of slots from 1 to 10. Reducing the count moves items from the removed slots to **I → Locker**. Expanding adds empty slots. You can also choose **Store in Locker** on an item and retrieve it later. The Locker keeps extra items from older saves and any incoming file copies that arrive when pockets are full.
+Choose **Pockets → Pocket slots** to set the number of slots from 1 to 10. Reducing the count moves items from the removed slots to **I → Locker**. Expanding adds empty slots. You can also choose **Store in Locker** on an item and retrieve it later. The Locker keeps extra items from older saves and any incoming file copies that arrive when pockets are full.
 
 You can drag small objects, travel chests and baskets directly from the world, Pockets, an open container or the numbered circles. As you start dragging, the island comes into view. The card shows where the item will go. Mint corners mark a container or device that can take it. To place it on a table, point at a free part of the tabletop.
 
@@ -162,4 +174,4 @@ Outdoors, select **Garden → Stream** or **Meadow** and drag a brush across the
 - Inspect an island text, code or CSV file with **F**. Open **Version history**, choose an earlier save and use **Copy to pockets** to recover it separately.
 - Use **Export ZIP** on a drive or container for a backup outside the game. **Open ZIP** brings copies back.
 - Your island saves automatically. Save unfinished documents, patterns and layouts before quitting.
-- **Settings → Backups** shows where to find the [backup and restore tools](Backups.md). Close the game before using them.
+- **Settings → System → Island backups** shows where to find the [backup and restore tools](Backups.md). Close the game before using them.

@@ -35,7 +35,7 @@ static func _logs(game, args: Dictionary) -> Dictionary:
         return INVALID
     var sharing: bool = game.modules.has("agent_access") and game.modules.agent_access.engine_logs
     if source in ["engine", "terminal"] and not sharing:
-        return {"error": "The player can share engine and terminal logs in Settings > Agent access."}
+        return {"error": "The player can share engine and terminal logs in Settings > Integrations > Agent access."}
     var logs := Logs.start() as Logs
     var update := logs.snapshot(-1)
     var entries: Array[Dictionary] = update.entries

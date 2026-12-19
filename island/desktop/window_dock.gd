@@ -427,7 +427,7 @@ func _options() -> void:
     focus.tooltip_text = "Resume the island and game audio" if quiet else "Pause the island and mute game audio"
     _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open.bind("keys"))
     _option(list,"CustomizeDock","sliders","Customize dock","",space.desk.app.open.bind("dock_settings"))
-    _option(list,"WindowSettings","settings","Window defaults",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
+    _option(list,"WindowSettings","settings","Window layout",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
     _position_menu(bar.find_child("WindowOptions",true,false))
 
 func _option(list: Control, key: String, icon: String, title: String, hint: String, action: Callable, active := false) -> Button:

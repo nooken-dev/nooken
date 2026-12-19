@@ -123,11 +123,11 @@ static func _set_graphics(game, args: Dictionary) -> Dictionary:
     var quality := -1
     for key in args:
         if key == "quality":
-            quality = _choice(args.quality,Options.QUALITY)
-            if quality < 0: return {"error":"Choose Light, Balanced, High or Ultra."}
+            quality = 0 if _name(args.quality) == "low" else _choice(args.quality,Options.QUALITY)
+            if quality < 0: return {"error":"Choose Low, Balanced, High or Ultra."}
         elif key == "app_theme":
-            theme = _choice(args.app_theme,Options.APP_THEMES)
-            if theme < 0: return {"error":"Choose Dark, Light or Default."}
+            theme = 2 if _name(args.app_theme) == "system" else _choice(args.app_theme,Options.APP_THEMES)
+            if theme < 0: return {"error":"Choose Dark, Light or System."}
         elif key not in DISPLAY_FLAGS or not args[key] is bool:
             return {"error":"Use a supported graphics switch and a boolean value."}
     # Each toggle has platform-specific side effects (VSync, F11, FPS label).

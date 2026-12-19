@@ -98,13 +98,13 @@ func run_desks():
     watch = game.plugins.plugin(ID)
     check(watch != null and watch.worn and watch.band == 3 and actor.get_accessory(ID) != null,"Re-enabling restores the saved outfit and band")
     if not watch: return
-    game.open("settings")
+    game.open("settings",{"category":"appearance"})
     await pause(.3)
     await shot("settings")
     if not await tap_named(game.ui,"app_theme1"): return
     check(db.prefs("settings").get("app_theme") == "light","App theme persists independently of graphics and time")
     if not await tap_named(game.ui,"app_theme0"): return
-    if not await tap_named(game.ui,"DoneSettings"): return
+    if not await tap_named(game.ui,"CloseOptions"): return
     space.launch("editor","shore")
     var ed := await ready_slot("editor","shore")
     if ed < 0: return

@@ -23,19 +23,19 @@ agent_tools_enabled = true
 
 [plugins]
 # Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice.
-# Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
+# Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
-# Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
+# Read when an island session starts. Enable or disable it immediately in Settings → Integrations → Plugins.
 visor_enabled = true
 # Show the Christmas collection in Builder and animate its decorations by default (true or false).
-# Read at island startup if no choice is saved. Settings → Plugins applies changes immediately.
+# Read at island startup if no choice is saved. Settings → Integrations → Plugins applies changes immediately.
 christmas_enabled = true
 # Default for the bundled Snapmaker U1 on profiles without a saved Plugins choice.
-# Read at island startup. Settings → Plugins applies changes immediately.
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 snapmaker_enabled = true
 # Default for the Tailscale pendant on profiles without a saved Plugins choice.
-# Read at island startup. Settings → Plugins applies changes immediately.
+# Read at island startup. Settings → Integrations → Plugins applies changes immediately.
 tailscale_enabled = true
 
 [plugins.file_viewers]
@@ -48,8 +48,14 @@ tailscale_enabled = true
 pocket_slots = 6
 
 [preferences.display]
-# Graphics quality. Use -1 to choose for the GPU, 0 for Light, 1 for Balanced, 2 for High or 3 for Ultra.
+# Graphics quality. Use -1 to choose for the GPU, 0 for Low, 1 for Balanced, 2 for High or 3 for Ultra. Applies immediately.
 quality = -1
+# Maximum FPS for the visible island (0 for automatic, 1 to 240 FPS otherwise).
+# Applies immediately. Stricter launch and battery limits still win. Hosted desktops keep their own rate.
+frame_limit = 0
+# 3D resolution as a percentage of the preset’s render budget per axis, 50 to 100.
+# Applies immediately to the island. Desktop surfaces and the HUD keep their native resolution.
+render_percent = 100
 # Blur outdoor scenery at High and Ultra graphics quality. Applies immediately.
 focus = true
 # Add softer lighting and close-up bokeh at Ultra in Forward+. Applies immediately.
@@ -81,6 +87,8 @@ weather = "Clear"
 wildlife = true
 
 [preferences.sound]
+# Master gain for game audio, 0.0 (mute) to 1.0 (full). Applies immediately without changing channel levels or hosted apps.
+master = 1.0
 # Action and footstep mixer gain, from 0.0 to 1.0.
 effects = 0.73
 # Environmental mixer gain for sea, birds and weather, from 0.0 to 1.0.

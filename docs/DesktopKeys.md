@@ -16,7 +16,7 @@ The window controls follow the [Omarchy defaults](https://omarchy.org/manual/hot
 
 ## Change shortcuts on native Linux
 
-Press **Windows + K** or choose **Settings → Keyboard shortcuts**. The dock’s layout menu also includes **Keyboard shortcuts**. You can always reach Settings with **Esc** while walking on the island with your hands free.
+Press **Windows + K** or choose **Settings → Controls → Keyboard shortcuts**. The dock’s layout menu also includes **Keyboard shortcuts**. You can always reach Settings with **Esc** while walking on the island with your hands free.
 
 - Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Puffin Bay’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
 - Search by action or combination, or pick a category. Click a row or use the arrow keys and **Enter**, then press the new combination. For a drag or wheel action, hold a modifier and click or scroll. Movement takes a single key so you can still hold Shift to run.
@@ -79,7 +79,7 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 
-Choose a default under **Settings → Window defaults**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window defaults → Use default** from the dock.
+Choose a default under **Settings → Desktop & HUD → Window layout**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window layout → Use default** from the dock.
 
 **Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. **Niri** arranges tiles on a horizontal strip. Opening another column keeps the other columns at their current widths. Moving between them keeps the same application, browser profile, project folder and account. The live window arrangements and page membership last for the session. The desk's layout choice and main split preference survive a restart.
 

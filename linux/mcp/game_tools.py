@@ -50,8 +50,8 @@ def tools(tool):
              {"lighting": lighting}, ["lighting"]),
         tool("puffin_set_graphics", "Update one or more in-game display settings. Unspecified options "
              "stay unchanged. Use puffin_settings to check the resulting settings.",
-             {"quality": text("Light, Balanced, High or Ultra."),
-              "app_theme": text("Appearance of Puffin Bay and supported apps. Dark, Light or Default to follow the desktop."),
+             {"quality": text("Low (also called Light), Balanced, High or Ultra."),
+              "app_theme": text("Appearance of Puffin Bay and supported apps. Dark, Light or System (also called Default) to follow the desktop."),
               "focus": switch("Distance blur. Effective at High and Ultra only."),
               "cinematic": switch("Softer lighting and close-up bokeh at Ultra with Forward+."),
               "vsync": switch("Synchronize game frames with the display."),
@@ -61,7 +61,8 @@ def tools(tool):
         tool("puffin_set_sound", "Set one or more island audio levels (integer percentages, "
              "0 is silent), directional sound or the active corner's Workbench typing sound. "
              "Does not alter the system mixer or listen to input.",
-             {"effects": level("Game actions, including footsteps and typing."),
+             {"master": level("Master game volume, independent of hosted apps."),
+              "effects": level("Game actions, including footsteps and typing."),
               "ambience": level("Sea, birds and weather."),
               "music": level("Cove Radio volume."),
               "footsteps": level("Footsteps relative to effects."),

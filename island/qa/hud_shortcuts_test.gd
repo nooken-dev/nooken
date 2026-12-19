@@ -345,6 +345,7 @@ func check_dock_in_place(slot: int) -> void:
 
 func customize_animation() -> void:
     game.open("settings")
+    if not await press("SettingsDesktop"): return
     if not await press("OpenHudAnimation"): return
     var departure := control("HudMotion_exit_ms") as HSlider
     var arrival := control("HudMotion_return_ms") as HSlider
@@ -396,6 +397,7 @@ func restore() -> void:
         "The animation style and timings survive a new process")
     await keyboard(KEY_ESCAPE)
     await capture("settings")
+    if not await press("SettingsDesktop"): return
     if not await press("OpenHudAnimation") or not await press("HudMotionDefaults"): return
     check(Motion.preferences(db.settings.get("hud_animation")) == Motion.DEFAULTS, "Restore defaults resets every animation option")
     if not await press("HudMotionDone"): return

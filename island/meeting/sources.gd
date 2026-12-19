@@ -3,7 +3,7 @@ extends RefCounted
 ## that moment so a later move into a shared drawer cannot widen permission.
 const BROWSE := "puffin_meeting_sources"
 const READ := "puffin_read_source"
-const OFF := {"error":"Ask the player to share one labelled container in Settings > Agent access > Meeting sources."}
+const OFF := {"error":"Ask the player to share one labelled container in Settings > Integrations > Agent access > Meeting sources."}
 const STALE := {"error":"That file is no longer shared. Check puffin_meeting_sources again."}
 const PENDING := {"pending":true,"retry_after_ms":150}
 const READER := "res://meeting/sources_reader.py"

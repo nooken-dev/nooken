@@ -315,6 +315,19 @@ func _sing() -> void:
 	_bird.play()
 
 
+# Audition the chosen fader without starting playback, changing stations or
+# relying on an outdoor bird call being available at this time of day.
+func preview_level(channel: String) -> void:
+	if not can_process(): return
+	setup()
+	match channel:
+		"master": _play(_FX.click,1.,1.,"preview_master")
+		"effects": cue("click")
+		"ambience": _play(_BIRDS[0],1.,1.,"preview_ambience")
+		"music":
+			if deck.quiet(): _play(_FX.success,1.,1.,"preview_music")
+
+
 func cue(kind: String) -> void:
 	if not can_process():return
 	setup()
@@ -377,10 +390,14 @@ func keystroke(corner:String):
 
 func _apply_volume(voice:AudioStreamPlayer):
 	var gain:float=voice.get_meta("gain",1.)
+	var level := _effects
 	match voice.get_meta("group",""):
 		"feet":gain*=footsteps
 		"keys":gain*=key_level
-	voice.volume_db=linear_to_db(maxf(.0001,_effects*gain))
+		"preview_master":level=1.
+		"preview_ambience":level=_ambience
+		"preview_music":level=_music
+	voice.volume_db=linear_to_db(maxf(.0001,level*gain))
 
 
 func _play(stream: AudioStream, pitch: float, gain:=1., group:="") -> void:

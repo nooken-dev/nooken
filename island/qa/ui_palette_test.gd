@@ -104,6 +104,12 @@ func _exercise() -> void:
                 var close := app.ui.overlay.find_child("PhoneClose",true,false) as Button
                 _check(close != null and close.icon == app.ui.badge("close"),"Show the illustrated close button on the phone")
             _audit_controls(app.ui.overlay if page != "build" else app.ui.action,page+" "+mode)
+            if page == "settings":
+                var view = app.modules.options._settings
+                for category: String in view.CATEGORIES:
+                    view.select(category)
+                    await process_frame
+                    _audit_controls(view,"settings " + category + " " + mode)
             if DisplayServer.get_name() != "headless":
                 var frame: Image
                 var visible := false
@@ -327,6 +333,14 @@ func _audit_stock(app, folder: String) -> void:
             _check(app.mode == page,"Open %s for the %s contrast audit" % [page,mode])
             for control: Control in app.ui.find_children("*","Control",true,false):
                 if control.is_visible_in_tree(): _contrast_control(control,mode+"/"+page)
+            if page == "settings":
+                var view = app.modules.options._settings
+                for category: String in view.CATEGORIES:
+                    if category == "environment": continue
+                    view.select(category)
+                    await process_frame
+                    for c: Control in view.find_children("*","Control",true,false):
+                        if c.is_visible_in_tree(): _contrast_control(c,mode+"/settings/"+category)
             if page:
                 app.close_all()
                 await process_frame

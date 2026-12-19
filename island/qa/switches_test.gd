@@ -76,6 +76,7 @@ func exercise():
     check(not sound.typing_enabled(project),"Typing is private and silent to start")
     await keyboard(KEY_ESCAPE)
     await create_timer(.35).timeout
+    await press("SettingsAudio")
     await press("OpenSoundDetail")
     check(game.mode=="sound_detail","Discover key sounds via Settings")
     await create_timer(.35).timeout

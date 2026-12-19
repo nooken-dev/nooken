@@ -39,7 +39,7 @@ func _run() -> void:
     var visor: Node3D = _app.stage.player.get_accessory(&"puffin.visor")
     _check(_app.monitors.wearing_visor() and visor != null and visor.get_parent().name == &"Head"
         and _app.stage.player._walls._attachments.has(&"puffin.visor"), "The headset adds its mesh with wall clearance")
-    _app.open("settings")
+    _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
     _check(_app.mode == "plugins", "Settings opens the installed plugins page")
     _toggle("puffin.watch")
@@ -107,7 +107,7 @@ func _run() -> void:
     plugins = _app.plugins
     _check(plugins.plugin("puffin.watch") == null and _entry(ID).active, "Saved choices restore for the exact approved package")
     await _status()
-    _app.open("settings")
+    _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
     _check(not _entry(VISOR).active and _app.db.settings.visor, "The headset stays disabled after restarting the profile")
     _toggle(VISOR)

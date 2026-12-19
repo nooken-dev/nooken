@@ -1,10 +1,10 @@
 # Puffin Bay plugins
 
-Use **Settings → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
+Use **Settings → Integrations → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
 
 The bundled **Christmas in Puffin Bay** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
 
-The collection is enabled by default. Set `christmas_enabled = false` under `[plugins]` to start without it on profiles with no saved choice. Use **Settings → Plugins** to change it during play. Turning it off hides the collection and pauses its decorations. Existing objects, rooms, and their contents remain usable. Reduced motion also steadies the decorations and hides firework bursts.
+The collection is enabled by default. Set `christmas_enabled = false` under `[plugins]` to start without it on profiles with no saved choice. Use **Settings → Integrations → Plugins** to change it during play. Turning it off hides the collection and pauses its decorations. Existing objects, rooms, and their contents remain usable. Reduced motion also steadies the decorations and hides firework bursts.
 
 The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
@@ -157,4 +157,4 @@ python3 -m zipfile -c target/plugins/hello-island.zip tools/plugins/hello/plugin
   target/plugins/hello/wasm32-unknown-unknown/release/puffin_hello.wasm
 ```
 
-Import `target/plugins/hello-island.zip` in **Settings → Plugins**. Enable **Hello Island**, then choose **Run** next to **Say hello** in **Phone → Island → Add-ons**. Return to the island to see the status line. Share the same ZIP with other players.
+Import `target/plugins/hello-island.zip` in **Settings → Integrations → Plugins**. Enable **Hello Island**, then choose **Run** next to **Say hello** in **Phone → Island → Add-ons**. Return to the island to see the status line. Share the same ZIP with other players.

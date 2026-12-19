@@ -214,11 +214,14 @@ func _configure_lighting() -> void:
     lighting(night)
     _update_focus()
 
+func render_percent() -> int:
+    return clampi(int(Config.preferred(db.settings,"preferences.display","render_percent",100)),50,100)
+
 func apply_graphics() -> void:
     const DISPLAY := "preferences.display"
     var quality := int(db.graphics_quality()) if db.has_method("graphics_quality") else int(db.settings.get("quality",2))
     _distance_blur = Config.preferred(db.settings,DISPLAY,"focus",true)
-    light.set_quality(quality,Config.preferred(db.settings,DISPLAY,"cinematic",true))
+    light.set_quality(quality,Config.preferred(db.settings,DISPLAY,"cinematic",true),render_percent())
     _update_focus()
 
 func _update_focus() -> void:

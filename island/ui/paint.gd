@@ -27,6 +27,7 @@ const GHOST=Palette.GHOST
 const H=Control.SIZE_EXPAND_FILL
 const MID=Control.SIZE_SHRINK_CENTER
 static var _fonts:Dictionary={}
+static var _interface_fonts := {}
 static var _theme: Theme
 static var audio: WeakRef
 
@@ -225,6 +226,25 @@ static func font(face: Variant = STRONG) -> Font:
         v.fallbacks=[local]
         _fonts[weight]=v
     return _fonts[weight]
+
+# Use the system UI face for settings and technical copy. Fall back to the
+# bundled typeface on minimal hosts. Tabular digits keep live readings still.
+static func interface_text(c: Control) -> void:
+    bind_appearance(c, ^"theme_override_fonts/font", _interface_font)
+
+
+static func _interface_font() -> Font:
+    var weight := metric(TEXT)
+    if not _interface_fonts.has(weight):
+        var local := SystemFont.new()
+        local.font_names = PackedStringArray(["Segoe UI","SF Pro Text","Inter","Noto Sans","DejaVu Sans"])
+        local.font_weight = weight
+        var face := FontVariation.new()
+        face.base_font = local if local.get_font_name() else font(TEXT)
+        face.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
+        _interface_fonts[weight] = face
+    return _interface_fonts[weight]
+
 
 static func theme() -> Theme:
     if _theme: return _theme
@@ -627,25 +647,72 @@ static func badge_button(parent: Node, key: String, hint: String, action: Callab
     return button
 
 
+# Category changes swap the visible page. A marker and accessible selection
+# keep the active destination distinct from both switches and saved choices.
+static func category(parent: Node, title: String, symbol: String, action: Callable) -> Button:
+    var c := button(parent,title,action,CLEAR,INK,symbol,LARGE,LG,R_SMALL,SMALL)
+    c.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    interface_text(c)
+    separation(c,MD,&"h_separation")
+    var marker := panel(c,&"settings.navigation_mark",R_TRACK)
+    marker.name = "Selection"
+    marker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+    marker.grow_vertical = Control.GROW_DIRECTION_BOTH
+    min_width(marker,RIM)
+    min_height(marker,ICON)
+    marker.visible = false
+    return c
+
+
+static func set_category(c: Button, active: bool) -> void:
+    if c.get_node("Selection").visible == active: return
+    style_button(c,&"settings.navigation" if active else CLEAR,INK,R_SMALL,LG)
+    c.accessibility_name = c.text + (", selected" if active else "")
+    c.get_node("Selection").visible = active
+
+
+static func set_choice(c: Button, active: bool, show_check := true) -> void:
+    style_button(c,MINT if active else FOG,INK,R_SMALL,SM,PINE if active else CLEAR)
+    c.accessibility_name = c.text + (", selected" if active else "")
+    if show_check:
+        icon_width(c,ICON_SM)
+        bind_appearance(c,^"icon",glyph_texture.bind("check",PINE) if active else func(): return null)
+
+
 # The owner commits a change first, then calls set_toggle with the saved
 # value. This also works for asynchronous device settings and managed options.
 static func toggle(parent: Node, title: String, on: bool, action: Callable) -> Button:
-    var c := button(parent,"",action,FOG,PINE,"",COMPACT,MD,R_CARD,SMALL)
+    var c := button(parent,"",action,CLEAR,INK,"",COMPACT,XS,R_SMALL,SMALL)
     c.set_meta("setting_title",title)
     min_width(c,TOGGLE)
-    c.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-    icon_width(c,ICON_MD)
+    interface_text(c)
+    c.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    c.expand_icon = false
+    bind_appearance(c,^"theme_override_constants/icon_max_width",px.bind(ACTION))
     set_toggle(c,on)
     return c
+
+
+static func _switch_icon(on: bool) -> Texture2D:
+    var w := px(ACTION)
+    var h := mini(px(ICON),w)
+    var half := h * .5
+    var track := svg_color(TEAL if on else &"settings.switch_idle")
+    var thumb := svg_color(&"settings.switch_thumb")
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s">' % [w,h]
+    svg += '<rect width="%s" height="%s" rx="%s" fill="%s"/>' % [w,h,half,track]
+    svg += '<circle cx="%s" cy="%s" r="%s" fill="%s"/></svg>' % [w-half if on else half,half,half-px(XXS),thumb]
+    var image := Image.new()
+    image.load_svg_from_string(svg)
+    return ImageTexture.create_from_image(image)
 
 
 static func set_toggle(c: Button, on: bool) -> void:
     c.text = "On" if on else "Off"
     c.accessibility_name = str(c.get_meta("setting_title")) + " · " + c.text
-    glyph_icon(c,"check" if on else "minus",PINE if on else SOFT)
-    style_button(c,MINT if on else FOG,PINE,R_CARD,MD)
+    bind_appearance(c,^"icon",_switch_icon.bind(on))
     var hover := &"settings.switch_on_hover" if on else &"settings.switch_off_hover"
-    c.add_theme_stylebox_override("hover",plate(hover,R_CARD,MD))
+    c.add_theme_stylebox_override("hover",plate(hover,R_SMALL,XS))
 
 
 static func dropdown(parent: Node, title: String) -> OptionButton:

@@ -19,6 +19,7 @@ var lamps:=Node3D.new()
 var contact: MeshInstance3D
 var _desktop := false
 var _ultra_detail := 1.
+var _render_percent := 100
 var _ultra_scale := 1.
 var _ultra_msaa := Viewport.MSAA_8X
 var _ultra_shadow_samples := 32
@@ -210,6 +211,7 @@ func resize_world() -> void:
     if quality == 3 and cinematic_supported and _ultra_scale < 1.:
         scale = _ultra_scale
         scaler = Viewport.SCALING_3D_MODE_FSR
+    scale = maxf(.1, scale * _render_percent * .01)
     if vp.scaling_3d_mode != scaler: vp.scaling_3d_mode = scaler
     if not is_equal_approx(vp.scaling_3d_scale,scale): vp.scaling_3d_scale = scale
     var detail := 1.
@@ -220,7 +222,10 @@ func resize_world() -> void:
     if _circular_bokeh: _set_cinematic_bokeh_quality()
 
 
-func set_quality(value:int, cinematic_enabled := true) -> void:
+func set_quality(value:int, cinematic_enabled := true, render_percent := 100) -> void:
+    if _render_percent != render_percent:
+        _render_percent = render_percent
+        if quality == value: resize_world()
     var enhanced := value == 3 and cinematic_enabled and cinematic_supported
     if quality == value and cinematic == enhanced: return
     cinematic = enhanced

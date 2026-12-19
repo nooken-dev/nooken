@@ -48,6 +48,7 @@ func exercise() -> void:
     check(not page.request.is_valid(), "QA islands cannot change hardware")
     page.request = transport
     await keyboard(KEY_ESCAPE)
+    await press("SettingsConnectivity")
     await press("OpenConnections")
     check(game.mode == "connections" and sent == {"action":"status"}, "Open from Settings")
     await finish("wifi", WIFI)

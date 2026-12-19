@@ -12,7 +12,7 @@ func tap(id: String) -> bool:
     return true
 
 func size_to(n: int) -> bool:
-    game.open("settings")
+    game.open("bag")
     if n==3:await capture("pocket-options")
     if not await tap("PocketSettings"):return false
     if not await tap("PocketCount%d"%n):return false

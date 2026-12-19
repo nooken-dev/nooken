@@ -73,7 +73,7 @@ func exercise() -> void:
         root.push_input(motion,true)
         await capture("work-hover-dark")
     var island_light: String = game.wall_clock_mode
-    game.open("settings")
+    game.open("settings",{"category":"appearance"})
     await process_frame
     var page: PanelContainer = game.ui.overlay.find_child("OptionsPage",true,false)
     var light: Button = page.find_child("app_theme1",true,false)

@@ -145,6 +145,9 @@ func vsync_enabled() -> bool:
 func store_vsync(value: bool) -> void:
     settings["host_vsync" if preload("res://desktop/platform.gd").hosted() else "vsync"] = value
 
+func frame_limit() -> int:
+    return clampi(int(Config.preferred(settings,"preferences.display","frame_limit",0)),0,240)
+
 func graphics_quality() -> int:
     var selected := int(Config.preferred(settings,"preferences.display","quality",-1))
     if selected != -1: return clampi(selected,0,3)

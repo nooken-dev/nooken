@@ -124,11 +124,11 @@ func run_desks():
     check(pointer.enabled, "Wayland cursor feedback installed")
     if not pointer.enabled: return
     print("CURSOR hardware=",pointer._hardware," size=",root.size)
-    game.open("settings")
+    game.open("settings",{"category":"controls"})
     if not await tap_named(game.ui, "cursor1"): return
     check(db.prefs("settings").get("glove_cursor",false), "Selecting Glove saves the pointer preference")
     await shot("glove-settings")
-    if not await tap_named(game.ui, "DoneSettings"): return
+    if not await tap_named(game.ui, "CloseOptions"): return
     game.open("computer",{"id":"shore"})
     await pause(.35)
     if not await tap_named(game.ui,"DeskBrowser"): return
@@ -242,7 +242,7 @@ func run_desks():
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     check(pointer.slot == -1 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not space.showing, "Leave restores the game pointer")
-    game.open("settings")
+    game.open("settings",{"category":"controls"})
     if not await tap_named(game.ui, "cursor0"): return
     check(not db.prefs("settings").get("glove_cursor",true) and not pointer.needs_canvas(),
         "Switch back to the system pointer without an overlay")

@@ -1,5 +1,5 @@
 # Shared game and plugin metrics. Override individual keys under [ui.metrics] in game.local.toml.
-# Whole canvas pixels before [ui.sizing] scaling, except for unitless Nunito weights.
+# Whole canvas pixels before [ui.sizing] scaling, except for unitless font weights.
 # Values clamp to the ranges below. Fractions and wrong types fall back to stock.
 # Saving updates bound controls and drawings within about a second. One-time measurements
 # (including rich text runs and initial window layout) refresh when rebuilt or reopened.
@@ -26,6 +26,8 @@ font_display = 32
 font_clock = 44
 
 # Weight
+# Neutral system text and technical readouts (300 to 500).
+weight_text = 400
 # Running copy and editable text (500 to 750).
 weight_regular = 700
 # Labels and actions (700 to 850).

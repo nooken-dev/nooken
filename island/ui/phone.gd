@@ -188,7 +188,7 @@ func _controls():
     else:
         options._level(audio, "effects", "Game sound effects")
     var sound := U.row(audio, U.SM)
-    _shortcut(sound, "Steps & keys", "volume", app.open.bind("sound_detail"), U.COMPACT)
+    _shortcut(sound, "Footsteps & typing", "volume", app.open.bind("sound_detail"), U.COMPACT)
     if options.system.supported():
         _shortcut(sound, "System sound", "settings", app.open.bind("system_panel", {"tab":"sound"}), U.COMPACT)
     var media_header := U.row(_page, U.SNUG)

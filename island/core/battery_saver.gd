@@ -9,6 +9,7 @@ var _on_battery := false
 var _world_visible := true
 var _enabled := true
 var _cap := 60
+var _frame_limit := 0
 var _previous_cap := 0
 var _applied_cap := -1
 
@@ -21,7 +22,8 @@ func supported() -> bool:
     return _request.is_valid()
 
 
-func configure(enabled: bool, cap: int) -> void:
+func configure(enabled: bool, cap: int, frame_limit := 0) -> void:
+    _frame_limit = frame_limit
     if _enabled != enabled:
         _on_battery = false
         _next_poll = 0
@@ -54,10 +56,13 @@ func _sync() -> void:
     # Keep a stricter launch cap and restore the normal limit for hosted apps.
     var current := Engine.max_fps
     var original := _previous_cap if current == _applied_cap else current
-    var limited := _enabled and _on_battery and _world_visible and (original == 0 or original > _cap)
+    var cap := _frame_limit
+    if _enabled and _on_battery:
+        cap = mini(cap, _cap) if cap else _cap
+    var limited := _world_visible and cap > 0 and (original == 0 or original > cap)
     _previous_cap = original
-    _applied_cap = _cap if limited else -1
-    var next := _cap if limited else original
+    _applied_cap = cap if limited else -1
+    var next := cap if limited else original
     if next != current: Engine.max_fps = next
 
 

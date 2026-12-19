@@ -237,7 +237,7 @@ func check_dock_customization(id: int) -> void:
     await pause(1.2)
     check(not space.dock._shown and space.dock.reserved_height() == 0. and space.room().size.y > docked_height,
         "An empty managed list hides the dock and releases the work area")
-    game.open("settings")
+    game.open("settings",{"category":"desktop"})
     if not await tap_named(game.ui, "OpenDockSettings"): return
     var reset: Button = game.ui.find_child("ResetDockItems", true, false)
     check(reset.disabled and not db.settings.dock_items.is_empty() and not bar.is_visible_in_tree(),

@@ -30,7 +30,7 @@ func exercise() -> void:
     var patch := profile.path_join("battery-test.toml")
     OS.set_environment("PUFFIN_GAME_CONFIG", patch)
     await boot(profile)
-    game.open("settings")
+    game.open("settings",{"category":"graphics"})
     check(not game.modules.options._switches.has("battery_saver"), "Settings hides Battery saver until a power source is supported")
     game.close_all()
 
@@ -155,7 +155,7 @@ func _until(ready: Callable) -> bool:
 
 
 func _switch() -> Button:
-    game.open("settings")
+    game.open("settings",{"category":"graphics"})
     var toggle: Button = game.modules.options._switches.get("battery_saver")
     check(toggle != null, "Settings shows Battery saver on supported platforms")
     return toggle
