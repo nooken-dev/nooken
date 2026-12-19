@@ -439,7 +439,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     desk.flat.centered = mode == OpenMode.PANEL
     desk.flat.move_to_front()
     dock.dismiss()
-    reflow()
+    reflow(mode == OpenMode.AGENT)
     desk._pending_focus = info.get("state") == "starting"
     if info.get("state") == "live": desk._keyboard = feeds.focus(id)
 
@@ -559,7 +559,7 @@ func update_view(id: int, screen, info: Dictionary) -> void:
         if view.needs_offset():
             view.offset_initial(native_windows.first_offset(view,info))
 
-func reflow() -> void:
+func reflow(refresh_agent_size := false) -> void:
     cancel_preview()
     tiles.hide_dividers()
     if not showing:
@@ -597,7 +597,7 @@ func reflow() -> void:
             # Release the previous surface, especially a hidden cursor.
             if feeds.cursor.slot == id: feeds.cursor.leave()
             view.assign(target)
-        else: view.refit()
+        else: view.refit(false, refresh_agent_size and compact_agent(id))
     if tiled:
         # Preserve the z order of separate floating windows over the tiles.
         for view in stack.get_children():

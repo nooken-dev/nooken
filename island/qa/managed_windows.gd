@@ -18,12 +18,16 @@ func check_compact_agent(slot: int) -> void:
     var room: Rect2 = space.room()
     var frame: Rect2 = view.bounds
     var client: Rect2 = view.display_rect
-    check(is_equal_approx(view.allocated.size.x,roundf(room.size.x*.8))
-        and frame.size.x<=room.size.x*.8+1. and frame.get_center().distance_to(room.get_center())<=1.5,
-        "The agent opens centered within 80% of the workspace width")
-    check(view.source.has_area() and client.position.is_equal_approx(frame.position+Vector2(0,view._header))
-        and client.size.is_equal_approx(frame.size-Vector2(0,view._header)),
-        "App pixels fill the frame below its title bar without side strips")
+    check(frame == view.allocated and frame.size == (room.size * Vector2(.8,.92)).round()
+        and frame.get_center().distance_to(room.get_center()) <= 1.,
+        "The agent keeps its centered frame at 80% of the workspace width")
+    var header := Vector2(0,view._header)
+    var content := Rect2(frame.position + header, frame.size - header)
+    var native := Vector2(view.source.size).max(Vector2.ONE)
+    var fit := minf(content.size.x / native.x, content.size.y / native.y)
+    check(view.source.has_area() and content.encloses(client) and client.size == (native * fit).round()
+        and client.get_center().distance_to(content.get_center()) <= 1.,
+        "The entire app buffer fits below the title bar at its original aspect ratio")
     var pixel: Vector2i = view.source.get_center()
     check(view.hit(view.point_for(Vector2(pixel))).get("pixel") == pixel,
         "Pointer input maps back to the displayed native pixels")
