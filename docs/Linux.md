@@ -60,6 +60,10 @@ Press **M** for [Work corners](Corners.md). Each project links to a real folder 
 
 Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Window defaults**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
+In **Settings → Window defaults → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
+
+Edit [island/game.toml](../island/game.toml) to adjust the tiled window spacing with `[desktop.layout].tile_gap_px` and the hosted window corners with `[desktop.windows].corner_radius_px`. Both use physical pixels and apply when saved. The default radius of zero keeps every client pixel visible.
+
 ### Find a sound
 
 Click the **gold equalizer** on the window shelf to see what is playing. When the shelf is empty, the button appears by the island clock. Click a title to open its player, switch computers or bring a minimized or detached window back. A speaker badge marks each playing app. The list also includes Cove Radio, records and in-game video players.
@@ -108,7 +112,7 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Open an isolated instance | Choose **+** in the dock, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 use a separate profile for each instance. |
 | Minimize and restore | Click the active app in the dock to minimize it. A yellow line marks a minimized app. Click it again to restore it. Right-click an app for more window actions. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
-| Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
+| Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Choose **Niri** to browse a horizontal strip with **Shift + wheel**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |
 | Float and snap | Choose **Floating**. Drag a title to move, an outer edge to resize, a side to snap to a half or a corner to snap to a quarter. The top edge maximizes. **Esc** cancels a drag. |
 | Copy a file onto the island | Drag a local file from T3 Code or another Wayland app. Release over visible scenery when **Copy here** appears. Switch to **Floating** if tiled windows fill your view. [Drop locations and Undo](IslandGuide.md#bring-files-into-the-world). |
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |

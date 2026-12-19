@@ -61,7 +61,7 @@ Hover the top edge of an app to see its title. Right-click its dock icon to maxi
 | Move or resize from inside a window | **Super + left drag** or **Super + right drag** |
 | Flip the nearest split or choose the next split with one window | **Super + J** |
 | Float or retile one window | **Super + T** |
-| Cycle Dwindle, Floating and the even Tiled grid | **Super + L**, add **Alt** to reverse |
+| Cycle window layouts | **Super + L**, add **Alt** to reverse |
 | Decrease or increase width | **Super + − / =** using the two physical keys after 0 |
 | Adjust height | Add **Shift** to the width keys |
 | Resize by 25 or 300 pixels instead of 100 | Add **Alt** or **Ctrl** |
@@ -81,7 +81,13 @@ For the lowest app latency on WSLg, use **F11** on the island to enter game full
 
 Choose a default under **Settings → Window defaults**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window defaults → Use default** from the dock.
 
-**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. The numbered workspaces hold separate live window arrangements. Moving between them keeps the same application, browser profile, project folder and account. The live split trees and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
+**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. **Niri** arranges tiles on a horizontal strip. Opening another column keeps the other columns at their current widths. Moving between them keeps the same application, browser profile, project folder and account. The live window arrangements and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
+
+### Scroll windows in Niri
+
+Choose **Niri** from **Window layout** in the dock. **Super + Left / Right** focuses the adjacent column and scrolls it into view. **Shift + wheel** also moves between columns. Hold **Super** and drag with the middle mouse button to pan the strip. Each numbered workspace has its own strip.
+
+**Super + J** stacks the focused window with its neighbor or moves it back to its own column. Use **Super + Up / Down** to focus a window in a stack. Add **Shift** to an arrow to move a column or reorder a stack. Resize a column with **Super + − / =** or **Super + right drag**.
 
 On the island, wear the visor with **V**. Use **Shift + E** to type directly on a screen under the pointer. **Super + Shift + arrows** nudges that screen in the camera plane and **Super + F** brings it into flat fullscreen. Removing the visor hides the screens. See [virtual screens](Linux.md#virtual-screens) for mouse gestures.
 

@@ -739,7 +739,7 @@ maximize = "Super+Alt+F"
 app_fullscreen = "Super+Ctrl+F"
 # Toggle floating window.
 float = "Super+T"
-# Flip split direction.
+# Flip split direction or toggle stacking for the focused window in Niri.
 split = "Super+J"
 # Next layout.
 layout = "Super+L"
@@ -1073,13 +1073,13 @@ corner6 = "Ctrl+6"
 project6 = "Ctrl+Shift+6"
 
 [desktop.layout]
-# Default layout for desks that follow the global setting. Choose "dwindle", "tiled" or "floating". Saved layout choices follow the profile policy.
+# Default layout for desks that follow the global setting. Choose "dwindle", "tiled", "floating" or "niri". Reloads on save and follows the profile policy.
 default_window_layout = "dwindle"
 # Browser for desks without a saved choice. Choose "firefox" or "chrome". Chrome requires a local installation and falls back to Firefox.
 default_browser = "firefox"
 # Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save.
 margin_px = 10.0
-# Space between tiled windows in physical pixels, from 4 to 48. Reflows existing windows on save.
+# Gap between tiled windows, including Niri columns, in physical pixels from 0 to 48. Reflows existing windows on save.
 tile_gap_px = 12.0
 # Preferred width and height of a tile in physical pixels. The layout may shrink a tile to fit.
 preferred_tile_size_px = [208, 134]
@@ -1103,7 +1103,9 @@ resize_grip_px = 8.0
 button_width_px = 30.0
 # Space between the title controls and the window's edges in physical pixels, from 2 to 16.
 button_inset_px = 7.0
-# Window corner radius as a fraction of the title-bar height, from 0 to 1.
+# Corner radius for hosted desktop windows in physical pixels from 0 to 64. Zero shows all client pixels. Reloads on save.
+corner_radius_px = 0.0
+# Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save.
 corner_radius_fraction = 0.8
 # Frame color for the active window.
 active_frame_color = "#192f35"
@@ -1119,6 +1121,8 @@ button_icon_px = 16
 [desktop.dock]
 # Edge used by the dock on the island and in app views. Use "top" or "bottom".
 position = "top"
+# Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
+visibility = "reserved"
 # Space between the dock and its edge in canvas pixels, from 0 to 48.
 edge_margin_px = 8.0
 # Height of dock cells in canvas pixels, from 28 to 64.

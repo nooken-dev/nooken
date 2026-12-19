@@ -7,6 +7,9 @@ const Motion = preload("res://ui/hud_motion.gd")
 const Config = preload("res://config/game_config.gd")
 const SECTION := "desktop.dock"
 const EDGES := ["top", "bottom"]
+const VISIBILITY_MODES := ["reserved", "overlay", "auto_hide"]
+const REVEAL_EDGE := 8.
+const HIDE_DELAY_MS := 450
 
 class Shelf extends PanelContainer:
     var resting := Vector2.ZERO
@@ -20,6 +23,7 @@ var menu: PanelContainer
 var audio := preload("res://desktop/sound_sources.gd").new()
 var item_size := 36
 var edge := "top"
+var visibility_mode := "reserved"
 var _pad := 5
 var _edge_margin := 8.
 var _gap := 4
@@ -27,6 +31,9 @@ var _tool_icon := 20
 var _app_icon := 23.
 var _ink := Color("143b3c")
 var _shown := false
+var _auto_hide := false
+var _hide_at := 0
+var _pointer := Vector2.INF
 var _island_button: Button
 var _active_task := -1
 var _sound_only := false
@@ -51,10 +58,14 @@ func setup(manager) -> void:
     bar.name = "Shelf"
     add_child(bar)
     resized.connect(_resized)
+    get_window().mouse_exited.connect(_pointer_left)
 
 func apply_config() -> void:
     var saved: Variant = space.desk.app.db.settings.get("dock_position")
     edge = Config.preferred({"position": saved if saved in EDGES else null}, SECTION, "position", "top", EDGES)
+    var saved_visibility: Variant = space.desk.app.db.settings.get("dock_visibility")
+    visibility_mode = Config.preferred({"visibility": saved_visibility if saved_visibility in VISIBILITY_MODES else null},
+        SECTION, "visibility", "reserved", VISIBILITY_MODES)
     item_size = Config.integer(SECTION, "item_size_px", 36, 28, 64)
     _pad = Config.integer(SECTION, "vertical_padding_px", 5, 0, 18)
     _edge_margin = Config.number(SECTION, "edge_margin_px", 8., 0., 48.)
@@ -65,6 +76,7 @@ func apply_config() -> void:
     _last = ""
 
 func reserved_height() -> float:
+    if visibility_mode != "reserved": return 0.
     var spacing := Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
     var cell_height := U.control_size(item_size) + 2. * _pad * spacing
     return maxf(cell_height, bar.get_combined_minimum_size().y) + _edge_margin
@@ -72,6 +84,9 @@ func reserved_height() -> float:
 # Local playback can start before the first app or monitor is created.
 func _process(_dt: float) -> void:
     var now := Time.get_ticks_msec()
+    if _hide_at and now >= _hide_at:
+        _hide_at = 0
+        if _auto_hide and not _keeps_dock_open(): _set_present(false)
     if now<_next_audio or not space.desk.app.initialized: return
     _next_audio = now+74
     audio.poll(now)
@@ -89,6 +104,7 @@ func dismiss() -> bool:
     remove_child(menu)
     menu.queue_free()
     menu = null
+    _schedule_hide()
     return true
 
 func _owners() -> Array[String]:
@@ -172,6 +188,8 @@ func refresh() -> void:
     var ids: Array[int] = space.ids(space.computer)
     _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()
     if space.fullscreen_id >= 0 or not (space.showing or walking) or (_sound_only and audio.sources.is_empty()):
+        _auto_hide = false
+        _hide_at = 0
         _set_present(false)
         return
     if is_instance_valid(menu) and menu.has_meta("task_slot") and not _task_menu_matches(): dismiss()
@@ -194,7 +212,13 @@ func refresh() -> void:
         _arrange.call_deferred()
         if space.showing and not is_equal_approx(previous_height, reserved_height()): space.reflow.call_deferred()
     _sync_selection()
-    _set_present(true)
+    var was_auto := _auto_hide
+    _auto_hide = space.showing and visibility_mode == "auto_hide"
+    if not _auto_hide:
+        _set_present(true)
+    elif not was_auto:
+        _set_present(_at_reveal_edge())
+    _schedule_hide()
 
 func _build(ids: Array[int], watch) -> void:
     # Background app and activity changes can rebuild the controls while a
@@ -556,7 +580,32 @@ func _launch(kind: String) -> void:
     dismiss()
     space.launch(kind,space.computer,true)
 
+func _at_reveal_edge() -> bool:
+    if not get_global_rect().has_point(_pointer): return false
+    var y := (get_global_transform().affine_inverse() * _pointer).y
+    return y < REVEAL_EDGE if edge == "top" else y >= size.y - REVEAL_EDGE
+
+func _keeps_dock_open() -> bool:
+    if _captured or is_instance_valid(menu) or _at_reveal_edge(): return true
+    if not get_global_rect().has_point(_pointer): return false
+    # Use the resting bounds so the pointer can cross the space between
+    # the window edge and the shelf while it slides into view.
+    var at := get_global_transform().affine_inverse() * _pointer
+    if at.x < bar.resting.x or at.x >= bar.resting.x + bar.size.x: return false
+    if edge == "top": return at.y >= 0. and at.y < bar.resting.y + bar.size.y
+    return at.y >= bar.resting.y and at.y < size.y
+
+func _schedule_hide() -> void:
+    if not _auto_hide or not _shown or _keeps_dock_open(): _hide_at = 0
+    elif not _hide_at: _hide_at = Time.get_ticks_msec() + HIDE_DELAY_MS
+
+func _pointer_left() -> void:
+    _pointer = Vector2.INF
+    _schedule_hide()
+
 func accepts(event: InputEventMouse) -> bool:
+    _pointer = event.position
+    if _auto_hide and _at_reveal_edge(): _set_present(true)
     if not _shown or not visible or bar.phase == 1.:
         _captured = false
         return false
@@ -566,4 +615,5 @@ func accepts(event: InputEventMouse) -> bool:
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         _captured = event.pressed and over
     if not over and event is InputEventMouseButton and event.pressed: dismiss()
+    _schedule_hide()
     return over or captured

@@ -202,8 +202,8 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if actor.visor_equipped: await keyboard(KEY_V)
 
 # A bright backing makes the test independent of the island and time of day.
-# Check that the rounded mask covers the live client.
-func check_corners(view) -> void:
+# Check the current corner shape against the live client.
+func check_corners(view, rounded := false) -> void:
     var backing := ColorRect.new()
     backing.color = Color.MAGENTA
     backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -220,8 +220,8 @@ func check_corners(view) -> void:
         var outside := frame.get_pixelv(Vector2i(tip))
         var inside := frame.get_pixelv(Vector2i(tip - side * 7.))
         var exposed := outside.r > .6 and outside.b > .6 and outside.g < .2
-        check(exposed and not (inside.r > .6 and inside.b > .6 and inside.g < .2),
-            "App frame curves at %s without exposing the backing inside" % side)
+        check(exposed == rounded and not (inside.r > .6 and inside.b > .6 and inside.g < .2),
+            "%s app corner at %s keeps the interior opaque" % ["Rounded" if rounded else "Square",side])
 
 func run_desks():
     game.open("computer",{"id":"shore"})

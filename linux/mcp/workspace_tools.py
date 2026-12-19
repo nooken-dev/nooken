@@ -37,11 +37,11 @@ def tools(tool):
                   "url": {"type": "string", "minLength": 8, "maxLength": 1000}}, ["app"]),
         tool("puffin_set_workspace", "Switch the game computer or work corner, choose its default "
              "browser or layout, jump to a numbered workspace on that desk, or toggle focus_mode "
-             "to pause the island and game audio while apps run. Dwindle splits the focused tile. "
+             "to pause the island and game audio while apps run. Niri lays out scrollable columns. "
              "A divider ratio applies to the outer split. "
              "Omit unchanged settings. Does not change Linux defaults.",
              {"desk": desk, "browser": choice("chrome", "firefox"),
-              "layout": choice("dwindle", "tiled", "floating"),
+              "layout": choice("dwindle", "tiled", "floating", "niri"),
               "workspace": workspace, "focus_mode": flag,
               "ratio": {"type": "number", "minimum": 0.2, "maximum": 0.8}}, []),
         external("puffin_app_set", "Save or open the app set shared by the current work corner. "
@@ -49,7 +49,7 @@ def tools(tool):
                  "app_set in puffin_workspace. Save replaces the list using unique IDs from "
                  "puffin_list_apps and optional layout, without launching. Open takes only "
                  "action and reuses existing instances without closing other apps.",
-                 {"action": choice("save", "open"), "layout": choice("dwindle", "tiled", "floating"),
+                 {"action": choice("save", "open"), "layout": choice("dwindle", "tiled", "floating", "niri"),
                   "apps": {"type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": True,
                            "items": {"type": "string", "minLength": 1, "maxLength": 36}}}, ["action"], True),
         tool("puffin_position_window", "Move a live app into floating mode and place its top-left "
@@ -65,7 +65,7 @@ def tools(tool):
              "restores it. Detach releases the screen and keeps its app alive. Maximize "
              "enlarges its flat view. Fullscreen also hides the dock. Use move_workspace with "
              "workspace 1–10 and optional follow (default true). Directional move swaps tiles or "
-             "nudges floating windows. Toggle_split flips the nearest split. Snap left/right or to a corner "
+             "nudges floating windows. Toggle_split flips the nearest split or stacks windows in Niri. Snap left/right or to a corner "
              "in floating mode. Spatial mode places it in the world with the visor on. "
              "Use puffin_move_screen to adjust a visible spatial screen.",
              {"window": handle, "workspace": workspace, "follow": flag,

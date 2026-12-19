@@ -261,9 +261,9 @@ func _redraw() -> void:
         if active: U.glyph(row,"check",16,U.PINE)
     U.txt(_preview,"Window layout",19,U.INK,910)
     var modes := U.row(_preview,9)
-    for layout: String in ["dwindle","tiled","floating"]:
+    for layout: String in ["dwindle","tiled","floating","niri"]:
         var name_text := layout.capitalize()
-        var icon: String = {"dwindle":"dwindle","tiled":"split","floating":"copy"}[layout]
+        var icon: String = {"dwindle":"dwindle","tiled":"split","floating":"copy","niri":"niri"}[layout]
         var mode := U.button(modes,name_text,_mode.bind(layout),U.MINT if layout == _layout else U.WHITE,U.PINE,icon,46,10,16,17)
         mode.name = "Preset"+name_text
         U.stretch(mode)

@@ -38,6 +38,7 @@ var _bar_max := 32.
 var _grip := GRIP
 var _button_width := 30.
 var _button_inset := 7.
+var _corner_radius := 0.
 var _corner_fraction := .8
 var _ink := INK
 var _inactive := Color("354448")
@@ -127,6 +128,7 @@ func _refresh_chrome() -> void:
     _grip = Config.number("desktop.windows", "resize_grip_px", 8., 4., 24.)
     _button_width = Config.number("desktop.windows", "button_width_px", 30., 22., 48.)
     _button_inset = Config.number("desktop.windows", "button_inset_px", 7., 2., 16.)
+    _corner_radius = Config.number("desktop.windows", "corner_radius_px", 0., 0., 64.)
     _corner_fraction = Config.number("desktop.windows", "corner_radius_fraction", .8, 0., 1.)
     _ink = Config.color("desktop.windows", "active_frame_color", INK)
     _inactive = Config.color("desktop.windows", "inactive_frame_color", Color("354448"))
@@ -284,10 +286,12 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     var controls_width := _button_width * 4. + _button_inset * 2.
     var design_width := 256. if desk.workspace else maxf(180., controls_width + 42.)
     var unit := minf(1., frame.x / design_width)
-    _radius = minf(bar_height * _corner_fraction * unit, frame.y * .5)
-    _surface.material = null if _frameless else _corners
-    _corners.set_shader_parameter("half_size", frame * .5)
-    _corners.set_shader_parameter("radius", _radius)
+    var radius := _corner_radius if desk.workspace else bar_height * _corner_fraction * unit
+    _radius = minf(radius, minf(frame.x, frame.y) * .5)
+    _surface.material = _corners if not _frameless and _radius > 0. else null
+    if _surface.material:
+        _corners.set_shader_parameter("half_size", frame * .5)
+        _corners.set_shader_parameter("radius", _radius)
     _surface.queue_redraw()
     if not desk.workspace:
         _layout_capture_bar(frame.x, unit)
@@ -347,6 +351,13 @@ func assign(frame: Rect2) -> void:
         _restore_float.clear()
     refit()
 
+# Moving an allocated tile only changes its screen position. Its native
+# buffer and the requested size stay the same throughout a scroll.
+func move_frame(at: Vector2) -> void:
+    allocated.position = at
+    _place(at)
+
+
 func undock(at: Vector2) -> void:
     if _restore_float:
         var width := float(_restore_float.pixels.x)
@@ -363,8 +374,10 @@ func offset_initial(delta: Vector2) -> void:
         _places[id] = bounds.position
 
 func _place(at: Vector2) -> void:
-    var room := _room()
-    bounds.position = Vector2.ZERO if _frameless else at.round().clamp(room.position, room.end - bounds.size)
+    bounds.position = at.round()
+    if not allocated.has_area():
+        var room := _room()
+        bounds.position = Vector2.ZERO if _frameless else bounds.position.clamp(room.position,room.end - bounds.size)
     position = (bounds.position - Vector2.ONE * _grip) / density
     display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
 

@@ -8,12 +8,13 @@ const KEYS := [
     ["Launcher","Space"],["All apps grid","Alt + Space"],["Keyboard shortcuts","K"],
     ["Focus mode · pause island and mute game","P"],["Focus a neighboring window","←  ↑  ↓  →"],
     ["Swap panes or move a floating window","Shift + arrows"],
-    ["Flip split or choose next split","J"],["Float or tile this window","T"],
-    ["Cycle Dwindle, Floating and Tiled","L"],["Reverse layout cycle","Alt + L"],
+    ["Flip the split or stack a Niri window","J"],["Float or tile this window","T"],
+    ["Cycle window layouts","L"],["Reverse layout cycle","Alt + L"],
     ["Adjust width","−   /   ="],["Adjust height","Shift + −   /   ="],
     ["Small resize step · 25 px","Alt + −   /   ="],["Large resize step · 300 px","Ctrl + −   /   ="],
     ["Save width","Alt + Home"],["Restore width","Home"],
     ["Move a window","Left drag"],["Resize a window","Right drag"],
+    ["Pan the Niri layout","Middle drag"],["Scroll Niri columns","Shift + wheel",true],
     ["Move the focused 3D screen","Shift + arrows"],
     ["Full screen inside Puffin Bay","F"],["Maximize with dock","Alt + F"],
     ["Send F11 to the app","Ctrl + F"],["Minimize to dock","M"],
@@ -186,11 +187,12 @@ func _index() -> void:
             "terms":Apps.keywords({"kind":item[0]})})
     for item in [["All apps","grid","grid"],["Keyboard shortcuts","keys","help"],["Find across computers","find","find"],
             ["Focus mode","focus","moon"],["Files","files","folder"],["Dwindle layout","dwindle","split"],
-            ["Floating layout","floating","copy"],["Tiled layout","tiled","grid"]]:
+            ["Floating layout","floating","copy"],["Tiled layout","tiled","grid"],["Niri layout","niri","niri"]]:
         var terms: String = item[1]
         if terms=="files":
             if Apps.available("nautilus"): continue
             terms += " finder folders file manager explorer documents"
+        if terms=="niri": terms += " scroll scrolling columns tiling"
         if terms=="focus": terms += " quiet freeze performance work pause mute"
         if terms=="keys": terms += " hotkeys bindings guide"
         _candidates.append({"name":item[0],"cmd":item[1],"icon":item[2],"tag":"Action","terms":terms})

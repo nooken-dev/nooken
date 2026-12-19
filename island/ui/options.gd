@@ -23,7 +23,7 @@ const DETAIL := [
 const VOLUMES := {"effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
-    "dock_position":["desktop.dock","position"]}
+    "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"]}
 var switch_set = preload("res://options/switches.gd").new()
 const DANGER := Color("a5422e")
 
@@ -74,7 +74,7 @@ func setup(controller) -> void:
     app.applied_settings.connect(_refresh_preferences)
     DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
     Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
-    Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_position.call_deferred())
+    Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_choices.call_deferred())
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
     _fps.name = "FrameRate"
@@ -279,12 +279,19 @@ func settings(_args: Dictionary) -> void:
 
 
 func window_settings(_args: Dictionary) -> void:
-    var box := _page("Window defaults", "Choose the default layout and where the dock sits.", "settings", 694, 476)
+    var box := _page("Window defaults", "Choose the default layout and how the dock appears.", "settings", 694, 532)
     _layout_choices(U.col(box,15))
     var dock := U.row(U.sheet(box,U.WHITE,18,15,12,0),12)
     U.stretch(U.txt(dock,"Dock position",18,U.INK,900))
     var shelf = app.monitors.workspace.dock
     _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
+    var behavior := U.row(U.sheet(box,U.WHITE,18,15,12,0),12)
+    U.stretch(U.txt(behavior,"Dock visibility",18,U.INK,900))
+    _choices(behavior,"dock_visibility",["Reserve space","Overlay","Auto-hide"],
+        shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
+    _banks.dock_visibility[0].tooltip_text = "Keep the dock visible and make room for it."
+    _banks.dock_visibility[1].tooltip_text = "Keep the dock visible above app windows."
+    _banks.dock_visibility[2].tooltip_text = "Move to the dock’s screen edge to show it over your windows."
     var footer := U.row(box,12)
     U.stretch(U.txt(footer,"Use Layout in the dock to change this desk only.",15,U.SOFT,750))
     U.button(footer,"Done",app.back,U.PINE,U.WHITE,"check",43,21,16,17).name = "DoneWindowSettings"
@@ -293,13 +300,20 @@ func window_settings(_args: Dictionary) -> void:
 func _pick_dock_position(index: int) -> void:
     var space = app.monitors.workspace
     space.set_dock_position(space.dock.EDGES[index])
-    _refresh_dock_position()
+    _refresh_dock_choices()
 
 
-func _refresh_dock_position() -> void:
+func _pick_dock_visibility(index: int) -> void:
+    var space = app.monitors.workspace
+    space.set_dock_visibility(space.dock.VISIBILITY_MODES[index])
+    _refresh_dock_choices()
+
+
+func _refresh_dock_choices() -> void:
     if app.mode != "window_settings" or not _banks.has("dock_position"): return
     var shelf = app.monitors.workspace.dock
     _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
+    _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
 
 
 func _layout_choices(box: Control) -> void:
