@@ -19,12 +19,50 @@ func _wait(condition: Callable, seconds := 7.) -> bool:
 func _at() -> Vector2:
     return Vector2(actor.position.x, actor.position.z)
 
-func _waving() -> bool:
-    return work.waving_for_attention and actor.assignment == "question" and actor._wave > .45
+func _holding_sign() -> bool:
+    return work.waving_for_attention and actor.assignment == "attention" and actor._field.sign.is_visible_in_tree()
 
 func _in_view() -> bool:
     var visibility := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
-    return visibility.fits(stage, actor, _at()) and visibility.clear_sight(stage, actor, _at())
+    return visibility.fits(stage, actor, _at(), 0., true) and visibility.clear_sight(stage, actor, _at(), true)
+
+func _picture(frame: Rect2, slot: int) -> Window:
+    var picture := Window.new()
+    picture.hide()
+    picture.borderless = true
+    space.add_child(picture)
+    picture.size = Vector2i(frame.size)
+    picture.position = Vector2i(frame.position)
+    space.native_windows.pictures[slot] = picture
+    picture.show()
+    return picture
+
+func _presentation() -> void:
+    var sign = actor._field.sign
+    check(await _wait(func(): return actor._wave > .45 and sign.visible),
+        "The worker holds the sign while waving with its other paw")
+    var bounds: Rect2 = sign.bounds(stage.camera)
+    check(bounds.size.x >= 132. and sign._lettering.text == "INPUT\nNEEDED"
+        and sign._board.global_basis.z.normalized().dot(stage.camera.global_basis.z) > .99,
+        "The sign faces the camera and shows large, readable lettering")
+    var left_paw: Vector3 = actor.to_global(actor._model.transform * actor._palms[0])
+    check(sign._pole.to_global(Vector3.DOWN * .5).distance_to(left_paw) < .05,
+        "The sign's handle follows the worker's left paw")
+    check(await _wait(func(): return sign.visible and actor._wave < .08 and actor._field.elapsed > 2.),
+        "The sign stays up through a quiet reading pause")
+    check(await _wait(func(): return sign.visible and actor._wave > .45),
+        "A brief reminder wave follows the reading pause")
+    game.db.settings.reduced_motion = true
+    check(await _wait(func(): return sign.visible and actor._wave < .08 and actor._field._sign_lift == .0),
+        "Reduced motion keeps the placard steady")
+    var since: float = actor._field.elapsed
+    work.confirmation = {"request":"permit", "native":true, "prompt":"A private example", "label":"Allow", "negative":"Reject"}
+    check(await _wait(func(): return sign._lettering.text == "PERMISSION\nREQUEST") and actor._field.elapsed > since,
+        "Permission lettering updates in place without showing the prompt or restarting the animation")
+    work.confirmation.native = false
+    check(await _wait(func(): return sign._lettering.text == "REVIEW\nREQUEST"),
+        "A review request gets its own neutral wording")
+    game.db.settings.reduced_motion = false
 
 func exercise():
     await boot()
@@ -66,16 +104,35 @@ func exercise():
         return
     work = crew.by_visitor[crew.for_app(agent.token)]
     actor = stage.visitors[work.name].actor
-    check(await _wait(_waving) and _in_view(), "The new worker finds exposed ground and waves")
+    if not await _wait(_holding_sign):
+        check(false, "The new worker finds exposed ground with room for the sign")
+        await done()
+        return
+    check(_in_view(), "The worker and both lines of the placard clear the app window")
+    await _presentation()
     var first := _at()
     for position: Vector2 in [right, Vector2.ZERO]:
         view.move_frame(position)
         await process_frame
         await process_frame
         check(not work.waving_for_attention, "Covering the worker interrupts the wave")
-        check(await _wait(_waving) and _in_view() and _at().distance_to(first) > .7,
-            "The worker runs to a different visible spot and starts a new wave")
+        check(await _wait(_holding_sign) and _in_view() and _at().distance_to(first) > .7,
+            "The worker runs to a different spot and raises the sign again")
         first = _at()
+    var sign = actor._field.sign
+    var face: Rect2 = sign.bounds(stage.camera)
+    var picture := _picture(Rect2(face.position, Vector2(face.size.x, face.size.y * .5)), 1)
+    var blocked := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
+    check(picture.is_embedded() and blocked.fits(stage, actor, first)
+        and not blocked.fits(stage, actor, first, 0., true),
+        "A picture-in-picture can cover the sign while the worker's face stays visible")
+    await process_frame
+    await process_frame
+    check(not sign.visible, "Covering the sign alone puts it away for the run")
+    check(await _wait(_holding_sign) and _in_view() and _at().distance_to(first) > .25,
+        "The worker relocates when just the sign gets covered")
+    space.native_windows.forget(1)
+    first = _at()
     var to_eye: Vector3 = stage.camera.global_position - actor.global_position
     to_eye.y = 0.
     check(actor.global_basis.z.dot(to_eye.normalized()) > .9, "The wave faces the viewer")
@@ -85,27 +142,21 @@ func exercise():
 
     space.toggle_fullscreen(0)
     await create_timer(.8).timeout
-    check(root.disable_3d and work.seeking and not work.waving_for_attention and _at().distance_to(first) < .4,
+    check(root.disable_3d and work.seeking and not sign.visible and _at().distance_to(first) < .4,
         "With the whole island covered, the worker waits without losing its question")
     space.toggle_fullscreen(0)
     view.assign(left)
-    check(await _wait(_waving) and _in_view(), "The worker waves again when the island reappears")
+    check(await _wait(_holding_sign) and _in_view(), "The worker raises the sign again when the island reappears")
     desk.leave()
-    check(await _wait(func(): return not work.window_attention and work._reached),
-        "Closing the desktop restores the usual approach to the player")
-    var picture := Window.new()
-    picture.hide()
-    picture.borderless = true
-    space.add_child(picture)
-    picture.size = Vector2i(390, 340)
-    picture.position = Vector2i(stage.camera.unproject_position(actor.head_center())) - picture.size / 2
-    space.native_windows.pictures[1] = picture
-    picture.show()
+    check(await _wait(func(): return not work.window_attention and work._reached and actor.assignment == "confirm") and not sign.visible,
+        "Closing the desktop restores the normal confirmation by the player")
+    picture = _picture(Rect2(stage.camera.unproject_position(actor.head_center()) - Vector2(195., 170.),
+        Vector2(390., 340.)), 1)
     first = _at()
-    check(picture.is_embedded() and await _wait(_waving) and _in_view() and _at().distance_to(first) > .5,
+    check(picture.is_embedded() and await _wait(_holding_sign) and _in_view() and _at().distance_to(first) > .5,
         "An embedded picture-in-picture also sends the worker somewhere visible")
     space.native_windows.forget(1)
     crew.external(agent, "command")
-    check(await _wait(func(): return not work.seeking and actor.assignment != "question"),
-        "The wave ends as soon as the request is cleared")
+    check(await _wait(func(): return not work.seeking and not sign.visible),
+        "The sign goes away as soon as the request is cleared")
     await done()

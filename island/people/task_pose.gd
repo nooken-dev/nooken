@@ -2,12 +2,15 @@ extends RefCounted
 ## Pip's working gestures. The visitor controller owns locomotion, timing
 ## and the actual task. This class only reacts to the visible activity.
 const Kit := preload("res://people/field_kit.gd")
+const Sign := preload("res://people/attention_sign.gd")
+const REMINDER_PERIOD := 6.
 const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
 	"command": "terminal", "web": "terminal", "tool": "terminal",
 	"edit": "work", "reply": "work", "plan": "work",
 	"think": "thinking", "question": "wave", "done": "joy",
-	"rummage": "folder", "browse": "cast", "confirm": "check"
+	"rummage": "folder", "browse": "cast", "confirm": "check",
+	"attention": "wave"
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
@@ -15,6 +18,7 @@ var place_chair := .0
 var gesture := Vector4.ZERO
 var lead := 1
 var kit: Kit
+var sign: Sign
 var gear := ""
 var requested := ""
 var elapsed := .0
@@ -29,6 +33,8 @@ var _look := Vector3.ZERO
 var _body := Vector3.ZERO
 var _weight := .0
 var _engaged := .0
+var _sign_raise := .0
+var _sign_lift := .0
 
 
 static func prepare_props() -> void:
@@ -38,6 +44,12 @@ static func prepare_props() -> void:
 func start(activity: String, socket: Node3D) -> void:
 	requested = ACTIONS.get(activity, "")
 	elapsed = .0
+	if activity == "attention":
+		if not sign:
+			sign = Sign.new()
+			socket.get_parent().add_child(sign)
+	elif sign:
+		sign.hide()
 	if not kit and requested in PROPS:
 		kit = Kit.new()
 		socket.add_child(kit)
@@ -73,6 +85,9 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 		return ""
 	if not activity:
 		return fallback
+	if activity == "attention":
+		var beat := fposmod(elapsed, REMINDER_PERIOD)
+		return "wave" if not sign.reduced_motion and beat >= .31 and beat < 1.7 else ""
 	if activity == "question":
 		# Two waves, a pause to listen and a gentle reminder.
 		return "wave" if fposmod(elapsed, 3.48) < 1.57 else ""
@@ -91,6 +106,16 @@ func scribe_rate(activity: String) -> float:
 func prepare(actor, body: Node3D, activity: String) -> void:
 	_body = Vector3.ZERO
 	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
+	if activity == "attention" and not gear:
+		# Present the sign with the left paw, leaving the right free to wave.
+		var beat := fposmod(elapsed, REMINDER_PERIOD)
+		_sign_raise = 1. if sign.reduced_motion else smoothstep(.0, .38, elapsed)
+		_sign_lift = .0
+		if not sign.reduced_motion:
+			var reminder := smoothstep(.08, .35, beat) * (1. - smoothstep(.40, .84, beat))
+			_sign_lift = Sign.LIFT * reminder
+		palms[0] = Vector3(-.35, .32 + .7 * _sign_lift, .23)
+		amount.x = _sign_raise
 	if not gear: return
 	var gait = actor._gait
 	var run: float = gait.run
@@ -223,6 +248,10 @@ func face(actor, head: Node3D, activity: String) -> void:
 
 
 func attach(actor, torso: Transform3D) -> void:
+	if actor.assignment == "attention" and not gear:
+		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[0])
+		sign.hold(actor.global_position, actor.pick_height(), grip, _sign_raise, _sign_lift)
+		return
 	if not gear or gear=="cast": return
 	var draw := smoothstep(.51, 1., _lift) * smoothstep(.64, .866, _engaged)
 	actor.hand_socket.visible = draw > .012

@@ -39,6 +39,14 @@ claude_tint = "#ffe7d8"
 # Overlay color for assistant text.
 text_paint = "$reply_label_tint"
 
+[ui.palette.shared.attention_sign]
+# Enamel face of the placard an agent holds while asking for attention.
+face = "$selection_accent"
+# Rim and handle of an agent's placard.
+frame = "$heading"
+# Lettering on the face of an agent's placard.
+lettering = "$text_primary"
+
 [ui.palette.shared.board]
 # Overlay color for board style.
 trim = "#94513a"
