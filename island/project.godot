@@ -15,6 +15,7 @@ boot_splash/show_image=false
 boot_splash/bg_color=Color(0.07,0.2,0.192,1)
 
 [display]
+display_server/driver.linuxbsd="wayland"
 window/size/viewport_width=1600
 window/size/viewport_height=960
 window/size/window_width_override=1600
