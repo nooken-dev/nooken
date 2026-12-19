@@ -42,8 +42,7 @@ func setup(game) -> void:
     app.feeds.agent_snapshot.connect(_native_events)
     _labels = Control.new()
     _labels.name = "WorkerTags"
-    game.ui.play.add_child(_labels)
-    game.ui.play.move_child(_labels,0)
+    game.ui.play_world.add_child(_labels)
     _labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _labels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 

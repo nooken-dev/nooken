@@ -129,7 +129,7 @@ func _reports() -> void:
     check(slide != null and hud.play.visible and hud.play.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
         "The departing HUD stays visible and releases pointer input")
     if slide:
-        slide.custom_step(hud.PLAY_SLIDE_OUT * .5)
+        slide.custom_step(hud.Motion.DEFAULTS.exit_ms * .0005)
         check(hud.phone_btn.global_position.y < phone_at.y and hud.quickbar.global_position.y > pockets_at.y,
             "The HUD slides toward the top and bottom edges")
     check(await _until(func(): return not hud.play.visible),"The HUD fully clears the focused desktop")

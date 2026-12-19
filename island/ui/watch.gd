@@ -27,12 +27,13 @@ func setup(controller) -> void:
     _timer.timeout.connect(_poll)
     add_child(_timer)
     var ui = app.ui
-    _icon = U.button(ui.play_bottom,"",app.open.bind("watch"),U.PAPER,U.INK,"",53,0,21)
+    var slot: Control = ui.play_motion.slot(ui.play_bottom)
+    _icon = U.button(slot,"",app.open.bind("watch"),U.PAPER,U.INK,"",53,0,21)
     _icon.name = "OpenWatch"
     _icon.tooltip_text = "Puffin Watch    H\nWear to see CPU, memory and free disk space"
     _icon.accessibility_name = _icon.tooltip_text
     ui._style_shortcut(_icon,U.PAPER,21)
-    U.anchor(_icon,Control.PRESET_BOTTOM_LEFT,Vector2(53,53),Vector2(229,-79))
+    U.anchor(slot,Control.PRESET_BOTTOM_LEFT,Vector2(53,53),Vector2(229,-79))
     U.anchor(U.texture(_icon,ui.badge("watch"),43),Control.PRESET_CENTER,Vector2(43,43))
     var cap := U.key(_icon,"H",U.DARK,U.WHITE)
     cap.name = "Hotkey"

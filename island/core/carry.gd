@@ -174,8 +174,8 @@ func follow():
     _paint()
 
 func _quick_at(p:Vector2)->int:
-    for slot in ui.quickbar.get_children():
-        if slot.get_global_rect().has_point(p):return slot.get_index()
+    for index in ui.quickbar.get_child_count():
+        if ui.quick_slot(index).get_global_rect().has_point(p):return index
     return -1
 
 func _into(target:String)->Dictionary:
@@ -268,7 +268,7 @@ func _paint():
 
 func _receiver(target:String)->Rect2:
     var slot:=_quick_at(pointer)
-    if slot>=0:return ui.quickbar.get_child(slot).get_global_rect().grow(5.)
+    if slot>=0:return ui.quick_slot(slot).get_global_rect().grow(5.)
     if target=="bag":return ui.pocket_rect()
     if not stage.boxes.has(target):return Rect2()
     var entry:Dictionary=stage.boxes[target]

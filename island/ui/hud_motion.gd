@@ -1,0 +1,140 @@
+extends RefCounted
+
+const STYLES := {
+    "slide": "Slide", "center": "Center first", "edges": "Edges first",
+    "fade": "Fade", "instant": "Instant",
+}
+const DEFAULTS := {"style": "slide", "exit_ms": 180, "return_ms": 220, "stagger_ms": 120}
+const LIMITS := {"exit_ms": Vector2i(60, 600), "return_ms": Vector2i(60, 600), "stagger_ms": Vector2i(0, 300)}
+const STEP_MS := 10
+
+# The slot stays in the row while its icon moves. A row can resize or be
+# rebuilt during a transition without laying the moving icon out again.
+class Slot extends Container:
+    var _shift := 0.
+
+    func _get_minimum_size() -> Vector2:
+        return get_child(0).get_combined_minimum_size() if get_child_count() else Vector2.ZERO
+
+    func _notification(what: int) -> void:
+        if what == NOTIFICATION_SORT_CHILDREN: _place()
+
+    func pose(shift: float, opacity: float) -> void:
+        modulate.a = opacity
+        if is_equal_approx(_shift, shift): return
+        _shift = shift
+        _place()
+
+    func _place() -> void:
+        if get_child_count(): fit_child_in_rect(get_child(0), Rect2(Vector2(0., _shift), size))
+
+var phase := 0.
+var _surface: Control
+var _top: Control
+var _bottom: Control
+var _overlays: Array[Control]
+var _slots: Array[Slot] = []
+var _style := "slide"
+var _spread := 0.
+
+
+func _init(surface: Control, top: Control, bottom: Control, overlays: Array[Control] = []) -> void:
+    _surface = surface
+    _top = top
+    _bottom = bottom
+    _overlays = overlays
+
+
+static func preferences(saved: Variant) -> Dictionary:
+    var values := DEFAULTS.duplicate()
+    if not saved is Dictionary: return values
+    var style: Variant = saved.get("style")
+    if style is String and STYLES.has(style): values.style = style
+    for key: String in LIMITS:
+        var value: Variant = saved.get(key)
+        var limits: Vector2i = LIMITS[key]
+        if (value is int or value is float) and is_finite(float(value)):
+            values[key] = roundi(clampf(float(value), limits.x, limits.y) / STEP_MS) * STEP_MS
+    return values
+
+
+static func staggered(style: String) -> bool:
+    return style in ["center", "edges"]
+
+
+static func seconds(values: Dictionary, returning: bool) -> float:
+    var travel: int = values.return_ms if returning else values.exit_ms
+    var stagger: int = values.stagger_ms if staggered(values.style) else 0
+    return (travel + stagger) * .001
+
+
+func slot(parent: Control) -> Slot:
+    var item := Slot.new()
+    item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    item.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    parent.add_child(item)
+    _slots.append(item)
+    item.tree_exiting.connect(func(): _slots.erase(item))
+    return item
+
+
+func begin(values: Dictionary, returning: bool) -> void:
+    _style = values.style
+    _spread = values.stagger_ms * .001 / seconds(values, returning) if staggered(_style) else 0.
+
+
+func pose(progress: float) -> void:
+    phase = progress
+    var motion := _progress(phase, _spread * .5)
+    var slides := _style in ["slide", "center", "edges"]
+    var top := -_distance(_top, true) if slides else 0.
+    var bottom := _distance(_bottom, false) if slides else 0.
+    _top.position.y = top * motion
+    _bottom.position.y = bottom * motion
+    _surface.modulate.a = 1. if _spread > 0. else 1. - motion
+    for overlay in _overlays:
+        overlay.modulate.a = 1. - motion if _spread > 0. else 1.
+    if _spread > 0.: _pose_slots(top, bottom, motion)
+
+
+func settle(progress: float) -> void:
+    phase = progress
+    _top.position.y = 0.
+    _bottom.position.y = 0.
+    _surface.modulate.a = 1.
+    for overlay in _overlays: overlay.modulate.a = 1.
+    for item in _slots: item.pose(0., 1.)
+
+
+func _pose_slots(top: float, bottom: float, band_motion: float) -> void:
+    var center := _surface.get_global_rect().get_center().x
+    var distances := {}
+    var nearest := INF
+    var farthest := 0.
+    for item in _slots:
+        if not item.is_visible_in_tree(): continue
+        var distance := absf(item.get_global_rect().get_center().x - center)
+        distances[item] = distance
+        nearest = minf(nearest, distance)
+        farthest = maxf(farthest, distance)
+    for item in distances:
+        var order := inverse_lerp(nearest, farthest, distances[item]) if farthest > nearest else .5
+        if _style == "edges": order = 1. - order
+        var motion := _progress(phase, _spread * order)
+        var travel := top if _top.is_ancestor_of(item) else bottom
+        item.pose(travel * (motion - band_motion), 1. - motion)
+
+
+func _progress(progress: float, delay: float) -> float:
+    # The same curve also decelerates the icons when the tween runs in reverse.
+    var part := clampf((progress - delay) / (1. - _spread), 0., 1.)
+    return part * part
+
+
+func _distance(band: Control, top: bool) -> float:
+    var distance := 0.
+    for child: Control in band.get_children():
+        if not child.visible: continue
+        var bounds := child.get_rect()
+        distance = maxf(distance, bounds.end.y if top else band.size.y - bounds.position.y)
+    return distance + 12.
