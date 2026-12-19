@@ -84,10 +84,14 @@ func _on_turn(key: String) -> void:
         # conversation in this project must not dismiss this one.
         for outcome: Dictionary in jobs.updates(key):
             if outcome.chat!=work.chat: continue
-            work.push("done" if outcome.state=="Done" else "failed",Activity.asks_for_reply(outcome))
-            if outcome.state=="Stopped": work.reviewed = true
+            match outcome.state:
+                "Done": work.push("done",Activity.asks_for_reply(outcome))
+                "Failed": work.push("failed")
+                "Stopped":
+                    work.push("stopping")
+                    work.reviewed = true
             return
-        work.reviewed = true
+        if work.live!="failed" or not _has_chat(work): work.reviewed = true
         return
     if not work: work = _allocate(identity)
     var provider: String = turn.task.get("provider","codex")
@@ -131,8 +135,9 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
     var prefix := "helper:"+key+":"
     for work: Runner in workers.values():
         if work.token or not work.is_helper() or work.project!=key or work.dismissed: continue
+        if not turn and work.live=="failed" and _has_chat(work): continue
         var step: Dictionary = helpers.get(work.session,{}) if work.job==turn.get("id",0) else {}
-        if turn.get("stopping",false) or not Activity.helper_active(step.get("activity","")):
+        if turn.get("stopping",false) or not Activity.helper_visible(step.get("activity","")):
             _dismiss(work)
     for identity: String in _archived.keys():
         if identity.begins_with(prefix) and _archived[identity]!=turn.get("id",0):
@@ -142,7 +147,7 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
         var step: Dictionary = helpers[id]
         var action: String = step.get("activity","")
         var identity := prefix+str(turn.id)+":"+id
-        if not Activity.helper_active(action) or _archived.has(identity): continue
+        if not Activity.helper_visible(action) or _archived.has(identity): continue
         var work: Runner = workers.get(identity)
         if not work:
             work = _allocate(identity)
@@ -433,6 +438,10 @@ func advance(dt: float, animate := true) -> void:
                 elif not work.selectable():
                     guest.target = Vector2(guest.actor.position.x,guest.actor.position.z)
                     continue
+            if work.live=="failed":
+                work.props.clear(world)
+                guest.actor.set_assignment("")
+                continue
             var page := _browser_page(work)
             if work.set_browsing(page!=null) and work.token: app_revision += 1
             work.tick(world,guest,step)
@@ -458,7 +467,7 @@ func _face(actor) -> Rect2:
     var extent := Vector2(radius,radius*.9)
     var face := Rect2(center-extent,extent*2.)
     if actor.kind in ["rabbit", "fox"]:
-        var top: Vector2 = camera.unproject_position(actor.global_position+Vector3.UP*actor.pick_height())
+        var top: Vector2 = camera.unproject_position(actor.caption_anchor()-Vector3.UP*.12)
         face = face.expand(top)
     return face
 
@@ -560,15 +569,13 @@ func _menu(params: Dictionary) -> void:
         var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
         U.trim(U.txt(details,"Helping "+(parent.source if parent else "#"+work.parent_session),14,U.PINE))
     U.round_btn(row,"close","Close",app.back,32)
-    var choices := [
-        ["Settle","Settle","pin","Walk to the side and wait there until called."],
-        ["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."],
-        ["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
-    if work.aside: choices[0] = ["Resume","Resume","play","Return to the task on the island."]
-    if work.follow_player:
-        choices.push_front(["StopFollowing","Stop following","close","Return to their usual activity."])
-    else:
-        choices.push_front(["Follow","Follow me","person","Walk with you and wait at closed rooms."])
+    var choices := [["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
+    if work.live!="failed":
+        choices.push_front(["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."])
+        choices.push_front(["Resume","Resume","play","Return to the task on the island."] if work.aside else
+            ["Settle","Settle","pin","Walk to the side and wait there until called."])
+        choices.push_front(["StopFollowing","Stop following","close","Return to their usual activity."] if work.follow_player else
+            ["Follow","Follow me","person","Walk with you and wait at closed rooms."])
     if _can_open(work):
         choices.push_front(["Open","Open parent conversation","launch","Return to the parent agent’s conversation."]
             if work.is_helper() else ["Open","Open conversation","launch","Return to this agent’s window."])
@@ -590,6 +597,7 @@ func _choose(params: Dictionary, action: String) -> void:
     var work: Runner = by_visitor.get(params.visitor)
     app.close_all()
     if not work or work.job!=params.job or work.dismissed: return
+    if work.live=="failed" and action not in ["Open","Archive"]: return
     match action:
         "Open": _talk(work.name)
         "Follow": _follow(work,true)
@@ -755,8 +763,7 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
     var item := Sources.resolve(app,source) if source else {}
     if source and (action not in ["read","search"] or not item): return false
     if work and work.receipt.get("state")=="pending":
-        if not reported: return true
-        if action=="question": return true
+        if action!="failed" and (not reported or action=="question"): return true
         work.receipt = {}
         work.confirmation = {}
     if _archived.has(identity):
@@ -840,7 +847,7 @@ func _marker(client: Dictionary, seen: Dictionary, session: String, marker: Dict
     var previous: int = seen.get(session,0)
     var current: String = marker.get("activity","idle")
     # Parent metadata can arrive without an activity change.
-    if helper and serial>=previous and not Activity.helper_active(current):
+    if helper and serial>=previous and not Activity.helper_visible(current):
         seen[session] = serial
         _forget(client.token,session)
         return

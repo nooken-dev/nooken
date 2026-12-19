@@ -90,6 +90,26 @@ func run_desks():
         "A background question alerts the dock without interrupting siblings")
     if not await step("child_finish","","3"): return
     check(crew.needs_attention(token) and child.dismissed,"A child leaves while its sibling is still waiting for input")
+    var fallen = game.stage.visitors[peer.name].actor
+    crew._follow(peer,true)
+    if not await step("peer_fail","failed","2"): return
+    await pause(.65)
+    var body: AABB = fallen.pick_bounds()
+    var where: Vector3 = fallen.position
+    check(fallen.visible and fallen._knockout==1. and body.size.y<.8 and body.position.y>=where.y
+        and fallen.assignment=="" and not peer.seeking and peer.badge._action.text=="Task failed",
+        "A terminal T3 failure leaves the affected visitor lying on the ground")
+    for frame in 10: peer.review(true,.1)
+    await pause(.5)
+    check(not peer.reviewed and fallen.position.is_equal_approx(where) and actor._knockout==0.
+        and worker.live=="web" and not crew.needs_attention(token),
+        "The fallen visitor stays put after chat review while the other thread keeps working")
+    await shot("t3-task-failed")
+    if not await step("peer_retry","think","2"): return
+    await pause(.65)
+    check(conversation("2")==peer and fallen._knockout==0. and fallen.pick_bounds().size.y>1.,
+        "The same visitor gets back up when T3 starts another run")
+    crew._follow(peer,false)
     if not await step("peer_finish","done","2"): return
     check(not crew.needs_attention(token) and worker.live=="web","The parent keeps working after both results")
     if not await step("file_change","edit"): return

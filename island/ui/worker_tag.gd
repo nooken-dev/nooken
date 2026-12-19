@@ -93,7 +93,8 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     var action: String = work.action
     var helper: bool = work.is_helper()
     var attention: bool = not work.aside and (work.live=="question" or work.prompt)
-    var finished: bool = work.live in ["done","failed"]
+    var failed: bool = work.live=="failed"
+    var finished: bool = work.live=="done" or failed
     var following: bool = work.follows_player()
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
     var confirmation := str(work.confirmation.get("request",""))
@@ -127,8 +128,8 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     _talk_key.visible = highlight and can_open
     _badge.visible = not _talk_key.visible
     var accent: Color = Color("784819") if attention else accent_for(work)
-    _title.add_theme_color_override("font_color",accent)
-    _badge.texture = U.Ink.line(glyph,accent)
+    _title.add_theme_color_override("font_color",U.foreground(U.INK) if failed else accent)
+    _badge.texture = U.Ink.line(glyph,U.foreground(U.CORAL) if failed else accent)
     accessibility_name = title
     if can_open:
         accessibility_name = ("Open parent conversation for " if helper else "Talk to ")+title

@@ -847,7 +847,8 @@ func _visit(id:String,dt:float):
     a.set_interest(gaze)
     # A pending task can precede its first detailed crew assignment.
     var idle := "work" if id=="otter" and actor_busy and not work else ""
-    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt,work!=null and work.props.seated)
+    a.pose(v.passing.speed,"wave" if v.wave>0. else idle,dt,work!=null and work.props.seated,-1.,
+        work!=null and work.live=="failed")
 
 
 func point(mouse:Vector2,y:=0.) -> Variant:
@@ -897,7 +898,7 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             var a=guest.actor
             if not a.visible or not guest.passing.selectable():continue
             if guest.has("work") and not guest.work.selectable():continue
-            var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,a.pick_height(),.74)).intersects_ray(origin,dir)
+            var guide=a.pick_bounds().intersects_ray(origin,dir)
             if guide==null:continue
             var depth:float=origin.distance_to(guide)
             var limit:=closest
@@ -928,7 +929,7 @@ func screen_anchor(id:String)->Vector2:
         if id=="@exit":at=Vector3(0.,1.1,db.dimensions(db.area).y)
         elif visitors.has(id.substr(1)):
             var visitor:Actor=visitors[id.substr(1)].actor
-            at=visitor.position+Vector3.UP*(visitor.pick_height()+.12)
+            at=visitor.caption_anchor()
         else:return Vector2(-1000,-1000)
     elif boxes.has(id):
         var data=boxes[id]

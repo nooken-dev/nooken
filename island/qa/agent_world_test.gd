@@ -399,15 +399,17 @@ func delegated():
     streams.reply(slot,{"subagents":{"1":{"activity":"search"},"2":{"activity":"failed"},"3":{"activity":"done"}}})
     flush()
     var resumed = crew.workers.get(reader.identity)
-    check(not jobs.turns.paper.has("subagents") and resumed and resumed.live=="search" and runner.dismissed
+    check(not jobs.turns.paper.has("subagents") and resumed and resumed.live=="search" and runner.live=="failed"
         and not crew.workers.has("helper:studio:"+str(pip.job)+":3"),
-        "A follow-up returns, a failed helper leaves and a completed-only snapshot stays invisible")
+        "A follow-up returns, a failed helper stays and a completed-only snapshot stays invisible")
     streams.reply(peer,{"error":"Task cancelled."},"failed")
     streams.reply(slot,{"response":"Both routes checked."},"done")
     flush()
     await advance(1.9)
-    check(not helpers_for("paper") and not helpers_for("studio") and crew.for_corner("studio")==pip.name and pip.live=="done",
-        "Both crews leave their finished root reply available without helpers")
+    check(not helpers_for("paper") and helpers_for("studio").keys()==["2"] and crew.for_corner("studio")==pip.name and pip.live=="done"
+        and stage.visitors[runner.name].actor._knockout==1.,
+        "A failed helper stays down after the parent completes")
+    crew._choose({"visitor":runner.name,"job":runner.job},"Archive")
     game.use("@"+pip.name)
     await advance(.24)
     check(game.mode=="codex" and db.active=="studio" and db.project().chat==pip.chat and not jobs.has_update("studio",pip.chat),

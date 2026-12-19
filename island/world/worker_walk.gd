@@ -117,9 +117,9 @@ func selectable() -> bool:
     return entry==Entry.LOCAL and not dismissed and departure_delay==0. and (not passage or passage.resident or passage.phase<=.31)
 
 func review(visible: bool, dt: float) -> void:
-    # Only count time *after* completion, with this exact conversation up.
-    # Wait for the player to return to the island before saying goodbye.
-    if reviewed or live not in ["done","failed"]: return
+    # Successful replies can be acknowledged by reading. Keep a failed
+    # visitor on the island until work resumes or the player dismisses it.
+    if reviewed or live!="done": return
     reading_time = reading_time+minf(.1,dt) if visible else .0
     if reading_time>=.45: reviewed = true
 
@@ -145,7 +145,9 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
         reading_time = .0
         departure_delay = .0
     dismissed = false
-    if aside or (action=="browse" and next!="question" and next not in FINISHED):
+    if aside and live=="failed" and next!="failed":
+        _play({"action":"rest","file":file,"source":item})
+    if (aside and next!="failed") or (action=="browse" and next!="question" and next not in FINISHED):
         live = next
         prompt = needs_reply
         filename = file
@@ -160,6 +162,7 @@ func push(next: String, needs_reply := false, file := "", item := "") -> void:
         return
     prompt = needs_reply
     live = next
+    if next=="failed": seeking = false
     if next in FINISHED or next in ["question","web","ready"] or action in ["","ready","start","think","question","retry","web"] or action in FINISHED:
         _queued.clear()
         _play(step)
@@ -443,7 +446,7 @@ func wants_attention() -> bool:
     return not aside and not dismissed and live=="question" and Time.get_ticks_msec()>=quiet_until
 
 func follows_player() -> bool:
-    return follow_player and not aside and not dismissed
+    return follow_player and not aside and not dismissed and live!="failed"
 
 func wants_entry() -> bool:
     return follows_player() or (not reviewed and wants_attention())

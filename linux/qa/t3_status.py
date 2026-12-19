@@ -69,11 +69,15 @@ with sqlite3.connect(paths[0].as_uri() + "?mode=rw", uri=True) as db:
         set_item(db, "qa-" + name, "user_input_request" if mode == "question" else item)
     elif step in ("web_search", "file_change", "command_execution", "user_input_request", "approval_request", "assistant_message"):
         set_item(db, "qa", step)
-    elif step in ("finish", "peer_finish", "peer_cancel"):
+    elif step == "peer_retry":
+        db.execute("""INSERT INTO orchestration_v2_projection_runs
+                   (run_id, thread_id, ordinal, provider, status, requested_at, payload_json)
+                   VALUES ('qa-peer-retry', 'qa-peer', 2, 'codex', 'running', 5, '{}')""")
+    elif step in ("finish", "peer_finish", "peer_cancel", "peer_fail"):
         thread = "qa" if step == "finish" else "qa-peer"
+        status = {"peer_cancel": "cancelled", "peer_fail": "failed"}.get(step, "completed")
         db.execute("""UPDATE orchestration_v2_projection_runs SET status=?, completed_at='4'
-                   WHERE thread_id=? AND run_id=?""",
-                   ("cancelled" if step == "peer_cancel" else "completed", thread, thread + "-run"))
+                   WHERE thread_id=? AND completed_at IS NULL""", (status, thread))
     elif step in ("child_finish", "child_cancel"):
         db.execute("""UPDATE orchestration_v2_projection_subagents SET status=?, completed_at='4', updated_at='4'
                    WHERE subagent_id='qa-agent' AND child_thread_id='qa-child'""",

@@ -142,6 +142,9 @@ var _checking := .0
 var _watch_follow := .0
 
 var _model: Node3D
+var _upright_model := Transform3D.IDENTITY
+var _knockout := .0
+var _knockout_bounds := AABB()
 var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
 var _paint := ShaderMaterial.new()
@@ -191,6 +194,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_rig = _model.get_node("Root")
 	if kind != "player":
 		_model.scale = Vector3.ONE * .841
+	_upright_model = _model.transform
+	_knockout = .0
 	_paint.shader = _FABRIC
 	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
 		_part[node.name] = node
@@ -440,6 +445,18 @@ func pick_height() -> float:
 	return 1.44
 
 
+func pick_bounds() -> AABB:
+	if _knockout > .0:
+		return global_transform * _knockout_bounds
+	return AABB(global_position + Vector3(-.406, .0, -.37), Vector3(.812, pick_height(), .74))
+
+
+func caption_anchor() -> Vector3:
+	if _knockout > .0:
+		return head_center() + Vector3.UP * .18
+	return global_position + Vector3.UP * (pick_height() + .12)
+
+
 func set_interest(world_point: Vector3 = Vector3.INF) -> void:
 	_point = world_point
 
@@ -562,11 +579,14 @@ func _bank() -> float:
 	return smoothstep(.028, .185, rise + minf(.092, heel))
 
 
-func pose(speed: float, action: String, delta: float, seated: bool = false, seat_weight := -1.) -> void:
-	if not _model:
+func pose(speed: float, action: String, delta: float, seated: bool = false, seat_weight := -1., knocked_out := false) -> void:
+	if not _model or (knocked_out and _knockout == 1.):
 		return
 	var dt := clampf(delta, 0., .1)
 	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
+	if _knockout > .0:
+		_model.transform = _upright_model
+	_knockout = move_toward(_knockout, float(knocked_out), pose_dt * (2.8 if knocked_out else 2.1))
 	_age += pose_dt
 	var on_assignment := _field != null and (assignment != "" or _field.gear != "")
 	if on_assignment:
@@ -636,6 +656,32 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_walls.finish(self, dt)
 	if _courier:
 		_courier.pose(self)
+	if _knockout > .0:
+		_lie_down()
+
+
+func _lie_down() -> void:
+	var fall := smoothstep(.0, 1., _knockout)
+	var pivot := Vector3(.0, .68, .0)
+	var tilt := Basis.from_euler(Vector3(-PI * .5 * fall, .0, .18 * fall))
+	_model.transform = Transform3D(tilt, pivot - tilt * pivot) * _upright_model
+	# Set the contact height from the dressed rig so the back, tail and
+	# accessories land above the surface on every animal.
+	var inv := global_transform.affine_inverse()
+	var body: MeshInstance3D = _part.Body
+	var bounds := (inv * body.global_transform) * body.get_aabb()
+	for piece: Node3D in _part.values():
+		if piece is MeshInstance3D and piece.is_visible_in_tree():
+			bounds = bounds.merge((inv * piece.global_transform) * piece.get_aabb())
+	var floor_y := global_position.y
+	if floor_height.is_valid():
+		for edge in [bounds.position.z, bounds.end.z]:
+			var point := to_global(Vector3(bounds.get_center().x, .0, edge))
+			floor_y = maxf(floor_y, float(floor_height.call(Vector2(point.x, point.z))))
+	var lift := (floor_y - global_position.y - bounds.position.y + .009) * fall
+	_model.position.y += lift
+	bounds.position.y += lift
+	_knockout_bounds = bounds
 
 
 func _head(breath: float, idle: float) -> void:
@@ -697,6 +743,7 @@ func _head(breath: float, idle: float) -> void:
 		_blink = _age + (.14 if _rng.randf() < .1 else _rng.randf_range(2., 5.6))
 	var blink := smoothstep(.0, .063, blink_time) * (1. - smoothstep(.09, .158, blink_time))
 	var closed := maxf(maxf(blink, _daily.expression.y), maxf(_sleepy, _joy))
+	closed = maxf(closed, smoothstep(.14, .72, _knockout))
 	var smile := maxf(_daily.expression.x, _wave + _joy)
 	var gaze_x := clampf((_eyes.x - .69 * _glance.x) * .018 - .004 * _thinking, -.008, .008)
 	var gaze_y := clampf((.7 * _glance.y - _eyes.y) * .016 + .003 * _thinking - .004 * _phone - .005 * _checking, -.006, .006)
@@ -826,6 +873,9 @@ func _arm(i: int, breath: float) -> void:
 	if _stow > .001 and right:
 		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
 		cuff = cuff.lerp(Vector3(-.805, -.47, .156), _stow)
+	if _knockout > .0:
+		sleeve = sleeve.lerp(Vector3(-.10, .08 * s, .58 * s), _knockout)
+		cuff = cuff.lerp(Vector3(-.32, .0, -.11 * s), _knockout)
 	# Rebuild unit bases. Assigning rotation on last frame's interpolated
 	# matrix would retain tiny scale errors and accumulate drift over time.
 	upper.basis = Basis.from_euler(sleeve)
