@@ -256,7 +256,7 @@ func _set_buttons():
     if edit.disabled:write_for_turn=false
     if is_instance_valid(editor_button):editor_button.disabled=edit.disabled
     edit.text=("Ask to edit" if claude else "Can edit project") if write_for_turn else "Read only"
-    edit.icon=U.Ink.line("edit" if write_for_turn else "lock",U.INK)
+    U.glyph_icon(edit,"edit" if write_for_turn else "lock",U.INK)
     if other_folder:
         edit.tooltip_text="This chat started in another folder. Open that folder in its own work corner to edit."
     elif write_for_turn:edit.tooltip_text="Switch back to read-only mode."
@@ -476,7 +476,7 @@ func _text(parent:Control,text:String)->RichTextLabel:
     box.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     box.add_theme_font_override("normal_font",U.font(690))
     box.add_theme_font_size_override("normal_font_size",17 if desk.active() else 19)
-    box.add_theme_color_override("default_color",U.INK)
+    U.font_color(box,U.INK,&"default_color")
     box.add_theme_color_override("selection_color",Color("48b7a45c"))
     box.add_theme_constant_override("line_separation",4)
     box.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
@@ -570,7 +570,7 @@ func _content(params:Dictionary):
     source_view=U.text_box(root,"",260.)
     source_view.text=task.prompt
     source_view.editable=false
-    source_view.add_theme_color_override("font_readonly_color",U.INK)
+    U.font_color(source_view,U.INK,&"font_readonly_color")
     source_view.add_theme_stylebox_override("read_only",U.plate(U.WHITE,20,15,12))
     U.stretch(source_view,true)
     U.button(root,"Return",app.back,U.PINE,U.WHITE,"back",46)

@@ -316,7 +316,7 @@ func _summary() -> void:
     if picked:
         controls.selected.text += "   ·   " + String.humanize_size(total)
     var fits := not importing or courier.room(holder) >= picked.size()
-    controls.note.add_theme_color_override("font_color", U.SOFT if fits else COCOA)
+    U.font_color(controls.note,U.SOFT if fits else COCOA)
     if not fits:
         controls.note.text = db.POCKET_FULL if holder=="bag" else "This drive needs more space. Select fewer files or switch to Pockets."
     elif importing:

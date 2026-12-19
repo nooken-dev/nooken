@@ -170,7 +170,7 @@ func choose(target:String):
     filter=target if target in filters else "All"
     for category in chips:
         chips[category].add_theme_stylebox_override("normal",U.plate(U.PINE if category==filter else U.FOG,14,11,0))
-        chips[category].add_theme_color_override("font_color",U.WHITE if category==filter else U.PINE)
+        U.font_color(chips[category],U.WHITE if category==filter else U.PINE)
         chips[category].tooltip_text="Search "+category.to_lower()
     _find(query.text)
     query.grab_focus()

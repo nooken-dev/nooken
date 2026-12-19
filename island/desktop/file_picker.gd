@@ -178,13 +178,15 @@ func _build(title: String) -> void:
     _grip.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
     _grip.size = Vector2(16,16)
     _grip.draw.connect(_draw_grip)
+    _frame.theme_changed.connect(_grip.queue_redraw)
     _frame.add_child(_grip)
 
 
 func _draw_grip() -> void:
     var corner := _grip.size - Vector2(3,3)
+    var color := U.foreground(U.PINE)
     for n in [5.,9.]:
-        _grip.draw_line(corner-Vector2(0,n),corner-Vector2(n,0),U.PINE,1.6,true)
+        _grip.draw_line(corner-Vector2(0,n),corner-Vector2(n,0),color,1.6,true)
 
 
 func _start() -> void:
@@ -499,6 +501,7 @@ func _embedded() -> void:
         host = viewport
     var box := FileDialog.new()
     box.hide()
+    box.theme = U.dialog_theme()
     box.use_native_dialog = false
     box.force_native = false
     box.access = FileDialog.ACCESS_FILESYSTEM

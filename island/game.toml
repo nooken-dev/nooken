@@ -36,7 +36,7 @@ fps = false
 glove_cursor = false
 # Skip the rotation animation when turning an item rack in the display view.
 reduced_motion = false
-# Theme reported to supported hosted apps. Use "dark", "light" or "system".
+# Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"
 
 [preferences.world]
@@ -112,6 +112,7 @@ minimum_height = 654
 fullscreen_at_start = "auto"
 
 [ui.palette]
+# The shipped colors follow the appearance setting. Custom colors apply in both modes.
 # General panel and dialog background.
 paper = "#fff9e9"
 # Bright panel, input, and inverse text color.

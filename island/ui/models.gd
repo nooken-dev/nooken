@@ -329,8 +329,8 @@ func _styles(side: VBoxContainer) -> void:
     paint_name = U.txt(top, "", 17, U.SOFT)
     var colors := U.row(col, 10, BoxContainer.ALIGNMENT_CENTER)
     for i in PAINT.size():
-        var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), 44, PAINT[i])
-        chip.add_theme_stylebox_override("hover", U.plate(PAINT[i].lightened(0.12), 22, 0, 0, 3, U.DARK, 2))
+        var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), 44, PAINT[i], U.INK, false)
+        chip.add_theme_stylebox_override("hover", U.plate(PAINT[i].lightened(0.12), 22, 0, 0, 3, U.DARK, 2, false))
         swatches.append(chip)
 
 func _dye(index: int) -> void:
@@ -341,7 +341,7 @@ func _dye(index: int) -> void:
         var chip := swatches[i]
         chip.icon = U.Ink.line("check", U.WHITE if i not in [2, 5] else U.DARK) if active else null
         chip.add_theme_stylebox_override("normal",
-            U.plate(PAINT[i], 22, 0, 0, 1, U.DARK if active else Color("31594b21"), 3 if active else 1))
+            U.plate(PAINT[i], 22, 0, 0, 1, U.DARK if active else Color("31594b21"), 3 if active else 1, false))
     preview.paint(PAINT[index])
 
 static func _commas(value: int) -> String:
@@ -418,10 +418,10 @@ func _highlight(button: Button, active: bool, pad: int, icon := "") -> void:
         if variant == "pressed":
             bg = tint.darkened(0.08)
         button.add_theme_stylebox_override(variant, U.plate(bg, radius, pad))
-    for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-        button.add_theme_color_override(key, fg)
+    for key in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+        U.font_color(button,fg,key)
     if icon:
-        button.icon = U.Ink.line(icon, fg)
+        U.glyph_icon(button,icon,fg)
 
 func _pin() -> void:
     if not is_instance_valid(preview) or not report.get("miniature", false):

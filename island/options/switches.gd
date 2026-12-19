@@ -45,9 +45,9 @@ class Keycap extends Button:
         var c=Color(FINISH[idx])
         var y:=roundf(12.+depression*7.)
         draw_style_box(U.plate(Color("2447412b"),14,0,0),Rect2(x-34,26,68,52))
-        draw_style_box(U.plate(c.darkened(.31),13,0,0),Rect2(x-34,y+3.,68,70.-y))
-        draw_style_box(U.plate(c,13,0,0),Rect2(x-33,y,66,49))
-        draw_style_box(U.plate(c.lightened(.21),12,0,0),Rect2(x-30,y+2,60,41))
+        draw_style_box(U.plate(c.darkened(.31),13,0,0,0,U.CLEAR,0,false),Rect2(x-34,y+3.,68,70.-y))
+        draw_style_box(U.plate(c,13,0,0,0,U.CLEAR,0,false),Rect2(x-33,y,66,49))
+        draw_style_box(U.plate(c.lightened(.21),12,0,0,0,U.CLEAR,0,false),Rect2(x-30,y+2,60,41))
         var legend=U.WHITE if idx==4 else U.DARK
         if idx>0:
             draw_string(U.font(940),Vector2(x-28,y+32),TITLES[idx].left(1),HORIZONTAL_ALIGNMENT_CENTER,56,25,legend)
@@ -56,8 +56,8 @@ class Keycap extends Button:
         if active:
             draw_circle(Vector2(size.x-16,17),9,U.PINE,true,-1.,true)
             draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.WHITE,2.1,true)
-        draw_string(U.font(900),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,18,U.PINE if active else U.INK)
-        draw_string(U.font(690),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,15,U.SOFT)
+        draw_string(U.font(900),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,18,U.foreground(U.PINE if active else U.INK))
+        draw_string(U.font(690),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,15,U.foreground(U.SOFT))
 
 func render(parent:Control,controller,project:String):
     app=controller

@@ -68,9 +68,9 @@ Use **Pause** and **Resume** for players with media controls. **Mute** silences 
 
 Each hosted app launch gets one row. When Chrome reports a single playing tab in a recognized English or Chinese tab strip, clicking its title selects that tab. With ambiguous tabs or an app like T3 Code that provides no tab selector, the game brings up the owning window. A player without pause controls can still offer mute.
 
-### App theme and typing
+### Appearance and typing
 
-Open **Settings → App theme**. **Dark** is the initial preference. Choose **Light** for a bright interface or **Default** to let apps choose. Supported Linux applications and websites that follow the system update while open. Some toolkits read a preference only on launch. An app’s own theme or terminal color scheme can take precedence. This setting stays within Puffin Bay and is independent of island lighting.
+Open **Settings → Appearance**. **Dark** and **Light** switch the game interface immediately, including the HUD and the Files overlay. Puffin Bay starts in Dark. **Default** follows the desktop appearance when available and lets hosted apps choose their theme. Supported Linux apps and websites follow the preference, although some toolkits apply it when they launch. Appearance is saved separately from island lighting.
 
 Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Puffin Bay can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history and is separate from the host clipboard. As on a desktop, the focused app can request the selection.
 

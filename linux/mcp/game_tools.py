@@ -51,7 +51,7 @@ def tools(tool):
         tool("puffin_set_graphics", "Update one or more in-game display settings. Unspecified options "
              "stay unchanged. Use puffin_settings to check the resulting settings.",
              {"quality": text("Light, Balanced, High or Ultra."),
-              "app_theme": text("Linux app appearance. Dark, Light or Default to leave it up to the app."),
+              "app_theme": text("Appearance of Puffin Bay and supported apps. Dark, Light or Default to follow the desktop."),
               "focus": switch("Distance blur. Effective at High and Ultra only."),
               "vsync": switch("Synchronize game frames with the display."),
               "fullscreen": switch("Toggle the game window's full-screen mode."),

@@ -100,6 +100,7 @@ func _boot():
         printerr(problem)
         if diagnostic or not startup: get_tree().quit(2)
         return
+    U.apply_theme(U.theme_mode(db.settings))
     catalog=db.catalog
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
     set_vsync(db.vsync_enabled())
@@ -1348,6 +1349,7 @@ func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:
         return
     var box=FileDialog.new()
     file_picker=box
+    box.theme=U.dialog_theme()
     box.title=title
     box.access=FileDialog.ACCESS_FILESYSTEM
     box.file_mode=action

@@ -42,9 +42,8 @@ static func _sky(game) -> Dictionary:
 
 static func _graphics(game) -> Dictionary:
     var quality: int = game.db.graphics_quality()
-    var result := {"quality":Options.QUALITY[quality]}
-    if game.modules.options.supports_themes():
-        result.app_theme = Options.APP_THEMES[game.modules.options.theme_index()]
+    var result := {"quality":Options.QUALITY[quality],
+        "app_theme":Options.APP_THEMES[game.modules.options.theme_index()]}
     for key in DISPLAY_FLAGS: result[key] = game.modules.options._flag(key)
     result.distance_blur_active = (quality >= 2 and result.focus and not game.stage.editing
         and not game.stage.light.compatibility and not game.stage.light.room)
@@ -85,8 +84,8 @@ static func _settings(game) -> Dictionary:
     result.radio = _radio(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
         "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "watch_band":Watch.STRAPS, "stations":Deck.NAMES,
+        "app_theme":Options.APP_THEMES,
         "playlists":Deck.LISTS, "tracks":Deck.TRACKS}
-    if game.modules.options.supports_themes(): result.choices.app_theme = Options.APP_THEMES
     return result
 
 static func _save(game, result: Dictionary) -> Dictionary:
@@ -133,7 +132,7 @@ static func _set_graphics(game, args: Dictionary) -> Dictionary:
     # Each toggle has platform-specific side effects (VSync, F11, FPS label).
     var options = game.modules.options
     if theme >= 0 and not options.set_theme_index(theme):
-        return {"error":"This desktop could not update the Linux app theme."}
+        return {"error":"Appearance is managed by the game configuration."}
     if quality >= 0: game.db.settings.quality = quality
     for key in DISPLAY_FLAGS:
         if args.has(key) and args[key] != options._flag(key): options._toggle(key)

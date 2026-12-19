@@ -167,7 +167,7 @@ func _update_rows():
             var snap:=_reading(uid)
             var busy:bool=service.printer_busy.has(links.index(uid))
             card.caption.text=snap.status(busy)+("  ·  "+snap.percent() if snap.working() else "")
-            card.caption.add_theme_color_override("font_color",RUST if snap.error else U.PINE)
+            U.font_color(card.caption,RUST if snap.error else U.PINE)
 
 func _show():
     _update_rows()
@@ -353,7 +353,7 @@ func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,ree
         var swatch:=U.panel(top,reel,7)
         swatch.custom_minimum_size=Vector2(13,13)
         swatch.size_flags_vertical=U.MID
-        swatch.add_theme_stylebox_override("panel",U.plate(reel,7,0,0,0,Color("48231420"),1))
+        swatch.add_theme_stylebox_override("panel",U.plate(reel,7,0,0,0,Color("48231420"),1,false))
     U.txt(top,label,16,U.PINE if active else U.SOFT,880)
     var now:=Reading.number(reading.get("temperature"),INF)
     var target:=Reading.number(reading.get("target"),INF)
@@ -415,7 +415,7 @@ func edit(params:Dictionary):
     var issue:=U.wrap(U.txt(frame,"",16,RUST,830))
     if prop:
         issue.text="This will link to "+db.title(prop).left(36)+" on the island."
-        issue.add_theme_color_override("font_color",U.PINE)
+        U.font_color(issue,U.PINE)
     U.gap(frame)
     var foot:=U.row(frame,9)
     var submit:=_save.bind(kind,uid,label,address,prop,issue)
@@ -453,7 +453,7 @@ func _save(kind:String,uid:String,label:LineEdit,address:LineEdit,prop:String,is
     var response:=links.save(kind,uid,label.text,address.text,prop)
     if response.has("error"):
         issue.text=response.error
-        issue.add_theme_color_override("font_color",RUST)
+        U.font_color(issue,RUST)
         return
     if response.changed:
         readings.erase(response.id)
@@ -470,7 +470,7 @@ func _return_to(uid:String):
 func _confirm_remove(uid:String,row:Control,issue:Label):
     U.clear(row)
     issue.text="Remove this saved device and its island links? Your real device won’t change."
-    issue.add_theme_color_override("font_color",RUST)
+    U.font_color(issue,RUST)
     U.gap(row)
     U.button(row,"Keep device",app.back,U.FOG,U.INK)
     U.button(row,"Remove device",_remove.bind(uid),RUST,U.WHITE,"trash")

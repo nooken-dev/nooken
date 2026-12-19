@@ -80,7 +80,7 @@ static func _label(parent:Control,px:int,ink:=U.INK)->RichTextLabel:
     label.begin_bulk_theme_override()
     label.add_theme_font_override("normal_font",U.font(675))
     label.add_theme_font_size_override("normal_font_size",px)
-    label.add_theme_color_override("default_color",ink)
+    U.font_color(label,ink,&"default_color")
     label.add_theme_color_override("selection_color",Color("48b7a45c"))
     label.add_theme_constant_override("line_separation",3 if px>17 else 2)
     label.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
@@ -91,7 +91,7 @@ static func _label(parent:Control,px:int,ink:=U.INK)->RichTextLabel:
 static func _append(label:RichTextLabel,source:String,px:int,link:Callable,heading:=false):
     if heading:
         label.push_font(U.font(930),px)
-        label.push_color(U.DARK)
+        label.push_color(U.foreground(U.DARK))
     var linked:=false
     for part in M.spans(source):
         if not part.flags and not part.url:
@@ -100,8 +100,8 @@ static func _append(label:RichTextLabel,source:String,px:int,link:Callable,headi
         label.push_context()
         if part.flags&M.CODE:
             label.push_font(_mono_font(),maxi(13,px-2))
-            label.push_bgcolor(Color("e6f1e9"))
-            label.push_color(U.DARK)
+            label.push_bgcolor(U.background(Color("e6f1e9")))
+            label.push_color(U.foreground(U.DARK))
         elif part.flags&M.ITALIC:
             label.push_font(_slant(930 if heading or part.flags&M.BOLD else 675),px)
         elif part.flags&M.BOLD:
@@ -111,7 +111,7 @@ static func _append(label:RichTextLabel,source:String,px:int,link:Callable,headi
             linked=true
             var tip:String=part.url if part.url.length()<=100 else part.url.left(99)+"…"
             label.push_meta(part.url,RichTextLabel.META_UNDERLINE_ALWAYS,tip)
-            label.push_color(U.PINE)
+            label.push_color(U.foreground(U.PINE))
         label.add_text(part.text)
         label.pop_context()
     if heading:
@@ -129,7 +129,7 @@ static func _item(label:RichTextLabel,block:Dictionary,px:int,link:Callable):
     var width=U.font(900).get_string_size(marker,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
     label.set_cell_padding(Rect2(4+block.indent*6,0,maxf(px-width,4),0))
     label.push_font(U.font(900),px)
-    label.push_color(U.PINE)
+    label.push_color(U.foreground(U.PINE))
     label.add_text(marker)
     label.pop()
     label.pop()
@@ -155,11 +155,11 @@ static func _table(parent:Control,link:Callable,block:Dictionary,compact:bool):
     label.push_table(columns)
     for i in columns:label.set_table_column_expand(i,true,1,false)
     for y in block.rows.size():
-        var tint=U.SEA if y==0 else (Color("edf5ef") if y%2 else Color("f5f8f0"))
+        var tint=U.background(U.SEA if y==0 else (Color("edf5ef") if y%2 else Color("f5f8f0")))
         for x in columns:
             label.push_cell()
             label.set_cell_row_background_color(tint,tint)
-            label.set_cell_border_color(U.WHITE)
+            label.set_cell_border_color(U.background(U.WHITE))
             var pad=7 if compact else 10
             label.set_cell_padding(Rect2(pad,6,pad,6))
             label.push_paragraph(block.align[x])
@@ -170,11 +170,10 @@ static func _table(parent:Control,link:Callable,block:Dictionary,compact:bool):
     # Only round the outer corners, preserving the native table's cell hit
     # testing, text selection, column alignment and variable row heights.
     var rim=U.panel(label,U.CLEAR,22)
-    var style=rim.get_theme_stylebox("panel")
-    style.border_color=U.WHITE
-    style.set_border_width_all(11)
+    var style=U.plate(U.CLEAR,22,0,0,0,U.WHITE,11)
     style.set_expand_margin_all(11)
     style.draw_center=false
+    rim.add_theme_stylebox_override("panel",style)
     U.fill(rim)
 
 static func _link(meta:Variant,app,compact:bool):
