@@ -113,6 +113,12 @@ func preferences() -> void:
         check(light.quality == level and aa and (not smaa or root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA),
             "Apply anti-aliasing for preset " + str(level))
         check(control("focus").disabled == (level < 2), "Show when distance blur is available")
+        check(control("cinematic").disabled == (level != 3 or not light.cinematic_supported),
+            "Show when cinematic effects are available")
+        if level == 3 and light.cinematic_supported:
+            await press("cinematic")
+            check(not light.cinematic and not db.prefs("settings").cinematic,
+                "Apply and save the cinematic effects switch immediately")
     for i in [1, 2, 3, 0]:
         await press("lighting" + str(i))
         check(game.wall_clock_mode == opts.LIGHTS[i] and absf(game.stage.night - game.daylight()) < .003, "Lighting " + opts.LIGHTS[i])
@@ -401,6 +407,8 @@ func restored() -> void:
     check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")
     check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._music > .1, "Relaunch restores audio and graphics choices")
+    if game.stage.light.cinematic_supported:
+        check(not db.settings.get("cinematic",true), "Relaunch restores the cinematic effects choice")
     var count := 0
     for item in db.inside("bag"):
         if item.kind == "photo" and item.get("filename", "").begins_with("Puffin Bay "):

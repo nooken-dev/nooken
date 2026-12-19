@@ -8,6 +8,8 @@ var atmosphere:=ShaderMaterial.new()
 var lens:=CameraAttributesPractical.new()
 var vignette:=ShaderMaterial.new()
 var quality := -1
+var cinematic_supported := RenderingServer.get_current_rendering_method() == "forward_plus"
+var cinematic := false
 var edge := ColorRect.new()
 
 var evening:=0.
@@ -17,6 +19,13 @@ var lamps:=Node3D.new()
 var contact: MeshInstance3D
 var _desktop := false
 var _ultra_detail := 1.
+var _shadow_blur := 1.22
+var _focus_transition := 8.
+var _focus_amount := .049
+var _cinematic_focus_amount := .20
+var _circular_bokeh := false
+var _last_focus_distance := -1.
+var _last_focus_emphasis := 0.
 
 # Only scenery opts into this include. Switching it once per preset updates
 # shared materials, including already planted trees and furnished rooms.
@@ -25,6 +34,8 @@ static var _pixel_lighting := _scenery_lighting.code
 const LIGHT_PIXELS := 1536*864
 const DESKTOP_PIXELS := 1344*756
 const BALANCED_PIXELS := 1792*1008
+const MAX_CINEMATIC_FOCUS := .24
+const CINEMATIC_MEDIUM_PIXELS := 2560*1440
 
 # Discrete adapters keep the original defaults. On a shared-memory Linux
 # GPU the desktop compositor and the island compete for memory bandwidth.
@@ -74,7 +85,6 @@ func setup(camera: Camera3D) -> void:
         _setup_contact(camera)
     env.ssao_enabled=not compatibility and not contact
     env.ssao_radius=.70
-    env.ssao_intensity=2.
     env.ssao_power=1.32
     env.ssao_light_affect=.34
     env.ssao_detail=.55
@@ -122,7 +132,6 @@ func setup(camera: Camera3D) -> void:
     apply(0.,false)
 
 func configure() -> void:
-    env.glow_intensity=Config.number("world.lighting","glow_intensity",.46,0.,2.)
     env.glow_bloom=Config.number("world.lighting","glow_bloom",.018,0.,1.)
     if compatibility:
         env.adjustment_contrast=Config.number("world.lighting","compatibility_contrast",.92,.2,3.)
@@ -131,14 +140,17 @@ func configure() -> void:
         env.adjustment_contrast=Config.number("world.lighting","contrast",1.033,.2,3.)
         env.adjustment_saturation=Config.number("world.lighting","saturation",1.055,0.,3.)
     env.fog_depth_curve=Config.number("world.lighting","fog_curve",1.28,.1,4.)
-    lens.dof_blur_far_transition=Config.number("world.lighting","focus_transition",8.,.1,40.)
-    lens.dof_blur_amount=Config.number("world.lighting","focus_amount",.049,0.,.5)
+    _focus_transition=Config.number("world.lighting","focus_transition",8.,.1,40.)
+    _focus_amount=Config.number("world.lighting","focus_amount",.049,0.,.5)
+    _cinematic_focus_amount=Config.number("world.lighting","cinematic_focus_amount",.20,0.,MAX_CINEMATIC_FOCUS)
+    _last_focus_distance=-1.
     var lamp_color:=Config.color("world.lighting","room_lamp_color",Color("ffbb76"))
     var lamp_energy:=Config.number("world.lighting","room_lamp_energy",.88,0.,5.)
     for lamp:OmniLight3D in lamps.get_children():
         lamp.light_color=lamp_color
         lamp.light_energy=lamp_energy
     _shadow_reach()
+    _apply_look()
 
 func _shadow_reach() -> void:
     if quality==0:
@@ -182,10 +194,18 @@ func resize_world() -> void:
     elif quality == 1 and compact: detail = 4./scale
     elif quality == 3: detail = _ultra_detail
     vp.mesh_lod_threshold = detail
+    if _circular_bokeh: _set_cinematic_bokeh_quality()
 
 
-func set_quality(value:int):
-    if quality == value: return
+func set_quality(value:int, cinematic_enabled := true) -> void:
+    var enhanced := value == 3 and cinematic_enabled and cinematic_supported
+    if quality == value and cinematic == enhanced: return
+    cinematic = enhanced
+    if quality != value: _set_quality(value)
+    _apply_look()
+
+
+func _set_quality(value:int) -> void:
     quality=value
     resize_world()
     var vp=get_viewport()
@@ -203,18 +223,12 @@ func set_quality(value:int):
     else:
         vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
     var ultra := value == 3
-    # Reuse the sky's filtered radiance for a little directional fill. The
-    # painted ambient colour still supplies most of the light at night.
-    var skylight := ultra and not compatibility
-    env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY if skylight else Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_sky_contribution=.18 if skylight else 1.
     env.ssao_enabled=value>0 and not compatibility and not contact
     env.ssao_radius=.52 if ultra else .70
     if contact:
         contact.visible=value>0
         var shade := contact.mesh.material as ShaderMaterial
         shade.set_shader_parameter("radius",.46 if ultra else .70)
-        shade.set_shader_parameter("strength",1.22 if ultra else 1.)
     env.glow_enabled=value>0
     # The angular filter collapses to a texel at contact and searches two
     # overlapping cascades. Spend those samples on one smooth PCF disk,
@@ -251,11 +265,52 @@ func set_quality(value:int):
     _shadow_reach()
     if ultra:
         # Godot scales the disk radius by 4 for Ultra and 3 for High.
-        daylight.shadow_blur=.72 if dense_filter else .96
+        _shadow_blur=.72 if dense_filter else .96
     else:
-        daylight.shadow_blur=2.35 if high_pcf else (1.22 if compact or value>=2 else 1.)
+        _shadow_blur=2.35 if high_pcf else (1.22 if compact or value>=2 else 1.)
 
-func focus(distance:float,cinema:bool):
+
+func _apply_look() -> void:
+    var skylight := quality == 3 and not compatibility
+    env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY if skylight else Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_sky_contribution=.34 if cinematic else (.18 if skylight else 1.)
+    atmosphere.set_shader_parameter("cinematic",cinematic)
+    var intensity := Config.number("world.lighting","glow_intensity",.46,0.,2.)
+    env.glow_intensity=minf(2.,intensity*(1.32 if cinematic else 1.))
+    env.ssao_intensity=2.24 if cinematic else 2.
+    if contact:
+        var shade := contact.mesh.material as ShaderMaterial
+        shade.set_shader_parameter("strength",1.45 if cinematic else (1.22 if quality == 3 else 1.))
+    # Widen the existing shadow filter and reinforce contact shading using its existing samples.
+    daylight.shadow_blur=_shadow_blur*(1.42 if cinematic else 1.)
+
+
+func _set_circular_bokeh(enabled:bool) -> void:
+    if _circular_bokeh == enabled: return
+    _circular_bokeh = enabled
+    const CAMERA := "rendering/camera/depth_of_field/depth_of_field_"
+    if enabled:
+        # Godot gathers circular bokeh in a single half-resolution pass.
+        RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
+        _set_cinematic_bokeh_quality()
+    else:
+        RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(ProjectSettings.get_setting(CAMERA+"bokeh_shape"))
+        RenderingServer.camera_attributes_set_dof_blur_quality(ProjectSettings.get_setting(CAMERA+"bokeh_quality"),
+            ProjectSettings.get_setting(CAMERA+"use_jitter"))
+
+
+func _set_cinematic_bokeh_quality() -> void:
+    var size := get_window().size
+    # Use a sparser disk at large desktop sizes to bound the number of samples.
+    var filter := RenderingServer.DOF_BLUR_QUALITY_MEDIUM
+    if size.x*size.y>CINEMATIC_MEDIUM_PIXELS: filter=RenderingServer.DOF_BLUR_QUALITY_LOW
+    RenderingServer.camera_attributes_set_dof_blur_quality(filter,false)
+
+
+func _exit_tree() -> void:
+    _set_circular_bokeh(false)
+
+func focus(distance:float,blur:bool,allow_cinematic := true) -> void:
     # Tighten screen-space LOD error only on close inspection. The normal
     # walking camera and the island overview keep their geometry budget.
     if quality==3 and can_process():
@@ -263,9 +318,30 @@ func focus(distance:float,cinema:bool):
         if not is_equal_approx(detail,_ultra_detail):
             _ultra_detail=detail
             get_viewport().mesh_lod_threshold=detail
-    if compatibility:return
-    lens.dof_blur_far_enabled=cinema and quality>=2 and not room
-    lens.dof_blur_far_distance=distance+6.8
+    if compatibility: return
+    var enabled := blur and quality>=2 and not room
+    # The camera already tracks the player or inspection target. Keep that
+    # plane clear and ease out the shallow focus toward the island overview.
+    var emphasis := 0.
+    if enabled and cinematic and allow_cinematic and _cinematic_focus_amount>0.:
+        emphasis=1.-smoothstep(12.,24.,distance)
+    var closeup := emphasis>0.
+    _set_circular_bokeh(closeup)
+    if lens.dof_blur_far_enabled!=enabled: lens.dof_blur_far_enabled=enabled
+    if lens.dof_blur_near_enabled!=closeup: lens.dof_blur_near_enabled=closeup
+    if not enabled: return
+    if is_equal_approx(_last_focus_distance,distance) and is_equal_approx(_last_focus_emphasis,emphasis): return
+    _last_focus_distance=distance
+    _last_focus_emphasis=emphasis
+    var sharp_band := 1.25+.10*distance
+    lens.dof_blur_far_distance=distance+lerpf(6.8,sharp_band,emphasis)
+    lens.dof_blur_far_transition=lerpf(_focus_transition,5.8,emphasis)
+    var amount := _focus_amount
+    if closeup:
+        amount=lerpf(minf(amount,MAX_CINEMATIC_FOCUS),_cinematic_focus_amount,emphasis)
+        lens.dof_blur_near_distance=maxf(.12,distance-lerpf(5.,sharp_band,emphasis))
+        lens.dof_blur_near_transition=minf(4.,.85*lens.dof_blur_near_distance)
+    lens.dof_blur_amount=amount
 
 func apply(value:float,inside:bool):
     evening=value
@@ -300,6 +376,8 @@ func apply(value:float,inside:bool):
         env.tonemap_exposure *= 1.12
         daylight.light_energy *= .80
     daylight.rotation_degrees=Vector3(-53. if room else -47.+sweet*16.,-36.-value*26.,0.)
+    atmosphere.set_shader_parameter("key_direction",daylight.basis.z)
+    atmosphere.set_shader_parameter("key_color",daylight.light_color)
     bounce.light_energy=.116 if room else .142-value*.052
     bounce.light_color=Color("fff3cd").lerp(Color("c5d9ff"),value)
     var vignette_amount:=Config.number("world.lighting","room_vignette",.113,0.,.5) if room else Config.number("world.lighting","outdoor_vignette",.085,0.,.5)

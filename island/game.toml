@@ -50,8 +50,11 @@ pocket_slots = 6
 [preferences.display]
 # Graphics quality. Use -1 to choose for the GPU, 0 for Light, 1 for Balanced, 2 for High or 3 for Ultra.
 quality = -1
-# Blur distant scenery at High and Ultra graphics quality.
+# Blur outdoor scenery at High and Ultra graphics quality. Applies immediately.
 focus = true
+# Add softer lighting and close-up bokeh at Ultra in Forward+. Applies immediately.
+# Distance blur still controls whether the lens blurs the scene.
+cinematic = true
 # VSync in the regular renderer. Use "on", "off" or "auto" for the platform default.
 vsync = "auto"
 # VSync in the Windows high-refresh presenter. Use "on", "off" or "auto" for the platform default.
@@ -416,6 +419,9 @@ shadow_distance = 41.0
 focus_transition = 8.0
 # Strength of the optional outdoor depth-of-field blur, 0–0.5.
 focus_amount = 0.049
+# Cinematic close-up blur strength, 0–0.24 (up to roughly 15 pixels of radius).
+# Zero uses standard distance blur. Applies on save.
+cinematic_focus_amount = 0.20
 # Strength of the screen-edge vignette outdoors, 0–0.5.
 outdoor_vignette = 0.085
 # Strength of the screen-edge vignette inside rooms, 0–0.5.
