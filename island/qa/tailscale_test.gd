@@ -8,7 +8,7 @@ set -eu
 fixture="$PUFFIN_TAILSCALE_FIXTURE"
 case "$1" in
   status)
-    printf '{"BackendState":"%s","Self":{"ID":"local","HostName":"Harbor","DNSName":"harbor.example.ts.net.","TailscaleIPs":["fd7a:115c:a1e0::5","100.64.0.5"]},"Peer":{"k1":{"ID":"one","HostName":"Boathouse","DNSName":"boathouse.example.ts.net.","OS":"linux","Online":true,"ExitNodeOption":true,"TaildropTarget":1,"TailscaleIPs":["fd7a:115c:a1e0::6"]},"k2":{"ID":"two","HostName":"Lighthouse","Online":false,"TaildropTarget":5,"TailscaleIPs":["100.64.0.7"]}}}' "$(cat "$fixture/state")"
+    printf '{"BackendState":"%s","Self":{"ID":"local","HostName":"Harbor","OS":"linux","DNSName":"harbor.example.ts.net.","TailscaleIPs":["fd7a:115c:a1e0::5","100.64.0.5"]},"Peer":{"k1":{"ID":"one","HostName":"Boathouse","DNSName":"boathouse.example.ts.net.","OS":"linux","Online":true,"ExitNodeOption":true,"TaildropTarget":1,"TailscaleIPs":["fd7a:115c:a1e0::6"]},"k2":{"ID":"two","HostName":"Lighthouse","OS":"ios","Online":false,"TaildropTarget":5,"TailscaleIPs":["100.64.0.7"]}}}' "$(cat "$fixture/state")"
     ;;
   get)
     printf '{"accept-dns":%s,"accept-routes":false,"ssh":false,"exit-node":"","hostname":""}' "$(cat "$fixture/dns")"
@@ -84,22 +84,61 @@ func _fixture() -> void:
     _press("OpenTailscale")
     await _until(func(): return client.peers.size() == 2, "Read devices through the normal Tailscale panel")
     if client.peers.size() != 2: return
+    _check(_node("TailscaleToggle").text == "On", "The panel connection switch shows the confirmed state")
     _check(client.local.ips[0] == "100.64.0.5" and client.local.dns == "harbor.example.ts.net", "Local IPv4 is first and the MagicDNS name is copyable")
     var devices := _node("TailscaleDevices") as VBoxContainer
-    _check(devices and devices.get_child_count() == 2 and devices.get_child(0).find_child("PeerStatus", true, false).text == "Online"
-        and devices.get_child(1).find_child("PeerStatus", true, false).text == "Offline",
-        "List online devices first and show the offline status")
-    var panel := _node("TailscalePanel")
-    panel._search.text = "100.64.0.7"
-    panel._search.text_changed.emit(panel._search.text)
-    _check(devices.get_child_count() == 1 and panel._send.disabled, "Search by address and disable unavailable Taildrop targets")
-    panel._search.clear()
-    panel._search.text_changed.emit("")
-    devices.get_child(0).pressed.emit()
-    _check(devices.get_child(0).button_pressed and not devices.get_child(1).button_pressed, "Highlight only the selected device")
-    _check_row_theme(devices.get_child(0))
+    _check(devices.get_child_count() == 3 and devices.get_child(0).find_child("PeerStatus", true, false).text == "This device",
+        "Show the current machine as a device rather than a separate card")
+    _check(devices.get_child(1).find_child("PeerStatus", true, false).text.begins_with("Online")
+        and devices.get_child(2).find_child("PeerStatus", true, false).text.begins_with("Offline"),
+        "Keep online and offline devices readable and independently selectable")
+    var search := _node("TailscaleSearch") as LineEdit
+    search.text = "100.64.0.7"
+    search.text_changed.emit(search.text)
+    _check(devices.get_child_count() == 1 and _node("TailscaleSendFiles").disabled, "Search by address and disable unavailable Taildrop targets")
+    search.clear()
+    search.text_changed.emit("")
+    var local_row: Button = devices.get_child(0)
+    var peer_row: Button = devices.get_child(1)
+    local_row.pressed.emit()
+    _check(local_row.button_pressed and _node("TailscaleCopyLocalIP").is_visible_in_tree()
+        and not _node("TailscaleSendFiles").is_visible_in_tree(), "Inspect local network addresses using the same layout")
+    local_row.grab_focus()
+    await _key(KEY_DOWN)
+    _check(root.gui_get_focus_owner() == peer_row, "Arrow navigation moves focus through device rows")
+    await _key(KEY_ENTER)
+    _check(peer_row.button_pressed and not local_row.button_pressed, "Enter selects the focused device")
+    var value: Label = _node("TailscaleCopyIPv6").get_parent().get_node("AddressValue")
+    _check(value.get_theme_font("font") is SystemFont, "Use a system monospace font for technical addresses")
+    _press("TailscaleCopyIPv6")
+    _check(_node("TailscaleFeedback").text == "Copied IPv6 address", "Show inline copy confirmation")
+    if DisplayServer.get_name() != "headless":
+        _check(DisplayServer.clipboard_get() == "fd7a:115c:a1e0::6", "Copy the selected address verbatim")
+    _press("TailscaleConnectMenu")
+    await process_frame
+    _check(_node("TailscaleSSH").is_visible_in_tree() and _node("TailscaleSSHViaTailnet").is_visible_in_tree()
+        and root.gui_get_focus_owner() == _node("TailscaleSSHUsername"), "Open a single connection menu and focus the username")
+    await _visuals("connect")
+    await _key(KEY_ESCAPE)
+    _check(_app.mode == "tailscale" and not _node("TailscaleSSHMenu").visible, "Escape dismisses only the connection menu")
+    if not _node("TailscalePanel"): return
+    peer_row.grab_focus()
+    _press("TailscaleRefresh")
+    _check(_node("TailscaleFeedback").text == "Refreshing devices…", "Indicate a manual refresh while the CLI is running")
+    await _until(func(): return _node("TailscaleFeedback").text == "Devices refreshed", "Show refresh completion")
+    _check_row_theme(peer_row)
+    peer_row.release_focus()
     await _visuals("devices")
+    _check(_node("TailscalePanel").size.y < 570., "The device panel fits a compact window")
+    _press("TailscaleToggle")
+    await _until(func(): return client.state == "Stopped", "Disconnect from the panel switch")
+    _check(_node("TailscaleToggle").text == "Off", "Update the panel switch after disconnecting")
+    _press("TailscaleToggle")
+    await _until(func(): return client.state == "Running" and client.peers.size() == 2, "Reconnect from the panel switch")
+    _check(_node("TailscaleToggle").text == "On", "Update the panel switch after reconnecting")
+    _check(_node("TailscalePendantState").text == "Not equipped", "Show the pendant state beside its preview")
     _press("WearTailscalePendant")
+    _check(_node("TailscalePendantState").text == "Equipped", "Update the accessory state after equipping")
     _app.close_all()
     var pendant: Node3D = _app.stage.player.get_accessory(ID)
     _check(pendant and pendant.get_parent().name == &"Body" and _node("TailscaleWidget").visible, "Wear the pendant on the torso and show its widget")
@@ -126,7 +165,7 @@ func _fixture() -> void:
     _check(_last() == ["set", "--exit-node=fd7a:115c:a1e0::6"], "Pass the IPv6 exit node as one argument")
     client.set_preference("hostname", "denied")
     await _until(func(): return not client.busy, "Return from a rejected settings change")
-    _check(_node("TailscalePanel")._feedback.text == "Local operator permission required.", "Show the CLI’s permission error")
+    _check(_node("TailscaleFeedback").text == "Local operator permission required.", "Show the CLI’s permission error")
 
     var path := _folder.path_join("notes & maps '$HOME'.txt")
     _write(path, "fixture")
@@ -134,15 +173,18 @@ func _fixture() -> void:
     await _until(func(): return not client.busy, "Complete the selected file transfer")
     _check(_last() == ["file", "cp", "--update-interval=0", "--", path, "[fd7a:115c:a1e0::6]:"],
         "Pass paths verbatim and bracket the IPv6 Taildrop target")
+    _press("TailscaleTransfers")
+    _check(_node("TailscaleReceiveFiles").is_visible_in_tree(), "Receive files from the transfer page")
     client.receive_files(_folder)
     await _until(func(): return not client.busy, "Check the Taildrop inbox")
     _check(_last() == ["file", "get", "--conflict=rename", "--verbose", "--", _folder], "Receiving preserves same-named files")
     path = _folder.path_join("delay")
     _write(path, "fixture")
     client.send_files("one", [path])
-    _check(client.transferring, "A transfer can run while the game is interactive")
-    client.cancel_transfer()
+    _check(client.transferring and _node("TailscaleTransferActivity").text.begins_with("Sending to"), "Show transfer progress while the game is interactive")
+    _press("TailscaleCancelTransfer")
     _check(not client.transferring and not client.busy, "Cancel the child process and restore controls")
+    await _visuals("transfers")
 
     _app.open("style")
     _press("PreviewTailscalePendant")
@@ -245,13 +287,25 @@ func _visuals(view: String) -> void:
         U.apply_theme(mode)
         await create_timer(.4).timeout
         if view == "devices":
-            var row: Control = _node("TailscaleDevices").get_child(1)
+            var row: Control = _node("TailscaleDevices").get_child(2)
             var motion := InputEventMouseMotion.new()
             motion.position = row.get_global_transform_with_canvas() * (row.size * .5)
             motion.global_position = motion.position
             root.push_input(motion, true)
         await RenderingServer.frame_post_draw
         root.get_texture().get_image().save_png(output.path_join(view + "-" + mode + ".png"))
+
+
+func _key(code: Key) -> void:
+    var event := InputEventKey.new()
+    event.keycode = code
+    event.physical_keycode = code
+    event.pressed = true
+    root.push_input(event, true)
+    var release: InputEventKey = event.duplicate()
+    release.pressed = false
+    root.push_input(release, true)
+    await process_frame
 
 
 func _until(ready: Callable, label: String) -> void:

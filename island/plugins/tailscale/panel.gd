@@ -1,396 +1,378 @@
 extends PanelContainer
 
-const U := preload("res://ui/paint.gd")
+const Style := preload("res://plugins/tailscale/panel_style.gd")
+const U := Style.U
 const Client := preload("res://plugins/tailscale/client.gd")
-const CARD := &"tailscale.card"
-const ONLINE := &"tailscale.online"
-const IDLE := &"tailscale.idle"
-const PROBLEM := &"tailscale.problem"
+const Inspector := preload("res://plugins/tailscale/inspector.gd")
+const Preferences := preload("res://plugins/tailscale/preferences.gd")
+const Preview := preload("res://plugins/tailscale/pendant_preview.gd")
+const LOCAL := "@this-device"
+const TABS := {"devices": "Devices", "transfers": "Transfers", "settings": "Settings"}
 
 var _plugin
 var _client: Client
-var _source: Label
-var _local_name: Label
-var _local_address: Label
-var _state: Label
+var _body: VBoxContainer
+var _page_area: Control
+var _status: Label
+var _connection_dot: Panel
 var _toggle: Button
-var _wear: Button
-var _local_ip: Button
-var _local_ip6: Button
-var _local_dns: Button
-var _devices_tab: Button
-var _settings_tab: Button
+var _refresh: Button
+var _tab := "devices"
+var _tabs: Dictionary[String, Button] = {}
+var _notice: Label
+var _notice_timer := Timer.new()
+var _feedback := ""
+var _feedback_failed := false
+var _manual_refresh := false
 var _devices: HBoxContainer
-var _settings: ScrollContainer
-var _settings_body: VBoxContainer
-var _setting_controls: Array[BaseButton] = []
-var _shown_settings: Array = []
-var _list_scroll: ScrollContainer
-var _device_list: VBoxContainer
-var _peer_rows: Dictionary[String, Button] = {}
+var _sidebar: PanelContainer
 var _search: LineEdit
-var _selection := ""
-var _shown_devices: Array[Dictionary] = []
 var _list_hint: Label
-var _empty: Label
-var _detail: VBoxContainer
-var _device_name: Label
-var _device_state: Label
-var _device_dns: Label
-var _dns_row: HBoxContainer
-var _addresses: VBoxContainer
-var _shown_addresses := PackedStringArray()
-var _send: Button
+var _list_scroll: ScrollContainer
+var _list: VBoxContainer
+var _transfer_content: VBoxContainer
+var _rows: Dictionary[String, Button] = {}
+var _visible_devices: Dictionary[String, Dictionary] = {}
+var _device_snapshot: Array = []
+var _selection := ""
+var _inspector: Inspector
+var _preferences: Preferences
+var _transfers: ScrollContainer
 var _receive: Button
-var _login: LineEdit
-var _ssh: Button
-var _ssh_tailscale: Button
-var _activity: Label
-var _feedback: Label
-var _cancel_transfer: Button
+var _transfer_note: Label
+var _cancel: Button
+var _preview: Preview
+var _wear: Button
+var _equipped: Label
 
 
 func setup(plugin) -> void:
     name = "TailscalePanel"
     _plugin = plugin
     _client = plugin.client
-    add_theme_stylebox_override("panel", U.plate(&"tailscale.surface", U.R_GROUP, U.XL, U.LG))
-    var body := U.col(self, U.MD)
-    var header := U.row(body)
-    U.texture(header, plugin.app.ui.badge("tailscale_app"), U.ICON_HERO)
-    var title := U.col(header, U.HAIR)
-    U.stretch(title)
-    U.txt(title, "Tailscale", U.DISPLAY, U.INK, U.HEAVY)
-    _source = U.trim(U.txt(title, "", U.CAPTION, IDLE, U.REGULAR))
-    _wear = U.button(header, "Wear pendant", func(): _plugin.equip(not _plugin.worn), U.FOG, U.INK, "", U.COMPACT)
-    _wear.name = "WearTailscalePendant"
-    U.round_btn(header, "close", "Close Tailscale", plugin.app.back, U.COMPACT, U.FOG, U.INK)
-
-    var summary := U.row(U.sheet(body, CARD, U.R_CONTROL, U.LG, U.MD), U.SM)
-    var local_details := U.col(summary, U.HAIR)
-    U.stretch(local_details)
-    _local_name = U.trim(U.txt(local_details, "This device", U.LEAD, U.INK, U.HEAVY))
-    _state = U.trim(U.txt(local_details, "", U.CAPTION, ONLINE))
-    _local_address = U.trim(U.txt(local_details, "", U.CAPTION, IDLE, U.REGULAR))
-    _local_ip = _button(summary, "Copy IP", func():
-        _plugin.copy(_client.local.ips[0], "Tailscale IP"))
-    _local_ip.name = "TailscaleCopyLocalIP"
-    _local_ip6 = _button(summary, "Copy IPv6", func(): _plugin.copy(_ipv6(), "Tailscale IPv6"))
-    _local_dns = _button(summary, "Copy name", func(): _plugin.copy(_client.local.dns, "MagicDNS name"))
-    _toggle = U.button(summary, "Connect", _client.toggle, U.PINE, U.WHITE, "", U.COMPACT)
-    _toggle.name = "TailscaleToggle"
-
-    var toolbar := U.row(body, U.SM)
-    _devices_tab = _button(toolbar, "Devices", _show_settings.bind(false))
-    _devices_tab.toggle_mode = true
-    _settings_tab = _button(toolbar, "Settings", _show_settings.bind(true))
-    _settings_tab.name = "TailscaleSettings"
-    _settings_tab.toggle_mode = true
-    for tab: Button in [_devices_tab, _settings_tab]: _selection_styles(tab)
-    U.gap(toolbar)
-    _receive = _button(toolbar, "Receive files", _receive_files)
-    _receive.tooltip_text = "Save files waiting in your Taildrop inbox"
-    _receive.name = "TailscaleReceiveFiles"
-    _button(toolbar, "Refresh", func(): _client.refresh(_settings.visible)).name = "TailscaleRefresh"
-
-    _build_devices(body)
-    _settings = U.scroll(body)
-    _settings.name = "TailscalePreferences"
-    _settings_body = U.col(_settings, U.SNUG)
-    U.stretch(_settings_body)
-    var footer := U.row(body, U.SM)
-    _activity = U.wrap(U.txt(footer, "", U.CAPTION, IDLE))
-    _cancel_transfer = _button(footer, "Cancel transfer", _client.cancel_transfer)
-    _feedback = U.wrap(U.txt(body, "", U.CAPTION, IDLE, U.REGULAR))
-    _feedback.hide()
+    add_theme_stylebox_override("panel", U.plate(&"tailscale.surface", U.R_GROUP, U.XXL, U.LG))
+    _body = U.col(self, U.MD)
+    _build_header()
+    _build_tabs()
+    _page_area = Control.new()
+    _page_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _body.add_child(_page_area)
+    U.stretch(_page_area, true)
+    _build_devices()
+    _build_transfers()
+    _preferences = Preferences.new()
+    _page_area.add_child(_preferences)
+    U.fill(_preferences)
+    _preferences.setup(_client)
+    _preferences.body.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
+    _build_accessory()
+    _notice_timer.one_shot = true
+    _notice_timer.ignore_time_scale = true
+    add_child(_notice_timer)
+    _notice_timer.timeout.connect(_clear_feedback)
     _client.changed.connect(_sync)
     _client.action_done.connect(_result)
     _plugin.equipped.connect(_sync)
-    _show_settings(false)
     get_viewport().size_changed.connect(_fit)
-    _fit()
+    U.watch_palette(self, _fit)
+    _show("devices")
 
 
-func _build_devices(body: Control) -> void:
-    _devices = U.row(body)
-    U.stretch(_devices, true)
-    var list_card := U.sheet(_devices, CARD, U.R_CONTROL, U.GAP, U.GAP)
-    U.stretch(list_card, true)
-    list_card.size_flags_stretch_ratio = .86
-    var list_box := U.col(list_card, U.SM)
-    _search = U.input(list_box, "Find a device", "", U.TOOL)
+func _build_header() -> void:
+    var row := U.row(_body, U.MD)
+    U.texture(row, _plugin.app.ui.badge("tailscale_app"), U.ICON_FEATURE)
+    var title := U.col(row, 0)
+    U.stretch(title)
+    U.txt(title, "Tailscale", U.TITLE, U.INK, U.HEAVY)
+    var presence := U.row(title, U.SM)
+    _connection_dot = Style.dot(presence)
+    _status = U.trim(U.txt(presence, "", U.SMALL, Style.MUTED, U.REGULAR))
+    _toggle = U.toggle(row, "Tailscale connection", false, _client.toggle)
+    _toggle.name = "TailscaleToggle"
+    _refresh = Style.icon_button(row, "reload", "Refresh devices", _refresh_devices)
+    _refresh.name = "TailscaleRefresh"
+    Style.icon_button(row, "close", "Close Tailscale", _plugin.app.back)
+
+
+func _build_tabs() -> void:
+    var bar := U.row(_body, U.SM)
+    for id: String in TABS:
+        var tab := U.button(bar, TABS[id], _show.bind(id), U.CLEAR, U.INK, "", U.DENSE, U.MD, 0, U.SMALL)
+        tab.name = "TailscaleDevicesTab" if id == "devices" else "Tailscale" + TABS[id]
+        tab.toggle_mode = true
+        tab.focus_mode = Control.FOCUS_ALL
+        Style.selection(tab, true)
+        _tabs[id] = tab
+    _notice = U.trim(U.txt(bar, "", U.CAPTION, Style.MUTED, U.STRONG, HORIZONTAL_ALIGNMENT_RIGHT))
+    _notice.name = "TailscaleFeedback"
+    _notice.mouse_filter = Control.MOUSE_FILTER_PASS
+    Style.line(_body)
+
+
+func _build_devices() -> void:
+    _devices = U.row(_page_area, U.LG)
+    U.fill(_devices)
+    _sidebar = U.sheet(_devices, &"tailscale.sidebar", 0, U.SM, U.SM)
+    var directory := U.col(_sidebar, U.SM)
+    _search = Style.field(directory, "Find a device")
+    _search.name = "TailscaleSearch"
+    _search.accessibility_name = "Find a device"
     _search.max_length = 260
-    _search.text_changed.connect(func(_text): _filter_devices())
-    _list_scroll = U.scroll(list_box)
-    _device_list = U.col(_list_scroll, U.XS)
-    _device_list.name = "TailscaleDevices"
-    _device_list.accessibility_name = "Tailnet devices"
-    U.stretch(_device_list)
-    _list_hint = U.trim(U.txt(list_box, "", U.MICRO, IDLE, U.REGULAR))
+    _search.text_changed.connect(func(_text): _filter_devices(true))
+    _list_hint = U.trim(U.txt(directory, "", U.CAPTION, Style.MUTED, U.REGULAR))
+    _list_scroll = U.scroll(directory)
+    _list = U.col(_list_scroll, U.XS)
+    _list.name = "TailscaleDevices"
+    _list.accessibility_name = "Tailnet devices"
+    U.stretch(_list)
+    _inspector = Inspector.new()
+    _devices.add_child(_inspector)
+    U.stretch(_inspector, true)
+    _inspector.setup()
+    _inspector.body.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
+    _inspector.copied.connect(_copied)
+    _inspector.send_requested.connect(_send_files)
+    _inspector.connect_requested.connect(func(login: String, use_tailscale: bool): _client.ssh(_selection, login, use_tailscale))
 
-    var detail_card := U.sheet(_devices, CARD, U.R_CONTROL, U.LG, U.MD)
-    U.stretch(detail_card, true)
-    var content := U.col(U.scroll(detail_card), U.SNUG)
-    U.stretch(content)
-    _empty = U.wrap(U.txt(content, "", U.CAPTION, IDLE, U.REGULAR))
-    _detail = U.col(content, U.SM)
-    _device_name = U.trim(U.txt(_detail, "", U.HEADING, U.INK, U.HEAVY))
-    _device_state = U.trim(U.txt(_detail, "", U.CAPTION, IDLE))
-    U.gap(_detail, 0, U.XXS)
-    var address_card := U.col(U.sheet(_detail, &"tailscale.surface", U.R_SMALL, U.GAP, U.SNUG), U.XS)
-    _dns_row = U.row(address_card, U.SM)
-    _device_dns = U.trim(U.txt(_dns_row, "", U.CAPTION))
-    var copy := _button(_dns_row, "Copy name", _copy_peer_name)
-    copy.name = "TailscaleCopyDNS"
-    copy.tooltip_text = "Copy MagicDNS name"
-    _addresses = U.col(address_card, U.XS)
-    var actions := U.row(_detail, U.SNUG)
-    _send = _button(actions, "Send files…", _send_files)
-    _send.name = "TailscaleSendFiles"
-    _send.tooltip_text = "Choose files to send with Taildrop"
-    U.gap(_detail, 0, U.XXS)
-    _login = U.input(_detail, "SSH username (optional)", "", U.COMPACT)
-    _login.max_length = 64
-    var ssh_buttons := U.row(_detail, U.SNUG)
-    _ssh = _button(ssh_buttons, "SSH", func(): _client.ssh(_selection, _login.text, false))
-    _ssh.name = "TailscaleSSH"
-    _ssh.tooltip_text = "Connect in a terminal using the system SSH client"
-    _ssh_tailscale = _button(ssh_buttons, "Tailscale SSH", func(): _client.ssh(_selection, _login.text, true))
-    _ssh_tailscale.tooltip_text = "Connect to a Tailscale SSH server through the local Tailscale client"
+
+func _build_transfers() -> void:
+    _transfers = U.scroll(_page_area)
+    U.fill(_transfers)
+    _transfer_content = U.col(_transfers, U.LG)
+    U.stretch(_transfer_content)
+    _transfer_content.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
+    var inbox := U.row(_transfer_content, U.MD)
+    var copy := U.col(inbox, U.XS)
+    U.stretch(copy)
+    U.txt(copy, "Taildrop inbox", U.LEAD, U.INK, U.HEAVY)
+    U.wrap(U.txt(copy, "Choose a folder for files received from your devices.", U.SMALL, Style.MUTED, U.REGULAR))
+    _receive = Style.action(inbox, "Receive files…", _receive_files, "download", true)
+    _receive.name = "TailscaleReceiveFiles"
+    Style.line(_transfer_content)
+    var activity := U.row(_transfer_content, U.MD)
+    var latest := U.col(activity, U.XS)
+    U.stretch(latest)
+    U.txt(latest, "Transfer activity", U.SMALL, U.INK, U.STRONG)
+    _transfer_note = U.wrap(U.txt(latest, "", U.SMALL, Style.MUTED, U.REGULAR))
+    _transfer_note.name = "TailscaleTransferActivity"
+    _cancel = Style.action(activity, "Cancel transfer", _client.cancel_transfer)
+    _cancel.name = "TailscaleCancelTransfer"
+
+
+func _build_accessory() -> void:
+    Style.line(_body)
+    var row := U.row(_body, U.MD)
+    _preview = Preview.new()
+    row.add_child(_preview)
+    var copy := U.col(row, U.XS)
+    U.stretch(copy)
+    copy.size_flags_vertical = U.MID
+    U.txt(copy, "Tailscale pendant", U.BODY, U.INK, U.STRONG)
+    _equipped = U.txt(copy, "", U.CAPTION, Style.MUTED, U.REGULAR)
+    _equipped.name = "TailscalePendantState"
+    _wear = Style.action(row, "Equip", func(): _plugin.equip(not _plugin.worn))
+    _wear.name = "WearTailscalePendant"
 
 
 func _fit() -> void:
-    var extent := (get_viewport_rect().size - Vector2(56, 46)).min(Vector2(826, 690))
-    U.anchor(self, Control.PRESET_CENTER, extent)
+    if not is_inside_tree(): return
+    var available := get_viewport_rect().size - Vector2.ONE * U.px(U.SECTION)
+    var width := minf(784., available.x)
+    _sidebar.custom_minimum_size.x = minf(U.px(U.PICKER), width * .30)
+    var height: float
+    match _tab:
+        "devices":
+            var list_height := _sidebar.get_combined_minimum_size().y + minf(_rows.size(), 4) * (U.px(U.LARGE) + U.px(U.XS))
+            height = maxf(list_height, _inspector.body.get_combined_minimum_size().y + U.px(U.XS))
+        "transfers":
+            height = _transfer_content.get_combined_minimum_size().y + U.px(U.SM)
+        "settings":
+            height = _preferences.body.get_combined_minimum_size().y + U.px(U.XS)
+    var chrome := get_combined_minimum_size().y - _page_area.custom_minimum_size.y
+    _page_area.custom_minimum_size.y = clampf(height, U.px(U.GUTTER), maxf(U.px(U.GUTTER), minf(364., available.y - chrome)))
+    var natural := get_combined_minimum_size().y
+    U.anchor(self, Control.PRESET_CENTER, Vector2(width, natural))
 
 
-func _button(parent: Node, words: String, action: Callable) -> Button:
-    var button := U.button(parent, words, action, U.FOG, U.INK, "", U.COMPACT)
-    button.focus_mode = Control.FOCUS_ALL
-    return button
-
-
-func _selection_styles(button: Button) -> void:
-    const radius := U.R_SMALL
-    button.add_theme_stylebox_override("hover", U.plate(&"tailscale.row_hover", radius, U.GAP))
-    button.add_theme_stylebox_override("pressed", U.plate(&"tailscale.row_selected", radius, U.GAP, 0, 0, &"tailscale.row_outline", U.RULE))
-    button.add_theme_stylebox_override("hover_pressed", U.plate(&"tailscale.row_selected_hover", radius, U.GAP, 0, 0, &"tailscale.row_outline", U.RULE))
-    var ring := U.focus_ring(radius, &"tailscale.row_outline", U.FOCUS, true)
-    button.add_theme_stylebox_override("focus", ring)
-
-
-func _show_settings(on: bool) -> void:
-    _devices.visible = not on
-    _settings.visible = on
-    _devices_tab.set_pressed_no_signal(not on)
-    _settings_tab.set_pressed_no_signal(on)
-    if on: _client.refresh(true)
+func _show(id: String) -> void:
+    _tab = id
+    _devices.visible = id == "devices"
+    _transfers.visible = id == "transfers"
+    _preferences.visible = id == "settings"
+    for key: String in _tabs: _tabs[key].set_pressed_no_signal(key == id)
+    if id != "devices": _inspector.close_menu()
+    if id == "settings": _client.refresh(true)
     _sync()
 
 
 func _sync() -> void:
     if not is_inside_tree(): return
-    var live := _client.state == "Running"
-    var machine: Dictionary = _client.local
-    var addresses: PackedStringArray = machine.get("ips", PackedStringArray())
-    _source.text = " · ".join([_client.backend.get("label", ""), _client.tailnet].filter(func(s): return not s.is_empty()))
-    _source.visible = not _source.text.is_empty()
-    _state.text = _client.status_label()
-    U.font_color(_state, ONLINE if live else IDLE)
-    _local_name.text = machine.get("name", "This device")
-    _local_address.text = "   ·   ".join(addresses)
-    _local_address.visible = not addresses.is_empty()
-    _local_ip.disabled = addresses.is_empty()
-    _local_ip6.visible = addresses.size() > 1 and not _ipv6().is_empty()
-    _local_dns.disabled = not machine.get("dns", "")
-    _toggle.text = "Disconnect" if live else ("Sign in" if _client.state == "NeedsLogin" else "Connect")
+    var running := _client.state == "Running"
+    var busy := not _client.busy.is_empty()
+    var local: Dictionary = _client.local
+    var line := _client.status_label()
+    if not local.get("name", "").is_empty(): line += " · " + local.name
+    _status.text = line
+    _status.tooltip_text = _client.tailnet
+    if not _connection_dot.has_meta("running") or _connection_dot.get_meta("running") != running:
+        _connection_dot.set_meta("running", running)
+        Style.paint_dot(_connection_dot, running)
+        Style.connection_state(_toggle, running)
     _toggle.disabled = not _client.can_toggle()
-    _wear.text = "Take off pendant" if _plugin.worn else "Wear pendant"
+    var toggle_hint := "Disconnect Tailscale" if running else (
+        "Sign in to Tailscale" if _client.state == "NeedsLogin" else "Connect Tailscale")
+    _toggle.tooltip_text = toggle_hint
+    _toggle.accessibility_name = "%s · %s" % [_toggle.text, toggle_hint]
+    _refresh.disabled = busy or _client.refreshing()
+    _equipped.text = "Equipped" if _plugin.worn else "Not equipped"
+    var reduced: bool = U.Config.preferred(_plugin.app.db.settings, "preferences.display", "reduced_motion", false)
+    _preview.present(running, _plugin.worn, not reduced)
+    _wear.text = "Unequip" if _plugin.worn else "Equip"
+    _wear.tooltip_text = "Managed by the game configuration" if _plugin.managed() else _wear.text + " Tailscale pendant"
     _wear.disabled = _plugin.managed()
-    _receive.disabled = not live or not _client.busy.is_empty()
-    _activity.text = _client.busy if _client.busy else _client.problem
-    _activity.visible = not _activity.text.is_empty()
-    _cancel_transfer.visible = _client.transferring
-    if _client.busy: _feedback.hide()
-    if _devices.visible and _client.peers != _shown_devices: _filter_devices()
-    if _devices.visible: _sync_detail()
-    if _settings.visible: _sync_settings()
+    _receive.disabled = not running or busy
+    _cancel.visible = _client.transferring
+    _transfer_note.text = _client.busy if _client.transferring else _client.transfer_message
+    if not _transfer_note.text: _transfer_note.text = "No transfers this session."
+    U.font_color(_transfer_note, &"tailscale.problem" if _client.transfer_failed and not _client.transferring else Style.MUTED)
+    if _manual_refresh and not _client.refreshing() and not busy:
+        _manual_refresh = false
+        if not _client.problem: _result("Devices refreshed", false)
+    _sync_notice()
+    if _devices.visible:
+        if [local, _client.peers, _client.state] != _device_snapshot: _filter_devices()
+        else: _show_selected()
+    if _preferences.visible: _preferences.sync()
+    _fit()
 
 
-func _ipv6() -> String:
-    for address: String in _client.local.get("ips", []):
-        if ":" in address: return address
-    return ""
-
-
-func _filter_devices() -> void:
-    _shown_devices = _client.peers.duplicate()
+func _filter_devices(search_changed := false) -> void:
+    _device_snapshot = [_client.local.duplicate(), _client.peers.duplicate(), _client.state]
     var query := _search.text.strip_edges().to_lower()
     var focused := get_viewport().gui_get_focus_owner()
     var focus_id: String = focused.get_meta("tailnet_peer", "") if focused else ""
-    var scroll := _list_scroll.scroll_vertical if query.is_empty() else 0
-    U.clear(_device_list)
-    _peer_rows.clear()
+    var scroll := 0 if search_changed else _list_scroll.scroll_vertical
+    var local: Dictionary = _client.local.duplicate()
+    local.id = LOCAL
+    local.name = local.get("name", "This device")
+    local.online = _client.state == "Running"
+    local.os = local.get("os", _client.backend.get("label", ""))
+    var devices: Array[Dictionary] = [local]
+    devices.append_array(_client.peers)
+    U.clear(_list)
+    _rows.clear()
+    _visible_devices.clear()
     var online := 0
-    for device: Dictionary in _shown_devices:
-        var searchable := " ".join([device.name, device.dns, device.os, " ".join(device.ips)]).to_lower()
-        if not query.is_empty() and query not in searchable: continue
-        if device.online: online += 1
-        _peer_rows[device.id] = _device_row(device)
-    _list_hint.text = "%d online · %d devices" % [online, _peer_rows.size()]
-    var picked := _selection if _peer_rows.has(_selection) else (str(_peer_rows.keys()[0]) if _peer_rows else "")
-    _selected(picked)
+    var previous: Control = _search
+    var first_peer := ""
+    for device: Dictionary in devices:
+        var current: bool = device.id == LOCAL
+        if device.online and not current: online += 1
+        var searchable := " ".join([device.name, device.get("dns", ""), device.os,
+            " ".join(device.get("ips", [])), "this device" if current else ("online" if device.online else "offline")]).to_lower()
+        if query and query not in searchable: continue
+        var row := _device_row(device, current)
+        _visible_devices[device.id] = device
+        _rows[device.id] = row
+        row.focus_neighbor_top = row.get_path_to(previous)
+        previous.focus_neighbor_bottom = previous.get_path_to(row)
+        previous = row
+        if not current and not first_peer: first_peer = device.id
+    _list_hint.text = "%d of %d peers online" % [online, _client.peers.size()]
+    if _rows.is_empty(): _selection = ""
+    elif not _rows.has(_selection) and _client.state != "Checking":
+        _selection = first_peer if first_peer else LOCAL
+    _show_selected()
     _list_scroll.set_deferred("scroll_vertical", scroll)
-    if _peer_rows.has(focus_id): _peer_rows[focus_id].grab_focus.call_deferred()
+    if _rows.has(focus_id): _rows[focus_id].grab_focus.call_deferred()
 
 
-func _device_row(device: Dictionary) -> Button:
-    var button := U.button(_device_list, "", _selected.bind(device.id), U.CLEAR, U.INK, "", U.ROW_SM, 0, U.R_SMALL)
+func _device_row(device: Dictionary, current: bool) -> Button:
+    var button := U.button(_list, "", _select.bind(device.id), U.CLEAR, U.INK, "", U.LARGE, 0, U.R_CHIP)
     button.focus_mode = Control.FOCUS_ALL
     button.toggle_mode = true
     button.set_meta("tailnet_peer", device.id)
-    _selection_styles(button)
-    var line := U.row(button, U.SM)
-    U.fill(line)
-    U.inset_x(line,U.MD)
-    var identity := U.col(line, U.HAIR)
-    U.stretch(identity)
-    identity.size_flags_vertical = U.MID
-    U.trim(U.txt(identity, device.name, U.SMALL, U.INK, U.HEAVY))
-    var address: String = device.ips[0] if device.ips else device.dns
-    if address: U.trim(U.txt(identity, address, U.CAPTION, IDLE, U.REGULAR))
+    Style.selection(button)
+    var row := U.row(button, U.SM)
+    U.fill(row)
+    U.inset_x(row, U.SM)
+    var icon := U.glyph(row, Style.device_icon(device), U.ICON_MD, Style.MUTED)
+    icon.size_flags_vertical = U.MID
+    var identity := U.col(row, 0, BoxContainer.ALIGNMENT_CENTER)
+    U.stretch(identity, true)
+    U.trim(U.txt(identity, device.name, U.SMALL, U.INK, U.STRONG))
     var status := "Online" if device.online else "Offline"
-    var chip := U.sheet(line, &"tailscale.online_badge" if device.online else &"tailscale.offline_badge", U.R_CHIP, U.SNUG, U.XS)
-    chip.size_flags_vertical = U.MID
-    chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    U.txt(chip, status, U.MICRO, ONLINE if device.online else IDLE, U.HEAVY).name = "PeerStatus"
-    button.accessibility_name = "%s · %s %s" % [device.name, status, address]
+    var subtitle := "This device" if current else status
+    var os := Style.platform_name(device.os)
+    if os and not current: subtitle += " · " + os
+    U.trim(U.txt(identity, subtitle, U.CAPTION, Style.MUTED, U.REGULAR)).name = "PeerStatus"
+    Style.paint_dot(Style.dot(row), device.online)
+    button.accessibility_name = "%s · %s" % [device.name, subtitle]
     return button
 
 
-func _selected(id: String) -> void:
-    if _peer_rows.has(_selection): _peer_rows[_selection].set_pressed_no_signal(false)
-    if _selection != id: _login.clear()
+func _select(id: String) -> void:
     _selection = id
-    if _peer_rows.has(id): _peer_rows[id].set_pressed_no_signal(true)
-    _sync_detail()
+    _show_selected()
 
 
-func _sync_detail() -> void:
-    var device := _client.peer(_selection)
-    _detail.visible = not device.is_empty()
-    _empty.visible = not _detail.visible
-    if not device:
-        _empty.text = "Connect to Tailscale to see your devices." if _client.state != "Running" else (
-            "No devices match your search." if _search.text.strip_edges() else "No other devices are visible in this tailnet.")
-        return
-    _device_name.text = device.name
-    _device_state.text = "Online" if device.online else "Offline"
-    if device.os: _device_state.text += "   ·   " + device.os.capitalize()
-    if _client.active_exit and device.id == _client.active_exit: _device_state.text += "   ·   Exit node in use"
-    U.font_color(_device_state, ONLINE if device.online else IDLE)
-    _device_dns.text = device.dns
-    _dns_row.visible = not device.dns.is_empty()
-    if _shown_addresses != device.ips:
-        _shown_addresses = device.ips
-        U.clear(_addresses)
-        for address: String in _shown_addresses:
-            var row := U.row(_addresses, U.SM)
-            U.trim(U.txt(row, address, U.CAPTION))
-            _button(row, "Copy IP", _plugin.copy.bind(address, "Tailscale IP")).name = "TailscaleCopyPeerIP"
-    _send.disabled = not device.can_send or not _client.busy.is_empty()
-    _send.tooltip_text = "Choose files to send with Taildrop" if device.can_send else "Taildrop is unavailable for this device"
-    _login.editable = not device.ips.is_empty()
-    _ssh.disabled = device.ips.is_empty()
-    _ssh_tailscale.visible = _client.backend.get("platform") != "macOS"
-    _ssh_tailscale.disabled = _ssh.disabled
+func _show_selected() -> void:
+    var selected := _selection if _rows.has(_selection) else (LOCAL if _rows.has(LOCAL) else "")
+    for key: String in _rows: _rows[key].set_pressed_no_signal(key == selected)
+    var device := _visible_devices.get(selected, {}) as Dictionary
+    _inspector.display(device, selected == LOCAL, _client.state == "Running", not _client.busy.is_empty(),
+        _client.status_label(), _client.backend.get("platform", ""), not _client.active_exit.is_empty() and selected == _client.active_exit,
+        "No devices match your search." if _search.text.strip_edges() else "Checking Tailscale devices…")
 
 
-func _copy_peer_name() -> void:
-    _plugin.copy(_client.peer(_selection).get("dns", ""), "MagicDNS name")
+func _refresh_devices() -> void:
+    _feedback = ""
+    _client.refresh(_preferences.visible)
+    _manual_refresh = _client.refreshing()
+    _sync_notice()
+
+
+func _copied(value: String, label: String) -> void:
+    _plugin.copy(value, label, false)
+    _result("Copied " + ("hostname" if label == "Hostname" else label), false)
+
+
+func _sync_notice() -> void:
+    var message := _feedback
+    var color: Variant = &"tailscale.problem" if _feedback_failed else Style.MUTED
+    if _client.busy:
+        message = _client.busy
+        color = Style.MUTED
+    elif _manual_refresh:
+        message = "Refreshing devices…"
+        color = Style.MUTED
+    elif _client.problem and not message:
+        message = _client.problem
+        color = &"tailscale.problem"
+    _notice.text = message
+    _notice.tooltip_text = message
+    U.font_color(_notice, color)
+
+
+func _result(message: String, failed: bool) -> void:
+    if not is_inside_tree(): return
+    _feedback = message
+    _feedback_failed = failed
+    _notice_timer.stop()
+    if not failed: _notice_timer.start(U.Config.number("ui.motion", "toast_seconds", 2.76, .2, 30.0))
+    _sync_notice()
+
+
+func _clear_feedback() -> void:
+    _feedback = ""
+    _sync_notice()
 
 
 func _send_files() -> void:
     var device := _client.peer(_selection)
     if device.get("can_send", false):
-        _plugin.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILES, "Send files to " + device.name, _files_selected.bind(_selection))
-
-
-func _files_selected(paths: PackedStringArray, id: String) -> void:
-    _client.send_files(id, paths)
+        _plugin.app.file_dialog(FileDialog.FILE_MODE_OPEN_FILES, "Send files to " + device.name, _client.send_files.bind(_selection))
 
 
 func _receive_files() -> void:
     _plugin.app.file_dialog(FileDialog.FILE_MODE_OPEN_DIR, "Save Taildrop files in…", _client.receive_files)
-
-
-func _sync_settings() -> void:
-    var values := _client.preferences
-    var exits: Array[Dictionary] = _client.peers.filter(func(p): return p.exit_option and not p.ips.is_empty())
-    var snapshot := [values, exits, _client.preferences_problem, _client.active_exit, _client.state]
-    if snapshot != _shown_settings:
-        _shown_settings = snapshot
-        U.clear(_settings_body)
-        _setting_controls.clear()
-        if values.is_empty():
-            var detail := _client.preferences_problem if _client.preferences_problem else _client.problem
-            U.wrap(U.txt(_settings_body, detail if detail else "Waiting for Tailscale preferences…", U.CAPTION, IDLE, U.REGULAR))
-        else:
-            for key: String in Client.SWITCHES:
-                if values.has(key): _preference_switch(key, values[key])
-            if values.has("exit-node"): _exit_nodes(str(values["exit-node"]), exits)
-            if values.has("hostname"): _hostname(values.hostname)
-    for control: BaseButton in _setting_controls: control.disabled = not _client.busy.is_empty()
-
-
-func _preference_row(label: String) -> HBoxContainer:
-    var row := U.row(U.sheet(_settings_body, CARD, U.R_SMALL, U.MD, U.SNUG), U.GAP)
-    U.wrap(U.txt(row, label, U.SMALL))
-    return row
-
-
-func _preference_switch(key: String, on: bool) -> void:
-    var row := _preference_row(Client.SWITCHES[key])
-    var button := U.toggle(row, Client.SWITCHES[key], on, _client.set_preference.bind(key, not on))
-    button.name = "TailscalePref_" + key
-    _setting_controls.append(button)
-
-
-func _exit_nodes(current: String, devices: Array[Dictionary]) -> void:
-    var row := _preference_row("Exit node")
-    var picker := U.dropdown(row, "Exit node")
-    picker.name = "TailscaleExitNode"
-    picker.add_item("None")
-    picker.set_item_metadata(0, "")
-    var selection := 0
-    for device: Dictionary in devices:
-        picker.add_item(device.name if device.online else device.name + " · Offline")
-        var index := picker.item_count - 1
-        picker.set_item_metadata(index, device.ips[0])
-        if current in device.ips or current == device.dns or _client.active_exit == device.id: selection = index
-    if selection == 0 and (current or _client.active_exit):
-        picker.add_item("Current exit node")
-        selection = picker.item_count - 1
-        picker.set_item_disabled(selection, true)
-    picker.select(selection)
-    picker.item_selected.connect(func(index):
-        var value: Variant = picker.get_item_metadata(index)
-        picker.select(selection)
-        if value is String: _client.set_preference("exit-node", value))
-    _setting_controls.append(picker)
-
-
-func _hostname(current: String) -> void:
-    var row := _preference_row("Device name")
-    var field := U.input(row, "System name", current, U.COMPACT)
-    field.max_length = 63
-    var save := _button(row, "Apply", func(): _client.set_preference("hostname", field.text))
-    field.text_submitted.connect(func(value): _client.set_preference("hostname", value))
-    _setting_controls.append(save)
-
-
-func _result(message: String, failed: bool) -> void:
-    if not is_inside_tree(): return
-    _feedback.text = message
-    U.font_color(_feedback, PROBLEM if failed else ONLINE)
-    _feedback.show()
