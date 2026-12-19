@@ -908,13 +908,21 @@ skin_cocoa = "#5a3029"
 # Check mark on the selected Cocoa skin swatch.
 skin_cocoa_check = "$raised_surface"
 
+[ui.palette.shared.hud_widgets]
+ink = "$wearable_widget_text"
+muted = "$wearable_widget_muted_text"
+online = "$primary_text_on_dark"
+track = "$secondary_dark"
+chip = "$secondary_dark"
+drop = "$focus_accent_text_on_dark"
+
 [ui.palette.shared.watch]
 # Panel under the wearable HUD clock.
 clock_background = "#10363bf5"
 # Main type and bright highlights on the watch display.
-foreground = "#fff9eb"
+foreground = "$wearable_widget_text"
 # Secondary type on the watch display.
-secondary = "#adc9c6"
+secondary = "$wearable_widget_muted_text"
 # Color of the CPU ring, label and chart line.
 cpu = "#ff8c72"
 # Color of the memory ring, label and chart line.

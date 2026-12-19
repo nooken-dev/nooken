@@ -85,23 +85,26 @@ func _fixture() -> void:
     await _until(func(): return client.peers.size() == 2, "Read devices through the normal Tailscale panel")
     if client.peers.size() != 2: return
     _check(client.local.ips[0] == "100.64.0.5" and client.local.dns == "harbor.example.ts.net", "Local IPv4 is first and the MagicDNS name is copyable")
-    var devices := _node("TailscaleDevices") as ItemList
-    _check(devices and devices.get_item_text(0).ends_with("Online") and devices.get_item_text(1).ends_with("Offline"),
+    var devices := _node("TailscaleDevices") as VBoxContainer
+    _check(devices and devices.get_child_count() == 2 and devices.get_child(0).find_child("PeerStatus", true, false).text == "Online"
+        and devices.get_child(1).find_child("PeerStatus", true, false).text == "Offline",
         "List online devices first and show the offline status")
     var panel := _node("TailscalePanel")
     panel._search.text = "100.64.0.7"
     panel._search.text_changed.emit(panel._search.text)
-    _check(devices.item_count == 1 and panel._send.disabled, "Search by address and disable unavailable Taildrop targets")
+    _check(devices.get_child_count() == 1 and panel._send.disabled, "Search by address and disable unavailable Taildrop targets")
     panel._search.clear()
     panel._search.text_changed.emit("")
-    devices.select(0)
-    devices.item_selected.emit(0)
+    devices.get_child(0).pressed.emit()
+    _check(devices.get_child(0).button_pressed and not devices.get_child(1).button_pressed, "Highlight only the selected device")
+    _check_row_theme(devices.get_child(0))
     await _visuals("devices")
     _press("WearTailscalePendant")
     _app.close_all()
     var pendant: Node3D = _app.stage.player.get_accessory(ID)
     _check(pendant and pendant.get_parent().name == &"Body" and _node("TailscaleWidget").visible, "Wear the pendant on the torso and show its widget")
     _check(_app.db.prefs("settings").get("tailscale_pendant") == true, "Persist the wear choice")
+    await _widget_stack()
     await _visuals("widget")
     if DisplayServer.get_name() != "headless":
         _press("TailscaleWidgetCopy")
@@ -111,7 +114,7 @@ func _fixture() -> void:
     _check(_last() == ["down"], "Disconnect uses the CLI without extra flags")
     _press("TailscaleWidgetToggle")
     await _until(func(): return client.state == "Running" and client.peers.size() == 2, "Connect from the widget")
-    _press("TailscaleWidgetStatus")
+    _press("TailscaleWidget")
     _press("TailscaleSettings")
     await _until(func(): return client.preferences.get("accept-dns") == true, "Read real preference values from the test CLI")
     await _visuals("settings")
@@ -154,6 +157,83 @@ func _fixture() -> void:
     _check(_app.plugins.set_enabled(ID, false).is_empty() and not _app.pages.has("tailscale"), "Disable the bundled integration in Plugins")
 
 
+func _check_row_theme(row: Button) -> void:
+    for mode in ["dark", "light"]:
+        _app.db.settings.app_theme = mode
+        U.apply_theme(mode)
+        var hovered: StyleBoxFlat = row.get_theme_stylebox("hover")
+        var selected: StyleBoxFlat = row.get_theme_stylebox("pressed")
+        var both: StyleBoxFlat = row.get_theme_stylebox("hover_pressed")
+        _check(hovered.bg_color != selected.bg_color and selected.bg_color != both.bg_color,
+            "Hover and selection are distinct in %s" % mode)
+        var text := U.foreground(U.INK).srgb_to_linear().get_luminance() + .05
+        for fill in [hovered, selected, both]:
+            var surface: float = fill.bg_color.srgb_to_linear().get_luminance() + .05
+            _check(maxf(text, surface) / minf(text, surface) >= 4.5, "Device name is readable in %s" % mode)
+
+
+func _widget_stack() -> void:
+    var watch = _app.plugins.plugin("puffin.watch")
+    watch.equip(true)
+    await create_timer(.55).timeout
+    var clock: Button = watch._clock
+    var widget := _node("TailscaleWidget") as Button
+    _check(widget.get_parent() == clock.get_parent() and widget.size == clock.size and is_equal_approx(clock.size.x, 317.),
+        "Both widgets fill the watch’s original width and height")
+    _check(widget.get_theme_stylebox("normal").corner_radius_top_left == clock.get_theme_stylebox("normal").corner_radius_top_left,
+        "Wearable widgets share their corner radius")
+    _check(widget.position.y < clock.position.y, "Default order keeps the watch at the bottom")
+    if DisplayServer.get_name() == "headless":
+        var payload := {"wearable_widget": "watch"}
+        _app.ui.widgets._drop(Vector2(20, 1), payload, widget)
+    else:
+        var grip := clock.get_node("WidgetGrip") as Button
+        var from: Vector2 = grip.get_global_transform_with_canvas() * (grip.size * .5)
+        var to: Vector2 = widget.get_global_transform_with_canvas() * Vector2(120, 18)
+        await _drag(from, to)
+    await process_frame
+    await process_frame
+    _check(clock.position.y < widget.position.y, "Dragging the watch above Tailscale reorders the stack")
+    _check(_app.db.prefs("settings").get("hud_widget_order") == ["watch", "tailscale"], "Widget order persists in the profile")
+    watch.equip(false)
+    await process_frame
+    _check(_app.ui.clock.visible and widget.get_global_rect().end.y < _app.ui.clock.get_global_rect().position.y,
+        "A lone Tailscale widget clears the stock clock")
+    watch.equip(true)
+    await process_frame
+    _check(clock.position.y < widget.position.y, "Taking the watch off keeps its saved position when worn again")
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+    var motion := InputEventMouseMotion.new()
+    motion.position = from
+    motion.global_position = from
+    root.push_input(motion, true)
+    var click := InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.pressed = true
+    click.position = from
+    click.global_position = from
+    root.push_input(click, true)
+    await process_frame
+    var previous := from
+    for step in range(1, 10):
+        var point := from.lerp(to, float(step) / 9.)
+        motion = InputEventMouseMotion.new()
+        motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+        motion.position = point
+        motion.global_position = point
+        motion.relative = point - previous
+        root.push_input(motion, true)
+        previous = point
+        await process_frame
+    click = InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.position = to
+    click.global_position = to
+    root.push_input(click, true)
+
+
 func _visuals(view: String) -> void:
     if DisplayServer.get_name() == "headless": return
     var output := OS.get_environment("PUFFIN_TAILSCALE_QA_SHOTS")
@@ -163,6 +243,12 @@ func _visuals(view: String) -> void:
         _app.db.settings.app_theme = mode
         U.apply_theme(mode)
         await create_timer(.4).timeout
+        if view == "devices":
+            var row: Control = _node("TailscaleDevices").get_child(1)
+            var motion := InputEventMouseMotion.new()
+            motion.position = row.get_global_transform_with_canvas() * (row.size * .5)
+            motion.global_position = motion.position
+            root.push_input(motion, true)
         await RenderingServer.frame_post_draw
         root.get_texture().get_image().save_png(output.path_join(view + "-" + mode + ".png"))
 

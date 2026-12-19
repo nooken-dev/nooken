@@ -3,14 +3,14 @@ extends Node
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const Pendant := preload("res://plugins/tailscale/pendant.gd")
+const Glance := preload("res://plugins/tailscale/glance.gd")
 const DevicePanel := preload("res://plugins/tailscale/panel.gd")
 const Client := preload("res://plugins/tailscale/client.gd")
 const ID := "puffin.tailscale"
 const PAGE := "tailscale"
+const APP_BADGE := "tailscale_app"
 const PREFERENCES := "preferences.appearance"
 const EQUIPMENT := "tailscale_pendant"
-const ONLINE := &"tailscale.online"
-const IDLE := &"tailscale.idle"
 
 signal equipped
 
@@ -19,8 +19,9 @@ var client := Client.new()
 var worn := false
 var _active := false
 var _timer := Timer.new()
-var _widget: Control
-var _summary: Button
+var _widget: Button
+var _glance: Glance
+var _summary: Label
 var _toggle: Button
 var _copy: Button
 var _shortcut: Button
@@ -37,13 +38,13 @@ func activate(controller, manager) -> void:
     _timer.timeout.connect(client.refresh)
     client.changed.connect(_update_widget)
     client.action_done.connect(func(message: String, failed: bool):
-        if app.mode != PAGE: app.toast(message, "help" if failed else PAGE))
+        if app.mode != PAGE: app.toast(message, "help" if failed else APP_BADGE))
     app.screen_change.connect(_screen_changed)
     manager.register_page(ID, PAGE, _page)
     manager.add_hook(ID, &"hud_clock", _show_widget)
-    manager.add_hook(ID, &"hud_actions", func(): return {PAGE: ["Tailscale", PAGE, "", "device"]} if _active else {})
+    manager.add_hook(ID, &"hud_actions", func(): return {PAGE: ["Tailscale", APP_BADGE, "", "device"]} if _active else {})
     manager.add_hook(ID, &"devices_header", _devices_header)
-    manager.add_hook(ID, &"find_tools", func(): return ["Tailscale", PAGE, PAGE, "tailnet VPN addresses IP MagicDNS Taildrop SSH network pendant"])
+    manager.add_hook(ID, &"find_tools", func(): return ["Tailscale", APP_BADGE, PAGE, "tailnet VPN addresses IP MagicDNS Taildrop SSH network pendant"])
     manager.add_hook(ID, &"wardrobe_controls", _wardrobe_controls)
     manager.add_hook(ID, &"wardrobe_preview", _wardrobe_preview)
     manager.add_hook(ID, &"wardrobe_apply", _wardrobe_apply)
@@ -55,25 +56,31 @@ func activate(controller, manager) -> void:
     _shortcut.tooltip_text = "Open Tailscale"
     _shortcut.accessibility_name = _shortcut.tooltip_text
     ui._style_shortcut(_shortcut, U.PAPER, 15)
-    var icon := U.texture(_shortcut, ui.badge(PAGE), 38)
-    U.anchor(icon, Control.PRESET_CENTER, Vector2(38,38))
+    var icon := U.texture(_shortcut, ui.badge(APP_BADGE), 33)
+    U.anchor(icon, Control.PRESET_CENTER, Vector2(33,33))
     U.anchor(quick, Control.PRESET_BOTTOM_LEFT, Vector2(48,48), Vector2(32,-145))
-    var slot: Control = ui.play_motion.slot(ui.play_bottom)
-    manager.own(ID, slot)
-    _widget = U.sheet(slot, &"tailscale.glance", 16, 5, 4)
+    _widget = ui.widgets.create_card(PAGE, "Tailscale", app.open.bind(PAGE))
+    manager.own(ID, _widget)
     _widget.name = "TailscaleWidget"
-    U.fill(_widget)
-    var row := U.row(_widget, 4)
-    _summary = U.button(row, "Tailscale", app.open.bind(PAGE), U.CLEAR, U.INK, ui.badge(PAGE), 38, 7, 12, 14)
+    _glance = Glance.new()
+    _widget.add_child(_glance)
+    U.anchor(_glance, Control.PRESET_CENTER_LEFT, Vector2(89, 104), Vector2(3, 0))
+    var body := U.col(_widget, 3, BoxContainer.ALIGNMENT_CENTER)
+    U.fill(body)
+    body.offset_left = 94
+    body.offset_right = -25
+    U.txt(body, "Tailscale", 21, &"hud_widgets.ink", 920)
+    _summary = U.trim(U.txt(body, "", 14, &"hud_widgets.muted", 820))
     _summary.name = "TailscaleWidgetStatus"
-    _summary.tooltip_text = "Open Tailscale devices and settings"
-    _summary.accessibility_name = _summary.tooltip_text
-    _toggle = U.button(row, "Off", client.toggle, U.FOG, U.INK, "", 36, 8, 11, 13)
+    var row := U.row(body, 6)
+    _toggle = U.button(row, "Connect", client.toggle, &"hud_widgets.chip", &"hud_widgets.ink", "", 28, 8, 9, 13)
     _toggle.name = "TailscaleWidgetToggle"
-    _copy = U.button(row, "Copy IP", _copy_local, U.FOG, U.INK, "", 36, 9, 11, 13)
+    _copy = U.button(row, "Copy IP", _copy_local, &"hud_widgets.chip", &"hud_widgets.ink", "", 28, 9, 9, 13)
     _copy.name = "TailscaleWidgetCopy"
-    _widget.minimum_size_changed.connect(_place_widget.bind(slot), CONNECT_DEFERRED)
-    _place_widget(slot)
+    for button: Button in [_toggle, _copy]:
+        button.focus_mode = Control.FOCUS_ALL
+        U.stretch(button)
+        ui.widgets._accept_drops(button)
     Config.watch(self, ["ui.tailscale"], _configure_poll)
     Config.watch(self, [PREFERENCES, "profile"], _read_equipment)
     _configure_poll()
@@ -87,11 +94,12 @@ func deactivate() -> void:
     app.screen_change.disconnect(_screen_changed)
     _timer.stop()
     client.stop()
-    _widget.get_parent().hide()
+    _widget.hide()
     _shortcut.get_parent().hide()
     app.stage.player.detach_accessory(ID)
     if is_instance_valid(_preview_actor): _preview_actor.detach_accessory(ID)
     if is_instance_valid(_preview_button): _preview_button.hide()
+    app.ui.widgets.reflow()
     if app.initialized: _refresh_surfaces()
 
 
@@ -124,14 +132,18 @@ func _show_widget(show_controls: bool) -> bool:
     return false
 
 
-func _place_widget(slot: Control) -> void:
-    U.anchor(slot, Control.PRESET_BOTTOM_LEFT, _widget.get_combined_minimum_size(), Vector2(32,-145))
-
-
 func _update_widget() -> void:
     _summary.text = client.status_label()
     var connected := client.state == "Running"
-    U.font_color(_summary, ONLINE if connected else IDLE)
+    U.font_color(_summary, &"hud_widgets.online" if connected else &"hud_widgets.muted")
+    var total := client.peers.size()
+    var online := 0
+    for peer in client.peers:
+        if peer.online: online += 1
+    _glance.readings(connected, online, total)
+    _widget.tooltip_text = "Tailscale · %s" % _summary.text
+    if connected: _widget.tooltip_text += "\n%d of %d devices online" % [online, total]
+    _widget.accessibility_name = _widget.tooltip_text
     _toggle.text = "Disconnect" if connected else ("Sign in" if client.state == "NeedsLogin" else "Connect")
     _toggle.disabled = not client.can_toggle()
     _copy.disabled = client.local.get("ips", []).is_empty()
@@ -149,7 +161,7 @@ func _page(_args: Dictionary) -> void:
 
 func _devices_header(header: Control) -> void:
     if not _active: return
-    var button := U.button(header, "Tailscale", app.open.bind(PAGE), U.FOG, U.INK, app.ui.badge(PAGE), 43)
+    var button := U.button(header, "Tailscale", app.open.bind(PAGE), U.FOG, U.INK, app.ui.badge(APP_BADGE), 43)
     header.move_child(button, header.get_child_count() - 2)
 
 
@@ -161,7 +173,7 @@ func _copy_local() -> void:
 func copy(value: String, label: String) -> void:
     if not value: return
     DisplayServer.clipboard_set(value)
-    app.toast("%s copied." % label, PAGE)
+    app.toast("%s copied." % label, APP_BADGE)
 
 
 func _read_equipment() -> void:

@@ -5,7 +5,6 @@ const Config = U.Config
 const Device = preload("res://plugins/watch/wristwatch.gd")
 const Face = preload("res://plugins/watch/watch_face.gd")
 const Glance = preload("res://plugins/watch/watch_glance.gd")
-const CLOCK_COLOR := &"watch.clock_background"
 const ID := "puffin.watch"
 const ACCESSORY := &"puffin.watch"
 const WRIST_POSE := "inspect_wrist"
@@ -48,9 +47,8 @@ func activate(controller, manager) -> void:
     var cap := U.key(_icon,"H",U.DARK,U.WHITE)
     cap.name = "Hotkey"
     U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2(24,23),Vector2(6,6))
-    _clock = U.button(ui.play_bottom,"",app.open.bind("watch"),CLOCK_COLOR,U.WHITE,"",104,0,31)
+    _clock = ui.widgets.create_card("watch", "Puffin Watch", app.open.bind("watch"))
     _clock.name = "WatchClock"
-    U.anchor(_clock,Control.PRESET_BOTTOM_LEFT,Vector2(317,104),Vector2(32,-31))
     Glance.new().attach(self,_clock,Glance.CLOCK)
     manager.own(ID,_clock)
     manager.add_hook(ID,&"island_shortcut",_shortcut)
@@ -121,8 +119,6 @@ func _apply_config() -> void:
     U.anchor(_icon.get_parent(),Control.PRESET_BOTTOM_LEFT,Vector2.ONE * side,Vector2(229,-79))
     _icon_art.custom_minimum_size = Vector2.ONE * icon_size
     U.anchor(_icon_art,Control.PRESET_CENTER,_icon_art.custom_minimum_size)
-    var clock_color = U.config_color("ui.watch","clock_background",CLOCK_COLOR)
-    app.ui._style_shortcut(_clock,clock_color,31,&"watch.clock_hover_background")
     if app.mode == "watch":
         app.ui.set_backdrop_opacity(Config.number("ui.watch","backdrop_opacity",.22,0.,1.))
     updated.emit()

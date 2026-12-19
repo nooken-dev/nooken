@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 252 252">
+  <!-- Tailscale’s squircle mark from https://tailscale.com/press. -->
+  <rect width="252" height="252" rx="63" fill="#1f1e1e" data-fill-role="tailscale_logo_surface"/>
+  <g fill="#ffffff" data-fill-role="tailscale_logo_ink">
+    <circle cx="72" cy="126" r="18"/><circle cx="126" cy="126" r="18"/>
+    <circle cx="180" cy="126" r="18"/><circle cx="126" cy="180" r="18"/>
+    <g fill-opacity="0.4">
+      <circle cx="72" cy="72" r="18"/><circle cx="126" cy="72" r="18"/><circle cx="180" cy="72" r="18"/>
+      <circle cx="72" cy="180" r="18"/><circle cx="180" cy="180" r="18"/>
+    </g>
+  </g>
+</svg>
