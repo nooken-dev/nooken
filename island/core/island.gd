@@ -353,8 +353,9 @@ func _process(dt:float):
     tick.emit(dt)
     auto_save+=dt
     power_time+=dt
-    if auto_save>_auto_save_seconds and not stage.flight.active:
-        save()
+    if db.settings_autosaving: db.poll_autosave()
+    if auto_save>_auto_save_seconds and not stage.flight.active and not db.settings_autosaving:
+        save(true)
         auto_save=0.
     if work_focus.active:
         modules.crew.advance(dt,false)
@@ -1357,7 +1358,7 @@ func import_files(holder:="bag",archive:=false,slot:=-1):
     var spot:={"pocket":slot} if slot>=0 else {}
     file_dialog(FileDialog.FILE_MODE_OPEN_FILES,"Bring files into "+db.title(holder),service.queue_import.bind(holder,"unpack" if archive else "import",spot),"",filters)
 
-func save():
+func save(automatic := false):
     if not initialized:return
     if windows.enabled:
         windows.remember(windows.MAIN, get_window())
@@ -1368,7 +1369,7 @@ func save():
         db.settings.pitch=stage.pitch
         db.settings.zoom=stage.zoom
         db.settings.view=stage.orbit
-    db.remember()
+    db.remember(automatic)
 
 func _notification(what):
     if what==NOTIFICATION_WM_CLOSE_REQUEST:request_quit()

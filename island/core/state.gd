@@ -27,6 +27,7 @@ var islands: Dictionary={}
 var revision := 0
 var info: Dictionary
 var settings: Dictionary
+var settings_autosaving := false
 var projects: Dictionary
 var devices: Dictionary
 var profiles: Dictionary
@@ -170,17 +171,29 @@ func prefs(group: String) -> Dictionary:
     return result
 
 func persist(group: String, data: Dictionary) -> bool:
-    var result: Dictionary = JSON.parse_string(native.prefs(group,JSON.stringify(data)))
+    return _saved(group, JSON.parse_string(native.prefs(group,JSON.stringify(data))))
+
+func _saved(group: String, result: Dictionary) -> bool:
     if result.has("error"):
         warning = "Couldn’t save %s. %s"%[group,result.error]
         push_error(warning)
         return false
     return true
 
-func remember() -> void:
+func poll_autosave() -> void:
+    var result: String = native.poll_settings_autosave()
+    if result.is_empty(): return
+    settings_autosaving = false
+    _saved("settings", JSON.parse_string(result))
+
+func remember(automatic := false) -> void:
     settings.where=[area,player.x,player.y,heading]
     settings.hand=hand
     settings.corner=active
+    if automatic and native.has_method("autosave_settings"):
+        var result: Dictionary = JSON.parse_string(native.autosave_settings(JSON.stringify(settings)))
+        settings_autosaving = result.get("ok", false)
+        if settings_autosaving: return
     persist("settings",settings)
 
 func spec(id: String) -> Dictionary:
