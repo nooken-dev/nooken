@@ -5,6 +5,8 @@ const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
 const Appearance = preload("res://desktop/window_appearance.gd")
 const Layout = preload("res://desktop/window_layout.gd")
+const Apps = preload("res://desktop/linux_apps.gd")
+const WindowStatus = preload("res://desktop/window_status.gd")
 const CORNERS = preload("res://desktop/window_corners.gdshader")
 const SHADOW = preload("res://desktop/window_shadow.gdshader")
 const GRIP := 8.
@@ -25,7 +27,8 @@ var _world: Button
 var _minimize: Button
 var _maximize: Button
 var _close: Button
-var _notice: Label
+var _status := WindowStatus.new()
+var _has_frame := false
 var _close_dialog: Callable
 var _visual := Control.new()
 var _shadow := Node2D.new()
@@ -58,6 +61,7 @@ var _from := Rect2()
 var _preview := Rect2()
 var _button_down := false
 var _warn_until := 0
+var _warning := ""
 var _requested := Vector2i.ZERO
 var _waiting_until := 0
 # Mac windows resize in another process. Keep the local frame and pointer
@@ -112,10 +116,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     _close.add_theme_stylebox_override("pressed", U.plate(&"desktop.window_close_pressed",8))
     _close.add_theme_stylebox_override("hover_pressed", U.plate(&"desktop.window_close_pressed",8))
     refresh_keys()
-    _notice = U.wrap(U.txt(_visual, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
-    _notice.add_theme_stylebox_override("normal", U.plate(_ink, 8, 10, 6))
-    _notice.mouse_filter = MOUSE_FILTER_IGNORE
-    _notice.hide()
+    _visual.add_child(_status)
     if desk.workspace: _header = 0.
     for child: Control in _visual.get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
@@ -250,16 +251,17 @@ func clear() -> void:
     hide()
     id = -1
     _texture = null
+    _has_frame = false
     _full = Vector2i.ZERO
     source = Rect2i()
     _resize_ok = false
-    _notice.hide()
+    _status.hide()
     _surface.queue_redraw()
 
 func warn(words: String) -> void:
     _warn_until = Time.get_ticks_msec() + 3700
-    _notice.text = words
-    _notice.show()
+    _warning = words
+    _status.present("", _warning, null, 0., _has_frame)
 
 func refresh(screen, info: Dictionary) -> void:
     refresh_feed(screen.state, screen.pixels, screen.region, screen.video.albedo_texture, info)
@@ -271,8 +273,10 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
     var live := state == "live"
     var can_resize: bool = live and info.get("resizable", false)
     var changed := pixels != _full or region != source
-    if _texture != texture:
+    var has_frame := live and texture != null and region.has_area()
+    if _texture != texture or _has_frame != has_frame:
         _texture = texture
+        _has_frame = has_frame
         _surface.queue_redraw()
     var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
     if desk.workspace and info.has("kind"):
@@ -305,14 +309,30 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
         _requested = Vector2i.ZERO
         warn("The app kept its previous size.")
     if now < _warn_until:
+        _status.present("", _warning, null, 0., _has_frame)
         return
-    _notice.visible = not live or _texture == null
-    if _notice.visible:
-        match state:
-            "closed": _notice.text = "Window closed. Choose another window    " + desk.app.ui.key_hint("screens","F8")
-            "error": _notice.text = info.get("error", "Window unavailable.")
-            "minimized", "paused": _notice.text = "Restore the app on your desktop to resume."
-            _: _notice.text = "Connecting…"
+    if _has_frame:
+        _status.hide()
+        return
+    match state:
+        "closed":
+            _status.present("Window closed", "Press %s to choose another window." % desk.app.ui.key_hint("screens","F8"))
+        "error":
+            _status.present("Window unavailable", info.get("error", ""))
+        "minimized", "paused":
+            _status.present("Window minimized" if state == "minimized" else "Capture paused",
+                "Restore the app on your desktop to resume.")
+        _:
+            var app_name := Apps.name_of(info) if info.get("kind", "") else title
+            var heading := "Opening %s…" % app_name if state == "starting" else "Connecting…"
+            var art: Texture2D = desk.controls.window_icon(info)
+            if _close_dialog.is_valid():
+                heading = "Opening file picker…"
+                art = U.glyph_texture("folder", WindowStatus.ACCENT)
+            var settings: Variant = desk.app.db.get("settings")
+            var reduced: bool = Config.preferred(settings if settings is Dictionary else {},
+                "preferences.display", "reduced_motion", false)
+            _status.present(heading, "", art, 0. if reduced else U.seconds(1.4))
 
 func _room() -> Rect2:
     if desk.workspace: return desk.workspace.room()
@@ -357,9 +377,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     _radius = 0. if _frameless else minf(radius, minf(frame.x, frame.y) * .5)
     _layout_effects(frame)
     _layout_title_bar(frame.x,design_width)
-    _notice.position = Vector2.ONE * (_grip + _border + 7.) + Vector2(0.,_header)
-    _notice.size = Vector2(maxf(0., (frame.x - 2. * _border - 14.) / unit), 0.)
-    _notice.scale = Vector2.ONE * unit
+    _status.fit(content_area(Rect2(Vector2.ONE * _grip, frame)), _radius)
     if fixed and _resize_ok and source.has_area():
         var target := _client_size(allocated).clamp(Vector2i(64,64),Vector2i(8192,4320))
         if target != _last_target:
@@ -507,9 +525,17 @@ func end_capture(capture: SubViewport) -> void:
     capture.queue_free()
 
 func _draw_surface() -> void:
-    _surface.draw_rect(Rect2(Vector2.ZERO, bounds.size), U.color(&"desktop.window_letterbox") if _frameless else _plate.bg_color)
-    if _texture and source.has_area():
+    var frame := Rect2(Vector2.ZERO, bounds.size)
+    var chrome := U.color(&"desktop.window_letterbox") if _frameless else _plate.bg_color
+    if _has_frame:
+        _surface.draw_rect(frame, chrome)
         _surface.draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position, display_rect.size), Rect2(source))
+        return
+    # The same rounded mask clips the placeholder and title bar.
+    var top := _header + _border
+    if top > 0.:
+        _surface.draw_rect(Rect2(0., 0., frame.size.x, top), chrome)
+    _surface.draw_rect(Rect2(0., top, frame.size.x, frame.size.y - top), U.background(WindowStatus.SURFACE))
 
 func _draw_shadow() -> void:
     var spread := _shadow_size

@@ -46,7 +46,7 @@ host_vsync = "auto"
 fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
-# Skip display-rack rotation and give attention lanterns a steady glow with no lightning, flashes, or thunder.
+# Keep app launch indicators still, skip display-rack rotation, and give attention lanterns a steady glow with no lightning, flashes, or thunder.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"
@@ -146,7 +146,7 @@ spacing_scale = 1.0
 corner_scale = 1.0
 
 [ui.motion]
-# Multiplier for the duration of new popups, HUD reveals, VR window transitions, loading fades, and toast fades (0–4). Zero skips these animations.
+# Duration multiplier for popups, HUD reveals, VR window transitions, app launch indicators, loading fades, and toast fades (0–4). Zero skips these animations.
 duration_scale = 1.0
 # Time a short toast stays visible before fading, in seconds (0.2–30).
 toast_seconds = 2.76

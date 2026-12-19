@@ -286,6 +286,12 @@ widget_inactive_icon = "#808080"
 widget_secondary_icon = "#b3b3b3"
 # Color used by desktop.window_active_frame, desktop.window_hover_title.
 window_title_surface = "#192f35"
+# Client background while an app has no live frame.
+app_status_surface = "#eef6f4"
+app_status_surface_dark = "#10262d"
+# Track of the progress ring around the app icon.
+app_status_track = "#bbd8d1"
+app_status_track_dark = "#36565d"
 # Color used by workshop.plotter_panel, workshop.plotter_panel_text.
 workshop_plotter_surface = "#ece8d6"
 # Color used by devices.render_live_disabled, guide.banner_workshop.

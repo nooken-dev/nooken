@@ -240,6 +240,11 @@ func _audit_controls(top: Control, label: String) -> void:
 func _audit_stock(app, folder: String) -> void:
     for mode: String in ["light","dark"]:
         app.modules.options.set_theme_index(U.Palette.MODES.find(mode))
+        var client := U.background(&"desktop.window_status_surface")
+        for role: StringName in [&"desktop.window_status_text", &"desktop.window_status_detail"]:
+            _assert_contrast(U.foreground(role),client,4.5,"%s %s" % [mode,role])
+        _assert_contrast(U.color(&"desktop.window_status_accent"),U.color(&"desktop.window_status_track"),3.,
+            "%s app launch progress against its track" % mode)
         var previous := _contrast_checks
         for page: String in [""] + PAGES:
             if page and not _open_page(app,page): continue

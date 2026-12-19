@@ -247,6 +247,7 @@ func run():
     root.size = Vector2i(1600, 960)
     await boot()
     check_case_logos()
+    await check_launch_status()
     var initial := game.camera.global_transform
     desk.open_desktop()
     await settled()
@@ -477,6 +478,49 @@ func run():
     game.queue_free()
     await process_frame
     quit(1 if failed else 0)
+
+func check_launch_status():
+    var flat := desk.flat
+    var info := {"title":"Calculator", "exe":"Calculator.exe"}
+    flat.show_feed(0)
+    flat.refresh_feed("starting", Vector2i.ZERO, Rect2i(), null, info)
+    flat.refit()
+    await process_frame
+    var status := flat._status
+    var client := flat.content_area(flat.bounds)
+    var viewport_client := Rect2(client.position / flat.density, client.size / flat.density)
+    var group := status._badge.get_global_rect().merge(status._heading.get_global_rect())
+    check(status.clip_contents and status.get_global_rect().is_equal_approx(viewport_client)
+        and viewport_client.encloses(group) and group.get_center().distance_to(viewport_client.get_center()) < 1.,
+        "The launch indicator is centered and clipped to the client area")
+
+    flat.assign(Rect2(100., 100., 122., 91.))
+    await process_frame
+    check(not status._badge.visible and status._heading.visible
+        and status.get_global_rect().encloses(status._heading.get_global_rect()),
+        "A compact window fits the launch label without spilling into the chrome")
+
+    flat.assign(Rect2(100., 100., 208., 134.))
+    var error := "The app did not respond. ".repeat(20)
+    flat.refresh_feed("error", Vector2i.ZERO, Rect2i(), null, {"error":error})
+    await process_frame
+    check(status._heading.text == "Window unavailable" and status._detail.visible
+        and status.get_global_rect().encloses(status._detail.get_global_rect()),
+        "Long errors wrap inside the same client area")
+
+    var pixels := Vector2i(208, 102)
+    var region := Rect2i(Vector2i.ZERO, pixels)
+    flat.refresh_feed("live", pixels, region, null, info)
+    check(status.visible and status._heading.text == "Connecting…", "A mapped app still waits for its first frame")
+    flat.refresh_feed("live", pixels, region, GradientTexture2D.new(), info)
+    check(not status.visible and not status.is_processing(), "The first frame removes the indicator and stops animation")
+    flat.warn(error)
+    await process_frame
+    check(status.visible and status._banner and Rect2(Vector2.ZERO, status.size).encloses(status._banner_rect)
+        and status.get_global_rect().encloses(status._detail.get_global_rect()),
+        "A warning stays inside the live app's frame")
+    flat.assign(Rect2())
+    flat.clear()
 
 func flat_checks():
     var flat := desk.flat

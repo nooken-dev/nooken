@@ -269,6 +269,14 @@ window_hover_title = "$window_title_surface"
 window_letterbox = "$shadow_tint"
 # App window shadow tint. Its alpha combines with desktop.windows.shadow_opacity.
 window_shadow = "$shadow_tint"
+# Client background while an app is opening or its feed is unavailable.
+window_status_surface = "$app_status_surface"
+window_status_text = "$text_primary"
+window_status_detail = "$text_secondary"
+# App icon backing and indeterminate progress ring in the client area.
+window_status_badge = "$secondary"
+window_status_track = "$app_status_track"
+window_status_accent = "$primary"
 # Line color of the resizing grip beside an app window.
 window_resize_handle = "$selected_surface"
 # Translucent fill of the app window resize preview.
