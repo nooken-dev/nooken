@@ -3,7 +3,7 @@ extends "res://qa/ui_test.gd"
 ## visitor route, collision checks and animation all run in the game scene.
 
 const Attention := preload("res://world/worker_attention.gd")
-const Sign := preload("res://people/attention_sign.gd")
+const Lantern := preload("res://people/attention_lantern.gd")
 var crew
 var stage
 var work
@@ -20,8 +20,8 @@ func _wait(condition: Callable, seconds := 7.) -> bool:
 func _at() -> Vector2:
     return Vector2(actor.position.x, actor.position.z)
 
-func _holding_sign() -> bool:
-    return work.waving_for_attention and actor.assignment == "attention" and actor._field.sign.is_visible_in_tree()
+func _holding_lantern() -> bool:
+    return work.waving_for_attention and actor.assignment == "attention" and actor._field.lantern.is_visible_in_tree()
 
 func _in_view() -> bool:
     var visibility := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
@@ -40,40 +40,40 @@ func _picture(frame: Rect2, slot: int) -> Window:
     return picture
 
 func _presentation() -> void:
-    var sign = actor._field.sign
-    var initial: Vector3 = (actor.global_basis.inverse() * sign.global_basis).z
-    var spun := 1.
+    var lantern: Lantern = actor._field.lantern
+    var opened := .0
+    var spark_seen := false
     var clear := true
-    while sign.visible and actor._field.elapsed < 1.46:
-        var normal: Vector3 = (actor.global_basis.inverse() * sign.global_basis).z
-        spun = minf(spun, initial.dot(normal))
-        var clearance := Sign.sweep_bounds(stage.camera, actor.global_position, actor.pick_height(), sign.hand)
-        clear = clear and clearance.grow(2.).encloses(sign.bounds(stage.camera))
+    while lantern.visible and actor._field.elapsed < 1.66:
+        opened = maxf(opened, lantern._shutters[0].rotation.x)
+        spark_seen = spark_seen or lantern._motes.any(func(mote: MeshInstance3D): return mote.visible)
+        var clearance := Lantern.sweep_bounds(stage.camera, actor.global_position, actor.pick_height(), lantern.hand)
+        clear = clear and clearance.grow(2.).encloses(lantern.bounds(stage.camera))
         await process_frame
-    check(spun < .65 and clear, "The rigid paddle turns through a wide arc within its reserved window space")
-    check(await _wait(func(): return actor._wave > .45 and sign.visible),
-        "The worker holds the paddle while waving with its other paw")
-    var bounds: Rect2 = sign.bounds(stage.camera)
-    check(bounds.size.x >= 57. and sign._lettering.text == "INPUT" and sign._lettering.depth > .01
-        and is_equal_approx(sign.global_basis.determinant(), 1.),
-        "The paddle has raised lettering and keeps its physical scale")
-    var palm: Vector3 = actor.to_global(actor._model.transform * actor._palms[sign.hand])
-    check(sign.global_position.distance_to(palm) < .05, "The handle pivots in the worker's paw")
-    check(await _wait(func(): return sign.visible and actor._wave < .08 and actor._field.elapsed > 2.),
-        "The sign stays up through a quiet reading pause")
-    check(await _wait(func(): return sign.visible and actor._wave > .45),
-        "A brief reminder wave follows the reading pause")
+    check(opened > 1.05 and spark_seen and clear, "The shutters open and launch motes within the reserved window space")
+    check(await _wait(func(): return actor._wave > .45 and lantern.visible),
+        "The worker holds the lantern while waving with its other paw")
+    var lettering := lantern.find_children("*", "Label3D", true, false)
+    var text_meshes := lantern.find_children("*", "MeshInstance3D", true, false).filter(
+        func(piece: MeshInstance3D): return piece.mesh is TextMesh)
+    check(lettering.is_empty() and text_meshes.is_empty(), "The attention cue is made of light and motion")
+    var palm: Vector3 = actor.to_global(actor._model.transform * actor._palms[lantern.hand])
+    check(lantern.global_position.distance_to(palm) < .05, "The lantern pivots in the worker's paw")
+    check(await _wait(func(): return lantern.visible and actor._wave < .08 and actor._field.elapsed > 2.),
+        "The lantern stays lit after the first gesture")
+    check(await _wait(func(): return lantern.visible and lantern._motes[0].visible),
+        "Another soft burst follows the pause")
     game.db.settings.reduced_motion = true
-    check(await _wait(func(): return (sign.visible and actor._wave < .08
-        and (actor.global_basis.inverse() * sign.global_basis).is_equal_approx(Sign.turn(0., true, sign.hand)))),
-        "Reduced motion keeps the paddle steady in the paw")
+    check(await _wait(func(): return (lantern.visible and actor._wave < .08
+        and not lantern._motes.any(func(mote: MeshInstance3D): return mote.visible)
+        and (actor.global_basis.inverse() * lantern.global_basis).is_equal_approx(Lantern.turn(0., true, lantern.hand)))),
+        "Reduced motion keeps a steady lantern glow")
     var since: float = actor._field.elapsed
     work.confirmation = {"request":"permit", "native":true, "prompt":"A private example", "label":"Allow", "negative":"Reject"}
-    check(await _wait(func(): return sign._lettering.text == "PERMISSION") and actor._field.elapsed > since,
-        "Permission lettering updates in place without showing the prompt or restarting the animation")
+    await process_frame
+    await process_frame
+    check(lantern.visible and actor._field.elapsed > since, "A permission request keeps the same light cue and wait")
     work.confirmation.native = false
-    check(await _wait(func(): return sign._lettering.text == "REVIEW"),
-        "A review request gets its own neutral wording")
     game.db.settings.reduced_motion = false
 
 func exercise():
@@ -116,11 +116,11 @@ func exercise():
         return
     work = crew.by_visitor[crew.for_app(agent.token)]
     actor = stage.visitors[work.name].actor
-    if not await _wait(_holding_sign):
-        check(false, "The new worker finds exposed ground with room for the sign")
+    if not await _wait(_holding_lantern):
+        check(false, "The new worker finds exposed ground with room for the lantern")
         await done()
         return
-    check(_in_view(), "The worker and the paddle's swing clear the app window")
+    check(_in_view(), "The worker and the lantern's glow clear the app window")
     await _presentation()
     var first := _at()
     for position: Vector2 in [right, Vector2.ZERO]:
@@ -128,25 +128,25 @@ func exercise():
         await process_frame
         await process_frame
         check(not work.waving_for_attention, "Covering the worker interrupts the wave")
-        check(await _wait(_holding_sign) and _in_view() and _at().distance_to(first) > .7,
-            "The worker runs to a different spot and raises the sign again")
+        check(await _wait(_holding_lantern) and _in_view() and _at().distance_to(first) > .7,
+            "The worker runs to a different spot and raises the lantern again")
         first = _at()
-    var sign = actor._field.sign
-    check(await _wait(func(): return sign.visible and actor._field.elapsed > 1.47),
-        "The paddle settles before the picture-in-picture check")
-    var face: Rect2 = sign.bounds(stage.camera)
+    var lantern: Lantern = actor._field.lantern
+    check(await _wait(func(): return lantern.visible and actor._field.elapsed > 1.47),
+        "The lantern settles before the picture-in-picture check")
+    var face: Rect2 = lantern.bounds(stage.camera)
     var edge := Rect2(face.position, face.size * Vector2(.22, .65))
-    if sign.hand == 1: edge.position.x = face.end.x - edge.size.x
+    if lantern.hand == 1: edge.position.x = face.end.x - edge.size.x
     var picture := _picture(edge, 1)
     var blocked := Attention.new(stage.camera, root.get_visible_rect(), desk.island_window_rects())
     check(picture.is_embedded() and blocked.fits(stage, actor, first)
-        and not blocked.fits(stage, actor, first, 0., true, sign.hand),
-        "A picture-in-picture can cover the sign while the worker's face stays visible")
+        and not blocked.fits(stage, actor, first, 0., true, lantern.hand),
+        "A picture-in-picture can cover the lantern while the worker's face stays visible")
     await process_frame
     await process_frame
-    check(not sign.visible, "Covering the sign alone puts it away for the run")
-    check(await _wait(_holding_sign) and _in_view() and _at().distance_to(first) > .25,
-        "The worker relocates when just the sign gets covered")
+    check(not lantern.visible, "Covering the lantern alone puts it away for the run")
+    check(await _wait(_holding_lantern) and _in_view() and _at().distance_to(first) > .25,
+        "The worker relocates when just the lantern gets covered")
     space.native_windows.forget(1)
     first = _at()
     var to_eye: Vector3 = stage.camera.global_position - actor.global_position
@@ -158,21 +158,21 @@ func exercise():
 
     space.toggle_fullscreen(0)
     await create_timer(.8).timeout
-    check(root.disable_3d and work.seeking and not sign.visible and _at().distance_to(first) < .4,
+    check(root.disable_3d and work.seeking and not lantern.visible and _at().distance_to(first) < .4,
         "With the whole island covered, the worker waits without losing its question")
     space.toggle_fullscreen(0)
     view.assign(left)
-    check(await _wait(_holding_sign) and _in_view(), "The worker raises the sign again when the island reappears")
+    check(await _wait(_holding_lantern) and _in_view(), "The worker raises the lantern again when the island reappears")
     desk.leave()
-    check(await _wait(func(): return not work.window_attention and work._reached and actor.assignment == "confirm") and not sign.visible,
+    check(await _wait(func(): return not work.window_attention and work._reached and actor.assignment == "confirm") and not lantern.visible,
         "Closing the desktop restores the normal confirmation by the player")
     picture = _picture(Rect2(stage.camera.unproject_position(actor.head_center()) - Vector2(195., 170.),
         Vector2(390., 340.)), 1)
     first = _at()
-    check(picture.is_embedded() and await _wait(_holding_sign) and _in_view() and _at().distance_to(first) > .5,
+    check(picture.is_embedded() and await _wait(_holding_lantern) and _in_view() and _at().distance_to(first) > .5,
         "An embedded picture-in-picture also sends the worker somewhere visible")
     space.native_windows.forget(1)
     crew.external(agent, "command")
-    check(await _wait(func(): return not work.seeking and not sign.visible),
-        "The sign goes away as soon as the request is cleared")
+    check(await _wait(func(): return not work.seeking and not lantern.visible),
+        "The lantern goes away as soon as the request is cleared")
     await done()

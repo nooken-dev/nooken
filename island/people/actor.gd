@@ -854,7 +854,7 @@ func _arm(i: int, breath: float) -> void:
 	if _desk.view:
 		upper.position += Vector3(-.006 * s, .045, .044) * _work
 		upper.position += Vector3(.0, .067, .037) * sin(_joy * PI)
-	var wave_hand := 1 - _field.sign.hand if assignment == "attention" else 1
+	var wave_hand := 1 - _field.lantern.hand if assignment == "attention" else 1
 	var hello := _wave if i == wave_hand else .0
 	var shake := _age * 9.81 + sin(2.37 * _age)
 	var flap := .23 if kind in ["puffin", "owl"] else .0

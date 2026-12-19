@@ -2,7 +2,7 @@ extends RefCounted
 ## Pip's working gestures. The visitor controller owns locomotion, timing
 ## and the actual task. This class only reacts to the visible activity.
 const Kit := preload("res://people/field_kit.gd")
-const Sign := preload("res://people/attention_sign.gd")
+const Lantern := preload("res://people/attention_lantern.gd")
 const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
 	"command": "terminal", "web": "terminal", "tool": "terminal",
@@ -17,7 +17,7 @@ var place_chair := .0
 var gesture := Vector4.ZERO
 var lead := 1
 var kit: Kit
-var sign: Sign
+var lantern: Lantern
 var gear := ""
 var requested := ""
 var elapsed := .0
@@ -42,11 +42,11 @@ func start(activity: String, socket: Node3D) -> void:
 	requested = ACTIONS.get(activity, "")
 	elapsed = .0
 	if activity == "attention":
-		if not sign:
-			sign = Sign.new()
-			socket.get_parent().add_child(sign)
-	elif sign:
-		sign.hide()
+		if not lantern:
+			lantern = Lantern.new()
+			socket.get_parent().add_child(lantern)
+	elif lantern:
+		lantern.hide()
 	if not kit and requested in PROPS:
 		kit = Kit.new()
 		socket.add_child(kit)
@@ -83,8 +83,8 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 	if not activity:
 		return fallback
 	if activity == "attention":
-		var beat := fposmod(elapsed, Sign.PERIOD)
-		return "wave" if not sign.reduced_motion and beat >= .98 and beat < 1.92 else ""
+		var beat := fposmod(elapsed, Lantern.PERIOD)
+		return "wave" if not lantern.reduced_motion and beat >= .98 and beat < 1.92 else ""
 	if activity == "question":
 		# Two waves, a pause to listen and a gentle reminder.
 		return "wave" if fposmod(elapsed, 3.48) < 1.57 else ""
@@ -107,12 +107,12 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 		# Raise the grip with the cast. The wrist swings the prop around the
 		# attached grip as the elbow catches its weight and settles.
 		var lift := .0
-		if not sign.reduced_motion:
-			var beat := fposmod(elapsed, Sign.PERIOD)
+		if not lantern.reduced_motion:
+			var beat := fposmod(elapsed, Lantern.PERIOD)
 			lift = smoothstep(.05, .49, beat) * (1. - smoothstep(.62, 1.38, beat))
-		var side := -1. if sign.hand == 0 else 1.
-		palms[sign.hand] = Vector3(side * (.426 + .045 * lift), .337 + .139 * lift, .251 + .037 * lift)
-		amount[sign.hand] = 1. if sign.reduced_motion else smoothstep(.0, .40, elapsed)
+		var side := -1. if lantern.hand == 0 else 1.
+		palms[lantern.hand] = Vector3(side * (.426 + .045 * lift), .337 + .139 * lift, .251 + .037 * lift)
+		amount[lantern.hand] = 1. if lantern.reduced_motion else smoothstep(.0, .40, elapsed)
 	if not gear: return
 	var gait = actor._gait
 	var run: float = gait.run
@@ -246,8 +246,8 @@ func face(actor, head: Node3D, activity: String) -> void:
 
 func attach(actor, torso: Transform3D) -> void:
 	if actor.assignment == "attention" and not gear:
-		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[sign.hand])
-		sign.hold(actor.global_basis, grip, elapsed)
+		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[lantern.hand])
+		lantern.hold(actor.global_basis, grip, elapsed)
 		return
 	if not gear or gear=="cast": return
 	var draw := smoothstep(.51, 1., _lift) * smoothstep(.64, .866, _engaged)
