@@ -4,6 +4,7 @@ extends RefCounted
 const Config := preload("res://config/game_config.gd")
 const Work = preload("res://core/worker_activity.gd")
 const Courtesy = preload("res://world/courtesy.gd")
+const Attention = preload("res://world/worker_attention.gd")
 const FieldProps = preload("res://world/worker_props.gd")
 const Outing = preload("res://world/worker_outings.gd")
 const WEB_TURNS := [0., PI*.5, -PI*.5, PI]
@@ -40,6 +41,8 @@ var action := ""
 var elapsed := .0
 var prompt := false
 var seeking := false
+var window_attention := false
+var waving_for_attention := false
 var quiet_until := 0
 var reported_until := 0
 var reviewed := false
@@ -205,6 +208,7 @@ func reset_route() -> void:
     _progress_at = Vector2.INF
     _stalled = .0
     _reached = false
+    waving_for_attention = false
     _reset = true
 
 func _new_plan() -> void:
@@ -354,9 +358,48 @@ func _follow_spot(world, guest: Dictionary, player: Vector2) -> Vector2:
             return point
     return Vector2.INF
 
-func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
+func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention) -> Vector2:
+    var first := Vector2.INF
+    var skip := _turn
+    for point: Vector2 in space.spots(world, guest.actor, at):
+        if not _safe(world, guest, point, 1.28): continue
+        # Give agents who receive questions together their own standing room.
+        var reserved := false
+        for visitor: Dictionary in world.visitors.values():
+            var worker = visitor.get("work")
+            if worker == null or worker == self or not worker.window_attention: continue
+            var target: Vector2 = worker.desired
+            if not target.is_finite() and (worker.pending or worker.points): target = worker.goal
+            if target.distance_squared_to(point) < 1.02 * 1.02:
+                reserved = true
+                break
+        if reserved or not space.clear_sight(world, guest.actor, point): continue
+        if not first.is_finite(): first = point
+        if skip == 0: return point
+        skip -= 1
+    return first
+
+func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
+    if space.fits(world, guest.actor, at) and (waving_for_attention or space.clear_sight(world, guest.actor, at)):
+        if not waving_for_attention:
+            reset_route()
+            _turn = 0
+            _reached = true
+            waving_for_attention = true
+        look_at = space.camera.global_position
+        return true
+    if waving_for_attention:
+        reset_route()
+    var destination := desired if desired.is_finite() else goal
+    if _retry <= .0 and (pending or points or desired.is_finite()) \
+            and not space.fits(world, guest.actor, destination):
+        _new_plan()
+    return false
+
+func _choose(world, guest: Dictionary, at: Vector2, player: Vector2, space: Attention) -> Vector2:
     if aside: return _rest_spot(world,guest,at)
     if seeking:
+        if window_attention: return _attention_spot(world,guest,at,space)
         _target_actor = player
         _look = world.player.position + Vector3.UP*1.03
         # Approach the player's near shoulder. Recheck the line before
@@ -451,7 +494,7 @@ func follows_player() -> bool:
 func wants_entry() -> bool:
     return follows_player() or (not reviewed and wants_attention())
 
-func tick(world,guest: Dictionary,dt: float) -> void:
+func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     var at := Courtesy._position(guest.actor)
     var player := Courtesy._position(world.player)
     elapsed += dt
@@ -460,8 +503,11 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     if _queued and elapsed>=(1.08 if _queued.size()==1 else .62):
         _play(_queued.pop_front())
     var asking := wants_attention()
-    if asking!=seeking or (world.db.revision!=_revision and not (aside and _reached)):
+    var beside_window := asking and space!=null
+    if asking!=seeking or beside_window!=window_attention or (world.db.revision!=_revision and not (aside and _reached)):
         seeking = asking
+        if beside_window!=window_attention: _turn = 0
+        window_attention = beside_window
         _revision = world.db.revision
         reset_route()
     guest.target = at
@@ -473,8 +519,9 @@ func tick(world,guest: Dictionary,dt: float) -> void:
         if _reached and _pause<=.0: _next_stop()
         return
     if not following and props.unfolded and (action not in ["browse","rest"] or not _reached): return
+    if window_attention and _face_viewer(world,guest,at,space): return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
-    if seeking and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):
+    if seeking and not window_attention and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):
         if not _reached: reset_route()
         _reached = true
         look_at = world.player.position + Vector3.UP*1.05
@@ -490,7 +537,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
         _reached = false
         return
     if not pending and not _reset:
-        if seeking and (_reached or player.distance_to(_target_actor)>.64):
+        if seeking and (_reached or (not window_attention and player.distance_to(_target_actor)>.64)):
             if _retry<=.0: _new_plan()
         elif following and (_reached or player.distance_to(_target_actor)>.72):
             if _retry<=.0: _new_plan()
@@ -500,7 +547,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
         _reset = false
         _retry = .21
         station = ""
-        desired = _choose(world,guest,at,player)
+        desired = _choose(world,guest,at,player,space)
         if desired.distance_squared_to(at)<.018:
             desired = Vector2.INF
             _arrive(world,guest)
@@ -522,7 +569,7 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     else: pace = 1.68
     pace *= Config.number("world.crew","worker_movement_speed",1.,.65,1.5)
     _blocked = _blocked+dt if guest.passing.speed<.13 else .0
-    if aside or following or action=="browse" or _taking_walk:
+    if aside or following or window_attention or action=="browse" or _taking_walk:
         # Side-stepping in a crowd can show nonzero speed while the visitor
         # stays in the same patch. Pick a different destination in that case.
         if at.distance_to(_progress_at)>.42:

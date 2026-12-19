@@ -193,7 +193,13 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         if unfolded: return
     var pose: String = work.action
     var review_only: bool = can_review and work.confirmation.is_empty()
-    if work.seeking:
+    if work.window_attention:
+        var toward_viewer: Vector3 = work.look_at - actor.position
+        toward_viewer.y = 0.
+        var facing_viewer: bool = stopped and work.waving_for_attention \
+            and actor.global_basis.z.dot(toward_viewer.normalized()) > .9
+        pose = "question" if facing_viewer else ""
+    elif work.seeking:
         pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
     elif pose in ["start","retry"]: pose = "think"

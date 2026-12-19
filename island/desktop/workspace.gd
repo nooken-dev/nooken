@@ -850,6 +850,19 @@ func _floating_frame(id: int) -> Rect2:
 func unsnap(id: int) -> void:
     _snaps.erase(id)
 
+func window_rects() -> Array[Rect2]:
+    var rects: Array[Rect2] = []
+    if showing:
+        var clip := stack_clip.get_global_rect() if stack_clip.clip_contents else get_viewport_rect()
+        for view: View in views.values():
+            if not view.is_visible_in_tree(): continue
+            var frame := view.viewport_bounds().intersection(clip)
+            if frame.has_area(): rects.append(frame)
+    for picture: Window in native_windows.pictures.values():
+        if picture.visible and picture.is_embedded():
+            rects.append(Rect2(picture.position, picture.size))
+    return rects
+
 func hit(point: Vector2) -> Dictionary:
     if stack_clip.clip_contents and not room().has_point(point * density()): return {}
     if showing:
