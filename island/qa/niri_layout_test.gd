@@ -108,6 +108,7 @@ func run_desks():
     check(space.default_layout() == "niri" and space.follows_default,
         "Settings supports Niri as the inherited desktop default")
     await check_dock_visibility(first)
+    await check_dock_customization(first)
 
 
 func check_live_desktop_config(id: int) -> void:
@@ -171,6 +172,90 @@ func check_dock_visibility(id: int) -> void:
     await pause(.28)
     check(shelf.visible and shelf.bar.phase == 0. and space.room() == full_room,
         "Auto-hide reveals at the selected bottom edge too")
+
+func check_dock_customization(id: int) -> void:
+    space.set_dock_visibility("reserved")
+    if not await tap_named(space, "WindowOptions") or not await tap_named(space, "CustomizeDock"): return
+    if not await tap_named(game.ui, "dock_position0") or not await tap_named(game.ui, "dock_position1"): return
+    check(db.prefs("settings").get("dock_position") == "bottom", "The dock editor saves the selected edge")
+    var shown: ScrollContainer = game.ui.find_child("ShownDockItems", true, false)
+    var hidden: ScrollContainer = game.ui.find_child("HiddenDockItems", true, false)
+    if not shown or not hidden: return
+    var find: Control = shown.find_child("DockItem_find", true, false)
+    var workspace: Control = shown.find_child("DockItem_workspace", true, false)
+    await drag_dock(find, workspace.get_global_rect().position + Vector2(50, 6))
+    check(db.settings.get("dock_items", []).front() == "find", "Dragging before a row changes the dock order")
+    var system: Control = shown.find_child("DockItem_system", true, false)
+    await drag_dock(system, hidden.get_global_rect().get_center())
+    check("system" not in db.settings.dock_items and hidden.find_child("DockItem_system", true, false) != null,
+        "Dragging to Hidden removes a dock control")
+    var editor: Control = shown.find_child("DockItem_app_editor", true, false)
+    find = shown.find_child("DockItem_find", true, false)
+    await drag_dock(editor, find.get_global_rect().position + Vector2(50, 6))
+    check(db.prefs("settings").get("dock_items", []).slice(0, 2) == ["app:editor", "find"],
+        "A running app can move ahead of other dock controls and saves its position")
+    if not await tap_named(game.ui, "DoneDockSettings"): return
+    var bar: Control = space.dock.bar
+    var find_button: Control = bar.find_child("FindWindows", true, false)
+    var task: Control = bar.find_child("Window%d" % id, true, false)
+    check(task and find_button and task.global_position.x < find_button.global_position.x
+        and bar.global_position.y > root.get_visible_rect().get_center().y
+        and not bar.find_child("DockSystemTray", true, false),
+        "The real dock applies order, hidden controls, and bottom placement")
+
+    if not await tap_named(space, "WindowOptions") or not await tap_named(space, "CustomizeDock"): return
+    shown = game.ui.find_child("ShownDockItems", true, false)
+    hidden = game.ui.find_child("HiddenDockItems", true, false)
+    editor = shown.find_child("DockItem_app_editor", true, false)
+    await drag_dock(editor, hidden.get_global_rect().get_center())
+    check("hide:editor" in db.settings.dock_items, "An individual app can stay hidden while other windows remain enabled")
+    editor = hidden.find_child("DockItem_app_editor", true, false)
+    if not await tap_named(editor, "ToggleDockItem"): return
+    check("app:editor" in db.settings.dock_items and "hide:editor" not in db.settings.dock_items,
+        "The Show button restores an app to the dock")
+    if not await tap_named(game.ui, "DoneDockSettings"): return
+    var patch := OS.get_environment("PUFFIN_GAME_CONFIG")
+    if patch != output.path_join("game.local.toml"): return
+    var docked_height: float = space.room().size.y
+    var override := FileAccess.open(patch, FileAccess.WRITE)
+    if not override:
+        check(false, "Write the scratch dock configuration")
+        return
+    override.store_string("[profile]\noverride_saved_preferences = true\n[desktop.dock]\nitems = []\n")
+    override.close()
+    await pause(1.2)
+    check(not space.dock._shown and space.dock.reserved_height() == 0. and space.room().size.y > docked_height,
+        "An empty managed list hides the dock and releases the work area")
+    game.open("settings")
+    if not await tap_named(game.ui, "OpenDockSettings"): return
+    var reset: Button = game.ui.find_child("ResetDockItems", true, false)
+    check(reset.disabled and not db.settings.dock_items.is_empty(),
+        "Settings can open the editor with no dock and the file override preserves saved items")
+    DirAccess.remove_absolute(patch)
+    await pause(1.2)
+    if not await tap_named(game.ui, "ResetDockItems"): return
+    check(not db.prefs("settings").has("dock_items") and space.dock.items == space.dock.Items.DEFAULT,
+        "Reset items restores the configured defaults")
+
+func drag_dock(source: Control, target: Vector2) -> void:
+    if not source:
+        check(false, "Find the dock row to drag")
+        return
+    var start := source.get_global_rect().position + Vector2(16, source.size.y * .5)
+    await move_pointer(start)
+    await _button(start, MOUSE_BUTTON_LEFT, true)
+    var previous := start
+    for point in [start.lerp(target, .35), target]:
+        var motion := InputEventMouseMotion.new()
+        motion.position = point
+        motion.global_position = point
+        motion.relative = point - previous
+        motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+        root.push_input(motion, true)
+        previous = point
+        await process_frame
+    await _button(target, MOUSE_BUTTON_LEFT, false)
+    await pause(.2)
 
 
 func scroll_wheel(at: Vector2, button: MouseButton) -> void:

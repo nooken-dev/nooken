@@ -37,6 +37,7 @@ var system := preload("res://options/system_panel.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
 var hud_animation := preload("res://options/hud_animation.gd").new()
 var window_appearance := preload("res://options/window_appearance.gd").new()
+var dock_editor := preload("res://options/dock_editor.gd").new()
 var photo := preload("res://options/photo.gd").new()
 var _fps: PanelContainer
 var _reading: Label
@@ -66,11 +67,13 @@ func setup(controller) -> void:
     if app.feeds.nested:
         app.pages["window_settings"] = window_settings
         app.pages["window_appearance"] = window_appearance.draw
+        app.pages["dock_settings"] = dock_editor.draw
     connections.setup(app)
     system.setup(app)
     shortcut_editor.setup(self)
     hud_animation.setup(self)
     window_appearance.setup(self)
+    dock_editor.setup(self)
     add_child(photo)
     photo.setup(app)
     app.screen_change.connect(_changing_page)
@@ -119,7 +122,7 @@ func _changing_page(previous: String, next: String) -> void:
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
     if previous == "hud_animation": hud_animation.leave()
-    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","window_appearance"]:
+    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","window_appearance","dock_settings"]:
         _switches.clear()
         _banks.clear()
         _levels.clear()
@@ -176,7 +179,7 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
             U.button(header, "System", app.open.bind("system_panel"), U.PINE, U.WHITE, "sliders", 44, 14, 16, 17).name = "OpenSystem"
     if app.mode in ["settings", "system_panel"]:
         U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
-    var go_back: bool = app.mode == "window_appearance" or (app.mode == "window_settings" and app.args.has("return_window"))
+    var go_back: bool = app.mode in ["window_appearance","dock_settings"] or (app.mode == "window_settings" and app.args.has("return_window"))
     var close: Callable = app.back if go_back else app.close_all
     U.round_btn(header, "close", "Close", close, 43, U.FOG).name = "CloseOptions"
     ui.set_window_panel(center)
@@ -241,7 +244,14 @@ func settings(_args: Dictionary) -> void:
         shortcuts.name = "EditKeybindings"
         shortcuts.tooltip_text = app.monitors.workspace.keys.prefix_hint("keys","K","/")
         U.stretch(shortcuts)
-    U.button(display, "HUD animation", app.open.bind("hud_animation"), U.FOG, U.PINE, "play", 42, 12, 15, 16).name = "OpenHudAnimation"
+    var hud_tools := U.row(display, 7)
+    var animation := U.button(hud_tools, "HUD animation", app.open.bind("hud_animation"), U.FOG, U.PINE, "play", 42, 12, 15, 16)
+    U.stretch(animation)
+    animation.name = "OpenHudAnimation"
+    if app.feeds.nested:
+        var dock := U.button(hud_tools, "Customize dock", app.open.bind("dock_settings"), U.FOG, U.PINE, "sliders", 42, 12, 15, 16)
+        U.stretch(dock)
+        dock.name = "OpenDockSettings"
     U.gap(display)
     var pointer := U.row(display, 8)
     U.stretch(U.txt(pointer, "Mouse pointer", 18, U.INK, 820))
@@ -317,10 +327,11 @@ func _pick_dock_visibility(index: int) -> void:
 
 
 func _refresh_dock_choices() -> void:
-    if app.mode != "window_settings" or not _banks.has("dock_position"): return
+    if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
     var shelf = app.monitors.workspace.dock
     _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
-    _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
+    if app.mode == "dock_settings": dock_editor.refresh()
+    else: _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
 
 
 func _layout_choices(box: Control) -> void:
