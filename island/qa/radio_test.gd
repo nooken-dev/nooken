@@ -165,7 +165,7 @@ func exercise():
     await click(field("BuildRadio"))
     check(game.mode=="build" and game.builder.kind=="tuner","Radio leads to the right Builder item")
     game.close_all()
-    game.open("settings")
+    game.open("settings",{"category":"audio"})
     await settle(.25)
     await click(field("TuneRadio"))
     await settle(.22)

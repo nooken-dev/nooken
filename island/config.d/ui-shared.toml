@@ -607,10 +607,10 @@ code_value = "#8cded6"
 code_escape = "$raised_surface"
 
 [ui.palette.shared.settings]
+# Bright switch thumb against both toggle tracks.
+switch_thumb = "$slider_handle"
 # Destructive confirmation button surface.
 destructive_fill = "$danger_fill"
-# Hover fill of a selected Settings option.
-choice_selected_hover = "#2b7b74"
 # Outline of a Settings slider knob at rest.
 slider_outline = "$primary"
 # Outline of a Settings slider knob on hover.

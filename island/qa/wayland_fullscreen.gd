@@ -24,6 +24,7 @@ func exercise() -> void:
     var original := root.size
     var frame := root.borderless
     await keyboard(KEY_ESCAPE)
+    await click(game.ui.overlay.find_child("SettingsGraphics",true,false))
     check(game.mode == "settings", "Open the island's display preferences")
     for i in 2:
         if i == 1 and initial == Window.MODE_WINDOWED:

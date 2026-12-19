@@ -66,6 +66,7 @@ func _configure() -> void:
     await pause(.3)
     check(game.mode=="settings","Settings remains available")
     await shot("settings")
+    if not await tap_named(game.ui,"SettingsControls"): return
     if not await tap_named(game.ui,"EditKeybindings"): return
     if not await tap_named(palette,"Bind_launcher"): return
     if not await tap_named(palette,"DefaultBinding"): return

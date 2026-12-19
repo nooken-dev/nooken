@@ -660,6 +660,11 @@ table_background_2_border = "$outline_dark"
 code_selection = "#559b8cb3"
 
 [ui.palette.dark.settings]
+# Active category background and leading marker.
+navigation = "$navigation_selection_dark"
+navigation_mark = "$navigation_mark_dark"
+# Switch track with the thumb on the left.
+switch_idle = "$switch_track_idle_dark"
 # Text and icons for destructive actions in Settings.
 destructive_text = "$danger_text_on_dark"
 # Text and icons for local system warnings and destructive confirmations.
@@ -668,10 +673,8 @@ warning_text = "#d39d92"
 warning_background = "#353634"
 # Background of inactive accounts and disconnected devices.
 inactive_card = "$file_contents_dark"
-# Hover fill of an unselected Settings option.
-choice_off_hover = "$selected_surface_dark"
-# Fill while a Settings choice is pressed.
-choice_pressed = "$choice_pressed_fill"
+# Make additional rows discoverable on scrollable pages.
+scroll_thumb = "$switch_track_idle_dark"
 # Hover fill of a Settings toggle that is on.
 switch_on_hover = "$secondary_dark"
 # Hover fill of a Settings toggle that is off.

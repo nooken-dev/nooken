@@ -4,6 +4,14 @@
 
 [ui.colors]
 # Shared surfaces, accents, and text.
+# The category selection is separate from green on/off states.
+navigation_selection = "#dbe7f0"
+navigation_selection_dark = "#2d4354"
+navigation_mark = "#366384"
+navigation_mark_dark = "#9ac9ed"
+# Switch track when off. The thumb stays light in both appearances.
+switch_track_idle = "#657779"
+switch_track_idle_dark = "#637779"
 # Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
 primary = "#166e66"
 # Text and icons over Light surfaces, including when a button is pressed.
@@ -96,8 +104,6 @@ selected_surface = "#d8f1dd"
 selected_surface_dark = "#274a42"
 # Near-white mint text for saturated green controls in Light.
 mint_highlight_text = "#f5fff7"
-# Deep green fill beneath a white label on a pressed Settings choice.
-choice_pressed_fill = "#10584e"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
 selection_accent = "#ffd46d"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.

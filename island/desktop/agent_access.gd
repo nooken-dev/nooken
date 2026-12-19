@@ -158,7 +158,7 @@ func _choices() -> Array:
 func inspect(args: Dictionary) -> Dictionary:
     var result := {"enabled":enabled,"panel":app.mode if app.mode else "island","controls":[]}
     if not enabled:
-        result.hint = "Ask the player to enable Settings > Agent access > Allow for this session. Direct game tools still work."
+        result.hint = "Ask the player to enable Settings > Integrations > Agent access > Allow for this session. Direct game tools still work."
         return result
     if app.mode not in PANELS:
         result.hint = "Choose a game panel with puffin_open_panel."

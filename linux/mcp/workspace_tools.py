@@ -88,7 +88,7 @@ def tools(tool):
                               "keypad", "chats", "codex_tasks", "help", "patterns", "board",
                               "agent_access")}, ["panel"]),
         tool("puffin_ui", "Discover available in-game panel controls. The player can enable "
-             "access for this play session under Settings > Agent access. Only game widgets "
+             "access for this play session under Settings > Integrations > Agent access. Only game widgets "
              "are available. No native app input, screenshots or private field values. "
              "Follow next_offset for more results.", page, [], True),
         external("puffin_control", "Operate one visible game widget from puffin_ui when panel "

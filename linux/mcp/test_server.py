@@ -160,6 +160,9 @@ class TestBridge(unittest.TestCase):
                         self.assertIn("error", tool("puffin_set_graphics", wildlife=1))
                         self.assertIn("error", tool("puffin_set_graphics", fps="on"))
                         self.assertIn("error", tool("puffin_set_graphics"))
+                        # The new UI labels accept commands without changing legacy readbacks.
+                        low = tool("puffin_set_graphics", quality="Low", app_theme="System")
+                        self.assertEqual((low["quality"], low["app_theme"]), ("Light", "Default"))
                         graphics = tool("puffin_set_graphics", quality="balanced", focus=True,
                                         wildlife=False, fps=True, vsync=False)
                         self.assertEqual(graphics["quality"], "Balanced")
@@ -169,7 +172,7 @@ class TestBridge(unittest.TestCase):
                         self.assertIn("error", tool("puffin_set_sound", music=False))
                         self.assertIn("error", tool("puffin_set_sound", music=-1))
                         self.assertIn("error", tool("puffin_set_sound", footsteps=101))
-                        levels = tool("puffin_set_sound", footsteps=44, effects=76, ambience=25,
+                        levels = tool("puffin_set_sound", master=82, footsteps=44, effects=76, ambience=25,
                                       music=30, key_level=8, switch="felt", directional=False)
                         self.assertEqual((levels["music"], levels["switch"]), (30, "Felt"))
                         self.assertIn("error", tool("puffin_set_outfit", outfit="Not a real outfit"))
@@ -190,6 +193,7 @@ class TestBridge(unittest.TestCase):
                         settings = tool("puffin_settings")
                         self.assertEqual(settings["radio"]["track"], "lanterns")
                         self.assertEqual(settings["sound"]["ambience"], 25)
+                        self.assertEqual(settings["sound"]["master"], 82)
                         self.assertNotIn("token", json.dumps(settings))
                         self.assertNotIn("where", json.dumps(settings))
                         self.assertIn("error", tool("puffin_activity", status="exec rm"))

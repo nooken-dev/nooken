@@ -27,7 +27,7 @@ const CHAPTERS := [
         "keys": [
             ["Drop / Ctrl + O", "Bring copies onto the island. Originals stay put."],
             ["Ctrl + V", "Paste files, images, notes or links under the pointer or into open storage."],
-            ["I", "Open Pockets and Locker. Set the number of circles in Settings → Pockets."],
+            ["I", "Open Pockets and Locker. Adjust capacity with Pocket slots."],
             ["1 – 9, 0", "Hold the item in that slot. The 0 key selects slot 10."],
             ["Space", "See actions for the item in your hands."],
             ["X", "Place a held item or move a prop."],
@@ -198,7 +198,7 @@ const CHAPTERS := [
         "tip": "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
         "action": ["Open desk keys", "keypad"],
         "also": ["Edit layout", "keypad", {"edit": true}],
-        "extra": ["Steps & keys", "sound_detail"],
+        "extra": ["Footsteps & typing", "sound_detail"],
         "keys": [
             ["Alt + 0", "Show the active layout from the island."],
             ["Alt + 1 – 9", "Use a key directly. On the pad, press 1 – 9."],
@@ -207,7 +207,7 @@ const CHAPTERS := [
             ["Saved item", "Follow a file even when it moves into a case."],
             ["Drag / Swap", "Exchange two keys. Rename and recolour each cap."],
             ["Ctrl + S", "Save this layout before leaving the game."],
-            ["Steps & keys", "Try four typing sounds for this corner’s editor."]
+            ["Footsteps & typing", "Try four typing sounds for this corner’s editor."]
         ]
     },
     {
@@ -393,7 +393,7 @@ static func _topic(app, chapter: int) -> Dictionary:
     var topic: Dictionary = (LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item).duplicate(true)
     var model = app.monitors.workspace.keys.bindings if app.feeds.nested else null
     if model and item.name == "PC apps":
-        topic.tip = "Super uses %s. Set your default in Settings → Window defaults or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
+        topic.tip = "Super uses %s. In Settings, use Desktop & HUD for layouts and Controls for keyboard shortcuts." % model.PREFIXES[model.prefix]
         topic.keys = []
         topic.keys.append(["Esc","Send Escape to the focused app."])
         for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","back","desktop_screens","desktop_stats","desktop_fullscreen"]:

@@ -20,7 +20,7 @@ On a configured Linux desktop, run `bash linux/run.sh` inside the repository. [L
 
 ## Wi-Fi and Bluetooth
 
-Open **Settings → Wi-Fi & Bluetooth** or select the Wi-Fi symbol on the phone. The Linux player reads the current state when you open a tab. Choose **Scan** to update the list. Scanning and connection requests run in the background.
+Open **Settings → Connectivity** or select the Wi-Fi symbol on the phone. The Linux player reads the current state when you open a tab. Choose **Scan** to update the list. Scanning and connection requests run in the background.
 
 - **Wi-Fi** uses NetworkManager with `nmcli` on a managed Wi-Fi interface, or standalone iwd with `busctl` and libsystemd. The player prefers a connected interface. Select **Connect** to join a network or reuse its saved profile. Configure new enterprise and WEP profiles with the system tools first. The system manages saved passwords. The game keeps passwords out of island saves, command arguments and logs.
 - **Bluetooth** uses BlueZ and `bluetoothctl` from `bluez-utils` on Arch. Put the accessory in pairing mode, scan, check its address and choose **Pair**. Select **Connect** if it stays disconnected. Devices that need a PIN or a code comparison may require the system’s pairing agent. The player uses the default controller.
@@ -29,7 +29,7 @@ These controls use the signed-in user’s permissions. Turning off a radio, disc
 
 ## System controls
 
-Open **Settings → System** or select the sliders on the island or app shelf. The native Linux controls affect the signed-in desktop. WSLg opens the corresponding Windows Settings pages.
+Open **Settings → System → Computer settings** or select the sliders on the island or app shelf. The native Linux controls affect the signed-in desktop. WSLg opens the corresponding Windows Settings pages.
 
 - **Tray** shows running apps that publish StatusNotifierItem icons. Click an icon to activate it or use its menu for app actions. In a Puffin Bay desktop session (`XDG_CURRENT_DESKTOP=PuffinBay`), the tray uses the session bus, Python 3, PyGObject and GdkPixbuf. It can follow an existing watcher and monitor the private buses of island apps. Icon lists refresh while the tray is open.
 - **Sound** controls the default speakers and microphone independently through PipeWire and `wpctl`. Choosing a default device requires `pactl`. An app using a specific device may keep that choice.
@@ -44,25 +44,25 @@ Run `bash linux/run.sh --test-system` to exercise the panel in a private test pr
 
 [Launcher, shortcuts and Focus](DesktopKeys.md) follow the main Omarchy controls. Press **Super + Space** to search, **Super + K** for shortcuts and **Super + P** for Focus. On WSLg use **Ctrl + left Alt + Space**, **Ctrl + left Alt + /** and **Ctrl + left Alt + P**. Click the four squares on the island or choose **+ → Launcher** in the dock.
 
-On native Linux, Super defaults to the Windows logo key. Use **Settings → Keyboard shortcuts** to [change Super, search bindings, or reassign and clear shortcuts](DesktopKeys.md#change-shortcuts-on-native-linux).
+On native Linux, Super defaults to the Windows logo key. Use **Settings → Controls → Keyboard shortcuts** to [change Super, search bindings, or reassign and clear shortcuts](DesktopKeys.md#change-shortcuts-on-native-linux).
 
-Use **F11** on the island or **Settings → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
+Use **F11** on the island or **Settings → Display & graphics → Full screen** to switch display modes. On Wayland the game remembers your window size or maximized state while fullscreen. On WSLg it removes the old title bar and shadow surfaces before changing size, then creates a new frame when you return.
 
-Right-click a shortcut in either right-hand corner or choose **Settings → Edit HUD**. **Devices** suggests wearables, paired gadgets and device controls for the top right. **App Shortcuts** suggests installed apps and island tools for the bottom right. Search either tab for a specific shortcut. **+** adds a shortcut. An arrow on a tile moves it from the other corner. Use the arrows in the list to reorder shortcuts and **×** to remove one. **Clear corner** empties the selected corner. **Remove all** clears both and hides the frame rate. Changes save automatically. Even with both corners empty, you can press **Esc** on the island to open Settings and choose **Edit HUD → Restore defaults**.
+Right-click a shortcut in either right-hand corner or choose **Settings → Desktop & HUD → Edit HUD**. **Devices** suggests wearables, paired gadgets and device controls for the top right. **App Shortcuts** suggests installed apps and island tools for the bottom right. Search either tab for a specific shortcut. **+** adds a shortcut. An arrow on a tile moves it from the other corner. Use the arrows in the list to reorder shortcuts and **×** to remove one. **Clear corner** empties the selected corner. **Remove all** clears both and hides the frame rate. Changes save automatically. Even with both corners empty, you can press **Esc** on the island to open Settings and choose **Desktop & HUD → Edit HUD → Restore defaults**.
 
 **Icon size** scales the HUD shortcut artwork and buttons. Set **Direction** independently in Devices and App Shortcuts to lay out a single row, a vertical stack, or both. Devices grow down and App Shortcuts grow up when a direction uses vertical space. Custom app artwork fills its shortcut by default. Turn on **Circles behind custom icons** to show a circular button around it.
 
-On a Linux integrated GPU, try **Settings → Light** for smoother movement or **Balanced** for more detail. Both keep the desktop and pointer at the window's full resolution. High and Ultra render the entire island at native resolution. See [4K performance on Intel graphics](LinuxPerformance.md#4k-on-integrated-intel-graphics).
+On a Linux integrated GPU, try **Settings → Display & graphics → Low** for smoother movement or **Balanced** for more detail. Both keep the desktop and pointer at the window's full resolution. Use **3D render scale** to adjust the preset’s resolution from 50% to 100%. **Frame rate limit** caps the visible island. Automatic keeps the existing launch and battery limits. See [4K performance on Intel graphics](LinuxPerformance.md#4k-on-integrated-intel-graphics).
 
-Choose **Settings → Mouse pointer → Glove** to use a white glove that points at buttons and grips objects during a drag. Choose **System** to restore the default. Text fields, resize handles and apps with their own cursor images retain their usual feedback.
+Choose **Settings → Controls → Mouse pointer → Glove** to use a white glove that points at buttons and grips objects during a drag. Choose **System** to restore the default. Text fields, resize handles and apps with their own cursor images retain their usual feedback.
 
 Click the ground to walk to a destination, or hold and drag to draw up to 40 metres of trail. When the trail is full, Kitt finishes the walk at the marker. Release and press again to start another trail.
 
 Press **M** for [Work corners](Corners.md). Each project links to a real folder and can use multiple computers. Choose **Settings** on a card to see the project folder, app set, desk keys, Pip preferences and selected computer. Save a starter group with **Set up apps**, then use **Open set** whenever you want those apps together. For the short test guide and the limits of worker isolation, see [Corner evaluation](CornerEvaluation.md).
 
-Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Window defaults**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
+Use a computer on the island and select **All apps**. Open **Google Chrome**, **Firefox**, **T3 Code** or another installed Linux application. Choose **Layout → Dwindle**, then **New → Mousepad** to split the focused pane. In **Settings → Desktop & HUD → Window layout**, set the default layout or choose **Top** or **Bottom** for the dock. The dock keeps that position when you focus an app or return to the island. Desks with a saved layout keep it until you select **Use default**. Click either app to type directly into it. The **F1 → App windows** guide has the controls.
 
-In **Settings → Window defaults → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
+In **Settings → Desktop & HUD → Window layout → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
 
 Edit `[desktop.windows]` to set the title bar, border width and color, corner radius, and shadow on open app windows. Saving applies the changes in about a second. For `border_color`, use `"palette"` to follow the desktop outline color, or supply a hex color or a `"$name"` variable from the palette. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`. [game.toml](../island/game.toml)
 
@@ -78,7 +78,7 @@ Each hosted app launch gets one row. For apps without media sessions, sustained 
 
 ### Appearance and typing
 
-Open **Settings → Appearance**. **Dark** and **Light** switch the game interface immediately, including the HUD and the Files overlay. Puffin Bay starts in Dark. **Default** follows the desktop appearance when available and lets hosted apps choose their theme. Supported Linux apps and websites follow the preference, although some toolkits apply it when they launch. Appearance is saved separately from island lighting.
+Open **Settings → Appearance**. **Dark** and **Light** switch the game interface immediately, including the HUD and the Files overlay. Puffin Bay starts in Dark. **System** follows the desktop appearance when available and lets hosted apps choose their theme. Supported Linux apps and websites follow the preference, although some toolkits apply it when they launch. Appearance is saved separately from island lighting.
 
 Copy and paste across Linux apps, computers and corners in the same game session. Use **Ctrl + C** and **Ctrl + V** in browsers and editors. Most terminals use **Ctrl + Shift + C** and **Ctrl + Shift + V**. Keep the source open for images, rich text, file lists and large copies. Puffin Bay can retain a completed plain text copy up to 1 MiB in memory after the source closes. This clipboard has no history and is separate from the host clipboard. As on a desktop, the focused app can request the selection.
 
@@ -105,7 +105,7 @@ The island starts with virtual screens hidden. While walking, press **V** or cli
 
 The headset reveals the current workspace’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 
-**Settings → Plugins → VR Headset** disables the wearable and its 3D controls during play. Re-enable it to restore the previous wear choice and screen placements.
+**Settings → Integrations → Plugins → VR Headset** disables the wearable and its 3D controls during play. Re-enable it to restore the previous wear choice and screen placements.
 
 | To | Use |
 | --- | --- |

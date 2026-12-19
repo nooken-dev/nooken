@@ -70,6 +70,11 @@ func press(id: String) -> void:
     if not c:
         check(false, "Missing control " + id)
         return
+    var scroll := game.ui.overlay.find_child("SettingsScroll",true,false) as ScrollContainer
+    if scroll and scroll.is_ancestor_of(c):
+        await process_frame
+        scroll.ensure_control_visible(c)
+        await process_frame
     await click(c)
 
 
@@ -99,12 +104,14 @@ func preferences() -> void:
     await keyboard(KEY_ESCAPE)
     check(game.mode == "settings", "Escape opens preferences")
     await capture("settings")
+    await press("SettingsControls")
     if control("cursor1") and control("cursor0"):
         check(not opts.glove.enabled and control("cursor1").icon != null, "Preview the glove with the system pointer still active")
         await press("cursor1")
         check(opts.glove.enabled and db.prefs("settings").get("glove_cursor",false), "Apply and save the glove immediately")
     else:
         check(false, "Settings offers System and Glove pointers")
+    await press("SettingsGraphics")
     for level in [0, 1, 3, 2]:
         await press("quality" + str(level))
         var light = game.stage.light
@@ -119,11 +126,13 @@ func preferences() -> void:
             await press("cinematic")
             check(not light.cinematic and not db.prefs("settings").cinematic,
                 "Apply and save the cinematic effects switch immediately")
+    await press("SettingsEnvironment")
     for i in [1, 2, 3, 0]:
         await press("lighting" + str(i))
         check(game.wall_clock_mode == opts.LIGHTS[i] and absf(game.stage.night - game.daylight()) < .003, "Lighting " + opts.LIGHTS[i])
         if i == 2:
             await capture("settings-night")
+    await press("SettingsAudio")
     for key in ["effects", "ambience", "music"]:
         var bar := control(key)
         var p := bar.get_global_rect()
@@ -131,16 +140,17 @@ func preferences() -> void:
         await hit(Vector2(p.position.x + p.size.x * x[key], p.get_center().y))
         var amount: float = db.settings.get(key, -1.)
         check(absf(amount - x[key]) < .055 and is_equal_approx(game.sound.get("_" + key), amount), "Live mixer adjusts " + key)
-    await press("focus")
-    await press("fps")
     check(game.sound.placement.enabled,"Directional sound starts enabled")
     await press("directional")
     check(not game.sound.placement.enabled,"Centre the directional sounds")
+    await press("SettingsGraphics")
+    await press("focus")
+    await press("fps")
     await press("vsync")
     check(not game.stage.light.lens.dof_blur_far_enabled and not db.settings.focus, "Disable depth of field")
     check(not db.settings.vsync and DisplayServer.window_get_vsync_mode() in [DisplayServer.VSYNC_DISABLED,DisplayServer.VSYNC_MAILBOX], "Disable VSync")
     check(control("fullscreen").text == "Off", "Reflect window state without changing the host monitor")
-    await press("DoneSettings")
+    await press("CloseOptions")
     var prefs: Dictionary = db.prefs("settings")
     check(prefs.fps and prefs.quality == 2 and not prefs.focus and not prefs.vsync and prefs.music > 0., "Persist display and audio")
     check(opts._fps.is_visible_in_tree() and "fps" in opts._reading.text, "Optional frame counter in game")
@@ -358,6 +368,7 @@ func _photo_arrives(count: int) -> void:
 
 func exit_dialog() -> void:
     await keyboard(KEY_ESCAPE)
+    await press("SettingsSystem")
     await press("Backups")
     await capture("backups")
     check(game.mode == "backup" and control("ShowTools").tooltip_text.get_file() == "PuffinBayBackup.exe", "Closed-game backup guidance locates the helper without launching it")

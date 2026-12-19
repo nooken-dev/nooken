@@ -2,6 +2,7 @@ extends Node
 ## Preferences, personalisation and the phone camera. Each page owns its view.
 ## Keep the current island and native jobs alive while switching between pages.
 const U = preload("res://ui/paint.gd")
+const SettingsView := preload("res://options/settings_view.gd")
 const Guide = preload("res://options/guide.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Config = preload("res://config/game_config.gd")
@@ -15,12 +16,12 @@ const APP_THEMES := ["Dark", "Light", "Default"]
 const APP_MODES := U.Palette.MODES
 const QUALITY := ["Light", "Balanced", "High", "Ultra"]
 const DETAIL := [
-    "Lighter 3D, full-resolution desktop and HUD",
-    "Soft shading, glow and smoother edges",
-    "Soft shadows and 4× anti-aliasing",
-    "Smoother shadows, finer close-ups and skylight"
+    "Lowest GPU load. Simple shadows for longer desktop sessions.",
+    "Moderate GPU load. Soft shading, glow and smoother edges.",
+    "Higher GPU load. Soft shadows and 4× anti-aliasing.",
+    "Highest GPU load. Finer shadows, close-ups and skylight."
 ]
-const VOLUMES := {"effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
+const VOLUMES := {"master": 1., "effects": .73, "ambience": .57, "music": .42, "footsteps": 1., "key_level": .66}
 const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],"quality":[DISPLAY,"quality"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"]}
@@ -48,7 +49,8 @@ var _knobs := {}
 var _banks := {}
 var _levels := {}
 var _active_theme := ""
-var _quality_text: Label
+var _settings: SettingsView
+var _before_mute := {}
 var _quit_state := []
 var _keeping := false
 var _keep_error := ""
@@ -122,13 +124,9 @@ func _changing_page(previous: String, next: String) -> void:
         _keep_error = ""
     if previous == "hud_animation": hud_animation.leave()
     if previous == "plugins": plugin_settings.leave()
-    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings"]:
-        _switches.clear()
-        _banks.clear()
-        _levels.clear()
-        if _save_delay > 0.:
-            _save_delay = 0.
-            db.remember()
+    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings","window_settings","phone"]:
+        clear_preferences()
+    if previous == "settings": _settings = null
     if previous == "camera" and next != "camera":
         photo.leave()
 
@@ -166,22 +164,17 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
     var header := U.row(content)
     if app.trail:
         U.round_btn(header, "back", "Go back", app.back, U.TOOL, U.FOG, U.PINE)
-    U.texture(header, ui.badge(badge), U.BADGE)
+    if badge == "settings": U.glyph(header,"settings",U.ICON_XL,U.INK)
+    else: U.texture(header,ui.badge(badge),U.BADGE)
     var text := U.col(header, U.TIGHT)
     U.stretch(text)
     U.trim(U.txt(text, title, U.DISPLAY, U.INK, U.HEAVY))
     U.trim(U.txt(text, subtitle, U.SMALL, U.SOFT, U.REGULAR))
     if badge == "style" and app.pages.has("patterns"):
         U.button(header, "Patterns", app.open.bind("patterns"), U.MINT, U.PINE, "paint", U.TOOL)
-    if app.mode == "settings":
-        U.button(header, "Edit HUD", app.open.bind("hud_shortcuts"), U.MINT, U.PINE, "grid", U.TOOL).name = "EditHud"
-        if system.supported():
-            U.button(header, "System", app.open.bind("system_panel"), U.PINE, U.WHITE, "sliders", U.TOOL).name = "OpenSystem"
-    if app.mode in ["settings", "system_panel"]:
-        U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", U.TOOL).name = "OpenConnections"
     var go_back: bool = app.mode == "dock_settings" or (app.mode == "window_settings" and app.args.has("return_window"))
     var close: Callable = app.back if go_back else app.close_all
-    U.badge_button(header, "close", "Close", close, U.ACTION).name = "CloseOptions"
+    U.round_btn(header, "close", "Close", close, U.TOOL, U.FOG, U.INK).name = "CloseOptions"
     ui.set_window_panel(center)
     return content
 
@@ -216,90 +209,22 @@ func _edit_keys() -> void:
     app.monitors.workspace.palette.open("keys")
 
 
-func settings(_args: Dictionary) -> void:
+func clear_preferences() -> void:
     _banks.clear()
     _switches.clear()
     _levels.clear()
-    var box := _page("Settings", "Changes save automatically.", "settings", 944, 682)
-    var body := U.row(box)
-    U.stretch(body, true)
-    var left := U.sheet(body, U.WHITE, U.R_GROUP, U.LG, U.LG)
-    left.custom_minimum_size.x = 474
-    var display := U.col(left, U.SM)
-    _heading(display, "sun", "Island light")
-    _choices(display, "lighting", LIGHTS, LIGHTS.find(app.wall_clock_mode))
-    _heading(display, "cloud", "Weather")
-    _choices(display, "weather", WEATHER, WEATHER.find(_weather()))
-    _heading(display, "spark", "Graphics")
-    var quality: int = db.graphics_quality()
-    _choices(display, "quality", QUALITY, quality)
-    _quality_text = U.txt(display, DETAIL[quality], U.SMALL, U.SOFT, U.REGULAR)
-    _switch(display, "cinematic", "Cinematic effects", "Softer lighting and close-up bokeh at Ultra with Forward+.")
-    _switch(display, "focus", "Distance blur", "Softens outdoor scenery at High and Ultra quality.")
-    if app.battery_saver.supported():
-        _switch(display, "battery_saver", "Battery saver", "Limit island frame rate while on battery power.")
-    var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
-    if app.feeds.nested:
-        var tools := U.row(display,U.SNUG)
-        var layouts := U.button(tools,"Window defaults",app.open.bind("window_settings"),U.MINT,U.PINE,app.monitors.workspace.default_layout(),U.TOOL)
-        layouts.name = "OpenWindowSettings"
-        U.stretch(layouts)
-        var shortcuts := U.button(tools,"Keyboard shortcuts",_edit_keys,U.MINT,U.PINE,"keyboard",U.TOOL)
-        shortcuts.name = "EditKeybindings"
-        shortcuts.tooltip_text = app.monitors.workspace.keys.prefix_hint("keys","K","/")
-        U.stretch(shortcuts)
-    var hud_tools := U.row(display, U.SNUG)
-    var animation := U.button(hud_tools, "HUD animation", app.open.bind("hud_animation"), U.FOG, U.PINE, "play", U.TOOL)
-    U.stretch(animation)
-    animation.name = "OpenHudAnimation"
-    if app.feeds.nested:
-        var dock := U.button(hud_tools, "Customize dock", app.open.bind("dock_settings"), U.FOG, U.PINE, "sliders", U.TOOL)
-        U.stretch(dock)
-        dock.name = "OpenDockSettings"
-    U.gap(display)
-    var pointer := U.row(display, U.SM)
-    U.stretch(U.txt(pointer, "Mouse pointer"))
-    _choices(pointer, "cursor", ["System", "Glove"], int(glove.enabled))
-    for button in _banks.cursor:
-        U.min_width(button, U.NORMAL)
-        U.icon_width(button, U.ICON_LG)
-    _switch(display, "vsync", "VSync", "Synchronise with your display to prevent tearing.")
-    _switch(display, "fullscreen", "Full screen", "Toggle full screen    " + bindings.hint("fullscreen") if bindings else "F11 toggles full screen.")
-    var right := U.sheet(body, U.WHITE, U.R_GROUP, U.LG, U.LG)
-    U.stretch(right)
-    var sound := U.col(right, U.SM)
-    _heading(sound, "moon", "Appearance")
-    _choices(sound,"app_theme",APP_THEMES,theme_index())
-    U.gap(sound)
-    _heading(sound, "volume", "Sound")
-    _level(sound, "effects", "Actions and footsteps")
-    _level(sound, "ambience", "Sea, birds and weather")
-    _level(sound, "music", "Cove Radio")
-    var audio_tools := U.row(sound, U.SNUG)
-    var radio := U.button(audio_tools, "Stations and songs", app.open.bind("tuner"), U.MINT, U.PINE, "note", U.TOOL)
-    U.stretch(radio)
-    radio.name="TuneRadio"
-    var details := U.button(audio_tools, "Steps & keys", app.open.bind("sound_detail"), U.FOG, U.PINE, "volume", U.TOOL)
-    details.name = "OpenSoundDetail"
-    details.tooltip_text = "Set footstep volume and try keyboard sounds in this corner."
-    _switch(sound, "directional", "Directional sound", "Hear water, printers and garden chimes from their side of the island.")
-    _switch(sound, "wildlife", "Wildlife", "Birds, butterflies and fish.")
-    _switch(sound, "fps", "Show frame rate", "Display frames per second while exploring.")
-    var bottom := U.row(box, U.GAP)
-    U.button(bottom, "Controls", app.open.bind("help"), U.FOG, U.INK, "help")
-    U.button(bottom, "Outfits", app.open.bind("style"), U.FOG, U.INK, ui.badge("style"))
-    U.button(bottom, "Pockets", app.open.bind("pocket_slots"), U.FOG, U.INK, "bag").name = "PocketSettings"
-    U.button(bottom, "Backups", app.open.bind("backup"), U.FOG, U.INK, "history").name = "Backups"
-    U.button(bottom, "Plugins", app.open.bind("plugins"), U.FOG, U.INK, "group", U.TOOL).name = "OpenPlugins"
-    if app.pages.has("agent_access"):
-        U.button(bottom,"Agent access",app.open.bind("agent_access"),U.MINT,U.PINE,"agent", U.TOOL).name = "AgentAccess"
-    U.gap(bottom)
-    U.button(bottom, "Quit game", _ask_quit, U.CLEAR, DANGER).name = "QuitGame"
-    U.button(bottom, "Done", app.close_all, U.PINE, U.WHITE, "check", U.LARGE).name = "DoneSettings"
+    if _save_delay > 0.:
+        _save_delay = 0.
+        db.remember()
+
+
+func settings(args: Dictionary) -> void:
+    _settings = SettingsView.new()
+    _settings.setup(self,args)
 
 
 func window_settings(_args: Dictionary) -> void:
-    var box := _page("Window defaults", "Choose the layout and dock for app windows.", "settings", 694, 532)
+    var box := _page("Window layout", "Choose the layout and dock for app windows.", "settings", 694, 532)
     _layout_choices(U.col(box,U.LG))
     var dock := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
     U.stretch(U.txt(dock,"Dock position",U.BODY,U.INK,U.HEAVY))
@@ -368,11 +293,11 @@ func _follow_default(box: Control) -> void:
 
 
 func sound_detail(args: Dictionary) -> void:
-    var box := _page("Steps & keys", "Actions sets the overall level for footsteps and typing.", "settings", 808, 616)
+    var box := _page("Footsteps & typing", "Both levels follow the Sound effects slider.", "settings", 808, 616)
     var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.LG), U.MD)
     switch_set.render(card, app, args.get("corner", app.db.active))
     var levels := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.SNUG)
-    _level(levels, "effects", "Actions")
+    _level(levels, "effects", "Sound effects")
     _level(levels, "footsteps", "Footsteps")
     _level(levels, "key_level", "Typing")
     var row := U.row(box, U.SM)
@@ -392,11 +317,25 @@ func _heading(target: Control, icon: String, words: String) -> void:
 
 
 func _choices(target: Control, key: String, names: Array, selected: int, select := Callable()) -> void:
-    var strip := U.row(target, U.XS)
+    var in_settings: bool = app.mode == "settings"
+    var strip: Control = U.grid(target,names.size(),U.SM) if in_settings else U.row(target,U.XS)
+    if in_settings:
+        var fit := func():
+            var cell := maxi(U.px(U.NORMAL),U.px(U.SMALL)*8)
+            var room := target.size.x
+            strip.columns = names.size()
+            if names.size() == 4 and room < cell * 4: strip.columns = 2
+            elif names.size() == 3 and room < cell * 2: strip.columns = 1
+        target.resized.connect(fit)
+        U.watch_palette(strip,fit)
+        fit.call()
     _banks[key] = []
     for index in names.size():
         var action := select.bind(index) if select.is_valid() else _choose.bind(key, index)
-        var button := U.button(strip, names[index], action, U.FOG, U.INK, "", U.TOOL)
+        var button := U.button(strip, names[index], action, U.FOG, U.INK, "", U.LARGE if in_settings else U.TOOL)
+        if in_settings:
+            U.interface_text(button)
+            U.type_size(button,U.SMALL)
         button.name = key + str(index)
         U.stretch(button)
         _banks[key].append(button)
@@ -411,23 +350,12 @@ func _paint_choices(key: String, selected: int) -> void:
             c.disabled = _managed(binding[0],binding[1])
         if key == "app_theme":
             c.tooltip_text = "Appearance is managed by the game configuration." if c.disabled else \
-                "Sets the theme for Puffin Bay and supported apps. Default follows the system in Puffin Bay."
-        var active: bool = i == selected
-        var bg := U.PINE if active else U.FOG
-        var fg := U.WHITE if active else U.INK
+                "Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance."
+        U.set_choice(c,i == selected,key != "cursor")
         if key == "cursor":
-            if i == 0: U.glyph_icon(c,"pointer",fg,true)
+            if i == 0: U.glyph_icon(c,"pointer",U.INK,true)
             else: c.icon = glove.preview()
-            c.accessibility_name = c.text + " pointer" + (", selected" if active else "")
-        c.add_theme_stylebox_override("normal", U.plate(bg, U.R_CONTROL, U.GAP, 0))
-        c.add_theme_stylebox_override("hover", U.plate(&"settings.choice_selected_hover" if active else &"settings.choice_off_hover", U.R_CONTROL, U.GAP, 0))
-        var pressed := U.plate(&"settings.choice_pressed", U.R_CONTROL, U.GAP, 0)
-        c.add_theme_stylebox_override("pressed", pressed)
-        c.add_theme_stylebox_override("hover_pressed", pressed)
-        for state in [&"font_color", &"font_hover_color", &"font_focus_color"]:
-            U.font_color(c,fg,state)
-        for state in [&"font_pressed_color", &"font_hover_pressed_color"]:
-            U.font_color(c,U.WHITE,state)
+            c.accessibility_name = c.text + " pointer" + (", selected" if i == selected else "")
 
 
 func _choose(key: String, index: int) -> void:
@@ -448,7 +376,6 @@ func _choose(key: String, index: int) -> void:
         db.settings.weather = WEATHER[index]
     else:
         db.settings.quality = index
-    _paint_choices(key, index)
     app.apply_settings()
     ui.refresh_bar()
     db.remember()
@@ -456,11 +383,17 @@ func _choose(key: String, index: int) -> void:
 
 func _switch(target: Control, key: String, title: String, explanation: String) -> void:
     var row := U.row(target)
-    var label := U.txt(row, title)
-    U.stretch(label)
+    if app.mode == "settings":
+        var labels := U.col(row,U.XXS)
+        U.stretch(labels)
+        U.interface_text(U.wrap(U.txt(labels,title)))
+        U.interface_text(U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT)))
+    else:
+        U.stretch(U.txt(row,title))
     var toggle := U.toggle(row, title, false, _toggle.bind(key))
     toggle.name = key
     toggle.tooltip_text = explanation
+    toggle.accessibility_description = explanation
     _switches[key] = toggle
     _paint_switch(key)
 
@@ -483,7 +416,7 @@ func _flag(key: String) -> bool:
         return _fullscreen()
     if key == "vsync": return db.vsync_enabled()
     var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
-    return Config.preferred(db.settings,section,key,key != "fps")
+    return Config.preferred(db.settings,section,key,key not in ["fps","reduced_motion"])
 
 
 func _managed(section: String, key: String) -> bool:
@@ -494,6 +427,11 @@ func _managed(section: String, key: String) -> bool:
     return Config.prefers_file(section,key)
 
 
+func switch_managed(key: String) -> bool:
+    var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
+    return _managed(section,key)
+
+
 func _paint_switch(key: String) -> void:
     if not _switches.has(key):
         return
@@ -502,8 +440,7 @@ func _paint_switch(key: String) -> void:
     var unavailable := false
     if key == "focus": unavailable = db.graphics_quality() < 2
     if key == "cinematic": unavailable = db.graphics_quality() != 3 or not app.stage.light.cinematic_supported
-    var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
-    toggle.disabled = unavailable or _managed(section,key)
+    toggle.disabled = unavailable or switch_managed(key)
     on = on and not unavailable
     U.set_toggle(toggle,on)
 
@@ -518,8 +455,7 @@ func set_frame_rate_visible(value: bool) -> void:
 
 
 func _toggle(key: String) -> void:
-    var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
-    if _managed(section,key): return
+    if switch_managed(key): return
     var value := not _flag(key)
     match key:
         "fullscreen":
@@ -537,21 +473,86 @@ func _toggle(key: String) -> void:
     else: db.settings[key] = value
     if key in ["focus","cinematic"]: app.stage.apply_graphics()
     if key == "battery_saver": app.configure_battery_saver()
+    if key in ["wildlife","reduced_motion"]: app.apply_settings()
     _paint_switch(key)
     db.remember()
 
 
-func _level(parent: Control, key: String, title: String) -> void:
-    var group := U.col(parent, U.XS, BoxContainer.ALIGNMENT_CENTER)
-    group.size_flags_vertical = U.H
-    var row := U.row(group, U.SM)
+func _level(parent: Control, key: String, title: String, quick := false) -> void:
+    var group := U.col(parent,U.XS)
+    var row: HBoxContainer
+    if quick:
+        var layout := U.grid(group,2,U.SM)
+        var name_label := U.txt(layout,title)
+        U.interface_text(name_label)
+        U.min_width(name_label,U.WIDE)
+        row = U.row(layout,U.SM)
+        U.stretch(row)
+        var fit := func():
+            layout.columns = 2 if group.size.x >= U.px(U.WIDE)*2 + U.px(U.SHORT) + U.px(U.ROW_SM) else 1
+        group.resized.connect(fit)
+        U.watch_palette(group,fit)
+        fit.call()
+    else:
+        row = U.row(group,U.SM)
+        U.stretch(U.txt(row,title))
     var value := _level_percent(key)
-    U.stretch(U.txt(row, title))
-    var label := U.txt(row, "%d%%" % value, U.SMALL, U.PINE, U.HEAVY)
-    var bar := _slider(group, key, Vector2(0., 100.), 1., value)
+    var bar := _slider(row if quick else group,key,Vector2(0.,100.),1.,value)
+    bar.accessibility_name = title + ", percent"
     bar.editable = not _managed(SOUND,key)
+    var label := U.txt(row,"%d%%" % value,U.SMALL,U.INK,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT)
+    U.interface_text(label)
     _levels[key] = [bar,label]
-    bar.value_changed.connect(_volume.bind(key, label))
+    if quick:
+        U.stretch(bar)
+        bar.size_flags_vertical = U.MID
+        U.min_width(label,U.SHORT)
+        var mute := U.round_btn(row,"volume","Mute "+title,_mute.bind(key),U.COMPACT,U.FOG,U.INK)
+        mute.name = "Mute_" + key
+        mute.pressed.disconnect(U._cue)
+        _levels[key].append(mute)
+        _refresh_mute(key)
+        bar.drag_ended.connect(_preview_audio.bind(key))
+    else:
+        group.size_flags_vertical = U.H
+    bar.value_changed.connect(_volume.bind(key,label))
+
+
+func _preview_audio(changed: bool, key: String) -> void:
+    if changed and _level_percent(key) > 0: app.sound.preview_level(key)
+
+
+func _refresh_mute(key: String) -> void:
+    var channel: Array = _levels[key]
+    if channel.size() < 3: return
+    var muted: bool = channel[0].value == 0.
+    var button: Button = channel[2]
+    button.disabled = not channel[0].editable
+    button.tooltip_text = ("Unmute " if muted else "Mute ") + SettingsView.MAIN_CHANNELS[key]
+    button.accessibility_name = button.tooltip_text
+    U.glyph_icon(button,"mute" if muted else "volume",U.INK)
+
+
+func _mute(key: String) -> void:
+    var bar: HSlider = _levels[key][0]
+    if not bar.editable: return
+    if bar.value > 0.:
+        _before_mute[key] = bar.value
+        bar.value = 0.
+    else:
+        bar.value = _before_mute.get(key,maxf(1.,100.*Config.number(SOUND,key,VOLUMES[key],0.,1.)))
+        _preview_audio(true,key)
+
+
+func reset_volumes() -> void:
+    for key: String in SettingsView.MAIN_CHANNELS:
+        if _managed(SOUND,key): continue
+        _before_mute.erase(key)
+        db.settings[key] = Config.number(SOUND,key,VOLUMES[key],0.,1.)
+    app.apply_sound_settings()
+    app.modules.editor.refresh_typing()
+    _refresh_preferences()
+    db.remember()
 
 
 func _slider(parent: Control, key: String, bounds: Vector2, step: float, value: float) -> HSlider:
@@ -563,7 +564,8 @@ func _slider(parent: Control, key: String, bounds: Vector2, step: float, value: 
     bar.value = value
     U.min_height(bar, U.DENSE)
     bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-    bar.focus_mode = Control.FOCUS_CLICK
+    bar.focus_mode = Control.FOCUS_ALL
+    bar.add_theme_stylebox_override("focus",U.focus_ring(U.R_CHIP))
     U.bind_appearance(bar,^"theme_override_icons/grabber",_slider_knob.bind(&"settings.slider_outline",&"settings.slider_fill"))
     U.bind_appearance(bar,^"theme_override_icons/grabber_highlight",_slider_knob.bind(&"settings.slider_highlight_outline",&"settings.slider_highlight_fill"))
     U.bind_appearance(bar,^"theme_override_icons/grabber_disabled",_slider_knob.bind(&"settings.slider_disabled_outline",&"settings.slider_disabled_fill"))
@@ -572,12 +574,12 @@ func _slider(parent: Control, key: String, bounds: Vector2, step: float, value: 
 
 
 func _slider_knob(outline: StringName, fill: StringName) -> Texture2D:
-    var colors := [U.svg_color(outline), U.svg_color(fill)]
+    var colors := [U.svg_color(outline), U.svg_color(fill), U.px(U.ICON)]
     var cached: Array = _knobs.get(outline,[])
     if not cached.is_empty() and cached[0] == colors: return cached[1]
     var thumb := Image.new()
-    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="10" stroke="%s" stroke-width="4" fill="%s"/></svg>' % colors
-    thumb.load_svg_from_string(svg)
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" stroke="%s" stroke-width="4" fill="%s"/></svg>' % colors.slice(0,2)
+    thumb.load_svg_from_string(svg,colors[2] / 26.)
     thumb.fix_alpha_edges()
     var texture := ImageTexture.create_from_image(thumb)
     _knobs[outline] = [colors,texture]
@@ -585,12 +587,18 @@ func _slider_knob(outline: StringName, fill: StringName) -> Texture2D:
 
 
 func _volume(value: float, key: String, label: Label) -> void:
+    if _managed(SOUND,key): return
     db.settings[key] = value * .01
+    _refresh_mute(key)
     label.text = "%d%%" % roundi(value)
     # Apply each drag sample to the mixer. Coalesce writes to disk.
     app.apply_sound_settings()
     if app.mode == "sound_detail": switch_set.refresh()
     if key in ["key_level","effects"]: app.modules.editor.refresh_typing()
+    save_soon()
+
+
+func save_soon() -> void:
     _save_delay = .24
 
 
@@ -607,21 +615,22 @@ func _refresh_preferences() -> void:
     if pointer != glove.enabled: glove.set_enabled(pointer)
     _fps.visible = _flag("fps")
     _apply_theme(U.theme_mode(db.settings))
-    if app.mode == "settings" and _banks.has("quality"):
-        var quality: int = db.graphics_quality()
-        _paint_choices("quality",quality)
-        _quality_text.text = DETAIL[quality]
-        _paint_choices("lighting",LIGHTS.find(app.wall_clock_mode))
-        _paint_choices("weather",WEATHER.find(_weather()))
-        _paint_choices("cursor",int(glove.enabled))
+    if app.mode == "settings":
+        if _banks.has("quality"): _paint_choices("quality",db.graphics_quality())
+        if _banks.has("lighting"): _paint_choices("lighting",LIGHTS.find(app.wall_clock_mode))
+        if _banks.has("weather"): _paint_choices("weather",WEATHER.find(_weather()))
+        if _banks.has("cursor"): _paint_choices("cursor",int(glove.enabled))
         if _banks.has("app_theme"): _paint_choices("app_theme",theme_index())
     for key: String in _switches: _paint_switch(key)
     for key: String in _levels:
+        if not is_instance_valid(_levels[key][0]): continue
         var value := _level_percent(key)
         var bar: HSlider = _levels[key][0]
         bar.set_value_no_signal(value)
         bar.editable = not _managed(SOUND,key)
         _levels[key][1].text = "%d%%" % value
+        _refresh_mute(key)
+    if is_instance_valid(_settings): _settings.refresh()
 
 
 func _backup_tool() -> String:

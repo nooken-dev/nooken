@@ -48,8 +48,7 @@ func attach(app, status: Status) -> Button:
     U.inset_x(_body, U.XS, U.MD)
     var heading := U.row(_body, U.XXS)
     _title = U.trim(U.txt(heading, "", U.BODY, INK, U.HEAVY))
-    var grip_space := U.gap(heading, 1.)
-    U.min_width(grip_space, U.MINI)
+    U.gap(heading, U.MINI)
     _state = U.trim(U.txt(_body, "", U.CAPTION, MUTED, U.STRONG))
     _state.name = "PrinterWidgetState"
     _build_progress()

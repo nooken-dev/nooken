@@ -58,6 +58,7 @@ func exercise() -> void:
     check(not system.transport.is_valid(), "QA starts with the native transport disabled")
     system.transport = transport
     await keyboard(KEY_ESCAPE)
+    await press("SettingsSystem")
     await press("OpenSystem")
     check(game.mode == "system_panel" and control("TrayItem0") != null, "Settings opens the desktop tray")
     await capture("system-tray")

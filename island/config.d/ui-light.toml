@@ -458,6 +458,11 @@ table_background_2 = "$reply_table_alternate_surface"
 code_selection = "#7fcfc367"
 
 [ui.palette.light.settings]
+# Active category background and leading marker.
+navigation = "$navigation_selection"
+navigation_mark = "$navigation_mark"
+# Switch track with the thumb on the left.
+switch_idle = "$switch_track_idle"
 # Text and icons for destructive actions in Settings.
 destructive_text = "$danger_text"
 # Text and icons for local system warnings and destructive confirmations.
@@ -466,10 +471,8 @@ warning_text = "$danger_fill"
 warning_background = "#ffe4d8"
 # Background of inactive accounts and disconnected devices.
 inactive_card = "#f4f4e9"
-# Hover fill of an unselected Settings option.
-choice_off_hover = "$selected_surface"
-# Fill while a Settings choice is pressed.
-choice_pressed = "$choice_pressed_fill"
+# Make additional rows discoverable on scrollable pages.
+scroll_thumb = "$switch_track_idle"
 # Hover fill of a Settings toggle that is on.
 switch_on_hover = "$secondary"
 # Hover fill of a Settings toggle that is off.

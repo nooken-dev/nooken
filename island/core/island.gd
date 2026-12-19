@@ -301,7 +301,7 @@ func _reload_window_settings() -> void:
 
 func configure_battery_saver() -> void:
     battery_saver.configure(Config.preferred(db.settings,"preferences.display","battery_saver",true),
-        Config.integer("display.window","battery_frame_cap",60,30,120))
+        Config.integer("display.window","battery_frame_cap",60,30,120), db.frame_limit())
 
 func configured_lighting() -> String:
     var mode := Config.text("preferences.world","lighting","saved").strip_edges().to_lower()
@@ -321,6 +321,8 @@ func apply_settings():
 
 func apply_sound_settings() -> void:
     var mix := "preferences.sound"
+    # Work Focus owns the mute flag. The master fader changes gain independently.
+    AudioServer.set_bus_volume_linear(0,clampf(Config.preferred(db.settings,mix,"master",1.),0.,1.))
     sound.placement.enabled=Config.preferred(db.settings,mix,"directional",true)
     sound.key_level=clampf(Config.preferred(db.settings,mix,"key_level",.66),0.,1.)
     sound.footsteps=clampf(Config.preferred(db.settings,mix,"footsteps",1.),0.,1.)
@@ -652,6 +654,9 @@ func _input(event:InputEvent):
             consume()
             return
         if key==KEY_TAB:
+            # Let Godot traverse preference controls, including Shift+Tab.
+            if mode in ["settings","confirm_quit","hud_shortcuts","hud_animation","window_settings",
+                    "dock_settings","connections","system_panel","sound_detail","plugins","backup"]: return
             if mode=="phone":close_all()
             else:open("phone",{},false)
             consume()

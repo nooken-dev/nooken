@@ -25,11 +25,11 @@ const TOOLS=[
     ["Desk keys","keypad","keypad","keyboard shortcuts macros"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Cove Radio","tuner","tuner","songs music stations mix soundtrack ambient sound stereo"],
-    ["Steps & keys","settings","sound_detail","keyboard typing switches walking footsteps sound"],
+    ["Footsteps & typing","settings","sound_detail","keyboard typing switches walking footsteps sound"],
     ["Write a note","bag","note","create new text document pocket note compass"],
     ["Map & islands","find","islands","travel visit landscape"],
     ["Guide","puffin","help","controls Skipper help keyboard"],
-    ["Settings","settings","settings","sound brightness weather quality"],
+    ["Settings","settings","settings","appearance controls graphics frame rate resolution display weather lighting volume sound audio plugins connectivity HUD system"],
     ["Outfits","style","style","clothes appearance hair hat"]
 ]
 const FILTERS=["All","Corners","Files","Web","Island","Tools"]

@@ -14,6 +14,7 @@ const TITLE := &"font_title"
 const DISPLAY := &"font_display"
 const CLOCK := &"font_clock"
 
+const TEXT := &"weight_text"
 const REGULAR := &"weight_regular"
 const STRONG := &"weight_strong"
 const HEAVY := &"weight_heavy"
@@ -108,6 +109,7 @@ const RULES := {
     TITLE: [28, 24, 32, "font"],
     DISPLAY: [32, 28, 36, "font"],
     CLOCK: [44, 36, 52, "font"],
+    TEXT: [400, 300, 500, ""],
     REGULAR: [700, 500, 750, ""],
     STRONG: [800, 700, 850, ""],
     HEAVY: [900, 800, 950, ""],

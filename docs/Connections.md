@@ -26,7 +26,7 @@ Use the computer’s **Open on Windows** controls to launch a detected T3 Code i
 
 ## Connect a printer
 
-Enable **Snapmaker U1** in **Settings → Plugins**, then open **Phone → Island → Devices → Pair printer**. Use the printer’s private IPv4 address, optionally followed by a port. The Moonraker adapter uses HTTP on port 7125 by default. Use a trusted local network. It reads status, progress, temperatures, toolhead position and available print details. It can display an available model thumbnail. A stylized printer in the world reflects supported status fields.
+Enable **Snapmaker U1** in **Settings → Integrations → Plugins**, then open **Phone → Island → Devices → Pair printer**. Use the printer’s private IPv4 address, optionally followed by a port. The Moonraker adapter uses HTTP on port 7125 by default. Use a trusted local network. It reads status, progress, temperatures, toolhead position and available print details. It can display an available model thumbnail. A stylized printer in the world reflects supported status fields.
 
 Once paired, the printer appears in the bottom-left HUD widget stack. The U1 illustration shows its four numbered spools in their reported colors and highlights the spool in use. The widget follows the active print and shows its status, progress, layer, and filament material. Colors taken from the print file are labeled as slicer data. Select the widget to open the printer in Devices.
 

@@ -23,9 +23,9 @@ func run_desks():
     if web < 0: return
     check(await title_has(web,"Island · dark · "+SOURCE),"Chrome starts with the island’s dark preference")
     if not await tap_named(space,"ReturnIsland"): return
-    game.open("settings")
+    game.open("settings",{"category":"appearance"})
     if not await tap_named(game.ui,"app_theme1"): return
-    if not await tap_named(game.ui,"DoneSettings"): return
+    if not await tap_named(game.ui,"CloseOptions"): return
     if not await tap_named(space,"Window"+str(web)): return
     check(await title_has(web,"Island · light"),"An existing Chrome page follows the Settings control")
     space.launch("editor","shore")

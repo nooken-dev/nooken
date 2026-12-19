@@ -6,7 +6,7 @@ Bring a local video or audio file into the island. Hold the tape or record and u
 
 ## Cove Radio
 
-Press **Tab** and choose Cove Radio under **Now playing**. Its round button pauses and resumes the current song. **Settings → Stations and songs** opens the same player. **Place radio** puts a portable radio in Builder. Choose a finish and set it on the ground or a free tabletop. Its light shows when the station is playing. Every tuner and the phone share one station.
+Press **Tab** and choose Cove Radio under **Now playing**. Its round button pauses and resumes the current song. **Settings → Audio → Cove Radio** opens the same player. **Place radio** puts a portable radio in Builder. Choose a finish and set it on the ground or a free tabletop. Its light shows when the station is playing. Every tuner and the phone share one station.
 
 ![Cove Radio showing the Low Tide sleeve and controls](../evidence/native/radio_jazz.png)
 
@@ -16,11 +16,11 @@ Choose **Island mix** for the whole collection. Changing lighting or weather in 
 
 **Play at work** applies to the current work corner. By default, working in the browser, Workbench, Codex, a document or a research board pauses the station and lowers the outdoor sounds. Turn it on in a project where you like to work with music. Audible browser pages, including background tabs and picture-in-picture, still pause the station. Brief quiet gaps hold the music back. For a call or presentation, use the phone pause button to keep the station off until you want it back.
 
-Local movies and stereo records take priority until you stop, eject or reach the end. Pausing a local movie keeps the radio quiet. **Settings → Sound** adjusts game actions, the outdoor soundscape and the radio separately. The media player and individual websites have their own volume controls.
+Local movies and stereo records take priority until you stop, eject or reach the end. Pausing a local movie keeps the radio quiet. **Settings → Audio** adjusts game sounds, ambience and Cove Radio. Master volume scales the game mix. Click a speaker to mute or restore its channel. Reset volume levels restores the configured defaults. The media player and individual websites have their own volume controls.
 
 ### Steps and keyboard sounds
 
-Choose **Settings → Steps & keys**. **Actions** controls the master level for the sound effects. Footsteps and typing each have their own trim. Try the grass, boards and snow buttons. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
+Choose **Settings → Audio → Footsteps & typing**. **Sound effects** controls the overall level for both sounds. Footsteps and typing each have their own trim. Try the grass, boards and snow buttons. Walking sounds follow the ground underfoot, including rugs, bridges and the shelter of roofs.
 
 ![Steps and keys with Maple selected in Seaside Studio](../evidence/native/typing_switches.png)
 

@@ -1,0 +1,215 @@
+extends "res://qa/ui_test.gd"
+## Navigate the real category controls and verify live preferences against an
+## isolated save. The quit check always cancels, including on a dedicated host.
+const View := preload("res://options/settings_view.gd")
+const U := preload("res://ui/paint.gd")
+var _patch: String
+
+
+func _control(id: String) -> Control:
+    return game.ui.overlay.find_child(id,true,false)
+
+
+func _press(id: String) -> void:
+    var c := _control(id)
+    if not c:
+        check(false,"Missing " + id)
+        return
+    var parent := c.get_parent()
+    while parent:
+        if parent is ScrollContainer: parent.ensure_control_visible(c)
+        parent = parent.get_parent()
+    await process_frame
+    await click(c)
+    await process_frame
+    await process_frame
+
+
+func _page(key: String) -> void:
+    await _press("Settings" + key.capitalize())
+    check(game.mode == "settings" and game.args.category == key,"Select " + key + " from the sidebar")
+
+
+func _shot(tag: String) -> void:
+    if DisplayServer.get_name() != "headless": await capture("preferences-" + tag)
+
+
+func _layout(tag: String) -> void:
+    var page := _control("OptionsPage")
+    var rect := Rect2(Vector2.ZERO,game.ui.overlay.size).grow(1.)
+    check(rect.encloses(page.get_global_rect()),"Window fits " + tag)
+    var scroll := _control("SettingsScroll") as ScrollContainer
+    var clipped := []
+    for c: Control in scroll.find_children("*","Control",true,false):
+        if not c.is_visible_in_tree() or not (c is Button or c is Label or c is HSlider): continue
+        var bounds := c.get_global_rect()
+        var viewport := scroll.get_global_rect().grow(1.)
+        if bounds.position.x < viewport.position.x or bounds.end.x > viewport.end.x:
+            clipped.append(c.name)
+    check(clipped.is_empty(),"No horizontal overflow in %s %s" % [tag,clipped])
+
+
+func exercise() -> void:
+    var profile := profile_root().path_join("settings-%d" % Time.get_ticks_usec())
+    _patch = profile.path_join("settings-qa.toml")
+    OS.set_environment("PUFFIN_GAME_CONFIG",_patch)
+    await boot(profile)
+    game.open("settings")
+    await create_timer(.45).timeout
+    _layout("Environment")
+    check(_control("IslandPreview") != null and not _control("PocketSettings") and not _control("QuitGame"),
+        "Default page previews the island and keeps gameplay and session actions separate")
+    await _shot("environment")
+    await _press("lighting1")
+    await _press("weather1")
+    check(db.settings.lighting == "Sunset" and db.settings.weather == "Rain","Preview sunlight and weather in place")
+    await _shot("sunset")
+    await _press("lighting0")
+    await _press("weather0")
+    _control("SettingsGraphics").grab_focus()
+    await keyboard(KEY_TAB)
+    check(game.mode == "settings" and _control("SettingsAudio").has_focus(),"Tab moves down the category list")
+    if game.mode != "settings":
+        await done()
+        return
+    await keyboard(KEY_ENTER)
+    await process_frame
+    check(game.args.category == "audio","Keyboard activation changes the category")
+    if game.args.category != "audio": await _page("audio")
+    await _shot("audio")
+    _layout("Audio")
+    var master := _control("master") as HSlider
+    master.grab_focus()
+    await keyboard(KEY_LEFT)
+    check(master.value == 99,"Arrow keys change the focused volume slider")
+    master.value = 65
+    var ambience := _control("ambience") as HSlider
+    var before: int = game.sound._cursor
+    ambience.drag_ended.emit(true)
+    check(game.sound._cursor != before,"Releasing the ambience slider plays a preview")
+    await _press("Mute_music")
+    check(is_zero_approx(game.sound.deck.volume) and is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),
+        "Mute only the chosen channel")
+    await _press("Mute_music")
+    await _press("Mute_master")
+    check(is_zero_approx(AudioServer.get_bus_volume_linear(0)) and is_equal_approx(game.sound.deck.volume,.42),
+        "Game mute preserves the radio level")
+    await _press("Mute_master")
+    check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.65),"Unmute restores the previous level")
+    await _press("ResetVolumes")
+    check(master.value == 100 and is_equal_approx(game.sound._effects,.73) and is_equal_approx(game.sound._ambience,.57),
+        "Reset restores the configured mix")
+    master.value = 81
+    await _page("graphics")
+    check(is_equal_approx(db.prefs("settings").master,.81),"Changing categories flushes the pending mix")
+    await _shot("graphics")
+    _layout("Graphics")
+    var cap := _control("FrameLimit") as OptionButton
+    var original := Engine.max_fps
+    cap.item_selected.emit(cap.get_item_index(30))
+    check(Engine.max_fps == 30,"Limit the active island")
+    cap.item_selected.emit(cap.get_item_index(0))
+    check(Engine.max_fps == original,"Automatic restores the launch cap")
+    var quality: int = db.graphics_quality()
+    var preset: float = root.scaling_3d_scale
+    var scale := _control("render_percent") as HSlider
+    scale.value = 70
+    check(is_equal_approx(root.scaling_3d_scale,preset*.7) and db.graphics_quality() == quality,
+        "Scale only the 3D budget of the current preset")
+    await _press("PreviewGraphics")
+    check(_control("IslandPreview") != null,"Compare the current scene while choosing a preset")
+    await _press("quality0")
+    check(_control("cinematic").disabled and _control("focus").disabled,"Unsupported effects are unavailable on Low")
+    await _press("quality2")
+    await _shot("graphics-high")
+    await _press("PreviewGraphics")
+    check(not _control("IslandPreview"),"Closing the comparison releases the preview")
+    var sync: bool = db.vsync_enabled()
+    await _press("vsync")
+    check(db.vsync_enabled() != sync,"VSync updates the platform-specific preference")
+    await _press("fps")
+    var limit := cap.get_item_index(60)
+    cap.select(limit)
+    cap.item_selected.emit(limit)
+    await _page("desktop")
+    await _shot("desktop")
+    await _press("EditHud")
+    check(game.mode == "hud_shortcuts","Open the HUD editor")
+    game.back()
+    await create_timer(.35).timeout
+    check(game.mode == "settings" and game.args.category == "desktop","Back retains the originating category")
+    for id in ["controls","connectivity","integrations","system"]:
+        await _page(id)
+        _layout(id)
+        await _shot(id)
+    await _press("QuitGame")
+    check(game.mode == "confirm_quit" and not game.quittable,"Quit requires confirmation")
+    await _press("CancelQuit")
+    await create_timer(.35).timeout
+    check(game.mode == "settings" and game.args.category == "system" and not game.quittable,"Cancel stays in System")
+    await _page("appearance")
+    await _press("app_theme1")
+    await _page("environment")
+    await _shot("light")
+    await _page("audio")
+    await _managed_preferences()
+    await _compact()
+    var file := FileAccess.open(_patch, FileAccess.WRITE)
+    file.store_string("[ui.sizing]\nfont_scale = 1.3\ncontrol_scale = 1.25\nicon_scale = 1.3\nspacing_scale = 1.25\n")
+    file.close()
+    for i in 120:
+        if U.px(U.BODY) > 20: break
+        await create_timer(.05).timeout
+    check(U.px(U.BODY) > 20,"Live sizing reaches enlarged text")
+    await _compact(true)
+    DirAccess.remove_absolute(_patch)
+    await _press("CloseOptions")
+    check(not game.mode,"Single close returns to play")
+    await game.shutdown()
+    game.queue_free()
+    db = null
+    await process_frame
+    await process_frame
+    await boot(profile)
+    check(db.frame_limit() == 60 and game.stage.render_percent() == 70 and db.vsync_enabled() != sync,
+        "The frame limit, 3D scale and VSync survive a fresh profile load")
+    check(is_equal_approx(AudioServer.get_bus_volume_linear(0),.81) and not U.Palette.dark,
+        "The master level and appearance survive a fresh profile load")
+    await done()
+
+
+func _managed_preferences() -> void:
+    var file := FileAccess.open(_patch, FileAccess.WRITE)
+    file.store_string("[profile]\noverride_saved_preferences = true\n[preferences.sound]\nmaster = 0.3\n[preferences.display]\nframe_limit = 45\nrender_percent = 80\n")
+    file.close()
+    for i in 120:
+        if not _control("master").editable: break
+        await create_timer(.05).timeout
+    check(not _control("master").editable and _control("Mute_master").disabled and _control("master").value == 30,
+        "A live profile override locks both volume actions")
+    await _page("graphics")
+    check(_control("FrameLimit").disabled and Engine.max_fps == 45 and _control("render_percent").value == 80,
+        "Managed graphics values update live")
+    DirAccess.remove_absolute(_patch)
+    for i in 120:
+        if _control("render_percent").editable: break
+        await create_timer(.05).timeout
+    check(_control("render_percent").value == 70 and is_equal_approx(AudioServer.get_bus_volume_linear(0),.81),
+        "Removing the patch restores saved graphics and master volume")
+
+
+func _compact(large := false) -> void:
+    # Force the actual overlay narrow even on hosts with a minimum canvas.
+    var overlay: Control = game.ui.overlay
+    overlay.size = Vector2(580,510)
+    await create_timer(.3).timeout
+    var picker := _control("SettingsCategory") as OptionButton
+    check(picker.visible and not _control("SettingsSystem").is_visible_in_tree(),"Use one category picker on narrow displays")
+    for i in View.CATEGORIES.size():
+        var key: String = View.CATEGORIES.keys()[i]
+        picker.item_selected.emit(i)
+        await create_timer(.12).timeout
+        check(game.args.category == key,"Compact category " + key)
+        _layout(("scaled " if large else "compact ") + key)
+        if key == "environment": await _shot("scaled" if large else "compact")
+        if large and key == "audio": await _shot("scaled-audio")

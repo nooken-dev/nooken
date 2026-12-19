@@ -20,9 +20,9 @@ var _screen: StyleBoxFlat
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _body = U.plate(FRAME, 6, 0, 0, 0, TRIM, 1)
-    _door = U.plate(CHAMBER, 4)
-    _screen = U.plate(CHAMBER, 2)
+    _body = U.plate(FRAME, U.R_CHIP, 0, 0, 0, TRIM, U.RULE)
+    _door = U.plate(CHAMBER, U.R_TRACK)
+    _screen = U.plate(CHAMBER, U.R_TRACK)
     resized.connect(queue_redraw)
     U.watch_draw(self)
 
