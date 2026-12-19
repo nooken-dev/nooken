@@ -29,6 +29,7 @@ var busy := ""
 var transferring := false
 var transfer_message := ""
 var transfer_failed := false
+var command_service
 var _command: Command
 var _kind := ""
 var _read_preferences := false
@@ -177,7 +178,7 @@ func _launch(kind: String, args: PackedStringArray, timeout_ms := TIMEOUT_MS) ->
     if backend.platform == "macOS":
         _command.start("/usr/bin/env", PackedStringArray(["TAILSCALE_BE_CLI=1", backend.path]) + args, timeout_ms)
     else:
-        _command.start(backend.path, args, timeout_ms)
+        _command.start(backend.path, args, timeout_ms, command_service if backend.platform == "Linux" else null)
     set_process(true)
 
 

@@ -301,6 +301,8 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         "wifi" => crate::wireless::wifi::run(&args),
         #[cfg(all(target_os = "linux", feature = "godot"))]
         "bluetooth" => crate::wireless::bluetooth::run(&args),
+        #[cfg(all(target_os = "linux", feature = "godot"))]
+        "tailscale_cli" => crate::tailscale::run(ctx, &args),
         "meeting_art" => crate::artwork::store(root, &args),
         "plugin_file_preview" => crate::files::plugin_preview(root, &args),
         "model" => model::execute(root, &args),
