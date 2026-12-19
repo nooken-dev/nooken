@@ -199,7 +199,10 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         toward_viewer.y = 0.
         var facing_viewer: bool = stopped and work.waving_for_attention \
             and actor.global_basis.z.dot(toward_viewer.normalized()) > .9
-        pose = ("attention" if work.attention_lantern else "question") if facing_viewer else ""
+        pose = ""
+        if facing_viewer:
+            if work.attention_knock: pose = "screen_knock"
+            else: pose = "attention" if work.attention_lantern else "question"
     elif work.seeking:
         pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
@@ -216,3 +219,10 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         var thunder: Callable = game.sound.cue.bind("lantern_thunder")
         if not lantern.struck.is_connected(thunder):
             lantern.struck.connect(thunder)
+    if pose=="screen_knock":
+        var knock = actor._field.knock
+        knock.hand = work.attention_hand
+        knock.camera = game.stage.camera
+        var tap: Callable = game.sound.cue.bind("screen_knock")
+        if not knock.tapped.is_connected(tap):
+            knock.tapped.connect(tap)

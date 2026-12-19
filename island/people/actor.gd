@@ -168,6 +168,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	if _field:
 		if _field.kit: _field.kit.free()
 		if _field.lantern: _field.lantern.free()
+		if _field.knock: _field.knock.free()
 	_field = null
 	assignment = ""
 	var watch = _walls.room.stage if _walls else null
@@ -884,6 +885,8 @@ func _arm(i: int, breath: float) -> void:
 	lower.basis = Basis.from_euler(cuff)
 	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
 		s * (.217 * hello * sin(shake + .053) + .145 * _joy)))
+	if assignment == "screen_knock" and i == _field.knock.hand:
+		hand.rotate_object_local(Vector3.RIGHT, -.55 * _field.amount[i])
 	if _courier:
 		hand.rotate_object_local(Vector3.BACK, -.18 * s * (1. - maxf(_gait.move, maxf(hello, _joy))))
 		_courier.arms(i, upper, lower, hand)

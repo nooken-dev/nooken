@@ -13,6 +13,7 @@ const DESKS := ["computer","desk","workbench","table"]
 const STATION_ACTIONS := ["search","read","carry","edit","command","reply","tool","plan"]
 const PORTABLE_ACTIONS := ["ready","start","think","retry","edit","command","reply","tool","plan","web"]
 const FINISHED := ["done","failed","stopping"]
+const AFTER_SIGNAL := 4.8
 var name := ""
 var project := ""
 var chat := ""
@@ -44,6 +45,7 @@ var seeking := false
 var window_attention := false
 var waving_for_attention := false
 var attention_lantern := false
+var attention_knock := false
 var attention_hand := 0
 var quiet_until := 0
 var reported_until := 0
@@ -95,6 +97,7 @@ var _reached := false
 var _reading_delivery := false
 var _taking_walk := false
 var _last_lantern_windows: Array[Rect2] = []
+var _next_knock := AFTER_SIGNAL
 
 func is_helper() -> bool:
     return subagent or (not token and not session.is_empty())
@@ -213,6 +216,8 @@ func reset_route() -> void:
     _reached = false
     waving_for_attention = false
     attention_lantern = false
+    attention_knock = false
+    _next_knock = AFTER_SIGNAL
     _reset = true
 
 func _new_plan() -> void:
@@ -362,22 +367,21 @@ func _follow_spot(world, guest: Dictionary, player: Vector2) -> Vector2:
             return point
     return Vector2.INF
 
+func _attention_reserved(world, point: Vector2) -> bool:
+    # Agents who receive questions together need their own standing room.
+    for visitor: Dictionary in world.visitors.values():
+        var worker = visitor.get("work")
+        if worker == null or worker == self or not worker.window_attention: continue
+        var target: Vector2 = worker.desired
+        if not target.is_finite() and (worker.pending or worker.points): target = worker.goal
+        if target.distance_squared_to(point) < 1.02 * 1.02: return true
+    return false
+
 func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, lantern: bool) -> Vector2:
     var first := Vector2.INF
     var skip := _turn
     for point: Vector2 in space.spots(world, guest.actor, at, lantern):
-        if not _safe(world, guest, point, 1.28): continue
-        # Give agents who receive questions together their own standing room.
-        var reserved := false
-        for visitor: Dictionary in world.visitors.values():
-            var worker = visitor.get("work")
-            if worker == null or worker == self or not worker.window_attention: continue
-            var target: Vector2 = worker.desired
-            if not target.is_finite() and (worker.pending or worker.points): target = worker.goal
-            if target.distance_squared_to(point) < 1.02 * 1.02:
-                reserved = true
-                break
-        if reserved: continue
+        if not _safe(world, guest, point, 1.28) or _attention_reserved(world, point): continue
         var hand := attention_hand
         if lantern:
             hand = space.available_hand(world, guest.actor, point, hand, 10.)
@@ -391,7 +395,7 @@ func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, la
     # Exhausted lantern routes can fall back to a wave in a reachable gap.
     return Vector2.INF if lantern else first
 
-func _hold_attention(space: Attention, lantern: bool) -> void:
+func _hold_attention(space: Attention, lantern: bool, knock := false) -> void:
     if not waving_for_attention:
         reset_route()
         _reset = false
@@ -399,9 +403,60 @@ func _hold_attention(space: Attention, lantern: bool) -> void:
         _reached = true
         waving_for_attention = true
     attention_lantern = lantern
+    attention_knock = knock
     look_at = space.camera.global_position
 
+func _plan_knock(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
+    for point: Vector2 in space.knock_spots(world, guest.actor, at):
+        if not _safe(world, guest, point, 1.28) or _attention_reserved(world, point): continue
+        var in_place := point.distance_squared_to(at) < .018
+        if in_place and attention_knock: continue
+        var hand := space.knock_hand(world, guest.actor, point, attention_hand)
+        if hand < 0: continue
+        attention_hand = hand
+        if in_place:
+            waving_for_attention = false
+            _hold_attention(space, false, true)
+            _retry = .28
+            return true
+        reset_route()
+        attention_knock = true
+        desired = point
+        _reset = false
+        _retry = .21
+        return true
+    return false
+
+func _face_knock(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
+    var actor = guest.actor
+    if not space.knock_enabled or _reset \
+            or (actor.assignment == "screen_knock" and actor._field.elapsed >= Attention.Knock.FINISH):
+        reset_route()
+        return false
+    var destination := desired if desired.is_finite() else goal
+    var arrived := waving_for_attention or _reached or at.distance_squared_to(destination) < .18 * .18
+    if arrived:
+        var check_sight := not waving_for_attention or _retry <= .0
+        if space.knock_fits(world, actor, at, attention_hand) \
+                and (not check_sight or space.knock_sight(world, actor, at, attention_hand)):
+            _hold_attention(space, false, true)
+            if check_sight: _retry = .28
+            return true
+    elif _retry > .0 or space.knock_fits(world, actor, destination, attention_hand):
+        return false
+    if not _plan_knock(world, guest, at, space):
+        reset_route()
+    return false
+
 func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
+    if attention_knock:
+        if _face_knock(world, guest, at, space): return true
+        if attention_knock: return false
+    var actor = guest.actor
+    if space.knock_enabled and waving_for_attention and actor.assignment in ["attention", "question"] \
+            and actor._field.elapsed >= _next_knock:
+        _next_knock = actor._field.elapsed + AFTER_SIGNAL
+        if _plan_knock(world, guest, at, space): return waving_for_attention
     var holding := waving_for_attention and attention_lantern
     var check_sight := not holding or _retry <= .0
     if space.fits(world, guest.actor, at, 0. if holding else 7., true, attention_hand) \
@@ -613,7 +668,8 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
         return
     look_at = Vector3.INF
     guest.target = points[0]
-    if seeking or following: pace = clampf(at.distance_to(player)*1.33,2.85,5.8)
+    if attention_knock: pace = 2.57
+    elif seeking or following: pace = clampf(at.distance_to(player)*1.33,2.85,5.8)
     elif _taking_walk: pace = 1.22+.24*float(posmod(identity.hash(),7))/6.
     else: pace = 1.68
     pace *= Config.number("world.crew","worker_movement_speed",1.,.65,1.5)

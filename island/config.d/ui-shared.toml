@@ -39,6 +39,12 @@ claude_tint = "#ffe7d8"
 # Overlay color for assistant text.
 text_paint = "$reply_label_tint"
 
+[ui.palette.shared.attention_knock]
+# Warm comic lettering, its outline, and the small marks on the glass.
+letters = "$selection_accent"
+ink = "$heading"
+glass = "$mint_highlight_text"
+
 [ui.palette.shared.attention_lantern]
 # White center and cyan fringe of the lightning strike.
 bolt_core = "$raised_surface"

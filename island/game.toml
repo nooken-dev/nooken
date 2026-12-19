@@ -54,7 +54,7 @@ host_vsync = "auto"
 fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
-# Keep app launch indicators still, skip display-rack rotation, and give attention lanterns a steady glow with no lightning, flashes, or thunder.
+# Keep app launch indicators still, skip display-rack rotation, and use a steady attention lantern in place of lightning and foreground knocks.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"
