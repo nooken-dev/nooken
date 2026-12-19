@@ -79,8 +79,12 @@ func exercise():
     check(not db.objects.has("oak") and db.parent("drop_plant")==land, "Redo releases the same contents")
     if rendered:
         spell.set_process(false)
-        spell._process(.72)
-        check(spell._live.has("oak") and stage.nodes.drop_plant.position.y>.16, "Items tumble out as the shelf vanishes")
+        var flight = spell.falling.get("drop_plant")
+        if flight:
+            # The camera distance changes the delay before each fall.
+            spell._process(maxf(0.,flight.duration*.5-flight.time))
+        check(spell._live.has("oak") and flight != null and stage.nodes.drop_plant.visible
+            and stage.nodes.drop_plant.position.y > flight.rest.origin.y, "Items tumble out as the shelf vanishes")
         await _shot("flight")
         spell._process(1.8)
         check(not spell.is_processing() and not spell.falling, "No idle animation work")
