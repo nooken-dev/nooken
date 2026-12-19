@@ -51,7 +51,7 @@ func drag_to_size(slot: int, target: Vector2i, label: String) -> void:
     var corner: Vector2 = view.bounds.end + Vector2(2., 2.)
     check(view._edge_at(corner) == Vector2.ONE, "The bottom-right resize handle is active")
     var start: Vector2 = corner / view.density
-    var before: Vector2i = view.source.size
+    var before: Vector2i = view._client_size(view.bounds)
     await drag(start, start + Vector2(target - before) / view.density)
     var deadline := Time.get_ticks_msec() + 3500
     while Time.get_ticks_msec() < deadline and view.source.size != target: await pause(.05)
