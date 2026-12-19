@@ -244,7 +244,7 @@ func _compose() -> void:
     controls.footer = U.col(root, 0)
     refresh_keys()
     _footer()
-    U.pop(shell, Vector2(0, 11), 0.17)
+    app.ui.set_window_panel(shell)
 
 func _header(parent: Control) -> void:
     var line := U.row(parent, 13)

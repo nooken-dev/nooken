@@ -110,7 +110,7 @@ func show(kind: String, collection := false) -> void:
         count = U.trim(U.txt(footer, "", 15, U.SOFT, 770))
         U.button(footer, "Bring files", m.app.import_files, U.MINT, U.PINE, "download", 42, 14, 16, 16)
     refresh()
-    U.pop(card, Vector2(14, 0), .16)
+    m.ui.open_popup(mask,card)
 
 
 func _outside(event: InputEvent):

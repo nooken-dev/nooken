@@ -579,7 +579,7 @@ func present(_args:Dictionary):
     _last_status=""
     _songs()
     _sync()
-    U.pop(sheet,Vector2(0.,18.),.21)
+    ui.set_window_panel(sheet)
 
 func _slider(parent:Control,v:float,limit:float)->HSlider:
     var slider:=HSlider.new()

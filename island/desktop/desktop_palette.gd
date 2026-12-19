@@ -35,6 +35,7 @@ var desk
 var kind := ""
 var editor
 var _root: Control
+var _entry: Tween
 var _panel: PanelContainer
 var _field: LineEdit
 var _list: VBoxContainer
@@ -61,13 +62,16 @@ func setup(manager) -> void:
 
 
 func open(page := "launcher") -> void:
-    if not visible:
+    var opening := not visible
+    var changed := kind != page
+    if opening:
         _return_token = desk.feeds.info(desk.selected).get("token","")
         _restore_key = desk.mode == desk.Mode.USE
         game.moving_view = false
         desk._blur()
     kind = page
     editor = null
+    _reset_entry()
     show()
     U.clear(_root)
     var shade := U.panel(_root,Color("071f2888"),0)
@@ -79,6 +83,8 @@ func open(page := "launcher") -> void:
     U.fill(center)
     _panel = U.sheet(center,U.PAPER,28,22,19,15)
     _panel.name = "Launcher" if kind=="launcher" else "KeyboardShortcuts"
+    if opening or changed:
+        _entry = game.ui.open_popup(_root if opening else center,center)
     if kind == "keys" and space.keys.bindings:
         editor = preload("res://desktop/key_editor.gd").new()
         editor.draw(self,_panel)
@@ -143,6 +149,7 @@ func dismiss(restore := true) -> void:
     if not visible: return
     editor = null
     hide()
+    _reset_entry()
     kind = ""
     U.clear(_root)
     _suggestions.clear()
@@ -152,6 +159,12 @@ func dismiss(restore := true) -> void:
     if _restore_key and desk.mode == desk.Mode.USE and desk.feeds.info(desk.selected).get("token","") == _return_token:
         desk.focus_screen(desk.selected,desk.close_up)
     space.check_focus()
+
+
+func _reset_entry() -> void:
+    if _entry: _entry.kill()
+    _entry = null
+    _root.modulate.a = 1.
 
 
 func _index() -> void:

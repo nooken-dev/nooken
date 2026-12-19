@@ -123,7 +123,7 @@ func present(params:Dictionary):
     choose(params.get("filter","All"))
     query.grab_focus()
     query.caret_column=query.text.length()
-    U.pop(shell,Vector2(0,9),.14)
+    ui.set_window_panel(shell)
 
 # While open, watch only already-cached client metadata and task counts.
 # Rebuild when something visible changes. An arriving reply or a slow app

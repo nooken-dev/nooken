@@ -77,7 +77,7 @@ func draw(hud):
     _refresh_layout()
     update_clock()
     _select(app.args.get("phone_tab",Config.text("ui.phone","opening_tab","controls",TABS.keys())))
-    U.pop(_frame, Vector2(-18, 6), .21)
+    ui.set_window_panel(_frame)
 
 
 func _fit():

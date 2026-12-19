@@ -264,7 +264,7 @@ func open_board(params: Dictionary) -> void:
     _bottom(column)
     _redraw()
     set_process_input(true)
-    U.pop(shell)
+    app.ui.set_window_panel(shell)
     if drafts.has(project):
         var draft: Dictionary = drafts[project]
         drafts.erase(project)

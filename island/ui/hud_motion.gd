@@ -81,6 +81,25 @@ static func seconds(values: Dictionary, returning: bool, include_stagger := true
     return (travel + stagger) * .001
 
 
+static func open_window(surface: Control, saved: Variant, panel: Control = null) -> Tween:
+    var values := preferences(saved)
+    var duration := seconds(values, true, false) * Config.number("ui.motion","duration_scale",1.,0.,4.)
+    if values.style == "instant" or duration <= 0.: return null
+    var opacity := surface.modulate.a
+    surface.modulate.a = 0.
+    var tween := surface.create_tween().set_ignore_time_scale(true).set_parallel(true)
+    tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    var scales: bool = panel != null and values.style != "fade"
+    tween.tween_property(surface,"modulate:a",opacity,duration * .85 if scales else duration)
+    if scales:
+        var settled := panel.scale
+        # Keep the scale centered if the container lays out or resizes mid-entry.
+        panel.pivot_offset_ratio = Vector2(.5,.5)
+        panel.scale = settled * .972
+        tween.tween_property(panel,"scale",settled,duration)
+    return tween
+
+
 func slot(parent: Control) -> Slot:
     var item := Slot.new()
     item.mouse_filter = Control.MOUSE_FILTER_IGNORE

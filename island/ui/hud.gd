@@ -21,6 +21,8 @@ var _play_tween: Tween
 var _play_target := true
 var action:Control
 var overlay:Control
+var _window_panel: Control
+var _window_entry: Tween
 var floating:Control
 var notices:Control
 var shade:ColorRect
@@ -444,6 +446,10 @@ func toast(words:String,icon:="check"):
 
 func wipe():
     handset.leave()
+    if _window_entry: _window_entry.kill()
+    _window_entry = null
+    _window_panel = null
+    overlay.modulate.a = 1.
     if is_instance_valid(toast_node):toast_node.queue_free()
     U.clear(overlay)
     U.clear(action)
@@ -452,6 +458,17 @@ func wipe():
     caller.visible=false
     set_play_visible(app.mode.is_empty() and not app.work_focus.active and not app.monitors.is_focused())
     agent_status(db.active)
+
+func set_window_panel(panel: Control) -> void:
+    _window_panel = panel
+
+func animate_page(from_island: bool) -> void:
+    if overlay.get_child_count() > 0:
+        var surface := _window_panel if _window_panel and not from_island else overlay
+        _window_entry = open_popup(surface,_window_panel)
+
+func open_popup(surface: Control, panel: Control = null) -> Tween:
+    return Motion.open_window(surface,db.settings.get("hud_animation"),panel)
 
 func dim(amount:=-1.):
     shade=ColorRect.new()
@@ -476,7 +493,7 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false)->VBoxContainer:
     U.trim(U.txt(copy,title,32,U.INK,960))
     if subtitle:U.trim(U.txt(copy,subtitle,17,U.SOFT,740))
     U.round_btn(header,"close","Close    Esc",app.close_all,43,U.FOG).name="WindowClose"
-    U.pop(shell,Vector2(33,0) if side else Vector2(0,14))
+    set_window_panel(shell)
     return content
 
 func phone():

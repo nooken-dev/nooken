@@ -866,6 +866,7 @@ func _navigate(page:String,params:Dictionary):
         _:
             pages[mode].call(params)
             if mode==page:modules.studio.remember(mode,args)
+    if was != page and mode == page: ui.animate_page(was.is_empty())
 
 func back():
     if mode in work_focus.RETURN_PANELS and feeds.nested and (args.has("return_window") or args.has("return_picker") or args.has("return_launcher")):

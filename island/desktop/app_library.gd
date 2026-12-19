@@ -125,7 +125,7 @@ func present(params: Dictionary) -> void:
     _find(_query.text)
     _query.caret_column = _query.text.length()
     refresh()
-    U.pop(sheet,Vector2(0,10),.14)
+    app.ui.set_window_panel(sheet)
 
 func _mode(extra: bool) -> void:
     _extra = extra
