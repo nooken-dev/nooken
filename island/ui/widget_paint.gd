@@ -1,6 +1,5 @@
 extends RefCounted
 ## Theme the Godot widgets that draw their own menus, editing handles and scrollbars.
-const Config := preload("res://config/game_config.gd")
 const Palette := preload("res://ui/palette.gd")
 
 
@@ -30,10 +29,7 @@ static func install(theme: Theme, bind: Callable) -> void:
 
 
 static func _paint(original: Color, group: String) -> Color:
-    var table := Palette.section() + "." + group
-    var key := "color_" + original.to_html()
-    var value: Variant = Config.color_value(table,key)
-    if not value is Color: value = Config.color_value(table,key,true)
+    var value: Variant = Palette.color_value(group, "color_" + original.to_html())
     return value if value is Color else original
 
 

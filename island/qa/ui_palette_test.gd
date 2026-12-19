@@ -36,22 +36,30 @@ func _exercise() -> void:
         quit(1)
         return
     var modes: Dictionary = parsed.values.ui.palette
+    var variables: Dictionary = parsed.values.ui.colors
+    var pink_variables := {}
     var steps := PackedStringArray()
     for mode: String in ["light","dark"]:
         U.Palette.apply(mode)
-        _color_roles(modes[mode],"ui.palette."+mode,"",steps)
+        var roles: Dictionary = modes.shared.duplicate(true)
+        Config._merge_tables(roles,modes[mode])
+        var colors := variables.duplicate()
+        colors.merge(variables.get(mode,{}),true)
+        _color_roles(roles,colors,"ui.palette."+mode,"",steps,pink_variables)
+    app.db.settings.app_theme = "light"
     U.apply_theme("light")
+    await _variable_reload(app,patch)
 
     var button := U.button(app.ui.overlay,"Palette probe")
     const PHONE_BADGE := "res://badges/phone.svg"
     var badge: Texture2D = U.badge_texture(PHONE_BADGE)
     var hover: StyleBoxFlat = button.get_theme_stylebox("hover")
     _check(not _pink(hover.bg_color),"The stock button hover is distinct from the test color")
-    var edits := "\n".join(steps)
-    var file := FileAccess.open(patch+".new",FileAccess.WRITE)
-    file.store_string(edits)
-    file.close()
-    _check(DirAccess.rename_absolute(patch+".new",patch) == OK,"Save the complete test palette")
+    var edits := PackedStringArray(["[ui.colors]"])
+    for name: String in pink_variables:
+        edits.append('%s = "%s"' % [name,pink_variables[name]])
+    edits.append_array(steps)
+    _check(_save_patch(patch,"\n".join(edits)),"Save the complete test palette using color variables")
     var deadline := Time.get_ticks_msec()+6000
     while not _pink(hover.bg_color) and Time.get_ticks_msec() < deadline:
         await create_timer(.05,true,false,true).timeout
@@ -102,22 +110,89 @@ func _exercise() -> void:
     quit(1 if _failures else 0)
 
 
-func _color_roles(values: Dictionary, table: String, group: String, steps: PackedStringArray) -> void:
+func _save_patch(path: String, contents: String) -> bool:
+    var file := FileAccess.open(path+".new",FileAccess.WRITE)
+    if not file: return false
+    file.store_string(contents)
+    file.close()
+    return DirAccess.rename_absolute(path+".new",path) == OK
+
+
+func _await_paint(style: StyleBoxFlat, expected: Color) -> bool:
+    var deadline := Time.get_ticks_msec()+6000
+    while not style.bg_color.is_equal_approx(expected) and Time.get_ticks_msec() < deadline:
+        await create_timer(.05,true,false,true).timeout
+    return style.bg_color.is_equal_approx(expected)
+
+
+func _variable_reload(app, patch: String) -> void:
+    var first := U.button(app.ui.overlay,"Shared A",Callable(),U.PAPER)
+    var second := U.button(app.ui.overlay,"Shared B",Callable(),U.MINT)
+    var literal := U.button(app.ui.overlay,"Literal",Callable(),U.SEA)
+    var a: StyleBoxFlat = first.get_theme_stylebox("normal")
+    var b: StyleBoxFlat = second.get_theme_stylebox("normal")
+    var c: StyleBoxFlat = literal.get_theme_stylebox("normal")
+    var normal := a.bg_color
+    var contents := """[ui.colors]
+qa_shared = "#ff1493"
+[ui.colors.dark]
+qa_shared = "#77bf41"
+[ui.palette.light]
+paper = "$qa_shared"
+mint = "$qa_shared"
+sea = "#ffcc71"
+[ui.palette.dark]
+paper = "$qa_shared"
+mint = "$qa_shared"
+sea = "#ffcc71"
+"""
+    _check(_save_patch(patch,contents),"Save two roles that reference one variable")
+    _check(await _await_paint(a,PINK) and _pink(b.bg_color),"One variable reaches both existing buttons")
+    _check(c.bg_color.is_equal_approx(Color("ffcc71")),"A literal hex value still reaches its control")
+    _check(_save_patch(patch,contents.replace("#ff1493","#705af0")),"Save a change to just the shared variable")
+    _check(await _await_paint(a,Color("705af0")) and b.bg_color.is_equal_approx(Color("705af0")),
+        "Changing the variable alone repaints both controls")
+    _check(c.bg_color.is_equal_approx(Color("ffcc71")),"The literal stays independent of the variable")
+    app.db.settings.app_theme = "dark"
+    U.apply_theme("dark")
+    _check(a.bg_color.is_equal_approx(Color("77bf41")) and b.bg_color.is_equal_approx(Color("77bf41")),
+        "The dark variable overrides the same shared name in both roles")
+    app.db.settings.app_theme = "light"
+    U.apply_theme("light")
+    _check(_save_patch(patch,'[ui.palette.light]\npaper = "$missing_qa_variable"\n'),"Save an unknown reference")
+    _check(await _await_paint(a,normal),"An unknown reference restores the bundled role color")
+    DirAccess.remove_absolute(patch)
+    first.queue_free()
+    second.queue_free()
+    literal.queue_free()
+
+
+func _color_roles(values: Dictionary, variables: Dictionary, table: String, group: String,
+        steps: PackedStringArray, pink_variables: Dictionary) -> void:
     var current := PackedStringArray(["["+table+"]"])
     for key: String in values:
         var value: Variant = values[key]
         if value is Dictionary:
-            _color_roles(value,table+"."+key,group+key+".",steps)
-        elif value is String and Color.html_is_valid(value):
-            var original := Color.html(value)
+            _color_roles(value,variables,table+"."+key,group+key+".",steps,pink_variables)
+        elif value is String:
+            var hex: Variant = variables.get(value.substr(1)) if value.begins_with("$") else value
+            if not (hex is String and Color.html_is_valid(hex)):
+                _check(false,"Resolve a valid color for "+table+"."+key)
+                continue
+            var original := Color.html(hex)
             var marker := Color(PINK,original.a)
             var reference := group+key
             _check(U.color(reference).is_equal_approx(original),"Resolve "+table+"."+key)
             var encoded := "#"+marker.to_html()
-            Config._sections[table][key] = encoded
+            var entries: Dictionary = Config._sections.get_or_add(table,{})
+            var old: Variant = entries.get(key)
+            entries[key] = encoded
             _check(U.color(reference).is_equal_approx(marker),"Change "+table+"."+key+" individually")
-            Config._sections[table][key] = value
-            current.append('%s = "%s"' % [key,encoded])
+            if old == null: entries.erase(key)
+            else: entries[key] = old
+            var name := "palette_test_"+encoded.right(2)
+            pink_variables[name] = encoded
+            current.append('%s = "$%s"' % [key,name])
             _role_checks += 1
     if current.size() > 1: steps.append_array(current)
 
