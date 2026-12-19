@@ -43,7 +43,7 @@ host_vsync = "auto"
 fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
-# Skip rack rotation in the display view and keep agents' attention lanterns steady.
+# Skip display-rack rotation and give attention lanterns a steady glow with no lightning, flashes, or thunder.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"

@@ -111,8 +111,8 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 			var beat := fposmod(elapsed, Lantern.PERIOD)
 			lift = smoothstep(.05, .49, beat) * (1. - smoothstep(.62, 1.38, beat))
 		var side := -1. if lantern.hand == 0 else 1.
-		palms[lantern.hand] = Vector3(side * (.426 + .045 * lift), .337 + .139 * lift, .251 + .037 * lift)
-		amount[lantern.hand] = 1. if lantern.reduced_motion else smoothstep(.0, .40, elapsed)
+		palms[lantern.hand] = Vector3(side * (.528 + .031 * lift), .283 + .065 * lift, .321 + .022 * lift)
+		amount[lantern.hand] = 1. if lantern.reduced_motion else smoothstep(.0, Lantern.POSE_READY, elapsed)
 	if not gear: return
 	var gait = actor._gait
 	var run: float = gait.run

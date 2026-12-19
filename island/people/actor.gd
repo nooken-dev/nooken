@@ -165,8 +165,9 @@ var _palms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 func setup(which: String = "player", outfit: int = 0) -> void:
 	leave_desk()
-	if _field and _field.kit:
-		_field.kit.free()
+	if _field:
+		if _field.kit: _field.kit.free()
+		if _field.lantern: _field.lantern.free()
 	_field = null
 	assignment = ""
 	var watch = _walls.room.stage if _walls else null
@@ -627,6 +628,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	_rise = pelvis.y - .437
 	# Lean from the back of the cushion while reaching over the desk lip.
 	var reach_offset := -.038 if _desk.view and kind == "player" else .017
+	var wave_lean := -.101 if assignment == "attention" and _field.lantern.hand == 0 else .101
 	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
 	torso.rotation = Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
@@ -634,7 +636,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
 		.113 * swing + .026 * idle * sin(_age * 1.35) + _lean
 			+ .067 * _wave + .17 * _stow + .023 * _work * sin(_age * 2.6),
-		(.084 if kind == "puffin" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
+		(.084 if kind == "puffin" else .036) * sway + wave_lean * _wave + .016 * idle * sin(_age * 1.7 + .26)
 			- .103 * _gait.turn + .088 * _sleepy - .065 * _thinking + .083 * _joy * sin(_age * 5.4))
 	if _daily.active:
 		torso.rotation += _daily.body

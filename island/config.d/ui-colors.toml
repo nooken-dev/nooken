@@ -103,6 +103,8 @@ pocket_pressed_dark = "#243d3b"
 pocket_outline_dark = "#819b9d"
 
 # Agent request surfaces, text and device keys.
+# Cyan fringe of the attention lantern's lightning strike.
+lantern_lightning = "#55dcff"
 request_surface_light = "#fff2d9"
 request_hover_light = "#ffeacc"
 request_pressed_light = "#ffdfab"
