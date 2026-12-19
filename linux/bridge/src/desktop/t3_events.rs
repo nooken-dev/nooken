@@ -1,6 +1,6 @@
 //! One observer per hosted T3 Code launch. Read only the local v2 status
 //! projections. Never open the event stream, message bodies or tool payloads.
-use super::agent::chat_title;
+use super::agent::{agent_identifier, chat_title};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
 use std::{
@@ -60,6 +60,19 @@ SELECT w.thread, w.parent, w.source, w.agent, w.phase,
        w.title
 FROM work w
 ORDER BY w.agent, attention DESC, w.started DESC, w.source";
+
+// The roster still works with projections that lack optional identity
+// columns. Extract only the model selector in SQLite, never the payload.
+const RUN_IDENTITY: &str = "
+SELECT provider,
+       CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.modelSelection.model') END
+FROM orchestration_v2_projection_runs WHERE run_id=?1";
+const CHILD_IDENTITY: &str = "
+SELECT COALESCE(NULLIF(driver, ''), provider),
+       CASE WHEN json_valid(payload_json) THEN COALESCE(
+           json_extract(payload_json, '$.modelSelection.model'),
+           json_extract(payload_json, '$.model')) END
+FROM orchestration_v2_projection_subagents WHERE subagent_id=?1";
 
 fn activity(phase: &str, attention: bool, item: &str) -> &'static str {
     if attention {
@@ -123,6 +136,8 @@ struct Worker {
     parent: Option<String>,
     source: Source,
     title: String,
+    harness: Option<String>,
+    model: Option<String>,
     activity: &'static str,
     serial: u64,
     preview: bool,
@@ -147,6 +162,8 @@ impl Worker {
                 Source::Run(row.get(2)?)
             },
             title: chat_title(title.as_deref().unwrap_or_default()),
+            harness: None,
+            model: None,
             activity,
             serial: 1,
         })
@@ -174,6 +191,8 @@ struct Marker {
 impl Marker {
     fn update(&mut self, db: &Connection) -> rusqlite::Result<()> {
         let mut query = db.prepare(ACTIVE)?;
+        let mut runs = db.prepare(RUN_IDENTITY).ok();
+        let mut children = db.prepare(CHILD_IDENTITY).ok();
         let mut live = vec![false; self.workers.len()];
         let mut lead = None;
         for worker in query.query_map([], Worker::from_row)? {
@@ -182,10 +201,29 @@ impl Marker {
                 old.source == worker.source
                     || (worker.thread.is_some() && old.thread == worker.thread)
             });
+            if slot.is_some_and(|index| live[index]) {
+                continue;
+            }
+            let identity = match &worker.source {
+                Source::Run(id) => runs.as_mut().map(|q| (q, id)),
+                Source::Subagent(id) => children.as_mut().map(|q| (q, id)),
+                Source::Parent => None,
+            };
+            if let Some((query, id)) = identity {
+                (worker.harness, worker.model) = query
+                    .query_row([id], |row| {
+                        let identifier = |index| {
+                            row.get_ref(index)
+                                .ok()
+                                .and_then(|value| value.as_str().ok())
+                                .and_then(agent_identifier)
+                                .map(str::to_owned)
+                        };
+                        Ok((identifier(0), identifier(1)))
+                    })
+                    .unwrap_or_default();
+            }
             let index = if let Some(index) = slot {
-                if live[index] {
-                    continue;
-                }
                 let old = &self.workers[index];
                 worker.serial = old.serial
                     + u64::from(
@@ -229,6 +267,8 @@ impl Marker {
                     parent: None,
                     source: Source::Parent,
                     title: child.title.clone(),
+                    harness: None,
+                    model: None,
                     activity: "idle",
                     serial: 1,
                     preview: false,
@@ -278,6 +318,12 @@ impl Marker {
                                  "activity":worker.activity, "serial":worker.serial, "selected":false});
             if !worker.title.is_empty() {
                 info["title"] = json!(worker.title);
+            }
+            if let Some(harness) = &worker.harness {
+                info["harness"] = json!(harness);
+            }
+            if let Some(model) = &worker.model {
+                info["model"] = json!(model);
             }
             info
         }).collect::<Vec<_>>();
@@ -674,6 +720,53 @@ mod tests {
         .unwrap();
         assert_eq!(watch.read(&path), Some("idle"));
         assert_eq!(watch.marker.workers[0].activity, "done");
+    }
+
+    #[test]
+    fn live_models_and_harnesses_belong_to_their_own_workers() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("statev2.sqlite");
+        let db = profile(&path);
+        db.execute_batch(
+            r#"
+            ALTER TABLE orchestration_v2_projection_runs ADD provider;
+            ALTER TABLE orchestration_v2_projection_runs ADD payload_json;
+            ALTER TABLE orchestration_v2_projection_subagents ADD provider;
+            ALTER TABLE orchestration_v2_projection_subagents ADD driver;
+            ALTER TABLE orchestration_v2_projection_subagents ADD payload_json;
+            INSERT INTO orchestration_v2_projection_runs VALUES ('one','a','running',3,NULL,
+                'codex','{"modelSelection":{"model":"gpt-6.3-astra"},"prompt":"private"}');
+            INSERT INTO orchestration_v2_projection_subagents VALUES
+                ('inline','a','one',NULL,'running',4,4,NULL,'codex','opencode',
+                 '{"model":"xiaomi/mimo","none":"private"}'),
+                ('missing','a','one',NULL,'running',5,5,NULL,'codex',NULL,'invalid json');
+            "#,
+        )
+        .unwrap();
+        let mut watch = Watch::default();
+        assert_eq!(watch.read(&path), Some("think"));
+        let summary = watch.marker.summary().unwrap();
+        let workers = &summary["workers"];
+        assert_eq!(workers[0]["harness"], "codex");
+        assert_eq!(workers[0]["model"], "gpt-6.3-astra");
+        assert_eq!(workers[1]["harness"], "codex");
+        assert!(workers[1].get("model").is_none());
+        assert_eq!(workers[2]["harness"], "opencode");
+        assert_eq!(workers[2]["model"], "xiaomi/mimo");
+        assert!(!summary.to_string().contains("private"));
+
+        db.execute(
+            "UPDATE orchestration_v2_projection_subagents SET payload_json=?1 WHERE subagent_id='inline'",
+            [r#"{"modelSelection":{"model":"anthropic/claude-sonnet-4-6"}}"#],
+        )
+        .unwrap();
+        assert_eq!(watch.read(&path), Some("think"));
+        let summary = watch.marker.summary().unwrap();
+        assert_eq!(
+            summary["workers"][2]["model"],
+            "anthropic/claude-sonnet-4-6"
+        );
+        assert_eq!(summary["workers"][2]["serial"], 1);
     }
 
     #[test]

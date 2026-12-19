@@ -162,6 +162,8 @@ COATS = {
                   "cocoa": "a03222", "bark": "512837", "duckegg": "fbb04c"},
     "rabbit": {"teal": "933cbe", "deepsea": "512578", "lilac": "e7bcff",
                "rose": "fa78a6", "bark": "673369", "duckegg": "ff83bf"},
+    "axolotl": {"cloud": "ffc8cb", "rose": "ff8e9b", "raspberry": "e93b68",
+                "tongue": "ff7485", "teal": "177c93", "deepsea": "203e59", "duckegg": "ffac34"},
 }
 
 

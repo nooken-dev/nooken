@@ -3,6 +3,7 @@ extends Button
 ## Keep permission details on the device's hover target.
 const U = preload("res://ui/paint.gd")
 const Work = preload("res://core/worker_activity.gd")
+const Appearance = preload("res://world/worker_appearance.gd")
 const COLORS := [Color("126f67"),Color("6946a3"),Color("a64436"),Color("285f9e")]
 signal context_requested(visitor: String, at: Vector2)
 var _title: Label
@@ -41,6 +42,9 @@ var _kit: Node3D
 var _ticket := ""
 var _pressed_ticket := ""
 var _pressed_job := 0
+
+static func accent_for(work) -> Color:
+    return COLORS[work.tint] if work.palette<0 else Appearance.Actor.AGENT_ACCENTS[work.palette]
 
 func setup(parent: Control, visitor: String, talk: Callable) -> void:
     parent.add_child(self)
@@ -88,6 +92,7 @@ func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
     var confirmation := str(work.confirmation.get("request",""))
     var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.reviewed,chat_title]
+    key.append_array([work.model_id,work.harness,work.palette])
     _job = work.job
     if _last == key: return
     _last = key
@@ -102,14 +107,15 @@ func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
         if not minutes and work.live=="done": _action.text = "Reply ready"
     _talk_key.visible = highlight
     _badge.visible = not highlight
-    var accent: Color = Color("784819") if attention else COLORS[work.tint]
+    var accent: Color = Color("784819") if attention else accent_for(work)
     _title.add_theme_color_override("font_color",accent)
     _badge.texture = U.Ink.line(("moon" if minutes else "pin") if work.aside else ("help" if attention else ("person" if following else Work.glyph(action))),accent)
     accessibility_name = "Talk to "+title
     if chat_title: accessibility_name += "   ·   "+chat_title
     accessibility_name += "   ·   "+Work.label(work.status())
     if following: accessibility_name += "   ·   Following"
-    tooltip_text = accessibility_name+"\nRight-click for options"
+    var identity := Appearance.details(work)
+    tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
     var base: Color = U.SUN if attention else U.WHITE
     for s: String in ["normal","hover","pressed"]:
         var color := base if s=="normal" else base.lerp(U.MINT,.72)

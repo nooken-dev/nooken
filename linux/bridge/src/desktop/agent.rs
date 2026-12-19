@@ -31,6 +31,16 @@ pub(super) fn chat_title(title: &str) -> String {
         .collect()
 }
 
+pub(super) fn agent_identifier(value: &str) -> Option<&str> {
+    let value = value.trim();
+    (!value.is_empty()
+        && value.len() <= 128
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.:/+@".contains(&byte)))
+    .then_some(value)
+}
+
 fn managed(home: &Path, search: &OsStr) -> bool {
     let expected = home.join(MANAGED);
     for dir in std::env::split_paths(search) {
@@ -117,8 +127,16 @@ struct Worker {
     parent: u32,
     tab: u32,
     title: String,
+    model: Option<String>,
     permission: Option<Permission>,
 }
+
+#[derive(serde::Deserialize)]
+struct WorkerDetails(
+    String,
+    Option<(u32, String)>,
+    #[serde(default)] Option<String>,
+);
 
 struct Permission {
     number: u32,
@@ -136,7 +154,7 @@ pub(super) struct Activity {
 }
 
 const FIFO_FLAGS: i32 = (OFlags::NONBLOCK.bits() | OFlags::NOFOLLOW.bits()) as i32;
-const MAX_LINE: usize = 2100; // Status, IDs, title and permission fit in one atomic FIFO write.
+const MAX_LINE: usize = 2304; // Status, IDs and bounded metadata fit in one atomic FIFO write.
 
 impl Activity {
     fn install(command: &mut Command, runtime: &Path) -> io::Result<Self> {
@@ -236,9 +254,9 @@ impl Activity {
         let (Some(id), Some(parent), Some(tab)) = (number(), number(), number()) else {
             return;
         };
-        let (title, permission) = if let Some(metadata) = fields.next() {
-            let Ok((title, approval)) =
-                serde_json::from_str::<(String, Option<(u32, String)>)>(metadata)
+        let (title, permission, model) = if let Some(metadata) = fields.next() {
+            let Ok(WorkerDetails(title, approval, model)) =
+                serde_json::from_str::<WorkerDetails>(metadata)
             else {
                 return;
             };
@@ -254,9 +272,16 @@ impl Activity {
                 }
                 _ => return,
             };
-            (chat_title(&title), permission)
+            (
+                chat_title(&title),
+                permission,
+                model
+                    .as_deref()
+                    .and_then(agent_identifier)
+                    .map(str::to_owned),
+            )
         } else {
-            (String::new(), None)
+            (String::new(), None, None)
         };
         if marker == "@" {
             self.selected = id;
@@ -285,9 +310,10 @@ impl Activity {
         worker.parent = parent;
         worker.tab = tab;
         worker.title = title;
+        worker.model = model;
         worker.permission = permission;
         if !worker.history.push(next) {
-            return; // A title change or tab reorder is not a new action.
+            return; // Metadata and tab order can change independently of activity.
         }
 
         // Preserve the single-window view. A sibling finishing cannot
@@ -357,6 +383,10 @@ impl Activity {
             });
             if !worker.title.is_empty() {
                 info["title"] = json!(worker.title);
+            }
+            if let Some(model) = &worker.model {
+                info["model"] = json!(model);
+                info["harness"] = json!("opencode");
             }
             if let Some(pending) = &worker.permission {
                 info["permission"] =

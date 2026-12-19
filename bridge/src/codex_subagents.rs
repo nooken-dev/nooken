@@ -10,6 +10,8 @@ struct Agent {
     thread: String,
     turn: String,
     step: Value,
+    model: String,
+    resolved_model: bool,
 }
 
 fn id(value: &Value) -> Option<&str> {
@@ -28,6 +30,34 @@ impl Agent {
         self.step = step;
         true
     }
+
+    fn set_model(&mut self, model: &Value, resolved: bool) -> bool {
+        let Some(model) = model.as_str().map(str::trim).filter(|s| {
+            !s.is_empty()
+                && s.len() <= 96
+                && s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_./:@+ ".contains(&c))
+        }) else {
+            return false;
+        };
+        if self.resolved_model && !resolved {
+            return false;
+        }
+        self.resolved_model |= resolved;
+        if self.model == model {
+            return false;
+        }
+        self.model = model.to_owned();
+        true
+    }
+
+    fn snapshot(&self) -> Value {
+        let mut step = self.step.clone();
+        if !self.model.is_empty() {
+            step["model"] = json!(self.model);
+        }
+        step
+    }
 }
 
 impl Subagents {
@@ -45,6 +75,8 @@ impl Subagents {
             thread: thread.to_owned(),
             turn: String::new(),
             step: json!({"activity":"think"}),
+            model: String::new(),
+            resolved_model: false,
         });
         true
     }
@@ -71,6 +103,9 @@ impl Subagents {
             let Some(agent) = self.find(thread) else {
                 continue;
             };
+            if item["tool"] == "spawnAgent" {
+                changed |= agent.set_model(&item["model"], false);
+            }
             if agent.finished() {
                 continue;
             }
@@ -93,7 +128,13 @@ impl Subagents {
                 return false;
             }
             let state = match item["kind"].as_str() {
-                Some("started") => return self.add(thread),
+                Some("started") => {
+                    let added = self.add(thread);
+                    let identified = self
+                        .find(thread)
+                        .is_some_and(|agent| agent.set_model(&item["model"], true));
+                    return added || identified;
+                }
                 Some("completed") => "done",
                 Some("interrupted") => "failed",
                 _ => return false,
@@ -188,7 +229,7 @@ impl Subagents {
                 .0
                 .iter()
                 .enumerate()
-                .map(|(i, a)| ((i + 1).to_string(), a.step.clone()))
+                .map(|(i, a)| ((i + 1).to_string(), a.snapshot()))
                 .collect();
             json!({"subagents":children})
         })
@@ -198,6 +239,34 @@ impl Subagents {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolved_child_model_survives_activity_and_a_late_spawn_result() {
+        let mut agents = Subagents::default();
+        let mut see = |method, p: Value| agents.observe("parent", "live", method, &p);
+        let started = see("item/started", json!({"threadId":"parent","turnId":"live","item":{
+            "type":"subAgentActivity","kind":"started","agentThreadId":"child","model":"gpt-6.2-sol"}})).unwrap();
+        assert_eq!(started["subagents"]["1"]["model"], "gpt-6.2-sol");
+        assert!(
+            see(
+                "item/completed",
+                json!({"threadId":"parent","turnId":"live","item":{
+            "type":"collabAgentToolCall","tool":"spawnAgent","senderThreadId":"parent",
+            "status":"completed","receiverThreadIds":["child"],"model":"gpt-6.2"}})
+            )
+            .is_none()
+        );
+        let reply = see(
+            "item/started",
+            json!({"threadId":"child","turnId":"sub-turn","item":{
+            "type":"agentMessage","text":"private"}}),
+        )
+        .unwrap();
+        assert_eq!(
+            reply["subagents"]["1"],
+            json!({"activity":"reply","model":"gpt-6.2-sol"})
+        );
+    }
 
     #[test]
     fn two_children_share_neither_tool_activity_nor_private_data() {

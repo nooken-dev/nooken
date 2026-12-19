@@ -32,13 +32,19 @@ const Courier = preload("res://people/courier.gd")
 const _FABRIC := preload("res://people/fabric.gdshader")
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
 const _COATS := preload("res://people/palettes.gd").COATS
+const _WARDROBE := preload("res://people/agent_wardrobe.gd")
+const AGENT_PALETTES := _WARDROBE.PALETTE_COUNT
+const AGENT_ACCESSORIES := _WARDROBE.COUNT
+const AGENT_ACCENTS := _WARDROBE.ACCENTS
 const _MODELS := {
 	"player": preload("res://people/player.glb"),
 	"otter": preload("res://people/otter.glb"),
 	"fox": preload("res://people/fox.glb"),
 	"red_panda": preload("res://people/red_panda.glb"),
 	"rabbit": preload("res://people/rabbit.glb"),
-	"puffin": preload("res://people/puffin.glb")
+	"puffin": preload("res://people/puffin.glb"),
+	"owl": preload("res://people/owl.glb"),
+	"axolotl": preload("res://people/axolotl.glb")
 }
 const _SIDES := ["L", "R"]
 const _GAIT := preload("res://people/gait.gd")
@@ -124,6 +130,8 @@ var hand_socket := Node3D.new()
 var phone_socket := Node3D.new()
 var kind := "player"
 var style := 0
+var agent_palette := -1
+var agent_accessory := 0
 var hair := 0
 var skin := 0
 var hat := 0
@@ -137,6 +145,9 @@ var _model: Node3D
 var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
 var _paint := ShaderMaterial.new()
+var _uniform: ShaderMaterial
+var _wearable: Node3D
+var _rabbit_sweater: ArrayMesh
 var _courier: Courier
 var _show_device := true
 var _rng := RandomNumberGenerator.new()
@@ -169,6 +180,11 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		add_child(hand_socket)
 		add_child(phone_socket)
 	kind = which if _MODELS.has(which) else "player"
+	agent_palette = -1
+	agent_accessory = 0
+	_uniform = null
+	_wearable = null
+	_rabbit_sweater = null
 	_courier = null
 	_model = _MODELS[kind].instantiate()
 	add_child(_model)
@@ -182,6 +198,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 			node.material_override = _paint
 			# Keep facial features and hands intact on reduced-detail views.
 			node.lod_bias = 3.
+	if kind == "rabbit":
+		_rabbit_sweater = _part.Body.mesh
 	if kind == "player":
 		_courier = Courier.new(_rig, _part)
 		# Include the head-mounted display in the head's wall clearance.
@@ -255,11 +273,36 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 ## residents share one room index. Preview and outfit rigs can omit it.
 func watch_walls(stage) -> void:
 	_walls = _WALLS.new(self, stage)
+	_walls.set_accessory(_wearable, agent_accessory != _WARDROBE.SCARF)
 
 
 func set_style(index: int) -> void:
 	style = posmod(index, STYLE_NAMES.size())
 	_dress()
+
+
+## Dress a worker without changing its rig, pose or resident's base style.
+func set_agent_outfit(palette: int, accessory: int) -> void:
+	if kind == "player" or not _model: return
+	palette = clampi(palette, -1, AGENT_PALETTES - 1)
+	accessory = clampi(accessory, 0, AGENT_ACCESSORIES - 1)
+	if palette == agent_palette and accessory == agent_accessory: return
+	agent_palette = palette
+	agent_accessory = accessory
+	_dress()
+	if _rabbit_sweater:
+		_part.Body.mesh = _WARDROBE.plain_sweater(_rabbit_sweater) if palette >= 0 or accessory else _rabbit_sweater
+	if is_instance_valid(_wearable):
+		_wearable.free()
+		_wearable = null
+	if agent_accessory:
+		_wearable = _WARDROBE.make(kind, agent_accessory, agent_palette)
+		_part[&"Body" if accessory == _WARDROBE.SCARF else &"Head"].add_child(_wearable)
+	if _walls:
+		_walls.set_accessory(_wearable, accessory != _WARDROBE.SCARF)
+	for cap in [&"Beanie", &"Sailor"]:
+		if _part.has(cap):
+			_part[cap].visible = accessory != _WARDROBE.BERET
 
 
 func set_features(hair_index: int, skin_index: int, hat_index: int) -> void:
@@ -316,10 +359,26 @@ func _dress() -> void:
 	elif _COATS.has(kind):
 		for slot: int in _COATS[kind]:
 			row[slot] = _COATS[kind][slot]
+	_paint.set_shader_parameter(&"swatches", _swatch_texture(row))
+	if agent_palette >= 0:
+		if not _uniform:
+			_uniform = ShaderMaterial.new()
+			_uniform.shader = _FABRIC
+		_WARDROBE.tint(row, kind, agent_palette)
+		_uniform.set_shader_parameter(&"swatches", _swatch_texture(row))
+	if kind != "player":
+		# Re-dye fabric on the clothing meshes. Paws, beaks and tails can
+		# use the same pigments and must keep their own swatches.
+		for key in [&"Body", &"ArmL", &"ArmR", &"Beanie", &"Sailor"]:
+			if _part.has(key):
+				_part[key].material_override = _uniform if agent_palette >= 0 else _paint
+
+
+func _swatch_texture(row: Array) -> ImageTexture:
 	var image := Image.create(64, 1, false, Image.FORMAT_RGBA8)
 	for i in row.size():
 		image.set_pixel(i, 0, Color.from_string(row[i], Color.WHITE))
-	_paint.set_shader_parameter(&"swatches", ImageTexture.create_from_image(image))
+	return ImageTexture.create_from_image(image)
 
 
 ## Align to the keyboard frame, using the linked display for the gaze.
@@ -345,6 +404,7 @@ func equip_notebook() -> void:
 	var donor: Node = _MODELS["otter"].instantiate()
 	for key in [&"Notebook", &"Pencil"]:
 		var prop := donor.find_child(key, true, false) as MeshInstance3D
+		prop.owner = null
 		prop.reparent(_rig if key == &"Notebook" else _part.Head, false)
 		prop.material_override = _paint
 		_part[key] = prop
@@ -743,7 +803,7 @@ func _arm(i: int, breath: float) -> void:
 		upper.position += Vector3(.0, .067, .037) * sin(_joy * PI)
 	var hello := _wave if right else .0
 	var shake := _age * 9.81 + sin(2.37 * _age)
-	var flap := .23 if kind == "puffin" else .0
+	var flap := .23 if kind in ["puffin", "owl"] else .0
 	var typing := _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
 	var spread := lerpf(.52, .32, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,

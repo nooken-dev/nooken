@@ -1,7 +1,7 @@
 //! Local metadata for one --no-daemon Codex TUI. Only IDs whose writer
 //! lock belongs to the launched binary can enter the roster. In particular,
 //! neither a matching project nor a recent turn establishes ownership.
-use super::super::agent::chat_title;
+use super::super::agent::{agent_identifier, chat_title};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
 use std::{
@@ -38,6 +38,7 @@ pub(super) struct Row {
     thread: String,
     parent: Option<String>,
     title: String,
+    model: Option<String>,
     loaded: bool,
     turn: Option<String>,
     activity: &'static str,
@@ -127,6 +128,10 @@ impl Roster {
                 "serial":slot.serial,"selected":self.selected == Some(i)});
             if !slot.row.title.is_empty() {
                 info["title"] = json!(slot.row.title);
+            }
+            if let Some(model) = &slot.row.model {
+                info["model"] = json!(model);
+                info["harness"] = json!("codex");
             }
             workers.push(info);
         }
@@ -243,6 +248,11 @@ impl Watch {
              FROM threads WHERE id=?1",
             )
             .ok()?;
+        let mut models = self
+            .state
+            .as_ref()?
+            .prepare("SELECT model FROM threads WHERE id=?1")
+            .ok();
         let mut latest = self
             .history
             .as_ref()
@@ -312,6 +322,10 @@ impl Watch {
                 thread: thread.clone(),
                 parent,
                 title,
+                model: models.as_mut().and_then(|query| {
+                    let model: String = query.query_row([thread], |r| r.get(0)).ok()?;
+                    agent_identifier(&model).map(str::to_owned)
+                }),
                 loaded: prior.is_none(),
                 turn: turn.map(|(id, _, _)| id),
                 activity,
@@ -447,6 +461,7 @@ mod tests {
             thread: id.into(),
             parent: (id == CHILD).then(|| ROOT.to_owned()),
             title: String::new(),
+            model: (id == CHILD).then(|| "gpt-6.3-astra".into()),
             loaded: true,
             turn: Some("private".into()),
             activity: "think",
@@ -462,7 +477,8 @@ mod tests {
             feed(&events),
             json!([
                 {"id":"1","parent":"","activity":"think","serial":1,"selected":false},
-                {"id":"2","parent":"1","activity":"think","serial":1,"selected":false},
+                {"id":"2","parent":"1","activity":"think","serial":1,"selected":false,
+                    "model":"gpt-6.3-astra","harness":"codex"},
                 {"id":"3","parent":"","activity":"command","serial":2,"selected":true},
             ])
         );
@@ -498,15 +514,16 @@ mod tests {
         let ids = BTreeSet::from(["a".into(), "b".into(), "c".into()]);
         assert_eq!(watch.read(path, &ids), None);
         assert!(!path.join("state_5.sqlite").exists());
-        // The fixture contains titles and turn states only.
+        // The fixture contains only thread metadata and turn states.
         let state = Connection::open(path.join("state_5.sqlite")).unwrap();
         state
             .execute_batch(
                 "
-            CREATE TABLE threads(id,archived,name,title);
+            CREATE TABLE threads(id,archived,name,title,model);
             CREATE TABLE thread_spawn_edges(parent_thread_id,child_thread_id);
-            INSERT INTO threads VALUES ('a',0,'Ferry map','Old name'),
-                ('b',0,NULL,'Lantern supplies'),('c',0,NULL,NULL),('foreign',0,NULL,'Other terminal');
+            INSERT INTO threads VALUES ('a',0,'Ferry map','Old name','gpt-6.3-astra'),
+                ('b',0,NULL,'Lantern supplies','gpt-6.2-sol'),('c',0,NULL,NULL,NULL),
+                ('foreign',0,NULL,'Other terminal','unobserved-model');
             INSERT INTO thread_spawn_edges VALUES ('a','b'),('a','foreign');",
             )
             .unwrap();
@@ -526,6 +543,9 @@ mod tests {
         assert_eq!(watch.previous.len(), 3);
         assert_eq!(watch.previous[0].title, "Ferry map");
         assert_eq!(watch.previous[1].title, "Lantern supplies");
+        assert_eq!(watch.previous[0].model.as_deref(), Some("gpt-6.3-astra"));
+        assert_eq!(watch.previous[1].model.as_deref(), Some("gpt-6.2-sol"));
+        assert!(watch.previous[2].model.is_none());
         assert!(watch.previous[2].title.is_empty());
         assert_eq!(watch.previous[1].parent.as_deref(), Some("a"));
         assert_eq!(watch.previous[2].activity, "idle");

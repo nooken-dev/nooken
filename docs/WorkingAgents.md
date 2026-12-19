@@ -15,7 +15,7 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 
 ## Recognize a worker
 
-| Job | Character | What to look for |
+| Job | Default character | What to look for |
 | --- | --- | --- |
 | Built-in Codex chat | Pip the otter | Beret and field book |
 | Codex CLI | Arctic fox | Pointed ears, white tail and a blue shirt with `>_` |
@@ -23,7 +23,7 @@ Pip can do one job in each [work corner](Corners.md) at a time. Extra jobs bring
 | OpenCode | Red panda | Ringed tail, rust cheeks and a white square on a dark sweater |
 | T3 Code | Lilac rabbit | One folded ear, a cotton tail and a purple T3 sweater |
 
-The shirt marks are visible from either side. Each app keeps its character regardless of which job starts first. When two windows use the same app, check the trim and the window number on the label. Click a worker or its label to return to that window.
+T3 Code and OpenCode can give a conversation a different animal when they report its model. Look for the barn owl with a compass and field pockets, or the axolotl with a waterproof radio and a hydrophone. Subagents get their own silhouettes, coats and accessories, even when they share a model. Hover over a worker’s label to see its full model and harness when available. Click the worker or its label to return to that conversation.
 
 ## Open an existing Claude profile
 
@@ -86,12 +86,12 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 | --- | --- | --- |
 | Pip on Linux and Windows | Each active corner gets an otter. Delegated jobs get their own helpers. | The owning Pip chat, including work reported inside it |
 | In-game Claude on Linux and Mac | Each active corner gets a puffin. | The owning Claude conversation |
-| Managed Linux OpenCode 2.5.1 | Each open tab with a session ID and each working subagent gets a red panda. | The exact tab or child conversation, even after reordering tabs |
-| Managed Linux Codex CLI 0.177.4 | Each observed thread or child task gets a fox. Local status and writer locks identify the threads owned by this terminal. | The owning terminal. Use the CLI's thread switcher if another conversation is active. |
-| Claude Code in a hosted Linux or Mac terminal | The active session and its reported subagents each get a puffin. | The terminal where the parent and its helpers are running. |
-| Linux T3 Code launched from the island | Each live local thread and subagent gets a rabbit. | The managed desktop opens the matching conversation. An inline helper shares its parent's chat. |
+| Managed Linux OpenCode 2.5.1 | Each open tab with a session ID and each working subagent gets a visitor. | The exact tab or child conversation, even after reordering tabs |
+| Managed Linux Codex CLI 0.177.4 | Each observed thread or child task gets a visitor. Local status and writer locks identify the threads owned by this terminal. | The owning terminal. Use the CLI's thread switcher if another conversation is active. |
+| Claude Code in a hosted Linux or Mac terminal | The active session and its reported subagents each get a visitor. | The terminal where the parent and its helpers are running. |
+| Linux T3 Code launched from the island | Each live local thread and subagent gets a visitor. | The managed desktop opens the matching conversation. An inline helper shares its parent's chat. |
 
-Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
+Minimize T3 Code or press **Esc** to see its worker. Click the worker or press **E** beside it to reopen the same window. Answer questions and review approvals inside T3 Code.
 
 Workers keep their identity when you move a tab or minimize the app. The bubble shows the chat title above the activity when a title is available. Hover to see more of a long title, the app name and any tab or conversation number. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
 

@@ -157,6 +157,7 @@ class Part:
 
 var room: Room
 var _parts: Array[Part] = []
+var _rig_parts := 0
 var _held: Array[Part] = []
 var _visible: Array[Part] = []
 var _socket_item: Node
@@ -197,6 +198,16 @@ func _init(actor, stage) -> void:
 			elif part == head or head.is_ancestor_of(part):
 				shape.group = 1
 			_parts.append(shape)
+	_rig_parts = _parts.size()
+
+
+func set_accessory(wearable: Node3D, follows_head: bool) -> void:
+	_parts.resize(_rig_parts)
+	if not wearable: return
+	for child in wearable.get_children():
+		var shape := Part.new(child)
+		shape.group = 1 if follows_head else 0
+		_parts.append(shape)
 
 
 func _stoop(actor, dt: float) -> void:

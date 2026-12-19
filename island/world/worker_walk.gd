@@ -25,7 +25,11 @@ var owner := ""
 var computer := ""
 var source := "Pip (Codex)"
 var model := "otter"
+var model_id := ""
+var harness := ""
 var outfit := 0
+var palette := -1
+var accessory := 0
 var tint := 0
 var live := ""
 var action := ""
@@ -80,6 +84,9 @@ var _last_station := ""
 var _reached := false
 var _reading_delivery := false
 var _taking_walk := false
+
+func is_helper() -> bool:
+    return not parent_session.is_empty() or (not token and not session.is_empty())
 
 func set_aside(world, enabled: bool, until := 0) -> void:
     snooze_until = until

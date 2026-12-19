@@ -80,9 +80,58 @@ func preview(client: Dictionary, work) -> void:
     feeds._previews.erase(client.token)
     crew.external(client,"search")
 
+func wardrobe() -> void:
+    var records := [
+        {"id":"1","model":"gpt-6.2-sol","harness":"codex"},
+        {"id":"2","model":"gpt-6.3-astra","harness":"codex","parent":"1"},
+        {"id":"3","model":"gpt-6.3-astra","harness":"codex","parent":"1"},
+        {"id":"4","model":"anthropic/claude-sonnet-4-6","harness":"claude"},
+        {"id":"5","model":"gpt-6.2-sol","harness":"opencode"},
+        {"id":"6"}]
+    for record: Dictionary in records:
+        record.merge({"serial":1,"activity":"search"})
+    var client := {"token":"wardrobe","kind":"t3","state":"live","instance":0,
+        "agent_activity":{"workers":records},"computer":game.monitors.workspace.computer}
+    crew._native_events([client],[])
+    for frame in 19: crew.advance(.065)
+    var looks := {}
+    for record: Dictionary in records:
+        var worker = crew.workers.get("app:wardrobe:"+record.id)
+        if not worker or not stage.visitors.has(worker.name):
+            check(false,"Each wardrobe has a visitor")
+            return
+        var actor = stage.visitors[worker.name].actor
+        var look := [actor.kind,actor.agent_palette,actor.agent_accessory]
+        check(not look in looks.values(),"Every member of the mixed crew has a distinct appearance")
+        looks[record.id] = look
+    check(looks["1"][0]=="fox" and looks["4"][0]=="puffin" and looks["6"][0]=="rabbit",
+        "Model families and the unknown-model T3 default have recognizable silhouettes")
+    check(looks["2"][0]=="owl" and looks["3"][0]=="axolotl" and looks["2"][2]>0 and looks["3"][2]>0,
+        "Astra siblings appear as a compass owl and a radio axolotl with distinct accessories")
+    check(looks["1"][1]!=looks["5"][1] and looks["1"][2]!=looks["5"][2],
+        "Two harnesses using the same model have different clothes and accessories")
+    var late = crew.workers["app:wardrobe:6"]
+    var stable = stage.visitors[late.name].actor
+    records[5].merge({"model":"gemini-3-pro","harness":"opencode"})
+    records.reverse()
+    crew._native_events([client],[])
+    check(late.model_id=="gemini-3-pro" and late.harness=="opencode" and late.live=="search"
+        and stage.visitors[late.name].actor==stable and stable.kind==looks["6"][0],
+        "A metadata-only update dresses the same live visitor")
+    late.badge.refresh(late,crew._title(late),crew._chat_title(late),false)
+    check("gemini-3-pro" in late.badge.tooltip_text and "OpenCode" in late.badge.tooltip_text,
+        "The visitor tooltip identifies the model and harness")
+    var first = crew.workers["app:wardrobe:1"]
+    var actor = stage.visitors[first.name].actor
+    check([actor.kind,actor.agent_palette,actor.agent_accessory]==looks["1"],
+        "Reordering the snapshot leaves other visitors' wardrobes alone")
+    crew._native_events([],[])
+    for frame in 19: crew.advance(.065)
+
 func exercise():
     await setup_workers()
     crew = game.modules.crew
+    wardrobe()
     var clients := []
     var seen := {}
     for kind in ["t3","codex","opencode","codex","claude"]:

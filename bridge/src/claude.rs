@@ -73,6 +73,7 @@ pub(crate) fn binary(home: &Path, search: &std::ffi::OsStr) -> Option<PathBuf> {
 #[derive(Default)]
 struct Worker {
     key: String,
+    model: Option<String>,
     serial: u64,
     recent: VecDeque<&'static str>,
 }
@@ -149,6 +150,7 @@ impl Observer {
         );
         let mut hooks = json!({});
         for name in [
+            "SessionStart",
             "UserPromptSubmit",
             "PreToolUse",
             "PostToolUse",
@@ -180,7 +182,7 @@ impl Observer {
     }
 
     pub(crate) fn poll(&mut self) {
-        let mut msg = [0u8; 64];
+        let mut msg = [0u8; 144];
         for _ in 0..32 {
             let Ok(len) = self.socket.recv(&mut msg) else {
                 break;
@@ -188,6 +190,18 @@ impl Observer {
             let Ok(text) = std::str::from_utf8(&msg[..len]) else {
                 continue;
             };
+            if let Some(model) = text.strip_prefix("- model ") {
+                // This is metadata only. An idle terminal still has no worker.
+                if !model.is_empty()
+                    && model.len() <= 128
+                    && model
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"-_.:/+@[]".contains(&b))
+                {
+                    self.workers[0].model = Some(model.to_owned());
+                }
+                continue;
+            }
             let Some((id, action)) = text.split_once(' ') else {
                 continue;
             };
@@ -248,11 +262,14 @@ impl Observer {
             .enumerate()
             .filter_map(|(index, w)| {
                 let status = w.recent.back()?;
-                Some(
-                    json!({"id":(index+1).to_string(),"parent":if index==0{""}else{"1"},
+                let mut info = json!({"id":(index+1).to_string(),"parent":if index==0{""}else{"1"},
                 "inline":index!=0,"selected":index==0,"activity":status,
-                "serial":w.serial,"recent":w.recent}),
-                )
+                "serial":w.serial,"recent":w.recent});
+                if let Some(model) = &w.model {
+                    info["model"] = json!(model);
+                    info["harness"] = json!("claude");
+                }
+                Some(info)
             })
             .collect();
         Some(
@@ -271,7 +288,7 @@ mod tests {
     };
 
     #[test]
-    fn claude_hooks_report_only_activity_and_keep_workers_separate() {
+    fn claude_hooks_report_activity_and_the_model_of_the_session() {
         let mut observer = Observer::create().unwrap();
         let path = observer.settings();
         let dir = path.parent().unwrap();
@@ -301,19 +318,24 @@ mod tests {
             let output = child.wait_with_output().unwrap();
             assert!(output.status.success() && output.stdout.is_empty());
             observer.poll();
-            let report = observer.summary().unwrap();
+            let report = observer.summary().unwrap_or(Value::Null);
             assert!(!report.to_string().contains("private"));
             report
         };
-        assert_eq!(
-            emit(json!({"hook_event_name":"UserPromptSubmit"}))["activity"],
-            "think"
+        assert!(
+            emit(json!({"hook_event_name":"SessionStart","model":"claude-sonnet-4-6[1m]"}))
+                .is_null()
         );
+        let main = emit(json!({"hook_event_name":"UserPromptSubmit"}));
+        assert_eq!(main["activity"], "think");
+        assert_eq!(main["workers"][0]["model"], "claude-sonnet-4-6[1m]");
+        assert_eq!(main["workers"][0]["harness"], "claude");
         let sub = emit(
             json!({"hook_event_name":"PreToolUse","tool_name":"Read","agent_id":"private id"}),
         );
         assert_eq!(sub["workers"][1]["activity"], "read");
         assert_eq!(sub["workers"][1]["parent"], "1");
+        assert!(sub["workers"][1].get("model").is_none());
         emit(json!({"hook_event_name":"PermissionRequest"}));
         let done = emit(json!({"hook_event_name":"SubagentStop","agent_id":"private id"}));
         assert_eq!(done["workers"][1]["activity"], "done");

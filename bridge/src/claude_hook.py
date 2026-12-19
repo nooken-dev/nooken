@@ -1,6 +1,7 @@
-"""Claude Code command hook. Report an action, never prompts or tool arguments."""
+"""Report activity and the session model from Claude Code hooks."""
 import hashlib
 import json
+import re
 import socket
 import sys
 from pathlib import Path
@@ -48,14 +49,21 @@ def report():
             pass
         return
     event = json.loads(data)
-    action = activity(event)
-    if not action:
-        return
-    agent = event.get("agent_id")
-    key = hashlib.blake2s(agent.encode(), digest_size=8).hexdigest() if agent else "-"
+    if event.get("hook_event_name") == "SessionStart":
+        model = event.get("model", "")
+        if not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9_.:/+@\[\]-]{1,128}", model):
+            return
+        packet = f"- model {model}"
+    else:
+        action = activity(event)
+        if not action:
+            return
+        agent = event.get("agent_id")
+        key = hashlib.blake2s(agent.encode(), digest_size=8).hexdigest() if agent else "-"
+        packet = f"{key} {action}"
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
         sock.setblocking(False)
-        sock.sendto(f"{key} {action}".encode(), str(Path(__file__).with_name("activity")))
+        sock.sendto(packet.encode(), str(Path(__file__).with_name("activity")))
 
 
 if __name__ == "__main__":
