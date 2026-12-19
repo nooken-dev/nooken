@@ -7,6 +7,7 @@ const FieldProps = preload("res://world/worker_props.gd")
 const WEB_TURNS := [0., PI*.5, -PI*.5, PI]
 const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack","files_drawer","book_divider","workbench","tea_table"]
 const DESKS := ["computer","desk","workbench","table"]
+const STATION_ACTIONS := ["search","read","carry","edit","command","reply","tool","plan"]
 const FINISHED := ["done","failed","stopping"]
 var name := ""
 var project := ""
@@ -77,6 +78,7 @@ var _queued: Array[Dictionary] = []
 var _last_station := ""
 var _reached := false
 var _reading_delivery := false
+var _taking_walk := false
 
 func set_aside(world, enabled: bool, until := 0) -> void:
     snooze_until = until
@@ -164,6 +166,7 @@ func _play(step: Dictionary) -> void:
     action = next
     elapsed = .0
     _turn = 0
+    _taking_walk = false
     reset_route()
 
 func reset_route() -> void:
@@ -192,6 +195,8 @@ func _new_plan() -> void:
     pending = false
     _reset = true
     _blocked = .0
+    _progress_at = Vector2.INF
+    _stalled = .0
     _reached = false
     desired = Vector2.INF
 
@@ -329,6 +334,25 @@ func _follow_spot(world, guest: Dictionary, player: Vector2) -> Vector2:
             return point
     return Vector2.INF
 
+func _walk_spot(world, guest: Dictionary, at: Vector2) -> Vector2:
+    # Vary the heading between workers and after each stop. Try longer trips
+    # around the work area, with smaller steps when furniture closes in.
+    var heading := TAU*posmod(identity.hash(),32)/32. + _turn*2.4
+    var fallback := Vector2.INF
+    for i in 18:
+        var nearby := i>=12
+        var origin := at if nearby else home
+        var radius := 1.18+.25*(i%3) if nearby else 3.1+.58*(i%4)
+        var point := origin+Vector2.RIGHT.rotated(heading+2.4*i)*radius
+        var distance := at.distance_squared_to(point)
+        var minimum := 1. if nearby else 2.2
+        if distance<minimum*minimum or distance>49.: continue
+        if not _safe(world,guest,point,1.4): continue
+        if world._try_move(at,point-at,Courtesy.RADIUS).distance_squared_to(point)<.0081:
+            return point
+        if not fallback.is_finite(): fallback = point
+    return fallback
+
 func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
     if aside: return _rest_spot(world,guest,at)
     if seeking:
@@ -363,16 +387,16 @@ func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
             return point
         _look = guest.actor.position + guest.actor.basis*FieldProps.SCREEN_AT
         return at
-    elif action in ["search","read","carry","edit","command","reply","tool","plan"]:
+    if not _taking_walk and action in STATION_ACTIONS:
         var workplace := _station(world,guest,at)
         if workplace.is_finite(): return workplace
-    # A travelling field kit still works where there is no usable furniture.
-    _look = _portable_pose(world,guest,guest.actor.position+guest.actor.global_basis.z)
-    if action in ["read","command","reply","edit","plan","tool"]: return at
-    for i in 14:
-        var p := home+Vector2.RIGHT.rotated((i+_turn)*2.4)*(1.8+.14*i)
-        if p.distance_squared_to(at)>1. and _safe(world,guest,p,1.25): return p
-    return Vector2.INF
+        if action not in ["search","carry"]:
+            # Use the field kit here briefly when there is no usable furniture.
+            _look = _portable_pose(world,guest,guest.actor.position+guest.actor.global_basis.z)
+            return at
+    _taking_walk = true
+    _look = Vector3.INF
+    return _walk_spot(world,guest,at)
 
 func received(result: PackedVector2Array) -> void:
     pending = false
@@ -394,9 +418,9 @@ func _portable_pose(world, guest: Dictionary, target: Vector3) -> Vector3:
 
 func _arrive(world,guest: Dictionary) -> void:
     _reached = true
-    _pause = 2.85
+    _pause = .26 if _taking_walk else (4.8 if action=="read" else 2.85)
     look_at = _look
-    if action in ["carry","command","tool"] or (action=="read" and not station):
+    if look_at.is_finite() and (action in ["carry","command","tool"] or (action=="read" and not station)):
         look_at = _portable_pose(world,guest,_look)
 
 func wants_attention() -> bool:
@@ -427,8 +451,6 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     var following := follows_player() and not seeking
     if world.editing or world.free_cam or (not seeking and not following and (action in FINISHED or action=="question")): return
     if not following and props.unfolded and (action not in ["browse","rest"] or not _reached): return
-    if not seeking and not following and action in ["ready","think","start","retry","web"]:
-        return
     var visible_side := absf((at-player).rotated(world.yaw).x)>.97 or _reached or goal.distance_squared_to(at)<.085
     if seeking and visible_side and at.distance_to(player)<1.59 and guest.passing._same_side(world,player,at):
         if not _reached: reset_route()
@@ -450,8 +472,9 @@ func tick(world,guest: Dictionary,dt: float) -> void:
             if _retry<=.0: _new_plan()
         elif following and (_reached or player.distance_to(_target_actor)>.72):
             if _retry<=.0: _new_plan()
-        elif _reached and action=="search" and _pause<=0.:
+        elif _reached and not aside and action!="browse" and _pause<=0.:
             _turn += 1
+            _taking_walk = not _taking_walk
             _new_plan()
     if _reset and not pending and _retry<=.0:
         _reset = false
@@ -476,9 +499,9 @@ func tick(world,guest: Dictionary,dt: float) -> void:
     guest.target = points[0]
     pace = clampf(at.distance_to(player)*1.33,2.85,5.8) if seeking or following else (2.34 if action in ["search","carry"] else 1.83)
     _blocked = _blocked+dt if guest.passing.speed<.13 else .0
-    if aside or following or action=="browse":
+    if aside or following or action=="browse" or _taking_walk:
         # Side-stepping in a crowd can show nonzero speed while the visitor
-        # stays in the same patch. Pick a different seat in that case.
+        # stays in the same patch. Pick a different destination in that case.
         if at.distance_to(_progress_at)>.42:
             _progress_at = at
             _stalled = .0
