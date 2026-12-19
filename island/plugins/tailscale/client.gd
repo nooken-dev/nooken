@@ -27,6 +27,8 @@ var preferences := {}
 var preferences_problem := ""
 var busy := ""
 var transferring := false
+var transfer_message := ""
+var transfer_failed := false
 var _command: Command
 var _kind := ""
 var _read_preferences := false
@@ -61,6 +63,10 @@ func refresh(settings := false) -> void:
         changed.emit()
         return
     _launch("status", ["status", "--json"])
+
+
+func refreshing() -> bool:
+    return _command != null and _kind in ["status", "preferences"]
 
 
 func can_toggle() -> bool:
@@ -132,8 +138,10 @@ func cancel_transfer() -> void:
     stop()
     transferring = false
     busy = ""
+    transfer_message = "Taildrop transfer canceled."
+    transfer_failed = false
     refresh()
-    action_done.emit("Taildrop transfer canceled.", false)
+    action_done.emit(transfer_message, false)
     changed.emit()
 
 
@@ -141,7 +149,7 @@ func ssh(id: String, login: String, use_tailscale: bool) -> void:
     var device := peer(id)
     if state != "Running" or not device.get("ips", []): return
     var error := Host.ssh(backend, device.ips[0], login.strip_edges(), use_tailscale)
-    if error: action_done.emit(error, true)
+    action_done.emit(error if error else "Opening SSH terminal…", not error.is_empty())
 
 
 func stop() -> void:
@@ -193,10 +201,14 @@ func _process(_delta: float) -> void:
             _read_settings(result, error)
         "action":
             var failed: bool = result.get("code", -1) != 0
+            var message := _error(result, "The Tailscale command couldn’t complete.") if failed else _action_success
+            if transferring:
+                transfer_message = message
+                transfer_failed = failed
             transferring = false
             busy = ""
             refresh()
-            action_done.emit(_error(result, "The Tailscale command couldn’t complete.") if failed else _action_success, failed)
+            action_done.emit(message, failed)
     changed.emit()
 
 

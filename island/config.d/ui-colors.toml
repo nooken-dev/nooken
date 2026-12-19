@@ -35,13 +35,28 @@ tailscale_logo_graphite = "#1f1e1e"
 # Text on the teal wearable cards. The cards stay dark in both island appearances.
 wearable_widget_text = "#fff9eb"
 wearable_widget_muted_text = "#adc9c6"
-# Tailscale device rows when pointed at or both pointed at and selected.
-tailnet_selected_hover = "#bce3de"
-tailnet_row_hover_dark = "#304145"
-tailnet_selected_hover_dark = "#35565b"
-# Offline status chips remain distinct from the hovered device row.
-tailnet_offline_badge = "#e6e2d3"
-tailnet_offline_badge_dark = "#3b4c50"
+# Tailscale navigation and separators.
+tailnet_sidebar = "#f2efe3"
+tailnet_sidebar_dark = "#202e31"
+tailnet_rule = "#dedfd3"
+tailnet_rule_dark = "#39484a"
+tailnet_hover = "#e8e7df"
+tailnet_hover_dark = "#2c3b40"
+# Cool selection fills keep selection distinct from green connection status.
+tailnet_selection = "#dbe7f0"
+tailnet_selection_dark = "#2d4354"
+tailnet_selected_hover = "#ccdfeb"
+tailnet_selected_hover_dark = "#36546a"
+# Secondary Tailscale controls and field edges.
+tailnet_control = "#f7fbf8"
+tailnet_control_dark = "#2a3c40"
+tailnet_control_edge = "#899f96"
+tailnet_control_hover = "#deeeea"
+tailnet_control_hover_dark = "#344e50"
+# Online and offline dots against the navigation and detail surfaces.
+tailnet_online = "#227949"
+tailnet_offline = "#697b78"
+tailnet_offline_dark = "#8ea4a0"
 # Color used by button_hover_accent, button_hover_accent_text.
 action_hover_accent = "#f5be52"
 # Color used by button_hover_accent, watch.crown.

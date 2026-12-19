@@ -183,10 +183,10 @@ func _copy_local() -> void:
     if addresses: copy(addresses[0], "Tailscale IP")
 
 
-func copy(value: String, label: String) -> void:
+func copy(value: String, label: String, toast := true) -> void:
     if not value: return
     DisplayServer.clipboard_set(value)
-    app.toast("%s copied." % label, APP_BADGE)
+    if toast: app.toast("%s copied." % label, APP_BADGE)
 
 
 func _read_equipment() -> void:
