@@ -165,7 +165,7 @@ func sync():
         return
     back.disabled=not ref.back
     forward.disabled=not ref.forward
-    reload.icon=U.Ink.line("close" if tab.loading else "reload",U.INK)
+    U.glyph_icon(reload,"close" if tab.loading else "reload",U.INK)
     address.tooltip_text=browser._tab_title(tab)+"\n"+tab.url.left(320)
     if not address.has_focus() and address.text!=tab.url:
         address.text=tab.url

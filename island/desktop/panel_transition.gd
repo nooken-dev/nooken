@@ -22,6 +22,7 @@ func _ready() -> void:
     texture_filter = TEXTURE_FILTER_LINEAR
     _projection.shader = preload("res://desktop/panel_transition.gdshader")
     material = _projection
+    U.watch_draw(self)
 
 static func seconds(settings: Variant) -> float:
     if Motion.preferences(settings).style == "instant": return 0.
@@ -129,4 +130,5 @@ func _draw() -> void:
     _projection.set_shader_parameter("depth", Vector4(quad[0].z, quad[1].z, quad[2].z, quad[3].z))
     _projection.set_shader_parameter("client_rect", Vector4(uv.position.x, uv.position.y, uv.end.x, uv.end.y))
     _projection.set_shader_parameter("chrome_opacity", smoothstep(0., .65, _flatness))
-    draw_polygon(points, [Color.WHITE], texcoords, _capture.get_texture())
+    # Keep the vertex tint neutral. The shader samples captured client pixels directly.
+    draw_polygon(points, [U.color(&"desktop.transition_texture_tint")], texcoords, _capture.get_texture())

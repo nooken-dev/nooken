@@ -25,7 +25,7 @@ func setup(space, slot: int, info: Dictionary, order: int) -> void:
     size = Vector2i(info.get("width", 320), info.get("height", 180)).max(min_size)
     space.add_child(self)
     var backdrop := ColorRect.new()
-    backdrop.color = Color.BLACK
+    U.bind_color(backdrop, ^"color", &"desktop.window_letterbox")
     add_child(backdrop)
     U.fill(backdrop)
     _view = U.texture(backdrop, null, 0)

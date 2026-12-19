@@ -1,12 +1,14 @@
 extends Control
 ## Four small rounded corners identify the exact receiver. They remain
 ## outside the picture/monitor and don't obscure what is currently in it.
+const U := preload("res://ui/paint.gd")
 var region:=Rect2()
 var timer:=0.
 
 func _ready():
     mouse_filter=MOUSE_FILTER_IGNORE
     set_process(false)
+    U.watch_draw(self)
 
 func track(rect:Rect2):
     if region==rect:return
@@ -34,7 +36,7 @@ func _draw():
         for i in 13:stroke.append(pivot+Vector2.RIGHT.rotated(i*PI/24.)*radius*corner)
         stroke.append(pivot+Vector2(-run,radius)*corner)
         for pass_id in 2:
-            var ink:=Color("073937c6") if not pass_id else Color("cdffe5")
+            var ink:=U.color(&"drop_target.outline" if not pass_id else &"drop_target.highlight")
             var width:=8. if not pass_id else 4.
             draw_polyline(stroke,ink,width,true)
             draw_circle(stroke[0],.5*width,ink,true,-1.,true)

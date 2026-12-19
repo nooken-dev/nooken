@@ -75,7 +75,7 @@ func open(page := "launcher") -> void:
     _reset_entry()
     show()
     U.clear(_root)
-    var shade := U.panel(_root,Color("071f2888"),0)
+    var shade := U.panel(_root,&"desktop.launcher_shade",0)
     shade.mouse_filter = Control.MOUSE_FILTER_STOP
     U.fill(shade)
     shade.gui_input.connect(_outside)
@@ -246,7 +246,7 @@ func _render() -> void:
         elif item.has("icon"):
             U.glyph(row,item.icon,24.,U.PINE)
         U.stretch(U.trim(U.txt(row,item.name,17,U.INK,830)))
-        U.badge(row,item.tag,Color("fffefaab"),U.PINE,15)
+        U.badge(row,item.tag,&"desktop.launcher_tag",U.PINE,15)
     if not _entries:
         U.txt(_list,"No matches. Try a shorter name.",19,U.SOFT,800,HORIZONTAL_ALIGNMENT_CENTER)
     _mark()

@@ -69,6 +69,7 @@ func _column(parent: Control, title: String, shown: bool) -> void:
     scroll.name = "ShownDockItems" if shown else "HiddenDockItems"
     scroll.set_drag_forwarding(Callable(), _can_drop.bind(shown), _drop.bind(shown))
     scroll.draw.connect(_draw_indicator.bind(scroll))
+    U.watch_draw(scroll)
     scroll.mouse_exited.connect(_leave_lane.bind(scroll))
     _scrolls.append(scroll)
     _lists.append(U.stretch(U.col(scroll, 4)) as VBoxContainer)
@@ -222,7 +223,7 @@ func _slot() -> int:
     return _shown.size()
 
 func _draw_indicator(scroll: ScrollContainer) -> void:
-    if _indicator == scroll: scroll.draw_line(Vector2(3, _drop_y), Vector2(scroll.size.x - 16, _drop_y), U.tint(U.TEAL), 3., true)
+    if _indicator == scroll: scroll.draw_line(Vector2(3, _drop_y), Vector2(scroll.size.x - 16, _drop_y), U.color(U.TEAL), 3., true)
 
 func _leave_lane(scroll: ScrollContainer) -> void:
     if _indicator == scroll: _clear_indicator()

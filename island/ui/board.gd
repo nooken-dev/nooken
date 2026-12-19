@@ -6,10 +6,10 @@ const U = preload("res://ui/paint.gd")
 const Data = preload("res://board/cards.gd")
 const Canvas = preload("res://board/canvas.gd")
 const Boards = preload("res://board/kit.gd")
-const TRIM := Color("94513a")
-const WOOD := Color("ecac63")
-const BROWN := Color("804735")
-const PALE := Color("f4edd9")
+const TRIM := &"board.trim"
+const WOOD := &"board.wood"
+const BROWN := &"board.brown"
+const PALE := &"board.pale"
 
 var app
 var db
@@ -472,11 +472,14 @@ func _contents(column: Control) -> void:
         U.wrap(U.txt(list, "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together.", 18, U.INK, 765))
     for card in canvas.items:
         var kind: String = card.kind
-        var art: Texture2D = U.Ink.line("edit" if kind == "note" else "browser", U.PINE)
+        var art: Texture2D
         if kind == "item":
             var item: Dictionary = db.lookup_item(card.item)
-            art = U.Art.item(db, item) if item else U.Ink.line("file", U.SOFT)
+            if item: art = U.Art.item(db, item)
         var button := U.button(list, Data.title(db, card), _reveal.bind(card.uid), Data.HUES[int(card.hue)], U.DARK, art, 46, 11, 12, 17)
+        if not art:
+            var symbol: String = {"item":"file", "note":"edit", "web":"browser"}.get(kind,"file")
+            U.glyph_icon(button, symbol, U.SOFT if kind == "item" else U.PINE)
         button.clip_text = true
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -513,7 +516,7 @@ func _popup(kind: String, heading: String, width := 624) -> VBoxContainer:
     _hide_popup()
     modal = U.layer(app.ui.overlay)
     modal.mouse_filter = Control.MOUSE_FILTER_STOP
-    U.fill(U.panel(modal, Color("112e3586"), 0))
+    U.fill(U.panel(modal, &"board.popup_panel", 0))
     var center := U.center(modal)
     U.fill(center)
     var shell := U.sheet(center, U.PAPER, 29, 23, 23, 13)
@@ -615,7 +618,8 @@ func _hue(index: int) -> void:
     form.card.hue = index
     form.paper.add_theme_stylebox_override("panel", U.plate(Data.HUES[index], 17, 15, 15))
     for i in form.swatches.size():
-        form.swatches[i].icon = U.Ink.line("check", U.DARK) if i == index else null
+        if i == index: U.glyph_icon(form.swatches[i], "check", U.DARK)
+        else: form.swatches[i].icon = null
 
 func _warn(text: String) -> void:
     form.problem.text = text

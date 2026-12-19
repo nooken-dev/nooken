@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Config := preload("res://config/game_config.gd")
+const U := preload("res://ui/paint.gd")
 const SECTION := "desktop.windows"
 const PROFILE := "window_appearance"
 const SHADOW_QUALITIES := ["low", "medium", "high"]
@@ -8,7 +9,6 @@ const DEFAULTS := {
     "show_title_bar": true,
     "show_border": true,
     "border_width_px": 2.,
-    "border_color": "#73c6b2",
     "corner_radius_px": 0.,
     "show_shadow": true,
     "shadow_quality": "medium",
@@ -31,7 +31,6 @@ static func preferences(saved: Variant) -> Dictionary:
             if (value is int or value is float) and is_finite(float(value)): continue
         elif typeof(value) == typeof(DEFAULTS[key]):
             if key == "shadow_quality" and value in SHADOW_QUALITIES: continue
-            if key == "border_color" and Color.html_is_valid(value): continue
             if value is bool: continue
         profile.erase(key)
     var values := {}
@@ -41,6 +40,14 @@ static func preferences(saved: Variant) -> Dictionary:
         if key in LIMITS:
             var limit: Vector2 = LIMITS[key]
             values[key] = clampf(float(values[key]),limit.x,limit.y)
-    if not Color.html_is_valid(values.border_color):
-        values.border_color = profile.get("border_color",DEFAULTS.border_color)
+    var fallback := "#" + U.color(&"desktop.window_border").to_html()
+    var configured := Config.text(SECTION,"border_color",fallback)
+    if not Color.html_is_valid(configured): configured = fallback
+    var saved_border: Variant = profile.get("border_color")
+    var use_saved := saved_border is String and Color.html_is_valid(saved_border) and not managed("border_color")
+    values.border_color = saved_border if use_saved else configured
     return values
+
+static func managed(key: String) -> bool:
+    if key == "border_color": return Config.flag("profile","override_saved_preferences",false)
+    return Config.prefers_file(SECTION,key)

@@ -45,7 +45,7 @@ func open_page(params:Dictionary):
     U.txt(strip,"Saved versions",17,U.SOFT,860)
     list=U.col(U.scroll(strip),7)
     U.stretch(list)
-    var a=panel(main,"Earlier",Color("ffe9cc"))
+    var a=panel(main,"Earlier",U.color(&"versions.open_page_paint"))
     var b=panel(main,"Current file",U.MINT)
     before=a.text
     now=b.text
@@ -64,7 +64,7 @@ func open_page(params:Dictionary):
 func open_again():
     app.redraw()
 
-func panel(parent:Control,title:String,color:Color)->Dictionary:
+func panel(parent:Control,title:String,color:Variant)->Dictionary:
     var col=U.col(parent,8)
     U.stretch(col,true)
     var head=U.row(col,6)
@@ -135,15 +135,15 @@ func _show(result:Dictionary,token:int):
     current_size.text=_size(result.bytes,result.current.clipped)
     status.text="Same contents" if result.identical else "First change on line %d"%int(result.line)
     if result.earlier.clipped or result.current.clipped:status.text+="  ·  Copy for the complete document"
-    _text(before,result.earlier,Color("ffe8ba"))
+    _text(before,result.earlier,U.color(&"versions.show_paint"))
     _text(now,result.current,U.MINT)
     restore.disabled=copying
 
-func _text(view:TextEdit,part:Dictionary,tint:Color):
+func _text(view:TextEdit,part:Dictionary,tint:Variant):
     view.clear()
     view.text=part.excerpt
     var row=clampi(int(part.row),0,view.get_line_count()-1)
-    if not snapshot.identical:view.set_line_background_color(row,tint)
+    if not snapshot.identical:view.set_line_background_color(row,U.color(tint))
     view.set_caret_line(row)
     view.center_viewport_to_caret()
 

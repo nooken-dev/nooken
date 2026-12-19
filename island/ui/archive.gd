@@ -237,7 +237,7 @@ func _sync():
         U.txt(preview,"%d selected"%selected.size(),22,U.INK,920,HORIZONTAL_ALIGNMENT_CENTER)
         U.txt(preview,"When archived   ·   "+String.humanize_size(total),16,U.SOFT,710,HORIZONTAL_ALIGNMENT_CENTER)
     U.gap(preview)
-    error_label=U.wrap(U.txt(preview,"",16,Color("a5422e"),800))
+    error_label=U.wrap(U.txt(preview,"",16,&"archive.sync_text",800))
     error_label.visible=false
     if not already_pockets:
         original_btn=U.button(preview,"Restore original places" if selected.size()>1 else "Restore original place",_restore.bind(false),U.MINT,U.PINE,"location",49)

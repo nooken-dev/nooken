@@ -8,8 +8,6 @@ const Layout = preload("res://desktop/window_layout.gd")
 const CORNERS = preload("res://desktop/window_corners.gdshader")
 const SHADOW = preload("res://desktop/window_shadow.gdshader")
 const GRIP := 8.
-const INK := Color("192f35")
-const GLYPH := Color("d7e5e5")
 
 var desk
 var id := -1
@@ -39,7 +37,7 @@ var _border := 0.
 var _shadow_size := 0.
 var _radius := 0.
 var _plate := StyleBoxFlat.new()
-var _outline := U.plate(Color("49d8bf22"), 16, 0, 0, 0, U.MINT, 2)
+var _outline := U.plate(&"desktop.resize_preview", 16, 0, 0, 0, &"desktop.resize_preview_edge", 2)
 var _resize_ok := false
 var _header := 28.
 var _bar_min := 28.
@@ -48,9 +46,9 @@ var _grip := GRIP
 var _button_width := 30.
 var _button_inset := 7.
 var _corner_fraction := .8
-var _ink := INK
-var _inactive := Color("354448")
-var _glyph := GLYPH
+var _ink: Variant = U.config_color(Appearance.SECTION, "active_frame_color", &"desktop.window_active_frame")
+var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
+var _glyph: Variant = U.config_color(Appearance.SECTION, "button_icon_color", &"desktop.window_icon")
 var _drag := false
 var _drag_button := MOUSE_BUTTON_LEFT
 var _frameless := false
@@ -85,8 +83,7 @@ var _free_drag := Rect2()
 
 # The whole cell is clickable. Only the hovered control gets a fill.
 func _action(icon: String, hint: String, action: Callable) -> Button:
-    var button := U.button(_visual,"",action,U.CLEAR,GLYPH,icon,0,0,8,12)
-    button.set_meta("chrome_icon", icon)
+    var button := U.button(_visual,"",action,U.CLEAR,_glyph,icon,0,0,8,12)
     button.tooltip_text = hint
     button.accessibility_name = hint
     return button
@@ -101,8 +98,8 @@ func setup(controller, close_dialog := Callable()) -> void:
     _visual.draw.connect(_draw_frame_controls)
     add_child(_visual)
     _choose = _action("grid", "Choose a window    F8", _pick)
-    _caption = U.trim(U.txt(_visual, "", 13, Color("eef5f4"), 680))
-    _world = U.button(_visual, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
+    _caption = U.trim(U.txt(_visual, "", 13, &"desktop.window_title_text", 680))
+    _world = U.button(_visual, "VR", _spatial_view, U.CLEAR, &"desktop.window_vr_text", "", 0, 0, 5, 11)
     _world.name = "ShowInWorld"
     visibility_changed.connect(_update_world_button)
     _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app)
@@ -111,11 +108,12 @@ func setup(controller, close_dialog := Callable()) -> void:
     var close_hint := "Close file picker" if _close_dialog.is_valid() else (
         "Return window to Mac desktop" if _mac else "Disconnect and keep the app open")
     _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect)
-    _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
-    _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
+    _close.add_theme_stylebox_override("hover", U.plate(&"desktop.window_close_hover",8))
+    _close.add_theme_stylebox_override("pressed", U.plate(&"desktop.window_close_pressed",8))
+    _close.add_theme_stylebox_override("hover_pressed", U.plate(&"desktop.window_close_pressed",8))
     refresh_keys()
     _notice = U.wrap(U.txt(_visual, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
-    _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6))
+    _notice.add_theme_stylebox_override("normal", U.plate(_ink, 8, 10, 6))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
     _notice.hide()
     if desk.workspace: _header = 0.
@@ -139,6 +137,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     var config_sections := [Appearance.SECTION, "ui.sizing", "profile"]
     if not desk.workspace: config_sections.append("desktop.layout")
     Config.watch(self, config_sections, refresh_chrome)
+    U.watch_palette(self, _refresh_paint)
 
 func refresh_chrome() -> void:
     # Size the decorations in physical pixels, like the client frame.
@@ -148,21 +147,27 @@ func refresh_chrome() -> void:
     _button_width = Config.number("desktop.windows", "button_width_px", 30., 22., 48.)
     _button_inset = Config.number("desktop.windows", "button_inset_px", 7., 2., 16.)
     _corner_fraction = Config.number("desktop.windows", "corner_radius_fraction", .8, 0., 1.)
-    _ink = Config.color("desktop.windows", "active_frame_color", INK)
-    _inactive = Config.color("desktop.windows", "inactive_frame_color", Color("354448"))
-    _glyph = Config.color("desktop.windows", "button_icon_color", GLYPH)
-    if desk.workspace:
-        _appearance = Appearance.preferences(desk.app.db.settings.get(Appearance.PROFILE))
-    _plate.bg_color = _ink if _selected else _inactive
-    _notice.add_theme_stylebox_override("normal", U.plate(_ink, 8, 10, 6))
+    _refresh_paint()
     _caption.add_theme_font_size_override("font_size", Config.integer("desktop.windows", "title_text_px", 13, 10, 22))
     var icon_size := Config.integer("desktop.windows", "button_icon_px", 16, 10, 28)
     for button: Button in [_choose, _minimize, _maximize, _close]:
-        button.icon = U.Ink.line(button.get_meta("chrome_icon"), _glyph)
         button.add_theme_constant_override("icon_max_width", icon_size)
     _surface.position = Vector2.ONE * _grip
     _shadow.position = _surface.position
     if id >= 0 and visible: refit()
+
+func _refresh_paint() -> void:
+    if desk.workspace:
+        _appearance = Appearance.preferences(desk.app.db.settings.get(Appearance.PROFILE))
+        _corners.set_shader_parameter("border_color", Color.html(_appearance.border_color))
+    _highlight_paint()
+    _shadow.queue_redraw()
+
+func _highlight_paint() -> void:
+    _plate.bg_color = U.color(_ink if _selected else _inactive)
+    U.font_color(_caption, &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text")
+    _surface.queue_redraw()
+    _visual.queue_redraw()
 
 func refresh_keys() -> void:
     if not _managed(): return
@@ -368,7 +373,6 @@ func _layout_effects(frame: Vector2) -> void:
         _corners.set_shader_parameter("half_size", frame * .5)
         _corners.set_shader_parameter("radius", _radius)
         _corners.set_shader_parameter("border_width", _border)
-        _corners.set_shader_parameter("border_color", Color.html(_appearance.get("border_color",Appearance.DEFAULTS.border_color)))
     _surface.queue_redraw()
     var shadow_on: bool = desk.workspace != null and not _frameless and _appearance.show_shadow
     _shadow_size = roundf(_appearance.shadow_size_px) if shadow_on else 0.
@@ -398,7 +402,7 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     _maximize.visible = _managed() or _resize_ok
     if _maximize.visible:
         var maximized: bool = (desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)) if _managed() else _restore.has(id)
-        _maximize.icon = U.Ink.line("collapse" if maximized else "full", _glyph)
+        U.glyph_icon(_maximize, "collapse" if maximized else "full", _glyph)
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
         var cell := _button_width + (4. if button == _world else 0.)
@@ -417,10 +421,7 @@ func _layout_title_bar(width: float, design_width: float) -> void:
 func highlight(active: bool) -> void:
     if _selected == active: return
     _selected = active
-    _plate.bg_color = _ink if active else _inactive
-    _caption.modulate = Color.WHITE if active else Color("c4dcda")
-    _surface.queue_redraw()
-    _visual.queue_redraw()
+    _highlight_paint()
 
 func _restore_position() -> Vector2:
     return _places.get(id,bounds.position) if centered else bounds.position
@@ -499,7 +500,7 @@ func end_capture(capture: SubViewport) -> void:
     capture.queue_free()
 
 func _draw_surface() -> void:
-    _surface.draw_rect(Rect2(Vector2.ZERO, bounds.size), Color.BLACK if _frameless else _plate.bg_color)
+    _surface.draw_rect(Rect2(Vector2.ZERO, bounds.size), U.color(&"desktop.window_letterbox") if _frameless else _plate.bg_color)
     if _texture and source.has_area():
         _surface.draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position, display_rect.size), Rect2(source))
 
@@ -507,7 +508,8 @@ func _draw_shadow() -> void:
     var spread := _shadow_size
     var frame := bounds.size
     var cap := minf(ceilf(_radius),floorf(frame.y * .5))
-    var shade := Color(0.,0.,0.,_appearance.shadow_opacity)
+    var shade := U.color(&"desktop.window_shadow")
+    shade.a *= float(_appearance.get("shadow_opacity", 0.))
     # The opaque center needs no shadow draw. The top and bottom bands
     # include the clipped corners. The side bands connect them.
     _shadow.draw_rect(Rect2(-spread,-spread,frame.x + 2. * spread,cap + spread),shade)
@@ -523,14 +525,14 @@ func _draw_frame_controls() -> void:
         # Trace the curve in the resize gutter, outside the sampled pixels.
         var r := _radius * .7
         for extra in [3., 6.]:
-            _visual.draw_arc(panel.end - Vector2.ONE * r, r + extra, PI * .14, PI * .36, 12, U.MINT, 1.6, true)
+            _visual.draw_arc(panel.end - Vector2.ONE * r, r + extra, PI * .14, PI * .36, 12, U.color(&"desktop.window_resize_handle"), 1.6, true)
     if _drag and _edge != Vector2.ZERO and not _mac:
         var outline := Rect2(_preview.position - bounds.position + panel.position, _preview.size)
         _visual.draw_style_box(_outline, outline)
         var px := _client_size(_preview)
         var chip := Rect2((outline.get_center() - Vector2(69, 16)).round(), Vector2(138, 32))
         _visual.draw_style_box(_plate, chip)
-        _visual.draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.WHITE)
+        _visual.draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.foreground(U.WHITE))
 
 # Match window_corners.gdshader without changing the app's rectangular UVs.
 func _cut_corner(at: Vector2, border := 0.) -> bool:

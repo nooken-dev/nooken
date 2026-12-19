@@ -6,9 +6,9 @@ const Tray = preload("res://project_drawer/art.gd")
 const Courier = preload("res://project_drawer/transfer.gd")
 const COUNT := 12
 const MAX_PICK := 256
-const SURFACE := Color("e3ebdd")
-const HONEY := Color("ffedc7")
-const COCOA := Color("854725")
+const SURFACE := &"project_drawer.surface"
+const HONEY := &"project_drawer.honey"
+const COCOA := &"project_drawer.cocoa"
 const CATEGORIES := {
     "All": [], "Photos": ["photo"], "Video & audio": ["tape", "disc"],
     "Documents": ["paper", "pdf", "mail", "sheet"], "Code": ["code"], "3D": ["model"], "Other": ["archive"]
@@ -140,12 +140,12 @@ func open_drawer(params: Dictionary) -> void:
     U.stretch(tray, true)
     _toolbar(tray)
     var well := U.sheet(tray, SURFACE, 24, 12, 12, 0)
-    well.add_theme_stylebox_override("panel", U.plate(SURFACE, 24, 12, 12, 0, Color("c6d7c6"), 2))
+    well.add_theme_stylebox_override("panel", U.plate(SURFACE, 24, 12, 12, 0, &"project_drawer.open_drawer_panel", 2))
     U.stretch(well, true)
     well.gui_input.connect(_wheel)
     controls.well = well
     _pager(tray)
-    var right := U.sheet(body, Color("f2ead7"), 23, 17, 16, 0)
+    var right := U.sheet(body, &"project_drawer.open_drawer_panel_2", 23, 17, 16, 0)
     right.custom_minimum_size.x = 364
     controls.detail = U.col(right, 11)
     _mode()
@@ -187,7 +187,7 @@ func _toolbar(parent: Control) -> void:
     controls.inward = U.button(row, "Project files", _switch.bind(true), U.PINE, U.WHITE, "folder", 48, 15, 16, 18)
     controls.outward = U.button(row, "Island files", _switch.bind(false), U.FOG, U.DARK, "home", 48, 15, 16, 18)
     var box := U.sheet(row, U.WHITE, 16, 12, 0, 0)
-    box.add_theme_stylebox_override("panel", U.plate(U.WHITE, 16, 12, 0, 0, Color("d9dfd1"), 1))
+    box.add_theme_stylebox_override("panel", U.plate(U.WHITE, 16, 12, 0, 0, &"project_drawer.toolbar_panel", 1))
     U.stretch(box)
     var inner := U.row(box, 8)
     U.glyph(inner, "find", 23, U.PINE)
@@ -269,7 +269,7 @@ func _detail() -> void:
     var line := U.row(column, 8)
     controls.selected = U.trim(U.txt(line, "", 19, U.INK, 900))
     controls.clear_button = U.button(line, "Clear", _clear, U.FOG, U.PINE, "", 33, 11, 13, 16)
-    var center := U.sheet(column, Color("faf6ea"), 18, 8, 8, 0)
+    var center := U.sheet(column, &"project_drawer.detail_panel", 18, 8, 8, 0)
     U.stretch(center, true)
     controls.preview = center
     controls.note = U.wrap(U.txt(column, "", 16, U.SOFT, 745))
@@ -324,7 +324,7 @@ func _summary() -> void:
     else:
         controls.note.text = "Only saved versions are copied. Existing files keep their names."
     controls.go.text = ("Copy to Pockets" if holder == "bag" else "Copy to USB") if importing else "Review export"
-    controls.go.icon = U.Ink.line("download" if importing else "upload", U.WHITE)
+    U.glyph_icon(controls.go, "download" if importing else "upload", U.WHITE)
     controls.go.disabled = picked.is_empty() or not fits or busy() or loading or not fetch_error.is_empty()
     controls.pin.visible = importing and not picked.is_empty() and picked.values().all(func(entry): return entry.get("pinnable", false))
     controls.pin.disabled = controls.go.disabled
@@ -699,7 +699,7 @@ func _popup(kind: String, width := 576) -> VBoxContainer:
     modal_kind = kind
     modal = U.layer(app.ui.overlay)
     modal.mouse_filter = Control.MOUSE_FILTER_STOP
-    U.fill(U.panel(modal, Color("102f3a82"), 0))
+    U.fill(U.panel(modal, &"project_drawer.popup_panel", 0))
     var middle := U.center(modal)
     U.fill(middle)
     var paper := U.sheet(middle, U.PAPER, 28, 25, 23, 12)

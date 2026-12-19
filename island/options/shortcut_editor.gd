@@ -3,7 +3,7 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const LABELS := {"top":"Top right","bottom":"Bottom right"}
 const PAGE := 16
-const RED := Color("a5422e")
+const RED := &"settings.destructive_text"
 var options
 var hud
 var _corner := "top"

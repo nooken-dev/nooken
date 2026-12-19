@@ -1,11 +1,8 @@
 extends RefCounted
 ## A little brass-handled drawer cut from the same warm oak as the desks.
 const U = preload("res://ui/paint.gd")
-static var badge: ImageTexture
 
 static func icon() -> Texture2D:
-    if badge:
-        return badge
     var svg := """<svg width="120" height="108" viewBox="0 0 120 108" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="oak" x1="0" y1="0" x2="0" y2="1">
@@ -41,33 +38,29 @@ static func icon() -> Texture2D:
     <rect x="45" y="63" width="30" height="10" rx="4" fill="#795430"/>
     <rect x="46" y="68" width="28" height="8" rx="4" fill="#ffdb71"/>
     </svg>"""
-    var image := Image.new()
-    image.load_svg_from_string(svg, 2.0)
-    image.generate_mipmaps()
-    badge = ImageTexture.create_from_image(image)
-    return badge
+    return U.Badges.from_svg("drawer_emblem", svg, 2.0)
 
 static func shell(parent: Control) -> VBoxContainer:
-    var base := U.panel(parent, Color("ac6036"), 34, 18)
+    var base := U.panel(parent, &"project_drawer.shell_base", 34, 18)
     base.mouse_filter = Control.MOUSE_FILTER_STOP
     U.anchor(base, Control.PRESET_CENTER, Vector2(1328, 838))
-    var wood := U.panel(base, Color("ecaa63"), 34)
+    var wood := U.panel(base, &"project_drawer.shell_wood", 34)
     U.fill(wood)
     wood.offset_bottom = -8
     var paper := U.panel(wood, U.PAPER, 31)
     U.fill(paper, 5)
     paper.offset_bottom = -30
-    var inset := U.panel(wood, Color("a06035"), 10)
+    var inset := U.panel(wood, &"project_drawer.pull_inset", 10)
     U.anchor(inset, Control.PRESET_CENTER_BOTTOM, Vector2(129, 21), Vector2(0,-5))
-    var brass := U.panel(inset, Color("ffda7c"), 9)
+    var brass := U.panel(inset, &"project_drawer.pull_brass", 9)
     U.fill(brass, 2)
-    var mouth := U.panel(brass, Color("986337"), 5)
+    var mouth := U.panel(brass, &"project_drawer.pull_recess", 5)
     U.fill(mouth, 5)
-    var shine := U.panel(mouth, Color("c08743"), 5)
+    var shine := U.panel(mouth, &"project_drawer.pull_shine", 5)
     U.fill(shine)
     shine.offset_top = 2
     for x in [-53, 53]:
-        var screw := U.panel(brass, Color("ba793f"), 3)
+        var screw := U.panel(brass, &"project_drawer.pull_screw", 3)
         U.anchor(screw, Control.PRESET_CENTER, Vector2(6, 6), Vector2(x, 0))
     var margin := U.pad(paper, 26, 19)
     U.fill(margin)
@@ -91,31 +84,32 @@ static func tooltip(text: String) -> String:
         result.append(line)
     return "\n".join(result)
 
-static func action(button: Button, selected: bool, icon_name := "", light := U.FOG) -> void:
-    var base := U.PINE if selected else light
+static func action(button: Button, selected: bool, icon_name := "", light: Variant = U.FOG) -> void:
+    var base: Variant = U.PINE if selected else light
     var ink := U.WHITE if selected else U.DARK
     for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-        var tint := base
+        var tint: Variant = base
         if state == "hover":
-            tint = base.lerp(U.SUN, 0.25)
+            tint = U.blend(base, &"project_drawer.hover_tint", 0.25)
         elif state in ["pressed", "hover_pressed"]:
-            tint = base.darkened(0.055)
+            tint = U.blend(base, &"project_drawer.pressed_tint", 0.055)
         button.add_theme_stylebox_override(state, U.plate(tint, 15, 13))
     for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-        button.add_theme_color_override(key, ink)
+        U.font_color(button, ink, key)
     if icon_name:
-        button.icon = U.Ink.line(icon_name, ink)
+        U.glyph_icon(button, icon_name, ink)
 
 static func card_state(button: Button, selected: bool) -> void:
-    var base := Color("d6f5e4") if selected else U.WHITE
+    var base := &"project_drawer.card_selected" if selected else U.WHITE
     for state in ["normal", "hover", "pressed", "hover_pressed"]:
-        var tint := base if state == "normal" else base.lerp(U.SUN, 0.24)
-        var line := U.PINE if selected else (Color("dfb366") if state == "hover" else U.CLEAR)
+        var tint: Variant = base if state == "normal" else U.blend(base, &"project_drawer.hover_tint", 0.24)
+        var line := U.PINE if selected else (&"project_drawer.card_hover_border" if state == "hover" else U.CLEAR)
         button.add_theme_stylebox_override(state, U.plate(tint, 17, 0, 0, 2, line, 3))
     var box: TextureRect = button.get_meta("check")
-    box.texture = U.Ink.line("check", U.WHITE) if selected else null
+    if selected: U.bind_appearance(box, ^"texture", U.glyph_texture.bind("check", U.WHITE))
+    else: box.texture = null
     box.get_parent().add_theme_stylebox_override("panel",
-        U.plate(U.PINE if selected else U.WHITE, 14, 4, 4, 0, U.PINE if selected else Color("cdd9cf"), 2))
+        U.plate(U.PINE if selected else U.WHITE, 14, 4, 4, 0, U.PINE if selected else &"project_drawer.card_check_border", 2))
 
 static func card(target: GridContainer, db, item: Dictionary, selected: bool, action_fn: Callable, preview: Texture2D = null) -> Button:
     var tile := U.button(target, "", action_fn, U.WHITE, U.INK, "", 153, 0, 17)
@@ -151,8 +145,8 @@ static func card(target: GridContainer, db, item: Dictionary, selected: bool, ac
         image.offset_bottom = 1
     var extension: String = item.filename.get_extension().to_upper()
     if extension and extension.length() <= 6:
-        var pill := U.badge(visual, extension, Color("edf2e6"), U.DARK, 13)
-        pill.add_theme_stylebox_override("panel", U.plate(Color("edf2e6"), 9, 7, 2))
+        var pill := U.badge(visual, extension, &"project_drawer.file_extension", U.DARK, 13)
+        pill.add_theme_stylebox_override("panel", U.plate(&"project_drawer.file_extension", 9, 7, 2))
         U.anchor(pill, Control.PRESET_TOP_LEFT, Vector2.ZERO, Vector2(1, 1))
     var box := U.panel(visual, U.WHITE, 15)
     U.anchor(box, Control.PRESET_TOP_RIGHT, Vector2(26, 26))

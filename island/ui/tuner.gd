@@ -284,14 +284,14 @@ func _switch_desk():
 func _work_button():
     var enabled:=_allow()
     work.text="Play at work"
-    work.icon=U.Ink.line("check" if enabled else "minus",U.PINE)
+    U.glyph_icon(work,"check" if enabled else "minus",U.PINE)
     work.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,17,14))
     work.disabled=Config.prefers_file("audio.radio","play_at_work")
     work.tooltip_text="While using work apps in "+db.project().name+", "+("fade the radio out." if enabled else "let the station keep playing.")
     if Config.flag("audio.ducking","pause_for_media",true):work.tooltip_text+=" Videos always take priority."
     work.accessibility_name="Keep playing at work. "+("On" if enabled else "Off")
     var own:=_separate(db.active)
-    personal.icon=U.Ink.line("check" if own else "minus",U.PINE)
+    U.glyph_icon(personal,"check" if own else "minus",U.PINE)
     personal.add_theme_stylebox_override("normal",U.plate(U.MINT if own else U.FOG,17,13))
     personal.tooltip_text="Return to the shared station and song." if own else "Remember the station, song and position for this corner."
     personal.accessibility_name="Remember station in this corner. "+("On" if own else "Off")
@@ -351,13 +351,13 @@ func _sync():
             phone_art.texture=img
         else:
             song.text=label
-            cover.display(img,Color(Deck.COLOUR[deck.channel]))
+            cover.display(img,deck.channel)
         _last_status=""
     if flag!=_last_status:
         _last_status=flag
         var button:=phone_toggle if phone else play
         var name:="Play" if silent else "Pause"
-        button.icon=U.Ink.line(name.to_lower(),U.WHITE,silent)
+        U.glyph_icon(button,name.to_lower(),U.WHITE,silent)
         button.disabled=Config.prefers_file("audio.radio","radio_paused")
         button.tooltip_text=name+" Cove Radio"
         button.accessibility_name=button.tooltip_text
@@ -515,7 +515,7 @@ func present(_args:Dictionary):
     cover=Sleeve.new()
     left.add_child(cover)
     song=U.trim(U.txt(left,_track()[0],25,U.WHITE,970,HORIZONTAL_ALIGNMENT_CENTER))
-    status=U.trim(U.txt(left,"",17,Color("a2e3d2"),820,HORIZONTAL_ALIGNMENT_CENTER))
+    status=U.trim(U.txt(left,"",17,&"media.radio_status_text",820,HORIZONTAL_ALIGNMENT_CENTER))
     U.gap(left,0,3)
     var scrub:=U.row(left,10)
     elapsed=U.txt(scrub,"0:00",16,U.WHITE,840)
@@ -589,12 +589,13 @@ func _slider(parent:Control,v:float,limit:float)->HSlider:
     slider.value=v
     slider.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
     slider.custom_minimum_size.y=30.
-    var handle:=Image.new()
-    handle.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19"><circle cx="9.5" cy="9.5" r="8.5" fill="#ffda80" stroke="#fff9e9" stroke-width="2"/></svg>')
-    var tex:=ImageTexture.create_from_image(handle)
-    for key in ["grabber","grabber_highlight"]:slider.add_theme_icon_override(key,tex)
+    U.bind_appearance(slider,^"theme_override_icons/grabber",_slider_thumb.bind(&"media.radio_slider_thumb"))
+    U.bind_appearance(slider,^"theme_override_icons/grabber_highlight",_slider_thumb.bind(&"media.radio_slider_thumb_hover"))
+    U.bind_appearance(slider,^"theme_override_icons/grabber_disabled",_slider_thumb.bind(&"media.radio_slider_thumb_disabled"))
+    var paints := {"slider":&"media.radio_slider_track","grabber_area":&"media.radio_slider_progress",
+        "grabber_area_highlight":&"media.radio_slider_progress_hover"}
     for key in ["slider","grabber_area","grabber_area_highlight"]:
-        var plate:=U.plate(Color("4f807a") if key=="slider" else U.SUN,3)
+        var plate:=U.plate(paints[key],3)
         plate.content_margin_top=3.
         plate.content_margin_bottom=3.
         slider.add_theme_stylebox_override(key,plate)
@@ -602,6 +603,14 @@ func _slider(parent:Control,v:float,limit:float)->HSlider:
     parent.add_child(slider)
     U.stretch(slider)
     return slider
+
+func _slider_thumb(paint: StringName) -> Texture2D:
+    var fill:=U.color(paint)
+    var edge:=U.color(&"media.radio_slider_thumb_edge")
+    var handle:=Image.new()
+    handle.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19"><circle cx="9.5" cy="9.5" r="8.5" fill="#%s" fill-opacity="%s" stroke="#%s" stroke-opacity="%s" stroke-width="2"/></svg>'
+        % [fill.to_html(false),fill.a,edge.to_html(false),edge.a])
+    return ImageTexture.create_from_image(handle)
 
 func _build():
     app.open("build",{"kind":"tuner"})
@@ -617,8 +626,8 @@ func _songs():
         stations[key].add_theme_stylebox_override("hover",U.plate(U.TEAL if selected else U.SEA,16,8))
         stations[key].add_theme_stylebox_override("pressed",U.plate(U.DARK,16,8))
         for state in ["font_color","font_hover_color","font_focus_color"]:
-            stations[key].add_theme_color_override(state,U.WHITE if selected else U.PINE)
-        stations[key].add_theme_color_override("font_pressed_color",U.WHITE)
+            U.font_color(stations[key],U.WHITE if selected else U.PINE,StringName(state))
+        U.font_color(stations[key],U.WHITE,&"font_pressed_color")
     for key in Deck.LISTS[deck.channel]:
         var name:String=Deck.TRACKS[key][0]
         var btn:=U.button(playlist,"",_choose.bind(key),U.WHITE,U.INK,"",67,0,15,16)

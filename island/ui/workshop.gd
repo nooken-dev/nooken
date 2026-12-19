@@ -247,9 +247,9 @@ func _draw():
     for i in n:
         var weight=(i+delta)/n
         var pos=from.lerp(cursor,weight)-Vector2(0.,sin(weight*PI)*minf(74.,n*2.))
-        ink.draw_circle(pos,4.4,U.DARK,true,-1.,true)
+        ink.draw_circle(pos,4.4,U.color(U.DARK),true,-1.,true)
         ink.draw_circle(pos,3.1,colour,true,-1.,true)
-    ink.draw_arc(cursor,21.,0.,TAU,56,U.DARK,6.,true)
+    ink.draw_arc(cursor,21.,0.,TAU,56,U.color(U.DARK),6.,true)
     ink.draw_arc(cursor,21.,0.,TAU,56,colour,3.,true)
 
 
@@ -281,7 +281,7 @@ func _plotter(o:Dictionary):
         last_source=original.id
     var middle=U.row(root,21)
     U.stretch(middle,true)
-    var paper=U.col(U.sheet(middle,Color("ece8d6"),22,18,17,0),11)
+    var paper=U.col(U.sheet(middle,&"workshop.plotter_panel",22,18,17,0),11)
     var paper_title=U.row(paper,6)
     U.trim(U.txt(paper_title,db.title(original.id),19,U.DARK,900))
     U.round_btn(paper_title,"rotate","Rotate clockwise",_turn,39,U.WHITE,U.DARK)

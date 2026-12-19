@@ -141,7 +141,7 @@ func _draw():
         controls[key]={}
         for which in OPTIONS:
             var on:bool=state==which
-            var bg:Color=(U.PINE if on else U.FOG)
+            var bg := U.PINE if on else U.FOG
             var btn=U.button(line,OPTIONS[which],_change.bind(key,which),bg,U.WHITE if on else U.INK,"",34,6,11,15)
             U.stretch(btn)
             if which=="allow" and not origin.begins_with("https://"):

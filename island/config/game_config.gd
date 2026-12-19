@@ -8,6 +8,8 @@ const LOCAL := "game.local.toml"
 const POLL_SECONDS := .35
 static var _active: GameConfig
 static var _sections: Dictionary = {}
+static var _bundled: Dictionary = {}
+static var _bundled_loaded := false
 
 var paths: PackedStringArray
 var _parser: RefCounted
@@ -156,8 +158,23 @@ static func text(section: String, key: String, fallback: String, choices: Array 
 
 
 static func color(section: String, key: String, fallback: Color) -> Color:
-    var value: Variant = _value(section, key)
-    return Color.html(value) if value is String and Color.html_is_valid(value) else fallback
+    var value: Variant = color_value(section, key)
+    return value if value is Color else fallback
+
+
+static func color_value(section: String, key: String, bundled := false) -> Variant:
+    var value: Variant
+    if bundled:
+        if not _bundled_loaded and ClassDB.class_exists("GameConfigParser"):
+            _bundled_loaded = true
+            var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
+            var parsed: Dictionary = parser.parse(FileAccess.get_file_as_string(MASTER))
+            if parsed.has("values"): _index_sections(parsed.values, "", _bundled)
+        var entries: Dictionary = _bundled.get(section, {})
+        value = entries.get(key)
+    else:
+        value = _value(section, key)
+    return Color.html(value) if value is String and Color.html_is_valid(value) else null
 
 
 static func _coordinates(section: String, key: String, count: int) -> Array:

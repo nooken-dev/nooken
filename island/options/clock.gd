@@ -2,7 +2,7 @@ extends RefCounted
 ## The live display follows the same local clock as the HUD. The bridge
 ## owns system changes and reports the settings the machine actually uses.
 const U := preload("res://ui/paint.gd")
-const BRICK := Color("aa432e")
+const BRICK := &"settings.warning_text"
 const DAYS := ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const MONTHS := ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"]

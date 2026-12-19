@@ -5,8 +5,8 @@ const U = preload("res://ui/paint.gd")
 const Props = preload("res://world/props.gd")
 const Print = preload("res://postcards/print.gd")
 const SIZE = Vector2i(1500, 1000)
-const INKS = [Color("147772"), Color("b84533"), Color("4e5695")]
-const STOCK = [Color("d2ece1"), Color("f9dfce"), Color("e1e3f6")]
+const INKS = [&"postcards.inks", &"postcards.inks_2", &"postcards.inks_3"]
+const STOCK = [&"postcards.stock", &"postcards.stock_2", &"postcards.stock_3"]
 const NAMES = ["Sea glass", "Sunset", "Indigo"]
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 
@@ -205,11 +205,11 @@ func _paint():
     for i in finish_buttons.size():
         var b:=finish_buttons[i]
         var active: bool=i==_current.finish
-        var bg: Color=INKS[i] if active else STOCK[i]
+        var bg: Variant=INKS[i] if active else STOCK[i]
         for state in ["normal","hover","focus"]:
-            b.add_theme_stylebox_override(state,U.plate(bg.lightened(.10) if state=="hover" else bg,16,8,0))
+            b.add_theme_stylebox_override(state,U.plate(U.blend(bg,&"postcards.finish_hover_tint",.10) if state=="hover" else bg,16,8,0))
         for color in ["font_color","font_focus_color","font_hover_color"]:
-            b.add_theme_color_override(color,U.WHITE if active else INKS[i])
+            U.font_color(b,U.WHITE if active else INKS[i],color)
         b.disabled=saving
     show_name.text="On" if signed else "Off"
     show_name.add_theme_stylebox_override("normal",U.plate(U.MINT if signed else U.FOG,14,13,0))

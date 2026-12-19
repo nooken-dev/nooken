@@ -29,7 +29,7 @@ var grab := Vector2.ZERO
 var traveled := 0.0
 var back: ColorRect
 var glaze := ShaderMaterial.new()
-var paper := ShaderMaterial.new()
+var paper := preload("res://models/backdrop.gd").material()
 var dims: Vector3
 var half: Vector3
 var radius := 1.0
@@ -75,7 +75,6 @@ func setup(mesh: ArrayMesh, vectors: Dictionary, bounds: Array, pigment: Color) 
     environment.ssao_power = 1.4
     viewport.world_3d.environment = environment
     back = ColorRect.new()
-    paper.shader = preload("res://models/backdrop.gdshader")
     back.material = paper
     viewport.add_child(back)
     _softbox(Vector3(3.0, -4.0, -2.3), Color("fff1d9"), 1.27, true)
@@ -149,7 +148,7 @@ func _stand() -> void:
     podium = Node3D.new()
     podium.position.y = -half.y - 0.001
     rotor.add_child(podium)
-    var top := _disc(radius - 0.012, radius, 0.026, -0.013, U.PAPER)
+    var top := _disc(radius - 0.012, radius, 0.026, -0.013, U.color(&"model_view.pedestal_top"))
     var dial := ShaderMaterial.new()
     dial.shader = preload("res://models/plate.gdshader")
     dial.set_shader_parameter("radius", radius)

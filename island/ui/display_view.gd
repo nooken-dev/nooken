@@ -49,12 +49,11 @@ func setup(database,id:String,from_back:=false):
     env.ssao_intensity=1.85
     env.ssao_power=1.5
     scene.world_3d.environment=env
-    backdrop.material=ShaderMaterial.new()
-    backdrop.material.shader=preload("res://models/backdrop.gdshader")
+    backdrop.material=preload("res://models/backdrop.gd").material()
     scene.add_child(backdrop)
-    _softbox(Vector3(2.5,-4,-3.2),Color("fff2d9"),1.21,true)
-    _softbox(Vector3(-2,-1.6,-1),Color("d8eeff"),.49,false)
-    _softbox(Vector3(-1,-2,3),Color("fff1bd"),1.04,false)
+    _softbox(Vector3(2.5,-4,-3.2),U.color(&"display_view.setup_paint"),1.21,true)
+    _softbox(Vector3(-2,-1.6,-1),U.color(&"display_view.setup_paint_2"),.49,false)
+    _softbox(Vector3(-1,-2,3),U.color(&"display_view.setup_paint_3"),1.04,false)
     lens.projection=Camera3D.PROJECTION_ORTHOGONAL
     lens.near=.1
     lens.far=12.

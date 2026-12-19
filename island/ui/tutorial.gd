@@ -21,9 +21,9 @@ var _look_again := 0.
 var _ground := Vector2.INF
 var _target: Control
 var _skip: Button
-var _outline := U.plate(U.CLEAR, 26, 0, 0, 0, U.SUN, 3)
-var _chip := U.plate(U.DARK, 15)
-var _mouse := U.plate(U.PAPER, 13)
+var _outline := U.plate(&"tutorial.target_fill",26,0,0,0,&"tutorial.target_border",3)
+var _chip := U.plate(&"tutorial.hint_background",15)
+var _mouse := U.plate(&"tutorial.mouse_background",13)
 var _font := U.font(900)
 
 
@@ -32,6 +32,7 @@ func setup(app, first: int) -> void:
     name = "IslandTutorial"
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     U.fill(self)
+    U.watch_draw(self)
     _skip = U.button(self,"Skip tutorial",_finish,U.DARK,U.PAPER,"next",42,13,15,16)
     _skip.name = "SkipTutorial"
     U.anchor(_skip,Control.PRESET_CENTER_TOP,Vector2(157,42),Vector2(-54,18))
@@ -167,12 +168,12 @@ func _draw() -> void:
     var dots := Vector2(skip_rect.end.x+8.,skip_rect.get_center().y-11.)
     draw_style_box(_chip,Rect2(dots,Vector2(Step.DONE*14.+6.,22.)))
     for index in Step.DONE:
-        var tint := U.SUN if index==step else (U.MINT if index<step else U.SOFT)
+        var tint := U.color(&"tutorial.current_dot" if index == step else (&"tutorial.complete_dot" if index < step else &"tutorial.pending_dot"))
         draw_circle(dots+Vector2(10.+index*14.,11.),4.,tint,true,-1.,true)
     if not point.is_finite(): return
     var pulse := .5 + sin(_age*5.)*.5
-    var color := U.SUN
-    color.a = smoothstep(0.,.24,_age)
+    var color := U.color(&"tutorial.pointer")
+    color.a *= smoothstep(0.,.24,_age)
     if is_instance_valid(_target):
         var rect := _target.get_global_rect()
         draw_style_box(_outline,rect.grow(7.+pulse*4.))
@@ -185,7 +186,7 @@ func _draw() -> void:
     elif step == Step.WALK:
         if _ground.is_finite():
             draw_set_transform(point,0.,Vector2(1.,.56))
-            draw_arc(Vector2.ZERO,27.+pulse*6.,0.,TAU,48,U.DARK,5.,true)
+            draw_arc(Vector2.ZERO,27.+pulse*6.,0.,TAU,48,U.color(&"tutorial.ground_outline"),5.,true)
             draw_arc(Vector2.ZERO,27.+pulse*6.,0.,TAU,48,color,2.4,true)
             draw_circle(Vector2.ZERO,6.,color,true,-1.,true)
             draw_set_transform(Vector2.ZERO)
@@ -200,8 +201,9 @@ func _arrow(tip: Vector2, direction: Vector2, color: Color, length := 28.) -> vo
     var corner := tip - direction * 14.
     var side := direction.orthogonal() * 10.
     var head := PackedVector2Array([corner+side, tip, corner-side])
-    draw_polyline(head,U.DARK,8.,true)
-    draw_line(stem,tip,U.DARK,8.,true)
+    var outline := U.color(&"tutorial.arrow_outline")
+    draw_polyline(head,outline,8.,true)
+    draw_line(stem,tip,outline,8.,true)
     draw_line(stem,tip,color,4.,true)
     draw_polyline(head,color,4.,true)
 
@@ -213,14 +215,14 @@ func _gesture(at: Vector2, pulse: float, color: Color) -> void:
     var slide := (pulse-.5)*24. if step == Step.ORBIT else 0.
     var mouse := at + Vector2(slide,0.)
     draw_style_box(_mouse,Rect2(mouse-Vector2(13,22),Vector2(26,44)))
-    draw_line(mouse+Vector2(-12,-5),mouse+Vector2(12,-5),U.DARK,1.5,true)
+    draw_line(mouse+Vector2(-12,-5),mouse+Vector2(12,-5),U.color(&"tutorial.mouse_detail"),1.5,true)
     if step == Step.ZOOM:
         draw_rect(Rect2(mouse-Vector2(3,17),Vector2(6,12)),color)
         _arrow(at+Vector2(-39,-21),Vector2.UP,color,19.)
         _arrow(at+Vector2(39,21),Vector2.DOWN,color,19.)
     else:
         draw_circle(mouse+Vector2(-6 if step == Step.WALK else 6,-12),4.+pulse*1.8,color,true,-1.,true)
-        draw_line(mouse-Vector2(0,21),mouse-Vector2(0,5),U.DARK,1.5,true)
+        draw_line(mouse-Vector2(0,21),mouse-Vector2(0,5),U.color(&"tutorial.mouse_detail"),1.5,true)
         if step == Step.ORBIT:
             _arrow(at-Vector2(57,0),Vector2.LEFT,color,20.)
             _arrow(at+Vector2(57,0),Vector2.RIGHT,color,20.)
@@ -241,4 +243,4 @@ func _keycap(at: Vector2, key: String) -> void:
     var box := Vector2(extent.x+20.,32.)
     at = at.clamp(box*.5+Vector2(8,8),size-box*.5-Vector2(8,8))
     draw_style_box(_chip,Rect2(at-box*.5,box))
-    draw_string(_font,at+Vector2(-extent.x*.5,5.),key,HORIZONTAL_ALIGNMENT_LEFT,-1.,16,U.PAPER)
+    draw_string(_font,at+Vector2(-extent.x*.5,5.),key,HORIZONTAL_ALIGNMENT_LEFT,-1.,16,U.color(&"tutorial.key_hint"))

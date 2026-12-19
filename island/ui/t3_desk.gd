@@ -2,7 +2,7 @@ extends Node
 ## Godot presents the live client of one explicitly selected Windows app.
 ## Window choices are opaque and live only for the current game session.
 const U=preload("res://ui/paint.gd")
-const TOP=Color("173c3c")
+const TOP=&"t3_desk.top"
 const Desktop=preload("res://ui/desktop_apps.gd")
 const RegionShader=preload("res://shaders/desk_region.gdshader")
 const HEADER:=59.
@@ -170,7 +170,7 @@ func show_desk(params:Dictionary):
 
     dock=U.layer(frame)
     dock.offset_top=HEADER
-    U.fill(U.panel(dock,Color("e2eee1"),0))
+    U.fill(U.panel(dock,&"t3_desk.show_desk_panel",0))
     surface=_sample(dock,"AppSurface")
     U.fill(surface)
     content=U.center(dock)

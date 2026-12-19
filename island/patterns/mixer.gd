@@ -27,6 +27,10 @@ func _gradient(colors: PackedColorArray, horizontal: bool) -> GradientTexture2D:
     return t
 
 
+func _ready() -> void:
+    U.watch_draw(self)
+
+
 func setup(value: Color) -> void:
     custom_minimum_size = Vector2(284,226)
     mouse_default_cursor_shape = CURSOR_CROSS
@@ -53,8 +57,8 @@ func color() -> Color:
 
 
 func _handle(at: Vector2, tint: Color) -> void:
-    draw_circle(at,10.,U.INK,true,-1.,true)
-    draw_circle(at,8.5,U.WHITE,true,-1.,true)
+    draw_circle(at,10.,U.color(&"patterns.mixer_handle_outer"),true,-1.,true)
+    draw_circle(at,8.5,U.color(&"patterns.mixer_handle_inner"),true,-1.,true)
     draw_circle(at,5.7,tint,true,-1.,true)
 
 
@@ -62,7 +66,7 @@ func _draw() -> void:
     _area = Rect2(6.,7.,size.x-12.,size.y-58.)
     _band = Rect2(6.,size.y-33.,size.x-12.,24.)
     for item in [_area,_band]:
-        draw_rect(item.grow(1.),Color("25484866"))
+        draw_rect(item.grow(1.),U.color(&"patterns.mixer_panel_border"))
     draw_texture_rect(_tint,_area,false)
     draw_texture_rect(_shade,_area,false)
     draw_texture_rect(_rainbow,_band,false)

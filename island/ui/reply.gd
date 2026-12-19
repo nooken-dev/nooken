@@ -37,11 +37,11 @@ static func render(parent:Control,app,text:String,compact:bool=false,copy:Callab
             "plain":
                 _label(body,size).add_text(block.text)
             "rule":
-                U.sheet(body,Color("dbeae3"),1,0,1,0)
+                U.sheet(body,&"reply.render_panel",1,0,1,0)
             "quote":
-                var quote=U.sheet(body,Color("eef7ef"),11,14,8,0)
+                var quote=U.sheet(body,&"reply.render_panel_2",11,14,8,0)
                 var style=quote.get_theme_stylebox("panel")
-                style.border_color=Color("6ab7a2")
+                style.border_color=U.color(&"reply.render_border")
                 style.border_width_left=4
                 _append(_label(quote,size-1,U.DARK),block.text,size-1,link)
             "table":
@@ -81,7 +81,7 @@ static func _label(parent:Control,px:int,ink:=U.INK)->RichTextLabel:
     label.add_theme_font_override("normal_font",U.font(675))
     label.add_theme_font_size_override("normal_font_size",px)
     U.font_color(label,ink,&"default_color")
-    label.add_theme_color_override("selection_color",Color("48b7a45c"))
+    label.add_theme_color_override("selection_color",U.color(&"reply.label_paint"))
     label.add_theme_constant_override("line_separation",3 if px>17 else 2)
     label.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
     label.end_bulk_theme_override()
@@ -100,7 +100,7 @@ static func _append(label:RichTextLabel,source:String,px:int,link:Callable,headi
         label.push_context()
         if part.flags&M.CODE:
             label.push_font(_mono_font(),maxi(13,px-2))
-            label.push_bgcolor(U.background(Color("e6f1e9")))
+            label.push_bgcolor(U.background(&"reply.append_background"))
             label.push_color(U.foreground(U.DARK))
         elif part.flags&M.ITALIC:
             label.push_font(_slant(930 if heading or part.flags&M.BOLD else 675),px)
@@ -123,8 +123,8 @@ static func _item(label:RichTextLabel,block:Dictionary,px:int,link:Callable):
     label.push_table(2)
     label.set_table_column_expand(1,true,1,false)
     label.push_cell()
-    label.set_cell_border_color(U.CLEAR)
-    label.set_cell_row_background_color(U.CLEAR,U.CLEAR)
+    label.set_cell_border_color(U.color(U.CLEAR))
+    label.set_cell_row_background_color(U.color(U.CLEAR),U.color(U.CLEAR))
     var marker=block.marker+" "
     var width=U.font(900).get_string_size(marker,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
     label.set_cell_padding(Rect2(4+block.indent*6,0,maxf(px-width,4),0))
@@ -135,8 +135,8 @@ static func _item(label:RichTextLabel,block:Dictionary,px:int,link:Callable):
     label.pop()
     label.pop()
     label.push_cell()
-    label.set_cell_border_color(U.CLEAR)
-    label.set_cell_row_background_color(U.CLEAR,U.CLEAR)
+    label.set_cell_border_color(U.color(U.CLEAR))
+    label.set_cell_row_background_color(U.color(U.CLEAR),U.color(U.CLEAR))
     _append(label,block.text,px,link)
     label.pop()
     label.pop()
@@ -155,7 +155,7 @@ static func _table(parent:Control,link:Callable,block:Dictionary,compact:bool):
     label.push_table(columns)
     for i in columns:label.set_table_column_expand(i,true,1,false)
     for y in block.rows.size():
-        var tint=U.background(U.SEA if y==0 else (Color("edf5ef") if y%2 else Color("f5f8f0")))
+        var tint=U.background(U.SEA if y==0 else (&"reply.table_background" if y%2 else &"reply.table_background_2"))
         for x in columns:
             label.push_cell()
             label.set_cell_row_background_color(tint,tint)

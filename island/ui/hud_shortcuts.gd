@@ -167,7 +167,9 @@ func _group(box: VBoxContainer, corner: String) -> void:
             button = U.button(slot,"",action,U.PAPER,U.DARK,"",compact_size,0,21)
             button.custom_minimum_size.x = compact_size
             ui._style_shortcut(button,U.PAPER,20)
-            U.anchor(U.texture(button,ui.badge(icon),icon_size),Control.PRESET_CENTER,Vector2.ONE * icon_size)
+            var picture := U.texture(button,null,icon_size)
+            U.bind_appearance(picture,^"texture",ui.badge.bind(icon))
+            U.anchor(picture,Control.PRESET_CENTER,Vector2.ONE * icon_size)
         button.name = NAMES.get(id,"Hud_" + id)
         button.accessibility_name = TIPS.get(id,title)
         if app.monitors.workspace and app.monitors.workspace.keys.bindings:

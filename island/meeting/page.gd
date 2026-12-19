@@ -8,15 +8,19 @@ const FORMATS := {
     "meeting_banner": Vector2(512, 1024),
     "handout": Vector2(960, 720),
 }
+# Defaults for authored slides and printed handouts, independent of the overlay.
+const DEFAULT_ACCENT := Color("12a58d")
+const DEFAULT_SPOT := Color("166e66")
 const BREAKS := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
 
 var _kind := "meeting_tv"
 var _content: Dictionary
 var _index := 0
 var _photo: Texture2D
-var _accent := U.TEAL
+var _accent := DEFAULT_ACCENT
+var overlay := false
 var _ink := Coast.BLUE
-var _spot := U.PINE
+var _spot := DEFAULT_SPOT
 var _paper := Coast.SHELL
 var _unit := 1.0
 var _origin := Vector2.ZERO
@@ -25,12 +29,15 @@ func _init() -> void:
     mouse_filter = MOUSE_FILTER_IGNORE
     texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
+func _ready() -> void:
+    if overlay: U.watch_draw(self)
+
 func setup(kind: String, content: Dictionary, index := 0, photo: Texture2D = null) -> void:
     _kind = kind
     _content = content
     _index = index
     _photo = photo if photo and photo.get_width() > 0 and photo.get_height() > 0 else null
-    _accent = Color.from_string(content.get("accent", ""), U.TEAL)
+    _accent = Color.from_string(content.get("accent", ""), DEFAULT_ACCENT)
     _ink = Coast.BLUE.lerp(_accent, .17)
     # Preserve legibility with user-picked colours, even white and yellow.
     _spot = _accent
@@ -62,9 +69,10 @@ func image_size() -> Vector2:
 
 func _artwork(data: Dictionary) -> void:
     if size.x <= 0 or size.y <= 0: return
-    draw_rect(Rect2(Vector2.ZERO,size),Color.WHITE)
+    draw_rect(Rect2(Vector2.ZERO,size),U.color(&"meeting.artwork_matte") if overlay else Color.WHITE)
     if not _photo:
-        draw_string(U.font(),Vector2(12,size.y*.5),"Image unavailable",HORIZONTAL_ALIGNMENT_CENTER,size.x-24,20,U.INK)
+        var ink := U.foreground(&"meeting.artwork_missing") if overlay else Color("2c4545")
+        draw_string(U.font(),Vector2(12,size.y*.5),"Image unavailable",HORIZONTAL_ALIGNMENT_CENTER,size.x-24,20,ink)
         return
     var source := _photo.get_size()
     var ratio := size / source

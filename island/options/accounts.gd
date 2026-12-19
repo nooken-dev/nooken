@@ -2,7 +2,7 @@ extends RefCounted
 ## Only names and local account IDs cross the bridge. The native terminal
 ## handles authentication and password entry, including for a new account.
 const U := preload("res://ui/paint.gd")
-const BRICK := Color("aa432e")
+const BRICK := &"settings.warning_text"
 
 var _request: Callable
 var _authorize: Callable
@@ -115,7 +115,7 @@ func _render() -> void:
 
 func _row(parent: VBoxContainer, user: Dictionary, admin: bool) -> void:
     var mine: bool = user.current
-    var panel := U.sheet(parent, U.MINT if mine else Color("f4f4e9"), 18, 14, 12, 0)
+    var panel := U.sheet(parent, U.MINT if mine else &"settings.inactive_card", 18, 14, 12, 0)
     panel.name = "Account" + str(int(user.uid))
     var row := U.row(panel, 11)
     var title: String = user.full_name if user.full_name else user.username

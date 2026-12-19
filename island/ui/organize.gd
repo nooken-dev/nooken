@@ -168,7 +168,7 @@ func _sync():
             for state in ["normal","hover","pressed"]:card.add_theme_stylebox_override(state,U.plate(U.MINT,20,0,0,0,U.TEAL,2))
         else:
             card.add_theme_stylebox_override("normal",U.plate(U.WHITE,20))
-            card.add_theme_stylebox_override("hover",U.plate(Color("ffedba"),20))
+            card.add_theme_stylebox_override("hover",U.plate(&"organize.sync_hover",20))
             card.add_theme_stylebox_override("pressed",U.plate(U.FOG,20))
     select_all.disabled=filtered.is_empty()
     select_all.text="Deselect all" if filtered and filtered.all(func(id):return selected.has(id)) else "Select all"

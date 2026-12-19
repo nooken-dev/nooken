@@ -5,7 +5,13 @@ extends RefCounted
 const U=preload("res://ui/paint.gd")
 const IDS=["","felt","maple","porcelain","ink"]
 const TITLES=["Off","Felt","Maple","Porcelain","Ink"]
-const FINISH=["deded2","b5d9c5","f0b469","a8cde5","525569"]
+const FINISH = [
+    [&"typing_switches.off_side", &"typing_switches.off_body", &"typing_switches.off_top"],
+    [&"typing_switches.felt_side", &"typing_switches.felt_body", &"typing_switches.felt_top"],
+    [&"typing_switches.maple_side", &"typing_switches.maple_body", &"typing_switches.maple_top"],
+    [&"typing_switches.porcelain_side", &"typing_switches.porcelain_body", &"typing_switches.porcelain_top"],
+    [&"typing_switches.ink_side", &"typing_switches.ink_body", &"typing_switches.ink_top"],
+]
 const FEEL=["Silent","Soft","Warm","Crisp","Typewriter"]
 var app
 var corner:=""
@@ -30,6 +36,9 @@ class Keycap extends Button:
             add_theme_stylebox_override(state,StyleBoxEmpty.new())
         button_down.connect(knock)
 
+    func _ready() -> void:
+        U.watch_draw(self)
+
     func knock():
         if fall:fall.kill()
         depression=1.
@@ -40,22 +49,23 @@ class Keycap extends Button:
     func _draw():
         var field:=Rect2(Vector2.ZERO,size)
         var over:=is_hovered()
-        draw_style_box(U.plate(U.MINT if active else (U.PAPER if over else U.WHITE),20,0,0,0,U.PINE if active else U.CLEAR,2 if active else 0),field)
+        var background := &"typing_switches.tile_selected" if active else (&"typing_switches.tile_hover" if over else &"typing_switches.tile")
+        draw_style_box(U.plate(background,20,0,0,0,&"typing_switches.tile_selected_border",2 if active else 0,false),field)
         var x:=roundf(size.x*.5)
-        var c=Color(FINISH[idx])
+        var c: Array = FINISH[idx]
         var y:=roundf(12.+depression*7.)
-        draw_style_box(U.plate(Color("2447412b"),14,0,0),Rect2(x-34,26,68,52))
-        draw_style_box(U.plate(c.darkened(.31),13,0,0,0,U.CLEAR,0,false),Rect2(x-34,y+3.,68,70.-y))
-        draw_style_box(U.plate(c,13,0,0,0,U.CLEAR,0,false),Rect2(x-33,y,66,49))
-        draw_style_box(U.plate(c.lightened(.21),12,0,0,0,U.CLEAR,0,false),Rect2(x-30,y+2,60,41))
-        var legend=U.WHITE if idx==4 else U.DARK
+        draw_style_box(U.plate(&"typing_switches.key_shadow",14,0,0,0,U.CLEAR,0,false),Rect2(x-34,26,68,52))
+        draw_style_box(U.plate(c[0],13,0,0,0,U.CLEAR,0,false),Rect2(x-34,y+3.,68,70.-y))
+        draw_style_box(U.plate(c[1],13,0,0,0,U.CLEAR,0,false),Rect2(x-33,y,66,49))
+        draw_style_box(U.plate(c[2],12,0,0,0,U.CLEAR,0,false),Rect2(x-30,y+2,60,41))
+        var legend := U.color(&"typing_switches.key_legend_ink" if idx==4 else &"typing_switches.key_legend")
         if idx>0:
             draw_string(U.font(940),Vector2(x-28,y+32),TITLES[idx].left(1),HORIZONTAL_ALIGNMENT_CENTER,56,25,legend)
         else:
             draw_line(Vector2(x-9,y+23),Vector2(x+9,y+23),legend,3.,true)
         if active:
-            draw_circle(Vector2(size.x-16,17),9,U.PINE,true,-1.,true)
-            draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.WHITE,2.1,true)
+            draw_circle(Vector2(size.x-16,17),9,U.color(&"typing_switches.selection_marker"),true,-1.,true)
+            draw_polyline(PackedVector2Array([Vector2(size.x-20,17),Vector2(size.x-17,20),Vector2(size.x-12,14)]),U.color(&"typing_switches.selection_check"),2.1,true)
         draw_string(U.font(900),Vector2(0,98),TITLES[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,18,U.foreground(U.PINE if active else U.INK))
         draw_string(U.font(690),Vector2(0,118),FEEL[idx],HORIZONTAL_ALIGNMENT_CENTER,size.x,15,U.foreground(U.SOFT))
 

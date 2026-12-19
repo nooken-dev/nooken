@@ -85,19 +85,19 @@ func _bg(c:Control,tex:Texture2D)->TextureRect:
 
 func draw(start:Control):
     U.clear(start)
-    var plain=U.panel(start,Color("e4f2e9"),0)
+    var plain=U.panel(start,&"browser.home_background",0)
     U.fill(plain)
     view_id=options().get("view","pier")
     image=_bg(start,_art(view_id))
     if image.texture:
-        var wash=U.panel(start,Color("12444b18"),0)
+        var wash=U.panel(start,&"browser.home_wallpaper_wash",0)
         wash.mouse_filter=Control.MOUSE_FILTER_IGNORE
         U.fill(wash)
     var scroll=U.scroll(start)
     U.fill(scroll)
     var center=U.center(scroll)
     U.stretch(center,true)
-    var frame=U.sheet(center,Color("fffdf5f7"),35,32,27,9)
+    var frame=U.sheet(center,&"browser.home_panel",35,32,27,9)
     content=U.col(frame,15)
     var top=U.row(content,13)
     U.texture(top,app.ui.badge("browser"),56)
@@ -106,7 +106,7 @@ func draw(start:Control):
     configure=U.button(top,"Customize",customize,U.MINT,U.PINE,"settings",41,14,16,16)
     configure.tooltip_text="Background and shortcuts for this work corner"
     var parent=U.sheet(content,U.WHITE,29,15,6,0)
-    parent.add_theme_stylebox_override("panel",U.plate(U.WHITE,31,15,6,0,Color("acd6c8"),2))
+    parent.add_theme_stylebox_override("panel",U.plate(U.WHITE,31,15,6,0,&"browser.home_search_border",2))
     var bar=U.row(parent,12)
     U.glyph(bar,"find",25,U.PINE)
     var find=U.input(bar,"Search the web","",50)
@@ -121,13 +121,13 @@ func draw(start:Control):
     var items=links()
     for i in items.size():
         var link:Dictionary=items[i]
-        var tile=U.button(shortcuts,link.title,browser.navigate.bind(link.url,false),Color("e1f0e9"),U.DARK,link.get("icon","browser"),56,15,17,17)
+        var tile=U.button(shortcuts,link.title,browser.navigate.bind(link.url,false),&"browser.home_shortcut",U.DARK,link.get("icon","browser"),56,15,17,17)
         tile.tooltip_text=link.title+"\n"+link.url+"\nRight-click to edit"
         tile.alignment=HORIZONTAL_ALIGNMENT_LEFT
         tile.clip_text=true
         tile.gui_input.connect(_tile_event.bind(i))
         U.stretch(tile)
-    add=U.button(shortcuts,"Add shortcut",edit.bind(-1,{}),Color("f0ebdf"),U.INK,"plus",56,15,17,17)
+    add=U.button(shortcuts,"Add shortcut",edit.bind(-1,{}),&"browser.home_add_shortcut",U.INK,"plus",56,15,17,17)
     add.alignment=HORIZONTAL_ALIGNMENT_LEFT
     add.clip_text=true
     U.stretch(add)
@@ -212,7 +212,7 @@ func panel(box:Control):
         U.stretch(holder)
         var selected=key==id
         var tile=U.button(holder,"",_choose.bind(id),U.MINT,U.PINE,"",68,0,14)
-        var frame=U.panel(tile,Color("e4f2e9"),10)
+        var frame=U.panel(tile,&"browser.home_background",10)
         U.fill(frame,4)
         frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
         frame.clip_contents=true
@@ -303,7 +303,7 @@ func editor(box:Control):
         var button=U.round_btn(grid,code,code.capitalize(),_set_icon.bind(code),43,U.WHITE,U.INK)
         icon_buttons[code]=button
     _icons()
-    error=U.wrap(U.txt(box,"",16,Color("a03627"),770))
+    error=U.wrap(U.txt(box,"",16,&"browser.home_error_text",770))
     error.visible=false
     edit_url.text_changed.connect(func(_text):error.visible=false)
     var row=U.row(box,8)
@@ -311,7 +311,7 @@ func editor(box:Control):
     save=U.button(row,"Save" if slot>=0 else "Add shortcut",_save_link,U.PINE,U.WHITE,"check",46,14,16,17)
     U.stretch(save)
     erase=null
-    if slot>=0:erase=U.button(box,"Remove shortcut",_remove,U.WHITE,Color("ab4e32"),"trash",44,13,15,16)
+    if slot>=0:erase=U.button(box,"Remove shortcut",_remove,U.WHITE,&"browser.home_remove_text","trash",44,13,15,16)
     edit_name.grab_focus.call_deferred()
 
 func _problem(words:String):

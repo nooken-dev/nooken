@@ -26,7 +26,6 @@ const LISTS={
     "quiet":["dew","fog","stargaze","lanterns"]
 }
 const NAMES={"island":"Island mix","sun":"Daytrip","jazz":"Blue Hour","studio":"Studio","quiet":"Stillwater"}
-const COLOUR={"sun":"ffdb8b","jazz":"e3d8f6","studio":"b1e7ee","quiet":"c8edda","island":"faebca"}
 const FIRST={"build":"paperboats","rain":"fog","winter":"dew","indoors":"tidepool","evening":"docklights","night":"lanterns","day":"sprout"}
 var channel:="island"
 var mood:="day"

@@ -6,7 +6,7 @@ const Art=U.Art
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
 var workspaces
-const SWATCHES=["d3eee1","ffe3be","dce1ed","efdef6","d5ebfd","ffedaa"]
+const SWATCHES=[&"studio.corner_finish_1", &"studio.corner_finish_2", &"studio.corner_finish_3", &"studio.corner_finish_4", &"studio.corner_finish_5", &"studio.corner_finish_6"]
 var app
 var ui
 var db
@@ -81,7 +81,7 @@ func _bound(key:String):
 
 func _decorate(key:String,image:String,holder:Control,dim:=80):
     var n=_accent(key)
-    var bg=U.sheet(holder,Color(SWATCHES[n]),23,7,7,0)
+    var bg=U.sheet(holder,SWATCHES[n],23,7,7,0)
     bg.size_flags_vertical=U.MID
     bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.texture(bg,Art.icon(image,n),dim)
@@ -398,7 +398,7 @@ func _inspect(key:String):
     _refresh()
 
 func _shortcuts(content:Control,key:String):
-    var block=U.sheet(content,Color("f7f4e9"),19,12,10,0)
+    var block=U.sheet(content,&"studio.shortcuts_panel",19,12,10,0)
     var row=U.row(block,8,BoxContainer.ALIGNMENT_CENTER)
     if viewing_away:
         U.glyph(row,"folder",24,U.SOFT)
@@ -410,7 +410,7 @@ func _shortcuts(content:Control,key:String):
     var current:int=corners.slots.find(key)
     for i in corners.COUNT:
         var owner:String=corners.slots[i]
-        var bg:Color=Color(SWATCHES[_accent(owner)]) if owner else U.WHITE
+        var bg:Variant=SWATCHES[_accent(owner)] if owner else U.WHITE
         var chip=U.button(row,str(i+1),_assign_slot.bind(key,i),U.PINE if current==i else bg,
             U.WHITE if current==i else U.INK,"",42,0,13,19)
         chip.custom_minimum_size.x=43
@@ -420,7 +420,7 @@ func _shortcuts(content:Control,key:String):
         elif owner:tip+="   ·   "+("Swap with " if current>=0 else "Reassign from ")+db.projects[owner].name
         chip.tooltip_text=tip+"\nCtrl + Shift + %d resumes the assigned corner."%(i+1)
     U.gap(row)
-    put_btn=U.button(row,"Put away",_put_away.bind(key),Color("ffe3be"),U.INK,"folder",43,12,15,17)
+    put_btn=U.button(row,"Put away",_put_away.bind(key),&"studio.shortcuts_button",U.INK,"folder",43,12,15,17)
     var ready:Array=corners.visible_keys(false)
     put_btn.disabled=ready.size()<=1
     if put_btn.disabled:put_btn.tooltip_text="Keep one working corner. Create or bring back another first."
@@ -488,7 +488,7 @@ func _details(key:String,bind:String):
     _shortcuts(content,key)
     _work_apps(content,key,true)
     if workspaces:workspaces.preset_bar(content,key)
-    var memo=U.sheet(content,Color("f7f4e9"),19,16,12,0)
+    var memo=U.sheet(content,&"studio.details_panel",19,16,12,0)
     U.stretch(memo,true)
     var pad=U.col(memo,6)
     var head=U.row(pad,6)
@@ -612,7 +612,7 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     for native:String in Desktop.APPS:
         var entry:Dictionary=Desktop.APPS[native]
         var route:=activate.bind(key,"t3",Desktop.options(native,computer_id))
-        var tile:=_work_tile(row,entry.badge,entry.title,route,Color(SWATCHES[_accent(key)]),compact)
+        var tile:=_work_tile(row,entry.badge,entry.title,route,SWATCHES[_accent(key)],compact)
         tile.name="Desk"+entry.key
         tile.tooltip_text=entry.tip
     for entry in [["browser","Browser","browser","Web"],["editor","Code","editor","Code"],["agent","Codex","codex","Codex"]]:
@@ -620,7 +620,7 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
         tile.name="Desk"+entry[3]
         tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])+" in "+db.projects[key].name
 
-func _work_tile(row:Control,icon:String,title:String,route:Callable,color:Color,compact:bool)->Button:
+func _work_tile(row:Control,icon:String,title:String,route:Callable,color:Variant,compact:bool)->Button:
     var tile:=U.button(row,"",route,color,U.INK,"",96 if compact else 110,0,20)
     tile.accessibility_name=title
     U.stretch(tile)
@@ -652,7 +652,7 @@ func computer(params:Dictionary):
     if workspaces:app.monitors.workspace.select_computer(owner)
     var machine_name:String=app.monitors.workspace.title(owner) if workspaces else db.title(id)
     var root=ui.window(machine_name,736,752 if app.feeds.nested else 812,db.location(id),true)
-    var card=U.sheet(root,Color(SWATCHES[_accent(key)]),24,14,12,0)
+    var card=U.sheet(root,SWATCHES[_accent(key)],24,14,12,0)
     var row=U.row(card,17)
     if app.modules.screens.has_shot(key):
         U.round_btn(row,"close","Clear the still from all computers in this corner",app.modules.screens.clear.bind(key),41,U.WHITE,U.PINE)
@@ -794,7 +794,7 @@ func _explain_folder():
         if other and (path.begins_with(other) or other.begins_with(path)):
             var term:="also uses this folder" if other==path else "uses an overlapping folder"
             folder_hint.text="%s %s. Editing shared files changes them in both corners." % [db.projects[id].name,term]
-            U.font_color(folder_hint,Color("96512a"))
+            U.font_color(folder_hint,&"studio.explain_folder_text")
             return
 
 func link_folder(path:String):
@@ -885,7 +885,7 @@ func _choose_sites(own:bool):
 func _paints(row:Control):
     U.clear(row)
     for i in SWATCHES.size():
-        var choice=U.button(row,"",_dye.bind(row,i),Color(SWATCHES[i]),U.DARK,"check" if i==accent_id else "",49,0,16,18,false)
+        var choice=U.button(row,"",_dye.bind(row,i),SWATCHES[i],U.DARK,"check" if i==accent_id else "",49,0,16,18,false)
         U.stretch(choice)
         choice.tooltip_text=["Harbour","Apricot","Ink","Wisteria","Tide","Sunflower"][i]
 

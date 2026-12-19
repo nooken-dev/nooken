@@ -166,7 +166,7 @@ func refresh() -> void:
             message.text = "Audio only"
         else:
             message.text = status.get("error", "") if failed else ("" if m.frame else "Loading…")
-        focus_button.icon = W.icon("full" if m.cinema_focus else "collapse", W.LIGHT)
+        W.paint_icon(focus_button, "full" if m.cinema_focus else "collapse", W.LIGHT)
         focus_button.tooltip_text = ("Keep controls visible" if m.cinema_focus else "Auto-hide controls") + "    F"
     else:
         info.text = phase + "   ·   " + where
@@ -181,9 +181,9 @@ func refresh() -> void:
     W.update(timeline, m)
     duration.text = W.clocks(m)
     var icon := "reload" if done or failed else ("play" if waiting else "pause")
-    play_button.icon = W.icon(icon, U.INK)
+    W.paint_icon(play_button, icon, U.INK)
     play_button.tooltip_text = ("Try again" if failed else ("Play" if waiting else "Pause")) + "    Space"
-    mute_button.icon = W.icon("mute" if m.gain == 0. else "volume", ink)
+    W.paint_icon(mute_button, "mute" if m.gain == 0. else "volume", ink)
     mute_button.tooltip_text = ("Unmute" if m.gain == 0. else "Mute") + "    M"
     mute_button.disabled = m.preference_managed("volume")
     volume.editable = not mute_button.disabled
@@ -198,16 +198,16 @@ func refresh() -> void:
         var step: float = m.skip_seconds()
         var amount := String.num(step, 2)
         var ten := is_equal_approx(step, 10.)
-        back_seek.icon = W.icon("previous10" if ten else "rewind", ink)
-        forward_seek.icon = W.icon("next10" if ten else "fast_forward", ink)
+        W.paint_icon(back_seek, "previous10" if ten else "rewind", ink)
+        W.paint_icon(forward_seek, "next10" if ten else "fast_forward", ink)
         back_seek.tooltip_text = "Back %s seconds   J" % amount
         forward_seek.tooltip_text = "Forward %s seconds   L" % amount
-    loop_button.icon = W.icon("repeat", active if m.repeat else ink)
+    W.paint_icon(loop_button, "repeat", active if m.repeat else ink)
     loop_button.tooltip_text = ("Stop repeating" if m.repeat else "Repeat this recording") + "    R"
     loop_button.disabled = m.preference_managed("repeat")
     loop_button.text = ("Repeat on" if m.repeat else "Repeat") if not compact else ""
     var selected := int(status.get("subtitle", 0)) > 0
-    track_button.icon = W.icon("captions" if dark else "tracks", active if selected else ink)
+    W.paint_icon(track_button, "captions" if dark else "tracks", active if selected else ink)
 
 
 func _transport(parent):
@@ -239,12 +239,14 @@ func _transport(parent):
     if compact:
         loop_button = W.button(row, "repeat", "Repeat this recording", m._loop, 41, chip, ink)
     else:
-        loop_button = U.button(row, "Repeat", m._loop, chip, ink, W.icon("repeat", ink), 41, 14, 15, 16)
+        loop_button = U.button(row, "Repeat", m._loop, chip, ink, "", 41, 14, 15, 16)
+        W.paint_icon(loop_button, "repeat", ink)
     loop_button.name = "PlaybackRepeat"
     track_button = W.button(row, "captions" if dark else "tracks", "Audio, captions and chapters" if dark else "Audio tracks and chapters",
         m.panels.show.bind("captions" if dark else "audio"), 41, chip, ink)
     track_button.name = "PlaybackTracks"
-    queue_button = U.button(row, "Up next", m.browse.bind(m.device), U.MINT, U.PINE, W.icon("queue", U.PINE), 41, 16, 15, 17)
+    queue_button = U.button(row, "Up next", m.browse.bind(m.device), U.MINT, U.PINE, "", 41, 16, 15, 17)
+    W.paint_icon(queue_button, "queue", U.PINE)
     queue_button.tooltip_text = "Queue and collection    Q"
     queue_button.name = "PlaybackQueue"
 
@@ -254,7 +256,7 @@ func cinema():
     dark = true
     compact = m.ui.screen.size.x < 1000
     var bg := ColorRect.new()
-    bg.color = Color("081012")
+    U.bind_color(bg, ^"color", &"media.video_backdrop")
     m.ui.overlay.add_child(bg)
     U.fill(bg)
     bg.gui_input.connect(_input)
@@ -306,7 +308,7 @@ func record():
     artist = U.trim(U.txt(lines, "", 17, W.FAINT, 720))
     U.gap(lines, 0, 17)
     var next_row := U.row(lines, 10)
-    U.texture(next_row, W.icon("queue", U.SUN), 21)
+    W.paint_icon(U.texture(next_row, null, 21), "queue", U.SUN)
     upcoming = U.trim(U.txt(next_row, "", 17, U.SUN, 790))
     bar = U.sheet(shell, U.CLEAR, 0, 3, 0, 0)
     _transport(bar)

@@ -176,7 +176,7 @@ func _send(mode:String):
             release.global_position=release.position
             release.pressed=false
             Input.parse_input_event(release)
-        if is_instance_valid(grip):grip.self_modulate=Color.WHITE
+        if is_instance_valid(grip):grip.self_modulate=U.color(&"button_up_modulate")
     if not visible():return
     if response.has("error"):
         hint.text=response.error

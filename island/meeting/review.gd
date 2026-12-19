@@ -185,7 +185,7 @@ func _tv(item: Dictionary, bar: Control, body: Control, full: bool) -> void:
                 U.button(bar,"Play video",_share.bind(id,recording,false),U.PINE,U.WHITE).name = "PlayRecording"
             U.button(bar,"Share screen",_toggle.bind("sources"),U.MINT,U.DARK).name = "TVSources"
     U.button(bar,"Exit full screen" if full else "Full screen",_toggle.bind("full")).name = "Fullscreen"
-    var frame := U.sheet(body,Color("10292f"),15,6,6,0)
+    var frame := U.sheet(body,&"meeting.screen_backdrop",15,6,6,0)
     U.stretch(frame,true)
     if source:
         var feed := TextureRect.new()

@@ -6,7 +6,7 @@ const Config = U.Config
 const Device = preload("res://people/wristwatch.gd")
 const Face = preload("res://ui/watch_face.gd")
 const Glance = preload("res://ui/watch_glance.gd")
-const CLOCK_COLOR := Color("10363bf5")
+const CLOCK_COLOR := &"watch.clock_background"
 signal updated
 
 var app
@@ -35,7 +35,8 @@ func setup(controller) -> void:
     _icon.tooltip_text = "Puffin Watch    H\nWear to see CPU, memory and free disk space"
     _icon.accessibility_name = _icon.tooltip_text
     ui._style_shortcut(_icon,U.PAPER,21)
-    _icon_art = U.texture(_icon,ui.badge("watch"),0.)
+    _icon_art = U.texture(_icon,null,0.)
+    U.bind_appearance(_icon_art,^"texture",ui.badge.bind("watch"))
     var cap := U.key(_icon,"H",U.DARK,U.WHITE)
     cap.name = "Hotkey"
     U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2(24,23),Vector2(6,6))
@@ -63,10 +64,10 @@ func _apply_config() -> void:
     U.anchor(_icon.get_parent(),Control.PRESET_BOTTOM_LEFT,Vector2.ONE * side,Vector2(229,-79))
     _icon_art.custom_minimum_size = Vector2.ONE * icon_size
     U.anchor(_icon_art,Control.PRESET_CENTER,_icon_art.custom_minimum_size)
-    var clock_color := Config.color("ui.watch","clock_background",CLOCK_COLOR)
-    app.ui._style_shortcut(_clock,clock_color,31)
+    var clock_color = U.config_color("ui.watch","clock_background",CLOCK_COLOR)
+    app.ui._style_shortcut(_clock,clock_color,31,&"watch.clock_hover_background")
     if app.mode == "watch":
-        app.ui.shade.color.a = Config.number("ui.watch","backdrop_opacity",.22,0.,1.)
+        app.ui.set_backdrop_opacity(Config.number("ui.watch","backdrop_opacity",.22,0.,1.))
     updated.emit()
 
 

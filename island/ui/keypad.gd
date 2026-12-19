@@ -8,8 +8,8 @@ const Layout = preload("res://keypad/layout.gd")
 const Actions = preload("res://keypad/actions.gd")
 const Cap = preload("res://keypad/button.gd")
 const Inspector = preload("res://keypad/inspector.gd")
-const BODIES := ["197f78", "ab5753", "494a65", "765798", "396887", "a45c2c"]
-const COLOUR_ERROR := Color("a5382c")
+const BODIES := [&"keypad.case_finish_1", &"keypad.case_finish_2", &"keypad.case_finish_3", &"keypad.case_finish_4", &"keypad.case_finish_5", &"keypad.case_finish_6"]
+const COLOUR_ERROR := &"keypad.colour_error"
 
 var app
 var db
@@ -237,7 +237,7 @@ func _compose() -> void:
     U.stretch(body, true)
     _rack(body)
     if editing:
-        var surface := U.sheet(body, Color("f0edde"), 25, 17, 15, 0)
+        var surface := U.sheet(body, &"keypad.compose_panel", 25, 17, 15, 0)
         U.stretch(surface, true)
         controls.inspector = U.col(surface, 9)
         inspector.draw()
@@ -269,29 +269,29 @@ func _header(parent: Control) -> void:
         U.round_btn(line, "close", "Back to island", app.back, 47, U.FOG, U.INK)
 
 func _rack(parent: Control) -> void:
-    var tint := Color(BODIES[_style()])
+    var tint: StringName = BODIES[_style()]
     var rack := U.sheet(parent, tint, 37, 19, 12, 5)
     rack.custom_minimum_size.x = 656
     rack.size_flags_vertical = U.MID
     if not editing:
         U.stretch(rack)
-    var housing := U.plate(tint, 37, 18, 13, 5, tint.darkened(0.22), 1)
+    var housing := U.plate(tint, 37, 18, 13, 5, U.blend(tint, &"keypad.case_shade", 0.22), 1)
     housing.border_width_bottom = 8
     rack.add_theme_stylebox_override("panel", housing)
     var front := U.col(rack, 9)
     var title := U.row(front, 7)
     U.gap(title, 7)
-    for light in ["7ae6af", "ffdf76", "fc9977"]:
-        var bulb := U.panel(title, Color(light), 7)
+    for light in [&"keypad.ready_indicator", &"keypad.activity_indicator", &"keypad.alert_indicator"]:
+        var bulb := U.panel(title, light, 7)
         bulb.custom_minimum_size = Vector2(13, 13)
         bulb.size_flags_vertical = U.MID
     U.trim(U.txt(title, db.projects[corner].name, 21, U.WHITE, 900, HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text = db.projects[corner].name
     for i in 4:
-        var groove := U.panel(title, tint.darkened(0.32), 5)
+        var groove := U.panel(title, U.blend(tint, &"keypad.case_shade", 0.32), 5)
         groove.custom_minimum_size = Vector2(8, 16)
         groove.size_flags_vertical = U.MID
     U.gap(title, 7)
-    var bed := U.sheet(front, Color("20363f"), 35, 14, 14, 0)
+    var bed := U.sheet(front, &"keypad.rack_panel", 35, 14, 14, 0)
     var grid := U.grid(bed, 3, 12)
     for i in 9:
         var cap = Cap.new()
@@ -350,7 +350,7 @@ func _status() -> void:
     var warning: String = actions.validate(key)
     controls.note.text = warning if warning else ("Pick the other key to swap." if swapping else "Alt + %d on the island" % (selected + 1))
     controls.note.tooltip_text = controls.note.text
-    controls.note.add_theme_color_override("font_color", COLOUR_ERROR if warning else U.SOFT)
+    U.font_color(controls.note, COLOUR_ERROR if warning else U.SOFT)
 
 func _hover(i: int) -> void:
     if editing or not is_instance_valid(controls.get("hint")):

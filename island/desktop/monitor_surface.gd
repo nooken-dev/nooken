@@ -213,11 +213,12 @@ func _case_hit(distance: float) -> Dictionary:
 func _case_mesh() -> ArrayMesh:
     var color := Color(FINISHES[id % FINISHES.size()])
     var ink := Color("182c33")
+    var bevel := U.color(U.PAPER)
     var rings := [
         [.017, -.079, color.darkened(.31)], [.029, -.072, color.darkened(.15)],
         [RIM, -.057, color], [RIM, -.036, color],
-        [.035, -.022, color.lightened(.13)], [.029, -.010, U.PAPER],
-        [.013, -.010, U.PAPER], [.010, -.014, ink], [.006, -.015, ink]
+        [.035, -.022, color.lightened(.13)], [.029, -.010, bevel],
+        [.013, -.010, bevel], [.010, -.014, ink], [.006, -.015, ink]
     ]
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)

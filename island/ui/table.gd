@@ -4,11 +4,11 @@ extends Node
 const U = preload("res://ui/paint.gd")
 const Sheet = preload("res://table/sheet.gd")
 const Grid = preload("res://table/grid.gd")
-const TOP := Color("164d48")
-const RIBBON := Color("f6f3e6")
-const SOFT := Color("e5eee2")
-const CAUTION := Color("ffe8ca")
-const BROWN := Color("88442b")
+const TOP := &"table.top"
+const RIBBON := &"table.ribbon"
+const SOFT := &"table.soft"
+const CAUTION := &"table.caution"
+const BROWN := &"table.brown"
 
 var app
 var db
@@ -180,7 +180,7 @@ func _header() -> void:
     U.gap(bar, 5)
     U.texture(bar, U.Art.icon("sheet"), 49)
     U.button(bar, "Tables", _chooser, U.CLEAR, U.MINT, "down", 44, 8, 14, 20).tooltip_text = "Choose another table"
-    U.txt(bar, "/", 24, Color("8accb5"), 700)
+    U.txt(bar, "/", 24, &"table.header_text", 700)
     var title := U.trim(U.txt(bar, active.filename, 24, U.WHITE, 900))
     title.tooltip_text = active.filename
     status = U.txt(bar, "", 17, U.MINT, 870)
@@ -192,7 +192,7 @@ func _header() -> void:
     controls.save.tooltip_text = "Save this island copy    Ctrl + S"
 
 func _separator(parent: Control) -> void:
-    var rule := U.panel(parent, Color("d6d9c9"), 1)
+    var rule := U.panel(parent, &"table.separator_panel", 1)
     rule.custom_minimum_size = Vector2(2, 28)
     rule.size_flags_vertical = U.MID
 
@@ -278,7 +278,7 @@ func _refresh() -> void:
     var edited := active.dirty()
     var conflict := active.conflict
     status.text = "Unsaved draft" if edited else "Island copy"
-    status.add_theme_color_override("font_color", U.SUN if edited else U.MINT)
+    U.font_color(status,U.SUN if edited else U.MINT)
     if busy:
         status.text = {"paste": "Pasting…", "sort": "Sorting…"}.get(active.pending, "Saving…")
     elif conflict:
@@ -352,7 +352,7 @@ func _draft(leaving := false) -> void:
     _height()
     grid.queue_redraw()
     status.text = "Unsaved draft" if active.dirty() else "Island copy"
-    status.add_theme_color_override("font_color", U.SUN if active.dirty() else U.MINT)
+    U.font_color(status,U.SUN if active.dirty() else U.MINT)
     controls.save.disabled = not active.dirty() or not active.pending.is_empty() or active.conflict
     controls.undo.disabled = not active.drafting and active.undo_stack.is_empty()
 
@@ -621,7 +621,7 @@ func _popup() -> VBoxContainer:
         previous.release_focus()
     modal = U.layer(app.ui.overlay)
     modal.mouse_filter = Control.MOUSE_FILTER_STOP
-    U.fill(U.panel(modal, Color("102e387b"), 0))
+    U.fill(U.panel(modal, &"table.popup_panel", 0))
     var center := U.center(modal)
     U.fill(center)
     var card := U.sheet(center, U.PAPER, 29, 25, 24, 12)

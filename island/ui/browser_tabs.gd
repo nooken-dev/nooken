@@ -36,14 +36,17 @@ func accept(event:Dictionary):
     if owner.focused:
         for i in owner.state.tabs.size():
             if int(owner.state.tabs[i].id)==id and i<owner.tabs_ui.size():
-                owner.tabs_ui[i].icon.texture=icons[id]
+                paint_icon(owner.tabs_ui[i].icon,owner.state.tabs[i],not owner.empty and int(owner.state.current)==i)
                 break
+
+func paint_icon(target: TextureRect, tab: Dictionary, active: bool) -> void:
+    U.bind_appearance(target, ^"texture", icon.bind(tab, active))
 
 func icon(tab:Dictionary,active:bool)->Texture2D:
     var which=int(tab.get("id",-1))
-    if tab.get("pending",false) and not tab.get("pinned",false):return U.Ink.line("moon",U.PINE if active else U.MINT)
+    if tab.get("pending",false) and not tab.get("pinned",false):return U.glyph_texture("moon",U.PINE if active else U.MINT)
     if not tab.get("loading",false) and icons.has(which):return icons[which]
-    return U.Ink.line("history" if tab.get("loading",false) else ("pin" if tab.get("pinned",false) else "browser"),U.PINE if active else U.MINT)
+    return U.glyph_texture("history" if tab.get("loading",false) else ("pin" if tab.get("pinned",false) else "browser"),U.PINE if active else U.MINT)
 
 # Mute and close buttons still belong to the tab on a right or middle click.
 func child_event(e:InputEvent,index:int):

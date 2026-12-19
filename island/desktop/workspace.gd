@@ -72,7 +72,7 @@ func setup(controller) -> void:
     stack = U.layer(stack_clip)
     _hovered_title = U.trim(U.txt(self,"",13,U.WHITE,680,HORIZONTAL_ALIGNMENT_CENTER))
     _hovered_title.name = "HoveredWindowTitle"
-    _hovered_title.add_theme_stylebox_override("normal", U.plate(Color("192f35"),7,8,3))
+    _hovered_title.add_theme_stylebox_override("normal", U.plate(&"desktop.window_hover_title",7,8,3))
     _hovered_title.hide()
     get_window().mouse_exited.connect(hide_title)
     tiles.setup(self)
@@ -83,7 +83,7 @@ func setup(controller) -> void:
     palette.setup(self)
     _setup_backdrop()
     _guide = U.panel(self,U.CLEAR)
-    _guide.add_theme_stylebox_override("panel", U.plate(Color("6fe5c43a"),10,0,0,0,U.MINT,3))
+    _guide.add_theme_stylebox_override("panel", U.plate(&"desktop.snap_preview",10,0,0,0,&"desktop.snap_preview_edge",3))
     _guide.hide()
     add_child(dock)
     dock.setup(self)
@@ -959,7 +959,8 @@ func _setup_backdrop() -> void:
     var surface := TextureRect.new()
     var ramp := GradientTexture2D.new()
     ramp.gradient = Gradient.new()
-    ramp.gradient.colors = PackedColorArray([Color("194147"),Color("101d2c")])
+    U.bind_appearance(ramp.gradient, ^"colors", func():
+        return PackedColorArray([U.color(&"desktop.focus_backdrop_start"), U.color(&"desktop.focus_backdrop_end")]))
     ramp.fill_from = Vector2.ZERO
     ramp.fill_to = Vector2.ONE
     surface.texture = ramp

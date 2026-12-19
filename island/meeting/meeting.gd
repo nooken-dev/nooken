@@ -125,7 +125,7 @@ func _attach(id: String) -> void:
     Kit.display(node, surface)
 
 
-func artwork(kind: String, content: Dictionary, page: int) -> Control:
+func artwork(kind: String, content: Dictionary, page: int, overlay := true) -> Control:
     var data := content
     if kind == "meeting_tv" and content.get("slides", []): data = content.slides[page]
     if kind == "whiteboard" or data.has("elements"):
@@ -133,6 +133,7 @@ func artwork(kind: String, content: Dictionary, page: int) -> Control:
         canvas.setup(data.get("elements",[]),data.get("infinite",false))
         return canvas
     var doc := Page.new()
+    doc.overlay = overlay
     var photo: Texture2D
     if data.has("image"):
         photo = Props.image(Art.path(db.root,data.image))
@@ -153,7 +154,7 @@ func _viewport(kind: String, content: Dictionary, page: int) -> SubViewport:
         view.size = Vector2i((face_size * (1280. / maxf(face_size.x,face_size.y))).round())
     view.render_target_update_mode = SubViewport.UPDATE_ONCE
     add_child(view)
-    var face := artwork(kind, content, page)
+    var face := artwork(kind, content, page, false)
     view.add_child(face)
     U.fill(face)
     # UPDATE_ONCE is consumed by the renderer. Clear the scene-side property

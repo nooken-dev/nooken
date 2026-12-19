@@ -237,7 +237,7 @@ func _update_status(project:String):
         var label:Label=_labels[id]
         var status:String=jobs.summary(project) if id==running else ("New reply" if jobs.has_update(project,id) else "")
         label.text=(status+"    ·    " if status else "")+str(label.get_meta("description"))
-        label.add_theme_color_override("font_color",U.PINE if status else U.SOFT)
+        U.font_color(label,U.PINE if status else U.SOFT,&"font_color")
         if forks.has(id):forks[id].disabled=id==running
 
 func _back():
@@ -351,8 +351,9 @@ func _mark():
     for key in model_cards:
         var on:bool=key==picked
         for state in ["normal","hover"]:
-            var tone=U.MINT if on else U.WHITE
-            model_cards[key].add_theme_stylebox_override(state,U.plate(tone if state=="normal" else tone.lerp(U.SUN,.25),18,0,0,0,U.TEAL if on else U.FOG,2 if on else 0))
+            var tone: StringName = U.MINT if on else U.WHITE
+            if state == "hover": tone = &"conversations.model_selected_hover" if on else &"conversations.model_hover"
+            model_cards[key].add_theme_stylebox_override(state,U.plate(tone,18,0,0,0,U.TEAL if on else U.FOG,2 if on else 0))
     choice.disabled=not model_cards.has(picked)
     U.clear(effort_box)
     for m in models:
@@ -401,14 +402,14 @@ func review(args:Dictionary):
     face.font_names=PackedStringArray(["Cascadia Mono","Consolas"])
     text.add_theme_font_override("font",face)
     text.add_theme_font_size_override("font_size",17)
-    text.add_theme_color_override("font_readonly_color",U.WHITE)
-    text.add_theme_color_override("font_color",U.WHITE)
+    U.font_color(text,U.WHITE,&"font_readonly_color")
+    U.font_color(text,U.WHITE,&"font_color")
     text.text=patch
     for n in text.get_line_count():
         var line=text.get_line(n)
-        if line.begins_with("@@") or line.begins_with("diff "):text.set_line_background_color(n,Color("315961"))
-        elif line.begins_with("+"):text.set_line_background_color(n,Color("1a5847"))
-        elif line.begins_with("-"):text.set_line_background_color(n,Color("703d44"))
+        if line.begins_with("@@") or line.begins_with("diff "):text.set_line_background_color(n,U.color(&"conversations.review_line"))
+        elif line.begins_with("+"):text.set_line_background_color(n,U.color(&"conversations.review_line_2"))
+        elif line.begins_with("-"):text.set_line_background_color(n,U.color(&"conversations.review_line_3"))
     var row=U.row(root,12)
     U.button(row,"Copy patch",owner._copy.bind(patch),U.FOG,U.INK,"copy",48)
     U.gap(row)

@@ -131,7 +131,7 @@ func _begin():
     portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.texture(portrait,U.Art.item(db,origin),46.)
     var copy:=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
-    U.trim(U.txt(copy,db.title(source),15,Color("b8e6dc"),780),218.)
+    U.trim(U.txt(copy,db.title(source),15,&"carry.item_title",780),218.)
     caption=U.trim(U.txt(copy,"",19,U.WHITE,920),246.)
     hint=U.trim(U.txt(copy,"",14,U.SUN,770),246.)
     revision=-1
@@ -256,7 +256,7 @@ func _paint():
     var bad:bool=preview.has("error")
     var message:String=preview.get("error",preview.get("title","Choose a spot"))
     caption.text=message
-    caption.add_theme_color_override("font_color",Color("ffba92") if bad else U.WHITE)
+    U.font_color(caption,&"carry.unavailable" if bad else U.WHITE)
     hint.text="Release to cancel" if bad and not preview.has("note") else preview.get("note","Release to move   ·   Esc cancels")
     var ghost:bool=preview.get("kind","")=="place"
     if ghost:app.builder._set_ghost(preview.patch.put,not bad)

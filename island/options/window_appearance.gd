@@ -18,6 +18,7 @@ var _color: ColorPickerButton
 
 func setup(options) -> void:
     _options = options
+    U.watch_palette(_options, reload)
 
 func draw(_args: Dictionary) -> void:
     _switches.clear()
@@ -101,7 +102,7 @@ func _refresh() -> void:
         button.disabled = _locked("shadow_quality") or not _values.show_shadow
 
 func _locked(key: String) -> bool:
-    return Appearance.Config.prefers_file(Appearance.SECTION,key)
+    return Appearance.managed(key)
 
 func _toggle(key: String) -> void:
     _save(key,not _values[key])

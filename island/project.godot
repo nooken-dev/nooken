@@ -24,6 +24,9 @@ window/stretch/aspect="expand"
 window/vsync/vsync_mode=1
 window/dpi/allow_hidpi=true
 
+[editor_plugins]
+enabled=PackedStringArray("res://addons/badge_sources/plugin.cfg")
+
 [input_devices]
 buffering/agile_event_flushing.macos=true
 

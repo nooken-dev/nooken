@@ -9,7 +9,7 @@ const NAMES={
     "go":"Go","java":"Java","json":"JSON","jsonc":"JSONC","sql":"SQL","sh":"Shell",
     "powershell":"PowerShell","ps1":"PowerShell","bash":"Bash","zsh":"Zsh",
 }
-const COLORS=[Color("a2c1bc"),Color("b8e7b7"),Color("ffbb88"),Color("8cded6"),U.WHITE]
+const COLORS=[&"reply.code_comment",&"reply.code_string",&"reply.code_keyword",&"reply.code_value",&"reply.code_escape"]
 static var _tag=RegEx.create_from_string(r"^[a-zA-Z0-9_+#.-]{1,24}$")
 # Small fixed vocabulary. Leave unknown or huge samples alone. Limit
 # decoration both for deeply fragmented source and pathological input.
@@ -27,7 +27,7 @@ static func render(parent:Control,language:String,raw:String,compact:bool,label:
     button.disabled=raw.is_empty()
     label.autowrap_trim_flags=0
     label.tab_size=4
-    label.add_theme_color_override("selection_color",Color("7fcfc367"))
+    U.font_color(label,&"reply.code_selection",&"selection_color")
     body.add_child(label)
     var text=raw.replace("\r\n","\n").replace("\r","\n")
     var lines=text.count("\n")+1
@@ -39,13 +39,15 @@ static func render(parent:Control,language:String,raw:String,compact:bool,label:
         var more=U.button(body,caption,Callable(),U.GHOST,U.SEA,"down",32,8,10,14)
         more.toggle_mode=true
         more.toggled.connect(_fold.bind(more,label,tag,text,sample,caption))
+        U.watch_palette(label,func(): _draw(label,tag,text if more.button_pressed else sample))
         _fold(false,more,label,tag,text,sample,caption)
     else:
         _draw(label,tag,text)
+        U.watch_palette(label,func(): _draw(label,tag,text))
 
 static func _fold(expanded:bool,button:Button,label:RichTextLabel,tag:String,text:String,sample:String,caption:String):
     button.text="Show less" if expanded else caption
-    button.icon=U.Ink.line("up" if expanded else "down",U.SEA)
+    U.glyph_icon(button,"up" if expanded else "down",U.SEA)
     _draw(label,tag,text if expanded else sample)
 
 static func _draw(label:RichTextLabel,tag:String,text:String):
@@ -60,7 +62,7 @@ static func _draw(label:RichTextLabel,tag:String,text:String):
         if token.get_start()>pos:label.add_text(text.substr(pos,token.get_start()-pos))
         for i in COLORS.size():
             if token.get_start(i+1)<0:continue
-            label.push_color(COLORS[i])
+            label.push_color(U.foreground(COLORS[i]))
             label.add_text(token.get_string())
             label.pop()
             break

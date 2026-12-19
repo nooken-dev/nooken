@@ -6,11 +6,11 @@ const U=preload("res://ui/paint.gd")
 const Reading=preload("res://devices/reading.gd")
 const Instrument=preload("res://devices/instrument.gd")
 const Links=preload("res://devices/links.gd")
-const CREAM=Color("f6f3e6")
-const PALE=Color("eaf5ef")
-const PINK=Color("ffe0d4")
-const RUST=Color("963c2e")
-const DEEP=Color("134f50")
+const CREAM=&"devices.cream"
+const PALE=&"devices.pale"
+const PINK=&"devices.pink"
+const RUST=&"devices.rust"
+const DEEP=&"devices.deep"
 
 var app
 var ui
@@ -265,7 +265,7 @@ func _render_live():
     var hero:=U.sheet(live,DEEP,24,16,16,0)
     var row:=U.row(hero,18)
     if not s.has_job() or (not s.tools and not s.bed):U.stretch(hero,true)
-    var icon:=U.button(row,"",app.open.bind("device_preview",{"device":selected,"image":s.image_path}),Color("e5f4e7"),U.INK,"",185,0,18)
+    var icon:=U.button(row,"",app.open.bind("device_preview",{"device":selected,"image":s.image_path}),&"devices.render_live_button",U.INK,"",185,0,18)
     icon.custom_minimum_size.x=185
     var art:=U.texture(icon,s.preview if s.preview else U.Art.icon("printer"),0.)
     U.fill(art,10)
@@ -278,7 +278,7 @@ func _render_live():
     else:
         icon.disabled=true
         icon.mouse_default_cursor_shape=Control.CURSOR_ARROW
-        icon.add_theme_stylebox_override("disabled",U.plate(Color("dcf0e2"),18))
+        icon.add_theme_stylebox_override("disabled",U.plate(&"devices.render_live_disabled",18))
     var info:=U.col(row,7,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info)
     var head:=U.row(info,8)
@@ -295,7 +295,7 @@ func _render_live():
         bar.custom_minimum_size.y=13
         bar.step=.01
         bar.value=s.progress*100.
-        bar.add_theme_stylebox_override("background",U.plate(Color("347072"),8))
+        bar.add_theme_stylebox_override("background",U.plate(&"devices.render_live_background",8))
         bar.add_theme_stylebox_override("fill",U.plate(U.SUN,8))
         info.add_child(bar)
         var timing:=[]
@@ -343,7 +343,7 @@ func _temperatures(s:Reading):
     for i in s.tools.size():
         if s.tools[i] is Dictionary:_temperature(slots,"Tool "+str(i+1),s.tools[i],s.active_tool==i,s.reel(i),s.material(i))
 
-func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,reel:=Color.TRANSPARENT,material:=""):
+func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,reel:=U.color(U.CLEAR),material:=""):
     var tile:=U.sheet(parent,U.MINT if active else CREAM,17,10,10,0)
     U.stretch(tile)
     if active:tile.add_theme_stylebox_override("panel",U.plate(U.MINT,17,10,10,0,U.TEAL,2))
@@ -353,7 +353,7 @@ func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,ree
         var swatch:=U.panel(top,reel,7)
         swatch.custom_minimum_size=Vector2(13,13)
         swatch.size_flags_vertical=U.MID
-        swatch.add_theme_stylebox_override("panel",U.plate(reel,7,0,0,0,Color("48231420"),1,false))
+        swatch.add_theme_stylebox_override("panel",U.plate(reel,7,0,0,0,&"devices.temperature_panel",1,false))
     U.txt(top,label,16,U.PINE if active else U.SOFT,880)
     var now:=Reading.number(reading.get("temperature"),INF)
     var target:=Reading.number(reading.get("target"),INF)

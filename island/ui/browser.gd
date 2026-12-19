@@ -3,10 +3,9 @@ extends Node
 ## keyboard focus, forms, media controls, devtools, site storage and downloads.
 ## There is no JavaScript bridge between a site and the rest of the island.
 const U=preload("res://ui/paint.gd")
-const Ink=U.Ink
-const PAPER=Color("f6f8f3")
-const LEDGE=Color("e4ece5")
-const TOP=Color("173f42")
+const PAPER=&"browser.chrome_background"
+const LEDGE=&"browser.chrome_ledge"
+const TOP=&"browser.chrome_bar"
 var app
 var ui
 var db
@@ -321,8 +320,8 @@ func _task_status(_key):
     # Keep the right-hand controls in place while a turn starts or ends.
     agent.text="Codex"
     agent.tooltip_text=app.service.status_title(db.active)+"    ·    Ctrl + Shift + J"
-    agent.icon=Ink.line("agent",U.SUN if busy else U.WHITE)
-    agent.add_theme_color_override("font_color",U.SUN if busy else U.WHITE)
+    U.glyph_icon(agent,"agent",U.SUN if busy else U.WHITE)
+    U.font_color(agent,U.SUN if busy else U.WHITE)
 
 func show_browser(params:Dictionary):
     _switching=true
@@ -410,8 +409,8 @@ func _compose():
     _brand=U.button(topline,db.project().name.left(18),app.open.bind("projects"),U.CLEAR,U.MINT,"work",40,8,15,16)
     _brand.tooltip_text="Switch work corners   ·   "+("Separate website sign-ins" if profile_for(db.active) else "Shared website sign-ins")
     if profile_for(db.active):
-        _brand.icon=Ink.line("lock",U.SUN)
-        _brand.add_theme_color_override("font_color",U.SUN)
+        U.glyph_icon(_brand,"lock",U.SUN)
+        U.font_color(_brand,U.SUN)
     strip=U.scroll(topline,0,true)
     strip.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
     strip.mouse_default_cursor_shape=Control.CURSOR_ARROW
@@ -648,7 +647,7 @@ func _make_tabs():
         var home:bool=i>=state.tabs.size()
         var current:bool=home or (int(state.current)==i and not empty)
         var beside:bool=not home and compare.target==int(state.tabs[i].id)
-        var bg=Color("f6f8f3") if current else (U.MINT if beside else Color("ffffff15"))
+        var bg=PAPER if current else (U.MINT if beside else &"browser.tab_idle")
         var color=U.INK if current or beside else U.WHITE
         var title="New tab" if home else _tab_title(state.tabs[i])
         var pinned:bool=not home and state.tabs[i].get("pinned",false)
@@ -659,7 +658,8 @@ func _make_tabs():
         U.fill(row,4)
         if pinned:row.alignment=BoxContainer.ALIGNMENT_CENTER
         else:U.gap(row,5)
-        var icon=U.texture(row,tab_tools.icon({} if home else state.tabs[i],current),19)
+        var icon=U.texture(row,null,19)
+        tab_tools.paint_icon(icon,{} if home else state.tabs[i],current)
         var label=U.trim(U.txt(row,title,16,color,770))
         label.visible=not pinned
         var audio=null
@@ -710,7 +710,7 @@ func sync():
                 row.button.tooltip_text=title+"\n"+t.url.left(136)
             if row.loading!=t.loading:
                 row.loading=t.loading
-                row.icon.texture=tab_tools.icon(t,not empty and int(state.current)==i)
+                tab_tools.paint_icon(row.icon,t,not empty and int(state.current)==i)
     var normal_width:=_tab_width(tabs_ui.size())
     if empty and tabs_ui:tabs_ui.back().button.custom_minimum_size.x=normal_width
     for i in state.tabs.size():
@@ -723,7 +723,7 @@ func sync():
         if active_sound and chip.muted!=sound_tab.muted:
             chip.muted=sound_tab.muted
             chip.audio.tooltip_text="Unmute tab" if chip.muted else "Mute tab"
-            chip.audio.icon=Ink.line("mute" if chip.muted else "volume",U.PINE if (int(state.current)==i and not empty) or int(sound_tab.id)==compare.target else U.WHITE)
+            U.glyph_icon(chip.audio,"mute" if chip.muted else "volume",U.PINE if (int(state.current)==i and not empty) or int(sound_tab.id)==compare.target else U.WHITE)
     var url:String=tab.get("url","")
     if not address.has_focus() and address.text!=url:
         address.text=url
@@ -737,7 +737,7 @@ func sync():
     star.disabled=empty
     pop.disabled=empty and not has_popout()
     var saved:=saved_index(url)!=-1
-    U.glyph_icon(star,"pin",Color("dc9311") if saved else U.INK,saved)
+    U.glyph_icon(star,"pin",&"browser.bookmark_saved" if saved else U.INK,saved)
     U.glyph_icon(lock,"lock" if url.begins_with("https://") else "browser",U.PINE)
     var zoom_factor:float=tab.get("zoom",1.)
     zoom.text="%d%%"%roundi(zoom_factor*100.)
@@ -860,7 +860,7 @@ func _history_toggle():
     panel("menu",true)
 
 func _menu_item(parent:Control,text:String,key:String,action:Callable,shortcut_text:="")->Button:
-    var c=U.button(parent,"",action,Color("ffffffa4"),U.INK,"",46,5,12)
+    var c=U.button(parent,"",action,&"browser.photo_tool",U.INK,"",46,5,12)
     var row=U.row(c,12)
     U.fill(row,10.)
     U.glyph(row,key,21,U.PINE)

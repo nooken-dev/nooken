@@ -542,7 +542,7 @@ func _use(id:String):
 
 # Details can be opened from anywhere. Physical actions always require
 # an approach, even for an object with a separate travel shortcut.
-func _item_action(id:String,parent:Control,label:String,action:Callable,bg:Color,fg:Color,icon:String,height:=46,pad:=17)->Button:
+func _item_action(id:String,parent:Control,label:String,action:Callable,bg:Variant,fg:Variant,icon:String,height:=46,pad:=17)->Button:
     return U.button(parent,label,app.approach.bind(id,action),bg,fg,icon,height,pad)
 
 func item(params:Dictionary):
@@ -663,7 +663,7 @@ func item(params:Dictionary):
     if db.file_or_link(o) and not o.group:
         _item_action(id,foot,"Archive",app.modules.archive.single.bind(id),U.FOG,U.INK,"folder",51,13).name="Shelve"
     elif not db.file_or_link(o) and not o.holder and db.objects.get(o.on,o).area==db.area:
-        var despawn:=U.button(foot,"Despawn",app.builder.despawn.bind(id),Color("fce5da"),Color("993f32"),"trash",51,13)
+        var despawn:=U.button(foot,"Despawn",app.builder.despawn.bind(id),&"pockets.item_button",&"pockets.item_button_2","trash",51,13)
         despawn.name="Despawn"
         if spec.get("room",false):
             despawn.tooltip_text="Move room contents to Pockets → Locker. Ctrl + Z to undo."
@@ -757,11 +757,12 @@ func _swatches(frame:Control,title:String,o:Dictionary,field:String,group:=-1):
     label.custom_minimum_size.x=145.
     var index:int=int(o.get(field,o.style))
     for i in 6:
-        var col=Color(app.build_ui.COLOURS[i]) if o.kind in Props.OUTDOOR else Color(app.build_ui.SWATCHES[i])
+        var paint: Variant = app.build_ui.COLOURS[i] if o.kind in Props.OUTDOOR else app.build_ui.SWATCHES[i]
+        var col := U.color(paint)
         if group>=0:col=Props.Kit.keycap_color(group,i)
         var chosen:bool=index==i
-        var check=U.round_btn(line,"check" if chosen else "",Props.Kit.STYLES[i],_style.bind(o,field,i),46,col,U.WHITE if col.get_luminance()<.43 else U.INK)
-        check.add_theme_stylebox_override("normal",U.plate(col,23,0,0,1,U.PINE if chosen else Color("59616330"),3 if chosen else 1))
+        var check=U.round_btn(line,"check" if chosen else "",Props.Kit.STYLES[i],_style.bind(o,field,i),46,paint,U.WHITE if col.get_luminance()<.43 else U.INK)
+        check.add_theme_stylebox_override("normal",U.plate(paint,23,0,0,1,U.PINE if chosen else &"pockets.swatches_panel",3 if chosen else 1))
         if not chosen:check.icon=null
 
 func _style(o:Dictionary,field:String,index:int):

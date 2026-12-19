@@ -2,7 +2,7 @@ extends PanelContainer
 
 const U = preload("res://ui/paint.gd")
 const Logs = preload("res://debug_console/logs.gd")
-const COLORS := [Color("d2f5e6"), U.SUN, Color("ff9a88")]
+const LOG_INKS := [&"debug_console.message", &"debug_console.warning", &"debug_console.error"]
 const FILTERS := ["All levels", "Warnings +", "Errors"]
 const PAGE_SIZE := 200
 const DOCK_SIZE := Vector2(704, 384)
@@ -33,6 +33,7 @@ var _notice_version := -1
 var _entries: Array[Dictionary] = []
 var _matches: Array[Dictionary] = []
 var _page: Array[Dictionary] = []
+var _log_inks: Array[Color] = []
 var _end := 0
 var _minimum := 0
 var _font_size := 14
@@ -51,7 +52,7 @@ func setup(controller, logs: Logs) -> void:
     _logs = logs
     name = "DebugMonitor"
     mouse_force_pass_scroll_events = false
-    _frame = U.plate(Color("153b3df7"), 20, 12, 10, 0, U.TEAL, 2)
+    _frame = U.plate(&"debug_console.panel", 20, 12, 10, 0, U.TEAL, 2)
     _read_preferences()
     _body = U.col(self, 6)
     _header()
@@ -60,10 +61,12 @@ func setup(controller, logs: Logs) -> void:
     _footer()
     _badge = U.round_btn(self, "terminal", "Open island log · Drag to move", _restore, 58, U.DARK, U.MINT)
     _badge.name = "DebugBadge"
+    U.bind_color(_badge, ^"modulate", &"debug_console.badge_neutral")
     _badge.gui_input.connect(_drag_input)
     _badge.mouse_default_cursor_shape = Control.CURSOR_DRAG
     _screen.resized.connect(_layout)
     _set_minimized(_minimized)
+    U.watch_palette(self, _draw)
 
 
 func _header() -> void:
@@ -118,8 +121,8 @@ func _log_view() -> void:
     mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Cascadia Mono", "Menlo", "Consolas", "monospace"])
     _messages.add_theme_font_override("normal_font", mono)
     _messages.add_theme_font_size_override("normal_font_size", _font_size)
-    _messages.add_theme_color_override("selection_color", Color("359080b8"))
-    _messages.add_theme_stylebox_override("normal", U.plate(Color("102e31"), 12, 10, 7))
+    U.font_color(_messages, &"debug_console.selection_background", &"selection_color")
+    _messages.add_theme_stylebox_override("normal", U.plate(&"debug_console.log_surface", 12, 10, 7))
     _body.add_child(_messages)
     U.stretch(_messages, true)
 
@@ -228,7 +231,7 @@ func _set_minimized(value: bool) -> void:
 
 func _expand() -> void:
     _expanded = not _expanded
-    _full.icon = U.Ink.line("collapse" if _expanded else "full", U.MINT)
+    U.glyph_icon(_full, "collapse" if _expanded else "full", U.MINT)
     _full.tooltip_text = "Return to floating log" if _expanded else "Expand log"
     _title_bar.mouse_default_cursor_shape = Control.CURSOR_ARROW if _expanded else Control.CURSOR_DRAG
     _title_bar.tooltip_text = "" if _expanded else "Drag to move the island log"
@@ -285,16 +288,25 @@ func _draw() -> void:
     _range.text = "%d–%d of %d" % [start + 1, _end, _matches.size()] if _end else "No matches"
     _copy_button.disabled = _end == 0
     _save_button.disabled = _end == 0
-    if page == _page: return
+    var inks: Array[Color] = []
+    for role in LOG_INKS: inks.append(U.foreground(role))
+    var changed := page != _page
+    if not changed and inks == _log_inks: return
+    var scroll := _messages.get_v_scroll_bar()
+    var prior := scroll.value
     _page = page
+    _log_inks = inks
     _messages.clear()
     for i in _page.size():
         var entry := _page[i]
         if i: _messages.newline()
-        _messages.push_color(COLORS[entry.level])
+        _messages.push_color(_log_inks[entry.level])
         _messages.add_text(Logs.format(entry))
         _messages.pop()
-    if not page.is_empty(): _messages.call_deferred("scroll_to_line", _messages.get_line_count() - 1)
+    if changed and not page.is_empty():
+        _messages.call_deferred("scroll_to_line", _messages.get_line_count() - 1)
+    elif _paused:
+        scroll.set_deferred("value", prior)
 
 
 func _read_input(event: InputEvent) -> void:
@@ -361,7 +373,7 @@ func refresh() -> void:
     var errors: int = update.errors
     _errors.visible = errors > 0
     _errors.text = "%d error%s" % [errors, "" if errors == 1 else "s"]
-    _badge.modulate = Color("ffc6ac") if errors else Color.WHITE
+    U.bind_color(_badge, ^"modulate", &"debug_console.badge_error" if errors else &"debug_console.badge_neutral")
     if follow:
         _version = update.version
         _entries = update.entries

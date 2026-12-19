@@ -76,7 +76,7 @@ func draw(target := "") -> void:
     fields.undo.disabled = entry == pad.saved[pad.selected]
 
     var action: Array = Layout.ACTIONS[entry.action]
-    _card(root, U.Ink.line(action[1], U.PINE), Layout.default_label(entry.action), pad.actions.explanation(entry.action), "Change", draw.bind("actions"))
+    _card(root, action[1], Layout.default_label(entry.action), pad.actions.explanation(entry.action), "Change", draw.bind("actions"))
     match entry.action:
         "web": _web(root, entry)
         "draft": _draft(root, entry)
@@ -88,13 +88,14 @@ func draw(target := "") -> void:
     _glyph_grid(root)
     _picked()
 
-func _card(parent: Control, icon: Texture2D, title: String, detail: String, cta: String, callback: Callable) -> Button:
+func _card(parent: Control, icon: Variant, title: String, detail: String, cta: String, callback: Callable) -> Button:
     var button := U.button(parent, "", callback, U.WHITE, U.INK, "", 73, 0, 19)
     button.tooltip_text = cta + " · " + title
     button.accessibility_name = button.tooltip_text
     var row := U.row(button, 12)
     U.fill(row, 12)
-    U.texture(row, icon, 40)
+    if icon is String: U.glyph(row, icon, 40, U.PINE)
+    else: U.texture(row, icon, 40)
     var stack := U.col(row, -1, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(stack)
     U.trim(U.txt(stack, title, 20, U.DARK, 920))
@@ -212,7 +213,7 @@ func _sync_split() -> void:
     var paired: bool = key().get("paired", false)
     var button: Button = fields.split
     button.text = pad.actions.split_label() + ("  ·  On" if paired else "")
-    button.icon = U.Ink.line("check" if paired else "split", U.PINE)
+    U.glyph_icon(button, "check" if paired else "split", U.PINE)
     button.add_theme_stylebox_override("normal", U.plate(U.MINT if paired else U.WHITE, 15, 13, 0, 0, U.TEAL if paired else U.CLEAR, 2))
     button.tooltip_text = "Tile Mousepad next to Firefox" if pad.app.feeds.nested else "Open Workbench next to these pages"
 
@@ -238,7 +239,7 @@ func _target(parent: Control, entry: Dictionary) -> void:
     var info := U.col(parent, 5, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info, true)
     U.txt(info, label, 17, U.SOFT, 830)
-    var picture := U.Ink.line("plus", U.PINE)
+    var picture: Variant = "plus"
     var title := "Choose a destination"
     var about := "A key remembers its target even when it moves."
     if mode == "corner":
@@ -289,12 +290,15 @@ func _picked() -> void:
     for i in paints:
         var selected: bool = entry.hue == i
         var base := Color(Layout.PAINT[i])
-        paints[i].icon = U.Ink.line("check", U.INK) if selected else null
-        paints[i].add_theme_stylebox_override("normal", U.plate(base, 16, 0, 0, 0, U.PINE if selected else Color(U.INK, 0.09), 3 if selected else 1))
-        paints[i].add_theme_stylebox_override("hover", U.plate(base.lightened(0.09), 16, 0, 0, 0, U.PINE if selected else U.TEAL, 3 if selected else 2))
+        if selected: U.glyph_icon(paints[i], "check", U.INK)
+        else: paints[i].icon = null
+        paints[i].add_theme_stylebox_override("normal", U.plate(base, 16, 0, 0, 0, U.PINE if selected else &"keypad.swatch_border", 3 if selected else 1))
+        var hover := U.blend(base, &"keypad.swatch_hover_tint", 0.09)
+        paints[i].add_theme_stylebox_override("hover", U.plate(hover, 16, 0, 0, 0, U.PINE if selected else U.TEAL, 3 if selected else 2))
+    var paint: Variant = &"keypad.cap_unassigned" if entry.action == "clear" else Layout.tint(entry)
     for symbol in glyphs:
         var selected: bool = entry.icon == symbol
-        var base: Color = Layout.tint(entry) if selected else U.WHITE
+        var base: Variant = paint if selected else U.WHITE
         glyphs[symbol].add_theme_stylebox_override("normal", U.plate(base, 14, 0, 0, 0, U.PINE if selected else U.CLEAR, 2))
         glyphs[symbol].add_theme_stylebox_override("hover", U.plate(base if selected else U.MINT, 14, 0, 0, 0, U.PINE if selected else U.TEAL, 2))
 
@@ -312,7 +316,7 @@ func _actions(parent: Control) -> void:
             var label := Layout.default_label(id)
             if id == "corner":
                 label = "Resume other"
-            var bg := Color(Layout.PAINT[entry[2]]) if id == key().action else U.WHITE
+            var bg: Variant = Color(Layout.PAINT[entry[2]]) if id == key().action else U.WHITE
             var icon = pad.app.ui.badge(id) if id in ["t3", "desktop_browser", "wechat"] else entry[1]
             var btn := U.button(grid, label, _action.bind(id), bg, U.INK, icon, 51, 7, 15, 17)
             btn.name = "Action_" + id
@@ -426,7 +430,7 @@ func _rows() -> void:
         U.txt(center, empty, 18, U.SOFT, 790, HORIZONTAL_ALIGNMENT_CENTER)
     for i in range(offset, mini(offset + PAGE_SIZE, matches.size())):
         var item: Dictionary = matches[i]
-        var texture := U.Ink.line("browser", U.PINE)
+        var texture: Texture2D
         if page == "corner":
             texture = U.Art.icon("desk", int(db.projects[item.id].get("style", 0)))
         elif page != "tabs":
@@ -439,7 +443,8 @@ func _rows() -> void:
         btn.accessibility_name = item.name
         var row := U.row(btn, 12)
         U.fill(row, 6)
-        U.texture(row, texture, 54, 44)
+        var art := U.texture(row, texture, 54, 44)
+        if not texture: U.bind_appearance(art, ^"texture", U.glyph_texture.bind("browser", U.PINE))
         var stack := U.col(row, -3, BoxContainer.ALIGNMENT_CENTER)
         U.stretch(stack)
         U.trim(U.txt(stack, item.name, 18, U.INK, 890))

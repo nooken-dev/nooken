@@ -32,6 +32,10 @@ Press **Ctrl + J**, send Pip a task and walk away from the desk. Watch the otter
 
 Edit [island/game.toml](island/game.toml) for the Godot game’s palette, layout, animation, controls, movement, world, audio and playback defaults. Each option documents its units, supported values and when it takes effect. The game picks up live changes about a second after saving. A malformed edit leaves the last good settings active and reports the TOML error in the game log.
 
+Set `lighting = "Night"` under `[preferences.world]` to change the island light on save. Use `"saved"` to return to the island’s saved lighting choice.
+
+The `[ui.palette.light]` and `[ui.palette.dark]` tables and their subsections control game-drawn overlays, hover and pressed states, line icons, badge artwork, and built-in widgets. Appearance in Settings selects the active palette. Use `[ui.palette]` in a local patch for shared colors that should apply in both modes.
+
 To customize an individual machine or agent session, put just the settings you want to change in `island/game.local.toml` or launch with `PUFFIN_GAME_CONFIG` set to an absolute path to a TOML patch. Packaged builds also read `game.toml` beside the executable or macOS app bundle. Saved player choices take precedence by default. Set `override_saved_preferences = true` under `[profile]` to use file values for supported preferences while retaining the saved choices.
 
 ## Play on Windows

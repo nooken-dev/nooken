@@ -25,7 +25,7 @@ const CHOICE_KEYS := {"lighting":[WORLD,"lighting"],"weather":[WORLD,"weather"],
     "cursor":[DISPLAY,"glove_cursor"],"app_theme":[DISPLAY,"app_theme"],
     "dock_position":["desktop.dock","position"],"dock_visibility":["desktop.dock","visibility"]}
 var switch_set = preload("res://options/switches.gd").new()
-const DANGER := Color("a5422e")
+const DANGER := &"settings.destructive_text"
 
 var app
 var db
@@ -58,6 +58,7 @@ func setup(controller) -> void:
     app = controller
     db = app.db
     ui = app.ui
+    U.watch_palette(self,glove.refresh_palette)
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
@@ -84,7 +85,7 @@ func setup(controller) -> void:
     Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_choices.call_deferred())
     Config.watch(self,["desktop.windows","profile"],window_appearance.reload)
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
-    _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
+    _fps = U.sheet(ui.play_top, &"hud.fps_background", 16, 13, 5, 2)
     _fps.name = "FrameRate"
     _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _reading = U.txt(_fps, "", 16, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
@@ -417,8 +418,8 @@ func _paint_choices(key: String, selected: int) -> void:
             else: c.icon = glove.preview()
             c.accessibility_name = c.text + " pointer" + (", selected" if active else "")
         c.add_theme_stylebox_override("normal", U.plate(bg, 15, 11, 0))
-        c.add_theme_stylebox_override("hover", U.plate(U.PINE.lightened(.09) if active else U.MINT, 15, 11, 0))
-        c.add_theme_stylebox_override("pressed", U.plate(U.TEAL, 15, 11, 0))
+        c.add_theme_stylebox_override("hover", U.plate(&"settings.choice_selected_hover" if active else &"settings.choice_off_hover", 15, 11, 0))
+        c.add_theme_stylebox_override("pressed", U.plate(&"settings.choice_pressed", 15, 11, 0))
         for state in [&"font_color", &"font_hover_color", &"font_focus_color"]:
             U.font_color(c,fg,state)
         for state in [&"font_pressed_color", &"font_hover_pressed_color"]:
@@ -508,7 +509,7 @@ func _paint_switch(key: String) -> void:
     toggle.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
     toggle.add_theme_constant_override("icon_max_width", 19)
     toggle.add_theme_stylebox_override("normal", U.plate(U.MINT if on else U.FOG, 19, 13, 0))
-    toggle.add_theme_stylebox_override("hover", U.plate(U.SEA if on else Color("fae4b2"), 19, 13, 0))
+    toggle.add_theme_stylebox_override("hover", U.plate(&"settings.switch_on_hover" if on else &"settings.switch_off_hover", 19, 13, 0))
 
 
 func set_frame_rate_visible(value: bool) -> void:
@@ -565,18 +566,24 @@ func _slider(parent: Control, key: String, bounds: Vector2, step: float, value: 
     bar.custom_minimum_size.y = 34
     bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     bar.focus_mode = Control.FOCUS_CLICK
-    if _knobs.is_empty():
-        for icon in ["grabber", "grabber_highlight"]:
-            var color := "#166e66" if icon == "grabber" else "#12a58d"
-            var thumb := Image.new()
-            var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="10" stroke="%s" stroke-width="4" fill="#fffef5"/></svg>' % color
-            thumb.load_svg_from_string(svg)
-            thumb.fix_alpha_edges()
-            _knobs[icon] = ImageTexture.create_from_image(thumb)
-    for icon in _knobs:
-        bar.add_theme_icon_override(icon, _knobs[icon])
+    U.bind_appearance(bar,^"theme_override_icons/grabber",_slider_knob.bind(&"settings.slider_outline",&"settings.slider_fill"))
+    U.bind_appearance(bar,^"theme_override_icons/grabber_highlight",_slider_knob.bind(&"settings.slider_highlight_outline",&"settings.slider_highlight_fill"))
+    U.bind_appearance(bar,^"theme_override_icons/grabber_disabled",_slider_knob.bind(&"settings.slider_disabled_outline",&"settings.slider_disabled_fill"))
     parent.add_child(bar)
     return bar
+
+
+func _slider_knob(outline: StringName, fill: StringName) -> Texture2D:
+    var colors := [U.svg_color(outline), U.svg_color(fill)]
+    var cached: Array = _knobs.get(outline,[])
+    if not cached.is_empty() and cached[0] == colors: return cached[1]
+    var thumb := Image.new()
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="10" stroke="%s" stroke-width="4" fill="%s"/></svg>' % colors
+    thumb.load_svg_from_string(svg)
+    thumb.fix_alpha_edges()
+    var texture := ImageTexture.create_from_image(thumb)
+    _knobs[outline] = [colors,texture]
+    return texture
 
 
 func _volume(value: float, key: String, label: Label) -> void:
@@ -639,7 +646,7 @@ func backup(_args: Dictionary) -> void:
     U.wrap(U.txt(steps, "Finish any imports, save your work and use Show tools below. Quit the game and close any editors using island files.", 18, U.INK, 720))
     _heading(steps, "history", "When the island is closed")
     U.wrap(U.txt(steps, "Run Backup.cmd to make a new .baybackup file. Run Restore.cmd to check and restore a trusted copy. Your previous island stays in a rollback folder.", 18, U.INK, 720))
-    var privacy := U.col(U.sheet(body, Color("ffeddb"), 22, 18, 15, 0), 6)
+    var privacy := U.col(U.sheet(body, &"settings.privacy_background", 22, 18, 15, 0), 6)
     U.txt(privacy, "Keep your backup private", 20, DANGER, 930)
     U.wrap(U.txt(privacy, "Island files, local code, chats and browsing history are unencrypted. Back up linked project folders separately. Cookies, website logins and Windows credentials stay outside the archive.", 17, U.INK, 720))
     U.gap(body)
@@ -745,7 +752,7 @@ func confirm_quit(params: Dictionary) -> void:
         U.wrap(explanation).custom_minimum_size.x = 420
     _quit_state = _warnings()
     if _quit_state:
-        var paper := U.sheet(box, Color("ffebd9"), 18, 13, 13, 0)
+        var paper := U.sheet(box, &"settings.quit_warning_background", 18, 13, 13, 0)
         var holder:Control = paper
         if _quit_state.size()>6:
             holder=U.scroll(paper,236)

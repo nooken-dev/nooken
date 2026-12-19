@@ -420,8 +420,12 @@ static func _topic(app, chapter: int) -> Dictionary:
 
 const INDEX_SIZE := 8
 const TONES := [
-    "d8f1dd", "ffedbc", "fce1cf", "d7eeef", "e7e4f8", "dbeee3", "fce2e4", "f6e6c8",
-    "d6ebf8", "ffebc0", "e6e4f8", "d8eeec", "ffebd1", "fce3da", "ffebbf", "d9eee0", "ffe0bc",
+    &"guide.banner_explore", &"guide.banner_files", &"guide.banner_build",
+    &"guide.banner_work", &"guide.banner_media", &"guide.banner_travel",
+    &"guide.banner_patterns", &"guide.banner_saves", &"guide.banner_browser",
+    &"guide.banner_web_tools", &"guide.banner_workbench", &"guide.banner_transfers",
+    &"guide.banner_desk_keys", &"guide.banner_codex", &"guide.banner_pinboard",
+    &"guide.banner_workshop", &"guide.banner_pc_apps",
 ]
 
 
@@ -433,7 +437,7 @@ static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> vo
     sheet.custom_minimum_size = Vector2(1232, 756)
     var row := U.row(body, 18)
     U.stretch(row, true)
-    var index := U.sheet(row, Color("f0eddc"), 25, 11, 13, 0)
+    var index := U.sheet(row, &"guide.index_background", 25, 11, 13, 0)
     index.name = "GuideIndex"
     var inside := U.row(index, 8)
     for column in 2:
@@ -442,7 +446,7 @@ static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> vo
     U.stretch(page, true)
     page.name = "GuidePage"
     var content := U.col(page, 6)
-    var banner := U.row(U.sheet(content, Color(TONES[chapter]), 20, 14, 10, 0), 16)
+    var banner := U.row(U.sheet(content, TONES[chapter], 20, 14, 10, 0), 16)
     U.texture(banner, Art.preview(CHAPTERS, info.icon), 110, 102)
     var copy := U.col(banner, 2, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(copy)
@@ -464,9 +468,9 @@ static func _column(app, parent: Control, column: int, chapter: int, change: Cal
     for i in range(column * INDEX_SIZE, INDEX_SIZE if column == 0 else CHAPTERS.size()):
         var topic: Dictionary = _topic(app,i)
         var active := chapter == i
-        var art := Art.badge(app.ui, topic.badge)
         var button := U.button(nav, topic.name, change.bind(i), U.PINE if active else U.CLEAR,
-            U.WHITE if active else U.INK, art, 48, 10, 17, 18)
+            U.WHITE if active else U.INK, "", 48, 10, 17, 18)
+        U.bind_appearance(button,^"icon",Art.badge.bind(app.ui,topic.badge))
         button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
         button.name = "Chapter" + str(i)
         button.accessibility_name = topic.name + ". " + topic.title
@@ -484,10 +488,11 @@ static func _entry(parent: Control, parts: Array, index: int) -> void:
     row.name = "GuideRow" + str(index)
     var pad := U.center(row)
     pad.custom_minimum_size.x = 181
-    var chip := U.sheet(pad, Color("eff2e8"), 11, 10, 4, 0)
-    var base := U.plate(Color("edf2e9"), 11, 11, 4, 0, Color("dfe6d7"), 1)
+    var chip := U.sheet(pad,&"guide.key_background",11,11,4)
+    var base: StyleBoxFlat = chip.get_theme_stylebox("panel")
+    U.bind_color(base,^"border_color",&"guide.key_border","border")
+    base.set_border_width_all(1)
     base.border_width_bottom = 3
-    chip.add_theme_stylebox_override("panel", base)
     chip.custom_minimum_size.x = 42
     U.txt(chip, parts[0], 18, U.DARK, 910, HORIZONTAL_ALIGNMENT_CENTER)
     U.wrap(U.txt(row, parts[1], 19, U.INK, 760))

@@ -130,7 +130,7 @@ func inspect_attachment(params:Dictionary):
             var bytes=inspected.text.to_utf8_buffer().size()
             apply_excerpt.disabled=bytes>63000 or (not name and inspected.text.strip_edges().is_empty())
             count.text=String.humanize_size(bytes)+" / 61.5 KiB"
-            count.modulate=U.CORAL if apply_excerpt.disabled else Color.WHITE
+            count.modulate=U.CORAL if apply_excerpt.disabled else U.color(&"chat_files.inspect_attachment_paint")
         inspected.text_changed.connect(validate)
         validate.call()
         inspected.grab_focus()
@@ -243,7 +243,7 @@ func _contents(result:Dictionary,id:String,serial:int,hint):
     excerpt.editable=false
     excerpt.text=result.text
     U.font_color(excerpt,U.INK,&"font_readonly_color")
-    excerpt.add_theme_stylebox_override("read_only",U.plate(Color("f6f4e9"),18,13,13))
+    excerpt.add_theme_stylebox_override("read_only",U.plate(&"chat_files.contents_panel",18,13,13))
     U.stretch(excerpt,true)
     current_data={"id":id,"title":db.objects[id].filename}
     _buttons()

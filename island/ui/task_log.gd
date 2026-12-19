@@ -89,7 +89,7 @@ func _row(key:String):
     if not prompt:prompt=db.projects[key].chats.get(task.chat,{}).get("name","Conversation")
     U.trim(U.txt(desc,prompt,17,U.INK,810)).tooltip_text=prompt.left(320)
     var details=U.trim(U.txt(desc,"",15,U.SOFT,760))
-    var stop=U.round_btn(row,"stop","Stop only this task",jobs.stop_turn.bind(key,jobs.turn_id(key)),43,Color("ffe5db"),Color("ac4329"))
+    var stop=U.round_btn(row,"stop","Stop only this task",jobs.stop_turn.bind(key,jobs.turn_id(key)),43,&"task_log.row_button",&"task_log.row_button_2")
     var view=U.button(row,"View",view_chat.bind(key,task.get("chat","")),U.MINT,U.PINE,"right",45,12,16,17)
     handles[key]={"state":state,"details":details,"stop":stop,"view":view,"task":task}
     _display(key)
@@ -115,7 +115,7 @@ func _display(key:String):
     var active:bool=jobs.turns.has(key)
     var label:String=jobs.summary(key) if active else task.state
     item.state.text=("New  ·  " if jobs.has_update(key,task.get("chat","")) else "")+label.left(25)
-    item.state.add_theme_color_override("font_color",Color("a3412a") if label=="Failed" else U.PINE)
+    item.state.add_theme_color_override("font_color",U.color(&"task_log.display_text") if label=="Failed" else U.PINE)
     var waiting:bool=active and jobs.turns[key].has("question")
     item.view.text="Answer" if waiting else "View"
     item.stop.visible=active

@@ -74,7 +74,7 @@ func open(params: Dictionary) -> void:
     var mode := ("Ask to edit" if claude else "Project edits allowed") if turn.task.get("edit",false) else "Read only"
     if turn.task.get("model",""): mode += "   ·   "+turn.task.model
     U.trim(U.txt(title,("Claude Code" if claude else "Codex")+"   ·   "+mode,16,U.PINE,780))
-    var stop := U.round_btn(strip,"stop","Stop only this task",jobs.stop_turn.bind(key,id),42,U.WHITE,Color("af4937"))
+    var stop := U.round_btn(strip,"stop","Stop only this task",jobs.stop_turn.bind(key,id),42,U.WHITE,&"turn_details.open_button")
     stop.name = "StopWork"
     body = U.col(U.scroll(root,220.),10)
     U.stretch(body)

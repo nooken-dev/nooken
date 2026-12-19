@@ -3,7 +3,6 @@ extends RefCounted
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const AudioSources := preload("res://desktop/sound_sources.gd")
-const FRAME := Color("173f44")
 const TABS := {"controls":["Controls","settings"], "island":["Island","location"], "updates":["Updates","bell"]}
 const TOOLS := [
     ["Pockets","bag","bag"], ["Camera","camera","camera"],
@@ -46,7 +45,7 @@ func draw(hud):
     ui = hud
     app = ui.app
     ui.dim(Config.number("ui.phone","backdrop_opacity",.25,0.,1.))
-    _frame = U.panel(ui.overlay, FRAME, 39)
+    _frame = U.panel(ui.overlay, U.config_color("ui.phone","frame_color",&"phone.frame"), 39)
     _frame.name = "IslandPhone"
     _frame.mouse_filter = Control.MOUSE_FILTER_STOP
     _frame.clip_contents = true
@@ -91,9 +90,7 @@ func _fit():
     _frame.position = Vector2(margin, (space.y - extent.y) * .5).round()
 
 func _refresh_layout() -> void:
-    var style: StyleBoxFlat = _frame.get_theme_stylebox("panel")
-    style.bg_color = Config.color("ui.phone","frame_color",FRAME)
-    ui.shade.color.a = Config.number("ui.phone","backdrop_opacity",.25,0.,1.)
+    ui.set_backdrop_opacity(Config.number("ui.phone","backdrop_opacity",.25,0.,1.))
     _fit()
     _trim_notices()
 
@@ -284,7 +281,7 @@ func _refresh_media():
             _local_sound.text = app.db.title(player.source)
             _local_sound.tooltip_text = _local_sound.text
             var paused: bool = player.waiting()
-            _local_pause.icon = U.Ink.line("play" if paused else "pause", U.WHITE, paused)
+            U.glyph_icon(_local_pause,"play" if paused else "pause",U.WHITE,paused)
             _local_pause.tooltip_text = ("Resume " if paused else "Pause ") + _local_sound.text
 
 

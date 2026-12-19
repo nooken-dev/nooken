@@ -180,7 +180,7 @@ func _describe(id:String,tip:="",bad:=false):
     elif id and db.objects[id].on==rack:detail.text=Levels.name_of(shelves,db.objects[id].y)+"   ·   Double-click to use"
     elif id:detail.text="Choose a spot on the rack"
     else:detail.text="Select an item to move or use it."
-    U.font_color(detail,Color("a0382e") if bad else U.SOFT)
+    U.font_color(detail,&"display.describe_text" if bad else U.SOFT)
     detail.tooltip_text=detail.text
 
 func _available(back:bool)->bool:
