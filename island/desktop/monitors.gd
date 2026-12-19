@@ -594,6 +594,7 @@ func handle(event: InputEvent) -> bool:
 func _handle(event: InputEvent) -> bool:
     if workspace:
         if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
+            workspace.hide_title()
             return false
         if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
             if workspace.dock.dismiss() or workspace.cancel_preview(): return true
@@ -657,12 +658,19 @@ func _handle(event: InputEvent) -> bool:
     if not event is InputEventMouse:
         return false
     if not _held and not spatial.busy() and controls.accepts(event):
+        if workspace: workspace.hide_title()
         return false
     if mode == Mode.USE:
+        if workspace and (event is InputEventMouseButton or _held or flat._drag):
+            workspace.hide_title()
         if flat.visible and not _held:
             if workspace and not flat._drag and not flat._button_down:
-                if workspace.split_input(event): return true
+                if workspace.split_input(event):
+                    workspace.hide_title()
+                    return true
                 var front: Dictionary = workspace.hit(event.position)
+                if event is InputEventMouseMotion:
+                    workspace.hover_title(front,event.position)
                 if front and front.id != selected:
                     if event is InputEventMouseButton and event.pressed:
                         if workspace.native_windows.focus_target(front.id) != front.id:

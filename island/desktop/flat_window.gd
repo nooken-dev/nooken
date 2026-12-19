@@ -4,8 +4,7 @@ extends Control
 const U = preload("res://ui/paint.gd")
 const CORNERS = preload("res://desktop/window_corners.gdshader")
 const GRIP := 8.
-# The desktop canvas can be twice the scale of the apps it hosts. Keep
-# decorations near the client's pixel density, even on ultrawide displays.
+# Keep the controls for captured desktop windows at the client's pixel density.
 const BAR := 28.
 const MAX_BAR := 32.
 const BUTTON_WIDTH := 30.
@@ -83,24 +82,24 @@ func setup(controller) -> void:
     name = "FlatWindow"
     hide()
     mouse_filter = MOUSE_FILTER_STOP
-    _choose = _action("grid", "Choose a window    F8", _pick)
-    _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
-    _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
-    _world.name = "ShowInWorld"
-    visibility_changed.connect(_update_world_button)
-    _minimize = _action("minus", "Minimize to dock", _minimize_app)
-    _minimize.name = "Minimize"
-    _minimize.visible = desk.workspace != null or OS.get_name() == "macOS"
-    if OS.get_name() == "macOS": _minimize.tooltip_text = "Back to the island    ·    F8 to return"
-    _maximize = _action("full", "Maximize or restore", _toggle_size)
-    _close = _action("close", "Close this app" if desk.workspace else "Disconnect and keep the app open", _disconnect)
-    if OS.get_name() == "macOS": _close.tooltip_text = "Return window to Mac desktop"
-    _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
-    _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
+    if not desk.workspace:
+        _choose = _action("grid", "Choose a window    F8", _pick)
+        _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
+        _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
+        _world.name = "ShowInWorld"
+        visibility_changed.connect(_update_world_button)
+        _minimize = _action("minus", "Back to the island    ·    F8 to return", desk.leave)
+        _minimize.name = "Minimize"
+        _minimize.visible = _mac
+        _maximize = _action("full", "Maximize or restore", _toggle_size)
+        _close = _action("close", "Return window to Mac desktop" if _mac else "Disconnect and keep the app open", _disconnect)
+        _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
+        _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
     _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
     _notice.hide()
+    if desk.workspace: _header = 0.
     for child: Control in get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
     # Only the frame and live feed share the mask. Leave the grip and
@@ -110,15 +109,6 @@ func setup(controller) -> void:
     _surface.show_behind_parent = true
     _surface.draw.connect(_draw_surface)
     add_child(_surface)
-    refresh_keys()
-
-func refresh_keys() -> void:
-    if not desk.workspace or not desk.workspace.keys.bindings: return
-    var keys = desk.workspace.keys
-    _choose.tooltip_text = "Choose a window    " + keys.hint("screens","")
-    _minimize.tooltip_text = "Minimize to dock    " + keys.hint("minimize","")
-    _close.tooltip_text = "Close this app    " + keys.hint("close","")
-    _maximize.tooltip_text = "Maximize or restore    " + keys.hint("maximize","")
 
 # Returning from the island can reuse a window without reopening its app.
 func _update_world_button() -> void:
@@ -134,14 +124,7 @@ func _spatial_view() -> void:
 func _pick() -> void:
     desk.pick_window(id)
 
-func _minimize_app() -> void:
-    if desk.workspace: desk.workspace.minimize(id)
-    elif OS.get_name() == "macOS": desk.leave()
-
 func _disconnect() -> void:
-    if desk.workspace:
-        desk.workspace.close_app(id)
-        return
     var slot := id
     desk.leave()
     desk.feeds.release(slot)
@@ -196,12 +179,9 @@ func refresh(screen, info: Dictionary) -> void:
     if _texture != screen.video.albedo_texture:
         _texture = screen.video.albedo_texture
         _surface.queue_redraw()
-    var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
-    if desk.workspace and desk.workspace.sessions and info.has("kind"):
-        if _caption.size.x < 162.:
-            title = desk.workspace.Apps.name_of(info)
-        else: title = desk.workspace.sessions.window_title(info)
-    if _caption.text != title: _caption.text = title
+    if _caption:
+        var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
+        if _caption.text != title: _caption.text = title
     if changed or can_resize != _resize_ok:
         _resize_ok = can_resize
         source = screen.region
@@ -247,19 +227,16 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     if refresh_size: _last_target = Vector2i.ZERO
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     var fixed := allocated.has_area()
-    var compact: bool = fixed and desk.workspace != null and desk.workspace.compact_agent(id)
     var bar_height := clampf(roundf(BAR * density.y), BAR, MAX_BAR)
     _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
-    for item: Control in [_choose,_close,_world]: item.visible = not _frameless
-    _minimize.visible = not _frameless and (desk.workspace != null or OS.get_name() == "macOS")
-    _header = 0. if _frameless else bar_height
+    _header = 0. if desk.workspace else bar_height
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
-    var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
+    var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x), extent.y + _header)
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     if centered: bounds.position = center
@@ -268,37 +245,17 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     size = frame + Vector2.ONE * GRIP * 2.
     scale = Vector2.ONE / density
     _place(bounds.position)
-    # Narrow tiles still need room for the app name and instance number.
     var unit := minf(1., frame.x / (256. if desk.workspace else 180.))
     _radius = minf(bar_height * .8 * unit, frame.y * .5)
     _surface.material = null if _frameless else _corners
     _corners.set_shader_parameter("half_size", frame * .5)
     _corners.set_shader_parameter("radius", _radius)
     _surface.queue_redraw()
-    var height := bar_height - 4.
-    var line := Vector2(GRIP, GRIP + roundf((_header - height * unit) * .5))
-    var inset := BUTTON_INSET * unit
-    var x := frame.x - inset
-    _maximize.visible = not _frameless and (_resize_ok or desk.workspace != null)
-    if _maximize.visible:
-        var maximized: bool = (desk.workspace.zoomed == id and not compact) if desk.workspace else _restore.has(id)
-        _maximize.icon = U.Ink.line("collapse" if maximized else "full", GLYPH)
-    for button: Button in [_close,_maximize,_minimize,_world]:
-        if not button.visible: continue
-        var width := BUTTON_WIDTH + (4. if button == _world else 0.)
-        x -= width * unit
-        button.position = line + Vector2(x, 0.)
-        button.size = Vector2(width, height)
-    _choose.position = line + Vector2(inset, 0.)
-    _choose.size = Vector2(BUTTON_WIDTH, height)
-    var caption_start := BUTTON_INSET + BUTTON_WIDTH + 3.
-    _caption.position = line + Vector2(caption_start * unit, 0.)
-    _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
-    _caption.visible = not _frameless and _caption.size.x >= 20.
+    if not desk.workspace:
+        _layout_capture_bar(frame.x, unit)
     _notice.position = Vector2(GRIP + 7., GRIP + _header + 7.)
     _notice.size = Vector2((frame.x - 14.) / unit, 0.)
-    for child: Control in [_choose,_caption,_world,_minimize,_maximize,_close,_notice]:
-        child.scale = Vector2.ONE * unit
+    _notice.scale = Vector2.ONE * unit
     if fixed and _resize_ok and source.has_area():
         var target := _client_size(allocated).clamp(Vector2i(64,64),Vector2i(8192,4320))
         if target != _last_target:
@@ -306,11 +263,34 @@ func refit(keep_drag := false, refresh_size := false) -> void:
             _send_size(target, refresh_size)
     queue_redraw()
 
+func _layout_capture_bar(width: float, unit: float) -> void:
+    var height := _header - 4.
+    var line := Vector2(GRIP, GRIP + roundf((_header - height * unit) * .5))
+    var inset := BUTTON_INSET * unit
+    var x := width - inset
+    _maximize.visible = _resize_ok
+    if _maximize.visible:
+        _maximize.icon = U.Ink.line("collapse" if _restore.has(id) else "full", GLYPH)
+    for button: Button in [_close,_maximize,_minimize,_world]:
+        if not button.visible: continue
+        var cell := BUTTON_WIDTH + (4. if button == _world else 0.)
+        x -= cell * unit
+        button.position = line + Vector2(x, 0.)
+        button.size = Vector2(cell, height)
+    _choose.position = line + Vector2(inset, 0.)
+    _choose.size = Vector2(BUTTON_WIDTH, height)
+    var caption_start := BUTTON_INSET + BUTTON_WIDTH + 3.
+    _caption.position = line + Vector2(caption_start * unit, 0.)
+    _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
+    _caption.visible = _caption.size.x >= 20.
+    for child: Control in [_choose,_caption,_world,_minimize,_maximize,_close]:
+        child.scale = Vector2.ONE * unit
+
 func highlight(active: bool) -> void:
     if _selected == active: return
     _selected = active
     _plate.bg_color = INK if active else Color("354448")
-    _caption.modulate = Color.WHITE if active else Color("c4dcda")
+    if _caption: _caption.modulate = Color.WHITE if active else Color("c4dcda")
     _surface.queue_redraw()
     queue_redraw()
 
@@ -379,7 +359,7 @@ func _cut_corner(at: Vector2) -> bool:
     return (q * q).dot(q) > 1.
 
 func _on_bar(at: Vector2) -> bool:
-    return at.y < bounds.position.y + _header and bounds.has_point(at) and not _cut_corner(at)
+    return _header > 0. and at.y < bounds.position.y + _header and bounds.has_point(at) and not _cut_corner(at)
 
 func hit(point: Vector2, drag := false) -> Dictionary:
     var at := point * density
@@ -428,7 +408,7 @@ func _edge_at(at: Vector2) -> Vector2:
     # Do not steal the first or last row of actual app pixels.
     if at.x < bounds.position.x: edge.x = -1.
     elif at.x >= bounds.end.x: edge.x = 1.
-    if at.y < bounds.position.y + 3.: edge.y = -1.
+    if at.y < bounds.position.y + minf(3., _header): edge.y = -1.
     elif at.y >= bounds.end.y: edge.y = 1.
     if edge.y and minf(absf(at.x - bounds.position.x), absf(at.x - bounds.end.x)) < 16.:
         edge.x = signf(at.x - bounds.get_center().x)
@@ -552,9 +532,6 @@ func _client_size(frame: Rect2) -> Vector2i:
     return Vector2i(frame.size - Vector2(0., _header)) + _full - source.size
 
 func _toggle_size() -> void:
-    if desk.workspace:
-        desk.workspace.zoom(id)
-        return
     if _restore.has(id):
         var old: Dictionary = _restore[id]
         _restore.erase(id)

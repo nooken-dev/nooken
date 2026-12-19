@@ -21,20 +21,18 @@ func check_compact_agent(slot: int) -> void:
     check(frame == view.allocated and frame.size == (room.size * Vector2(.8,.92)).round()
         and frame.get_center().distance_to(room.get_center()) <= 1.,
         "The agent keeps its centered frame at 80% of the workspace width")
-    var header := Vector2(0,view._header)
-    var content := Rect2(frame.position + header, frame.size - header)
     var native := Vector2(view.source.size).max(Vector2.ONE)
-    var fit := minf(1., minf(content.size.x / native.x, content.size.y / native.y))
-    check(view.source.has_area() and content.encloses(client) and client.size == (native * fit).round()
-        and client.get_center().distance_to(content.get_center()) <= 1.,
-        "The entire app buffer fits below the title bar at its original aspect ratio")
+    var fit := minf(1., minf(frame.size.x / native.x, frame.size.y / native.y))
+    check(view.source.has_area() and frame.encloses(client) and client.size == (native * fit).round()
+        and client.get_center().distance_to(frame.get_center()) <= 1.,
+        "The entire app buffer fits the agent frame at its original aspect ratio")
     var pixel: Vector2i = view.source.get_center()
     check(view.hit(view.point_for(Vector2(pixel))).get("pixel") == pixel,
         "Pointer input maps back to the displayed native pixels")
 
 func wait_agent_buffer(slot: int) -> void:
     var view = space.views[slot]
-    var target := Vector2i(view.allocated.size - Vector2(0,view._header))
+    var target := Vector2i(view.allocated.size)
     var deadline := Time.get_ticks_msec() + 4000
     while view.source.size != target and Time.get_ticks_msec() < deadline:
         await process_frame
@@ -142,10 +140,10 @@ func check_visor(web: int, edit: int, original: String) -> void:
         "A VR tap centers the window at its current size")
     await shot("single-screen")
     var centered: Rect2 = browser.bounds
-    await click(browser._maximize)
+    if not await window_action(web,"MaximizeApp"): return
     await pause(.45)
     check(browser.bounds == space.room() and not editor.visible, "The single window can still maximize")
-    await click(browser._maximize)
+    if not await window_action(web,"MaximizeApp"): return
     await pause(.45)
     check(browser.bounds == centered and not editor.visible, "Restore keeps the same centered window in focus")
     await keyboard(KEY_ESCAPE)
@@ -156,14 +154,13 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await pause(.25)
     check(feeds.active == edit and editor.visible and not browser.visible and editor.bounds.size == snapped.size
         and editor.bounds.get_center().distance_to(space.room().get_center()) <= 1., "Clicking the other panel centers only the snapped editor")
-    await click(editor._minimize)
+    if not await window_action(edit,"MinimizeApp"): return
     await pause(.3)
     check(not desk.is_focused() and space.hidden(edit) and screen.visible, "Minimizing a VR window returns to the island")
     if not await tap_named(space,"Window"+str(edit)): return
     if not await tap_named(space,"Window"+str(web)): return
     check(browser.visible and editor.visible and browser.bounds == saved and editor.bounds == snapped,
         "The dock restores the original floating and snapped positions")
-    check(space.views[web]._world.text == "3D" and space.views[edit]._world.text == "3D", "Cached title bars show the equipped headset action")
     await keyboard(KEY_ESCAPE)
     await pause(.12)
     await keyboard(KEY_V)
@@ -172,11 +169,10 @@ func check_visor(web: int, edit: int, original: String) -> void:
     check(not db.prefs("settings").get("visor",true), "Headset removal survives saving")
     if not await tap_named(space,"Window"+str(web)): return
     check(space.showing and feeds.active == web and feeds.info(web).token == original, "A dock click restores the same session without the headset")
-    check(space.views[web]._world.text == "VR", "A reused window offers to wear the missing headset")
     await keyboard(KEY_V)
     check(not actor.visor_equipped and space.showing, "Typing V in an app never changes equipment")
     await keyboard(KEY_BACKSPACE)
-    await click(space.views[web]._world)
+    if not await window_action(web,"ShowInWorld"): return
     await pause(.22)
     var returned: Transform3D = screen.global_transform
     var center: Vector2 = game.stage.camera.unproject_position(returned.origin)
@@ -204,7 +200,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if actor.visor_equipped: await keyboard(KEY_V)
 
 # A bright backing makes the test independent of the island and time of day.
-# Sample both the title bar and the live client, which are separate draws.
+# Check that the rounded mask covers the live client.
 func check_corners(view) -> void:
     var backing := ColorRect.new()
     backing.color = Color.MAGENTA
@@ -252,12 +248,12 @@ func run_desks():
     await check_corners(a)
     var left: Rect2 = a.bounds
     var right: Rect2 = b.bounds
-    await drag((b.bounds.position+Vector2(112,20))/b.density,a.bounds.get_center()/a.density)
+    await drag(b.bounds.get_center()/b.density,a.bounds.get_center()/a.density,true)
     await pause(.45)
-    check(b.bounds == left and a.bounds == right, "Title drag swaps tiled windows without rebinding clients")
-    await drag((b.bounds.position+Vector2(112,20))/b.density,a.bounds.get_center()/a.density)
+    check(b.bounds == left and a.bounds == right, "Super-drag swaps tiled windows without rebinding clients")
+    await drag(b.bounds.get_center()/b.density,a.bounds.get_center()/a.density,true)
     await pause(.45)
-    check(a.bounds == left and b.bounds == right, "Second title drag restores tile order")
+    check(a.bounds == left and b.bounds == right, "A second Super-drag restores tile order")
     var px: Vector2 = Vector2(desk.screens[web].pixels)*.5
     await hit(desk.point_for(web,px))
     await keyboard(KEY_W)
@@ -268,16 +264,16 @@ func run_desks():
     await pause(.65)
     check(a.bounds.size.x > before.size.x and not a.bounds.intersects(b.bounds), "Split handle resizes both clients")
     check(db.prefs("settings").window_layouts.shore.tiled, "Per-computer layout mode is persisted")
-    await click(a._maximize)
+    if not await window_action(web,"MaximizeApp"): return
     await pause(.6)
     check(a.visible and not b.visible and a.bounds.size.x > before.size.x,"Maximize isolates one tile")
-    await click(a._maximize)
+    if not await window_action(web,"MaximizeApp"): return
     await pause(.6)
     check(b.visible and not a.bounds.intersects(b.bounds), "Restore keeps the layout")
-    await click(a._minimize)
+    if not await window_action(web,"MinimizeApp"): return
     await pause(.5)
     check(feeds.active == edit and not a.visible and not desk.screens[web].visible and feeds.info(web).get("suspended",false), "Minimize frees screen space and moves focus to editor")
-    await click(b._minimize)
+    if not await window_action(edit,"MinimizeApp"): return
     await pause(.3)
     check(not desk.is_focused() and feeds.active == -1 and not desk.screens[edit].visible,"Minimizing the last app releases game controls")
     await shot("shelf")
@@ -295,10 +291,9 @@ func run_desks():
     if not await choose_layout("FloatWindows"): return
     await pause(.65)
     check(not space.tiled and a.visible and b.visible,"Floating mode opens both")
-    var bar: Vector2 = (b.bounds.position + Vector2(92.,20.)) / b.density
-    await drag(bar,Vector2(1.,root.get_visible_rect().size.y*.5))
+    await drag(b.bounds.get_center()/b.density,Vector2(1.,root.get_visible_rect().size.y*.5),true)
     await pause(.6)
-    check(absf(b.bounds.position.x - space.room().position.x)<1. and b.bounds.size.x < space.room().size.x*.51, "Title drag snaps to the left half")
+    check(absf(b.bounds.position.x - space.room().position.x)<1. and b.bounds.size.x < space.room().size.x*.51, "Super-drag snaps to the left half")
     await shot("floating")
     var original_size := root.size
     root.size = Vector2i(1000,654)
@@ -364,11 +359,11 @@ func run_desks():
                 if id != other_id: clean = clean and not view.bounds.intersects(space.views[other_id].bounds)
         check(clean and root.get_visible_rect().encloses(space.dock.bar.get_global_rect()), "Three independent clients fit above dock at " + str(root.size))
         if root.size == resolution: await shot("three-"+str(resolution.x))
-    await click(space.views[calc]._close)
+    if not await window_action(calc,"CloseApp"): return
     await pause(.8)
     check(not space.views[calc].visible and a.visible and b.visible,"Closing a tile reflows both survivors")
     if desk.selected != edit and not await tap_named(space,"Window"+str(edit)): return
-    await click(b._close)
+    if not await window_action(edit,"CloseApp"): return
     await pause(1.)
     check(feeds.active == web and not b.visible and feeds.info(web).token == original,"Closing one app leaves the other running")
     if not await tap_named(space,"NewWindow"): return
@@ -420,12 +415,11 @@ func full_desk(second:int, web:int, extra:int) -> void:
         for id in slots:
             var view=space.views[id]
             if not view.visible or not space.room().encloses(view.bounds): fits=false
-            var title:Label=view._caption
             var number:int=int(feeds.info(id).instance)+1
             if number>1:
-                var font:=title.get_theme_font("font")
-                var text_width:=font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title.get_theme_font_size("font_size")).x
-                if str(number) not in title.text or text_width>title.size.x:identified=false
+                await move_pointer(Vector2(view.bounds.get_center().x,view.bounds.position.y+3.) / view.density)
+                var title: Label = space._hovered_title
+                if not title.visible or str(number) not in title.text: identified = false
             for other in slots:
                 if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
             var target:Control=space.find_child("Window"+str(id),true,false)
@@ -434,7 +428,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
                 var counter: Label = target.find_child("Instance",true,false)
                 if not counter or counter.text != str(number) or not target.get_global_rect().encloses(counter.get_global_rect()): numbered=false
         check(fits,"All ten tiles fit without overlap at "+str(root.size))
-        check(identified,"Numbered tiles show their complete short names at "+str(root.size))
+        check(identified,"Hover titles identify numbered tiles at "+str(root.size))
         check(numbered,"App numbers remain readable when dock names shorten at "+str(root.size))
         check(accessible,"Ten dock targets remain accessible at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))

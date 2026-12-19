@@ -183,8 +183,8 @@ func refresh() -> void:
         key += str([info.token,space.pages.number(id),space.hidden(id),space.sessions.nickname(info),_waiting(info)])
         if is_instance_valid(_tasks.get(id)):
             var task: Button = _tasks[id]
-            task.tooltip_text = _tip(id)
-            task.accessibility_name = task.tooltip_text
+            task.accessibility_name = _tip(id)
+            task.tooltip_text = task.accessibility_name + "\nRight-click for window actions"
             var label = task.get_meta("window_label") if task.has_meta("window_label") else null
             if is_instance_valid(label): label.text = _label(info,ids)
     if key == _last and is_instance_valid(bar):
@@ -371,6 +371,8 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     button.custom_minimum_size.x = width
     button.tooltip_text = _tip(id)
     button.accessibility_name = button.tooltip_text
+    button.tooltip_text += "\nRight-click for window actions"
+    button.gui_input.connect(_task_menu.bind(id))
     _tasks[id] = button
     var compact := width < 132.
     var group := U.row(button,3 if compact else 6,BoxContainer.ALIGNMENT_CENTER)
@@ -407,6 +409,28 @@ func _press(id: int) -> void:
     dismiss()
     if space.showing and id == space.desk.selected: space.minimize(id)
     else: space.desk.focus_screen(id)
+
+func _task_menu(event: InputEvent, id: int) -> void:
+    if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
+        return
+    if not _menu("WindowActions%d" % id): return
+    var list := U.col(menu,5)
+    list.custom_minimum_size.x = 224.
+    var keys = space.keys
+    if space.hidden(id):
+        _option(list,"RestoreApp","up","Restore", "", _window_action.bind(space.desk.focus_screen.bind(id)))
+    else:
+        var maximized: bool = space.zoomed == id and not space.compact_agent(id)
+        _option(list,"MaximizeApp","collapse" if maximized else "full","Restore layout" if maximized else "Maximize",
+            keys.hint("maximize",""),_window_action.bind(space.zoom.bind(id)))
+        _option(list,"MinimizeApp","minus","Minimize",keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
+        _option(list,"ShowInWorld","island","View on the island","",_window_action.bind(space.desk.show_in_world.bind(id)))
+    _option(list,"CloseApp","close","Close app",keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
+    _position_menu(_tasks[id])
+
+func _window_action(action: Callable) -> void:
+    dismiss()
+    action.call()
 
 func _menu(which: String) -> bool:
     var same := is_instance_valid(menu) and menu.name == which

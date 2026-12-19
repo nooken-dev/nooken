@@ -114,7 +114,7 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | Maximize and restore | Double-click the title or use the expand button. Choosing another window restores the group. |
 | Open one VR screen | Click a floating screen or point at it and press **E**. Only that app opens, centered at its current size. Other apps keep running. |
 | Leave an app | **Esc** returns to the island without changing your headset. Use **Shift + Esc** for an Escape inside the app. Click a dock icon on the island to reopen the full desk in its saved layout. |
-| Work in 3D | Choose **VR** or **3D** in the title bar to bring the app in front of you, facing your current view. Drag to move and scroll during the drag for depth. Drag edges to scale. Right-drag left or right to turn through 360°. Hold **Shift** and right-drag up or down to tilt up to 20° either way. Screens stay level. **Shift + E** types directly on the screen under the pointer. |
+| Work in 3D | Right-click the app’s dock icon and choose **View on the island** to bring it in front of you with the headset. Drag to move and scroll during the drag for depth. Drag edges to scale. Right-drag left or right to turn through 360°. Hold **Shift** and right-drag up or down to tilt up to 20° either way. Screens stay level. **Shift + E** types directly on the screen under the pointer. |
 | Arrange screens | With an app open, choose **F8 → Arrange screens** (or **Wear VR headset**). **Gather here** centers the selected app and spaces the other active screens around it at their individual sizes. The camera pulls back when needed to show the group. Use the wheel to resize one screen, **Shift + wheel** for depth and **Done** to save. |
 | Add a screen | In Arrange, click **+** to the left, right or above the selected screen. Click the matching frame to choose an app or launch a new one. **Esc** in the picker discards the preview. Unused slots stay hidden. |
 | Close an application | Click **×** to request a normal quit. The app can ask about unsaved work. **Detach** in the picker disconnects the display and leaves its app in that computer's **F8** list. |
@@ -217,7 +217,7 @@ Run `bash linux/run.sh --test-audio` to check playback, isolation, mute, pause a
 
 Open an island PDF or choose **Read report** in its item details. Puffin Bay looks in `/usr/bin` for GNOME Papers first, then Evince, then Zathura with a PDF plugin. Install `papers` on Arch or `evince` on Ubuntu. Use the reader’s own page, search and zoom controls inside its Puffin Bay window.
 
-Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. The app’s internal title can show `0`, while the game’s title bar shows the original filename. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
+Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. Hover over the top edge of the window to see the original filename. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
 
 Run `bash linux/run.sh --test-pdf` to test page rendering, navigation, notes and reopening documents on a disposable island.
 

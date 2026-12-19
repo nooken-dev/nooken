@@ -293,6 +293,8 @@ const WORKSPACE := {
     "extra": ["T3 Code", "t3"],
     "keys": [
         ["Super + Space", "Find an app or window on this desk."],
+        ["Hover top edge", "See the window title."],
+        ["Right-click dock icon", "Manage the app or view it on the island."],
         ["Super + arrows", "Focus next pane. Add Shift to move it."],
         ["Super + L", "Cycle layouts. Super + J flips a Dwindle split."],
         ["Super + T", "Float a pane or return it to its tile."],

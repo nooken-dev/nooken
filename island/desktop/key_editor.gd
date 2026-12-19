@@ -319,7 +319,5 @@ func _changed(message: String) -> void:
     _hint.text = message
     palette.space.dock._last = ""
     palette.space.refresh_dock()
-    palette.desk.flat.refresh_keys()
-    for view in palette.space.views.values(): view.refresh_keys()
     palette.game.ui.shortcuts.rebuild()
     palette.game.ui.refresh_keys()
