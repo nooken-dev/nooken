@@ -164,8 +164,24 @@ static void update_focus(struct server *s) {
 static void layout(struct window *win) {
     struct server *s = win->server;
     struct wlr_box box = {0};
+    int offset_x = 0, offset_y = 0;
     if (win->toplevel) {
-        box = win->toplevel->base->geometry;
+        struct wlr_xdg_surface *xdg = win->toplevel->base;
+        box = xdg->geometry;
+        const struct wlr_box *requested = &xdg->current.geometry;
+        if (win == s->main && requested->width == s->width && requested->height == s->height &&
+                (box.width != requested->width || box.height != requested->height)) {
+            // Chromium can commit the new window geometry with its old buffer.
+            // wlroots keeps that clamped geometry even after the new buffer arrives.
+            struct wlr_box extents;
+            wlr_surface_get_extents(win->surface, &extents);
+            if (wlr_box_contains_box(&extents, requested)) {
+                // The scene tree still uses the clamped geometry's origin.
+                offset_x = box.x - requested->x;
+                offset_y = box.y - requested->y;
+                box = *requested;
+            }
+        }
     } else {
         box.width = win->surface->current.width;
         box.height = win->surface->current.height;
@@ -189,8 +205,8 @@ static void layout(struct window *win) {
             s->failed = true;
             return;
         }
-        wlr_scene_node_set_position(&win->tree->node, (width - box.width) / 2,
-                                    (height - box.height) / 2);
+        wlr_scene_node_set_position(&win->tree->node, (width - box.width) / 2 + offset_x,
+                                    (height - box.height) / 2 + offset_y);
     }
 #if PB_HAVE_X11
     else if (win->xsurface) {

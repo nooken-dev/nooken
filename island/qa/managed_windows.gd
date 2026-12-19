@@ -24,13 +24,22 @@ func check_compact_agent(slot: int) -> void:
     var header := Vector2(0,view._header)
     var content := Rect2(frame.position + header, frame.size - header)
     var native := Vector2(view.source.size).max(Vector2.ONE)
-    var fit := minf(content.size.x / native.x, content.size.y / native.y)
+    var fit := minf(1., minf(content.size.x / native.x, content.size.y / native.y))
     check(view.source.has_area() and content.encloses(client) and client.size == (native * fit).round()
         and client.get_center().distance_to(content.get_center()) <= 1.,
         "The entire app buffer fits below the title bar at its original aspect ratio")
     var pixel: Vector2i = view.source.get_center()
     check(view.hit(view.point_for(Vector2(pixel))).get("pixel") == pixel,
         "Pointer input maps back to the displayed native pixels")
+
+func wait_agent_buffer(slot: int) -> void:
+    var view = space.views[slot]
+    var target := Vector2i(view.allocated.size - Vector2(0,view._header))
+    var deadline := Time.get_ticks_msec() + 4000
+    while view.source.size != target and Time.get_ticks_msec() < deadline:
+        await process_frame
+    check(view.source.size == target and view.display_rect.size == Vector2(target),
+        "The agent renders natively at the full content size")
 
 func choose_layout(button: String) -> bool:
     if not await tap_named(space,"WindowOptions"): return false

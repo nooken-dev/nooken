@@ -37,6 +37,13 @@ func run_desks():
     var slot := await ready_slot("t3","shore")
     if slot<0: return
     token = feeds.info(slot).token
+    var narrow := Vector2i(720,620)
+    var resize: Dictionary = feeds.resize_client(slot,narrow)
+    var view = space.views[slot]
+    var resize_deadline := Time.get_ticks_msec() + 4000
+    while view.source.size != narrow and Time.get_ticks_msec() < resize_deadline:
+        await process_frame
+    check(not resize.has("error") and view.source.size == narrow,"T3 starts from a narrow native window")
     await pause(5.)
     check(not crew.for_app(token),"An open idle T3 window has no worker")
     if not await step("start","think"): return
@@ -101,6 +108,7 @@ func run_desks():
     while (feeds.active!=slot or space.hidden(slot)) and Time.get_ticks_msec()<deadline:
         await process_frame
     check(feeds.active==slot and not space.hidden(slot) and feeds.info(slot).token==token,"The rabbit reopens its own T3 window")
+    await wait_agent_buffer(slot)
     check_compact_agent(slot)
     await shot("t3-compact-conversation")
     if not await step("assistant_message","reply"): return

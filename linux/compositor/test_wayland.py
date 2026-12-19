@@ -139,6 +139,47 @@ def bind(path):
     return lib
 
 
+def resize_geometry(path, fixture):
+    lib = bind(path)
+    first = (620, 430)
+    target = (1556, 848)
+    expected_colors = bytes.fromhex("327894ff"), bytes.fromhex("a24b19ff")
+    with tempfile.TemporaryDirectory() as runtime:
+        os.environ["XDG_RUNTIME_DIR"] = runtime
+        display = lib.pb_create(*first)
+        assert display
+        lib.pb_focus(display, 1)
+        w, h, serial = c.c_int(), c.c_int(), c.c_ulonglong()
+        refs = tuple(map(c.byref, (w, h, serial)))
+        env = dict(os.environ, WAYLAND_DISPLAY=lib.pb_socket(display).decode())
+        env.pop("WAYLAND_SOCKET", None)
+        proc = subprocess.Popen([fixture.resolve()], env=env)
+
+        def wait_frame(expected):
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                assert proc.poll() is None and lib.pb_poll(display) >= 0
+                pixels = lib.pb_frame(display, *refs)
+                if pixels and (w.value, h.value) == expected:
+                    last = pixels + (w.value * h.value - 1) * 4
+                    if (c.string_at(pixels, 4), c.string_at(last, 4)) == expected_colors:
+                        return
+                time.sleep(.004)
+            raise AssertionError(("native frame", expected, (w.value, h.value)))
+
+        try:
+            wait_frame(first)
+            lib.pb_resize(display, *target)
+            wait_frame(target)
+            lib.pb_resize(display, *first)
+            wait_frame(first)
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+            lib.pb_destroy(display)
+    print("PASS native pixels fill the resized output when window geometry arrives first")
+
+
 def main():
     os.environ["XKB_DEFAULT_LAYOUT"] = "us"
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "build/libpuffin_wayland.so"
@@ -279,5 +320,7 @@ if __name__ == "__main__":
         gtk_client()
     elif sys.argv[1:] == ["--tray-client"]:
         gtk_tray_client()
+    elif len(sys.argv) == 4 and sys.argv[1] == "--resize-client":
+        resize_geometry(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
         main()

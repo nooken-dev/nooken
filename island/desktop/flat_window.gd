@@ -256,9 +256,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
-    var ratio := minf(room.x / native.x, room.y / native.y)
-    # Keep the agent frame stable while the app renders at its previous size.
-    if not compact: ratio = minf(1., ratio)
+    var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)

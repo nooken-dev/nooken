@@ -25,6 +25,7 @@ LDLIBS += $(filter-out -lwayland-client,$(shell pkg-config --libs $(PKGS))) -lm 
 WLR_LDFLAGS := -Wl,--gc-sections -Wl,--exclude-libs,ALL
 
 PRESENTATION := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/presentation-time/presentation-time.xml
+XDG_SHELL := $(shell pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml
 
 all: $(OUT)/libpuffin_wayland.so
 
@@ -49,6 +50,17 @@ $(OUT)/presentation-time.c: $(PRESENTATION)
 	mkdir -p $(OUT)
 	wayland-scanner private-code $< $@
 
+$(OUT)/xdg-shell-client.h: $(XDG_SHELL)
+	mkdir -p $(OUT)
+	wayland-scanner client-header $< $@
+
+$(OUT)/xdg-shell-client.c: $(XDG_SHELL)
+	mkdir -p $(OUT)
+	wayland-scanner private-code $< $@
+
+$(OUT)/test_resize_client: test_resize_client.c $(OUT)/xdg-shell-client.h $(OUT)/xdg-shell-client.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $< $(OUT)/xdg-shell-client.c -l:libwayland-client.so.0
+
 $(OUT)/test_clipboard_core: test_clipboard_core.c private_clipboard.c private_clipboard.h puffin_wayland.h
 	mkdir -p $(OUT)
 	$(CC) $(CFLAGS) $(CPPFLAGS) $(WLR_LDFLAGS) -o $@ test_clipboard_core.c private_clipboard.c $(LDLIBS)
@@ -57,8 +69,11 @@ check-clipboard: $(OUT)/test_clipboard_core $(OUT)/libpuffin_wayland.so
 	$(OUT)/test_clipboard_core
 	/usr/bin/python3 test_clipboard.py $(OUT)/libpuffin_wayland.so $(CLIPBOARD_TEST_ARGS)
 
-check-windows: $(OUT)/libpuffin_wayland.so
+check-resize: $(OUT)/libpuffin_wayland.so $(OUT)/test_resize_client
+	/usr/bin/python3 -B test_wayland.py --resize-client $(OUT)/libpuffin_wayland.so $(OUT)/test_resize_client
+
+check-windows: check-resize
 	/usr/bin/python3 -B test_windows.py $(OUT)/libpuffin_wayland.so $(WINDOW_TEST_ARGS)
 
-.PHONY: all check-clipboard check-windows
+.PHONY: all check-clipboard check-resize check-windows
 endif
