@@ -809,7 +809,7 @@ func _export_finished(data: Dictionary, key: String) -> void:
 func _input(event: InputEvent) -> void:
     if app.mode != "board" or app.busy or not event is InputEventKey or not event.pressed or event.echo:
         return
-    if is_instance_valid(app.file_picker) and app.file_picker.visible:
+    if app._choosing_file():
         return
     var key: int = event.keycode
     var ctrl: bool = event.ctrl_pressed or event.meta_pressed

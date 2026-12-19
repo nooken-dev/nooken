@@ -149,9 +149,9 @@ There are ten concurrent Linux client slots across the island, including minimiz
 
 Open **Files** from Launcher with **Super + Shift + F** or **Ctrl + left Alt + Shift + F**. GNOME Files opens in the current computer and starts in its project folder. You can tile it, minimize it and find it again in Launcher. Its operating system actions, including moves and deletes, affect real files.
 
-For open, save and folder selections the game gives GNOME Files a separate, temporary Wayland display. It does not use one of the ten application slots. The managed Firefox and Chrome launchers forward their file requests over a private session bus. Drag the Files title to move the dialog or its lower-right corner to resize it. Completing or cancelling a request returns to the originating window. Choosing files in other installed apps depends on how those apps implement dialogs.
+Open, save and folder requests use your desktop’s file picker. The Linux desktop portal chooses the dialog. In sessions without a file picker portal, including a standard PuffinBay WSL session, GTK opens the Linux chooser as its own desktop window. Managed Firefox and Chrome use the same picker for uploads, downloads and **Ctrl + O**.
 
-The picker requires Nautilus 47 or newer. Ubuntu 24.04 users can run `bash linux/install-files.sh` as their regular user. This extracts a private Files runtime from authenticated Ubuntu archives into `~/.local/opt/puffin-files`. It leaves the system desktop handler unchanged. If the picker cannot start, choose **Use in-game chooser** when offered. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip the private integration. The in-game drawer is available when no managed file manager can open.
+Ubuntu 24.04 users can run `bash linux/install-files.sh` for the Files app in Launcher. The installer extracts a private Nautilus runtime into `~/.local/opt/puffin-files`. Set `PUFFIN_DISABLE_NAUTILUS=1` to skip that app integration.
 
 ## Build on Linux
 

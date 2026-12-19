@@ -84,6 +84,7 @@ fi
 
 # Scope the WSLg driver to the game. Native Linux uses its own Vulkan ICD.
 opts=(--path "$game")
+qa_wrapper=()
 renderer="${PUFFIN_RENDERER:-auto}"
 wslg=0
 unset PUFFIN_WSLG PUFFIN_DOZEN
@@ -224,6 +225,11 @@ PY
     ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=480x270:rate=25' \
       -c:v libvpx -b:v 1M -t 8 "$PUFFIN_WORKSPACE_QA/video.webm"
   fi
+  case "$suite" in
+    --test-files|--test-apps|--test-surfaces)
+      qa_wrapper=(dbus-run-session -- /usr/bin/python3 -I -B "$repo/linux/qa/file_picker_portal.py" "$PUFFIN_WORKSPACE_QA")
+      ;;
+  esac
   export PATH="$PUFFIN_WORKSPACE_QA/bin:$PATH"
   export PUFFIN_VERIFY_AGENTS=0
   if [[ ${1:-} == --agents ]]; then
@@ -326,7 +332,7 @@ PY
         install -Dm700 linux/qa/drag_source.py "$HOME/.local/bin/puffin-t3"
         opts+=(--script res://qa/app_drop_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-files ]]; then
-        opts+=(--script res://qa/nautilus_test.gd --audio-driver Dummy)
+        opts+=(--script res://qa/file_picker_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-focus ]]; then
         opts+=(--script res://qa/work_focus_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-niri ]]; then
@@ -451,7 +457,7 @@ if (( host )); then
 elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
   # Both D3D12 adapters report the same experimental status. Keep the raw
   # driver output on disk and summarize the known startup probes once.
-  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+  "${qa_wrapper[@]}" "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
     tee -- "$PUFFIN_TERMINAL_LOG" 9>&- |
     awk '
       /^Vulkan .*Using Device/ { initialized = 1 }
@@ -467,7 +473,7 @@ elif [[ ${PUFFIN_DOZEN:-} == 1 ]]; then
     ' 9>&-
   exit $?
 else
-  "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
+  "${qa_wrapper[@]}" "$godot" "${opts[@]}" --display-driver wayland "$@" -- "${user_args[@]}" 9>&- 2>&1 |
     tee -- "$PUFFIN_TERMINAL_LOG" 9>&-
   exit $?
 fi

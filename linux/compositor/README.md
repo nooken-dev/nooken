@@ -300,7 +300,7 @@ Run `make -C linux/compositor check-windows WINDOW_TEST_ARGS=--x11` for
 GTK windows, transient dialogs, menus and teardown on Wayland and Xwayland.
 Omit the argument for a Wayland-only build. The game-level test
 `bash linux/run.sh --test-surfaces` uses disposable Chrome and Mousepad
-sessions, a local fixture and the GNOME Files portal.
+sessions, a local page and a desktop file picker portal fixture.
 
 ## Buffer and input ownership
 

@@ -694,7 +694,7 @@ func _confirm_reload() -> void:
 func _input(event: InputEvent) -> void:
     if not active or app.mode != "table" or app.busy:
         return
-    if is_instance_valid(app.file_picker) and app.file_picker.visible:
+    if app._choosing_file():
         return
     if event is InputEventKey and event.pressed:
         if _key(event):

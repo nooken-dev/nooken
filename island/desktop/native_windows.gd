@@ -38,7 +38,7 @@ func poll() -> void:
     var desk = space.desk
     # Wait for the matching button-up before giving focus to a new toplevel.
     if desk._held or desk.spatial.busy() or desk.mode in [desk.Mode.EDIT,desk.Mode.PICK]: return
-    if is_instance_valid(desk.app.file_picker) and desk.app.file_picker.visible: return
+    if desk.app._choosing_file(): return
     while _pending:
         var item: Dictionary = _pending[0]
         if space.slot_for(item.token) >= 0:

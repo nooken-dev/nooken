@@ -1018,9 +1018,7 @@ impl Desktop {
 
     fn input(&mut self, id: i64) -> Option<&mut Client> {
         if self.picker.is_some() {
-            let dialog = self.picker.as_mut()?;
-            return (id == files::SLOT && dialog.focused && dialog.client.has_window())
-                .then_some(&mut dialog.client);
+            return None;
         }
         if self.active != Some(id) {
             return None;
@@ -1072,7 +1070,7 @@ impl Desktop {
             slot.is_some() || !c.closed
         });
         #[cfg(feature = "godot")]
-        if self.clients.is_empty() && self.picker.is_none() {
+        if self.clients.is_empty() {
             self.upload = None;
         }
         covered
@@ -1133,9 +1131,7 @@ impl Desktop {
                 let c = self.input(slot).ok_or(GONE)?;
                 return Ok(json!({"cells":draft_probe::count(c).ok_or(GONE)?, "terminal":c.exe}));
             }
-            "picker_start" | "picker_cancel" | "picker_result" | "picker_focus" | "picker_blur"
-                if slot == files::SLOT =>
-            {
+            "picker_start" | "picker_cancel" | "picker_result" if slot == -1 => {
                 return self.file_picker(action, argument);
             }
             "shutdown" => {
@@ -1272,10 +1268,6 @@ impl Desktop {
                     .read());
             }
             "end_metrics" => self.telemetry = None,
-            "resize" if slot == files::SLOT => {
-                let c = &mut self.picker.as_mut().ok_or(GONE)?.client;
-                return c.resize(argument);
-            }
             _ if !(0..LIMIT as i64).contains(&slot) => return Err("Choose a screen.".into()),
             "portal_reply" => return self.portal_reply(slot, argument),
             "share_stop" => return self.share_stop(slot, argument),
@@ -1420,9 +1412,6 @@ impl Desktop {
     }
 
     pub(crate) fn changed(&mut self, slot: i64) -> Option<Commit<'_>> {
-        if slot == files::SLOT {
-            return self.picker.as_mut()?.client.update();
-        }
         self.client(slot)?.update()
     }
 

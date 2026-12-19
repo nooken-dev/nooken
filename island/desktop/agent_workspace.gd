@@ -71,7 +71,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if space.palette.visible and tool in ["puffin_ui","puffin_control"]:
         return {"error":"Dismiss the launcher or shortcuts panel with puffin_open_panel back first."}
     if tool == "puffin_ui": return game.modules.agent_access.inspect(args)
-    if is_instance_valid(game.file_picker) and game.file_picker.visible: return {"error":"Finish choosing a file first."}
+    if game._choosing_file(): return {"error":"Finish choosing a file first."}
     if (game.mode == "build" and game.builder.has_gesture()) or not desk._pressed_keys.is_empty():
         return {"error":"Finish the current gesture or key press first."}
     if game.carry.source or desk.spatial.busy() or desk.mode == desk.Mode.EDIT or space._split or desk._held or desk.flat._drag or desk.flat._button_down:
