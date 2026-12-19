@@ -275,6 +275,10 @@ func exercise_widget():
         "An offline printer clears old progress and filament")
     simulate(fixture)
     await settle()
+    var tailscale := game.ui.play_bottom.find_child("OpenTailscale",true,false) as Button
+    if tailscale and tailscale.is_visible_in_tree():
+        check(tailscale.get_global_rect().end.y <= widget.get_global_rect().position.y,
+            "The Tailscale shortcut sits above the printer widget")
     await press(widget)
     check(game.mode=="devices" and devices.selected==db.devices.printers[0].id,
         "The printer widget opens the matching device")
