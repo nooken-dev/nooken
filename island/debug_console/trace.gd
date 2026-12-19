@@ -92,9 +92,8 @@ func _state(key: String, value: String) -> void:
 
 
 func _settings() -> void:
-    var settings: Dictionary = db.settings
-    _state("Settings", "%s, %s, quality %d" % [settings.get("weather", "Clear"),
-        settings.get("lighting", "Day"), settings.get("quality", 2)])
+    _state("Settings", "%s, %s, quality %d" % [app.stage.weather.mode,
+        app.wall_clock_mode, db.graphics_quality()])
 
 
 func _agents(_project: String) -> void:

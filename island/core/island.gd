@@ -286,8 +286,15 @@ func _reload_preferences() -> void:
     apply_settings()
     set_vsync(db.vsync_enabled())
 
+func configured_lighting() -> String:
+    var mode := Config.text("preferences.world","lighting","saved").strip_edges().to_lower()
+    for choice: String in ["Day","Sunset","Night","Local time"]:
+        if choice.to_lower() == mode: return choice
+    return ""
+
 func apply_settings():
-    wall_clock_mode=Config.preferred(db.settings,"preferences.world","lighting","Day",["Day","Sunset","Night","Local time"])
+    var lighting := configured_lighting()
+    wall_clock_mode=lighting if lighting else db.settings.get("lighting","Day")
     var value=daylight()
     if absf(stage.night-value)>.002:stage.lighting(value)
     stage.light.set_quality(db.graphics_quality())

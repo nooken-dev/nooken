@@ -486,6 +486,7 @@ func _flag(key: String) -> bool:
 
 
 func _managed(section: String, key: String) -> bool:
+    if section == WORLD and key == "lighting": return not app.configured_lighting().is_empty()
     if key == "vsync":
         if Platform.hosted(): key = "host_vsync"
         if Config.text(DISPLAY,key,"auto",["auto","on","off"]) == "auto": return false

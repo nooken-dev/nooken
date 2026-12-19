@@ -19,7 +19,8 @@ func _exercise() -> void:
     DirAccess.make_dir_recursive_absolute(folder)
     var master := folder.path_join("game.toml")
     var patch := folder.path_join("game.local.toml")
-    _write(master, FileAccess.get_file_as_string(Config.MASTER))
+    var stock := FileAccess.get_file_as_string(Config.MASTER)
+    _write(master, stock)
     var app := App.new()
     app.qa_path = folder.path_join("save")
     app.game_config = Config.new()
@@ -33,10 +34,20 @@ func _exercise() -> void:
     _check(window.show_title_bar and window.show_border and window.border_width_px == 2.
         and window.show_shadow and window.shadow_quality == "medium", "Stock app windows use the draggable title bar and a slim border")
     app.db.settings.weather = "Snow"
+    app.db.settings.lighting = "Day"
     app.db.settings.hud_animation = {"exit_ms": 290}
     app.db.settings[Appearance.PROFILE] = {"show_title_bar":true, "border_color":"#eb834b"}
     app.apply_settings()
     app.stage.zoom = 17.
+
+    var night := stock.replace('lighting = "saved"','lighting = "night"')
+    _replace(master, night)
+    await _wait_for_reload(app.game_config, night, 0)
+    _check(app.wall_clock_mode == "Night" and app.stage.night > .9 and app.db.settings.lighting == "Day",
+        "Setting Night in the master relights the island without overwriting a saved Day preference")
+    _replace(master, stock)
+    await _wait_for_reload(app.game_config, stock, 0)
+    _check(app.wall_clock_mode == "Day" and app.stage.night < .01, "Saved mode restores the previous island lighting")
 
     var edit := """
 [preferences.world]
@@ -141,11 +152,11 @@ func _wheel(button: MouseButton) -> void:
     for i in 70: root.push_input(event,true)
 
 
-func _wait_for_reload(config: Config, contents: Variant) -> void:
+func _wait_for_reload(config: Config, contents: Variant, layer := 1) -> void:
     var deadline := Time.get_ticks_msec() + 5000
     # Rejected edits do not emit the settings change signal. In that case
     # wait for the poller to attempt the file before checking the old values.
-    while config._attempted.size() < 2 or config._attempted[1] != contents:
+    while config._attempted.size() <= layer or config._attempted[layer] != contents:
         if Time.get_ticks_msec() >= deadline:
             _check(false,"Observe the config save before the reload timeout")
             return
