@@ -230,7 +230,7 @@ func bench_stop() -> void:
     if runner.props.seated:
         await advance(.65)
         var actor = stage.visitors[worker].actor
-        var expected: Vector3 = stage.nodes[bench.id].transform*stage.seat_offset("garden_bench")
+        var expected: Vector3 = stage.nodes[bench.id].transform*stage.seat_offset("garden_bench",actor)
         check(actor.position.distance_to(expected)<.08,"The worker stays in the seat while working")
         stage.settle(bench.id)
         check(stage.sit==bench.id and not runner.props.island_seat and not runner.props.seated,

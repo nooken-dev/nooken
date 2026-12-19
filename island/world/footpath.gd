@@ -46,6 +46,8 @@ var _subject := ""
 var _action := Callable()
 var _hand := ""
 var _aim := Vector2.INF
+var _seat_approach := false
+var _seat_entry := Vector2.INF
 var _elapsed := 0.
 var _arrived := false
 var _cursor := MeshInstance3D.new()
@@ -269,14 +271,15 @@ func _face(at: Vector2) -> void:
 
 ## Menu actions and direct clicks use the same test, including line of sight.
 ## Leave the menu in place for immediate actions such as taking a second file.
-func interact(id: String, action: Callable, leave_menu: Callable, point := Vector2.INF) -> void:
+func interact(id: String, action: Callable, leave_menu: Callable, point := Vector2.INF, seating := false) -> void:
     cancel()
     var at := _position(id, point)
     if not at.is_finite():
         blocked.emit("Visit that location first.")
         return
-    if _db.native.in_reach(_db.area, _db.player, id, at):
-        _face(at)
+    var entry: Vector2 = _stage.seat_entry(id) if seating else Vector2.INF
+    if _db.native.in_reach(_db.area, _db.player, id, at) and (not entry.is_finite() or entry.distance_squared_to(_db.player) < .01):
+        if not seating: _face(at)
         action.call()
         return
     if leave_menu.is_valid():
@@ -285,6 +288,8 @@ func interact(id: String, action: Callable, leave_menu: Callable, point := Vecto
     _area = _db.area
     _subject = id
     _action = action
+    _seat_approach = seating
+    _seat_entry = entry
     _hand = _db.hand
     _aim = at
     _elapsed = 0.
@@ -308,8 +313,9 @@ func perform() -> void:
         _retry()
         return
     var action := _action
+    var seating := _seat_approach
     _finish()
-    _face(at)
+    if not seating: _face(at)
     if action.is_valid():
         action.call()
 
@@ -379,7 +385,12 @@ func _request() -> void:
             return
         target = _aim
         var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
-        _db.native.request_approach(_area, _db.player, _subject, _aim, _stage.RADIUS, coast)
+        if _seat_entry.is_finite():
+            _seat_entry = _stage.seat_entry(_subject)
+        if _seat_entry.is_finite():
+            _db.native.request_path(_area, _db.player, _seat_entry, _stage.RADIUS, coast)
+        else:
+            _db.native.request_approach(_area, _db.player, _subject, _aim, _stage.RADIUS, coast)
         _pending_since = Time.get_ticks_msec()
     _poll()
 
@@ -402,6 +413,12 @@ func _poll() -> void:
         _pending_since = -1
         if not approaching(): _queue.pop_front()
         if result.is_empty():
+            if _seat_entry.is_finite():
+                # A clear front edge can still be cut off by a wall. Keep the
+                # usual reachable side of the seat available in that layout.
+                _seat_entry = Vector2.INF
+                _request()
+                return
             if _drawing and _queue: continue
             if _drawing and _route:
                 target = _route[-1]
@@ -433,6 +450,8 @@ func _stop() -> void:
         _stage._hold()
     _subject = ""
     _action = Callable()
+    _seat_approach = false
+    _seat_entry = Vector2.INF
     _arrived = false
     if active:
         active = false

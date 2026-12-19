@@ -108,7 +108,6 @@ var _tap := .0
 var _stow := .0
 var _remote := .0
 var _motion := .0
-var _seat_time := .0
 var _seated := false
 var _eye_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _arm_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -250,7 +249,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_stow = .0
 	_remote = .0
 	_motion = .0
-	_seat_time = 1.
 	_seated = false
 	_wave = 0.0
 	_phone = 0.0
@@ -382,8 +380,15 @@ func _swatch_texture(row: Array) -> ImageTexture:
 
 
 ## Align to the keyboard frame, using the linked display for the gaze.
-func fit_desk(chair: Node3D, keyboard: Node3D, swivel: bool, computer: Node3D = null) -> bool:
-	return _desk.enter(self, chair, keyboard, swivel, computer)
+## Fit the rendered seat of the clothing to the furniture's support point.
+func seat_offset(surface: Vector3) -> Vector3:
+	var body: MeshInstance3D = _part.Body
+	var contact := _gait.seat_pelvis + Vector3.UP * body.mesh.get_aabb().position.y
+	return surface - _model.transform * contact - Vector3.UP * .004
+
+
+func fit_desk(chair: Node3D, keyboard: Node3D, offset: Vector3, computer: Node3D = null) -> bool:
+	return _desk.enter(self, chair, keyboard, offset, computer)
 
 
 func leave_desk() -> void:
@@ -455,7 +460,7 @@ func gesture(which: String, world_point: Vector3 = Vector3.INF) -> void:
 	_beat = .0
 
 
-func _actions(action: String, seated: bool, dt: float) -> void:
+func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> void:
 	var quick := 1. - exp(-dt * 28.)
 	var amount := .0
 	if _gesture:
@@ -470,17 +475,18 @@ func _actions(action: String, seated: bool, dt: float) -> void:
 			face = _gesture
 	var on_duty := action == "work" and _part.has(&"Notebook") and not seated
 	var chair := seated or action == "sit" or (action == "work" and not on_duty)
-	if chair != _seated:
-		_seat_time = .0
-		_seated = chair
-	_seat_time += dt
+	_seated = chair
 	# Two exponential stages with an exact time step form a critically
 	# damped spring. Start at rest, then ease out of the previous pose without
 	# a sudden hand movement when the player selects another expression.
 	var t := dt * _POSE_RATE
 	var damping := exp(-t)
-	_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * t) * damping
-	_sit_follow = lerpf(float(chair), _sit_follow, damping)
+	if seat_weight >= .0:
+		_sit = seat_weight
+		_sit_follow = seat_weight
+	else:
+		_sit = float(chair) + (_sit - float(chair) + (_sit_follow - float(chair)) * t) * damping
+		_sit_follow = lerpf(float(chair), _sit_follow, damping)
 	var tasks := Vector4(_remote, _phone, _work, _carry)
 	var photos := Vector4(_wave, _joy, _thinking, _sleepy)
 	var go := Vector4(float(on_duty), float(action == "phone"),
@@ -555,7 +561,7 @@ func _bank() -> float:
 	return smoothstep(.028, .185, rise + minf(.092, heel))
 
 
-func pose(speed: float, action: String, delta: float, seated: bool = false) -> void:
+func pose(speed: float, action: String, delta: float, seated: bool = false, seat_weight := -1.) -> void:
 	if not _model:
 		return
 	var dt := clampf(delta, 0., .1)
@@ -563,7 +569,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 	var on_assignment := _field != null and (assignment != "" or _field.gear != "")
 	if on_assignment:
 		action = _field.advance(assignment, action, dt)
-	_actions(action, seated, dt)
+	_actions(action, seated, dt, seat_weight)
 	_desk.update(self, dt, _seated, _work, _POSE_RATE)
 	_frame = (global_transform if is_inside_tree() else transform) * _model.transform
 	if _walls:
@@ -582,9 +588,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 	dip -= .008 * _sleepy
 	if _walls:
 		dip -= _walls.duck
-	# The controller snaps to the cushion. Fold both legs on the same frame,
-	# then let the shoulders, bag and hands settle with a separate spring.
-	var pelvis := _gait.update(_frame, floor_height, speed, dt, _seated, dip, toe, _age)
+	var pelvis := _gait.update(_frame, floor_height, speed, dt, _sit, dip, toe, _age)
 	footfall = _gait.landed
 	var swing := _gait.swing
 	var sway := _gait.sway
@@ -594,13 +598,13 @@ func pose(speed: float, action: String, delta: float, seated: bool = false) -> v
 	var idle := (1. - move) * (1. - _sit)
 	var stoop := _pickup * (1. - move) * (1. - uphill)
 	var torso := _part[&"Body"]
-	var snug := sin(23. * _seat_time) * exp(-11. * _seat_time)
+	var balance := sin(PI * _sit)
 	_rise = pelvis.y - .437
 	# Lean from the back of the cushion while reaching over the desk lip.
 	var reach_offset := -.038 if _desk.view and kind == "player" else .017
-	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036 - .017 * snug, _work * reach_offset)
+	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
 	torso.rotation = Vector3(
-		.069 * move + .123 * run + .176 * _work + .016 * breath + .052 * snug
+		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
 			+ .208 * (_motion - _pickup + stoop) - .178 * uphill * move * _carry
 			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
 		.113 * swing + .026 * idle * sin(_age * 1.35) + _lean
@@ -838,9 +842,8 @@ func _arm(i: int, breath: float) -> void:
 	var checking := _checking if not right else .0
 	var amount := _work + _remote + _phone + _carry + _thinking + _sleepy + checking
 	# Fold dangling wrists as the hips meet the cushion, then settle on the lap.
-	var seated := maxf(_sit, .24) if _seated else _sit
-	var lap := maxf(.0, seated - amount - hello - _joy)
-	var target := Vector3(s * .156, .147, .228) * lap
+	var lap := maxf(.0, _sit - amount - hello - _joy)
+	var target := Vector3(s * .148, .118, .185 + .01 * s) * lap
 	if checking > .0001:
 		target += Vector3(.012, .261 + .006 * breath, .275) * checking
 	amount += lap

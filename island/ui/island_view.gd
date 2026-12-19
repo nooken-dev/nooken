@@ -237,7 +237,7 @@ func _seat():
     if stage.sit:
         stage.stand()
         _seat_view()
-    elif seat and stage.nodes.has(seat):app.approach(seat,_sit_here.bind(seat))
+    elif seat and stage.nodes.has(seat):app.approach(seat,_sit_here.bind(seat),Vector2.INF,true)
 
 func _sit_here(id:String):
     stage.settle(id)
@@ -246,7 +246,6 @@ func _sit_here(id:String):
 func _seat_view():
     _choose_desk()
     _reset()
-    stage.snap_view()
 
 func _mirror():
     if app.modules.screens.mirroring():

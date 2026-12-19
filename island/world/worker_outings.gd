@@ -71,7 +71,7 @@ func _choose_seat(world, work, guest: Dictionary, at: Vector2) -> Vector2:
         var place: Dictionary = world.boxes[id]
         if place.kind not in SEATS or not _seat_free(world,guest,id): continue
         var node: Node3D = world.nodes[id]
-        var local: Vector3 = world.seat_offset(place.kind)
+        var local: Vector3 = world.Seating.SURFACES[place.kind]
         local.z = place.box.end.z+.56
         var front := node.transform*local
         var point := Vector2(front.x,front.z)
