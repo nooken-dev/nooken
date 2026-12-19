@@ -44,6 +44,11 @@ func _exercise() -> void:
         quit(1)
         return
     _check(Config.color_value("ui.colors","primary") is Color,"Load the palette fragment at startup")
+    for key in ["launcher","all_apps","settings","help"]:
+        var path := "res://badges/%s.svg" % key
+        var texture: Texture2D = app.ui.badge(key)
+        _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
+            "Resolve the %s badge through the game UI" % key)
     await _audit_stock(app,folder)
     var modes: Dictionary = defaults.ui.palette
     var variables: Dictionary = defaults.ui.colors

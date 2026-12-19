@@ -2,14 +2,16 @@
 ## stay in the temporary badge project created by verify.mjs.
 extends SceneTree
 
-const NAMES := ["phone", "work", "browser", "agent", "editor", "bag", "camera",
-	"build", "devices", "find", "album", "style", "settings", "radio", "game"]
-
 func _initialize() -> void:
+	var names := OS.get_cmdline_user_args()
+	if names.is_empty():
+		push_error("Pass the names of the badges to verify.")
+		quit(1)
+		return
 	var failed := false
 	var output := ProjectSettings.globalize_path("res://proofs/")
 	DirAccess.make_dir_recursive_absolute(output)
-	for id: String in NAMES:
+	for id: String in names:
 		var path := "res://badges/" + id + ".svg"
 		var tex := load(path) as Texture2D
 		var size := 256 if id == "game" else 128
@@ -34,6 +36,6 @@ func _initialize() -> void:
 			push_error("Could not write proof for " + id)
 			failed = true
 	if not failed:
-		print("Verified %d imported SVGs. Individual proofs in %s" % [NAMES.size(),output])
+		print("Verified %d imported SVGs. Individual proofs in %s" % [names.size(),output])
 	quit(1 if failed else 0)
 

@@ -248,7 +248,7 @@ func _compose() -> void:
 
 func _header(parent: Control) -> void:
     var line := U.row(parent, 13)
-    U.texture(line, preload("res://keypad/desk_keys.svg"), 68)
+    U.texture(line, app.ui.badge("keypad"), 68)
     var legend := U.col(line, -3, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(legend)
     U.txt(legend, "Edit desk keys" if editing else "Desk keys", 29, U.DARK, 960)

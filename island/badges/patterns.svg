@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
+  stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
+      <stop stop-color="#7d658c" data-stop-role="plum_face"/>
+      <stop offset="1" stop-color="#493758" data-stop-role="plum_base"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
+  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
+    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
+  <g transform="rotate(-13 48 48)">
+<rect x="31" y="26" width="34" height="43" rx="5" fill="#dac8ff" data-fill-role="lilac"/>
+<path d="M34 38L62 30M34 47L62 39M34 56L62 48M34 65L62 57" fill="none" stroke="#493758" data-stroke-role="plum_base" stroke-width="2.8"/>
+<rect x="27" y="21" width="42" height="10" rx="4" fill="#fff3da" data-fill-role="paper"/>
+<rect x="27" y="65" width="42" height="10" rx="4" fill="#fff3da" data-fill-role="paper"/>
+</g>
+  <path d="M68 55Q80 55 76 66Q73 75 81 76" fill="none" stroke="#ffca76" data-stroke-role="gold" stroke-width="3"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
+  stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
+      <stop stop-color="#556779" data-stop-role="slate_face"/>
+      <stop offset="1" stop-color="#273b49" data-stop-role="slate_base"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
+  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
+    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
+  <rect x="21" y="21" width="54" height="54" rx="10" fill="#fff3da" data-fill-role="paper"/>
+  <rect x="29" y="29" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="43" y="29" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="57" y="29" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="29" y="43" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="43" y="43" width="10" height="10" rx="2.8" fill="#ffa488" data-fill-role="coral"/>
+  <rect x="57" y="43" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="29" y="57" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="43" y="57" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+  <rect x="57" y="57" width="10" height="10" rx="2.8" fill="#273b49" data-fill-role="slate_base"/>
+</svg>

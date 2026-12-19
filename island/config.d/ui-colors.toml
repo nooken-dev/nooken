@@ -168,7 +168,7 @@ device_active_surface_dark = "#293937"
 device_description_outline = "#ce9892"
 # Light placeholder around the printer icon when the slicer has no thumbnail.
 device_disabled_surface = "#dcf0e2"
-# Color used by badges.color_fffceb, guide.icons.transfers_document_paper.
+# Paper swatch used by legacy app artwork.
 document_preview_surface = "#fffceb"
 # Color used by project_drawer.detail_panel, project_drawer.detail_panel_text.
 drawer_detail_surface = "#faf6ea"
@@ -246,8 +246,6 @@ table_separator_surface = "#d6d9c9"
 task_action_outline = "#d49d90"
 # Color used by task_log.row_button, task_log.row_button_text.
 task_action_surface = "#ffe5db"
-# Color used by guide.icons.travel_tile_glint, guide.icons.transfers_tile_glint, guide.icons.board_tile_glint.
-tile_glint = "#ffffff5c"
 # Color used by toast_background_text, toast_background_border.
 toast_outline = "#879b9afb"
 # Color used by toast_background, hud.toast_background.
@@ -319,6 +317,35 @@ world_hint_tint = "#144744f2"
 world_outline_dark = "#c5d9dc"
 # Color used by night, model_view.backdrop_shadow.
 world_shadow_dark = "#142226"
+
+# Paper-colored marks and rims on the native app badges.
+native_icon_paper = "#fff3da"
+# Dark cutouts, lens wells, and facial details inside native badges.
+native_icon_ink = "#172f35"
+# Aqua, yellow, coral, lavender, and blue details on native badges.
+native_icon_aqua = "#87dfc6"
+native_icon_gold = "#ffca76"
+native_icon_coral = "#ffa488"
+native_icon_lilac = "#dac8ff"
+native_icon_sky = "#abe0ed"
+# Face and shaded edge of the green-blue badges.
+native_icon_lagoon_face = "#39786b"
+native_icon_lagoon_base = "#1b4440"
+# Face and shaded edge of the blue badges.
+native_icon_ocean_face = "#446f91"
+native_icon_ocean_base = "#243d59"
+# Face and shaded edge of the rust-colored badges.
+native_icon_ember_face = "#a36248"
+native_icon_ember_base = "#64382f"
+# Face and shaded edge of the violet badges.
+native_icon_plum_face = "#7d658c"
+native_icon_plum_base = "#493758"
+# Face and shaded edge of the leaf-green badges.
+native_icon_moss_face = "#607947"
+native_icon_moss_base = "#354a35"
+# Face and shaded edge of the slate badges.
+native_icon_slate_face = "#556779"
+native_icon_slate_base = "#273b49"
 
 # Printer LCD when ready, printing, or complete.
 snapmaker_display_ready = "#5cf0bd"

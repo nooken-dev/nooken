@@ -4,39 +4,11 @@ const NIGHT = &"media.video_panel"
 const LIGHT = &"media.video_text"
 const FAINT = &"media.video_secondary_text"
 const ACTIVE = &"media.video_active_icon"
-const MARKS = {
-    "next":"M5 5L15 12L5 19ZM18 5V19",
-    "previous":"M19 5L9 12L19 19ZM6 5V19",
-    "repeat":"M3 10V8Q3 6 5 6H20M17 3L20 6L17 9M21 14V16Q21 18 19 18H4M7 15L4 18L7 21",
-    "captions":"M5 4H19Q22 4 22 7V17Q22 20 19 20H5Q2 20 2 17V7Q2 4 5 4ZM10 9H8Q6 9 6 11V13Q6 15 8 15H10M18 9H16Q14 9 14 11V13Q14 15 16 15H18",
-    "queue":"M3 5H21M3 11H13M3 17H10M16 12L22 16L16 20Z",
-    "tracks":"M3 10V14M8 6V18M13 3V21M18 8V16M22 11V13",
-    "previous10":"M9 1L5 5L9 8M5 5Q13 1 18 6A9 9 0 1 1 3 12M7 11L9 10V16M14 10Q12 10 12 13Q12 16 14 16Q16 16 16 13Q16 10 14 10Z",
-    "next10":"M15 1L19 5L15 8M19 5Q11 1 6 6A9 9 0 1 0 21 12M8 11L10 10V16M15 10Q13 10 13 13Q13 16 15 16Q17 16 17 13Q17 10 15 10Z",
-    "rewind":"M9 1L5 5L9 8M5 5Q13 1 18 6A9 9 0 1 1 3 12",
-    "fast_forward":"M15 1L19 5L15 8M19 5Q11 1 6 6A9 9 0 1 0 21 12",
-}
-static var cache := {}
+static var _thumbs := {}
 
-
-static func icon(key: String, paint: Variant) -> Texture2D:
-    if not MARKS.has(key):
-        return U.glyph_texture(key, paint, key == "play")
-    var color := U.foreground(paint)
-    var name := key + color.to_html()
-    if not cache.has(name):
-        var width := "1.7" if "10" in key else "2"
-        var path := '<path stroke="#%s" stroke-opacity="%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" fill="none" d="%s"/>' % [color.to_html(false), color.a, width, MARKS[key]]
-        var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">' + path + '</svg>'
-        var img := Image.new()
-        img.load_svg_from_string(svg)
-        img.generate_mipmaps()
-        if cache.size() >= 128: cache.clear()
-        cache[name] = ImageTexture.create_from_image(img)
-    return cache[name]
 
 static func paint_icon(target: Control, key: String, paint: Variant) -> void:
-    U.bind_appearance(target, ^"icon" if target is Button else ^"texture", icon.bind(key, paint))
+    U.bind_appearance(target, ^"icon" if target is Button else ^"texture", U.glyph_texture.bind(key, paint, key == "play"))
 
 
 static func button(row: Node, key: String, tip: String, action: Callable,
@@ -77,12 +49,12 @@ static func _slider_paint(mode: String, part: String) -> StringName:
 static func _thumb(paint: StringName, size: int) -> Texture2D:
     var color := U.color(paint)
     var key := "thumb%d:%s" % [size, color.to_html()]
-    if not cache.has(key):
+    if not _thumbs.has(key):
         var img := Image.new()
         img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.6" fill="#%s" fill-opacity="%s"/></svg>' % [size, size, color.to_html(false), color.a])
-        if cache.size() >= 128: cache.clear()
-        cache[key] = ImageTexture.create_from_image(img)
-    return cache[key]
+        if _thumbs.size() >= 128: _thumbs.clear()
+        _thumbs[key] = ImageTexture.create_from_image(img)
+    return _thumbs[key]
 
 
 static func timeline(parent: Node, m, dark: bool, thin := false) -> HSlider:

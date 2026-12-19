@@ -90,7 +90,7 @@ func present(params: Dictionary) -> void:
     U.anchor(sheet,Control.PRESET_CENTER,Vector2(862,735))
     var body := U.col(sheet,12)
     var top := U.row(body,12)
-    U.texture(top,app.ui.badge("desktop_browser"),51.)
+    U.texture(top,app.ui.badge("all_apps"),51.)
     var namebox := U.stretch(U.col(top,-3))
     U.txt(namebox,"All apps",30,U.INK,970)
     U.trim(U.txt(namebox,space.title(_owner),16,U.PINE,800))

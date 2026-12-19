@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
+  stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
+      <stop stop-color="#a36248" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#64382f" data-stop-role="ember_base"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
+  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
+    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
+  <rect x="20" y="25" width="56" height="46" rx="7" fill="#fff3da" data-fill-role="paper"/>
+  <rect x="25" y="30" width="46" height="36" rx="4" fill="#64382f" data-fill-role="ember_base"/>
+  <g transform="rotate(-8 39 47)">
+<rect x="31" y="38" width="17" height="20" rx="2" fill="#abe0ed" data-fill-role="sky"/>
+<circle cx="39.5" cy="39" r="2.4" fill="#172f35" data-fill-role="ink"/>
+</g>
+  <g transform="rotate(9 57 47)">
+<rect x="50" y="36" width="15" height="22" rx="2" fill="#ffca76" data-fill-role="gold"/>
+<circle cx="57.5" cy="37" r="2.4" fill="#172f35" data-fill-role="ink"/>
+</g>
+</svg>

@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { apps } from './apps.mjs';
 
 const root = fileURLToPath(new URL('../../',import.meta.url));
 const scratch = join(root, 'target', 'badges');
@@ -18,7 +19,8 @@ for (const item of readdirSync(input)) {
   if (item.endsWith('.svg')) copyFileSync(join(input,item),join(scratch,'badges',item));
 }
 copyFileSync(new URL('verify.gd',import.meta.url),join(scratch,'verify.gd'));
-for(const args of [['--import','--quiet'],['--script','res://verify.gd']]) {
+const badges = ['game', ...Object.keys(apps)];
+for(const args of [['--import'], ['--script', 'res://verify.gd', '--', ...badges]]) {
   const result = spawnSync(godot, ['--headless', '--path', scratch, ...args],
     { windowsHide: true, stdio: 'inherit' });
   if (result.error) throw result.error;
