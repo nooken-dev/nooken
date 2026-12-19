@@ -108,6 +108,8 @@ func bag(params:Dictionary):
         var tab=U.button(tabs,label,app.open.bind("bag",{"locker":section}),U.PINE if active else U.FOG,U.WHITE if active else U.INK,"folder" if section else "bag",43,15,16,17)
         tab.name="LockerTab" if section else "PocketsTab"
     U.gap(tabs)
+    if not db.has_debug_console():
+        U.button(tabs,"Replace Debug Console",_replace_console,U.SUN,U.INK,"terminal",43,14,16,17).name="ReplaceDebugConsole"
     U.button(tabs,"Pocket slots",app.open.bind("pocket_slots"),U.MINT,U.PINE,"sliders",43,14,16,17).name="PocketSettings"
     var toolbar=U.row(frame,10)
     search_bar=U.input(toolbar,"Search the locker" if locker else "Find something in your pockets",params.get("query",""))
@@ -121,6 +123,14 @@ func bag(params:Dictionary):
     search_bar.text_changed.connect(_filter)
     search_bar.text_submitted.connect(_first.bind(false))
     _filter(search_bar.text)
+
+func _replace_console():
+    var issue:String=db.replace_debug_console()
+    if issue:app.toast(issue,"help");return
+    for item in db.objects.values():
+        if item.kind=="debug_console":
+            app.open("item",{"id":item.id})
+            return
 
 func pocket_slots(params:Dictionary):
     var id:String=params.get("id","")

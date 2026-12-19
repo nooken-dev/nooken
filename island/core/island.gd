@@ -56,6 +56,7 @@ signal screen_change(previous:String,next:String)
 signal started
 signal tick(delta:float)
 signal applied_settings
+signal item_used(kind:String)
 
 func _ready():
     preload("res://debug_console/logs.gd").start()
@@ -1089,6 +1090,7 @@ func use(id:String):
         open("codex" if id=="@otter" else "help")
         return
     if not db.objects.has(id):return
+    item_used.emit(db.objects[id].kind)
     if db.hand and db.accepts(id,db.objects[db.hand]):
         var current:String=db.hand
         var problem:String=db.transfer(current,id,true)
