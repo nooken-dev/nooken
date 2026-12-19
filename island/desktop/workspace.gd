@@ -486,6 +486,7 @@ func _view(id: int):
     return window
 
 func open_view(id: int, mode := OpenMode.DESK) -> void:
+    desk.panel_transition.finish()
     id = native_windows.focus_target(id)
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)

@@ -1173,8 +1173,8 @@ background_color = "#143b3c"
 [desktop.spatial]
 # Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately.
 camera_transition_seconds = 0.24
-# Seconds for a VR window to move from the island into its flat view, from 0 to 1, before ui.motion.duration_scale.
-# Zero opens it immediately. Changes apply to the next opening.
+# Seconds for each move between a VR window and its flat view, from 0 to 1, before ui.motion.duration_scale.
+# Zero switches immediately. Changes apply to the next opening or return to the island.
 panel_transition_seconds = 0.20
 # Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor.
 focus_padding_px = [92, 64]

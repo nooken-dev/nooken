@@ -28,6 +28,7 @@ var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
+var _visual := Control.new()
 var _shadow := Node2D.new()
 var _surface := Node2D.new()
 var _corners := ShaderMaterial.new()
@@ -83,7 +84,7 @@ var _free_drag := Rect2()
 
 # The whole cell is clickable. Only the hovered control gets a fill.
 func _action(icon: String, hint: String, action: Callable) -> Button:
-    var button := U.button(self,"",action,U.CLEAR,GLYPH,icon,0,0,8,12)
+    var button := U.button(_visual,"",action,U.CLEAR,GLYPH,icon,0,0,8,12)
     button.set_meta("chrome_icon", icon)
     button.tooltip_text = hint
     button.accessibility_name = hint
@@ -94,9 +95,12 @@ func setup(controller) -> void:
     name = "FlatWindow"
     hide()
     mouse_filter = MOUSE_FILTER_STOP
+    _visual.mouse_filter = MOUSE_FILTER_IGNORE
+    _visual.draw.connect(_draw_frame_controls)
+    add_child(_visual)
     _choose = _action("grid", "Choose a window    F8", _pick)
-    _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
-    _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
+    _caption = U.trim(U.txt(_visual, "", 13, Color("eef5f4"), 680))
+    _world = U.button(_visual, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
     _world.name = "ShowInWorld"
     visibility_changed.connect(_update_world_button)
     _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app)
@@ -106,12 +110,12 @@ func setup(controller) -> void:
     _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
     _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
     refresh_keys()
-    _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
+    _notice = U.wrap(U.txt(_visual, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
     _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
     _notice.hide()
     if desk.workspace: _header = 0.
-    for child: Control in get_children():
+    for child: Control in _visual.get_children():
         child.texture_filter = TEXTURE_FILTER_LINEAR
     # Only the frame and live feed share the mask. Leave the grip and
     # resize preview free to extend beyond the outline.
@@ -121,10 +125,10 @@ func setup(controller) -> void:
     _shadow.show_behind_parent = true
     _shadow.draw.connect(_draw_shadow)
     _shadow.hide()
-    add_child(_shadow)
+    _visual.add_child(_shadow)
     _surface.show_behind_parent = true
     _surface.draw.connect(_draw_surface)
-    add_child(_surface)
+    _visual.add_child(_surface)
     _plate.set_corner_radius_all(10)
     _plate.corner_detail = 12
     refresh_chrome()
@@ -309,7 +313,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     var room := (available - _decoration_size()).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
-    texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
+    _visual.texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x),extent.y) + _decoration_size()
     var center := (area.get_center() - frame * .5).round()
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
@@ -334,7 +338,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
         if target != _last_target:
             _last_target = target
             _send_size(target, refresh_size)
-    queue_redraw()
+    _visual.queue_redraw()
 
 func _layout_effects(frame: Vector2) -> void:
     _surface.material = _corners if _radius > 0. or _border > 0. else null
@@ -391,7 +395,7 @@ func highlight(active: bool) -> void:
     _plate.bg_color = _ink if active else _inactive
     _caption.modulate = Color.WHITE if active else Color("c4dcda")
     _surface.queue_redraw()
-    queue_redraw()
+    _visual.queue_redraw()
 
 func _restore_position() -> Vector2:
     return _places.get(id,bounds.position) if centered else bounds.position
@@ -445,6 +449,30 @@ func _decoration_size() -> Vector2:
 func content_area(frame: Rect2) -> Rect2:
     return Rect2(frame.position + Vector2(_border,_border + _header),frame.size - _decoration_size())
 
+# Render the existing controls and client into the same texture for the
+# perspective transition. The window itself stays in its desktop layout.
+func begin_capture() -> SubViewport:
+    var capture := SubViewport.new()
+    capture.disable_3d = true
+    capture.transparent_bg = true
+    capture.gui_disable_input = true
+    capture.world_2d = World2D.new()
+    capture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    add_child(capture)
+    _visual.reparent(capture, false)
+    return capture
+
+func capture_bounds(capture: SubViewport) -> Rect2:
+    var rect := bounds.grow(ceilf(maxf(_grip, _shadow_size)))
+    capture.size = Vector2i(rect.size)
+    _visual.position = bounds.position - rect.position - Vector2.ONE * _grip
+    return rect
+
+func end_capture(capture: SubViewport) -> void:
+    _visual.reparent(self, false)
+    _visual.position = Vector2.ZERO
+    capture.queue_free()
+
 func _draw_surface() -> void:
     _surface.draw_rect(Rect2(Vector2.ZERO, bounds.size), Color.BLACK if _frameless else _plate.bg_color)
     if _texture and source.has_area():
@@ -464,20 +492,20 @@ func _draw_shadow() -> void:
         _shadow.draw_rect(Rect2(-spread,cap,spread,height),shade)
         _shadow.draw_rect(Rect2(frame.x,cap,spread,height),shade)
 
-func _draw() -> void:
+func _draw_frame_controls() -> void:
     var panel := Rect2(Vector2.ONE * _grip, bounds.size)
     if _resize_ok and not _locked():
         # Trace the curve in the resize gutter, outside the sampled pixels.
         var r := _radius * .7
         for extra in [3., 6.]:
-            draw_arc(panel.end - Vector2.ONE * r, r + extra, PI * .14, PI * .36, 12, U.MINT, 1.6, true)
+            _visual.draw_arc(panel.end - Vector2.ONE * r, r + extra, PI * .14, PI * .36, 12, U.MINT, 1.6, true)
     if _drag and _edge != Vector2.ZERO and not _mac:
         var outline := Rect2(_preview.position - bounds.position + panel.position, _preview.size)
-        draw_style_box(_outline, outline)
+        _visual.draw_style_box(_outline, outline)
         var px := _client_size(_preview)
         var chip := Rect2((outline.get_center() - Vector2(69, 16)).round(), Vector2(138, 32))
-        draw_style_box(_plate, chip)
-        draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.WHITE)
+        _visual.draw_style_box(_plate, chip)
+        _visual.draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.WHITE)
 
 # Match window_corners.gdshader without changing the app's rectangular UVs.
 func _cut_corner(at: Vector2, border := 0.) -> bool:
@@ -581,7 +609,7 @@ func handle(event: InputEventMouse) -> bool:
                 _request(_client_size(_preview), _preview.position)
                 if desk.workspace:
                     desk.workspace.places.save_flat(id,_places.get(id,bounds.position),_requested if _requested != Vector2i.ZERO else _full)
-            queue_redraw()
+            _visual.queue_redraw()
         return true
     var edge := _edge_at(at)
     var bar := _on_bar(at)
@@ -630,7 +658,7 @@ func _motion(at: Vector2) -> void:
         if now >= _mac_next and _mac_size != _mac_sent:
             _mac_next = now + 50
             _send_size(_mac_size)
-    queue_redraw()
+    _visual.queue_redraw()
 
 func cancel() -> bool:
     _button_down = false
@@ -644,7 +672,7 @@ func cancel() -> bool:
         if _mac_sent != Vector2i.ZERO: _send_size(_client_size(_from))
         refit()
     _place(_from.position)
-    queue_redraw()
+    _visual.queue_redraw()
     return true
 
 # Programmatic placement uses the same resize requests and per-profile storage
