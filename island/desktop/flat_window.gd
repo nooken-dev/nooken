@@ -235,7 +235,7 @@ func resizing() -> bool:
 
 func hide_view() -> void:
     cancel()
-    # The island screen can resize the same client while this view is hidden.
+    # The client can change size while this view is hidden.
     if visible and _resize_ok and source.has_area() and not allocated.has_area() and pending_place.is_empty():
         var pixels := _requested if _requested != Vector2i.ZERO else _full
         pending_place = {"pixels": pixels}
@@ -297,7 +297,7 @@ func refresh_feed(state: String, pixels: Vector2i, region: Rect2i, texture: Text
             _restore_float.merge(place, true)
         else:
             if place.has("at"): _places[id] = place.at
-            # Replace any island resize that the client has yet to apply.
+            # Replace any resize that the client has yet to apply.
             if _resize_ok: _send_size(place.pixels, true)
             refit()
     if _requested != Vector2i.ZERO and now > _waiting_until:

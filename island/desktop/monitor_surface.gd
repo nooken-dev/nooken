@@ -7,7 +7,6 @@ const RIM := .038
 const MIN_SCALE := .18
 const MAX_SCALE := 4.
 const PIXELS_PER_METRE := 222.
-const CLIENT_LIMIT := Vector2(8192, 4320)
 const MAX_TILT_DEGREES := 20.
 const MAX_TILT := deg_to_rad(MAX_TILT_DEGREES)
 const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
@@ -18,11 +17,9 @@ var pixels := Vector2i.ZERO
 var region := Rect2i()
 var aperture := SIZE
 var content := SIZE
-# A matching frame fits the client's original aspect. A manually resized
-# frame fills the aperture and keeps a stable pixel density across drags.
+# Matching frames fit the client. Previously reshaped frames keep their fill.
 var frame := Vector2.ZERO
-var frame_density := 0.
-var requested_size := Vector2i.ZERO
+var stretch_content := false
 var placed := false
 var flat_size := Vector2.ZERO
 var preview := false
@@ -145,20 +142,21 @@ static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
             rect = rect.grow_individual(-3, -caption, -3, -3)
     return rect
 
-func set_frame(extent: Vector2, density := 0.) -> void:
-    if frame == extent and frame_density == density: return
+func set_frame(extent: Vector2, stretch := false) -> void:
+    if frame == extent and stretch_content == stretch: return
     frame = extent
-    frame_density = density
+    stretch_content = stretch
     _fit()
 
-func frame_pixels() -> Vector2i:
-    var border := Vector2(pixels - region.size)
-    var limit := (CLIENT_LIMIT - border) / aperture
-    var density := minf(frame_density, minf(limit.x, limit.y))
-    return Vector2i((aperture * density + border).round().max(Vector2(64, 64)))
+func limited_scale(original: float, factor: float) -> float:
+    if not stretch_content: return clampf(original * factor, MIN_SCALE, MAX_SCALE)
+    var shape := aperture / SIZE
+    var low := minf(original, MIN_SCALE / minf(1., minf(shape.x, shape.y)))
+    var high := maxf(original, MAX_SCALE / maxf(1., maxf(shape.x, shape.y)))
+    return clampf(original * factor, low, high)
 
 func size_label() -> String:
-    if frame_density == 0.: return "%d%%" % roundi(scale.x * 100.)
+    if not stretch_content: return "%d%%" % roundi(scale.x * 100.)
     var size := aperture * Vector2(global_basis.x.length(), global_basis.y.length())
     return "%.2f × %.2f m" % [size.x, size.y]
 
@@ -170,7 +168,7 @@ func _fit() -> void:
     if not shell.mesh or not size.is_equal_approx(aperture):
         aperture = size
         shell.mesh = _case_mesh()
-    content = aperture if frame_density > 0. else Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
+    content = aperture if stretch_content else Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
     panel.mesh.size = content
 
 func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:
