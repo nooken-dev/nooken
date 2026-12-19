@@ -302,6 +302,7 @@ func _island():
             button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
             button.tooltip_text = tool[0]
             U.stretch(button)
+    _shortcut(_page, "Add-ons", "group", app.open.bind("plugin_content"), 44).name = "PhoneAddons"
 
 
 func notice(message: String, icon: String):

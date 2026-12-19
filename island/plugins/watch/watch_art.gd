@@ -2,7 +2,7 @@ extends RefCounted
 ## The wrist, clock and workspace shelf all use the same three measures.
 const U = preload("res://ui/paint.gd")
 const Config = U.Config
-const Data = preload("res://devices/watch_readings.gd")
+const Data = preload("res://plugins/watch/watch_readings.gd")
 const FOREGROUND := &"watch.foreground"
 const METRIC_KEYS := ["cpu_color","memory_color","disk_color"]
 const METRIC_COLORS := [&"watch.cpu",&"watch.memory",&"watch.disk"]

@@ -1,7 +1,8 @@
 extends "res://qa/managed_windows.gd"
 ## An isolated island and live machine readings. Never load a player's save.
-const Readings = preload("res://devices/watch_readings.gd")
+const Readings = preload("res://plugins/watch/watch_readings.gd")
 const Actions = preload("res://desktop/agent_game.gd")
+const ID := "puffin.watch"
 
 
 func test_readings() -> void:
@@ -39,36 +40,38 @@ func wrist_detail(device: Node3D) -> void:
 
 func run_desks():
     test_readings()
-    var watch = game.modules.watch
+    var watch = game.plugins.plugin(ID)
+    check(watch != null,"The bundled Watch loads as a plugin")
+    if not watch: return
     var actor = game.stage.player
     check(watch.supported and not watch.worn and watch._timer.is_stopped(),"Unequipped watch has no background sampler")
     if not await tap_named(game.ui,"OpenWatch"): return
     await pause(2.4)
     check(watch.readings.serial >= 2 and watch.readings.levels.min_axis_index() >= 0 and
         watch.readings.levels[watch.readings.levels.min_axis_index()] >= 0., "Preview receives all three native readings")
-    check(not actor.watch_equipped and not watch.worn,"Preview keeps current outfit")
+    check(not actor.get_accessory(ID) and not watch.worn,"Preview keeps current outfit")
     await shot("watch-face")
     if not await tap_named(game.ui,"WatchDisk"): return
     if not await tap_named(game.ui,"Band1"): return
     check(watch.band == 0,"Trying colors before wearing changes no saved settings")
     if not await tap_named(game.ui,"WearWatch"): return
-    var device = actor._part.PuffinWatch
-    check(actor.watch_equipped and device.is_visible_in_tree() and watch._clock.visible and not game.ui.clock.visible,"Wearing the watch equips the mesh and clock")
+    var device: Node3D = actor.get_accessory(ID)
+    check(device and device.is_visible_in_tree() and watch._clock.visible and not game.ui.clock.visible,"Wearing the watch equips the mesh and clock")
     check(db.prefs("settings").get("watch",false) and db.prefs("settings").get("watch_band") == 1,"Saved band and wear state")
     await shot("watch-hud")
     await keyboard(KEY_H)
     await pause(.65)
-    check(game.mode == "watch" and game.stage.player_action == "watch","H raises the wrist")
+    check(game.mode == "watch" and game.stage.player_action == "inspect_wrist","H raises the wrist")
     if not await tap_named(game.ui,"WatchMemory"): return
     await shot("watch-detail")
     await keyboard(KEY_H)
     await pause(.65)
-    await wrist_detail(device)
+    if device: await wrist_detail(device)
     check(game.mode == "" and watch.worn,"H returns to the island")
     game.open("style")
     if not await tap_named(game.ui,"PreviewWatch"): return
     if not await tap_named(game.ui,"DiscardLook"): return
-    check(watch.worn and actor.watch_equipped,"Cancelling a fitting preserves the watch")
+    check(watch.worn and actor.get_accessory(ID) != null,"Cancelling a fitting preserves the watch")
     game.open("style")
     if not await tap_named(game.ui,"PreviewWatch"): return
     if not await tap_named(game.ui,"Wear"): return
@@ -79,9 +82,22 @@ func run_desks():
     if not await tap_named(game.ui,"Wear"): return
     check(watch.worn and watch.band == 1,"Wardrobe puts the same watch back on")
     var result := Actions.call_tool(game,"puffin_set_outfit",{"watch":true,"watch_band":"Graphite"})
-    check(not result.has("error") and watch.band == 3 and actor.watch_band == 3,"Outfit tool uses the same watch")
+    check(not result.has("error") and watch.band == 3 and result.get("watch_band") == "Graphite","Outfit tool uses the same watch")
     var invalid := Actions.call_tool(game,"puffin_set_outfit",{"watch":false,"watch_band":"unknown"})
     check(invalid.has("error") and watch.worn,"Invalid choices do not change the outfit")
+    game.open("watch")
+    var sampler: Timer = watch._timer
+    check(game.plugins.set_enabled(ID,false).is_empty(),"The Watch can be disabled while its page is open")
+    await process_frame
+    check(game.plugins.plugin(ID) == null and not game.pages.has("watch") and game.mode != "watch", "Disabling removes the Watch page and instance")
+    check(not is_instance_valid(sampler) or sampler.is_stopped(),"Disabling stops the sampler")
+    check(not actor.get_accessory(ID) and game.ui.clock.visible and not game.ui.find_child("OpenWatch",true,false),"Disabling removes the mesh and HUD controls and restores the clock")
+    await keyboard(KEY_H)
+    check(game.mode != "watch","The Watch shortcut stays inactive while disabled")
+    check(game.plugins.set_enabled(ID,true).is_empty(),"The Watch can be re-enabled live")
+    watch = game.plugins.plugin(ID)
+    check(watch != null and watch.worn and watch.band == 3 and actor.get_accessory(ID) != null,"Re-enabling restores the saved outfit and band")
+    if not watch: return
     game.open("settings")
     await pause(.3)
     await shot("settings")
@@ -98,6 +114,12 @@ func run_desks():
     if not await tap_named(space,"DockWatch"): return
     await shot("watch-desk")
     check(feeds.active == ed and space.dock.menu != null,"Shelf glance keeps the working app focused")
+    check(game.plugins.set_enabled(ID,false).is_empty(),"Disable the Watch while its shelf menu is open")
+    await process_frame
+    check(space.dock.menu == null and not space.dock.find_child("DockWatch",true,false) and feeds.active == ed,"Disabling clears the shelf glance without changing app focus")
+    check(game.plugins.set_enabled(ID,true).is_empty(),"Restore the shelf Watch live")
+    watch = game.plugins.plugin(ID)
+    if not watch or not await tap_named(space,"DockWatch"): return
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     check(space.dock.menu == null and feeds.active == ed,"Esc dismisses the shelf glance")

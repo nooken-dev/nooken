@@ -101,10 +101,7 @@ func devices(params:Dictionary):
     var header:=frame.get_child(0)
     var emblem:=U.texture(header,ui.badge("devices"),51.)
     header.move_child(emblem,1 if app.trail else 0)
-    var watch := U.button(header,"Puffin Watch",app.open.bind("watch"),U.FOG,U.INK,ui.badge("watch"),43)
-    watch.name = "DeviceWatch"
-    watch.tooltip_text = "CPU, memory and disk space    H"
-    header.move_child(watch,header.get_child_count()-2)
+    app.plugins.call_hook(&"devices_header",[header])
     if app.pages.has("home_assistant"):
         var home:=U.button(header,"Home Assistant",app.open.bind("home_assistant"),U.MINT,U.PINE,"home",43)
         header.move_child(home,header.get_child_count()-2)

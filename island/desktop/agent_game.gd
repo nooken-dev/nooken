@@ -57,15 +57,12 @@ static func _sound(game) -> Dictionary:
     result.switch = Switches.TITLES[maxi(0,index)]
     return result
 
-const Watch = preload("res://people/wristwatch.gd")
-
-
 static func _outfit(game) -> Dictionary:
-    var result := {"visor":game.stage.player.visor_equipped,
-        "watch":game.modules.watch.worn, "watch_band":Watch.STRAPS[game.modules.watch.band]}
+    var result := {"visor":game.stage.player.visor_equipped}
     for key in Wardrobe.NAMES:
         var options: Array = Wardrobe.NAMES[key]
         result[key] = options[game.stage.player.get("style" if key == "outfit" else key)]
+    game.plugins.call_hook(&"outfit_values",[result])
     return result
 
 static func _radio(game) -> Dictionary:
@@ -83,9 +80,10 @@ static func _settings(game) -> Dictionary:
     result.outfit = _outfit(game)
     result.radio = _radio(game)
     result.choices = {"weather":Options.WEATHER, "lighting":Options.LIGHTS, "quality":Options.QUALITY,
-        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "watch_band":Watch.STRAPS, "stations":Deck.NAMES,
+        "switch":Switches.TITLES, "outfit":Wardrobe.NAMES, "stations":Deck.NAMES,
         "app_theme":Options.APP_THEMES,
         "playlists":Deck.LISTS, "tracks":Deck.TRACKS}
+    game.plugins.call_hook(&"outfit_choices",[result.choices])
     return result
 
 static func _save(game, result: Dictionary) -> Dictionary:
@@ -167,32 +165,35 @@ static func _set_sound(game, args: Dictionary) -> Dictionary:
     return _save(game,_sound(game))
 
 static func _set_outfit(game, args: Dictionary) -> Dictionary:
-    if not args: return {"error":"Supply clothing, appearance, watch or visor settings."}
+    if not args: return {"error":"Supply clothing, appearance or accessory settings."}
     if game.mode == "style" or game.trail.any(func(page): return page[0] == "style"):
         return {"error":"Finish the current outfit draft first."}
     var changes := {}
+    var accessory_changes := {}
     for key in args:
         if key == "visor" and args.visor is bool:
             var desk = game.monitors
             if not args.visor and game.stage.player.visor_equipped and (desk.spatial.busy() or
                     desk.mode in [desk.Mode.EDIT,desk.Mode.PICK] or (desk.mode == desk.Mode.USE and not desk.close_up)):
                 return {"error":"Leave the spatial screen before removing the headset."}
-        elif key == "watch" and args.watch is bool: continue
-        elif key == "watch_band":
-            var strap := _choice(args.watch_band,Watch.STRAPS)
-            if strap < 0: return {"error":"Unknown watch band. Read puffin_settings for the available names."}
-            changes.watch_band = strap
         elif Wardrobe.NAMES.has(key):
             var index := _choice(args[key],Wardrobe.NAMES[key])
             if index < 0: return {"error":"Unknown appearance. Read puffin_settings for the available names."}
             changes[key] = index
-        else: return {"error":"Unknown or invalid outfit setting."}
+        else:
+            var accepted := false
+            for response in game.plugins.call_hook(&"outfit_validate",[key,args[key]]):
+                if not response is Dictionary: continue
+                if response.has("error"): return response
+                if response.has("value"):
+                    accessory_changes[key] = response.value
+                    accepted = true
+                    break
+            if not accepted: return {"error":"Unknown or invalid outfit setting."}
     game.db.settings.merge(changes,true)
     if changes: game.stage.features(changes.has("outfit"))
     if args.has("visor"): game.set_visor(args.visor,false)
-    if args.has("watch") or changes.has("watch_band"):
-        var watch = game.modules.watch
-        watch.equip(args.get("watch",watch.worn),changes.get("watch_band",-1),false)
+    if accessory_changes: game.plugins.call_hook(&"outfit_apply",[accessory_changes])
     return _save(game,_outfit(game))
 
 static func _radio_key(value, entries: Dictionary) -> String:

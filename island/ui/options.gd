@@ -35,6 +35,7 @@ var glove := preload("res://ui/glove_cursor.gd").new()
 var connections := preload("res://options/connections.gd").new()
 var system := preload("res://options/system_panel.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
+var plugin_settings := preload("res://options/plugin_settings.gd").new()
 var hud_animation := preload("res://options/hud_animation.gd").new()
 var dock_editor := preload("res://options/dock_editor.gd").new()
 var photo := preload("res://options/photo.gd").new()
@@ -62,7 +63,7 @@ func setup(controller) -> void:
         "settings": settings, "help": help, "style": style, "camera": camera,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
         "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw,
-        "hud_animation": hud_animation.draw,
+        "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw,
     })
     if app.feeds.nested:
         app.pages["window_settings"] = window_settings
@@ -70,6 +71,7 @@ func setup(controller) -> void:
     connections.setup(app)
     system.setup(app)
     shortcut_editor.setup(self)
+    plugin_settings.setup(self)
     hud_animation.setup(self)
     dock_editor.setup(self)
     add_child(photo)
@@ -119,6 +121,7 @@ func _changing_page(previous: String, next: String) -> void:
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
     if previous == "hud_animation": hud_animation.leave()
+    if previous == "plugins": plugin_settings.leave()
     if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings"]:
         _switches.clear()
         _banks.clear()
@@ -140,6 +143,8 @@ func _input(event: InputEvent) -> void:
     if event.keycode == KEY_ESCAPE and app.mode == "system_panel" and system.cancel_prompt():
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode == "connections" and connections.cancel_prompt():
+        app.consume()
+    elif event.keycode == KEY_ESCAPE and app.mode == "plugins" and plugin_settings.cancel_prompt():
         app.consume()
     elif event.keycode == KEY_F11 and app.mode != "browser" and not (app.feeds.nested and app.monitors.workspace.keys.bindings):
         _toggle("fullscreen")
@@ -284,6 +289,7 @@ func settings(_args: Dictionary) -> void:
     U.button(bottom, "Outfits", app.open.bind("style"), U.FOG, U.INK, ui.badge("style"))
     U.button(bottom, "Pockets", app.open.bind("pocket_slots"), U.FOG, U.INK, "bag", 46, 12).name = "PocketSettings"
     U.button(bottom, "Backups", app.open.bind("backup"), U.FOG, U.INK, "history").name = "Backups"
+    U.button(bottom, "Plugins", app.open.bind("plugins"), U.FOG, U.INK, "group", 46, 12, 17, 16).name = "OpenPlugins"
     if app.pages.has("agent_access"):
         U.button(bottom,"Agent access",app.open.bind("agent_access"),U.MINT,U.PINE,"agent",46,12,17,17).name = "AgentAccess"
     U.gap(bottom)

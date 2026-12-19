@@ -39,7 +39,7 @@ Press **H** with empty hands, select the watch next to the clock or open **Phone
 
 Select **CPU**, **Memory** or **Disk free** to inspect the last minute. CPU is system activity across all logical CPUs, memory shows the amount in use and disk shows the space available to you on the volume containing your island. The first CPU reading needs two samples. On WSL 2 the watch measures the Linux environment, so Windows Task Manager can show different values.
 
-Take the watch off and close the preview to stop sampling and clear the graph. The island saves only the band and whether you wear it.
+Take the watch off and close the preview to stop sampling and clear the graph. **Settings → Plugins** turns off Puffin Watch and restores the regular clock. Turning it back on restores your saved band and whether you wear it.
 
 ## Debug Console
 

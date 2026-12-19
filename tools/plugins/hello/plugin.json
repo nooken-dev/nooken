@@ -1,0 +1,10 @@
+{
+  "id": "example.hello",
+  "name": "Hello Island",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Say hello from the phone and show a line on the island HUD.",
+  "wasm": "puffin_hello.wasm",
+  "commands": [{ "id": "hello", "name": "Say hello" }],
+  "permissions": ["notifications", "hud"]
+}

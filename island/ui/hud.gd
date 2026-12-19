@@ -160,7 +160,7 @@ func refresh_keys():
     var words := key_hint("interact","")
     cap.visible = not words.is_empty() and words.length() <= 12
     cap.get_child(0).text = words
-    if app.modules.has("watch"):app.modules.watch.refresh_key()
+    app.plugins.call_hook(&"hud_keys_changed")
     refresh_bar()
 
 func pocket_rect(margin:=6.) -> Rect2:
@@ -277,8 +277,13 @@ func reveal_hud() -> void:
     _reveal(quickbar, step >= Tutorial.Step.POCKETS)
     _reveal(phone_btn, step >= Tutorial.Step.PHONE)
     _reveal(corner_btn, step >= Tutorial.Step.CORNERS)
-    app.modules.watch.refresh_hud(step >= Tutorial.Step.PHONE)
+    refresh_clock()
     agent_status(db.active)
+
+func refresh_clock() -> void:
+    var show_clock := not teaching() or tutorial.step >= Tutorial.Step.PHONE
+    var replaced: bool = true in app.plugins.call_hook(&"hud_clock",[show_clock])
+    _reveal(clock,show_clock and not replaced)
 
 func _reveal(control: Control, on: bool) -> void:
     if control.get_parent() is Motion.Slot: control.get_parent().visible = on

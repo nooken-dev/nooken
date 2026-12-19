@@ -1,0 +1,235 @@
+extends Node
+## Owns session-only add-on previews and the phone page that places them.
+
+const U := preload("res://ui/paint.gd")
+const Package := preload("res://plugins/package.gd")
+const Assets := preload("res://plugins/assets.gd")
+const GROUPS := {"commands": ["Command", "play"], "models": ["Model", "group"],
+    "characters": ["Character", "person"], "wearables": ["Wearable", "shirt"]}
+const MAX_PLACED := 12
+const MAX_ICONS := 96
+const MAX_MODEL_HEIGHT := 2.4
+const MAX_MODEL_RADIUS := .66
+
+var _app
+var _manager
+var _world := Node3D.new()
+var _placed: Dictionary[String, Dictionary] = {}
+var _equipped: Dictionary[String, String] = {}
+var _icons: Dictionary[String, Texture2D] = {}
+var _scroll: ScrollContainer
+var _list: VBoxContainer
+
+
+func setup(controller, manager) -> void:
+    _app = controller
+    _manager = manager
+    _world.name = "AddonPlacements"
+    _app.stage.add_child(_world)
+    _app.pages["plugin_content"] = draw
+    _manager.changed.connect(_refresh, CONNECT_DEFERRED)
+
+
+func forget(plugin_id: String) -> void:
+    var prefix := plugin_id + ":"
+    for key: String in _placed.keys():
+        if key.begins_with(prefix): _remove_model(key)
+    for key: String in _equipped.keys():
+        if key.begins_with(prefix): _remove_wearable(key)
+    for key: String in _icons.keys():
+        if key.begins_with(prefix): _icons.erase(key)
+
+
+func area_changed(_previous: String, current: String) -> void:
+    for entry: Dictionary in _placed.values():
+        entry.node.visible = entry.area == current
+
+
+func draw(_args: Dictionary) -> void:
+    var box: VBoxContainer = _app.modules.options._page("Add-ons", "Commands and items from enabled plugins.", "settings", 807, 550)
+    _scroll = U.scroll(box, 350)
+    _list = U.stretch(U.col(_scroll, 10)) as VBoxContainer
+    _list.name = "AddonList"
+    var footer := U.row(box, 10)
+    U.button(footer, "Manage plugins", _app.open.bind("plugins"), U.MINT, U.PINE, "group", 44, 13, 16, 16).name = "ManagePlugins"
+    U.gap(footer)
+    U.button(footer, "Done", _app.back, U.PINE, U.WHITE, "check", 44, 17, 16, 16).name = "DoneAddons"
+    _refresh()
+
+
+func _refresh() -> void:
+    if _app.mode != "plugin_content" or not is_instance_valid(_list) or not _list.is_inside_tree(): return
+    var owner := _list.get_viewport().gui_get_focus_owner()
+    var focus_key: String = owner.get_meta(&"addon_key", "") if owner and _list.is_ancestor_of(owner) else ""
+    var position := _scroll.scroll_vertical
+    U.clear(_list)
+    var entries: Array[Dictionary] = _manager.content_plugins()
+    var any := false
+    var focus: Button
+    for plugin: Dictionary in entries:
+        if _contributions(plugin) == 0: continue
+        any = true
+        var section := _plugin(plugin)
+        for group: String in GROUPS:
+            for item: Dictionary in plugin[group]:
+                var button := _contribution(section, plugin.id, group, item)
+                if button.get_meta(&"addon_key") == focus_key: focus = button
+    if not any:
+        var empty := U.col(U.sheet(_list, U.WHITE, 18, 16, 13), 4)
+        U.txt(empty, "No add-on commands or items", 19, U.INK, 880)
+        U.wrap(U.txt(empty, "Install and enable an add-on in Plugins to use it here.", 16, U.SOFT, 760))
+    _scroll.set_deferred(&"scroll_vertical", position)
+    if focus: focus.grab_focus.call_deferred()
+
+
+func _contributions(plugin: Dictionary) -> int:
+    var count := 0
+    for group: String in GROUPS: count += plugin[group].size()
+    return count
+
+
+func _plugin(plugin: Dictionary) -> VBoxContainer:
+    var section := U.col(U.sheet(_list, U.WHITE, 19, 14, 12), 7)
+    var title := U.row(section, 10)
+    var icon := _icon(plugin.id, plugin.icon)
+    if icon: U.texture(title, icon, 32.)
+    else: U.glyph(title, "group", 24, U.PINE)
+    U.trim(U.txt(title, plugin.name, 20, U.INK, 900))
+    return section
+
+
+func _contribution(parent: Control, plugin: String, group: String, item: Dictionary) -> Button:
+    var key := _key(plugin, item.id)
+    var row := U.row(U.sheet(parent, U.FOG, 13, 10, 5), 9)
+    var icon := _icon(plugin, item.icon)
+    if icon: U.texture(row, icon, 30.)
+    else: U.glyph(row, GROUPS[group][1], 21, U.PINE)
+    var names := U.stretch(U.col(row, 1))
+    U.trim(U.txt(names, item.name, 17, U.INK, 850))
+    U.txt(names, GROUPS[group][0], 14, U.SOFT, 760)
+    var action := "Run"
+    if group == "wearables":
+        action = "Take off" if _wearing(key) else "Wear"
+    elif group != "commands":
+        action = "Remove" if _placed.has(key) else "Place nearby"
+    var button := U.button(row, action, _perform.bind(plugin, group, item), U.MINT, U.PINE, "", 38, 13, 13, 15)
+    button.name = "AddonAction_" + key.validate_node_name()
+    button.accessibility_name = action + " " + item.name
+    button.set_meta(&"addon_key", key)
+    return button
+
+
+func _key(plugin: String, contribution: String) -> String:
+    return plugin + ":" + contribution
+
+
+func _icon(plugin: String, path: String) -> Texture2D:
+    if path.is_empty(): return null
+    var key := _key(plugin, path)
+    if not _icons.has(key):
+        if _icons.size() >= MAX_ICONS: _icons.erase(_icons.keys()[0])
+        _icons[key] = Assets.icon(_manager.asset_bytes(plugin, path))
+    return _icons[key]
+
+
+func _perform(plugin: String, group: String, item: Dictionary) -> void:
+    var key := _key(plugin, item.id)
+    var error: String
+    match group:
+        "commands": error = _manager.run_command(plugin, item.id)
+        "wearables":
+            if _wearing(key): _remove_wearable(key)
+            else: error = _wear(plugin, key, item)
+        _:
+            if _placed.has(key): _remove_model(key)
+            else: error = _place(plugin, key, item.asset)
+    if not error.is_empty(): _app.toast(error, "help")
+    if group != "commands": _refresh()
+
+
+func _place(plugin: String, key: String, asset: String) -> String:
+    if _placed.size() >= MAX_PLACED: return "Remove an add-on model before placing another."
+    var loaded := Assets.model(_manager.asset_bytes(plugin, asset))
+    if loaded.has("error"): return loaded.error
+    var scene: Node3D = loaded.scene
+    var bounds: AABB = loaded.bounds
+    var radius := Vector2(bounds.size.x, bounds.size.z).length() * .5
+    var factor := minf(1., minf(MAX_MODEL_HEIGHT / maxf(.001, bounds.size.y), MAX_MODEL_RADIUS / maxf(.001, radius)))
+    radius = maxf(.12, radius * factor)
+    var spot := _nearby(radius)
+    if not spot.is_finite():
+        scene.free()
+        return "Move somewhere with more open ground and try again."
+    var center := bounds.get_center()
+    scene.position -= Vector3(center.x, bounds.position.y, center.z)
+    var node := Node3D.new()
+    node.name = "AddonModel_" + key.validate_node_name()
+    node.scale = Vector3.ONE * factor
+    node.position = Vector3(spot.x, _app.stage.altitude(spot), spot.y)
+    node.rotation.y = _app.db.heading + PI
+    node.add_child(scene)
+    _world.add_child(node)
+    _placed[key] = {"node": node, "area": _app.db.area, "at": spot, "radius": radius}
+    return ""
+
+
+func _nearby(radius: float) -> Vector2:
+    var position: Vector3 = _app.stage.player.position
+    var origin := Vector2(position.x, position.z)
+    for ring in 4:
+        var distance := maxf(1.2, radius + .72) + ring * .55
+        for slice: int in [0, 1, -1, 2, -2, 3, -3, 4]:
+            var spot := origin + Vector2.DOWN.rotated(-_app.db.heading + slice * TAU / 8.) * distance
+            if _spot_clear(spot, radius): return spot
+    return Vector2.INF
+
+
+func _spot_clear(spot: Vector2, radius: float) -> bool:
+    var area: String = _app.db.area
+    if not _app.db.native.can_stand(area, spot, radius): return false
+    if _app.db.outdoors(area):
+        for offset: Vector2 in [Vector2.ZERO, Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+            if not _app.stage.bay.can_walk(spot + offset * radius): return false
+    for entry: Dictionary in _placed.values():
+        if entry.area == area and spot.distance_to(entry.at) < radius + entry.radius + .16: return false
+    for visitor: Dictionary in _app.stage.visitors.values():
+        if not visitor.actor.visible: continue
+        var at: Vector3 = visitor.actor.position
+        if spot.distance_to(Vector2(at.x, at.z)) < radius + .42: return false
+    return true
+
+
+func _remove_model(key: String) -> void:
+    var node: Node3D = _placed[key].node
+    _placed.erase(key)
+    _world.remove_child(node)
+    node.queue_free()
+
+
+func _wearing(key: String) -> bool:
+    return _app.stage.player.get_accessory(StringName(key)) != null
+
+
+func _wear(plugin: String, key: String, item: Dictionary) -> String:
+    for current: String in _equipped.keys():
+        if not _wearing(current): _equipped.erase(current)
+    if item.socket in _equipped.values(): return "Take off the add-on already using that attachment point."
+    var loaded := Assets.model(_manager.asset_bytes(plugin, item.asset))
+    if loaded.has("error"): return loaded.error
+    var scene: Node3D = loaded.scene
+    var bounds: AABB = loaded.bounds
+    var edge := bounds.position.abs().max(bounds.end.abs())
+    var limit := .62 if item.socket == "head" else .34
+    if edge.length() > limit:
+        scene.free()
+        return "This wearable is too large or too far from its attachment origin."
+    if not _app.stage.player.attach_accessory(StringName(key), Package.SOCKETS[item.socket], scene):
+        scene.free()
+        return "The player has no usable attachment point for this wearable."
+    _equipped[key] = item.socket
+    return ""
+
+
+func _remove_wearable(key: String) -> void:
+    _equipped.erase(key)
+    _app.stage.player.detach_accessory(StringName(key))

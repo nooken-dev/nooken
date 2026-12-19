@@ -95,6 +95,7 @@ var desk_keys:=""
 var sound
 var underfoot:=preload("res://audio/underfoot.gd").new()
 signal regenerated
+signal area_changed(previous: String, current: String)
 
 func setup(database) -> void:
     db=database
@@ -1124,7 +1125,8 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     screen_view.clear()
     footpath.cancel()
     stand(true)
-    var same:bool=where==db.area
+    var previous: String = db.area
+    var same := where == previous
     db.area=where
     db.player=free_spot(where,at)
     db.heading=facing
@@ -1137,6 +1139,7 @@ func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     plan_center=db.player
     snap_view()
     db.remember()
+    if not same: area_changed.emit(previous, where)
 
 func entrance(id:String)->Vector2:
     return Vector2(0.,db.dimensions(id).y-1.16)

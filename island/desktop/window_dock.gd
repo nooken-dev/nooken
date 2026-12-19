@@ -202,9 +202,8 @@ func refresh() -> void:
         _set_present(false)
         return
     if is_instance_valid(menu) and menu.has_meta("task_slot") and not _task_menu_matches(): dismiss()
-    var watch = desk.app.modules.get("watch")
-    var meter: bool = watch != null and watch.worn
-    var key := str([Apps.revision, size, meter, space.computer, space.title(space.computer), space.layout_name,
+    var contributions: Array = desk.app.plugins.call_hook(&"dock_state")
+    var key := str([Apps.revision, size, contributions, space.computer, space.title(space.computer), space.layout_name,
         desk.app.work_focus.active, space.pages.current(), ids, _owners(), _running, _unread, _questions,
         _sound_only, _previewing, audio.sources.is_empty()])
     for id in ids:
@@ -217,7 +216,7 @@ func refresh() -> void:
     if key != _last:
         _last = key
         var previous_height := reserved_height()
-        _build(ids, watch if meter else null)
+        _build(ids)
         _arrange.call_deferred()
         if space.showing and not is_equal_approx(previous_height, reserved_height()): space.reflow.call_deferred()
     _sync_selection()
@@ -229,7 +228,7 @@ func refresh() -> void:
         _set_present(_at_reveal_edge())
     _schedule_hide()
 
-func _build(ids: Array[int], watch) -> void:
+func _build(ids: Array[int]) -> void:
     # Background app and activity changes can rebuild the controls while a
     # menu is open. Keep the menu when its actions still apply.
     if is_instance_valid(menu):
@@ -268,7 +267,7 @@ func _build(ids: Array[int], watch) -> void:
         if windows.has(key):
             task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
         else:
-            var tool := _add_item(row, key, ids, watch, count)
+            var tool := _add_item(row, key, ids, count)
             if tool: tools.append(tool)
 
     _has_items = row.get_child_count() > 0
@@ -288,7 +287,7 @@ func _build(ids: Array[int], watch) -> void:
     if is_instance_valid(menu) and menu.has_meta("anchor") and not bar.find_child(menu.get_meta("anchor"), true, false):
         dismiss()
 
-func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) -> Button:
+func _add_item(row: Control, key: String, ids: Array[int], count: int) -> Button:
     var desk = space.desk
     match key:
         Items.DIVIDER:
@@ -309,8 +308,6 @@ func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) ->
                 return _tool(row, "DockSystemTray", "sliders", "System", "Open the system tray and controls", desk.app.open.bind("system_panel"))
         "pip":
             if _running + _unread: _pip_button(row)
-        "watch":
-            if watch: watch.dock_button(row, self, count > 3 or size.x < 1680.)
         "focus":
             if desk.app.work_focus.active:
                 _tool(row, "ExitFocus", "moon", "", "Resume the island    " + space.keys.prefix_hint("focus", "P"),
@@ -323,6 +320,8 @@ func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) ->
             U.font_color(_island_button, &"desktop.dock_disabled_text", &"font_disabled_color")
             U.bind_color(_island_button, ^"theme_override_colors/icon_disabled_color", &"desktop.dock_disabled_icon", "text")
             return _island_button
+        _:
+            desk.app.plugins.call_hook(&"dock_item",[key,row,self,count > 3 or size.x < 1680.])
     return null
 
 func _pip_button(row: Control) -> void:
