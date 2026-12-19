@@ -136,8 +136,17 @@ func check_visor(web: int, edit: int, original: String) -> void:
     var snapped: Rect2 = editor.bounds
     at = root.get_camera_3d().unproject_position(screen.global_position)
     await hit(at)
+    check(desk.panel_transition.visible and browser.modulate.a < 1. and feeds.active == web and not game.ui.info.visible,
+        "A VR tap animates the live client before revealing the flat window")
+    await keyboard(KEY_ESCAPE)
+    check(not desk.panel_transition.visible and browser.modulate.a == 1. and screen.visible,
+        "Escape during the transition restores the island panel")
+    await hit(at)
+    await pause(.055)
+    await shot("panel-opening")
     await pause(.3)
-    check(space.showing and desk.selected == web and feeds.active == web and browser.visible
+    check(not desk.panel_transition.visible and browser.modulate.a == 1.
+        and space.showing and desk.selected == web and feeds.active == web and browser.visible
         and not editor.visible and not space.hidden(edit), "A VR tap opens only that browser and keeps the editor running")
     check(browser.bounds.size == saved.size and browser.bounds.get_center().distance_to(space.room().get_center()) <= 1.,
         "A VR tap centers the window at its current size")
