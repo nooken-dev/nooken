@@ -15,10 +15,7 @@ var _start := Vector2.ZERO
 var _last := Vector2.ZERO
 var _pose := Transform3D.IDENTITY
 var _grab := Vector3.ZERO
-var _aperture := Vector2.ZERO
-var _frame := Vector2.ZERO
-var _frame_density := 0.
-var _resize_density := 0.
+var _pivot := Vector3.ZERO
 var _depth := 0.
 var _edge := Vector2.ZERO
 var _angles := Vector3.ZERO
@@ -50,15 +47,11 @@ func busy() -> bool:
 
 func cancel() -> void:
     if busy() and desk.screens.has(_id):
-        _restore(desk.screens[_id])
+        desk.screens[_id].global_transform = _pose
     _release()
 
 func clear() -> void:
     cancel()
-
-func _restore(screen: Surface) -> void:
-    screen.global_transform = _pose
-    screen.set_frame(_frame, _frame_density)
 
 func _release() -> void:
     _id = -1
@@ -101,8 +94,7 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
         var tap := not _drag
         var pick := _button == MOUSE_BUTTON_RIGHT
         var screen: Surface = desk.screens[id]
-        var changed := screen.frame != _frame or screen.frame_density != _frame_density \
-            or not screen.global_transform.is_equal_approx(_pose)
+        var changed := not screen.global_transform.is_equal_approx(_pose)
         _release()
         desk.selected = id
         if desk.mode == desk.Mode.EDIT:
@@ -130,9 +122,6 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
     _last = _start
     var screen: Surface = desk.screens[_id]
     _pose = screen.global_transform
-    _aperture = screen.aperture
-    _frame = screen.frame
-    _frame_density = screen.frame_density
     _grab = camera.project_ray_origin(_start) + camera.project_ray_normal(_start) * float(hit.distance)
     _depth = -camera.to_local(_grab).z
     _edge = Vector2.ZERO
@@ -148,9 +137,12 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
             _edge = Vector2.ZERO
             return
         _grab = target
-        _resize_density = _frame_density
-        if _resize_density == 0.:
-            _resize_density = screen.region.size.y / screen.content.y if screen.region.has_area() else Surface.PIXELS_PER_METRE
+        # Scale around the point directly across from the grabbed edge or corner.
+        var anchor := screen.to_local(_grab)
+        var extent := _extent(screen)
+        if _edge.x: anchor.x = -extent.x * _edge.x
+        if _edge.y: anchor.y = -extent.y * _edge.y
+        _pivot = _pose * anchor
 
 func turn_label() -> String:
     if not _drag or _button != MOUSE_BUTTON_RIGHT: return ""
@@ -193,7 +185,7 @@ func _motion(event: InputEventMouse) -> void:
         # Keep the exact point grabbed under the mouse at every depth.
         pose.origin = camera.project_position(at, _depth) + (_pose.origin - _grab)
         words = "Scroll for depth    ·    Esc to cancel"
-    _place(screen, camera, pose, screen.aperture)
+    _place(screen, camera, pose)
     if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, words)
 
 func _resize_point(camera: Camera3D, at: Vector2) -> Variant:
@@ -203,22 +195,16 @@ func _resize_point(camera: Camera3D, at: Vector2) -> Variant:
 func _resize(screen: Surface, camera: Camera3D, at: Vector2) -> void:
     var target = _resize_point(camera, at)
     if target == null: return
-    var offset: Vector3 = _pose.basis.inverse() * (target - _grab)
-    var nominal := Surface.SIZE / Vector2(_pose.basis.x.length(), _pose.basis.y.length())
-    var aperture := (_aperture + Vector2(offset.x, offset.y) * _edge).clamp(
-        (nominal * Surface.MIN_SCALE).min(_aperture), (nominal * Surface.MAX_SCALE).max(_aperture))
-    if aperture.is_equal_approx(_aperture):
-        _restore(screen)
-        return
-    # Move the center by half of the change on the grabbed axes so the
-    # opposite edge or corner stays in place.
-    var shift := (aperture - _aperture) * _edge * .5
+    var arm := _grab - _pivot
+    var ratio := arm.dot(target - _pivot) / maxf(.000001, arm.length_squared())
+    var original := _pose.basis.x.length()
+    var factor := screen.limited_scale(original, ratio) / original
     var pose := _pose
-    pose.origin += pose.basis * Vector3(shift.x, shift.y, 0.)
+    pose.basis = _pose.basis.scaled(Vector3.ONE * factor)
+    pose.origin = _pivot + (_pose.origin - _pivot) * factor
     if desk.mode == desk.Mode.EDIT:
-        pose = desk.layout.clear_cap(aperture, pose)
-    if _place(screen, camera, pose, aperture):
-        screen.set_frame(aperture, _resize_density)
+        pose = desk.layout.clear_cap(screen.aperture, pose)
+    _place(screen, camera, pose)
 
 # A keyboard nudge uses camera axes, preserves depth and shares all the
 # near-plane, floor and readability constraints of a pointer drag.
@@ -232,14 +218,14 @@ func nudge(id: int, direction: Vector2) -> void:
     var point := (center + direction * distance).clamp(area.position,area.end)
     var pose := screen.global_transform
     pose.origin = camera.project_position(point,-camera.to_local(pose.origin).z)
-    _place(screen, camera, pose, screen.aperture)
+    _place(screen, camera, pose)
     desk.workspace.places.save_screen(id)
 
 
-func _place(screen: Surface, camera: Camera3D, pose: Transform3D, aperture: Vector2) -> bool:
+func _place(screen: Surface, camera: Camera3D, pose: Transform3D) -> void:
     # The case remains grabbable through a full turn. Only the floor
     # and the camera's near plane constrain the physical frame.
-    var extent := _extent(aperture)
+    var extent := _extent(screen)
     var floor_height := .025
     var stage = desk.app.stage
     if stage.has_method("altitude"):
@@ -248,15 +234,13 @@ func _place(screen: Surface, camera: Camera3D, pose: Transform3D, aperture: Vect
     var depth := -camera.to_local(pose.origin).z
     var span := (camera.global_basis.inverse() * pose.basis)
     var nearest := depth - absf(span.x.z) * extent.x - absf(span.y.z) * extent.y
-    if nearest <= maxf(.25, camera.near): return false
-    screen.global_transform = pose
-    return true
+    if nearest > maxf(.25, camera.near): screen.global_transform = pose
 
-func _extent(aperture: Vector2) -> Vector2:
-    return aperture * .5 + Vector2.ONE * Surface.RIM * .6
+func _extent(screen: Surface) -> Vector2:
+    return screen.aperture * .5 + Vector2.ONE * Surface.RIM * .6
 
 func _project(camera: Camera3D, screen: Surface) -> PackedVector2Array:
-    var extent := _extent(screen.aperture)
+    var extent := _extent(screen)
     var points := PackedVector2Array()
     for corner: Vector2 in CORNERS:
         var world := screen.to_global(Vector3(corner.x * extent.x, corner.y * extent.y, 0.))

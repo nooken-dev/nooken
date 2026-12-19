@@ -145,14 +145,7 @@ func resize(steps: float) -> void:
     if pending >= 0 or not desk.screens.has(desk.selected): return
     var screen: Surface = desk.screens[desk.selected]
     var pose := screen.global_transform
-    var old := screen.scale.x
-    var low := Surface.MIN_SCALE
-    var high := Surface.MAX_SCALE
-    if screen.frame_density > 0.:
-        var shape := screen.aperture / Surface.SIZE
-        low = minf(old, low / minf(1., minf(shape.x, shape.y)))
-        high = maxf(old, high / maxf(1., maxf(shape.x, shape.y)))
-    var scale := clampf(old * pow(1.1, steps), low, high)
+    var scale := screen.limited_scale(screen.scale.x, pow(1.1, steps))
     pose.basis = pose.basis.orthonormalized().scaled(Vector3.ONE * scale)
     screen.global_transform = clear_cap(screen.aperture, pose)
     screen.placed = true

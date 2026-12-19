@@ -117,24 +117,20 @@ func check_floating_dock_size(id: int) -> void:
     var resized: Rect2 = view.bounds
     check(resized.size.x < original.x and resized.size.y < original.y, "Dragging the corner resizes the floating window")
 
-    var previous_frame: Vector2 = screen.frame
-    var previous_density: float = screen.frame_density
-    var world_pixels: Vector2i = screen.pixels + Vector2i(84, 64)
-    screen.set_frame(Vector2(world_pixels) / 220., 220.)
-    game.set_visor(true)
+    var changed_pixels: Vector2i = screen.pixels + Vector2i(84, 64)
     await keyboard(KEY_ESCAPE)
+    var reply: Dictionary = feeds.resize_client(id, changed_pixels)
     var deadline := Time.get_ticks_msec() + 3000
-    while screen.pixels != world_pixels and Time.get_ticks_msec() < deadline:
+    while screen.pixels != changed_pixels and Time.get_ticks_msec() < deadline:
         await process_frame
-    check(screen.visible and screen.pixels == world_pixels, "The island screen uses its own size while the app is hidden")
+    check(not reply.has("error") and not view.visible and screen.pixels == changed_pixels,
+        "The app buffer can change while its floating view is hidden")
 
     if await tap_named(space, task):
         deadline = Time.get_ticks_msec() + 3000
         while view.bounds != resized and Time.get_ticks_msec() < deadline:
             await process_frame
         check(view.bounds == resized, "The dock restores both the position and size of the resized floating window")
-    screen.set_frame(previous_frame, previous_density)
-    game.set_visor(false)
     if space.showing and selected != id: desk.focus_screen(selected)
 
 func check_visor(web: int, edit: int, original: String) -> void:

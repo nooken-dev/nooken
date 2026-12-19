@@ -122,39 +122,36 @@ func run() -> void:
     check(placed.is_equal_approx(screen.global_transform) and not gesture.busy(), "Escape restores the complete previous pose")
 
     var rim := Vector2.ONE * Surface.RIM
-    var ext := screen.aperture * .5 + rim * .6
+    var aperture := screen.aperture
+    var case_mesh := screen.shell.mesh
+    var ext := aperture * .5 + rim * .6
     for axis: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1),
             Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
         screen.global_transform = placed
-        screen.set_frame(Vector2.ZERO)
         var pivot := point(-ext * axis)
         var handle := point(ext * axis)
-        var delta := Vector2(.42, -.28) * axis + Vector2(.24, .34) * (Vector2.ONE - axis.abs())
-        var target := point(ext * axis + delta)
-        var expected := screen.aperture + delta * axis
+        var tangent := Vector2(.24, .34) * (Vector2.ONE - axis.abs())
+        var target := point(ext * axis * 1.5 + tangent)
         press(handle)
         drag(target)
         gesture.handle(click(target, false), {})
-        var next_extent := screen.aperture * .5 + rim * .6
-        check(screen.aperture.is_equal_approx(expected) and point(-next_extent * axis).distance_to(pivot) < .01,
-            "Resize %s changes the grabbed axes and holds the opposite side" % axis)
-    var custom := screen.frame
-    var size: Vector3 = screen.shell.get_aabb().size
-    check(screen.content == custom and screen.panel.mesh.size == custom
-        and Vector2(size.x, size.y).is_equal_approx(custom + rim * 2.),
-        "The resized case and live quad use the same aperture")
-    var sample := point(custom * Vector2(.31, .27))
+        check(screen.scale.is_equal_approx(placed.basis.get_scale() * 1.25)
+            and point(-ext * axis).distance_to(pivot) < .01,
+            "Resize %s scales both axes around the opposite side" % axis)
+    check(screen.aperture == aperture and screen.content == aperture and screen.shell.mesh == case_mesh
+        and screen.panel.mesh.size == aperture and screen.video.albedo_texture == image,
+        "Scaling reuses the case mesh and the live app image")
+    var sample := point(aperture * Vector2(.31, .27))
     var ray := screen.ray(camera.project_ray_origin(sample), camera.project_ray_normal(sample))
     check(ray.get("pixel") == Vector2i(259, 41), "The full image maps to the resized frame's pointer coordinates")
     var resized_pose := screen.global_transform
-    var handle := point(Vector2(custom.x * .5, 0.))
+    var handle := point(Vector2(ext.x, 0.))
     press(handle)
-    drag(point(Vector2(custom.x * .5 - .4, .12)))
-    check(screen.aperture.x < custom.x, "The preview changes shape again")
+    drag(point(Vector2(ext.x - .4, .12)))
+    check(screen.scale.x < resized_pose.basis.x.length(), "Moving an edge inward makes the screen smaller")
     gesture.handle(esc, {})
-    check(screen.global_transform.is_equal_approx(resized_pose) and screen.frame == custom and screen.content == custom,
-        "Escape restores the previously resized frame and pose")
-    screen.set_frame(Vector2.ZERO)
+    check(screen.global_transform.is_equal_approx(resized_pose) and screen.aperture == aperture,
+        "Escape restores the previous scale and pose")
     # Start from a rolled legacy pose and an elevated camera. Neither the
     # old bank nor the camera's pitch should leak into a horizontal turn.
     screen.global_transform = start

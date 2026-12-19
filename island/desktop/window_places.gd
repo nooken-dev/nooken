@@ -56,9 +56,12 @@ func bind(id: int) -> void:
     var extent := Vector2(frame[0], frame[1])
     var limit := Surface.SIZE * (4.01 / .17)
     if extent.x <= 0. or extent.y <= 0. or extent.x > limit.x or extent.y > limit.y: return
-    var density = place.get("frame_density", 0.)
-    if typeof(density) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(density): density = 0.
-    screen.set_frame(extent, maxf(0., density))
+    var stretch = place.get("stretch_content")
+    if not stretch is bool:
+        # A positive density marked a reshaped screen in earlier saves.
+        var density = place.get("frame_density", 0.)
+        stretch = typeof(density) in [TYPE_INT, TYPE_FLOAT] and is_finite(density) and density > 0.
+    screen.set_frame(extent, stretch)
 
 func save_screen(id: int, write := true) -> bool:
     if not Apps.running(space.feeds.info(id)): return false
@@ -70,8 +73,9 @@ func save_screen(id: int, write := true) -> bool:
     place.area = screen.area
     if screen.frame == Vector2.ZERO: place.erase("frame")
     else: place.frame = [screen.frame.x,screen.frame.y]
-    if screen.frame_density > 0.: place.frame_density = screen.frame_density
-    else: place.erase("frame_density")
+    if screen.stretch_content: place.stretch_content = true
+    else: place.erase("stretch_content")
+    place.erase("frame_density")
     place.pose = [t.origin.x,t.origin.y,t.origin.z,a.x.x,a.x.y,a.x.z,a.y.x,a.y.y,a.y.z,a.z.x,a.z.y,a.z.z]
     if write: db.remember()
     return true
