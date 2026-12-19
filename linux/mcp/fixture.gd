@@ -130,6 +130,11 @@ func boot():
     screen.position = Vector3(0,2,0)
     stage.screens[0] = screen
     setup_settings()
+    var logs = preload("res://debug_console/logs.gd").start()
+    logs.event("Fixture window opened")
+    logs.event("Fixture window resized")
+    logs.event("Fixture window validated")
+    printerr("Private engine diagnostic fixture")
     bridge = load(here.path_join("../../island/desktop/agent_bridge.gd").simplify_path()).new()
     root.add_child(bridge)
     bridge.setup(self)

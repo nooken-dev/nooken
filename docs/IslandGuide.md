@@ -47,7 +47,9 @@ Place a **Debug Console** from **Builder → Studio**, then click it or press **
 
 If the last console disappears, open **Pockets → Replace Debug Console** and choose **Use console**. It goes to the first free pocket, or to the Locker if your pockets are full.
 
-Switch **Live diagnostics** on to see the island log during play and in Builder. Each save remembers its own switch. The log keeps the last 300 messages in memory, including game events, warnings and errors. Scroll back or choose **Pause** to read, then **Resume** to catch up. Click the red error count to show errors, or cycle the filter back to **All**. **Clear log** only clears messages.
+Switch **Live diagnostics** on to see the island log during play and in Builder. Drag its title to move it. Choose **Expand** for a larger view, or minimize it to a round icon that you can drag and click to reopen. Each save remembers the switch, position, minimized state and text size.
+
+The log keeps the latest 20,000 messages in memory. Search across the history, filter by level and use the arrows to move between pages. Scroll back or choose **Pause** to read, then choose **Resume** to catch up. Select text to copy it with **Ctrl + C** (**⌘ + C** on Mac) or the **Copy** button. With no selection, **Copy** includes every search match. Use the download button to save matching messages to a file, and the trash button to clear the log. Agents can read game events, metrics and hosted window diagnostics over local MCP. Share raw engine messages for the current session under **Settings → Agent access → Engine logs**.
 
 **Clear area** previews how many pieces will be removed here. Rooms, tiles, files, consoles, occupied and protected furniture and their supports stay in place. Confirm to clear, then press **Ctrl + Z** to undo the whole edit.
 

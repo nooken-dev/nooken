@@ -35,7 +35,7 @@ def exercise(client, runtime):
 
     rpc("initialize", protocolVersion="2025-11-25")
     catalog = {entry["name"] for entry in rpc("tools/list")["tools"]}
-    assert {"puffin_control", "puffin_workspace", "puffin_set_weather"} <= catalog
+    assert {"puffin_control", "puffin_workspace", "puffin_set_weather", "puffin_debug_window"} <= catalog
     apps = call("list_apps", refresh=True, query="calculator")
     while apps["pending"]:
         apps = call("list_apps", query="calculator")
@@ -77,6 +77,10 @@ def exercise(client, runtime):
         assert time.monotonic() < until, window
     assert window["id"] == first["id"] and state["layout"] == "tiled"
     assert all(x not in window for x in ("title", "exe", "token", "path"))
+    before = call("debug_window", window=first["id"], focused=True)
+    assert before["passed"] and before["mapped"] and before["capture"]["frames"] > 0, before
+    assert before["protocol"] in ("wayland", "xwayland"), before
+    call("debug_window", True, window=first["id"], app="Calculator")
     opened = call("app_set", action="open")
     assert opened["complete"] and opened["opened"] == ["calculator"]
     assert [w["id"] for w in call("workspace")["windows"]] == [first["id"]]
@@ -120,6 +124,13 @@ def exercise(client, runtime):
         if (placed["frame"]["x"], placed["frame"]["y"]) == (64, 94) and placed["content"]["width"] == 460:
             break
         assert time.monotonic() < until, placed
+    while True:
+        resized = call("debug_window", window=first["id"], width=460, height=520,
+                       after_frame=before["capture"]["frames"])
+        if resized["passed"]:
+            assert resized["capture"]["texture_px"] == [460, 520], resized
+            break
+        assert time.monotonic() < until, resized
     assert call("window", window=first["id"], action="detach")["detached"]
     detached = call("workspace")["windows"][0]
     assert detached["state"] == "detached" and "screen" not in detached

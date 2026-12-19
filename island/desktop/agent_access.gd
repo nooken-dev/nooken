@@ -6,9 +6,10 @@ const Sources = preload("res://meeting/sources.gd")
 const PANELS := ["phone","app_library","settings","style","tuner","sound_detail","help",
     "islands","projects","corner_desks","corner_preset","computer"]
 const EXCLUDED := ["QuitGame","Backups","AgentAccess","ManageShortcuts","CloseOptions","Collectrecord","Collectart",
-    "TogglePanelAccess","ChooseMeetingSources","ReviewMeetingSources","ShareMeetingSources","RevokeMeetingSources"]
+    "TogglePanelAccess","ToggleEngineLogs","ChooseMeetingSources","ReviewMeetingSources","ShareMeetingSources","RevokeMeetingSources"]
 var app
 var enabled := false
+var engine_logs := false
 var _salt := ""
 var source_container := ""
 var source_salt := ""
@@ -42,6 +43,13 @@ func present(params: Dictionary) -> void:
     U.gap(row)
     U.button(row,"Turn off panel controls" if enabled else "Allow for this session",_toggle,U.PINE,U.WHITE,"check",44,17,17,17).name = "TogglePanelAccess"
     U.wrap(U.txt(body,"Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.",17,U.INK,740))
+    U.gap(body,0,6)
+    row = U.row(body,10)
+    U.txt(row,"Engine logs",22,U.DARK,930)
+    U.badge(row,"Shared" if engine_logs else "Off",U.MINT if engine_logs else U.FOG,U.PINE,16)
+    U.gap(row)
+    U.button(row,"Stop sharing" if engine_logs else "Share for this session",_toggle_engine_logs,U.PINE,U.WHITE,"terminal",44,17,17,17).name = "ToggleEngineLogs"
+    U.wrap(U.txt(body,"Agents can already see game events and metrics. Sharing engine logs can expose local paths and error details.",17,U.INK,740))
     if OS.get_name() == "Linux":
         U.gap(body,0,6)
         row = U.row(body,10)
@@ -106,6 +114,10 @@ func _share_sources(id: String, listed: Dictionary = {}) -> void:
 func _toggle() -> void:
     enabled = not enabled
     _salt = Crypto.new().generate_random_bytes(16).hex_encode() if enabled else ""
+    app.redraw()
+
+func _toggle_engine_logs() -> void:
+    engine_logs = not engine_logs
     app.redraw()
 
 func _label(node: Control) -> String:

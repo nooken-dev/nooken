@@ -2,9 +2,12 @@ extends "res://qa/ui_test.gd"
 
 const ITEM := "debug_console"
 const SaveIndex := preload("res://core/state.gd")
+const Logs := preload("res://debug_console/logs.gd")
+var _copied := ""
 
 
 func exercise() -> void:
+    _check_log_ring()
     var profiles := profile_root().path_join("debug-console-%d-%d" % [Time.get_ticks_usec(), randi()])
     _check_pocket_delivery(profiles.path_join("spare"))
     var main_path := profiles.path_join("main")
@@ -60,6 +63,7 @@ func exercise() -> void:
     check("Firefox #1" in messages and "Closed" in messages and "Reading a file" in messages
         and "qa-confidential" not in messages, "App and worker changes omit native titles and file or chat contents")
     var scroll := log_view.get_v_scroll_bar()
+    await hit(log_view.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_UP)
     scroll.value = 0
     print("Message while scrolling")
     await create_timer(.35).timeout
@@ -76,6 +80,7 @@ func exercise() -> void:
     await click(filter)
     await click(hud.find_child("DebugClearLog", true, false))
     check(log_view.get_parsed_text().is_empty(), "Clear log empties the monitor")
+    await _manage_history(hud, log_view, profiles)
     game.open("build")
     game.build_ui._pick_category("Studio")
     await create_timer(.3).timeout
@@ -145,6 +150,104 @@ func exercise() -> void:
     if not await tap("UseDebugConsole"): await done(); return
     check(game.mode == "debug_console", "A replacement can be used immediately")
     await done()
+
+
+func _check_log_ring() -> void:
+    var logs := Logs.new()
+    logs._log_message("First error", true)
+    for i in Logs.LIMIT + 1: logs.event("Log entry %d" % i)
+    var snapshot := logs.snapshot(-1)
+    check(snapshot.entries.size() == Logs.LIMIT and snapshot.entries[0].message == "Log entry 1"
+        and snapshot.entries[-1].message == "Log entry %d" % Logs.LIMIT and snapshot.errors == 0,
+        "Full history keeps the newest entries in order and evicts old error counts")
+    logs.clear()
+    check(logs.snapshot(snapshot.version).entries.is_empty(), "Clear advances the history cursor")
+
+
+func _manage_history(hud, log_view: RichTextLabel, profiles: String) -> void:
+    var logs := Logs.start() as Logs
+    logs.event("Early resize marker")
+    for i in 5200: logs.event("Synthetic window event %04d" % i)
+    await create_timer(.35).timeout
+    var messages := log_view.get_parsed_text()
+    check("5199" in messages and "Early resize marker" not in messages,
+        "Follow shows the newest page of a long history")
+    await click(hud.find_child("DebugOlder", true, false))
+    check("4999" in log_view.get_parsed_text() and "5199" not in log_view.get_parsed_text(),
+        "Earlier pages stay accessible while following is paused")
+    var search: LineEdit = hud.find_child("DebugLogSearch", true, false)
+    search.text = "RESIZE MARKER"
+    search.text_changed.emit(search.text)
+    check("Early resize marker" in log_view.get_parsed_text() and "Synthetic window event" not in log_view.get_parsed_text(),
+        "Search finds a match beyond the page being rendered")
+    var export := profiles.path_join("search.log")
+    hud._export(export, hud._matching_text())
+    check("Early resize marker" in FileAccess.get_file_as_string(export), "Export writes the matching messages")
+    search.text = "Synthetic window event"
+    search.text_changed.emit(search.text)
+    hud.write_clipboard = func(contents: String): _copied = contents
+    log_view.select_all()
+    var selected := log_view.get_selected_text()
+    var copy: Button = hud.find_child("DebugCopy", true, false)
+    await click(copy)
+    check(not selected.is_empty() and _copied == selected, "Copy preserves selected text when the button takes focus")
+    log_view.deselect()
+    await click(copy)
+    check("0000" in _copied and "5199" in _copied and _copied.count("Synthetic window event") == 5200,
+        "Copy without a selection includes every match across pages")
+    search.text = ""
+    search.text_changed.emit(search.text)
+    await click(hud.find_child("DebugClearLog", true, false))
+    await click(hud.find_child("DebugPause", true, false))
+
+    var start_size: Vector2 = hud.size
+    await click(hud.find_child("DebugExpand", true, false))
+    check(hud.size.x > start_size.x and hud.size.y > start_size.y, "Expand makes space to read the log")
+    await keyboard(KEY_ESCAPE)
+    check(hud.size == start_size and game.mode == "", "Escape returns to the floating log")
+    var font := log_view.get_theme_font_size("normal_font_size")
+    await click(hud.find_child("DebugSmaller", true, false))
+    check(log_view.get_theme_font_size("normal_font_size") == font - 1, "Log font size is adjustable")
+    var title: Control = hud.find_child("DebugLogTitle", true, false)
+    var before: Vector2 = hud.position
+    await _drag_log(title.get_global_rect().get_center(), Vector2(160, 80))
+    await create_timer(.35).timeout
+    check(hud.position.distance_to(before + Vector2(160, 80)) < 2, "The open log stays where its title was dragged")
+    await click(hud.find_child("DebugFold", true, false))
+    var badge: Button = hud.find_child("DebugBadge", true, false)
+    check(badge.is_visible_in_tree() and not log_view.is_visible_in_tree() and hud.size.x < 70 and hud.size.y < 70,
+        "Minimize leaves one rounded icon")
+    before = hud.position
+    await _drag_log(badge.get_global_rect().get_center(), Vector2(160, 80))
+    check(badge.is_visible_in_tree() and hud.position.distance_to(before + Vector2(160, 80)) < 2,
+        "Dragging the minimized icon moves it without opening the panel")
+    await click(badge)
+    check(not badge.is_visible_in_tree() and log_view.is_visible_in_tree()
+        and db.prefs("settings").get("debug_log", {}).has("dock"),
+        "Clicking the icon restores the log and its placement is saved")
+
+
+func _drag_log(point: Vector2, offset: Vector2) -> void:
+    var press := InputEventMouseButton.new()
+    press.position = point
+    press.global_position = point
+    press.button_index = MOUSE_BUTTON_LEFT
+    press.pressed = true
+    root.push_input(press, true)
+    await process_frame
+    var motion := InputEventMouseMotion.new()
+    motion.position = point + offset
+    motion.global_position = motion.position
+    motion.relative = offset
+    motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+    root.push_input(motion, true)
+    await process_frame
+    var release := InputEventMouseButton.new()
+    release.position = motion.position
+    release.global_position = release.position
+    release.button_index = MOUSE_BUTTON_LEFT
+    root.push_input(release, true)
+    await process_frame
 
 
 # Inject structured snapshots for one sample only, before the next engine tick.

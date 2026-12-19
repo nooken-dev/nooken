@@ -130,7 +130,9 @@ int pb_window_flags(void *handle) {
     struct window *win = s->main;
     if (!win) return wl_list_empty(&s->windows) ? PB_GONE : 0;
     bool fixed = false, modal = false, bounded = false;
+    int protocol = 0;
     if (win->toplevel) {
+        protocol = PB_XDG_TOPLEVEL;
         const struct wlr_xdg_toplevel_state *state = &win->toplevel->current;
         fixed = state->min_width && state->min_height && state->min_width == state->max_width &&
                 state->min_height == state->max_height;
@@ -144,6 +146,7 @@ int pb_window_flags(void *handle) {
     }
 #if PB_HAVE_X11
     if (win->xsurface) {
+        protocol = PB_XWAYLAND;
         const xcb_size_hints_t *hints = win->xsurface->size_hints;
         fixed = !view_ignores_x11_max_size(s) && hints &&
             (hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE) &&
@@ -153,7 +156,7 @@ int pb_window_flags(void *handle) {
         modal = win->xsurface->modal;
     }
 #endif
-    return (fixed ? PB_FIXED : 0) | (modal ? PB_MODAL : 0) | (bounded ? PB_BOUNDED : 0);
+    return protocol | (fixed ? PB_FIXED : 0) | (modal ? PB_MODAL : 0) | (bounded ? PB_BOUNDED : 0);
 }
 
 void pb_window_release(void *handle) {
