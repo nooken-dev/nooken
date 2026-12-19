@@ -3,13 +3,13 @@ extends RefCounted
 const Palette := preload("res://ui/palette.gd")
 const STROKES := {
     # Navigation and actions
-    "close": "M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5",
-    "plus": "M12 5V19M5 12H19",
-    "minus": "M5 12H19",
+    "close": "M6.5 6.2Q11.9 11.2 17.8 17.7M17.8 6.4Q12.3 11.4 6.4 17.9",
+    "plus": "M12.1 5.2Q11.8 12 12 18.8M5.2 12Q12.4 12.3 18.8 11.9",
+    "minus": "M5 12.1Q11.9 11.9 19 12.1",
     "divider": "M12 4V20",
-    "check": "M4.5 12.5L9.5 17.5L19.5 7.5",
-    "back": "M20 12H4.5M11 5.5L4.5 12L11 18.5",
-    "forward": "M4 12H19.5M13 5.5L19.5 12L13 18.5",
+    "check": "M4.7 12.6L8.7 16.6Q9.4 17.4 10.2 16.5L19.2 7.6",
+    "back": "M19.7 12Q13 11.7 4.6 12M10.9 5.8L4.6 12L11 18.3",
+    "forward": "M4.3 12Q11 11.7 19.4 12M13.1 5.8L19.4 12L13 18.3",
     "left": "M14.5 5.5L8 12L14.5 18.5",
     "right": "M9.5 5.5L16 12L9.5 18.5",
     "down": "M5.5 9.5L12 16L18.5 9.5",
@@ -25,7 +25,7 @@ const STROKES := {
     "eye": "M2.5 12Q6.5 5.5 12 5.5T21.5 12Q17.5 18.5 12 18.5T2.5 12ZM15 12A3 3 0 1 1 9 12A3 3 0 0 1 15 12Z",
 
     # Launcher, settings, and windows
-    "launcher": "M4 6A2 2 0 0 1 6 4H18A2 2 0 0 1 20 6V15A2 2 0 0 1 18 17H6A2 2 0 0 1 4 15ZM7 20H17M8.5 10.5h.1M12 10.5h.1M15.5 10.5h.1",
+    "launcher": "M4 12Q12 10.9 20 12L19 17Q18.5 19.5 16 19.5H8Q5.5 19.5 5 17ZM7 11L6 6L10 5L11 10M12 9L13 4L18 5L17 11M11 15H13",
     "settings": "M10 3H14L14.7 5.7L16.7 6.8L19.4 6.1L21.4 9.6L19.4 11.5V12.5L21.4 14.4L19.4 17.9L16.7 17.2L14.7 18.3L14 21H10L9.3 18.3L7.3 17.2L4.6 17.9L2.6 14.4L4.6 12.5V11.5L2.6 9.6L4.6 6.1L7.3 6.8L9.3 5.7ZM15 12A3 3 0 1 1 9 12A3 3 0 0 1 15 12Z",
     "sliders": "M3 6H12M16 6H21M3 12H7M11 12H21M3 18H14M18 18H21M16 6A2 2 0 1 1 12 6A2 2 0 0 1 16 6ZM11 12A2 2 0 1 1 7 12A2 2 0 0 1 11 12ZM18 18A2 2 0 1 1 14 18A2 2 0 0 1 18 18Z",
     "grid": "M4 6A2 2 0 0 1 6 4H8A2 2 0 0 1 10 6V8A2 2 0 0 1 8 10H6A2 2 0 0 1 4 8ZM14 6A2 2 0 0 1 16 4H18A2 2 0 0 1 20 6V8A2 2 0 0 1 18 10H16A2 2 0 0 1 14 8ZM4 16A2 2 0 0 1 6 14H8A2 2 0 0 1 10 16V18A2 2 0 0 1 8 20H6A2 2 0 0 1 4 18ZM14 16A2 2 0 0 1 16 14H18A2 2 0 0 1 20 16V18A2 2 0 0 1 18 20H16A2 2 0 0 1 14 18Z",
@@ -132,7 +132,9 @@ const STROKES := {
     "blank": "M4 6A2 2 0 0 1 6 4H18A2 2 0 0 1 20 6V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18ZM8 12H16M12 8V16",
     "turn": "M3 10C3 7 8 5.5 12 5.5S21 7 21 10S16 14.5 9 14.5M12.5 11L9 14.5L12.5 18",
 }
-const STROKE_WIDTHS := {"more": 2.8, "pause": 2.8, "previous10": 1.7, "next10": 1.7}
+const STROKE_WIDTHS := {"close": 3.15, "plus": 2.75, "minus": 2.75, "check": 2.8, "more": 3.1,
+    "pause": 3.15, "previous10": 1.8, "next10": 1.8, "niri": 1.8, "launcher": 1.95}
+const DEFAULT_STROKE := 2.2
 static var cache: Dictionary = {}
 
 
@@ -151,7 +153,7 @@ static func line(key: String, paint: Variant = Palette.WHITE, solid := false, ce
 
 
 static func svg(key: String, color: Color, solid := false) -> String:
-    var stroke_width: float = STROKE_WIDTHS.get(key, 2.0)
+    var stroke_width: float = STROKE_WIDTHS.get(key, DEFAULT_STROKE)
     var hex := "#" + color.to_html(false)
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">' +
         '<path fill="%s" stroke="%s" fill-opacity="%f" stroke-opacity="%f" stroke-width="%s"' +

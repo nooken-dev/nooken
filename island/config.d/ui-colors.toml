@@ -321,34 +321,41 @@ world_outline_dark = "#c5d9dc"
 # Color used by night, model_view.backdrop_shadow.
 world_shadow_dark = "#142226"
 
-# Paper-colored marks and rims on the native app badges.
-native_icon_paper = "#fff3da"
+# Parchment and the pale cut edge around the illustrated icons.
+native_icon_paper = "#fff0cf"
 # Dark cutouts, lens wells, and facial details inside native badges.
-native_icon_ink = "#172f35"
-# Aqua, yellow, coral, lavender, and blue details on native badges.
-native_icon_aqua = "#87dfc6"
-native_icon_gold = "#ffca76"
-native_icon_coral = "#ffa488"
-native_icon_lilac = "#dac8ff"
-native_icon_sky = "#abe0ed"
-# Face and shaded edge of the green-blue badges.
-native_icon_lagoon_face = "#39786b"
-native_icon_lagoon_base = "#1b4440"
-# Face and shaded edge of the blue badges.
-native_icon_ocean_face = "#446f91"
-native_icon_ocean_base = "#243d59"
-# Face and shaded edge of the rust-colored badges.
-native_icon_ember_face = "#a36248"
-native_icon_ember_base = "#64382f"
-# Face and shaded edge of the violet badges.
-native_icon_plum_face = "#7d658c"
-native_icon_plum_base = "#493758"
-# Face and shaded edge of the leaf-green badges.
-native_icon_moss_face = "#607947"
-native_icon_moss_base = "#354a35"
-# Face and shaded edge of the slate badges.
-native_icon_slate_face = "#556779"
-native_icon_slate_base = "#273b49"
+native_icon_ink = "#382b38"
+# Highlights on sea glass, brass, painted red wood, dyed fabric, and blue glass.
+native_icon_aqua = "#9bf3d5"
+native_icon_gold = "#ffd276"
+native_icon_coral = "#ffae8e"
+native_icon_lilac = "#e5c9ff"
+native_icon_sky = "#b8ebfd"
+# Lit and shaded turquoise paint on island tools and toys.
+native_icon_lagoon_face = "#43c9b3"
+native_icon_lagoon_base = "#23857a"
+# Lit and shaded blue enamel and glass.
+native_icon_ocean_face = "#6abfe9"
+native_icon_ocean_base = "#3b75b1"
+# Lit and shaded red enamel, canvas, and leather.
+native_icon_ember_face = "#f2735c"
+native_icon_ember_base = "#a84252"
+# Lit and shaded lavender fabric and paint.
+native_icon_plum_face = "#b48adb"
+native_icon_plum_base = "#745199"
+# Lit and shaded green foliage and enamel.
+native_icon_moss_face = "#add86f"
+native_icon_moss_base = "#548955"
+# Lit and shaded slate-blue metal and puffin feathers.
+native_icon_slate_face = "#7184a1"
+native_icon_slate_base = "#414863"
+# End grain and dark edges of the island's oak objects.
+native_icon_wood_face = "#dea164"
+native_icon_wood_base = "#995737"
+# Amber used for recessed hardware and the orange stripe of the puffin's beak.
+native_icon_amber = "#e38d3e"
+# Light gleam used on glazed clay, glass, eyes, and painted edges.
+native_icon_highlight = "#fffcef"
 
 # Printer LCD when ready, printing, or complete.
 snapmaker_display_ready = "#5cf0bd"

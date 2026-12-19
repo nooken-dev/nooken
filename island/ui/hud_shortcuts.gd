@@ -200,10 +200,7 @@ func _build_button(group: BoxContainer, corner: String, id: String, top: bool) -
     var button: Button
     if id == "system_panel":
         button = U.round_btn(slot,icon,title,action,compact_size,U.PINE,U.WHITE)
-    elif id in ["launcher","help"]:
-        button = U.round_btn(slot,icon,title,action,compact_size,U.PAPER,U.PINE)
-        ui._style_shortcut(button,U.PAPER,14)
-    elif top:
+    elif top and id not in ["launcher","help"]:
         var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
         button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
     else:

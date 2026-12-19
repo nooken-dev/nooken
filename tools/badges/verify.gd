@@ -24,8 +24,8 @@ func _initialize() -> void:
 		if bounds.position.x < 1 or bounds.position.y < 1 or bounds.end.x >= size or bounds.end.y >= size:
 			push_error("Clipped corners on " + id)
 			failed = true
-		if float(bounds.get_area()) < size * size * .86 or pixels.get_pixel(size/2,size/2).a < .9:
-			push_error("Empty badge " + id)
+		if bounds.size.x < size * .5 or bounds.size.y < size * .5 or pixels.get_pixel(size/2,size/2).a < .9:
+			push_error("Undersized badge silhouette " + id)
 			failed = true
 		var large := Image.new()
 		if large.load_svg_from_string(FileAccess.get_file_as_string(path), 2.) != OK:

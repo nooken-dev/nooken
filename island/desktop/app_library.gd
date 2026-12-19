@@ -98,7 +98,7 @@ func present(params: Dictionary) -> void:
     _new_mode = U.button(top,"New window",_mode.bind(true),U.WHITE,U.PINE,"plus",42,13,15,16)
     _new_mode.name = "LibraryNew"
     _open_mode.name = "LibraryResume"
-    U.round_btn(top,"close","Back    Esc",app.back,42,U.FOG).name = "CloseLibrary"
+    U.badge_button(top,"close","Back    Esc",app.back,42).name = "CloseLibrary"
     var search := U.row(body,10)
     _query = U.input(search,"Find an app by name or keyword",params.get("query",""),48)
     _query.name = "SearchApps"

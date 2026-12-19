@@ -180,7 +180,7 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
         U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
     var go_back: bool = app.mode == "dock_settings" or (app.mode == "window_settings" and app.args.has("return_window"))
     var close: Callable = app.back if go_back else app.close_all
-    U.round_btn(header, "close", "Close", close, 43, U.FOG).name = "CloseOptions"
+    U.badge_button(header, "close", "Close", close, 43).name = "CloseOptions"
     ui.set_window_panel(center)
     return content
 
