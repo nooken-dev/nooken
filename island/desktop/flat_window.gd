@@ -475,6 +475,9 @@ func _decoration_size() -> Vector2:
 func content_area(frame: Rect2) -> Rect2:
     return Rect2(frame.position + Vector2(_border,_border + _header),frame.size - _decoration_size())
 
+func viewport_bounds() -> Rect2:
+    return Rect2(bounds.position / density, bounds.size / density)
+
 # Render the existing controls and client into the same texture for the
 # perspective transition. The window itself stays in its desktop layout.
 func begin_capture() -> SubViewport:

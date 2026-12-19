@@ -89,6 +89,18 @@ func _changed(before: String, after: String) -> void:
 func is_focused() -> bool:
     return mode != Mode.WALK
 
+func island_window_rects() -> Array[Rect2]:
+    var rects: Array[Rect2] = workspace.window_rects() if workspace else []
+    if not workspace and flat.is_visible_in_tree(): rects.append(flat.viewport_bounds())
+    var media = app.modules.get("media")
+    if media:
+        var picture: Window = media.pip_window
+        if is_instance_valid(picture) and picture.visible and picture.is_embedded():
+            rects.append(Rect2(picture.position, picture.size))
+    if not rects.is_empty() and workspace and workspace.dock.bar.is_visible_in_tree():
+        rects.append(workspace.dock.bar.get_global_rect())
+    return rects
+
 func _focus_out() -> void:
     if workspace: workspace.keys.reset()
     # Release held keys immediately. A slot may be reused while the game's

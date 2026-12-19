@@ -3,6 +3,7 @@ extends Node
 ## Only structured activity can create one. Never infer work from an open
 ## terminal, the active corner, time elapsed or a window title.
 const Runner = preload("res://world/worker_walk.gd")
+const Attention = preload("res://world/worker_attention.gd")
 const Door = preload("res://world/visitor_door.gd")
 const Activity = preload("res://core/worker_activity.gd")
 const Appearance = preload("res://world/worker_appearance.gd")
@@ -28,6 +29,7 @@ var _opening := {}
 var _parent_open := {}
 var _labels: Control
 var _occupied := []
+var _window_rects: Array[Rect2] = []
 var _door := Door.new()
 var _area := ""
 
@@ -392,9 +394,16 @@ func _depart(identity: String, work: Runner, dt: float) -> void:
 func advance(dt: float, animate := true) -> void:
     if not workers: return
     var foreground := _foreground()
-    var island: bool = animate and not app.mode and not app.busy and not app.monitors.is_focused() \
+    var showing_world: bool = animate and not app.mode and not app.busy \
         and (app.force_input or app.get_window().mode!=Window.MODE_MINIMIZED) \
         and not world.flight.active and not (app.feeds.nested and app.monitors.workspace.palette.visible)
+    var island: bool = showing_world and not app.monitors.is_focused()
+    _window_rects.clear()
+    var attention: Attention
+    if showing_world and (island or app.monitors.mode == app.monitors.Mode.USE):
+        _window_rects = app.monitors.island_window_rects()
+        if _window_rects:
+            attention = Attention.new(world.camera, app.get_viewport().get_visible_rect(), _window_rects)
     _door.refresh(app,island and not app.carry.dragging)
     var now := Time.get_ticks_msec()
     var step := minf(dt,.066)
@@ -417,18 +426,19 @@ func advance(dt: float, animate := true) -> void:
         # Keep observing every job while the desktop covers the island.
         # Do not spend either end of the animation behind an opaque window.
         if not animate: continue
+        if not work.token and work.live=="question":
+            work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         if work.dismissed or (work.reviewed and not work.aside and not work.follow_player):
             if not island: continue
             work.departure_delay += step
             if work.dismissed or work.departure_delay>=.38:
                 _depart(identity,work,step)
             continue
-        # Visitors already in the world can keep working and answering
-        # requests behind a panel. Only transitions need an audience.
-        if not island and (not work.name or work.passage or work.area!=db.area): continue
+        # A question can bring a new visitor into view beside an app.
+        # Other arrivals still wait for the player to return to the island.
+        var calling: bool = attention and not app.get_viewport().disable_3d and work.wants_attention()
+        if not (island or calling) and (not work.name or work.passage or work.area!=db.area): continue
         if not work.name: _appoint(work)
-        if not work.token and work.live=="question":
-            work.quiet_until = jobs.turns.get(work.project,{}).get("quiet_until",0)
         var guest: Dictionary = world.visitors[work.name]
         if _place(work,guest,dt,island and not app.carry.dragging):
             if work.passage:
@@ -444,7 +454,7 @@ func advance(dt: float, animate := true) -> void:
                 continue
             var page := _browser_page(work)
             if work.set_browsing(page!=null) and work.token: app_revision += 1
-            work.tick(world,guest,step)
+            work.tick(world,guest,step,attention)
             var can_review: bool = work.seeking and work.token!="" and _can_open(work)
             work.props.update(app,work,guest,step,page,can_review)
     if animate and workers: _routes(workers.keys())
@@ -493,6 +503,7 @@ func render() -> void:
         _occupied.append(face)
     if app.ui.task_bar.visible: _occupied.append(app.ui.task_bar.get_rect())
     if _door.notice and _door.notice.visible: _occupied.append(_door.notice.get_rect())
+    _occupied.append_array(_window_rects)
     var target: String = app.interaction_target()
     var list := by_visitor.values()
     if list.size()>1: list.sort_custom(func(a,b):return int(a.seeking)>int(b.seeking))
@@ -500,6 +511,9 @@ func render() -> void:
         var id := "@"+worker.name
         var guest: Dictionary = world.visitors[worker.name]
         if not guest.actor.visible or not guest.passing.selectable() or not worker.selectable() or worker.live=="stopping":
+            worker.badge.hide()
+            continue
+        if _window_rects.any(func(rect: Rect2): return rect.intersects(heads[worker.name])):
             worker.badge.hide()
             continue
         worker.badge.refresh(worker,_title(worker),_chat_title(worker),target==id,_can_open(worker))

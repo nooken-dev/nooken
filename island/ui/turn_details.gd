@@ -66,7 +66,7 @@ func open(params: Dictionary) -> void:
     var who := "Claude" if claude else "Pip"
     var context: String = project.name+"    ·    "+project.chats.get(turn.task.chat,{}).get("name",who+" chat")
     var root = app.ui.window("A question from "+who if ticket else who+"’s activity",730,724,context,true)
-    var tint: Color = chat.CLAUDE_TINT if claude else U.MINT
+    var tint: Variant = chat.CLAUDE_TINT if claude else U.MINT
     var strip := U.row(U.sheet(root,U.SUN if ticket else tint,22,15,9,0),12)
     U.texture(strip,app.ui.badge("claude") if claude else U.Art.icon("otter"),64)
     var title := U.stretch(U.col(strip,0,BoxContainer.ALIGNMENT_CENTER))
