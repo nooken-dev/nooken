@@ -160,8 +160,14 @@ func check_dock_in_place(slot: int) -> void:
     var edge_px := dock_edge * float(space.density().y)
     check(edge >= edge_px if dock.edge == "top" else edge <= edge_px, "App layout reserves space at the chosen dock edge")
     await hit(task_bounds.get_center(), MOUSE_BUTTON_RIGHT)
-    check(dock.menu != null and (dock.menu.position.y >= bounds.end.y if dock.edge == "top" else dock.menu.get_rect().end.y <= bounds.position.y),
+    var popup: Control = dock.menu
+    check(popup != null and (popup.position.y >= bounds.end.y if dock.edge == "top" else popup.get_rect().end.y <= bounds.position.y),
         "The window actions open toward the middle of the screen")
+    dock.apply_config()
+    dock.refresh()
+    await process_frame
+    check(is_instance_valid(popup) and dock.menu == popup and popup.find_child("MinimizeApp", true, false) != null,
+        "The same window menu stays open when the dock controls refresh")
     dock.dismiss()
 
 func customize_animation() -> void:
