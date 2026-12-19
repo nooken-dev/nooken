@@ -6,7 +6,6 @@ const Work = preload("res://core/worker_activity.gd")
 const COLORS := [Color("126f67"),Color("6946a3"),Color("a64436"),Color("285f9e")]
 signal context_requested(visitor: String, at: Vector2)
 var _title: Label
-var _chat_title: Label
 var _action: Label
 var _badge: TextureRect
 var _talk_key: PanelContainer
@@ -54,17 +53,13 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
         if not is_visible_in_tree(): _disarm())
     var row := U.row(self,9,BoxContainer.ALIGNMENT_CENTER)
     U.fill(row,10.)
-    row.offset_top = 4.
-    row.offset_bottom = -4.
     _badge = U.glyph(row,"agent",27,U.PINE)
     _talk_key = U.key(row,"E",U.DARK,U.WHITE)
     var labels := U.stretch(U.col(row,-3,BoxContainer.ALIGNMENT_CENTER))
     _title = U.trim(U.txt(labels,"",14,U.PINE,860))
-    _chat_title = U.trim(U.txt(labels,"",13,U.INK,800))
-    _chat_title.max_lines_visible = 1
+    _title.max_lines_visible = 1
     _action = U.trim(U.txt(labels,"",17,U.DARK,930))
     _tip = U.panel(self,U.WHITE,2)
-    move_child(_tip,0)
     _tip.size = Vector2(13,13)
     _tip.pivot_offset = _tip.size*.5
     _tip.rotation = PI*.25
@@ -96,9 +91,8 @@ func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
     _job = work.job
     if _last == key: return
     _last = key
-    _title.text = title
-    _chat_title.text = chat_title
-    _chat_title.visible = not chat_title.is_empty()
+    _title.text = chat_title
+    _title.visible = not chat_title.is_empty()
     _action.text = "Question for you" if work.prompt else Work.label(action)
     if confirmation and work.seeking:
         _action.text = "Permission required" if work.confirmation.get("native",false) else "Review request"

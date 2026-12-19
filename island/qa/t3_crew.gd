@@ -86,8 +86,8 @@ func run_desks():
     check(worker.seeking and actor.position.distance_to(game.stage.player.position)<=1.9,"A pending question brings the rabbit to the player")
     await shot("t3-question")
     check(worker.badge.is_visible_in_tree(),"The rabbit has a visible input request")
-    check(worker.badge._chat_title.is_visible_in_tree() and worker.badge._chat_title.text=="Ferry timetable",
-        "The question bubble includes the owning chat title")
+    check(worker.badge._title.text=="Ferry timetable" and worker.badge._title.get_parent().get_child_count()==2,
+        "The question bubble shows the chat title and activity on two lines")
     await click(worker.badge)
     check(not game.stage.footpath.approaching(),"Reopening an agent window does not start a walk")
     deadline = Time.get_ticks_msec()+3000
