@@ -66,7 +66,8 @@ fi
   echo "Unexpected runtime folder at $game" >&2; exit 1;
 }
 rsync -rt --delete --exclude='/.puffin-runtime' --exclude='/.godot/' --exclude='/bin/' \
-  --exclude='/game.local.toml' --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
+  --exclude='/game.local.toml' --exclude='/config.d/*.local.toml' \
+  --exclude='/export_credentials.cfg' --exclude='/export_presets.cfg' island/ "$game/"
 mkdir -p "$game/bin"
 if [[ ${1:-} == --test-opencode-pacing ]]; then build_flags+=(--features opencode-qa); fi
 if [[ ${1:-} == --test-typing ]]; then build_flags+=(--features typing-qa); fi

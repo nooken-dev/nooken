@@ -23,20 +23,20 @@ func _exercise() -> void:
     var folder := ProjectSettings.globalize_path("user://").path_join("palette-qa-%d" % Time.get_ticks_usec())
     DirAccess.make_dir_recursive_absolute(folder)
     var patch := folder.path_join("game.local.toml")
+    OS.set_environment("PUFFIN_GAME_CONFIG_SOURCE",Config.MASTER)
+    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
     var app := App.new()
     app.qa_path = folder.path_join("save")
-    app.game_config = Config.new()
-    app.game_config.paths = [Config.MASTER,patch]
     root.add_child(app)
     await app.started
-    var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
-    var parsed: Dictionary = parser.parse(FileAccess.get_file_as_string(Config.MASTER))
-    if not parsed.has("values"):
-        printerr("FAIL Parse the complete master palette")
+    var defaults := Config.bundled_values()
+    if not defaults.get("ui",{}).has("palette"):
+        printerr("FAIL Parse the complete palette from bundled fragments")
         quit(1)
         return
-    var modes: Dictionary = parsed.values.ui.palette
-    var variables: Dictionary = parsed.values.ui.colors
+    _check(Config.color_value("ui.colors","primary") is Color,"Load the palette fragment at startup")
+    var modes: Dictionary = defaults.ui.palette
+    var variables: Dictionary = defaults.ui.colors
     var pink_variables := {}
     var steps := PackedStringArray()
     for mode: String in ["light","dark"]:
@@ -159,6 +159,10 @@ sea = "#ffcc71"
         "The dark variable overrides the same shared name in both roles")
     app.db.settings.app_theme = "light"
     U.apply_theme("light")
+    _check(_save_patch(patch,'[ui.colors]\ncream = "#a6b9c8"\n[ui.palette.light]\nmint = "$cream"\n'),
+        "Save a local patch written with an older variable name")
+    _check(await _await_paint(a,Color("a6b9c8")) and b.bg_color == Color("a6b9c8"),
+        "An old variable name still controls both current roles and older references")
     _check(_save_patch(patch,'[ui.palette.light]\npaper = "$missing_qa_variable"\n'),"Save an unknown reference")
     _check(await _await_paint(a,normal),"An unknown reference restores the bundled role color")
     DirAccess.remove_absolute(patch)

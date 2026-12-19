@@ -1,0 +1,1083 @@
+# Color roles for SVG badges and artwork. Either mode can override these shared defaults.
+
+[ui.palette.shared.badges]
+# Vector fill, stroke, or gradient color used by watch.
+color_10323d = "#10323d"
+# Vector fill, stroke, or gradient color used by game.
+color_126971 = "#126971"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_138393 = "#138393"
+# Vector fill, stroke, or gradient color used by watch.
+color_139a8e = "#139a8e"
+# Vector fill, stroke, or gradient color used by watch.
+color_14515a = "#14515a"
+# Vector fill, stroke, or gradient color used by calculator.
+color_148579 = "#148579"
+# Vector fill, stroke, or gradient color used by album, bag, browser, camera, devices and 2 other badges.
+color_15566a = "#15566a"
+# Vector fill, stroke, or gradient color used by game.
+color_158674 = "#158674"
+# Vector fill, stroke, or gradient color used by visor.
+color_16304d = "#16304d"
+# Vector fill, stroke, or gradient color used by phone.
+color_163d59 = "#163d59"
+# Vector fill, stroke, or gradient color used by phone.
+color_16546a = "#16546a"
+# Vector fill, stroke, or gradient color used by game.
+color_175e72 = "#175e72"
+# Vector fill, stroke, or gradient color used by visor.
+color_181d3a = "#181d3a"
+# Vector fill, stroke, or gradient color used by wechat.
+color_187960 = "#187960"
+# Vector fill, stroke, or gradient color used by wechat.
+color_187c64 = "#187c64"
+# Vector fill, stroke, or gradient color used by wechat.
+color_18a779 = "#18a779"
+# Vector fill, stroke, or gradient color used by camera.
+color_196693 = "#196693"
+# Vector fill, stroke, or gradient color used by visor.
+color_197675 = "#197675"
+# Vector fill, stroke, or gradient color used by wechat.
+color_197759 = "#197759"
+# Vector fill, stroke, or gradient color used by phone.
+color_197784 = "#197784"
+# Vector fill, stroke, or gradient color used by watch.
+color_1b4953 = "#1b4953"
+# Vector fill, stroke, or gradient color used by bag, browser, find, phone, style.
+color_1d7672 = "#1d7672"
+# Vector fill, stroke, or gradient color used by opencode.
+color_201c26 = "#201c26"
+# Vector fill, stroke, or gradient color used by visor.
+color_20576b = "#20576b"
+# Vector fill, stroke, or gradient color used by game.
+color_209885 = "#209885"
+# Vector fill, stroke, or gradient color used by visor.
+color_209e9e = "#209e9e"
+# Vector fill, stroke, or gradient color used by phone.
+color_22a393 = "#22a393"
+# Vector fill, stroke, or gradient color used by game.
+color_22a997 = "#22a997"
+# Vector fill, stroke, or gradient color used by visor.
+color_233563 = "#233563"
+# Vector fill, stroke, or gradient color used by codex.
+color_234779 = "#234779"
+# Vector fill, stroke, or gradient color used by watch.
+color_235463 = "#235463"
+# Vector fill, stroke, or gradient color used by wechat.
+color_236156 = "#236156"
+# Vector fill, stroke, or gradient color used by game.
+color_236c8b = "#236c8b"
+# Vector fill, stroke, or gradient color used by bag.
+color_238e8b = "#238e8b"
+# Vector fill, stroke, or gradient color used by editor.
+color_242b4d = "#242b4d"
+# Vector fill, stroke, or gradient color used by game.
+color_246a58 = "#246a58"
+# Vector fill, stroke, or gradient color used by visor.
+color_253555 = "#253555"
+# Vector fill, stroke, or gradient color used by codex.
+color_254385 = "#254385"
+# Vector fill, stroke, or gradient color used by visor.
+color_25556a = "#25556a"
+# Vector fill, stroke, or gradient color used by game.
+color_258f64 = "#258f64"
+# Vector fill, stroke, or gradient color used by game.
+color_25988e = "#25988e"
+# Vector fill, stroke, or gradient color used by calculator.
+color_25b899 = "#25b899"
+# Vector fill, stroke, or gradient color used by radio.
+color_261d3b = "#261d3b"
+# Vector fill, stroke, or gradient color used by phone.
+color_267582 = "#267582"
+# Vector fill, stroke, or gradient color used by camera.
+color_273856 = "#273856"
+# Vector fill, stroke, or gradient color used by wechat.
+color_287364 = "#287364"
+# Vector fill, stroke, or gradient color used by opencode.
+color_29232d = "#29232d"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_296eab = "#296eab"
+# Vector fill, stroke, or gradient color used by game.
+color_2abccf = "#2abccf"
+# Vector fill, stroke, or gradient color used by watch.
+color_2acdb8 = "#2acdb8"
+# Vector fill, stroke, or gradient color used by find.
+color_2b9196 = "#2b9196"
+# Vector fill, stroke, or gradient color used by game.
+color_2b92c3 = "#2b92c3"
+# Vector fill, stroke, or gradient color used by bag.
+color_2cb6a6 = "#2cb6a6"
+# Vector fill, stroke, or gradient color used by phone.
+color_2eb7a5 = "#2eb7a5"
+# Vector fill, stroke, or gradient color used by watch.
+color_2ebfa9 = "#2ebfa9"
+# Vector fill, stroke, or gradient color used by camera, style, work.
+color_308898 = "#308898"
+# Vector fill, stroke, or gradient color used by t3.
+color_311c36 = "#311c36"
+# Vector fill, stroke, or gradient color used by visor.
+color_31595f = "#31595f"
+# Vector fill, stroke, or gradient color used by bag.
+color_319991 = "#319991"
+# Vector fill, stroke, or gradient color used by calculator.
+color_324957 = "#324957"
+# Vector fill, stroke, or gradient color used by game.
+color_336d8b = "#336d8b"
+# Vector fill, stroke, or gradient color used by game.
+color_33748b = "#33748b"
+# Vector fill, stroke, or gradient color used by browser.
+color_3376c7 = "#3376c7"
+# Vector fill, stroke, or gradient color used by t3.
+color_34182f = "#34182f"
+# Vector fill, stroke, or gradient color used by radio.
+color_34314f = "#34314f"
+# Vector fill, stroke, or gradient color used by game.
+color_348ca1 = "#348ca1"
+# Vector fill, stroke, or gradient color used by wechat.
+color_35765d = "#35765d"
+# Vector fill, stroke, or gradient color used by browser.
+color_358bad = "#358bad"
+# Vector fill, stroke, or gradient color used by browser.
+color_35b8dd = "#35b8dd"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_39475d = "#39475d"
+# Vector fill, stroke, or gradient color used by game.
+color_397e45 = "#397e45"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_3996bc = "#3996bc"
+# Vector fill, stroke, or gradient color used by codex.
+color_3a9feb = "#3a9feb"
+# Vector fill, stroke, or gradient color used by game.
+color_3b9b55 = "#3b9b55"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_3bd2cd = "#3bd2cd"
+# Vector fill, stroke, or gradient color used by game.
+color_3f8aa9 = "#3f8aa9"
+# Vector fill, stroke, or gradient color used by agent, browser, build, camera, devices and 5 other badges.
+color_403452 = "#403452"
+# Vector fill, stroke, or gradient color used by game.
+color_417c3c = "#417c3c"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_425772 = "#425772"
+# Vector fill, stroke, or gradient color used by visor.
+color_427caa = "#427caa"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_4290d2 = "#4290d2"
+# Vector fill, stroke, or gradient color used by game.
+color_42a95f = "#42a95f"
+# Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 11 other badges.
+color_432c43 = "#432c43"
+# Vector fill, stroke, or gradient color used by browser, build.
+color_4386c7 = "#4386c7"
+# Vector fill, stroke, or gradient color used by find.
+color_43bfae = "#43bfae"
+# Vector fill, stroke, or gradient color used by game.
+color_463452 = "#463452"
+# Vector fill, stroke, or gradient color used by game.
+color_467932 = "#467932"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_467997 = "#467997"
+# Vector fill, stroke, or gradient color used by t3.
+color_482444 = "#482444"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_498784 = "#498784"
+# Vector fill, stroke, or gradient color used by opencode.
+color_4a3d43 = "#4a3d43"
+# Vector fill, stroke, or gradient color used by bag.
+color_4ac9ae = "#4ac9ae"
+# Vector fill, stroke, or gradient color used by devices.
+color_4b6279 = "#4b6279"
+# Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 9 other badges.
+color_4c3347 = "#4c3347"
+# Vector fill, stroke, or gradient color used by album.
+color_4c9a8d = "#4c9a8d"
+# Vector fill, stroke, or gradient color used by game.
+color_4caa54 = "#4caa54"
+# Vector fill, stroke, or gradient color used by camera, style, work.
+color_4cbcb1 = "#4cbcb1"
+# Vector fill, stroke, or gradient color used by editor.
+color_4d5077 = "#4d5077"
+# Vector fill, stroke, or gradient color used by browser.
+color_4e3f62 = "#4e3f62"
+# Vector fill, stroke, or gradient color used by wechat.
+color_503c3b = "#503c3b"
+# Vector fill, stroke, or gradient color used by radio.
+color_50486a = "#50486a"
+# Vector fill, stroke, or gradient color used by bag.
+color_50c7a7 = "#50c7a7"
+# Vector fill, stroke, or gradient color used by watch.
+color_50e3b7 = "#50e3b7"
+# Vector fill, stroke, or gradient color used by album.
+color_519c64 = "#519c64"
+# Vector fill, stroke, or gradient color used by game.
+color_51b9d9 = "#51b9d9"
+# Vector fill, stroke, or gradient color used by build.
+color_526e85 = "#526e85"
+# Vector fill, stroke, or gradient color used by find.
+color_53a7d6 = "#53a7d6"
+# Vector fill, stroke, or gradient color used by game.
+color_54c6f4 = "#54c6f4"
+# Vector fill, stroke, or gradient color used by build.
+color_557e9b = "#557e9b"
+# Vector fill, stroke, or gradient color used by browser.
+color_55dfeb = "#55dfeb"
+# Vector fill, stroke, or gradient color used by game.
+color_573448 = "#573448"
+# Vector fill, stroke, or gradient color used by game.
+color_579443 = "#579443"
+# Vector fill, stroke, or gradient color used by game.
+color_589736 = "#589736"
+# Vector fill, stroke, or gradient color used by album.
+color_59c6e7 = "#59c6e7"
+# Vector fill, stroke, or gradient color used by game.
+color_5aaa43 = "#5aaa43"
+# Vector fill, stroke, or gradient color used by calculator.
+color_5c746d = "#5c746d"
+# Vector fill, stroke, or gradient color used by editor.
+color_5c9b62 = "#5c9b62"
+# Vector fill, stroke, or gradient color used by game.
+color_5ccdc1 = "#5ccdc1"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_5e6863 = "#5e6863"
+# Vector fill, stroke, or gradient color used by settings.
+color_5e73a9 = "#5e73a9"
+# Vector fill, stroke, or gradient color used by camera.
+color_5edbd3 = "#5edbd3"
+# Vector fill, stroke, or gradient color used by phone.
+color_5ee4b5 = "#5ee4b5"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_5f443b = "#5f443b"
+# Vector fill, stroke, or gradient color used by opencode.
+color_62565b = "#62565b"
+# Vector fill, stroke, or gradient color used by album.
+color_64cde3 = "#64cde3"
+# Vector fill, stroke, or gradient color used by browser, build.
+color_65b9e7 = "#65b9e7"
+# Vector fill, stroke, or gradient color used by game.
+color_65c853 = "#65c853"
+# Vector fill, stroke, or gradient color used by game.
+color_65d9b9 = "#65d9b9"
+# Vector fill, stroke, or gradient color used by game.
+color_663e42 = "#663e42"
+# Vector fill, stroke, or gradient color used by editor.
+color_66658e = "#66658e"
+# Vector fill, stroke, or gradient color used by game.
+color_66ac4c = "#66ac4c"
+# Vector fill, stroke, or gradient color used by game.
+color_67c766 = "#67c766"
+# Vector fill, stroke, or gradient color used by find.
+color_68d5ec = "#68d5ec"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_69463e = "#69463e"
+# Vector fill, stroke, or gradient color used by wechat.
+color_69d881 = "#69d881"
+# Vector fill, stroke, or gradient color used by game.
+color_6bdab5 = "#6bdab5"
+# Vector fill, stroke, or gradient color used by bag.
+color_6fcdb1 = "#6fcdb1"
+# Vector fill, stroke, or gradient color used by game.
+color_70e7e3 = "#70e7e3"
+# Vector fill, stroke, or gradient color used by agent, devices.
+color_745cb0 = "#745cb0"
+# Vector fill, stroke, or gradient color used by browser.
+color_74c564 = "#74c564"
+# Vector fill, stroke, or gradient color used by album, bag, build, camera, devices and 6 other badges.
+color_753c36 = "#753c36"
+# Vector fill, stroke, or gradient color used by camera.
+color_75ccde = "#75ccde"
+# Vector fill, stroke, or gradient color used by visor.
+color_75ead4 = "#75ead4"
+# Vector fill, stroke, or gradient color used by game.
+color_75f1ec = "#75f1ec"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_77a8b6 = "#77a8b6"
+# Vector fill, stroke, or gradient color used by watch.
+color_77e9c3 = "#77e9c3"
+# Vector fill, stroke, or gradient color used by devices.
+color_77f1cb = "#77f1cb"
+# Vector fill, stroke, or gradient color used by bag.
+color_78dfb6 = "#78dfb6"
+# Vector fill, stroke, or gradient color used by camera, style, work.
+color_78e0c3 = "#78e0c3"
+# Vector fill, stroke, or gradient color used by radio.
+color_79719c = "#79719c"
+# Vector fill, stroke, or gradient color used by game.
+color_7cc949 = "#7cc949"
+# Vector fill, stroke, or gradient color used by editor.
+color_7ce1b1 = "#7ce1b1"
+# Vector fill, stroke, or gradient color used by camera.
+color_7dc5ed = "#7dc5ed"
+# Vector fill, stroke, or gradient color used by camera.
+color_7ddcd3 = "#7ddcd3"
+# Vector fill, stroke, or gradient color used by game.
+color_7e4444 = "#7e4444"
+# Vector fill, stroke, or gradient color used by browser, build.
+color_7ed9f1 = "#7ed9f1"
+# Vector fill, stroke, or gradient color used by game.
+color_80422e = "#80422e"
+# Vector fill, stroke, or gradient color used by work.
+color_81382f = "#81382f"
+# Vector fill, stroke, or gradient color used by settings.
+color_8298c6 = "#8298c6"
+# Vector fill, stroke, or gradient color used by settings.
+color_829ddd = "#829ddd"
+# Vector fill, stroke, or gradient color used by build.
+color_82a8b9 = "#82a8b9"
+# Vector fill, stroke, or gradient color used by bag.
+color_83e2b8 = "#83e2b8"
+# Vector fill, stroke, or gradient color used by devices.
+color_83ebca = "#83ebca"
+# Vector fill, stroke, or gradient color used by find.
+color_83eee1 = "#83eee1"
+# Vector fill, stroke, or gradient color used by game.
+color_84cb55 = "#84cb55"
+# Vector fill, stroke, or gradient color used by game.
+color_85463b = "#85463b"
+# Vector fill, stroke, or gradient color used by editor.
+color_85c969 = "#85c969"
+# Vector fill, stroke, or gradient color used by t3.
+color_864469 = "#864469"
+# Vector fill, stroke, or gradient color used by codex.
+color_87cef7 = "#87cef7"
+# Vector fill, stroke, or gradient color used by game.
+color_88ca3d = "#88ca3d"
+# Vector fill, stroke, or gradient color used by phone.
+color_8b4a2d = "#8b4a2d"
+# Vector fill, stroke, or gradient color used by album.
+color_8bcb61 = "#8bcb61"
+# Vector fill, stroke, or gradient color used by editor.
+color_8bf3c0 = "#8bf3c0"
+# Vector fill, stroke, or gradient color used by game.
+color_8ce7ec = "#8ce7ec"
+# Vector fill, stroke, or gradient color used by browser.
+color_8dd560 = "#8dd560"
+# Vector fill, stroke, or gradient color used by game.
+color_8ed649 = "#8ed649"
+# Vector fill, stroke, or gradient color used by watch.
+color_8eeaff = "#8eeaff"
+# Vector fill, stroke, or gradient color used by visor.
+color_8f99eb = "#8f99eb"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_90dcd8 = "#90dcd8"
+# Vector fill, stroke, or gradient color used by calculator.
+color_90f1d8 = "#90f1d8"
+# Vector fill, stroke, or gradient color used by browser.
+color_91d269 = "#91d269"
+# Vector fill, stroke, or gradient color used by game.
+color_91eff0 = "#91eff0"
+# Vector fill, stroke, or gradient color used by calculator.
+color_945538 = "#945538"
+# Vector fill, stroke, or gradient color used by build.
+color_94b7c0 = "#94b7c0"
+# Vector fill, stroke, or gradient color used by editor.
+color_956746 = "#956746"
+# Vector fill, stroke, or gradient color used by game.
+color_96df67 = "#96df67"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_96efe7 = "#96efe7"
+# Vector fill, stroke, or gradient color used by agent, devices.
+color_9780de = "#9780de"
+# Vector fill, stroke, or gradient color used by t3.
+color_9afece = "#9afece"
+# Vector fill, stroke, or gradient color used by visor.
+color_9bfad9 = "#9bfad9"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_9d5845 = "#9d5845"
+# Vector fill, stroke, or gradient color used by game.
+color_a07840 = "#a07840"
+# Vector fill, stroke, or gradient color used by find.
+color_a1c5ca = "#a1c5ca"
+# Vector fill, stroke, or gradient color used by game.
+color_a26034 = "#a26034"
+# Vector fill, stroke, or gradient color used by opencode.
+color_a39b9a = "#a39b9a"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_a65140 = "#a65140"
+# Vector fill, stroke, or gradient color used by agent.
+color_a75535 = "#a75535"
+# Vector fill, stroke, or gradient color used by watch.
+color_a76235 = "#a76235"
+# Vector fill, stroke, or gradient color used by game.
+color_a8fff3 = "#a8fff3"
+# Vector fill, stroke, or gradient color used by agent.
+color_a9a7d5 = "#a9a7d5"
+# Vector fill, stroke, or gradient color used by wechat.
+color_a9ee93 = "#a9ee93"
+# Vector fill, stroke, or gradient color used by build.
+color_aa4039 = "#aa4039"
+# Vector fill, stroke, or gradient color used by game.
+color_aa5c35 = "#aa5c35"
+# Vector fill, stroke, or gradient color used by calculator.
+color_aaf8c7 = "#aaf8c7"
+# Vector fill, stroke, or gradient color used by visor.
+color_aaf8fa = "#aaf8fa"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_ab603d = "#ab603d"
+# Vector fill, stroke, or gradient color used by game.
+color_ab653e = "#ab653e"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ac5043 = "#ac5043"
+# Vector fill, stroke, or gradient color used by camera.
+color_ac5848 = "#ac5848"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ac6248 = "#ac6248"
+# Vector fill, stroke, or gradient color used by game.
+color_ac683e = "#ac683e"
+# Vector fill, stroke, or gradient color used by album.
+color_acf0e3 = "#acf0e3"
+# Vector fill, stroke, or gradient color used by work.
+color_ad4d2c = "#ad4d2c"
+# Vector fill, stroke, or gradient color used by game.
+color_ad603c = "#ad603c"
+# Vector fill, stroke, or gradient color used by camera, style, work.
+color_adf2d8 = "#adf2d8"
+# Vector fill, stroke, or gradient color used by phone.
+color_adffe1 = "#adffe1"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_aee6fa = "#aee6fa"
+# Vector fill, stroke, or gradient color used by devices.
+color_afc9cc = "#afc9cc"
+# Vector fill, stroke, or gradient color used by game.
+color_b08147 = "#b08147"
+# Vector fill, stroke, or gradient color used by settings.
+color_b0c7ec = "#b0c7ec"
+# Vector fill, stroke, or gradient color used by phone.
+color_b0f5e1 = "#b0f5e1"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_b14c44 = "#b14c44"
+# Vector fill, stroke, or gradient color used by bag, build, camera, work.
+color_b35730 = "#b35730"
+# Vector fill, stroke, or gradient color used by devices.
+color_b38fa4 = "#b38fa4"
+# Vector fill, stroke, or gradient color used by game.
+color_b4e454 = "#b4e454"
+# Vector fill, stroke, or gradient color used by devices.
+color_b4e6da = "#b4e6da"
+# Vector fill, stroke, or gradient color used by browser, build.
+color_b5edff = "#b5edff"
+# Vector fill, stroke, or gradient color used by camera.
+color_b65b48 = "#b65b48"
+# Vector fill, stroke, or gradient color used by camera.
+color_b74f42 = "#b74f42"
+# Vector fill, stroke, or gradient color used by wechat.
+color_b8f5df = "#b8f5df"
+# Vector fill, stroke, or gradient color used by t3.
+color_b9577a = "#b9577a"
+# Vector fill, stroke, or gradient color used by editor.
+color_b9e780 = "#b9e780"
+# Vector fill, stroke, or gradient color used by style.
+color_ba514b = "#ba514b"
+# Vector fill, stroke, or gradient color used by game.
+color_ba6c36 = "#ba6c36"
+# Vector fill, stroke, or gradient color used by style.
+color_bc5354 = "#bc5354"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_bc593c = "#bc593c"
+# Vector fill, stroke, or gradient color used by game.
+color_bd4540 = "#bd4540"
+# Vector fill, stroke, or gradient color used by browser.
+color_bdeffa = "#bdeffa"
+# Vector fill, stroke, or gradient color used by album, radio.
+color_be5475 = "#be5475"
+# Vector fill, stroke, or gradient color used by opencode.
+color_bea9a2 = "#bea9a2"
+# Vector fill, stroke, or gradient color used by game.
+color_bf6d44 = "#bf6d44"
+# Vector fill, stroke, or gradient color used by agent, devices.
+color_bfa8f7 = "#bfa8f7"
+# Vector fill, stroke, or gradient color used by work.
+color_c05c2e = "#c05c2e"
+# Vector fill, stroke, or gradient color used by find.
+color_c2f7e8 = "#c2f7e8"
+# Vector fill, stroke, or gradient color used by bag.
+color_c46352 = "#c46352"
+# Vector fill, stroke, or gradient color used by album.
+color_c49483 = "#c49483"
+# Vector fill, stroke, or gradient color used by game.
+color_c58961 = "#c58961"
+# Vector fill, stroke, or gradient color used by settings.
+color_c6aca6 = "#c6aca6"
+# Vector fill, stroke, or gradient color used by game.
+color_c7804e = "#c7804e"
+# Vector fill, stroke, or gradient color used by find.
+color_c7f4ec = "#c7f4ec"
+# Vector fill, stroke, or gradient color used by browser.
+color_c8e0da = "#c8e0da"
+# Vector fill, stroke, or gradient color used by work.
+color_ca7642 = "#ca7642"
+# Vector fill, stroke, or gradient color used by phone.
+color_caffdc = "#caffdc"
+# Vector fill, stroke, or gradient color used by game.
+color_cbf277 = "#cbf277"
+# Vector fill, stroke, or gradient color used by browser.
+color_cdf8ff = "#cdf8ff"
+# Vector fill, stroke, or gradient color used by claude.
+color_ce6245 = "#ce6245"
+# Vector fill, stroke, or gradient color used by build.
+color_ce7836 = "#ce7836"
+# Vector fill, stroke, or gradient color used by game.
+color_cfeff1 = "#cfeff1"
+# Vector fill, stroke, or gradient color used by work.
+color_d37738 = "#d37738"
+# Vector fill, stroke, or gradient color used by browser.
+color_d44744 = "#d44744"
+# Vector fill, stroke, or gradient color used by album.
+color_d4b696 = "#d4b696"
+# Vector fill, stroke, or gradient color used by game.
+color_d4eb70 = "#d4eb70"
+# Vector fill, stroke, or gradient color used by game.
+color_d4ef82 = "#d4ef82"
+# Vector fill, stroke, or gradient color used by browser.
+color_d4f686 = "#d4f686"
+# Vector fill, stroke, or gradient color used by work.
+color_d67c35 = "#d67c35"
+# Vector fill, stroke, or gradient color used by find, phone.
+color_d68737 = "#d68737"
+# Vector fill, stroke, or gradient color used by album.
+color_d6f6e7 = "#d6f6e7"
+# Vector fill, stroke, or gradient color used by game.
+color_d6ffff = "#d6ffff"
+# Vector fill, stroke, or gradient color used by game.
+color_d7463f = "#d7463f"
+# Vector fill, stroke, or gradient color used by game.
+color_d77245 = "#d77245"
+# Vector fill, stroke, or gradient color used by build.
+color_d7ebdf = "#d7ebdf"
+# Vector fill, stroke, or gradient color used by game.
+color_d7fcfe = "#d7fcfe"
+# Vector fill, stroke, or gradient color used by game.
+color_d88a43 = "#d88a43"
+# Vector fill, stroke, or gradient color used by game.
+color_d8faf5 = "#d8faf5"
+# Vector fill, stroke, or gradient color used by game.
+color_daf6f2 = "#daf6f2"
+# Vector fill, stroke, or gradient color used by browser.
+color_dafff0 = "#dafff0"
+# Vector fill, stroke, or gradient color used by build.
+color_db7c3d = "#db7c3d"
+# Vector fill, stroke, or gradient color used by agent, devices.
+color_dbd7ff = "#dbd7ff"
+# Vector fill, stroke, or gradient color used by settings.
+color_dc7641 = "#dc7641"
+# Vector fill, stroke, or gradient color used by album.
+color_dc7657 = "#dc7657"
+# Vector fill, stroke, or gradient color used by game.
+color_dc873c = "#dc873c"
+# Vector fill, stroke, or gradient color used by browser.
+color_ddf58b = "#ddf58b"
+# Vector fill, stroke, or gradient color used by game.
+color_ddf796 = "#ddf796"
+# Vector fill, stroke, or gradient color used by find.
+color_de6353 = "#de6353"
+# Vector fill, stroke, or gradient color used by settings.
+color_dedffd = "#dedffd"
+# Vector fill, stroke, or gradient color used by devices.
+color_df6d3f = "#df6d3f"
+# Vector fill, stroke, or gradient color used by radio.
+color_dfd2eb = "#dfd2eb"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_dfffe9 = "#dfffe9"
+# Vector fill, stroke, or gradient color used by t3.
+color_e083a1 = "#e083a1"
+# Vector fill, stroke, or gradient color used by editor.
+color_e0f6a0 = "#e0f6a0"
+# Vector fill, stroke, or gradient color used by game.
+color_e0ffff = "#e0ffff"
+# Vector fill, stroke, or gradient color used by game.
+color_e1ffff = "#e1ffff"
+# Vector fill, stroke, or gradient color used by build.
+color_e2ece8 = "#e2ece8"
+# Vector fill, stroke, or gradient color used by watch.
+color_e2ffe2 = "#e2ffe2"
+# Vector fill, stroke, or gradient color used by camera.
+color_e46b54 = "#e46b54"
+# Vector fill, stroke, or gradient color used by build.
+color_e57249 = "#e57249"
+# Vector fill, stroke, or gradient color used by camera.
+color_e66c4b = "#e66c4b"
+# Vector fill, stroke, or gradient color used by game.
+color_e69143 = "#e69143"
+# Vector fill, stroke, or gradient color used by visor.
+color_e6ba8b = "#e6ba8b"
+# Vector fill, stroke, or gradient color used by game.
+color_e6ffff = "#e6ffff"
+# Vector fill, stroke, or gradient color used by album, radio.
+color_e7788b = "#e7788b"
+# Vector fill, stroke, or gradient color used by game.
+color_e7ef80 = "#e7ef80"
+# Vector fill, stroke, or gradient color used by game.
+color_e89748 = "#e89748"
+# Vector fill, stroke, or gradient color used by agent.
+color_e9e6fb = "#e9e6fb"
+# Vector fill, stroke, or gradient color used by game.
+color_e9f888 = "#e9f888"
+# Vector fill, stroke, or gradient color used by t3.
+color_ea83a8 = "#ea83a8"
+# Vector fill, stroke, or gradient color used by game.
+color_eafa79 = "#eafa79"
+# Vector fill, stroke, or gradient color used by style.
+color_eb605e = "#eb605e"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ebcaa8 = "#ebcaa8"
+# Vector fill, stroke, or gradient color used by devices.
+color_ebdec9 = "#ebdec9"
+# Vector fill, stroke, or gradient color used by game.
+color_ec9950 = "#ec9950"
+# Vector fill, stroke, or gradient color used by editor.
+color_ece7ff = "#ece7ff"
+# Vector fill, stroke, or gradient color used by wechat.
+color_ecffca = "#ecffca"
+# Vector fill, stroke, or gradient color used by game.
+color_ed6148 = "#ed6148"
+# Vector fill, stroke, or gradient color used by calculator.
+color_ed7950 = "#ed7950"
+# Vector fill, stroke, or gradient color used by game.
+color_edb568 = "#edb568"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_eddcc5 = "#eddcc5"
+# Vector fill, stroke, or gradient color used by game.
+color_edff96 = "#edff96"
+# Vector fill, stroke, or gradient color used by album.
+color_eece9f = "#eece9f"
+# Vector fill, stroke, or gradient color used by find.
+color_ef6a51 = "#ef6a51"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ef9b4d = "#ef9b4d"
+# Vector fill, stroke, or gradient color used by editor.
+color_efd7ae = "#efd7ae"
+# Vector fill, stroke, or gradient color used by settings.
+color_efdbb6 = "#efdbb6"
+# Vector fill, stroke, or gradient color used by browser.
+color_efffdd = "#efffdd"
+# Vector fill, stroke, or gradient color used by album.
+color_f08062 = "#f08062"
+# Vector fill, stroke, or gradient color used by devices.
+color_f19d3b = "#f19d3b"
+# Vector fill, stroke, or gradient color used by work.
+color_f1ab43 = "#f1ab43"
+# Vector fill, stroke, or gradient color used by watch.
+color_f1ac58 = "#f1ac58"
+# Vector fill, stroke, or gradient color used by camera.
+color_f27661 = "#f27661"
+# Vector fill, stroke, or gradient color used by bag.
+color_f28c63 = "#f28c63"
+# Vector fill, stroke, or gradient color used by camera.
+color_f2ce96 = "#f2ce96"
+# Vector fill, stroke, or gradient color used by wechat.
+color_f2fff9 = "#f2fff9"
+# Vector fill, stroke, or gradient color used by work.
+color_f3a753 = "#f3a753"
+# Vector fill, stroke, or gradient color used by work.
+color_f3a75e = "#f3a75e"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_f47650 = "#f47650"
+# Vector fill, stroke, or gradient color used by codex.
+color_f4ffff = "#f4ffff"
+# Vector fill, stroke, or gradient color used by build.
+color_f6b25d = "#f6b25d"
+# Vector fill, stroke, or gradient color used by work.
+color_f6b464 = "#f6b464"
+# Vector fill, stroke, or gradient color used by camera.
+color_f6dfb9 = "#f6dfb9"
+# Vector fill, stroke, or gradient color used by wechat.
+color_f7aa84 = "#f7aa84"
+# Vector fill, stroke, or gradient color used by game.
+color_f7ac38 = "#f7ac38"
+# Vector fill, stroke, or gradient color used by find, phone.
+color_f7b443 = "#f7b443"
+# Vector fill, stroke, or gradient color used by album.
+color_f7be69 = "#f7be69"
+# Vector fill, stroke, or gradient color used by t3.
+color_f892b4 = "#f892b4"
+# Vector fill, stroke, or gradient color used by game.
+color_f8b372 = "#f8b372"
+# Vector fill, stroke, or gradient color used by codex.
+color_f8ffff = "#f8ffff"
+# Vector fill, stroke, or gradient color used by bag.
+color_f9bc48 = "#f9bc48"
+# Vector fill, stroke, or gradient color used by game.
+color_f9cd80 = "#f9cd80"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_fa6c60 = "#fa6c60"
+# Vector fill, stroke, or gradient color used by browser.
+color_fb6755 = "#fb6755"
+# Vector fill, stroke, or gradient color used by work.
+color_fb8069 = "#fb8069"
+# Vector fill, stroke, or gradient color used by editor.
+color_fc8d78 = "#fc8d78"
+# Vector fill, stroke, or gradient color used by devices.
+color_fc8e62 = "#fc8e62"
+# Vector fill, stroke, or gradient color used by bag, camera, devices, radio, style and 1 other badges.
+color_fce7b2 = "#fce7b2"
+# Vector fill, stroke, or gradient color used by game.
+color_fdaf55 = "#fdaf55"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ff8556 = "#ff8556"
+# Vector fill, stroke, or gradient color used by radio.
+color_ff8667 = "#ff8667"
+# Vector fill, stroke, or gradient color used by watch.
+color_ff886c = "#ff886c"
+# Vector fill, stroke, or gradient color used by style.
+color_ff8a70 = "#ff8a70"
+# Vector fill, stroke, or gradient color used by camera.
+color_ff916d = "#ff916d"
+# Vector fill, stroke, or gradient color used by devices.
+color_ff9363 = "#ff9363"
+# Vector fill, stroke, or gradient color used by devices.
+color_ff9964 = "#ff9964"
+# Vector fill, stroke, or gradient color used by game.
+color_ff9d55 = "#ff9d55"
+# Vector fill, stroke, or gradient color used by album, radio.
+color_ffa3ad = "#ffa3ad"
+# Vector fill, stroke, or gradient color used by wechat.
+color_ffa58a = "#ffa58a"
+# Vector fill, stroke, or gradient color used by agent.
+color_ffa5a3 = "#ffa5a3"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_ffaa3e = "#ffaa3e"
+# Vector fill, stroke, or gradient color used by game.
+color_ffab84 = "#ffab84"
+# Vector fill, stroke, or gradient color used by style.
+color_ffab85 = "#ffab85"
+# Vector fill, stroke, or gradient color used by find.
+color_ffac73 = "#ffac73"
+# Vector fill, stroke, or gradient color used by game.
+color_ffad9b = "#ffad9b"
+# Vector fill, stroke, or gradient color used by camera.
+color_ffb169 = "#ffb169"
+# Vector fill, stroke, or gradient color used by t3.
+color_ffb5d0 = "#ffb5d0"
+# Vector fill, stroke, or gradient color used by watch.
+color_ffb74f = "#ffb74f"
+# Vector fill, stroke, or gradient color used by bag.
+color_ffb779 = "#ffb779"
+# Vector fill, stroke, or gradient color used by camera.
+color_ffb880 = "#ffb880"
+# Vector fill, stroke, or gradient color used by game.
+color_ffb94e = "#ffb94e"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ffba5e = "#ffba5e"
+# Vector fill, stroke, or gradient color used by camera, devices.
+color_ffbd45 = "#ffbd45"
+# Vector fill, stroke, or gradient color used by game.
+color_ffbe66 = "#ffbe66"
+# Vector fill, stroke, or gradient color used by settings.
+color_ffbf40 = "#ffbf40"
+# Vector fill, stroke, or gradient color used by build.
+color_ffbf41 = "#ffbf41"
+# Vector fill, stroke, or gradient color used by game.
+color_ffbf45 = "#ffbf45"
+# Vector fill, stroke, or gradient color used by find.
+color_ffbf91 = "#ffbf91"
+# Vector fill, stroke, or gradient color used by t3.
+color_ffc6d9 = "#ffc6d9"
+# Vector fill, stroke, or gradient color used by work.
+color_ffc846 = "#ffc846"
+# Vector fill, stroke, or gradient color used by agent.
+color_ffc947 = "#ffc947"
+# Vector fill, stroke, or gradient color used by game.
+color_ffca78 = "#ffca78"
+# Vector fill, stroke, or gradient color used by radio.
+color_ffcc43 = "#ffcc43"
+# Vector fill, stroke, or gradient color used by work.
+color_ffcc74 = "#ffcc74"
+# Vector fill, stroke, or gradient color used by style.
+color_ffcca0 = "#ffcca0"
+# Vector fill, stroke, or gradient color used by album, radio.
+color_ffced4 = "#ffced4"
+# Vector fill, stroke, or gradient color used by watch.
+color_ffcf59 = "#ffcf59"
+# Vector fill, stroke, or gradient color used by game.
+color_ffcf6f = "#ffcf6f"
+# Vector fill, stroke, or gradient color used by game.
+color_ffd387 = "#ffd387"
+# Vector fill, stroke, or gradient color used by build.
+color_ffd38e = "#ffd38e"
+# Vector fill, stroke, or gradient color used by devices.
+color_ffd462 = "#ffd462"
+# Vector fill, stroke, or gradient color used by style.
+color_ffd4ae = "#ffd4ae"
+# Vector fill, stroke, or gradient color used by style.
+color_ffd56d = "#ffd56d"
+# Vector fill, stroke, or gradient color used by work.
+color_ffd58d = "#ffd58d"
+# Vector fill, stroke, or gradient color used by build.
+color_ffd672 = "#ffd672"
+# Vector fill, stroke, or gradient color used by bag.
+color_ffd7a4 = "#ffd7a4"
+# Vector fill, stroke, or gradient color used by game.
+color_ffd858 = "#ffd858"
+# Vector fill, stroke, or gradient color used by radio.
+color_ffd990 = "#ffd990"
+# Vector fill, stroke, or gradient color used by editor.
+color_ffdb6b = "#ffdb6b"
+# Vector fill, stroke, or gradient color used by agent, find, phone.
+color_ffdb75 = "#ffdb75"
+# Vector fill, stroke, or gradient color used by game.
+color_ffdb92 = "#ffdb92"
+# Vector fill, stroke, or gradient color used by editor.
+color_ffdd77 = "#ffdd77"
+# Vector fill, stroke, or gradient color used by browser.
+color_ffdd79 = "#ffdd79"
+# Vector fill, stroke, or gradient color used by find.
+color_ffde87 = "#ffde87"
+# Vector fill, stroke, or gradient color used by game.
+color_ffdfa1 = "#ffdfa1"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ffe1a0 = "#ffe1a0"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_ffe2a0 = "#ffe2a0"
+# Vector fill, stroke, or gradient color used by album.
+color_ffe376 = "#ffe376"
+# Vector fill, stroke, or gradient color used by game.
+color_ffe398 = "#ffe398"
+# Vector fill, stroke, or gradient color used by devices.
+color_ffe47d = "#ffe47d"
+# Vector fill, stroke, or gradient color used by game.
+color_ffe4a5 = "#ffe4a5"
+# Vector fill, stroke, or gradient color used by game.
+color_ffe59e = "#ffe59e"
+# Vector fill, stroke, or gradient color used by game.
+color_ffe59f = "#ffe59f"
+# Vector fill, stroke, or gradient color used by watch.
+color_ffe5b3 = "#ffe5b3"
+# Vector fill, stroke, or gradient color used by devices.
+color_ffe66f = "#ffe66f"
+# Vector fill, stroke, or gradient color used by work.
+color_ffe697 = "#ffe697"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_ffe792 = "#ffe792"
+# Vector fill, stroke, or gradient color used by wechat.
+color_ffe7b4 = "#ffe7b4"
+# Vector fill, stroke, or gradient color used by calculator.
+color_ffe8b2 = "#ffe8b2"
+# Vector fill, stroke, or gradient color used by work.
+color_ffe991 = "#ffe991"
+# Vector fill, stroke, or gradient color used by build.
+color_ffe99a = "#ffe99a"
+# Vector fill, stroke, or gradient color used by settings.
+color_ffec87 = "#ffec87"
+# Vector fill, stroke, or gradient color used by bag.
+color_ffec92 = "#ffec92"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_ffed87 = "#ffed87"
+# Vector fill, stroke, or gradient color used by game.
+color_ffefad = "#ffefad"
+# Vector fill, stroke, or gradient color used by game.
+color_ffefb0 = "#ffefb0"
+# Vector fill, stroke, or gradient color used by t3.
+color_fff = "$default_tint"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_fff0aa = "#fff0aa"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_fff0c6 = "#fff0c6"
+# Vector fill, stroke, or gradient color used by t3.
+color_fff0df = "#fff0df"
+# Vector fill, stroke, or gradient color used by agent.
+color_fff1ae = "#fff1ae"
+# Vector fill, stroke, or gradient color used by game.
+color_fff1b6 = "#fff1b6"
+# Vector fill, stroke, or gradient color used by find, phone.
+color_fff3a2 = "#fff3a2"
+# Vector fill, stroke, or gradient color used by bag.
+color_fff3b5 = "#fff3b5"
+# Vector fill, stroke, or gradient color used by game.
+color_fff3c8 = "#fff3c8"
+# Vector fill, stroke, or gradient color used by game.
+color_fff3d8 = "#fff3d8"
+# Vector fill, stroke, or gradient color used by t3.
+color_fff3ed = "#fff3ed"
+# Vector fill, stroke, or gradient color used by wechat.
+color_fff4ac = "#fff4ac"
+# Vector fill, stroke, or gradient color used by editor.
+color_fff4cf = "#fff4cf"
+# Vector fill, stroke, or gradient color used by build.
+color_fff4dc = "#fff4dc"
+# Vector fill, stroke, or gradient color used by game.
+color_fff5a3 = "#fff5a3"
+# Vector fill, stroke, or gradient color used by radio.
+color_fff5a4 = "#fff5a4"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_fff5d3 = "#fff5d3"
+# Vector fill, stroke, or gradient color used by t3.
+color_fff5de = "#fff5de"
+# Vector fill, stroke, or gradient color used by opencode.
+color_fff5e6 = "#fff5e6"
+# Vector fill, stroke, or gradient color used by game.
+color_fff698 = "#fff698"
+# Vector fill, stroke, or gradient color used by game.
+color_fff6ba = "#fff6ba"
+# Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 9 other badges.
+color_fff6cb = "#fff6cb"
+# Vector fill, stroke, or gradient color used by game.
+color_fff6d3 = "#fff6d3"
+# Vector fill, stroke, or gradient color used by game.
+color_fff6d4 = "#fff6d4"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_fff6d8 = "#fff6d8"
+# Vector fill, stroke, or gradient color used by claude.
+color_fff6e7 = "#fff6e7"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_fff7ca = "#fff7ca"
+# Vector fill, stroke, or gradient color used by visor.
+color_fff7de = "#fff7de"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_fff7e2 = "#fff7e2"
+# Vector fill, stroke, or gradient color used by album, browser, camera, devices, radio and 2 other badges.
+color_fff8d7 = "#fff8d7"
+# Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 7 other badges.
+color_fff8db = "#fff8db"
+# Vector fill, stroke, or gradient color used by calculator.
+color_fff8e6 = "#fff8e6"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_fff9d6 = "#fff9d6"
+# Vector fill, stroke, or gradient color used by opencode.
+color_fffaf1 = "#fffaf1"
+# Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 12 other badges.
+color_fffbea = "#fffbea"
+# Vector fill, stroke, or gradient color used by agent.
+color_fffceb = "$document_preview_surface"
+# Vector fill, stroke, or gradient color used by agent, album, bag, browser, build and 9 other badges.
+color_fffcec = "#fffcec"
+# Vector fill, stroke, or gradient color used by visor.
+color_fffcf2 = "#fffcf2"
+# Vector fill, stroke, or gradient color used by game.
+color_fffddb = "#fffddb"
+# Vector fill, stroke, or gradient color used by watch.
+color_fffde4 = "#fffde4"
+# Vector fill, stroke, or gradient color used by desktop browser.
+color_fffde9 = "#fffde9"
+# Vector fill, stroke, or gradient color used by agent, album, build, calculator, camera and 6 other badges.
+color_fffdf0 = "#fffdf0"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_fffdf1 = "#fffdf1"
+# Vector fill, stroke, or gradient color used by game.
+color_fffdf2 = "$crop_handle"
+# Vector fill, stroke, or gradient color used by mousepad.
+color_fffdf7 = "#fffdf7"
+# Vector fill, stroke, or gradient color used by calculator.
+color_fffdf8 = "#fffdf8"
+# Vector fill, stroke, or gradient color used by game.
+color_fffef1 = "#fffef1"
+# Vector fill, stroke, or gradient color used by wechat.
+color_fffef2 = "#fffef2"
+# Vector fill, stroke, or gradient color used by game.
+color_fffef4 = "#fffef4"
+# Vector fill, stroke, or gradient color used by agent, game.
+color_fffef5 = "$slider_handle"
+# Vector fill, stroke, or gradient color used by agent.
+color_ffffff = "$default_tint"
+# Artwork color #0d7567 in the drawer emblem.
+color_0d7567 = "#0d7567"
+# Artwork color #13685f in the board emblem.
+color_13685f = "#13685f"
+# Artwork color #166d66 in the board emblem.
+color_166d66 = "#166d66"
+# Artwork color #178876 in the drawer emblem.
+color_178876 = "#178876"
+# Artwork color #189488 in the pattern studio bobbin.
+color_189488 = "#189488"
+# Artwork color #198272 in the board emblem.
+color_198272 = "#198272"
+# Artwork color #1a7774 in the pattern studio bobbin.
+color_1a7774 = "#1a7774"
+# Artwork color #2bae96 in the board emblem.
+color_2bae96 = "#2bae96"
+# Artwork color #3bc1a2 in the drawer emblem.
+color_3bc1a2 = "#3bc1a2"
+# Artwork color #69cb85 in the drawer emblem.
+color_69cb85 = "#69cb85"
+# Artwork color #6d533b in the drawer emblem.
+color_6d533b = "#6d533b"
+# Artwork color #72cfd4 in the drawer emblem.
+color_72cfd4 = "#72cfd4"
+# Artwork color #76401f in the board emblem.
+color_76401f = "#76401f"
+# Artwork color #795430 in the drawer emblem.
+color_795430 = "#795430"
+# Artwork color #79dbda in the board emblem.
+color_79dbda = "#79dbda"
+# Artwork color #80442f in the board emblem.
+color_80442f = "#80442f"
+# Artwork color #814531 in the drawer emblem.
+color_814531 = "#814531"
+# Artwork color #99562a in the board emblem.
+color_99562a = "#99562a"
+# Artwork color #9c572d in the board emblem.
+color_9c572d = "#9c572d"
+# Artwork color #9f5738 in the board emblem.
+color_9f5738 = "#9f5738"
+# Artwork color #a3652a in the drawer emblem.
+color_a3652a = "#a3652a"
+# Artwork color #a3e9d8 in the pattern studio bobbin.
+color_a3e9d8 = "#a3e9d8"
+# Artwork color #a65d36 in the drawer emblem.
+color_a65d36 = "#a65d36"
+# Artwork color #a6f0c4 in the drawer emblem.
+color_a6f0c4 = "#a6f0c4"
+# Artwork color #a94835 in the board emblem.
+color_a94835 = "#a94835"
+# Artwork color #ad6238 in the pattern studio bobbin.
+color_ad6238 = "#ad6238"
+# Artwork color #b08344 in the board emblem.
+color_b08344 = "#b08344"
+# Artwork color #b36838 in the drawer emblem.
+color_b36838 = "#b36838"
+# Artwork color #b6613c in the pattern studio bobbin.
+color_b6613c = "#b6613c"
+# Artwork color #b76239 in the pattern studio bobbin.
+color_b76239 = "#b76239"
+# Artwork color #bf743b in the drawer emblem.
+color_bf743b = "#bf743b"
+# Artwork color #cf8e55 in the board emblem.
+color_cf8e55 = "#cf8e55"
+# Artwork color #d64246 in the pattern studio bobbin.
+color_d64246 = "#d64246"
+# Artwork color #d78d3b in the board emblem.
+color_d78d3b = "#d78d3b"
+# Artwork color #dddbc6 in the pattern studio bobbin.
+color_dddbc6 = "#dddbc6"
+# Artwork color #e45742 in the board emblem.
+color_e45742 = "#e45742"
+# Artwork color #e7674f in the pattern studio bobbin.
+color_e7674f = "#e7674f"
+# Artwork color #e8944b in the drawer emblem.
+color_e8944b = "#e8944b"
+# Artwork color #edab37 in the drawer emblem.
+color_edab37 = "#edab37"
+# Artwork color #f1b161 in the board emblem.
+color_f1b161 = "#f1b161"
+# Artwork color #fe7756 in the pattern studio bobbin.
+color_fe7756 = "#fe7756"
+# Artwork color #ff8668 in the drawer emblem.
+color_ff8668 = "#ff8668"
+# Artwork color #ffbc87 in the pattern studio bobbin.
+color_ffbc87 = "#ffbc87"
+# Artwork color #ffc46d in the pattern studio bobbin.
+color_ffc46d = "#ffc46d"
+# Artwork color #ffc774 in the drawer emblem.
+color_ffc774 = "#ffc774"
+# Artwork color #ffcb85 in the board emblem.
+color_ffcb85 = "#ffcb85"
+# Artwork color #ffceb0 in the drawer emblem.
+color_ffceb0 = "#ffceb0"
+# Artwork color #ffd277 in the pattern studio bobbin.
+color_ffd277 = "#ffd277"
+# Artwork color #ffda75 in the board emblem.
+color_ffda75 = "#ffda75"
+# Artwork color #ffdb71 in the drawer emblem.
+color_ffdb71 = "#ffdb71"
+# Artwork color #ffdd67 in the drawer emblem.
+color_ffdd67 = "#ffdd67"
+# Artwork color #ffe37c in the board emblem.
+color_ffe37c = "#ffe37c"
+# Artwork color #ffe8ac in the drawer emblem.
+color_ffe8ac = "#ffe8ac"
+# Artwork color #ffefa9 in the board emblem.
+color_ffefa9 = "#ffefa9"
+# Artwork color #ffefab in the drawer emblem.
+color_ffefab = "#ffefab"
+# Artwork color #fff8dd in the drawer emblem.
+color_fff8dd = "#fff8dd"
+# Artwork color #fffbec in the board emblem.
+color_fffbec = "#fffbec"

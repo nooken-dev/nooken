@@ -1,0 +1,909 @@
+# Colors specific to Dark appearance. Common defaults are in ui-shared.toml.
+
+[ui.palette.dark]
+# Accent blended into light buttons when hovered.
+button_hover_accent = "$action_hover_accent_dark"
+# Foreground and line icon color when the button hover accent role is used for text or icons.
+button_hover_accent_text = "$action_hover_accent"
+# Border color when a control uses the button hover accent role as its edge.
+button_hover_accent_border = "$outline_dark"
+# Error and destructive-action color.
+coral = "#88403e"
+# Foreground and line icon color when the coral role is used for text or icons.
+coral_text = "$danger_accent"
+# Border color when a control uses the coral role as its edge.
+coral_border = "$danger_accent"
+# Dark background and heading color.
+dark = "$heading_dark"
+# Foreground and line icon color when the dark role is used for text or icons.
+dark_text = "$heading_on_dark"
+# Border color when a control uses the dark role as its edge.
+dark_border = "$heading_on_dark"
+# Quiet background for secondary buttons and tabs.
+fog = "#314144"
+# Foreground and line icon color when the fog role is used for text or icons.
+fog_text = "$muted_surface"
+# Border color when a control uses the fog role as its edge.
+fog_border = "$outline_dark"
+# Border color when a control uses the ghost role as its edge.
+ghost_border = "#5167641a"
+# Gold fill for compact dock controls and status badges.
+gold = "#edb45b"
+# Foreground and line icon color when the gold role is used for text or icons.
+gold_text = "$badge_accent"
+# Border color when a control uses the gold role as its edge.
+gold_border = "$outline_dark"
+# Main text and line icon color on light surfaces.
+ink = "#1b2b2e"
+# Foreground and line icon color when the ink role is used for text or icons.
+ink_text = "$text_primary_on_dark"
+# Border color when a control uses the ink role as its edge.
+ink_border = "$text_primary_on_dark"
+# Border around shared single-line inputs.
+input_border = "$input_outline_dark"
+# Foreground and line icon color when the input border role is used for text or icons.
+input_border_text = "$input_outline"
+# Border color when a control uses the input border role as its edge.
+input_border_border = "$outline_dark"
+# Light green fill for selected cards and positive states.
+mint = "$selected_surface_dark"
+# Foreground and line icon color when the mint role is used for text or icons.
+mint_text = "$selected_surface"
+# Border color when a control uses the mint role as its edge.
+mint_border = "$outline_dark"
+# Dark outline for labels drawn over the scenery.
+night = "$world_shadow_dark"
+# Foreground and line icon color when the night role is used for text or icons.
+night_text = "$world_outline_dark"
+# Border color when a control uses the night role as its edge.
+night_border = "$world_outline_dark"
+# General panel and dialog background.
+paper = "$dialog_surface_dark"
+# Foreground and line icon color when the paper role is used for text or icons.
+paper_text = "$dialog_surface"
+# Border color when a control uses the paper role as its edge.
+paper_border = "$outline_dark"
+# Main dark green accent used for controls, links, and line icons.
+pine = "$primary_dark"
+# Foreground and line icon color when the pine role is used for text or icons.
+pine_text = "$primary_text_on_dark"
+# Border color when a control uses the pine role as its edge.
+pine_border = "$primary_text_on_dark"
+# Border around an unselected numbered pocket slot.
+quickbar_border = "$tray_item_surface_dark"
+# Foreground and line icon color when the quickbar border role is used for text or icons.
+quickbar_border_text = "$empty_pocket_outline"
+# Border color when a control uses the quickbar border role as its edge.
+quickbar_border_border = "$outline_dark"
+# Scrollbar handle fill, including its alpha channel.
+scroll_thumb = "#2a4d438a"
+# Foreground and line icon color when the scroll thumb role is used for text or icons.
+scroll_thumb_text = "$scroll_thumb_tint"
+# Border color when a control uses the scroll thumb role as its edge.
+scroll_thumb_border = "$scroll_thumb_tint"
+# Foreground and line icon color when the scroll track role is used for text or icons.
+scroll_track_text = "#8d9f9c0c"
+# Light blue-green fill for secondary panels and highlights.
+sea = "$secondary_dark"
+# Foreground and line icon color when the sea role is used for text or icons.
+sea_text = "$secondary"
+# Border color when a control uses the sea role as its edge.
+sea_border = "$outline_dark"
+# HUD shortcut hover fill.
+shortcut_hover = "$shortcut_hover_dark"
+# Foreground and line icon color when the shortcut hover role is used for text or icons.
+shortcut_hover_text = "$shortcut_hover"
+# Border color when a control uses the shortcut hover role as its edge.
+shortcut_hover_border = "$outline_dark"
+# Secondary text and placeholder color.
+soft = "$text_secondary_dark"
+# Foreground and line icon color when the soft role is used for text or icons.
+soft_text = "$text_secondary_on_dark"
+# Border color when a control uses the soft role as its edge.
+soft_border = "$text_secondary_on_dark"
+# Warm highlight for selected items, alerts, and badges.
+sun = "$selection_accent_dark"
+# Foreground and line icon color when the sun role is used for text or icons.
+sun_text = "$selection_accent"
+# Border color when a control uses the sun role as its edge.
+sun_border = "$outline_dark"
+# Orange accents in shared panels and labels.
+tangerine = "#794631"
+# Foreground and line icon color when the tangerine role is used for text or icons.
+tangerine_text = "$warning_accent"
+# Border color when a control uses the tangerine role as its edge.
+tangerine_border = "$warning_accent"
+# Bright green accent for focused controls and sliders.
+teal = "$focus_accent_dark"
+# Foreground and line icon color when the teal role is used for text or icons.
+teal_text = "$focus_accent_text_on_dark"
+# Border color when a control uses the teal role as its edge.
+teal_border = "$focus_accent_text_on_dark"
+# Foreground and line icon color when the toast background role is used for text or icons.
+toast_background_text = "$toast_outline"
+# Border color when a control uses the toast background role as its edge.
+toast_background_border = "$toast_outline"
+# Bright panel, input, and inverse text color.
+white = "$raised_surface_dark"
+# Foreground and line icon color when the white role is used for text or icons.
+white_text = "$raised_surface"
+# Border color when a control uses the white role as its edge.
+white_border = "$outline_dark"
+# Foreground and line icon color when the world hint role is used for text or icons.
+world_hint_text = "$world_hint_outline"
+# Border color when a control uses the world hint role as its edge.
+world_hint_border = "$world_hint_outline"
+# Hover fill on a button with a transparent resting surface.
+button_hover_transparent = "#e6efec2e"
+# Pressed fill on a button with a transparent resting surface.
+button_pressed_transparent = "#e6efec2d"
+# Fraction of the hover tint blended with the resting fill, from 0 to 1.
+button_hover_blend = 0.1
+# Fraction of the accent blended into bright button surfaces on hover, from 0 to 1.
+bright_hover_blend = 0.24
+# Fraction of the pressed tint blended with the resting fill, from 0 to 1.
+button_pressed_blend = 0.088
+# Fraction of the hover tint blended with a colored shortcut fill, from 0 to 1.
+shortcut_hover_blend = 0.1
+# Opacity multiplier for disabled button fills, from 0 to 1.
+disabled_opacity = 0.57
+
+[ui.palette.dark.archive]
+# Text color for archive sync.
+sync_text_text = "$danger_text_on_dark"
+# Border color for archive sync.
+sync_text_border = "$danger_text_on_dark"
+
+[ui.palette.dark.assistant]
+# Surface fill for assistant prompt.
+prompt_panel = "$assistant_prompt_surface_dark"
+# Text color for assistant prompt.
+prompt_panel_text = "$assistant_prompt_surface"
+# Border color for assistant prompt.
+prompt_panel_border = "$outline_dark"
+# Accent color for assistant one.
+one_accent = "#363634"
+# Text color for assistant one.
+one_accent_text = "$assistant_accent"
+# Border color for assistant one.
+one_accent_border = "$outline_dark"
+
+[ui.palette.dark.board]
+# Text color for board popup.
+popup_panel_text = "$board_popup_outline"
+# Border color for board popup.
+popup_panel_border = "$board_popup_outline"
+# Outer border around the selected card.
+selection_border = "#52d4b4"
+# Inner border around the selected card.
+selection_inner_border = "#fff5d4"
+# Border around a hovered card.
+hover_border = "#ffeaaa"
+# Tint of the cork texture in the interactive board.
+cork_tint = "#b2a392"
+# Shadow of the connecting threads.
+thread_shadow = "#422a2599"
+# Thread and pin pigment on the interactive board.
+thread_paint = "#e68760"
+# Highlights along the connecting threads.
+thread_glint = "#ffa685"
+# Rim and fold marker on pinned cards.
+pin_rim = "#b14838"
+# Highlight on the head of each pin.
+pin_glint = "#ffc19d"
+
+[ui.palette.dark.bookmarks]
+# Fill behind the browser bookmarks strip.
+strip = "#2c3935"
+# Fill of a bookmark in the strip.
+button = "#304039"
+
+[ui.palette.dark.browser]
+# Background of the browser controls and active tab.
+chrome_background = "#293738"
+# Background of the address toolbar ledge.
+chrome_ledge = "#2a383a"
+# Fill of an overlay tool in the browser picture view.
+photo_tool = "#293638a4"
+# Fill behind the browser home wallpaper and shortcut previews.
+home_background = "$browser_surface_dark"
+# Main browser home card.
+home_panel = "#293738f7"
+# Border around the browser home search field.
+home_search_border = "$outline_dark"
+# Browser home shortcut tile fill.
+home_shortcut = "$browser_surface_dark"
+# Fill of the Add shortcut tile on the browser home page.
+home_add_shortcut = "#2c3738"
+# Message shown when a browser shortcut cannot be saved.
+home_error_text = "#cd9790"
+
+[ui.palette.dark.camera_overlay]
+# Shutter button at rest.
+shutter_normal = "$dialog_surface_dark"
+# Shutter button on hover.
+shutter_hover = "$selected_surface_dark"
+# Shutter button while pressed.
+shutter_pressed = "$selection_accent_dark"
+# Border around the shutter button.
+shutter_border = "$outline_dark"
+# Fill of selected camera tools.
+tool_selected = "$selection_accent_dark"
+# Hover fill of selected camera tools.
+tool_selected_hover = "$dialog_surface_dark"
+# Hover fill of inactive camera tools.
+tool_hover = "$primary_dark"
+# Text and icons of selected camera tools.
+tool_selected_text = "$heading_on_dark"
+
+[ui.palette.dark.catalog]
+# Text color for catalog render.
+render_panel_text = "$catalog_panel_outline"
+# Border color for catalog render.
+render_panel_border = "$catalog_panel_outline"
+# Icon color for catalog tile.
+tile_icon = "$watch_case_surface"
+# Text color for catalog tile.
+tile_icon_text = "$catalog_icon_accent"
+# Border color for catalog tile.
+tile_icon_border = "$catalog_icon_accent"
+# Text color for catalog selection.
+selection_button_text = "$catalog_selection_outline"
+# Border color for catalog selection.
+selection_button_border = "$catalog_selection_outline"
+
+[ui.palette.dark.chat_files]
+# Surface fill for chat files contents.
+contents_panel = "$file_contents_dark"
+# Text color for chat files contents.
+contents_panel_text = "$file_contents_surface"
+# Border color for chat files contents.
+contents_panel_border = "$outline_dark"
+
+[ui.palette.dark.conversations]
+# Hover fill on an unselected model choice.
+model_hover = "#363a32"
+# Hover fill on the selected model choice.
+model_selected_hover = "#384c3c"
+
+[ui.palette.dark.debug_console]
+# Translucent panel around the island log.
+panel = "#1b3537f7"
+# Game log message background.
+log_surface = "#112327"
+# Background of selected text in the log.
+selection_background = "#30736dd0"
+# Warning message text in the island log.
+warning = "#ffdb8c"
+# Error message text in the island log.
+error = "#ffa391"
+# Tint of the minimized log icon when errors are present.
+badge_error = "#ffb499"
+# Fill of the Clear area option in diagnostics.
+clear_button = "#653d32"
+# Fill of the confirmation button for clearing an area.
+clear_confirm = "#9f4637"
+
+[ui.palette.dark.desktop]
+# Outline of the app window resize preview.
+resize_preview_edge = "$outline_dark"
+# Outline of the snap and swap preview.
+snap_preview_edge = "$outline_dark"
+# Background of the category label on a launcher result.
+launcher_tag = "#2b383bab"
+
+[ui.palette.dark.devices]
+# Button fill or label for devices render live.
+render_live_button = "$device_active_surface_dark"
+# Text color for devices render live.
+render_live_button_text = "$device_active_surface"
+# Border color for devices render live.
+render_live_button_border = "$outline_dark"
+# Disabled fill for devices render live.
+render_live_disabled = "$workshop_surface_dark"
+# Text color for devices render live.
+render_live_disabled_text = "$device_disabled_surface"
+# Border color for devices render live.
+render_live_disabled_border = "$outline_dark"
+# Text color for devices temperature.
+temperature_panel_text = "#a08d8520"
+
+[ui.palette.dark.display]
+# Text color for display describe.
+describe_text_text = "$device_description_outline"
+# Border color for display describe.
+describe_text_border = "$device_description_outline"
+
+[ui.palette.dark.editor]
+# Text color for editor show editor.
+show_editor_text = "$text_secondary_dark"
+# Text color for editor show editor.
+show_editor_text_text = "$editor_highlight_text"
+# Border color for editor show editor.
+show_editor_text_border = "$outline_dark"
+
+[ui.palette.dark.guide]
+# Background of the guide's chapter index.
+index_background = "#303a36"
+# Fill behind a keyboard shortcut shown in the guide.
+key_background = "#2a3837"
+# Border shading around the guide's keyboard shortcuts.
+key_border = "$outline_dark"
+# Banner background on the guide's Explore page.
+banner_explore = "$selected_surface_dark"
+# Banner background on the guide's Files page.
+banner_files = "#3e3f31"
+# Banner background on the guide's Build page.
+banner_build = "#383733"
+# Banner background on the guide's Work page.
+banner_work = "#293b3d"
+# Banner background on the guide's Media page.
+banner_media = "$guide_workbench_surface"
+# Banner background on the guide's Travel page.
+banner_travel = "#293a38"
+# Banner background on the guide's Patterns page.
+banner_patterns = "#313436"
+# Banner background on the guide's Saves page.
+banner_saves = "#383b33"
+# Banner background on the guide's Browser page.
+banner_browser = "#29393f"
+# Banner background on the guide's Web Tools page.
+banner_web_tools = "#3d3d31"
+# Banner background on the guide's Workbench page.
+banner_workbench = "$guide_workbench_surface"
+# Banner background on the guide's Transfers page.
+banner_transfers = "#293b3c"
+# Banner background on the guide's Desk Keys page.
+banner_desk_keys = "#383a33"
+# Banner background on the guide's Codex page.
+banner_codex = "$activity_surface_dark"
+# Banner background on the guide's Pinboard page.
+banner_pinboard = "$tray_notice_surface_dark"
+# Banner background on the guide's Workshop page.
+banner_workshop = "$workshop_surface_dark"
+# Banner background on the guide's Pc Apps page.
+banner_pc_apps = "$studio_action_surface_dark"
+
+[ui.palette.dark.hud]
+# Resting fill on an unselected pocket slot.
+quickbar_empty_background = "#192427f0"
+# Resting fill on the active pocket slot.
+quickbar_selected_background = "$selection_accent_dark"
+# Fill of a pocket slot on hover.
+quickbar_hover_background = "$selection_accent_dark"
+# Border of an unselected pocket slot.
+quickbar_empty_border = "$outline_dark"
+# Border of the active pocket slot.
+quickbar_selected_border = "$primary_text_on_dark"
+# Border of a pocket slot on hover.
+quickbar_hover_border = "$outline_dark"
+# Fill of a pale island shortcut on hover.
+shortcut_hover = "$shortcut_hover_dark"
+# Fill of the active headset shortcut on hover.
+shortcut_active_hover = "#346459"
+# Fill of the HUD task shelf on hover.
+shortcut_task_hover = "#204e50"
+# Hover border of island shortcuts.
+shortcut_hover_border = "$primary_text_on_dark"
+
+[ui.palette.dark.island_view]
+# Text color for island view build.
+build_panel_text = "$build_outline"
+# Border color for island view build.
+build_panel_border = "$build_outline"
+
+[ui.palette.dark.keypad]
+# Surface fill for keypad compose.
+compose_panel = "#2f3936"
+# Text color for keypad compose.
+compose_panel_text = "$keypad_compose_surface"
+# Border color for keypad compose.
+compose_panel_border = "$outline_dark"
+# Text color for keypad rack.
+rack_panel_text = "$keypad_rack_outline"
+# Border color for keypad rack.
+rack_panel_border = "$keypad_rack_outline"
+# Face color of an unassigned key in the keypad overlay.
+cap_unassigned = "#a5bab5"
+# Shade blended into the bottom of a keycap.
+cap_base_shade = "#17262a"
+# Border around the underside of a keycap.
+cap_base_border = "#081b2080"
+# Glaze blended into the edge of each chosen keycap color.
+cap_edge_tint = "#e4efed"
+# Background of the key number chip.
+cap_number_fill = "#17262a26"
+# Glaze on hovered keycaps. Alpha controls the effect strength.
+cap_hover_glaze = "#fff4d444"
+# Outline of the key currently selected for editing.
+cap_selection_border = "#f4c470"
+# Outline of a focused key or its drag target.
+cap_focus_border = "#b9ece0"
+# Ring of a key's edited or warning badge.
+cap_badge_edge = "#e7f8f1"
+# Dots on the keycap drag grip in edit mode.
+cap_drag_grip = "#17262a72"
+# Ring around unselected keycap color swatches.
+swatch_border = "#96aeab32"
+# Glaze color blended into hovered keypad color swatches.
+swatch_hover_tint = "#fff0cd"
+
+[ui.palette.dark.loading]
+# Loading failure Close button text in its disabled state.
+close_disabled_text = "$overlay_reflection"
+
+[ui.palette.dark.marquee]
+# Border around the Builder selection rectangle.
+border = "#c9eee1"
+
+[ui.palette.dark.media]
+# Filled part of a movie timeline or volume track.
+video_progress = "$selection_accent_dark"
+# Filled part of a movie timeline or volume track on hover.
+video_progress_hover = "$selection_accent_dark"
+# Filled part of a record timeline or volume track.
+record_progress = "$focus_accent_dark"
+# Filled part of a record timeline or volume track on hover.
+record_progress_hover = "$focus_accent_dark"
+# Unfilled Cove Radio timeline and volume track.
+radio_slider_track = "#27433f"
+# Filled part of a Cove Radio slider.
+radio_slider_progress = "$selection_accent_dark"
+# Filled part of a Cove Radio slider on hover.
+radio_slider_progress_hover = "$selection_accent_dark"
+
+[ui.palette.dark.meeting]
+# Surround behind the banner editor preview.
+banner_backdrop = "#16292c"
+# Frame around the live video or presentation.
+screen_backdrop = "#101c21"
+# Matte behind an image in an opened meeting preview.
+artwork_matte = "#253236"
+# Text shown when an image is missing from an opened preview.
+artwork_missing = "#d8ece7"
+
+[ui.palette.dark.model_view]
+# Top of the model preview backdrop.
+backdrop_top = "#34484d"
+# Bottom of the model preview backdrop.
+backdrop_bottom = "#294343"
+# Light in the center of the model preview backdrop.
+backdrop_glow = "#4f655f"
+# Shadow under the model pedestal in the preview.
+backdrop_shadow = "$world_shadow_dark"
+# Outline of measurement lines and points.
+ruler_edge = "$heading_dark"
+# Fill behind the measurement label.
+ruler_label_background = "$heading_dark"
+
+[ui.palette.dark.models]
+# Surface fill for models measurements.
+measurements_panel = "$measurements_surface_dark"
+# Text color for models measurements.
+measurements_panel_text = "$measurements_surface"
+# Border color for models measurements.
+measurements_panel_border = "$outline_dark"
+# Text color for models dye.
+dye_panel_text = "#94a9a121"
+# Hover fill for an inactive model tool.
+highlight_hover = "#374549"
+# Pressed fill for the selected model tool.
+highlight_pressed = "#11564d"
+# Pressed fill for an inactive model tool.
+highlight_pressed_idle = "#263537"
+
+[ui.palette.dark.organize]
+# Hover fill or highlight for organize sync.
+sync_hover = "$shortcut_hover_dark"
+# Text color for organize sync.
+sync_hover_text = "$sync_hover"
+# Border color for organize sync.
+sync_hover_border = "$outline_dark"
+
+[ui.palette.dark.patterns]
+# Hover fill for the selected pattern tab.
+tab_hover_active = "#268169"
+# Hover fill for an inactive pattern tab.
+tab_hover = "#5a4b30"
+# Bottom of the wooden drawing loom.
+loom_base = "#493128"
+# Outer wood frame around the cloth.
+loom_outer_wood = "#815039"
+# Border line on the outer frame of the loom.
+loom_outer_border = "#a16a44"
+# Inner wood frame around the cloth.
+loom_inner_wood = "#a7754d"
+# Border line on the inner frame of the loom.
+loom_inner_border = "#ca9964"
+# Dark wood lining inside the loom.
+loom_trim = "#69402e"
+# Wood at the bottom of the loom opening.
+loom_well = "#432d27"
+# Lines marking the joints on the frame.
+loom_joint = "#956140"
+# Shadows beneath the loom's brass pegs.
+loom_peg_shadow = "#52392d"
+# Rims of the loom's brass pegs.
+loom_peg_rim = "#b27135"
+# Tops of the loom's brass pegs.
+loom_peg_face = "#e6b45c"
+# Highlights on the loom's brass pegs.
+loom_peg_shine = "#fff0bd"
+# Backdrop behind the 3D pattern preview.
+preview_background = "#263b3c"
+# Decorative specks on the pattern preview.
+preview_speck = "#d2e8de60"
+# Soft shadow beneath the patterned prop preview.
+preview_shadow = "#07131335"
+# Crop corner guides on an imported photo.
+crop_corner = "#fff1c1"
+# Outer rim of the color mixer handle.
+mixer_handle_outer = "#132528"
+# Inner rim of the color mixer handle.
+mixer_handle_inner = "#dffbf2"
+# Border between the color picker and its surround.
+mixer_panel_border = "#84c4b773"
+# Ring around the selected thread or trim swatch.
+swatch_selected_border = "#6bdabb"
+# Ring around a hovered thread or trim swatch.
+swatch_hover_border = "#87ecd0"
+# Light ring inside the active thread swatch border.
+swatch_ring = "#cde7df"
+# Shadow of the round swatches.
+swatch_shadow = "#0a181955"
+# Reflection on the round thread swatches.
+swatch_shine = "#fff7df60"
+# Divider lines between the editable stitches. Alpha controls the strength.
+grid_joint = "#14282f54"
+# Bevel highlight on the editable stitches. Alpha controls the strength.
+grid_highlight = "#d7ebe719"
+# Guide line showing an active mirror axis on the cloth.
+grid_mirror_axis = "#f4cd75eb"
+# Outer ring around the hovered or mirrored stitch.
+grid_cursor_outline = "#18393c"
+# Inner highlight around the hovered or mirrored stitch.
+grid_cursor_highlight = "#fffecc"
+
+[ui.palette.dark.pockets]
+# Button fill or label for pockets item.
+item_button = "$activity_surface_dark"
+# Text color for pockets item.
+item_button_text = "$pockets_action_surface"
+# Border color for pockets item.
+item_button_border = "$outline_dark"
+# Text color for pockets item.
+item_button_2_text = "$pockets_action_outline"
+# Border color for pockets item.
+item_button_2_border = "$pockets_action_outline"
+
+[ui.palette.dark.project_drawer]
+# Surface fill for project drawer open drawer.
+open_drawer_panel = "#293a36"
+# Text color for project drawer open drawer.
+open_drawer_panel_text = "$drawer_shared_surface"
+# Border color for project drawer open drawer.
+open_drawer_panel_border = "$outline_dark"
+# Surface fill for project drawer open drawer.
+open_drawer_panel_2 = "#323a35"
+# Text color for project drawer open drawer.
+open_drawer_panel_2_text = "$drawer_local_surface"
+# Border color for project drawer open drawer.
+open_drawer_panel_2_border = "$outline_dark"
+# Surface fill for project drawer toolbar.
+toolbar_panel = "$input_outline_dark"
+# Text color for project drawer toolbar.
+toolbar_panel_text = "$input_outline"
+# Border color for project drawer toolbar.
+toolbar_panel_border = "$outline_dark"
+# Surface fill for project drawer detail.
+detail_panel = "$studio_detail_surface_dark"
+# Text color for project drawer detail.
+detail_panel_text = "$drawer_detail_surface"
+# Border color for project drawer detail.
+detail_panel_border = "$outline_dark"
+# Text color for project drawer popup.
+popup_panel_text = "$drawer_popup_outline"
+# Border color for project drawer popup.
+popup_panel_border = "$drawer_popup_outline"
+# Outer face of the wood drawer surround.
+shell_base = "#493129"
+# Main wood surface of the drawer surround.
+shell_wood = "#6f4934"
+# Carved inset behind the drawer handle.
+pull_inset = "#493229"
+# Brass face of the drawer handle.
+pull_brass = "#c8974d"
+# Recess in the drawer handle.
+pull_recess = "#684730"
+# Glint in the drawer handle recess.
+pull_shine = "#ac7947"
+# Screws beside the drawer handle.
+pull_screw = "#795839"
+# Tint blended into hovered drawer actions and files.
+hover_tint = "#ac8050"
+# Shade blended into pressed drawer actions.
+pressed_tint = "#050e10"
+# Background of a selected file card.
+card_selected = "#2b5248"
+# Border around a hovered file card.
+card_hover_border = "#cba36c"
+# Border around an unchecked file marker.
+card_check_border = "#627972"
+# Background of the file extension tag.
+file_extension = "#384841"
+
+[ui.palette.dark.reply]
+# Surface fill for reply render.
+render_panel = "#293a39"
+# Text color for reply render.
+render_panel_text = "$reply_code_surface"
+# Border color for reply render.
+render_panel_border = "$outline_dark"
+# Surface fill for reply render.
+render_panel_2 = "$measurements_surface_dark"
+# Text color for reply render.
+render_panel_2_text = "$reply_card_surface"
+# Border color for reply render.
+render_panel_2_border = "$outline_dark"
+# Backdrop or fill for reply append.
+append_background = "$assistant_prompt_surface_dark"
+# Text color for reply append.
+append_background_text = "$reply_message_surface"
+# Border color for reply append.
+append_background_border = "$outline_dark"
+# Backdrop or fill for reply table.
+table_background = "#293838"
+# Text color for reply table.
+table_background_text = "$reply_table_surface"
+# Border color for reply table.
+table_background_border = "$outline_dark"
+# Backdrop or fill for reply table.
+table_background_2 = "#2b3837"
+# Text color for reply table.
+table_background_2_text = "$reply_table_alternate_surface"
+# Border color for reply table.
+table_background_2_border = "$outline_dark"
+# Selection background in assistant code examples.
+code_selection = "#559b8cb3"
+
+[ui.palette.dark.settings]
+# Text and icons for destructive actions in Settings.
+destructive_text = "$danger_text_on_dark"
+# Text and icons for local system warnings and destructive confirmations.
+warning_text = "#d39d92"
+# Subtle background for warnings and destructive choices.
+warning_background = "#353634"
+# Background of inactive accounts and disconnected devices.
+inactive_card = "$file_contents_dark"
+# Hover fill of an unselected Settings option.
+choice_off_hover = "$selected_surface_dark"
+# Fill while a Settings choice is pressed.
+choice_pressed = "$focus_accent_dark"
+# Hover fill of a Settings toggle that is on.
+switch_on_hover = "$secondary_dark"
+# Hover fill of a Settings toggle that is off.
+switch_off_hover = "$shortcut_hover_dark"
+# Background of the information panel about linked local folders.
+privacy_background = "#343834"
+# Panel behind the quit dialog's unsaved-work warning.
+quit_warning_background = "#353834"
+# Background of the Power shortcut on the system tray.
+tray_power_background = "$tray_notice_surface_dark"
+# Background of the clock shortcut on the system tray.
+tray_clock_background = "#29343c"
+# Background of a tray item that requests attention.
+tray_attention_background = "$tray_notice_surface_dark"
+# Resting background of a system tray item.
+tray_item_background = "$tray_item_surface_dark"
+
+[ui.palette.dark.studio]
+# Surface fill for studio shortcuts.
+shortcuts_panel = "$studio_detail_surface_dark"
+# Text color for studio shortcuts.
+shortcuts_panel_text = "$studio_detail_surface"
+# Border color for studio shortcuts.
+shortcuts_panel_border = "$outline_dark"
+# Button fill or label for studio shortcuts.
+shortcuts_button = "$studio_action_surface_dark"
+# Text color for studio shortcuts.
+shortcuts_button_text = "$studio_action_surface"
+# Border color for studio shortcuts.
+shortcuts_button_border = "$outline_dark"
+# Surface fill for studio details.
+details_panel = "$studio_detail_surface_dark"
+# Text color for studio details.
+details_panel_text = "$studio_detail_surface"
+# Border color for studio details.
+details_panel_border = "$outline_dark"
+
+[ui.palette.dark.t3_desk]
+# Surface fill for t3 desk show desk.
+show_desk_panel = "$device_active_surface_dark"
+# Text color for t3 desk show desk.
+show_desk_panel_text = "$desk_status_surface"
+# Border color for t3 desk show desk.
+show_desk_panel_border = "$outline_dark"
+
+[ui.palette.dark.table]
+# Text color for table header.
+header_text = "#2a4840"
+# Text color for table header.
+header_text_text = "$table_header_text"
+# Border color for table header.
+header_text_border = "$outline_dark"
+# Surface fill for table separator.
+separator_panel = "#2e3a36"
+# Text color for table separator.
+separator_panel_text = "$table_separator_surface"
+# Border color for table separator.
+separator_panel_border = "$outline_dark"
+# Text color for table popup.
+popup_panel_text = "$table_popup_outline"
+# Border color for table popup.
+popup_panel_border = "$table_popup_outline"
+# Lines separating table cells.
+grid_rule = "#344744"
+# Background of the row and column headings.
+axis_surface = "#2a3b38"
+# Background of every other table row.
+row_stripe = "#273433"
+# Background of header cells in a frozen row.
+frozen_cell = "#2b4840"
+# Background of cells in the current selection.
+selected_cell = "#32594e"
+# Background of a cell matching the search query.
+matched_cell = "#5b4d2d"
+# Background of blank cells and scroll bar gutters.
+blank_rail = "#222f30"
+# Divider under the frozen row.
+frozen_rule = "#54a48f"
+# Lines separating row and column headings.
+axis_rule = "#4e6660"
+# Background of the table's select-all corner.
+corner_surface = "#374e49"
+# Triangle indicating the table's select-all corner.
+corner_mark = "#76bba9"
+
+[ui.palette.dark.task_log]
+# Button fill or label for task log row.
+row_button = "$activity_surface_dark"
+# Text color for task log row.
+row_button_text = "$task_action_surface"
+# Border color for task log row.
+row_button_border = "$outline_dark"
+# Text color for task log row.
+row_button_2_text = "$task_action_outline"
+# Border color for task log row.
+row_button_2_border = "$task_action_outline"
+
+[ui.palette.dark.tutorial]
+# Border that calls attention to the highlighted control.
+target_border = "$outline_dark"
+# Background of the tutorial's hints and key labels.
+hint_background = "$heading_dark"
+# Fill of the mouse illustration in the tutorial.
+mouse_background = "$dialog_surface_dark"
+
+[ui.palette.dark.travel]
+# Hover and press fill for an unselected island style or starter.
+option_hover = "#313833"
+# Hover and press fill for the selected island style or starter.
+option_selected_hover = "#334b3e"
+
+[ui.palette.dark.typing_switches]
+# Background of an unselected typing sound switch at rest.
+tile = "$raised_surface_dark"
+# Background of an unselected typing sound switch on hover.
+tile_hover = "$dialog_surface_dark"
+# Background of the selected typing sound switch.
+tile_selected = "$selected_surface_dark"
+# Border of the selected typing sound switch.
+tile_selected_border = "$primary_text_on_dark"
+
+[ui.palette.dark.wardrobe]
+# Background of the wardrobe portrait card.
+portrait_card = "#293c38"
+# Border of a hair or skin swatch when hovered.
+hair_and_skin_hover_border = "$focus_accent_text_on_dark"
+# Border of a hair or skin swatch when pressed.
+hair_and_skin_pressed_border = "$focus_accent_text_on_dark"
+# Resting border of the selected hair or skin swatch.
+hair_and_skin_selected_border = "$primary_text_on_dark"
+# Card fill when hovering over an outfit or headwear option.
+outfit_hover = "$secondary_dark"
+# Card fill when pressing an outfit or headwear option.
+outfit_pressed = "$secondary_dark"
+# Resting fill of the selected outfit or headwear card.
+outfit_selected = "$selected_surface_dark"
+# Border of the selected outfit or headwear card.
+outfit_selected_border = "$primary_text_on_dark"
+# Fill of a selected watch or visor preview toggle.
+accessory_selected = "$selected_surface_dark"
+# Fill of a selected watch or visor preview toggle on hover.
+accessory_selected_hover = "$secondary_dark"
+# Border of a selected watch or visor preview toggle.
+accessory_selected_border = "$primary_text_on_dark"
+# Border of a selected watch or visor preview toggle on hover.
+accessory_selected_hover_border = "$primary_text_on_dark"
+
+[ui.palette.dark.wardrobe.swatches]
+# Fill of the Honey hair swatch.
+hair_honey = "#4b3e2d"
+# Fill of the Ash hair swatch.
+hair_ash = "#3b3632"
+# Fill of the Pearl skin swatch.
+skin_pearl = "#403830"
+# Fill of the Peach skin swatch.
+skin_peach = "$wardrobe_highlight_shadow"
+# Fill of the Warm skin swatch.
+skin_warm = "$wardrobe_skin_shadow"
+# Fill of the Caramel skin swatch.
+skin_caramel = "$wardrobe_skin_shadow"
+
+[ui.palette.dark.watch]
+# Wearable HUD clock panel on hover.
+clock_hover_background = "#174d55f5"
+# Main brass color of the watch crown.
+crown = "$action_hover_accent_dark"
+# Shadow behind the side button on the watch.
+side_button_shadow = "$wardrobe_highlight_shadow"
+# Metal on the side button of the watch.
+side_button = "#433f2f"
+# Outer metal rim of the watch case.
+case_wall = "$watch_case_surface"
+# Light-catching band across the watch case.
+case_highlight = "#343b34"
+# Gold trim surrounding the watch glass.
+case_inset = "#4b432d"
+
+[ui.palette.dark.watch.straps]
+# Main fill of the Lagoon watch strap.
+lagoon_body = "$watch_strap_1_surface_dark"
+# Inset highlight on the Lagoon watch strap.
+lagoon_highlight = "$watch_strap_1_surface_dark"
+# Light rim round the buckle holes on the Lagoon watch strap.
+lagoon_hole_edge = "#2a4b47"
+# Main fill of the Mandarin watch strap.
+mandarin_body = "$watch_strap_2_surface_dark"
+# Inset highlight on the Mandarin watch strap.
+mandarin_highlight = "$watch_strap_2_surface_dark"
+# Light rim round the buckle holes on the Mandarin watch strap.
+mandarin_hole_edge = "#45342f"
+# Main fill of the Blueberry watch strap.
+blueberry_body = "#312c4e"
+# Inset highlight on the Blueberry watch strap.
+blueberry_highlight = "#302e4a"
+# Light rim round the buckle holes on the Blueberry watch strap.
+blueberry_hole_edge = "#2d3143"
+# Inset highlight on the Graphite watch strap.
+graphite_highlight = "#2a3946"
+# Light rim round the buckle holes on the Graphite watch strap.
+graphite_hole_edge = "#29383f"
+
+[ui.palette.dark.whiteboard]
+# Grid lines in the infinite whiteboard editor.
+pan_grid = "#175f621e"
+# Border around the whiteboard editing surface.
+canvas_border = "#488c803e"
+# Border marking the selected or in-progress whiteboard object.
+selection_border = "#45a996"
+# Outer ring of the whiteboard selection handles.
+handle_outer = "#318474"
+# Center of the whiteboard selection handles.
+handle_inner = "$whiteboard_control_highlight"
+# Indicator inside a selected ink swatch.
+swatch_dot = "$whiteboard_control_highlight"
+
+[ui.palette.dark.worker_tag]
+# Hovered conversation badge and its pointer.
+hover = "$selected_surface_dark"
+# Conversation badge after an agent finishes.
+completed = "#283d3b"
+
+[ui.palette.dark.workshop]
+# Surface fill for workshop plotter.
+plotter_panel = "#313a35"
+# Text color for workshop plotter.
+plotter_panel_text = "$workshop_plotter_surface"
+# Border color for workshop plotter.
+plotter_panel_border = "$outline_dark"

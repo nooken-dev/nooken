@@ -1,0 +1,257 @@
+# Reusable colors named by role. Palette entries accept "$name" references or hex values.
+# Set an override in [ui.colors.light] or [ui.colors.dark] to adjust one appearance.
+# Hex values accept #RRGGBB or #RRGGBBAA. Saving repaints all roles that use the variable.
+
+[ui.colors]
+# Shared surfaces, accents, and text.
+# Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
+primary = "#166e66"
+# Color used by pine, camera_overlay.tool_hover.
+primary_dark = "#166459"
+# Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
+secondary = "#cdece9"
+# Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
+secondary_dark = "#2a4a50"
+# Color used by pine_text, pine_border, hud.quickbar_selected_border, and related roles.
+primary_text_on_dark = "#8cdac5"
+# Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
+focus_accent = "#12a58d"
+# Color used by teal, media.record_progress, media.record_progress_hover, and related roles.
+focus_accent_dark = "#237c6e"
+# Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles.
+focus_accent_text_on_dark = "#77dfc7"
+# Color used by button_hover_accent, button_hover_accent_text.
+action_hover_accent = "#f5be52"
+# Color used by button_hover_accent, watch.crown.
+action_hover_accent_dark = "#4b422d"
+# Color used by ink, meeting.artwork_missing, patterns.mixer_handle_outer.
+text_primary = "#2c4545"
+# Color used by ink_text, ink_border.
+text_primary_on_dark = "#e6efec"
+# Color used by soft, media.record_power_off, smarthome.checkbox_border, and related roles.
+text_secondary = "#637875"
+# Color used by soft, editor.show_editor_text.
+text_secondary_dark = "#2a403f"
+# Color used by soft_text, soft_border.
+text_secondary_on_dark = "#adbfbb"
+# Color used by dark, camera_overlay.tool_selected_text, model_view.ruler_edge, and related roles.
+heading = "#154b4a"
+# Color used by dark, model_view.ruler_edge, model_view.ruler_label_background, and related roles.
+heading_dark = "#163536"
+# Color used by dark_text, dark_border, camera_overlay.tool_selected_text.
+heading_on_dark = "#c5e3dc"
+# Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
+dialog_surface = "#fff9e9"
+# Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
+dialog_surface_dark = "#192427"
+# Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles.
+raised_surface = "#fffffa"
+# Color used by white, typing_switches.tile.
+raised_surface_dark = "#243235"
+# Color used by fog, fog_text.
+muted_surface = "#efeada"
+# Color used by mint, camera_overlay.shutter_hover, desktop.resize_preview_edge, and related roles.
+selected_surface = "#d8f1dd"
+# Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles.
+selected_surface_dark = "#274a42"
+# Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
+selection_accent = "#ffd46d"
+# Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
+selection_accent_dark = "#6b5129"
+# Color used by gold, gold_text.
+badge_accent = "#ffd374"
+# Color used by coral, coral_text, coral_border.
+danger_accent = "#ee6457"
+# Color used by debug_console.clear_confirm, settings.destructive_text, archive.sync_text.
+danger_text = "#a5422e"
+# Color used by archive.sync_text_text, archive.sync_text_border, settings.destructive_text.
+danger_text_on_dark = "#d09d92"
+# Color used by settings.warning_text, settings.destructive_fill.
+danger_fill = "#aa432e"
+# Color used by tangerine, tangerine_text, tangerine_border, and related roles.
+warning_accent = "#ff8650"
+# Color used by input_border, project_drawer.toolbar_panel, input_border_text, and related roles.
+input_outline = "#d9dfd1"
+# Color used by input_border, project_drawer.toolbar_panel.
+input_outline_dark = "#2c3936"
+# Color used by button_hover_accent_border, fog_border, gold_border, and related roles.
+outline_dark = "#516764"
+# Color used by board.cork_tint, keypad.cap_edge_tint, keypad.swatch_hover_tint, and related roles.
+default_tint = "#ffffff"
+# Color used by project_drawer.pressed_tint, button_pressed_tint, desktop.window_letterbox, and related roles.
+shadow_tint = "#000000"
+# Color used by clear, loading.close_focus, tutorial.target_fill, and related roles.
+clear_fill = "#00000000"
+
+# Colors for individual overlays and controls.
+# Color used by guide.banner_codex, pockets.item_button, task_log.row_button.
+activity_surface_dark = "#343634"
+# Color used by assistant.one_accent, assistant.one_accent_text.
+assistant_accent = "#ffe3d7"
+# Color used by assistant.prompt_panel, assistant.prompt_panel_text.
+assistant_prompt_surface = "#e5f2e8"
+# Color used by assistant.prompt_panel, reply.append_background.
+assistant_prompt_surface_dark = "#293938"
+# Color used by board.popup_panel_text, board.popup_panel_border.
+board_popup_outline = "#83929686"
+# Color used by board.selection_border, board.card_link.
+board_selection_border = "#096d62"
+# Color used by board.selection_inner_border, board.hover_border.
+board_selection_highlight = "#fff8e2"
+# Color used by browser.home_background, browser.home_shortcut.
+browser_surface_dark = "#2a3838"
+# Color used by island_view.build_panel_text, island_view.build_panel_border.
+build_outline = "#859a99ed"
+# Color used by catalog.tile_icon, catalog.tile_icon_text, catalog.tile_icon_border.
+catalog_icon_accent = "#d38926"
+# Color used by catalog.render_panel_text, catalog.render_panel_border.
+catalog_panel_outline = "#879b9aea"
+# Color used by catalog.selection_button_text, catalog.selection_button_border.
+catalog_selection_outline = "#d49d95"
+# Color used by badges.color_fffdf2, capture.crop_handle.
+crop_handle = "#fffdf2"
+# Color used by t3_desk.show_desk_panel, t3_desk.show_desk_panel_text.
+desk_status_surface = "#e2eee1"
+# Color used by devices.render_live_button, devices.render_live_button_text.
+device_active_surface = "#e5f4e7"
+# Color used by devices.render_live_button, t3_desk.show_desk_panel.
+device_active_surface_dark = "#293937"
+# Color used by display.describe_text_text, display.describe_text_border.
+device_description_outline = "#ce9892"
+# Color used by devices.render_live_disabled, devices.render_live_disabled_text.
+device_disabled_surface = "#dcf0e2"
+# Color used by badges.color_fffceb, guide.icons.transfers_document_paper.
+document_preview_surface = "#fffceb"
+# Color used by project_drawer.detail_panel, project_drawer.detail_panel_text.
+drawer_detail_surface = "#faf6ea"
+# Color used by project_drawer.open_drawer_panel_2, project_drawer.open_drawer_panel_2_text.
+drawer_local_surface = "#f2ead7"
+# Color used by project_drawer.popup_panel_text, project_drawer.popup_panel_border.
+drawer_popup_outline = "#83939982"
+# Color used by project_drawer.open_drawer_panel, project_drawer.open_drawer_panel_text.
+drawer_shared_surface = "#c6d7c6"
+# Color used by editor.show_editor_text, editor.show_editor_text_text.
+editor_highlight_text = "#aad0cb"
+# Color used by quickbar_border, hud.quickbar_empty_border, quickbar_border_text.
+empty_pocket_outline = "#fffff7"
+# Color used by chat_files.contents_panel, settings.inactive_card.
+file_contents_dark = "#2d3837"
+# Color used by chat_files.contents_panel, chat_files.contents_panel_text.
+file_contents_surface = "#f6f4e9"
+# Color used by guide.banner_media, guide.banner_workbench.
+guide_workbench_surface = "#2a343c"
+# Color used by keypad.compose_panel, keypad.compose_panel_text.
+keypad_compose_surface = "#f0edde"
+# Color used by keypad.rack_panel_text, keypad.rack_panel_border.
+keypad_rack_outline = "#8b969b"
+# Color used by models.measurements_panel, models.measurements_panel_text.
+measurements_surface = "#eef6ed"
+# Color used by models.measurements_panel, reply.render_panel_2.
+measurements_surface_dark = "#293837"
+# Color used by loading.close_disabled_text, watch.swatch_reflection, widgets.color_ffffff66.
+overlay_reflection = "#ffffff66"
+# Color used by pockets.item_button_2_text, pockets.item_button_2_border.
+pockets_action_outline = "#ca9b94"
+# Color used by pockets.item_button, pockets.item_button_text.
+pockets_action_surface = "#fce5da"
+# Color used by media.radio_slider_thumb, media.radio_slider_thumb_hover, media.radio_slider_thumb_disabled.
+radio_handle = "#ffda80"
+# Color used by reply.render_panel_2, reply.render_panel_2_text.
+reply_card_surface = "#eef7ef"
+# Color used by reply.render_panel, reply.render_panel_text.
+reply_code_surface = "#dbeae3"
+# Color used by assistant.text_paint, reply.label_paint.
+reply_label_tint = "#48b7a45c"
+# Color used by reply.append_background, reply.append_background_text.
+reply_message_surface = "#e6f1e9"
+# Color used by reply.table_background_2, reply.table_background_2_text.
+reply_table_alternate_surface = "#f5f8f0"
+# Color used by reply.table_background, reply.table_background_text.
+reply_table_surface = "#edf5ef"
+# Color used by scroll_thumb, scroll_thumb_text, scroll_thumb_border.
+scroll_thumb_tint = "#5697838a"
+# Color used by shortcut_hover, hud.shortcut_hover, shortcut_hover_text.
+shortcut_hover = "#ffedb5"
+# Color used by shortcut_hover, hud.shortcut_hover, organize.sync_hover, and related roles.
+shortcut_hover_dark = "#2c474b"
+# Color used by badges.color_fffef5, settings.slider_fill, settings.slider_highlight_fill, and related roles.
+slider_handle = "#fffef5"
+# Color used by studio.shortcuts_button, studio.shortcuts_button_text, studio.corner_finish_2.
+studio_action_surface = "#ffe3be"
+# Color used by guide.banner_pc_apps, studio.shortcuts_button.
+studio_action_surface_dark = "#3e3b31"
+# Color used by studio.shortcuts_panel, studio.details_panel, studio.shortcuts_panel_text, and related roles.
+studio_detail_surface = "#f7f4e9"
+# Color used by project_drawer.detail_panel, studio.shortcuts_panel, studio.details_panel.
+studio_detail_surface_dark = "#2e3836"
+# Color used by organize.sync_hover, organize.sync_hover_text.
+sync_hover = "#ffedba"
+# Color used by table.header_text, table.header_text_text.
+table_header_text = "#8accb5"
+# Color used by table.popup_panel_text, table.popup_panel_border.
+table_popup_outline = "#8392987b"
+# Color used by devices.cream, table.ribbon.
+table_ribbon_surface = "#f6f3e6"
+# Color used by table.separator_panel, table.separator_panel_text.
+table_separator_surface = "#d6d9c9"
+# Color used by task_log.row_button_2_text, task_log.row_button_2_border.
+task_action_outline = "#d49d90"
+# Color used by task_log.row_button, task_log.row_button_text.
+task_action_surface = "#ffe5db"
+# Color used by guide.icons.travel_tile_glint, guide.icons.transfers_tile_glint, guide.icons.board_tile_glint.
+tile_glint = "#ffffff5c"
+# Color used by toast_background_text, toast_background_border.
+toast_outline = "#879b9afb"
+# Color used by toast_background, hud.toast_background.
+toast_surface = "#193f3dfb"
+# Color used by browser.chrome_bar, reader.top.
+toolbar_surface = "#173f42"
+# Color used by quickbar_border, settings.tray_item_background.
+tray_item_surface_dark = "#2c3837"
+# Color used by settings.tray_power_background, settings.tray_attention_background.
+tray_notice_surface = "#ffedbf"
+# Color used by guide.banner_pinboard, settings.tray_power_background, settings.tray_attention_background.
+tray_notice_surface_dark = "#3d3e31"
+# Color used by wardrobe.swatches.skin_peach, watch.side_button_shadow.
+wardrobe_highlight_shadow = "#4b3a2d"
+# Color used by wardrobe.swatches.skin_warm, wardrobe.swatches.skin_caramel.
+wardrobe_skin_shadow = "#4b372d"
+# Color used by catalog.tile_icon, watch.case_wall.
+watch_case_surface = "#4b3f2d"
+# Color used by watch.straps.lagoon_body, watch.straps.lagoon_swatch.
+watch_strap_1_surface = "#17b49f"
+# Color used by watch.straps.lagoon_body, watch.straps.lagoon_highlight.
+watch_strap_1_surface_dark = "#2a4d49"
+# Color used by watch.straps.mandarin_body, watch.straps.mandarin_swatch.
+watch_strap_2_surface = "#ff7957"
+# Color used by watch.straps.mandarin_body, watch.straps.mandarin_highlight.
+watch_strap_2_surface_dark = "#4b332d"
+# Color used by watch.straps.blueberry_body, watch.straps.blueberry_swatch.
+watch_strap_3_surface = "#9580e7"
+# Color used by watch.straps.graphite_swatch, watch.straps.graphite_body.
+watch_strap_4_surface = "#435974"
+# Color used by whiteboard.handle_inner, whiteboard.swatch_dot.
+whiteboard_control_highlight = "#e4fff6"
+# Color used by widget_icons.color_808080ff, widgets.color_808080ff.
+widget_inactive_icon = "#808080"
+# Color used by widget_icons.color_b3b3b3ff, widgets.color_b3b3b3ff.
+widget_secondary_icon = "#b3b3b3"
+# Color used by desktop.window_active_frame, desktop.window_hover_title.
+window_title_surface = "#192f35"
+# Color used by workshop.plotter_panel, workshop.plotter_panel_text.
+workshop_plotter_surface = "#ece8d6"
+# Color used by devices.render_live_disabled, guide.banner_workshop.
+workshop_surface_dark = "#293b38"
+# Color used by world_hint_text, world_hint_border.
+world_hint_outline = "#859f9ef2"
+# Color used by world_hint, hud.hint_background.
+world_hint_tint = "#144744f2"
+# Color used by night_text, night_border.
+world_outline_dark = "#c5d9dc"
+# Color used by night, model_view.backdrop_shadow.
+world_shadow_dark = "#142226"
+
+[ui.palette]
+# A role added directly here overrides that role in both appearances.
+# Light and dark tables customize each mode. Shared roles supply defaults for both.
+# For example, set paper = "$dialog_surface" or paper = "#fff9e9" under [ui.palette.light].

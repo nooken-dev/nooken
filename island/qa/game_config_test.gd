@@ -21,10 +21,10 @@ func _exercise() -> void:
     var patch := folder.path_join("game.local.toml")
     var stock := FileAccess.get_file_as_string(Config.MASTER)
     _write(master, stock)
+    OS.set_environment("PUFFIN_GAME_CONFIG_SOURCE",master)
+    OS.set_environment("PUFFIN_GAME_CONFIG",patch)
     var app := App.new()
     app.qa_path = folder.path_join("save")
-    app.game_config = Config.new()
-    app.game_config.paths = [master, patch]
     root.add_child(app)
     await app.started
     _check(Config.text("input","super_key","missing") == "windows", "The native parser reads the complete master file")
@@ -43,12 +43,13 @@ func _exercise() -> void:
 
     var night := stock.replace('lighting = "saved"','lighting = "night"')
     _replace(master, night)
-    await _wait_for_reload(app.game_config, night, 0)
+    await _wait_for_reload(app.game_config, master, night)
     _check(app.wall_clock_mode == "Night" and app.stage.night > .9 and app.db.settings.lighting == "Day",
         "Setting Night in the master relights the island without overwriting a saved Day preference")
     _replace(master, stock)
-    await _wait_for_reload(app.game_config, stock, 0)
+    await _wait_for_reload(app.game_config, master, stock)
     _check(app.wall_clock_mode == "Day" and app.stage.night < .01, "Saved mode restores the previous island lighting")
+    await _check_fragments(app,folder.path_join(Config.FRAGMENTS),patch)
 
     var edit := """
 [preferences.world]
@@ -81,7 +82,7 @@ max_zoom_distance = 7.0
 paper = "#a6b9c8"
 """
     _replace(patch, edit)
-    await _wait_for_reload(app.game_config, edit)
+    await _wait_for_reload(app.game_config, patch, edit)
     var motion := Motion.preferences(app.db.settings.hud_animation)
     _check(is_equal_approx(app.stage.walking_speed(false),3.45), "An atomic save updates live game movement")
     _check(U.tint(U.PAPER) == Color("a6b9c8"), "The shared UI palette picks up the patch")
@@ -104,7 +105,7 @@ paper = "#a6b9c8"
 
     var forced := edit + "\n[profile]\noverride_saved_preferences = true\n"
     _replace(patch, forced)
-    await _wait_for_reload(app.game_config, forced)
+    await _wait_for_reload(app.game_config, patch, forced)
     motion = Motion.preferences(app.db.settings.hud_animation)
     _check(app.stage.weather.mode == "Rain" and motion.exit_ms == 340, "The file can take precedence over saved choices")
     _check(app.db.settings.weather == "Snow" and app.db.settings.hud_animation.exit_ms == 290,
@@ -116,23 +117,79 @@ paper = "#a6b9c8"
 
     var broken := "[world.movement\nwalk_speed = 2.0\n"
     _replace(patch, broken)
-    await _wait_for_reload(app.game_config, broken)
+    await _wait_for_reload(app.game_config, patch, broken)
     _check(is_equal_approx(app.stage.walking_speed(false),3.45) and app.stage.weather.mode == "Rain",
         "Malformed TOML leaves the previous snapshot active")
 
     var bounded := "[world.movement]\nwalk_speed = 100\n[ui.palette]\npaper = false\n"
     _replace(patch, bounded)
-    await _wait_for_reload(app.game_config, bounded)
+    await _wait_for_reload(app.game_config, patch, bounded)
     _check(is_equal_approx(app.stage.walking_speed(false),4.) and U.tint(U.PAPER) == stock_paper,
         "The next valid save applies bounded values and uses the default for a mismatched type")
 
     DirAccess.remove_absolute(patch)
-    await _wait_for_reload(app.game_config, null)
+    await _wait_for_reload(app.game_config, patch, null)
     _check(is_equal_approx(app.stage.walking_speed(false),2.94) and app.stage.weather.mode == "Snow",
         "Removing the patch restores the master and profile settings")
     await app.shutdown()
     print("GAME CONFIG %d checks, %d failures" % [_checks, _failures])
     quit(1 if _failures else 0)
+
+
+func _check_fragments(app: App, folder: String, patch: String) -> void:
+    var config := app.game_config
+    var early := folder.path_join("20-motion.toml")
+    var late := folder.path_join("90-overrides.toml")
+    var first := folder.path_join("10-overrides.toml")
+    var button := U.button(app.ui.overlay,"Fragment probe",Callable(),U.PAPER)
+    var style: StyleBoxFlat = button.get_theme_stylebox("normal")
+    var original := style.bg_color
+    DirAccess.make_dir_recursive_absolute(folder)
+    _write(folder.path_join("notes.txt"),"This text is outside the configuration.")
+    var stock_fragment := "[world.movement]\nwalk_speed = 3.2\nrun_speed = 5.2\n"
+    var upper_fragment := '[world.movement]\nwalk_speed = 3.6\n[ui.colors]\ndialog_surface = "#a6b9c8"\n[ui.palette]\npaper = "$dialog_surface"\n'
+    _replace(late,upper_fragment)
+    _replace(early,stock_fragment)
+    await _wait_for_reload(config,late,upper_fragment)
+    _check(is_equal_approx(app.stage.walking_speed(false),3.6)
+        and is_equal_approx(app.stage.walking_speed(true),5.2),
+        "Discover a new folder, merge sibling settings, and let the later filename win")
+    _check(style.bg_color == Color("a6b9c8"),"A new palette fragment repaints an existing control")
+
+    var edited := upper_fragment.replace("#a6b9c8","#a37935")
+    _replace(late,edited)
+    await _wait_for_reload(config,late,edited)
+    _check(style.bg_color == Color("a37935"),"Saving an existing fragment updates its variable live")
+
+    var local := "[world.movement]\nwalk_speed = 3.9\n"
+    _replace(patch,local)
+    await _wait_for_reload(config,patch,local)
+    _check(is_equal_approx(app.stage.walking_speed(false),3.9),"The local patch applies after all fragments")
+    DirAccess.remove_absolute(patch)
+    await _wait_for_reload(config,patch,null)
+    _check(is_equal_approx(app.stage.walking_speed(false),3.6),"Removing the local patch restores the last fragment")
+
+    _check(DirAccess.rename_absolute(late,first) == OK,"Rename a fragment without changing its contents")
+    await _wait_for_reload(config,first,edited)
+    _check(is_equal_approx(app.stage.walking_speed(false),3.2),"A fragment rename updates merge precedence")
+
+    var broken := "[world.movement\nwalk_speed = 2.0\n"
+    var changed := stock_fragment.replace("3.2","3.15")
+    _replace(first,broken)
+    _replace(early,changed)
+    await _wait_for_reload(config,first,broken)
+    _check(is_equal_approx(app.stage.walking_speed(false),3.2) and style.bg_color == Color("a37935"),
+        "A malformed fragment preserves the complete previous snapshot")
+    _replace(first,edited)
+    await _wait_for_reload(config,first,edited)
+    _check(is_equal_approx(app.stage.walking_speed(false),3.15),"Fixing the fragment applies the pending edits together")
+
+    DirAccess.remove_absolute(first)
+    DirAccess.remove_absolute(early)
+    await _wait_for_reload(config,early,null)
+    _check(is_equal_approx(app.stage.walking_speed(false),2.94) and style.bg_color == original,
+        "Deleting both TOML fragments restores the master and bundled defaults")
+    button.queue_free()
 
 
 func _check_zoom(app: App, minimum: float, maximum: float, mode: String) -> void:
@@ -153,15 +210,21 @@ func _wheel(button: MouseButton) -> void:
     for i in 70: root.push_input(event,true)
 
 
-func _wait_for_reload(config: Config, contents: Variant, layer := 1) -> void:
+func _wait_for_reload(config: Config, path: String, contents: Variant) -> void:
     var deadline := Time.get_ticks_msec() + 5000
     # Rejected edits do not emit the settings change signal. In that case
     # wait for the poller to attempt the file before checking the old values.
-    while config._attempted.size() <= layer or config._attempted[layer] != contents:
+    while _attempted_contents(config,path) != contents:
         if Time.get_ticks_msec() >= deadline:
             _check(false,"Observe the config save before the reload timeout")
             return
         await create_timer(.05,true,false,true).timeout
+
+
+func _attempted_contents(config: Config, path: String) -> Variant:
+    for entry: Array in config._attempted:
+        if entry[0] == path: return entry[1]
+    return null
 
 
 func _write(path: String, contents: String) -> void:
