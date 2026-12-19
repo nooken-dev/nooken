@@ -40,6 +40,7 @@ var active := "studio":
         active=key
         corner_changed.emit(previous,key)
 var warning := ""
+var debug_console_delivery := ""
 var undo_stack: Array = []
 var redo_stack: Array = []
 
@@ -90,6 +91,7 @@ func setup(folder: String) -> String:
         var problem: String = change(seed,false)
         if problem: return "Couldn’t place the first furniture. "+problem
         settings.tutorial_step = 0
+        settings.debug_console_delivered = true
         persist("settings", settings)
         persist("projects",projects)
         persist("devices",devices)
@@ -98,6 +100,7 @@ func setup(folder: String) -> String:
     else:
         var problem := _migrate_pockets()
         if problem: return "Couldn’t organize your pockets. "+problem
+    _deliver_debug_console()
     var saved: Array = settings.get("where",[])
     if saved.size()==4 and (outdoors(saved[0]) or (objects.has(saved[0]) and spec(saved[0]).get("room",false))):
         area = saved[0]
@@ -106,6 +109,20 @@ func setup(folder: String) -> String:
     hand = settings.get("hand","")
     if not objects.has(hand) or objects[hand].holder!="bag": hand=""
     return ""
+
+func _deliver_debug_console() -> void:
+    if settings.get("debug_console_delivered",false): return
+    if not objects.values().any(func(item): return item.kind=="debug_console"):
+        var console := incoming(create("debug_console"))
+        # A delivery changes stored slots and can succeed even when the old
+        # starting point is covered by furniture on a customized island.
+        var problem := change({"pocket_slots":pocket_slots,"put":[console]})
+        if problem:
+            push_warning("Couldn’t deliver the Debug Console. "+problem)
+            return
+        debug_console_delivery = console.holder
+    settings.debug_console_delivered = true
+    persist("settings",settings)
 
 # WSLg may need mailbox mode, while the Windows development view can
 # synchronize directly to its physical output. Remember each independently.
