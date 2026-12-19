@@ -1,5 +1,7 @@
 extends Node
-## Shared live snapshot for the printer dashboard and its island prop.
+## Shared live snapshot for the printer dashboard, HUD and island prop.
+signal updated
+
 const U = preload("res://ui/paint.gd")
 const Colors = preload("res://plugins/snapmaker/colors.gd")
 const Reading = preload("res://plugins/snapmaker/reading.gd")
@@ -69,6 +71,7 @@ func stop(redraw: bool) -> void:
 func _forget_old() -> void:
     for uid: String in readings.keys():
         if not poll.readings.has(uid): readings.erase(uid)
+    updated.emit()
 
 func _refresh_palette() -> void:
     for id: String in app.stage.nodes:
@@ -86,6 +89,7 @@ func _reading(uid: String) -> Reading:
 func _received(uid: String, data: Dictionary) -> void:
     var current := Reading.new(data, Time.get_time_string_from_system())
     readings[uid] = current
+    updated.emit()
     directory.provider_updated(uid)
     if app.mode == "devices" and directory.selected == uid: _render_live()
     elif app.mode == "device_preview" and app.args.get("device") == uid:

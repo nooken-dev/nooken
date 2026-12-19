@@ -81,6 +81,14 @@ reel_3 = "$snapmaker_reel_3"
 reel_4 = "$snapmaker_reel_4"
 # Line color of deposited filament in a G-code preview.
 toolpath_line = "$snapmaker_toolpath_line"
+# Printer HUD progress ring and job status on the dark widget surface.
+widget_progress = "$focus_accent_text_on_dark"
+# Printer HUD progress ring and status while paused.
+widget_paused = "$selection_accent"
+# Printer HUD status when it needs attention or is offline.
+widget_error = "$snapmaker_display_error"
+# Outline that keeps filament colors readable against the widget surface.
+widget_swatch_border = "$wearable_widget_muted_text"
 
 [ui.palette.light.plugin_defaults.puffin.snapmaker]
 # Fill on the printer job thumbnail button.

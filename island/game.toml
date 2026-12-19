@@ -131,9 +131,10 @@ return_ms = 220
 stagger_ms = 120
 
 [preferences.hud_widgets]
-# Order of worn widgets from top to bottom. Use "tailscale" and "watch" once each.
-# Missing widget IDs keep their default order. Drag the grips to change the order immediately.
-order = ["tailscale", "watch"]
+# HUD widget order from top to bottom. Use "tailscale", "watch", and "printer" once each.
+# The printer widget appears once a printer is paired. Drag the grips to reorder visible widgets immediately.
+# Missing widget IDs keep their default order.
+order = ["tailscale", "watch", "printer"]
 
 [preferences.builder]
 # Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine.

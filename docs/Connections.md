@@ -28,6 +28,8 @@ Use the computer’s **Open on Windows** controls to launch a detected T3 Code i
 
 Enable **Snapmaker U1** in **Settings → Plugins**, then open **Phone → Island → Devices → Pair printer**. Use the printer’s private IPv4 address, optionally followed by a port. The Moonraker adapter uses HTTP on port 7125 by default. Use a trusted local network. It reads status, progress, temperatures, toolhead position and available print details. It can display an available model thumbnail. A stylized printer in the world reflects supported status fields.
 
+Once paired, the printer appears in the bottom-left HUD widget stack. The widget follows the active print and shows its status, progress, layer, and the active spool’s material and color when reported by the printer. Colors taken from the print file are labeled as slicer data. Select the widget to open the printer in Devices.
+
 The pairing form can suggest addresses already configured in OrcaSlicer or Snapmaker Orca. Choose **Use saved printer from slicer** to fill in an address, review the device, then select **Pair** to request status. The game does not scan the network. A manual refresh checks only the selected printer. Previously paired devices, including printers imported in older builds, retain their saved refresh settings. The printer integration is read-only. It cannot start, pause or cancel a print. An inaccessible or authenticated endpoint may have no readings. A web dashboard can also be saved in Devices and opened with the current corner’s browser.
 
 To operate supported real lights or fans, see the [Home Assistant guide](SmartHome.md). These controls require an explicit pairing and can affect hardware. Check the entity before using them.

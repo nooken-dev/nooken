@@ -3,6 +3,7 @@ extends Node
 const ID := "puffin.snapmaker"
 const Studio := preload("res://plugins/snapmaker/studio/models.gd")
 const Status := preload("res://plugins/snapmaker/status.gd")
+const Widget := preload("res://plugins/snapmaker/widget.gd")
 const MESH_FORMATS := ["stl", "obj", "3mf"]
 const TOOLPATH_FORMATS := ["gcode", "gco"]
 
@@ -15,6 +16,9 @@ func activate(app, manager) -> void:
     _app = app
     add_child(status)
     status.start(app)
+    var widget := Widget.new()
+    manager.own(ID, widget.attach(app, status))
+    manager.add_hook(ID, &"hud_clock", widget.show_controls)
     add_child(studio)
     studio.setup(app, MESH_FORMATS)
     manager.register_page(ID, "device_preview", status.preview)
@@ -23,6 +27,7 @@ func activate(app, manager) -> void:
     manager.register_file_viewer(ID, "model", "Inspect model", MESH_FORMATS, "model")
     manager.register_file_viewer(ID, "toolpath", "Preview toolpath", TOOLPATH_FORMATS, "toolpath")
     manager.add_hook(ID, &"mechanical_ambience", status.ambience)
+    if app.initialized: app.ui.refresh_clock()
 
 
 func deactivate() -> void:
