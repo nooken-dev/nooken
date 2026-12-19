@@ -174,6 +174,25 @@ impl Jobs {
         })
     }
 
+    #[cfg(all(target_os = "linux", feature = "godot"))]
+    pub(crate) fn paste_windows(
+        &mut self,
+        root: &Path,
+        clipboard: Option<crate::desktop::host_clipboard::WindowsClipboard>,
+        preview: bool,
+    ) -> Result<Value, String> {
+        self.work.retain(|(_, h)| !h.is_finished());
+        self.submit(
+            root,
+            "clipboard_host".into(),
+            None,
+            move |ctx, root| match clipboard {
+                Some(clipboard) => clipboard.paste(ctx, root, preview),
+                None => Ok(json!({})),
+            },
+        )
+    }
+
     /// Save only the approved selection. Input is plain RGB or RGBA. No hidden
     /// metadata, page URL, clipboard or temporary desktop copy is involved.
     pub(crate) fn print_photo(

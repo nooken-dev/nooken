@@ -21,11 +21,14 @@ mod draft_probe;
 #[cfg(feature = "godot")]
 #[path = "desktop/file_drop.rs"]
 mod file_drop;
+#[path = "desktop/files.rs"]
+mod files;
+#[cfg(feature = "godot")]
+#[path = "desktop/host_clipboard.rs"]
+pub(crate) mod host_clipboard;
 #[cfg(feature = "godot")]
 #[path = "desktop/paste.rs"]
 pub(crate) mod paste;
-#[path = "desktop/files.rs"]
-mod files;
 #[path = "desktop/pdf.rs"]
 mod pdf;
 #[path = "desktop/pixels.rs"]
@@ -978,6 +981,10 @@ impl Drop for Client {
 pub(crate) struct Desktop {
     root: PathBuf,
     #[cfg(feature = "godot")]
+    host_clipboard: host_clipboard::AppClipboard,
+    #[cfg(feature = "godot")]
+    windows_clipboard_enabled: bool,
+    #[cfg(feature = "godot")]
     incoming_drop: Option<file_drop::Transfer>,
     #[cfg(feature = "godot")]
     upload: Option<PackedByteArray>,
@@ -999,6 +1006,10 @@ pub(crate) struct Desktop {
 impl Desktop {
     pub(crate) fn set_root(&mut self, root: &Path) {
         self.root = root.to_owned();
+        #[cfg(feature = "godot")]
+        {
+            self.windows_clipboard_enabled = host_clipboard::enabled();
+        }
     }
 
     fn client(&mut self, id: i64) -> Option<&mut Client> {
@@ -1020,6 +1031,8 @@ impl Desktop {
     }
 
     fn blur(&mut self) {
+        #[cfg(feature = "godot")]
+        self.host_clipboard.blur();
         if let Some(id) = self.active.take()
             && let Some(c) = self.client(id)
         {
@@ -1186,6 +1199,10 @@ impl Desktop {
                     0
                 };
                 let covered = self.pump_hidden(Some(mask));
+                #[cfg(feature = "godot")]
+                if self.windows_clipboard_enabled {
+                    self.pump_host_clipboard();
+                }
                 let opened = if slot >= 0 {
                     self.take_windows()
                 } else {
@@ -1517,6 +1534,12 @@ impl Desktop {
         mods: i32,
         echo: bool,
     ) -> bool {
+        #[cfg(feature = "godot")]
+        if self.defer_key_for_paste(slot, (key, _unicode, down, mods, echo))
+            || down && !echo && self.host_clipboard_key(slot, key, mods)
+        {
+            return true;
+        }
         let Some(c) = self.input(slot) else {
             return false;
         };

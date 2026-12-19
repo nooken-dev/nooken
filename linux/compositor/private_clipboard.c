@@ -25,6 +25,8 @@
 
 struct paste {
     int fd;
+    const char *data;
+    size_t size;
     size_t offset;
     uint64_t deadline;
 };
@@ -32,8 +34,10 @@ struct paste {
 struct private_clipboard {
     struct wl_list peers;
     uint64_t generation;
+    uint64_t copied;
     struct clipboard_peer *owner;
     struct wlr_data_source *source;
+    bool external;
     struct wl_listener source_destroy;
     struct clipboard_peer *copy_peer;
     uint32_t copy_serial;
@@ -51,6 +55,13 @@ struct private_clipboard {
 struct relay {
     struct wlr_data_source base; // first so wlroots frees the entire relay
     struct private_clipboard *session;
+};
+
+struct host_source {
+    struct wlr_data_source base;
+    struct private_clipboard *session;
+    size_t size;
+    char data[];
 };
 
 static const char *const text_types[] = {
@@ -93,10 +104,14 @@ static bool nonblocking(int fd) {
     return flags >= 0 && fcntl(fd, F_SETFL, flags | O_NONBLOCK) == 0;
 }
 
+static void discard_pastes(struct private_clipboard *c) {
+    while (c->pending) close(c->pastes[--c->pending].fd);
+}
+
 static void discard_text(struct private_clipboard *c) {
     if (c->read_fd >= 0) close(c->read_fd);
     c->read_fd = -1;
-    while (c->pending) close(c->pastes[--c->pending].fd);
+    discard_pastes(c);
     if (c->text.data) explicit_bzero(c->text.data, c->text.size);
     wl_array_release(&c->text);
     wl_array_init(&c->text);
@@ -181,11 +196,11 @@ static void write_pastes(struct private_clipboard *c) {
     for (unsigned i = 0; i < c->pending;) {
         struct paste *p = &c->pastes[i];
         if (now_ms() < p->deadline) {
-            size_t todo = c->text.size - p->offset;
-            ssize_t n = write_pipe(p->fd, (char *)c->text.data + p->offset,
+            size_t todo = p->size - p->offset;
+            ssize_t n = write_pipe(p->fd, p->data + p->offset,
                 todo < IO_BUDGET ? todo : IO_BUDGET);
             if (n > 0) p->offset += n;
-            if ((n > 0 && p->offset < c->text.size) ||
+            if ((n > 0 && p->offset < p->size) ||
                     (n < 0 && (errno == EAGAIN || errno == EINTR))) {
                 ++i;
                 continue;
@@ -194,6 +209,17 @@ static void write_pastes(struct private_clipboard *c) {
         close(p->fd);
         *p = c->pastes[--c->pending];
     }
+}
+
+static void queue_paste(struct private_clipboard *c, int fd, const char *data, size_t size) {
+    if (c->pending >= MAX_PASTES || !nonblocking(fd)) {
+        close(fd);
+        return;
+    }
+    c->pastes[c->pending++] = (struct paste){
+        .fd = fd, .data = data, .size = size, .deadline = now_ms() + TRANSFER_TIMEOUT_MS
+    };
+    write_pastes(c);
 }
 
 static void send_selection(struct private_clipboard *c, const char *mime, int fd) {
@@ -207,11 +233,8 @@ static void send_selection(struct private_clipboard *c, const char *mime, int fd
             wl_display_flush_clients(display);
             return;
         }
-    } else if (c->complete && plain_text(mime) && c->pending < MAX_PASTES &&
-            nonblocking(fd)) {
-        c->pastes[c->pending++] = (struct paste){
-            .fd = fd, .deadline = now_ms() + TRANSFER_TIMEOUT_MS
-        };
+    } else if (c->complete && plain_text(mime)) {
+        queue_paste(c, fd, c->text.data, c->text.size);
         return;
     }
     close(fd);
@@ -225,7 +248,12 @@ static void relay_send(struct wlr_data_source *source, const char *mime, int32_t
 
 uint64_t pb_clipboard_generation(void *clipboard) {
     struct private_clipboard *c = clipboard;
-    return c && (c->source || c->complete) ? c->generation : 0;
+    return c && !c->external && (c->source || c->complete) ? c->generation : 0;
+}
+
+uint64_t pb_clipboard_copied(void *clipboard) {
+    struct private_clipboard *c = clipboard;
+    return c && c->copied == pb_clipboard_generation(c) ? c->copied : 0;
 }
 
 int pb_clipboard_read(void *clipboard, const char *const *types, int count, int fd) {
@@ -251,7 +279,7 @@ static bool add_mime(struct wlr_data_source *dst, const char *mime) {
 }
 
 static struct wlr_data_source *new_relay(struct private_clipboard *c) {
-    if (!c->source && !c->complete) return NULL;
+    if (c->external || (!c->source && !c->complete)) return NULL;
     struct relay *r = calloc(1, sizeof(*r));
     if (!r) return NULL;
     static const struct wlr_data_source_impl impl = { .send = relay_send };
@@ -294,11 +322,13 @@ static void forget_owner(struct private_clipboard *c) {
     wl_list_remove(&c->source_destroy.link);
     c->owner = NULL;
     c->source = NULL;
+    c->external = false;
 }
 
 static void owner_gone(struct wl_listener *listener, void *data) {
     (void)data;
     struct private_clipboard *c = wl_container_of(listener, c, source_destroy);
+    if (c->external) discard_pastes(c);
     forget_owner(c);
     // Wait until wlroots finishes invalidating this source's offers before
     // updating the other seats. Incomplete snapshots are never advertised.
@@ -326,6 +356,25 @@ void clipboard_shortcut(struct clipboard_peer *peer) {
     c->copy_deadline = now_ms() + 350;
 }
 
+static void select_source(struct clipboard_peer *peer, struct wlr_data_source *source,
+                          uint32_t serial, bool external, bool copied) {
+    struct private_clipboard *c = peer->session;
+    c->copy_peer = NULL;
+    forget_owner(c);
+    discard_text(c);
+    wlr_seat_set_selection(peer->seat, source, serial);
+    if (source) {
+        ++c->generation;
+        c->source = source;
+        c->owner = peer;
+        c->external = external;
+        wl_signal_add(&source->events.destroy, &c->source_destroy);
+        if (!external) start_cache(c);
+        if (copied) c->copied = c->generation;
+    }
+    publish(c);
+}
+
 void clipboard_request(struct clipboard_peer *peer, struct wlr_seat *seat,
                        struct wlr_seat_request_set_selection_event *event,
                        bool focused) {
@@ -344,19 +393,56 @@ void clipboard_request(struct clipboard_peer *peer, struct wlr_seat *seat,
         if (event->source != seat->selection_source) wlr_data_source_destroy(event->source);
         return;
     }
-    c->copy_peer = NULL;
-    if (event->source && event->source == c->source) return;
-    forget_owner(c);
-    discard_text(c);
-    wlr_seat_set_selection(seat, event->source, event->serial);
-    if (event->source) {
-        ++c->generation;
-        c->source = event->source;
-        c->owner = peer;
-        wl_signal_add(&c->source->events.destroy, &c->source_destroy);
-        start_cache(c);
+    if (event->source && event->source == c->source) {
+        c->copy_peer = NULL;
+        return;
     }
-    publish(c);
+    select_source(peer, event->source, event->serial, false, finishing);
+}
+
+static void host_send(struct wlr_data_source *source, const char *mime, int32_t fd) {
+    struct host_source *host = wl_container_of(source, host, base);
+    if (!offers(source, mime)) {
+        close(fd);
+        return;
+    }
+    // GTK and Xwayland often supply an 8 KiB pipe. A larger pipe lets
+    // high-resolution PNGs use the full budget without blocking a frame.
+    if (host->size > IO_BUDGET) fcntl(fd, F_SETPIPE_SZ, IO_BUDGET);
+    queue_paste(host->session, fd, host->data, host->size);
+}
+
+static void host_destroy(struct wlr_data_source *source) {
+    struct host_source *host = wl_container_of(source, host, base);
+    free(host);
+}
+
+int clipboard_offer(struct clipboard_peer *peer, bool png, const void *data, size_t size) {
+    struct private_clipboard *c = peer->session;
+    if (!c) return 0;
+    if (!size) {
+        if (c->external && c->owner == peer)
+            select_source(peer, NULL, wl_display_next_serial(peer->seat->display), false, false);
+        return 1;
+    }
+    if (!data || size > (png ? 64 * CACHE_LIMIT : CACHE_LIMIT))
+        return 0;
+    struct host_source *host = malloc(sizeof(*host) + size);
+    if (!host) return 0;
+    static const struct wlr_data_source_impl impl = { .send = host_send, .destroy = host_destroy };
+    wlr_data_source_init(&host->base, &impl);
+    host->session = peer->session;
+    host->size = size;
+    memcpy(host->data, data, size);
+    bool advertised = png ? add_mime(&host->base, "image/png") :
+        add_mime(&host->base, text_types[0]) && add_mime(&host->base, text_types[1]) &&
+        add_mime(&host->base, text_types[2]);
+    if (!advertised) {
+        wlr_data_source_destroy(&host->base);
+        return 0;
+    }
+    select_source(peer, &host->base, wl_display_next_serial(peer->seat->display), true, false);
+    return 1;
 }
 
 void *pb_clipboard_create(void) {

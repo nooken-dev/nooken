@@ -10,6 +10,7 @@ var app
 var db
 var read_clipboard: Callable = _read
 var _host_generation := 0
+var _preview_request := 0
 # An untouched clipboard preview never becomes a draft. Edited notes only
 # live in this process and are private to their originating work corner.
 var drafts: Dictionary = {}
@@ -48,13 +49,30 @@ func host_focus() -> void:
         _host_generation = db.native.desktop_clipboard_generation()
 
 
+func _uses_windows_clipboard() -> bool:
+    return OS.get_name() == "Linux" and OS.has_environment("WSL_DISTRO_NAME") and read_clipboard == _read
+
+
 func paste_here(destination: Dictionary) -> void:
     if db.native.has_method("desktop_clipboard_generation"):
         var generation: int = db.native.desktop_clipboard_generation()
         if generation and generation != _host_generation:
             _watch(db.native.desktop_paste(), _received.bind(destination))
             return
-    var value: Variant = read_clipboard.call()
+    if _uses_windows_clipboard():
+        app.service.request("clipboard_host", {}, _host_pasted.bind(destination))
+    else:
+        _paste_value(read_clipboard.call(), destination)
+
+
+func _host_pasted(data: Dictionary, destination: Dictionary) -> void:
+    if data.is_empty():
+        _paste_value(read_clipboard.call(), destination)
+    else:
+        _received(data, destination)
+
+
+func _paste_value(value: Variant, destination: Dictionary) -> void:
     if value is Image and not value.is_empty():
         var image: Image = value
         if image.get_width() > 10000 or image.get_height() > 5760 or image.get_size().x * image.get_size().y > 24000000:
@@ -111,7 +129,31 @@ func _paste_text(value: String, destination: Dictionary) -> void:
 func paste():
     if app.mode not in ["", "bag", "album"] or app.busy or app.carry.dragging:
         return
-    var value: Variant = read_clipboard.call()
+    if _uses_windows_clipboard():
+        _preview_request += 1
+        app.service.request("clipboard_host", {"preview":true}, _host_preview.bind(_preview_request, db.active))
+    else:
+        _preview(read_clipboard.call())
+
+
+func _host_preview(data: Dictionary, request: int, corner: String) -> void:
+    if request != _preview_request or corner != db.active or app.busy or app.carry.dragging:
+        return
+    if data.has("clipboard_png"):
+        var image := Image.new()
+        if image.load_png_from_buffer(Marshalls.base64_to_raw(data.clipboard_png)) == OK:
+            _preview(image)
+        else:
+            app.toast("Couldn’t read this clipboard image.", "help")
+    elif data.has("error"):
+        app.toast(data.error, "help")
+    elif data.has("clipboard_text"):
+        _preview(data.clipboard_text)
+    else:
+        _preview(read_clipboard.call())
+
+
+func _preview(value: Variant) -> void:
     if value is Image:
         app.modules.web_photo.from_local(value)
         return
@@ -132,6 +174,8 @@ func paste():
 
 
 func _left(old: String, new: String):
+    if old != new:
+        _preview_request += 1
     if old != "note" or new == old:
         return
     var edited := drafts.has(_note.get("key",""))
