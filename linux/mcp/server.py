@@ -45,7 +45,7 @@ TOOLS = [
          "identify a puffin_meeting_sources file. Never include paths, commands or message text.",
          {"status": {"type": "string", "enum": ["think", "plan", "search", "read", "carry", "edit",
                       "command", "web", "tool", "reply", "needs_input", "ready", "failed", "idle"]},
-          "screen": {"type": "integer", "minimum": 1, "maximum": 10},
+          "screen": {"type": "integer", "minimum": 1},
           "browser": {"type": "string", "minLength": 24, "maxLength": 24},
           "source": {"type": "string", "minLength": 24, "maxLength": 24}}, ["status"]),
     tool("puffin_confirm", "Ask the player one ordinary yes/no question with an in-world button. "
@@ -53,17 +53,17 @@ TOOLS = [
          "Use the same agent screen or omit it in a managed app. Only accepted means yes. "
          "Pending expires after 90 seconds. A declined, expired or missing request is not consent. "
          "Never use this for credentials, permissions or sandbox approval.",
-         {"screen": {"type": "integer", "minimum": 1, "maximum": 10},
+         {"screen": {"type": "integer", "minimum": 1},
           "prompt": {"type": "string", "minLength": 1, "maxLength": 140},
           "request": {"type": "string", "minLength": 32, "maxLength": 32}}, []),
     tool("puffin_notify", "Show a short in-game status when an agent task finishes or needs input. "
          "This does not focus an app. Optionally identify an existing screen.",
          {"status": {"type": "string", "enum": ["ready", "needs_input", "failed"]},
-          "screen": {"type": "integer", "minimum": 1, "maximum": 10}}, ["status"]),
+          "screen": {"type": "integer", "minimum": 1}}, ["status"]),
     tool("puffin_move_screen", "Move one visible, unfocused monitor in this session. Read puffin_scene "
          "first. Keep its center in view and face the camera. Tilt up or down by at most 20 degrees. "
          "Positive pitch faces down. Omitted angles and scale are preserved.",
-         {"screen": {"type": "integer", "minimum": 1, "maximum": 10},
+         {"screen": {"type": "integer", "minimum": 1},
           "x": X, "z": Z, "y": {"type": "number", "minimum": 0, "maximum": 15},
           "yaw": ANGLE, "pitch": {"type": "number", "minimum": -20, "maximum": 20},
           "roll": {"type": "number", "minimum": 0, "maximum": 0}, "scale": {"type": "number", "minimum": .18, "maximum": 4}},
@@ -101,7 +101,9 @@ def valid_value(rule, value):
     if kind == "object":
         return valid(rule, value)
     if kind == "array":
-        if not isinstance(value, list) or not rule["minItems"] <= len(value) <= rule["maxItems"]:
+        if not isinstance(value, list) or len(value) < rule["minItems"]:
+            return False
+        if "maxItems" in rule and len(value) > rule["maxItems"]:
             return False
         if not all(valid_value(rule["items"], v) for v in value):
             return False
@@ -114,8 +116,8 @@ def valid_value(rule, value):
         whitespace = "\n\r\t" if rule.get("contentMediaType") == "text/plain" else ""
         return all(ch.isprintable() or ch in whitespace for ch in value)
     if kind in ("integer", "number"):
-        return (type(value) in (int, float) and rule["minimum"] <= value <= rule["maximum"]
-                and (kind != "integer" or value == int(value)))
+        return (type(value) in (int, float) and rule["minimum"] <= value <= rule.get("maximum", value)
+                and (kind != "integer" or type(value) is int or value.is_integer()))
     return False
 
 

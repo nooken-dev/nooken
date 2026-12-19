@@ -169,7 +169,7 @@ func refresh_chrome() -> void:
         button.add_theme_constant_override("icon_max_width", icon_size)
     _surface.position = Vector2.ONE * _grip
     _shadow.position = _surface.position
-    if id >= 0 and visible: refit()
+    if id != -1 and visible: refit()
 
 func _refresh_paint() -> void:
     if desk.workspace:
@@ -266,7 +266,7 @@ func hide_view() -> void:
 
 func clear() -> void:
     centered = false
-    if id < 0:
+    if id == -1:
         return
     cancel()
     hide()
@@ -361,7 +361,7 @@ func _room() -> Rect2:
     return Rect2(margin, (Vector2(get_window().size) - margin * 2.).max(Vector2(160, 120)))
 
 func refit(keep_drag := false, refresh_size := false) -> void:
-    if id < 0:
+    if id == -1:
         return
     if not keep_drag: cancel()
     if refresh_size: _last_target = Vector2i.ZERO

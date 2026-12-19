@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from collections import deque
 
 CHOOSER = "org.freedesktop.portal.FileChooser"
 OPEN_URI = "org.freedesktop.portal.OpenURI"
@@ -244,9 +245,10 @@ class Browser:
         self.options = [arg for arg in argv[1:] if arg.startswith(
             ("--user-data-dir=", "--ozone-platform="))]
         self.commands = []
+        self.pending = deque()
 
     def open(self, pid, urls, new_window):
-        if len(self.commands) >= 10 or not isinstance(urls, list) or len(urls) > 4:
+        if not isinstance(urls, list) or len(urls) > 4:
             return
         if any(not isinstance(url, str) or not url.lower().startswith(("http://", "https://"))
                for url in urls):
@@ -276,15 +278,24 @@ class Browser:
             args.extend(urls)
         else:
             return
-        env = os.environ.copy()
-        env.pop("MOZ_NEW_INSTANCE", None)
-        env.pop("MOZ_NO_REMOTE", None)
-        self.commands.append(subprocess.Popen(args, stdin=subprocess.DEVNULL,
-                                              stdout=subprocess.DEVNULL,
-                                              stderr=subprocess.DEVNULL, env=env))
+        self.pending.append(args)
+        self.check()
 
     def check(self):
         self.commands = [command for command in self.commands if command.poll() is None]
+        if not self.pending:
+            return
+        env = os.environ.copy()
+        env.pop("MOZ_NEW_INSTANCE", None)
+        env.pop("MOZ_NO_REMOTE", None)
+        while self.pending and len(self.commands) < 10:
+            args = self.pending.popleft()
+            try:
+                self.commands.append(subprocess.Popen(args, stdin=subprocess.DEVNULL,
+                                                      stdout=subprocess.DEVNULL,
+                                                      stderr=subprocess.DEVNULL, env=env))
+            except OSError:
+                continue
 
 
 class Portal:

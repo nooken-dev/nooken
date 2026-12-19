@@ -8,13 +8,14 @@ mod wire;
 use godot::global::{bytes_to_var, var_to_bytes};
 use godot::prelude::*;
 use std::{
+    collections::HashMap,
     env, io,
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex, mpsc},
     thread,
     time::{Duration, Instant},
 };
-use wire::{Frame, SLOTS, Surfaces, read_message, write_message};
+use wire::{Frame, Surfaces, frame_request, read_message, write_message};
 
 struct Extension;
 // SAFETY: only the main thread touches Godot values. Both pipe readers
@@ -24,12 +25,17 @@ unsafe impl ExtensionLibrary for Extension {}
 
 struct Connection {
     child: Child,
-    tx: Option<mpsc::SyncSender<Vec<u8>>>,
+    tx: Option<mpsc::Sender<Vec<u8>>>,
     workers: Vec<thread::JoinHandle<()>>,
     rx: mpsc::Receiver<Vec<u8>>,
     surfaces: Arc<Mutex<Surfaces>>,
-    epochs: [u64; SLOTS],
-    pending: [bool; SLOTS],
+    bindings: HashMap<i64, Binding>,
+}
+
+#[derive(Default)]
+struct Binding {
+    epoch: u64,
+    pending: bool,
 }
 fn setting(key: &str) -> io::Result<String> {
     env::var(key)
@@ -71,7 +77,7 @@ impl Connection {
         let mut input = child.stdin.take().unwrap();
         let mut replies = child.stdout.take().unwrap();
         let mut pixels = child.stderr.take().unwrap();
-        let (tx, outgoing) = mpsc::sync_channel::<Vec<u8>>(32);
+        let (tx, outgoing) = mpsc::channel::<Vec<u8>>();
         let (incoming, rx) = mpsc::sync_channel(1);
         let surfaces = Arc::new(Mutex::new(Surfaces::default()));
         let mut session = Self {
@@ -80,8 +86,7 @@ impl Connection {
             rx,
             workers: Vec::with_capacity(3),
             surfaces: Arc::clone(&surfaces),
-            epochs: [0; SLOTS],
-            pending: [false; SLOTS],
+            bindings: HashMap::new(),
         };
         session.workers.push(
             thread::Builder::new()
@@ -124,33 +129,36 @@ impl Connection {
         let packet = varray![name, &args];
         self.tx
             .as_ref()?
-            .try_send(var_to_bytes(&packet.to_variant()).as_slice().to_vec())
+            .send(var_to_bytes(&packet.to_variant()).as_slice().to_vec())
             .ok()?;
         let limit = if name == "configure" { 20 } else { 5 };
         let bytes = self.rx.recv_timeout(Duration::from_secs(limit)).ok()?;
         Some(bytes_to_var(&PackedByteArray::from(bytes.as_slice())))
     }
 
-    fn reset(&mut self, slot: usize) {
-        if slot >= SLOTS {
-            return;
-        }
-        self.epochs[slot] = self.epochs[slot].wrapping_add(1);
-        self.pending[slot] = false;
-        self.surfaces.lock().unwrap().bind(slot, self.epochs[slot]);
+    fn reset(&mut self, slot: i64) {
+        let binding = self.bindings.entry(slot).or_default();
+        binding.epoch = binding.epoch.wrapping_add(1);
+        binding.pending = false;
+        self.surfaces.lock().unwrap().bind(slot, binding.epoch);
     }
 
-    fn frame(&mut self, slot: usize) -> Option<Frame> {
-        if slot >= SLOTS {
-            return None;
-        }
-        let data = self.surfaces.lock().unwrap().take(slot);
+    fn frame(&mut self, slot: i64) -> Option<Frame> {
+        let mut surfaces = self.surfaces.lock().unwrap();
+        let binding = self.bindings.entry(slot).or_insert_with(|| {
+            surfaces.bind(slot, 0);
+            Binding::default()
+        });
+        let data = surfaces.take(slot);
+        drop(surfaces);
         // One pull outstanding per binding. A busy pipe cannot build up a
         // queue of old app frames, even if a client repaints continuously.
-        if !self.pending[slot] || data.is_some() {
-            let mut packet = vec![0, slot as u8];
-            packet.extend(self.epochs[slot].to_le_bytes());
-            self.pending[slot] = self.tx.as_ref()?.try_send(packet).is_ok();
+        if !binding.pending || data.is_some() {
+            binding.pending = self
+                .tx
+                .as_ref()?
+                .send(frame_request(slot, binding.epoch))
+                .is_ok();
         }
         data
     }
@@ -216,13 +224,13 @@ impl PuffinLink {
     #[func]
     fn reset_slot(&mut self, slot: i64) {
         if let Some(channel) = &mut self.channel {
-            channel.reset(slot as usize);
+            channel.reset(slot);
         }
     }
 
     #[func]
     fn surface(&mut self, slot: i64) -> VarArray {
-        let Some(frame) = self.channel.as_mut().and_then(|c| c.frame(slot as usize)) else {
+        let Some(frame) = self.channel.as_mut().and_then(|c| c.frame(slot)) else {
             return VarArray::default();
         };
         let started = Instant::now();

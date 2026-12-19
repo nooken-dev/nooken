@@ -774,7 +774,7 @@ func prepare_restore():
     await keyboard(KEY_ESCAPE)
     desk.focus_screen(second)
     await pause(.36)
-    await test_full_capacity(second)
+    await test_many_windows(second)
     space.set_tiled(false)
     await snap_right(second)
     space.set_tiled(true)
@@ -787,23 +787,18 @@ func prepare_restore():
     file.store_string("validated")
     file.close()
 
-func test_full_capacity(second: int):
+func test_many_windows(second: int):
     var starting:int=space.all_windows().size()
     var extras: Array[int]=[]
-    for index in range(starting,desk.LIMIT):
+    for index in range(starting,10):
         if not space.launch("calculator","shore",true):break
         var slot:=await ready_slot("calculator","shore")
         if slot<0:break
         extras.append(slot)
     var full:Array=space.all_windows()
-    check(full.size()==10,"Fill all ten client slots across three projects")
-    var original_tiled:bool=space.tiled
-    db.projects.paper.app_set={"apps":["calculator","editor","terminal"],"tiled":not original_tiled}
-    studio.workspaces.open_set("paper")
-    db.projects.paper.erase("app_set")
-    check(db.active=="studio" and space.tiled==original_tiled and space.all_windows().map(func(w):return w.token)==full.map(func(w):return w.token),"A set over capacity preserves the current desk, layout and all live clients")
+    check(full.size()==10,"Open ten clients across three projects")
     var item:=await seek("Harbor dashboard","Windows")
-    check(item.get("token")==feeds.info(second).token,"Find a specific labeled profile at full capacity")
+    check(item.get("token")==feeds.info(second).token,"Find a specific labeled profile among ten clients")
     await seek("","Windows")
     check(finder.results.filter(func(w):return w.has("token")).size()==10,"All ten running windows appear in Quick find")
     check(finder.index.find("running apps","Windows").size()==10 and finder.index.find("browsers","Web").any(func(w):return w.get("token")==feeds.info(second).token),"Plural words in the search hint locate running apps and browsers")
@@ -814,6 +809,16 @@ func test_full_capacity(second: int):
     await keyboard(KEY_ENTER)
     await pause(.42)
     check(feeds.active==second and space.all_windows().size()==10,"Restore that profile without allocating an eleventh slot")
+    var original: Array = full.map(func(w): return w.token)
+    db.projects.paper.app_set={"apps":["calculator","editor","terminal"],"layout":"niri"}
+    var opened: Array = studio.workspaces.open_set("paper")
+    db.projects.paper.erase("app_set")
+    var after: Array = space.all_windows().map(func(w): return w.token)
+    check(opened==["calculator","editor","terminal"] and db.active=="paper" and space.layout_name=="niri"
+        and after.size()>10 and original.all(func(token): return token in after),
+        "Open an app set past ten windows and keep every existing client")
+    for token in after:
+        if token not in original: await close_slot(space.slot_for(token))
     for extra in extras:await close_slot(extra)
     if extras:
         if space.launch("calculator","shore",true):

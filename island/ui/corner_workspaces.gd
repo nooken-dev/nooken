@@ -288,10 +288,7 @@ func _mode(layout: String) -> void:
 
 func _toggle(kind: String) -> void:
     if kind in _chosen: _chosen.erase(kind)
-    elif _chosen.size() < space.desk.LIMIT: _chosen.append(kind)
-    else:
-        app.toast("One set can open up to %d windows." % space.desk.LIMIT,"work")
-        return
+    else: _chosen.append(kind)
     _redraw()
 
 func store_set(key: String, kinds: Array, layout: String) -> bool:
@@ -312,13 +309,9 @@ func _save(remove: bool) -> void:
     app.toast("App set removed" if remove else "App set saved for "+title,"work")
 
 # Linux desk keys can start one browser with several tabs and optionally
-# keep Mousepad beside it. Validate capacity before altering the layout.
+# keep Mousepad beside it.
 func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
-    var active: Array = space.all_windows()
-    var running := active.filter(func(w):return space.belongs(w,owner)).map(func(w):return w.kind)
     var browser: String = space.browser(owner)
-    var missing := int(browser not in running or links.size()>1) + int(paired and "editor" not in running)
-    if not _fits(active.size()+missing):return false
     var target := {}
     if links:
         target.url = links[0]
@@ -330,21 +323,12 @@ func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
         if not space.launch("editor",owner,false,-1,{"together":true}):return false
     return space.launch(browser,owner,false,-1,target)
 
-func _fits(total: int) -> bool:
-    var over: int = total - space.desk.LIMIT
-    if over <= 0: return true
-    app.toast("Close %d window%s first. Quick find    %s"%[over,"" if over == 1 else "s",app.ui.key_hint("quick_find","Ctrl + Alt + K")],"work")
-    return false
-
 func open_set(key: String, owner := "") -> Array:
     var saved := _set_for(key)
     var kinds := saved.filter(Apps.available)
     if saved.size()!=kinds.size(): app.toast("Some saved apps are unavailable. Refresh All apps or edit this set.","work")
     if not kinds: return []
     if not owner: owner = sessions.portable(key)
-    var active: Array = space.all_windows()
-    var missing := kinds.filter(func(kind): return not active.any(func(w): return space.belongs(w,owner) and w.kind == kind))
-    if not _fits(active.size() + missing.size()): return []
     if not studio._wake(key): return []
     studio.activate(key)
     if not space.select_computer(owner): return []

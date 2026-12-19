@@ -51,7 +51,7 @@ def tools(tool):
                  "puffin_list_apps and optional layout, without launching. Open takes only "
                  "action and reuses existing instances without closing other apps.",
                  {"action": choice("save", "open"), "layout": choice("dwindle", "tiled", "floating", "niri"),
-                  "apps": {"type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": True,
+                  "apps": {"type": "array", "minItems": 1, "uniqueItems": True,
                            "items": {"type": "string", "minLength": 1, "maxLength": 36}}}, ["action"], True),
         tool("puffin_position_window", "Move a live app into floating mode and place its top-left "
              "corner at x,y in game window pixels. Read work_area from puffin_workspace. "

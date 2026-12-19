@@ -113,12 +113,12 @@ by one refresh period, preserving the timing difference when a poll is
 late. This keeps a 60 Hz client near 60 updates/s at 68 game ticks/s. A
 pause discards stale deadlines. Idle outputs stay idle.
 
-For each tick, the Linux bridge's `pump` command accepts a mask of fully
-covered windows in the slot argument, with bit `1 << id` per window. Pass
-zero for normal operation. Skip `desktop_frame(id)` only for bits in the
-reply's `covered` mask. Keep those textures cached. Binding and resuming
-require a first frame before a window becomes eligible. The legacy
-`pump(-1)` call and out-of-range masks request no coverage.
+For each tick, pass a JSON array of fully covered screen IDs to the Linux
+bridge's `pump` command, using slot argument zero. Skip `desktop_frame(id)`
+only for IDs in the reply's `covered` array. Keep those textures cached.
+Binding and resuming require a first frame before a window becomes eligible.
+Use an empty array when every screen is visible. With an empty argument the
+bridge accepts legacy bitmasks in the slot argument and returns a bitmask.
 
 Covered, suspended and detached clients still process Wayland events,
 agent activity, title changes, resize requests and close dialogs. The

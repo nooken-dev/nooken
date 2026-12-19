@@ -1,7 +1,10 @@
 //! The control pipe never carries app pixels. Both types of packet can be
 //! split across arbitrary pipe reads, even in the middle of a length field.
-use std::io::{self, Read, Write};
-pub const SLOTS: usize = 10;
+use std::{
+    collections::HashMap,
+    io::{self, Read, Write},
+    sync::{Arc, Mutex, mpsc},
+};
 const CONTROL_LIMIT: usize = 64 << 20;
 
 fn invalid() -> io::Error {
@@ -31,9 +34,27 @@ pub fn read_message(mut input: impl Read) -> io::Result<Vec<u8>> {
     Ok(data)
 }
 
+pub fn frame_request(slot: i64, epoch: u64) -> Vec<u8> {
+    let mut packet = Vec::with_capacity(17);
+    packet.push(0);
+    packet.extend(slot.to_le_bytes());
+    packet.extend(epoch.to_le_bytes());
+    packet
+}
+
+pub fn read_frame_request(packet: &[u8]) -> Option<(i64, u64)> {
+    if packet.len() != 17 || packet[0] != 0 {
+        return None;
+    }
+    Some((
+        i64::from_le_bytes(packet[1..9].try_into().unwrap()),
+        u64::from_le_bytes(packet[9..17].try_into().unwrap()),
+    ))
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Frame {
-    pub slot: usize,
+    pub slot: i64,
     pub epoch: u64,
     pub width: u32,
     pub height: u32,
@@ -44,8 +65,7 @@ pub struct Frame {
 
 impl Frame {
     fn length(&self) -> io::Result<usize> {
-        if self.slot >= SLOTS
-            || !(1..=8192).contains(&self.width)
+        if !(1..=8192).contains(&self.width)
             || !(1..=8192).contains(&self.height)
             || self.width * self.height > 8192 * 4320
         {
@@ -57,31 +77,31 @@ impl Frame {
         if self.pixels.len() != self.length()? {
             return Err(invalid());
         }
-        let mut header = [0; 40];
-        header[..4].copy_from_slice(b"PBF1");
-        header[4..8].copy_from_slice(&(self.slot as u32).to_le_bytes());
-        header[8..16].copy_from_slice(&self.epoch.to_le_bytes());
-        header[16..20].copy_from_slice(&self.width.to_le_bytes());
-        header[20..24].copy_from_slice(&self.height.to_le_bytes());
-        header[24..32].copy_from_slice(&self.sequence.to_le_bytes());
-        header[32..40].copy_from_slice(&self.micros.to_le_bytes());
+        let mut header = [0; 44];
+        header[..4].copy_from_slice(b"PBF2");
+        header[4..12].copy_from_slice(&self.slot.to_le_bytes());
+        header[12..20].copy_from_slice(&self.epoch.to_le_bytes());
+        header[20..24].copy_from_slice(&self.width.to_le_bytes());
+        header[24..28].copy_from_slice(&self.height.to_le_bytes());
+        header[28..36].copy_from_slice(&self.sequence.to_le_bytes());
+        header[36..44].copy_from_slice(&self.micros.to_le_bytes());
         writer.write_all(&header)?;
         writer.write_all(&self.pixels)?;
         writer.flush()
     }
     pub fn read(mut reader: impl Read) -> io::Result<Self> {
-        let mut header = [0u8; 40];
+        let mut header = [0; 44];
         reader.read_exact(&mut header)?;
-        if &header[..4] != b"PBF1" {
+        if &header[..4] != b"PBF2" {
             return Err(invalid());
         }
         let mut f = Self {
-            slot: u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize,
-            epoch: u64::from_le_bytes(header[8..16].try_into().unwrap()),
-            width: u32::from_le_bytes(header[16..20].try_into().unwrap()),
-            height: u32::from_le_bytes(header[20..24].try_into().unwrap()),
-            sequence: u64::from_le_bytes(header[24..32].try_into().unwrap()),
-            micros: u64::from_le_bytes(header[32..40].try_into().unwrap()),
+            slot: i64::from_le_bytes(header[4..12].try_into().unwrap()),
+            epoch: u64::from_le_bytes(header[12..20].try_into().unwrap()),
+            width: u32::from_le_bytes(header[20..24].try_into().unwrap()),
+            height: u32::from_le_bytes(header[24..28].try_into().unwrap()),
+            sequence: u64::from_le_bytes(header[28..36].try_into().unwrap()),
+            micros: u64::from_le_bytes(header[36..44].try_into().unwrap()),
             pixels: Vec::new(),
         };
         f.pixels.resize(f.length()?, 0);
@@ -92,15 +112,15 @@ impl Frame {
 
 // Backpressure while a previous binding is still being written should only
 // replace that slot's pending image. Keep at most one queue entry per slot.
-type Pending = std::sync::Arc<std::sync::Mutex<[Option<Frame>; SLOTS]>>;
+type Pending = Arc<Mutex<HashMap<i64, Frame>>>;
 pub struct FrameSender {
-    order: std::sync::mpsc::SyncSender<usize>,
+    order: mpsc::Sender<i64>,
     pending: Pending,
 }
 
 pub fn frame_queue() -> (FrameSender, impl Iterator<Item = Frame>) {
     let pending: Pending = Default::default();
-    let (order, slots) = std::sync::mpsc::sync_channel::<usize>(SLOTS);
+    let (order, slots) = mpsc::channel();
     let output = FrameSender {
         order,
         pending: pending.clone(),
@@ -109,20 +129,17 @@ pub fn frame_queue() -> (FrameSender, impl Iterator<Item = Frame>) {
         output,
         slots
             .into_iter()
-            .filter_map(move |slot| pending.lock().unwrap()[slot].take()),
+            .filter_map(move |slot| pending.lock().unwrap().remove(&slot)),
     )
 }
 
 impl FrameSender {
     pub fn submit(&self, frame: Frame) -> io::Result<()> {
         let slot = frame.slot;
-        if slot >= SLOTS {
-            return Err(invalid());
-        }
-        let replaced = self.pending.lock().unwrap()[slot].replace(frame);
+        let replaced = self.pending.lock().unwrap().insert(slot, frame);
         if replaced.is_none() {
             self.order
-                .try_send(slot)
+                .send(slot)
                 .map_err(|_| io::Error::other("Lost WSL output pipe"))?;
         }
         Ok(())
@@ -130,22 +147,20 @@ impl FrameSender {
 }
 
 #[derive(Default)]
-pub struct Surfaces([(u64, Option<Frame>); SLOTS]);
+pub struct Surfaces(HashMap<i64, (u64, Option<Frame>)>);
 impl Surfaces {
-    pub fn bind(&mut self, slot: usize, epoch: u64) {
-        if let Some(entry) = self.0.get_mut(slot) {
-            *entry = (epoch, None);
-        }
+    pub fn bind(&mut self, slot: i64, epoch: u64) {
+        self.0.insert(slot, (epoch, None));
     }
     pub fn push(&mut self, frame: Frame) {
-        if let Some((epoch, pixels)) = self.0.get_mut(frame.slot)
+        if let Some((epoch, pixels)) = self.0.get_mut(&frame.slot)
             && *epoch == frame.epoch
         {
             *pixels = Some(frame);
         }
     }
-    pub fn take(&mut self, slot: usize) -> Option<Frame> {
-        self.0.get_mut(slot)?.1.take()
+    pub fn take(&mut self, slot: i64) -> Option<Frame> {
+        self.0.get_mut(&slot)?.1.take()
     }
 }
 // Do not expose Object methods or allow a second configuration call to
@@ -266,6 +281,20 @@ mod tests {
     }
 
     #[test]
+    fn transports_surface_ids_beyond_a_byte() {
+        let slot = 513;
+        assert_eq!(
+            read_frame_request(&frame_request(slot, 42)),
+            Some((slot, 42))
+        );
+        let mut expected = frame(42, 3);
+        expected.slot = slot;
+        let mut pipe = Vec::new();
+        expected.write(&mut pipe).unwrap();
+        assert_eq!(Frame::read(pipe.as_slice()).unwrap(), expected);
+    }
+
+    #[test]
     fn handles_binary_pixels_and_rejects_invalid_surface_sizes() {
         let mut pipe = vec![];
         frame(22, 134).write(&mut pipe).unwrap();
@@ -285,7 +314,7 @@ mod tests {
     #[test]
     fn rapid_rebinding_coalesces_without_disconnecting_other_apps() {
         let (out, input) = frame_queue();
-        for slot in 0..SLOTS {
+        for slot in 0..70 {
             let mut f = frame(1, 1);
             f.slot = slot;
             out.submit(f).unwrap();
@@ -295,7 +324,7 @@ mod tests {
         }
         drop(out);
         let values: Vec<_> = input.collect();
-        assert_eq!(values.len(), SLOTS);
+        assert_eq!(values.len(), 70);
         assert_eq!(values[2], frame(100, 100));
         assert_eq!(values[3].epoch, 1);
     }

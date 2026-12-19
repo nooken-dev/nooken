@@ -162,7 +162,7 @@ static func caption(info: Dictionary) -> String:
     return text.left(180)
 
 static func valid(info: Dictionary) -> bool:
-    return available(info.get("kind","")) and int(info.get("instance",0)) in range(10)
+    return available(info.get("kind","")) and int(info.get("instance",0)) >= 0
 
 static func keywords(info: Dictionary) -> String:
     var kind: String = info.get("kind","")
@@ -182,7 +182,7 @@ static func numbers_match(info: Dictionary, words: PackedStringArray) -> bool:
         if previous == "desk":
             var line: String = info.get("detail","").to_lower()
             if "desk "+words[i]+" " not in line+" ": return false
-        elif previous in ["profile","firefox","chrome","browser","files","nautilus","mousepad","editor","calculator","terminal","opencode","codex","claude","cli","t3","fishbowl"] and number >= 1 and number <= 10:
+        elif previous in ["profile","firefox","chrome","browser","files","nautilus","mousepad","editor","calculator","terminal","opencode","codex","claude","cli","t3","fishbowl"] and number >= 1:
             if int(info.instance)+1 != number: return false
     return true
 

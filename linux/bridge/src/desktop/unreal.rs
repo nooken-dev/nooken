@@ -1,6 +1,6 @@
 //! Unreal's native Wayland frame adapter and optional WSL stdio transport.
 //! The caller pulls changed commits and controls cadence on one thread.
-use super::{Commit, Desktop, LIMIT, pixels};
+use super::{Commit, Desktop, LEGACY_COVERAGE_BITS, pixels};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -73,7 +73,7 @@ impl Commit<'_> {
 
 #[derive(Default)]
 struct Frames {
-    previous: [u64; LIMIT],
+    previous: [u64; LEGACY_COVERAGE_BITS],
     scratch: Vec<u8>,
 }
 

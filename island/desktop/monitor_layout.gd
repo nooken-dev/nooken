@@ -172,7 +172,7 @@ func free_slot(skip := -1) -> int:
 
 
 func can_add() -> bool:
-    return pending < 0 and (desk.screens.size() < desk.LIMIT or free_slot() >= 0)
+    return pending < 0 and (desk.can_allocate_screen() or free_slot() >= 0)
 
 
 func beside(screen: Surface, direction: Vector2) -> Transform3D:

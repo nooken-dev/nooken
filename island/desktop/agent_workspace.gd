@@ -31,7 +31,7 @@ static func _valid(tool: String, args: Dictionary) -> bool:
         var v = args[key]
         match key:
             "apps":
-                if not v is Array or v.size()<1 or v.size()>10: return false
+                if not v is Array or v.is_empty(): return false
                 var seen := {}
                 for kind in v:
                     if not kind is String or kind.length()>36 or seen.has(kind) or not Apps.available(kind): return false
@@ -147,7 +147,7 @@ static func _workspace(game,space,args: Dictionary) -> Dictionary:
     var result := {"desk":_desk_id(game,space.computer),"desks":[],"total":owners.size(),
         "panel":_current_panel(game,space),"workspace":space.pages.current(),"focus_mode":game.work_focus.active,
         "layout":space.layout_name,"ratio":space.ratio,"work_area":_rect(space.room()),
-        "windows":windows,"capacity":game.monitors.LIMIT,"browser":space.browser(space.computer)}
+        "windows":windows,"browser":space.browser(space.computer)}
     for owner in owners.slice(start,end):
         var key: String = space.sessions.corner(owner)
         var info := {"id":_desk_id(game,owner),"current":owner==space.computer,
@@ -191,10 +191,9 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
     if args.get("background",false):
         if kind not in ["firefox","chrome"] or not args.get("new_window",false) or game.monitors.layout.pending>=0: return INVALID
         slot = space._free()
-        if slot<0: return {"error":"Close an app to free a screen."}
         options.background = true
     if not space.launch(kind,owner,args.get("new_window",false),slot,options):
-        return {"error":"Launch unavailable. Check the app, address and free screens in puffin_workspace."}
+        return {"error":"Launch unavailable. Check the app, address and computer in puffin_workspace."}
     var info: Dictionary = game.feeds.info(slot if slot>=0 else game.monitors.selected)
     if options.get("background",false) and not space.belongs(info,owner):
         for candidate: Dictionary in space.windows_at(owner):
@@ -247,7 +246,7 @@ static func _app_set(game,space,args: Dictionary) -> Dictionary:
     if saved.apps.any(func(kind):return not Apps.available(kind)):
         return {"error":"Refresh the app list or edit the set to replace unavailable apps."}
     var opened: Array = corner.open_set(key,space.computer)
-    if not opened: return {"error":"Unable to open the set. Check free screens and this corner’s folder."}
+    if not opened: return {"error":"Unable to open the set. Check this corner’s folder and apps."}
     return {"opened":opened,"complete":opened.size()==saved.apps.size()}
 
 static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:

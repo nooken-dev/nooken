@@ -477,7 +477,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
         check(accessible,"Ten dock targets remain accessible at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))
         if not await tap_named(space,"Window"+str(slots.back())):return
-        check(space.hidden(slots.back()) and space.ids("shore",false).size()==9,"Minimize a numbered app at capacity")
+        check(space.hidden(slots.back()) and space.ids("shore",false).size()==9,"Minimize a numbered app in the ten-window grid")
         if not await tap_named(space,"Window"+str(slots.back())):return
         check(feeds.active==slots.back() and space.ids("shore",false).size()==10,"Restore that exact app in the same grid")
     await keyboard(KEY_F8,false,false,true)

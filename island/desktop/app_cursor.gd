@@ -78,7 +78,7 @@ func hover(id: int, pixel: Vector2i) -> void:
 
 func leave() -> void:
     end_drag()
-    if slot < 0: return
+    if slot == -1: return
     _native.desktop_hover(slot,Vector2i(-1,-1))
     slot = -1
     set_process(false)
@@ -202,7 +202,7 @@ func _apply(packet: Array) -> void:
 
 
 func _process(_dt: float) -> void:
-    if slot < 0: return
+    if slot == -1: return
     var packet: Variant = _native.desktop_cursor(slot,revision)
     if packet is Array:
         _apply(packet)
