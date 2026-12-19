@@ -138,7 +138,7 @@ Archived files keep their bytes, versions and existing links. Editors can still 
 
 ## Make room
 
-Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + click** adjusts the selection. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Outdoors, **Project home** previews a [furnished house](Corners.md#build-a-place-to-work) for your active corner. Choose a layout, a finish and a plot, then click **Build here**.
+Press **B** to build. Click to place a piece, drag it to move, or drag over open ground to select several pieces. **Shift + drag** adds pieces to the selection and can start on a piece. **Shift + click** toggles the piece or group under the pointer. **R** rotates a quarter turn and **Shift + R** turns 15 degrees. Under **Homes**, choose **Quick room** for walls and a roof. Outdoors, **Project home** previews a [furnished house](Corners.md#build-a-place-to-work) for your active corner. Choose a layout, a finish and a plot, then click **Build here**.
 
 When moving several items from the same shelf, point at a new surface to place them together. Hold **Alt** to use the floor. Middle-click resets the Builder camera on the current plot. Finish a painting stroke over the landscape. Releasing over the catalog cancels the stroke.
 

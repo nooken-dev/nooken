@@ -8,6 +8,8 @@ var frame:Panel
 var initial:=Vector2.ZERO
 var original:Array=[]
 var additive:=false
+var click_target:=""
+var dragged:=false
 var marks:={}
 var app
 var stage
@@ -29,11 +31,13 @@ func normalized(ids:Array)->Array:
         if not o.on or not o.on in ids:list.append(id)
     return list
 
-func begin(at:Vector2,add:bool):
+func begin(at:Vector2,add:bool,target:=""):
     if active:finish(false)
     initial=at
     original=b.selected.duplicate()
     additive=add
+    click_target=target
+    dragged=false
     active=true
     frame=U.panel(app.ui.floating,Color("32b59330"),9)
     frame.add_theme_stylebox_override("panel",U.plate(Color("28aa9940"),10,0,0,0,U.WHITE,2))
@@ -42,12 +46,13 @@ func begin(at:Vector2,add:bool):
 func drag(at:Vector2):
     if not active:return
     var rect:=Rect2(initial,at-initial).abs()
-    var clicked=initial.distance_to(at)<7.
-    frame.visible=not clicked
+    var show_box:=initial.distance_to(at)>=7.
+    dragged=dragged or show_box
+    frame.visible=show_box
     frame.position=rect.position
     frame.size=rect.size
     var selection:Array=original.duplicate() if additive else []
-    if not clicked:
+    if show_box:
         for id in stage.boxes:
             if id in selection or not stage.nodes[id].visible or float(stage.hidden.get(id,0.))>.48:continue
             var data:Dictionary=stage.boxes[id]
@@ -67,7 +72,17 @@ func finish(accept:=true):
     active=false
     if is_instance_valid(frame):frame.free()
     frame=null
-    if not accept:b.selected=original.duplicate()
+    if not accept:
+        b.selected=original.duplicate()
+    elif click_target and not dragged:
+        var selection:=original.duplicate()
+        var remove:=click_target in selection
+        for member in db.group_ids(click_target):
+            if remove:
+                selection.erase(member)
+            elif member not in selection:
+                selection.append(member)
+        b.selected=normalized(selection)
     original.clear()
     b.refresh.emit()
 

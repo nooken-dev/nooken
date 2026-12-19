@@ -3,11 +3,12 @@ var b
 var stage
 var plans
 
-func drag(start:Vector2,end:Vector2):
+func drag(start:Vector2,end:Vector2,shift:=false):
     var e=InputEventMouseButton.new()
     e.button_index=MOUSE_BUTTON_LEFT
     e.button_mask=MOUSE_BUTTON_MASK_LEFT
     e.pressed=true
+    e.shift_pressed=shift
     e.position=start
     e.global_position=start
     root.push_input(e,true)
@@ -17,6 +18,7 @@ func drag(start:Vector2,end:Vector2):
         m.position=start.lerp(end,float(i+1)/9.)
         m.global_position=m.position
         m.button_mask=MOUSE_BUTTON_MASK_LEFT
+        m.shift_pressed=shift
         m.relative=(end-start)/9.
         root.push_input(m,true)
         await process_frame
@@ -29,6 +31,7 @@ func drag(start:Vector2,end:Vector2):
 
 func exercise():
     await boot()
+    prepare_pockets()
     stage=game.stage
     b=game.builder
     plans=game.modules.plans

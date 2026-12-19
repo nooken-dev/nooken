@@ -74,6 +74,7 @@ func exercise():
     await drag(lo,hi)
     await create_timer(.27).timeout
     check(b.selected.size()==3 and pc+"_rug" in b.selected,"Real drag selects loose furniture")
+    await shift_selection(pc,lo)
     b.moving()
     check(not b.marquee.marks and not stage.nodes[pc].visible,"Moving hides originals and outlines")
     b.reset()
@@ -101,3 +102,27 @@ func exercise():
     check(not b.marquee.active and not b.marquee.marks,"No UI remains")
     await done()
 
+func shift_selection(pc:String,top_left:Vector2):
+    var corner:Dictionary=db.create("case","selection_corner",Vector2(16.,8.))
+    var prior:Dictionary=db.create("case","selection_prior",Vector2(10.75,7.5))
+    var issue:String=db.change({"put":[corner,prior]})
+    check(issue.is_empty(),"Place two chests for additive selection · "+issue)
+    if issue:return
+    b.reset()
+    await process_frame
+    var start:Vector2=stage.camera.unproject_position(stage.boxes.selection_corner.center)+Vector2(3.,3.)
+    var outside:Vector2=stage.camera.unproject_position(stage.boxes.selection_prior.center)
+    check(stage.pick(start)==corner.id,"Start the box on a chest")
+    check(stage.pick(outside)==prior.id,"Pick a chest outside the selection box")
+    var revision:int=db.revision
+    await drag(outside,outside,true)
+    check(b.selected==[prior.id],"Shift-click selects one piece")
+    await drag(start,top_left,true)
+    var group:=[corner.id,prior.id,pc+"_desk",pc+"_rug",pc+"_seat"]
+    check(b.selected.size()==group.size() and group.all(func(id):return id in b.selected),
+        "Shift-drag from a chest selects the box and keeps the earlier piece")
+    check(db.revision==revision and not b.has_gesture(),"Selection finishes without moving any objects")
+    await drag(start,start,true)
+    await drag(outside,outside,true)
+    check(b.selected.size()==3 and corner.id not in b.selected and prior.id not in b.selected,
+        "Shift-click removes individual pieces from the selection")

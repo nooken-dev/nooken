@@ -324,7 +324,9 @@ func _process(dt:float):
         var p=get_viewport().get_mouse_position()
         var over_control:=blocks_pointer()
         if mode=="build":
-            builder.motion(builder.stroke_pointer if builder.dragging else p,over_control and not builder.dragging)
+            if builder.dragging:p=builder.stroke_pointer
+            elif builder.marquee.active and _pointer.is_finite():p=_pointer
+            builder.motion(p,over_control and not builder.dragging)
         elif mode=="wire":
             modules.workshop.point(p,over_control or moving_view)
         elif mode=="":
@@ -544,8 +546,8 @@ func _input(event:InputEvent):
         var typing:bool=focused is LineEdit or focused is TextEdit
         if key==KEY_ESCAPE:
             if mode=="build" and builder.only_place:close_all()
-            elif mode=="build" and builder.section=="Find" and (typing or (builder.mode=="select" and not builder.selected)):build_ui.close_search()
             elif mode=="build" and builder.marquee.active:builder.marquee.finish(false)
+            elif mode=="build" and builder.section=="Find" and (typing or (builder.mode=="select" and not builder.selected)):build_ui.close_search()
             elif mode=="build" and (builder.mode!="select" or builder.selected) and not builder.only_place:builder.reset()
             elif mode:back()
             elif stage.footpath.active:stage.footpath.cancel()
@@ -690,7 +692,7 @@ func _unhandled_input(event:InputEvent):
                     stage.zoom=10.72 if db.outdoors(db.area) else 9.45
             MOUSE_BUTTON_LEFT:
                 if mode=="build":
-                    builder.down(event.position)
+                    builder.down(event.position,false,event.get_modifiers_mask())
                 elif mode=="wire":modules.workshop.wire_click(stage.pick(event.position))
                 elif mode=="":
                     var hit=stage.pick(event.position)
