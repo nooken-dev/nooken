@@ -243,6 +243,38 @@ fn parallel_tabs_and_child_keep_independent_histories_and_routes() {
 }
 
 #[test]
+fn model_updates_do_not_replay_an_opencode_action() {
+    let runtime = tempfile::tempdir().unwrap();
+    let mut state = Activity::install(&mut command(), runtime.path()).unwrap();
+    let mut writer = fs::OpenOptions::new()
+        .write(true)
+        .open(state.files.0.join("events"))
+        .unwrap();
+    writer
+        .write_all(
+            b"T 1 0 1 [\"Ferry map\",null,\"openai/gpt-6.3-astra\"]\n\
+              T 2 1 0 [\"Read the map\",null,\"anthropic/claude-sonnet-4-6\"]\n",
+        )
+        .unwrap();
+    state.poll();
+    let feed = state.summary().unwrap();
+    assert_eq!(feed["workers"][0]["model"], "openai/gpt-6.3-astra");
+    assert_eq!(feed["workers"][1]["model"], "anthropic/claude-sonnet-4-6");
+    assert_eq!(feed["workers"][1]["harness"], "opencode");
+    writer
+        .write_all(b"T 1 0 1 [\"Ferry map\",null,\"openai/gpt-6.2-sol\"]\n")
+        .unwrap();
+    state.poll();
+    let updated = state.summary().unwrap();
+    assert_eq!(updated["workers"][0]["model"], "openai/gpt-6.2-sol");
+    assert_eq!(
+        updated["workers"][0]["serial"],
+        feed["workers"][0]["serial"]
+    );
+    assert_eq!(updated["workers"][1], feed["workers"][1]);
+}
+
+#[test]
 fn recent_actions_stay_bounded_for_each_session() {
     let runtime = tempfile::tempdir().unwrap();
     let mut state = Activity::install(&mut command(), runtime.path()).unwrap();
@@ -390,6 +422,8 @@ fn opencode_loopback() {
                 "question" => {
                     assert_eq!(worker["selected"], true);
                     assert_eq!(worker["tab"], 1);
+                    assert_eq!(worker["model"], "fixture/dummy");
+                    assert_eq!(worker["harness"], "opencode");
                     // The user detached the terminal while the agent waited.
                     desk.command(0, "release", slot, "").unwrap();
                     let list = desk.command(0, "list", -1, "").unwrap();

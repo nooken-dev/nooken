@@ -12,7 +12,9 @@ const RADII := {
 	"fox": Vector3(.407, .346, .36),
 	"red_panda": Vector3(.42, .337, .36),
 	"rabbit": Vector3(.389, .335, .36),
-	"puffin": Vector3(.421, .375, .367)
+	"puffin": Vector3(.421, .375, .367),
+	"owl": Vector3(.426, .354, .344),
+	"axolotl": Vector3(.447, .306, .351)
 }
 var actor := Actor.new()
 var vertices: Dictionary[StringName, PackedVector3Array] = {}

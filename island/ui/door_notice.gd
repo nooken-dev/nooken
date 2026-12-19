@@ -52,7 +52,7 @@ func _portrait(row: Control, work) -> void:
     add_child(view)
     var camera := Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 1.22 if work.model=="rabbit" else 1.09
+    camera.size = 1.33 if work.model=="axolotl" else (1.22 if work.model=="rabbit" else 1.09)
     camera.position = Vector3(0,.99 if work.model=="rabbit" else .92,2.7)
     var env := Environment.new()
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -67,6 +67,7 @@ func _portrait(row: Control, work) -> void:
     caller = Actor.new()
     view.add_child(caller)
     caller.setup(work.model,work.outfit)
+    caller.set_agent_outfit(work.palette,work.accessory)
     caller.set_interest(camera.position)
     var frame := U.sheet(row,U.MINT,22,0,0,0)
     frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW

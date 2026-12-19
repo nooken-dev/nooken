@@ -27,11 +27,11 @@ Run `bash linux/run.sh --test-gust` for a real-time trip, including an indoor de
 
 ## Neighbors
 
-Run `blender --factory-startup --background --disable-autoexec --python-exit-code 1 --python tools/people/craft.py` for all neighbors and the palette script. Append `-- otter` for a single neighbor or `-- fox red_panda rabbit` for the coding companions in `assistants.py`. Append `fast` after the separator to skip vertex occlusion during development. Reimport the GLBs in Godot.
+Run `blender --factory-startup --background --disable-autoexec --python-exit-code 1 --python tools/people/craft.py` for all neighbors and the palette script. Append `-- otter` for a single neighbor, or `-- owl axolotl` for the compass owl and radio axolotl. Append `fast` after the separator to skip vertex occlusion during development. Reimport the GLBs in Godot.
 
 ## Runtime
 
-Instantiate `preload("res://people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter`, `puffin`, `fox`, `red_panda` and `rabbit`. Every character gets an independent palette, blink clock, step cycle and hand targets.
+Instantiate `preload("res://people/actor.gd").new()`, attach it to a Node3D, and call `setup("player", 0)`. Other supported residents are `otter`, `puffin`, `fox`, `red_panda`, `rabbit`, `owl` and `axolotl`. Every character gets an independent palette, blink clock, step cycle and hand targets.
 
 The controller owns heading, position, collisions and whether the character has taken a seat. Set the world transform before posing. Call `pose(speed, action, delta, seated)` once per frame with actual travel speed in metres per second. The final argument defaults to false.
 

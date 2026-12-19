@@ -475,6 +475,7 @@ func _agent_step(data:Dictionary,project:String,id:int):
         return
     var task:Dictionary=turn.task
     var before:int=turn.get("serial",0)
+    var model:String=task.get("model","")
     var ticket:String=turn.get("question",{}).get("request","")
     Activity.update(turn,data)
     var incoming:String=turn.get("question",{}).get("request","")
@@ -488,7 +489,7 @@ func _agent_step(data:Dictionary,project:String,id:int):
             task.response=""
             task.item=data.item
         task.response+=data.delta
-    if incoming!=ticket or turn.get("serial",0)!=before:
+    if incoming!=ticket or turn.get("serial",0)!=before or task.model!=model:
         work_changed.emit(project)
         if incoming and ticket!=incoming and not Activity.confirmation(turn):
             var claude:bool=task.get("provider")=="claude"

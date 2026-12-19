@@ -5,6 +5,7 @@ extends Node
 const Runner = preload("res://world/worker_walk.gd")
 const Door = preload("res://world/visitor_door.gd")
 const Activity = preload("res://core/worker_activity.gd")
+const Appearance = preload("res://world/worker_appearance.gd")
 const Tag = preload("res://ui/worker_tag.gd")
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
@@ -88,7 +89,8 @@ func _on_turn(key: String) -> void:
         work.reviewed = true
         return
     if not work: work = _allocate(identity)
-    var claude:bool = turn.task.get("provider","codex")=="claude"
+    var provider: String = turn.task.get("provider","codex")
+    var claude := provider=="claude"
     if work.name and (work.model=="puffin")!=claude:
         _release(identity)
         work = _allocate(identity)
@@ -111,6 +113,7 @@ func _on_turn(key: String) -> void:
             var s = app.monitors.workspace.sessions
             work.computer = s.preferred(key)
             work.owner = s.desk_id(work.computer)
+    _identify(work,turn.task,provider)
     var action := Activity.display(turn)
     var step: Dictionary = turn.steps.back() if turn.get("steps",[]) else {}
     var file: String = step.get("file","") if action=="read" else ""
@@ -154,19 +157,41 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
                 var s = app.monitors.workspace.sessions
                 work.computer = s.preferred(key)
                 work.owner = s.desk_id(work.computer)
+        _identify(work,step,turn.task.get("provider","codex"))
         work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
         var source := Sources.resolve(app,step.source) if action=="read" and step.has("source") else {}
         work.push(action,false,step.get("file",""),source.get("id",""))
 
+func _identify(work: Runner, record: Dictionary, fallback: String, role_changed := false) -> void:
+    var model_id := Appearance.identifier(record.get("model",""))
+    if not model_id or model_id.to_lower() in ["codex","claude","default"]: model_id = work.model_id
+    var harness := Appearance.identifier(record.get("harness",""))
+    if not harness: harness = work.harness if work.harness else fallback
+    if not role_changed and work.model_id==model_id and work.harness==harness: return
+    work.model_id = model_id
+    work.harness = harness
+    if work.name: _dress(work,world.visitors[work.name].actor)
+
+func _dress(work: Runner, actor) -> void:
+    var look := Appearance.outfit(work,by_visitor.values())
+    work.palette = look.x
+    work.accessory = look.y
+    actor.set_agent_outfit(look.x,look.y)
+
 func _appoint(work: Runner) -> void:
+    var parent: Runner
+    if work.is_helper():
+        parent = workers.get(_app_key(work.token,work.parent_session) if work.token else "pip:"+work.project)
+    var parent_animal := work.model
+    if parent: parent_animal = parent.model if parent.name else Appearance.preferred_animal(parent)
+    work.model = Appearance.animal(work,parent_animal,by_visitor.values())
     var primary := work.model=="otter" and not work.token and not work.session and not by_visitor.has("otter")
     if primary:
         work.name = "otter"
     else:
         _next += 1
         work.name = "courier"+str(_next)
-        # A second copy of the same app keeps its fur and emblem. Prefer
-        # the window's own trim even if it reports before the first window.
+        # Keep the window's base trim independent of the live wardrobe.
         var free := [0,1,2,3] if work.token else [1,2,3]
         for w: Runner in by_visitor.values():
             if w.model==work.model: free.erase(w.outfit)
@@ -180,6 +205,7 @@ func _appoint(work: Runner) -> void:
     work.badge.setup(_labels,work.name,_talk)
     work.badge.context_requested.connect(options)
     var guest: Dictionary = world.visitors[work.name]
+    _dress(work,guest.actor)
     guest.work = work
     guest.timer = 0.
     guest.vel = Vector2.ZERO
@@ -205,6 +231,7 @@ func _release(identity: String) -> void:
     guest.erase("work")
     guest.erase("parked")
     guest.actor.set_assignment("")
+    guest.actor.set_agent_outfit(-1,0)
     guest.home = Vector2(-1.61,3.89)
     guest.target = guest.home
     guest.timer = .5
@@ -426,7 +453,8 @@ func _face(actor) -> Rect2:
     var camera: Camera3D = world.camera
     if camera.is_position_behind(head): return Rect2()
     var center := camera.unproject_position(head)
-    var radius := center.distance_to(camera.unproject_position(head+camera.global_basis.x*.342))
+    var width := .48 if actor.kind=="axolotl" else .342
+    var radius := center.distance_to(camera.unproject_position(head+camera.global_basis.x*width))
     var extent := Vector2(radius,radius*.9)
     var face := Rect2(center-extent,extent*2.)
     if actor.kind in ["rabbit", "fox"]:
@@ -522,9 +550,11 @@ func _menu(params: Dictionary) -> void:
     card.custom_minimum_size.x = 332
     var box := U.col(card,6)
     var row := U.row(box,10)
-    U.glyph(row,"agent",32,Tag.COLORS[work.tint])
+    U.glyph(row,"agent",32,Tag.accent_for(work))
     var details := U.stretch(U.col(row,-2))
     U.trim(U.txt(details,work.source,18,U.INK,920))
+    var identity := Appearance.details(work)
+    if identity: U.trim(U.txt(details,identity,14,U.PINE))
     U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),14,U.SOFT))
     if work.parent_session:
         var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
@@ -710,6 +740,7 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
         var profile: Dictionary = Apps.AGENTS[info.kind]
         work.session = session
         work.agent_kind = info.kind
+        work.harness = info.kind
         work.model = profile.model
         work.tint = profile.tint
         work.outfit = posmod(int(info.get("instance",0))+maxi(0,int(session)-1),4)
@@ -820,7 +851,9 @@ func _sessions(client: Dictionary, records: Array) -> void:
         _marker(client,seen,session,record)
         var work: Runner = workers.get(_app_key(token,session))
         if not work: continue
+        var was_helper := work.is_helper()
         work.parent_session = record.get("parent","")
+        _identify(work,record,client.kind,was_helper!=work.is_helper())
         work.chat_title = record.get("title","")
         work.inline_child = record.get("inline",false)
         work.selected = selected==session or (work.inline_child and selected!="" and selected==work.parent_session)
@@ -857,7 +890,10 @@ func _native_events(monitors: Array, detached: Array) -> void:
             continue
         if not _seen.has(token): _seen[token] = {}
         if marker.has("workers"): _sessions(client,marker.workers)
-        else: _marker(client,_seen[token],"",marker)
+        else:
+            _marker(client,_seen[token],"",marker)
+            var work: Runner = workers.get(_app_key(token,""))
+            if work: _identify(work,marker,client.kind)
     for token: String in _seen.keys():
         if live.has(token): continue
         for session: String in _seen[token]: _forget(token,session)

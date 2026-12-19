@@ -1,5 +1,5 @@
 // OpenCode 2.5.1 TUI plugin, private to one --standalone terminal. Only
-// launch-local numbers, status, chat titles and permission summaries cross the FIFO.
+// launch-local numbers, status, chat titles, model IDs and permission summaries cross the FIFO.
 import { constants, openSync, closeSync, fstatSync, readSync, writeSync } from "node:fs"
 
 const types = [
@@ -73,8 +73,8 @@ export default {
       if (!marker) return
       const approval = nextPermission(entry)
       const title = (ctx.data.session.get(sessionID)?.title ?? tabTitle ?? "").trim().slice(0, 160)
-      const suffix = title || approval
-        ? ` ${JSON.stringify([title, approval ? [approval.number, approval.prompt] : null])}`
+      const suffix = title || approval || entry.model
+        ? ` ${JSON.stringify([title, approval ? [approval.number, approval.prompt] : null, entry.model ?? null])}`
         : ""
       const line = `${marker} ${entry.id} ${entry.parent} ${entry.tab}${suffix}\n`
       if (entry.last === line) return
@@ -120,9 +120,17 @@ export default {
       if (entry.archived) return
       switch (type) {
         case "session.execution.started":
-        case "session.step.started":
           entry.state = "T"
           break
+        case "session.step.started": {
+          const { id, providerID } = data.model ?? {}
+          if (typeof id === "string" && id) {
+            const model = providerID ? `${providerID}/${id}` : id
+            if (/^[A-Za-z0-9_.:/+@-]{1,128}$/.test(model)) entry.model = model
+          }
+          entry.state = "T"
+          break
+        }
         case "session.shell.started":
           entry.state = "C"
           break
