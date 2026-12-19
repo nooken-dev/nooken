@@ -316,6 +316,7 @@ func _process(_dt:float):
             app.monitors.workspace._next_check = 0
         if reply.has("opened"): app.monitors.workspace.native_windows.arrive(reply.opened)
         if reply.has("portal"): app.portal_picker.call_deferred(reply.portal)
+        if reply.has("web_link"): app.monitors.workspace.open_link.call_deferred(reply.web_link)
         _has_apps = reply.get("count",0)>0
         # Older bridges need desktop_frame to service these clients. Only
         # skip an upload after the native pump acknowledges a covered slot.

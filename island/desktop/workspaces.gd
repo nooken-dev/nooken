@@ -29,6 +29,7 @@ func select() -> void:
 
 
 func bind(id: int, owner: String) -> void:
+    if space.belongs(space.feeds.info(id),space.computer): owner = space.computer
     _by_slot[id] = at_desk(owner)
 
 

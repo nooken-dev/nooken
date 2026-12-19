@@ -405,8 +405,11 @@ func toggle_visor():
 
 func open_desktop():
     if not initialized or busy:return
+    var space = monitors.workspace
+    var owner: String = space.launch_owner() if space else ""
     if mode:close_all()
-    monitors.open_desktop()
+    if space: space.pick(owner)
+    else: monitors.open_desktop()
 
 func _input(event:InputEvent):
     if event is InputEventMouse:_pointer=event.position
@@ -770,16 +773,16 @@ func open(page:String,params:Dictionary={},remember:=true):
                 params.return_window=feeds.info(monitors.selected).get("token","")
                 params.return_flat=monitors.close_up
             elif monitors.mode==monitors.Mode.PICK:params.return_picker=space.computer
-        var owner: String = space.computer
+        var owner: String = space.launch_owner()
         # Physical computer buttons carry an object ID. Restoring a profile
         # (including a former desk) carries its immutable session ID instead.
         if params.has("owner"): owner = params.owner
         elif params.has("computer"): owner = space.sessions.for_desk(params.computer)
         elif mode=="computer": owner = space.sessions.for_desk(args.id)
         elif mode=="board" and db.projects.has(modules.board.project):
-            owner = space.local_for(modules.board.project)
+            owner = space.sessions.portable(modules.board.project)
         elif mode in ["codex","chats","drawer","codex_tasks","review_patch","message_content","keypad"] or params.has("relative"):
-            owner = space.local_for(db.active)
+            owner = space.sessions.portable(db.active)
         if page=="app_library":
             params = params.duplicate()
             params.owner = owner

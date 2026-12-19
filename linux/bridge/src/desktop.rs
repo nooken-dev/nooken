@@ -27,6 +27,9 @@ mod files;
 #[path = "desktop/host_clipboard.rs"]
 pub(crate) mod host_clipboard;
 #[cfg(feature = "godot")]
+#[path = "desktop/links.rs"]
+mod links;
+#[cfg(feature = "godot")]
 #[path = "desktop/paste.rs"]
 pub(crate) mod paste;
 #[path = "desktop/pdf.rs"]
@@ -459,12 +462,14 @@ impl Client {
         let home = dirs::home_dir().ok_or("No Linux home directory available.")?;
         // The Windows presenter owns its own dialog handling and cannot
         // display the Linux-only picker.
-        let private_browser = matches!(launch.kind.as_str(), "chrome" | "firefox")
-            && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
+        let private_browser =
+            launch.browser() && std::env::var("PUFFIN_SERVE").as_deref() != Ok("1");
         // The Unreal client has no Godot file picker. Let apps open their
         // own dialogs on the private display, still isolated by a local bus.
         let use_bus = theme::use_portal(&launch.kind, entry.is_some());
         let portal = use_bus && !cfg!(feature = "unreal");
+        let supervise_browser =
+            cfg!(feature = "godot") && launch.browser() && files::app_portal_available();
         let terminal = foot_terminal(
             &launch.kind,
             &home,
@@ -499,7 +504,7 @@ impl Client {
                 if !binary.is_file() {
                     return Err(format!("Install {exe} first. See docs/Linux.md."));
                 }
-                let command = if portal {
+                let command = if portal || supervise_browser {
                     #[cfg(feature = "godot")]
                     if launch.kind == "t3"
                         && std::env::var_os("PUFFIN_T3_EVENTS").is_none_or(|s| s != "0")
@@ -611,6 +616,11 @@ impl Client {
             .launch
             .configure(&mut command, &args, &home, project.as_deref(), root)
             .map_err(|e| format!("Cannot prepare {exe}: {e}"))?;
+        #[cfg(feature = "godot")]
+        if let Ok(inbox) = links::Inbox::install(&mut command, Path::new(OsStr::from_bytes(socket)))
+        {
+            let _ = client.app().links.set(inbox);
+        }
         if let Some(asset) = &client.launch.pdf_asset {
             // dbus-run-session inherits stdin. Keep PDF launches off the
             // interactive file portal, which uses that pipe for its own IPC.
@@ -646,7 +656,12 @@ impl Client {
         #[cfg(feature = "godot")]
         client.app().audio.configure(&mut command);
         theme.configure(&mut command, portal);
-        if portal {
+        if supervise_browser {
+            command
+                .env("PUFFIN_BROWSER_CONTROL", kind)
+                .env("PUFFIN_APP_PORTAL", if portal { "1" } else { "0" });
+        }
+        if portal || supervise_browser {
             *client.app().portal.borrow_mut() = Some(files::Pipe::attach(&mut command)?);
         } else if private_browser {
             files::disable_host_portal(&mut command);
@@ -751,6 +766,11 @@ impl Client {
         } else {
             self.unmapped_at = None;
             self.mapped = true;
+            if let Some(request) = self.app().browser_requests.borrow_mut().pop_front()
+                && let Some(channel) = &mut *self.app().portal.borrow_mut()
+            {
+                let _ = channel.queue(&request);
+            }
             if self.close_when_mapped {
                 self.request_close();
             }
@@ -1076,6 +1096,25 @@ impl Desktop {
         covered
     }
 
+    #[cfg(feature = "godot")]
+    fn web_link_event(&self) -> Option<Value> {
+        let focused = self.active.and_then(|slot| self.slots.get(&slot));
+        let mut read = BTreeSet::new();
+        let foreground = focused.and_then(|token| self.clients.get_key_value(token));
+        for (token, client) in foreground.into_iter().chain(&self.clients) {
+            let Some(app) = &client.application else {
+                continue;
+            };
+            if read.insert(Rc::as_ptr(app))
+                && let Some(url) = app.links.get().and_then(links::Inbox::next)
+                && Some(token) == focused
+            {
+                return Some(json!({"url":url,"computer":client.launch.computer}));
+            }
+        }
+        None
+    }
+
     pub(crate) fn command(
         &mut self,
         _game: i64,
@@ -1166,6 +1205,17 @@ impl Desktop {
                     .filter(|(_, c)| !c.closed)
                     .map(|(token, c)| (token.as_str(), &c.launch));
                 if let Some(token) = launch.select(live)? {
+                    if let Some(request) = launch.browser_request() {
+                        let app = self.clients[token].app();
+                        if app.portal.borrow().is_none() {
+                            return Err("The running browser cannot accept links.".into());
+                        }
+                        let mut pending = app.browser_requests.borrow_mut();
+                        if pending.len() >= LIMIT {
+                            return Err("Wait for the browser to finish opening links.".into());
+                        }
+                        pending.push_back(request);
+                    }
                     return Ok(json!({"token":token, "started":false,
                         "computer":launch.computer, "instance":launch.instance}));
                 }
@@ -1223,6 +1273,12 @@ impl Desktop {
                     && let Some(event) = self.portal_event()
                 {
                     reply["portal"] = event;
+                }
+                #[cfg(feature = "godot")]
+                if slot >= 0
+                    && let Some(link) = self.web_link_event()
+                {
+                    reply["web_link"] = link;
                 }
                 return Ok(reply);
             }

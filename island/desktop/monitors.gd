@@ -418,8 +418,9 @@ func pick_window(id: int) -> void:
     layout.remember_view(id)
     _save_edits()
     if layout.pending != id: layout.cancel()
-    if workspace and feeds.info(id).get("state") in ["starting","live"]:
-        if not workspace.select_computer(feeds.info(id).get("computer","")): return
+    var info: Dictionary = feeds.info(id)
+    if workspace and info.get("state") in ["starting","live"] and not workspace.belongs(info,workspace.computer):
+        if not workspace.select_computer(info.get("computer","")): return
     _enter(Mode.PICK, id)
     if screens[id].visible: lens.frame_screen(screens[id], controls.SIDEBAR)
     else: lens.restore()
@@ -527,7 +528,7 @@ func _focus_screen(id: int, near_view: bool, from_panel: bool) -> void:
             return
         workspace.set_focus(false)
         if workspace.hidden(id): feeds.suspend(id,false)
-        if not workspace.select_computer(info.get("computer","")): return
+        if not workspace.belongs(info,workspace.computer) and not workspace.select_computer(info.get("computer","")): return
         workspace.pages.reveal(id)
         workspace.remember_focus(id)
     _enter(Mode.USE, id)

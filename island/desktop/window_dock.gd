@@ -232,7 +232,7 @@ func _build(ids: Array[int], watch) -> void:
     if is_instance_valid(menu):
         var keep: bool = menu.has_meta("task_slot") \
             or (menu.name == "SoundMenu" and not audio.sources.is_empty()) \
-            or (menu.name == "WindowLauncher" and menu.get_meta("owner", "") == space.computer and not _sound_only)
+            or (menu.name == "WindowLauncher" and menu.get_meta("owner", "") == space.launch_owner() and not _sound_only)
         if not keep: dismiss()
     _tasks.clear()
     _island_button = null
@@ -295,7 +295,7 @@ func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) ->
         "workspace":
             _desk_button(row, ids)
         "new":
-            return _tool(row, "NewWindow", "plus", "New", "Open a new window on " + space.title(space.computer), _new_window, U.MINT, U.PINE)
+            return _tool(row, "NewWindow", "plus", "New", "Open a new window on " + space.title(space.launch_owner()), _new_window, U.MINT, U.PINE)
         "find":
             return _tool(row, "FindWindows", "find", "Find", "Find windows, apps and chats    " + space.keys.hint("quick_find", "Ctrl + Alt + K"), desk.app.open.bind("quick_find"))
         "audio":
@@ -601,14 +601,15 @@ func _computers() -> void:
 
 func _new_window() -> void:
     if not _menu("WindowLauncher"): return
-    menu.set_meta("owner",space.computer)
+    var owner: String = space.launch_owner()
+    menu.set_meta("owner",owner)
     var list := U.col(menu,10)
     var header := U.row(list,9)
     U.stretch(U.txt(header,"New window",19,U.INK,920))
     var launcher := U.button(header,"Launcher",space.palette.open,U.FOG,U.PINE,"find",37,10,12,15)
     launcher.name = "QuickLauncher"
     launcher.tooltip_text = "Search apps and windows    " + space.keys.prefix_hint("launcher","Space")
-    var all := U.button(header,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":space.computer}),U.MINT,U.PINE,"grid",37,10,12,15)
+    var all := U.button(header,"All apps",space.desk.app.open.bind("app_library",{"new":true,"owner":owner}),U.MINT,U.PINE,"grid",37,10,12,15)
     all.name = "NewAllApps"
     all.tooltip_text = "Open any installed Linux app in a new window"
     var grid := U.grid(list,5,6)
@@ -616,7 +617,7 @@ func _new_window() -> void:
         var tile := U.button(grid,"",_launch.bind(entry[0]),U.WHITE,U.INK,"",74,0,15)
         tile.name = "New"+str(entry[0]).capitalize()
         tile.accessibility_name = "New "+str(entry[1])+" window"
-        tile.tooltip_text = "Open a separate profile" if entry[0] in ["firefox","chrome","t3"] else tile.accessibility_name
+        tile.tooltip_text = "Open a separate profile" if space.sessions.scoped(owner) and entry[0] in ["firefox","chrome","t3"] else tile.accessibility_name
         tile.custom_minimum_size.x = 97
         var items := U.col(tile,1,BoxContainer.ALIGNMENT_CENTER)
         U.fill(items)
@@ -626,7 +627,7 @@ func _new_window() -> void:
 
 func _launch(kind: String) -> void:
     dismiss()
-    space.launch(kind,space.computer,true)
+    space.launch(kind,space.launch_owner(),true)
 
 func _at_reveal_edge() -> bool:
     if not get_global_rect().has_point(_pointer): return false

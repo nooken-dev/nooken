@@ -172,20 +172,21 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
     # must use that computer's app data even when its sibling is active.
     if app.feeds.nested and key.action not in ["visit","corner","clear"]:
         var space = app.monitors.workspace
-        var owner: String = space.sessions.for_desk(computer) if computer else space.local_for(corner)
-        if space.sessions.corner(owner) != corner: owner = space.sessions.preferred(corner)
+        var owner: String = space.sessions.for_desk(computer) if computer else space.sessions.portable(corner)
+        if space.sessions.corner(owner) != corner: owner = space.sessions.portable(corner)
         if not space.select_computer(owner): return false
         if key.action=="app_set":
             if studio.workspaces._set_for(corner):
-                studio.workspaces.open_set(corner)
+                studio.workspaces.open_set(corner,owner)
             else:
                 app.open("corner_preset",{"key":corner})
             return true
         if key.action in ["web","split"]:
             var targets := urls(key) if key.action=="web" else PackedStringArray()
-            return studio.workspaces.open_web(corner,targets,key.action=="split" or key.get("paired",false))
-        if key.action in ["t3","desktop_browser","native"]:
-            return space.launch({"t3":"t3","desktop_browser":"firefox","native":"editor"}[key.action],owner)
+            return studio.workspaces.open_web(owner,targets,key.action=="split" or key.get("paired",false))
+        if key.action == "browser": return space.launch(space.browser(owner),owner)
+        if key.action in ["t3","desktop_browser","editor","native"]:
+            return space.launch({"t3":"t3","desktop_browser":"firefox","editor":"editor","native":"editor"}[key.action],owner)
         if key.action=="find":
             app.open("quick_find")
             return true

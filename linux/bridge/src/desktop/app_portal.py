@@ -6,12 +6,14 @@ import re
 import secrets
 import select
 import signal
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
 
 CHOOSER = "org.freedesktop.portal.FileChooser"
+OPEN_URI = "org.freedesktop.portal.OpenURI"
 REQUEST = "org.freedesktop.portal.Request"
 OUT_LIMIT = 64 * 1024
 IN_LIMIT = 1024 * 1024
@@ -25,6 +27,12 @@ XML = f"""<node>
       <arg type="s"/><arg type="s"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
     </method>
     <method name="SaveFile">
+      <arg type="s"/><arg type="s"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
+    </method>
+  </interface>
+  <interface name="{OPEN_URI}">
+    <property name="version" type="u" access="read"/>
+    <method name="OpenURI">
       <arg type="s"/><arg type="s"/><arg type="a{{sv}}"/><arg type="o" direction="out"/>
     </method>
   </interface>
@@ -230,8 +238,57 @@ class Playback:
                              Gio.DBusCallFlags.NO_AUTO_START, 1000, None, None)
 
 
+class Browser:
+    def __init__(self, kind, argv):
+        self.kind = kind
+        self.options = [arg for arg in argv[1:] if arg.startswith(
+            ("--user-data-dir=", "--ozone-platform="))]
+        self.commands = []
+
+    def open(self, pid, urls, new_window):
+        if len(self.commands) >= 10 or not isinstance(urls, list) or len(urls) > 4:
+            return
+        if any(not isinstance(url, str) or not url.lower().startswith(("http://", "https://"))
+               for url in urls):
+            return
+        # The launcher has exec'd the installed browser. Keep its private
+        # display and bus, but let the browser route this invocation normally.
+        binary = os.readlink(f"/proc/{pid}/exe")
+        if self.kind == "firefox" and os.path.basename(binary) in ("firefox", "firefox-bin"):
+            profile = os.environ.get("PUFFIN_FIREFOX_PROFILE")
+            if not profile:
+                data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+                profile = os.path.join(data, "puffin-bay/firefox/default")
+            args = [binary, "-profile", profile]
+            if len(urls) > 1:
+                # Firefox opens a list of -url arguments together. Individual
+                # -new-tab commands can land in the preceding window.
+                for url in urls:
+                    args.extend(("-url", url))
+            elif new_window:
+                args.extend(("-new-window", urls[0] if urls else "about:blank"))
+            elif urls:
+                args.extend(("-new-tab", urls[0]))
+        elif self.kind == "chrome" and os.path.basename(binary) == "chrome":
+            args = [binary, *self.options]
+            if new_window:
+                args.append("--new-window")
+            args.extend(urls)
+        else:
+            return
+        env = os.environ.copy()
+        env.pop("MOZ_NEW_INSTANCE", None)
+        env.pop("MOZ_NO_REMOTE", None)
+        self.commands.append(subprocess.Popen(args, stdin=subprocess.DEVNULL,
+                                              stdout=subprocess.DEVNULL,
+                                              stderr=subprocess.DEVNULL, env=env))
+
+    def check(self):
+        self.commands = [command for command in self.commands if command.poll() is None]
+
+
 class Portal:
-    def __init__(self, address, loop):
+    def __init__(self, address, loop, enabled, browser):
         self.loop = loop
         self.request = None
         self.sequence = 0
@@ -239,13 +296,20 @@ class Portal:
         self.discard = False
         self.outgoing = bytearray()
         self.writer = None
+        self.browser = browser
+        self.appearance = self.playback = self.cast = None
         flags = Gio.DBusConnectionFlags
         self.bus = Gio.DBusConnection.new_for_address_sync(
             address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None)
         self.bus.set_exit_on_close(False)
+        if not enabled:
+            return
         self.interfaces = Gio.DBusNodeInfo.new_for_xml(XML)
         self.bus.register_object(PORTAL, self.interfaces.lookup_interface(CHOOSER),
                                  self.called, self.get_property)
+        if os.environ.get("PUFFIN_WEB_LINK_SOCKET"):
+            self.bus.register_object(PORTAL, self.interfaces.lookup_interface(OPEN_URI),
+                                     self.open_uri, self.get_property)
         self.appearance = Appearance(self.bus)
         self.playback = Playback(self)
         self.cast = None
@@ -309,6 +373,25 @@ class Portal:
         invocation.return_value(GLib.Variant("(o)", (path,)))
         self.send(line)
 
+    def open_uri(self, _bus, sender, _path, _interface, _method, parameters, invocation):
+        try:
+            if not self.owns(sender) or parameters.get_size() > 2 * OUT_LIMIT:
+                raise ValueError
+            _, uri, opts = parameters.unpack()
+            path = self.object_path(sender, opts)
+            data = uri.encode("utf-8")
+            if len(data) > 8192 or not uri.lower().startswith(("http://", "https://")):
+                raise ValueError
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
+                channel.setblocking(False)
+                channel.sendto(data, os.environ["PUFFIN_WEB_LINK_SOCKET"])
+        except (GLib.Error, OSError, UnicodeError, TypeError, ValueError):
+            invocation.return_dbus_error("org.freedesktop.portal.Error.InvalidArgument",
+                                         "Cannot open this web link")
+            return
+        invocation.return_value(GLib.Variant("(o)", (path,)))
+        self.respond(sender, path, 0)
+
     def respond(self, sender, path, code, uris=None, current_filter=None):
         values = {"uris": GLib.Variant("as", uris)} if uris else {}
         if uris and current_filter is not None:
@@ -345,10 +428,13 @@ class Portal:
     def reply(self, raw):
         try:
             result = json.loads(raw.decode("utf-8"))
-            if isinstance(result, dict) and set(result) == {"theme"}:
+            if self.browser and isinstance(result, dict) and set(result) == {"browse", "new_window"}:
+                self.browser.open(self.app_pid, result["browse"], result["new_window"] is True)
+                return
+            if self.appearance and isinstance(result, dict) and set(result) == {"theme"}:
                 self.appearance.set_theme(result["theme"])
                 return
-            if isinstance(result, dict) and set(result) == {"player", "action"}:
+            if self.playback and isinstance(result, dict) and set(result) == {"player", "action"}:
                 self.playback.control(result["player"], result["action"])
                 return
             if self.cast and isinstance(result, dict) and self.cast.reply(result):
@@ -366,7 +452,7 @@ class Portal:
                 self.finish(0, selected_uris(self.request["mode"], result.get("paths")), chosen)
             else:
                 self.finish(1 if result.get("status") == "cancelled" else 2)
-        except (GLib.Error, TypeError, ValueError, RecursionError):
+        except (GLib.Error, OSError, TypeError, ValueError, RecursionError):
             self.finish(2)
 
     def read(self, *_):
@@ -460,20 +546,24 @@ def launch(argv):
     if not address.startswith("unix:"):
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = "disabled:"
     portal = loop = None
+    control = os.environ.pop("PUFFIN_BROWSER_CONTROL", "")
+    browser = Browser(control, argv) if control in ("chrome", "firefox") else None
+    enabled = os.environ.pop("PUFFIN_APP_PORTAL", "1") == "1"
     global Gio, GLib
     try:
         from gi.repository import Gio, GLib
         loop = GLib.MainLoop()
         if address.startswith("unix:"):
-            portal = Portal(address, loop)
+            portal = Portal(address, loop, enabled, browser)
     except Exception:
         pass  # An unavailable portal must not prevent the app opening.
     if portal is None:
         loop = None
 
     theme = os.environ.pop("PUFFIN_APP_THEME", "system")
-    os.environ["GTK_USE_PORTAL"] = "1" if portal else "0"
-    if portal:
+    use_portal = bool(portal and enabled)
+    os.environ["GTK_USE_PORTAL"] = "1" if use_portal else "0"
+    if use_portal:
         os.environ.pop("NO_CHROME_XDG_PORTAL_FILE_DIALOG", None)
     else:
         os.environ["NO_CHROME_XDG_PORTAL_FILE_DIALOG"] = "1"
@@ -492,8 +582,8 @@ def launch(argv):
             GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, stop)
         else:
             signal.signal(sig, stop)
-    alias = gtk3_dark_alias() if portal else None
-    if portal and not installed and argv[0] == "/usr/bin/google-chrome-stable":
+    alias = gtk3_dark_alias() if use_portal else None
+    if use_portal and not installed and argv[0] == "/usr/bin/google-chrome-stable":
         portal.playback.chrome = True
         os.environ["ACCESSIBILITY_ENABLED"] = "1"
         os.environ["AT_SPI_BUS_ADDRESS"] = address
@@ -511,9 +601,9 @@ def launch(argv):
             portal.app_pid = child.pid
             os.set_blocking(0, False)
             os.set_blocking(1, False)
-            if os.environ.get("PUFFIN_SYSTEM_TRAY") == "1" or (
+            if use_portal and (os.environ.get("PUFFIN_SYSTEM_TRAY") == "1" or (
                 os.environ.get("XDG_CURRENT_DESKTOP") == "PuffinBay" and "PUFFIN_WSLG" not in os.environ
-            ):
+            )):
                 portal.send((json.dumps({"tray_bus": address}) + "\n").encode())
             lost = GLib.IO_ERR | GLib.IO_HUP | GLib.IO_NVAL
             GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IO_IN | lost, portal.read)
@@ -524,6 +614,8 @@ def launch(argv):
                     return stop()
                 if portal.cast:
                     portal.cast.check()
+                if browser:
+                    browser.check()
                 return True
 
             GLib.timeout_add(200, check)

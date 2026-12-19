@@ -183,16 +183,23 @@ func _save_layout() -> void:
 func title(owner: String) -> String:
     return sessions.title(owner)
 
+func launch_owner() -> String:
+    if desk.app.mode == "computer":
+        return sessions.for_desk(desk.app.args.id)
+    if desk.is_focused(): return computer
+    return sessions.portable(desk.app.db.active)
+
 func browser(owner: String) -> String:
     var fallback := Config.text("desktop.layout", "default_browser", "firefox", ["firefox", "chrome"])
-    var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(owner,fallback)
+    var scope := sessions.app_owner("chrome",owner)
+    var preferred: String = desk.app.db.settings.get("desk_browsers",{}).get(scope,fallback)
     return "chrome" if preferred == "chrome" and Apps.available("chrome") else "firefox"
 
 func set_browser(owner: String, kind: String) -> void:
     if kind not in ["chrome","firefox"] or not Apps.available(kind): return
     var settings: Dictionary = desk.app.db.settings
     var chosen: Dictionary = settings.get("desk_browsers",{})
-    chosen[owner] = kind
+    chosen[sessions.app_owner("chrome",owner)] = kind
     settings.desk_browsers = chosen
     desk.app.db.remember()
 
@@ -262,12 +269,8 @@ func find_window(token: String) -> Dictionary:
         if info.token == token: return info
     return {}
 
-func local_for(key: String) -> String:
-    if sessions.corner(computer) == key: return computer
-    return sessions.preferred(key)
-
 func belongs(info: Dictionary, owner: String) -> bool:
-    return not info.get("picture", false) and info.get("computer","") == owner and info.get("state","") in ["live","starting"]
+    return not info.get("picture", false) and sessions.on_desktop(info,owner) and info.get("state","") in ["live","starting"]
 
 func hidden(id: int) -> bool:
     return feeds.info(id).get("suspended",false)
@@ -329,6 +332,11 @@ func switch_to(owner: String) -> void:
     var last: int = _front.get(owner,-1)
     desk.focus_screen(last if last in choices else choices[0])
 
+func open_link(link: Dictionary) -> void:
+    var owner: String = link.computer
+    if not sessions.scoped(owner): owner = sessions.portable(desk.app.db.active)
+    launch(browser(owner),owner,false,-1,{"url":link.url})
+
 func launch(kind: String, owner: String, extra := false, preferred := -1, target := {}) -> bool:
     if kind in ["claude","claude_chat"] and not target.get("external",false):
         var corner:String=sessions.corner(owner)
@@ -337,12 +345,18 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         else: desk.app.open(page)
         return true
     if kind == "claude_chat":
-        return launch(browser(owner),owner,true,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
+        return launch(browser(owner),owner,false,preferred,{"url":"https://claude.ai/recents","background":target.get("background",false)})
     var key := sessions.corner(owner)
     if not Apps.available(kind) or (owner and not key):
         _warn("This app or computer is unavailable. Refresh All apps and try again.")
         return false
-    var args := {}
+    var shared := not sessions.scoped(owner)
+    var session_owner := sessions.app_owner(kind,owner)
+    var browser_app := kind in ["chrome","firefox"]
+    var args := {"shared":shared}
+    if kind == "chrome" and shared:
+        var previous := sessions.previous_chrome(owner)
+        if previous: args.previous_portable = previous
     if kind == "claude" and target.get("resume",false):
         args.resume = true
         extra = true
@@ -357,8 +371,10 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     if kind == "pdf" and target.has("pdf_asset"): args.pdf_asset = target.pdf_asset
     if target.has("url"): args.url = target.url
     if target.has("extra_tabs"): args.extra_tabs = target.extra_tabs
-    var fresh: bool = extra or target.has("relative") or target.has("url")
-    var exact := int(target.get("instance",-1))
+    if browser_app and (extra or args.has("extra_tabs")): args.new_window = true
+    var singleton := shared and kind in Sessions.SINGLE_INSTANCE_APPS
+    var fresh: bool = (extra and not singleton) or target.has("relative")
+    var exact := 0 if singleton else int(target.get("instance",-1))
     var used := {}
     for item: Dictionary in windows_at(owner):
         if item.get("kind") == kind:
@@ -368,37 +384,42 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
         # An explicit restore never opens a different profile, even if that
         # would be the only other running window of the same application.
         if exact < 0:
-            for recent: Dictionary in sessions.recent(owner):
+            for recent: Dictionary in sessions.recent(session_owner):
                 if recent.kind == kind and used.has(int(recent.instance)):
                     exact = int(recent.instance)
                     break
             if exact < 0 and used: exact = int(used.keys().min())
             if exact < 0:
-                for recent: Dictionary in sessions.recent(owner):
+                for recent: Dictionary in sessions.recent(session_owner):
                     if recent.kind == kind and Apps.valid(recent):
                         exact = int(recent.instance)
                         break
-        if used.has(exact):
+        if used.has(exact) and not (args.has("url") or args.has("new_window")):
             # Open set and paired desk keys explicitly request a single view
             # of these profiles. A regular launch follows the window instead.
             if target.get("together",false):
                 var existing := slot_for(used[exact])
                 pages.place(existing,pages.at_desk(owner))
                 tiles.retile(existing)
-            return attach(used[exact],preferred)
-    var slot := _free(preferred)
+            if target.get("background",false): return true
+            return select_computer(owner) and attach(used[exact],preferred)
+    var reused := not fresh and used.has(exact)
+    var slot: int = slot_for(used[exact]) if reused else -1
+    if slot < 0: slot = _free(preferred)
     if slot < 0:
         _warn("All screens are in use. Close an app to free one.")
         return false
     var instance := maxi(exact,0)
-    while used.has(instance): instance += 1
-    var reply: Dictionary = feeds.launch(kind,owner,instance,args)
+    if fresh:
+        while used.has(instance): instance += 1
+    var reply: Dictionary = feeds.launch(kind,session_owner,instance,args)
     if reply.has("error"):
         _warn(reply.error)
         return false
     if target.get("background",false):
+        if reused: return true
         return not desk.bind_window(slot,reply.token,false).has("error")
-    return attach(reply.token,slot)
+    return select_computer(owner) and attach(reply.token,slot)
 
 func attach(token: String, preferred := -1, solo := false) -> bool:
     var slot := slot_for(token)
@@ -469,6 +490,7 @@ func open_view(id: int, mode := OpenMode.DESK) -> void:
     if palette.visible: palette.dismiss(false)
     var info: Dictionary = feeds.info(id)
     var owner: String = info.get("computer","")
+    if sessions.on_desktop(info,computer): owner = computer
     if hidden(id) or info.get("minimized",false):
         var reply: Dictionary = feeds.suspend(id,false)
         if reply.has("error"):

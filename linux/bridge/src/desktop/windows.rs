@@ -69,6 +69,9 @@ pub(super) struct Application {
     nautilus: bool,
     pub(super) child: RefCell<Option<Child>>,
     pub(super) portal: RefCell<Option<files::Pipe>>,
+    pub(super) browser_requests: RefCell<std::collections::VecDeque<Value>>,
+    #[cfg(feature = "godot")]
+    pub(super) links: std::cell::OnceCell<super::links::Inbox>,
     #[cfg(feature = "godot")]
     pub(super) audio: super::audio::Playback,
 }
@@ -81,6 +84,9 @@ impl Application {
             nautilus,
             child: RefCell::default(),
             portal: RefCell::default(),
+            browser_requests: RefCell::default(),
+            #[cfg(feature = "godot")]
+            links: std::cell::OnceCell::new(),
             #[cfg(feature = "godot")]
             audio: super::audio::Playback::default(),
         })
@@ -103,6 +109,8 @@ impl Application {
 
 impl Drop for Application {
     fn drop(&mut self) {
+        #[cfg(feature = "godot")]
+        self.links.take();
         let private = self.portal.get_mut().take().is_some() || self.nautilus;
         // SAFETY: the last live view has released its handle. Only this
         // owner destroys the display, even if window 1 closed long ago.

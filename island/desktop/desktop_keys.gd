@@ -339,21 +339,22 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
     return true
 
 func _start_app(key: int, shift: bool, ctrl: bool) -> bool:
+    var owner: String = space.launch_owner()
     var kind: String
     if key in [KEY_ENTER,KEY_KP_ENTER]:
-        kind = "t3" if ctrl else (space.browser(space.computer) if shift else "terminal")
+        kind = "t3" if ctrl else (space.browser(owner) if shift else "terminal")
     elif shift and (not ctrl or key==KEY_A):
         match key:
             KEY_F:
                 open_files()
                 return true
-            KEY_B: kind = space.browser(space.computer)
+            KEY_B: kind = space.browser(owner)
             KEY_N: kind = "editor"
             KEY_Q: kind = "calculator"
             KEY_A: kind = "t3"
             _: return false
     else: return false
-    space.launch(kind,space.computer,kind!="t3")
+    space.launch(kind,owner,kind not in ["t3","chrome","firefox"])
     return true
 
 
@@ -397,7 +398,7 @@ func _focus_from_world(step: Vector2) -> void:
 
 func open_files() -> bool:
     var kind := Apps.file_manager()
-    if kind: return space.launch(kind,space.computer,true)
+    if kind: return space.launch(kind,space.launch_owner(),true)
     game.open("drawer")
     return game.mode=="drawer"
 

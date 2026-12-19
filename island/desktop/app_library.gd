@@ -144,7 +144,9 @@ func _status() -> void:
     _count.text = "%d app%s" % [n,"" if n == 1 else "s"]
     if n > PAGE: _count.text += "    ·    %d–%d" % [start+1,mini(n,start+PAGE)]
     if pending: _count.text += "    ·    Checking for apps…"
-    _detail.text = "Opens another window on this computer. Browsers use a separate profile." if _extra else "Choose an app to open it or return to its last window on this computer."
+    if _extra:
+        _detail.text = "Opens another window. Browsers on this computer use separate profiles." if space.sessions.scoped(_owner) else "Opens another window with the shared app profile."
+    else: _detail.text = "Choose an app to open it or return to its last window."
     if problem: _detail.text = problem
     _detail.tooltip_text = _detail.text
 
@@ -152,14 +154,15 @@ func _browser_choices() -> void:
     U.clear(_browsers)
     _browsers.visible = Apps.available("chrome")
     if not _browsers.visible: return
-    U.stretch(U.txt(_browsers,"Open links on this computer with",16,U.INK,830))
+    var choice: String = "Open links on this computer with" if space.sessions.scoped(_owner) else "Open shared browser links with"
+    U.stretch(U.txt(_browsers,choice,16,U.INK,830))
     for kind: String in ["firefox","chrome"]:
         var on: bool = kind == space.browser(_owner)
         var label := Apps.display_name(kind)
         var b := U.button(_browsers,label,_choose_browser.bind(kind),U.MINT if on else U.WHITE,U.PINE,"check" if on else "",40,13,15,16)
         b.name = "Default"+kind.capitalize()
         b.accessibility_name = label+(" selected" if on else "")
-        b.tooltip_text = "Use "+label+" for web links, desk keys and Ctrl + L on this computer"
+        b.tooltip_text = "Use "+label+" for links and browser shortcuts"
 
 func _choose_browser(kind: String) -> void:
     space.set_browser(_owner,kind)

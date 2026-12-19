@@ -35,6 +35,7 @@ static func rebuild(index, app) -> void:
         seen[[owner,info.kind,int(info.instance)]] = true
     for owner: String in [""] + sessions.records.keys():
         for saved: Dictionary in sessions.recent(owner):
+            if sessions.app_owner(saved.kind,owner) != owner: continue
             if not Apps.valid(saved) or seen.has([owner,saved.kind,int(saved.instance)]): continue
             var info := saved.duplicate()
             info.computer = owner
@@ -48,7 +49,7 @@ static func rebuild(index, app) -> void:
     index.add({"type":"app","tag":"Tool","symbol":"desktop_browser","title":"All apps","page":"app_library",
         "detail":"Find installed Linux applications on this computer","action":"Browse"},"app library launcher programs installed linux applications",23)
     for item in Apps.entries():
-        var owner: String = space.computer
+        var owner: String = space.launch_owner()
         index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),"kind":item[0],"owner":owner,
             "detail":space.title(owner)+"   ·   Open or resume","action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
     for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:

@@ -1,8 +1,8 @@
 extends RefCounted
-## A project owns a folder and chats. Each of its desks owns a different set
-## of app profiles. Never derive a profile from the active project, display
-## name, window title or a reusable screen number.
+## A project owns a folder and chats. Physical desks own app profiles.
+## Portable desktops share app profiles while retaining their project folders.
 const Apps = preload("res://desktop/linux_apps.gd")
+const SINGLE_INSTANCE_APPS := ["chrome","firefox","t3"]
 var db
 var records: Dictionary
 var selected: Dictionary
@@ -18,6 +18,13 @@ func setup(database) -> void:
     for obj: Dictionary in db.objects.values():
         if obj.kind == "computer" and db.projects.has(obj.get("project","")):
             for_desk(obj.id)
+    var browsers: Dictionary = db.settings.get("desk_browsers",{})
+    if not browsers.has(""):
+        var previous := {}
+        for owner: String in browsers:
+            if records.has(owner) and not scoped(owner) and browsers[owner] in ["chrome","firefox"]:
+                previous[browsers[owner]] = true
+        if previous.size() == 1: browsers[""] = previous.keys()[0]
 
 func _ensure(key: String, id: String) -> String:
     var owner := id
@@ -35,6 +42,25 @@ func for_desk(id: String) -> String:
     var key: String = obj.get("project","")
     if not db.projects.has(key): key = db.active
     return _ensure(key,id)
+
+func portable(key: String) -> String:
+    return _ensure(key,"") if db.projects.has(key) else ""
+
+func scoped(owner: String) -> bool:
+    return not desk_id(owner).is_empty()
+
+func app_owner(kind: String, owner: String) -> String:
+    return "" if kind in SINGLE_INSTANCE_APPS and not scoped(owner) else owner
+
+func on_desktop(info: Dictionary, owner: String) -> bool:
+    var source: String = info.get("computer","")
+    return source == owner or (not source and app_owner(info.get("kind",""),owner) == "")
+
+func previous_chrome(owner: String) -> String:
+    var candidates := records.keys().filter(func(key):
+        return not scoped(key) and recent(key).any(func(item): return item.kind == "chrome" and int(item.instance) == 0))
+    if owner in candidates: return owner
+    return candidates[0] if candidates.size() == 1 else ""
 
 func corner(owner: String) -> String:
     return records.get(owner,{}).get("corner","")
@@ -60,7 +86,8 @@ func choices(key: String) -> Array[String]:
     for owner: String in records:
         if corner(owner) == key and owner not in items and (recent(owner) or selected.get(key) == owner):
             items.append(owner)
-    if not items: items.append(_ensure(key,""))
+    var shared := portable(key)
+    if shared and shared not in items: items.push_front(shared)
     return items
 
 func preferred(key: String) -> String:

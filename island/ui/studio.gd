@@ -93,8 +93,10 @@ const SURFACES={"t3":"T3 Code","editor":"Workbench","browser":"Browser","codex":
 func remember(page:String,params:Dictionary):
     var slot:={"page":page}
     if page=="linux_window" and app.feeds.nested:
-        if not Apps.valid(params) or not params.get("computer",""):return
-        slot.merge({"owner":params.computer,"kind":params.kind,"instance":int(params.get("instance",0))})
+        if not Apps.valid(params):return
+        var owner: String = params.get("computer","")
+        if not owner: owner = workspaces.sessions.portable(db.active)
+        slot.merge({"owner":owner,"kind":params.kind,"instance":int(params.get("instance",0))})
     elif not SURFACES.has(page):return
     if page=="t3":
         var kind=params.get("native","t3")
@@ -133,8 +135,7 @@ func resume(key:String,fallback:=""):
             workspaces.open_set(key)
             return
         if not slot:
-            var computer: String = workspaces.sessions.preferred(key)
-            activate(key,"linux_app",{"owner":computer,"kind":app.monitors.workspace.browser(computer)})
+            activate(key,"browser")
             return
     if not slot:
         activate(key,fallback if fallback in ["editor","codex","browser","t3"] else "browser")
@@ -593,7 +594,7 @@ func corner_sites(params:Dictionary):
 func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     var row:=U.row(parent,8)
     if workspaces:
-        var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.preferred(key)
+        var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.portable(key)
         var web := Apps.choice(app.monitors.workspace.browser(owner))
         for entry in [[web[0],"Browser"],["t3","T3"],["editor","Code"],["terminal","Terminal"],["codex","Codex"],["opencode","OpenCode"],["claude","Claude"]]:
             var item := Apps.choice(entry[0])
@@ -705,7 +706,7 @@ func computer(params:Dictionary):
         U.stretch(U.txt(details,message,17,U.SOFT,820))
         U.button(details,"Pip chat",activate.bind(key,"codex"),U.FOG,U.PINE,"agent",45,14,15,16).name="DeskPip"
         if workspaces._set_for(key):
-            U.button(details,"Open set",workspaces.open_set.bind(key),U.MINT,U.PINE,"split",45,14,15,16).name="DeskOpenSet"
+            U.button(details,"Open set",workspaces.open_set.bind(key,owner),U.MINT,U.PINE,"split",45,14,15,16).name="DeskOpenSet"
         else:
             U.button(details,"Set up apps",app.open.bind("corner_preset",{"key":key}),U.WHITE,U.PINE,"settings",45,14,15,16).name="DeskPreset"
         var actions:=U.row(root,8)
@@ -847,7 +848,7 @@ func corner_form(params:Dictionary):
     if workspaces:
         var profiles=U.col(U.sheet(root,U.WHITE,20,15,12,0),5)
         U.txt(profiles,"What stays separate",18,U.INK,910)
-        U.wrap(U.txt(profiles,"Each computer has its own browser sign-ins, T3 history and window layout. The folder, Pip chats, model choice and app set belong to the corner.",16,U.PINE,740))
+        U.wrap(U.txt(profiles,"Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder, Pip chats and app set belong to the corner.",16,U.PINE,740))
         U.wrap(U.txt(profiles,"All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart.",16,U.SOFT,710))
     else:
         site_locked=updating and not app.modules.browser.can_change_profile(revised)
