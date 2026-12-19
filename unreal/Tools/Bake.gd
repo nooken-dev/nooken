@@ -116,12 +116,6 @@ func compile():
     for actor in ["player","otter","puffin"]:
         rig(actor)
     binary.close()
-    for i in 3:
-        var stamp = preload("res://postcards/stamps.gd").texture(i)
-        if not stamp or stamp.get_image().save_png(out.path_join("stamp%d.png" % i)) != OK:
-            push_error("Cannot bake postcard stamp %d" % i)
-            quit(1)
-            return
     var kit := []
     for line in Props.Kit.DYES:
         kit.append(Array(line.split(" ")))

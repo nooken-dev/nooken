@@ -71,7 +71,7 @@ Hold an item and click a compatible container. **X** places it in the world. **C
 
 | What you have | What to try |
 | --- | --- |
-| A photograph | Put it into a frame, print a [project postcard](Corners.md#make-a-project-postcard) or [design a pattern](Patterns.md). |
+| A photograph | Put it into a frame or [design a pattern](Patterns.md). |
 | A movie or song | Hold the tape or record and use a TV or stereo. A wall cinema accepts either a tape or a photograph. Press **Q** in the [player](Playback.md) for the queue. |
 | A CSV or TSV file | Open [Tables](Tables.md) to sort, edit and save the island copy. |
 | A 3D model | Open it to inspect the shape and dimensions. |

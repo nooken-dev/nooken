@@ -69,7 +69,7 @@ for (const name of nightly) {
     const test=(label,task)=>execute(label,godot,[...args,'--log-file',join(report,label+'-godot.log'),'--',...task])
     if(!await test(name,extra))continue
     if(name==='options_test'||name==='patterns_test')await test(name+'-again',['restore'])
-    if(['archive_test','chat_test','cinema_test','drafts_test','recovery_test','display_test','landing_test','home_test','project_home_test','islands_test','resume_test','source_test','radio_test','postcards_test'].includes(name))await test(name+'-again',['--restore'])
+    if(['archive_test','chat_test','cinema_test','drafts_test','recovery_test','display_test','landing_test','home_test','project_home_test','islands_test','resume_test','source_test','radio_test'].includes(name))await test(name+'-again',['--restore'])
 }
 for(const [name,file,headless] of [['desks','tools/people/desk_test.gd',true],['visitors','tools/people/visitor_test.gd',true],['gestures','tools/people/gestures/check.gd',true],['sound','tools/audio/check.gd',true],['builder_probe','tools/people/builder_probe/check.gd',true],['build_homes','tools/build_homes/check.gd',false],['windows','tools/views/check.gd',false],['rack_mesh','tools/display_rack/check.gd',true],['cabinet','island/archive/check.gd',false],['activity','tools/activity/check.gd',false]]) {
     if(!picked(name))continue

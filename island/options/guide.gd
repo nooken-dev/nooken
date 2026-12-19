@@ -82,8 +82,7 @@ const CHAPTERS := [
             ["B / N", "Play the previous or next recording."],
             ["P / C", "Float a movie or choose captions."],
             ["Ctrl + Shift + X", "Pause and crop a still from the film."],
-            ["Cove Radio", "Take a record or make a print for a frame."],
-            ["M → Postcards", "Print a project milestone and resume from it."]
+            ["Cove Radio", "Take a record or make a print for a frame."]
         ]
     },
     {

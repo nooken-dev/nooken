@@ -495,9 +495,6 @@ func _details(key:String,bind:String):
     U.glyph(head,"note",21,U.SOFT)
     U.txt(head,"For next time",18,U.INK,910)
     U.gap(head)
-    var cards=U.button(head,"Postcards",app.open.bind("postcards",{"key":key}),U.WHITE,U.PINE,"camera",35,10,14,16)
-    cards.name="CornerPostcards"
-    cards.tooltip_text="Keep a dated print of your work and resume the project from the picture."
     U.round_btn(head,"edit","Edit project note",app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),33,U.CLEAR)
     var note=U.scroll(pad)
     var text:String=stack.get("notes","")

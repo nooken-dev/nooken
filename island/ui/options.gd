@@ -718,8 +718,6 @@ func _warnings() -> Array:
         warnings.append(["bag", "File transfers may be interrupted."])
     if app.modules.has("browser") and app.modules.browser.state.get("printing",0):
         warnings.append(["file", "A PDF is still being created."])
-    if app.modules.has("postcards") and app.modules.postcards.pending():
-        warnings.append(["camera", "A postcard is unfinished."])
     if photo.saving or (app.modules.has("web_photo") and app.modules.web_photo.saving):
         warnings.append(["camera", "A photo is still being saved."])
     elif app.modules.has("web_photo") and app.modules.web_photo.pending():

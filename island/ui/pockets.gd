@@ -237,15 +237,9 @@ func import_issues(params:Dictionary):
     U.button(line,"Done",app.back,U.PINE,U.WHITE,"check")
 
 func album(params:Dictionary):
-    var key:String=params.get("print_for","")
-    var choose:bool=db.projects.has(key)
-    var title:String="Choose a picture" if choose else "Photo album"
-    var subtitle:String="Make a postcard for "+db.projects[key].name+" from an island photo." if choose else "Select a print to view it or put it into a frame."
-    var frame=ui.window(title,970,748,subtitle)
+    var frame=ui.window("Photo album",970,748,"Select a print to view it or put it into a frame.")
     var line=U.row(frame,10)
     search_bar=U.input(line,"Find a photo",params.get("query",""))
-    if not choose:
-        U.button(line,"Postcards",app.open.bind("postcards",{"key":db.active}),U.MINT,U.PINE,"pin").name="AlbumPostcards"
     U.button(line,"New photo",app.open.bind("camera"),U.PINE,U.WHITE,"camera")
     _new_list(frame,4,420)
     _footer(frame)
@@ -346,9 +340,6 @@ func _filter(text:String):
             var quick:int=ui.quick.find(o.id)+1
             var badge: String=str(quick) if quick>0 and app.mode=="bag" else ""
             if app.mode=="album":
-                var project:String=app.args.get("print_for","")
-                if db.projects.has(project):action=app.open.bind("postcard",{"id":o.id,"key":project})
-                if o.has("postcard"):badge="Postcard"
                 _tile(grid,o,action,badge,195,186)
             else:_tile(grid,o,action,badge)
     if _filtered.size()>_limit:

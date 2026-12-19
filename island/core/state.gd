@@ -378,8 +378,6 @@ func transfer_plan(id:String,holder:String,replace:=false)->Dictionary:
     return {"put":updates}
 
 func source_name(item:Dictionary)->String:
-    if item.kind=="photo" and item.get("postcard") is Dictionary:
-        return "Postcard   "+projects.get(item.postcard.get("corner",""),{}).get("name","")
     if item.kind!="code_pin":return ""
     return projects.get(item.project,{}).get("name","Missing corner")+"  ·  "+item.relative
 

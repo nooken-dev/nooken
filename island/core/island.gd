@@ -141,7 +141,6 @@ func _boot():
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
     install("pockets","res://ui/pockets.gd")
     install("debug_console","res://debug_console/panel.gd")
-    install("postcards","res://ui/postcards.gd")
     install("display","res://ui/display.gd")
     install("versions","res://ui/versions.gd")
     install("organize","res://ui/organize.gd")
@@ -523,9 +522,6 @@ func _input(event:InputEvent):
         if mode=="quick_find" and modules.quick_find.shortcut(event):
             consume()
             return
-        if mode in ["postcards","postcard"] and modules.postcards.shortcut(event):
-            consume()
-            return
         if mode=="web_photo" and modules.web_photo.shortcut(event):
             consume()
             return
@@ -840,7 +836,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","connections","postcard","postcards"] else ""
+    stage.player_action="phone" if mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","connections"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
