@@ -441,30 +441,16 @@ func _input(event:InputEvent):
             consume()
             return
         if workspace.palette.visible or (work_focus.active and not mode and not monitors.is_focused()):return
-        if custom and event is InputEventKey:
-            event = workspace.keys.island_event(event)
-            if not event: return
-    if not custom and not mode and feeds.nested and event is InputEventKey and event.pressed and not event.echo and event.ctrl_pressed:
-        if monitors.workspace.keys.altgr(event):
-            if monitors.is_focused() and monitors.handle(event):consume()
-            return
-        if event.alt_pressed and not event.shift_pressed and event.keycode==KEY_A:
-            open("app_library")
-            consume()
-            return
-        if event.alt_pressed and not event.shift_pressed and event.keycode==KEY_K:
-            modules.quick_find.toggle()
-            consume()
-            return
-        if monitors.is_focused() and event.shift_pressed and not event.alt_pressed and event.keycode>=KEY_1 and event.keycode<=KEY_6:
-            modules.studio.activate_index(event.keycode-KEY_1,true)
-            consume()
-            return
-    if not custom and not mode and feeds.nested and event is InputEventKey and event.keycode==KEY_F8 and event.ctrl_pressed:
-        if event.pressed and not event.echo:
-            monitors.cycle_app(-1 if event.shift_pressed else 1)
-        consume()
-        return
+        if event is InputEventKey:
+            # The desktop has arbitrated its shortcuts. A focused Wayland
+            # client owns the remaining keys, including both edges of Escape.
+            if monitors.app_has_keyboard():
+                if monitors.handle(event):consume()
+                return
+            if custom:
+                event = workspace.keys.island_event(event)
+                if not event:return
+            elif not mode and workspace.keys.altgr(event):return
     if not mode and event is InputEventKey and event.pressed and not event.echo and not event.is_command_or_control_pressed() and not event.alt_pressed:
         if true in plugins.call_hook(&"before_desktop_shortcut",[event]):
             consume()

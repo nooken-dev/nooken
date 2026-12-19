@@ -27,7 +27,7 @@ func run_desks() -> void:
     check(game.plugins.set_enabled(VISOR, false).is_empty(), "Disable the headset with the flat browser open")
     check(space.showing and feeds.active == slot and feeds.info(slot).token == token and not window._world.visible,
         "The flat browser keeps its live session and focus")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await keyboard(KEY_V)
     check(not desk.wearing_visor() and not screen.visible and not desk.show_in_world(slot) and desk.ray_at(point).is_empty(),
         "A disabled headset hides 3D input and rejects attempts to show a screen")

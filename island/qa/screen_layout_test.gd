@@ -169,9 +169,9 @@ func check_round_trip(screen, camera: Camera3D) -> void:
     check(not transition.visible and screen.visible and screen.global_transform.is_equal_approx(before)
         and view._caption.get_viewport() == root, "The browser returns to its original VR pose")
     await hit(at)
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(duration + .05)
-    check(not transition.visible and screen.visible and not desk.is_focused(), "Escape during opening returns to the island")
+    check(not transition.visible and screen.visible and not desk.is_focused(), "The return shortcut works while the window opens")
 
 func run_desks() -> void:
     space.set_layout("floating")
@@ -203,7 +203,7 @@ func run_desks() -> void:
     await shot("world-view")
     await check_round_trip(screen, camera)
     await check_rotation(screen)
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     if not await tap_named(ui,"ArrangeScreens"): return
     await pause(.2)
     check(desk.screens.values().filter(func(s):return s.visible).size()==1,"Only the running browser is visible")
@@ -288,7 +288,7 @@ func run_desks() -> void:
         "The matching size and position follow the app through reattachment")
     desk.focus_screen(web)
     await pause(.25)
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     if not await tap_named(ui,"ArrangeScreens"): return
     await pause(.25)
     if not await add_neighbour("Left"): return
@@ -372,6 +372,6 @@ func run_desks() -> void:
         if not await choose_layout(layouts[i]): return
         await pause(.35)
         check(panels.all(func(p): return space.views[p.id].visible), "Choosing a layout restores all three apps")
-        await keyboard(KEY_ESCAPE)
+        await leave_hosted_app()
         await pause(.2)
     await check_walking_resize(screen)

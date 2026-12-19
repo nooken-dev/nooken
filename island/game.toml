@@ -650,16 +650,22 @@ all_apps = "Ctrl+Alt+A"
 quick_find = "Ctrl+Alt+K"
 # Toggle Focus mode.
 focus = "Super+P"
-# Apps and screen layout.
+# Apps and screen layout when the game owns the keyboard.
 screens = "F8"
-# Show desktop statistics.
+# Show desktop statistics when the game owns the keyboard.
 stats = "F9"
-# Full screen · Puffin Bay.
+# Full screen when the game owns the keyboard.
 fullscreen = "F11"
-# Leave the focused window.
-back = "Escape"
-# Send Escape to the app.
-escape = "Shift+Escape"
+# Apps and screen layout, including while an app has focus.
+desktop_screens = "Super+F8"
+# Show desktop statistics, including while an app has focus.
+desktop_stats = "Super+F9"
+# Toggle game full screen, including while an app has focus.
+desktop_fullscreen = "Super+F11"
+# Leave app fullscreen or return to the island from a focused window.
+back = "Super+Shift+Escape"
+# Optional alias for plain Escape inside the focused app. Escape itself is already delivered to that app.
+escape = "off"
 
 # Apps
 # Terminal.
@@ -1016,27 +1022,27 @@ build_redo_alt = "Ctrl+Shift+Z"
 # Corners
 # Select corner 1.
 corner1 = "Ctrl+1"
-# Switch to project 1.
+# Switch to project 1 when the game owns the keyboard.
 project1 = "Ctrl+Shift+1"
 # Select corner 2.
 corner2 = "Ctrl+2"
-# Switch to project 2.
+# Switch to project 2 when the game owns the keyboard.
 project2 = "Ctrl+Shift+2"
 # Select corner 3.
 corner3 = "Ctrl+3"
-# Switch to project 3.
+# Switch to project 3 when the game owns the keyboard.
 project3 = "Ctrl+Shift+3"
 # Select corner 4.
 corner4 = "Ctrl+4"
-# Switch to project 4.
+# Switch to project 4 when the game owns the keyboard.
 project4 = "Ctrl+Shift+4"
 # Select corner 5.
 corner5 = "Ctrl+5"
-# Switch to project 5.
+# Switch to project 5 when the game owns the keyboard.
 project5 = "Ctrl+Shift+5"
 # Select corner 6.
 corner6 = "Ctrl+6"
-# Switch to project 6.
+# Switch to project 6 when the game owns the keyboard.
 project6 = "Ctrl+Shift+6"
 
 [desktop.layout]

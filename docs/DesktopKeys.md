@@ -21,7 +21,7 @@ Press **Windows + K** or choose **Settings → Keyboard shortcuts**. The dock’
 - Choose **Windows**, **Alt**, **Ctrl** or **Ctrl + Alt** under **Super key**. This swaps the selected modifier with Windows in Puffin Bay’s bindings, including edits. Check the keycaps for the exact combination, especially for shortcuts that already use Ctrl or Alt. Right Alt stays available for typing.
 - Search by action or combination, or pick a category. Click a row or use the arrow keys and **Enter**, then press the new combination. For a drag or wheel action, hold a modifier and click or scroll. Movement takes a single key so you can still hold Shift to run.
 - **Esc** cancels recording. **Replace** clears a conflicting shortcut and assigns the new one. **Unassign** removes just this binding. **Default** restores it. The **Customized** filter shows overrides. **Restore defaults** resets all shortcuts and Super together after confirmation.
-- Changes save automatically in the local profile. Desktop commands can take precedence over shortcuts in a focused app. Island and Build controls apply in their own contexts. Text fields, dialog navigation and the shortcuts inside individual applications remain with those applications.
+- Changes save automatically in the local profile. The focused app receives ordinary keystrokes, including **Esc**, **F8**, **F9**, and **F11**. Puffin Bay keeps its desktop commands on separate bindings. Island and Build shortcuts apply when you’re using the game.
 
 The system shortcuts include **Super + Esc** for System and **Super + Ctrl + L** for lock. **Super + Ctrl** with **A**, **B**, **N**, **D** or **P** opens audio, Bluetooth, Wi-Fi, display settings or power. On a dedicated Sway session, let the game receive **Super + L** for layouts. Keep your session’s lock handler, lid and power-button rules enabled.
 
@@ -67,15 +67,15 @@ Drag the title bar to move a floating app or swap tiled apps. Double-click it to
 | Resize by 25 or 300 pixels instead of 100 | Add **Alt** or **Ctrl** |
 | Save or restore width for this session | **Super + Alt + Home** or **Super + Home** |
 | Fill the viewport or maximize with the dock | **Super + F** or **Super + Alt + F** |
-| Send F11 to the app | **Super + Ctrl + F** |
+| Open screen layout, show statistics, or toggle game fullscreen | **Super + F8 / F9 / F11** |
 | Cycle windows on this workspace | **Alt + Tab** or **Ctrl + F8**, add **Shift** to reverse |
 | Minimize or ask the app to close | **Super + M** or **Super + W / Q** |
 | Switch workspace, 0 selects 10 | **Super + 1–0** |
 | Move a window and follow it | **Super + Shift + 1–0** |
 | Move it and stay here | **Super + Shift + Alt + 1–0** |
 | Cycle workspaces or go back to the last one | **Super + Tab** or **Super + wheel**, add **Shift** to Tab to reverse. **Super + Ctrl + Tab** goes back. |
-| Escape in the app | **Shift + Esc** or **Esc** in a child dialog |
-| Leave app fullscreen, then return to the island | **Esc** |
+| Escape in the app | **Esc** |
+| Leave app fullscreen, then return to the island | **Super + Shift + Esc** |
 
 For the lowest app latency on WSLg, use **F11** on the island to enter game fullscreen. Focus a window and press **Ctrl + left Alt + F** to fill the game, then **Ctrl + left Alt + P** to pause the island. These toggles are independent. Keep **F9** closed when testing [fullscreen delivery](LinuxPerformance.md#fullscreen-apps-at-3840--1600).
 

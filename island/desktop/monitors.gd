@@ -91,6 +91,18 @@ func _changed(before: String, after: String) -> void:
 func is_focused() -> bool:
     return mode != Mode.WALK
 
+func app_has_keyboard() -> bool:
+    return mode == Mode.USE and _keyboard and feeds.active == selected
+
+func cancel_workspace_input() -> bool:
+    return workspace.dock.dismiss() or workspace.cancel_preview() or (flat.visible and flat.cancel())
+
+func back_from_app() -> void:
+    if workspace and workspace.fullscreen_id >= 0:
+        workspace.toggle_fullscreen(workspace.fullscreen_id)
+    else:
+        _return_to_island()
+
 func island_window_rects() -> Array[Rect2]:
     var rects: Array[Rect2] = workspace.window_rects() if workspace else []
     if not workspace and flat.is_visible_in_tree(): rects.append(flat.viewport_bounds())
@@ -673,11 +685,6 @@ func _handle(event: InputEvent) -> bool:
         if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
             workspace.hide_title()
             return false
-        if event is InputEventKey and event.keycode == KEY_ESCAPE and event.pressed:
-            if workspace.dock.dismiss() or workspace.cancel_preview(): return true
-            if workspace.fullscreen_id >= 0 and not event.shift_pressed:
-                workspace.toggle_fullscreen(workspace.fullscreen_id)
-                return true
     # During the move the app already has keyboard focus, while the pointer
     # must wait for the live pixels to line up with the flat hit targets.
     if panel_transition.visible and (event is InputEventMouse or event is InputEventPanGesture):
@@ -698,10 +705,8 @@ func _handle(event: InputEvent) -> bool:
             return spatial.handle(event, ray_at(event.position))
         return false
     if event is InputEventKey:
-        if event.keycode == KEY_ESCAPE:
-            if workspace and mode == Mode.USE and _keyboard and (event.shift_pressed or feeds.info(selected).has("parent")):
-                if event.pressed and not event.echo: _client_escape()
-                return true
+        var code: int = event.physical_keycode if event.physical_keycode else event.keycode
+        if code == KEY_ESCAPE and not (workspace and app_has_keyboard()):
             if event.pressed and not event.echo:
                 if flat.visible and flat.cancel():
                     return true
@@ -711,14 +716,13 @@ func _handle(event: InputEvent) -> bool:
                 if mode == Mode.PICK:
                     cancel_picker()
                     return true
-                _return_to_island()
+                back_from_app()
             return true
         if mode == Mode.PICK:
             return controls.picker_key(event)
         if mode == Mode.USE:
             # E and Enter can open a screen. Their unmatched releases, and
             # releases after a focus change, must stay out of the new window.
-            var code: int = event.physical_keycode if event.physical_keycode else event.keycode
             if _keyboard and (event.pressed or _pressed_keys.erase(code)):
                 if feeds.key(selected, event):
                     if event.pressed:
@@ -781,23 +785,6 @@ func _handle(event: InputEvent) -> bool:
             open_panel(selected)
         return true
     return false
-
-# Shift+Esc reserves one plain Escape for the focused Wayland client. Send
-# both edges together so releasing Shift first never leaves Escape held.
-func _client_escape() -> void:
-    var shifted := _pressed_keys.has(KEY_SHIFT)
-    var key := InputEventKey.new()
-    if shifted:
-        key.keycode = KEY_SHIFT
-        feeds.key(selected,key)
-    key.keycode = KEY_ESCAPE
-    for pressed in [true,false]:
-        key.pressed = pressed
-        feeds.key(selected,key)
-    if shifted:
-        key.keycode = KEY_SHIFT
-        key.pressed = true
-        feeds.key(selected,key)
 
 func _app_input(event: InputEventMouse) -> bool:
     var hit: Dictionary

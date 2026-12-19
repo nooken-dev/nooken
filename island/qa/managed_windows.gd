@@ -80,7 +80,7 @@ func ready_slot(kind: String, computer: String) -> int:
     while Time.get_ticks_msec() < deadline:
         var slot: int = desk.selected
         var info: Dictionary = feeds.info(slot)
-        if info.get("kind") == kind and info.get("computer") == computer and info.get("state") == "live" and feeds.active == slot and feeds.texture(slot):
+        if info.get("kind") == kind and space.belongs(info,computer) and info.get("state") == "live" and feeds.active == slot and feeds.texture(slot):
             await pause(.45)
             return slot
         await pause(.05)
@@ -118,7 +118,7 @@ func check_floating_dock_size(id: int) -> void:
     check(resized.size.x < original.x and resized.size.y < original.y, "Dragging the corner resizes the floating window")
 
     var changed_pixels: Vector2i = screen.pixels + Vector2i(84, 64)
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     var reply: Dictionary = feeds.resize_client(id, changed_pixels)
     var deadline := Time.get_ticks_msec() + 3000
     while screen.pixels != changed_pixels and Time.get_ticks_msec() < deadline:
@@ -167,7 +167,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await hit(at)
     check(desk.panel_transition.visible and browser.modulate.a < 1. and feeds.active == web and not game.ui.info.visible,
         "A VR tap animates the live client before revealing the flat window")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     check(not desk.panel_transition.visible and browser.modulate.a == 1. and screen.visible,
         "Escape during the transition restores the island panel")
     await hit(at)
@@ -187,7 +187,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if not await window_action(web,"MaximizeApp"): return
     await pause(.45)
     check(browser.bounds == centered and not editor.visible, "Restore keeps the same centered window in focus")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.15)
     check(screen.global_transform.is_equal_approx(moved) and screen.visible and desk.screens[edit].visible,
         "Esc returns to both VR screens without moving them")
@@ -202,7 +202,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if not await tap_named(space,"Window"+str(web)): return
     check(browser.visible and editor.visible and browser.bounds == saved and editor.bounds == snapped,
         "The dock restores the original floating and snapped positions")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.12)
     await keyboard(KEY_V)
     await pause(.14)
@@ -349,7 +349,7 @@ func run_desks():
     check(a.place_floating(space.room().position + Vector2(18.,25.),Vector2i.ZERO)
         and a.bounds.get_center().distance_to(space.room().get_center()) > 10., "Move the browser off center before entering VR")
     await check_floating_dock_size(web)
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.2)
     await check_visor(web,edit,original)
     game.open("computer",{"id":"cove"})
@@ -372,7 +372,7 @@ func run_desks():
         await click(other)
         await pause(.4)
         check(space.computer == "shore" and not space.views[second].visible, "One click on the switcher restores the other desktop")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     game.open("computer",{"id":"shore"})
     await pause(.25)
     if not await tap_named(game.ui,"DeskBrowser"): return
@@ -381,7 +381,7 @@ func run_desks():
     if not await tap_named(space, "Window"+str(edit)): return
     check(feeds.active == edit, "Dock raises an occluded floating window")
     if not await choose_layout("TileWindows"): return
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     await pause(.5)
     check(desk.controls.available.size() == 2, "F8 only shows this computer's apps")
     await shot("picker")
@@ -420,7 +420,7 @@ func run_desks():
     await keyboard(KEY_END)
     await keyboard(KEY_K)
     check(await title_has(web,"Puffin input wrk",2.) and await title_has(extra,"Puffin ready",2.),"Input in the first Firefox does not reach the second")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     game.open("help",{"chapter":preload("res://options/guide.gd").CHAPTERS.size()-1})
     await pause(.35)
     await shot("help")
@@ -480,7 +480,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
         check(space.hidden(slots.back()) and space.ids("shore",false).size()==9,"Minimize a numbered app at capacity")
         if not await tap_named(space,"Window"+str(slots.back())):return
         check(feeds.active==slots.back() and space.ids("shore",false).size()==10,"Restore that exact app in the same grid")
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     await pause(.38)
     check(desk.controls.available.size()==10 and root.get_visible_rect().encloses(desk.controls.search.get_global_rect()),"F8 finds all ten clients on this desk")
     var order:Array=desk.controls.available.map(func(item):return space.slot_for(item.token))
