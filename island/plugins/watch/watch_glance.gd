@@ -1,7 +1,7 @@
 extends Control
 ## A clock on the island, a smaller button in a working desktop. Hidden
 ## windows and app fullscreen never get a floating overlay.
-const Face = preload("res://ui/watch_art.gd")
+const Face = preload("res://plugins/watch/watch_art.gd")
 const Data = Face.Data
 enum { CLOCK, DESK, COMPACT }
 var _watch
@@ -23,7 +23,8 @@ func attach(watch, button: Button, mode: int) -> void:
 func _changed() -> void:
     var data: Data = _watch.readings
     var button: Button = get_parent()
-    var tip: String = "Puffin Watch" + ("    H" if _mode == CLOCK else "")
+    var tip: String = "Puffin Watch"
+    if _mode == CLOCK: tip += "    " + _watch.app.ui.key_hint("watch","H")
     if data.system: tip += "    ·    " + data.system
     button.tooltip_text = tip + "\n" + data.summary()
     button.accessibility_name = button.tooltip_text

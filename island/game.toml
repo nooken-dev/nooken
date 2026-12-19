@@ -21,6 +21,11 @@ tutorial_enabled = true
 # Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.
 agent_tools_enabled = true
 
+[plugins]
+# Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice.
+# Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
+watch_enabled = true
+
 [game.new_island]
 # Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.
 pocket_slots = 6

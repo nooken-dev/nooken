@@ -33,8 +33,8 @@ var _pose := 0.
 var _zoom := false
 var _zoom_button: Button
 var _visor_button: Button
-var _watch_button: Button
-var _glance := 0.
+var _preview_action := ""
+var _preview_seconds := 0.
 
 
 func draw(controller, parent: Control) -> void:
@@ -47,7 +47,6 @@ func draw(controller, parent: Control) -> void:
             initial[key] = posmod(int(Config.preferred(app.db.settings,"preferences.appearance",key,0)), NAMES[key].size())
         app.args.look = initial
     draft = app.args.look
-    if not draft.has("watch"): draft.watch = app.modules.watch.worn
     if not draft.has("visor"): draft.visor = app.stage.player.visor_equipped
     var body := U.row(parent, 16)
     U.stretch(body, true)
@@ -73,17 +72,19 @@ func draw(controller, parent: Control) -> void:
     reset.name = "Match"
     _visor_button = U.button(bottom, "VR headset", _try_visor, U.FOG, U.INK, app.ui.badge("visor"))
     _visor_button.name = "PreviewVisor"
-    _watch_button = U.button(bottom, "Watch", _try_watch, U.FOG, U.INK, app.ui.badge("watch"))
-    _watch_button.name = "PreviewWatch"
-    for button in [_visor_button, _watch_button]:
-        button.toggle_mode = true
-        U.font_color(button,U.INK,&"font_hover_pressed_color")
-        button.add_theme_stylebox_override("pressed", U.plate(&"wardrobe.accessory_selected",17,17,0,0,&"wardrobe.accessory_selected_border",2))
-        button.add_theme_stylebox_override("hover_pressed", U.plate(&"wardrobe.accessory_selected_hover",17,17,0,0,&"wardrobe.accessory_selected_hover_border",2))
+    style_accessory(_visor_button)
+    app.plugins.call_hook(&"wardrobe_controls",[self,bottom,draft])
     U.gap(bottom)
     U.button(bottom, "Cancel", app.back, U.CLEAR, U.INK).name = "DiscardLook"
     U.button(bottom, "Wear it", _apply, U.PINE, U.WHITE, "check", 49, 24, 19).name = "Wear"
-    _refresh()
+    refresh_preview()
+
+
+func style_accessory(button: Button) -> void:
+    button.toggle_mode = true
+    U.font_color(button,U.INK,&"font_hover_pressed_color")
+    button.add_theme_stylebox_override("pressed", U.plate(&"wardrobe.accessory_selected",17,17,0,0,&"wardrobe.accessory_selected_border",2))
+    button.add_theme_stylebox_override("hover_pressed", U.plate(&"wardrobe.accessory_selected_hover",17,17,0,0,&"wardrobe.accessory_selected_hover_border",2))
 
 
 func _portrait(parent: Control) -> void:
@@ -150,6 +151,7 @@ func _portrait(parent: Control) -> void:
     U.txt(bar, "Drag to turn", 17, U.DARK, 820, HORIZONTAL_ALIGNMENT_CENTER)
     U.round_btn(bar, "right", "Turn right", _spin.bind(1.), 39, U.WHITE, U.PINE).name = "TurnRight"
     _pose = 1.06
+    _preview_seconds = 0.
 
 
 func _spin(direction: float) -> void:
@@ -178,8 +180,8 @@ func animate(dt: float) -> void:
     var rate := 1. - exp(-14.7 * dt)
     _pose = maxf(0., _pose - dt)
     model.rotation.y = lerp_angle(model.rotation.y, _turn, rate)
-    _glance = maxf(0., _glance - dt)
-    model.pose(0., "watch" if _glance > 0. else ("wave" if _pose > 0. else ""), dt)
+    _preview_seconds = maxf(0., _preview_seconds - dt)
+    model.pose(0., _preview_action if _preview_seconds > 0. else ("wave" if _pose > 0. else ""), dt)
     view.size = lerpf(view.size, 1.297 if _zoom else 2.09, rate)
     view.position.y = lerpf(view.position.y, 2.234 if _zoom else 1.94, rate)
 
@@ -229,26 +231,25 @@ func _paint(c: Button, key: String, index: int) -> void:
 
 func _pick(key: String, index: int) -> void:
     draft[key] = index
-    _refresh()
+    refresh_preview()
 
 
 func _match() -> void:
     for key in ["skin", "hat", "hair"]:
         draft[key] = 0
-    _refresh()
+    refresh_preview()
 
 
-func _try_watch() -> void:
-    draft.watch = _watch_button.button_pressed
-    _glance = 1.8 if draft.watch else 0.
-    _refresh()
+func preview_pose(action: String, seconds: float) -> void:
+    _preview_action = action
+    _preview_seconds = seconds
 
 
 func _try_visor() -> void:
     draft.visor = _visor_button.button_pressed
-    _refresh()
+    refresh_preview()
 
-func _refresh() -> void:
+func refresh_preview() -> void:
     for key in NAMES:
         _labels[key].text = NAMES[key][draft[key]]
         for index in _buttons[key].size():
@@ -256,10 +257,7 @@ func _refresh() -> void:
     if draft.outfit != model.style:
         model.set_style(draft.outfit)
     model.set_features(draft.hair, draft.skin, draft.hat)
-    model.set_watch(draft.watch,app.modules.watch.band)
-    if draft.watch: model.watch_levels(app.modules.watch.readings.levels)
-    _watch_button.set_pressed_no_signal(draft.watch)
-    _watch_button.tooltip_text = "Take off the watch" if draft.watch else "Wear to see CPU, memory and disk space"
+    app.plugins.call_hook(&"wardrobe_preview",[model,draft])
     model.set_visor(draft.visor)
     _visor_button.set_pressed_no_signal(draft.visor)
     _visor_button.tooltip_text = "Take off the headset" if draft.visor else "Wear to see virtual screens on the island"
@@ -270,7 +268,7 @@ func _apply() -> void:
         app.db.settings[key] = draft[key]
     app.stage.features(true)
     app.set_visor(draft.visor,false)
-    app.modules.watch.equip(draft.watch,-1,false)
+    app.plugins.call_hook(&"wardrobe_apply",[draft])
     app.db.remember()
     app.close_all()
     app.sound.cue("success")

@@ -112,6 +112,7 @@ The Windows save lives at `%APPDATA%\GameOS\Puffin Bay`. Keep this directory pri
 | Watch local films, add captions or edit CSV data | [Playback](docs/Playback.md) and [Tables](docs/Tables.md) |
 | Connect lights and fans | [Home Assistant](docs/SmartHome.md) |
 | Recover work, check archive contents and understand exclusions | [Backups](docs/Backups.md) |
+| Install, manage, or write add-ons | [Plugins](docs/Plugins.md) |
 
 ## Build and verify from source
 

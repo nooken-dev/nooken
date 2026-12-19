@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## All finishes share a single draw. Only the strap and gauge values vary.
 const STRAPS := ["Lagoon", "Mandarin", "Blueberry", "Graphite"]
 const COLORS := [Color("17b49f"), Color("ff7957"), Color("9580e7"), Color("435974")]
-const FINISH = preload("res://people/wristwatch.gdshader")
+const FINISH = preload("res://plugins/watch/wristwatch.gdshader")
 enum { BAND, PIPING, METAL, GOLD, SEAL, GLASS }
 static var _shared: ArrayMesh
 

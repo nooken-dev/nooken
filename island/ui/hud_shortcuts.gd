@@ -8,7 +8,7 @@ const PREFERENCES := "preferences.hud_shortcuts"
 const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
 const NAMES := {"visor":"ToggleVisor", "launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
-const KEYS := {"visor":"V", "bag":"I", "build":"B", "camera":"C", "watch":"H", "projects":"M", "islands":"T"}
+const KEYS := {"visor":"V", "bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T"}
 const TIPS := {"help":"Controls and shortcuts    F1", "launcher":"Launcher    Super + Space",
     "camera":"Take a picture    C", "system_panel":"System tray and controls", "t3":"T3 Code    Ctrl + T",
     "codex":"Pip chat    Ctrl + J", "app_library":"All apps", "build":"Arrange and build    B"}
@@ -56,7 +56,7 @@ func _catalog() -> void:
         "help":["Controls","help"], "visor":["VR headset","visor"], "bag":["Pockets","bag"],
         "build":["Build","build"], "camera":["Camera","camera"], "tuner":["Cove Radio","radio"],
         "codex":["Pip chat" if app.feeds.nested else "Codex","agent"], "t3":["T3 Code","t3"],
-        "album":["Album","album"], "watch":["Watch","watch"], "style":["Outfits","style"],
+        "album":["Album","album"], "style":["Outfits","style"],
         "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
         "projects":["Work corners","work"], "islands":["Islands","location"], "media":["Now playing","note"]
     }
@@ -76,7 +76,14 @@ func _catalog() -> void:
             actions.app_library = ["Mac apps","grid"]
             actions.mac_claude = ["Claude Code","claude"]
             actions.mac_claude_chat = ["Claude Chats","claude"]
+    for entries in app.plugins.call_hook(&"hud_actions"):
+        if entries is Dictionary: actions.merge(entries)
     _load_pins()
+
+
+func refresh_plugins() -> void:
+    _revision = -1
+    _catalog()
 
 
 func _load_pins() -> void:
@@ -161,7 +168,7 @@ func _group(box: VBoxContainer, corner: String) -> void:
             button = U.round_btn(slot,icon,title,action,size,U.PAPER,U.PINE)
             ui._style_shortcut(button,U.PAPER,23 if small_help else 20)
         elif top:
-            var key: String = ui.key_hint(id,KEYS.get(id,""))
+            var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
             button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
         else:
             button = U.button(slot,"",action,U.PAPER,U.DARK,"",compact_size,0,21)

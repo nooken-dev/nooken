@@ -22,6 +22,7 @@ var builder=preload("res://core/build.gd").new()
 var build_ui=preload("res://ui/catalog.gd").new()
 var service=preload("res://core/services.gd").new()
 var sound=preload("res://audio/sound.gd").new()
+var plugins := preload("res://plugins/manager.gd").new()
 var catalog:Dictionary
 var pages:Dictionary={}
 var modules:Dictionary={}
@@ -130,7 +131,8 @@ func _boot():
     feeds.setup(self)
     add_child(monitors)
     monitors.setup(self,feeds)
-    install("watch","res://ui/watch.gd")
+    add_child(plugins)
+    plugins.setup(self)
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
     install("pockets","res://ui/pockets.gd")
     install("debug_console","res://debug_console/panel.gd")
@@ -666,9 +668,7 @@ func _input(event:InputEvent):
             else:modules.keypad.trigger(key-KEY_1)
             consume()
             return
-        if key==KEY_H and not event.get_modifiers_mask() and mode in ["","watch"] and not carry.source:
-            if mode=="watch":back()
-            else:open("watch")
+        if true in plugins.call_hook(&"island_shortcut",[event]):
             consume()
             return
         if key==KEY_TAB:
@@ -856,7 +856,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","connections","postcard","postcards"] else ""
+    stage.player_action="phone" if mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","connections","postcard","postcards"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
@@ -1438,7 +1438,7 @@ func shutdown():
     save()
     set_process(false)
     if mode=="codex" or modules.studio.prompt.desk.active():modules.studio.prompt.save_draft()
-    modules.watch.stop()
+    plugins.shutdown()
     monitors.shutdown()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()

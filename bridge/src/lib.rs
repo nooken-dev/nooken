@@ -27,6 +27,10 @@ mod jobs;
 mod layout;
 mod media;
 mod model;
+#[cfg(feature = "godot")]
+mod plugin_archive;
+#[cfg(feature = "godot")]
+mod plugin_runtime;
 mod plotter;
 #[cfg(all(target_os = "linux", feature = "godot"))]
 #[path = "../../linux/bridge/src/presenter.rs"]

@@ -16,7 +16,6 @@ const CHAPTERS := [
             ["Click / E", "Use a device, sit down or talk to a neighbour."],
             ["Right click / F", "Open an object’s actions, including Hold and Move."],
             ["Tab", "Open or put away your phone."],
-            ["H", "Check Puffin Watch for CPU, memory and disk space."],
             ["Esc", "Go back, free your hands or open settings."]
         ]
     },
@@ -396,11 +395,12 @@ const LINUX_TOPICS := {
 
 static func _topic(app, chapter: int) -> Dictionary:
     var item: Dictionary = CHAPTERS[chapter]
-    if not app.feeds.nested: return item
-    var topic: Dictionary = LINUX_TOPICS.get(item.name,item)
+    var topic: Dictionary = (LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item).duplicate(true)
+    for entry in app.plugins.call_hook(&"guide_keys",[item.name]):
+        if entry is Array and entry.size() == 2: topic.keys.insert(topic.keys.size()-1,entry)
+    if not app.feeds.nested: return topic
     var model = app.monitors.workspace.keys.bindings
     if not model: return topic
-    topic = topic.duplicate(true)
     if item.name == "PC apps":
         topic.tip = "Super uses %s. Set your default in Settings → Window defaults or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
         topic.keys = []
@@ -410,7 +410,7 @@ static func _topic(app, chapter: int) -> Dictionary:
         var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
             "F8":"screens","F9":"stats","V":"visor","Ctrl + Space":"resume","Ctrl + J":"codex"}
         if item.name == "Explore":
-            ids.merge({"Tab":"phone","H":"watch"})
+            ids.merge({"Tab":"phone"})
             topic.keys[2][1] = "Reset your view."
             topic.keys[3][0] = "Click / " + model.hint("interact")
             topic.keys[4][0] = "Right click / " + model.hint("inspect")

@@ -8,7 +8,7 @@ const WorkerTag := preload("res://ui/worker_tag.gd")
 const FieldKit := preload("res://people/field_kit.gd")
 const PINK := Color("ff1493")
 const PAGES := [
-    "phone", "settings", "hud_shortcuts", "hud_animation", "help", "watch", "camera", "style",
+    "phone", "settings", "plugins", "plugin_content", "hud_shortcuts", "hud_animation", "help", "watch", "camera", "style",
     "bag", "build", "islands", "region_form", "projects", "quick_find", "organize", "archive", "devices",
     "postcards", "keypad", "patterns", "board", "drawer", "models", "tuner", "confirm_quit", "connections",
     "app_library", "window_settings", "dock_settings", "system_panel", "sound_detail", "home_assistant", "home_disconnect",

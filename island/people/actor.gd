@@ -28,7 +28,6 @@ const _UNIFORMS := [
 	["db573b", "ffce83", "763129", "9fd279", "67a96e", "307267", "fff29e"],
 	["3373be", "83daf3", "213960", "f699c2", "d96c99", "983966", "ff9caa"]
 ]
-const _WATCH := preload("res://people/wristwatch.gd")
 const Courier = preload("res://people/courier.gd")
 const _FABRIC := preload("res://people/fabric.gdshader")
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
@@ -136,10 +135,8 @@ var hair := 0
 var skin := 0
 var hat := 0
 var visor_equipped := false
-var watch_equipped := false
-var watch_band := 0
 var _checking := .0
-var _watch_follow := .0
+var _wrist_follow := .0
 
 var _model: Node3D
 var _upright_model := Transform3D.IDENTITY
@@ -147,6 +144,7 @@ var _knockout := .0
 var _knockout_bounds := AABB()
 var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
+var _accessories: Dictionary[StringName, Node3D] = {}
 var _paint := ShaderMaterial.new()
 var _uniform: ShaderMaterial
 var _wearable: Node3D
@@ -177,6 +175,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		remove_child(_model)
 		_model.queue_free()
 		_part.clear()
+		_accessories.clear()
 	else:
 		hand_socket.name = "HandSocket"
 		phone_socket.name = "PhoneSocket"
@@ -212,13 +211,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_part.Head.add_child(visor)
 		_part[&"Visor"] = visor
 		visor.visible = visor_equipped
-		var device := _WATCH.new()
-		_part.ForearmL.add_child(device)
-		_part[&"PuffinWatch"] = device
-		set_watch(watch_equipped, watch_band)
 	else:
 		visor_equipped = false
-		watch_equipped = false
 	_rng.seed = hash(kind) + get_instance_id()
 	_age = _rng.randf_range(.0, 30.0)
 	_blink = _age + _rng.randf_range(1.4, 4.5)
@@ -259,7 +253,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_wave = 0.0
 	_phone = 0.0
 	_checking = .0
-	_watch_follow = .0
+	_wrist_follow = .0
 	_sit = 0.0
 	_carry = 0.0
 	_work = 0.0
@@ -322,17 +316,26 @@ func set_visor(equipped: bool) -> void:
 		_part.Visor.visible = visor_equipped
 
 
-func set_watch(equipped: bool, band: int = 0) -> void:
-	watch_equipped = equipped and kind == "player"
-	watch_band = clampi(band, 0, _WATCH.STRAPS.size()-1)
-	if _part.has(&"PuffinWatch"):
-		_part.PuffinWatch.visible = watch_equipped
-		_part.PuffinWatch.strap(watch_band)
+func attach_accessory(id: StringName, socket: StringName, accessory: Node3D) -> bool:
+	var joint: Node3D = _part.get(socket)
+	if not joint or not accessory or accessory.get_parent() or get_accessory(id): return false
+	joint.add_child(accessory)
+	_accessories[id] = accessory
+	return true
 
 
-func watch_levels(values: Vector3) -> void:
-	if watch_equipped:
-		_part.PuffinWatch.levels(values)
+func get_accessory(id: StringName) -> Node3D:
+	var accessory: Variant = _accessories.get(id)
+	return accessory if is_instance_valid(accessory) else null
+
+
+func detach_accessory(id: StringName) -> void:
+	var accessory := get_accessory(id)
+	_accessories.erase(id)
+	if not accessory: return
+	var parent := accessory.get_parent()
+	if parent: parent.remove_child(accessory)
+	accessory.queue_free()
 
 
 func show_phone_model(enabled: bool) -> void:
@@ -513,9 +516,9 @@ func _actions(action: String, seated: bool, dt: float, seat_weight: float) -> vo
 		float(face == "thinking"), float(face == "sleepy"))
 	tasks = go + (tasks - go + (_task_follow - go) * t) * damping
 	photos = look + (photos - look + (_photo_follow - look) * t) * damping
-	var glance := float(action == "watch" and watch_equipped)
-	_checking = glance + (_checking - glance + (_watch_follow - glance) * t) * damping
-	_watch_follow = lerpf(glance, _watch_follow, damping)
+	var glance := float(action == "inspect_wrist")
+	_checking = glance + (_checking - glance + (_wrist_follow - glance) * t) * damping
+	_wrist_follow = lerpf(glance, _wrist_follow, damping)
 	_task_follow = go.lerp(_task_follow, damping)
 	_photo_follow = look.lerp(_photo_follow, damping)
 	_remote = tasks.x

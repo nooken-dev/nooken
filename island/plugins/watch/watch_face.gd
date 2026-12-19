@@ -1,11 +1,11 @@
 extends Control
 ## A close view of the watch. Every readout is a button, so changing the
 ## graph doesn't page away from the other readings or the live clock.
-const Art = preload("res://ui/watch_art.gd")
+const Art = preload("res://plugins/watch/watch_art.gd")
 const U = Art.U
 const Config = U.Config
 const Data = Art.Data
-const Device = preload("res://people/wristwatch.gd")
+const Device = preload("res://plugins/watch/wristwatch.gd")
 const EXTENT := Vector2(518,686)
 const SCREEN := &"watch.screen"
 enum { SWATCH, SHADOW, BODY, HIGHLIGHT, HOLE_EDGE, HOLE }
