@@ -240,10 +240,11 @@ func _room() -> Vector2:
     if desk.workspace: return desk.workspace.room().size
     return (Vector2(get_window().size) - Vector2.ONE * MARGIN * 2.).max(Vector2(160, 120))
 
-func refit(keep_drag := false) -> void:
+func refit(keep_drag := false, refresh_size := false) -> void:
     if id < 0:
         return
     if not keep_drag: cancel()
+    if refresh_size: _last_target = Vector2i.ZERO
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     var fixed := allocated.has_area()
     var compact: bool = fixed and desk.workspace != null and desk.workspace.compact_agent(id)
@@ -255,17 +256,14 @@ func refit(keep_drag := false) -> void:
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
     var room := ((allocated.size if fixed else _room()) - Vector2(0., _header)).max(Vector2.ONE)
-    var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
+    var ratio := minf(room.x / native.x, room.y / native.y)
+    # Keep the agent frame stable while the app renders at its previous size.
+    if not compact: ratio = minf(1., ratio)
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
     var frame := allocated.size if fixed else Vector2(maxf(192. if desk.workspace else 144., extent.x), extent.y + _header)
     var center := ((_room() - frame) * .5).round() + Vector2.ONE*MARGIN
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
-    if compact and source.has_area():
-        # Keep decorations snug around the actual client while it negotiates
-        # a resize or enforces a minimum size. Map input to those same pixels.
-        frame = extent + Vector2(0., _header)
-        bounds = Rect2(allocated.get_center() - frame * .5, frame)
     if centered: bounds.position = center
     if keep_drag: bounds.position = _preview.position if _edge != Vector2.ZERO else _from.position
     display_rect.size = extent
@@ -307,7 +305,7 @@ func refit(keep_drag := false) -> void:
         var target := _client_size(allocated).clamp(Vector2i(64,64),Vector2i(8192,4320))
         if target != _last_target:
             _last_target = target
-            _send_size(target)
+            _send_size(target, refresh_size)
     queue_redraw()
 
 func highlight(active: bool) -> void:
@@ -573,7 +571,7 @@ func _request(pixels: Vector2i, at: Vector2) -> void:
     if not centered: _places[id] = at
     refit()
 
-func _send_size(pixels: Vector2i) -> bool:
+func _send_size(pixels: Vector2i, refresh_size := false) -> bool:
     if _mac:
         if pixels == _mac_sent: return true
         var result: Dictionary = desk.feeds.resize_client(id,pixels)
@@ -582,7 +580,7 @@ func _send_size(pixels: Vector2i) -> bool:
             return false
         _mac_sent = pixels
         return true
-    if pixels != _full or (_requested != Vector2i.ZERO and _requested != pixels):
+    if refresh_size or pixels != _full or (_requested != Vector2i.ZERO and _requested != pixels):
         var reply: Dictionary = desk.feeds.resize_client(id, pixels)
         if reply.has("error"):
             _restore.erase(id)

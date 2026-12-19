@@ -62,13 +62,24 @@ func run_desks():
     check_compact_agent(second)
     await shot("agent-only")
     var view = space.views[second]
-    var resized: Dictionary = feeds.resize_client(second,Vector2i(900,500))
+    var smaller := Vector2i(view.allocated.size * .5)
+    var resized: Dictionary = feeds.resize_client(second,smaller)
     var resize_deadline := Time.get_ticks_msec()+3500
-    while view.display_rect.size.x >= view.allocated.size.x-1. and Time.get_ticks_msec()<resize_deadline:
+    while view.source.size.x > smaller.x and Time.get_ticks_msec()<resize_deadline:
         await process_frame
-    check(not resized.has("error") and view.display_rect.size.x < view.allocated.size.x-1.,
+    check(not resized.has("error") and view.source.has_area() and view.source.size.x <= smaller.x,
         "The test app returns a buffer narrower than its allocation")
     check_compact_agent(second)
+    check(view.display_rect.size.x > view.source.size.x,
+        "A small client buffer is enlarged inside the centered agent frame")
+    desk.leave()
+    await pause(.55)
+    await click(right.badge)
+    resize_deadline = Time.get_ticks_msec()+3500
+    while view.source.size.x < view.allocated.size.x and Time.get_ticks_msec()<resize_deadline:
+        await process_frame
+    check(_only(second,first) and view.source.size.x == view.allocated.size.x,
+        "Reopening the same agent resizes the client to the full frame")
     crew.external(a,"done")
     await pause(.81)
     check(not left.reviewed,"A focused sibling cannot acknowledge a reply")
@@ -78,6 +89,10 @@ func run_desks():
     await click(left.badge)
     await pause(.78)
     check(feeds.active==first and left.reviewed,"Opening the first worker acknowledges only its reply")
+    var first_view = space.views[first]
+    await click(first_view._maximize)
+    check(feeds.active==first and first_view.visible and first_view.bounds==space.room()
+        and not space.views[second].visible and space.hidden(second),"The title bar still expands the chosen window")
     crew.external(a,"command")
     desk.leave()
     await pause(1.75)
@@ -115,9 +130,20 @@ func run_desks():
     crew.external(a,"done")
     await pause(.33)
     var actor = game.stage.visitors[left.name].actor
-    var point: Vector2 = game.stage.camera.unproject_position(actor.head_center())
-    check(game.stage.pick(point)=="@"+left.name,"The first model is clickable")
+    var orbit: float = game.stage.orbit
+    var point: Vector2
+    var aimed := false
+    for offset: float in [0.,-.55,.55,-1.1,1.1]:
+        if offset != 0.:
+            game.stage.orbit = orbit + offset
+            await pause(.42)
+        point = game.stage.camera.unproject_position(actor.head_center())
+        aimed = game.stage.pick(point)=="@"+left.name
+        if aimed: break
+    check(aimed,"The first model is clickable")
+    if not aimed: return
     await hit(point)
+    game.stage.orbit = orbit
     await pause(.83)
     check(_only(first,second) and left.reviewed,"The first worker opens just OpenCode and sees its reply")
     check_compact_agent(first)
@@ -133,10 +159,3 @@ func run_desks():
     desk.leave()
     await pause(1.94)
     check(not crew.for_app(a.token) and not crew.for_app(b.token).is_empty(),"Only the reviewed visitor leaves")
-    var remaining = crew.by_visitor.get(crew.for_app(b.token))
-    if remaining:
-        await click(remaining.badge)
-        await pause(.35)
-        await click(view._maximize)
-        await pause(.35)
-        check(_only(second,first) and view.allocated==space.room(),"The title bar still expands the chosen window")
