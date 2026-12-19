@@ -7,9 +7,11 @@ const Package := preload("res://plugins/package.gd")
 const Assets := preload("res://plugins/assets.gd")
 const Content := preload("res://plugins/content.gd")
 const FileViewers := preload("res://plugins/file_viewers.gd")
+const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
+const TAILSCALE := "puffin.tailscale"
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -49,11 +51,21 @@ func setup(controller) -> void:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/visor/headset.gd"),
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
+    _records[CHRISTMAS] = {"manifest": {"id": CHRISTMAS, "name": "Christmas in Puffin Bay", "version": "1.0.0",
+        "description": "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.",
+        "permissions": []}, "bundled": true, "error": "",
+        "script": preload("res://plugins/christmas/christmas.gd"),
+        "default_enabled": U.Config.flag("plugins", "christmas_enabled", true)}
     _records[SNAPMAKER] = {"manifest": {"id": SNAPMAKER, "name": "Snapmaker U1", "version": "1.0.0",
         "description": "Check a paired 3D printer, inspect mesh files, and preview G-code toolpaths.",
         "permissions": ["printer_status"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/snapmaker/snapmaker.gd"),
         "default_enabled": U.Config.flag("plugins", "snapmaker_enabled", true)}
+    _records[TAILSCALE] = {"manifest": {"id": TAILSCALE, "name": "Tailscale", "version": "1.0.0",
+        "description": "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.",
+        "permissions": []}, "bundled": true, "error": "",
+        "script": preload("res://plugins/tailscale/tailscale.gd"),
+        "default_enabled": U.Config.flag("plugins", "tailscale_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
@@ -82,6 +94,7 @@ func list_plugins() -> Array[Dictionary]:
         var record := _records[id]
         var manifest: Dictionary = record.manifest
         var permissions: Array[String] = []
+        if id == TAILSCALE: permissions.append("Read and control the local Tailscale client, use Taildrop, and open SSH sessions")
         for permission: String in manifest.permissions:
             permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
                 else Package.PERMISSIONS[permission])

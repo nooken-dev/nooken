@@ -6,7 +6,7 @@ var _rugs:Array[Dictionary]=[]
 func rebuild(stage):
     _rugs.clear()
     for data:Dictionary in stage.boxes.values():
-        if data.kind in ["rug","crest_rug"]:_rugs.append(data)
+        if data.kind in ["rug","crest_rug","snowflake_rug"]:_rugs.append(data)
 
 func sample(stage,at:Vector2)->String:
     var db=stage.db

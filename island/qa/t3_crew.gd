@@ -158,8 +158,8 @@ func run_desks():
     await wait_agent_buffer(slot)
     check_compact_agent(slot)
     await shot("t3-compact-conversation")
-    await keyboard(KEY_ESCAPE)
-    check(not desk.is_focused(),"Escape returns from the T3 window to the island")
+    await leave_hosted_app()
+    check(not desk.is_focused(),"The desktop return chord leaves the T3 window")
     check(await wait_review_button(worker) and worker.seeking and crew.needs_attention(token),
         "Returning from T3 leaves the unanswered approval button available")
     if not await step("assistant_message","reply"): return

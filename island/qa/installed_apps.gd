@@ -102,7 +102,7 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
     check(picture.borderless and image.get_pixel(0, 0).a < .1 and image.get_pixelv(middle).a > .9,
         label + " has transparent rounded corners and no window frame")
     check(not space.ids("shore").has(slot), label + " does not occupy a workspace tile")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.25)
     check(not space.showing and picture.visible, label + " stays visible on the island")
     if not document and not firefox:
@@ -243,7 +243,7 @@ func run_desks():
     await keyboard(KEY_ESCAPE)
     await pause(.22)
     check(feeds.active==chrome and feeds.info(chrome).token==token,"Esc from All apps restores Chrome's keyboard focus")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.22)
     await keyboard(KEY_L,true)
     await pause(.3)
@@ -281,7 +281,7 @@ func run_desks():
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     check(feeds.active == firefox and desk.selected == firefox,"Escape returns to the exact app")
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     await pause(.32)
     if not await tap_named(desk.controls.root,"AllApps"):return
     if not await finished_scan():return
@@ -322,7 +322,7 @@ func run_desks():
     check(space.hidden(dynamic),"Discovered app can minimize")
     if not await tap_named(space,"Window"+str(dynamic)):return
     check(feeds.active==dynamic,"Discovered app restores from dock")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     game.open("app_library")
     if not await finished_scan():return
     await type_word("mussel")

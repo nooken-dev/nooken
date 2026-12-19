@@ -17,7 +17,7 @@ const KEYS := [
     ["Pan the Niri layout","Middle drag"],["Scroll Niri columns","Shift + wheel",true],
     ["Move the focused 3D screen","Shift + arrows"],
     ["Full screen inside Puffin Bay","F"],["Maximize with dock","Alt + F"],
-    ["Send F11 to the app","Ctrl + F"],["Minimize to dock","M"],
+    ["Minimize to dock","M"],
     ["Request window close","W   /   Q"],["Switch workspace","1 – 9   /   0"],
     ["Move window to workspace","Shift + 1 – 9   /   0"],["Send window and stay","Shift + Alt + 1 – 9   /   0"],
     ["Next or previous workspace","Tab   /   Shift + Tab"],["Previous workspace","Ctrl + Tab"],
@@ -27,8 +27,9 @@ const KEYS := [
     ["Select all in app","A"],["Copy, cut, paste in app","C   /   X   /   V"],
     ["Switch apps","Alt + Tab   /   Ctrl + F8",true],
     ["Find windows and chats across corners","Ctrl + Alt + K",true],
-    ["Open All apps","Ctrl + Alt + A",true],["Switch project","Ctrl + Shift + 1 – 6",true],
-    ["Back to island","Esc",true],["Escape inside the app","Shift + Esc",true]
+    ["Open All apps","Ctrl + Alt + A",true],["Switch project from the island","Ctrl + Shift + 1 – 6",true],
+    ["Apps and screen layout","F8"],["Desktop statistics","F9"],["Full screen · Puffin Bay","F11"],
+    ["Back to island","Shift + Esc"],["Escape inside the app","Esc",true]
 ]
 var space
 var game

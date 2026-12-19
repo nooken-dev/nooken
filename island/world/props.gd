@@ -1,4 +1,5 @@
 extends RefCounted
+const Christmas=preload("res://plugins/christmas/kit.gd")
 const Pieces=preload("res://scenery/pieces.gd")
 const Kit=preload("res://objects/kit.gd")
 const Garden=preload("res://garden/garden.gd")
@@ -17,6 +18,7 @@ static var _shadow:PlaneMesh
 static var _images:Dictionary={}
 
 static func make(kind:String,style:int=0) -> Node3D:
+    if kind in Christmas.IDS:return Christmas.make(kind,style)
     if kind=="debug_console":return preload("res://debug_console/model.gd").make(style)
     if kind=="wall_cinema":return Cinema.make(style)
     if kind in Meetings.IDS:return Meetings.make(kind,style)

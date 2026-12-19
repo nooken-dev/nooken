@@ -114,6 +114,10 @@ func handle(event: InputEvent) -> bool:
     if not event.pressed:
         if _claimed.erase(physical): return true
         return false
+    if physical == KEY_ESCAPE:
+        if event.echo and _claimed.has(physical): return true
+        if not event.echo and not event.get_modifiers_mask() and not game.mode and desk.cancel_workspace_input():
+            return _swallow(event,physical)
     if bindings:
         if _native(event,physical): return _swallow(event,physical)
         return false
@@ -125,6 +129,15 @@ func handle(event: InputEvent) -> bool:
     if space.palette.visible:
         if space.palette.key(event): return _swallow(event,physical)
         if not _prefix(event): return false
+    elif event.ctrl_pressed and not event.meta_pressed and not altgr(event):
+        if key == KEY_F8 and not event.alt_pressed:
+            if not event.echo: desk.cycle_app(-1 if event.shift_pressed else 1)
+            return _swallow(event,physical)
+        if event.alt_pressed and not event.shift_pressed and key in [KEY_A,KEY_K]:
+            if not event.echo:
+                if key == KEY_A: game.open("app_library")
+                else: game.modules.quick_find.toggle()
+            return _swallow(event,physical)
     if _busy() or desk.mode in [desk.Mode.PICK,desk.Mode.EDIT]:
         # Do not leak the unmodified letter into a native text selection
         # while a drag prevents us from handling its desktop command.
@@ -160,6 +173,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
     if event.echo and _claimed.has(physical) and (game.mode or palette.visible): return true
     if altgr(event) or (_right_alt and event.alt_pressed): return false
     var id := bindings.lookup(event)
+    if id and bindings.rows[id].scope == "game" and desk.app_has_keyboard(): return false
     var repeat := event.echo
     var owner = game.get_viewport().gui_get_focus_owner()
     var typing := owner is LineEdit or owner is TextEdit
@@ -172,7 +186,7 @@ func _native(event: InputEventKey, physical: int) -> bool:
         if id == "keys":
             if not repeat: game.modules.options._edit_keys()
             return true
-        if id == "fullscreen" and game.mode != "browser":
+        if id in ["fullscreen","desktop_fullscreen"] and game.mode != "browser":
             if not repeat: game.modules.options._toggle("fullscreen")
             return true
         if id == "quick_find":
@@ -188,12 +202,9 @@ func _native(event: InputEventKey, physical: int) -> bool:
     if _busy() or desk.mode in [desk.Mode.PICK,desk.Mode.EDIT]:
         return event.meta_pressed and desk.mode == desk.Mode.USE
     if not palette.visible and typing: return false
-    if not palette.visible and desk.mode == desk.Mode.USE and event.keycode == KEY_ESCAPE and not id:
-        if desk._keyboard and not repeat: desk._client_escape()
-        return true
     if not id: return event.meta_pressed or (repeat and _claimed.has(physical))
     var row: Dictionary = bindings.rows[id]
-    if row.scope != "desktop": return event.meta_pressed and desk.mode == desk.Mode.USE
+    if row.scope not in ["desktop","game"]: return event.meta_pressed and desk.mode == desk.Mode.USE
     var code: int = row.code
     var key := code & KEY_CODE_MASK
     if repeat and (not _claimed.has(physical) or key not in [KEY_MINUS,KEY_EQUAL,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]): return true
@@ -211,13 +222,16 @@ func _native(event: InputEventKey, physical: int) -> bool:
             "select_all","copy","cut","paste":
                 if desk.mode == desk.Mode.USE: _edit_key(key)
                 return true
-            "screens": game.open_desktop()
-            "stats": game.feeds.toggle_stats()
-            "fullscreen": game.modules.options._toggle("fullscreen")
+            "screens","desktop_screens": game.open_desktop()
+            "stats","desktop_stats": game.feeds.toggle_stats()
+            "fullscreen","desktop_fullscreen": game.modules.options._toggle("fullscreen")
             "quick_find": game.modules.quick_find.toggle()
-            "back","escape":
+            "back":
                 if desk.mode != desk.Mode.USE: return false
-                desk.handle(bindings.canonical(id,event))
+                desk.back_from_app()
+            "escape":
+                if not desk.app_has_keyboard(): return false
+                _send_app_key(desk.selected,KEY_ESCAPE)
             "wifi","bluetooth": game.open("connections",{"radio":id})
             "sound","power","clock": game.open("system_panel",{"tab":id})
             "system_panel","settings": game.open(id)
@@ -297,6 +311,16 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
             space.tiles.resize_by(desk.selected,1 if shift else 0,-amount if key == KEY_MINUS else amount)
         return true
     if repeat: return false
+    if key == KEY_ESCAPE and shift and not ctrl and not alt and desk.mode == desk.Mode.USE:
+        desk.back_from_app()
+        return true
+    if not shift and not ctrl and not alt:
+        match key:
+            KEY_F8: game.open_desktop()
+            KEY_F9: game.feeds.toggle_stats()
+            KEY_F11: game.modules.options._toggle("fullscreen")
+            _: pass
+        if key in [KEY_F8,KEY_F9,KEY_F11]: return true
     if key == KEY_SPACE and not ctrl and not shift:
         if alt: game.open("app_library")
         else: space.palette.open("launcher")
@@ -419,11 +443,22 @@ func _client_fullscreen(id: int) -> void:
     desk._blur()
     desk._keyboard = desk.feeds.focus(id)
     if not desk._keyboard: return
+    _send_app_key(id,KEY_F11)
+
+
+func _send_app_key(id: int, code: Key) -> void:
+    var modifiers := [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META].filter(func(mod): return desk._pressed_keys.has(mod))
     var key := InputEventKey.new()
-    key.keycode = KEY_F11
-    key.physical_keycode = KEY_F11
+    for mod in modifiers:
+        key.keycode = mod
+        desk.feeds.key(id,key)
+    key.keycode = code
     for down in [true,false]:
         key.pressed = down
+        desk.feeds.key(id,key)
+    key.pressed = true
+    for mod in modifiers:
+        key.keycode = mod
         desk.feeds.key(id,key)
 
 

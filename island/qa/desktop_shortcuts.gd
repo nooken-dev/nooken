@@ -161,6 +161,7 @@ func run_desks():
     if palette.visible: await keyboard(KEY_ESCAPE)
     await keyboard(KEY_C)
     check(await title_has(web,"Puffin input bc",3.),"No launcher text or stray modifiers reach Firefox")
+    await _app_shortcuts(web)
     var center: Vector2 = desk.point_for(web,Vector2(desk.screens[web].pixels)*.5)
     var before_selection: String = feeds.info(web).title
     await _button(center,MOUSE_BUTTON_LEFT,true)
@@ -228,6 +229,30 @@ func run_desks():
     await _palette_actions(web,owner)
 
 
+func _app_shortcuts(web: int) -> void:
+    await keyboard(KEY_F8)
+    check(await title_has(web,"Puffin preview open",3.) and feeds.active==web,"F8 opens the app's image preview with focus")
+    var old_fullscreen: bool = game.windows.is_fullscreen()
+    var old_stats: bool = feeds.stats.enabled
+    await keyboard(KEY_F9)
+    check(await title_has(web,"Puffin app F9",3.) and feeds.stats.enabled==old_stats,"The app gets F9 without toggling game statistics")
+    await keyboard(KEY_F11)
+    check(await title_has(web,"Puffin app F11",3.) and game.windows.is_fullscreen()==old_fullscreen,"The app gets F11 without toggling game fullscreen")
+    await keyboard(KEY_ESCAPE)
+    check(await title_has(web,"Puffin preview closed",3.) and feeds.active==web and space.showing,"Escape closes the app's image preview and keeps its keyboard focus")
+    await keyboard(KEY_ESCAPE)
+    check(await title_has(web,"Puffin escaped",3.) and feeds.active==web,"Escape stays with the app when it has no open preview")
+    await chord(KEY_F9,prefix)
+    check(feeds.stats.enabled!=old_stats,"The desktop F9 chord toggles game statistics")
+    await chord(KEY_F9,prefix)
+    await chord(KEY_F8,prefix)
+    check(desk.mode==desk.Mode.PICK,"The desktop F8 chord opens the game picker from an app")
+    await keyboard(KEY_ESCAPE)
+    desk.focus_screen(web)
+    await pause(.25)
+    check(feeds.active==web,"The browser can resume after the game picker closes")
+
+
 func _floating_and_pages(web: int, edit: int, calc: int) -> void:
     var a = space.views[web]
     var b = space.views[edit]
@@ -249,10 +274,12 @@ func _floating_and_pages(web: int, edit: int, calc: int) -> void:
     check(root.disable_3d and not game.work_focus.active and game.stage.can_process(),"Fullscreen app skips hidden 3D without pausing island life")
     space.set_focus(true)
     await keyboard(KEY_ESCAPE)
+    check(space.fullscreen_id==web and feeds.active==web,"Escape stays with the focused app even in desktop fullscreen")
+    await chord(KEY_ESCAPE,prefix|SHIFT)
     check(root.disable_3d and game.work_focus.active, "Leaving fullscreen during Focus keeps 3D suspended")
     space.set_focus(false)
     check(not root.disable_3d,"Leaving Focus restores the world behind the tiles")
-    check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"Escape leaves fullscreen before leaving the workspace")
+    check(space.fullscreen_id<0 and b.visible and space.dock.visible and feeds.active==web,"The desktop return chord leaves fullscreen before leaving the workspace")
     await chord(KEY_F,SUPER|ALT)
     check(a.bounds==space.room() and not b.visible and space.dock.visible,"Super+Alt+F maximizes with the dock")
     await chord(KEY_F,SUPER|ALT)
@@ -397,8 +424,8 @@ func _work(web: int, edit: int, calc: int) -> void:
     await pause(.45)
     space.dock.bar.queue_redraw()
     await shot("focus")
-    await keyboard(KEY_ESCAPE)
-    check(not game.work_focus.active and not space.showing and not space._backdrop.visible,"Escape returns to the running island with no backdrop")
+    await chord(KEY_ESCAPE,prefix|SHIFT)
+    check(not game.work_focus.active and not space.showing and not space._backdrop.visible,"The desktop return chord restores the running island")
     space.set_layout("dwindle")
 
 
@@ -415,8 +442,8 @@ func _visor_and_focus(web: int) -> void:
     check(screen.visible and not space.showing and absf(before.x-after.x)>30.,"Shift+arrow nudges the focused 3D screen in camera space")
     await chord(KEY_F)
     check(space.fullscreen_id==web and space.showing and root.disable_3d and not screen.visible,"Super+F brings the visor app into flat fullscreen")
-    await keyboard(KEY_ESCAPE)
-    await keyboard(KEY_ESCAPE)
+    await chord(KEY_ESCAPE,prefix|SHIFT)
+    await chord(KEY_ESCAPE,prefix|SHIFT)
     if desk.wearing_visor(): await keyboard(KEY_V)
     desk.focus_screen(web)
     await chord(KEY_P)
@@ -428,8 +455,8 @@ func _visor_and_focus(web: int) -> void:
     await pause(.35)
     check(game.work_focus.active and feeds.active==web and not space.hidden(web),"Launcher restores a minimized app without resuming the island")
     await chord(KEY_1,SUPER|SHIFT)
-    await keyboard(KEY_ESCAPE)
-    check(not game.work_focus.active and not space.showing,"Escape explicitly exits Focus")
+    await chord(KEY_ESCAPE,prefix|SHIFT)
+    check(not game.work_focus.active and not space.showing,"The desktop return chord explicitly exits Focus")
 
 
 func _palette_actions(web: int, owner: String) -> void:
@@ -462,13 +489,13 @@ func _palette_actions(web: int, owner: String) -> void:
         original = feeds.info(files).token
         check(space.views[files].visible and space.ids(owner).size()==4 and not game._choosing_file(),
             "Super+Shift+F opens a real Files window in the current computer")
-        await keyboard(KEY_ESCAPE)
+        await leave_hosted_app()
         await chord(KEY_SPACE)
         await type_query("finder")
         await keyboard(KEY_ENTER)
         check(feeds.active==files and feeds.info(files).get("token")==original and space.ids(owner).size()==4,
             "Finder restores the existing Files window")
-        await keyboard(KEY_ESCAPE)
+        await leave_hosted_app()
     else:
         check(game.mode=="drawer" or space.ids(owner).size()>3,"Super+Shift+F keeps the file manager or drawer fallback")
         if game.mode: game.close_all()

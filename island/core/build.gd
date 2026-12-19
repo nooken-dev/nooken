@@ -196,7 +196,7 @@ func reuse(layout:Dictionary):
     mode="place"
     seed=db.native.uid()
     plan=layout
-    section="Sets"
+    section=layout.get("section","Sets")
     tint=int(plan.style)
     refresh.emit()
 

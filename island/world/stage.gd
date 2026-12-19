@@ -288,6 +288,7 @@ func features(update_outfit := false):
 func lighting(value:float):
     night=value
     bay.set_time(night)
+    Props.Christmas.set_time(night)
     Props.Garden.set_time(night)
     Props.Interiors.set_time(night)
     light.apply(night,not db.outdoors(db.area))
@@ -422,7 +423,7 @@ func _add(o:Dictionary) -> void:
     if o.kind in ["pear_tree","fir","cherry_tree","parasol"]:extent.x=2.2;extent.z=2.2
     if o.kind=="lamp":extent.y=2.59
     var box:=AABB(Vector3(-extent.x*.5,0.,-extent.z*.5),extent)
-    if o.kind in Props.Interiors.WALL_IDS:box.position.z=-.076
+    if o.kind in Props.Interiors.WALL_IDS or o.kind in Props.Christmas.WALL:box.position.z=-.076
     boxes[o.id]={"inv":obj.transform.affine_inverse(),"box":box,"center":obj.transform*box.get_center(),"kind":o.kind}
     _prop_queries_dirty=true
     if spec.has("shelves"):
@@ -438,7 +439,7 @@ func _add(o:Dictionary) -> void:
     if extent.y+obj.position.y>=1.13 or spec.get("roof",false) or spec.get("wall",false):
         blocks[o.id]=boxes[o.id]
         blocks[o.id].occluder=box.grow(.138)
-    if o.kind not in Props.OUTDOOR and not o.on and not spec.get("wall",false) and not spec.get("segment",false) and not spec.get("roof",false) and o.kind!="rug":
+    if o.kind not in Props.OUTDOOR and not o.on and not spec.get("wall",false) and not spec.get("segment",false) and not spec.get("roof",false) and not spec.get("under",false):
         Props.shade(obj,dim[0]+.11,dim[1]+.1,.006)
     Props.update_model(db,obj,o)
     # A closed gate acts as one panel, including the gaps between slats.
@@ -900,9 +901,9 @@ func _refresh_prop_queries() -> void:
             cell.pick_bounds = cell.pick_bounds.merge(world_bounds)
         cell.pick_ids.append(id)
 
-        if kind in ["wall","window","fence","arch","roof","rug","pear_tree","fir","bush","rock","flowers"]:
+        if kind in ["wall","window","fence","arch","roof","rug","snowflake_rug","pear_tree","fir","bush","rock","flowers"]:
             continue
-        var entry := kind in ["house","shop"]
+        var entry: bool = db.catalog[kind].get("room",false)
         var aim := pose * Vector3(0.,0.,2.36) if entry else center
         # Furniture has a squared center cutoff of 8 m². For a room,
         # the 1.84 m use radius is measured from its doorway instead.
@@ -933,8 +934,8 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
             # the piece. Ignore low ground cover and the entire moving set.
             if mounting and (carried_by_builder.has(id) or db.catalog[data.kind].get("walk",false)):continue
             if for_kind=="segment" and not db.catalog[data.kind].get("segment",false):continue
-            if for_kind=="brush" and data.kind in ["rug","roof","wall_frame","wall_cinema"]:continue
-            if for_kind=="solid" and data.kind in ["rug","roof","flowers"]:continue
+            if for_kind=="brush" and data.kind in ["rug","snowflake_rug","roof","wall_frame","wall_cinema"]:continue
+            if for_kind=="solid" and data.kind in ["rug","snowflake_rug","roof","flowers"]:continue
             var inv:Transform3D=data.inv
             var bounds:AABB=data.pick_box
             var start:Vector3=inv*origin
@@ -1036,7 +1037,7 @@ func nearby()->String:
             var k:String=data.kind
             if hidden.get(id,0.)>.58 and k not in ["door","gate"]:continue
             var score: float
-            if k in ["house","shop"]:
+            if db.catalog[k].get("room",false):
                 var local: Vector3 = data.inv * player_at
                 score = (Vector2(local.x,local.z)-Vector2(0,2.36)).length()
             else:

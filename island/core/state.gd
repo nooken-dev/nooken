@@ -18,6 +18,8 @@ var pocket_slots := 6
 var native
 var root: String
 var catalog: Dictionary
+# Bundled Builder collections can close without invalidating saved catalog IDs.
+var build_collections: Dictionary = {}
 var objects: Dictionary
 var archive: Dictionary = {}
 var tiles: Dictionary

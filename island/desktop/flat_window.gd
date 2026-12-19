@@ -187,7 +187,7 @@ func _highlight_paint() -> void:
 func refresh_keys() -> void:
     if not _managed(): return
     var keys = desk.workspace.keys
-    _set_action_hint(_choose, "Choose a window    " + keys.hint("screens","F8"))
+    _set_action_hint(_choose, "Choose a window    " + keys.prefix_hint("desktop_screens","F8"))
     _set_action_hint(_minimize, "Minimize to dock    " + keys.hint("minimize","Super + M"))
     _set_action_hint(_close, "Close app    " + keys.hint("close","Super + W"))
     _refresh_maximize_button()

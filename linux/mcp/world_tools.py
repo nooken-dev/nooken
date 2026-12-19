@@ -29,7 +29,7 @@ def tools(tool):
              "Size lists width, depth and height in metres. Style is a finish index from 0 to 5. "
              "Use puffin_build for pieces and sets, puffin_paint for brushes.",
              {**page, "section": choice("Homes", "Garden", "Studio", "Storage", "Media",
-                                       "Homeware", "Sets")}, [], True),
+                                       "Homeware", "Christmas", "Sets")}, [], True),
         tool("puffin_objects", "Inspect placed objects and bounds, or painted tiles. Defaults to your "
              "current location. Pass an island or house/shop ID as area to plan remotely. "
              "Default layer is objects. Filter by catalog kind. Mounted pieces have local "

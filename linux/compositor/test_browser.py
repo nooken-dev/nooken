@@ -19,13 +19,35 @@ PAGE = """<!doctype html><title>Puffin ready</title>
           color:white; font-size:24px; text-align:center }
 </style>
 <input placeholder="Click and type" autocomplete="off">
+<dialog aria-label="Image preview"><img alt="Preview" width="180" height="180"
+  src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></dialog>
 <script>
 let input = document.querySelector("input");
+let preview = document.querySelector("dialog");
+let pressed = new Set();
+let closingPreview = false;
 input.onfocus = () => document.title = "Puffin focused";
 input.oninput = () => document.title = "Puffin input " + input.value;
 input.onkeydown = e => { if (e.key === "Enter") location.href = "second.html" };
+addEventListener("keydown", e => {
+  if (["F8", "F9", "F11"].includes(e.key)) {
+    e.preventDefault();
+    pressed.add(e.key);
+    if (e.key === "F8") preview.showModal();
+  }
+  if (e.key === "Escape" && preview.open) {
+    e.preventDefault();
+    closingPreview = true;
+    preview.close();
+  }
+});
 addEventListener("keyup", e => {
-  if (e.key === "Escape" && !e.shiftKey) document.title = "Puffin escaped";
+  if (pressed.delete(e.key)) {
+    document.title = e.key === "F8" ? "Puffin preview open" : "Puffin app " + e.key;
+  } else if (e.key === "Escape") {
+    document.title = closingPreview ? "Puffin preview closed" : e.shiftKey ? "Puffin shifted Escape" : "Puffin escaped";
+    closingPreview = false;
+  }
 });
 window.onscroll = () => document.title = "Puffin scrolled";
 </script>"""
