@@ -6,6 +6,7 @@ const Lens = preload("res://desktop/monitor_camera.gd")
 const Controls = preload("res://desktop/monitor_controls.gd")
 const FlatWindow = preload("res://desktop/flat_window.gd")
 const Spatial = preload("res://desktop/spatial_gesture.gd")
+const PanelTransition = preload("res://desktop/panel_transition.gd")
 const LIMIT := 10
 enum Mode { WALK, PICK, USE, EDIT }
 signal mode_changed
@@ -21,6 +22,7 @@ var flat := FlatWindow.new()
 var workspace
 var mac_desktop
 var spatial := Spatial.new()
+var panel_transition := PanelTransition.new()
 var layout := preload("res://desktop/monitor_layout.gd").new()
 var close_up := true
 
@@ -49,6 +51,7 @@ func setup(controller, service) -> void:
         controls.add_child(workspace)
         workspace.setup(self)
     flat.setup(self)
+    controls.add_child(panel_transition)
     add_child(spatial)
     spatial.setup(self)
     get_viewport().size_changed.connect(_resize)
@@ -108,6 +111,7 @@ func _focus_in() -> void:
 
 func _blur() -> void:
     _return_token = ""
+    panel_transition.finish()
     spatial.clear()
     if workspace:
         feeds.cursor.leave()
@@ -170,6 +174,7 @@ func show_in_world(id: int) -> void:
     refresh_surfaces()
 
 func _restore_screen() -> void:
+    panel_transition.finish()
     if workspace: workspace.hide_views()
     flat.clear()
     spatial.clear()
@@ -234,6 +239,7 @@ func leave(keep_focus := false, keep_add := false) -> void:
     _saved.clear()
 
 func _resize() -> void:
+    panel_transition.finish()
     spatial.clear()
     if workspace: workspace.reflow()
     if mode == Mode.PICK and screens[selected].visible:
@@ -493,12 +499,20 @@ func stop() -> void:
     pick_window(selected)
 
 func open_panel(id: int) -> void:
+    var duration := PanelTransition.seconds(app.db.settings.get("hud_animation"))
+    var start := PackedVector3Array()
+    if duration > 0. and screens.has(id):
+        start = PanelTransition.project(screens[id], get_viewport().get_camera_3d())
     _focus_screen(id, true, true)
+    if not start.is_empty() and mode == Mode.USE and flat.id == id and flat.is_visible_in_tree():
+        app.ui.hover("", "", get_viewport().get_mouse_position())
+        panel_transition.play(start, flat, duration)
 
 func focus_screen(id: int, near_view := true) -> void:
     _focus_screen(id, near_view, false)
 
 func _focus_screen(id: int, near_view: bool, from_panel: bool) -> void:
+    panel_transition.finish()
     if workspace: id = workspace.native_windows.focus_target(id)
     if not screens.has(id):
         return
@@ -622,6 +636,10 @@ func _handle(event: InputEvent) -> bool:
             if workspace.fullscreen_id >= 0 and not event.shift_pressed:
                 workspace.toggle_fullscreen(workspace.fullscreen_id)
                 return true
+    # During the move the app already has keyboard focus, while the pointer
+    # must wait for the live pixels to line up with the flat hit targets.
+    if panel_transition.visible and (event is InputEventMouse or event is InputEventPanGesture):
+        return true
     if mode == Mode.WALK:
         if not wearing_visor(): return false
         if spatial.busy():
