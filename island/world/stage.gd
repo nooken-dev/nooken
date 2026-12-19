@@ -79,6 +79,9 @@ var plan_zoom:=13.
 var plan_pitch:=54.
 var player_action:=""
 var sit:=""
+# Keep the spot occupied until the standing animation ends.
+var _seat_id:=""
+var _seat_slot:=0
 var _seating:=Seating.new()
 var lid:=""
 var clock:=0.
@@ -317,6 +320,7 @@ func _locate_visitors():
     for v in visitors.values():
         if not outside and not v.has("work"):continue
         if v.has("work") and v.work.area!=db.area:continue
+        if v.has("work") and v.work.props.island_seat:continue
         var at=Vector2(v.actor.position.x,v.actor.position.z)
         if db.native.can_stand(db.area,at,.315):continue
         if v.has("work"):
@@ -455,7 +459,12 @@ func _update(ids:Array,tile_keys:Array):
         if other.on and refresh.has(other.on):refresh[other.id]=true
         if roofing and other.kind=="roof":refresh[other.id]=true
     var occupied=sit if sit and (refresh.has(sit) or refresh.has(desk_keys)) else ""
+    var slot:=_seat_slot
     if occupied:stand(true)
+    for guest:Dictionary in visitors.values():
+        if guest.has("work") and refresh.has(guest.work.props.island_seat):
+            guest.work.reset_route()
+            guest.work.props.leave_island_seat()
     for key in refresh:
         # Undo during the spell must replace the ghost immediately.
         vanish.cancel(key)
@@ -469,7 +478,7 @@ func _update(ids:Array,tile_keys:Array):
             blocks.erase(key)
             hidden.erase(key)
         if db.objects.has(key):_add(db.objects[key])
-    if occupied and nodes.has(occupied):settle(occupied,false)
+    if occupied and nodes.has(occupied):settle(occupied,false,slot)
     if roofing:_connect_roofs()
     if tile_keys:ground.rebuild(db)
     _hold(true)
@@ -544,7 +553,9 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     if _seating.moving:
         if move and footpath.active:footpath.cancel()
         speed=_seating.advance(player,dt)
-        if sit and not _seating.moving:_fit_desk()
+        if not _seating.moving:
+            if sit:_fit_desk()
+            else:_seat_id=""
     else:
         speed=_walk_on_ground(dt,move,running)
     _hold()
@@ -880,15 +891,29 @@ func pick(mouse:Vector2,for_kind:="",skip:Array=[],view:Camera3D=null) -> String
                 closest=depth
                 found=id
     if not editing and not for_kind:
+        var furniture:=found
         for id in visitors:
             var guest:Dictionary=visitors[id]
             var a=guest.actor
             if not a.visible or not guest.passing.selectable():continue
             if guest.has("work") and not guest.work.selectable():continue
             var guide=AABB(a.position+Vector3(-.406,0.,-.37),Vector3(.812,a.pick_height(),.74)).intersects_ray(origin,dir)
-            if guide!=null and origin.distance_to(guide)<closest:
+            if guide==null:continue
+            var depth:float=origin.distance_to(guide)
+            var limit:=closest
+            # A seated visitor's standing-sized outline covers part of the
+            # furniture. Compare the actual surfaces where those two overlap.
+            if furniture and guest.has("work") and guest.work.props.island_seat==furniture:
+                var visitor_hit:=Seating.click_hit(a,origin,dir)
+                if not visitor_hit.is_finite():continue
+                depth=origin.distance_to(a.to_global(visitor_hit))
+                if found==furniture:
+                    var seat:Node3D=nodes[furniture]
+                    var furniture_hit:=Seating.click_hit(seat,origin,dir)
+                    limit=origin.distance_to(seat.to_global(furniture_hit)) if furniture_hit.is_finite() else INF
+            if depth<limit:
                 found="@"+id
-                closest=origin.distance_to(guide)
+                closest=depth
         # The near wall is cut away. Its invisible exit volume must not
         # intercept a click on a visitor walking in through the arch.
         if not found.begins_with("@") and not db.outdoors(db.area):
@@ -964,35 +989,73 @@ func nearby()->String:
             found=id
     return found
 
-func seat_offset(kind:String,actor:Actor=null) -> Vector3:
-    return (actor if actor else player).seat_offset(Seating.SURFACES[kind])
+func seat_slot_at(id:String,mouse:Vector2,view:Camera3D=null) -> int:
+    var item:Dictionary=boxes.get(id,{})
+    var surfaces:Array=Seating.SURFACES.get(item.get("kind",""),[])
+    if surfaces.size()<2 or not mouse.is_finite():return 0
+    var lens:=view if view else camera
+    var eye:=lens.project_ray_origin(mouse)
+    var ray:=lens.project_ray_normal(mouse)
+    # The picking box includes empty space above the cushions. Use the
+    # rendered surface to choose a side when the camera looks across it.
+    var hit:=Seating.click_hit(nodes[id],eye,ray)
+    if not hit.is_finite():
+        var inv:Transform3D=item.inv
+        var edge:Variant=item.box.grow(.004).intersects_ray(inv*eye,inv.basis*ray)
+        if edge==null:return 0
+        hit=edge
+    var closest:=INF
+    var slot:=0
+    for index in surfaces.size():
+        var distance:=absf(hit.x-surfaces[index].x)
+        if distance<closest:
+            closest=distance
+            slot=index
+    return slot
 
-func seat_entry(id:String) -> Vector2:
-    if not boxes.has(id):return Vector2.INF
-    var item:Dictionary=boxes[id]
-    if not Seating.SURFACES.has(item.kind):return Vector2.INF
-    var surface:Vector3=Seating.SURFACES[item.kind]
+func seat_taken(id:String,slot:int,except:Actor=null) -> bool:
+    if except!=player and ((_seat_id==id and _seat_slot==slot) or footpath.reserves_seat(id,slot)):
+        return true
+    for guest:Dictionary in visitors.values():
+        if guest.actor==except or not guest.actor.visible or not guest.has("work"):continue
+        var props=guest.work.props
+        if props.island_seat==id and props.seat_slot==slot:return true
+    return false
+
+func free_seat_slot(id:String,preferred:=0) -> int:
+    var surfaces:Array=Seating.SURFACES.get(boxes.get(id,{}).get("kind",""),[])
+    if preferred>=0 and preferred<surfaces.size() and not seat_taken(id,preferred,player):return preferred
+    for slot in surfaces.size():
+        if not seat_taken(id,slot,player):return slot
+    return -1
+
+func seat_offset(kind:String,actor:Actor=null,slot:=0) -> Vector3:
+    return (actor if actor else player).seat_offset(Seating.SURFACES[kind][slot])
+
+func seat_entry(id:String,slot:=0) -> Vector2:
+    var item:Dictionary=boxes.get(id,{})
+    var surfaces:Array=Seating.SURFACES.get(item.get("kind",""),[])
+    if slot<0 or slot>=surfaces.size():return Vector2.INF
+    var surface:Vector3=surfaces[slot]
     var seat:Node3D=nodes[id]
     var front:float=item.box.end.z+RADIUS+.045
-    for side in [0.,-.31,.31]:
+    var outside:=.31 if surface.x>0. else -.31
+    for side in [0.,outside,-outside]:
         var world:=seat.transform*Vector3(surface.x+side,0.,front)
         var at:=Vector2(world.x,world.z)
         if db.outdoors(db.area) and not bay.can_walk(at):continue
         if db.native.can_stand(db.area,at,RADIUS+.025) and db.native.in_reach(db.area,at,id,at):return at
     return Vector2.INF
 
-func settle(id:String,animate:=true):
-    if sit==id or not nodes.has(id):return
+func settle(id:String,animate:=true,preferred:=0):
+    if sit==id:return
+    var slot:=free_seat_slot(id,preferred)
+    if slot<0:return
     var o:Dictionary=db.objects[id]
-    if not Seating.SURFACES.has(o.kind):return
     footpath.cancel()
     stand(true)
     var seat:Node3D=nodes[id]
-    var pos:=seat_offset(o.kind)
-    for guest:Dictionary in visitors.values():
-        if guest.has("work") and guest.work.props.island_seat==id:
-            guest.work.reset_route()
-            guest.work.props.leave_island_seat()
+    var pos:=seat_offset(o.kind,player,slot)
     desk_keys=""
     if o.kind in ["chair","desk_chair"]:
         var closest=.9
@@ -1009,15 +1072,17 @@ func settle(id:String,animate:=true):
     # Direct placement from across the island still uses the free edge.
     var at:Vector2=db.player
     if not db.native.can_stand(db.area,at,RADIUS) or not db.native.in_reach(db.area,at,id,at):
-        at=seat_entry(id)
+        at=seat_entry(id,slot)
         if not at.is_finite():
-            var outward:=Vector2.DOWN.rotated(-seat.rotation.y)
             var front:float=boxes[id].box.end.z+RADIUS+.15
-            at=free_spot(db.area,Vector2(seat.position.x,seat.position.z)+outward*front)
+            var edge:=seat.transform*Vector3(pos.x,0.,front)
+            at=free_spot(db.area,Vector2(edge.x,edge.z))
         db.player=at
         player.position=Vector3(at.x,altitude(at),at.y)
     db.heading=seat.rotation.y
     sit=id
+    _seat_id=id
+    _seat_slot=slot
     velocity=Vector2.ZERO
     _seating.begin(player,seat.transform*pos,seat.rotation.y,true,animate)
     if not animate:_fit_desk()
@@ -1036,7 +1101,9 @@ func stand(immediate:=false):
     db.player=at
     var from:=Vector2(player.position.x,player.position.z)
     var animate:=not immediate and (at.distance_squared_to(from)>.0001 or _seating.weight>.001)
-    if not animate:db.heading=player.rotation.y
+    if not animate:
+        db.heading=player.rotation.y
+        _seat_id=""
     _seating.begin(player,Vector3(at.x,altitude(at),at.y),db.heading,false,animate)
 
 func free_spot(where:String,at:Vector2)->Vector2:

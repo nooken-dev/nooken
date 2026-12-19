@@ -230,11 +230,12 @@ func bench_stop() -> void:
     if runner.props.seated:
         await advance(.65)
         var actor = stage.visitors[worker].actor
-        var expected: Vector3 = stage.nodes[bench.id].transform*stage.seat_offset("garden_bench",actor)
+        var slot: int = runner.props.seat_slot
+        var expected: Vector3 = stage.nodes[bench.id].transform*stage.seat_offset("garden_bench",actor,slot)
         check(actor.position.distance_to(expected)<.08,"The worker stays in the seat while working")
-        stage.settle(bench.id)
-        check(stage.sit==bench.id and not runner.props.island_seat and not runner.props.seated,
-            "The worker gives up the bench when the player takes it")
+        stage.settle(bench.id,false,slot)
+        check(stage.sit==bench.id and stage._seat_slot!=slot and runner.props.island_seat==bench.id and runner.props.seated,
+            "The worker and player use different spots on the same bench")
         stage.stand()
         stage.arrive(land,Vector2(0,2.75),0.)
     db.change({"remove":[bench.id]})

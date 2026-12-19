@@ -1,11 +1,11 @@
 extends RefCounted
-## Seat surface beneath the hips, in furniture space. The front is +Z.
+## Seat surfaces beneath the hips, in furniture space. The front is +Z.
 const SURFACES := {
-    "sofa": Vector3(-.43, .468, .31),
-    "bed": Vector3(0., .56, 1.01),
-    "chair": Vector3(0., .509, .25),
-    "garden_bench": Vector3(0., .501, -.01),
-    "desk_chair": Vector3(0., .503, .02),
+    "sofa": [Vector3(-.43, .468, .31), Vector3(.43, .468, .31)],
+    "bed": [Vector3(-.43, .56, 1.01), Vector3(.43, .56, 1.01)],
+    "chair": [Vector3(0., .509, .25)],
+    "garden_bench": [Vector3(-.43, .501, -.01), Vector3(.43, .501, -.01)],
+    "desk_chair": [Vector3(0., .503, .02)],
 }
 
 var moving := false
@@ -19,6 +19,26 @@ var _end_weight := 0.
 var _turn_time := 0.
 var _travel_time := 0.
 var _elapsed := 0.
+
+
+static func click_hit(model: Node3D, eye: Vector3, ray: Vector3) -> Vector3:
+    var pieces := model.find_children("*", "MeshInstance3D", true, false)
+    if model is MeshInstance3D: pieces.append(model)
+    var closest := INF
+    var result := Vector3.INF
+    for piece: MeshInstance3D in pieces:
+        if not piece.is_visible_in_tree() or piece.mesh == null or piece.mesh is PlaneMesh: continue
+        var triangles := piece.mesh.generate_triangle_mesh()
+        if not triangles: continue
+        var inverse := piece.global_transform.affine_inverse()
+        var hit := triangles.intersect_ray(inverse * eye, inverse.basis * ray)
+        if hit.is_empty(): continue
+        var at := piece.to_global(hit.position)
+        var distance := eye.distance_squared_to(at)
+        if distance < closest:
+            closest = distance
+            result = model.to_local(at)
+    return result
 
 
 func begin(actor: Node3D, at: Vector3, facing: float, seated: bool, animate: bool) -> void:

@@ -738,7 +738,7 @@ func _unhandled_input(event:InputEvent):
                 elif mode=="":
                     var hit=stage.pick(event.position)
                     if hit:
-                        if not carry.arm_world(hit,event.position):click_world(hit)
+                        if not carry.arm_world(hit,event.position):click_world(hit,event.position)
                     elif db.hand:open("build",{"id":db.hand,"only":true})
                     elif not moving_view:stage.footpath.press(event.position)
             _:return
@@ -1024,7 +1024,7 @@ func inserted(current:String,id:String,dragged:=false):
 
 # Physical interaction belongs to the island. Desktop commands and files
 # already in Pockets have their own direct entry points.
-func approach(id:String,action:Callable,point:=Vector2.INF,seating:=false):
+func approach(id:String,action:Callable,point:=Vector2.INF,preferred_seat:=-1):
     if busy:return
     stage.footpath.cancel()
     if not id.begins_with("@"):
@@ -1036,7 +1036,7 @@ func approach(id:String,action:Callable,point:=Vector2.INF,seating:=false):
             action=_while_held.bind(id,db.objects[id].holder,action)
             id=db.objects[id].holder
     var leave_menu:=close_all if mode and not modules.island_view.showing else Callable()
-    stage.footpath.interact(id,action,leave_menu,point,seating)
+    stage.footpath.interact(id,action,leave_menu,point,preferred_seat)
 
 func _while_held(id:String,holder:String,action:Callable):
     if db.objects.get(id,{}).get("holder","")==holder:action.call()
@@ -1106,18 +1106,21 @@ func _document_view(o:Dictionary)->String:
     if pages.has("table") and ext in ["csv","tsv"]:return "table"
     return "editor" if o.get("text",false) else ""
 
-func click_world(id:String):
-    use_world(id,false)
+func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
+    use_world(id,false,stage.seat_slot_at(id,mouse,view))
 
-func use_world(id:String,allow_details:=true):
+func use_world(id:String,allow_details:=true,preferred_seat:=0):
     if busy:return
     match _world_action(id):
         WorldAction.VIEW:use(id)
-        WorldAction.APPROACH:approach(id,use.bind(id),Vector2.INF,db.spec(id).get("seat",false))
+        WorldAction.APPROACH:
+            if db.spec(id).get("seat",false) and stage.nodes.has(id) and stage.sit!=id:
+                approach(id,func(slot:int):use(id,slot),Vector2.INF,preferred_seat)
+            else:approach(id,use.bind(id))
         WorldAction.DETAILS:
             if allow_details and db.objects.has(id):open("item",{"id":id})
 
-func use(id:String):
+func use(id:String,seat_slot:=0):
     stage.footpath.cancel()
     if id=="@exit":enter_room(db.region_of(db.area));return
     if id.begins_with("@"):
@@ -1156,7 +1159,7 @@ func use(id:String):
             ui.current=""
         "chair","sofa","bed","garden_bench","desk_chair":
             if stage.sit==id:stage.stand()
-            else:stage.settle(id)
+            else:stage.settle(id,true,seat_slot)
             ui.current=""
         "whiteboard","meeting_tv","meeting_banner","handout":
             open("meeting",{"id":id})

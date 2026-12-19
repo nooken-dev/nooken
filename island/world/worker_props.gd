@@ -10,6 +10,7 @@ var unfolded := false
 var chair: Node3D
 var screen: MeshInstance3D
 var island_seat := ""
+var seat_slot := -1
 var _seat_actor: Node3D
 var _seat_from := Vector3.ZERO
 var _seat_to := Vector3.ZERO
@@ -49,24 +50,30 @@ func leave_island_seat() -> void:
     if not island_seat: return
     if is_instance_valid(_seat_actor): _seat_actor.position = _seat_from
     island_seat = ""
+    seat_slot = -1
     _seat_actor = null
     _seat_depth = .0
     seated = false
 
 func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) -> void:
     var id: String = work.outing.seat
-    var active: bool = stopped and not unfolded and id!="" and world.sit!=id and world.nodes.has(id)
+    var slot: int = work.outing.seat_slot
+    var active: bool = stopped and not unfolded and slot>=0 and world.nodes.has(id)
     if active and not island_seat:
+        if world.seat_taken(id,slot,guest.actor):
+            work.reset_route()
+            return
         var seat: Node3D = world.nodes[id]
         island_seat = id
+        seat_slot = slot
         _seat_actor = guest.actor
         _seat_from = _seat_actor.position
-        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind,_seat_actor)
+        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind,_seat_actor,slot)
         _seat_yaw = seat.rotation.y
         guest.vel = Vector2.ZERO
         guest.passing.speed = .0
     if not island_seat: return
-    active = active and id==island_seat
+    active = active and id==island_seat and slot==seat_slot
     _seat_depth = move_toward(_seat_depth,1. if active else .0,dt*1.9)
     if _seat_depth<=.0:
         leave_island_seat()
