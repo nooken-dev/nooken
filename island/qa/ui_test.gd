@@ -39,7 +39,7 @@ func capture(tag:String):
     var img=root.get_texture().get_image()
     img.save_png(OUT+tag+".png")
 
-func keyboard(k:Key,ctrl:=false,shift:=false):
+func keyboard(k:Key,ctrl:=false,shift:=false,meta:=false):
     # Deliver shortcuts to the same viewport as clicks, outside the global input queue.
     for down in [true,false]:
         var event=InputEventKey.new()
@@ -48,8 +48,13 @@ func keyboard(k:Key,ctrl:=false,shift:=false):
         event.physical_keycode=k
         event.ctrl_pressed=ctrl
         event.shift_pressed=shift
+        event.meta_pressed=meta
         root.push_input(event,true)
         await process_frame
+
+func leave_hosted_app() -> void:
+    var nested: bool = game.feeds.nested and game.monitors.mode == game.monitors.Mode.USE
+    await keyboard(KEY_ESCAPE,false,nested,nested)
 
 func click(c:Control):
     var pos=c.get_global_rect().get_center()

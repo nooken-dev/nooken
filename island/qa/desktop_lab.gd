@@ -97,7 +97,7 @@ func _act(req:Dictionary)->Dictionary:
     match req.action:
         "list":return {"windows":feeds.windows()}
         "open":
-            await keyboard(KEY_F8)
+            await keyboard(KEY_F8,false,false,feeds.nested and desktop.app_has_keyboard())
             await create_timer(.54).timeout
         "bind":
             if not desktop.screens.has(id):return {"error":"missing monitor"}
@@ -127,7 +127,7 @@ func _act(req:Dictionary)->Dictionary:
             desktop.focus_screen(id,req.get("zoom",true))
             await create_timer(.51).timeout
         "walk_up":
-            if desktop.is_focused():await keyboard(KEY_ESCAPE)
+            if desktop.is_focused():await leave_hosted_app()
             await create_timer(.28).timeout
             if not desktop.screens.has(id):return {"error":"missing screen"}
             var center:=root.get_camera_3d().unproject_position(desktop.screens[id].global_position)
@@ -176,7 +176,7 @@ func _act(req:Dictionary)->Dictionary:
             desktop.leave()
             for index in desktop.screens.keys():desktop.remove_screen(index)
         "metrics":
-            if not feeds.stats.enabled:await keyboard(KEY_F9)
+            if not feeds.stats.enabled:await keyboard(KEY_F9,false,false,feeds.nested and desktop.app_has_keyboard())
             await create_timer(1.32).timeout
             return {"metrics":feeds.stats.latest}
         "benchmark":

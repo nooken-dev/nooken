@@ -660,13 +660,15 @@ func focus_bar(info: Dictionary) -> void:
     var names := U.stretch(U.col(row, -2))
     title = U.trim(U.txt(names, "", 18, U.WHITE, 870))
     status = U.trim(U.txt(names, "", 15, U.MINT, 740))
-    var shortcut: String = desk.workspace.keys.hint("screens","F8") if nested else "F8"
+    var shortcut: String = desk.workspace.keys.prefix_hint("desktop_screens","F8") if nested else "F8"
     U.button(row, "Apps" if nested else "Windows", desk.pick_window.bind(desk.selected), U.GHOST, U.WHITE, "split", 41, 13, 15, 17).tooltip_text = "Select a different window    " + shortcut
     U.round_btn(row, "full", "Open flat window", desk.focus_screen.bind(desk.selected), 42, U.GHOST, U.WHITE)
     U.round_btn(row, "move", "Arrange screens", desk.edit, 42, U.GHOST, U.WHITE)
     _platform_action(row, 42, U.GHOST, U.WHITE)
     U.round_btn(row, "minus" if nested else "stop","Minimize to dock" if nested else "Stop capture and keep the app open",desk.stop,42,U.GHOST,U.WHITE)
-    U.button(row, "Island    Esc", desk.leave, U.MINT, U.PINE, "island", 42, 14, 16, 17).name = "LeaveScreen"
+    var back := U.button(row, "Island", desk.leave, U.MINT, U.PINE, "island", 42, 14, 16, 17)
+    back.name = "LeaveScreen"
+    back.tooltip_text = desk.workspace.keys.prefix_hint("back","Shift + Esc") if nested else "Esc"
     U.anchor(body, Control.PRESET_CENTER_BOTTOM, Vector2(1130, 64), Vector2(0, -13))
     tick(0., info, false)
     U.pop(body, Vector2(0, 10))

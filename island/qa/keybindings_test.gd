@@ -30,7 +30,7 @@ func _configure() -> void:
     var problems := []
     for id: String in model.rows:
         var code: int = model.rows[id].code
-        if not code or model.bindings.get(id) != code or model.conflicts(id,code): problems.append(id)
+        if model.bindings.get(id) != code or model.conflicts(id,code): problems.append(id)
         for prefix in Bindings.PREFIXES:
             model.prefix = prefix
             if model.translate(model.translate(code)) != code: problems.append(id)

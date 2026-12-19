@@ -46,11 +46,14 @@ func _init() -> void:
     _add("all_apps","All apps · alternate",CTRL | ALT | KEY_A)
     _add("quick_find","Find windows and chats",CTRL | ALT | KEY_K)
     _add("focus","Toggle Focus mode",WIN | KEY_P)
-    _add("screens","Apps and screen layout",KEY_F8)
-    _add("stats","Show desktop statistics",KEY_F9)
-    _add("fullscreen","Full screen · Puffin Bay",KEY_F11)
-    _add("back","Leave the focused window",KEY_ESCAPE)
-    _add("escape","Send Escape to the app",SHIFT | KEY_ESCAPE)
+    _add("screens","Apps and screen layout · island",KEY_F8,"game")
+    _add("stats","Show desktop statistics · island",KEY_F9,"game")
+    _add("fullscreen","Full screen · island",KEY_F11,"game")
+    _add("desktop_screens","Apps and screen layout · desktop",WIN | KEY_F8)
+    _add("desktop_stats","Show desktop statistics · desktop",WIN | KEY_F9)
+    _add("desktop_fullscreen","Full screen · Puffin Bay",WIN | KEY_F11)
+    _add("back","Leave the focused window",WIN | SHIFT | KEY_ESCAPE)
+    _add("escape","Send plain Escape to the app",0)
     _group = "Apps"
     _add("terminal","Terminal",WIN | KEY_ENTER)
     _add("browser","Web browser",WIN | SHIFT | KEY_B)
@@ -154,7 +157,7 @@ func _init() -> void:
     _group = "Corners"
     for n in range(1,7):
         _add("corner%d" % n,"Select corner %d" % n,CTRL | (KEY_0 + n),"island")
-        _add("project%d" % n,"Switch to project %d" % n,CTRL | SHIFT | (KEY_0 + n))
+        _add("project%d" % n,"Switch to project %d" % n,CTRL | SHIFT | (KEY_0 + n),"game")
 
 
 func setup(db) -> void:
@@ -240,7 +243,7 @@ func _put(id: String, code: int) -> void:
 
 
 func _in_build(id: String) -> bool:
-    return id in ["fullscreen","quick_find","phone","lock","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
+    return id in ["fullscreen","desktop_fullscreen","quick_find","phone","lock","keys"] or id.begins_with("walk_") or id.begins_with("arrow_")
 
 
 func conflicts(id: String, code: int) -> Array[String]:

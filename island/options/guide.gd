@@ -62,7 +62,7 @@ const CHAPTERS := [
             ["Ctrl + 1 – 6", "Switch to an assigned work corner."],
             ["Ctrl + Space", "Resume the last view in this corner."],
             ["Ctrl + Alt + K", "Find a tab, file, project, object or tool."],
-            ["Ctrl + Shift + 1 – 6", "Switch corners and resume the other workspace."],
+            ["Ctrl + Shift + 1 – 6", "Switch corners from the island and resume the other workspace."],
             ["Ctrl + L", "Open the browser address bar."],
             ["Ctrl + K", "Open Workbench in this project."],
             ["Ctrl + J", "Open Codex from the island."]
@@ -298,7 +298,8 @@ const WORKSPACE := {
         ["Super + P", "Pause the island and mute game audio."],
         ["Super + K", "Search shortcuts. In WSLg try Ctrl + Alt + /."],
         ["Ctrl + F8", "Cycle apps on this workspace."],
-        ["Esc", "Walk away. Shift + Esc goes to the app."]
+        ["Esc", "Send Escape to the focused app."],
+        ["Super + Shift + Esc", "Leave fullscreen or return to the island."]
     ]
 }
 
@@ -316,7 +317,7 @@ const LINUX_TOPICS := {
             ["Set up apps","Choose apps and a layout for this corner."],
             ["Open set","Start missing apps and reuse open ones."],
             ["Ctrl + 1–6","Switch corners on the island."],
-            ["Ctrl + Shift + 1–6","Resume a corner, even while using an app."],
+            ["Ctrl + Shift + 1–6","Resume a corner from the island."],
             ["Ctrl + Space","Resume the current corner from the island."],
             ["Put away","Tidy your list while apps keep running."],
             ["Build workstation","Add another computer to this project."],
@@ -395,8 +396,9 @@ static func _topic(app, chapter: int) -> Dictionary:
     if model and item.name == "PC apps":
         topic.tip = "Super uses %s. Set your default in Settings → Window defaults or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
         topic.keys = []
-        for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","escape","back"]:
-            topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])
+        topic.keys.append(["Esc","Send Escape to the focused app."])
+        for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","back","desktop_screens","desktop_stats","desktop_fullscreen"]:
+            if model.bindings[id]: topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])
     for contribution in app.plugins.call_hook(&"guide_keys",[item.name]):
         if not contribution is Array or contribution.is_empty(): continue
         var rows: Array = [contribution] if contribution[0] is String else contribution

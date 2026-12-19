@@ -148,7 +148,7 @@ func exercise():
         var ok := await open_app(slot, kinds[slot])
         check(ok, "Launch " + kinds[slot])
         if not ok: break
-        await keyboard(KEY_ESCAPE)
+        await leave_hosted_app()
     if not desk.is_focused() and feeds.clients.size() == 3:
         await _walk("three_apps")
     check(samples.size() == 2, "Both walks completed in world view")

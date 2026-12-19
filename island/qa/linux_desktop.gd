@@ -227,7 +227,7 @@ func exercise():
     var world_pose:Transform3D=screen.global_transform
     await hit(root.get_camera_3d().unproject_position(screen.global_position))
     check(flat.visible and feeds.active == 0, "World click reopens flat view")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     feeds.toggle_stats()
     feeds.stats.hide()
     await measure("one_static")
@@ -236,7 +236,7 @@ func exercise():
     if not ok:
         await done()
         return
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     var demo_count: int = feeds.windows().filter(func(item): return item.get("kind") == "animation").size()
     var editor: int = desk.workspace._free(2)
     ok = await open_app(editor,"editor")
@@ -262,7 +262,7 @@ func exercise():
     root.push_input(ctrl,true)
     await pause(.4)
     check(not str(feeds.info(editor).title).contains("*"),"Undo reaches the Linux editor")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.3)
     await shot("world")
     await measure("three_mixed")
@@ -278,7 +278,7 @@ func exercise():
     await hit(desk.point_for(0, Vector2(390,114)))
     await pause(.3)
     check(feeds.texture(0).get_image().get_region(readout).get_data() == initial, "3D ray clears real calculator")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     var saved_token: String = feeds.info(0).token
     feeds.release(0)
     await pause(.3)
@@ -287,7 +287,7 @@ func exercise():
     await pause(.5)
     check(feeds.texture(0) != null and flat.visible, "Static app rebind repaints")
     check(flat.bounds.is_equal_approx(saved_bounds) and screen.global_transform.is_equal_approx(world_pose),"Reattaching preserves the manually moved flat and headset surfaces")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     feeds.close_app(0)
     await pause(.6)
     check(feeds.info(0).get("state") == "closed", "Native close detected")
@@ -296,7 +296,7 @@ func exercise():
         await pause(.6)
         check(feeds.info(0).token!=saved_token and flat.bounds.is_equal_approx(saved_bounds) and screen.pixels==px,"A new calculator process restores its own floating size and position")
         check(screen.global_transform.is_equal_approx(world_pose),"A new process restores its saved 3D placement")
-        await keyboard(KEY_ESCAPE)
+        await leave_hosted_app()
         feeds.close_app(0)
         await pause(.7)
     else:check(false,"Reopen a closed app into its saved placement")
