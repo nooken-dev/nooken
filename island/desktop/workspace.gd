@@ -15,6 +15,7 @@ enum OpenMode { DESK, AGENT, PANEL }
 
 var desk
 var feeds
+var stack_clip: Control
 var stack: Control
 var dock := Dock.new()
 var sessions := Sessions.new()
@@ -49,6 +50,13 @@ var _split := false
 var _next_check := 0
 var _membership := ""
 var _bound := {}
+var _scroll_strip: RefCounted
+var _scroll_tween: Tween
+var _scroll_offset := 0.
+var _scroll_target := 0.
+var _pan_from := 0.
+var _pan_offset := 0.
+var _niri_drag := false
 
 func setup(controller) -> void:
     desk = controller
@@ -58,7 +66,10 @@ func setup(controller) -> void:
     mouse_filter = MOUSE_FILTER_IGNORE
     U.fill(self)
     theme = U.theme()
-    stack = U.layer(self)
+    stack_clip = Control.new()
+    stack_clip.mouse_filter = MOUSE_FILTER_IGNORE
+    add_child(stack_clip)
+    stack = U.layer(stack_clip)
     _hovered_title = U.trim(U.txt(self,"",13,U.WHITE,680,HORIZONTAL_ALIGNMENT_CENTER))
     _hovered_title.name = "HoveredWindowTitle"
     _hovered_title.add_theme_stylebox_override("normal", U.plate(Color("192f35"),7,8,3))
@@ -106,8 +117,15 @@ func set_dock_position(edge: String) -> void:
     reflow()
     desk.app.db.remember()
 
+func set_dock_visibility(value: String) -> void:
+    if value not in Dock.VISIBILITY_MODES or dock.visibility_mode == value or Config.prefers_file(Dock.SECTION, "visibility"): return
+    desk.app.db.settings.dock_visibility = value
+    dock.apply_config()
+    reflow()
+    desk.app.db.remember()
+
 func tile_gap() -> float:
-    return Config.number("desktop.layout", "tile_gap_px", GAP, 4., 48.)
+    return Config.number("desktop.layout", "tile_gap_px", GAP, 0., 48.)
 
 func compact_agent(id: int) -> bool:
     return id >= 0 and _agent_view == id and fullscreen_id != id and Apps.AGENTS.has(feeds.info(id).get("kind",""))
@@ -483,6 +501,7 @@ func hide_views() -> void:
     zoomed = -1
     desk.app.sync_world_render()
     tiles.hide_dividers()
+    _set_strip_clip(false)
     for view in views.values():
         view.cancel()
         view.hide()
@@ -521,6 +540,11 @@ func _removed(id: int) -> void:
             if owner >= 0:
                 desk.focus_screen(owner)
                 return
+            if layout_name == "niri":
+                var adjacent := tiles.strip.nearest_visible(id,remaining)
+                if adjacent >= 0:
+                    desk.focus_screen(adjacent)
+                    return
             var layers := stack.get_children()
             layers.reverse()
             for other in layers:
@@ -572,7 +596,8 @@ func poll() -> void:
             if info.get("state") in ["closed", "error"]: native_windows.forget(id)
             continue
         if info.get("state") == "closed":
-            if views.has(id) and views[id].visible: _removed(id)
+            if (views.has(id) and views[id].visible) or (layout_name == "niri" and tiles.frames.has(id)):
+                _removed(id)
             continue
         if info.get("minimized",false) and not hidden(id): minimize(id)
         signature += str(id) + str(info.get("token","")) + str(hidden(id)) + str(info.get("title",""))
@@ -609,24 +634,19 @@ func reflow(refresh_agent_size := false) -> void:
     if only >= 0:
         slots = [only]
         tiles.hide_dividers()
+    var scrolling := layout_name == "niri" and only < 0
+    _set_strip_clip(scrolling)
     for id: int in views:
-        if id not in slots:
-            if feeds.cursor.slot == id: feeds.cursor.leave()
-            views[id].hide()
+        if id not in slots: _hide_view(id)
     for id in slots:
-        var view = _view(id)
-        if id != _panel_view: view.centered = false
-        view.highlight(id == desk.selected)
+        if scrolling and frames.has(id):
+            _place_scrolling_view(id,frames[id])
+            continue
         var target: Rect2 = frames.get(id,_floating_frame(id))
         if zoomed == id:
             if compact_agent(id): target = _agent_frame()
             else: target = Rect2(Vector2.ZERO,Vector2(get_window().size)) if fullscreen_id == id else room()
-        if view.allocated != target:
-            # The pixel under a stationary pointer can change on e.g. Esc.
-            # Release the previous surface, especially a hidden cursor.
-            if feeds.cursor.slot == id: feeds.cursor.leave()
-            view.assign(target)
-        else: view.refit(false, refresh_agent_size and compact_agent(id))
+        _place_view(id,target,refresh_agent_size)
     if tiled:
         # Preserve the z order of separate floating windows over the tiles.
         for view in stack.get_children():
@@ -634,6 +654,118 @@ func reflow(refresh_agent_size := false) -> void:
         if not tiles.is_tile(desk.selected) and views.has(desk.selected): views[desk.selected].move_to_front()
     tiles.draw_dividers()
     refresh_dock()
+
+func _hide_view(id: int) -> void:
+    if feeds.cursor.slot == id: feeds.cursor.leave()
+    views[id].hide()
+
+
+func _place_view(id: int, target: Rect2, refresh_agent_size: bool) -> void:
+    var view = _view(id)
+    if id != _panel_view: view.centered = false
+    view.highlight(id == desk.selected)
+    if view.allocated != target:
+        if feeds.cursor.slot == id: feeds.cursor.leave()
+        view.assign(target)
+    else:
+        view.refit(false,refresh_agent_size and compact_agent(id))
+
+
+func _place_scrolling_view(id: int, frame: Rect2) -> void:
+    frame.position.x -= roundf(_scroll_offset)
+    var view = views.get(id)
+    if not frame.intersects(room()):
+        if view and view.visible: _hide_view(id)
+        return
+    var was_shown: bool = view != null and view.visible
+    view = _view(id)
+    view.centered = false
+    view.highlight(id == desk.selected)
+    if not was_shown: stack.move_child(view,0)
+    var scale_changed: bool = view.density != density()
+    if view.allocated == frame and view.bounds == frame and not scale_changed: return
+    if feeds.cursor.slot == id: feeds.cursor.leave()
+    if was_shown and view.allocated.size == frame.size and not scale_changed:
+        view.move_frame(frame.position)
+    elif view.allocated == frame:
+        view.refit()
+    else:
+        view.assign(frame)
+
+
+func _set_strip_clip(active: bool) -> void:
+    stack_clip.clip_contents = active
+    if not active:
+        if _scroll_tween: _scroll_tween.kill()
+        _scroll_strip = null
+        stack_clip.position = Vector2.ZERO
+        stack_clip.size = size
+        stack.position = Vector2.ZERO
+        return
+    var bounds := room()
+    var scale_factor := density()
+    stack_clip.position = bounds.position / scale_factor
+    stack_clip.size = bounds.size / scale_factor
+    stack.position = -stack_clip.position
+    if _scroll_strip != tiles.strip:
+        if _scroll_tween: _scroll_tween.kill()
+        _scroll_strip = tiles.strip
+        _scroll_offset = tiles.strip.offset
+        _scroll_target = _scroll_offset
+    _scroll_offset = tiles.strip.clamp_offset(_scroll_offset)
+    _animate_scroll(tiles.strip.offset)
+
+
+func _animate_scroll(target: float) -> void:
+    if target == _scroll_target: return
+    if _scroll_tween: _scroll_tween.kill()
+    _scroll_target = target
+    if is_equal_approx(_scroll_offset,target): return
+    _scroll_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    _scroll_tween.tween_method(_draw_strip,_scroll_offset,target,.22)
+
+
+func _draw_strip(value: float) -> void:
+    if not showing or _scroll_strip != tiles.strip: return
+    var previous := roundf(_scroll_offset)
+    _scroll_offset = tiles.strip.clamp_offset(value)
+    if roundf(_scroll_offset) == previous: return
+    hide_title()
+    for id: int in tiles.frames:
+        _place_scrolling_view(id,tiles.frames[id])
+
+
+func strip_input(event: InputEventMouse) -> bool:
+    if _niri_drag:
+        if event is InputEventMouseMotion:
+            tiles.strip.offset = tiles.strip.clamp_offset(_pan_offset + (_pan_from - event.position.x) * density().x)
+            _scroll_target = tiles.strip.offset
+            _draw_strip(_scroll_target)
+        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and not event.pressed:
+            _niri_drag = false
+            var next := tiles.strip.nearest_visible(desk.selected)
+            if next >= 0 and next != desk.selected: desk.focus_screen(next)
+            elif next >= 0: reflow()
+        return true
+    if not stack_clip.clip_contents or _split or not event is InputEventMouseButton:
+        return false
+    if not room().has_point(event.position * density()): return false
+    var modified: bool = keys.window_modifier(event)
+    if modified and event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
+        if _scroll_tween: _scroll_tween.kill()
+        _niri_drag = true
+        _pan_from = event.position.x
+        _pan_offset = _scroll_offset
+        return true
+    var horizontal: bool = event.button_index in [MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]
+    var shifted: bool = event.shift_pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
+    if not shifted and not (horizontal and (modified or event.shift_pressed or not hit(event.position))):
+        return false
+    if event.pressed:
+        var right: bool = event.button_index in [MOUSE_BUTTON_WHEEL_RIGHT,MOUSE_BUTTON_WHEEL_DOWN]
+        tiles.direction(Vector2.RIGHT if right else Vector2.LEFT,false)
+    return true
+
 
 func set_default_layout(value: String) -> void:
     if Config.prefers_file("desktop.layout", "default_window_layout") or value not in tiles.MODES or value == default_layout(): return
@@ -682,6 +814,7 @@ func unsnap(id: int) -> void:
     _snaps.erase(id)
 
 func hit(point: Vector2) -> Dictionary:
+    if stack_clip.clip_contents and not room().has_point(point * density()): return {}
     if showing:
         for index in range(stack.get_child_count()-1,-1,-1):
             var view = stack.get_child(index)
@@ -708,7 +841,9 @@ func hover_title(front: Dictionary, point: Vector2) -> void:
     _hovered_title.text = title
     _hovered_title.size = Vector2(width, _hovered_title.get_minimum_size().y)
     _hovered_title.scale = Vector2.ONE / view.density
-    _hovered_title.position = Vector2(frame.get_center().x - width * .5, frame.position.y + TITLE_HOVER_HEIGHT).round() / view.density
+    var left: float = frame.get_center().x - width * .5
+    if stack_clip.clip_contents: left = clampf(left,room().position.x,room().end.x - width)
+    _hovered_title.position = Vector2(left,frame.position.y + TITLE_HOVER_HEIGHT).round() / view.density
     _hovered_title.show()
 
 func hide_title() -> void:
@@ -721,13 +856,19 @@ func _guide_at(area: Rect2) -> void:
         _guide.size = area.size / density()
 
 func cancel_preview() -> bool:
-    var was_split := _split
+    var was_split := _split or _niri_drag
+    if _niri_drag:
+        _niri_drag = false
+        if tiles.frames.has(desk.selected):
+            tiles.strip.offset = tiles.strip.reveal(desk.selected)
+            _animate_scroll(tiles.strip.offset)
     tiles.cancel()
     _guide.hide()
     hide_title()
     return was_split
 
 func _target(id: int, point: Vector2) -> int:
+    if stack_clip.clip_contents and not room().has_point(point): return -1
     for slot: int in views:
         if slot != id and tiles.is_tile(slot) and views[slot].visible and views[slot].bounds.has_point(point):
             return slot
@@ -736,7 +877,8 @@ func _target(id: int, point: Vector2) -> int:
 func preview_title(id: int, point: Vector2, locked: bool) -> void:
     if locked:
         var other := _target(id,point)
-        _guide_at(views[other].bounds if other != -1 else Rect2())
+        var target: Rect2 = views[other].bounds if other != -1 else Rect2()
+        _guide_at(target.intersection(room()) if stack_clip.clip_contents else target)
     else: _guide_at(_snap_preview(point))
 
 func _snap_preview(point: Vector2) -> Rect2:

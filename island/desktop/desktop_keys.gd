@@ -73,12 +73,17 @@ func reset() -> void:
 
 
 func _busy() -> bool:
-    return desk._held or desk.flat._drag or desk.flat._button_down or space._split \
+    return desk._held or desk.flat._drag or desk.flat._button_down or space._split or space._niri_drag \
         or desk.spatial.busy() or game.carry.source or game.moving_view
 
 
 func _prefix(event: InputEventWithModifiers) -> bool:
     return event.meta_pressed or (alternate() and event.ctrl_pressed and event.alt_pressed and not _right_alt)
+
+
+func window_modifier(event: InputEventWithModifiers) -> bool:
+    if bindings: return not _right_alt and (bindings.translate(event.get_modifiers_mask()) & KEY_MASK_META) != 0
+    return _prefix(event)
 
 
 func _swallow(event: InputEventKey, code: int) -> bool:
@@ -324,7 +329,7 @@ func _action(key: int, shift: bool, alt: bool, ctrl: bool, alias: bool, repeat: 
     if alt or ctrl: return false
     match key:
         KEY_J:
-            if space.tiles.flip(id) and space.tiles.tree.next_axis >= 0:
+            if space.tiles.flip(id) and space.layout_name == "dwindle" and space.tiles.tree.next_axis >= 0:
                 var label := "side by side" if space.tiles.tree.next_axis == 0 else "stacked"
                 desk.flat.warn("Next window  ·  "+label)
         KEY_T: space.tiles.toggle_float(id)

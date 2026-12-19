@@ -612,6 +612,8 @@ func handle(event: InputEvent) -> bool:
 
 func _handle(event: InputEvent) -> bool:
     if workspace:
+        if workspace._niri_drag and event is InputEventMouse:
+            return workspace.strip_input(event)
         if event is InputEventMouse and not _held and not flat._drag and not flat._button_down and not spatial.busy() and not workspace._split and workspace.dock.accepts(event):
             workspace.hide_title()
             return false
@@ -684,7 +686,7 @@ func _handle(event: InputEvent) -> bool:
             workspace.hide_title()
         if flat.visible and not _held:
             if workspace and not flat._drag and not flat._button_down:
-                if workspace.split_input(event):
+                if workspace.strip_input(event) or workspace.split_input(event):
                     workspace.hide_title()
                     return true
                 var front: Dictionary = workspace.hit(event.position)

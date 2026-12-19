@@ -74,7 +74,7 @@ func _init() -> void:
     _add("maximize","Maximize with dock",WIN | ALT | KEY_F)
     _add("app_fullscreen","Full screen inside app",WIN | CTRL | KEY_F)
     _add("float","Toggle floating window",WIN | KEY_T)
-    _add("split","Flip split direction",WIN | KEY_J)
+    _add("split","Flip split direction or stack in Niri",WIN | KEY_J)
     _add("layout","Next layout",WIN | KEY_L)
     _add("layout_prev","Previous layout",WIN | ALT | KEY_L)
     _add("next","Next window",ALT | KEY_TAB)

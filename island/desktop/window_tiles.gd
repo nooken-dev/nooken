@@ -1,14 +1,17 @@
 extends RefCounted
-## Each desk owns a split tree. A temporary floating pane, a minimized app or
-## a maximized sibling keeps its original leaf until that session really ends.
+## Each workspace keeps its split tree and scrolling strip. A temporary
+## float or minimize keeps its place until the session really ends.
 const SplitTree = preload("res://desktop/dwindle.gd")
+const Scroll = preload("res://desktop/scrolling_tiles.gd")
 const Layout = preload("res://desktop/window_layout.gd")
 const U = preload("res://ui/paint.gd")
-const MODES := ["dwindle","floating","tiled"]
+const MODES := ["dwindle","floating","tiled","niri"]
 
 var space
 var tree: SplitTree
+var strip: Scroll
 var _trees := {}
+var _strips := {}
 var _floating := {}
 var frames := {}
 var _bars: Array[Dictionary] = []
@@ -35,11 +38,14 @@ func select(owner: String, ratio: float) -> void:
         var fresh := SplitTree.new()
         fresh.root_ratio = ratio
         _trees[owner] = fresh
+        _strips[owner] = Scroll.new()
     tree = _trees[owner]
+    strip = _strips[owner]
 
 
 func unplace(id: int) -> void:
     for branch: SplitTree in _trees.values(): branch.remove(id)
+    for scrolling: Scroll in _strips.values(): scrolling.remove(id)
 
 
 func remove(id: int) -> void:
@@ -82,6 +88,8 @@ func calculate(slots: Array[int]) -> Dictionary:
         frames = tree.layout(area,all_ids,space.desk.selected,gap,hidden)
         _bars = tree.dividers
         space.ratio = tree.root_ratio
+    elif space.layout_name == "niri":
+        frames = strip.layout(area,all_ids,visible,space.desk.selected,gap)
     elif space.layout_name == "tiled":
         frames = Layout.tiles(area,visible,gap,space.ratio)
         var axis := Layout.split_axis(area,visible.size())
@@ -111,7 +119,7 @@ func draw_dividers() -> void:
             space.add_child(hit)
             # A floating window can overlap a split. Keep its client and
             # title bar on top of both the painted grip and its hit target.
-            space.move_child(hit,space.stack.get_index())
+            space.move_child(hit,space.stack_clip.get_index())
             hit.tooltip_text = "Drag to resize the split. Double-click to make it even."
             U.panel(hit,U.PAPER,3).mouse_filter = Control.MOUSE_FILTER_IGNORE
             _controls.append(hit)
@@ -157,6 +165,13 @@ func begin_size(id: int, point: Vector2) -> bool:
     # Modifier + right drag works anywhere inside an application. Select
     # the nearest edge of this pane without sending a click into the app.
     if not frames.has(id) or space.zoomed >= 0: return false
+    if space.layout_name == "niri":
+        var frame: Rect2 = space.views[id].bounds
+        var side := -1. if point.x < frame.get_center().x else 1.
+        _drag = {"column":id,"frame":frame,"start":point.x,"side":side}
+        _button = MOUSE_BUTTON_RIGHT
+        space._split = true
+        return true
     var best := INF
     var next := {}
     for bar in _bars:
@@ -174,8 +189,12 @@ func begin_size(id: int, point: Vector2) -> bool:
 
 
 func pointer(event: InputEventMouse) -> bool:
-    if not _bars or space.zoomed >= 0 or space.desk.flat._drag: return false
+    if space.zoomed >= 0 or space.desk.flat._drag: return false
     var point: Vector2 = event.position*space.density()
+    if _drag.has("column"):
+        _resize_column(event,point.x)
+        return true
+    if not _bars: return false
     if _drag:
         point += _offset
         if event is InputEventMouseButton and event.button_index == _button and not event.pressed:
@@ -202,10 +221,24 @@ func pointer(event: InputEventMouse) -> bool:
         return true
     return false
 
+
+func _resize_column(event: InputEventMouse, x: float) -> void:
+    var frame: Rect2 = _drag.frame
+    var width := strip.fit_width(frame.size.x + (x - _drag.start) * _drag.side)
+    if event is InputEventMouseButton and event.button_index == _button and not event.pressed:
+        strip.resize(_drag.column,Vector2.AXIS_X,width - frame.size.x)
+        space.reflow()
+    else:
+        frame.size.x = width
+        space._guide_at(frame.intersection(space.room()))
+
+
 func swap(id: int, other: int) -> bool:
     if other < 0 or other == id or not frames.has(id) or not frames.has(other): return false
     if space.layout_name == "dwindle":
         if not tree.swap(id,other): return false
+    elif space.layout_name == "niri":
+        strip.swap(id,other)
     else:
         var first: int = space._order.find(id)
         var second: int = space._order.find(other)
@@ -223,11 +256,24 @@ func direction(step: Vector2, move: bool) -> bool:
         var view = _free_view(id)
         if not view: return false
         return view.place_floating(view.bounds.position+step*64.,Vector2i.ZERO)
+    if space.layout_name == "niri" and frames.has(id):
+        var neighbor := strip.neighbor(id,step)
+        if neighbor < 0: return false
+        if not move:
+            space.desk.focus_screen(neighbor)
+        elif step.x != 0.:
+            space.zoomed = -1
+            strip.move_column(id,neighbor)
+            space.reflow()
+        else:
+            space.zoomed = -1
+            return swap(id,neighbor)
+        return true
     # Navigation from a maximized pane uses the underlying layout.
-    var map := frames.duplicate()
+    var map := {} if space.layout_name == "niri" else frames.duplicate()
     if not move:
         for other in space.pages.members(false):
-            if not map.has(other) and space.views.has(other):
+            if not map.has(other) and space.views.has(other) and (space.layout_name != "niri" or space.views[other].visible):
                 map[other] = space.views[other].bounds
     var next := tree.neighbor_in(map,id,step)
     if next < 0: return false
@@ -265,6 +311,11 @@ func toggle_float(id: int) -> void:
 
 
 func flip(id: int) -> bool:
+    if space.layout_name == "niri":
+        if not strip.toggle_stack(id): return false
+        space.zoomed = -1
+        space.reflow()
+        return true
     if space.layout_name != "dwindle": space.set_layout("dwindle")
     if not is_tile(id): toggle_float(id)
     if space.zoomed >= 0:
@@ -286,6 +337,10 @@ func resize_by(id: int, axis: int, amount: float) -> bool:
         if pixels == Vector2i.ZERO: return false
         pixels[axis] = clampi(pixels[axis]+roundi(amount),128,roundi(space.room().size[axis]))
         return view.place_floating(view.bounds.position,pixels)
+    if space.layout_name == "niri":
+        if not strip.resize(id,axis,amount): return false
+        space.reflow()
+        return true
     if space.layout_name == "dwindle":
         if not tree.resize_by(id,axis,amount): return false
     else:

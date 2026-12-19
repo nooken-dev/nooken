@@ -1,0 +1,206 @@
+extends "res://qa/desktop_shortcuts.gd"
+## Check scrolling through the game UI with real clients and a scratch island.
+
+func run_desks():
+    var owner: String = space.computer
+    if space.keys.bindings == null and space.keys.alternate(): prefix = ALIAS
+    if not space.launch("editor",owner):
+        check(false,"Open the first scrolling tile")
+        return
+    var first := await ready_slot("editor",owner)
+    if first < 0 or not await choose_layout("NiriWindows"): return
+    check(space.layout_for(owner) == "niri","The layout menu saves Niri for this desk")
+    var initial: Vector2 = space.views[first].allocated.size
+    var slots: Array[int] = [first]
+    for i in range(3):
+        if not space.launch("editor",owner,true):
+            check(false,"Open another scrolling tile")
+            return
+        var id := await ready_slot("editor",owner)
+        if id < 0: return
+        slots.append(id)
+    var last: int = slots.back()
+    var work: Rect2 = space.room()
+    check(not space.views[first].visible and work.encloses(space.views[last].bounds),
+        "Opening four clients scrolls the focused column into view")
+    check(slots.all(func(id): return space.tiles.frames[id].size == initial),
+        "Adding columns preserves every tile's width and height")
+    await check_live_desktop_config(last)
+
+    if not await tap_named(space,"Window"+str(first)): return
+    check(feeds.active == first and work.encloses(space.views[first].bounds),
+        "A dock click reveals an off-screen client and restores its keyboard focus")
+    await chord(KEY_RIGHT,prefix)
+    check(feeds.active == slots[1],"Right focuses the next column")
+    await scroll_wheel(work.get_center() / space.density(),MOUSE_BUTTON_WHEEL_DOWN)
+    check(feeds.active == slots[2] and work.encloses(space.views[slots[2]].bounds),
+        "Shift-wheel scrolls the next column into view")
+
+    desk.focus_screen(first)
+    await pause(.3)
+    await pan_strip(work)
+    check(space._scroll_offset > 0. and feeds.active == slots[1],
+        "A Super-middle drag moves the viewport and focuses a visible column")
+
+    desk.focus_screen(last)
+    await pause(.3)
+    await chord(KEY_J,prefix)
+    var upper: Rect2 = space.views[slots[2]].bounds
+    var lower: Rect2 = space.views[last].bounds
+    check(upper.position.x == lower.position.x and upper.size.x == lower.size.x and upper.end.y < lower.position.y,
+        "Super+J stacks windows vertically in one column")
+    await chord(KEY_UP,prefix)
+    check(feeds.active == slots[2],"Up focuses the upper window in a column")
+    await chord(KEY_DOWN,prefix)
+    await chord(KEY_EQUAL,prefix | SHIFT)
+    check(space.views[last].bounds.size.y > lower.size.y,
+        "The height shortcut resizes the focused member of a column")
+    await chord(KEY_J,prefix)
+    check(space.tiles.frames[last].position.x > space.tiles.frames[slots[2]].position.x,
+        "Super+J moves the stacked window back into its own column")
+    await chord(KEY_LEFT,prefix | SHIFT)
+    check(feeds.active == last and space.tiles.frames[last].position.x < space.tiles.frames[slots[2]].position.x,
+        "Shift+Left exchanges columns and keeps the same app focused")
+
+    var second_size: Vector2 = space.tiles.frames[slots[2]].size
+    var width: float = space.tiles.frames[last].size.x
+    await chord(KEY_EQUAL,prefix)
+    check(space.tiles.frames[last].size.x == width + 100. and space.tiles.frames[slots[2]].size == second_size,
+        "Resizing one column keeps its neighbors at their previous sizes")
+
+    var strip = space.tiles.strip
+    var offset: float = strip.offset
+    await chord(KEY_2,prefix)
+    check(space.palette.visible and space.tiles.strip != strip,"An empty workspace has its own scrolling strip")
+    await chord(KEY_1,prefix)
+    check(feeds.active == last and space.tiles.strip == strip and is_equal_approx(strip.offset,offset),
+        "Switching back restores the previous strip and its scroll position")
+    await chord(KEY_F,prefix)
+    check(space.fullscreen_id == last and not space.stack_clip.clip_contents,
+        "Fullscreen temporarily expands beyond the work area")
+    await chord(KEY_F,prefix)
+    await pause(.3)
+    check(space.stack_clip.clip_contents and is_equal_approx(strip.offset,offset),
+        "Restoring fullscreen returns to the same viewport")
+
+    desk.focus_screen(first)
+    await pause(.35)
+    check(not space.views[last].visible,"A fully off-screen column does not present its app texture")
+    feeds.close_app(last)
+    var deadline := Time.get_ticks_msec() + 4500
+    while space.tiles.frames.has(last) and Time.get_ticks_msec() < deadline: await pause(.08)
+    check(not space.tiles.frames.has(last) and feeds.active == first,
+        "Closing an off-screen client removes its column without changing focus")
+
+    space.set_dock_position("top")
+    await pause(.3)
+    var clip: Rect2 = space.stack_clip.get_global_rect()
+    check(clip.position.is_equal_approx(space.room().position / space.density())
+        and clip.size.is_equal_approx(space.room().size / space.density()),
+        "The scrolling clip follows the work area when the dock moves to the top")
+
+    space.set_layout("tiled")
+    await chord(KEY_L,prefix)
+    await pause(.3)
+    check(space.layout_name == "niri","Super+L cycles from Tiled to Niri")
+    if not await tap_named(space,"WindowOptions") or not await tap_named(space,"WindowSettings"): return
+    if not await tap_named(game.ui,"DefaultNiri") or not await tap_named(game.ui,"UseDefaultLayout"): return
+    check(space.default_layout() == "niri" and space.follows_default,
+        "Settings supports Niri as the inherited desktop default")
+    await check_dock_visibility(first)
+
+
+func check_live_desktop_config(id: int) -> void:
+    var patch := OS.get_environment("PUFFIN_GAME_CONFIG")
+    check(patch == output.path_join("game.local.toml"),"Layout configuration uses a scratch file")
+    if patch != output.path_join("game.local.toml"): return
+    var before: Rect2 = space.room()
+    await check_corners(space.views[id])
+    var edit := FileAccess.open(patch,FileAccess.WRITE)
+    if not edit:
+        check(false,"Write scratch configuration")
+        return
+    var appearance := "[desktop.layout]\ntile_gap_px = 0\n[desktop.windows]\ncorner_radius_px = 18\n"
+    edit.store_string(appearance)
+    edit.close()
+    await pause(.95)
+    var frames: Dictionary = space.tiles.frames
+    var previous: Rect2 = frames[space.tiles.strip.neighbor(id,Vector2.LEFT)]
+    check(space.tile_gap() == 0. and previous.end.x == frames[id].position.x,
+        "A live gap edit brings adjoining Niri columns together")
+    check(space.views[id]._radius == 18.,"Hosted windows read the corner radius in physical pixels")
+    await check_corners(space.views[id],true)
+    edit = FileAccess.open(patch,FileAccess.WRITE)
+    edit.store_string(appearance + "[desktop.dock]\nvisibility = 'overlay'\n")
+    edit.close()
+    await pause(.95)
+    check(space.dock.visibility_mode == "overlay" and space.dock._shown and space.room().size.y > before.size.y,
+        "A live overlay edit leaves the dock visible and gives windows its space")
+    DirAccess.remove_absolute(patch)
+    await pause(.95)
+    check(space.room() == before and space.views[id]._radius == 0.,
+        "Removing the scratch override restores the reserved dock and square corners")
+
+
+func check_dock_visibility(id: int) -> void:
+    if not await tap_named(game.ui,"dock_visibility2"): return
+    check(db.settings.dock_visibility == "auto_hide","Settings saves Auto-hide for app views")
+    if not await tap_named(game.ui,"DoneWindowSettings"): return
+    await pause(.65)
+    var shelf = space.dock
+    var full_room: Rect2 = space.room()
+    var panel_frame: Rect2 = space.views[id].bounds
+    check(not shelf.visible and shelf.reserved_height() == 0. and panel_frame.size.y == full_room.size.y,
+        "Auto-hide releases the full work area and starts with the dock hidden")
+    var edge := Vector2(root.get_visible_rect().get_center().x,2.)
+    await move_pointer(edge)
+    await pause(.28)
+    check(shelf.visible and shelf.bar.phase == 0. and space.views[id].bounds == panel_frame,
+        "Hovering the edge reveals the dock above the tile without resizing it")
+    if not await tap_named(space,"WindowOptions"): return
+    await move_pointer(root.get_visible_rect().get_center())
+    await pause(.65)
+    check(shelf.visible and is_instance_valid(shelf.menu),"An open dock menu keeps Auto-hide from dismissing it")
+    await keyboard(KEY_ESCAPE)
+    await pause(.8)
+    check(not shelf.visible and space.views[id].bounds == panel_frame,
+        "Leaving the dock hides it again without moving the window")
+    space.set_dock_position("bottom")
+    edge.y = root.get_visible_rect().size.y - 2.
+    await move_pointer(edge)
+    await pause(.28)
+    check(shelf.visible and shelf.bar.phase == 0. and space.room() == full_room,
+        "Auto-hide reveals at the selected bottom edge too")
+
+
+func scroll_wheel(at: Vector2, button: MouseButton) -> void:
+    for pressed in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.position = at
+        event.global_position = at
+        event.button_index = button
+        event.shift_pressed = true
+        event.pressed = pressed
+        root.push_input(event,true)
+        await process_frame
+    await pause(.3)
+
+
+func pan_strip(work: Rect2) -> void:
+    var density: Vector2 = space.density()
+    var at := work.get_center() / density
+    var motion := InputEventMouseMotion.new()
+    motion.relative = Vector2(-work.size.x * .24 / density.x,0.)
+    motion.position = at + motion.relative
+    motion.global_position = motion.position
+    motion.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+    await _button(at,MOUSE_BUTTON_MIDDLE,true,true)
+    root.push_input(motion,true)
+    await process_frame
+    var view = space.views[desk.selected]
+    var off_left := Vector2(work.position.x - 1.,work.get_center().y) / density
+    check(view.visible and view.bounds.position.x < work.position.x and not space.hit(off_left),
+        "A partially visible tile stays full size and yields no hit outside the viewport")
+    await shot("niri-columns")
+    await _button(motion.position,MOUSE_BUTTON_MIDDLE,false)
+    await pause(.35)

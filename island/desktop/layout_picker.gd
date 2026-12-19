@@ -4,7 +4,8 @@ const U = preload("res://ui/paint.gd")
 const CHOICES := {
     "dwindle": ["DwindleWindows", "Split the focused pane when an app opens."],
     "tiled": ["TileWindows", "Arrange windows in an even grid."],
-    "floating": ["FloatWindows", "Move and resize windows freely. Drag to an edge to snap."]
+    "floating": ["FloatWindows", "Move and resize windows freely. Drag to an edge to snap."],
+    "niri": ["NiriWindows", "Scroll sideways between columns with Shift + wheel."]
 }
 
 static func draw(parent: Control, selected: String, choose: Callable, defaults := false) -> void:
@@ -14,7 +15,7 @@ static func draw(parent: Control, selected: String, choose: Callable, defaults :
         var color := U.WHITE if active else U.PINE
         var button := U.button(row,"",choose.bind(mode),U.PINE if active else U.WHITE,color,"",104 if defaults else 76,0,15)
         button.name = "Default"+mode.capitalize() if defaults else CHOICES[mode][0]
-        button.custom_minimum_size.x = 103
+        button.custom_minimum_size.x = 88
         button.tooltip_text = CHOICES[mode][1]
         button.accessibility_name = mode.capitalize() + (" selected" if active else "") + ". " + button.tooltip_text
         U.stretch(button)

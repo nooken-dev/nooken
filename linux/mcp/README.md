@@ -149,7 +149,7 @@ For additions or a standalone arrangement, `puffin_furnish` accepts up to 64 pie
 | --- | --- |
 | `puffin_list_apps`, `puffin_open_app` | Discover Linux GUI apps and game launchers by name or keyword. Open or resume one on a chosen desk. Chrome and Firefox also accept HTTP or HTTPS URLs. |
 | `puffin_workspace`, `puffin_set_workspace` | List desks and windows, switch computers, select a browser, set a layout and ratio, jump to workspace 1–10 or toggle Focus. |
-| `puffin_app_set` | Save a list of app IDs with Dwindle, Tiled or Floating layout, or open a work corner’s saved set on its selected desk. |
+| `puffin_app_set` | Save a list of app IDs with Dwindle, Tiled, Floating or Niri layout, or open a work corner’s saved set on its selected desk. |
 | `puffin_position_window` | Move a window into floating mode and place it inside `work_area`. Optionally request a new width and height. Read `frame` and `content` in the workspace after resizing. |
 | `puffin_window`, `puffin_close_window` | Focus, minimize, maximize, enter fullscreen, restore, detach, snap, toggle a split, float a window, move to another workspace or take a window into 3D. Request normal close only when asked. Check for a save prompt in the app. |
 | `puffin_move_screen` | Update a visible unfocused screen’s center, yaw, pitch or scale. Keep the screen facing the camera. Pitch ranges from −20° to +20° (positive faces down). Roll stays at zero. |
