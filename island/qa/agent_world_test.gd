@@ -336,6 +336,7 @@ func cleanup():
     flush()
     await advance(.26)
     check(stage.visitors.otter.actor.assignment=="done" and not crew.by_visitor.otter.seeking,"An ordinary reply has a short completion gesture")
+    check(crew.by_visitor.otter.badge._action.text=="Done","A completed root worker shows Done on its bubble")
     await advance(3.8)
     check(crew.for_corner("paper")=="otter","An unread reply waits on the island")
     game.use("@otter")
@@ -385,27 +386,32 @@ func delegated():
     flush()
     await advance(.65)
     var paper := helpers_for("paper")
-    check(paper.has("1") and paper["1"]!=reader and paper["1"].live=="search" and reader.live=="done" and runner.live=="edit",
-        "Matching subagent numbers from different jobs stay independent")
-    check(jobs.question_count()==1 and pip.live=="question" and not reader.seeking and not runner.seeking,
-        "Only the parent asks for input while one child finishes and another keeps working")
+    check(paper.has("1") and paper["1"]!=reader and paper["1"].live=="search" and reader.dismissed and runner.live=="edit",
+        "A finished helper leaves while the matching helper on another job keeps working")
+    check(jobs.question_count()==1 and pip.live=="question" and not runner.seeking,
+        "Only the parent asks for input while its remaining child keeps working")
+    await advance(1.2)
+    check(not crew.workers.has(reader.identity) and not stage.visitors.has(reader.name),"The completed helper disappears without input")
     db.native = streams
     jobs.stop_turn("paper",jobs.turn_id("paper"))
     db.native = streams.real
     streams.reply(peer,{"subagents":{"1":{"activity":"read"}}})
-    streams.reply(slot,{"subagents":{"1":{"activity":"search"},"2":{"activity":"failed"}}})
+    streams.reply(slot,{"subagents":{"1":{"activity":"search"},"2":{"activity":"failed"},"3":{"activity":"done"}}})
     flush()
-    check(not jobs.turns.paper.has("subagents") and reader.live=="search" and runner.live=="failed",
-        "Stopping ignores late child progress and a follow-up reuses the original helper")
+    var resumed = crew.workers.get(reader.identity)
+    check(not jobs.turns.paper.has("subagents") and resumed and resumed.live=="search" and runner.dismissed
+        and not crew.workers.has("helper:studio:"+str(pip.job)+":3"),
+        "A follow-up returns, a failed helper leaves and a completed-only snapshot stays invisible")
     streams.reply(peer,{"error":"Task cancelled."},"failed")
     streams.reply(slot,{"response":"Both routes checked."},"done")
     flush()
     await advance(1.9)
-    check(not helpers_for("paper") and helpers_for("studio").size()==2,"Only the unread conversation retains its helpers")
-    game.use("@"+reader.name)
+    check(not helpers_for("paper") and not helpers_for("studio") and crew.for_corner("studio")==pip.name and pip.live=="done",
+        "Both crews leave their finished root reply available without helpers")
+    game.use("@"+pip.name)
     await advance(.24)
     check(game.mode=="codex" and db.active=="studio" and db.project().chat==pip.chat and not jobs.has_update("studio",pip.chat),
-        "Talking to a helper opens and reviews its parent chat")
+        "Talking to the finished root agent opens and reviews its chat")
     game.close_all()
     await advance(1.9)
-    check(not crew.workers and stage.visitors.size()==2,"Review releases the entire group")
+    check(not crew.workers and stage.visitors.size()==2,"Review releases the final visitor")

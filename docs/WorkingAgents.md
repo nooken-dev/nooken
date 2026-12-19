@@ -49,7 +49,7 @@ When you go inside, a visitor following you knocks and rings the bell. Choose **
 
 Click a visitor or their label to see just that agent’s window. It opens centered at up to 80% of the workspace width. The title-bar maximize button expands it when you need more room. **Esc** returns you to the island. Use the dock to go back to the usual window layout. Other apps keep their places and continue working.
 
-A finished visitor waits with **Reply ready**. For a native app, Puffin Bay counts a reply as seen when that exact window has been in focus for about half a second after completion. It cannot tell which thread you read inside a multi-thread window. Pip uses the individual chat’s unread marker. A visitor says goodbye when you leave the conversation. A follow-up keeps the same visitor, even if the goodbye has started.
+Subagents leave automatically when their turns end. A finished root agent waits with **Done** on its bubble. For a native app, Puffin Bay counts a reply as seen after you view that conversation for about half a second. Pip uses the individual chat’s unread marker. Root agents say goodbye when you leave the conversation after reading. A follow-up keeps the same visitor, even if the goodbye has started.
 
 Right-click a visitor or their label for these controls.
 
@@ -77,7 +77,7 @@ A worker runs over only for pending input. A gold label identifies the worker wi
 - **Quick choice**. For a single clear yes/no question, the worker holds up a switchbox within talking distance. Hover over either key to read the question and its answer. The large green check accepts and the red × declines. Release on the key to send your choice, or drag off it to cancel. A successful press plays a click and the key springs back. Click Pip's caption for the full question form. A managed agent can also ask for an ordinary decision using `puffin_confirm`.
 - **Live question**. Open the worker, choose an answer or type one if allowed, then select **Send answer**. For multiple questions, use **Next** to review them before sending. This replies to the same turn. The chat draft stays separate. A replaced or cancelled question cannot accept a late click.
 - **Later** gives you a minute without being followed. The request stays available. Use **Ctrl + Alt + K** on Linux and search **waiting**, or open Pip’s task list. If you return through chat, select **Answer**.
-- **Question for you** on a finished reply is a reading reminder. Puffin Bay checks the last line of an unread reply for a closing question mark. Open it to read the full message. A follow-up needs a new turn.
+- **Done · Question** on a finished reply is a reading reminder. Puffin Bay checks the last line of an unread reply for a closing question mark. Open it to read the full message. A follow-up needs a new turn.
 - **Native app**. Select the worker to bring back the original Linux window, even after changing computers, minimizing the app or detaching its display. Answer prompts from the app itself there, including permission requests. A status signal alone cannot answer a terminal prompt.
 
 ## Which activities reach the island
@@ -97,7 +97,7 @@ Workers keep their identity when you move a tab or minimize the app. The bubble 
 
 When OpenCode requests permission, its red panda approaches with the handheld approval device. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
 
-Opening a window alone does not acknowledge every reply. A completed worker waits for you to view its conversation. You can also archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
+You can archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
 
 The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses chat titles, run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
 

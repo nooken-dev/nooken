@@ -129,13 +129,10 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
     var helpers: Dictionary = turn.get("subagents",{})
     var prefix := "helper:"+key+":"
     for work: Runner in workers.values():
-        if work.token or not work.session or work.project!=key or work.dismissed: continue
-        if turn and work.job==turn.id:
-            if turn.stopping or not helpers.has(work.session): _dismiss(work)
-        elif not jobs.has_update(key,work.chat) or (turn and turn.task.chat==work.chat):
-            work.reviewed = true
-        elif not work.live in Runner.FINISHED:
-            work.push("done")
+        if work.token or not work.is_helper() or work.project!=key or work.dismissed: continue
+        var step: Dictionary = helpers.get(work.session,{}) if work.job==turn.get("id",0) else {}
+        if turn.get("stopping",false) or not Activity.helper_active(step.get("activity","")):
+            _dismiss(work)
     for identity: String in _archived.keys():
         if identity.begins_with(prefix) and _archived[identity]!=turn.get("id",0):
             _archived.erase(identity)
@@ -144,7 +141,7 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
         var step: Dictionary = helpers[id]
         var action: String = step.get("activity","")
         var identity := prefix+str(turn.id)+":"+id
-        if not Activity.LABELS.has(action) or _archived.has(identity): continue
+        if not Activity.helper_active(action) or _archived.has(identity): continue
         var work: Runner = workers.get(identity)
         if not work:
             work = _allocate(identity)
@@ -180,7 +177,7 @@ func _dress(work: Runner, actor) -> void:
 
 func _appoint(work: Runner) -> void:
     var parent: Runner
-    if work.is_helper():
+    if work.is_helper() and (not work.token or work.parent_session):
         parent = workers.get(_app_key(work.token,work.parent_session) if work.token else "pip:"+work.project)
     var parent_animal := work.model
     if parent: parent_animal = parent.model if parent.name else Appearance.preferred_animal(parent)
@@ -346,6 +343,7 @@ func _foreground() -> String:
 func _dismiss(work: Runner) -> void:
     if work.token: app_revision += 1
     work.props.hide_page()
+    work.browser_token = ""
     work.reported_until = 0
     work.follow_player = false
     work.dismissed = true
@@ -405,10 +403,10 @@ func advance(dt: float, animate := true) -> void:
                 work.push("ready")
                 app_revision += 1
             else: _dismiss(work)
-        if work.dismissed and not work.name:
+        if work.dismissed and (not work.name or (work.is_helper() and not island)):
             _release(identity)
             continue
-        if work.token:
+        if work.token and not work.is_helper():
             work.review(foreground==work.token and work.selected and not _opening.has(work.token),dt)
         # Keep observing every job while the desktop covers the island.
         # Do not spend either end of the animation behind an opaque window.
@@ -794,12 +792,17 @@ func needs_attention(token: String) -> bool:
     var work := _representative(token)
     return work!=null and not work.aside and work.live=="question"
 
-func _marker(client: Dictionary, seen: Dictionary, session: String, marker: Dictionary) -> void:
+func _marker(client: Dictionary, seen: Dictionary, session: String, marker: Dictionary, helper := false) -> void:
     var serial := int(marker.get("serial",0))
     var previous: int = seen.get(session,0)
+    var current: String = marker.get("activity","idle")
+    # Parent metadata can arrive without an activity change.
+    if helper and serial>=previous and not Activity.helper_active(current):
+        seen[session] = serial
+        _forget(client.token,session)
+        return
     if serial<=previous: return
     seen[session] = serial
-    var current: String = marker.get("activity","idle")
     # Keep a fast tool visible without replaying a finished turn or a
     # question that was already answered between two compositor polls.
     var recent: Array = marker.get("recent",[])
@@ -848,17 +851,21 @@ func _sessions(client: Dictionary, records: Array) -> void:
             seen.erase(session)
     for record: Dictionary in records:
         var session: String = record.id
-        _marker(client,seen,session,record)
+        var parent: String = record.get("parent","")
+        var inline: bool = record.get("inline",false)
+        var helper: bool = record.get("subagent",false) or inline or not parent.is_empty()
+        _marker(client,seen,session,record,helper)
         var work: Runner = workers.get(_app_key(token,session))
         if not work: continue
         var was_helper := work.is_helper()
-        work.parent_session = record.get("parent","")
+        work.subagent = helper
+        work.parent_session = parent
         _identify(work,record,client.kind,was_helper!=work.is_helper())
         work.chat_title = record.get("title","")
-        work.inline_child = record.get("inline",false)
+        work.inline_child = inline
         work.selected = selected==session or (work.inline_child and selected!="" and selected==work.parent_session)
         var tab := int(record.get("tab",0))
-        var label := "Subagent "+session if work.parent_session else ("Tab "+str(tab) if tab>0 else "#"+session)
+        var label := "Subagent "+session if helper else ("Tab "+str(tab) if tab>0 else "#"+session)
         work.source = Apps.name_of(client)+" · "+label
         if client.kind!="opencode" or work.dismissed or work.receipt.get("state")=="pending": continue
         var permission: Dictionary = record.get("permission",{})

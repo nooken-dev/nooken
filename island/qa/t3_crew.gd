@@ -16,13 +16,14 @@ func step(change: String, expected: String, session := "1") -> bool:
         check(false,"Replay "+change)
         return false
     var deadline := Time.get_ticks_msec()+4500
+    var description := "T3 worker "+session+(" reports "+expected if expected else " leaves automatically")
     while Time.get_ticks_msec()<deadline:
         var work = conversation(session)
-        if work and work.live==expected:
-            check(true,"T3 worker "+session+" reports "+expected)
+        if (work and work.live==expected) or (not work and not expected):
+            check(true,description)
             return true
         await process_frame
-    check(false,"T3 worker "+session+" reports "+expected)
+    check(false,description)
     return false
 
 func run_desks():
@@ -73,8 +74,8 @@ func run_desks():
     if not await step("peer_question","question","2"): return
     check(crew.needs_attention(token) and child.live=="search" and worker.live=="web",
         "A background question alerts the dock without interrupting siblings")
-    if not await step("child_finish","done","3"): return
-    check(crew.needs_attention(token) and not child.reviewed,"A child result cannot answer a sibling")
+    if not await step("child_finish","","3"): return
+    check(crew.needs_attention(token) and child.dismissed,"A child leaves while its sibling is still waiting for input")
     if not await step("peer_finish","done","2"): return
     check(not crew.needs_attention(token) and worker.live=="web","The parent keeps working after both results")
     if not await step("file_change","edit"): return
@@ -84,6 +85,12 @@ func run_desks():
     while Time.get_ticks_msec()<deadline and (not worker.seeking or actor.position.distance_to(game.stage.player.position)>1.9):
         await process_frame
     check(worker.seeking and actor.position.distance_to(game.stage.player.position)<=1.9,"A pending question brings the rabbit to the player")
+    # The player and finished visitor can crowd the question bubble in the default view.
+    var orbit: float = game.stage.orbit
+    for angle: float in [-.55,.55,0.]:
+        if worker.badge.is_visible_in_tree(): break
+        game.stage.orbit = orbit+angle
+        await pause(.42)
     await shot("t3-question")
     check(worker.badge.is_visible_in_tree(),"The rabbit has a visible input request")
     check(worker.badge._title.text=="Ferry timetable" and worker.badge._title.get_parent().get_child_count()==2,
@@ -100,19 +107,21 @@ func run_desks():
     space.minimize(slot)
     if not await step("finish","done"): return
     await pause(4.)
-    check(crew.for_app(token)==identity and not worker.reviewed,"Unseen T3 replies survive the old timer")
+    check(crew.for_app(token)==identity and not worker.reviewed and worker.badge._action.text=="Done"
+        and not crew.workers.has(child.identity) and not game.stage.visitors.has(child.name),
+        "Unseen root replies show Done after the completed helper disappears")
     await click(worker.badge)
     game.force_input = true
     await pause(1.25)
     # The fixture deliberately inserts projections without creating real
     # chat routes. A successful window focus cannot acknowledge any thread.
-    check(not worker.reviewed and not peer.reviewed and not child.reviewed,
-        "A foreground window without a confirmed conversation leaves all three replies unread")
+    check(not worker.reviewed and not peer.reviewed,
+        "A foreground window without a confirmed conversation leaves both root replies unread")
     desk.leave()
     await pause(.4)
     crew._choose({"visitor":peer.name,"job":peer.job},"Archive")
     await pause(.22)
     check(peer.passage!=null,"T3 says goodbye in view")
     await pause(1.5)
-    check(not conversation("2") and crew.by_visitor.size()==2 and conversation("3")==child and
+    check(not conversation("2") and crew.by_visitor.size()==1 and not conversation("3") and
         conversation("1")==worker and feeds.info(slot).token==token,"Archiving a reply releases only its visitor")

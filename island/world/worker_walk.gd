@@ -19,6 +19,7 @@ var token := ""
 var identity := ""
 var session := ""
 var parent_session := ""
+var subagent := false
 var selected := false
 var inline_child := false
 var agent_kind := ""
@@ -89,7 +90,7 @@ var _reading_delivery := false
 var _taking_walk := false
 
 func is_helper() -> bool:
-    return not parent_session.is_empty() or (not token and not session.is_empty())
+    return subagent or (not token and not session.is_empty())
 
 func set_aside(world, enabled: bool, until := 0) -> void:
     snooze_until = until

@@ -126,6 +126,9 @@ impl Roster {
                 .unwrap_or_default();
             let mut info = json!({"id":(i+1).to_string(),"parent":parent,"activity":slot.activity,
                 "serial":slot.serial,"selected":self.selected == Some(i)});
+            if slot.row.parent.is_some() && parent.is_empty() {
+                info["subagent"] = json!(true);
+            }
             if !slot.row.title.is_empty() {
                 info["title"] = json!(slot.row.title);
             }
@@ -483,6 +486,11 @@ mod tests {
             ])
         );
         assert!(events.select_worker("3"));
+        let mut child_only = Roster::default();
+        child_only.update(Some(vec![row(CHILD)]), &[], "idle");
+        let child_summary = child_only.summary().unwrap();
+        assert_eq!(child_summary[0]["parent"], "");
+        assert_eq!(child_summary[0]["subagent"], true);
         for invalid in ["", "0", "03", "3 ", OTHER] {
             assert!(!events.select_worker(invalid));
         }

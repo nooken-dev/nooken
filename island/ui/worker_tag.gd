@@ -12,6 +12,7 @@ var _badge: TextureRect
 var _talk_key: PanelContainer
 var _tip: Panel
 var _last := []
+var _surface := U.WHITE
 var _offset := .0
 var _armed := -1
 var _job := 0
@@ -81,44 +82,52 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
 
 func _highlight(on: bool) -> void:
     if not _last: return
-    var color: Color = U.SUN if _last[2] else U.WHITE
+    var color := _surface
     if on: color=color.lerp(U.MINT,.72)
     _tip.add_theme_stylebox_override("panel",U.plate(color,2))
 
 func refresh(work, title: String, chat_title: String, highlight: bool) -> void:
     var action: String = work.action
     var attention: bool = not work.aside and (work.live=="question" or work.prompt)
+    var finished: bool = work.live in ["done","failed"]
     var following: bool = work.follows_player()
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
     var confirmation := str(work.confirmation.get("request",""))
-    var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.reviewed,chat_title]
+    var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.aside,chat_title]
     key.append_array([work.model_id,work.harness,work.palette])
     _job = work.job
     if _last == key: return
     _last = key
     _title.text = chat_title
     _title.visible = not chat_title.is_empty()
-    _action.text = "Question for you" if work.prompt else Work.label(action)
-    if confirmation and work.seeking:
+    _action.text = Work.label(action)
+    var glyph := Work.glyph(action)
+    if finished:
+        _action.text = "Done · Question" if work.prompt else Work.label(work.live)
+        glyph = Work.glyph(work.live)
+    elif confirmation and work.seeking:
         _action.text = "Permission required" if work.confirmation.get("native",false) else "Review request"
-    if following and not attention: _action.text = "Following · Reply ready" if work.live=="done" and not work.reviewed else "Following"
-    if work.aside:
+        glyph = "help"
+    elif work.aside:
         _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
-        if not minutes and work.live=="done": _action.text = "Reply ready"
+        glyph = "moon" if minutes else "pin"
+    elif following and not attention:
+        _action.text = "Following"
+        glyph = "person"
     _talk_key.visible = highlight
     _badge.visible = not highlight
     var accent: Color = Color("784819") if attention else accent_for(work)
     _title.add_theme_color_override("font_color",accent)
-    _badge.texture = U.Ink.line(("moon" if minutes else "pin") if work.aside else ("help" if attention else ("person" if following else Work.glyph(action))),accent)
+    _badge.texture = U.Ink.line(glyph,accent)
     accessibility_name = "Talk to "+title
     if chat_title: accessibility_name += "   ·   "+chat_title
     accessibility_name += "   ·   "+Work.label(work.status())
     if following: accessibility_name += "   ·   Following"
     var identity := Appearance.details(work)
     tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
-    var base: Color = U.SUN if attention else U.WHITE
+    _surface = U.SUN if attention else (U.WHITE.lerp(U.MINT,.4) if work.live=="done" else U.WHITE)
     for s: String in ["normal","hover","pressed"]:
-        var color := base if s=="normal" else base.lerp(U.MINT,.72)
+        var color := _surface if s=="normal" else _surface.lerp(U.MINT,.72)
         add_theme_stylebox_override(s,U.plate(color,23,0,0,4,accent if s=="hover" else U.CLEAR,2))
     _highlight(is_hovered())
 
