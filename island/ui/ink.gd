@@ -20,6 +20,7 @@ const STROKES={
     "up":"M5 15L12 8L19 15",
     "enter":"M20 5V12Q20 15 17 15H4M9 10L4 15L9 20",
     "plus":"M12 4V20M4 12H20",
+    "divider":"M12 4V20",
     "minus":"M4 12H20",
     "bell":"M4 16Q6 14 6 9A6 6 0 0 1 18 9Q18 14 20 16V17H4ZM10 20Q12 23 14 20M12 2V3",
     "check":"M3 13L9 19L21 5",
