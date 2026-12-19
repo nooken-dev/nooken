@@ -28,6 +28,9 @@ watch_enabled = true
 # Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
 visor_enabled = true
+# Show the Christmas collection in Builder and animate its decorations by default (true or false).
+# Read at island startup if no choice is saved. Settings → Plugins applies changes immediately.
+christmas_enabled = true
 # Default for the bundled Snapmaker U1 on profiles without a saved Plugins choice.
 # Read at island startup. Settings → Plugins applies changes immediately.
 snapmaker_enabled = true
@@ -58,6 +61,7 @@ fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
 # Keep app launch indicators still, skip display-rack rotation, and use a steady attention lantern in place of lightning and foreground knocks.
+# Also keep Christmas toys, lights and flames still and hide the firework bursts.
 reduced_motion = false
 # Appearance of Puffin Bay and supported hosted apps. Use "dark", "light" or "system".
 app_theme = "dark"

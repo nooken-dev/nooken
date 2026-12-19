@@ -14,7 +14,7 @@ static func aim(stage, pointer: Vector2, target: String) -> Dictionary:
         result.eye = lens.project_ray_origin(pointer)
         result.ray = lens.project_ray_normal(pointer)
     else:
-        if target and db.objects.get(target,{}).get("kind","") not in ["rug","crest_rug","stepping_stones"]:
+        if target and db.objects.get(target,{}).get("kind","") not in ["rug","crest_rug","snowflake_rug","stepping_stones"]:
             return {}
         var hit = stage.point(pointer)
         if hit == null:return {}

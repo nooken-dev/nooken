@@ -25,9 +25,10 @@ X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
 T = 2 * pi
 out = Path(__file__).resolve().parents[2] / "island/scenery"
 out.mkdir(exist_ok=True, parents=True)
-if not bpy.app.background:
-    raise RuntimeError("Run the asset baker from a fresh background Blender process.")
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if bpy.app.background:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+elif bpy.data.filepath or bpy.context.scene.objects:
+    raise RuntimeError("Start a fresh background Blender process or an empty unsaved scene.")
 batches = {}
 stack = [Matrix.Identity(4)]
 rng = random.Random()

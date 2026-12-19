@@ -3,6 +3,7 @@ extends RefCounted
 ## nearest surface, so needles and windows behind a rooftop don't accumulate.
 const Props=preload("res://world/props.gd")
 const DEPTH={
+    Props.Christmas.SKIN:Props.Christmas.DEPTH,
     Props.Pieces.FORM:preload("res://scenery/form_depth.gdshader"),
     Props.Garden.SKIN:preload("res://garden/garden_depth.gdshader"),
     Props.Kit.GLAZE:preload("res://objects/glaze_depth.gdshader"),
@@ -21,6 +22,7 @@ static func _limit_layers(mesh:MeshInstance3D):
             var depth:=ShaderMaterial.new()
             depth.shader=DEPTH[paint.shader]
             depth.render_priority=-1
+            if paint.shader==Props.Christmas.SKIN:Props.Christmas.set_depth_pass(depth)
             _depth_paints[paint.shader]=depth
         mesh.material_overlay=_depth_paints[paint.shader]
 

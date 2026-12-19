@@ -1036,6 +1036,253 @@
     "name": "Archive cabinet",
     "section": "Storage",
     "size": [1.23, 0.76, 1.36]
+  },
+  "christmas_tree": {
+    "name": "Starry spruce",
+    "section": "Christmas",
+    "size": [
+      1.95,
+      1.95,
+      3.25
+    ],
+    "collision": [
+      1.45,
+      1.45
+    ]
+  },
+  "gingerbread_house": {
+    "name": "Candy cottage",
+    "section": "Christmas",
+    "size": [
+      5.8,
+      4.4,
+      4.4
+    ],
+    "yard": true,
+    "room": true
+  },
+  "winter_chalet": {
+    "name": "Alpine lodge",
+    "section": "Christmas",
+    "size": [
+      5.8,
+      4.4,
+      4.4
+    ],
+    "yard": true,
+    "room": true
+  },
+  "reindeer": {
+    "name": "Bell reindeer",
+    "section": "Christmas",
+    "size": [
+      1.04,
+      1.6,
+      2.03
+    ]
+  },
+  "sleigh_sofa": {
+    "name": "Sleigh sofa",
+    "section": "Christmas",
+    "size": [
+      2.18,
+      1.04,
+      1.12
+    ],
+    "seat": true
+  },
+  "holly_chair": {
+    "name": "Holly chair",
+    "section": "Christmas",
+    "size": [
+      0.98,
+      0.96,
+      1.22
+    ],
+    "seat": true
+  },
+  "yule_table": {
+    "name": "Yule table",
+    "section": "Christmas",
+    "size": [
+      1.96,
+      1.04,
+      0.75
+    ],
+    "surface": true
+  },
+  "snowflake_rug": {
+    "name": "Snowflake rug",
+    "section": "Christmas",
+    "size": [
+      3.24,
+      2.16,
+      0.034
+    ],
+    "walk": true,
+    "under": true
+  },
+  "stocking_hearth": {
+    "name": "Yule fireplace",
+    "section": "Christmas",
+    "size": [
+      2.04,
+      0.69,
+      1.65
+    ]
+  },
+  "holiday_gifts": {
+    "name": "Gift pile",
+    "section": "Christmas",
+    "size": [
+      1.12,
+      0.85,
+      0.89
+    ]
+  },
+  "snowman": {
+    "name": "Snowman",
+    "section": "Christmas",
+    "size": [
+      1.39,
+      0.96,
+      1.86
+    ],
+    "collision": [
+      0.93,
+      0.93
+    ]
+  },
+  "winter_lantern": {
+    "name": "Noel lantern",
+    "section": "Christmas",
+    "size": [
+      0.62,
+      0.62,
+      2.48
+    ],
+    "collision": [
+      0.35,
+      0.35
+    ]
+  },
+  "holly_wreath": {
+    "name": "Holly wreath",
+    "section": "Christmas",
+    "size": [
+      1.08,
+      0.26,
+      1.14
+    ],
+    "wall": true
+  },
+  "light_garland": {
+    "name": "Fairy lights",
+    "section": "Christmas",
+    "size": [
+      1.86,
+      0.23,
+      0.54
+    ],
+    "wall": true
+  },
+  "tabletop_fir": {
+    "name": "Tiny fir",
+    "section": "Christmas",
+    "size": [
+      0.48,
+      0.48,
+      0.83
+    ],
+    "small": true
+  },
+  "bauble_stand": {
+    "name": "Ornaments",
+    "section": "Christmas",
+    "size": [
+      0.59,
+      0.31,
+      0.68
+    ],
+    "small": true
+  },
+  "gingerbread": {
+    "name": "Gingerbread",
+    "section": "Christmas",
+    "size": [
+      0.41,
+      0.21,
+      0.48
+    ],
+    "small": true
+  },
+  "cookie_plate": {
+    "name": "Cookie plate",
+    "section": "Christmas",
+    "size": [
+      0.53,
+      0.53,
+      0.12
+    ],
+    "small": true
+  },
+  "holiday_cocoa": {
+    "name": "Hot cocoa",
+    "section": "Christmas",
+    "size": [
+      0.32,
+      0.27,
+      0.34
+    ],
+    "small": true
+  },
+  "candy_canes": {
+    "name": "Candy canes",
+    "section": "Christmas",
+    "size": [
+      0.39,
+      0.32,
+      0.55
+    ],
+    "small": true
+  },
+  "snow_globe": {
+    "name": "Snow globe",
+    "section": "Christmas",
+    "size": [
+      0.45,
+      0.45,
+      0.55
+    ],
+    "small": true
+  },
+  "toy_train": {
+    "name": "North Pole rail",
+    "section": "Christmas",
+    "size": [
+      0.95,
+      0.95,
+      0.32
+    ],
+    "small": true
+  },
+  "midnight_clock": {
+    "name": "Midnight clock",
+    "section": "Christmas",
+    "size": [
+      0.87,
+      0.51,
+      2.24
+    ]
+  },
+  "new_year_stars": {
+    "name": "New Year stars",
+    "section": "Christmas",
+    "size": [
+      0.79,
+      0.79,
+      1.03
+    ],
+    "yard": true
   }
 }
-

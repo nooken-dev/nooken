@@ -7,6 +7,7 @@ const Package := preload("res://plugins/package.gd")
 const Assets := preload("res://plugins/assets.gd")
 const Content := preload("res://plugins/content.gd")
 const FileViewers := preload("res://plugins/file_viewers.gd")
+const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
@@ -50,6 +51,11 @@ func setup(controller) -> void:
         "permissions": []}, "bundled": true, "error": "",
         "script": preload("res://plugins/visor/headset.gd"),
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
+    _records[CHRISTMAS] = {"manifest": {"id": CHRISTMAS, "name": "Christmas in Puffin Bay", "version": "1.0.0",
+        "description": "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.",
+        "permissions": []}, "bundled": true, "error": "",
+        "script": preload("res://plugins/christmas/christmas.gd"),
+        "default_enabled": U.Config.flag("plugins", "christmas_enabled", true)}
     _records[SNAPMAKER] = {"manifest": {"id": SNAPMAKER, "name": "Snapmaker U1", "version": "1.0.0",
         "description": "Check a paired 3D printer, inspect mesh files, and preview G-code toolpaths.",
         "permissions": ["printer_status"]}, "bundled": true, "error": "",
