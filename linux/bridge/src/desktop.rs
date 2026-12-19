@@ -182,7 +182,7 @@ impl Api {
 }
 
 const GONE: &str = "Choose a live Wayland app first.";
-const LIMIT: usize = 10;
+const LEGACY_COVERAGE_BITS: usize = 10;
 
 /// Borrow a new compositor buffer only until the next poll. Both renderers
 /// can copy directly into their respective destination, exactly once.
@@ -766,8 +766,9 @@ impl Client {
         } else {
             self.unmapped_at = None;
             self.mapped = true;
-            if let Some(request) = self.app().browser_requests.borrow_mut().pop_front()
-                && let Some(channel) = &mut *self.app().portal.borrow_mut()
+            if let Some(channel) = &mut *self.app().portal.borrow_mut()
+                && channel.ready_to_send()
+                && let Some(request) = self.app().browser_requests.borrow_mut().pop_front()
             {
                 let _ = channel.queue(&request);
             }
@@ -1066,23 +1067,25 @@ impl Desktop {
     // The caller retains each covered texture. Keep the last delivered
     // serial so a static window can reappear without any redundant upload.
     // Only the per-frame pump changes coverage, never an incidental list().
-    fn pump_hidden(&mut self, mask: Option<i64>) -> i64 {
-        let mut covered = 0;
+    fn pump_hidden(&mut self, hidden: Option<&BTreeSet<i64>>) -> Vec<i64> {
+        let slots: BTreeMap<_, _> = self
+            .slots
+            .iter()
+            .map(|(&id, token)| (token.as_str(), id))
+            .collect();
+        let mut covered = Vec::new();
         self.clients.retain(|k, c| {
-            let slot = self
-                .slots
-                .iter()
-                .find_map(|(&id, token)| (k == token).then_some(id));
+            let slot = slots.get(k.as_str()).copied();
             if let Some(id) = slot {
-                if let Some(mask) = mask {
+                if let Some(hidden) = hidden {
                     c.covered = c.serial != 0
                         && !c.closed
                         && !c.suspended
-                        && mask & (1 << id) != 0
+                        && hidden.contains(&id)
                         && !self.share.as_ref().is_some_and(|s| s.source == *k);
                 }
                 if c.covered {
-                    covered |= 1 << id;
+                    covered.push(id);
                 }
             } else {
                 c.covered = true;
@@ -1212,17 +1215,13 @@ impl Desktop {
                     .iter()
                     .filter(|(_, c)| !c.closed)
                     .map(|(token, c)| (token.as_str(), &c.launch));
-                if let Some(token) = launch.select(live)? {
+                if let Some(token) = launch.select(live) {
                     if let Some(request) = launch.browser_request() {
                         let app = self.clients[token].app();
                         if app.portal.borrow().is_none() {
                             return Err("The running browser cannot accept links.".into());
                         }
-                        let mut pending = app.browser_requests.borrow_mut();
-                        if pending.len() >= LIMIT {
-                            return Err("Wait for the browser to finish opening links.".into());
-                        }
-                        pending.push_back(request);
+                        app.browser_requests.borrow_mut().push_back(request);
                     }
                     return Ok(json!({"token":token, "started":false,
                         "computer":launch.computer, "instance":launch.instance}));
@@ -1245,14 +1244,24 @@ impl Desktop {
                 return Ok(reply);
             }
             "pump" => {
-                // The otherwise unused slot parameter carries an optional
-                // coverage mask. -1 (legacy) and invalid masks fail visible.
-                let mask = if (0..1 << LIMIT).contains(&slot) {
-                    slot
+                // New callers pass screen IDs. Accept the original mask from
+                // clients using the older protocol, including Unreal.
+                let legacy = argument.is_empty();
+                let hidden = if !legacy {
+                    serde_json::from_str(argument).unwrap_or_default()
+                } else if (0..1 << LEGACY_COVERAGE_BITS).contains(&slot) {
+                    (0..LEGACY_COVERAGE_BITS as i64)
+                        .filter(|id| slot & (1 << id) != 0)
+                        .collect()
                 } else {
-                    0
+                    BTreeSet::new()
                 };
-                let covered = self.pump_hidden(Some(mask));
+                let covered = self.pump_hidden(Some(&hidden));
+                let coverage = if legacy {
+                    json!(covered.into_iter().fold(0i64, |mask, id| mask | (1 << id)))
+                } else {
+                    json!(covered)
+                };
                 #[cfg(feature = "godot")]
                 if self.windows_clipboard_enabled {
                     self.pump_host_clipboard();
@@ -1263,7 +1272,7 @@ impl Desktop {
                     Vec::new()
                 };
                 let mut reply = json!({"count":self.clients.values().filter(|c|!c.closed).count(),
-                                      "covered":covered});
+                                      "covered":coverage});
                 if slot >= 0
                     && self
                         .clients
@@ -1335,7 +1344,7 @@ impl Desktop {
             "resize" if slot == files::PICKER_SLOT => {
                 return self.client(slot).ok_or(GONE)?.resize(argument);
             }
-            _ if !(0..LIMIT as i64).contains(&slot) => return Err("Choose a screen.".into()),
+            _ if slot < 0 => return Err("Choose a screen.".into()),
             "portal_reply" => return self.portal_reply(slot, argument),
             "share_stop" => return self.share_stop(slot, argument),
             "bind" => {
@@ -1892,7 +1901,7 @@ mod tests {
         });
         assert_eq!(desk.clients["fixture"].frames, first);
         assert_eq!(desk.active, Some(SLOT));
-        for fallback in [-1, -2, 1 << LIMIT, i64::MAX, 0] {
+        for fallback in [-1, -2, 1 << LEGACY_COVERAGE_BITS, i64::MAX, 0] {
             desk.command(0, "pump", MASK, "").unwrap();
             assert_eq!(desk.command(0, "pump", fallback, "").unwrap()["covered"], 0);
             assert!(!desk.clients["fixture"].covered);
@@ -1912,13 +1921,25 @@ mod tests {
         assert!(desk.changed(SLOT).is_some());
         desk.command(0, "release", SLOT, "").unwrap();
         assert_eq!(desk.command(0, "pump", MASK, "").unwrap()["count"], 1);
-        desk.command(0, "bind", 0, "fixture").unwrap();
-        assert_eq!(desk.command(0, "pump", 1, "").unwrap()["covered"], 0);
-        assert!(desk.changed(0).is_some());
-        desk.command(0, "pump", 1, "").unwrap();
-        desk.command(0, "close", 0, "").unwrap();
+        // Rebind the same process above the range of either coverage mask.
+        desk.command(0, "bind", 73, "fixture").unwrap();
+        assert_eq!(
+            desk.command(0, "pump", 0, "[73]").unwrap()["covered"],
+            json!([])
+        );
+        assert!(desk.changed(73).is_some());
+        assert_eq!(
+            desk.command(0, "pump", 0, "[73]").unwrap()["covered"],
+            json!([73])
+        );
+        assert!(desk.changed(73).is_none());
+        assert_eq!(
+            desk.command(0, "pump", 0, "[]").unwrap()["covered"],
+            json!([])
+        );
+        desk.command(0, "close", 73, "").unwrap();
         until(&mut desk, |d| {
-            d.command(0, "pump", 1, "").unwrap()["count"] == 0
+            d.command(0, "pump", 0, "[73]").unwrap()["count"] == 0
         });
         assert_eq!(
             desk.command(0, "info", -1, "").unwrap()["monitors"][0]["state"],

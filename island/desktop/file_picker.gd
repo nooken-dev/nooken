@@ -192,7 +192,7 @@ func _focus_out() -> void:
 
 
 func _leave_pointer() -> void:
-    if _slot >= 0 and _game.feeds.cursor.slot == _slot: _game.feeds.cursor.leave()
+    if _slot != -1 and _game.feeds.cursor.slot == _slot: _game.feeds.cursor.leave()
 
 
 func _input(event: InputEvent) -> void:

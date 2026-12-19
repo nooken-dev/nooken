@@ -148,7 +148,7 @@ Terminal, Codex CLI, Claude Code and OpenCode are separate processes started in 
 
 **M → Files** opens the project drawer. Select a supported text file and choose **Open in Mousepad** to edit the original. Copying to Pockets or USB creates a separate island item. Quick find can open a folder by project name without listing its contents.
 
-There are ten concurrent Linux client slots across the island, including minimized and detached clients. Close an app to free one. Use **+** in the dock for another independently managed window. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
+Use **+** in the dock for another independently managed window. Puffin Bay allocates screens as apps, links and dialogs open. Minimized and detached apps can stay open while you launch others. A client's own secondary windows and dialogs share its Wayland display. The app's minimum size can require scaling or margins in a small tile. Use maximize for more room.
 
 ## Files inside the game
 
@@ -354,7 +354,7 @@ The optional live check `bash linux/run.sh --test-workspace --agents` sends two 
 
 ## Boundaries and next steps
 
-Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window uses its own screen slot, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. If all ten slots are in use, close a window to show the next one. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
+Each hosted app connects to its own [wlroots display](../linux/compositor/README.md). Pixman composites CPU shared memory. Rust copies new frames into Godot and the engine uploads them to the GPU. Flat and spatial views share a texture. Chrome uses hardware WebGL when the driver supports it. Chrome composites the final window in software for reliable shared-memory updates during resizes. On WSL, Mesa uses the Windows GPU through D3D12. Each top-level window gets a screen as it opens, including new windows from the same process. A dialog with a parent opens floating, and a modal dialog takes focus when you click its parent. Menus and tooltips remain with their owner and can clip at its edge. The game joins its displays to a session clipboard. IME and transparent OS-wide notification routing still need work.
 
 A discovered app gets its own XDG data, configuration, cache and state directories. It also gets a private session bus. Apps can still share files or settings in the real home directory, rely on a global process or redirect an activation elsewhere. Display and profile separation do not sandbox files. Save work before closing the game.
 

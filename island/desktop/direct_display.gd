@@ -78,13 +78,13 @@ func stop() -> void:
         DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
     _restore_sync = false
 
-func update(covered: int) -> int:
+func update(covered: Dictionary) -> int:
     if not _available: return -1
     if _typing_until and Time.get_ticks_usec() >= _typing_until:
         focus_changed(_feeds.app.work_focus.active)
     var id: int = _feeds.active
     if slot>=0 and slot!=id: stop()
-    if Time.get_ticks_msec()<_retry or not _eligible(id) or covered & (1<<id):
+    if Time.get_ticks_msec()<_retry or not _eligible(id) or covered.has(id):
         stop()
         return -1
     if slot<0:

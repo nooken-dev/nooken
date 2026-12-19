@@ -17,7 +17,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) const PICKER_SLOT: i64 = super::LIMIT as i64;
+pub(super) const PICKER_SLOT: i64 = -2;
 const REQUEST: usize = 64 * 1024;
 const RESULT: usize = 1024 * 1024;
 const DBUS: &str = "/usr/bin/dbus-run-session";
@@ -184,6 +184,10 @@ impl Pipe {
             .stdin(Stdio::from(OwnedFd::from(child_in)))
             .stdout(Stdio::from(OwnedFd::from(child_out)));
         Ok(pipe)
+    }
+
+    pub(super) fn ready_to_send(&self) -> bool {
+        self.input.is_some() && self.pending.is_empty()
     }
 
     pub(super) fn queue(&mut self, value: &Value) -> Result<(), String> {

@@ -4,7 +4,6 @@ extends RefCounted
 const Picture = preload("res://desktop/browser_picture.gd")
 var space
 var _pending: Array[Dictionary] = []
-var _full := false
 var _drop := {}
 var pictures := {}
 
@@ -40,18 +39,9 @@ func poll() -> void:
     if desk._held or desk.spatial.busy() or desk.mode in [desk.Mode.EDIT,desk.Mode.PICK]: return
     if desk.app._choosing_file(): return
     while _pending:
-        var item: Dictionary = _pending[0]
-        if space.slot_for(item.token) >= 0:
-            _pending.pop_front()
-            continue
+        var item: Dictionary = _pending.pop_front()
+        if space.slot_for(item.token) >= 0: continue
         var slot: int = space._free()
-        if slot < 0:
-            if not _full:
-                space._warn("All screens are in use. Close a window to show the next one.")
-                _full = true
-            return
-        _pending.pop_front()
-        _full = false
         var origin: int = space.slot_for(item.opener)
         var here: bool = origin >= 0 and desk.mode == desk.Mode.USE and origin == desk.selected \
             and not space.palette.visible and not desk.app.mode and not space.hidden(origin)

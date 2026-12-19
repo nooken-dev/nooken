@@ -200,15 +200,18 @@ func picker(ids: Array[int], info: Dictionary) -> void:
         U.round_btn(header,"work","Work corners",desk.app.open.bind("projects"),43,U.FOG,U.PINE).name = "PickerCorners"
     var adding: bool = desk.layout.pending >= 0
     U.round_btn(header, "close", "Back to layout    Esc" if adding else "Back to the island    Esc", desk.cancel_picker, 44, U.FOG)
-    var tabs := U.row(page, 6)
-    tabs.visible = not _native
+    var strip := U.scroll(page, 0., true)
+    strip.size_flags_vertical = Control.SIZE_FILL
+    strip.visible = not _native
+    var tabs := U.row(strip, 6)
     for id in ids:
         var selected: bool = desk.selected == id
         var tab := U.button(tabs, str(id + 1), desk.pick_window.bind(id), U.PINE if selected else U.FOG, U.WHITE if selected else U.DARK, "", 39, 6, 14, 18)
         tab.name = "Screen%d" % (id + 1)
         tab.custom_minimum_size.x = 39.
         tab.tooltip_text = "Screen %d   ·   %s" % [id + 1, desk.feeds.info(id).get("title", "Empty")]
-    if not adding and (desk.screens.size() < desk.LIMIT or desk.layout.free_slot(desk.selected) >= 0):
+        if selected: strip.ensure_control_visible.call_deferred(tab)
+    if not adding and (desk.can_allocate_screen() or desk.layout.free_slot(desk.selected) >= 0):
         U.round_btn(tabs, "plus", "Add a screen", _add, 39, U.MINT, U.PINE).name = "AddScreen"
     var current := U.sheet(page, U.WHITE, 19, 14, 11, 0)
     var row := U.row(current, 9)

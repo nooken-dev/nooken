@@ -81,7 +81,7 @@ For the lowest app latency on WSLg, use **F11** on the island to enter game full
 
 Choose a default under **Settings → Window defaults**. New desks and desks without a custom layout follow it. Choosing a layout in the dock or cycling with **Super + L** saves a choice for the current desk. To follow the global setting again, choose **Layout → Window defaults → Use default** from the dock.
 
-**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. **Niri** arranges tiles on a horizontal strip. Opening another column keeps the other columns at their current widths. Moving between them keeps the same application, browser profile, project folder and account. The live window arrangements and page membership last for the session. The desk's layout choice and main split preference survive a restart. The ten-client limit is shared across the island.
+**Dwindle** divides the focused pane along its longer side within minimum size constraints. Each pair has its own divider. **Tiled** keeps a regular grid. **Floating** allows overlap and edge snapping. **Niri** arranges tiles on a horizontal strip. Opening another column keeps the other columns at their current widths. Moving between them keeps the same application, browser profile, project folder and account. The live window arrangements and page membership last for the session. The desk's layout choice and main split preference survive a restart.
 
 ### Scroll windows in Niri
 

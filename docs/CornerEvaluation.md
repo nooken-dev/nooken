@@ -69,7 +69,7 @@ These were task-based game tests and a visual inspection of rendered screens. No
 
 ## Remaining limits
 
-The ten-client limit is global, including minimized and detached clients. There is one focused keyboard seat. New instances use numbered profiles, so a returning number can carry its old sign-ins and label. A fresh instance number is useful for another account. Use a tab inside Firefox when you want to keep the same account. Launching a link from the world while Firefox is already running can use another profile.
+These runs used up to ten clients. There is one focused keyboard seat. New instances use numbered profiles, so a returning number can carry its old sign-ins and label. A fresh instance number is useful for another account. Use a tab inside Firefox when you want to keep the same account. Launching a link from the world while Firefox is already running can use another profile.
 
 This is a nested Linux compositor. It manages clients launched by Puffin Bay. Applications with several independent top-level windows or special popups still need broader compositor support. The project drawer checks relative paths and rejects link traversal. Once a file path is handed to a separate native editor, another process could change it before the editor opens it. Keep project folders trusted.
 
@@ -86,7 +86,7 @@ Firefox, Mousepad, Xfce Terminal, Calculator and T3 Code are real clients. For P
 | Work corners, high-refresh presenter | 176 checks and 16 after restart, zero failures |
 | Work corners, Linux Godot on WSLg | 176 checks and 16 after restart, zero failures |
 | [Profile isolation](../island/qa/computer_profiles.gd) | 20 checks with separate browser data and two live T3 processes |
-| [Window management](../island/qa/managed_windows.gd) | 96 checks per display path, including keyboard input with five and ten clients, minimizing and restoring at capacity |
+| [Window management](../island/qa/managed_windows.gd) | 96 checks per display path, including keyboard input with five and ten clients, minimizing and restoring apps |
 | [Real workspace](../island/qa/linux_workspace.gd) | 16 checks per display path, including Firefox interaction and finding and resuming the same T3 process |
 | [Wayland clients](../island/qa/linux_desktop.gd) | 31 checks with the high-refresh presenter and 34 in Linux Godot, covering typing, world placement, resize and animation |
 | [Corner and settings UI](../island/qa/corners_test.gd) | 62 checks at each of 1000 × 654 and 1600 × 960, including 252 corners, the full custom app set and preserved key names |

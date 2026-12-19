@@ -305,12 +305,12 @@ func _process(_dt:float):
             if now>_previews[token].next+500: _previews.erase(token)
     if nested: app.work_focus.end_burst(start)
     if stats.enabled:stats.begin(start)
-    var covered := 0
+    var covered := {}
     if _has_apps:
         # Disconnecting a monitor keeps its Linux app available in the picker.
         # Its private compositor must continue to dispatch client events.
-        var mask: int = app.monitors.workspace.covered_mask() if nested and app.monitors.workspace else 0
-        var reply := _call("pump",mask)
+        var slots: Array[int] = app.monitors.workspace.covered_slots() if app.monitors.workspace else []
+        var reply := _call("pump",0,JSON.stringify(slots))
         if reply.get("refresh",false):
             next_update = 0
             app.monitors.workspace._next_check = 0
@@ -320,7 +320,9 @@ func _process(_dt:float):
         _has_apps = reply.get("count",0)>0
         # Older bridges need desktop_frame to service these clients. Only
         # skip an upload after the native pump acknowledges a covered slot.
-        covered = int(reply.get("covered",0))
+        var hidden = reply.get("covered",[])
+        if hidden is Array:
+            for id in hidden: covered[int(id)] = true
         if not _has_apps and clients.is_empty() and not stats.enabled:
             _previews.clear()
             agent_snapshot.emit([],[])
@@ -330,7 +332,7 @@ func _process(_dt:float):
         if id==direct_id: continue
         var record:Dictionary=clients[id]
         if record.state in ["closed","error"] or record.get("suspended",false):continue
-        if covered & (1 << id):continue
+        if covered.has(id):continue
         var previous:Texture2D = images.get(id)
         var version:int = previous.sequence if previous is WindowTexture else 0
         var packet:Array = native.desktop_texture_frame(id,version) if _patches else native.desktop_frame(id)

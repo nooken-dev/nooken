@@ -241,8 +241,7 @@ func remember_focus(id: int) -> void:
         desk.app.modules.studio.remember("linux_window",info)
 
 func all_windows() -> Array:
-    # Query the compositor on demand. A detached window no longer has a
-    # Godot slot but remains a live process and counts toward the limit.
+    # Detached windows remain live on the compositor between screen bindings.
     var clients: Array = feeds.windows().filter(func(info): return Apps.running(info) and not info.get("picture", false))
     # The compositor maps random process tokens. Preserve physical screen
     # order in the picker and a stable order for windows with no screen.
@@ -250,9 +249,9 @@ func all_windows() -> Array:
     for id: int in feeds.clients:
         slots[feeds.info(id).get("token","")] = id
     clients.sort_custom(func(a,b):
-        var first: int = slots.get(a.token,desk.LIMIT)
-        var second: int = slots.get(b.token,desk.LIMIT)
-        if first != second: return first < second
+        var first: int = slots.get(a.token,-1)
+        var second: int = slots.get(b.token,-1)
+        if first != second: return first >= 0 and (second < 0 or first < second)
         return sessions.profile_id(a) < sessions.profile_id(b))
     return clients
 
@@ -292,26 +291,21 @@ func _free(preferred := -1) -> int:
     desk.prepare_screens()
     if _empty(preferred): return preferred
     for id: int in desk._local_ids():
-        if _empty(id): return id
-    if desk.screens.size() < desk.LIMIT:
-        var before: int = desk.selected
-        var free: int = desk.add_screen()
-        desk.selected = before
-        return free
+        if id != desk.layout.pending and _empty(id): return id
     for id: int in desk.screens:
-        if _empty(id):
+        if id != desk.layout.pending and _empty(id):
             desk.screens[id].area = desk.app.db.area
             desk.screens[id].global_transform = desk._default_pose(id)
             return id
-    return -1
+    var before: int = desk.selected
+    var free: int = desk.add_screen()
+    desk.selected = before
+    return free
 
 func pick(owner: String) -> void:
     var active := ids(owner)
     var slot: int = desk.selected if desk.selected in active else _front.get(owner,-1)
     if slot not in active: slot = active.front() if active else _free()
-    if slot < 0:
-        desk.app.toast("All screens are in use. Close an app to free one.","computer")
-        return
     if select_computer(owner): desk.pick_window(slot)
 
 func switch_to(owner: String) -> void:
@@ -401,9 +395,6 @@ func launch(kind: String, owner: String, extra := false, preferred := -1, target
     var reused := not fresh and used.has(exact)
     var slot: int = slot_for(used[exact]) if reused else -1
     if slot < 0: slot = _free(preferred)
-    if slot < 0:
-        _warn("All screens are in use. Close an app to free one.")
-        return false
     var instance := maxi(exact,0)
     if fresh:
         while used.has(instance): instance += 1
@@ -434,9 +425,6 @@ func attach(token: String, preferred := -1, solo := false) -> bool:
         else: desk.focus_screen(slot)
         return true
     slot = _free(preferred)
-    if slot < 0:
-        _warn("All screens are in use. Close an app to free one.")
-        return false
     var reply: Dictionary = desk.bind_window(slot,token,not solo)
     if reply.has("error"):
         _warn(reply.error)
@@ -1007,15 +995,15 @@ func check_focus() -> void:
         set_focus(false)
 
 
-func covered_mask() -> int:
+func covered_slots() -> Array[int]:
     # In flat mode the headset surfaces are already hidden. Avoid uploading
     # other workspaces or windows underneath a fullscreen/zoomed client.
     # Still deliver a first texture for new clients and keep seats responsive.
-    if not showing and not desk.app.work_focus.active: return 0
-    var mask := 0
+    var covered: Array[int] = []
+    if not showing and not desk.app.work_focus.active: return covered
     for id: int in feeds.clients:
         if native_windows.pictures.has(id): continue
         if not feeds.texture(id) and not desk.app.work_focus.active: continue
         if not showing or not views.has(id) or not views[id].visible:
-            mask |= 1 << id
-    return mask
+            covered.append(id)
+    return covered

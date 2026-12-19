@@ -1,9 +1,10 @@
 //! Linux app identity and launch settings. A Wayland socket isolates display
 //! traffic, while the profile determines which documents and cookies reopen.
-use super::{LIMIT, application, registry::installed_id};
+use super::{application, registry::installed_id};
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde::Deserialize;
 use std::{
+    collections::HashSet,
     ffi::OsString,
     fs,
     os::unix::fs::DirBuilderExt,
@@ -24,7 +25,7 @@ pub(super) struct Launch {
     #[serde(default)]
     pub(super) computer: String,
     #[serde(default)]
-    pub(super) instance: u8,
+    pub(super) instance: u64,
     #[serde(default)]
     pub(super) shared: bool,
     #[serde(default)]
@@ -95,9 +96,6 @@ impl Launch {
         // launch. A well-formed ID alone never authorizes an executable.
         if !request.installed() {
             application(&request.kind)?;
-        }
-        if usize::from(request.instance) >= LIMIT {
-            return Err("Choose a valid app instance.".into());
         }
         if (request.new_window && !request.browser())
             || request.previous_portable.as_ref().is_some_and(|owner| {
@@ -255,28 +253,23 @@ impl Launch {
     pub(super) fn select<'a>(
         &mut self,
         live: impl Iterator<Item = (&'a str, &'a Self)>,
-    ) -> Result<Option<&'a str>, String> {
-        let mut taken = [false; LIMIT];
-        let mut count = 0;
+    ) -> Option<&'a str> {
+        let mut taken = HashSet::new();
         for (token, other) in live {
-            count += 1;
             if self.reuse(other) {
-                return Ok(Some(token));
+                return Some(token);
             }
             if self.kind == other.kind && self.computer == other.computer {
-                taken[usize::from(other.instance)] = true;
+                taken.insert(other.instance);
             }
         }
-        if count >= LIMIT {
-            return Err("Close a Linux app before opening another.".into());
+        if taken.contains(&self.instance) {
+            self.instance = 0;
+            while taken.contains(&self.instance) {
+                self.instance += 1;
+            }
         }
-        if taken[usize::from(self.instance)] {
-            self.instance = taken
-                .iter()
-                .position(|used| !used)
-                .ok_or("All app instances are busy.")? as u8;
-        }
-        Ok(None)
+        None
     }
 
     fn profile(&self, data: &Path) -> Option<PathBuf> {
@@ -302,7 +295,7 @@ impl Launch {
         Some(Self::profile_dir(data, owner, &self.kind, instance))
     }
 
-    fn profile_dir(data: &Path, owner: &str, kind: &str, instance: u8) -> PathBuf {
+    fn profile_dir(data: &Path, owner: &str, kind: &str, instance: u64) -> PathBuf {
         let digest = blake3::hash(owner.as_bytes()).to_hex();
         data.join("puffin-bay/sessions")
             .join(&digest[..32])
@@ -541,7 +534,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn scoped(kind: &str, computer: &str, instance: u8) -> Launch {
+    fn scoped(kind: &str, computer: &str, instance: u64) -> Launch {
         Launch::parse(&json!({"kind":kind, "computer":computer, "instance":instance}).to_string())
             .unwrap()
     }
@@ -559,13 +552,13 @@ mod tests {
         assert!(Launch::parse(r#"{"kind":"pdf","pdf_name":"forged"}"#).is_err());
         let live = first.clone();
         assert_eq!(
-            first.select([("report", &live)].into_iter()).unwrap(),
+            first.select([("report", &live)].into_iter()),
             Some("report")
         );
-        assert_eq!(other.select([("report", &live)].into_iter()).unwrap(), None);
+        assert_eq!(other.select([("report", &live)].into_iter()), None);
         assert_eq!(other.instance, 1);
         first.computer = "another desk".into();
-        assert_eq!(first.select([("report", &live)].into_iter()).unwrap(), None);
+        assert_eq!(first.select([("report", &live)].into_iter()), None);
         first.pdf_name = Some("Report.pdf".into());
         assert_eq!(first.title("0", "evince"), "Report.pdf");
     }
@@ -609,7 +602,6 @@ mod tests {
         assert!(scoped("t3", "", 0).profile(Path::new("/example")).is_none());
         for invalid in [
             r#"{"kind":"firefox","instance":-1}"#,
-            r#"{"kind":"firefox","instance":10}"#,
             r#"{"kind":"firefox","computer":1}"#,
             r#"{"kind":"firefox","profile":"/tmp/redirect"}"#,
             r#"{"kind":"../firefox"}"#,
@@ -656,19 +648,24 @@ mod tests {
     }
 
     #[test]
-    fn choose_free_editor_slots_and_reuse_a_browser_when_full() {
+    fn choose_free_instances_and_reuse_a_browser_among_many_windows() {
         let mut edit = scoped("editor", "a", 0);
         let editor0 = scoped("editor", "a", 0);
         let editor2 = scoped("editor", "a", 2);
         let other = scoped("editor", "b", 1);
         let live = [("0", &editor0), ("2", &editor2), ("other", &other)];
-        assert_eq!(edit.select(live.into_iter()).unwrap(), None);
+        assert_eq!(edit.select(live.into_iter()), None);
         assert_eq!(edit.instance, 1);
         let mut browser = scoped("firefox", "a", 1);
         let existing = scoped("firefox", "a", 1);
-        let full = std::iter::repeat_n(("x", &editor0), LIMIT - 1).chain([("browser", &existing)]);
-        assert!(edit.select(full.clone()).is_err());
-        assert_eq!(browser.select(full).unwrap(), Some("browser"));
+        let editors: Vec<_> = (0..70).map(|i| scoped("editor", "a", i)).collect();
+        let live = editors
+            .iter()
+            .map(|editor| ("editor", editor))
+            .chain([("browser", &existing)]);
+        assert_eq!(edit.select(live.clone()), None);
+        assert_eq!(edit.instance, 70);
+        assert_eq!(browser.select(live), Some("browser"));
     }
 
     fn env(cmd: &Command, name: &str) -> Option<PathBuf> {
@@ -735,9 +732,7 @@ mod tests {
         let mut launch = Launch::parse(&valid.to_string()).unwrap();
         let previous = Launch::parse("chrome").unwrap();
         assert_eq!(
-            launch
-                .select([("existing", &previous)].into_iter())
-                .unwrap(),
+            launch.select([("existing", &previous)].into_iter()),
             Some("existing")
         );
         assert_eq!(launch.instance, 0);
@@ -773,8 +768,8 @@ mod tests {
         let open = Launch::parse(&request).unwrap();
         let mut regular = scoped("firefox", "desk", 0);
         let live = [("existing", &open)];
-        assert_eq!(regular.select(live.into_iter()).unwrap(), Some("existing"));
-        assert_eq!(launch.select(live.into_iter()).unwrap(), Some("existing"));
+        assert_eq!(regular.select(live.into_iter()), Some("existing"));
+        assert_eq!(launch.select(live.into_iter()), Some("existing"));
         assert_eq!(launch.instance, 0);
         let mut cmd = Command::new("puffin-firefox");
         launch
@@ -785,11 +780,6 @@ mod tests {
             env(&cmd, "PUFFIN_FIREFOX_PROFILE")
                 .unwrap()
                 .ends_with("firefox-0/firefox")
-        );
-        assert!(
-            launch
-                .select(std::iter::repeat_n(("open", &open), LIMIT))
-                .is_ok()
         );
     }
 
@@ -805,9 +795,7 @@ mod tests {
         assert_eq!(first.profile(data.path()), second.profile(data.path()));
         assert_ne!(first.profile(data.path()), desk.profile(data.path()));
         assert_eq!(
-            second
-                .select([("first", &first), ("desk", &desk)].into_iter())
-                .unwrap(),
+            second.select([("first", &first), ("desk", &desk)].into_iter()),
             Some("first")
         );
         assert_eq!(
@@ -1001,10 +989,7 @@ mod tests {
         let error = prepare().unwrap_err().to_string();
         assert!(!error.contains("outside.md") && !error.contains(relative));
         let open = Launch::parse("editor").unwrap();
-        assert_eq!(
-            launch.select([("editor", &open)].into_iter()).unwrap(),
-            None
-        );
+        assert_eq!(launch.select([("editor", &open)].into_iter()), None);
         assert_eq!(launch.instance, 1);
     }
 

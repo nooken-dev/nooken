@@ -61,6 +61,12 @@ func _number(value, low: float, high: float) -> bool:
 func _integer(value, low: int, high: int) -> bool:
     return _number(value,low,high) and int(value) == value
 
+func _screen_id(value) -> int:
+    if (value is int or value is float) and is_finite(value) and value >= 1 and int(value) == value:
+        var id := int(value) - 1
+        if game.monitors.screens.has(id): return id
+    return -1
+
 func _pose(screen) -> Dictionary:
     var pose: Transform3D = screen.global_transform
     var euler := Surface.upright_angles(pose.basis)
@@ -96,8 +102,9 @@ func _agent(args: Dictionary) -> Dictionary:
         info = game.monitors.workspace.find_window(token)
         if not info: return {}
     if args.has("screen"):
-        if not _integer(args.screen,1,10): return {}
-        var screen: Dictionary = game.feeds.info(int(args.screen)-1)
+        var id := _screen_id(args.screen)
+        if id < 0: return {}
+        var screen: Dictionary = game.feeds.info(id)
         if info and info.token!=screen.get("token",""): return {}
         info = screen
     return info if info.get("token","") else {}
@@ -152,7 +159,7 @@ func _call_tool(tool, args) -> Dictionary:
             return {"error":"Wait a moment before sending another notification."}
         var sender := "Agent"
         if args.has("screen"):
-            if not _integer(args.screen,1,10) or not desk.screens.has(int(args.screen)-1):
+            if _screen_id(args.screen) < 0:
                 return {"error":"Choose an existing screen."}
             sender += " on screen %d" % int(args.screen)
         next_notice = Time.get_ticks_msec() + 3000
@@ -189,9 +196,10 @@ func _move(args: Dictionary) -> Dictionary:
         if key not in ["screen","x","y","z","yaw","pitch","roll","scale"]:
             return {"error":"Unknown screen option."}
     var desk = game.monitors
-    if not _integer(args.get("screen"),1,10) or not _number(args.get("y"),0.,15.):
+    var id := _screen_id(args.get("screen"))
+    if id < 0 or not _number(args.get("y"),0.,15.):
         return {"error":"Invalid screen number or height."}
-    var screen = desk.screens.get(int(args.screen)-1)
+    var screen = desk.screens[id]
     if not screen or not screen.is_visible_in_tree() or screen.area != game.db.area or (desk.selected == screen.id and desk.is_focused()):
         return {"error":"Choose a visible, unfocused screen in the current area."}
     var pose := _pose(screen)

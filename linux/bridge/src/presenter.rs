@@ -7,11 +7,11 @@ use godot::{
     prelude::*,
 };
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
-use std::{fs::File, io, os::fd::FromRawFd, thread, time::Instant};
+use std::{collections::BTreeMap, fs::File, io, os::fd::FromRawFd, thread, time::Instant};
 #[allow(dead_code)]
 #[path = "../../presenter/src/wire.rs"]
 mod wire;
-use wire::{Frame, SLOTS, read_message, write_message};
+use wire::{Frame, read_frame_request, read_message, write_message};
 
 fn invalid() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "Bad Puffin presenter request")
@@ -22,7 +22,7 @@ fn dispatch(
     portal: &mut Gd<RefCounted>,
     packet: &[u8],
     configured: &mut bool,
-    waiting: &mut [Option<u64>; SLOTS],
+    waiting: &mut BTreeMap<i64, u64>,
 ) -> io::Result<PackedByteArray> {
     let values = bytes_to_var(&PackedByteArray::from(packet))
         .try_to::<VarArray>()
@@ -54,11 +54,9 @@ fn dispatch(
                 .ok_or_else(invalid)?
                 .try_to::<i64>()
                 .map_err(|_| invalid())?;
-            if let Some(entry) = waiting.get_mut(slot as usize) {
-                *entry = None;
-            }
+            waiting.remove(&slot);
         } else if action == "shutdown" {
-            waiting.fill(None);
+            waiting.clear();
         }
     }
     let result = if wire::inbox_method(&method) {
@@ -72,10 +70,10 @@ fn dispatch(
     Ok(var_to_bytes(&result))
 }
 
-fn frame(this: &mut Gd<IslandBridge>, slot: usize, epoch: u64) -> Option<Frame> {
+fn frame(this: &mut Gd<IslandBridge>, slot: i64, epoch: u64) -> Option<Frame> {
     let start = Instant::now();
     let mut bridge = this.bind_mut();
-    let commit = bridge.spatial_desktop.changed(slot as i64)?;
+    let commit = bridge.spatial_desktop.changed(slot)?;
     Some(Frame {
         slot,
         epoch,
@@ -117,13 +115,14 @@ pub(super) fn run(mut this: Gd<IslandBridge>, mut portal: Gd<RefCounted>) -> io:
                 }
             })?;
         let mut configured = false;
-        let mut waiting = [None; SLOTS];
+        let mut waiting = BTreeMap::new();
+        let mut delivered = Vec::new();
         let interval = Timespec {
             tv_sec: 0,
             tv_nsec: 2_000_000,
         };
         loop {
-            let timeout = waiting.iter().any(Option::is_some).then_some(&interval);
+            let timeout = (!waiting.is_empty()).then_some(&interval);
             let mut fds = [PollFd::new(&input, PollFlags::IN)];
             match poll(&mut fds, timeout) {
                 Err(rustix::io::Errno::INTR) => continue,
@@ -132,10 +131,8 @@ pub(super) fn run(mut this: Gd<IslandBridge>, mut portal: Gd<RefCounted>) -> io:
                 Ok(_) if !fds[0].revents().contains(PollFlags::IN) => break,
                 Ok(_) => {
                     let data = read_message(&mut input)?;
-                    if data.len() == 10 && data[0] == 0 && configured {
-                        let slot = data[1] as usize;
-                        *waiting.get_mut(slot).ok_or_else(invalid)? =
-                            Some(u64::from_le_bytes(data[2..].try_into().unwrap()));
+                    if configured && let Some((slot, epoch)) = read_frame_request(&data) {
+                        waiting.insert(slot, epoch);
                     } else {
                         let result =
                             dispatch(&mut this, &mut portal, &data, &mut configured, &mut waiting)?;
@@ -143,13 +140,14 @@ pub(super) fn run(mut this: Gd<IslandBridge>, mut portal: Gd<RefCounted>) -> io:
                     }
                 }
             }
-            for (slot, want) in waiting.iter_mut().enumerate() {
-                if let Some(epoch) = *want
-                    && let Some(frame) = frame(&mut this, slot, epoch)
-                {
+            for (&slot, &epoch) in &waiting {
+                if let Some(frame) = frame(&mut this, slot, epoch) {
                     outbox.submit(frame)?;
-                    *want = None;
+                    delivered.push(slot);
                 }
+            }
+            for slot in delivered.drain(..) {
+                waiting.remove(&slot);
             }
             if writer.is_finished() {
                 return Err(io::Error::other("Lost WSL frame pipe"));

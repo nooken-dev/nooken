@@ -7,7 +7,7 @@ const Controls = preload("res://desktop/monitor_controls.gd")
 const FlatWindow = preload("res://desktop/flat_window.gd")
 const Spatial = preload("res://desktop/spatial_gesture.gd")
 const PanelTransition = preload("res://desktop/panel_transition.gd")
-const LIMIT := 10
+const NATIVE_CAPTURE_SLOTS := 10
 enum Mode { WALK, PICK, USE, EDIT }
 signal mode_changed
 
@@ -409,20 +409,22 @@ func _local_ids() -> Array[int]:
 func _default_pose(index: int) -> Transform3D:
     return layout.initial(index)
 
+func can_allocate_screen() -> bool:
+    return workspace != null or screens.size() < NATIVE_CAPTURE_SLOTS
+
 func add_screen() -> int:
-    for id in LIMIT:
-        if screens.has(id):
-            continue
-        var screen := Surface.new()
-        screen.hide()
-        add_child(screen)
-        screen.setup(id, app.db.area, controls.window_icon)
-        screen.global_transform = _default_pose(id)
-        screens[id] = screen
-        selected = id
-        set_process(true)
-        return id
-    return -1
+    if not can_allocate_screen(): return -1
+    var id := 0
+    while screens.has(id): id += 1
+    var screen := Surface.new()
+    screen.hide()
+    add_child(screen)
+    screen.setup(id, app.db.area, controls.window_icon)
+    screen.global_transform = _default_pose(id)
+    screens[id] = screen
+    selected = id
+    set_process(true)
+    return id
 
 func remove_screen(id: int) -> void:
     if not screens.has(id):
