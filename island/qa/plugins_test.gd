@@ -7,6 +7,7 @@ const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
+const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
 const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0d0205004180080b050042e7000b0b6d010041000b677b22737461747573223a22514120706c7567696e20737461747573222c2270726576696577223a7b227469746c65223a225061636b65742070726576696577222c2274657874223a2254686520706c7567696e206f70656e6564207468652066696c652e227d7d"
 
@@ -33,6 +34,7 @@ func _run() -> void:
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
         "The bundled headset starts available and unworn")
+    await _check_device_shortcuts()
     _press(_app.ui, "ToggleVisor")
     var visor: Node3D = _app.stage.player.get_accessory(&"puffin.visor")
     _check(_app.monitors.wearing_visor() and visor != null and visor.get_parent().name == &"Head"
@@ -117,6 +119,41 @@ func _run() -> void:
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
     await _finish()
+
+
+func _check_device_shortcuts() -> void:
+    var shortcuts = _app.ui.shortcuts
+    _check(shortcuts.pins.top == HudCatalog.DEFAULT_TOP, "The top defaults include Devices, the headset and Pockets")
+    _app.open("hud_shortcuts")
+    var ui: Control = _app.ui.screen
+    _check(ui.find_child("HudAdd_watch",true,false) != null and ui.find_child("HudAdd_album",true,false) == null,
+        "Devices recommends wearables")
+    var directory = _app.modules.devices
+    var added: Dictionary = directory.links.save("hub","","Test dashboard","https://dashboard.example/","")
+    var uid: String = added.get("id","")
+    _check(not uid.is_empty(), "Save a dashboard in the device directory")
+    if uid.is_empty():
+        _app.close_all()
+        return
+    var pin := HudCatalog.PAIRED_DEVICE + uid
+    _press(ui, "HudAdd_" + pin)
+    await process_frame
+    _press(ui, "HudTab_bottom")
+    _check(ui.find_child("HudAdd_album",true,false) != null and ui.find_child("HudAdd_watch",true,false) == null,
+        "App Shortcuts recommends apps")
+    _press(ui, "HudDone")
+    _check(pin in _app.db.settings.get("hud_shortcuts",{}).get("top",[]), "The paired device pin saves its stable ID")
+    _press(ui, "Hud_" + pin)
+    _check(_app.mode == "devices" and directory.selected == uid, "A paired device shortcut opens its controls")
+    _app.close_all()
+    var renamed: Dictionary = directory.links.save("hub",uid,"Renamed dashboard","https://dashboard.example/","")
+    var button: Button = shortcuts.button_for(pin)
+    _check(renamed.get("id") == uid and button and button.accessibility_name == "Renamed dashboard",
+        "Renaming the paired device updates its shortcut")
+    _check(directory.links.remove(uid) and not shortcuts.button_for(pin),
+        "Removing the paired device clears its shortcut from the HUD")
+    shortcuts.pins = shortcuts.defaults()
+    shortcuts.save()
 
 
 func _file_viewers(folder: String, config: String) -> void:

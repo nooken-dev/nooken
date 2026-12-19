@@ -1,7 +1,10 @@
 extends RefCounted
 ## The editor also opens from Settings, so neither corner needs a permanent button.
 const U := preload("res://ui/paint.gd")
-const LABELS := {"top":"Top right","bottom":"Bottom right"}
+const Shortcuts := preload("res://ui/hud_shortcuts.gd")
+const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
+const LABELS := {"top":"Devices","bottom":"App Shortcuts"}
+const DIRECTION_BANK := "HudDirection"
 const PAGE := 16
 const RED := &"settings.destructive_text"
 var options
@@ -17,6 +20,9 @@ var _heading: Label
 var _pages: HBoxContainer
 var _clear: Button
 var _count: Label
+var _size: HSlider
+var _size_readout: Label
+var _circles: Button
 
 
 func setup(owner) -> void:
@@ -28,13 +34,17 @@ func draw(args: Dictionary) -> void:
     _corner = "bottom" if args.get("corner") == "bottom" else "top"
     _page = 0
     var box: VBoxContainer = options._page("HUD shortcuts",
-        "Choose a corner and add shortcuts. Right-click any shortcut on the island to edit it.", "grid", 1060, 716)
+        "Pin devices and apps. Right-click an island shortcut to open its corner here.", "grid", 1060, 716)
+    _appearance_controls(box)
     var body := U.row(box,14)
     U.stretch(body,true)
     var left := U.sheet(body,U.WHITE,23,16,15,0)
     left.custom_minimum_size.x = 404
     var list := U.col(left,12)
     _tabs = U.row(list,6)
+    var directions := U.col(list,3)
+    U.txt(directions,"Direction",16,U.INK,820)
+    options._choices(directions,DIRECTION_BANK,Shortcuts.DIRECTIONS.values(),0,_set_direction)
     _scroll = U.scroll(list)
     _pins = U.col(_scroll,6)
     U.stretch(_pins)
@@ -72,7 +82,9 @@ func refresh(focus := "") -> void:
             U.WHITE if active else U.INK,"",44,12,16,18)
         U.stretch(tab)
         tab.name = "HudTab_" + corner
+        tab.tooltip_text = "Top-right corner" if corner == "top" else "Bottom-right corner"
         tab.accessibility_name = tab.text + (" selected" if active else "")
+    _refresh_appearance()
     var ids: Array = hud.pins[_corner]
     update_clear_button()
     _count.text = "%d of %d shortcuts" % [ids.size(),hud.capacity(_corner)]
@@ -99,15 +111,71 @@ func refresh(focus := "") -> void:
         down.name = "HudLater_" + id
         down.disabled = i + 1 == ids.size()
         U.round_btn(row,"close","Remove " + entry[0],_remove.bind(id),34,U.WHITE,RED).name = "HudRemove_" + id
-        if id == focus: _scroll.ensure_control_visible.call_deferred(tile)
+        if id == focus: _show_pin.call_deferred(tile)
     if not focus: _scroll.set_deferred("scroll_vertical",scroll)
     _catalog()
+
+
+func _show_pin(tile: Control) -> void:
+    if is_instance_valid(_scroll) and is_instance_valid(tile) and _scroll.is_ancestor_of(tile):
+        _scroll.ensure_control_visible(tile)
+
+
+func _appearance_controls(parent: Control) -> void:
+    var row := U.row(U.sheet(parent,U.WHITE,20,14,7),12)
+    U.txt(row,"Icon size",17,U.INK,830)
+    _size = options._slider(row,"HudIconSize",Vector2(Shortcuts.ICON_SIZE_LIMITS),
+        Shortcuts.ICON_SIZE_STEP,hud.appearance.icon_size_percent)
+    U.stretch(_size)
+    _size.accessibility_name = "HUD icon size"
+    _size.value_changed.connect(_set_icon_size)
+    _size_readout = U.txt(row,"",16,U.PINE,870)
+    _size_readout.custom_minimum_size.x = 53
+    U.gap(row,16)
+    U.txt(row,"Circles behind custom icons",17,U.INK,830)
+    _circles = U.button(row,"",_toggle_circles,U.FOG,U.PINE,"",37,11,16,16)
+    _circles.name = "HudCustomIconCircles"
+    _circles.tooltip_text = "Give user-supplied app artwork a circular button background."
+    _circles.custom_minimum_size.x = 81
+
+
+func _refresh_appearance() -> void:
+    var size: int = hud.appearance.icon_size_percent
+    _size.set_value_no_signal(size)
+    _size.editable = not U.Config.prefers_file(Shortcuts.PREFERENCES,"icon_size_percent")
+    _size_readout.text = "%d%%" % size
+    var on: bool = hud.appearance.custom_icon_circles
+    _circles.text = "On" if on else "Off"
+    _circles.accessibility_name = "Circles behind custom icons · " + _circles.text
+    _circles.disabled = U.Config.prefers_file(Shortcuts.PREFERENCES,"custom_icon_circles")
+    U.style_button(_circles,U.MINT if on else U.FOG,U.PINE,16,11)
+    U.glyph_icon(_circles,"check" if on else "minus",U.PINE if on else U.SOFT)
+    var key := _corner + "_direction"
+    var selected: int = Shortcuts.DIRECTIONS.keys().find(hud.appearance[key])
+    options._paint_choices(DIRECTION_BANK,selected)
+    for button: Button in options._banks[DIRECTION_BANK]:
+        button.disabled = U.Config.prefers_file(Shortcuts.PREFERENCES,key)
+
+
+func _set_icon_size(value: float) -> void:
+    hud.set_appearance("icon_size_percent",roundi(value))
+    _size_readout.text = "%d%%" % int(hud.appearance.icon_size_percent)
+
+
+func _toggle_circles() -> void:
+    hud.set_appearance("custom_icon_circles",not hud.appearance.custom_icon_circles)
+    _refresh_appearance()
+
+
+func _set_direction(index: int) -> void:
+    hud.set_appearance(_corner + "_direction",Shortcuts.DIRECTIONS.keys()[index])
+    _refresh_appearance()
 
 
 func _catalog() -> void:
     U.clear(_grid)
     U.clear(_pages)
-    _heading.text = "Add to " + LABELS[_corner].to_lower()
+    _heading.text = "Add to " + LABELS[_corner]
     var ids: Array = hud.pins[_corner]
     var other: Array = hud.pins.bottom if _corner == "top" else hud.pins.top
     var query := _query.text.strip_edges()
@@ -115,7 +183,9 @@ func _catalog() -> void:
     for id: String in hud.actions:
         if id in ids: continue
         var title: String = hud.actions[id][0]
-        if query.is_empty() or title.containsn(query) or id.containsn(query): choices.append(id)
+        if query.is_empty():
+            if Catalog.is_device(id,hud.actions[id]) == (_corner == "top"): choices.append(id)
+        elif title.containsn(query) or id.containsn(query): choices.append(id)
     if choices.is_empty():
         U.txt(_grid,"No matches",17,U.SOFT)
         return
@@ -210,6 +280,7 @@ func _clear_all() -> void:
 
 func _reset() -> void:
     hud.pins = hud.defaults()
+    hud.reset_appearance()
     options.set_frame_rate_visible(false)
     hud.save()
     _select("top")

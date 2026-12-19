@@ -124,19 +124,32 @@ func _style_shortcut(c: Button, bg: Variant, radius: int, hover: Variant = &"hud
     c.add_theme_stylebox_override("hover", U.plate(hover, radius, 0, 0, 0, &"hud.shortcut_hover_border", 2))
     c.add_theme_stylebox_override("focus", U.focus_ring(radius))
 
-func shortcut_side() -> int:
-    return Config.integer("ui.hud","large_shortcut_size_px",44,36,88)
+func shortcut_side(top := true, compact := false) -> int:
+    var base: int
+    if not top: base = Config.integer("ui.hud","bottom_shortcut_size_px",53,34,88)
+    elif compact: base = Config.integer("ui.hud","compact_shortcut_size_px",40,34,70)
+    else: base = Config.integer("ui.hud","large_shortcut_size_px",44,36,88)
+    return roundi(base * shortcuts.icon_scale())
 
-func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String)->Button:
-    var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,14)
+func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false)->Button:
+    var has_custom_art := Apps.uses_native_icon(app_id) and Apps.custom_icon(app_id) != null
+    var bare: bool = has_custom_art and not shortcuts.appearance.custom_icon_circles
+    var radius := (14 if top and not compact else 13) if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
+    var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,radius)
     b.tooltip_text=tip
     b.accessibility_name=tip
-    _style_shortcut(b,U.PAPER,14)
+    if bare:
+        var clear := U.plate(U.CLEAR,0)
+        for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+            b.add_theme_stylebox_override(state,clear)
+        b.add_theme_stylebox_override("focus",U.focus_ring(5))
+    else:
+        _style_shortcut(b,U.PAPER,radius)
     var pic=U.texture(b,null,0)
     U.bind_appearance(pic,^"texture",badge.bind(app_id,true))
     pic.name="ShortcutIcon"
-    _size_shortcut(b)
-    if key_text:
+    _size_shortcut(b,top,compact,bare)
+    if key_text and not bare:
         var keycap=U.sheet(b,U.DARK,6,4,1)
         keycap.mouse_filter=Control.MOUSE_FILTER_IGNORE
         U.txt(keycap,key_text,11,U.WHITE,900,HORIZONTAL_ALIGNMENT_CENTER)
@@ -144,9 +157,13 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
         U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(3,3))
     return b
 
-func _size_shortcut(button: Button) -> void:
-    var side := U.control_size(shortcut_side())
-    var icon_size := minf(side - 8.,Config.integer("ui.hud","large_shortcut_icon_size_px",31,24,80))
+func _size_shortcut(button: Button, top := true, compact := false, bare := false) -> void:
+    var side := U.control_size(shortcut_side(top,compact))
+    var artwork: int
+    if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",40,20,80)
+    elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",28,20,62)
+    else: artwork = Config.integer("ui.hud","large_shortcut_icon_size_px",31,24,80)
+    var icon_size := side if bare else minf(side - 8.,artwork * shortcuts.icon_scale())
     button.custom_minimum_size = Vector2.ONE * side
     var picture: TextureRect = button.get_node("ShortcutIcon")
     picture.custom_minimum_size = Vector2.ONE * icon_size
@@ -167,6 +184,25 @@ func reserve_dock(bounds: Rect2, top: bool) -> void:
 func dock_clearance() -> float:
     if not _dock_bounds.has_area(): return 0.
     return _dock_bounds.end.y if _dock_top else play.size.y - _dock_bounds.position.y
+
+func shortcut_space(top: bool, margin: float, above_pockets := false) -> Rect2:
+    var left := margin
+    var edge := margin
+    var safe_height := play.size.y * .5
+    if top:
+        if _left.visible: left = maxf(left,_left.get_rect().end.x + SHORTCUT_GAP)
+        if _dock_top: safe_height -= dock_clearance()
+        # Leave room for the frame counter below the top stack.
+        safe_height -= 33.
+    else:
+        if quickbar.visible:
+            if above_pockets: edge = maxf(edge,play.size.y - quickbar.position.y + SHORTCUT_GAP)
+            else: left = maxf(left,quickbar.get_rect().end.x + SHORTCUT_GAP)
+        if above_pockets and clock.visible: edge = maxf(edge,play.size.y - clock.position.y + SHORTCUT_GAP)
+        if not _dock_top: safe_height -= maxf(0.,dock_clearance() - 11.)
+    var extent := Vector2(maxf(1.,play.size.x - margin - left),maxf(1.,safe_height - edge))
+    var y := edge if top else play.size.y - edge - extent.y
+    return Rect2(Vector2(left,y),extent)
 
 func arrange_hud() -> void:
     var top := 0.
@@ -237,6 +273,7 @@ func _hud():
     date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
     quickbar=U.row(play_bottom,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
+    quickbar.resized.connect(func(): shortcuts.relayout.call_deferred())
     info=U.sheet(_play_hints,&"hud.hint_background",20,13,7)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,9)
@@ -258,6 +295,7 @@ func _hud():
 
 func _place_left() -> void:
     U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,Vector2.ONE * EDGE_MARGIN)
+    shortcuts.relayout.call_deferred()
     arrange_hud()
 
 func set_play_visible(on: bool, animate := false) -> void:

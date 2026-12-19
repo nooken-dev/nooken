@@ -1,10 +1,15 @@
 extends RefCounted
-## The two shortcut groups share one list of actions. Saves contain stable
-## action IDs, never labels, commands, window tokens or textures.
+## Save stable action IDs separately from the look of each group.
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const Apps := preload("res://desktop/linux_apps.gd")
+const Catalog := preload("res://ui/hud_shortcut_catalog.gd")
 const PREFERENCES := "preferences.hud_shortcuts"
+const DIRECTIONS := {"horizontal":"Horizontal", "vertical":"Vertical", "both":"Both"}
+const ICON_SIZE_LIMITS := Vector2i(60,160)
+const ICON_SIZE_STEP := 5
+const APPEARANCE_DEFAULTS := {"icon_size_percent":100, "custom_icon_circles":false,
+    "top_direction":"both", "bottom_direction":"both"}
 const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
 const NAMES := {"launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
@@ -16,11 +21,9 @@ var app
 var ui
 var actions := {}
 var pins := {}
-var _top: VBoxContainer
-var _bottom: VBoxContainer
-var _first_row: HBoxContainer
-var _overflow: HBoxContainer
-var _overflow_rows := 0
+var appearance := APPEARANCE_DEFAULTS.duplicate()
+var _top: ScrollContainer
+var _bottom: ScrollContainer
 var _revision := -1
 var _buttons: Dictionary[String, Button] = {}
 
@@ -28,15 +31,23 @@ var _buttons: Dictionary[String, Button] = {}
 func setup(controller) -> void:
     app = controller
     ui = app.ui
-    _top = U.col(ui.play_top, ui.SHORTCUT_GAP)
-    _top.name = "HudTop"
-    _bottom = U.col(ui.play_bottom, ui.SHORTCUT_GAP)
-    _bottom.name = "HudBottom"
+    _top = _frame(ui.play_top,"HudTop")
+    _bottom = _frame(ui.play_bottom,"HudBottom")
     ui.play.resized.connect(func(): relayout.call_deferred())
+
+
+func _frame(parent: Control, id: String) -> ScrollContainer:
+    var frame := U.scroll(parent)
+    frame.name = id
+    frame.mouse_filter = Control.MOUSE_FILTER_PASS
+    frame.gui_input.connect(_horizontal_wheel.bind(frame))
+    return frame
 
 
 func start() -> void:
     if app.feeds.nested: app.modules.app_library.indexed.connect(_catalog)
+    app.modules.devices.links.changed.connect(_catalog.bind(true))
+    app.plugins.changed.connect(_catalog.bind(true))
     _catalog()
     Config.watch(ui,[PREFERENCES,"profile"],_load_pins)
     ui.refresh_keys()
@@ -51,48 +62,23 @@ func _default_pins() -> Dictionary:
     if app.feeds.nested:
         bottom.push_front("launcher")
         if app.modules.options.system.supported(): bottom.push_front("system_panel")
-    return {"top":["help","visor","bag","build"], "bottom":bottom}
+    return {"top":Catalog.DEFAULT_TOP, "bottom":bottom}
 
 
-func _catalog() -> void:
-    if _revision == Apps.revision: return
+func _catalog(force := false) -> void:
+    if not force and _revision == Apps.revision: return
     _revision = Apps.revision
-    actions = {
-        "help":["Controls","help"], "bag":["Pockets","bag"],
-        "build":["Build","build"], "camera":["Camera","camera"], "tuner":["Cove Radio","radio"],
-        "codex":["Pip chat" if app.feeds.nested else "Codex","agent"], "t3":["T3 Code","t3"],
-        "album":["Album","album"], "style":["Outfits","style"],
-        "settings":["Settings","settings"], "devices":["Devices","devices"], "connections":["Wi-Fi & Bluetooth","wifi"],
-        "projects":["Work corners","work"], "islands":["Islands","location"], "media":["Now playing","note"]
-    }
-    if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
-    if app.feeds.nested:
-        actions.t3[1] = "app_t3"
-        actions.launcher = ["Launcher","launcher"]
-        actions.quick_find = ["Quick find","find"]
-        actions.app_library = ["All apps","all_apps"]
-        for entry: Array in Apps.entries():
-            if entry[0] != "t3": actions["app_" + entry[0]] = [entry[1],entry[2]]
-    else:
-        actions.browser = ["Browser","browser"]
-        actions.editor = ["Code","editor"]
-        actions.search = ["Locate","find"]
-        if OS.get_name() == "macOS":
-            actions.app_library = ["Mac apps","all_apps"]
-            actions.mac_claude = ["Claude Code","claude"]
-            actions.mac_claude_chat = ["Claude Chats","claude"]
-    for entries in app.plugins.call_hook(&"hud_actions"):
-        if entries is Dictionary: actions.merge(entries)
+    actions = Catalog.entries(app)
     _load_pins()
 
 
 func refresh_plugins() -> void:
-    _revision = -1
-    _catalog()
+    _catalog(true)
 
 
 func _load_pins() -> void:
     pins = read_pins(app.db.settings.get("hud_shortcuts"))
+    _load_appearance()
     rebuild()
     if app.mode == "hud_shortcuts": app.modules.options.shortcut_editor.refresh()
 
@@ -126,93 +112,157 @@ func save() -> void:
     rebuild()
 
 
+func icon_scale() -> float:
+    return appearance.icon_size_percent * .01
+
+
+func _load_appearance() -> void:
+    var saved: Variant = app.db.settings.get("hud_shortcut_appearance")
+    var values: Dictionary = saved if saved is Dictionary else {}
+    for key: String in APPEARANCE_DEFAULTS:
+        var fallback: Variant = APPEARANCE_DEFAULTS[key]
+        var value: Variant = Config.preferred(values,PREFERENCES,key,fallback,DIRECTIONS.keys())
+        if fallback is int:
+            if (value is float or value is int) and is_finite(float(value)):
+                value = clampi(roundi(float(value) / ICON_SIZE_STEP) * ICON_SIZE_STEP,ICON_SIZE_LIMITS.x,ICON_SIZE_LIMITS.y)
+            else:
+                value = fallback
+        elif fallback is bool and not value is bool:
+            value = fallback
+        elif fallback is String and not DIRECTIONS.has(value):
+            value = fallback
+        appearance[key] = value
+    ui._size_shortcut(ui.phone_btn)
+
+
+func set_appearance(key: String, value: Variant) -> void:
+    if not APPEARANCE_DEFAULTS.has(key) or Config.prefers_file(PREFERENCES,key): return
+    if appearance[key] == value: return
+    var saved: Variant = app.db.settings.get("hud_shortcut_appearance")
+    var values: Dictionary = saved if saved is Dictionary else {}
+    values[key] = value
+    app.db.settings.hud_shortcut_appearance = values
+    _load_appearance()
+    rebuild()
+    app.modules.options._save_delay = .24
+
+
+func reset_appearance() -> void:
+    app.db.settings.erase("hud_shortcut_appearance")
+    _load_appearance()
+
+
 func rebuild() -> void:
     _buttons.clear()
     ui.pocket_btn = null
-    _group(_bottom, "bottom")
-    _group(_top, "top")
-    _position_top()
-    U.anchor(_bottom,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2.ONE * -ui.EDGE_MARGIN)
+    _group(_bottom,"bottom")
+    _group(_top,"top")
+    var margin: float = ui.EDGE_MARGIN
+    var y: float = _top.get_rect().end.y + ui.SHORTCUT_GAP if _top.visible else margin
+    U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(-margin,y))
+    ui.arrange_hud()
+
 
 func button_for(id: String) -> Button:
     return _buttons.get(id)
 
 
 func relayout() -> void:
-    if pins.is_empty(): return
-    if _overflow and _overflow_rows != _rows_down(): _group(_top, "top")
-    _position_top()
+    if not pins.is_empty(): rebuild()
 
 
-func _position_top() -> void:
-    var margin: float = ui.EDGE_MARGIN
-    U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-margin,margin))
-    var y := margin
-    var x := -margin
-    var gap := _top.get_theme_constant("separation")
-    if _first_row: y += _first_row.get_combined_minimum_size().y + gap
-    if _overflow: x -= _overflow.get_combined_minimum_size().x + gap
-    U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(x,y))
-    ui.arrange_hud()
-
-
-func _compact_side() -> int:
-    return Config.integer("ui.hud","compact_shortcut_size_px",40,34,70)
-
-
-func _rows_down() -> int:
-    var step := U.control_size(maxi(ui.shortcut_side(),_compact_side())) + _top.get_theme_constant("separation")
-    var height: float = ui.play.size.y - _bottom.get_combined_minimum_size().y - ui.dock_clearance() - 3. * ui.EDGE_MARGIN
-    return maxi(1,floori(height / step) - 1)
-
-
-func _group(box: VBoxContainer, corner: String) -> void:
-    U.clear(box)
+func _group(frame: ScrollContainer, corner: String) -> void:
     var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else pins[corner]
-    ui._reveal(box, not ids.is_empty())
     var top := corner == "top"
-    var columns: int = COLUMNS[corner]
-    var gap: int = ui.SHORTCUT_GAP
-    if top:
-        _first_row = null
-        _overflow = null
-        _overflow_rows = _rows_down()
-    var group: BoxContainer
+    # Preserve the distance from the anchored edge when resized or rebuilt.
+    var offset := Vector2(_scroll_end(frame.get_h_scroll_bar()) - frame.scroll_horizontal,
+        frame.scroll_vertical if top else _scroll_end(frame.get_v_scroll_bar()) - frame.scroll_vertical)
+    U.clear(frame)
+    ui._reveal(frame,not ids.is_empty())
+    if ids.is_empty(): return
+
+    var gap: int = ui.SHORTCUT_GAP if top else Config.integer("ui.hud","bottom_shortcut_gap_px",11,0,24)
+    var margin: float = ui.EDGE_MARGIN if top else Config.integer("ui.hud","bottom_shortcut_margin_px",34,0,64)
+    var body := U.col(frame,gap)
+    var separation := body.get_theme_constant("separation")
+    var side: float = U.control_size(ui.shortcut_side(top))
+    var direction: String = appearance[corner + "_direction"]
+    var bounds: Rect2 = ui.shortcut_space(top,margin)
+    # Long horizontal strips sit above the inventory so they can use the full width.
+    if not top and (bounds.size.x < side or (direction == "horizontal" and
+        ids.size() * (side + separation) - separation > bounds.size.x)):
+        bounds = ui.shortcut_space(false,margin,true)
+    _place_buttons(body,corner,ids,direction,gap,separation,side,bounds.size)
+
+    var natural := body.get_combined_minimum_size()
+    var v_thickness := frame.get_v_scroll_bar().get_combined_minimum_size().x
+    var h_thickness := frame.get_h_scroll_bar().get_combined_minimum_size().y
+    var vertical := natural.y > bounds.size.y
+    var horizontal := natural.x + (v_thickness if vertical else 0.) > bounds.size.x
+    vertical = natural.y + (h_thickness if horizontal else 0.) > bounds.size.y
+    frame.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if horizontal else ScrollContainer.SCROLL_MODE_DISABLED
+    frame.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if vertical else ScrollContainer.SCROLL_MODE_DISABLED
+    frame.clip_contents = horizontal or vertical
+    var size := (natural + Vector2(v_thickness if vertical else 0.,h_thickness if horizontal else 0.)).min(bounds.size)
+    U.anchor(frame,Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT,size,
+        Vector2(-margin,bounds.position.y if top else bounds.end.y - ui.play.size.y))
+    if frame.clip_contents: _restore_scroll.call_deferred(frame,body,offset,top)
+
+
+func _place_buttons(body: VBoxContainer, corner: String, ids: Array, direction: String,
+        gap: int, separation: int, side: float, available: Vector2) -> void:
+    var top := corner == "top"
+    var step := side + separation
+    var row_length := ids.size()
+    if direction == "both":
+        row_length = clampi(floori((available.x + separation) / step),1,COLUMNS[corner])
+    var column_length := maxi(1,floori((available.y - side) / step))
+    var group: BoxContainer = body if direction == "vertical" else U.row(body,gap,BoxContainer.ALIGNMENT_END)
+    var overflow: HBoxContainer
     for index in ids.size():
-        if top and index >= columns:
-            if not _overflow: _overflow = U.row(box,gap,BoxContainer.ALIGNMENT_END)
-            if (index - columns) % _overflow_rows == 0:
-                group = U.col(_overflow,gap)
-                _overflow.move_child(group,0)
-        elif index % columns == 0:
-            group = U.row(box,gap,BoxContainer.ALIGNMENT_END)
-            if top: _first_row = group
+        if direction == "both" and index >= row_length:
+            if not overflow:
+                overflow = U.row(body,gap,BoxContainer.ALIGNMENT_END)
+                if not top: body.move_child(overflow,0)
+            if (index - row_length) % column_length == 0:
+                group = U.col(overflow,gap,BoxContainer.ALIGNMENT_BEGIN if top else BoxContainer.ALIGNMENT_END)
+                overflow.move_child(group,0)
         _build_button(group,corner,ids[index],top)
+        if not top and group is VBoxContainer: group.move_child(group.get_child(-1),0)
+
+
+static func _scroll_end(bar: ScrollBar) -> float:
+    return maxf(0.,bar.max_value - bar.page)
+
+
+func _restore_scroll(frame: ScrollContainer, body: Control, offset: Vector2, top: bool) -> void:
+    if not is_instance_valid(body) or body.get_parent() != frame: return
+    frame.scroll_horizontal = roundi(_scroll_end(frame.get_h_scroll_bar()) - offset.x)
+    frame.scroll_vertical = roundi(offset.y if top else _scroll_end(frame.get_v_scroll_bar()) - offset.y)
+
+
+func _horizontal_wheel(event: InputEvent, frame: ScrollContainer) -> void:
+    if frame.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED         or frame.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED: return
+    if event is InputEventMouseButton and event.pressed:
+        if event.button_index == MOUSE_BUTTON_WHEEL_UP: frame.scroll_horizontal -= roundi(52. * event.factor)
+        elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: frame.scroll_horizontal += roundi(52. * event.factor)
+        else: return
+        frame.accept_event()
 
 
 func _build_button(group: BoxContainer, corner: String, id: String, top: bool) -> void:
     var title: String = actions[id][0]
     var icon: String = actions[id][1]
     var action := _activate.bind(id)
-    var compact_size := _compact_side()
     var slot: Control = ui.play_motion.slot(group)
     if group is VBoxContainer: slot.size_flags_horizontal = Control.SIZE_SHRINK_END
     var button: Button
+    var compact := not top or id in ["launcher","help","system_panel"]
     if id == "system_panel":
-        button = U.round_btn(slot,icon,title,action,compact_size,U.PINE,U.WHITE)
-    elif top and id not in ["launcher","help"]:
-        var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
-        button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
+        button = U.round_btn(slot,icon,title,action,ui.shortcut_side(top,true),U.PINE,U.WHITE)
     else:
-        button = U.button(slot,"",action,U.PAPER,U.DARK,"",compact_size,0,13)
-        var side := U.control_size(compact_size)
-        var icon_size := minf(side - 8.,Config.integer("ui.hud","compact_shortcut_icon_size_px",28,20,62))
-        button.custom_minimum_size.x = side
-        ui._style_shortcut(button,U.PAPER,13)
-        var picture := U.texture(button,null,icon_size)
-        U.bind_appearance(picture,^"texture",ui.badge.bind(icon,true))
-        picture.name = "ShortcutIcon"
-        U.anchor(picture,Control.PRESET_CENTER,Vector2.ONE * icon_size)
+        var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,"")) if top and not compact else ""
+        button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title,top,compact)
     button.name = NAMES.get(id,"Hud_" + id)
     button.accessibility_name = TIPS.get(id,title)
     if app.monitors.workspace and app.monitors.workspace.keys.bindings:
@@ -233,6 +283,7 @@ func _edit(event: InputEvent, corner: String, id: String) -> void:
 
 func _activate(id: String) -> void:
     if true in app.plugins.call_hook(&"hud_action", [id]): return
+    if Catalog.open_paired_device(app,id): return
     if id == "mac_claude": app.open("claude")
     elif id == "mac_claude_chat": app.open("claude_chats")
     elif id == "codex": app.open("pip_chat")

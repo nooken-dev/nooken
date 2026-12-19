@@ -98,15 +98,16 @@ const html = `<!doctype html>
   .badges { grid-template-columns: repeat(auto-fit, minmax(97px, 1fr)); }
   .badges li { padding: 6px 2px 8px; }
   .badges svg { width: 77px; height: 77px; }
-  main:has(#hud-size:checked) .badges svg { width: 29px; height: 29px; }
-  .glyphs { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  main:has(#compact-size:checked) .badges svg { width: 28px; height: 28px; }
+  main:has(#large-size:checked) .badges svg { width: 31px; height: 31px; }
+  .glyphs { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
   .glyphs li { padding: 4px 2px; }
   .glyphs svg { width: 23px; height: 23px; flex: none; }
   @media (max-width: 430px) {
     li span { font-size: 10px; }
     .badges { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
     .badges svg { width: 56px; height: 56px; }
-    .glyphs { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); }
+    .glyphs { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
   }
 </style></head>
 <body><main>
@@ -120,7 +121,8 @@ const html = `<!doctype html>
     </div>
     <div class="appearance" role="group" aria-label="Badge size">
       <input type="radio" name="badge-size" id="art-size" checked><label for="art-size">Artwork</label>
-      <input type="radio" name="badge-size" id="hud-size"><label for="hud-size">HUD size</label>
+      <input type="radio" name="badge-size" id="compact-size"><label for="compact-size">28 px</label>
+      <input type="radio" name="badge-size" id="large-size"><label for="large-size">31 px</label>
     </div>
   </div>
 </header>
