@@ -14,6 +14,7 @@ var db=preload("res://core/state.gd").new()
 var feeds=preload("res://desktop/feeds.gd").new()
 var monitors=preload("res://desktop/monitors.gd").new()
 var windows=preload("res://core/window_layout.gd").new()
+var battery_saver := preload("res://core/battery_saver.gd").new()
 var work_focus=preload("res://desktop/work_focus.gd").new()
 var stage=preload("res://world/stage.gd").new()
 var ui=preload("res://ui/hud.gd").new()
@@ -117,6 +118,10 @@ func _boot():
     await _loading("Preparing tools and controls…",.66)
     add_child(service)
     service.setup(db,not qa_path.is_empty())
+    if not service.qa and OS.get_name() == "Linux" and DisplayServer.get_name() == "Wayland" \
+            and not OS.has_environment("PUFFIN_WSLG") and not OS.has_environment("WSL_DISTRO_NAME") \
+            and not OS.has_environment("WSL_INTEROP") and not OS.has_environment("SSH_CONNECTION"):
+        battery_saver.setup(service.request)
     service.notice.connect(_arrival)
     service.landed.connect(_landed)
     add_child(builder)
@@ -181,7 +186,7 @@ func _boot():
     get_viewport().size_changed.connect(_resized)
     initialized=true
     Config.watch(self,["preferences.world","preferences.display","preferences.sound","world.time","profile"],_reload_preferences)
-    Config.watch(self,["display.window"],windows.apply_minimum)
+    Config.watch(self,["display.window"],_reload_window_settings)
     windows.apply_minimum()
     _reload_preferences()
     if qa_path.is_empty() and "--desktop-lab" in OS.get_cmdline_user_args():
@@ -266,6 +271,7 @@ func sync_world_render() -> void:
     var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
         "browser","editor","t3","reader","cinema","table","web_photo"]
+    battery_saver.set_world_visible(not get_viewport().disable_3d)
 
 
 func _resized():
@@ -288,6 +294,15 @@ func _configure_gameplay() -> void:
 func _reload_preferences() -> void:
     apply_settings()
     set_vsync(db.vsync_enabled())
+    configure_battery_saver()
+
+func _reload_window_settings() -> void:
+    windows.apply_minimum()
+    configure_battery_saver()
+
+func configure_battery_saver() -> void:
+    battery_saver.configure(Config.preferred(db.settings,"preferences.display","battery_saver",true),
+        Config.integer("display.window","battery_frame_cap",60,30,120))
 
 func configured_lighting() -> String:
     var mode := Config.text("preferences.world","lighting","saved").strip_edges().to_lower()
@@ -331,6 +346,7 @@ func daylight()->float:
 
 func _process(dt:float):
     if not initialized:return
+    battery_saver.poll()
     if _app_drop:_poll_app_drop()
     ui.tick(dt)
     tick.emit(dt)
@@ -1434,6 +1450,7 @@ func shutdown():
 
 func _exit_tree():
     if not initialized:return
+    battery_saver.restore()
     save()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()

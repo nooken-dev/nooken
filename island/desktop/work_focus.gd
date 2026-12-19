@@ -63,7 +63,7 @@ func enter() -> void:
 
     _disabled_3d = _viewport.disable_3d
     _scale = _viewport.scaling_3d_scale
-    _viewport.disable_3d = true
+    _game.sync_world_render()
     # Godot retains its full-size depth, color and MSAA buffers on disable.
     # Shrink just those targets. The 2D canvas stays native.
     _viewport.scaling_3d_scale = Config.number("desktop.work_focus", "world_render_scale", .1, .1, 1.)
