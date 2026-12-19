@@ -180,6 +180,10 @@ func fake_reading()->Dictionary:
         "tools":[{"temperature":37.7,"target":0.},{"temperature":213.9,"target":215.},
                  {"temperature":39.4,"target":0.},{"temperature":26.5,"target":0.}],
         "head":{"position":[168.,114.,150.,1.],"extruder":"extruder1"},
+        "filament":{"filament_exist":[true,true,true,true],"filament_type":["PLA","PETG","PLA+","PLA"],
+            "filament_color_rgba":["FFF2BFFF","27B4E2FF","2B9686FF","EE5A64FF"],
+            "filament_color_multi":[{},{},{},{"colors":["EE5A64","F5B453"]}],
+            "extruder_map_table":[1,0,2,3]},
         "model":{"image":image_path,"estimated":5800.,"height":209.,"layer_height":.26,
                  "materials":"PLA;PLA;PLA+;PETG","colours":"#fff2bf;#ff793b;#2b9686;#ac6242"}}
 
@@ -194,6 +198,7 @@ func scenarios():
     game.pages.home_assistant=func(args):page=args
     if not external:game.pages.browser=func(args):page=args
     simulate(fixture)
+    await exercise_widget()
     await press(game.ui.phone_btn)
     await click("Island")
     await click("Devices")
@@ -236,6 +241,46 @@ func scenarios():
     validate_inputs()
     await plugin_toggle()
 
+func exercise_widget():
+    var widget := game.ui.widgets.get_node("PrinterWidget") as Button
+    var progress := widget.find_child("PrinterWidgetProgress",true,false) as Label
+    var state := widget.find_child("PrinterWidgetState",true,false) as Label
+    var spool := widget.find_child("PrinterWidgetSpool",true,false) as Label
+    check(widget.is_visible_in_tree() and progress.text=="68%" and state.text=="Printing · Layer 582/811"
+        and spool.text=="Spool 2 · PETG" and "#27B4E2" in widget.tooltip_text,
+        "Widget shows progress, layer and the physical spool’s color and material")
+    var paused := fixture.duplicate(true)
+    paused.state = "paused"
+    paused.head.extruder = "extruder3"
+    simulate(paused)
+    check(state.text.begins_with("Paused") and spool.text=="Spool 4 · PLA"
+        and "#EE5A64 / #F5B453" in widget.tooltip_text,"A tool change updates both colors of the active spool")
+    paused.filament.filament_exist[3] = false
+    simulate(paused)
+    check(spool.text=="Spool 4 · No filament" and not "#EE5A64" in widget.tooltip_text,
+        "An empty spool clears the previous color")
+    var partial := fixture.duplicate(true)
+    partial.filament.filament_type[1] = "NONE"
+    partial.filament.filament_color_rgba[1] = "FFFFFFFF"
+    partial.erase("progress")
+    simulate(partial)
+    check(not progress.visible and spool.text=="Spool 2 · Slicer PLA" and "#FFF2BF" in widget.tooltip_text,
+        "The widget labels a mapped slicer color and leaves unavailable progress blank")
+    partial.filament.extruder_map_table[1] = 1
+    simulate(partial)
+    check(spool.text=="Spool 2 · Color unavailable" and not "#FFF2BF" in widget.tooltip_text,
+        "An ambiguous slicer mapping does not guess the loaded color")
+    simulate({"error":"Printer unavailable."})
+    check(state.text=="Offline" and not spool.is_visible_in_tree() and not progress.visible,
+        "An offline printer clears old progress and filament")
+    simulate(fixture)
+    await settle()
+    await press(widget)
+    check(game.mode=="devices" and devices.selected==db.devices.printers[0].id,
+        "The printer widget opens the matching device")
+    game.close_all()
+    await create_timer(.35).timeout
+
 func plugin_toggle():
     var dashboard: Dictionary = devices.links.save("hub","","Saved dashboard","https://unit.invalid/panel","")
     var uid: String = devices.links.linked("u1")
@@ -249,8 +294,9 @@ func plugin_toggle():
     pending.call(fixture)
     await create_timer(.4).timeout
     check(game.service.hosts.size()==count+1 and not prop.has_meta("snapshot")
-        and not prop.has_node("Bed/Print") and devices.links.linked("u1")==uid,
-        "Disabling stops polling, restores the physical prop, and retains its pairing")
+        and not prop.has_node("Bed/Print") and devices.links.linked("u1")==uid
+        and not game.ui.widgets.has_node("PrinterWidget"),
+        "Disabling removes the widget, stops polling, restores the prop, and retains its pairing")
     check(devices.links.kinds==["hub"] and devices.links.entry(dashboard.get("id","")).get("name")=="Saved dashboard",
         "Dashboards stay available")
     game.service.pause = false
@@ -259,6 +305,7 @@ func plugin_toggle():
     printer_status.poll.query(uid)
     await create_timer(.35).timeout
     check(printer_status._reading(uid).state=="printing" and prop.has_node("Bed/Print"),"The retained pairing and live display work after re-enable")
+    check(game.ui.widgets.get_node("PrinterWidget").visible,"Re-enabling restores the paired printer widget")
 
 func exercise_print():
     var node:Node3D=game.stage.nodes.u1
@@ -365,6 +412,7 @@ func pair_printer():
     await click("Remove device")
     await capture("empty")
     check(not db.devices.printers and not devices.links.linked("u1"),"Remove the last printer")
+    check(not game.ui.widgets.get_node("PrinterWidget").visible,"Removing the last printer hides its widget")
     check(game.stage.nodes.u1.get_node("Screen").material_override==null and not game.stage.nodes.u1.has_node("Bed/Print"),"Remove clears the physical model")
     await click("Pair printer")
     fields("Seaside printer","127.0.0.7")
@@ -494,6 +542,9 @@ func live():
     if not data or data.has("error"):return
     var s:Reading=printer_status._reading(known.id)
     check(s.tools.size()==4 and s.bed.get("temperature")!=null,"Tool and bed readings received")
+    var filament: Dictionary = data.get("filament", {}) if data.get("filament") is Dictionary else {}
+    check(filament.get("filament_exist", []).size()==4 and filament.get("filament_color_rgba", []).size()==4,
+        "U1 reports the state and color of all four filament slots")
     check(devices.selected==known.id and game.mode=="devices","Live selection reached the device page")
     await create_timer(.78).timeout
     var printer_node:Node3D=game.stage.nodes.u1

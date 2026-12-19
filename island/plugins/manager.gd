@@ -57,8 +57,8 @@ func setup(controller) -> void:
         "script": preload("res://plugins/christmas/christmas.gd"),
         "default_enabled": U.Config.flag("plugins", "christmas_enabled", true)}
     _records[SNAPMAKER] = {"manifest": {"id": SNAPMAKER, "name": "Snapmaker U1", "version": "1.0.0",
-        "description": "Check a paired 3D printer, inspect mesh files, and preview G-code toolpaths.",
-        "permissions": ["printer_status"]}, "bundled": true, "error": "",
+        "description": "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths.",
+        "permissions": ["printer_status", "hud"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/snapmaker/snapmaker.gd"),
         "default_enabled": U.Config.flag("plugins", "snapmaker_enabled", true)}
     _records[TAILSCALE] = {"manifest": {"id": TAILSCALE, "name": "Tailscale", "version": "1.0.0",

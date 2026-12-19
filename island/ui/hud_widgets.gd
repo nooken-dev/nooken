@@ -1,12 +1,12 @@
 extends VBoxContainer
-## Wearable cards share the watch’s footprint and one saved on-island order.
+## HUD widgets share the watch’s footprint and one saved on-island order.
 const U := preload("res://ui/paint.gd")
 const Config := U.Config
 const EXTENT := Vector2(317, 104)
 const RADIUS := 31
 const EDGE := Vector2(32, 31)
 const GAP := 8
-const DEFAULT_ORDER := ["tailscale", "watch"]
+const DEFAULT_ORDER := ["tailscale", "watch", "printer"]
 const PREFERENCES := "preferences.hud_widgets"
 
 var _ui

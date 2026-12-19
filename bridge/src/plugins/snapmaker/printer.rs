@@ -182,7 +182,15 @@ pub fn query(root: &Path, host: &str) -> Result<Value, String> {
         .max_redirects(0)
         .build()
         .into();
-    let url=base.join("printer/objects/query?webhooks=state&print_stats&virtual_sdcard=progress&heater_bed=temperature,target&extruder=temperature,target&extruder1=temperature,target&extruder2=temperature,target&extruder3=temperature,target&toolhead=position,extruder&gcode_move=speed_factor").map_err(|e|e.to_string())?;
+    let url = base
+        .join(concat!(
+            "printer/objects/query?webhooks=state&print_stats&virtual_sdcard=progress",
+            "&heater_bed=temperature,target&extruder=temperature,target&extruder1=temperature,target",
+            "&extruder2=temperature,target&extruder3=temperature,target&toolhead=position,extruder",
+            "&gcode_move=speed_factor",
+            "&print_task_config=filament_exist,filament_type,filament_color_rgba,filament_color_multi,extruder_map_table",
+        ))
+        .map_err(|e| e.to_string())?;
     let data = get(&agent, &url)?;
     let s = &data["status"];
     if !s.is_object() {
@@ -220,9 +228,10 @@ pub fn query(root: &Path, host: &str) -> Result<Value, String> {
         .filter_map(|n| s.get(*n))
         .collect();
     Ok(
-        json!({"host":host,"state":state, "progress":s["virtual_sdcard"]["progress"].as_f64().unwrap_or_default().clamp(0.,1.),
+        json!({"host":host,"state":state, "progress":s["virtual_sdcard"]["progress"].as_f64().map(|n| n.clamp(0.,1.)),
         "file":file.split('/').next_back().unwrap_or(""),"seconds":seconds,"layer":p["info"]["current_layer"],"layers":p["info"]["total_layer"],
-        "bed":s["heater_bed"],"tools":hotends,"head":s["toolhead"],"speed":s["gcode_move"]["speed_factor"],"model":meta}),
+        "bed":s["heater_bed"],"tools":hotends,"head":s["toolhead"],"speed":s["gcode_move"]["speed_factor"],"model":meta,
+        "filament":s["print_task_config"]}),
     )
 }
 

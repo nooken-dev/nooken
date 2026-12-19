@@ -1,6 +1,5 @@
 extends RefCounted
-## A single read-only snapshot drives both the phone and the physical prop.
-## Missing optional Moonraker fields stay missing, including tool temperatures.
+## A read-only snapshot for the HUD, phone and physical prop.
 const Props=preload("res://world/props.gd")
 const U=preload("res://ui/paint.gd")
 const STATES={
@@ -15,6 +14,7 @@ var state:String
 var filename:String
 var error:String
 var progress:float
+var has_progress:bool
 var seconds:float
 var elapsed:String
 var layer:int
@@ -27,6 +27,10 @@ var colours:PackedColorArray
 var bed:Dictionary
 var tools:Array
 var active_tool:int
+var spool_empty:bool
+var spool_material:String
+var spool_colours:PackedColorArray
+var spool_from_file:bool
 var position:Vector3
 var speed:float
 var image_path:String
@@ -39,7 +43,9 @@ func _init(source:Dictionary={},stamp:=""):
     state="offline" if error else _line(source.get("state"))
     if state not in STATES:state="unknown"
     filename=_line(source.get("file"))
-    progress=1. if state=="complete" else clampf(number(source.get("progress"),0.),0.,1.)
+    var fraction := number(source.get("progress"))
+    has_progress = state == "complete" or fraction >= 0.
+    progress = 1. if state == "complete" else clampf(fraction, 0., 1.)
     seconds=number(source.get("seconds"))
     if seconds>=0.:elapsed=duration(seconds)
     layer=int(number(source.get("layer")))
@@ -59,8 +65,8 @@ func _init(source:Dictionary={},stamp:=""):
     layer_height=number(model.get("layer_height"))
     materials=_list(model.get("materials"))
     for value:String in _list(model.get("colours")):
-        var hex:=value.trim_prefix("#")
-        colours.append(Color.from_string(hex.left(6),Color.TRANSPARENT) if hex.length() in [6,8] else Color.TRANSPARENT)
+        colours.append(_colour(value))
+    if active_tool >= 0: _read_spool(source.get("filament"))
     image_path=_line(model.get("image"))
     if image_path:preview=Props.image(image_path)
 
@@ -73,8 +79,53 @@ static func _line(value)->String:
 static func _list(value)->PackedStringArray:
     var result:=PackedStringArray()
     var fields:Array=value if value is Array else Array(_line(value).replace(",",";").split(";"))
-    for entry in fields.slice(0,4):result.append(_line(entry))
+    # The U1 can map up to 32 slicer filaments onto its four physical spools.
+    for entry in fields.slice(0,32):result.append(_line(entry))
     return result
+
+static func _colour(value: String) -> Color:
+    var hex := value.trim_prefix("#")
+    if hex.length() in [6, 8] and Color.html_is_valid(hex): return Color.html(hex.left(6))
+    return Color.TRANSPARENT
+
+static func _slot(values: Variant, index: int) -> Variant:
+    return values[index] if values is Array and index < values.size() else null
+
+func _read_spool(raw_config: Variant) -> void:
+    var config: Dictionary = raw_config if raw_config is Dictionary else {}
+    var loaded: Variant = _slot(config.get("filament_exist"), active_tool)
+    spool_empty = loaded is bool and not loaded
+    if spool_empty: return
+
+    spool_material = _line(_slot(config.get("filament_type"), active_tool))
+    if spool_material.nocasecmp_to("NONE") == 0: spool_material = ""
+    var primary := _line(_slot(config.get("filament_color_rgba"), active_tool))
+    # Unconfigured tools report white with no material on stock firmware.
+    if spool_material or primary.trim_prefix("#").left(6).to_upper() != "FFFFFF":
+        var multi: Variant = _slot(config.get("filament_color_multi"), active_tool)
+        if multi is Dictionary and multi.get("colors") is Array:
+            for value: Variant in multi.colors.slice(0, 4):
+                var shade := _colour(_line(value))
+                if shade.a > 0. and not shade in spool_colours: spool_colours.append(shade)
+        var shade := _colour(primary)
+        if spool_colours.is_empty() and shade.a > 0.: spool_colours.append(shade)
+    if spool_material or not spool_colours.is_empty(): return
+
+    var index := active_tool if config.is_empty() else _file_tool(config.get("extruder_map_table"))
+    if index < 0: return
+    spool_material = material(index)
+    if index < colours.size() and colours[index].a > 0.: spool_colours.append(colours[index])
+    spool_from_file = not spool_material.is_empty() or not spool_colours.is_empty()
+
+func _file_tool(mapping: Variant) -> int:
+    if not mapping is Array: return -1
+    var found := -1
+    for index in mini(mapping.size(), maxi(colours.size(), materials.size())):
+        if mapping[index] != active_tool: continue
+        if not material(index) and (index >= colours.size() or colours[index].a == 0.): continue
+        if found >= 0: return -1
+        found = index
+    return found
 
 static func duration(value:float)->String:
     var secs:=maxi(0,int(value))
