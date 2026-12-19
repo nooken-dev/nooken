@@ -1,21 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
-      <stop stop-color="#607947" data-stop-role="moss_face"/>
-      <stop offset="1" stop-color="#354a35" data-stop-role="moss_base"/>
+    <linearGradient id="brass" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset=".48" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset="1" stop-color="#e38d3e" data-stop-role="amber"/>
+    </linearGradient>
+    <linearGradient id="red" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffae8e" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#f2735c" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#a84252" data-stop-role="ember_base"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#7184a1" data-stop-role="slate_face"/>
+      <stop offset=".48" stop-color="#414863" data-stop-role="slate_base"/>
+      <stop offset="1" stop-color="#382b38" data-stop-role="ink"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
-  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
-    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
-  <rect x="27" y="17" width="42" height="62" rx="9" fill="#fff3da" data-fill-role="paper"/>
-  <rect x="32" y="23" width="32" height="15" rx="4" fill="#172f35" data-fill-role="ink"/>
-  <path d="M54 30.5H59" fill="none" stroke="#87dfc6" data-stroke-role="aqua" stroke-width="2.5"/>
-  <rect x="33" y="45" width="8" height="8" rx="2" fill="#354a35" data-fill-role="moss_base"/>
-  <rect x="44" y="45" width="8" height="8" rx="2" fill="#354a35" data-fill-role="moss_base"/>
-  <rect x="55" y="45" width="8" height="8" rx="2" fill="#354a35" data-fill-role="moss_base"/>
-  <rect x="33" y="57" width="8" height="8" rx="2" fill="#354a35" data-fill-role="moss_base"/>
-  <rect x="44" y="57" width="8" height="8" rx="2" fill="#354a35" data-fill-role="moss_base"/>
-  <rect x="55" y="57" width="8" height="15" rx="2" fill="#ffca76" data-fill-role="gold"/>
+  <g transform="translate(0 3)" opacity="0.25">
+<path d="M25 16Q25 12 32 11L60 10Q70 10 73 21L80 69Q82 80 70 83L35 86Q22 86 20 76L15 31Q14 22 25 16Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+</g>
+  <path d="M25 16Q25 12 32 11L60 10Q70 10 73 21L80 69Q82 80 70 83L35 86Q22 86 20 76L15 31Q14 22 25 16Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+  <path d="M24 18Q27 12 34 11L60 10Q70 10 73 21L80 69Q82 80 70 83L35 86Q23 86 20 76L15 32Q14 23 24 18Z" fill="url(#brass)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
+  <path d="M20 64Q19 74 25 80Q28 85 35 86L70 83Q80 81 80 72L77 61Q73 74 66 75L32 79Q26 79 23 71Z" fill="#e38d3e" data-fill-role="amber"/>
+  <g transform="translate(26 23) rotate(-7)" opacity="1">
+<rect x="0" y="0" width="39" height="17" rx="5" fill="url(#slate)" stroke="#382b38" data-stroke-role="ink" stroke-width="1.7"/>
+<rect x="4" y="4" width="31" height="9" rx="2.7" fill="#9bf3d5" data-fill-role="aqua"/>
+<path d="M21 8H30" fill="none" stroke="#23857a" data-stroke-role="lagoon_base" stroke-width="2.1" stroke-opacity="1"/>
+<rect x="0" y="27" width="9" height="9" rx="4" fill="#995737" data-fill-role="wood_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<rect x="0" y="24" width="9" height="9" rx="4" fill="#fff0cf" data-fill-role="paper" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<path d="M4 28h1" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
+<rect x="13" y="27" width="9" height="9" rx="4" fill="#995737" data-fill-role="wood_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<rect x="13" y="24" width="9" height="9" rx="4" fill="#fff0cf" data-fill-role="paper" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<path d="M17 28h1" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
+<rect x="26" y="27" width="9" height="9" rx="4" fill="#995737" data-fill-role="wood_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<rect x="26" y="24" width="9" height="9" rx="4" fill="#fff0cf" data-fill-role="paper" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<path d="M30 28h1" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
+<rect x="0" y="40" width="9" height="9" rx="4" fill="#745199" data-fill-role="plum_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<rect x="0" y="37" width="9" height="9" rx="4" fill="#e5c9ff" data-fill-role="lilac" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<path d="M4 41h1" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
+<rect x="13" y="40" width="9" height="9" rx="4" fill="#23857a" data-fill-role="lagoon_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<rect x="13" y="37" width="9" height="9" rx="4" fill="#9bf3d5" data-fill-role="aqua" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
+<path d="M17 41h1" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
+<rect x="26" y="37" width="9" height="13" rx="3" fill="url(#red)" stroke="#a84252" data-stroke-role="ember_base" stroke-width="1.8"/>
+<path d="M29 42H32M29 46H32" fill="none" stroke="#fff0cf" data-stroke-role="paper" stroke-width="1.4" stroke-opacity="1"/>
+</g>
+  <path d="M20 30Q21 23 28 20M32 17L42 15" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2.6" stroke-opacity="0.86"/>
 </svg>

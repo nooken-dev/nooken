@@ -65,7 +65,7 @@ func draw(hud):
     corner.clip_text = true
     corner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     corner.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    U.round_btn(head, "close", "Close phone · Tab or Esc", app.close_all, 38).name = "PhoneClose"
+    U.badge_button(head, "close", "Close phone · Tab or Esc", app.close_all, 38).name = "PhoneClose"
     _scroll = U.scroll(layout)
     _scroll.name = "PhoneScroll"
     _page = U.col(_scroll, 12)

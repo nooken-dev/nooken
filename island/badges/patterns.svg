@@ -1,19 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
-      <stop stop-color="#7d658c" data-stop-role="plum_face"/>
-      <stop offset="1" stop-color="#493758" data-stop-role="plum_base"/>
+    <linearGradient id="oak" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset=".48" stop-color="#dea164" data-stop-role="wood_face"/>
+      <stop offset="1" stop-color="#995737" data-stop-role="wood_base"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#e5c9ff" data-stop-role="lilac"/>
+      <stop offset=".48" stop-color="#b48adb" data-stop-role="plum_face"/>
+      <stop offset="1" stop-color="#745199" data-stop-role="plum_base"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fffcef" data-stop-role="highlight"/>
+      <stop offset=".48" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset="1" stop-color="#ffd276" data-stop-role="gold"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
-  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
-    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
-  <g transform="rotate(-13 48 48)">
-<rect x="31" y="26" width="34" height="43" rx="5" fill="#dac8ff" data-fill-role="lilac"/>
-<path d="M34 38L62 30M34 47L62 39M34 56L62 48M34 65L62 57" fill="none" stroke="#493758" data-stroke-role="plum_base" stroke-width="2.8"/>
-<rect x="27" y="21" width="42" height="10" rx="4" fill="#fff3da" data-fill-role="paper"/>
-<rect x="27" y="65" width="42" height="10" rx="4" fill="#fff3da" data-fill-role="paper"/>
+  <g transform="translate(0 3)" opacity="0.25">
+<path d="M13 62L23 55L18 35L13 30Q8 26 12 20L37 12Q46 10 49 16L54 24L61 27L73 15Q81 10 86 16Q89 21 83 27L66 43L70 57Q79 53 85 60Q91 66 83 76L76 80L56 85L43 84Q35 90 25 84L14 78Q9 75 13 62Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
 </g>
-  <path d="M68 55Q80 55 76 66Q73 75 81 76" fill="none" stroke="#ffca76" data-stroke-role="gold" stroke-width="3"/>
+  <path d="M13 62L23 55L18 35L13 30Q8 26 12 20L37 12Q46 10 49 16L54 24L61 27L73 15Q81 10 86 16Q89 21 83 27L66 43L70 57Q79 53 85 60Q91 66 83 76L76 80L56 85L43 84Q35 90 25 84L14 78Q9 75 13 62Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+  <path d="M44 57L76 17Q82 11 86 17Q89 21 83 27L50 67Z" fill="url(#cream)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.5"/>
+  <path d="M79 21L82 18" fill="none" stroke="#414863" data-stroke-role="slate_base" stroke-width="1.8" stroke-opacity="1"/>
+  <g transform="translate(40 49) rotate(-24)" opacity="1">
+<rect x="-16" y="-20" width="32" height="43" rx="5" fill="url(#purple)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.7"/>
+<path d="M-14 -12L14 -18M-14 -3L14 -9M-14 6L14 0M-14 15L14 9" fill="none" stroke="#745199" data-stroke-role="plum_base" stroke-width="2.6" stroke-opacity="0.86"/>
+<path d="M-13 -9L13 -15M-13 0L13 -6M-13 9L13 3M-13 18L13 12" fill="none" stroke="#e5c9ff" data-stroke-role="lilac" stroke-width="1.6" stroke-opacity="0.72"/>
+<rect x="-21" y="-28" width="42" height="12" rx="6" fill="url(#oak)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.4"/>
+<rect x="-21" y="19" width="42" height="12" rx="6" fill="url(#oak)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.4"/>
+<path d="M-15 -24H13M-15 23H13" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2" stroke-opacity="0.81"/>
+</g>
+  <path d="M56 54Q69 57 71 67Q72 76 79 72Q86 68 82 62" fill="none" stroke="#a84252" data-stroke-role="ember_base" stroke-width="5.2" stroke-opacity="1"/>
+  <path d="M56 53Q69 56 71 65Q72 74 79 70Q85 67 81 61" fill="none" stroke="#ffae8e" data-stroke-role="coral" stroke-width="3.1" stroke-opacity="1"/>
+  <path d="M22 75Q15 77 14 69" fill="none" stroke="#fff0cf" data-stroke-role="paper" stroke-width="2.3" stroke-opacity="0.8"/>
 </svg>

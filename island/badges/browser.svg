@@ -1,16 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
-      <stop stop-color="#446f91" data-stop-role="ocean_face"/>
-      <stop offset="1" stop-color="#243d59" data-stop-role="ocean_base"/>
+    <linearGradient id="brass" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset=".48" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset="1" stop-color="#e38d3e" data-stop-role="amber"/>
+    </linearGradient>
+    <linearGradient id="oak" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset=".48" stop-color="#dea164" data-stop-role="wood_face"/>
+      <stop offset="1" stop-color="#995737" data-stop-role="wood_base"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#b8ebfd" data-stop-role="sky"/>
+      <stop offset=".48" stop-color="#6abfe9" data-stop-role="ocean_face"/>
+      <stop offset="1" stop-color="#3b75b1" data-stop-role="ocean_base"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset=".48" stop-color="#add86f" data-stop-role="moss_face"/>
+      <stop offset="1" stop-color="#548955" data-stop-role="moss_base"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fffcef" data-stop-role="highlight"/>
+      <stop offset=".48" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset="1" stop-color="#ffd276" data-stop-role="gold"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
-  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
-    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
-  <circle cx="48" cy="48" r="27" fill="#fff3da" data-fill-role="paper"/>
-  <circle cx="48" cy="48" r="22.5" fill="#172f35" data-fill-role="ink"/>
-  <path d="M26 48H70M48 25.5C35 35 35 61 48 70.5C61 61 61 35 48 25.5Z" fill="none" stroke="#abe0ed" data-stroke-role="sky" stroke-width="3.6"/>
-  <circle cx="61" cy="48" r="4" fill="#ffca76" data-fill-role="gold"/>
+  <g transform="translate(0 3)" opacity="0.25">
+<path d="M45 11Q72 8 80 31Q89 50 73 67L72 76L84 80Q88 84 79 87L29 87Q22 85 25 80L36 75L36 69Q17 64 14 47Q8 27 26 15Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+</g>
+  <path d="M45 11Q72 8 80 31Q89 50 73 67L72 76L84 80Q88 84 79 87L29 87Q22 85 25 80L36 75L36 69Q17 64 14 47Q8 27 26 15Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+  <path d="M36 62L72 59V76L83 80Q87 85 79 87H26Q21 84 25 81L36 75Z" fill="url(#oak)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.7"/>
+  <path d="M36 68Q56 71 72 63V76L36 77Z" fill="#995737" data-fill-role="wood_base"/>
+  <ellipse cx="48" cy="43" rx="32" ry="32" fill="url(#brass)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
+  <ellipse cx="47" cy="42" rx="26.1" ry="26.1" fill="url(#blue)" stroke="#3b75b1" data-stroke-role="ocean_base" stroke-width="2.2"/>
+  <path d="M22 37Q28 26 35 25L42 30L40 37L47 41L44 47L35 49L30 57Q24 49 22 37M52 18Q61 20 69 27L61 32L58 41L48 39L48 29ZM68 49L72 53Q68 63 60 66L55 59L58 51Z" fill="url(#leaf)"/>
+  <path d="M22 43Q48 50 72 43M47 16Q30 35 42 67M47 16Q64 32 55 67" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2" stroke-opacity="0.7"/>
+  <path d="M64 50L75 71L69 69L66 76L63 63L56 63Z" fill="url(#cream)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.3"/>
+  <path d="M25 29Q33 18 44 17" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2.6" stroke-opacity="0.9"/>
 </svg>

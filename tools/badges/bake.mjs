@@ -6,7 +6,7 @@ import { game } from './emblem.mjs';
 
 const output = new URL('../../island/badges/', import.meta.url);
 mkdirSync(output, { recursive: true });
-for (const [name, [tone, art]] of Object.entries(apps)) {
-  writeFileSync(new URL(name + '.svg', output), svg(tone, art));
+for (const [name, art] of Object.entries(apps)) {
+  writeFileSync(new URL(name + '.svg', output), svg(art));
 }
-writeFileSync(new URL('game.svg', output), svg(...game, 256));
+writeFileSync(new URL('game.svg', output), svg(game, 256));

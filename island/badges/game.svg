@@ -1,19 +1,56 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
-      <stop stop-color="#39786b" data-stop-role="lagoon_face"/>
-      <stop offset="1" stop-color="#1b4440" data-stop-role="lagoon_base"/>
+    <linearGradient id="brass" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset=".48" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset="1" stop-color="#e38d3e" data-stop-role="amber"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#b8ebfd" data-stop-role="sky"/>
+      <stop offset=".48" stop-color="#6abfe9" data-stop-role="ocean_face"/>
+      <stop offset="1" stop-color="#3b75b1" data-stop-role="ocean_base"/>
+    </linearGradient>
+    <linearGradient id="red" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffae8e" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#f2735c" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#a84252" data-stop-role="ember_base"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset=".48" stop-color="#add86f" data-stop-role="moss_face"/>
+      <stop offset="1" stop-color="#548955" data-stop-role="moss_base"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#7184a1" data-stop-role="slate_face"/>
+      <stop offset=".48" stop-color="#414863" data-stop-role="slate_base"/>
+      <stop offset="1" stop-color="#382b38" data-stop-role="ink"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fffcef" data-stop-role="highlight"/>
+      <stop offset=".48" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset="1" stop-color="#ffd276" data-stop-role="gold"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
-  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
-    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
-  <path d="M16 70Q30 66 44 70T80 70V77Q64 82 46 77T17 77Z" fill="#1b4440" data-fill-role="lagoon_base"/>
-  <path d="M24 68C23 51 24 37 35 27C43 19 60 19 67 29C71 34 71 41 66 46L62 51C59 60 62 68 68 74C47 81 27 76 24 68Z" fill="#172f35" data-fill-role="ink"/>
-  <path d="M33 68C34 58 37 53 44 47C49 43 46 36 51 31C55 27 62 29 65 34C68 41 62 47 59 52C55 58 56 68 61 74C50 77 40 75 33 68Z" fill="#fff3da" data-fill-role="paper"/>
-  <path d="M62 36Q72 36 80 45Q72 52 60 49Q66 43 62 36Z" fill="#ffa488" data-fill-role="coral"/>
-  <path d="M68 39Q75 41 80 45Q74 46 67 46Q70 42 68 39Z" fill="#ffca76" data-fill-role="gold"/>
-  <circle cx="57.5" cy="36.5" r="2.6" fill="#172f35" data-fill-role="ink"/>
-  <path d="M17 75Q25 72 34 75T51 75T68 75T79 74" fill="none" stroke="#87dfc6" data-stroke-role="aqua" stroke-width="3"/>
+  <g transform="translate(0 -2)" opacity="1">
+<g transform="translate(0 3)" opacity="0.25">
+<path d="M14 64Q12 52 22 42Q22 27 32 17Q43 8 55 11Q69 14 73 27L84 35Q89 40 84 46L75 54L78 62Q88 65 88 74Q87 83 74 85Q48 94 20 85Q9 81 9 73Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+</g>
+<path d="M14 64Q12 52 22 42Q22 27 32 17Q43 8 55 11Q69 14 73 27L84 35Q89 40 84 46L75 54L78 62Q88 65 88 74Q87 83 74 85Q48 94 20 85Q9 81 9 73Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+<path d="M12 64Q25 57 44 60Q57 55 77 62Q87 66 88 73Q87 84 68 86Q46 94 22 85Q9 82 9 74Q9 67 12 64Z" fill="url(#blue)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.8"/>
+<path d="M20 70Q28 61 42 64Q52 59 69 65L78 73Q59 83 26 79Z" fill="url(#leaf)" stroke="#548955" data-stroke-role="moss_base" stroke-width="2"/>
+<path d="M24 45Q22 30 31 20Q41 9 55 11Q70 14 74 26Q78 40 68 49Q73 59 69 69Q65 78 49 80Q28 81 22 65Q18 55 24 45Z" fill="url(#slate)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
+<path d="M39 54Q45 50 44 40Q41 32 47 25Q54 18 62 22Q69 25 69 32Q71 39 65 47Q71 53 68 62Q67 74 51 76Q40 76 33 68Z" fill="url(#cream)" stroke="#995737" data-stroke-role="wood_base" stroke-width="1.5"/>
+<path d="M28 45Q37 44 41 48Q43 58 32 67Q27 70 23 64Q20 54 28 45Z" fill="url(#slate)" stroke="#382b38" data-stroke-role="ink" stroke-width="2"/>
+<path d="M64 29Q77 29 85 39Q84 45 73 49Q67 51 62 46Q67 39 64 29Z" fill="url(#red)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.6"/>
+<path d="M73 32Q80 34 85 39Q80 45 75 46Q78 40 73 32Z" fill="url(#brass)"/>
+<path d="M69 33Q71 39 68 44" fill="none" stroke="#ffd276" data-stroke-role="gold" stroke-width="2.5" stroke-opacity="1"/>
+<ellipse cx="57" cy="30.5" rx="3.5" ry="4.4" fill="#382b38" data-fill-role="ink"/>
+<ellipse cx="57.9" cy="29.3" rx="1.25" ry="1.25" fill="#fffcef" data-fill-role="highlight"/>
+<path d="M38 75Q40 71 45 73L49 79Q42 85 35 80Z" fill="url(#brass)" stroke="#995737" data-stroke-role="wood_base" stroke-width="1.8"/>
+<path d="M54 74Q58 70 63 73L67 79Q58 84 52 80Z" fill="url(#brass)" stroke="#995737" data-stroke-role="wood_base" stroke-width="1.8"/>
+<path d="M30 29Q34 20 43 18M15 74Q20 77 25 75M70 79Q76 77 81 77" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2.5" stroke-opacity="0.87"/>
+<path d="M78 53.5Q79 57 82.5 58Q79 59 78 62.5
+    Q77 59 73.5 58Q77 57 78 53.5Z" fill="#fff0cf" data-fill-role="paper"/>
+</g>
 </svg>

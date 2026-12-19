@@ -44,7 +44,7 @@ func _exercise() -> void:
         quit(1)
         return
     _check(Config.color_value("ui.colors","primary") is Color,"Load the palette fragment at startup")
-    for key in ["launcher","all_apps","settings","help"]:
+    for key in ["launcher","all_apps","settings","help","close"]:
         var path := "res://badges/%s.svg" % key
         var texture: Texture2D = app.ui.badge(key)
         _check(texture == U.badge_texture(path) and U.Badges._badges.has(path),
@@ -99,6 +99,9 @@ func _exercise() -> void:
             if not _open_page(app,page): continue
             await process_frame
             _check(app.mode == page and U.Palette.dark == (mode == "dark"),"Navigate to %s in %s appearance" % [page,mode])
+            if page == "phone":
+                var close := app.ui.overlay.find_child("PhoneClose",true,false) as Button
+                _check(close != null and close.icon == app.ui.badge("close"),"Show the illustrated close button on the phone")
             _audit_controls(app.ui.overlay if page != "build" else app.ui.action,page+" "+mode)
             if DisplayServer.get_name() != "headless":
                 var frame: Image

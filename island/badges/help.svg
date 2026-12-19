@@ -1,16 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
-      <stop stop-color="#446f91" data-stop-role="ocean_face"/>
-      <stop offset="1" stop-color="#243d59" data-stop-role="ocean_base"/>
+    <linearGradient id="teal" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#9bf3d5" data-stop-role="aqua"/>
+      <stop offset=".48" stop-color="#43c9b3" data-stop-role="lagoon_face"/>
+      <stop offset="1" stop-color="#23857a" data-stop-role="lagoon_base"/>
+    </linearGradient>
+    <linearGradient id="red" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffae8e" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#f2735c" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#a84252" data-stop-role="ember_base"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fffcef" data-stop-role="highlight"/>
+      <stop offset=".48" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset="1" stop-color="#ffd276" data-stop-role="gold"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
-  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
-    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
-  <circle cx="48" cy="48" r="27" fill="#fff3da" data-fill-role="paper"/>
-  <circle cx="48" cy="48" r="21" fill="#172f35" data-fill-role="ink"/>
-  <path d="M41.5 40A7 7 0 1 1 52.3 46C48.5 48.5 48 50.3 48 52" fill="none" stroke="#abe0ed" data-stroke-role="sky" stroke-width="4.5"/>
-  <circle cx="48" cy="60" r="2.6" fill="#ffca76" data-fill-role="gold"/>
+  <g transform="translate(0 3)" opacity="0.25">
+<path d="M48 10A37 37 0 1 1 48 84A37 37 0 1 1 48 10Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+</g>
+  <path d="M48 10A37 37 0 1 1 48 84A37 37 0 1 1 48 10Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+  <path d="M48 10A37 37 0 1 1 48 84A37 37 0 1 1 48 10Z" fill="url(#cream)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
+  <path d="M22 21Q27 16 33 14L41 32L34 38ZM62 13Q70 16 76 22L63 38L54 32ZM82 60Q79 69 72 76L58 62L65 54ZM34 81Q26 78 20 72L33 56L42 63Z" fill="url(#red)" stroke="#a84252" data-stroke-role="ember_base" stroke-width="1.4"/>
+  <path d="M15 56A34 34 0 0 0 80 57A34 34 0 0 1 15 56Z" fill="#e38d3e" data-fill-role="amber"/>
+  <ellipse cx="48" cy="47" rx="21" ry="21" fill="#23857a" data-fill-role="lagoon_base" stroke="#382b38" data-stroke-role="ink" stroke-width="2.5"/>
+  <ellipse cx="47.5" cy="45.5" rx="17.8" ry="17.8" fill="url(#teal)"/>
+  <path d="M40 39C41 33 50 32 54 36Q59 42 50 47Q48 48 48 52" fill="none" stroke="#382b38" data-stroke-role="ink" stroke-width="4.8" stroke-opacity="1"/>
+  <ellipse cx="48" cy="59.2" rx="2.8" ry="2.8" fill="#382b38" data-fill-role="ink"/>
+  <path d="M19 40Q21 30 29 24M68 23L71 26" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2.8" stroke-opacity="0.88"/>
+  <path d="M70 58.5Q71 61 73.5 62Q71 63 70 65.5
+    Q69 63 66.5 62Q69 61 70 58.5Z" fill="#fffcef" data-fill-role="highlight"/>
 </svg>

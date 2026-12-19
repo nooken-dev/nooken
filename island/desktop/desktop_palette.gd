@@ -101,14 +101,14 @@ func open(page := "launcher") -> void:
     U.gap(header)
     if kind=="launcher":
         U.badge(header,"Workspace "+str(space.pages.current()),U.MINT,U.PINE,15)
-        U.round_btn(header,"grid","All apps    "+space.keys.hint("app_library","Super + Alt + Space"),_grid,37,U.FOG,U.PINE).name = "LaunchGrid"
+        U.badge_button(header,"all_apps","All apps    "+space.keys.hint("app_library","Super + Alt + Space"),_grid,37).name = "LaunchGrid"
         U.round_btn(header,"keyboard" if space.keys.bindings else "help","Keyboard shortcuts    "+space.keys.hint("keys","Super + K"),open.bind("keys"),37,U.FOG,U.PINE)
     else:
         var on: bool = space.keys.alternate()
         var switcher := U.button(header,"Use Ctrl + Alt    "+("On" if on else "Off"),_alias,U.MINT if on else U.FOG,U.PINE,"",37,11,14,15)
         switcher.name = "AlternatePrefix"
         switcher.tooltip_text = "Use Ctrl + left Alt in place of Super when the host intercepts shortcuts."
-    U.round_btn(header,"close","Dismiss    Esc",dismiss,37,U.FOG,U.PINE).name = "DismissPalette"
+    U.badge_button(header,"close","Dismiss    Esc",dismiss,37).name = "DismissPalette"
     _field = U.input(body,"Search installed apps and open windows" if kind=="launcher" else "Filter by shortcut or action","",51)
     _field.name = "LauncherQuery"
     _field.text_changed.connect(_search)

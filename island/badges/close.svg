@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
+  stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="red" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffae8e" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#f2735c" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#a84252" data-stop-role="ember_base"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 3)" opacity="0.25">
+<path d="M47 12Q78 10 84 38Q90 69 64 81Q35 91 19 67Q4 43 23 23Q34 12 47 12Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+</g>
+  <path d="M47 12Q78 10 84 38Q90 69 64 81Q35 91 19 67Q4 43 23 23Q34 12 47 12Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+  <path d="M47 12Q78 10 84 38Q90 69 64 81Q35 91 19 67Q4 43 23 23Q34 12 47 12Z" fill="url(#red)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
+  <path d="M15 52Q23 76 48 76Q73 76 82 55Q83 73 65 80Q38 91 22 72Z" fill="#a84252" data-fill-role="ember_base"/>
+  <path d="M23 37Q30 23 45 21M50 21L54 21.5" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="3.4" stroke-opacity="0.8"/>
+  <path d="M33 36L61 62M61 34L34 62" fill="none" stroke="#a84252" data-stroke-role="ember_base" stroke-width="11" stroke-opacity="1"/>
+  <path d="M33 33L61 59M61 31L34 59" fill="none" stroke="#fff0cf" data-stroke-role="paper" stroke-width="10" stroke-opacity="1"/>
+</svg>

@@ -1,21 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="face" x1="8%" x2="86%" y1="0%" y2="100%">
-      <stop stop-color="#a36248" data-stop-role="ember_face"/>
-      <stop offset="1" stop-color="#64382f" data-stop-role="ember_base"/>
+    <linearGradient id="oak" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffd276" data-stop-role="gold"/>
+      <stop offset=".48" stop-color="#dea164" data-stop-role="wood_face"/>
+      <stop offset="1" stop-color="#995737" data-stop-role="wood_base"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#9bf3d5" data-stop-role="aqua"/>
+      <stop offset=".48" stop-color="#43c9b3" data-stop-role="lagoon_face"/>
+      <stop offset="1" stop-color="#23857a" data-stop-role="lagoon_base"/>
+    </linearGradient>
+    <linearGradient id="red" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#ffae8e" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#f2735c" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#a84252" data-stop-role="ember_base"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#7184a1" data-stop-role="slate_face"/>
+      <stop offset=".48" stop-color="#414863" data-stop-role="slate_base"/>
+      <stop offset="1" stop-color="#382b38" data-stop-role="ink"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="8%" y1="0%" x2="73%" y2="100%">
+      <stop offset="0" stop-color="#fffcef" data-stop-role="highlight"/>
+      <stop offset=".48" stop-color="#fff0cf" data-stop-role="paper"/>
+      <stop offset="1" stop-color="#ffd276" data-stop-role="gold"/>
     </linearGradient>
   </defs>
-  <rect x="3" y="3" width="90" height="90" rx="23" fill="url(#face)"/>
-  <rect x="5.5" y="5.5" width="85" height="85" rx="20.5" fill="none"
-    stroke="#fff3da" data-stroke-role="paper" stroke-opacity=".19"/>
-  <path d="M30 36L66 19" fill="none" stroke="#ffca76" data-stroke-role="gold" stroke-width="3.5"/>
-  <circle cx="67" cy="18.5" r="3" fill="#ffca76" data-fill-role="gold"/>
-  <rect x="19" y="34" width="58" height="36" rx="9" fill="#fff3da" data-fill-role="paper"/>
-  <circle cx="36" cy="52" r="12" fill="#172f35" data-fill-role="ink"/>
-  <circle cx="36" cy="52" r="8" fill="#a36248" data-fill-role="ember_face"/>
-  <circle cx="36" cy="52" r="3.5" fill="#ffca76" data-fill-role="gold"/>
-  <rect x="52" y="42" width="17" height="9" rx="2.5" fill="#172f35" data-fill-role="ink"/>
-  <path d="M53 58H68M53 63H64" fill="none" stroke="#64382f" data-stroke-role="ember_base" stroke-width="2.5"/>
-  <path d="M59 44.5V48.5" fill="none" stroke="#ffca76" data-stroke-role="gold" stroke-width="2"/>
+  <g transform="translate(0 3)" opacity="0.25">
+<path d="M13 33L21 26L24 16Q27 12 34 12L64 12Q72 12 76 24L80 25Q89 27 90 40L87 67Q87 77 77 80L23 83Q10 82 9 69L10 44Q10 37 13 33Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+</g>
+  <path d="M13 33L21 26L24 16Q27 12 34 12L64 12Q72 12 76 24L80 25Q89 27 90 40L87 67Q87 77 77 80L23 83Q10 82 9 69L10 44Q10 37 13 33Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
+  <path d="M23 29V23Q23 13 34 12L63 11Q73 13 76 24L76 28L68 29L66 22Q65 20 61 20L35 21Q30 21 30 29Z" fill="url(#oak)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.8"/>
+  <path d="M10 43Q11 32 20 28L72 22Q88 21 90 37L87 67Q87 77 77 80L23 83Q10 83 9 70Z" fill="url(#red)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
+  <path d="M14 48Q15 40 24 39L76 33Q84 33 85 41L83 67Q82 74 74 76L24 79Q15 79 14 71Z" fill="url(#cream)" stroke="#a84252" data-stroke-role="ember_base" stroke-width="2.1"/>
+  <path d="M21 42L76 36L75 43L21 48Z" fill="#a84252" data-fill-role="ember_base"/>
+  <path d="M29 43L68 39" fill="none" stroke="#ffae8e" data-stroke-role="coral" stroke-width="2" stroke-opacity="0.9"/>
+  <ellipse cx="31" cy="61.5" rx="11.8" ry="11.8" fill="url(#slate)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.2"/>
+  <ellipse cx="67" cy="58.5" rx="11.8" ry="11.8" fill="url(#slate)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.2"/>
+  <ellipse cx="31" cy="61.5" rx="7.3" ry="7.3" fill="#995737" data-fill-role="wood_base" stroke="#ffd276" data-stroke-role="gold" stroke-width="1.9"/>
+  <ellipse cx="67" cy="58.5" rx="7.3" ry="7.3" fill="#995737" data-fill-role="wood_base" stroke="#ffd276" data-stroke-role="gold" stroke-width="1.9"/>
+  <ellipse cx="31" cy="61.5" rx="3.4" ry="3.4" fill="#ffae8e" data-fill-role="coral"/>
+  <ellipse cx="67" cy="58.5" rx="3.4" ry="3.4" fill="#ffae8e" data-fill-role="coral"/>
+  <ellipse cx="49" cy="54" rx="3.4" ry="3.4" fill="url(#red)" stroke="#a84252" data-stroke-role="ember_base" stroke-width="1.4"/>
+  <ellipse cx="49" cy="64" rx="2.8" ry="2.8" fill="url(#teal)" stroke="#23857a" data-stroke-role="lagoon_base" stroke-width="1.4"/>
+  <path d="M20 34L32 31M36 29L42 28M48 28L55 27" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="2.6" stroke-opacity="0.88"/>
 </svg>

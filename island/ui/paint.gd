@@ -506,6 +506,13 @@ static func round_btn(p:Node,key:String,hint:String,action:Callable=Callable(),s
     c.tooltip_text=hint
     return c
 
+static func badge_button(parent:Node,key:String,hint:String,action:Callable,size:int,bg:Variant=FOG)->Button:
+    var button := round_btn(parent,"",hint,action,size,bg)
+    button.icon = badge_texture("res://badges/%s.svg" % key)
+    button.accessibility_name = hint
+    bind_appearance(button,^"theme_override_constants/icon_max_width",_icon_width.bind(roundi(size * .82)))
+    return button
+
 static func input(p:Node,hint:String,initial:="",height:=48,group:="")->LineEdit:
     var c:=LineEdit.new()
     c.placeholder_text=hint
