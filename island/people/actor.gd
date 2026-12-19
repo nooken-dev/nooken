@@ -53,6 +53,8 @@ const _WALLS := preload("res://people/clearance.gd")
 const _TASK := preload("res://people/task_pose.gd")
 const _BARREL := Vector3(.136, .226, .101)
 const _POSE_RATE := 16.5
+const _FOREARM_REST := Vector3(.0, -.163, .005)
+const _HAND_REST := Vector3(.0, -.117, -.005)
 # Measured palm positions on non-box shapes at carried scale. Each entry
 # gives the depth adjustment, right palm and optional asymmetric left palm.
 # Fit the actual surface without casting rays through a mesh during pickup.
@@ -76,6 +78,17 @@ const _LENGTH := {
 	"pickup": .53, "stow": .46, "place": .59, "tap": .36,
 	"wave": 1.32, "joy": 1.42, "thinking": 1.92, "sleepy": 2.16
 }
+
+class RigSide:
+	var upper: Node3D
+	var lower: Node3D
+	var hand: Node3D
+	var eye: Node3D
+	var lid: Node3D
+	var brow: Node3D
+	var arm_rest: Vector3
+	var eye_rest: Vector3
+	var brow_rest: Vector3
 
 ## Assign the stage's altitude(Vector2) function to stand on sloping ground.
 var floor_height: Callable
@@ -109,9 +122,7 @@ var _stow := .0
 var _remote := .0
 var _motion := .0
 var _seated := false
-var _eye_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-var _arm_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-var _brow_rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _rig_sides: Array[RigSide] = []
 var _frame: Transform3D
 var _look_point := Vector3.INF
 var _lean := .0
@@ -217,11 +228,20 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	_gait.setup(_part, kind)
 	if _part.has(&"Pencil"):
 		_pen_rest = _part[&"Pencil"].transform
-	for i in 2:
-		_arm_rest[i] = _part["Arm" + _SIDES[i]].position
+	_rig_sides.clear()
+	for suffix in _SIDES:
+		var side := RigSide.new()
+		side.upper = _part["Arm" + suffix]
+		side.lower = _part["Forearm" + suffix]
+		side.hand = _part["Hand" + suffix]
+		side.arm_rest = side.upper.position
 		if not _courier:
-			_eye_rest[i] = _part["Eye" + _SIDES[i]].position
-			_brow_rest[i] = _part["Brow" + _SIDES[i]].position
+			side.eye = _part["Eye" + suffix]
+			side.lid = _part["Lash" + suffix]
+			side.brow = _part["Brow" + suffix]
+			side.eye_rest = side.eye.position
+			side.brow_rest = side.brow.position
+		_rig_sides.append(side)
 	_point = Vector3.INF
 	_goal = Vector3.INF
 	_look_point = Vector3.INF
@@ -602,12 +622,13 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	_attend(pose_dt)
 	var breath := sin(_age * 2.83)
 	var cheer := _joy * (1. - _sit) * (1. - _gait.move)
-	var toe := cheer * (.175 + .105 * cos(_joy_time * 8.6))
+	var toe_wave := cos(_joy_time * 8.6)
+	var toe := cheer * (.175 + .105 * toe_wave)
 	# Preserve the luggage height on a rising bank. Ease out of the deep
 	# pickup bow and straighten the back before the leading shoe comes up.
 	var uphill := _bank()
 	var dip := -.047 * (_motion - _pickup * uphill) * (1. - _gait.move)
-	dip += .022 * cheer + .014 * cheer * cos(_joy_time * 8.6)
+	dip += .022 * cheer + .014 * cheer * toe_wave
 	dip -= .008 * _sleepy
 	if _walls:
 		dip -= _walls.duck
@@ -627,7 +648,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	var reach_offset := -.038 if _desk.view and kind == "player" else .017
 	var wave_lean := -.101 if assignment == "attention" and _field.lantern.hand == 0 else .101
 	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
-	torso.rotation = Vector3(
+	var angles := Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
 			+ .208 * (_motion - _pickup + stoop) - .178 * uphill * move * _carry
 			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
@@ -636,9 +657,10 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		(.084 if kind == "puffin" else .036) * sway + wave_lean * _wave + .016 * idle * sin(_age * 1.7 + .26)
 			- .103 * _gait.turn + .088 * _sleepy - .065 * _thinking + .083 * _joy * sin(_age * 5.4))
 	if _daily.active:
-		torso.rotation += _daily.body
+		angles += _daily.body
 	if _walls:
-		torso.rotation.x -= .064 * _phone * _walls.brace
+		angles.x -= .064 * _phone * _walls.brace
+	torso.rotation = angles
 	if _part.has(&"Bag"):
 		_part[&"Bag"].rotation = Vector3(.044 + .051 * bounce + .035 * run + .080 * _stow, -.056 * swing, -.052 * sway)
 	if _part.has(&"Tail"):
@@ -695,9 +717,10 @@ func _head(breath: float, idle: float) -> void:
 	var hello := _wave * (.044 * sin(_age * 7.2) - .039)
 	var nod := .048 * sin(_age * 1.83)
 	var pensive := .123 + .039 * cos(_age * 2.61)
-	head.position = Vector3(.0, .424 + .012 * _work, .01 - .066 * _work - .017 * _sleepy)
-	head.position.z += .069 * _sit * (1. - _work) * (_joy + _wave + _thinking)
-	head.rotation = Vector3(
+	var neck := Vector3(.0, .424 + .012 * _work, .01 - .066 * _work - .017 * _sleepy)
+	neck.z += .069 * _sit * (1. - _work) * (_joy + _wave + _thinking)
+	head.position = neck
+	var angles := Vector3(
 		neutral * (1. - _interest) + _glance.y - body.rotation.x * _interest
 			+ _phone * (.459 + .021 * sin(_age * 5.8))
 			+ _remote * (.329 + .173 * _focus + .027 * sin(7. * _scribe_time))
@@ -710,17 +733,18 @@ func _head(breath: float, idle: float) -> void:
 		-.036 * _gait.sway + .041 * idle * sin(.92 * _age) + .037 * _wave
 			+ .127 * _thinking + .209 * _sleepy - .038 * _joy * sin(5.4 * _age - .38))
 	if _checking > .001:
-		head.rotation = head.rotation.lerp(Vector3(.293 + .017 * breath, -.20, -.057), _checking)
+		angles = angles.lerp(Vector3(.293 + .017 * breath, -.20, -.057), _checking)
 	if _daily.active:
-		head.rotation += _daily.head
+		angles += _daily.head
 	if _walls:
-		head.rotation.x -= .083 * _phone * _walls.brace
+		angles.x -= .083 * _phone * _walls.brace
 	if _desk.view and _work > .001 and _look_point.is_finite():
-		var axis := _look_point - body.transform * (head.position + Vector3(.0, .302, .0))
+		var axis := _look_point - body.transform * (neck + Vector3(.0, .302, .0))
 		var pitch := clampf(atan2(-axis.y, Vector2(axis.x, axis.z).length()), -.21, .347)
 		var turn := clampf(atan2(axis.x, axis.z), -.41, .41)
-		head.rotation.x = lerpf(head.rotation.x, pitch - body.rotation.x + .013 * sin(_age * 3.8), _work)
-		head.rotation.y = lerpf(head.rotation.y, turn - body.rotation.y, _work)
+		angles.x = lerpf(angles.x, pitch - body.rotation.x + .013 * sin(_age * 3.8), _work)
+		angles.y = lerpf(angles.y, turn - body.rotation.y, _work)
+	head.rotation = angles
 	if _part.has(&"Locks"):
 		_part[&"Locks"].rotation = Vector3(.016 * _gait.bounce, -.025 * _gait.swing - .023 * _gait.turn,
 			-.021 * _gait.sway + .008 * breath + .024 * _joy * sin(6.2 * _age))
@@ -752,20 +776,20 @@ func _head(breath: float, idle: float) -> void:
 	if _courier:
 		_courier.expression(self, closed, smile, gaze_x * 90., gaze_y * 110.)
 		return
+	var eyes_open := closed < .82
+	var eye_height := maxf(.052, 1. - closed - .084 * _wave)
+	var lid_basis := Basis.from_scale(Vector3(1., -.92 if _sleepy > .8 else 1. + .29 * _joy, 1.))
 	for i in 2:
-		var key: String = _SIDES[i]
+		var side := _rig_sides[i]
 		var sign_x := 1. if i == 1 else -1.
-		var eye := _part["Eye" + key]
-		var lid := _part["Lash" + key]
-		var brow := _part["Brow" + key]
-		eye.position = _eye_rest[i] + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x)
-		eye.scale.y = maxf(.052, 1. - closed - .084 * _wave)
-		eye.visible = closed < .82
-		lid.visible = not eye.visible
-		lid.basis = Basis.from_scale(Vector3(1., -.92 if _sleepy > .8 else 1. + .29 * _joy, 1.))
+		side.eye.position = side.eye_rest + Vector3(gaze_x, gaze_y, -.34 * sign_x * gaze_x)
+		side.eye.scale.y = eye_height
+		side.eye.visible = eyes_open
+		side.lid.visible = not eyes_open
+		side.lid.basis = lid_basis
 		var lift := .006 * smile + (.003 - sign_x * .009) * _thinking - .005 * _sleepy + _daily.expression.z
-		brow.position = _brow_rest[i] + Vector3(.0, lift, -.27 * lift)
-		brow.rotation.z = sign_x * (-.123 * smile + .129 * _phone + .116 * _sleepy) - .14 * _thinking
+		side.brow.position = side.brow_rest + Vector3(.0, lift, -.27 * lift)
+		side.brow.rotation.z = sign_x * (-.123 * smile + .129 * _phone + .116 * _sleepy) - .14 * _thinking
 	if _part.has(&"Smile"):
 		_part[&"Smile"].visible = smile < .49
 		_part[&"Joy"].visible = smile >= .49
@@ -846,21 +870,21 @@ func _at_cheek(point: Vector3) -> Vector3:
 
 
 func _arm(i: int, breath: float) -> void:
-	var k: String = _SIDES[i]
-	var upper := _part["Arm" + k]
-	var lower := _part["Forearm" + k]
-	var hand := _part["Hand" + k]
+	var side := _rig_sides[i]
+	var upper := side.upper
+	var lower := side.lower
+	var hand := side.hand
 	var right := i == 1
 	var s := 1. if right else -1.
-	upper.position = _arm_rest[i]
+	var shoulder := side.arm_rest
 	if _desk.view:
-		upper.position += Vector3(-.006 * s, .045, .044) * _work
-		upper.position += Vector3(.0, .067, .037) * sin(_joy * PI)
+		shoulder += Vector3(-.006 * s, .045, .044) * _work
+		shoulder += Vector3(.0, .067, .037) * sin(_joy * PI)
 	var wave_hand := 1 - _field.lantern.hand if assignment == "attention" else 1
 	var hello := _wave if i == wave_hand else .0
-	var shake := _age * 9.81 + sin(2.37 * _age)
-	var flap := .23 if kind in ["puffin", "owl"] else .0
-	var typing := _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
+	var typing := .0
+	if _work > .0 or _phone > .0001:
+		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
 	var spread := lerpf(.52, .32, _gait.move) if kind == "player" else .276 + .068 * _gait.move
 	var idle_arm := Vector3(.03 + _gait.swing * s * (.56 + .227 * _gait.run) + .023 * breath + .07 * _gait.run,
 		.0, s * (spread + .029 * breath))
@@ -868,11 +892,19 @@ func _arm(i: int, breath: float) -> void:
 	# Stop the paw's backswing before bringing out the notebook.
 	if not right and _remote > .0:
 		idle_arm.x = lerpf(idle_arm.x, -.19, smoothstep(.0, .46, _remote))
-	var wave_angle := 1.579 if kind == "player" else 1.772
-	var sleeve := idle_arm.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello) \
-		.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
-	var cuff := idle_elbow.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello) \
-		.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
+	var sleeve := idle_arm
+	var cuff := idle_elbow
+	var wrist_roll := .0
+	if hello > .0:
+		var shake := _age * 9.81 + sin(2.37 * _age)
+		var flap := .23 if kind == "puffin" or kind == "owl" else .0
+		var wave_angle := 1.579 if kind == "player" else 1.772
+		sleeve = sleeve.lerp(Vector3(.244, -.124 * s, s * (wave_angle + .096 * sin(shake))), hello)
+		cuff = cuff.lerp(Vector3(.127, .0, s * (.895 - flap + (.422 - .39 * flap) * sin(shake + .53))), hello)
+		wrist_roll = .217 * hello * sin(shake + .053)
+	if _joy > .0:
+		sleeve = sleeve.lerp(Vector3(.169, -.113 * s, s * (2.112 + .101 * sin(_age * 8.61 + .3 * s))), _joy)
+		cuff = cuff.lerp(Vector3(.0, .0, s * (.282 + .086 * sin(6.5 * _age))), _joy)
 	if _stow > .001 and right:
 		sleeve = sleeve.lerp(Vector3(.69, -.08, .37), _stow)
 		cuff = cuff.lerp(Vector3(-.805, -.47, .156), _stow)
@@ -881,10 +913,10 @@ func _arm(i: int, breath: float) -> void:
 		cuff = cuff.lerp(Vector3(-.32, .0, -.11 * s), _knockout)
 	# Rebuild unit bases. Assigning rotation on last frame's interpolated
 	# matrix would retain tiny scale errors and accumulate drift over time.
-	upper.basis = Basis.from_euler(sleeve)
+	upper.transform = Transform3D(Basis.from_euler(sleeve), shoulder)
 	lower.basis = Basis.from_euler(cuff)
 	hand.basis = Basis.from_euler(Vector3(.16 * _carry + (.145 + .153 * typing) * _work, .0,
-		s * (.217 * hello * sin(shake + .053) + .145 * _joy)))
+		s * (wrist_roll + .145 * _joy)))
 	if assignment == "screen_knock" and i == _field.knock.hand:
 		hand.rotate_object_local(Vector3.RIGHT, -.55 * _field.amount[i])
 	if _courier:
@@ -959,7 +991,13 @@ func _arm(i: int, breath: float) -> void:
 		# Lowest point on the hand at the typing angle, in wrist space.
 		var pad := Vector3(.0017 * s, -.09015, -.04428) if _courier else Vector3(.014715 * s, -.126728, .014691)
 		target -= desired * pad * grip * amount
-	_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
+	if amount > .0:
+		_solve_arm(upper, lower, hand, target / maxf(amount, .0001), clampf(amount, .0, 1.), grip)
+	else:
+		# Restore the resting lengths after a reach. Walking without a
+		# target only rotates the joints.
+		if lower.position != _FOREARM_REST: lower.position = _FOREARM_REST
+		if hand.position != _HAND_REST: hand.position = _HAND_REST
 	if checking > .001:
 		# Twist around the forearm axis after IK so the face points toward
 		# the wearer's eyes while the palm stays at its solved position.

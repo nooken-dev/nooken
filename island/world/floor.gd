@@ -2,6 +2,7 @@ extends MeshInstance3D
 const INLAY=preload("res://shaders/inlay.gdshader")
 var material:=ShaderMaterial.new()
 var streams:=preload("res://streams/streams.gd").new()
+var _painted: Dictionary = {}
 const OFFSETS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const CORNERS=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.DOWN]
 const TRI=[0,1,2,2,3,0]
@@ -13,19 +14,24 @@ func _init():
 
 func rebuild(db, extra:Dictionary={}) -> void:
     var map: Dictionary={}
-    if not db.outdoors(db.area):
+    var outdoors: bool = db.outdoors(db.area)
+    if not outdoors:
         var extents=Vector2i(db.dimensions(db.area))
         var base={"kind":"floor","style":db.objects[db.area].get("floor_style",0)}
         for x in range(-extents.x,extents.x):
             for z in range(-extents.y,extents.y):map[Vector2i(x,z)]=base
-    var tiles=db.tiles.duplicate()
-    tiles.merge(extra,true)
+    var tiles: Dictionary = db.tiles
+    if extra:
+        tiles = tiles.duplicate()
+        tiles.merge(extra, true)
     var prefix:String=db.area+":"
     for key:String in tiles:
         if not key.begins_with(prefix) or tiles[key]==null:continue
         var loc=Vector2i(key.get_slice(":",1).to_int(),key.get_slice(":",2).to_int())
         map[loc]=tiles[key]
-    map=streams.rebuild(map,db.outdoors(db.area))
+    # Walking uses the committed tile kind even while the builder previews paint.
+    if extra.is_empty(): _painted = map if outdoors else {}
+    map=streams.rebuild(map,outdoors)
     if map.is_empty():
         mesh=null
         return
@@ -61,3 +67,9 @@ func rebuild(db, extra:Dictionary={}) -> void:
     made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
     mesh=made
 
+
+func painted_height(at: Vector2) -> float:
+    var tile: Dictionary = _painted.get(Vector2i(at.floor()), {})
+    if not tile: return .002
+    if tile.kind in ["water", "meadow"]: return streams.height_at(at)
+    return .013

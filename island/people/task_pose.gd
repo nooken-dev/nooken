@@ -246,9 +246,10 @@ func face(actor, head: Node3D, activity: String) -> void:
 		var down := -.005 if gear != "lens" else .0
 		var across := clampf(.093 * _look.y, -.006, .006)
 		for i in 2:
-			var eye: Node3D = actor._part["Eye" + actor._SIDES[i]]
+			var side = actor._rig_sides[i]
+			var eye: Node3D = side.eye
 			var look := Vector3(across, down, (.34 if i == 0 else -.34) * across)
-			eye.position = eye.position.lerp(actor._eye_rest[i] + look, _engaged)
+			eye.position = eye.position.lerp(side.eye_rest + look, _engaged)
 		if gear == "lens":
 			var focus := _engaged * smoothstep(-.61, .82, sin(_clock * 3.34 + .39))
 			actor._part.EyeL.scale.y *= 1. - .29 * focus
