@@ -15,12 +15,16 @@ var pitch := .0
 var _sky: StyleBoxFlat
 
 
+func _ready() -> void:
+    U.watch_draw(self)
+
+
 func setup() -> void:
     custom_minimum_size = Vector2(300, 277)
     size_flags_vertical = U.H
     mouse_default_cursor_shape = CURSOR_DRAG
     tooltip_text = "Drag to turn  ·  Double-click to reset"
-    _sky = U.plate(Color("d7f0e5"), 23)
+    _sky = U.plate(&"patterns.preview_background", 23)
     studio = SubViewport.new()
     studio.own_world_3d = true
     studio.size = Vector2i(584, 544)
@@ -108,11 +112,11 @@ func _draw() -> void:
     for i in 7:
         for j in 5:
             var point := size * Vector2((float(i)+.5)/7.,(float(j)+.5)/5.)
-            draw_circle(point, 2.,Color("fffcf297"),true,-1.,true)
+            draw_circle(point, 2.,U.color(&"patterns.preview_speck"),true,-1.,true)
     draw_set_transform(middle+Vector2(0.,span*(.109 if kind == "crest_rug" else .411)), 0.,Vector2(1.,.168))
     var r := span*(.378 if kind == "crest_rug" else (.282 if kind == "studio_sign" else .19))
     for i in 6:
-        draw_circle(Vector2.ZERO,r*(1.-i*.122),Color("26604c0c"),true,-1.,true)
+        draw_circle(Vector2.ZERO,r*(1.-i*.122),U.color(&"patterns.preview_shadow"),true,-1.,true)
     draw_set_transform(Vector2.ZERO)
 
 

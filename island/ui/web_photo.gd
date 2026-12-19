@@ -190,7 +190,7 @@ func compose(_args:Dictionary):
     if not source or project!=db.active:
         app.back.call_deferred()
         return
-    var background=U.panel(app.ui.overlay,Color("183b3e"),0)
+    var background=U.panel(app.ui.overlay,&"capture.editor_background",0)
     background.mouse_filter=Control.MOUSE_FILTER_STOP
     U.fill(background)
     var body=U.col(background,0)
@@ -270,8 +270,8 @@ func refresh():
         if button.get_meta("highlight",-1)==int(active):continue
         button.set_meta("highlight",int(active))
         button.add_theme_stylebox_override("normal",U.plate(U.PINE if active else U.FOG,16,16,0))
-        button.add_theme_color_override("font_color",U.WHITE if active else U.INK)
-        button.add_theme_color_override("font_focus_color",U.WHITE if active else U.INK)
+        U.font_color(button,U.WHITE if active else U.INK)
+        U.font_color(button,U.WHITE if active else U.INK,&"font_focus_color")
 
 func reset():sheet.aspect(0.,true)
 func fit():sheet.home()

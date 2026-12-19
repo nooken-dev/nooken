@@ -2,6 +2,7 @@ extends Control
 ## The framing handle is the image itself. Drag, turn the wheel, or use the
 ## buttons for the exact same crop. The original image remains untouched.
 const Photo := preload("res://patterns/photo.gd")
+const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const SECTION := "photo.fabric_crop"
 signal reframed
@@ -13,6 +14,7 @@ var dragging := false
 
 
 func _ready() -> void:
+    U.watch_draw(self)
     Config.watch(self,[SECTION],_apply_zoom_bounds)
 
 
@@ -65,8 +67,8 @@ func _draw() -> void:
     for x in [0,1]:
         for y in [0,1]:
             var a := size*Vector2(x,y)
-            draw_line(a,a+Vector2((1-2*x)*bar,0.),Color.WHITE,4.)
-            draw_line(a,a+Vector2(0.,(1-2*y)*bar),Color.WHITE,4.)
+            draw_line(a,a+Vector2((1-2*x)*bar,0.),U.color(&"patterns.crop_corner"),4.)
+            draw_line(a,a+Vector2(0.,(1-2*y)*bar),U.color(&"patterns.crop_corner"),4.)
 
 
 func _gui_input(e: InputEvent) -> void:

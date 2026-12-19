@@ -98,7 +98,7 @@ func present(params: Dictionary) -> void:
     U.gap(frame)
     var actions := U.row(frame, 9)
     U.stretch(U.button(actions, "Reset game", _request.bind("reset"), U.FOG, U.INK, "history", 50)).name = "DebugReset"
-    U.stretch(U.button(actions, "Clear area", app.open.bind("debug_clear"), Color("ffe1cd"), U.INK, "trash", 50)).name = "DebugClearArea"
+    U.stretch(U.button(actions, "Clear area", app.open.bind("debug_clear"), &"debug_console.clear_button", U.INK, "trash", 50)).name = "DebugClearArea"
     U.stretch(U.button(actions, "Start fresh", _request.bind("fresh"), U.MINT, U.PINE, "home", 50)).name = "DebugFresh"
     if app.session_profile:
         U.button(frame, "Return to main save", _request.bind("main"), U.PINE, U.WHITE, "back", 50).name = "DebugMain"
@@ -127,7 +127,7 @@ func _confirm_clear(_params: Dictionary) -> void:
     U.txt(frame, "Use Ctrl + Z on the island to undo.", 17)
     var row := U.row(frame)
     U.stretch(U.button(row, "Cancel", app.back)).name = "CancelClear"
-    var confirm := U.button(row, "Clear area", _clear.bind(db.area, db.revision, patch), Color("a5422e"), U.WHITE, "trash")
+    var confirm := U.button(row, "Clear area", _clear.bind(db.area, db.revision, patch), &"debug_console.clear_confirm", U.WHITE, "trash")
     confirm.name = "ApproveClear"
     confirm.disabled = patch.remove.is_empty()
     U.stretch(confirm)

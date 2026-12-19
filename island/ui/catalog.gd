@@ -21,8 +21,8 @@ const INSTRUCTIONS={
 }
 const CATEGORIES=["Homes","Garden","Studio","Media","Storage","Homeware","Sets"]
 const NAMES={"project_home":"Project home","station":"Workstation","atelier":"Print shop","screening":"Movie night","select":"Select","room":"Quick room","erase":"Remove","paint":"Repaint","lift":"Pocket","scrub":"Lift tiles"}
-const SWATCHES=["42b7a7","f37f69","525971","ae8cc8","73b7dd","efb639"]
-const COLOURS=["319993","db6639","4c81c1","77a454","9b72b2","f2b73d"]
+const SWATCHES=[&"catalog.furniture_finish_1", &"catalog.furniture_finish_2", &"catalog.furniture_finish_3", &"catalog.furniture_finish_4", &"catalog.furniture_finish_5", &"catalog.furniture_finish_6"]
+const COLOURS=[&"catalog.outdoor_finish_1", &"catalog.outdoor_finish_2", &"catalog.outdoor_finish_3", &"catalog.outdoor_finish_4", &"catalog.outdoor_finish_5", &"catalog.outdoor_finish_6"]
 var app
 var b
 var db
@@ -210,7 +210,7 @@ func render():
             _tile(choices,kind,spec.name,kind)
         dock.set_deferred("scroll_horizontal",scroll_position)
     else:dock=null
-    hint_shell=U.sheet(root,Color("183f3dea"),19,16,9,4)
+    hint_shell=U.sheet(root,&"catalog.render_panel",19,16,9,4)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
     hint=U.txt(hint_shell,"",17,U.WHITE,840)
     U.anchor(hint_shell,Control.PRESET_CENTER_BOTTOM,Vector2(0,42),Vector2(0,-deep-36))
@@ -221,7 +221,7 @@ func _feedback(words:String,valid:bool):
     if not is_instance_valid(hint):return
     if buttons.has("PlaceHome") and is_instance_valid(buttons.PlaceHome):buttons.PlaceHome.disabled=not valid
     hint.text=words if words else INSTRUCTIONS.get(b.mode,"")
-    hint.add_theme_color_override("font_color",U.WHITE if valid else Color("ffce9e"))
+    U.font_color(hint,U.WHITE if valid else &"catalog.feedback_text")
     hint_shell.reset_size()
     hint_shell.position.x=roundf((app.ui.screen.size.x-hint_shell.size.x)*.5)
 
@@ -253,7 +253,7 @@ func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),
     var caption=U.trim(U.txt(items,label,13 if label.length()>14 else 15,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER))
     caption.tooltip_text=label
     if id in pinned:
-        var icon=U.glyph(tile,"pin",19,Color("d38926"),true)
+        var icon=U.glyph(tile,"pin",19,&"catalog.tile_icon",true)
         U.anchor(icon,Control.PRESET_TOP_RIGHT,Vector2(19,19),Vector2(-8,7))
     buttons[id]=tile
 
@@ -375,7 +375,7 @@ func _selection():
     else:U.button(stack,"Details",app.open.bind("item",{"id":id}),U.MINT,U.PINE,"more")
     if b.can_pack():
         U.button(stack,"Pocket",b.store_selected,U.FOG,U.INK,"bag")
-    if not db.spec(id).get("file",false):U.button(stack,"Remove",b.erase_selected,U.FOG,Color("ac4334"),"trash")
+    if not db.spec(id).get("file",false):U.button(stack,"Remove",b.erase_selected,U.FOG,&"catalog.selection_button","trash")
     U.button(stack,"Clear selection",b.reset,U.CLEAR,U.PINE)
 func _placement():
     var wrap=U.sheet(root,U.PAPER,26,16,15,7)
@@ -440,7 +440,7 @@ func _placement():
         var colors=COLOURS if b.kind in b.Props.OUTDOOR or b.kind=="project_home" else SWATCHES
         for i in 6:
             var current:int=b.plan_dye if b.kind=="layout" else b.tint
-            var button=U.round_btn(grid,"check" if current==i else "","Finish %d"%(i+1),b.tint_to.bind(i),39 if b.kind=="project_home" else 46,Color(colors[i]),U.WHITE)
+            var button=U.round_btn(grid,"check" if current==i else "","Finish %d"%(i+1),b.tint_to.bind(i),39 if b.kind=="project_home" else 46,colors[i],U.WHITE)
             buttons["swatch_"+str(i)]=button
             if current!=i:button.icon=null
     if b.kind=="project_home":

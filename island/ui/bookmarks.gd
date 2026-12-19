@@ -17,7 +17,7 @@ func setup(owner):
     data=owner.data
 
 func attach(page:Control):
-    strip=U.panel(page,Color("e4eee7"),0)
+    strip=U.panel(page,&"bookmarks.strip",0)
     U.fill(strip)
     strip.anchor_bottom=0.
     strip.offset_top=108.
@@ -46,7 +46,7 @@ func rebuild():
     for i in mini(80,data.stars.size()):
         var item:Dictionary=data.stars[i]
         var title:String=item.title if item.title else item.url.get_slice("/",2)
-        var btn=U.button(links,title.left(24)+("…" if title.length()>24 else ""),browser.navigate.bind(item.url),Color("edf5ee"),U.INK,"pin",32,10,12,15)
+        var btn=U.button(links,title.left(24)+("…" if title.length()>24 else ""),browser.navigate.bind(item.url),&"bookmarks.button",U.INK,"pin",32,10,12,15)
         btn.tooltip_text=title+"\n"+item.url.left(240)
         btn.gui_input.connect(_alt.bind(i))
 

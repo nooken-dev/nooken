@@ -176,7 +176,7 @@ func _build(parent:Control):
     U.fill(top,15)
     top.anchor_bottom=0.
     top.offset_bottom=57.
-    var tag=U.sheet(top,Color("143d3bed"),19,13,3)
+    var tag=U.sheet(top,&"island_view.build_panel",19,13,3)
     U.stretch(tag)
     var place=U.row(tag,7)
     U.glyph(place,"location",21,U.SUN)

@@ -95,7 +95,7 @@ func setup(controller):
         notices=U.layer(screen)
     _hud()
     fade=ColorRect.new()
-    fade.color=U.tint(U.DARK)
+    U.bind_color(fade,^"color",&"hud.transition_cover")
     fade.mouse_filter=Control.MOUSE_FILTER_IGNORE
     fade.modulate.a=0.
     screen.add_child(fade)
@@ -103,7 +103,6 @@ func setup(controller):
     db.changed.connect(_on_items)
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
-    Config.watch(self,["ui.palette"],_recolor_fade)
     Config.watch(self,["ui.hud"],_refresh_hud_layout)
     agent_status(db.active)
     refresh_bar()
@@ -113,17 +112,18 @@ func badge(id:String)->Texture2D:
         var native := Apps.native_icon(id)
         return native if native else U.glyph_texture(Apps.icon_fallback(id),U.PINE)
     var path="res://badges/"+id+".svg"
-    return load(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE)
+    return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE)
 
-func _style_shortcut(c:Button,bg:Color,r:int):
-    c.add_theme_stylebox_override("normal",U.plate(bg,r))
-    c.add_theme_stylebox_override("hover",U.shortcut_hover(bg,r))
+func _style_shortcut(c: Button, bg: Variant, radius: int, hover: Variant = &"hud.shortcut_hover") -> void:
+    c.add_theme_stylebox_override("normal", U.plate(bg, radius))
+    c.add_theme_stylebox_override("hover", U.plate(hover, radius, 0, 0, 0, &"hud.shortcut_hover_border", 2))
 
 func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String)->Button:
     var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,26)
     b.tooltip_text=tip
     _style_shortcut(b,U.PAPER,27)
-    var pic=U.texture(b,badge(app_id),0)
+    var pic=U.texture(b,null,0)
+    U.bind_appearance(pic,^"texture",badge.bind(app_id))
     pic.name="ShortcutIcon"
     _size_shortcut(b)
     if key_text:
@@ -144,9 +144,6 @@ func _refresh_hud_layout() -> void:
     _size_shortcut(phone_btn)
     if not shortcuts.pins.is_empty(): shortcuts.rebuild()
     refresh_bar()
-
-func _recolor_fade() -> void:
-    fade.color = U.tint(U.DARK)
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -178,7 +175,8 @@ func refresh_visor():
     var on:bool=app.stage.player.visor_equipped
     visor_btn.accessibility_name=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    "+key_hint("visor","V")
     visor_btn.tooltip_text=visor_btn.accessibility_name+shortcuts.EDIT_HINT
-    _style_shortcut(visor_btn,U.MINT if on else U.PAPER,27 if visor_btn.custom_minimum_size.x>53 else 20)
+    _style_shortcut(visor_btn, U.MINT if on else U.PAPER, 27 if visor_btn.custom_minimum_size.x > 53 else 20,
+        &"hud.shortcut_active_hover" if on else &"hud.shortcut_hover")
 
 func _hud():
     var left=U.row(play_top,18)
@@ -198,7 +196,7 @@ func _hud():
     shortcuts.setup(app)
     task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
     U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(34,124))
-    _style_shortcut(task_bar,U.DARK,25)
+    _style_shortcut(task_bar,U.DARK,25,&"hud.shortcut_task_hover")
     var task_row=U.row(task_bar,10)
     U.fill(task_row,9)
     U.texture(task_row,Art.icon("otter"),35)
@@ -212,7 +210,7 @@ func _hud():
     date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
     quickbar=U.row(play_bottom,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
-    info=U.sheet(_play_hints,Color("144744f2"),20,13,7)
+    info=U.sheet(_play_hints,&"hud.hint_background",20,13,7)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,9)
     _keycaps.interact=U.key(panel,"E")
@@ -324,9 +322,10 @@ func refresh_bar():
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
         dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
         dot.accessibility_name="Pocket %d   ·   "%(i+1)+(db.title(id) if id else "Empty")
-        var plate:=U.plate(U.SUN if picked else Color(U.PAPER,240./255.),dim/2,0,0,0,U.PINE if picked else Color("fffff7"),4 if picked else 3)
-        dot.add_theme_stylebox_override("normal",plate)
-        dot.add_theme_stylebox_override("hover",U.plate(U.SUN,dim/2,0,0,0,U.WHITE,3))
+        var fill := &"hud.quickbar_selected_background" if picked else &"hud.quickbar_empty_background"
+        var edge := &"hud.quickbar_selected_border" if picked else &"hud.quickbar_empty_border"
+        dot.add_theme_stylebox_override("normal",U.plate(fill,dim/2,0,0,0,edge,4 if picked else 3))
+        dot.add_theme_stylebox_override("hover",U.plate(&"hud.quickbar_hover_background",dim/2,0,0,0,&"hud.quickbar_hover_border",3))
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else null,0)
         if not id: U.glyph_icon(drawing,"plus",U.PINE)
         var inset := Config.number("ui.hud","quickbar_icon_padding_px",8.,0.,18.) if id else dim*.33
@@ -424,7 +423,7 @@ func toast(words:String,icon:="check"):
     handset.notice(words, icon)
     if is_instance_valid(toast_node):
         toast_node.free()
-    toast_node=U.sheet(notices,Color("193f3dfb"),24,18,13)
+    toast_node=U.sheet(notices,&"hud.toast_background",24,18,13)
     toast_node.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var content=U.row(toast_node,11)
     U.glyph(content,icon,25,U.SUN)
@@ -472,13 +471,20 @@ func open_popup(surface: Control, panel: Control = null) -> Tween:
 
 func dim(amount:=-1.):
     shade=ColorRect.new()
-    if amount < 0.: amount = Config.number("ui.hud","dialog_backdrop_opacity",.31,0.,1.)
-    shade.color=Color(Config.color("ui.hud","backdrop_color",Color(.036,.122,.14)),amount)
+    set_backdrop_opacity(amount)
     overlay.add_child(shade)
     U.fill(shade)
     shade.gui_input.connect(func(e):
         if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:app.back()
     )
+
+func set_backdrop_opacity(amount: float) -> void:
+    if not is_instance_valid(shade): return
+    var backdrop = U.config_color("ui.hud","backdrop_color",&"hud.backdrop")
+    U.bind_appearance(shade,^"color",func() -> Color:
+        var opacity := amount if amount >= 0. else Config.number("ui.hud","dialog_backdrop_opacity",.31,0.,1.)
+        return U.color(U.alpha(backdrop,opacity)))
+
 
 func window(title:String,w:=628,h:=668,subtitle:="",side:=false)->VBoxContainer:
     dim()

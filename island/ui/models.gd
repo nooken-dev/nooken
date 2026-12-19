@@ -216,7 +216,7 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     if not look.is_empty():
         preview.orient(look.y)
         preview.yaw = look.yaw
-    var zoom_box := U.sheet(preview, Color(U.WHITE, 0.92), 24, 4, 4, 2)
+    var zoom_box := U.sheet(preview, U.alpha(U.WHITE,0.92), 24, 4, 4, 2)
     var lens := U.row(zoom_box, 0)
     U.round_btn(lens, "minus", "Zoom out", preview.magnify.bind(1.0 / 1.25), 39, U.CLEAR, U.DARK)
     zoom_label = U.txt(lens, "", 17, U.DARK, 900, HORIZONTAL_ALIGNMENT_CENTER)
@@ -226,7 +226,7 @@ func _draw_studio(mesh: ArrayMesh, vectors: Dictionary) -> void:
     var badge := U.badge(preview, report.format, U.DARK, U.WHITE, 17)
     U.anchor(badge, Control.PRESET_TOP_LEFT, Vector2.ZERO, Vector2(22, 21))
     var help := U.badge(preview, "Drag to orbit   ·   Right-drag to pan   ·   Scroll to zoom",
-        Color(U.WHITE, 0.82), U.DARK, 16)
+        U.alpha(U.WHITE,0.82), U.DARK, 16)
     U.anchor(help, Control.PRESET_BOTTOM_RIGHT, Vector2.ZERO, Vector2(-20, -19))
     var tools := U.row(stage, 9)
     U.button(tools, "Reset", preview.preset.bind("Studio"), U.FOG, U.DARK, "reload", 46, 16, 22)
@@ -275,7 +275,7 @@ func _measurements(side: VBoxContainer) -> void:
         U.txt(chip, "XYZ"[i], 17, U.WHITE, 960, HORIZONTAL_ALIGNMENT_CENTER)
         _number(axis, 22)
     U.gap(col)
-    var tape := U.sheet(col, Color("eef6ed"), 15, 10, 9, 0)
+    var tape := U.sheet(col, &"models.measurements_panel", 15, 10, 9, 0)
     var row_tape := U.row(tape, 10)
     controls.ruler = U.button(row_tape, "Measure", preview.measure, U.MINT, U.DARK, "move", 38, 11, 17, 16)
     controls.ruler.tooltip_text = "Pick two points on the model. Nearby corners snap into place."
@@ -301,7 +301,7 @@ func _topology(side: VBoxContainer) -> void:
     U.gap(header)
     var sealed := bool(report.closed)
     var badge := U.badge(header, "Closed mesh" if sealed else "Open seams",
-        U.MINT if sealed else Color("ffe6ba"), U.PINE if sealed else Color("8f512b"), 15)
+        U.MINT if sealed else &"models.topology_paint", U.PINE if sealed else &"models.topology_paint_2", 15)
     badge.tooltip_text = ("All edges are paired." if sealed else
         "Some edges are open, shared by several faces or wound inconsistently.")
     var info := U.row(col, 12)
@@ -329,8 +329,9 @@ func _styles(side: VBoxContainer) -> void:
     paint_name = U.txt(top, "", 17, U.SOFT)
     var colors := U.row(col, 10, BoxContainer.ALIGNMENT_CENTER)
     for i in PAINT.size():
-        var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), 44, PAINT[i], U.INK, false)
-        chip.add_theme_stylebox_override("hover", U.plate(PAINT[i].lightened(0.12), 22, 0, 0, 3, U.DARK, 2, false))
+        var role: String = "models.glaze_"+GLAZES[i].to_lower()
+        var chip := U.round_btn(colors, "", GLAZES[i], _dye.bind(i), 44, role, U.INK)
+        chip.add_theme_stylebox_override("hover", U.plate(role+"_hover", 22, 0, 0, 3, U.DARK, 2))
         swatches.append(chip)
 
 func _dye(index: int) -> void:
@@ -339,9 +340,10 @@ func _dye(index: int) -> void:
     for i in swatches.size():
         var active := i == paint
         var chip := swatches[i]
-        chip.icon = U.Ink.line("check", U.WHITE if i not in [2, 5] else U.DARK) if active else null
+        var ink: StringName = U.WHITE if i not in [2, 5] else U.DARK
+        U.bind_appearance(chip,^"icon",func() -> Texture2D: return U.glyph_texture("check",ink) if active else null)
         chip.add_theme_stylebox_override("normal",
-            U.plate(PAINT[i], 22, 0, 0, 1, U.DARK if active else Color("31594b21"), 3 if active else 1, false))
+            U.plate("models.glaze_"+GLAZES[i].to_lower(), 22, 0, 0, 1, U.DARK if active else &"models.dye_panel", 3 if active else 1))
     preview.paint(PAINT[index])
 
 static func _commas(value: int) -> String:
@@ -412,11 +414,11 @@ func _highlight(button: Button, active: bool, pad: int, icon := "") -> void:
     var radius := roundi(button.custom_minimum_size.y * 0.5)
     var tint := U.PINE if active else (U.MINT if icon else U.FOG)
     for variant in ["normal", "hover", "pressed"]:
-        var bg := tint
+        var bg: Variant = tint
         if variant == "hover":
-            bg = tint.lightened(0.10) if active else tint.darkened(0.05)
+            bg = &"models.highlight_hover_active" if active else &"models.highlight_hover"
         if variant == "pressed":
-            bg = tint.darkened(0.08)
+            bg = &"models.highlight_pressed" if active else &"models.highlight_pressed_idle"
         button.add_theme_stylebox_override(variant, U.plate(bg, radius, pad))
     for key in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
         U.font_color(button,fg,key)
@@ -449,7 +451,7 @@ func _photo() -> void:
         return
     app.sound.cue("camera")
     var flash := ColorRect.new()
-    flash.color = Color(1.0, 0.98, 0.92, 0.67)
+    flash.color = U.color(&"models.photo_background")
     flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
     subject.add_child(flash)
     U.fill(flash)

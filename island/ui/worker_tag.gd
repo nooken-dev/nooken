@@ -4,7 +4,7 @@ extends Button
 const U = preload("res://ui/paint.gd")
 const Work = preload("res://core/worker_activity.gd")
 const Appearance = preload("res://world/worker_appearance.gd")
-const COLORS := [Color("126f67"),Color("6946a3"),Color("a64436"),Color("285f9e")]
+const COLORS := [&"worker_tag.colors",&"worker_tag.colors_2",&"worker_tag.colors_3",&"worker_tag.colors_4"]
 signal context_requested(visitor: String, at: Vector2)
 var _title: Label
 var _action: Label
@@ -12,7 +12,7 @@ var _badge: TextureRect
 var _talk_key: PanelContainer
 var _tip: Panel
 var _last := []
-var _surface := U.WHITE
+var _surface: Variant = U.WHITE
 var _offset := .0
 var _armed := -1
 var _job := 0
@@ -47,7 +47,7 @@ var _pressed_ticket := ""
 var _pressed_job := -1
 
 static func accent_for(work) -> Color:
-    return COLORS[work.tint] if work.palette<0 else Appearance.Actor.AGENT_ACCENTS[work.palette]
+    return U.color(COLORS[work.tint]) if work.palette<0 else U.color("worker_tag.appearance_accent_%d" % work.palette)
 
 func setup(parent: Control, visitor: String, talk: Callable) -> void:
     parent.add_child(self)
@@ -85,8 +85,8 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
 
 func _highlight(on: bool) -> void:
     if not _last: return
-    var color := _surface
-    if on and not disabled: color=color.lerp(U.MINT,.72)
+    var color: Variant = _surface
+    if on and not disabled: color=&"worker_tag.hover"
     _tip.add_theme_stylebox_override("panel",U.plate(color,2))
 
 func refresh(work, title: String, chat_title: String, highlight: bool, can_open := true) -> void:
@@ -127,7 +127,7 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
         glyph = "person"
     _talk_key.visible = highlight and can_open
     _badge.visible = not _talk_key.visible
-    var accent: Color = Color("784819") if attention else accent_for(work)
+    var accent: Color = U.color(&"worker_tag.refresh_paint") if attention else accent_for(work)
     _title.add_theme_color_override("font_color",U.foreground(U.INK) if failed else accent)
     _badge.texture = U.Ink.line(glyph,U.foreground(U.CORAL) if failed else accent)
     accessibility_name = title
@@ -138,9 +138,9 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     if following: accessibility_name += "   ·   Following"
     var identity := Appearance.details(work)
     tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
-    _surface = U.SUN if attention else (U.WHITE.lerp(U.MINT,.4) if work.live=="done" else U.WHITE)
+    _surface = U.SUN if attention else (&"worker_tag.completed" if work.live=="done" else U.WHITE)
     for s: String in ["normal","hover","pressed","disabled"]:
-        var color := _surface if s in ["normal","disabled"] else _surface.lerp(U.MINT,.72)
+        var color: Variant = _surface if s in ["normal","disabled"] else &"worker_tag.hover"
         add_theme_stylebox_override(s,U.plate(color,23,0,0,4,accent if s=="hover" else U.CLEAR,2))
     _highlight(is_hovered())
 

@@ -5,7 +5,7 @@ const U = preload("res://ui/paint.gd")
 const Surface = preload("res://desktop/monitor_surface.gd")
 const Config = preload("res://config/game_config.gd")
 const CORNERS := [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]
-const IDLE := Color("153e40f2")
+const IDLE := &"desktop.monitor_gesture_chip"
 
 var desk
 var _id := -1
@@ -37,6 +37,7 @@ func setup(controller) -> void:
     layer = 12
     _grips = U.layer(self)
     _grips.draw.connect(_draw_grips)
+    U.watch_draw(_grips)
     _tip = U.sheet(self, IDLE, 16, 13, 6, 3)
     _tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var row := U.row(_tip, 8)
@@ -322,7 +323,7 @@ func _display(points: PackedVector2Array, edge: Vector2, words: String) -> void:
         _grips.queue_redraw()
     if _caption.text != words:
         var turning := _button == MOUSE_BUTTON_RIGHT and _drag
-        _icon.texture = U.Ink.line(("tilt_axis" if _tilting else "turn_axis") if turning else "move",U.SUN)
+        U.glyph_icon(_icon, ("tilt_axis" if _tilting else "turn_axis") if turning else "move", U.SUN)
         _caption.text = words
         _tip.reset_size()
     var box := Rect2(points[0], Vector2.ZERO)
@@ -339,5 +340,5 @@ func _draw_grips() -> void:
     for i in _points.size():
         var active := _hot.dot(CORNERS[i]) >= 1.
         var radius := 6. if active else 4.5
-        _grips.draw_circle(_points[i], radius + 2., IDLE, true, -1., true)
-        _grips.draw_circle(_points[i], radius, U.SUN if active else U.PAPER, true, -1., true)
+        _grips.draw_circle(_points[i], radius + 2., U.color(IDLE), true, -1., true)
+        _grips.draw_circle(_points[i], radius, U.color(&"desktop.monitor_handle_active" if active else &"desktop.monitor_handle"), true, -1., true)

@@ -8,7 +8,7 @@ const ACTIONS := {
     "power": "Updating power…", "pair": "Pairing…", "connect": "Connecting…",
     "disconnect": "Disconnecting…", "forget": "Forgetting…"
 }
-const BRICK := Color("aa432e")
+const BRICK := &"settings.warning_text"
 var app
 var request: Callable
 var _radio := "wifi"
@@ -105,7 +105,7 @@ func _render() -> void:
     else:
         _overview(card)
     if _problem:
-        var warning := U.row(U.sheet(_body, Color("ffe4d8"), 16, 14, 9, 0), 10)
+        var warning := U.row(U.sheet(_body, &"settings.warning_background", 16, 14, 9, 0), 10)
         U.glyph(warning, "help", 21, BRICK)
         var label := U.wrap(U.txt(warning, _problem, 16, BRICK, 800))
         label.name = "ConnectionError"
@@ -196,7 +196,7 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
     var wifi := _radio == "wifi"
     var online: bool = item.get("connected", false)
     var known: bool = item.get("saved" if wifi else "paired", false)
-    var row := U.row(U.sheet(parent, U.MINT if online else Color("f4f4e9"), 18, 13, 9, 0), 10)
+    var row := U.row(U.sheet(parent, U.MINT if online else &"settings.inactive_card", 18, 13, 9, 0), 10)
     U.glyph(row, "check" if online else _radio, 25, U.PINE)
     var text := U.col(row, -2)
     U.stretch(text)

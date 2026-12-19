@@ -9,7 +9,6 @@ const HALF := PAPER * 0.5
 const PUSH := Vector2(92, 8)
 const OXIDE := Color("b94333")
 const THREAD := Color("e05b42")
-const BROWN := Color("7e4529")
 const DARK := Color("2a4848")
 const ASIDE := Color("48615c")
 const PINE := Color("096d62")
@@ -32,11 +31,9 @@ var delta := Vector2.ZERO
 var paper_styles: Array[StyleBoxFlat] = []
 var outline: StyleBoxFlat
 var highlight: StyleBoxFlat
-static var _emblem: ImageTexture
+var hover_outline: StyleBoxFlat
 
 static func emblem() -> Texture2D:
-    if _emblem:
-        return _emblem
     var svg := """<svg width="120" height="112" viewBox="0 0 120 112" xmlns="http://www.w3.org/2000/svg">
     <ellipse cx="60" cy="102" rx="50" ry="6" fill="#76401f" opacity=".19"/>
     <path d="M23 75V97M97 75V97" stroke="#80442f" stroke-width="10"/>
@@ -63,20 +60,23 @@ static func emblem() -> Texture2D:
       <path d="M64 55L74 44L86 56L91 50L97 57V61H64Z" fill="#198272"/>
       <circle cx="80" cy="31" r="5" fill="#e45742"/><circle cx="79" cy="29" r="1.8" fill="#ffcb85"/>
     </g></svg>"""
-    var image := Image.new()
-    image.load_svg_from_string(svg, 2.0)
-    image.generate_mipmaps()
-    _emblem = ImageTexture.create_from_image(image)
-    return _emblem
+    return U.Badges.from_svg("board_emblem", svg, 2.0)
 
 func _init() -> void:
     custom_minimum_size = Data.SIZE
     size = Data.SIZE
     for shade in Data.HUES:
         paper_styles.append(U.plate(shade, 6))
-    outline = U.plate(U.CLEAR, 9, 0, 0, 0, PINE, 4)
-    highlight = U.plate(U.CLEAR, 8, 0, 0, 0, Color("fff8e2"), 3)
+    outline = U.plate(U.CLEAR, 9, 0, 0, 0, &"board.selection_border", 4)
+    highlight = U.plate(U.CLEAR, 8, 0, 0, 0, &"board.selection_inner_border", 3)
+    hover_outline = U.plate(U.CLEAR, 8, 0, 0, 0, &"board.hover_border", 3)
     mouse_exited.connect(func(): hovered = ""; queue_redraw())
+
+func _ready() -> void:
+    U.watch_draw(self)
+
+func _editor_color(role: StringName, printed: Color) -> Color:
+    return printed if world else U.color(role)
 
 func setup(db, data: Dictionary, compact := false) -> void:
     board = data
@@ -123,7 +123,8 @@ func _prepare(db, card: Dictionary) -> void:
     var state := {"angle": (posmod(card.uid.hash(), 9) - 4) * 0.009, "type": card.kind}
     if card.kind == "item":
         var item: Dictionary = db.lookup_item(card.item)
-        var art: Texture2D = U.Art.item(db, item) if item else U.Ink.line("file", ASIDE)
+        var art: Texture2D = U.Art.item(db, item) if item else null
+        state.missing = item.is_empty()
         state.art = art
         state.type = "photo" if item.get("kind") == "photo" else "item"
         state.caption = _lines(display, 16, 910, 1)
@@ -214,7 +215,7 @@ func _gui_input(event: InputEvent) -> void:
         accept_event()
 
 func _draw() -> void:
-    draw_texture_rect(CORK, Rect2(Vector2.ZERO, Data.SIZE), false)
+    draw_texture_rect(CORK, Rect2(Vector2.ZERO, Data.SIZE), false, _editor_color(&"board.cork_tint", Color.WHITE))
     if board.is_empty():
         return
     for pair in board.threads:
@@ -234,9 +235,9 @@ func _thread(p: Vector2, q: Vector2) -> void:
     for i in 25:
         var t := float(i) / 24.0
         points.append(p.lerp(q, t) + Vector2.DOWN * (minf(120.0, p.distance_to(q) * 0.23) * t * (1.0-t)))
-    draw_polyline(points, Color("7f342988"), 5.2, true)
-    draw_polyline(points, THREAD, 3.4, true)
-    draw_polyline(points, Color("ff9773"), 1.0, true)
+    draw_polyline(points, _editor_color(&"board.thread_shadow", Color("7f342988")), 5.2, true)
+    draw_polyline(points, _editor_color(&"board.thread_paint", THREAD), 3.4, true)
+    draw_polyline(points, _editor_color(&"board.thread_glint", Color("ff9773")), 1.0, true)
 
 func _line(pos: Vector2, text: String, px: int, weight: int, color: Color, centered := false) -> void:
     var font := U.font(weight)
@@ -273,38 +274,42 @@ func _card(card: Dictionary) -> void:
             draw_style_box(outline, bounds.grow(3))
             draw_style_box(highlight, bounds.grow(1))
         elif hovered == card.uid:
-            draw_style_box(highlight, bounds.grow(1))
+            draw_style_box(hover_outline, bounds.grow(1))
+    var ink := _editor_color(&"board.card_ink", DARK)
+    var aside := _editor_color(&"board.card_detail", ASIDE)
+    var pine := _editor_color(&"board.card_link", PINE)
     match info.type:
         "note":
-            var y := _block(Vector2(13, 17), info.title, 19, 950, 22, DARK)
-            _block(Vector2(13, y + 4), info.body, 16, 735, 20, DARK)
+            var y := _block(Vector2(13, 17), info.title, 19, 950, 22, ink)
+            _block(Vector2(13, y + 4), info.body, 16, 735, 20, ink)
             draw_colored_polygon(PackedVector2Array([Vector2(160,135), Vector2(183,112), Vector2(183,135)]), Data.HUES[hue].darkened(.12))
             draw_colored_polygon(PackedVector2Array([Vector2(160,135), Vector2(183,112), Vector2(160,112)]), Data.HUES[hue].lightened(.36))
         "photo":
             _photo(info.art)
             if info.caption:
-                _line(Vector2(92,106), info.caption[0], 16, 910, DARK, true)
+                _line(Vector2(92,106), info.caption[0], 16, 910, ink, true)
         "web":
-            draw_texture_rect(U.Ink.line("browser", PINE), Rect2(12,18,19,19), false)
-            _block(Vector2(36,18), info.label, 14, 875, 18, PINE)
-            var y := _block(Vector2(12,43), info.title, 17, 920, 19, DARK)
-            _block(Vector2(12,y + 5), info.body, 15, 720, 17, ASIDE)
+            draw_texture_rect(U.Ink.line("browser", pine), Rect2(12,18,19,19), false)
+            _block(Vector2(36,18), info.label, 14, 875, 18, pine)
+            var y := _block(Vector2(12,43), info.title, 17, 920, 19, ink)
+            _block(Vector2(12,y + 5), info.body, 15, 720, 17, aside)
         "item":
             if info.ext:
-                _line(Vector2(10, 10), info.ext, 13, 930, ASIDE)
-            if info.art:
-                draw_texture_rect(info.art, Rect2(53,11,78,78), false)
+                _line(Vector2(10, 10), info.ext, 13, 930, aside)
+            var art: Texture2D = U.Ink.line("file", aside) if info.missing else info.art
+            if art:
+                draw_texture_rect(art, Rect2(53,11,78,78), false)
             if info.caption:
-                _line(Vector2(92,88), info.caption[0], 16, 910, DARK, true)
+                _line(Vector2(92,88), info.caption[0], 16, 910, ink, true)
             if info.label:
-                _line(Vector2(92,109), info.label[0], 14, 760, ASIDE, true)
+                _line(Vector2(92,109), info.label[0], 14, 760, aside, true)
     if card.kind != "note" and card.note:
-        draw_colored_polygon(PackedVector2Array([Vector2(161,0), Vector2(174,0), Vector2(174,22), Vector2(167,17), Vector2(161,22)]), OXIDE)
+        draw_colored_polygon(PackedVector2Array([Vector2(161,0), Vector2(174,0), Vector2(174,22), Vector2(167,17), Vector2(161,22)]), _editor_color(&"board.pin_rim", OXIDE))
     _pin(PUSH)
     draw_set_transform(Vector2.ZERO)
 
 func _pin(at: Vector2) -> void:
-    draw_circle(at, 7, OXIDE, true, -1, true)
-    draw_circle(at - Vector2(1,1), 5.7, THREAD, true, -1, true)
-    draw_circle(at - Vector2(2.6,2.4), 2.1, Color("ffb495"), true, -1, true)
+    draw_circle(at, 7, _editor_color(&"board.pin_rim", OXIDE), true, -1, true)
+    draw_circle(at - Vector2(1,1), 5.7, _editor_color(&"board.thread_paint", THREAD), true, -1, true)
+    draw_circle(at - Vector2(2.6,2.4), 2.1, _editor_color(&"board.pin_glint", Color("ffb495")), true, -1, true)
 

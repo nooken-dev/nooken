@@ -3,7 +3,7 @@ extends RefCounted
 ## and replaces only the pending sample, even while the previous write runs.
 const U := preload("res://ui/paint.gd")
 const Widgets := preload("res://core/media/widgets.gd")
-const BRICK := Color("aa432e")
+const BRICK := &"settings.warning_text"
 const PROFILES := {
     "power-saver": ["Power saver", "PowerSaver", "Reduce energy use to extend battery life."],
     "balanced": ["Balanced", "PowerBalanced", "Balance performance and energy use."],
@@ -194,7 +194,7 @@ func _sync() -> void:
         var muted: bool = _state.get("muted", false)
         mute.visible = available
         mute.disabled = _busy("mute")
-        mute.icon = U.Ink.line("mute" if muted else "volume", U.PINE)
+        U.glyph_icon(mute,"mute" if muted else "volume",U.PINE)
         mute.tooltip_text = "Unmute this computer" if muted else "Mute this computer"
         mute.accessibility_name = mute.tooltip_text
         var level: Dictionary = _levels.volume
@@ -215,7 +215,7 @@ func _sync() -> void:
     _status.name = "ControlsError" if _problem else "ControlsStatus"
     _status.text = _problem if _problem else hint
     _status.tooltip_text = _status.text
-    _status.add_theme_color_override("font_color", BRICK if _problem else U.SOFT)
+    U.font_color(_status,BRICK if _problem else U.SOFT)
 
 
 func _level(row: HBoxContainer, key: String, id: String, title: String, hint: String) -> void:
@@ -273,7 +273,7 @@ func _sound_card(key: String, title: String, icon: String, level: String, mute: 
     U.stretch(text)
     var heading := U.row(text, 10)
     U.txt(heading, title, 23, U.DARK, 930)
-    var muted := U.badge(heading, "Muted", Color("ffe4d8"), BRICK, 15)
+    var muted := U.badge(heading, "Muted", &"settings.warning_background", BRICK, 15)
     var device := U.trim(U.txt(text, "", 17, U.SOFT, 740))
     device.name = "System" + key.capitalize() + "Name"
     device.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -397,7 +397,7 @@ func _power() -> void:
     for action: String in SESSION:
         var info: Array = SESSION[action]
         var danger := action == "shutdown"
-        var button := U.button(buttons, info[0], _session.bind(action), Color("ffe4d8") if danger else U.FOG,
+        var button := U.button(buttons, info[0], _session.bind(action), &"settings.warning_background" if danger else U.FOG,
             BRICK if danger else U.DARK, info[1], 48, 12, 17, 17)
         U.stretch(button)
         button.name = "Session" + action.capitalize()

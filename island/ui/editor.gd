@@ -2,7 +2,7 @@ extends Node
 ## A retained local editor for each work corner. A scene switch only hides
 ## the native child. Jobs, the terminal and unsaved models stay in memory.
 const U=preload("res://ui/paint.gd")
-const TOP=Color("173e40")
+const TOP=&"editor.top"
 var app
 var ui
 var db
@@ -190,7 +190,7 @@ func _status(_key):
     if not showing or not is_instance_valid(agent):return
     var busy:bool=app.service.running_id!=0
     agent.text=app.service.status_title(db.active)
-    agent.add_theme_color_override("font_color",U.SUN if busy else U.WHITE)
+    U.font_color(agent,U.SUN if busy else U.WHITE)
     changed.visible=edits.get(active_key,false)
     term.visible=state.get("terminal",false)
 
@@ -209,7 +209,7 @@ func show_editor(params:Dictionary):
     var island_view=app.modules.island_view.control(line)
     var corner=U.button(line,proj.name.left(21),app.open.bind("projects"),U.CLEAR,U.MINT,"work",39,10,15,17)
     corner.tooltip_text="Switch work corners    Ctrl + Shift + 1–6\n"+proj.path
-    U.trim(U.txt(line,"  /    Workbench",16,Color("aad0cb"),710))
+    U.trim(U.txt(line,"  /    Workbench",16,&"editor.show_editor_text",710))
     changed=U.txt(line,"●  Unsaved  ",15,U.SUN,850)
     term=U.txt(line,"Shell open   ",15,U.MINT,780)
     U.button(line,"T3 Code",app.open.bind("t3"),U.GHOST,U.WHITE,ui.badge("t3"),38,13,14,16).tooltip_text="Use your T3 Code window at this desk"

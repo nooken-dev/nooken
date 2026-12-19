@@ -16,6 +16,7 @@ func attach(watch, button: Button, mode: int) -> void:
     button.add_child(self)
     Face.U.fill(self)
     _watch.updated.connect(_changed)
+    Face.U.watch_draw(self)
     _changed()
 
 
@@ -38,7 +39,7 @@ func _draw() -> void:
         Face.rings(self, Vector2(48,52),32.,data.levels)
         Face.text(self,Vector2(98,40),_watch.app.ui.stamp.text,30,Face.foreground(),960)
         Face.text(self,Vector2(189,37),_watch.app.ui.date.text,16,Face.secondary())
-        draw_line(Vector2(98,49),Vector2(size.x-18.,49),Color("ffffff28"),1.)
+        draw_line(Vector2(98,49),Vector2(size.x-18.,49),Face.U.color(&"watch.glance_divider"),1.)
     else:
         Face.rings(self, Vector2(21,20),13.,data.levels)
     for i in 3:

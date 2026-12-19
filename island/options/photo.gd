@@ -3,7 +3,7 @@ extends Node
 ## Pan in the camera plane so moving the frame never moves the character.
 const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
-const GLASS := Color("143c3cec")
+const GLASS := &"camera_overlay.glass"
 const LENSES := [17.35, 10.72, 5.36, 3.57]
 var app
 var stage
@@ -62,12 +62,12 @@ func open() -> void:
     _guides.name = "Guides"
     _guides.visible = false
     for part in [1., 2.]:
-        var x := U.panel(_guides, Color("ffffff72"), 0)
+        var x := U.panel(_guides, &"camera_overlay.grid", 0)
         x.anchor_left = part / 3.
         x.anchor_right = x.anchor_left
         x.anchor_bottom = 1.
         x.offset_right = 1.45
-        var y := U.panel(_guides, Color("ffffff72"), 0)
+        var y := U.panel(_guides, &"camera_overlay.grid", 0)
         y.anchor_top = part / 3.
         y.anchor_bottom = y.anchor_top
         y.anchor_right = 1.
@@ -103,9 +103,9 @@ func open() -> void:
     _shutter.name = "Shutter"
     _shutter.disabled = saving
     _shutter.add_theme_constant_override("icon_max_width", 38)
-    for state in ["normal", "hover", "pressed"]:
-        var bg := U.PAPER if state == "normal" else (U.MINT if state == "hover" else U.SUN)
-        _shutter.add_theme_stylebox_override(state, U.plate(bg, 44, 0, 0, 6, U.WHITE, 6))
+    _shutter.add_theme_stylebox_override("normal", U.plate(&"camera_overlay.shutter_normal",44,0,0,6,&"camera_overlay.shutter_border",6))
+    _shutter.add_theme_stylebox_override("hover", U.plate(&"camera_overlay.shutter_hover",44,0,0,6,&"camera_overlay.shutter_border",6))
+    _shutter.add_theme_stylebox_override("pressed", U.plate(&"camera_overlay.shutter_pressed",44,0,0,6,&"camera_overlay.shutter_border",6))
     var tools := U.sheet(bottom, GLASS, 31, 7, 7, 4)
     tools.size_flags_vertical = U.MID
     tools.custom_minimum_size.x = 268
@@ -193,16 +193,16 @@ func _mark_lens(index: int) -> void:
 
 
 func _highlight(button: Button, on: bool, icon: String = "") -> void:
-    var text := U.DARK if on else U.WHITE
+    var text := &"camera_overlay.tool_selected_text" if on else &"camera_overlay.tool_text"
     var resting := GLASS if button == _grid else U.CLEAR
     var radius := roundi(button.custom_minimum_size.y * .5)
     var pad := 12 if button == _hide or button == _wave else 0
-    button.add_theme_stylebox_override("normal", U.plate(U.SUN if on else resting, radius, pad))
-    button.add_theme_stylebox_override("hover", U.plate(U.PAPER if on else U.PINE, radius, pad))
-    for state in ["font_color", "font_focus_color", "font_hover_color"]:
-        button.add_theme_color_override(state, text)
+    button.add_theme_stylebox_override("normal", U.plate(&"camera_overlay.tool_selected" if on else resting, radius, pad))
+    button.add_theme_stylebox_override("hover", U.plate(&"camera_overlay.tool_selected_hover" if on else &"camera_overlay.tool_hover", radius, pad))
+    for state in [&"font_color", &"font_focus_color", &"font_hover_color"]:
+        U.font_color(button,text,state)
     if icon:
-        button.icon = U.Ink.line(icon, text)
+        U.glyph_icon(button,icon,text)
 
 
 func _input(event: InputEvent) -> void:
@@ -288,7 +288,7 @@ func snapshot() -> void:
         app.startup.visible = true
     if app.mode == "camera":
         var flash := ColorRect.new()
-        flash.color = Config.color("photo.camera","flash_color",Color(1., .98, .91, .68))
+        U.bind_color(flash,^"color",U.config_color("photo.camera","flash_color",&"camera_overlay.flash"))
         flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
         app.ui.overlay.add_child(flash)
         U.fill(flash)

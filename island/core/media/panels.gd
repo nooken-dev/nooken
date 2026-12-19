@@ -63,7 +63,7 @@ func show(kind: String, collection := false) -> void:
     mask = ColorRect.new()
     mask.name = "PlaybackPanel"
     var preview: bool = m.app.mode == "cinema" and is_instance_valid(m.controls.view)
-    mask.color = Color.TRANSPARENT if preview else Color("071f254f")
+    U.bind_color(mask, ^"color", U.CLEAR if preview else &"media.library_shade")
     if preview:
         # The picture and transport controls remain usable beside the panel.
         mask.mouse_filter = Control.MOUSE_FILTER_IGNORE

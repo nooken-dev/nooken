@@ -1,68 +1,57 @@
 extends RefCounted
-
-const PAPER := Color("fff9e9")
-const WHITE := Color("fffffa")
-const INK := Color("2c4545")
-const SOFT := Color("637875")
-const PINE := Color("166e66")
-const DARK := Color("154b4a")
-const TEAL := Color("12a58d")
-const MINT := Color("d8f1dd")
-const SEA := Color("cdece9")
-const SUN := Color("ffd46d")
-const GOLD := Color("ffd374")
-const GOLD_INK := Color("35281d")
-const TANGERINE := Color("ff8650")
-const CORAL := Color("ee6457")
-const FOG := Color("efeada")
-const NIGHT := Color("1c363b")
-const SHORTCUT_HOVER := Color("ffedb5")
-
-const DARK_SURFACES := {
-    PAPER: Color("192427"), WHITE: Color("243235"), FOG: Color("314144"),
-    MINT: Color("274a42"), SEA: Color("2a4a50"), SUN: Color("6b5129"),
-    GOLD: Color("edb45b"),
-    TANGERINE: Color("794631"), CORAL: Color("88403e"),
-    PINE: Color("166459"), TEAL: Color("237c6e"), DARK: Color("163536"),
-    INK: Color("1b2b2e"), NIGHT: Color("142226"),
-    SHORTCUT_HOVER: Color("2c474b"),
-    Color("ffedba"): Color("2c474b"), Color("fae4b2"): Color("2c474b"),
-}
-const DARK_TEXT := {
-    INK: Color("e6efec"), SOFT: Color("adbfbb"), DARK: Color("c5e3dc"),
-    PINE: Color("8cdac5"), TEAL: Color("77dfc7"), NIGHT: Color("c5d9dc"),
-    GOLD_INK: GOLD_INK,
-}
-
+## Paint roles stay stable when the active appearance or its TOML colors change.
+const Config := preload("res://config/game_config.gd")
 const MODES := ["dark", "light", "system"]
+const PAPER := &"paper"
+const WHITE := &"white"
+const INK := &"ink"
+const SOFT := &"soft"
+const PINE := &"pine"
+const DARK := &"dark"
+const TEAL := &"teal"
+const MINT := &"mint"
+const SEA := &"sea"
+const SUN := &"sun"
+const GOLD := &"gold"
+const GOLD_INK := &"gold_ink"
+const TANGERINE := &"tangerine"
+const CORAL := &"coral"
+const FOG := &"fog"
+const NIGHT := &"night"
+const CLEAR := &"clear"
+const GHOST := &"ghost"
+const SHORTCUT_HOVER := &"shortcut_hover"
 
 static var dark := false
 
 
-static func surface(light: Color) -> Color:
-    var opaque := Color(light, 1.)
-    if DARK_SURFACES.has(opaque): return Color(DARK_SURFACES[opaque], light.a)
-    if light.a < .45 or light.get_luminance() < .42: return light
-    # Carry a hint of the original hue into tinted cards and button fills.
-    var tint := Color.from_hsv(light.h, .48, .32)
-    return Color(Color("293638").lerp(tint, minf(.84, light.s * 2.)), light.a)
+static func section() -> String:
+    return "ui.palette.dark" if dark else "ui.palette.light"
 
 
-static func text(light: Color) -> Color:
-    var opaque := Color(light, 1.)
-    if DARK_TEXT.has(opaque): return Color(DARK_TEXT[opaque], light.a)
-    if light.get_luminance() < .36: return light.lightened(.48)
-    return light
-
-
-static func border(light: Color) -> Color:
-    if light.a == 0.: return light
-    if light.get_luminance() > .7: return Color("516764", light.a)
-    return text(light) if light.a >= .45 else light
-
-
-static func dark_hover(color: Color) -> Color:
-    return Color.from_hsv(color.h, color.s, minf(1., color.v + .10), color.a)
+static func resolve(paint: Variant, usage := "surface") -> Color:
+    if paint is Color: return paint
+    if paint is Callable: return paint.call(usage)
+    if not (paint is String or paint is StringName): return Color.TRANSPARENT
+    var name := String(paint)
+    var table := section()
+    var split := name.rfind(".")
+    if split >= 0:
+        table += "." + name.left(split)
+        name = name.substr(split + 1)
+    else:
+        # A shared override also works with existing machine-local palette patches.
+        var shared: Variant = Config.color_value("ui.palette", name)
+        if shared is Color: return shared
+    var state := "%s_%s" % [name, usage]
+    var value: Variant = Config.color_value(table, state)
+    if value is Color: return value
+    value = Config.color_value(table, name)
+    if value is Color: return value
+    value = Config.color_value(table, state, true)
+    if value is Color: return value
+    value = Config.color_value(table, name, true)
+    return value if value is Color else Color.TRANSPARENT
 
 
 static func apply(mode: String) -> bool:

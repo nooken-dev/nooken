@@ -22,12 +22,11 @@ var base: StyleBoxFlat
 var rim: StyleBoxFlat
 var chip: StyleBoxFlat
 var highlight: StyleBoxFlat
-var ink := Color("263c44")
-var sign: Texture2D
 var label_size := 22
 var nameplate := ""
 
 func _ready() -> void:
+    U.watch_draw(self)
     custom_minimum_size = Vector2(188, 156)
     mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     focus_mode = Control.FOCUS_ALL
@@ -52,14 +51,12 @@ func set_key(index: int, value: Dictionary, edit: bool, active: bool, changed: b
     touched = changed
     warning = issue
     target = false
-    var dye := Layout.tint(item)
-    var low := dye.lerp(Color("323446"), 0.33)
-    base = U.plate(low, 29, 0, 0, 4, Color("092b3380"), 2)
-    face = U.plate(dye, 27, 0, 0, 0, dye.lightened(0.32), 2)
-    rim = U.plate(U.CLEAR, 30, 0, 0, 0, U.SUN, 5)
-    chip = U.plate(Color(ink, 0.103), 11)
-    highlight = U.plate(U.CLEAR, 26)
-    sign = U.Ink.line(item.icon, ink)
+    var dye: Variant = &"keypad.cap_unassigned" if item.action == "clear" else Layout.tint(item)
+    base = U.plate(U.blend(dye, &"keypad.cap_base_shade", 0.33), 29, 0, 0, 4, &"keypad.cap_base_border", 2)
+    face = U.plate(dye, 27, 0, 0, 0, U.blend(dye, &"keypad.cap_edge_tint", 0.32), 2)
+    rim = U.plate(U.CLEAR, 30, 0, 0, 0, &"keypad.cap_selection_border", 5, false)
+    chip = U.plate(&"keypad.cap_number_fill", 11)
+    highlight = U.plate(U.CLEAR, 26, 0, 0, 0, U.CLEAR, 0, false)
     nameplate = item.label if item.action != "clear" else "Assign a key"
     if not nameplate.strip_edges():
         nameplate = Layout.default_label(item.action)
@@ -96,32 +93,35 @@ func _process(dt: float) -> void:
 func _draw() -> void:
     if not item:
         return
+    var ink := U.foreground(&"keypad.cap_ink")
     var height := size.y - 14
     var top := roundf(1.5 - lit * 1.5 + travel * 9.0)
     var box := Rect2(2, top, size.x - 4, height)
     if chosen or target or (has_focus() and not is_hovered()):
-        rim.border_color = U.SUN if chosen else U.WHITE
+        rim.border_color = U.color(&"keypad.cap_selection_border" if chosen else &"keypad.cap_focus_border")
         draw_style_box(rim, Rect2(-4, -4, size.x + 8, size.y + 8))
     draw_style_box(base, Rect2(1, 11, size.x - 2, height + 2))
     draw_style_box(face, box)
-    highlight.bg_color = Color(1, 1, 1, lit * 0.16)
+    var glaze := U.color(&"keypad.cap_hover_glaze")
+    glaze.a *= lit
+    highlight.bg_color = glaze
     draw_style_box(highlight, box)
     # Double rounded edges, a pressed number and a clear etched glyph.
     draw_style_box(chip, Rect2(14, 12 + top, 29, 27))
     draw_string(U.font(950), Vector2(14, top + 32.0), str(slot + 1), HORIZONTAL_ALIGNMENT_CENTER, 29, 18, ink)
     var stroke := 63 if item.action != "clear" else 45
     var mid := Vector2(size.x * 0.5, top + height * 0.416)
-    draw_texture_rect(sign, Rect2(mid - Vector2.ONE * stroke * 0.5, Vector2.ONE * stroke), false)
+    draw_texture_rect(U.Ink.line(item.icon, ink), Rect2(mid - Vector2.ONE * stroke * 0.5, Vector2.ONE * stroke), false)
     draw_string(U.font(900), Vector2(9, top + height - 19), nameplate, HORIZONTAL_ALIGNMENT_CENTER, size.x - 18, label_size, ink)
     if warning or touched:
         var dot := Vector2(size.x - 25, top + 25.0)
-        draw_circle(dot, 11, U.WHITE, true, -1, true)
-        draw_circle(dot, 7, U.CORAL if warning else U.TEAL, true, -1, true)
+        draw_circle(dot, 11, U.color(&"keypad.cap_badge_edge"), true, -1, true)
+        draw_circle(dot, 7, U.color(U.CORAL if warning else U.TEAL), true, -1, true)
     if editable:
         var at := Vector2(size.x - 56 if warning or touched else size.x - 29, top + 19)
         for x in 2:
             for y in 3:
-                draw_circle(at + Vector2(x * 6, y * 6), 1.9, Color(ink, 0.35), true, -1, true)
+                draw_circle(at + Vector2(x * 6, y * 6), 1.9, U.color(&"keypad.cap_drag_grip"), true, -1, true)
 
 func _get_drag_data(_at: Vector2) -> Variant:
     if not editable or preview:

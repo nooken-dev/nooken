@@ -8,7 +8,7 @@ var image:TextureRect
 var playing:=false
 var angle:=0.
 var elapsed:=0.
-var tint:=U.SUN
+var _station := "island"
 var _spin_speed:=.92
 var _frame_interval:=.033
 var _slide:Tween
@@ -27,14 +27,15 @@ func _ready():
     U.fill(image)
     _apply_config()
     Config.watch(self,["audio.radio"],_apply_config)
+    U.watch_draw(self)
 
 func _apply_config() -> void:
     _spin_speed=Config.number("audio.radio","sleeve_spin_radians_per_second",.92,0.,8.)
     _frame_interval=Config.number("audio.radio","sleeve_frame_interval_seconds",.033,.01,.12)
 
-func display(tex:Texture2D,accent:Color):
+func display(tex:Texture2D,station:String):
     image.texture=tex
-    tint=accent
+    _station=station
     queue_redraw()
     if _slide: _slide.kill()
     _slide=create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -51,17 +52,21 @@ func _process(dt:float):
 
 func _draw():
     var center:=Vector2(222.,138.)
-    draw_circle(center,126.,Color("131e28"),true,-1.,true)
+    var groove:=U.color(&"media.sleeve_groove")
+    var reflection:=U.color(&"media.sleeve_reflection")
+    var arcs:=U.color(&"media.sleeve_label_detail")
+    var label:=StringName("media.station_" + _station)
+    var ring:=StringName(String(label) + "_ring")
+    draw_circle(center,126.,U.color(&"media.sleeve_vinyl"),true,-1.,true)
     for i in range(47,126,4):
         var width=1.4 if i%3 else 2.2
-        draw_arc(center,i,0,TAU,96,Color("324651"),width,true)
+        draw_arc(center,i,0,TAU,96,groove,width,true)
         for q in [1.1,-1.1]:
-            draw_arc(center,i,q-.20,q+.20,24,Color("a8c3bd35"),width+.8,true)
-    draw_circle(center,61.,tint,true,-1.,true)
-    var c=(tint.darkened(.4))
-    draw_arc(center,56.,0,TAU,80,c,1.75,true)
+            draw_arc(center,i,q-.20,q+.20,24,reflection,width+.8,true)
+    draw_circle(center,61.,U.color(label),true,-1.,true)
+    draw_arc(center,56.,0,TAU,80,U.color(ring),1.75,true)
     for j in 6:
         var phase=angle+j*TAU/6.
-        draw_arc(center,52.,phase,phase+.47,11,Color("133a42a8"),2.,true)
-    draw_style_box(U.plate(Color("121921"),14),Rect2(10,9,264,263))
+        draw_arc(center,52.,phase,phase+.47,11,arcs,2.,true)
+    draw_style_box(U.plate(&"media.sleeve_shadow",14,0,0,0,U.CLEAR,0,false),Rect2(10,9,264,263))
 

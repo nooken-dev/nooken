@@ -82,7 +82,7 @@ func _open(game, owner: Dictionary, types: int) -> void:
     choosing = true
     # Reuse the modal guard checked by keyboard shortcuts, native popups and
     # agent controls. Release it when consent ends, even if the stream stays up.
-    _shade = U.panel(self,Color("071f289e"),0)
+    _shade = U.panel(self,&"desktop.sharing_shade",0)
     game.file_picker = _shade
     U.fill(_shade)
     _shade.theme = U.theme()
@@ -236,7 +236,7 @@ func _show_stream(screen: bool, label: String) -> void:
     U.gap(row,3)
     U.glyph(row,"laptop",19.,U.MINT)
     U.txt(row,"Sharing " + label.left(24),15,U.WHITE)
-    _stop = U.button(row,"Stop sharing",shutdown,Color("b13b3c"),U.WHITE,"stop",32,12,15,15)
+    _stop = U.button(row,"Stop sharing",shutdown,&"desktop.sharing_stop",U.WHITE,"stop",32,12,15,15)
     _stop.name = "StopSharing"
     _stop.focus_mode = Control.FOCUS_NONE
     U.anchor(_indicator,Control.PRESET_CENTER_TOP,Vector2.ZERO,Vector2(0,6))

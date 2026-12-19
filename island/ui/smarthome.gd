@@ -4,10 +4,10 @@ extends Node
 const U=preload("res://ui/paint.gd")
 const PAGES=["home_assistant","home_reconnect","home_disconnect","home_link"]
 const LIGHTS=["lamp_desk","lamp","wall_light"]
-const WARM=Color("ffefd1")
-const PEACH=Color("ffe1d6")
-const BRICK=Color("943f31")
-const COOL=Color("ecf5f1")
+const WARM=&"smarthome.warm"
+const PEACH=&"smarthome.peach"
+const BRICK=&"smarthome.brick"
+const COOL=&"smarthome.cool"
 const REFRESH_MS=25000
 const STALE_MS=90000
 var app
@@ -366,18 +366,26 @@ func _window(title:String,width:int,height:int,subtitle:="")->VBoxContainer:
     return frame
 
 func _mark(key:String)->Texture2D:
-    if icons.has(key):return icons[key]
-    var colour:="#166e66"
-    if key=="grabber_highlight":colour="#12a58d"
-    if key=="grabber_disabled":colour="#98aaa6"
-    var geometry:='<circle cx="13" cy="13" r="10" fill="#fffcf4" stroke="%s" stroke-width="4"/>'%colour
-    if key=="unchecked":geometry='<rect x="3" y="3" width="20" height="20" rx="6" fill="#fffcf4" stroke="#637875" stroke-width="2"/>'
-    if key=="checked":geometry='<rect x="2" y="2" width="22" height="22" rx="6" fill="#166e66"/><path d="M7 13l4 4 8-9" stroke="#fffef5" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-    var mark:=Image.new()
+    const ROLES := {
+        "grabber": &"smarthome.grabber",
+        "grabber_highlight": &"smarthome.grabber_hover",
+        "grabber_disabled": &"smarthome.grabber_disabled",
+    }
+    var fill := U.svg_color(&"smarthome.control_fill")
+    var geometry := '<circle cx="13" cy="13" r="10" fill="%s" stroke="%s" stroke-width="4"/>' % [fill,U.svg_color(ROLES.get(key,ROLES.grabber))]
+    if key == "unchecked":
+        geometry = '<rect x="3" y="3" width="20" height="20" rx="6" fill="%s" stroke="%s" stroke-width="2"/>' % [fill,U.svg_color(&"smarthome.checkbox_border")]
+    if key == "checked":
+        geometry = '<rect x="2" y="2" width="22" height="22" rx="6" fill="%s"/><path d="M7 13l4 4 8-9" stroke="%s" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' % [U.svg_color(&"smarthome.checkbox_selected"),U.svg_color(&"smarthome.checkbox_tick")]
+    var cached: Array = icons.get(key, [])
+    if not cached.is_empty() and cached[0] == geometry: return cached[1]
+    var mark := Image.new()
     mark.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26">'+geometry+'</svg>')
     mark.fix_alpha_edges()
-    icons[key]=ImageTexture.create_from_image(mark)
-    return icons[key]
+    var texture: ImageTexture = cached[1] if not cached.is_empty() else ImageTexture.create_from_image(mark)
+    if not cached.is_empty(): texture.update(mark)
+    icons[key] = [geometry,texture]
+    return texture
 
 func _pair_form():
     var frame:=_window("Reconnect Home Assistant" if site else "Home Assistant",792,618)
@@ -412,8 +420,8 @@ func _pair_form():
     form_consent.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
     form_consent.tooltip_text="Allow an unencrypted connection on this private network"
     for state in ["checked","unchecked"]:
-        form_consent.add_theme_icon_override(state,_mark(state))
-        form_consent.add_theme_icon_override(state+"_disabled",_mark(state))
+        U.bind_appearance(form_consent,NodePath("theme_override_icons/"+state),_mark.bind(state))
+        U.bind_appearance(form_consent,NodePath("theme_override_icons/"+state+"_disabled"),_mark.bind(state))
     form_warning.add_child(form_consent)
     var consent_label:=U.wrap(U.txt(form_warning,"I trust this private network. HTTP sends my token without encryption.",16,BRICK,810))
     consent_label.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -677,7 +685,7 @@ func _details():
         slider.max_value=100
         slider.step=slider.min_value
         for shape in ["grabber","grabber_highlight","grabber_disabled"]:
-            slider.add_theme_icon_override(shape,_mark(shape))
+            U.bind_appearance(slider,NodePath("theme_override_icons/"+shape),_mark.bind(shape))
         slider.custom_minimum_size=Vector2(84,40)
         slider.add_theme_stylebox_override("slider",U.plate(U.FOG,6,0,5))
         slider.add_theme_stylebox_override("grabber_area",U.plate(U.TEAL,6,0,5))

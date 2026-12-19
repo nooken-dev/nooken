@@ -31,8 +31,8 @@ func draw(parent: VBoxContainer, change: Callable) -> void:
     _panel = parent
     var shortcuts := U.row(parent, 10)
     _audio = U.button(shortcuts, "Sound", change.bind("sound"), U.MINT, U.PINE, "volume", 55)
-    _power = U.button(shortcuts, "Power", change.bind("power"), Color("ffedbf"), U.INK, "power", 55)
-    _clock = U.button(shortcuts, app.ui.stamp.text, change.bind("clock"), Color("e6e6fb"), U.INK, "clock", 55)
+    _power = U.button(shortcuts, "Power", change.bind("power"), &"settings.tray_power_background", U.INK, "power", 55)
+    _clock = U.button(shortcuts, app.ui.stamp.text, change.bind("clock"), &"settings.tray_clock_background", U.INK, "clock", 55)
     _clock.tooltip_text = "Date & time"
     _power.name = "TrayPower"
     for button in [_audio, _power, _clock]: U.stretch(button)
@@ -43,8 +43,8 @@ func draw(parent: VBoxContainer, change: Callable) -> void:
     for key: String in preload("res://options/controls.gd").SESSION:
         var spec: Array = preload("res://options/controls.gd").SESSION[key]
         var danger := key == "shutdown"
-        var button := U.button(session_buttons, spec[0], _session.bind(key), Color("ffe4d8") if danger else U.FOG,
-            Color("aa432e") if danger else U.DARK, spec[1], 46, 12, 16, 17)
+        var button := U.button(session_buttons, spec[0], _session.bind(key), &"settings.warning_background" if danger else U.FOG,
+            &"settings.warning_text" if danger else U.DARK, spec[1], 46, 12, 16, 17)
         button.name = "Tray" + key.capitalize()
         button.disabled = true
         _buttons[spec[2]] = button
@@ -117,7 +117,7 @@ func _render() -> void:
     if not _menu:
         U.button(header, "Refresh", _refresh.bind(true), U.MINT, U.PINE, "reload", 38, 12, 13, 16)
     if _problem:
-        U.wrap(U.txt(_items, _problem, 16, Color("aa432e"), 820))
+        U.wrap(U.txt(_items, _problem, 16, &"settings.warning_text", 820))
     var rows: Array = _menu.get("rows", _icons)
     if rows.is_empty():
         U.gap(_items)
@@ -143,7 +143,7 @@ func _render() -> void:
             entry.disabled = not row.get("enabled",true)
             continue
         var strip := U.row(list, 8)
-        var tint := Color("ffedbf") if row.get("status") == "NeedsAttention" else Color("f3f5eb")
+        var tint := &"settings.tray_attention_background" if row.get("status") == "NeedsAttention" else &"settings.tray_item_background"
         var button := U.button(strip, title, _act.bind({"action":"activate","id":row.id},title),
             tint, U.INK, _icon(row), 52, 16, 17, 18)
         button.name = "TrayItem" + str(i)

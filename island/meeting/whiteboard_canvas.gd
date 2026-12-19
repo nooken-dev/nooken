@@ -18,6 +18,9 @@ func _init() -> void:
     clip_contents = true
     size = Data.EXTENT
 
+func _ready() -> void:
+    if editor: Paint.watch_draw(self)
+
 func setup(elements: Array, expanded := false) -> void:
     infinite = expanded
     items = elements.duplicate(true) if Data.validate(elements, expanded).is_empty() else []
@@ -41,7 +44,7 @@ func origin() -> Vector2:
     return size * .5 - center_point * zoom()
 
 func _draw() -> void:
-    draw_rect(Rect2(Vector2.ZERO, size), PAPER)
+    draw_rect(Rect2(Vector2.ZERO, size), Paint.color(&"whiteboard.editor_paper") if editor else PAPER)
     var z := zoom()
     if z <= 0: return
     var off := origin()
@@ -61,7 +64,7 @@ func _draw() -> void:
             lines.append(Vector2(0,y))
             lines.append(Vector2(size.x,y))
             y += pitch
-        if lines: draw_multiline(lines, Color("12665f12"),1.)
+        if lines: draw_multiline(lines, Paint.color(&"whiteboard.pan_grid"),1.)
     draw_set_transform(off, 0, Vector2.ONE * z)
     var visible_area := Rect2(-off / z, size / z).grow(24.)
     _visible_paragraphs = {}

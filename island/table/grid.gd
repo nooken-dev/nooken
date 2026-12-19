@@ -7,14 +7,13 @@ const BAR := 17.0
 const NUM := 71.0
 const TOP := 39.0
 const ROW := 42.0
-const RULE := Color("dbe5dc")
-const AXIS := Color("e3efe6")
-const STRIPE := Color("f7fbf6")
-const OFF := Color("eff3ea")
-const HEADER := Color("d7f1e5")
-const ACTIVE := Color("c9edde")
-const MATCH := Color("ffedaf")
-const RAIL := Color("fafbf4")
+const RULE := &"table.grid_rule"
+const AXIS := &"table.axis_surface"
+const STRIPE := &"table.row_stripe"
+const HEADER := &"table.frozen_cell"
+const ACTIVE := &"table.selected_cell"
+const MATCH := &"table.matched_cell"
+const RAIL := &"table.blank_rail"
 
 signal selected
 signal edit_requested
@@ -33,6 +32,9 @@ var divider := -1
 var grab_width := 0.0
 var grab_x := 0.0
 var fitting := false
+
+func _ready() -> void:
+    U.watch_draw(self)
 
 func setup(source: Sheet, commit: Callable) -> void:
     sheet = source
@@ -276,10 +278,10 @@ func _gui_input(event: InputEvent) -> void:
                 set_process(true)
         accept_event()
 
-func _text(rect: Rect2, text: String, weight: int, px: int, color: Color, align: int) -> void:
+func _text(rect: Rect2, text: String, weight: int, px: int, paint: Variant, align: int) -> void:
     var font := U.font(weight)
     var baseline := rect.position + Vector2(0, roundf((rect.size.y - font.get_height(px)) * 0.5 + font.get_ascent(px)))
-    draw_string(font, baseline, text, align, rect.size.x, px, color)
+    draw_string(font, baseline, text, align, rect.size.x, px, U.foreground(paint))
 
 func _cell(at: Vector2i, a: Vector2i, b: Vector2i) -> void:
     var rect := rect_of(at)
@@ -297,7 +299,7 @@ func _cell(at: Vector2i, a: Vector2i, b: Vector2i) -> void:
         bg = ACTIVE
     if found:
         bg = MATCH
-    draw_rect(rect, bg)
+    draw_rect(rect, U.color(bg))
     if field:
         var text := field.left(190).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "  ↵  ").replace("\t", "   ")
         var numeric := not heading and text.is_valid_float()
@@ -308,7 +310,7 @@ func _cell(at: Vector2i, a: Vector2i, b: Vector2i) -> void:
 func _draw() -> void:
     if not sheet or edge.size() != sheet.bounds().x + 1:
         return
-    draw_rect(Rect2(Vector2.ZERO, size), RAIL)
+    draw_rect(Rect2(Vector2.ZERO, size), U.color(RAIL))
     var a := sheet.first()
     var b := sheet.last()
     var start_col := _column_at(NUM)
@@ -326,33 +328,33 @@ func _draw() -> void:
     # half a line at fractional DPI or on the smallest supported window.
     for x in range(start_col, end_col):
         var line_x := NUM + edge[x + 1] - h.value
-        draw_line(Vector2(line_x, TOP), Vector2(line_x, size.y), RULE, 1.35)
+        draw_line(Vector2(line_x, TOP), Vector2(line_x, size.y), U.color(RULE), 1.35)
     for y in visible_rows:
         var line_y := rect_of(Vector2i(0, y)).end.y
         draw_line(Vector2(NUM, line_y), Vector2(size.x, line_y),
-            Color("79bba7") if y < frozen else RULE, 2.0 if y < frozen else 1.35)
+            U.color(&"table.frozen_rule" if y < frozen else RULE), 2.0 if y < frozen else 1.35)
     if sheet.cursor.y in visible_rows:
         var selected_rect := rect_of(sheet.cursor)
-        draw_rect(selected_rect.grow(-1.5), U.PINE, false, 3)
-        draw_circle(selected_rect.end - Vector2(3, 3), 4, U.PINE, true, -1, true)
-    draw_rect(Rect2(0, 0, size.x, TOP), AXIS)
-    draw_rect(Rect2(0, 0, NUM, size.y), AXIS)
+        draw_rect(selected_rect.grow(-1.5), U.color(U.PINE), false, 3)
+        draw_circle(selected_rect.end - Vector2(3, 3), 4, U.color(U.PINE), true, -1, true)
+    draw_rect(Rect2(0, 0, size.x, TOP), U.color(AXIS))
+    draw_rect(Rect2(0, 0, NUM, size.y), U.color(AXIS))
     for x in range(start_col, end_col):
         var rect := Rect2(NUM + edge[x] - h.value, 0, edge[x + 1] - edge[x], TOP)
         var marked := x >= a.x and x <= b.x
-        draw_rect(rect, U.PINE if marked else AXIS)
+        draw_rect(rect, U.color(U.PINE if marked else AXIS))
         var code := Sheet.letter(x)
         if x == sheet.sort_col:
             code += "  ↑" if sheet.ascending else "  ↓"
         _text(rect, code, 930, 17, U.WHITE if marked else U.DARK, HORIZONTAL_ALIGNMENT_CENTER)
-        draw_line(rect.end, rect.position + Vector2(rect.size.x, 0), Color("c5dbcf"))
+        draw_line(rect.end, rect.position + Vector2(rect.size.x, 0), U.color(&"table.axis_rule"))
     for y in visible_rows:
         var rect := Rect2(0, rect_of(Vector2i(0, y)).position.y, NUM, ROW)
         var marked := y >= a.y and y <= b.y
-        draw_rect(rect, U.PINE if marked else AXIS)
+        draw_rect(rect, U.color(U.PINE if marked else AXIS))
         _text(rect, str(y + 1), 870, 17, U.WHITE if marked else U.DARK, HORIZONTAL_ALIGNMENT_CENTER)
-        draw_line(rect.end, rect.position + Vector2(0, ROW), Color("c5dbcf"))
-    draw_rect(Rect2(0, 0, NUM, TOP), Color("d2e7d8"))
-    draw_colored_polygon(PackedVector2Array([Vector2(29, 26), Vector2(43, 12), Vector2(43, 26)]), Color("68a894"))
-    draw_rect(Rect2(size.x - BAR, 0, BAR, size.y), RAIL)
-    draw_rect(Rect2(0, size.y - BAR, size.x, BAR), RAIL)
+        draw_line(rect.end, rect.position + Vector2(0, ROW), U.color(&"table.axis_rule"))
+    draw_rect(Rect2(0, 0, NUM, TOP), U.color(&"table.corner_surface"))
+    draw_colored_polygon(PackedVector2Array([Vector2(29, 26), Vector2(43, 12), Vector2(43, 26)]), U.color(&"table.corner_mark"))
+    draw_rect(Rect2(size.x - BAR, 0, BAR, size.y), U.color(RAIL))
+    draw_rect(Rect2(0, size.y - BAR, size.x, BAR), U.color(RAIL))

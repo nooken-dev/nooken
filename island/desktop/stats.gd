@@ -22,7 +22,7 @@ func _ready():
 
 func _layout():
     if box:return
-    box=U.sheet(self,Color("112e32ef"),18,17,13,3)
+    box=U.sheet(self,&"desktop.performance_panel",18,17,13,3)
     box.name="DesktopPerformance"
     box.mouse_filter=Control.MOUSE_FILTER_IGNORE
     box.position=Vector2(18,92)

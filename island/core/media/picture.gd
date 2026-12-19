@@ -44,7 +44,7 @@ func setup(controller):
     m.add_child(self)
     Config.watch(self, ["media.picture"], _apply_window_options)
     var black := ColorRect.new()
-    black.color = Color("081012")
+    U.bind_color(black, ^"color", &"media.video_backdrop")
     add_child(black)
     U.fill(black)
     var layout := U.col(black, 0)
@@ -137,14 +137,14 @@ func refresh():
     W.update(progress, m)
     var waiting: bool = m.waiting()
     var action := "reload" if m.player.get("ended", false) or m.player.has("error") else ("play" if waiting else "pause")
-    play_button.icon = W.icon(action, U.INK)
+    W.paint_icon(play_button, action, U.INK)
     play_button.tooltip_text = ("Play" if waiting else "Pause") + "    Space"
     prev_button.tooltip_text = ("Previous" if m.deck.previous else "Restart") + "    B"
     next_button.tooltip_text = ("Next" if m.deck.queue else "Choose what plays next") + "    N"
     time.text = W.clocks(m) if size.x >= 391 else U.num_time(m.position())
     volume.set_value_no_signal(m.gain)
-    mute_button.icon = W.icon("mute" if m.gain == .0 else "volume", W.LIGHT)
+    W.paint_icon(mute_button, "mute" if m.gain == .0 else "volume", W.LIGHT)
     mute_button.tooltip_text = ("Unmute" if m.gain == .0 else "Mute") + "    M"
     mute_button.disabled = m.preference_managed("volume")
     volume.editable = not mute_button.disabled
-    caption_button.icon = W.icon("captions", W.ACTIVE if int(m.player.get("subtitle", 0)) > 0 else W.LIGHT)
+    W.paint_icon(caption_button, "captions", W.ACTIVE if int(m.player.get("subtitle", 0)) > 0 else W.LIGHT)

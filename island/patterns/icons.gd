@@ -1,5 +1,6 @@
 extends RefCounted
 ## Studio tools share the stroke weight of the main UI.
+const U := preload("res://ui/paint.gd")
 const STROKES = {
     "brush":"M3 17L15 5Q17 3 19 5Q21 7 19 9L7 21H3ZM13 7L17 11M5 15L9 19",
     "fill":"M3 13L12 4L20 12H17L10 20H8L3 15ZM5 12H18M5 3L12 10M20 15Q16 20 20 21Q24 20 20 15",
@@ -18,21 +19,25 @@ const STROKES = {
 static var cache := {}
 
 
-static func line(id: String, color: Color) -> Texture2D:
-    var key := id + color.to_html(false)
+static func line(id: String, paint: Variant) -> Texture2D:
+    var color := U.foreground(paint)
+    var key := id + color.to_html()
     if cache.has(key):
         return cache[key]
-    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24"><path fill="none" stroke="#%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>'
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24"><path fill="none" stroke="%s" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>'
     var image := Image.new()
-    image.load_svg_from_string(svg % [color.to_html(false), STROKES[id]])
+    image.load_svg_from_string(svg % [U.Badges.svg_color(color), STROKES[id]])
     image.generate_mipmaps()
     cache[key] = ImageTexture.create_from_image(image)
     return cache[key]
 
 
+static func apply(target: Control, id: String, paint: Variant) -> void:
+    var property := ^"texture" if target is TextureRect else ^"icon"
+    U.bind_appearance(target, property, line.bind(id, paint))
+
+
 static func bobbin() -> Texture2D:
-    if cache.has("logo"):
-        return cache.logo
     var svg := """<svg xmlns="http://www.w3.org/2000/svg" width="236" height="236" viewBox="0 0 88 88">
         <ellipse cx="42" cy="75" rx="35" ry="6" fill="#dddbc6"/>
         <path d="M40 67Q48 82 73 65Q83 56 84 66" stroke="#e7674f" stroke-width="4" fill="none" stroke-linecap="round"/>
@@ -49,8 +54,4 @@ static func bobbin() -> Texture2D:
         <path d="M48 46L74 12" stroke="#1a7774" stroke-width="4" stroke-linecap="round"/>
         <circle cx="74" cy="12" r="7" fill="#189488"/><circle cx="72" cy="10" r="2.5" fill="#a3e9d8"/>
     </svg>"""
-    var image := Image.new()
-    image.load_svg_from_string(svg)
-    image.generate_mipmaps()
-    cache.logo = ImageTexture.create_from_image(image)
-    return cache.logo
+    return U.Badges.from_svg("pattern_bobbin", svg)

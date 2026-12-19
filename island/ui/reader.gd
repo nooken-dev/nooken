@@ -2,7 +2,7 @@ extends Node
 ## Notes stay with the island copy. Nested desktops open PDFs in a native
 ## application, while Windows keeps its embedded WebView2 reader.
 const U=preload("res://ui/paint.gd")
-const TOP=Color("173f42")
+const TOP=&"reader.top"
 var app
 var ui
 var db

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Small monochrome strokes for keyboard and mouse controls, and layered
 ## illustrations for the pocket phone. Rasterized once at 3x for UI scaling.
+const Palette := preload("res://ui/palette.gd")
 const STROKES={
     "mic":"M8 6A4 4 0 0 1 16 6V11A4 4 0 0 1 8 11ZM5 10V11A7 7 0 0 0 19 11V10M12 18V22M9 22H15",
     "clock":"M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12ZM12 6V12L16 14",
@@ -95,11 +96,12 @@ const STROKES={
     "corner":"M4 9H19M9 4V20M4 5L4 19Q4 20 5 20H19Q20 20 20 19V5Q20 4 19 4H5Q4 4 4 5",
 }
 static var cache:={}
-static func line(key:String,col:Color=Color.WHITE,solid:=false)->Texture2D:
-    var hex="#"+col.to_html(false)
-    var id=key+hex+str(solid)
+static func line(key:String,paint:Variant=Palette.WHITE,solid:=false)->Texture2D:
+    var color := Palette.resolve(paint,"text")
+    var hex="#"+color.to_html(false)
+    var id=key+color.to_html()+str(solid)
     if cache.has(id):return cache[id]
-    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24"><path fill="%s" stroke="%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>'%[hex if solid else "none",hex,"3.4" if key in ["pause","more"] else "2.1",STROKES.get(key,STROKES.help)]
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24"><path fill="%s" stroke="%s" fill-opacity="%f" stroke-opacity="%f" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>'%[hex if solid else "none",hex,color.a,color.a,"3.4" if key in ["pause","more"] else "2.1",STROKES.get(key,STROKES.help)]
     var img:=Image.new()
     img.load_svg_from_string(svg)
     img.generate_mipmaps()

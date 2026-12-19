@@ -3,22 +3,22 @@ extends RefCounted
 const U = preload("res://ui/paint.gd")
 const Config = U.Config
 const Data = preload("res://devices/watch_readings.gd")
-const INK := Color("102f36")
-const SOFT := Color("adc9c6")
-const FOREGROUND := Color("fff9eb")
+const FOREGROUND := &"watch.foreground"
 const METRIC_KEYS := ["cpu_color","memory_color","disk_color"]
+const METRIC_COLORS := [&"watch.cpu",&"watch.memory",&"watch.disk"]
+const RING_TRACKS := [&"watch.cpu_track",&"watch.memory_track",&"watch.disk_track"]
 
 
 static func foreground() -> Color:
-    return Config.color("ui.watch","foreground",FOREGROUND)
+    return U.color(U.config_color("ui.watch","foreground",FOREGROUND))
 
 
 static func secondary() -> Color:
-    return Config.color("ui.watch","secondary",SOFT)
+    return U.color(U.config_color("ui.watch","secondary",&"watch.secondary"))
 
 
 static func metric_color(index: int) -> Color:
-    return Config.color("ui.watch",METRIC_KEYS[index],Data.COLORS[index])
+    return U.color(U.config_color("ui.watch",METRIC_KEYS[index],METRIC_COLORS[index]))
 
 
 static func text(c: CanvasItem, at: Vector2, words: String, px: int, color: Color,
@@ -26,8 +26,8 @@ static func text(c: CanvasItem, at: Vector2, words: String, px: int, color: Colo
     c.draw_string(U.font(weight),at,words,align,width,px,color)
 
 
-static func box(c: CanvasItem, rect: Rect2, color: Color, radius: int) -> void:
-    c.draw_style_box(U.plate(color,radius),rect)
+static func box(c: CanvasItem, rect: Rect2, color: Variant, radius: int) -> void:
+    c.draw_style_box(U.plate(color,radius,0,0,0,U.CLEAR,0,false),rect)
 
 
 static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color) -> void:
@@ -39,13 +39,12 @@ static func pulse(c: CanvasItem, center: Vector2, scale: float, color: Color) ->
 
 static func rings(c: CanvasItem, center: Vector2, radius: float, values: Vector3, selected := -1) -> void:
     var stroke := maxf(1.9, radius*.159)
-    var background := Config.color("ui.watch","ring_track",INK)
     var highlight := foreground()
     for i in 3:
         var r := radius * (1. - i * .229)
         var width := stroke + (1.5 if selected == i else 0.)
         var ink := metric_color(i)
-        var track := ink.lerp(background,.82)
+        var track := U.color(RING_TRACKS[i])
         var count := maxi(28,ceili(PI * r * .6))
         c.draw_arc(center,r,-PI*.5,TAU-PI*.5,count+1,track,width,true)
         if values[i] < 0.: continue

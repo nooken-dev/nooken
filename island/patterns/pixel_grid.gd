@@ -1,6 +1,7 @@
 extends Control
 ## Pointer capture is local to the cloth. Interpolate across coalesced mouse
 ## events but never draw a shortcut when the cursor leaves and re-enters.
+const U := preload("res://ui/paint.gd")
 const Design := preload("res://patterns/design.gd")
 const ShaderFile := preload("res://patterns/grid.gdshader")
 const OUT := Vector2i(-1, -1)
@@ -28,7 +29,17 @@ func setup(document: Design) -> void:
     material = _ink
     mouse_exited.connect(_leave)
     focus_exited.connect(finish)
+    _refresh_colors()
+    U.watch_palette(self, _refresh_colors)
     update_brush()
+
+
+func _refresh_colors() -> void:
+    _ink.set_shader_parameter("tile_joint", U.color(&"patterns.grid_joint"))
+    _ink.set_shader_parameter("tile_highlight", U.color(&"patterns.grid_highlight"))
+    _ink.set_shader_parameter("mirror_axis", U.color(&"patterns.grid_mirror_axis"))
+    _ink.set_shader_parameter("cursor_outline", U.color(&"patterns.grid_cursor_outline"))
+    _ink.set_shader_parameter("cursor_highlight", U.color(&"patterns.grid_cursor_highlight"))
 
 
 func update_brush() -> void:

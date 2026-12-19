@@ -179,17 +179,20 @@ func _header(main: Control) -> void:
     field.focus_exited.connect(_finish_title)
     controls.title = field
     U.gap(line,11.)
-    controls.blank = U.button(line,"Blank",_blank,U.FOG,U.INK,Icons.line("blank",U.foreground(U.INK)))
+    controls.blank = U.button(line,"Blank",_blank,U.FOG,U.INK)
+    Icons.apply(controls.blank,"blank",U.INK)
     if source.begins_with("photo:"):
         var id := source.trim_prefix("photo:")
         controls.reframe = U.button(line,"Reframe",_crop_photo.bind(id),U.SEA,U.PINE,"full")
     controls.photos = U.button(line,"Photo",_photos,U.FOG,U.INK,"camera")
-    controls.library = U.button(line,"Library",_library,U.MINT,U.PINE,Icons.line("library",U.foreground(U.PINE)))
+    controls.library = U.button(line,"Library",_library,U.MINT,U.PINE)
+    Icons.apply(controls.library,"library",U.PINE)
     U.round_btn(line,"close","Close Pattern Studio",app.close_all,46)
 
 
 func _choice(p: Control, label: String, icon: String, action: Callable, width: int) -> Button:
-    var b := U.button(p,label,action,U.FOG,U.INK,Icons.line(icon,U.foreground(U.INK)),47,7,15,17)
+    var b := U.button(p,label,action,U.FOG,U.INK,"",47,7,15,17)
+    Icons.apply(b,icon,U.INK)
     b.custom_minimum_size.x = width
     b.set_meta("glyph",icon)
     U.stretch(b)
@@ -199,9 +202,9 @@ func _choice(p: Control, label: String, icon: String, action: Callable, width: i
 func _select(b: Button, active: bool) -> void:
     var bg := U.PINE if active else U.FOG
     var fg := U.WHITE if active else U.INK
-    b.icon = Icons.line(b.get_meta("glyph"),U.foreground(fg))
+    Icons.apply(b,b.get_meta("glyph"),fg)
     for state in ["normal","hover","pressed"]:
-        var fill := bg if state == "normal" else bg.lerp(U.SUN,.13 if active else .36)
+        var fill: Variant = bg if state == "normal" else (&"patterns.tab_hover_active" if active else &"patterns.tab_hover")
         b.add_theme_stylebox_override(state,U.plate(fill,15,7))
     for label in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:
         U.font_color(b,fg,label)
@@ -237,7 +240,8 @@ func _tools(box: Control) -> void:
         b.setup(55.,_pick.bind(i))
         b.double_tapped.connect(_mix.bind(i))
         controls.swatches.append(b)
-    controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,Icons.line("threads",U.foreground(U.PINE)),45)
+    controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,"",45)
+    Icons.apply(controls.mix,"threads",U.PINE)
     controls.mix.tooltip_text = "Edit all stitches using this thread"
 
 
@@ -245,7 +249,7 @@ func _fitting(box: Control) -> void:
     var title := U.row(box,7)
     U.txt(title,"Live preview",22,U.DARK,914)
     U.gap(title)
-    U.texture(title,Icons.line("turn",U.foreground(U.SOFT)),23)
+    Icons.apply(U.texture(title,null,23),"turn",U.SOFT)
     U.txt(title,"Drag to turn",16,U.SOFT,755)
     var tabs := U.row(box,6)
     controls.kinds = []
@@ -329,7 +333,7 @@ func _sync_preview() -> void:
     var applying: bool = target != "" and db.objects.get(target,{}).get("kind") == kind
     controls.another.visible = applying
     controls.place.text = "Apply to " + _noun() if applying else "Place " + _noun()
-    controls.place.icon = U.Ink.line("check" if applying else "build",U.WHITE)
+    U.glyph_icon(controls.place,"check" if applying else "build",U.WHITE)
 
 
 func _noun() -> String:
@@ -624,7 +628,7 @@ func _dialog(title: String, small := false) -> VBoxContainer:
     _finish_title()
     grid.finish()
     var shade := ColorRect.new()
-    shade.color = Color("102e3338" if small else "102e3375")
+    U.bind_color(shade,^"color",&"patterns.compact_shade" if small else &"patterns.editor_shade")
     app.ui.overlay.add_child(shade)
     U.fill(shade)
     shade.gui_input.connect(_shade_click)

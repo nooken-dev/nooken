@@ -101,6 +101,7 @@ func _boot():
         if diagnostic or not startup: get_tree().quit(2)
         return
     U.apply_theme(U.theme_mode(db.settings))
+    get_window().theme = U.theme()
     catalog=db.catalog
     windows.setup(get_window(),db.settings,not qa_path.is_empty())
     set_vsync(db.vsync_enabled())

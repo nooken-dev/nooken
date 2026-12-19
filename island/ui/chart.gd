@@ -3,11 +3,11 @@ extends Control
 ## drive the 3D stage. Objects remain the source of truth when the map is open.
 const U=preload("res://ui/paint.gd")
 const STYLES={
-    "bay":["Puffin Bay","66c4ca","9ac978","ffc476","cherry_tree","A sunny harbour with sandy beaches"],
-    "coral":["Coral Cove","5fc8c3","93cf72","ff9876","parasol","Warm water and a tropical shoreline"],
-    "alpine":["Alpine Lake","77b9d8","82bd9b","abd8e5","fir","A green valley ringed by peaks"],
-    "autumn":["Autumn Headland","80baba","dab665","fff0a7","pear_tree","Amber leaves and golden grass"],
-    "mist":["Misty Inlet","7eacbd","85b298","c6b1de","stone_lantern","Cool mist and quiet rocky coves"]
+    "bay":["Puffin Bay",&"chart.bay_water",&"chart.bay_land","cherry_tree","A sunny harbour with sandy beaches"],
+    "coral":["Coral Cove",&"chart.coral_water",&"chart.coral_land","parasol","Warm water and a tropical shoreline"],
+    "alpine":["Alpine Lake",&"chart.alpine_water",&"chart.alpine_land","fir","A green valley ringed by peaks"],
+    "autumn":["Autumn Headland",&"chart.autumn_water",&"chart.autumn_land","pear_tree","Amber leaves and golden grass"],
+    "mist":["Misty Inlet",&"chart.mist_water",&"chart.mist_land","stone_lantern","Cool mist and quiet rocky coves"]
 }
 const SYMBOLS={
     "house":74.,"shop":74.,"computer":37.,"printer":33.,"windmill":52.,"lamp":21.,
@@ -43,6 +43,7 @@ func setup(controller,where:String,theme:String,small:=false):
         mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
         gui_input.connect(_event)
     resized.connect(queue_redraw)
+    U.watch_draw(self)
     update_data()
 
 func update_data():
@@ -104,8 +105,8 @@ func _icon(texture:Texture2D,at:Vector2,dim:float):
 func _draw():
     if not bay or size.x<2 or size.y<2:return
     var theme=STYLES[style]
-    var water=Color(theme[1])
-    var grass=Color(theme[2])
+    var water=U.color(theme[1])
+    var grass=U.color(theme[2])
     var radius:int=16 if mini else 25
     draw_style_box(U.plate(water,radius),Rect2(Vector2.ZERO,size))
     center=size*.5-Vector2.DOWN*size.y*.05
@@ -115,24 +116,24 @@ func _draw():
         rng.seed=1997
         for i in 82:
             var p=Vector2(rng.randf_range(21.,size.x-41.),rng.randf_range(17.,size.y-17.))
-            draw_line(p,p+Vector2(rng.randf_range(5.,20.),0),Color("edffff54"),2.3,true)
-            if i%3==1:draw_line(p+Vector2(-4.,4.),p+Vector2(7.,4.),Color("edffff45"),1.8,true)
-    _coast(1.48,water.lightened(.17))
-    _coast(1.12,water.lightened(.54))
-    _coast(1.,Color("fddd9e"))
-    _coast(.18,grass.darkened(.12))
+            draw_line(p,p+Vector2(rng.randf_range(5.,20.),0),U.color(&"chart.draw_mark"),2.3,true)
+            if i%3==1:draw_line(p+Vector2(-4.,4.),p+Vector2(7.,4.),U.color(&"chart.draw_mark_2"),1.8,true)
+    _coast(1.48,U.color("chart."+style+"_outer_surf"))
+    _coast(1.12,U.color("chart."+style+"_inner_surf"))
+    _coast(1.,U.color(&"chart.draw_paint"))
+    _coast(.18,U.color("chart."+style+"_land_edge"))
     _coast(0.,grass)
     if mini:
-        _icon(U.Art.icon(theme[4]),center,unit*38.)
+        _icon(U.Art.icon(theme[3]),center,unit*38.)
         return
     for t in tiles:
-        var fill={"path":Color("f6d593"),"water":water,"meadow":Color("79ad68"),"floor":Color("b48d6c")}
+        var fill={"path":U.color(&"chart.draw_paint_2"),"water":water,"meadow":U.color(&"chart.draw_paint_3"),"floor":U.color(&"chart.draw_paint_4")}
         draw_rect(Rect2(locate(t[0]),Vector2.ONE*(unit+.68)),fill.get(t[1],grass))
-    draw_line(locate(Vector2(0.,18.)),locate(Vector2(0.,28.)),Color("ad7957"),unit*2.8)
+    draw_line(locate(Vector2(0.,18.)),locate(Vector2(0.,28.)),U.color(&"chart.draw_mark_3"),unit*2.8)
     for n in range(19,29):
         var p=locate(Vector2(0.,n))
         var span=unit*(2.1 if n>25 else 1.24)
-        draw_line(p-Vector2(span,0.),p+Vector2(span,0.),Color("deb078"),unit*.83)
+        draw_line(p-Vector2(span,0.),p+Vector2(span,0.),U.color(&"chart.draw_mark_4"),unit*.83)
     points.clear()
     for record in scenery:
         var o:Dictionary=record[1]
@@ -140,30 +141,30 @@ func _draw():
         var dim=SYMBOLS[o.kind]*clampf(unit/10.,.75,1.35)
         if o.kind in POINTS:points[o.id]=pos
         if o.kind in POINTS and o.kind not in ["house","shop"]:
-            draw_circle(pos,dim*.55,U.WHITE)
+            draw_circle(pos,dim*.55,U.color(U.WHITE))
         elif o.kind=="wall":
             var delta=Vector2(unit,0.).rotated(-o.yaw)
-            draw_line(pos-delta,pos+delta,Color("ad7151"),4.,true)
+            draw_line(pos-delta,pos+delta,U.color(&"chart.draw_mark_5"),4.,true)
             continue
         _icon(U.Art.item(db,o),pos,dim)
     if show_player and key==db.area:
         var player=locate(db.player)
-        draw_circle(player,10.,U.WHITE)
-        draw_circle(player,7.,U.PINE)
+        draw_circle(player,10.,U.color(U.WHITE))
+        draw_circle(player,7.,U.color(U.PINE))
         var front=Vector2.DOWN.rotated(-db.heading)
-        draw_colored_polygon(PackedVector2Array([player+front*16.,player+front.rotated(.6)*7.,player+front.rotated(-.6)*7.]),U.PINE)
+        draw_colored_polygon(PackedVector2Array([player+front*16.,player+front.rotated(.6)*7.,player+front.rotated(-.6)*7.]),U.color(U.PINE))
     var pin=locate(spot)
-    draw_arc(pin,13.,0.,TAU,40,U.WHITE,2.4,true)
-    draw_circle(pin,5.,Color("dd5541"))
+    draw_arc(pin,13.,0.,TAU,40,U.color(U.WHITE),2.4,true)
+    draw_circle(pin,5.,U.color(&"chart.draw_mark_6"))
     var tip=pin-Vector2(0,29.)
-    draw_colored_polygon(PackedVector2Array([tip-Vector2(13.,-9.),tip+Vector2(13.,9.),pin-Vector2(0.,5.)]),Color("ed674e"))
-    draw_circle(tip,16.,Color("ed674e"))
-    draw_circle(tip,6.3,U.PAPER)
+    draw_colored_polygon(PackedVector2Array([tip-Vector2(13.,-9.),tip+Vector2(13.,9.),pin-Vector2(0.,5.)]),U.color(&"chart.draw_mark_7"))
+    draw_circle(tip,16.,U.color(&"chart.draw_mark_7"))
+    draw_circle(tip,6.3,U.color(U.PAPER))
     var compass=Vector2(size.x-44.,50.)
-    draw_circle(compass,28.,Color("ffffff48"))
-    draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,-21.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.PINE)
-    draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,20.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.PAPER)
-    draw_string(U.font(960),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,16,U.DARK)
-    draw_line(Vector2(24.,size.y-24.),Vector2(24.+unit*5,size.y-24.),U.PAPER,3.,true)
-    draw_string(U.font(860),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,15,U.PINE)
+    draw_circle(compass,28.,U.color(&"chart.draw_mark_8"))
+    draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,-21.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.color(U.PINE))
+    draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,20.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.color(U.PAPER))
+    draw_string(U.font(960),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,16,U.color(U.DARK))
+    draw_line(Vector2(24.,size.y-24.),Vector2(24.+unit*5,size.y-24.),U.color(U.PAPER),3.,true)
+    draw_string(U.font(860),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,15,U.color(U.PINE))
 

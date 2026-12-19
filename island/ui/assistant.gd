@@ -3,7 +3,7 @@ extends Node
 ## The corner ID is captured by services.gd so a reply stays in its own chat.
 const U=preload("res://ui/paint.gd")
 const Reply=preload("res://ui/reply.gd")
-const CLAUDE_TINT=Color("ffe7d8")
+const CLAUDE_TINT=&"assistant.claude_tint"
 var app
 var ui
 var db
@@ -477,7 +477,7 @@ func _text(parent:Control,text:String)->RichTextLabel:
     box.add_theme_font_override("normal_font",U.font(690))
     box.add_theme_font_size_override("normal_font_size",17 if desk.active() else 19)
     U.font_color(box,U.INK,&"default_color")
-    box.add_theme_color_override("selection_color",Color("48b7a45c"))
+    box.add_theme_color_override("selection_color",U.color(&"assistant.text_paint"))
     box.add_theme_constant_override("line_separation",4)
     box.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
     box.text=text
@@ -490,7 +490,7 @@ func _date(stamp:float)->String:
     return "%d/%d   %02d:%02d"%[t.month,t.day,t.hour,t.minute]
 
 func _prompt(item:Dictionary):
-    var ask=U.sheet(feed,Color("e5f2e8"),20,16,12,0)
+    var ask=U.sheet(feed,&"assistant.prompt_panel",20,16,12,0)
     var a=U.col(ask,5)
     var line=U.row(a,8)
     U.txt(line,"You",17,U.DARK,930)
@@ -521,7 +521,7 @@ func _one(item:Dictionary):
     U.txt(title,"Claude" if claude else "Codex",18,U.DARK,940)
     var model=U.trim(U.txt(title,item.get("model",""),15,U.SOFT,750))
     var problem:bool=item.state in ["Stopped","Failed","Interrupted"]
-    var badge=U.badge(title,item.state,U.SUN if item.pending else (Color("ffe3d7") if problem else U.MINT),U.INK,14)
+    var badge=U.badge(title,item.state,U.SUN if item.pending else (&"assistant.one_accent" if problem else U.MINT),U.INK,14)
     if item.pending:
         stream_badge=badge.get_child(0)
         stream_model=model

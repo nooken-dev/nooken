@@ -22,6 +22,8 @@ const COLORS := {
     "#8254a5": "Iris", "#c24648": "Coral", "#c07712": "Honey",
 }
 const HISTORY := 60
+# Fill swatches are written into the artwork and use the same mix in all modes.
+const FILL_STOCK := Color("fffffa")
 signal task_changed(index: int, element: Dictionary)
 var infinite := false
 var _panning := false
@@ -112,6 +114,7 @@ func _ready() -> void:
     _surface.gui_input.connect(_board_input)
     _surface.draw.connect(_draw_selection)
     _stage.add_child(_surface)
+    Paint.watch_draw(_surface)
     _navigation(column)
     _context_menu()
     _build_text_editor()
@@ -220,7 +223,10 @@ func _toolbar(column: VBoxContainer) -> void:
         if key == "rect":
             row = _group(bar)
         var info: Array = TOOLS[key]
-        var button := Paint.button(row, "", _choose.bind(key), Paint.CLEAR, Paint.INK, _icon(info[1]), 40, 0, 13)
+        var symbol: String = info[1]
+        var custom := symbol.begins_with("M")
+        var button := Paint.button(row, "", _choose.bind(key), Paint.CLEAR, Paint.INK, "" if custom else symbol, 40, 0, 13)
+        if custom: Paint.bind_appearance(button, ^"icon", _path_icon.bind(symbol))
         button.custom_minimum_size.x = 40
         button.add_theme_constant_override("icon_max_width", 22)
         button.tooltip_text = info[0]
@@ -236,6 +242,7 @@ func _toolbar(column: VBoxContainer) -> void:
         swatch.custom_minimum_size.x = 32
         swatch.tooltip_text = COLORS[code]
         swatch.draw.connect(_draw_swatch.bind(swatch, code))
+        Paint.watch_draw(swatch)
         _swatches[code] = swatch
     row = _group(bar)
     _action(row, "minus", "Smaller text", _resize_font.bind(-2))
@@ -252,11 +259,10 @@ func _toolbar(column: VBoxContainer) -> void:
 func _group(parent: Control) -> HBoxContainer:
     return Paint.row(Paint.sheet(parent, Paint.WHITE, 17, 5, 4, 1), 1, BoxContainer.ALIGNMENT_CENTER)
 
-func _icon(key: String) -> Texture2D:
-    if not key.begins_with("M"):
-        return Paint.Ink.line(key, Paint.INK)
+func _path_icon(key: String) -> Texture2D:
     var img := Image.new()
-    img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="72" height="72"><path d="%s" stroke="#2c4545" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>' % key)
+    var color := Paint.svg_color(Paint.INK)
+    img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="72" height="72"><path d="%s" stroke="%s" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>' % [key,color])
     img.generate_mipmaps()
     return ImageTexture.create_from_image(img)
 
@@ -268,7 +274,7 @@ func _action(row: HBoxContainer, key: String, hint: String, callback: Callable) 
 func _swatch_color(code: String) -> String:
     if not _fill.button_pressed:
         return code
-    return "#" + Paint.WHITE.lerp(Color(code), 0.24).to_html(false)
+    return "#" + FILL_STOCK.lerp(Color(code), 0.24).to_html(false)
 
 func _draw_swatch(button: Button, code: String) -> void:
     var center := button.size / 2
@@ -276,7 +282,7 @@ func _draw_swatch(button: Button, code: String) -> void:
     button.draw_circle(center, 11, color, true, -1, true)
     if _current_color().to_lower() == _swatch_color(code):
         button.draw_circle(center, 14, Color(code), false, 2, true)
-        button.draw_circle(center, 3, Color(code) if _fill.button_pressed else Paint.WHITE, true, -1, true)
+        button.draw_circle(center, 3, Color(code) if _fill.button_pressed else Paint.color(&"whiteboard.swatch_dot"), true, -1, true)
 
 func _current_color() -> String:
     if _selected < 0:
@@ -460,22 +466,22 @@ func _resize_font(change: int) -> void:
 func _draw_selection() -> void:
     var zoom := _zoom()
     var offset := _canvas.origin()
-    _surface.draw_rect(Rect2(Vector2.ZERO, _surface.size), Color(Paint.PINE, 0.22), false, 1)
+    _surface.draw_rect(Rect2(Vector2.ZERO, _surface.size), Paint.color(&"whiteboard.canvas_border"), false, 1)
     if _mode == "create" and not _draft.is_empty():
         if _draft.type in ["text", "check"]:
             var preview := Data.box(_draft)
-            _surface.draw_rect(Rect2(offset + preview.position * zoom, preview.size * zoom), Paint.TEAL, false, 2)
+            _surface.draw_rect(Rect2(offset + preview.position * zoom, preview.size * zoom), Paint.color(&"whiteboard.selection_border"), false, 2)
         return
     if _selected < 0:
         return
     var item: Dictionary = _canvas.items[_selected]
     var rect := Data.box(item)
     if item.type not in ["arrow", "line"]:
-        _surface.draw_rect(Rect2(offset + rect.position * zoom, rect.size * zoom).grow(4), Paint.TEAL, false, 2)
+        _surface.draw_rect(Rect2(offset + rect.position * zoom, rect.size * zoom).grow(4), Paint.color(&"whiteboard.selection_border"), false, 2)
     if item.type != "pen":
         for corner in [rect.position, rect.end]:
-            _surface.draw_circle(offset + corner * zoom, 7, Paint.PINE, true, -1, true)
-            _surface.draw_circle(offset + corner * zoom, 4, Paint.WHITE, true, -1, true)
+            _surface.draw_circle(offset + corner * zoom, 7, Paint.color(&"whiteboard.handle_outer"), true, -1, true)
+            _surface.draw_circle(offset + corner * zoom, 4, Paint.color(&"whiteboard.handle_inner"), true, -1, true)
 
 func _hit(pos: Vector2) -> int:
     var tolerance := minf(12., 8 / _zoom())
@@ -735,7 +741,7 @@ func _words() -> String:
 func _count_text() -> void:
     var count := _words().length()
     _counter.text = "%d / %d" % [count, _text_budget]
-    _counter.add_theme_color_override("font_color", Paint.CORAL if count > _text_budget else Paint.SOFT)
+    Paint.font_color(_counter, Paint.CORAL if count > _text_budget else Paint.SOFT)
 
 func _edit_result() -> Array:
     var words := _words()

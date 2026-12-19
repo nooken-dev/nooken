@@ -236,12 +236,12 @@ func _append(more:Button=null):
         U.stretch(labels)
         U.trim(U.txt(labels,r.title,19,U.INK,910))
         U.trim(U.txt(labels,r.detail,16,U.SOFT,715))
-        var badge:Color=U.SEA if r.type in ["tab","star"] else U.FOG
+        var badge:Variant=U.SEA if r.type in ["tab","star"] else U.FOG
         if r.type=="corner" or r.tag in ["Open","Working","Starting"]:badge=U.MINT
         if r.tag in ["Detached","Minimized","New reply","Needs input"]:badge=U.SUN
         if r.type=="chat" and r.tag=="Pip chat":badge=U.SEA
         btn.accessibility_name=r.action+" "+r.title+" · "+r.detail+" · "+r.tag
-        if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=Color("ffdfad")
+        if r.type=="file" and db.objects.get(r.id,{}).get("kind")=="code_pin":badge=&"quick_find.append_paint"
         U.badge(row,r.tag.left(25),badge,U.INK,15)
         if r.type=="window":
             U.round_btn(row,"edit","Name "+r.title,_name_result.bind(n),40,U.FOG,U.PINE).name="NameHit"+str(n)

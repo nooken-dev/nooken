@@ -3,7 +3,7 @@ extends CanvasLayer
 ## handles, capture pixels or Windows focus.
 const U = preload("res://ui/paint.gd")
 const SIDEBAR := 554.
-const DOCK := Color("133d40f7")
+const DOCK := &"desktop.monitor_dock"
 const WINDOWS_APPS := [
     ["notepad", "Notepad", "edit"], ["calculator", "Calculator", "grid"],
     ["explorer", "Files", "folder"], ["code", "VS Code", "editor"],
@@ -331,7 +331,7 @@ func _wear() -> void:
 func _icon(key: String) -> Texture2D:
     if nested and Apps.uses_native_icon(key): return desk.app.ui.badge(key)
     var resource := "res://badges/" + key + ".svg"
-    return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
+    return U.badge_texture(resource) if ResourceLoader.exists(resource) else U.glyph_texture(key, U.PINE)
 
 func window_icon(item: Dictionary) -> Texture2D:
     var kind: String = item.get("kind", "")
@@ -624,7 +624,7 @@ func _bind(token: String) -> void:
         warning(result.error)
         refresh()
 
-func _platform_action(row: Control, size: int, bg: Color, fg: Color) -> Button:
+func _platform_action(row: Control, size: int, bg: Variant, fg: Variant) -> Button:
     if nested:
         return U.round_btn(row, "close", "Ask this Linux app to quit", _show, size, bg, fg)
     return U.round_btn(row, "launch", "Show on Mac desktop" if mac else "Show on Windows desktop", _show, size, bg, fg)

@@ -30,6 +30,7 @@ func _exercise() -> void:
     _check(Config.text("input","super_key","missing") == "windows", "The native parser reads the complete master file")
     _check(app.stage.walking_speed(false) == 2.94 and app.stage.weather.mode == "Clear", "Stock config starts with the usual world settings")
     _check(app.db.pocket_slots == 6, "Stock config uses the ordinary new island pocket capacity")
+    var stock_paper := U.tint(U.PAPER)
     var window := Appearance.preferences({})
     _check(window.show_title_bar and window.show_border and window.border_width_px == 2.
         and window.show_shadow and window.shadow_quality == "medium", "Stock app windows use the draggable title bar and a slim border")
@@ -122,7 +123,7 @@ paper = "#a6b9c8"
     var bounded := "[world.movement]\nwalk_speed = 100\n[ui.palette]\npaper = false\n"
     _replace(patch, bounded)
     await _wait_for_reload(app.game_config, bounded)
-    _check(is_equal_approx(app.stage.walking_speed(false),4.) and U.tint(U.PAPER) == U.PAPER,
+    _check(is_equal_approx(app.stage.walking_speed(false),4.) and U.tint(U.PAPER) == stock_paper,
         "The next valid save applies bounded values and uses the default for a mismatched type")
 
     DirAccess.remove_absolute(patch)

@@ -31,7 +31,7 @@ var _edge_margin := 8.
 var _gap := 4
 var _tool_icon := 20
 var _app_icon := 23.
-var _ink := Color("143b3c")
+var _ink: Variant = U.config_color(SECTION, "background_color", &"desktop.dock_background")
 var _shown := false
 var _has_items := false
 var _previewing := false
@@ -80,7 +80,6 @@ func apply_config() -> void:
     _gap = Config.integer(SECTION, "item_gap_px", 4, 0, 14)
     _tool_icon = mini(item_size - 4, Config.integer(SECTION, "tool_icon_px", 20, 10, 40))
     _app_icon = minf(item_size - 4., Config.number(SECTION, "app_icon_px", 23., 12., 44.))
-    _ink = Config.color(SECTION, "background_color", Color("143b3c"))
     _last = ""
 
 func reserved_height() -> float:
@@ -293,7 +292,7 @@ func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) ->
     var desk = space.desk
     match key:
         Items.DIVIDER:
-            var line := U.panel(row, Color("ffffff38"), 0)
+            var line := U.panel(row, &"desktop.dock_divider", 0)
             line.name = "Divider%d" % row.get_child_count()
             line.custom_minimum_size = Vector2(1, 21)
             line.size_flags_vertical = U.MID
@@ -321,8 +320,8 @@ func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) ->
             return _tool(row, "WindowOptions", space.layout_name, "Layout", hint, _options, U.GHOST)
         "island":
             _island_button = _tool(row, "ReturnIsland", "island", "Island", "", desk.leave)
-            U.font_color(_island_button, Color(U.WHITE, .68), &"font_disabled_color")
-            _island_button.add_theme_color_override("icon_disabled_color", Color(1., 1., 1., .68))
+            U.font_color(_island_button, &"desktop.dock_disabled_text", &"font_disabled_color")
+            U.bind_color(_island_button, ^"theme_override_colors/icon_disabled_color", &"desktop.dock_disabled_icon", "text")
             return _island_button
     return null
 

@@ -162,7 +162,7 @@ func session(action: String) -> void:
         U.wrap(U.txt(box, text, 18, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER))
     var buttons := U.row(box, 12, BoxContainer.ALIGNMENT_CENTER)
     U.button(buttons, "Cancel", cancel_prompt).name = "CancelSession"
-    U.button(buttons, detail[0], _submit.bind(action), U.PINE if action == "suspend" else Color("aa432e"),
+    U.button(buttons, detail[0], _submit.bind(action), U.PINE if action == "suspend" else &"settings.destructive_fill",
         U.WHITE, detail[1]).name = "ConfirmSession"
 
 

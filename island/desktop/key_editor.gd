@@ -206,7 +206,7 @@ func recording() -> bool:
 
 func _dialog(title: String) -> VBoxContainer:
     _query.release_focus()
-    _modal = U.panel(palette._root,Color("102c35a6"),0)
+    _modal = U.panel(palette._root,&"desktop.shortcut_editor_shade",0)
     _modal.mouse_filter = Control.MOUSE_FILTER_STOP
     U.fill(_modal)
     var center := U.center(_modal)

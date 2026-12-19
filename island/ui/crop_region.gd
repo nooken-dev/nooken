@@ -7,6 +7,7 @@ const DOTS=[Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),
 const CURSORS=[CURSOR_FDIAGSIZE,CURSOR_BDIAGSIZE,CURSOR_FDIAGSIZE,CURSOR_BDIAGSIZE,
                CURSOR_HSIZE,CURSOR_HSIZE,CURSOR_VSIZE,CURSOR_VSIZE]
 const MIN_EDGE=8
+const U=preload("res://ui/paint.gd")
 const Config=preload("res://config/game_config.gd")
 const SECTION="photo.web_crop"
 var photo:Texture2D
@@ -26,6 +27,7 @@ func _ready():
     clip_contents=true
     mouse_filter=Control.MOUSE_FILTER_STOP
     resized.connect(_resized)
+    U.watch_draw(self)
     Config.watch(self,[SECTION],_apply_zoom_bounds)
 
 func configure(image:Texture2D):
@@ -125,7 +127,7 @@ func _draw():
     var image:=frame()
     draw_texture_rect(photo,image,false)
     var r:=screen()
-    var shade:=Color("0c272eb5")
+    var shade:=U.color(&"capture.crop_shade")
     if r.position.y>image.position.y:draw_rect(Rect2(image.position,Vector2(image.size.x,r.position.y-image.position.y)),shade)
     if r.end.y<image.end.y:draw_rect(Rect2(Vector2(image.position.x,r.end.y),Vector2(image.size.x,image.end.y-r.end.y)),shade)
     if r.position.x>image.position.x:draw_rect(Rect2(Vector2(image.position.x,r.position.y),Vector2(r.position.x-image.position.x,r.size.y)),shade)
@@ -133,13 +135,13 @@ func _draw():
     if action and r.size.x>75. and r.size.y>75.:
         for step in [.33333,.66667]:
             var pos:Vector2=r.position+r.size*float(step)
-            draw_line(Vector2(pos.x,r.position.y),Vector2(pos.x,r.end.y),Color("ffffff92"),1.)
-            draw_line(Vector2(r.position.x,pos.y),Vector2(r.end.x,pos.y),Color("ffffff92"),1.)
-    draw_rect(r.grow(1.5),Color("105149"),false,3.,true)
-    draw_rect(r,Color("f5fff8"),false,2.,true)
+            draw_line(Vector2(pos.x,r.position.y),Vector2(pos.x,r.end.y),U.color(&"capture.crop_grid"),1.)
+            draw_line(Vector2(r.position.x,pos.y),Vector2(r.end.x,pos.y),U.color(&"capture.crop_grid"),1.)
+    draw_rect(r.grow(1.5),U.color(&"capture.crop_outline"),false,3.,true)
+    draw_rect(r,U.color(&"capture.crop_border"),false,2.,true)
     for point in _dots(r):
-        draw_circle(point,7.,Color("105149"),true,-1.,true)
-        draw_circle(point,4.7,Color("fffdf2"),true,-1.,true)
+        draw_circle(point,7.,U.color(&"capture.crop_outline"),true,-1.,true)
+        draw_circle(point,4.7,U.color(&"capture.crop_handle"),true,-1.,true)
 
 func _hit(p:Vector2)->int:
     var spots:=_dots(screen())

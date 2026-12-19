@@ -1,9 +1,9 @@
 extends RefCounted
 const U = preload("res://ui/paint.gd")
-const NIGHT = Color("122b2ff4")
-const LIGHT = Color("f3f8eb")
-const FAINT = Color("b8cfca")
-const ACTIVE = Color("38d0ae")
+const NIGHT = &"media.video_panel"
+const LIGHT = &"media.video_text"
+const FAINT = &"media.video_secondary_text"
+const ACTIVE = &"media.video_active_icon"
 const MARKS = {
     "next":"M5 5L15 12L5 19ZM18 5V19",
     "previous":"M19 5L9 12L19 19ZM6 5V19",
@@ -19,24 +19,30 @@ const MARKS = {
 static var cache := {}
 
 
-static func icon(key: String, color: Color) -> Texture2D:
+static func icon(key: String, paint: Variant) -> Texture2D:
     if not MARKS.has(key):
-        return U.Ink.line(key, color, key == "play")
+        return U.glyph_texture(key, paint, key == "play")
+    var color := U.foreground(paint)
     var name := key + color.to_html()
     if not cache.has(name):
         var width := "1.7" if "10" in key else "2"
-        var path := '<path stroke="#%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" fill="none" d="%s"/>' % [color.to_html(false), width, MARKS[key]]
+        var path := '<path stroke="#%s" stroke-opacity="%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" fill="none" d="%s"/>' % [color.to_html(false), color.a, width, MARKS[key]]
         var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 24 24">' + path + '</svg>'
         var img := Image.new()
         img.load_svg_from_string(svg)
         img.generate_mipmaps()
+        if cache.size() >= 128: cache.clear()
         cache[name] = ImageTexture.create_from_image(img)
     return cache[name]
+
+static func paint_icon(target: Control, key: String, paint: Variant) -> void:
+    U.bind_appearance(target, ^"icon" if target is Button else ^"texture", icon.bind(key, paint))
 
 
 static func button(row: Node, key: String, tip: String, action: Callable,
         size := 42, bg := U.CLEAR, fg := U.INK) -> Button:
-    var result := U.button(row, "", action, bg, fg, icon(key, fg), size, 0, size / 2)
+    var result := U.button(row, "", action, bg, fg, "", size, 0, size / 2)
+    paint_icon(result, key, fg)
     result.custom_minimum_size.x = size
     result.add_theme_constant_override("icon_max_width", roundi(size * .55))
     result.tooltip_text = tip
@@ -52,21 +58,31 @@ static func slider(row: Node, width: int, dark: bool, thin := false) -> HSlider:
     item.focus_mode = Control.FOCUS_NONE
     item.size_flags_vertical = U.MID
     item.scrollable = false
-    var color := U.SUN if dark else U.TEAL
-    var track := Color("cce8db45") if dark else Color("476b661f")
+    var mode := "video" if dark else "record"
     var thick := 2 if thin else 3
-    item.add_theme_stylebox_override("slider", U.plate(track, 6, 5, thick))
-    item.add_theme_stylebox_override("grabber_area", U.plate(color, 6, 5, thick))
-    item.add_theme_stylebox_override("grabber_area_highlight", U.plate(color, 6, 5, thick))
-    var key := "thumb" + str(dark) + str(thin)
-    if not cache.has(key):
-        var size := 11 if thin else 15
-        var img := Image.new()
-        img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.6" fill="#%s"/></svg>' % [size, size, color.to_html(false)])
-        cache[key] = ImageTexture.create_from_image(img)
-    for style in ["grabber", "grabber_highlight", "grabber_disabled"]:
-        item.add_theme_icon_override(style, cache[key])
+    item.add_theme_stylebox_override("slider", U.plate(_slider_paint(mode, "track"), 6, 5, thick))
+    item.add_theme_stylebox_override("grabber_area", U.plate(_slider_paint(mode, "progress"), 6, 5, thick))
+    item.add_theme_stylebox_override("grabber_area_highlight", U.plate(_slider_paint(mode, "progress_hover"), 6, 5, thick))
+    var size := 11 if thin else 15
+    for style: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+        var part := "thumb" if style == "grabber" else ("thumb_hover" if style == "grabber_highlight" else "thumb_disabled")
+        U.bind_appearance(item, NodePath("theme_override_icons/" + style), _thumb.bind(_slider_paint(mode, part), size))
     return item
+
+
+static func _slider_paint(mode: String, part: String) -> StringName:
+    return StringName("media.%s_%s" % [mode, part])
+
+
+static func _thumb(paint: StringName, size: int) -> Texture2D:
+    var color := U.color(paint)
+    var key := "thumb%d:%s" % [size, color.to_html()]
+    if not cache.has(key):
+        var img := Image.new()
+        img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.6" fill="#%s" fill-opacity="%s"/></svg>' % [size, size, color.to_html(false), color.a])
+        if cache.size() >= 128: cache.clear()
+        cache[key] = ImageTexture.create_from_image(img)
+    return cache[key]
 
 
 static func timeline(parent: Node, m, dark: bool, thin := false) -> HSlider:
@@ -97,6 +113,7 @@ static func _preview(bar: HSlider, m, dark: bool, thin: bool) -> void:
     bar.mouse_exited.connect(bubble.hide)
     bar.visibility_changed.connect(bubble.hide)
     bar.drag_ended.connect(func(_changed): bubble.hide())
+    U.watch_draw(bar)
     bar.gui_input.connect(func(event):
         if not event is InputEventMouseMotion or not bar.editable:
             return
@@ -128,7 +145,8 @@ static func _preview(bar: HSlider, m, dark: bool, thin: bool) -> void:
             if chapter.time > .0 and chapter.time < bar.max_value:
                 var x: float = radius + width * chapter.time / bar.max_value
                 if absf(thumb - x) > radius + 1.:
-                    bar.draw_line(Vector2(x, y - 4.), Vector2(x, y + 4.), U.PAPER if dark else U.PINE, 1.8, true)
+                    bar.draw_line(Vector2(x, y - 4.), Vector2(x, y + 4.),
+                        U.color(&"media.video_chapter_tick" if dark else &"media.record_chapter_tick"), 1.8, true)
     )
 
 

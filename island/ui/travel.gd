@@ -291,7 +291,7 @@ func region_form(params:Dictionary):
         _preview(layout,k,170,118)
         var text=U.txt(layout,data[0],18,U.INK,910,HORIZONTAL_ALIGNMENT_CENTER)
         text.clip_text=true
-        btn.tooltip_text=data[5]
+        btn.tooltip_text=data[4]
     description=U.txt(root,"",18,U.SOFT,760,HORIZONTAL_ALIGNMENT_CENTER)
     if not editing:
         var header=U.row(root,12)
@@ -324,15 +324,16 @@ func _highlight(buttons:Dictionary,key):
     for id in buttons:
         var btn=buttons[id]
         var selected_here:bool=id==key
-        var tint=U.MINT if selected_here else U.WHITE
         for s in ["normal","hover","pressed"]:
-            btn.add_theme_stylebox_override(s,U.plate(tint if s=="normal" else tint.lerp(U.SUN,.18),21,0,0,0,U.TEAL if selected_here else U.FOG,3 if selected_here else 1))
+            var tint: StringName = U.MINT if selected_here else U.WHITE
+            if s != "normal": tint = &"travel.option_selected_hover" if selected_here else &"travel.option_hover"
+            btn.add_theme_stylebox_override(s,U.plate(tint,21,0,0,0,U.TEAL if selected_here else U.FOG,3 if selected_here else 1))
 
 func _style(key:String):
     if not editing and (not name_box.text.strip_edges() or name_box.text==_default_name(setting)):
         name_box.text=_default_name(key)
     setting=key
-    description.text=Chart.STYLES[key][5]+"."
+    description.text=Chart.STYLES[key][4]+"."
     _highlight(styles,key)
 
 func _start(index:int):
