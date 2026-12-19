@@ -119,8 +119,8 @@ func parallel():
     await photo("parallel")
     var chosen = a if a.badge.is_visible_in_tree() else b
     if chosen.badge.is_visible_in_tree():
-        check(chosen.badge._chat_title.is_visible_in_tree() and chosen.badge._chat_title.text==crew._chat_title(chosen),
-            "The visible task bubble includes the chat title")
+        check(chosen.badge._title.text==crew._chat_title(chosen) and chosen.badge._title.get_parent().get_child_count()==2,
+            "The two-line bubble shows the chat title and activity")
         await click(chosen.badge)
         await wait_for_walk()
         await advance(.21)
