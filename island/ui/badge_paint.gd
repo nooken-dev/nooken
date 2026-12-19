@@ -23,7 +23,8 @@ static func texture(path: String) -> Texture2D:
 
 static func from_svg(id: String, source: String, scale := 1.) -> ImageTexture:
     if not _swatches:
-        _swatches = RegEx.create_from_string("#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?=[\\\"' ;])")
+        # Native badges store their palette role beside the standalone SVG color.
+        _swatches = RegEx.create_from_string("""#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?:" data-(?:fill|stroke|stop)-role="([a-z_]+))?(?=["' ;])""")
     var badge: Badge = _badges.get(id)
     if not badge: badge = Badge.new()
     if not badge.texture or badge.source != source or badge.scale != scale:
@@ -47,9 +48,10 @@ static func _paint(badge: Badge) -> void:
     var svg := ""
     var offset := 0
     for match_ in _swatches.search_all(badge.source):
-        var code := match_.get_string(1).to_lower()
+        var named_role := match_.get_string(2)
+        var role := "native_icons." + named_role if named_role else "badges.color_" + match_.get_string(1).to_lower()
         svg += badge.source.substr(offset, match_.get_start() - offset)
-        svg += svg_color(Palette.resolve("badges.color_" + code))
+        svg += svg_color(Palette.resolve(role))
         offset = match_.get_end()
     svg += badge.source.substr(offset)
     if badge.rendered == svg: return

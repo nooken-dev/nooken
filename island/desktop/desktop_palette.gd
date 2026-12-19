@@ -93,7 +93,10 @@ func open(page := "launcher") -> void:
     _panel.custom_minimum_size.x = 704.
     var body := U.col(_panel,12)
     var header := U.row(body,10)
-    U.glyph(header,"find" if kind=="launcher" else "keyboard",25.,U.PINE)
+    if kind == "launcher":
+        U.texture(header,game.ui.badge("launcher"),38.)
+    else:
+        U.glyph(header,"keyboard",25.,U.PINE)
     U.txt(header,"Launcher" if kind=="launcher" else "Keyboard shortcuts",24,U.INK,920)
     U.gap(header)
     if kind=="launcher":
@@ -185,7 +188,7 @@ func _index() -> void:
         var label := Apps.display_name(item[0])
         _candidates.append({"name":label,"app":item[0],"icon":item[2],"tag":"New window" if running.has(item[0]) else "App",
             "terms":Apps.keywords({"kind":item[0]})})
-    for item in [["All apps","grid","grid"],["Keyboard shortcuts","keys","help"],["Find across computers","find","find"],
+    for item in [["All apps","grid","all_apps"],["Keyboard shortcuts","keys","help"],["Find across computers","find","find"],
             ["Focus mode","focus","moon"],["Files","files","folder"],["Dwindle layout","dwindle","split"],
             ["Floating layout","floating","copy"],["Tiled layout","tiled","grid"],["Niri layout","niri","niri"]]:
         var terms: String = item[1]

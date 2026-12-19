@@ -1,0 +1,23 @@
+# Native app artwork has the same badge colors in both appearances by default.
+# Each role can be overridden under ui.palette.light.native_icons or
+# ui.palette.dark.native_icons. Edits repaint existing badges on save.
+[ui.palette.shared.native_icons]
+paper = "$native_icon_paper"
+ink = "$native_icon_ink"
+aqua = "$native_icon_aqua"
+gold = "$native_icon_gold"
+coral = "$native_icon_coral"
+lilac = "$native_icon_lilac"
+sky = "$native_icon_sky"
+lagoon_face = "$native_icon_lagoon_face"
+lagoon_base = "$native_icon_lagoon_base"
+ocean_face = "$native_icon_ocean_face"
+ocean_base = "$native_icon_ocean_base"
+ember_face = "$native_icon_ember_face"
+ember_base = "$native_icon_ember_base"
+plum_face = "$native_icon_plum_face"
+plum_base = "$native_icon_plum_base"
+moss_face = "$native_icon_moss_face"
+moss_base = "$native_icon_moss_base"
+slate_face = "$native_icon_slate_face"
+slate_base = "$native_icon_slate_base"

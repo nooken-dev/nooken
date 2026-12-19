@@ -165,10 +165,7 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
     var header := U.row(content, 13)
     if app.trail:
         U.round_btn(header, "back", "Go back", app.back, 42, U.FOG, U.PINE)
-    if badge == "guide":
-        U.texture(header, U.Art.icon("puffin"), 62)
-    else:
-        U.texture(header, ui.badge(badge), 55)
+    U.texture(header, ui.badge(badge), 55)
     var text := U.col(header, -4)
     U.stretch(text)
     U.trim(U.txt(text, title, 31, U.INK, 960))
@@ -663,7 +660,7 @@ func backup(_args: Dictionary) -> void:
 
 func help(args: Dictionary) -> void:
     var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())
-    var body := _page("Island guide", "Skipper’s shortcuts for getting around Puffin Bay.", "guide", 922, 576)
+    var body := _page("Island guide", "Skipper’s shortcuts for getting around Puffin Bay.", "help", 922, 576)
     Guide.draw(app, body, chapter, _chapter)
 
 

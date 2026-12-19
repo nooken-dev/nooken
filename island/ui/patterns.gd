@@ -7,7 +7,6 @@ const Design := Kit.Design
 const Photo := preload("res://patterns/photo.gd")
 const Crop := preload("res://patterns/crop.gd")
 const Shelf := preload("res://patterns/shelf.gd")
-const Icons := preload("res://patterns/icons.gd")
 const Swatch := preload("res://patterns/swatch.gd")
 const Mixer := preload("res://patterns/mixer.gd")
 const Grid := preload("res://patterns/pixel_grid.gd")
@@ -165,7 +164,7 @@ func _header(main: Control) -> void:
     var line := U.row(main,12)
     if app.trail:
         U.round_btn(line,"back","Back",app.back,43)
-    U.texture(line, Icons.bobbin(),69)
+    U.texture(line, app.ui.badge("patterns"),69)
     var title := U.col(line,-4,BoxContainer.ALIGNMENT_CENTER)
     U.txt(title,"Pattern Studio",31,U.DARK,970)
     U.txt(title,"24 × 24 stitches",17,U.SOFT)
@@ -180,19 +179,19 @@ func _header(main: Control) -> void:
     controls.title = field
     U.gap(line,11.)
     controls.blank = U.button(line,"Blank",_blank,U.FOG,U.INK)
-    Icons.apply(controls.blank,"blank",U.INK)
+    U.glyph_icon(controls.blank,"blank",U.INK)
     if source.begins_with("photo:"):
         var id := source.trim_prefix("photo:")
         controls.reframe = U.button(line,"Reframe",_crop_photo.bind(id),U.SEA,U.PINE,"full")
     controls.photos = U.button(line,"Photo",_photos,U.FOG,U.INK,"camera")
     controls.library = U.button(line,"Library",_library,U.MINT,U.PINE)
-    Icons.apply(controls.library,"library",U.PINE)
+    U.glyph_icon(controls.library,"library",U.PINE)
     U.round_btn(line,"close","Close Pattern Studio",app.close_all,46)
 
 
 func _choice(p: Control, label: String, icon: String, action: Callable, width: int) -> Button:
     var b := U.button(p,label,action,U.FOG,U.INK,"",47,7,15,17)
-    Icons.apply(b,icon,U.INK)
+    U.glyph_icon(b,icon,U.INK)
     b.custom_minimum_size.x = width
     b.set_meta("glyph",icon)
     U.stretch(b)
@@ -202,7 +201,7 @@ func _choice(p: Control, label: String, icon: String, action: Callable, width: i
 func _select(b: Button, active: bool) -> void:
     var bg := U.PINE if active else U.FOG
     var fg := U.WHITE if active else U.INK
-    Icons.apply(b,b.get_meta("glyph"),fg)
+    U.glyph_icon(b,b.get_meta("glyph"),fg)
     for state in ["normal","hover","pressed","hover_pressed"]:
         var fill: Variant = bg if state == "normal" else (&"patterns.tab_hover_active" if active else &"patterns.tab_hover")
         b.add_theme_stylebox_override(state,U.plate(fill,15,7))
@@ -241,7 +240,7 @@ func _tools(box: Control) -> void:
         b.double_tapped.connect(_mix.bind(i))
         controls.swatches.append(b)
     controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,"",45)
-    Icons.apply(controls.mix,"threads",U.PINE)
+    U.glyph_icon(controls.mix,"threads",U.PINE)
     controls.mix.tooltip_text = "Edit all stitches using this thread"
 
 
@@ -249,7 +248,7 @@ func _fitting(box: Control) -> void:
     var title := U.row(box,7)
     U.txt(title,"Live preview",22,U.DARK,914)
     U.gap(title)
-    Icons.apply(U.texture(title,null,23),"turn",U.SOFT)
+    U.glyph_icon(U.texture(title,null,23),"turn",U.SOFT)
     U.txt(title,"Drag to turn",16,U.SOFT,755)
     var tabs := U.row(box,6)
     controls.kinds = []
@@ -804,7 +803,7 @@ func _gallery_page(wanted: int) -> void:
         var empty := U.center(_popup.body)
         U.stretch(empty,true)
         var note := U.col(empty,9)
-        U.texture(note,Icons.bobbin(),95)
+        U.texture(note,app.ui.badge("patterns"),95)
         var hint := "No matches for this search."
         if not query:
             hint = "Save a pattern or try a starter."

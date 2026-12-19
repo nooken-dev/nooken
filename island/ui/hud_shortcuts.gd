@@ -64,9 +64,9 @@ func _catalog() -> void:
     if app.modules.options.system.supported(): actions.system_panel = ["System tray","sliders"]
     if app.feeds.nested:
         actions.t3[1] = "app_t3"
-        actions.launcher = ["Launcher","grid"]
+        actions.launcher = ["Launcher","launcher"]
         actions.quick_find = ["Quick find","find"]
-        actions.app_library = ["All apps","desktop_browser"]
+        actions.app_library = ["All apps","all_apps"]
         for entry: Array in Apps.entries():
             if entry[0] != "t3": actions["app_" + entry[0]] = [entry[1],entry[2]]
     else:
@@ -74,7 +74,7 @@ func _catalog() -> void:
         actions.editor = ["Code","editor"]
         actions.search = ["Locate","find"]
         if OS.get_name() == "macOS":
-            actions.app_library = ["Mac apps","grid"]
+            actions.app_library = ["Mac apps","all_apps"]
             actions.mac_claude = ["Claude Code","claude"]
             actions.mac_claude_chat = ["Claude Chats","claude"]
     for entries in app.plugins.call_hook(&"hud_actions"):

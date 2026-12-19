@@ -168,7 +168,7 @@ func _header(column: Control) -> void:
     var bar := U.row(column, 13)
     if app.trail:
         U.round_btn(bar, "back", "Back", app.back, 46)
-    U.texture(bar, Tray.icon(), 87, 72)
+    U.texture(bar, app.ui.badge("drawer"), 72)
     var label := U.col(bar, -3, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(label)
     U.txt(label, "Project drawer", 34, U.DARK, 950)
@@ -308,7 +308,7 @@ func _summary() -> void:
             U.round_btn(row, "close", "Remove " + Tray.clipped(entry.filename, 35), _toggle.bind(entry), 30, U.CLEAR, U.SOFT)
     else:
         var empty := U.col(U.center(column), 4, BoxContainer.ALIGNMENT_CENTER)
-        U.texture(empty, Tray.icon(), 104, 88).size_flags_horizontal = U.MID
+        U.texture(empty, app.ui.badge("drawer"), 88).size_flags_horizontal = U.MID
         U.txt(empty, "Select a file to start", 19, U.INK, 920, HORIZONTAL_ALIGNMENT_CENTER)
         U.txt(empty, "You can pick several at once.", 16, U.SOFT, 700, HORIZONTAL_ALIGNMENT_CENTER)
     controls.clear_button.visible = not picked.is_empty()
@@ -541,7 +541,7 @@ func _paint() -> void:
 
 func _empty(area: Control) -> void:
     var body := U.col(U.center(area), 8, BoxContainer.ALIGNMENT_CENTER)
-    U.texture(body, Tray.icon(), 135, 118).size_flags_horizontal = U.MID
+    U.texture(body, app.ui.badge("drawer"), 118).size_flags_horizontal = U.MID
     var title := "Nothing matches"
     var note := "Try a shorter name or a different filter."
     if loading:
@@ -855,7 +855,7 @@ func _transfer() -> void:
 func _progress_card() -> void:
     var column := _popup("sending", 556)
     var row := U.row(column, 14)
-    progress_ui.art = U.texture(row, Tray.icon(), 72)
+    progress_ui.art = U.texture(row, app.ui.badge("drawer"), 72)
     var lines := U.col(row, 0, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines)
     progress_ui.title = U.trim(U.txt(lines, "", 23, U.DARK, 920))

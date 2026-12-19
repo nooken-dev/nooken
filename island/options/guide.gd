@@ -467,7 +467,7 @@ static func _column(app, parent: Control, column: int, chapter: int, change: Cal
         var active := chapter == i
         var button := U.button(nav, topic.name, change.bind(i), U.PINE if active else U.CLEAR,
             U.WHITE if active else U.INK, "", 48, 10, 17, 18)
-        U.bind_appearance(button,^"icon",Art.badge.bind(app.ui,topic.badge))
+        U.bind_appearance(button,^"icon",app.ui.badge.bind(topic.badge))
         button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
         button.name = "Chapter" + str(i)
         button.accessibility_name = topic.name + ". " + topic.title
