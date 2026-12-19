@@ -190,6 +190,7 @@ func _boot():
         if mac_check: test.mac_window.call_deferred(self)
         else: test.run.call_deferred(self)
     if db.warning:toast(db.warning,"help")
+    elif db.debug_console_delivery:toast("Debug Console delivered to "+db.title(db.debug_console_delivery),"bag")
 
 func _loading(message: String, progress: float) -> void:
     if not startup: return
