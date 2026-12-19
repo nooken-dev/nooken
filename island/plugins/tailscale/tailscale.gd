@@ -58,7 +58,9 @@ func activate(controller, manager) -> void:
     ui._style_shortcut(_shortcut, U.PAPER, 15)
     var icon := U.texture(_shortcut, ui.badge(APP_BADGE), 33)
     U.anchor(icon, Control.PRESET_CENTER, Vector2(33,33))
-    U.anchor(quick, Control.PRESET_BOTTOM_LEFT, Vector2(48,48), Vector2(32,-145))
+    ui.widgets.item_rect_changed.connect(_place_shortcut, CONNECT_DEFERRED)
+    ui.widgets.visibility_changed.connect(_place_shortcut, CONNECT_DEFERRED)
+    _place_shortcut()
     _widget = ui.widgets.create_card(PAGE, "Tailscale", app.open.bind(PAGE))
     manager.own(ID, _widget)
     _widget.name = "TailscaleWidget"
@@ -130,6 +132,15 @@ func _show_widget(show_controls: bool) -> bool:
     app.ui._reveal(_shortcut, _active and show_controls and not worn)
     app.ui._reveal(_widget, _active and show_controls and worn)
     return false
+
+
+func _place_shortcut() -> void:
+    if not _active: return
+    var widgets: Control = app.ui.widgets
+    var bottom := -145.
+    if widgets.visible:
+        bottom = minf(bottom, widgets.offset_top - widgets.get_theme_constant("separation"))
+    U.anchor(_shortcut.get_parent(), Control.PRESET_BOTTOM_LEFT, Vector2(48,48), Vector2(32,bottom))
 
 
 func _update_widget() -> void:
