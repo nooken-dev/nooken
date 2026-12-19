@@ -147,6 +147,13 @@ func run_desks():
         "The restored title bar has a move cursor")
     await drag(title,title + Vector2(48.,26.) / a.density)
     check(a.bounds.position == origin + Vector2(48.,26.),"Dragging the title bar moves a floating app without Super")
+    if not await save_window_config("[desktop.windows]\ncorner_radius_px = 20.0\n"): return
+    var close_rect: Rect2 = a._close.get_global_rect()
+    var close_corner: Vector2 = Vector2(close_rect.end.x,close_rect.position.y) * a.density
+    check(a.bounds.end.x - close_corner.x < a._radius and not a._cut_corner(close_corner,a._border),
+        "Close sits near the edge while its hit target fits inside the rounded frame")
+    await hover(close_rect.get_center())
+    check(a._close.is_hovered(), "The close button still receives pointer hover")
     if not await change_window_appearance(a): return
     var bounds: Rect2 = a.bounds
     var content: Rect2 = a.display_rect
