@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 
 const Attention := preload("res://world/worker_attention.gd")
 const Lantern := preload("res://people/attention_lantern.gd")
+const Knock := preload("res://people/attention_knock.gd")
 var crew
 var stage
 var work
@@ -80,8 +81,6 @@ func _presentation() -> void:
         "The lantern returns to a steady glow while the request is waiting")
     check(strikes[0] == 1, "The strike sounds once during the whole charge cycle")
     lantern.struck.disconnect(count_strike)
-    check(await _wait(func(): return lantern.visible and lantern._motes[0].visible),
-        "Another soft burst follows the pause")
     game.db.settings.reduced_motion = true
     check(await _wait(func(): return (lantern.visible and actor._wave < .08
         and not lantern._motes.any(func(mote: MeshInstance3D): return mote.visible)
@@ -95,7 +94,54 @@ func _presentation() -> void:
     await process_frame
     check(lantern.visible and actor._field.elapsed > since, "A permission request keeps the same light cue and wait")
     work.confirmation.native = false
+    check(await _wait(func(): return _holding_lantern() and actor._field.elapsed >= 5.15)
+        and not work.attention_knock, "Reduced motion also skips the foreground reminder")
     game.db.settings.reduced_motion = false
+
+func _foreground_knock() -> void:
+    var first := _at()
+    var depth: float = -stage.camera.to_local(actor.head_center()).z
+    var camera_pose: Transform3D = stage.camera.global_transform
+    if not await _wait(func(): return actor.assignment == "screen_knock", 9.):
+        check(false, "The waiting worker walks to the foreground and knocks")
+        return
+    check(_at().distance_to(first) > .4 and -stage.camera.to_local(actor.head_center()).z < depth - .35
+        and stage.camera.global_transform.is_equal_approx(camera_pose),
+        "The worker walks closer while the camera stays in place")
+    var knock: Knock = actor._field.knock
+    var taps := [0]
+    var count_tap := func(): taps[0] += 1
+    knock.tapped.connect(count_tap)
+    var clear := true
+    var animated := false
+    var heard := false
+    var start := Vector3.INF
+    while actor.assignment == "screen_knock" and actor._field.elapsed < 1.65:
+        var word := knock._words[0]
+        if word.visible:
+            if not start.is_finite(): start = word.global_position
+            animated = animated or word.global_position.y > start.y + .19
+            var lettering := knock.bounds(stage.camera)
+            clear = clear and root.get_visible_rect().encloses(lettering)
+            for frame: Rect2 in desk.island_window_rects():
+                clear = clear and not frame.intersects(lettering)
+        heard = heard or game.sound._voices.any(func(voice):
+            return voice.playing and voice.stream == game.sound._FX.screen_knock)
+        await process_frame
+    check(taps[0] == 3 and heard and knock._impacts.size() == 3,
+        "Each of the three contacts plays the knock cue")
+    check(animated and clear, "The flying lettering stays in the uncovered foreground")
+    knock.tapped.disconnect(count_tap)
+    var spot := _at()
+    var head: Vector2 = stage.camera.unproject_position(actor.head_center())
+    var picture := _picture(Rect2(head - Vector2(118., 135.), Vector2(236., 270.)), 2)
+    await process_frame
+    await process_frame
+    check(picture.is_embedded() and not knock.is_visible_in_tree() and game.feeds.active == 0,
+        "Covering the knock interrupts it and leaves the open app focused")
+    check(await _wait(func(): return work.waving_for_attention and _at().distance_to(spot) > .3),
+        "The worker finds another visible spot for the request")
+    space.native_windows.forget(2)
 
 func exercise():
     await boot()
@@ -143,6 +189,9 @@ func exercise():
         return
     check(_in_view(), "The worker and the lantern's glow clear the app window")
     await _presentation()
+    await _foreground_knock()
+    game.db.settings.reduced_motion = true
+    check(await _wait(_holding_lantern), "A steady lantern is available again after the knock")
     var first := _at()
     for position: Vector2 in [right, Vector2.ZERO]:
         view.move_frame(position)

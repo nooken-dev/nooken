@@ -3,13 +3,14 @@ extends RefCounted
 ## and the actual task. This class only reacts to the visible activity.
 const Kit := preload("res://people/field_kit.gd")
 const Lantern := preload("res://people/attention_lantern.gd")
+const Knock := preload("res://people/attention_knock.gd")
 const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
 	"command": "terminal", "web": "terminal", "tool": "terminal",
 	"edit": "work", "reply": "work", "plan": "work",
 	"think": "thinking", "question": "wave", "done": "joy",
 	"rummage": "folder", "browse": "cast", "confirm": "check",
-	"attention": "wave"
+	"attention": "wave", "screen_knock": ""
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
@@ -18,6 +19,7 @@ var gesture := Vector4.ZERO
 var lead := 1
 var kit: Kit
 var lantern: Lantern
+var knock: Knock
 var gear := ""
 var requested := ""
 var elapsed := .0
@@ -47,6 +49,13 @@ func start(activity: String, socket: Node3D) -> void:
 			socket.get_parent().add_child(lantern)
 	elif lantern:
 		lantern.hide()
+	if activity == "screen_knock":
+		if not knock:
+			knock = Knock.new()
+			socket.get_parent().add_child(knock)
+		knock.begin()
+	elif knock:
+		knock.hide()
 	if not kit and requested in PROPS:
 		kit = Kit.new()
 		socket.add_child(kit)
@@ -113,6 +122,14 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 		var side := -1. if lantern.hand == 0 else 1.
 		palms[lantern.hand] = Vector3(side * (.528 + .031 * lift), .283 + .065 * lift, .321 + .022 * lift)
 		amount[lantern.hand] = 1. if lantern.reduced_motion else smoothstep(.0, Lantern.POSE_READY, elapsed)
+	if activity == "screen_knock" and not gear:
+		var motion := Knock.motion(elapsed)
+		var side := Knock.side(knock.hand)
+		palms[knock.hand] = Vector3(side * (.499 + .012 * motion.y), .418 + .072 * motion.y,
+			.169 + .261 * motion.y)
+		amount[knock.hand] = motion.x
+		body.rotation.x += .071 * motion.x + .050 * motion.y
+		body.rotation.z += side * .064 * motion.x
 	if not gear: return
 	var gait = actor._gait
 	var run: float = gait.run
@@ -248,6 +265,11 @@ func attach(actor, torso: Transform3D) -> void:
 	if actor.assignment == "attention" and not gear:
 		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[lantern.hand])
 		lantern.hold(actor.global_basis, grip, elapsed)
+		return
+	if actor.assignment == "screen_knock" and not gear:
+		var knuckles: Vector3 = actor.to_global(actor._model.transform * actor._palms[knock.hand])
+		knuckles += actor.global_basis.z * .079 + Vector3.UP * .029
+		knock.strike(knuckles, elapsed)
 		return
 	if not gear or gear=="cast": return
 	var draw := smoothstep(.51, 1., _lift) * smoothstep(.64, .866, _engaged)

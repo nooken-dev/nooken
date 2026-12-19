@@ -27,6 +27,7 @@ const _FX := {
 	"page": preload("res://audio/fx/page.ogg"),
 	"door": preload("res://audio/fx/door.ogg"),
 	"knock": preload("res://audio/fx/knock.ogg"),
+	"screen_knock": preload("res://audio/fx/screen_knock.ogg"),
 	"doorbell": preload("res://audio/fx/doorbell.ogg"),
 	"camera": preload("res://audio/foley/camera.ogg"),
 	"connect": preload("res://audio/foley/connect.ogg"),
@@ -326,7 +327,7 @@ func cue(kind: String) -> void:
 	# Leave musical intervals in tune with the record. Small pitch
 	# differences keep repeatable mechanical gestures from sounding identical.
 	var pitch := 1.
-	if key in ["drop", "open", "close", "page", "door", "camera", "click"]:
+	if key in ["drop", "open", "close", "page", "door", "camera", "click", "screen_knock"]:
 		pitch = _rng.randf_range(.945, 1.053)
 	# Frequent actions should leave space for music and speech.
 	var gain:=_common_cue_gain if key in ["door","pickup","satchel","drop","print","dial","page","lantern_thunder"] else _cue_gain
