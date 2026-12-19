@@ -247,10 +247,17 @@ func advance(world, guest: Dictionary, start: Vector2, intended: Vector2, goal: 
 	if _away > .0:
 		_return(world, guest, goal, dt)
 		return goal
-	var actor: Node3D = guest.actor
+	var actor = guest.actor
 	if not actor.visible:
 		return goal
 	var at := _position(actor)
+	var work = guest.get("work")
+	if actor._knockout > .0 or (work and work.live == "failed"):
+		guest.vel = Vector2.ZERO
+		guest.wave = .0
+		actor.position.y = world.altitude(at)
+		_opacity(world, guest, move_toward(_fade, .0, dt * 5.))
+		return goal
 	var gap := .0
 	var relative := at - start
 	if relative.length_squared() < 15.:

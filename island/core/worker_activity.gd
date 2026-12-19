@@ -9,7 +9,7 @@ const LABELS := {
     "edit":["Editing files","edit"], "command":["Running a command","terminal"],
     "tool":["Using a tool","work"], "web":["Searching the web","browser"],
     "reply":["Writing a reply","edit"], "question":["Needs your input","help"],
-    "done":["Done","check"], "failed":["Task stopped","help"],
+    "done":["Done","check"], "failed":["Task failed","error"],
     "retry":["Trying again","history"], "stopping":["Stopping…","stop"]
 }
 
@@ -23,8 +23,8 @@ static func glyph(activity: String) -> String:
     if activity=="browse": return LABELS.web[1]
     return LABELS.get(activity,LABELS.think)[1]
 
-static func helper_active(activity: String) -> bool:
-    return LABELS.has(activity) and activity not in ["ready","done","failed","stopping"]
+static func helper_visible(activity: String) -> bool:
+    return LABELS.has(activity) and activity not in ["ready","done","stopping"]
 
 # Older app-servers send a fixed status string. Never classify prompt text,
 # arbitrary terminal output or deltas as a tool, approval or input request.

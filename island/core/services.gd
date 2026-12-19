@@ -498,10 +498,11 @@ func _agent_step(data:Dictionary,project:String,id:int):
 
 func _agent_end(data:Dictionary,project:String,id:int):
     if turn_id(project)!=id:return
-    var task:Dictionary=turns[project].task
+    var turn:Dictionary=turns[project]
+    var task:Dictionary=turn.task
     task.pending=false
     if data.has("error"):
-        task.state="Stopped" if "cancel" in data.error.to_lower() else "Failed"
+        task.state="Stopped" if turn.stopping or data.error=="Task cancelled." else "Failed"
         task.note=data.error
     else:
         task.state="Done"
