@@ -906,7 +906,6 @@ func erase_selected():
     if _remove(selected,false):_finish_removal()
 
 func despawn(id:String):
-    # The approach can finish several seconds after the menu closed.
     var item:Dictionary=db.objects.get(id,{})
     if not item or item.holder or db.objects.get(item.on,item).area!=db.area or db.file_or_link(item):return
     var title:String=db.title(id)

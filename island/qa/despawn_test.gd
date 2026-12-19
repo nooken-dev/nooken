@@ -54,7 +54,6 @@ func exercise():
     var pockets: Array = db.pocket_bar()
     var revision: int = db.revision
     await click(button)
-    await wait_for_walk()
     check(not game.mode and not db.objects.has("oak") and db.revision == revision+1,
         "Remove the shelf and release everything in a single edit")
     if db.objects.has("oak"):
@@ -104,13 +103,14 @@ func exercise():
     await process_frame
     check(not _button("Despawn") and _button("Archive")!=null, "A real document keeps its safe archive action")
     game.close_all()
-    stage.arrive(land,Vector2(3.,3.),0.)
+    stage.arrive(land,Vector2(3.,9.),0.)
+    stage.frame_screens(0.,stage.boxes.stone.center,6.,26.)
+    var position: Vector2 = db.player
     button = await _menu("stone")
     if button:
         await click(button)
-        check(stage.footpath.approaching() and db.objects.has("stone"), "Walk to a distant prop before removing it")
-        await wait_for_walk()
-        check(not db.objects.has("stone"), "Despawn ordinary furniture or scenery")
+        check(not db.objects.has("stone"), "Despawn a distant prop immediately")
+        check(not stage.footpath.active and db.player.is_equal_approx(position), "Despawn leaves the player in place")
     await _mounted_items(land,rendered)
     await _indoor_drawer(land,rendered)
     await done()
@@ -130,7 +130,6 @@ func _mounted_items(land: String, rendered: bool):
     var button := await _menu(desk.id)
     if not button: return
     await click(button)
-    await wait_for_walk()
     check(db.parent(radio.id)==land, "Despawn a table directly without using pockets")
     if rendered:
         check(stage.vanish.falling.has(radio.id) and stage.vanish.falling[radio.id].start.is_equal_approx(before),
@@ -156,7 +155,6 @@ func _indoor_drawer(land: String, rendered: bool):
     var button := await _menu("drawer")
     if not button: return
     await click(button)
-    await wait_for_walk()
     check(not db.objects.has("drawer") and ids.all(func(id):return db.parent(id)=="cabin"),
         "A full drawer empties onto the room floor")
     if rendered:
