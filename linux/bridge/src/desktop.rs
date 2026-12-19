@@ -1046,6 +1046,21 @@ impl Desktop {
                 return Ok(json!({"requested": selected}));
             }
             #[cfg(feature = "godot")]
+            "agent_permission" if slot == -1 => {
+                let (token, worker, request, approve): (String, String, String, bool) =
+                    serde_json::from_str(argument).map_err(|_| GONE)?;
+                let client = self
+                    .clients
+                    .get_mut(&token)
+                    .filter(|c| !c.closed)
+                    .ok_or(GONE)?;
+                let sent = client.observer.as_mut().is_some_and(|observer| {
+                    observer.poll();
+                    observer.answer_permission(&worker, &request, approve)
+                });
+                return Ok(json!({"requested": sent}));
+            }
+            #[cfg(feature = "godot")]
             "audio" if slot == -1 && argument.is_empty() => return Ok(self.audio_sources()),
             #[cfg(feature = "godot")]
             "audio_action" if slot == -1 => return self.audio_action(argument),

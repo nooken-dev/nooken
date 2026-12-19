@@ -1,6 +1,6 @@
 extends Button
-## A short diegetic caption. Never expose private paths, questions, answers,
-## tool arguments or messages in the world, even when several people visit.
+## A short diegetic caption. Keep permission details on the device's hover
+## target, and private conversation content out of the shared captions.
 const U = preload("res://ui/paint.gd")
 const Work = preload("res://core/worker_activity.gd")
 const COLORS := [Color("126f67"),Color("6946a3"),Color("a64436"),Color("285f9e")]
@@ -85,13 +85,15 @@ func refresh(work, title: String, highlight: bool) -> void:
     var attention: bool = not work.aside and (work.live=="question" or work.prompt)
     var following: bool = work.follows_player()
     var minutes := ceili((work.snooze_until-Time.get_ticks_msec())/60000.) if work.snooze_until else 0
-    var key := [title,action,attention,highlight,work.prompt,not work.confirmation.is_empty(),work.seeking,minutes,work._reached,work.live,following,work.reviewed]
+    var confirmation := str(work.confirmation.get("request",""))
+    var key := [title,action,attention,highlight,work.prompt,confirmation,work.seeking,minutes,work._reached,work.live,following,work.reviewed]
     _job = work.job
     if _last == key: return
     _last = key
     _title.text = title
     _action.text = "Question for you" if work.prompt else Work.label(action)
-    if work.confirmation and work.seeking: _action.text = "Review request"
+    if confirmation and work.seeking:
+        _action.text = "Permission required" if work.confirmation.get("native",false) else "Review request"
     if following and not attention: _action.text = "Following · Reply ready" if work.live=="done" and not work.reviewed else "Following"
     if work.aside:
         _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")

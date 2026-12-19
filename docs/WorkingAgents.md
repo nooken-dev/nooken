@@ -93,6 +93,8 @@ Minimize T3 Code or press **Esc** to see the rabbit. Click the rabbit or press *
 
 Workers keep their identity when you move a tab or minimize the app. The label shows the current OpenCode tab position or a local conversation number. Right-click a helper to see which worker it is helping. **Settle**, **Snooze** and **Archive** act on the chosen character. The dock prioritizes pending input across the window.
 
+When OpenCode requests permission, its red panda approaches with the handheld approval device. Hover over the green button to see the action and its scope, then press it to allow that request once. The red button uses OpenCode’s reject action. Click the character to open its exact conversation for ordinary questions, longer permission prompts, or **Always allow**.
+
 Opening a window alone does not acknowledge every reply. A completed worker waits for you to view its conversation. You can also archive an individual visit. Empty launch screens, saved chat history and remote profiles do not spawn workers. Reports from an MCP client that only identifies the window are rejected when several active conversations could have sent them.
 
 The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
@@ -123,6 +125,7 @@ bash linux/run.sh --high-refresh --test-crew
 bash linux/run.sh --prepare
 /usr/bin/python3 -I -B linux/qa/opencode_loopback.py --island
 /usr/bin/python3 -I -B linux/qa/opencode_loopback.py --island-tabs
+/usr/bin/python3 -I -B linux/qa/opencode_loopback.py --island-permission
 GODOT="$HOME/.local/bin/godot" /usr/bin/python3 -B linux/mcp/test_server.py
 ```
 

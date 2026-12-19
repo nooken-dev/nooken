@@ -112,6 +112,47 @@ fn activity_is_private_nonblocking_and_per_client() {
 }
 
 #[test]
+fn permission_replies_are_bound_to_a_live_worker_and_request() {
+    let runtime = tempfile::tempdir().unwrap();
+    let mut state = Activity::install(&mut command(), runtime.path()).unwrap();
+    let mut events = fs::OpenOptions::new()
+        .write(true)
+        .open(state.files.0.join("events"))
+        .unwrap();
+    let mut replies = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(FIFO_FLAGS)
+        .open(state.files.0.join("permission"))
+        .unwrap();
+    events
+        .write_all(b"? 1 0 1 36 \"read\\nlocal.txt\"\n? 2 0 2\n")
+        .unwrap();
+    state.poll();
+    assert_eq!(
+        state.summary().unwrap()["workers"][0]["permission"],
+        json!({"request":"36","prompt":"read\nlocal.txt"})
+    );
+    assert!(!state.answer_permission("2", "36", true));
+    assert!(!state.answer_permission("1", "035", true));
+    assert!(state.answer_permission("1", "36", true));
+    let mut wire = [0; 12];
+    replies.read_exact(&mut wire).unwrap();
+    assert_eq!(wire, [1, 0, 0, 0, 36, 0, 0, 0, 1, 0, 0, 0]);
+    events
+        .write_all(b"? 1 0 1 37 \"read\\nanother.txt\"\n")
+        .unwrap();
+    state.poll();
+    assert!(!state.answer_permission("1", "36", true));
+    assert!(state.answer_permission("1", "37", false));
+    replies.read_exact(&mut wire).unwrap();
+    assert_eq!(wire, [1, 0, 0, 0, 37, 0, 0, 0, 2, 0, 0, 0]);
+    drop(events);
+    state.poll();
+    assert!(!state.answer_permission("1", "37", true));
+    assert!(state.summary().unwrap()["workers"][0]["permission"].is_null());
+}
+
+#[test]
 fn parallel_tabs_and_child_keep_independent_histories_and_routes() {
     let runtime = tempfile::tempdir().unwrap();
     let mut state = Activity::install(&mut command(), runtime.path()).unwrap();

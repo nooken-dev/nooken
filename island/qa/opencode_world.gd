@@ -32,6 +32,11 @@ func exercise() -> void:
         feeds.close_app(slot)
         await done()
         return
+    if OS.get_environment("PUFFIN_OPENCODE_PERMISSION")=="1":
+        await _permissions(slot,token,folder)
+        feeds.close_app(slot)
+        await done()
+        return
     for letter in [KEY_A,KEY_B,KEY_C,KEY_ENTER]: await keyboard(letter)
     var seen := []
     var name_ := ""
@@ -78,6 +83,45 @@ func exercise() -> void:
     feeds.close_app(slot)
     await create_timer(.35).timeout
     await done()
+
+func _permissions(slot: int, token: String, folder: String) -> void:
+    var desk = game.monitors
+    var crew = game.modules.crew
+    check(FileAccess.get_file_as_string(folder.path_join(".env"))=="TEST_NOTE=Disposable fixture\n",
+        "Use a synthetic file for the real permission prompt")
+    for letter in [KEY_A,KEY_B,KEY_C,KEY_ENTER]: await keyboard(letter)
+    var started := Time.get_ticks_msec()+4500
+    while Time.get_ticks_msec()<started and not crew.reported_activity(token): await process_frame
+    check(crew.reported_activity(token)!="","The real terminal starts its turn")
+    desk.workspace.minimize(slot)
+    if desk.is_focused(): desk.leave()
+    var previous := ""
+    for index in 2:
+        var work
+        var deadline := Time.get_ticks_msec()+12500
+        while Time.get_ticks_msec()<deadline:
+            await process_frame
+            var name_: String = crew.for_app(token)
+            work = crew.by_visitor.get(name_)
+            if work and work.confirmation.get("native",false) and work.confirmation.request!=previous \
+                    and is_instance_valid(work.badge.accept) and work.badge.accept.is_visible_in_tree(): break
+        var pending: bool = work and work.confirmation.get("native",false) and work.confirmation.request!=previous \
+            and is_instance_valid(work.badge.accept) and work.badge.accept.is_visible_in_tree()
+        check(pending,"A real OpenCode permission produces the handheld button (%d)"%(index+1))
+        if not pending: return
+        var actor = game.stage.visitors[work.name].actor
+        check(actor.assignment=="confirm" and actor.hand_socket.visible and ".env" in work.badge.accept.tooltip_text,
+            "The held device offers Allow once with the native permission scope")
+        if previous:
+            check(not game.feeds.answer_agent_permission(token,work.session,previous,true),
+                "The previous click cannot approve a new request in the same tab")
+        previous = work.confirmation.request
+        await click(work.badge.accept)
+        check(actor._field.kit.spring>0.,"The modeled key plays its press animation")
+    var deadline := Time.get_ticks_msec()+7500
+    while Time.get_ticks_msec()<deadline and crew.reported_activity(token)!="done": await process_frame
+    check(crew.reported_activity(token)=="done" and desk.workspace.hidden(slot),
+        "Both presses resolve their native requests without reopening OpenCode")
 
 func _tabs(slot: int, token: String, folder: String) -> void:
     var desk = game.monitors
