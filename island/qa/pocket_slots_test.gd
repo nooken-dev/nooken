@@ -40,7 +40,7 @@ func exercise():
     game.close_all()
     await create_timer(.3).timeout
     check(ui.quick==["","frame","travel"] and not db.hand,"Using slot one leaves slots two and three exactly where they were")
-    check(ui.quickbar.get_child(0).get_meta("carry_id","")=="" and ui.quickbar.get_child(1).get_meta("carry_id","")=="frame","The empty circle has no previous drag target")
+    check(ui.quick_slot(0).get_meta("carry_id","")=="" and ui.quick_slot(1).get_meta("carry_id","")=="frame","The empty circle has no previous drag target")
     await capture("pocket-gap")
     await keyboard(KEY_2)
     check(db.hand=="frame" and ui.quick==["","frame","travel"],"Holding slot two keeps the gap")

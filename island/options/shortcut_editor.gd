@@ -56,6 +56,7 @@ func draw(args: Dictionary) -> void:
     var footer := U.row(box,10)
     U.button(footer,"Restore defaults",_reset,U.FOG,U.INK,"undo",46,14,17,17).name = "HudDefaults"
     U.button(footer,"Remove all",_clear_all,U.FOG,RED,"trash",46,14,17,17).name = "HudClearAll"
+    U.button(footer,"HUD animation",options.app.open.bind("hud_animation"),U.FOG,U.PINE,"play",46,14,17,17).name = "OpenHudAnimation"
     U.gap(footer)
     options._switch(footer,"fps","Show frame rate","Display frames per second below the top shortcuts.")
     U.gap(footer,12)

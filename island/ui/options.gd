@@ -27,6 +27,7 @@ var glove := preload("res://ui/glove_cursor.gd").new()
 var connections := preload("res://options/connections.gd").new()
 var system := preload("res://options/system_panel.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
+var hud_animation := preload("res://options/hud_animation.gd").new()
 var photo := preload("res://options/photo.gd").new()
 var _fps: PanelContainer
 var _reading: Label
@@ -50,12 +51,14 @@ func setup(controller) -> void:
     app.pages.merge({
         "settings": settings, "help": help, "style": style, "camera": camera,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
-        "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw
+        "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw,
+        "hud_animation": hud_animation.draw,
     })
     if app.feeds.nested: app.pages["window_settings"] = window_settings
     connections.setup(app)
     system.setup(app)
     shortcut_editor.setup(self)
+    hud_animation.setup(self)
     add_child(photo)
     photo.setup(app)
     app.screen_change.connect(_changing_page)
@@ -98,7 +101,8 @@ func _changing_page(previous: String, next: String) -> void:
         connections.leave()
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
-    if previous in ["settings","sound_detail","hud_shortcuts"]:
+    if previous == "hud_animation": hud_animation.leave()
+    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation"]:
         _switches.clear()
         _banks.clear()
         if _save_delay > 0.:
@@ -211,6 +215,7 @@ func settings(_args: Dictionary) -> void:
         shortcuts.name = "EditKeybindings"
         shortcuts.tooltip_text = app.monitors.workspace.keys.prefix_hint("keys","K","/")
         U.stretch(shortcuts)
+    U.button(display, "HUD animation", app.open.bind("hud_animation"), U.FOG, U.PINE, "play", 42, 12, 15, 16).name = "OpenHudAnimation"
     U.gap(display)
     var pointer := U.row(display, 8)
     U.stretch(U.txt(pointer, "Mouse pointer", 18, U.INK, 820))
@@ -318,11 +323,12 @@ func _heading(target: Control, icon: String, words: String) -> void:
     U.txt(title, words, 22, U.DARK, 930)
 
 
-func _choices(target: Control, key: String, names: Array, selected: int) -> void:
+func _choices(target: Control, key: String, names: Array, selected: int, select := Callable()) -> void:
     var strip := U.row(target, 5)
     _banks[key] = []
     for index in names.size():
-        var button := U.button(strip, names[index], _choose.bind(key, index), U.FOG, U.INK, "", 43, 11, 15, 17)
+        var action := select.bind(index) if select.is_valid() else _choose.bind(key, index)
+        var button := U.button(strip, names[index], action, U.FOG, U.INK, "", 43, 11, 15, 17)
         button.name = key + str(index)
         U.stretch(button)
         _banks[key].append(button)
@@ -458,11 +464,16 @@ func _level(parent: Control, key: String, title: String) -> void:
     var value := roundi(float(db.settings.get(key, VOLUMES[key])) * 100.)
     U.stretch(U.txt(row, title, 18, U.INK, 820))
     var label := U.txt(row, "%d%%" % value, 17, U.PINE, 880)
+    var bar := _slider(group, key, Vector2(0., 100.), 1., value)
+    bar.value_changed.connect(_volume.bind(key, label))
+
+
+func _slider(parent: Control, key: String, bounds: Vector2, step: float, value: float) -> HSlider:
     var bar := HSlider.new()
     bar.name = key
-    bar.min_value = 0.
-    bar.max_value = 100.
-    bar.step = 1.
+    bar.min_value = bounds.x
+    bar.max_value = bounds.y
+    bar.step = step
     bar.value = value
     bar.custom_minimum_size.y = 34
     bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -477,8 +488,8 @@ func _level(parent: Control, key: String, title: String) -> void:
             _knobs[icon] = ImageTexture.create_from_image(thumb)
     for icon in _knobs:
         bar.add_theme_icon_override(icon, _knobs[icon])
-    group.add_child(bar)
-    bar.value_changed.connect(_volume.bind(key, label))
+    parent.add_child(bar)
+    return bar
 
 
 func _volume(value: float, key: String, label: Label) -> void:

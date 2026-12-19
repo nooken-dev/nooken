@@ -1,6 +1,7 @@
 extends "res://qa/ui_test.gd"
 ## Use an isolated profile and real viewport inputs. The second pass starts
 ## a fresh engine with the same profile to check an intentionally empty HUD.
+const Motion := preload("res://ui/hud_motion.gd")
 
 func control(id: String) -> Control:
     return game.ui.screen.find_child(id, true, false)
@@ -104,6 +105,47 @@ func customize() -> void:
     await press("HudDone")
     check(empty_hud(), "Remove all hides both shortcut groups and frame rate")
     await capture("empty")
+    await customize_animation()
+
+func customize_animation() -> void:
+    game.open("settings")
+    if not await press("OpenHudAnimation"): return
+    var departure := control("HudMotion_exit_ms") as HSlider
+    var arrival := control("HudMotion_return_ms") as HSlider
+    var stagger := control("HudMotion_stagger_ms") as HSlider
+    check(game.mode == "hud_animation" and departure.value == 180 and arrival.value == 220 and not stagger.editable,
+        "An existing HUD opens with the original slide timings")
+    if not await press("HudMotionStyle1"): return
+    departure.value = 320
+    arrival.value = 400
+    stagger.value = 200
+    check(stagger.editable, "Center-first animation enables the stagger timing")
+    await capture("hud-animation")
+    if not await press("HudMotionPreview"): return
+    check(game.modules.options.hud_animation._demo.is_running() and not game.ui.play.visible,
+        "Preview runs inside the settings page")
+    if not await press("HudMotionDone"): return
+    game.close_all()
+    await process_frame
+
+    var hud = game.ui
+    var middle: Button = hud.quick_slot(2)
+    var phone_y: float = hud.phone_btn.global_position.y
+    var pocket_y: float = middle.global_position.y
+    hud.set_play_visible(false, true)
+    var exit: Tween = hud._play_tween
+    if not exit:
+        check(false, "The configured HUD starts animating")
+        return
+    exit.custom_step(.1)
+    var moving_y := middle.global_position.y
+    check(moving_y > pocket_y and is_equal_approx(hud.phone_btn.global_position.y, phone_y),
+        "The middle pocket moves before the phone at the screen edge")
+    hud.set_play_visible(true, true)
+    check(is_equal_approx(middle.global_position.y, moving_y), "Reversing the stagger preserves the current icon position")
+    await create_timer(.3).timeout
+    check(is_equal_approx(middle.global_position.y, pocket_y) and hud.play.visible,
+        "The returning icons settle into their original layout")
 
 func empty_hud() -> bool:
     return not control("HudTop").visible and not control("HudBottom").visible \
@@ -111,8 +153,14 @@ func empty_hud() -> bool:
 
 func restore() -> void:
     check(empty_hud(), "A deliberate empty layout survives a new process")
+    var preferences := Motion.preferences(db.settings.get("hud_animation"))
+    check(preferences == {"style":"center", "exit_ms":320, "return_ms":400, "stagger_ms":200},
+        "The animation style and timings survive a new process")
     await keyboard(KEY_ESCAPE)
     await capture("settings")
+    if not await press("OpenHudAnimation") or not await press("HudMotionDefaults"): return
+    check(Motion.preferences(db.settings.get("hud_animation")) == Motion.DEFAULTS, "Restore defaults resets every animation option")
+    if not await press("HudMotionDone"): return
     if not await press("EditHud"): return
     await capture("empty-editor")
     await press("fps")

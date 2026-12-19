@@ -138,18 +138,19 @@ func _group(box: VBoxContainer, corner: String) -> void:
         var title: String = actions[id][0]
         var icon: String = actions[id][1]
         var action := _activate.bind(id)
+        var slot: Control = ui.play_motion.slot(row)
         var button: Button
         if id == "system_panel":
-            button = U.round_btn(row,icon,title,action,53,U.PINE,U.WHITE)
+            button = U.round_btn(slot,icon,title,action,53,U.PINE,U.WHITE)
         elif id in ["launcher","help"]:
             var size := 46 if id == "help" and top else 53
-            button = U.round_btn(row,icon,title,action,size,U.PAPER,U.PINE)
+            button = U.round_btn(slot,icon,title,action,size,U.PAPER,U.PINE)
             ui._style_shortcut(button,U.PAPER,23 if size == 46 else 20)
         elif top:
             var key: String = ui.key_hint(id,KEYS.get(id,""))
-            button = ui._shortcut(row,icon,key if key.length()<=3 else "",action,title)
+            button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
         else:
-            button = U.button(row,"",action,U.PAPER,U.DARK,"",53,0,21)
+            button = U.button(slot,"",action,U.PAPER,U.DARK,"",53,0,21)
             button.custom_minimum_size.x = 53
             ui._style_shortcut(button,U.PAPER,20)
             U.anchor(U.texture(button,ui.badge(icon),40),Control.PRESET_CENTER,Vector2(40,40))

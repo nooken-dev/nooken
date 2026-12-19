@@ -4,19 +4,20 @@ const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
-const PLAY_SLIDE_OUT := .18
-const PLAY_SLIDE_IN := .22
+const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
 var app
 var db
 var screen:Control
 var play:Control
+var play_world: Control
 var play_top: Control
 var play_bottom: Control
+var play_motion: Motion
+var _play_hints: Control
 var _play_canvas: CanvasLayer
 var _play_tween: Tween
 var _play_target := true
-var _play_offset := 0.
 var action:Control
 var overlay:Control
 var floating:Control
@@ -69,8 +70,11 @@ func setup(controller):
     visibility_changed.connect(func(): _play_canvas.visible=visible)
     play=U.layer(_play_canvas)
     play.theme=screen.theme
+    play_world=U.layer(play)
     play_top=U.layer(play)
     play_bottom=U.layer(play)
+    _play_hints=U.layer(play)
+    play_motion=Motion.new(play,play_top,play_bottom,[play_world,_play_hints])
     action=U.layer(screen)
     overlay=U.layer(screen)
     floating=U.layer(screen)
@@ -144,6 +148,9 @@ func pocket_rect(margin:=6.) -> Rect2:
     if not is_instance_valid(pocket_btn) or not pocket_btn.is_visible_in_tree():return Rect2()
     return pocket_btn.get_global_rect().grow(margin)
 
+func quick_slot(index: int) -> Button:
+    return quickbar.get_child(index).get_child(0)
+
 func refresh_visor():
     if not is_instance_valid(visor_btn):return
     var on:bool=app.stage.player.visor_equipped
@@ -154,8 +161,8 @@ func refresh_visor():
 func _hud():
     var left=U.row(play_top,18)
     U.anchor(left,Control.PRESET_TOP_LEFT,Vector2(440,74),Vector2(35,30))
-    phone_btn=_shortcut(left,"phone","Tab",app.open.bind("phone"),"Open your phone")
-    var work=U.button(left,"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
+    phone_btn=_shortcut(play_motion.slot(left),"phone","Tab",app.open.bind("phone"),"Open your phone")
+    var work=U.button(play_motion.slot(left),"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
     corner_btn=work
     work.custom_minimum_size=Vector2(252,54)
     work.tooltip_text="Switch work corners   M\nResume this corner   Ctrl + Space"
@@ -183,13 +190,13 @@ func _hud():
     date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
     quickbar=U.row(play_bottom,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
-    info=U.sheet(play,Color("144744f2"),20,13,7)
+    info=U.sheet(_play_hints,Color("144744f2"),20,13,7)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,9)
     _keycaps.interact=U.key(panel,"E")
     info_text=U.txt(panel,"Use",18,U.WHITE,860)
     info.visible=false
-    caller=U.button(play,"",app.use_hover,U.PAPER,U.INK,"",48,0,24)
+    caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",48,0,24)
     _style_shortcut(caller,U.PAPER,24)
     var line=U.row(caller,9)
     U.fill(line,9)
@@ -202,46 +209,35 @@ func _hud():
     instruction.visible=false
     _clock()
 
-func set_play_visible(on: bool, slide := false) -> void:
-    if slide and _play_target == on: return
+func set_play_visible(on: bool, animate := false) -> void:
+    if animate and _play_target == on: return
     _play_target = on
+    var reversing := _play_tween != null
     if _play_tween: _play_tween.kill()
     var target := 0. if on else 1.
-    if not slide or is_equal_approx(_play_offset, target):
-        _finish_play_slide()
+    var values := Motion.preferences(db.settings.get("hud_animation"))
+    if not animate or values.style == "instant" or is_equal_approx(play_motion.phase, target):
+        _finish_play_transition()
         return
 
     # Let the window take input as soon as it opens, including under the moving HUD.
     play.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     play.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
     if not on: _play_canvas.layer = PLAY_TRANSITION_LAYER
-    _pose_play(_play_offset)
+    # Keep the existing stagger distribution when reversing a partial transition.
+    if not reversing: play_motion.begin(values, on)
     play.show()
-    var duration := (PLAY_SLIDE_IN if on else PLAY_SLIDE_OUT) * absf(target - _play_offset)
-    _play_tween = create_tween().set_ignore_time_scale(true).set_trans(Tween.TRANS_QUAD)
-    _play_tween.set_ease(Tween.EASE_OUT if on else Tween.EASE_IN)
-    _play_tween.tween_method(_pose_play, _play_offset, target, duration)
-    _play_tween.tween_callback(_finish_play_slide)
+    play_motion.pose(play_motion.phase)
+    var duration := Motion.seconds(values, on) * absf(target - play_motion.phase)
+    _play_tween = create_tween().set_ignore_time_scale(true)
+    _play_tween.tween_method(play_motion.pose, play_motion.phase, target, duration)
+    _play_tween.tween_callback(_finish_play_transition)
 
-func _pose_play(offset: float) -> void:
-    _play_offset = offset
-    play.modulate.a = 1. - offset
-    play_top.position.y = -offset * _play_slide_distance(play_top, true)
-    play_bottom.position.y = offset * _play_slide_distance(play_bottom, false)
-
-func _play_slide_distance(group: Control, top: bool) -> float:
-    var distance := 0.
-    for child: Control in group.get_children():
-        if not child.visible: continue
-        var bounds := child.get_rect()
-        distance = maxf(distance, bounds.end.y if top else group.size.y - bounds.position.y)
-    return distance + 12.
-
-func _finish_play_slide() -> void:
+func _finish_play_transition() -> void:
     _play_tween = null
     _play_canvas.layer = layer - 1
-    _pose_play(0. if _play_target else 1.)
     play.visible = _play_target
+    play_motion.settle(0. if _play_target else 1.)
     play.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
     play.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 
@@ -265,6 +261,7 @@ func reveal_hud() -> void:
     agent_status(db.active)
 
 func _reveal(control: Control, on: bool) -> void:
+    if control.get_parent() is Motion.Slot: control.get_parent().visible = on
     if control.visible == on: return
     control.visible = on
     if on:
@@ -296,7 +293,7 @@ func refresh_bar():
     for i in quick.size():
         var id:String=quick[i]
         var picked:bool=id!="" and id==db.hand
-        var dot=U.button(quickbar,"",app.hotkey.bind(i),U.PAPER,U.INK,"",dim,0,dim/2)
+        var dot=U.button(play_motion.slot(quickbar),"",app.hotkey.bind(i),U.PAPER,U.INK,"",dim,0,dim/2)
         dot.name="PocketSlot%d"%(i+1)
         dot.custom_minimum_size.x=dim
         if id:dot.set_meta("carry_id",id)
