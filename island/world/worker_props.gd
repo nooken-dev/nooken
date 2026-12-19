@@ -213,3 +213,6 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         var lantern = actor._field.lantern
         lantern.hand = work.attention_hand
         lantern.reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
+        var thunder: Callable = game.sound.cue.bind("lantern_thunder")
+        if not lantern.struck.is_connected(thunder):
+            lantern.struck.connect(thunder)

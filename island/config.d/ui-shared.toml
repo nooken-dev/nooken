@@ -40,6 +40,11 @@ claude_tint = "#ffe7d8"
 text_paint = "$reply_label_tint"
 
 [ui.palette.shared.attention_lantern]
+# White center and cyan fringe of the lightning strike.
+bolt_core = "$raised_surface"
+bolt_fringe = "$lantern_lightning"
+# Cool tint of the scenery and the air ripple at the point of impact.
+strike_light = "$secondary"
 # Enamel inside the shutters and on the lantern's case.
 enamel = "$primary"
 # Brass shutter edges, handle bands and fittings.
@@ -48,7 +53,7 @@ brass = "$selection_accent"
 ember = "$warning_accent"
 # Pale bands around the lens.
 light = "$request_surface_light"
-# Gold light motes that rise as the shutters open.
+# Gold sparks thrown from the finial when lightning hits.
 mote = "$selection_accent"
 
 [ui.palette.shared.board]

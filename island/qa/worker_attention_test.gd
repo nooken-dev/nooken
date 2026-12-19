@@ -43,14 +43,27 @@ func _presentation() -> void:
     var lantern: Lantern = actor._field.lantern
     var opened := .0
     var spark_seen := false
+    var bolt_seen := false
+    var bolt_attached := true
+    var ripple_seen := false
+    var strikes := [0]
+    var count_strike := func(): strikes[0] += 1
+    lantern.struck.connect(count_strike)
     var clear := true
     while lantern.visible and actor._field.elapsed < 1.66:
         opened = maxf(opened, lantern._shutters[0].rotation.x)
         spark_seen = spark_seen or lantern._motes.any(func(mote: MeshInstance3D): return mote.visible)
+        ripple_seen = ripple_seen or (lantern._ripple.visible and lantern._strike_light.visible)
+        if lantern._bolt.visible:
+            bolt_seen = true
+            bolt_attached = bolt_attached and lantern._bolt.global_position.distance_to(lantern.to_global(Lantern.FINIAL)) < .002
         var clearance := Lantern.sweep_bounds(stage.camera, actor.global_position, actor.pick_height(), lantern.hand)
         clear = clear and clearance.grow(2.).encloses(lantern.bounds(stage.camera))
         await process_frame
-    check(opened > 1.05 and spark_seen and clear, "The shutters open and launch motes within the reserved window space")
+    check(opened > 1.05 and spark_seen and bolt_seen and clear,
+        "Lightning and sparks stay inside the space reserved beside the open window")
+    check(bolt_seen and bolt_attached, "Lightning lands on the lantern's finial as the paw moves")
+    check(ripple_seen and not lantern._ripple.visible, "The short impact flash and refraction fade before the next pulse")
     check(await _wait(func(): return actor._wave > .45 and lantern.visible),
         "The worker holds the lantern while waving with its other paw")
     var lettering := lantern.find_children("*", "Label3D", true, false)
@@ -59,13 +72,21 @@ func _presentation() -> void:
     check(lettering.is_empty() and text_meshes.is_empty(), "The attention cue is made of light and motion")
     var palm: Vector3 = actor.to_global(actor._model.transform * actor._palms[lantern.hand])
     check(lantern.global_position.distance_to(palm) < .05, "The lantern pivots in the worker's paw")
-    check(await _wait(func(): return lantern.visible and actor._wave < .08 and actor._field.elapsed > 2.),
-        "The lantern stays lit after the first gesture")
+    check(await _wait(func(): return (lantern.visible and not lantern._bolt.visible
+        and actor._field.elapsed > 2. and lantern._light.light_energy > 1.6)),
+        "The charged lantern still flashes after the strike")
+    check(await _wait(func(): return (lantern.visible and actor._wave < .08 and actor._field.elapsed > 4.
+        and is_equal_approx(lantern._light.light_energy, .30))),
+        "The lantern returns to a steady glow while the request is waiting")
+    check(strikes[0] == 1, "The strike sounds once during the whole charge cycle")
+    lantern.struck.disconnect(count_strike)
     check(await _wait(func(): return lantern.visible and lantern._motes[0].visible),
         "Another soft burst follows the pause")
     game.db.settings.reduced_motion = true
     check(await _wait(func(): return (lantern.visible and actor._wave < .08
         and not lantern._motes.any(func(mote: MeshInstance3D): return mote.visible)
+        and not lantern._bolt.visible and not lantern._ripple.visible and not lantern._strike_light.visible
+        and is_equal_approx(lantern._light.light_energy, .30)
         and (actor.global_basis.inverse() * lantern.global_basis).is_equal_approx(Lantern.turn(0., true, lantern.hand)))),
         "Reduced motion keeps a steady lantern glow")
     var since: float = actor._field.elapsed
@@ -133,7 +154,7 @@ func exercise():
         first = _at()
     var lantern: Lantern = actor._field.lantern
     check(await _wait(func(): return lantern.visible and actor._field.elapsed > 1.47),
-        "The lantern settles before the picture-in-picture check")
+        "The lightning strike clears before the picture-in-picture check")
     var face: Rect2 = lantern.bounds(stage.camera)
     var edge := Rect2(face.position, face.size * Vector2(.22, .65))
     if lantern.hand == 1: edge.position.x = face.end.x - edge.size.x
