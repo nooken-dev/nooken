@@ -93,10 +93,13 @@ func run_desks():
     var fallen = game.stage.visitors[peer.name].actor
     crew._follow(peer,true)
     if not await step("peer_fail","failed","2"): return
-    await pause(.65)
+    var fall_deadline := Time.get_ticks_msec()+3500
+    while Time.get_ticks_msec()<fall_deadline and (fallen._knockout<1. or peer.badge._action.text!="Task failed"):
+        await process_frame
     var body: AABB = fallen.pick_bounds()
     var where: Vector3 = fallen.position
-    check(fallen.visible and fallen._knockout==1. and body.size.y<.8 and body.position.y>=where.y
+    var up: Vector3 = fallen._model.global_basis.y.normalized()
+    check(fallen.visible and fallen._knockout==1. and absf(up.y)<.02 and absf(body.position.y-where.y)<.25
         and fallen.assignment=="" and not peer.seeking and peer.badge._action.text=="Task failed",
         "A terminal T3 failure leaves the affected visitor lying on the ground")
     for frame in 10: peer.review(true,.1)
@@ -106,7 +109,9 @@ func run_desks():
         "The fallen visitor stays put after chat review while the other thread keeps working")
     await shot("t3-task-failed")
     if not await step("peer_retry","think","2"): return
-    await pause(.65)
+    var recovery_deadline := Time.get_ticks_msec()+3500
+    while Time.get_ticks_msec()<recovery_deadline and fallen._knockout>0.:
+        await process_frame
     check(conversation("2")==peer and fallen._knockout==0. and fallen.pick_bounds().size.y>1.,
         "The same visitor gets back up when T3 starts another run")
     crew._follow(peer,false)
