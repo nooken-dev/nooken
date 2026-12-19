@@ -249,8 +249,9 @@ func _build(ids: Array[int], watch) -> void:
     if OS.get_name() in ["Linux", "Windows"]:
         tools.append(_tool(row, "DockSystemTray", "sliders", "System", "Open the system tray and controls", desk.app.open.bind("system_panel")))
     if _running + _unread:
+        var needs_attention := _unread > 0 or _questions > 0
         var pip := U.button(row, "?" if _questions else str(_running + _unread), desk.app.open.bind("codex_tasks"),
-            U.SUN if _unread or _questions else U.SEA, U.DARK, "agent", item_size, 9, 12, 15)
+            U.GOLD if needs_attention else U.SEA, U.GOLD_INK if needs_attention else U.DARK, "agent", item_size, 9, 12, 15)
         pip.name = "PipActivity"
         pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running, _unread]
         if _questions: pip.tooltip_text += "   ·   Needs your input"
@@ -258,11 +259,13 @@ func _build(ids: Array[int], watch) -> void:
     if watch: watch.dock_button(row, self, ids.size() > 3 or size.x < 1680.)
     if desk.app.work_focus.active:
         _tool(row, "ExitFocus", "moon", "", "Resume the island    " + space.keys.prefix_hint("focus", "P"),
-            space.set_focus.bind(false), U.SUN, _ink)
+            space.set_focus.bind(false), U.GOLD, U.GOLD_INK)
     _line(row)
     var layout_hint: String = "Window layout and Focus mode    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
     tools.append(_tool(row, "WindowOptions", space.layout_name, "Layout", layout_hint, _options, U.GHOST))
     _island_button = _tool(row, "ReturnIsland", "island", "Island", "", desk.leave)
+    U.font_color(_island_button, Color(U.WHITE, .68), &"font_disabled_color")
+    _island_button.add_theme_color_override("icon_disabled_color", Color(1., 1., 1., .68))
     tools.append(_island_button)
     # Keep fixed actions available even when ten windows share the bar.
     var cell := U.control_size(item_size)
@@ -303,10 +306,8 @@ func _sync_selection() -> void:
 func _highlight(button: Button, active: bool) -> void:
     if not is_instance_valid(button): return
     var bg := U.MINT if active else U.GHOST
-    var fg := _ink if active else U.WHITE
-    button.add_theme_stylebox_override("normal", U.plate(bg, 12))
-    button.add_theme_stylebox_override("hover", U.plate(bg.lightened(.10), 12))
-    button.add_theme_stylebox_override("pressed", U.plate(bg.darkened(.088), 12))
+    var fg := U.PINE if active else U.WHITE
+    U.style_button(button, bg, fg, 12, 0, U.PINE if active else U.CLEAR)
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
 func _desk_button(row: Control, ids: Array[int]) -> void:
@@ -432,10 +433,8 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     var badge := U.texture(group,space.desk.controls._icon(item[2]),_app_icon - 2. if compact else _app_icon)
     audio.mark(badge,info.token)
     if space.pages.number(id) != space.pages.current():
-        button.modulate = Color("ffffffaa")
-        var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,_ink,12)
+        var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,U.PINE,12)
         U.anchor(number_tag,PRESET_TOP_LEFT,Vector2.ZERO,Vector2(-1,-2))
-    if minimized: badge.modulate = Color("ffffffcb")
     var instance := int(info.get("instance",0))
     if width >= 96.:
         var label := U.txt(group,_label(info,ids),14 if compact else 15,U.WHITE,850)
@@ -449,14 +448,14 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
         button.set_meta("window_label",U.trim(label))
         button.set_meta("labels",labels)
     elif instance and not _waiting(info):
-        var number := U.badge(button,str(instance+1),U.SUN,U.INK,12)
+        var number := U.badge(button,str(instance+1),U.GOLD,U.GOLD_INK,12)
         U.anchor(number,PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(1,-2))
     if _waiting(info):
-        var question := U.key(button,"?",U.SUN,U.DARK)
+        var question := U.key(button,"?",U.GOLD,U.GOLD_INK)
         question.name = "NeedsInput"
         U.anchor(question,PRESET_TOP_RIGHT,Vector2(24,23),Vector2(5,-5))
     if minimized:
-        var dash := U.panel(button,U.SUN,2)
+        var dash := U.panel(button,U.GOLD,2)
         U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(18,3),Vector2(0,-2))
 
 func _press(id: int) -> void:

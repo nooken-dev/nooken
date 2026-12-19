@@ -14,6 +14,8 @@ const TEAL=Palette.TEAL
 const MINT=Palette.MINT
 const SEA=Palette.SEA
 const SUN=Palette.SUN
+const GOLD=Palette.GOLD
+const GOLD_INK=Palette.GOLD_INK
 const TANGERINE=Palette.TANGERINE
 const CORAL=Palette.CORAL
 const FOG=Palette.FOG
@@ -23,11 +25,12 @@ const GHOST=Color("ffffff1a")
 const PALETTE = {
     PAPER: "paper", WHITE: "white", INK: "ink", SOFT: "soft", PINE: "pine",
     DARK: "dark", TEAL: "teal", MINT: "mint", SEA: "sea", SUN: "sun",
+    GOLD: "gold", GOLD_INK: "gold_ink",
     TANGERINE: "tangerine", CORAL: "coral", FOG: "fog", NIGHT: "night",
     GHOST: "ghost", Color("2447410c"): "scroll_track", Color("5697838a"): "scroll_thumb",
     Color("75888652"): "slider_track", Color("f5be52"): "button_hover_accent",
     Color("18836e55"): "text_selection", Color("d9dfd1"): "input_border",
-    Color("ffedb5"): "shortcut_hover", Color("144744f2"): "world_hint",
+    Palette.SHORTCUT_HOVER: "shortcut_hover", Color("144744f2"): "world_hint",
     Color("193f3dfb"): "toast_background", Color("fffff7"): "quickbar_border",
 }
 const H=Control.SIZE_EXPAND_FILL
@@ -234,12 +237,14 @@ static func plate(color:Color,r:int=22,x:float=0.,y:float=0.,_depth:int=0,edge:=
 static func shortcut_hover(color: Color, radius: int) -> StyleBoxFlat:
     var style := _flat_plate(radius,0.,0.)
     _bind_appearance(style,^"bg_color",_shortcut_hover_color.bind(color))
-    _bind_appearance(style,^"border_color",_border.bind(WHITE))
+    _bind_appearance(style,^"border_color", func(): return _border(PINE if Palette.dark else WHITE))
     style.set_border_width_all(2)
     return style
 
 static func _shortcut_hover_color(color: Color) -> Color:
-    return background(Color("ffedb5")) if color == PAPER else background(color).lightened(.082)
+    if color == PAPER: return background(Palette.SHORTCUT_HOVER)
+    var fill := background(color)
+    return Palette.dark_hover(fill) if Palette.dark else fill.lightened(.082)
 
 static func _flat_plate(radius: int, x: float, y: float) -> StyleBoxFlat:
     var s=StyleBoxFlat.new()
@@ -430,20 +435,27 @@ static func button(p:Node,words:String,act:Callable=Callable(),bg:Color=FOG,fg:C
         glyph_icon(c,icon,fg,false,themed)
     c.expand_icon=words.is_empty()
     if words.is_empty():c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    style_button(c,bg,fg,r,padx,CLEAR,themed)
+    c.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+    connect_click(c,act)
+    attach(p,c)
+    return c
+
+static func style_button(c: Button, bg: Color, fg: Color, radius: int, padding := 0, edge := CLEAR, themed := true) -> void:
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
-        var style := _flat_plate(r,padx,0.)
+        var style := _flat_plate(radius,padding,0.)
         if themed: _bind_appearance(style,^"bg_color",_button_color.bind(state,bg,fg,true))
         else: style.bg_color=_button_color(state,bg,fg,false)
+        if edge.a > 0.:
+            style.set_border_width_all(1)
+            if themed: _bind_appearance(style,^"border_color",_border.bind(edge))
+            else: style.border_color=edge
         c.add_theme_stylebox_override(state,style)
     for key in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:
         if themed: font_color(c,fg,key)
         else: c.add_theme_color_override(key,fg)
     if themed: font_color(c,Color(fg,.45),&"font_disabled_color")
     else: c.add_theme_color_override("font_disabled_color",Color(fg,.45))
-    c.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-    connect_click(c,act)
-    attach(p,c)
-    return c
 
 static func _button_color(state: String, base_bg: Color, base_fg: Color, themed: bool) -> Color:
     var bg := background(base_bg) if themed else base_bg
@@ -452,8 +464,10 @@ static func _button_color(state: String, base_bg: Color, base_fg: Color, themed:
         "normal": return bg
         "disabled": return Color(bg,bg.a*.57)
         "hover":
-            if bg.a < .3: return Color(fg,.115)
-            if bg.get_luminance() > .76 and (not themed or not Palette.dark):
+            var dark := themed and Palette.dark
+            if bg.a < .3: return Color(fg,.18 if dark else .115)
+            if dark: return Palette.dark_hover(bg)
+            if bg.get_luminance() > .76:
                 var accent := tint(Color("f5be52")) if themed else Color("f5be52")
                 return bg.lerp(accent,.24)
             return bg.lightened(.105)

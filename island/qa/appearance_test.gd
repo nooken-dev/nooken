@@ -9,6 +9,21 @@ func _background(control: Control, item := "panel") -> Color:
     return control.get_theme_stylebox(item).bg_color
 
 
+func _check_work_hover(dark: bool) -> void:
+    var work: Button = game.ui.corner_btn
+    var style: StyleBoxFlat = work.get_theme_stylebox("hover")
+    if not dark:
+        check(style.bg_color == U.Palette.SHORTCUT_HOVER, "Light keeps the warm Work hover")
+        return
+    var fill := style.bg_color
+    var label: Label = game.ui.corner
+    var ink := label.get_theme_color("font_color").srgb_to_linear().get_luminance()
+    var luminance := fill.srgb_to_linear().get_luminance()
+    var edge := style.border_color.srgb_to_linear().get_luminance()
+    check(fill.b > fill.r and fill.g > fill.r and (ink+.05)/(luminance+.05) >= 4.5 and
+        (edge+.05)/(luminance+.05) >= 3., "Dark Work hover has a cool fill, readable text and a visible outline")
+
+
 func _check_picker(picker: CanvasLayer, dark: bool) -> void:
     var frame := _background(picker._frame)
     var title: Color = picker._title.get_theme_color("font_color")
@@ -82,6 +97,13 @@ func exercise() -> void:
         await done()
         return
 
+    _check_work_hover(true)
+    if DisplayServer.get_name() != "headless":
+        var motion := InputEventMouseMotion.new()
+        motion.position = game.ui.corner_btn.get_global_rect().get_center()
+        motion.global_position = motion.position
+        root.push_input(motion,true)
+        await capture("work-hover-dark")
     var island_light: String = game.wall_clock_mode
     game.open("settings")
     await process_frame
@@ -102,6 +124,7 @@ func exercise() -> void:
         picker.show()
 
     light.pressed.emit()
+    _check_work_hover(false)
     _check_picker(picker,false)
     check(_background(page) == U.PAPER and _background(hud,"normal") == U.PAPER,
         "Light repaints the open Settings panel and the existing HUD")
