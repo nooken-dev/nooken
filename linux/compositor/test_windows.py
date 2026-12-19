@@ -78,6 +78,15 @@ def fixture():
                 win.hide()
                 win.show_all()
                 win.set_title(name + ":remapped")
+            elif ev.keyval in (Gdk.KEY_F6, Gdk.KEY_F7):
+                assert os.environ["GDK_BACKEND"] == "x11"
+                hints = Gdk.Geometry()
+                fixed = ev.keyval == Gdk.KEY_F6
+                hints.min_width, hints.min_height = (280, 380) if fixed else (420, 408)
+                hints.max_width, hints.max_height = 280, 380
+                win.get_window().set_geometry_hints(
+                    hints, Gdk.WindowHints.MIN_SIZE | Gdk.WindowHints.MAX_SIZE)
+                win.set_title(name + (":sign-in" if fixed else ":chat"))
             elif ev.keyval in (Gdk.KEY_a, Gdk.KEY_b):
                 win.set_title(name + ":" + Gdk.keyval_name(ev.keyval))
             else:
@@ -279,14 +288,28 @@ def exercise(lib, runtime, x11):
         print("PASS real popup pixels and action stay with the parent", flush=True)
 
         assert lib.pb_window_generation(views[1]) == original
-        if not x11:
+        if x11:
+            focus(1)
+            key(1, 64)  # F6: a fixed sign-in window.
+            wait(lambda: title(1) == "window-1:sign-in", "fixed sign-in hints")
+            lib.pb_resize(views[1], 600, 450)
+            wait(lambda: frame(1) == (280, 380, RED + "ff"), "honor fixed sign-in size")
+            key(1, 65)  # F7: the same window raises only its minimum.
+            wait(lambda: title(1) == "window-1:chat" and frame(1) == (600, 450, RED + "ff"),
+                 "recover the requested size with conflicting limits")
+            lib.pb_resize(views[1], 360, 390)
+            wait(lambda: frame(1) == (420, 408, RED + "ff"), "honor the new minimum")
+            lib.pb_resize(views[1], 713, 509)
+            wait(lambda: frame(1) == (713, 509, RED + "ff"), "resize above the stale maximum")
+            print("PASS fixed sign-in size and resize after conflicting chat hints")
+        else:
             focus(1)
             key(1, 63)
             wait(lambda: states[1] == 1 and title(1) == "window-1:remapped"
                  and lib.pb_window_generation(views[1]) not in (0, original),
                  "new capture identity on a reused display")
-            focus(b)
             print("PASS a remapped toplevel cannot inherit a share", flush=True)
+        focus(b)
         close(1)
         assert proc.poll() is None and frame(b) == second
         key(b, 30)

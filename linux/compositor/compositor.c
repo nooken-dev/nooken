@@ -229,20 +229,27 @@ static void window_commit(struct wl_listener *listener, void *data) {
 }
 
 #if PB_HAVE_X11
+static int x11_dimension(int size, int min, int max) {
+    if (min > 0 && size < min) return min;
+    // Qt can leave the sign-in window's maximum in place when it raises
+    // the minimum for the main window. Ignore the conflicting upper bound.
+    if (max > 0 && max >= min && size > max) return max;
+    return size;
+}
+
+static void x11_constrain_size(const xcb_size_hints_t *hints, int *width, int *height) {
+    if (!hints) return;
+    bool has_min = hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE;
+    bool has_max = hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE;
+    *width = x11_dimension(*width, has_min ? hints->min_width : 0, has_max ? hints->max_width : 0);
+    *height = x11_dimension(*height, has_min ? hints->min_height : 0, has_max ? hints->max_height : 0);
+}
+
 static void x11_configure(struct window *win, int x, int y, int w, int h) {
     struct wlr_xwayland_surface *surface = win->xsurface;
-    const xcb_size_hints_t *hints = surface->size_hints;
     if (win == win->server->main && !surface->override_redirect) {
         x = y = 0;
-        // Honor fixed-size applications such as calculators.
-        if (hints && (hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE)) {
-            if (w < hints->min_width) w = hints->min_width;
-            if (h < hints->min_height) h = hints->min_height;
-        }
-        if (hints && (hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE)) {
-            if (w > hints->max_width) w = hints->max_width;
-            if (h > hints->max_height) h = hints->max_height;
-        }
+        x11_constrain_size(surface->size_hints, &w, &h);
     }
     if (valid_size(w, h)) wlr_xwayland_surface_configure(surface, x, y, w, h);
 }
@@ -440,6 +447,20 @@ static void x11_request(struct wl_listener *listener, void *data) {
     x11_configure(win, ev->x, ev->y, ev->width, ev->height);
 }
 
+static void x11_size_hints(struct wl_listener *listener, void *data) {
+    (void)data;
+    struct window *win = wl_container_of(listener, win, size_hints);
+    struct server *s = win->server;
+    struct wlr_xwayland_surface *surface = win->xsurface;
+    if (s->main != win || !win->surface || !win->surface->mapped || surface->override_redirect) return;
+    int width = surface->width, height = surface->height;
+    x11_constrain_size(surface->size_hints, &width, &height);
+    // Apply new limits to an existing window while retaining the game size
+    // that was requested before the app supplied its earlier constraints.
+    if (width != surface->width || height != surface->height)
+        x11_configure(win, 0, 0, s->width, s->height);
+}
+
 static void x11_associate(struct wl_listener *listener, void *data) {
     (void)data;
     struct window *win = wl_container_of(listener, win, associate);
@@ -480,6 +501,7 @@ static void x11_window_destroy(struct wl_listener *listener, void *data) {
     wl_list_remove(&win->dissociate.link);
     wl_list_remove(&win->configure.link);
     wl_list_remove(&win->geometry.link);
+    wl_list_remove(&win->size_hints.link);
     wl_list_remove(&win->minimize.link);
     wl_list_remove(&win->destroy.link);
     free(win);
@@ -499,6 +521,7 @@ static void new_x11(struct wl_listener *listener, void *data) {
     listen_to(&surface->events.dissociate, &win->dissociate, x11_dissociate);
     listen_to(&surface->events.request_configure, &win->configure, x11_request);
     listen_to(&surface->events.set_geometry, &win->geometry, x11_geometry);
+    listen_to(&surface->events.set_size_hints, &win->size_hints, x11_size_hints);
     listen_to(&surface->events.request_minimize, &win->minimize, minimize);
     listen_to(&surface->events.destroy, &win->destroy, x11_window_destroy);
 }

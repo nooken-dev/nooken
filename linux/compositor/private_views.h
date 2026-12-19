@@ -53,7 +53,7 @@ struct window {
     struct wlr_surface *surface;
 #if PB_HAVE_X11
     struct wlr_xwayland_surface *xsurface;
-    struct wl_listener associate, dissociate, configure, geometry;
+    struct wl_listener associate, dissociate, configure, geometry, size_hints;
 #endif
     struct wlr_scene_tree *tree;
     struct wl_listener map, unmap, commit, destroy;
