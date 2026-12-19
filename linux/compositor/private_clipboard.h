@@ -18,6 +18,7 @@ int clipboard_join(struct clipboard_peer *peer, struct wlr_seat *seat,
                    struct private_clipboard *session);
 void clipboard_leave(struct clipboard_peer *peer);
 void clipboard_shortcut(struct clipboard_peer *peer);
+int clipboard_offer(struct clipboard_peer *peer, bool png, const void *data, size_t size);
 void clipboard_request(struct clipboard_peer *peer, struct wlr_seat *seat,
                        struct wlr_seat_request_set_selection_event *event,
                        bool focused);

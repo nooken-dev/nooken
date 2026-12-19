@@ -79,7 +79,7 @@ In the **browser**, **Ctrl + D** bookmarks a page and **Ctrl + J** shows downloa
 
 ## Paste into Pockets
 
-Press **Ctrl + V** on the island. **Pockets** and **Photo album** also have a **Paste** button. The game checks your Windows clipboard only on an explicit paste. Review the content before saving it. **Cancel** or **Esc** discards an untouched preview. If you’re typing in a search field, **Ctrl + V** pastes into that field.
+Press **Ctrl + V** to place a copy on the island or in the open storage panel. This works with Windows screenshots when the game runs in PuffinBay WSL. Use **Paste** in **Pockets** or **Photo album** to preview the clipboard before saving. **Cancel** or **Esc** discards an untouched preview. If you’re typing in a search field, **Ctrl + V** pastes text into that field.
 
 - **A picture** opens the [crop controls](Browser.md#take-a-page-photo). Transparent areas appear on white paper. **Ctrl + S** saves just the selected rectangle as a PNG.
 - **Text** opens an editable note. Change the name and extension for a Markdown or source file. **Pin to board** keeps one island file and puts a reference to it in the active project. Once you edit a note, **Esc** keeps it in memory in this work corner. Open **Pockets → Resume note** to continue, **Discard** to forget it, or press **Ctrl + S** to save a file. Quitting clears unsaved notes after a warning. For large text, bring the file with **Ctrl + O**.

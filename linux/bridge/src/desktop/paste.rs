@@ -63,9 +63,6 @@ impl Desktop {
             .and_then(|api| api.clipboard.as_ref())
             .ok_or("No application clipboard is available.")?;
         let (reader, writer) = UnixStream::pair().map_err(|e| e.to_string())?;
-        reader
-            .set_read_timeout(Some(Duration::from_millis(150)))
-            .map_err(|e| e.to_string())?;
         let names: Vec<_> = FORMATS.iter().map(|(name, _)| *name).collect();
         let kind = clipboard
             .request(&names, writer.as_fd())
@@ -77,39 +74,13 @@ impl Desktop {
 }
 
 impl Paste {
-    pub(crate) fn receive(mut self, ctx: &Context, root: &Path) -> Result<Value, String> {
+    pub(crate) fn receive(self, ctx: &Context, root: &Path) -> Result<Value, String> {
         let limit = match self.kind {
             Files => 64 * 1024,
             Text => 1024 * 1024,
             Data(_) => 64 * 1024 * 1024,
         };
-        let mut bytes = Vec::new();
-        let mut block = [0; 65536];
-        let deadline = Instant::now() + Duration::from_secs(10);
-        loop {
-            if ctx.cancelled() || Instant::now() >= deadline {
-                return Err("Clipboard transfer interrupted. Copy the item again.".into());
-            }
-            match self.reader.read(&mut block) {
-                Ok(0) => break,
-                Ok(n) if bytes.len() + n <= limit => bytes.extend_from_slice(&block[..n]),
-                Ok(_) => {
-                    return Err("Clipboard data is too large. Copy the file itself instead.".into());
-                }
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted
-                    ) =>
-                {
-                    continue;
-                }
-                Err(_) => return Err("Couldn't read the clipboard.".into()),
-            }
-        }
-        if bytes.is_empty() {
-            return Err("The clipboard is empty.".into());
-        }
+        let bytes = read_offer(self.reader, limit, || ctx.cancelled())?;
         match self.kind {
             Data(ext) => files::bring(
                 ctx,
@@ -122,6 +93,39 @@ impl Paste {
             Text => Ok(
                 json!({"clipboard_text": std::str::from_utf8(&bytes).map_err(|_| "Invalid clipboard text.")?}),
             ),
+        }
+    }
+}
+
+pub(super) fn read_offer(
+    mut reader: UnixStream,
+    limit: usize,
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<u8>, &'static str> {
+    reader
+        .set_read_timeout(Some(Duration::from_millis(150)))
+        .map_err(|_| "Couldn't read the clipboard.")?;
+    let mut bytes = Vec::new();
+    let mut block = [0; 65536];
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if cancelled() || Instant::now() >= deadline {
+            return Err("Clipboard transfer interrupted. Copy the item again.");
+        }
+        match reader.read(&mut block) {
+            Ok(0) if bytes.is_empty() => return Err("The clipboard is empty."),
+            Ok(0) => return Ok(bytes),
+            Ok(n) if bytes.len() + n <= limit => bytes.extend_from_slice(&block[..n]),
+            Ok(_) => return Err("Clipboard data is too large. Copy the file itself instead."),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted
+                ) =>
+            {
+                continue;
+            }
+            Err(_) => return Err("Couldn't read the clipboard."),
         }
     }
 }

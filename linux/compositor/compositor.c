@@ -558,6 +558,11 @@ int pb_clipboard_join(void *server, void *clipboard) {
     return s && clipboard_join(&s->clipboard, s->seat, clipboard);
 }
 
+int pb_clipboard_offer(void *server, int png, const void *data, size_t size) {
+    struct server *s = server;
+    return s && s->focused && clipboard_offer(&s->root->clipboard, png, data, size);
+}
+
 static bool setup_seat(struct server *s) {
     s->seat = wlr_seat_create(s->display, "puffin");
     if (!s->seat) return false;

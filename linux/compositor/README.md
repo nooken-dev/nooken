@@ -130,7 +130,9 @@ F9 excludes intentional gaps in delivery from the dropped-frame count.
 
 ## Clipboard and keypad
 
-Each game's Rust desktop creates one clipboard and attaches its own displays before launching clients. Standalone displays stay isolated until explicitly joined. Native Wayland selection offers carry the original MIME types. Transfers use file descriptors and stay out of the game scene, MCP and saves. A bounded, nonblocking text copy can survive the owner's exit. A new selection discards the previous copy. A password manager sensitivity hint disables the fallback. Nothing mirrors the host clipboard.
+Each game's Rust desktop creates one clipboard and attaches its own displays before launching clients. Standalone displays stay isolated until explicitly joined. Native Wayland selection offers carry the original MIME types. Transfers use file descriptors and stay out of the game scene, MCP and saves. A bounded, nonblocking text copy can survive the owner's exit. A new selection discards the previous copy. A password manager sensitivity hint disables the fallback and export.
+
+On WSL, the Rust bridge transfers text and images on copy, cut and paste shortcuts. An explicit Windows paste offers its payload to the focused seat. The game reads Windows screenshot formats directly when pasting onto the island or opening a preview from Pockets.
 
 Use `make -C linux/compositor check-clipboard CLIPBOARD_TEST_ARGS="--x11 --browser chrome --browser firefox"` for GTK, browser and Xwayland coverage. Use `bash linux/run.sh --test-interapp` for a round trip through the game. It also checks the appearance portal and numeric keypad. The input bridge uses the physical switch for keypad key-up and the logical symbol to align the guest XKB Num Lock modifier before key-down.
 
@@ -332,8 +334,8 @@ sessions, a local fixture and the GNOME Files portal.
   The host does not read the tab payload or export it to other displays.
 * The game chooses the active seat. Surface hit testing uses the scene tree.
   Mouse buttons use Linux `BTN_*` codes, keys use evdev codes, and XKB tracks
-  modifiers. Participating displays share one selection. Host clipboard integration,
-  native IME and hardware DMA-BUF clients remain outside this backend.
+  modifiers. Participating displays share one selection. Native IME and
+  hardware DMA-BUF clients remain outside this backend.
 * `pb_close` asks the active top-level window to close and allows save
   dialogs to appear. For legacy X11 clients without `WM_DELETE_WINDOW`,
   wlroots disconnects the client. Save work in those apps before closing

@@ -1,6 +1,7 @@
 #ifndef PUFFIN_WAYLAND_H
 #define PUFFIN_WAYLAND_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -44,6 +45,12 @@ void pb_clipboard_destroy(void *clipboard);
  * order. Returns its 1-based index or 0 on failure. The fd is borrowed. */
 uint64_t pb_clipboard_generation(void *clipboard);
 int pb_clipboard_read(void *clipboard, const char *const *types, int count, int fd);
+/* The current generation is exportable only after an app's copy shortcut. */
+uint64_t pb_clipboard_copied(void *clipboard);
+/* Give the focused view a single host format for an explicit paste. The
+ * selection owns a copy, is confined to that seat and cannot be re-exported.
+ * With size 0, clear an earlier host offer on this seat. */
+int pb_clipboard_offer(void *view, int png, const void *data, size_t size);
 /* Optional Linux X11 compatibility. pb_xdisplay reserves the endpoint but
  * starts Xwayland only on the first connection. Pass both borrowed strings
  * to the child as DISPLAY and XAUTHORITY, or neither when unavailable. */

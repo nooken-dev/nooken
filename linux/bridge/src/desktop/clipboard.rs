@@ -10,6 +10,8 @@ type Join = unsafe extern "C" fn(Server, *mut c_void) -> i32;
 type Generation = unsafe extern "C" fn(*mut c_void) -> u64;
 #[cfg(feature = "godot")]
 type Read = unsafe extern "C" fn(*mut c_void, *const *const std::ffi::c_char, i32, i32) -> i32;
+#[cfg(feature = "godot")]
+type Offer = unsafe extern "C" fn(Server, i32, *const u8, usize) -> i32;
 
 pub(super) struct Clipboard {
     handle: *mut c_void,
@@ -19,6 +21,10 @@ pub(super) struct Clipboard {
     generation: Option<Generation>,
     #[cfg(feature = "godot")]
     read: Option<Read>,
+    #[cfg(feature = "godot")]
+    copied: Option<Generation>,
+    #[cfg(feature = "godot")]
+    offer: Option<Offer>,
 }
 
 impl Clipboard {
@@ -50,6 +56,13 @@ impl Clipboard {
                     .map(|s| *s),
                 #[cfg(feature = "godot")]
                 read: lib.get::<Read>(b"pb_clipboard_read\0").ok().map(|s| *s),
+                #[cfg(feature = "godot")]
+                copied: lib
+                    .get::<Generation>(b"pb_clipboard_copied\0")
+                    .ok()
+                    .map(|s| *s),
+                #[cfg(feature = "godot")]
+                offer: lib.get::<Offer>(b"pb_clipboard_offer\0").ok().map(|s| *s),
             }))
         }
     }
@@ -63,6 +76,25 @@ impl Clipboard {
     pub(super) fn generation(&self) -> u64 {
         // SAFETY: the session outlives this call on its dispatch thread.
         self.generation.map_or(0, |get| unsafe { get(self.handle) })
+    }
+
+    #[cfg(feature = "godot")]
+    pub(super) fn copied(&self) -> u64 {
+        // SAFETY: the session outlives this call on its dispatch thread.
+        self.copied.map_or(0, |get| unsafe { get(self.handle) })
+    }
+
+    #[cfg(feature = "godot")]
+    pub(super) fn can_import(&self) -> bool {
+        self.offer.is_some()
+    }
+
+    #[cfg(feature = "godot")]
+    pub(super) fn offer(&self, server: Server, png: bool, data: &[u8]) {
+        if let Some(offer) = self.offer {
+            // SAFETY: the client owns server, and the compositor copies data.
+            unsafe { offer(server, i32::from(png), data.as_ptr(), data.len()) };
+        }
     }
 
     #[cfg(feature = "godot")]

@@ -221,7 +221,16 @@ impl IslandBridge {
     #[func]
     fn start(&mut self, job: GString, params: GString) -> GString {
         let data = serde_json::from_str(&params.to_string()).unwrap_or(Value::Null);
-        answer(self.tasks.start(&self.root, job.to_string(), data))
+        let job = job.to_string();
+        #[cfg(target_os = "linux")]
+        if job == "clipboard_host" {
+            return answer(self.tasks.paste_windows(
+                &self.root,
+                self.spatial_desktop.windows_clipboard(),
+                data["preview"] == true,
+            ));
+        }
+        answer(self.tasks.start(&self.root, job, data))
     }
     #[func]
     fn cancel(&mut self, id: i64) {

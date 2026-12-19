@@ -145,6 +145,20 @@ int main(void) {
     clipboard_dispatch(&b);
     assert(!b.seat->selection_source);
 
+    // Explicit host paste offers bytes only to the destination seat and
+    // never masquerades as a copy coming from one of its applications.
+    const unsigned char png[] = {0x89, 'P', 'N', 'G', 0, 0xff};
+    assert(clipboard_offer(&a, true, png, sizeof(png)));
+    assert(!b.seat->selection_source && !pb_clipboard_generation(session));
+    assert(pipe2(fds, O_CLOEXEC) == 0);
+    wlr_data_source_send(a.seat->selection_source, "image/png", fds[1]);
+    unsigned char received[sizeof(png)];
+    assert(read(fds[0], received, sizeof(received)) == sizeof(png));
+    assert(!memcmp(received, png, sizeof(png)));
+    close(fds[0]);
+    assert(clipboard_offer(&a, false, NULL, 0));
+    assert(!a.seat->selection_source);
+
     struct writer pending = {0};
     copy(&a, &pending, true);
     pb_clipboard_destroy(session);
