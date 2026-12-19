@@ -237,7 +237,7 @@ func _edit_bar(body: VBoxContainer) -> void:
     address.text_submitted.connect(_go)
     address.tooltip_text = "Jump to a cell    Ctrl + G"
     address.add_theme_font_override("font", U.font(890))
-    address.add_theme_color_override("font_color", U.PINE)
+    U.font_color(address,U.PINE)
     var strip := U.sheet(edit, U.WHITE, 16, 13, 0, 0)
     U.stretch(strip)
     var value := U.row(strip, 8)
@@ -264,12 +264,12 @@ func _footer(body: VBoxContainer) -> void:
 func _highlight(button: Button, on: bool, icon: String) -> void:
     var fg := U.WHITE if on else U.DARK
     var bg := U.PINE if on else U.WHITE
-    button.icon = U.Ink.line(icon, fg)
+    U.glyph_icon(button,icon,fg)
     for state in ["normal", "hover", "pressed"]:
         var tint := bg if state == "normal" else (U.TEAL if on else U.MINT)
         button.add_theme_stylebox_override(state, U.plate(tint, 16, 14))
-    for key in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
-        button.add_theme_color_override(key, fg)
+    for key in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+        U.font_color(button,fg,key)
 
 func _refresh() -> void:
     if not active or not is_instance_valid(grid):

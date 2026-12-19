@@ -167,7 +167,8 @@ func _slot_controls(panel:Control,count:int,id:String):
         circle.name="ChoosePocket%d"%(i+1)
         circle.tooltip_text=db.title(current) if current else "Empty slot"
         if not choosing:circle.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        U.fill(U.texture(circle,U.Art.item(db,db.objects[current]) if current else U.Ink.line("plus",U.PINE),0),6 if current else 19)
+        var picture := U.texture(circle,U.Art.item(db,db.objects[current]),0) if current else U.glyph(circle,"plus",0,U.PINE)
+        U.fill(picture,6 if current else 19)
         U.anchor(U.key(circle,str(i+1),U.DARK,U.WHITE),Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(5,6))
     if choosing:
         U.gap(panel)

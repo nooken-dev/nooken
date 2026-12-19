@@ -179,17 +179,17 @@ func _header(main: Control) -> void:
     field.focus_exited.connect(_finish_title)
     controls.title = field
     U.gap(line,11.)
-    controls.blank = U.button(line,"Blank",_blank,U.FOG,U.INK,Icons.line("blank",U.INK))
+    controls.blank = U.button(line,"Blank",_blank,U.FOG,U.INK,Icons.line("blank",U.foreground(U.INK)))
     if source.begins_with("photo:"):
         var id := source.trim_prefix("photo:")
         controls.reframe = U.button(line,"Reframe",_crop_photo.bind(id),U.SEA,U.PINE,"full")
     controls.photos = U.button(line,"Photo",_photos,U.FOG,U.INK,"camera")
-    controls.library = U.button(line,"Library",_library,U.MINT,U.PINE,Icons.line("library",U.PINE))
+    controls.library = U.button(line,"Library",_library,U.MINT,U.PINE,Icons.line("library",U.foreground(U.PINE)))
     U.round_btn(line,"close","Close Pattern Studio",app.close_all,46)
 
 
 func _choice(p: Control, label: String, icon: String, action: Callable, width: int) -> Button:
-    var b := U.button(p,label,action,U.FOG,U.INK,Icons.line(icon,U.INK),47,7,15,17)
+    var b := U.button(p,label,action,U.FOG,U.INK,Icons.line(icon,U.foreground(U.INK)),47,7,15,17)
     b.custom_minimum_size.x = width
     b.set_meta("glyph",icon)
     U.stretch(b)
@@ -199,12 +199,12 @@ func _choice(p: Control, label: String, icon: String, action: Callable, width: i
 func _select(b: Button, active: bool) -> void:
     var bg := U.PINE if active else U.FOG
     var fg := U.WHITE if active else U.INK
-    b.icon = Icons.line(b.get_meta("glyph"),fg)
+    b.icon = Icons.line(b.get_meta("glyph"),U.foreground(fg))
     for state in ["normal","hover","pressed"]:
         var fill := bg if state == "normal" else bg.lerp(U.SUN,.13 if active else .36)
         b.add_theme_stylebox_override(state,U.plate(fill,15,7))
-    for label in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-        b.add_theme_color_override(label,fg)
+    for label in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:
+        U.font_color(b,fg,label)
 
 
 func _tools(box: Control) -> void:
@@ -237,7 +237,7 @@ func _tools(box: Control) -> void:
         b.setup(55.,_pick.bind(i))
         b.double_tapped.connect(_mix.bind(i))
         controls.swatches.append(b)
-    controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,Icons.line("threads",U.PINE),45)
+    controls.mix = U.button(box,"Mix colour",_mix,U.SEA,U.PINE,Icons.line("threads",U.foreground(U.PINE)),45)
     controls.mix.tooltip_text = "Edit all stitches using this thread"
 
 
@@ -245,7 +245,7 @@ func _fitting(box: Control) -> void:
     var title := U.row(box,7)
     U.txt(title,"Live preview",22,U.DARK,914)
     U.gap(title)
-    U.texture(title,Icons.line("turn",U.SOFT),23)
+    U.texture(title,Icons.line("turn",U.foreground(U.SOFT)),23)
     U.txt(title,"Drag to turn",16,U.SOFT,755)
     var tabs := U.row(box,6)
     controls.kinds = []
@@ -378,7 +378,7 @@ func _turn() -> void:
 
 func _grid() -> void:
     grid.show_grid = not grid.show_grid
-    controls.grid.icon = U.Ink.line("grid" if grid.show_grid else "eye",U.PINE)
+    U.glyph_icon(controls.grid,"grid" if grid.show_grid else "eye",U.PINE)
     grid.update_brush()
 
 
@@ -658,7 +658,7 @@ func _palettes() -> void:
         var sample := U.row(line,5,BoxContainer.ALIGNMENT_END)
         U.fill(sample,14)
         for color in colors:
-            var chip := U.panel(sample,color,9)
+            var chip := U.panel(sample,color,9,0,false)
             chip.custom_minimum_size.x = 23
     U.txt(body,"You can always go back with Undo.",16,U.SOFT,730)
 
@@ -675,7 +675,7 @@ func _mix(index: int = -1) -> void:
     mixer.setup(value)
     _popup.mixer = mixer
     var row := U.row(body,11)
-    var current := U.panel(row,value,13)
+    var current := U.panel(row,value,13,0,false)
     current.custom_minimum_size = Vector2(47,45)
     _popup.chip = current
     var field := U.input(row,"#RRGGBB","#"+value.to_html(false).to_upper(),45)
@@ -702,7 +702,7 @@ func _hex(text: String) -> void:
 
 func _set_dye(value: Color, from_mixer: bool = true) -> void:
     doc.palette[doc.color] = value
-    _popup.chip.add_theme_stylebox_override("panel",U.plate(value,13))
+    _popup.chip.add_theme_stylebox_override("panel",U.plate(value,13,0,0,0,U.CLEAR,0,false))
     if from_mixer:
         _popup.hex.text = "#"+value.to_html(false).to_upper()
         _popup.accept.disabled = false

@@ -732,13 +732,13 @@ func sync():
     go_next.disabled=empty or not state.get("forward",false)
     refresh_btn.disabled=empty
     var busy:bool=not empty and tab.get("loading",false)
-    refresh_btn.icon=Ink.line("close" if busy else "reload",U.INK)
+    U.glyph_icon(refresh_btn,"close" if busy else "reload",U.INK)
     refresh_btn.tooltip_text="Stop loading" if busy else "Reload    Ctrl + R"
     star.disabled=empty
     pop.disabled=empty and not has_popout()
     var saved:=saved_index(url)!=-1
-    star.icon=Ink.line("pin",Color("dc9311") if saved else U.INK,saved)
-    lock.icon=Ink.line("lock" if url.begins_with("https://") else "browser",U.PINE)
+    U.glyph_icon(star,"pin",Color("dc9311") if saved else U.INK,saved)
+    U.glyph_icon(lock,"lock" if url.begins_with("https://") else "browser",U.PINE)
     var zoom_factor:float=tab.get("zoom",1.)
     zoom.text="%d%%"%roundi(zoom_factor*100.)
     zoom.visible=not is_equal_approx(zoom_factor,1.) and (not compare.active() or sheet.size.x*split_ratio>742.)

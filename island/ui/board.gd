@@ -592,7 +592,7 @@ func _edit(card: Dictionary, fresh: bool) -> void:
     U.txt(row, "Paper", 17, U.SOFT, 830)
     form.swatches = []
     for i in Data.HUES.size():
-        var color := U.round_btn(row, "check", Data.HUE_NAMES[i], _hue.bind(i), 38, Data.HUES[i], U.DARK)
+        var color := U.round_btn(row, "check", Data.HUE_NAMES[i], _hue.bind(i), 38, Data.HUES[i], U.DARK, false)
         form.swatches.append(color)
     _hue(int(card.hue))
     form.problem = U.wrap(U.txt(column, "", 17, BROWN, 805))

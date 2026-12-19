@@ -64,6 +64,7 @@ func _pick() -> void:
         app.file_picker.queue_free()
     var box := FileDialog.new()
     app.file_picker = box
+    box.theme = U.dialog_theme()
     box.title = "Choose a trusted Linux program"
     box.access = FileDialog.ACCESS_FILESYSTEM
     box.file_mode = FileDialog.FILE_MODE_OPEN_FILE

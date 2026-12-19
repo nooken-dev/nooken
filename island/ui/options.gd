@@ -12,7 +12,7 @@ const SOUND := "preferences.sound"
 const WEATHER := ["Clear", "Rain", "Snow"]
 const LIGHTS := ["Day", "Sunset", "Night", "Local time"]
 const APP_THEMES := ["Dark", "Light", "Default"]
-const APP_MODES := ["dark", "light", "system"]
+const APP_MODES := U.Palette.MODES
 const QUALITY := ["Light", "Balanced", "High", "Ultra"]
 const DETAIL := [
     "Lighter 3D, full-resolution desktop and HUD",
@@ -71,6 +71,7 @@ func setup(controller) -> void:
     app.screen_change.connect(_changing_page)
     app.tick.connect(_tick)
     app.applied_settings.connect(_refresh_preferences)
+    DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
     Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
@@ -175,28 +176,29 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
     return content
 
 
-func supports_themes() -> bool:
-    return db.native.has_method("set_app_theme")
-
-
 func theme_index() -> int:
-    return maxi(0,APP_MODES.find(Config.preferred(db.settings,DISPLAY,"app_theme","dark",APP_MODES)))
+    return APP_MODES.find(U.theme_mode(db.settings))
 
 
 func set_theme_index(index: int) -> bool:
-    if not supports_themes() or index < 0 or index >= APP_MODES.size() or Config.prefers_file(DISPLAY,"app_theme"): return false
-    var mode: String = APP_MODES[index]
-    if not _apply_theme(mode): return false
-    db.settings.app_theme = mode
+    if index < 0 or index >= APP_MODES.size() or Config.prefers_file(DISPLAY,"app_theme"): return false
+    db.settings.app_theme = APP_MODES[index]
+    _apply_theme(db.settings.app_theme)
     return true
 
 
-func _apply_theme(mode: String) -> bool:
+func _refresh_system_theme() -> void:
+    U.apply_theme(U.theme_mode(db.settings))
+
+
+func _apply_theme(mode: String) -> void:
+    U.apply_theme(mode)
+    if mode == _active_theme: return
+    _active_theme = mode
+    if not db.native.has_method("set_app_theme"): return
     var result: Variant = JSON.parse_string(db.native.set_app_theme(mode))
     if not result is Dictionary or result.get("theme") != mode:
-        return false
-    _active_theme = mode
-    return true
+        push_warning("Couldn’t update the hosted app theme.")
 
 
 func _edit_keys() -> void:
@@ -245,13 +247,10 @@ func settings(_args: Dictionary) -> void:
     _switch(display, "fullscreen", "Full screen", "Toggle full screen    " + bindings.hint("fullscreen") if bindings else "F11 toggles full screen.")
     var right := U.sheet(body, U.WHITE, 24, 18, 16, 0)
     U.stretch(right)
-    var sound := U.col(right, 9 if supports_themes() else 10)
-    if supports_themes():
-        _heading(sound, "moon", "App theme")
-        _choices(sound,"app_theme",APP_THEMES,theme_index())
-        for button in _banks.app_theme:
-            button.tooltip_text = "Apps and sites that follow the system use this theme. Default lets apps choose."
-        U.gap(sound)
+    var sound := U.col(right, 9)
+    _heading(sound, "moon", "Appearance")
+    _choices(sound,"app_theme",APP_THEMES,theme_index())
+    U.gap(sound)
     _heading(sound, "volume", "Sound")
     _level(sound, "effects", "Actions and footsteps")
     _level(sound, "ambience", "Sea, birds and weather")
@@ -358,18 +357,23 @@ func _paint_choices(key: String, selected: int) -> void:
         if CHOICE_KEYS.has(key):
             var binding: Array = CHOICE_KEYS[key]
             c.disabled = _managed(binding[0],binding[1])
+        if key == "app_theme":
+            c.tooltip_text = "Appearance is managed by the game configuration." if c.disabled else \
+                "Sets the theme for Puffin Bay and supported apps. Default follows the system in Puffin Bay."
         var active: bool = i == selected
         var bg := U.PINE if active else U.FOG
         var fg := U.WHITE if active else U.INK
         if key == "cursor":
-            c.icon = U.Ink.line("pointer", fg, true) if i == 0 else glove.preview()
+            if i == 0: U.glyph_icon(c,"pointer",fg,true)
+            else: c.icon = glove.preview()
             c.accessibility_name = c.text + " pointer" + (", selected" if active else "")
         c.add_theme_stylebox_override("normal", U.plate(bg, 15, 11, 0))
         c.add_theme_stylebox_override("hover", U.plate(U.PINE.lightened(.09) if active else U.MINT, 15, 11, 0))
         c.add_theme_stylebox_override("pressed", U.plate(U.TEAL, 15, 11, 0))
-        for state in ["font_color", "font_hover_color", "font_focus_color"]:
-            c.add_theme_color_override(state, fg)
-        c.add_theme_color_override("font_pressed_color", U.WHITE)
+        for state in [&"font_color", &"font_hover_color", &"font_focus_color"]:
+            U.font_color(c,fg,state)
+        for state in [&"font_pressed_color", &"font_hover_pressed_color"]:
+            U.font_color(c,U.WHITE,state)
 
 
 func _choose(key: String, index: int) -> void:
@@ -380,9 +384,7 @@ func _choose(key: String, index: int) -> void:
         db.remember()
         return
     if key == "app_theme":
-        if not set_theme_index(index):
-            app.toast("Couldn’t update the app theme.","help")
-            return
+        if not set_theme_index(index): return
         _paint_choices(key,index)
         db.remember()
         return
@@ -452,7 +454,7 @@ func _paint_switch(key: String) -> void:
     on = on and not unavailable
     toggle.text = "On" if on else "Off"
     toggle.accessibility_name = str(toggle.get_meta("setting_title")) + "   ·   " + toggle.text
-    toggle.icon = U.Ink.line("check" if on else "minus", U.PINE if on else U.SOFT)
+    U.glyph_icon(toggle,"check" if on else "minus",U.PINE if on else U.SOFT)
     toggle.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
     toggle.add_theme_constant_override("icon_max_width", 19)
     toggle.add_theme_stylebox_override("normal", U.plate(U.MINT if on else U.FOG, 19, 13, 0))
@@ -549,8 +551,7 @@ func _refresh_preferences() -> void:
     var pointer: bool = Config.preferred(db.settings,DISPLAY,"glove_cursor",false)
     if pointer != glove.enabled: glove.set_enabled(pointer)
     _fps.visible = _flag("fps")
-    var mode: String = APP_MODES[theme_index()]
-    if supports_themes() and mode != _active_theme: _apply_theme(mode)
+    _apply_theme(U.theme_mode(db.settings))
     if app.mode == "settings" and _banks.has("quality"):
         var quality: int = db.graphics_quality()
         _paint_choices("quality",quality)

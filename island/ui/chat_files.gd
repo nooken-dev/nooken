@@ -242,7 +242,7 @@ func _contents(result:Dictionary,id:String,serial:int,hint):
     excerpt=U.text_box(detail,"Empty file",300.)
     excerpt.editable=false
     excerpt.text=result.text
-    excerpt.add_theme_color_override("font_readonly_color",U.INK)
+    U.font_color(excerpt,U.INK,&"font_readonly_color")
     excerpt.add_theme_stylebox_override("read_only",U.plate(Color("f6f4e9"),18,13,13))
     U.stretch(excerpt,true)
     current_data={"id":id,"title":db.objects[id].filename}

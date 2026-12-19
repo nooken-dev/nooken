@@ -785,7 +785,7 @@ func _explain_folder():
         return
     var path:=_folder_key(chosen_path)
     folder_hint.text="New app sessions start here. Save to link this folder in place. Open apps keep their current folder." if revised else "Terminal, Codex CLI, Claude Code and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."
-    folder_hint.add_theme_color_override("font_color",U.SOFT)
+    U.font_color(folder_hint,U.SOFT)
     if not path:return
     for id in db.projects:
         if id==revised:continue
@@ -793,7 +793,7 @@ func _explain_folder():
         if other and (path.begins_with(other) or other.begins_with(path)):
             var term:="also uses this folder" if other==path else "uses an overlapping folder"
             folder_hint.text="%s %s. Editing shared files changes them in both corners." % [db.projects[id].name,term]
-            folder_hint.add_theme_color_override("font_color",Color("96512a"))
+            U.font_color(folder_hint,Color("96512a"))
             return
 
 func link_folder(path:String):
@@ -884,7 +884,7 @@ func _choose_sites(own:bool):
 func _paints(row:Control):
     U.clear(row)
     for i in SWATCHES.size():
-        var choice=U.button(row,"",_dye.bind(row,i),Color(SWATCHES[i]),U.DARK,"check" if i==accent_id else "",49,0,16)
+        var choice=U.button(row,"",_dye.bind(row,i),Color(SWATCHES[i]),U.DARK,"check" if i==accent_id else "",49,0,16,18,false)
         U.stretch(choice)
         choice.tooltip_text=["Harbour","Apricot","Ink","Wisteria","Tide","Sunflower"][i]
 
