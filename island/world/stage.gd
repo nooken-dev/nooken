@@ -4,6 +4,7 @@ extends Node3D
 const Props=preload("res://world/props.gd")
 const Cutaway=preload("res://world/cutaway.gd")
 const Actor=preload("res://people/actor.gd")
+const Seating=preload("res://world/seating.gd")
 const RADIUS=.366
 const SCENERY_FADE=.84 # Keep 16% of the painted surface over the player.
 const Courtesy=preload("res://world/courtesy.gd")
@@ -53,6 +54,7 @@ var plan_zoom:=13.
 var plan_pitch:=54.
 var player_action:=""
 var sit:=""
+var _seating:=Seating.new()
 var lid:=""
 var clock:=0.
 var night:=0.
@@ -190,6 +192,7 @@ func lighting(value:float):
     if sound:sound.set_night(night)
 
 func rebuild():
+    stand(true)
     vanish.clear()
     _lid_tweens.clear()
     var outside:bool=db.outdoors(db.area)
@@ -361,7 +364,7 @@ func _update(ids:Array,tile_keys:Array):
         if other.on and refresh.has(other.on):refresh[other.id]=true
         if roofing and other.kind=="roof":refresh[other.id]=true
     var occupied=sit if sit and (refresh.has(sit) or refresh.has(desk_keys)) else ""
-    if occupied:stand()
+    if occupied:stand(true)
     for key in refresh:
         # Undo during the spell must replace the ghost immediately.
         vanish.cancel(key)
@@ -375,7 +378,7 @@ func _update(ids:Array,tile_keys:Array):
             blocks.erase(key)
             hidden.erase(key)
         if db.objects.has(key):_add(db.objects[key])
-    if occupied and nodes.has(occupied):settle(occupied)
+    if occupied and nodes.has(occupied):settle(occupied,false)
     if roofing:_connect_roofs()
     if tile_keys:ground.rebuild(db)
     _hold(true)
@@ -416,14 +419,12 @@ func _try_move(at:Vector2,step:Vector2,radius:float) -> Vector2:
     var z:Vector2=db.native.walk(db.area,at,Vector2(0,step.y),radius)
     return z if bay.can_walk(z) else at
 
-func walk(delta:float,move:Vector2,running:bool) -> void:
-    var dt:=minf(delta,.066)
+func _walk_on_ground(dt:float,move:Vector2,running:bool) -> float:
     if not move and footpath.approaching():running=true
     move=footpath.steer(dt,move,running)
     var input_vector:=move.rotated(-yaw).limit_length()
     var rate:=5.45 if running else 2.94
     velocity=velocity.move_toward(input_vector*rate,(28. if input_vector else 39.)*dt)
-    if move and sit:stand()
     var speed:=0.
     var start:Vector2=Vector2(player.position.x,player.position.z) if sit else db.player
     var dest:=start if sit else _try_move(start,velocity*dt,RADIUS)
@@ -443,13 +444,25 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
         db.player=dest
         player.position=Vector3(dest.x,altitude(dest),dest.y)
         player.rotation.y=db.heading
+    return speed
+
+func walk(delta:float,move:Vector2,running:bool) -> void:
+    var dt:=minf(delta,.066)
+    if move and sit:stand()
+    var speed:=0.
+    if _seating.moving:
+        if move and footpath.active:footpath.cancel()
+        speed=_seating.advance(player,dt)
+        if sit and not _seating.moving:_fit_desk()
+    else:
+        speed=_walk_on_ground(dt,move,running)
     _hold()
     var action:String=player_action
     var gaze:=Vector3.INF
     if action in Actor.PHOTO_POSES:gaze=camera.global_position
     elif sit and not action:
         action="sit"
-        if boxes.has(desk_keys):
+        if not _seating.moving and boxes.has(desk_keys):
             var key_center:Vector3=boxes[desk_keys].center
             var local=player.to_local(key_center)
             if local.z>0. and local.z<.85 and absf(local.x)<.6:
@@ -465,7 +478,7 @@ func walk(delta:float,move:Vector2,running:bool) -> void:
     if hands:hands.visible=not action
     if not action and hands:action="carry"
     player.set_interest(gaze)
-    player.pose(speed,action,dt,not sit.is_empty())
+    player.pose(speed,action,dt,not sit.is_empty(),_seating.weight)
     if sound and player.footfall and not sit:
         sound.step(underfoot.sample(self,db.player),speed)
     if sound:sound.set_coast(clampf((maxf(absf(db.player.x)-15.,absf(db.player.y)-11.))*.12,0.,1.) if db.outdoors(db.area) else 0.)
@@ -855,18 +868,29 @@ func nearby()->String:
             found=id
     return found
 
-func seat_offset(kind:String) -> Vector3:
-    match kind:
-        "sofa":return Vector3(-.43,.47-.36,.375)
-        "bed":return Vector3(0.,.56-.36,1.035)
-        "chair":return Vector3(0.,.51-.36,.305)
-        _:return Vector3(0.,.51-.36,.07)
+func seat_offset(kind:String,actor:Actor=null) -> Vector3:
+    return (actor if actor else player).seat_offset(Seating.SURFACES[kind])
 
-func settle(id:String):
-    footpath.cancel()
-    stand()
-    if not nodes.has(id):return
+func seat_entry(id:String) -> Vector2:
+    if not boxes.has(id):return Vector2.INF
+    var item:Dictionary=boxes[id]
+    if not Seating.SURFACES.has(item.kind):return Vector2.INF
+    var surface:Vector3=Seating.SURFACES[item.kind]
+    var seat:Node3D=nodes[id]
+    var front:float=item.box.end.z+RADIUS+.045
+    for side in [0.,-.31,.31]:
+        var world:=seat.transform*Vector3(surface.x+side,0.,front)
+        var at:=Vector2(world.x,world.z)
+        if db.outdoors(db.area) and not bay.can_walk(at):continue
+        if db.native.can_stand(db.area,at,RADIUS+.025) and db.native.in_reach(db.area,at,id,at):return at
+    return Vector2.INF
+
+func settle(id:String,animate:=true):
+    if sit==id or not nodes.has(id):return
     var o:Dictionary=db.objects[id]
+    if not Seating.SURFACES.has(o.kind):return
+    footpath.cancel()
+    stand(true)
     var seat:Node3D=nodes[id]
     var pos:=seat_offset(o.kind)
     for guest:Dictionary in visitors.values():
@@ -885,23 +909,39 @@ func settle(id:String):
             if delta<closest and feet.z>pos.z:
                 desk_keys=key
                 closest=delta
-    # Stand up at a free edge, never in a table gap.
-    var outward:=Vector2.DOWN.rotated(-seat.rotation.y)
-    db.player=free_spot(db.area,Vector2(seat.position.x,seat.position.z)+outward*(db.spec(id).size[1]*.5+.52))
+    # Keep a walkable position for standing up and for loading a save.
+    # Direct placement from across the island still uses the free edge.
+    var at:Vector2=db.player
+    if not db.native.can_stand(db.area,at,RADIUS) or not db.native.in_reach(db.area,at,id,at):
+        at=seat_entry(id)
+        if not at.is_finite():
+            var outward:=Vector2.DOWN.rotated(-seat.rotation.y)
+            var front:float=boxes[id].box.end.z+RADIUS+.15
+            at=free_spot(db.area,Vector2(seat.position.x,seat.position.z)+outward*front)
+        db.player=at
+        player.position=Vector3(at.x,altitude(at),at.y)
     db.heading=seat.rotation.y
-    player.position=seat.transform*pos
-    player.rotation.y=seat.rotation.y
     sit=id
-    if desk_keys and nodes.has(desk_keys):
-        var pc=nodes.get(db.objects[desk_keys].get("computer",""))
-        if not player.fit_desk(seat,nodes[desk_keys],o.kind=="desk_chair",pc):desk_keys=""
     velocity=Vector2.ZERO
+    _seating.begin(player,seat.transform*pos,seat.rotation.y,true,animate)
+    if not animate:_fit_desk()
 
-func stand():
-    if not sit:return
+func _fit_desk():
+    if not nodes.has(desk_keys):return
+    var pc=nodes.get(db.objects[desk_keys].get("computer",""))
+    if not player.fit_desk(nodes[sit],nodes[desk_keys],seat_offset(db.objects[sit].kind),pc):desk_keys=""
+
+func stand(immediate:=false):
+    if not sit and not (immediate and _seating.moving):return
     player.leave_desk()
     sit=""
-    _resolve_pose()
+    desk_keys=""
+    var at:=free_spot(db.area,db.player)
+    db.player=at
+    var from:=Vector2(player.position.x,player.position.z)
+    var animate:=not immediate and (at.distance_squared_to(from)>.0001 or _seating.weight>.001)
+    if not animate:db.heading=player.rotation.y
+    _seating.begin(player,Vector3(at.x,altitude(at),at.y),db.heading,false,animate)
 
 func free_spot(where:String,at:Vector2)->Vector2:
     var size:Vector2=db.dimensions(where)
@@ -919,7 +959,7 @@ func free_spot(where:String,at:Vector2)->Vector2:
 func arrive(where:String,at:Vector2,facing:float,reset_angle:=true):
     screen_view.clear()
     footpath.cancel()
-    stand()
+    stand(true)
     var same:bool=where==db.area
     db.area=where
     db.player=free_spot(where,at)

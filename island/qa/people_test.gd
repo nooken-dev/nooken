@@ -292,9 +292,11 @@ func interactions() -> void:
 
 
 func keyboard() -> void:
-	# The chair offset is applied immediately by the movement controller.
+	var ankle: Vector3 = actor._part[&"FootL"].global_position
 	actor.pose(.0, "sit", DT, true)
-	check(actor._part[&"FootL"].global_position.z > .16, "ankle ahead of seat on first frame")
+	check(actor._part[&"FootL"].global_position.distance_to(ankle) < .04, "enter the seated pose without snapping the ankle")
+	settle("sit", true)
+	check(actor._part[&"FootL"].global_position.z > .16, "ankle ahead of seat after settling")
 	settle("phone", true)
 	check(actor.phone_socket.visible and actor._part[&"FootR"].global_position.z > .16, "seated phone")
 	var target := Vector3(.0, .751, .48)

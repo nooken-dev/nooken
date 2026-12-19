@@ -985,7 +985,7 @@ func inserted(current:String,id:String,dragged:=false):
 
 # Physical interaction belongs to the island. Desktop commands and files
 # already in Pockets have their own direct entry points.
-func approach(id:String,action:Callable,point:=Vector2.INF):
+func approach(id:String,action:Callable,point:=Vector2.INF,seating:=false):
     if busy:return
     stage.footpath.cancel()
     if not id.begins_with("@"):
@@ -997,7 +997,7 @@ func approach(id:String,action:Callable,point:=Vector2.INF):
             action=_while_held.bind(id,db.objects[id].holder,action)
             id=db.objects[id].holder
     var leave_menu:=close_all if mode and not modules.island_view.showing else Callable()
-    stage.footpath.interact(id,action,leave_menu,point)
+    stage.footpath.interact(id,action,leave_menu,point,seating)
 
 func _while_held(id:String,holder:String,action:Callable):
     if db.objects.get(id,{}).get("holder","")==holder:action.call()
@@ -1074,7 +1074,7 @@ func use_world(id:String,allow_details:=true):
     if busy:return
     match _world_action(id):
         WorldAction.VIEW:use(id)
-        WorldAction.APPROACH:approach(id,use.bind(id))
+        WorldAction.APPROACH:approach(id,use.bind(id),Vector2.INF,db.spec(id).get("seat",false))
         WorldAction.DETAILS:
             if allow_details and db.objects.has(id):open("item",{"id":id})
 

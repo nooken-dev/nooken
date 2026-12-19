@@ -61,7 +61,7 @@ func _sit_on_island(world, work, guest: Dictionary, stopped: bool, dt: float) ->
         island_seat = id
         _seat_actor = guest.actor
         _seat_from = _seat_actor.position
-        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind)
+        _seat_to = seat.transform*world.seat_offset(world.db.objects[id].kind,_seat_actor)
         _seat_yaw = seat.rotation.y
         guest.vel = Vector2.ZERO
         guest.passing.speed = .0

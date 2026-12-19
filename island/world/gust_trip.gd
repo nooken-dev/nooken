@@ -94,7 +94,7 @@ func start(game, target: Dictionary) -> void:
     active = true
     _exit = false
     _landed = false
-    _world.stand()
+    _world.stand(true)
     _world.velocity = Vector2.ZERO
     _world.interest = ""
     _from = _world.player.position
