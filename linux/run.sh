@@ -131,6 +131,29 @@ if (( !host )) && [[ ${1:-} == --verify-island ]]; then
   "$godot" "${opts[@]}" --display-driver wayland -- "$@" 9>&-
   exit $?
 fi
+if [[ ${1:-} == --test-wechat ]]; then
+  (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
+  shift
+  umask 077
+  export PUFFIN_WORKSPACE_QA
+  PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXXXX")
+  export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
+  export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
+  export PUFFIN_MCP=0
+  mkdir -p "$XDG_DATA_HOME/applications" "$PUFFIN_WORKSPACE_QA/bin"
+  install -m 700 linux/qa/wechat_window.py "$PUFFIN_WORKSPACE_QA/bin/wechat"
+  cat > "$XDG_DATA_HOME/applications/puffin-wechat-test.desktop" <<EOF
+[Desktop Entry]
+Name=QA WeChat
+Type=Application
+Exec="$PUFFIN_WORKSPACE_QA/bin/wechat"
+EOF
+  touch "$PUFFIN_WORKSPACE_QA/wechat-resize.fixture"
+  echo "Test directory $PUFFIN_WORKSPACE_QA"
+  "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy --resolution 1920x1080 \
+    --script res://qa/wechat_resize_test.gd -- --desktop-lab "$@" 9>&-
+  exit $?
+fi
 if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   (( !host )) || { echo "Use the native Linux player for this test." >&2; exit 2; }
   suite=$1

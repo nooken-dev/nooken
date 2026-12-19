@@ -78,6 +78,7 @@ struct server {
 #if PB_HAVE_X11
     struct private_x11 *x11;
     struct wl_listener new_x11;
+    bool ignore_x11_max_size;
 #endif
     struct wlr_renderer *renderer;
     struct wlr_allocator *allocator;
@@ -106,6 +107,12 @@ struct server {
     char socket_path[sizeof(((struct sockaddr_un *)0)->sun_path)];
 };
 
+
+#if PB_HAVE_X11
+static inline bool view_ignores_x11_max_size(const struct server *view) {
+    return view->root->ignore_x11_max_size && !view->parent;
+}
+#endif
 
 bool view_start_output(struct server *view);
 void view_stop_output(struct server *view);

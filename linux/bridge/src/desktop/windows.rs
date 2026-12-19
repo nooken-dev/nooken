@@ -174,6 +174,7 @@ impl Desktop {
                 owner.exe.clone(),
                 info.id,
             );
+            view.float_on_launch = owner.float_on_launch;
             view.size = (info.width, info.height);
             view.opener = parent
                 .clone()

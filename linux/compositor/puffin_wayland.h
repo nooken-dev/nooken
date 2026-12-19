@@ -46,6 +46,9 @@ int pb_clipboard_read(void *clipboard, const char *const *types, int count, int 
  * to the child as DISPLAY and XAUTHORITY, or neither when unavailable. */
 const char *pb_xdisplay(void *server);
 const char *pb_xauthority(void *server);
+/* Let the host size this display's non-transient X11 windows above their
+ * advertised maximum. Select the compatibility policy before launch. */
+void pb_x11_ignore_max_size(void *server);
 int pb_poll(void *server); /* 0: starting, 1: mapped, -1: closed or failed */
 /* Same event dispatch and lifecycle as pb_poll(). Limit already mapped,
  * fully covered displays to 10 animation callbacks per second. Calling

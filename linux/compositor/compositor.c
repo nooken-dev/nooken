@@ -237,10 +237,12 @@ static int x11_dimension(int size, int min, int max) {
     return size;
 }
 
-static void x11_constrain_size(const xcb_size_hints_t *hints, int *width, int *height) {
+static void x11_constrain_size(const struct window *win, int *width, int *height) {
+    const xcb_size_hints_t *hints = win->xsurface->size_hints;
     if (!hints) return;
     bool has_min = hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE;
-    bool has_max = hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE;
+    bool has_max = (hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE) &&
+        !view_ignores_x11_max_size(win->server);
     *width = x11_dimension(*width, has_min ? hints->min_width : 0, has_max ? hints->max_width : 0);
     *height = x11_dimension(*height, has_min ? hints->min_height : 0, has_max ? hints->max_height : 0);
 }
@@ -249,7 +251,7 @@ static void x11_configure(struct window *win, int x, int y, int w, int h) {
     struct wlr_xwayland_surface *surface = win->xsurface;
     if (win == win->server->main && !surface->override_redirect) {
         x = y = 0;
-        x11_constrain_size(surface->size_hints, &w, &h);
+        x11_constrain_size(win, &w, &h);
     }
     if (valid_size(w, h)) wlr_xwayland_surface_configure(surface, x, y, w, h);
 }
@@ -454,7 +456,7 @@ static void x11_size_hints(struct wl_listener *listener, void *data) {
     struct wlr_xwayland_surface *surface = win->xsurface;
     if (s->main != win || !win->surface || !win->surface->mapped || surface->override_redirect) return;
     int width = surface->width, height = surface->height;
-    x11_constrain_size(surface->size_hints, &width, &height);
+    x11_constrain_size(win, &width, &height);
     // Apply new limits to an existing window while retaining the game size
     // that was requested before the app supplied its earlier constraints.
     if (width != surface->width || height != surface->height)
@@ -850,6 +852,15 @@ int pb_take_minimize(void *server) {
 void pb_terminal_grid(void *server) {
     struct server *s = server;
     if (s) s->terminal_grid = true;
+}
+
+void pb_x11_ignore_max_size(void *server) {
+#if PB_HAVE_X11
+    struct server *s = server;
+    if (s) s->root->ignore_x11_max_size = true;
+#else
+    (void)server;
+#endif
 }
 
 void pb_resize(void *server, int width, int height) {
