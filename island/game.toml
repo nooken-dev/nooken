@@ -43,8 +43,9 @@ reduced_motion = false
 app_theme = "dark"
 
 [preferences.world]
-# Island light. Use "Day", "Sunset", "Night" or "Local time".
-lighting = "Day"
+# Island light. "saved" uses the island's saved choice or Day on a fresh island.
+# Set "Day", "Sunset", "Night" or "Local time" here to control lighting immediately from the file.
+lighting = "saved"
 # Precipitation. Use "Clear", "Rain" or "Snow".
 weather = "Clear"
 # Show birds, fish and butterflies, and allow crew visits to wildlife.

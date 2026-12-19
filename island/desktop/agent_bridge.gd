@@ -80,7 +80,7 @@ func _scene() -> Dictionary:
             props.append({"id":World._token(db,item.id),"kind":item.kind,"x":item.x,"z":item.z})
             if props.size() == 128: break
     var size: Vector2 = db.dimensions(db.area)
-    return {"weather":db.settings.get("weather","Clear"),"lighting":db.settings.get("lighting","Day"),
+    return {"weather":game.stage.weather.mode,"lighting":game.wall_clock_mode,
         "screens":screens,"decor":props,"player":{"x":db.player.x,"z":db.player.y},
         "bounds":{"x":[-size.x,size.x],"z":[-size.y,size.y]}}
 

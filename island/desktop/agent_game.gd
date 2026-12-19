@@ -99,6 +99,9 @@ static func _save(game, result: Dictionary) -> Dictionary:
 static func _set_sky(game, args: Dictionary, weather: bool) -> Dictionary:
     if not args.has("weather" if weather else "lighting"):
         return {"error":"Supply weather or lighting."}
+    var managed: bool = not game.configured_lighting().is_empty()
+    if managed and args.has("lighting"):
+        return {"error":"Island lighting is controlled by island/game.toml."}
     var changes := {}
     for key in args:
         if key != "lighting" and (not weather or key != "weather"):
@@ -107,7 +110,7 @@ static func _set_sky(game, args: Dictionary, weather: bool) -> Dictionary:
         if key == "weather":
             if not WEATHER.has(name_): return {"error":"Choose Clear, Rain or Snow."}
             changes.weather = WEATHER[name_]
-            if name_.ends_with(" day") and not args.has("lighting"): changes.lighting = "Day"
+            if name_.ends_with(" day") and not managed and not args.has("lighting"): changes.lighting = "Day"
         else:
             if not LIGHT.has(name_): return {"error":"Choose Day, Sunset, Night or Local time."}
             changes.lighting = LIGHT[name_]
