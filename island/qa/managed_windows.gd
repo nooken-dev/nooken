@@ -203,8 +203,10 @@ func check_visor(web: int, edit: int, original: String) -> void:
     if actor.visor_equipped: await keyboard(KEY_V)
 
 # A bright backing makes the test independent of the island and time of day.
-# Check the current corner shape against the live client.
+# Isolate the window mask from the drop shadow when sampling the backing.
 func check_corners(view, rounded := false) -> void:
+    var shadow: bool = view._shadow.visible
+    view._shadow.hide()
     var backing := ColorRect.new()
     backing.color = Color.MAGENTA
     backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -216,6 +218,7 @@ func check_corners(view, rounded := false) -> void:
     await RenderingServer.frame_post_draw
     var frame := root.get_texture().get_image()
     backing.queue_free()
+    view._shadow.visible = shadow
     for side: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(-1,1), Vector2(1,1)]:
         var tip: Vector2 = view.bounds.get_center() + side * (view.bounds.size * .5 - Vector2.ONE * 1.5)
         var outside := frame.get_pixelv(Vector2i(tip))
