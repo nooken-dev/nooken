@@ -10,8 +10,10 @@ if [[ ${1:-} == --high-refresh ]]; then
   shift
 fi
 if [[ ${1:-} == --mcp ]]; then
-  export PUFFIN_MCP=1
+  # Kept for old shortcuts. The game setting game.session.agent_tools_enabled
+  # in island/game.toml now owns the local agent tools.
   shift
+  echo "Agent tools follow game.session.agent_tools_enabled in island/game.toml. The --mcp flag is no longer needed."
 fi
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export PUFFIN_PROJECT="${PUFFIN_SOURCE_PROJECT:-$repo}"
@@ -140,7 +142,6 @@ if [[ ${1:-} == --test-wechat ]]; then
   PUFFIN_WORKSPACE_QA=$(mktemp -d "$cache/workspace.XXXXXXXX")
   export XDG_DATA_HOME="$PUFFIN_WORKSPACE_QA/data" XDG_CONFIG_HOME="$PUFFIN_WORKSPACE_QA/config"
   export XDG_CACHE_HOME="$PUFFIN_WORKSPACE_QA/cache" XDG_STATE_HOME="$PUFFIN_WORKSPACE_QA/state"
-  export PUFFIN_MCP=0
   mkdir -p "$XDG_DATA_HOME/applications" "$PUFFIN_WORKSPACE_QA/bin"
   install -m 700 linux/qa/wechat_window.py "$PUFFIN_WORKSPACE_QA/bin/wechat"
   cat > "$XDG_DATA_HOME/applications/puffin-wechat-test.desktop" <<EOF
@@ -165,7 +166,11 @@ if [[ ${1:-} == --test-tutorial || ${1:-} == --test-launch ]]; then
   echo "Test directory $PUFFIN_QA_PROFILES"
   export XDG_DATA_HOME="$PUFFIN_QA_PROFILES/data" XDG_CONFIG_HOME="$PUFFIN_QA_PROFILES/config"
   export XDG_STATE_HOME="$PUFFIN_QA_PROFILES/state" XDG_CACHE_HOME="$PUFFIN_QA_PROFILES/cache"
-  export PUFFIN_MCP=0 PUFFIN_T3_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_CODEX_EVENTS=0
+  export PUFFIN_T3_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_CODEX_EVENTS=0
+  # Launch tests run the real player. Its agent tools follow the game setting,
+  # so the test config patch keeps the local inbox out of the user's runtime.
+  printf '[game.session]\nagent_tools_enabled = false\n' > "$PUFFIN_QA_PROFILES/agent-tools.toml"
+  export PUFFIN_GAME_CONFIG="$PUFFIN_QA_PROFILES/agent-tools.toml"
   if [[ $suite == --test-launch ]]; then
     "$godot" "${opts[@]}" --display-driver wayland --audio-driver Dummy "$@" \
       --script res://qa/launch_test.gd -- --desktop-lab --capture-launch 9>&-
@@ -336,6 +341,9 @@ PY
         export PUFFIN_MCP_TEST_SCRIPT="$repo/linux/mcp/test_controls.py"
         export PUFFIN_MCP_TEST_ROOT
         PUFFIN_MCP_TEST_ROOT=$(mktemp -d /tmp/puffin-ui.XXXXXXXX)
+        # The suite saves this patch to switch the agent tools on and off.
+        printf '[game.session]\nagent_tools_enabled = true\n' > "$PUFFIN_MCP_TEST_ROOT/agent-tools.toml"
+        export PUFFIN_GAME_CONFIG="$PUFFIN_MCP_TEST_ROOT/agent-tools.toml"
         opts+=(--script res://qa/agent_controls.gd --audio-driver Dummy)
       fi
       ;;
@@ -378,7 +386,6 @@ if [[ ${1:-} == --test-wayland || ${1:-} == --test-fullscreen || ${1:-} == --wal
       opts+=(--script res://qa/wayland_fullscreen.gd --audio-driver Dummy)
       ;;
     --test-link) (( host )) || { echo "Use --high-refresh for the link test." >&2; exit 2; }
-      export PUFFIN_MCP=1
       mkdir -m 700 "$PUFFIN_WAYLAND_QA/runtime"
       opts+=(--headless --script res://qa/host_link.gd);;
     --walk) opts+=(--script res://qa/high_refresh.gd);;

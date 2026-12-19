@@ -190,7 +190,7 @@ func _boot():
                 toast("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts" if monitors.workspace.keys.alternate() else "Super + Space opens Launcher    ·    Super + K shows shortcuts", "keyboard")
             else:
                 toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
-    if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland() and OS.get_environment("PUFFIN_MCP")=="1":
+    if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
         agent_bridge.setup(self)

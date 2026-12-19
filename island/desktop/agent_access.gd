@@ -2,6 +2,7 @@ extends Node
 ## Ordinary game controls are optional. Native apps, messages, file dialogs,
 ## device actions, account screens and this permission page stay out of reach.
 const U = preload("res://ui/paint.gd")
+const Config = preload("res://config/game_config.gd")
 const Sources = preload("res://meeting/sources.gd")
 const PANELS := ["phone","app_library","settings","style","tuner","sound_detail","help",
     "islands","projects","corner_desks","corner_preset","computer"]
@@ -28,13 +29,15 @@ func present(params: Dictionary) -> void:
     if params.get("sources",false):
         _choose_sources(params.get("review",""))
         return
+    var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
     var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
-    var status := U.row(U.sheet(root,U.MINT,21,16,13,0),14)
+    var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,21,16,13,0),14)
     U.texture(status,app.ui.badge("agent"),54.)
     var copy := U.col(status,2)
     U.stretch(copy)
-    U.txt(copy,"Game tools are connected",21,U.DARK,920)
-    U.wrap(U.txt(copy,"Agents can change the weather, build, move around, arrange windows and launch installed apps.",17,U.DARK,730))
+    U.txt(copy,"Game tools are connected" if tools else "Game tools are off",21,U.DARK,920)
+    U.wrap(U.txt(copy,"Agents can change the weather, build, move around, arrange windows and launch installed apps."
+        if tools else "Set game.session.agent_tools_enabled in game.toml to let connected agents help.",17,U.DARK,730))
     var body := U.col(U.scroll(root),10)
     U.stretch(body)
     var row := U.row(body,10)

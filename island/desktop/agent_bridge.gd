@@ -2,6 +2,7 @@ extends Node
 ## Private local input for the optional Puffin MCP server. Validate every
 ## operation here as well as in the stdio adapter. Native app contents stay private.
 const DECOR := ["flowers", "tulips", "bush", "rock", "lamp", "rug", "chair", "table"]
+const Config := preload("res://config/game_config.gd")
 const World := preload("res://desktop/agent_world.gd")
 const Diagnostics := preload("res://debug_console/agent_diagnostics.gd")
 const Surface := preload("res://desktop/monitor_surface.gd")
@@ -20,12 +21,26 @@ const NOTICES := {"ready":"Work ready for review", "needs_input":"Waiting for yo
 
 func setup(controller) -> void:
     set_process(false)
-    if OS.get_environment("PUFFIN_MCP") != "1": return
-    var port = controller.db.native if preload("res://desktop/platform.gd").hosted() else preload("res://desktop/agent_inbox.gd").new()
+    game = controller
+    _agent_tools()
+    Config.watch(self,["game.session"],_agent_tools)
+
+## The game session setting owns the local MCP inbox. Saving game.toml opens
+## or closes it while the game runs, so no launch flag or environment variable
+## is required for the game tools.
+func _agent_tools() -> void:
+    if not Config.flag("game.session","agent_tools_enabled",true):
+        if inbox:
+            inbox.close_inbox()
+            inbox = null
+            set_process(false)
+        return
+    if inbox: return
+    var port = game.db.native if preload("res://desktop/platform.gd").hosted() else preload("res://desktop/agent_inbox.gd").new()
     if not port.open_inbox(): return
     inbox = port
-    game = controller
-    if game.modules.has("app_library"): game.install("agent_access","res://desktop/agent_access.gd")
+    if game.modules.has("app_library") and not game.modules.has("agent_access"):
+        game.install("agent_access","res://desktop/agent_access.gd")
     set_process(true)
     print("Puffin MCP ready")
 

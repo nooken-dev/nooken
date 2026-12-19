@@ -9,10 +9,10 @@ This optional comparison path presents Puffin Bay directly on the Windows displa
 Open `HighRefresh.cmd` to play with agent tools off. To enable the local MCP tools, run this from PowerShell.
 
 ```powershell
-wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh --high-refresh --mcp
+wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/run.sh --high-refresh
 ```
 
-Omit `--mcp` to keep the local agent tools off. See [MCP permissions and setup](../linux/mcp/README.md). The existing `Wayland.cmd` and `bash linux/run.sh` still run the Linux executable through the parent Wayland display. Save your work and quit one player before starting the other. Both use the same Linux island and enforce its exclusive lock. They do not open the original Windows save.
+Set `game.session.agent_tools_enabled` to `false` in [game.toml](../island/game.toml) to keep the local agent tools off. See [MCP permissions and setup](../linux/mcp/README.md). The existing `Wayland.cmd` and `bash linux/run.sh` still run the Linux executable through the parent Wayland display. Save your work and quit one player before starting the other. Both use the same Linux island and enforce its exclusive lock. They do not open the original Windows save.
 
 - Press **F8** to open a Linux app. Click it to focus. Use **Esc** to walk away, **Ctrl + T** for T3 Code, **Ctrl + L** for Firefox and **Ctrl + F8** to switch.
 - Press **V** on the island or click the headset button to show or hide virtual screens. **VR** in a window title puts on the headset. **Esc** leaves the headset as it was. Apps and their dock still work with it off.

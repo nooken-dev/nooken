@@ -1,6 +1,6 @@
 # Puffin Bay MCP
 
-Start the Linux game with `bash linux/run.sh --mcp` and ask a connected agent to **make it a rainy day on my island**. The agent can call `puffin_set_weather` with `{"weather":"rainy day"}` and read back `puffin_settings`. This sets Rain and Day, updates the outdoor scene immediately, and saves both choices. You can keep typing in an app. Use `{"weather":"clear"}` to stop precipitation or `{"weather":"rain","lighting":"night"}` to choose both explicitly.
+Start the Linux game with `bash linux/run.sh` and ask a connected agent to **make it a rainy day on my island**. The agent can call `puffin_set_weather` with `{"weather":"rainy day"}` and read back `puffin_settings`. This sets Rain and Day, updates the outdoor scene immediately, and saves both choices. You can keep typing in an app. Use `{"weather":"clear"}` to stop precipitation or `{"weather":"rain","lighting":"night"}` to choose both explicitly.
 
 ## Connect a client
 
@@ -25,9 +25,9 @@ For a Windows T3 Code client on the same machine, configure a stdio server that 
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /usr/bin/python3 -I -B /home/puffin/code/GameOS/linux/mcp/server.py
 ```
 
-Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../docs/HighRefresh.md) also accepts `--high-refresh --mcp`.
+Set `WSL_UTF8=1` in that server's environment. The Windows client only carries tool requests and replies. Rendering and applications stay in Linux. The separate [host renderer](../../docs/HighRefresh.md) also accepts `--high-refresh`.
 
-A client can list tools while the game is offline. Start a new chat or reconnect clients that have cached an older list. Live calls require exactly one enabled game under the same user and runtime directory. The server checks `/run/user/<uid>` if the client leaves `XDG_RUNTIME_DIR` unset. An explicit invalid directory fails closed. To disable all tools, quit the game and launch without `--mcp` or `PUFFIN_MCP=1`.
+A client can list tools while the game is offline. Start a new chat or reconnect clients that have cached an older list. Live calls require exactly one enabled game under the same user and runtime directory. The server checks `/run/user/<uid>` if the client leaves `XDG_RUNTIME_DIR` unset. An explicit invalid directory fails closed. The game tools follow `game.session.agent_tools_enabled` in [game.toml](../../island/game.toml) and are on by default. To disable all tools, set that key to `false`; saving the file applies within about a second while the game is running.
 
 ## What an agent can do
 

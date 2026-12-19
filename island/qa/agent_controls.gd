@@ -9,11 +9,18 @@ func run_desks():
         return
     var original := OS.get_environment("XDG_RUNTIME_DIR")
     OS.set_environment("XDG_RUNTIME_DIR",runtime)
-    OS.set_environment("PUFFIN_MCP","1")
     var bridge = load("res://desktop/agent_bridge.gd").new()
     game.add_child(bridge)
     bridge.setup(game)
     check(bridge.inbox != null and game.modules.has("agent_access"),"Private test bridge ready")
+    if not bridge.inbox: return
+    var patch := runtime.path_join("agent-tools.toml")
+    _setting(patch,false)
+    await pause(1.5)
+    check(bridge.inbox == null,"Saving game.session.agent_tools_enabled = false closes the agent inbox")
+    _setting(patch,true)
+    await pause(1.5)
+    check(bridge.inbox != null,"Saving the same setting to true reopens the agent inbox")
     if not bridge.inbox: return
     var pid := OS.create_process("/usr/bin/python3",["-I","-B",driver])
     check(pid>0,"Start MCP client")
@@ -54,9 +61,17 @@ func run_desks():
     if not finished and pid>0 and OS.is_process_running(pid): OS.kill(pid)
     if game.mode:game.close_all()
     desk.leave()
-    bridge.inbox.close_inbox()
+    if bridge.inbox: bridge.inbox.close_inbox()
     bridge.queue_free()
     OS.set_environment("XDG_RUNTIME_DIR",original)
-    OS.unset_environment("PUFFIN_MCP")
-    for file in ["checkpoint","completed"]: DirAccess.remove_absolute(runtime.path_join(file))
+    for file in ["checkpoint","completed","agent-tools.toml"]: DirAccess.remove_absolute(runtime.path_join(file))
     DirAccess.remove_absolute(runtime)
+
+
+func _setting(path: String, enabled: bool) -> void:
+    var text := "[game.session]\nagent_tools_enabled = %s\n" % ("true" if enabled else "false")
+    var next := path + ".new"
+    var file := FileAccess.open(next,FileAccess.WRITE)
+    file.store_string(text)
+    file.close()
+    DirAccess.rename_absolute(next,path)

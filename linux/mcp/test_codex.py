@@ -106,7 +106,9 @@ def isolated():
     if os.getpid() != 1 or os.readlink("/proc/self/ns/net") == os.environ["PARENT_NS"]:
         raise SystemExit("The Codex test requires private PID and network namespaces.")
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
-    env = dict(os.environ, PUFFIN_MCP="1", PUFFIN_MCP_TEST_ROOT=str(runtime),
+    settings = runtime / "agent-tools.toml"
+    settings.write_text("[game.session]\nagent_tools_enabled = true\n")
+    env = dict(os.environ, PUFFIN_GAME_CONFIG=str(settings), PUFFIN_MCP_TEST_ROOT=str(runtime),
                PUFFIN_MCP_WEATHER_TEST="1", XDG_CONFIG_HOME=str(runtime), XDG_DATA_HOME=str(runtime))
     with subprocess.Popen([env["GODOT"], "--headless", "--path", env["ISLAND"],
                            "--script", str(HERE / "fixture.gd")], env=env) as game:

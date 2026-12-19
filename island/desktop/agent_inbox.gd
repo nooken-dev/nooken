@@ -6,7 +6,7 @@ var inbox := ""
 var _pending := ""
 
 func open_inbox() -> bool:
-    if inbox or OS.get_name() != "Linux" or OS.get_environment("PUFFIN_MCP") != "1":
+    if inbox or OS.get_name() != "Linux":
         return false
     var runtime := OS.get_environment("XDG_RUNTIME_DIR")
     if not runtime.is_absolute_path() or FileAccess.get_unix_permissions(runtime) != PRIVATE:
