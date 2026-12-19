@@ -209,7 +209,7 @@ func _row(parent: Control, token: String, item: Dictionary, compact := false) ->
     var body := U.row(jump,10)
     U.fill(body,6)
     U.texture(body,space.desk.controls._icon(item.icon) if item.has("owner") else
-        (game.ui.badge("radio") if token==RADIO else U.Art.icon(item.icon)),30 if compact else 36)
+        game.ui.badge("radio" if token==RADIO else item.icon),30 if compact else 36)
     var lines := U.col(body,-3,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines)
     var where := item.name as String

@@ -306,7 +306,10 @@ func _claude_options() -> void:
     for item in [["claude","Open Claude","claude","ClaudeNew"],["claude_chat","Chat history","history","ClaudeHistory"],
             ["claude_terminal","Open in Terminal","terminal","ClaudeTerminal"],["back","All shortcuts","back","ClaudeBack"]]:
         var action := _claude_back if item[0]=="back" else _launch.bind(item[0],item[1])
-        var button := U.button(_shortcut_grid,item[1],action,U.WHITE,U.INK,_icon(item[2]),68,8,12,16)
+        var icon: String = item[2]
+        if nested and item[0]!="back":
+            icon = "app_terminal" if item[0]=="claude_terminal" else "app_"+item[0]
+        var button := U.button(_shortcut_grid,item[1],action,U.WHITE,U.INK,_icon(icon),68,8,12,16)
         U.stretch(button)
         button.name = item[3]
         if item[0]=="claude_chat":
@@ -329,18 +332,6 @@ func _icon(key: String) -> Texture2D:
     if nested and Apps.uses_native_icon(key): return desk.app.ui.badge(key)
     var resource := "res://badges/" + key + ".svg"
     return load(resource) if ResourceLoader.exists(resource) else U.Ink.line(key, U.PINE)
-
-func case_icon(item: Dictionary) -> Texture2D:
-    if nested:
-        var kind: String = item.get("kind", "")
-        # Galculator's fine outline disappears on blue enamel at island scale.
-        if kind == "calculator": return window_icon(item)
-        var native := Apps.native_icon(kind)
-        if native: return native
-        # The CLI guests have no desktop files. Match the emblems stitched
-        # on their island characters instead of printing the terminal's icon.
-        if kind in ["opencode", "codex"]: return _icon(kind)
-    return window_icon(item)
 
 func window_icon(item: Dictionary) -> Texture2D:
     var kind: String = item.get("kind", "")

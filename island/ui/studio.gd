@@ -595,12 +595,14 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
     if workspaces:
         var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.preferred(key)
         var web := Apps.choice(app.monitors.workspace.browser(owner))
-        for item in [[web[2],web[1],web[0],"Browser"],["t3","T3 Code","t3","T3"],["mousepad","Mousepad","editor","Code"],["editor","Terminal","terminal","Terminal"],["agent","Codex CLI","codex","Codex"],["work","OpenCode","opencode","OpenCode"],["claude","Claude","claude","Claude"]]:
-            var params := {"kind":item[2],"owner":owner}
-            var tile := _work_tile(row,item[0],item[1],activate.bind(key,"linux_app",params),U.WHITE,compact)
-            tile.name = "Desk"+item[3]
-            tile.tooltip_text = "Open or resume "+item[1]+" on "+app.monitors.workspace.title(owner)
-            if item[2] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
+        for entry in [[web[0],"Browser"],["t3","T3"],["editor","Code"],["terminal","Terminal"],["codex","Codex"],["opencode","OpenCode"],["claude","Claude"]]:
+            var item := Apps.choice(entry[0])
+            var title: String = "Claude" if item[0]=="claude" else item[1]
+            var params := {"kind":item[0],"owner":owner}
+            var tile := _work_tile(row,item[2],title,activate.bind(key,"linux_app",params),U.WHITE,compact)
+            tile.name = "Desk"+entry[1]
+            tile.tooltip_text = "Open or resume "+title+" on "+app.monitors.workspace.title(owner)
+            if item[0] in Apps.FOLDER_APPS:tile.tooltip_text+="\nStarts in "+db.projects[key].path
         return
     if OS.get_name()=="macOS":
         var claude:=_work_tile(row,"claude","Claude",activate.bind(key,"claude"),U.FOG,compact)

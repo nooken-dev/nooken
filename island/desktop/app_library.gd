@@ -58,7 +58,7 @@ func _reply(reply: Dictionary) -> void:
     problem = reply.get("error","")
     var before := Apps.revision
     if reply.has("apps"):
-        Apps.update(reply.apps)
+        Apps.update(reply.apps,reply.get("icons",{}))
         _catalog_revision = str(int(reply.get("revision",0)))
     if app.mode == "app_library" and is_instance_valid(_query):
         if Apps.revision != before:
@@ -70,6 +70,7 @@ func _reply(reply: Dictionary) -> void:
         refresh()
     if not pending: indexed.emit()
     if before != Apps.revision:
+        space.refresh_dock()
         if app.monitors.mode == app.monitors.Mode.PICK:
             app.monitors.controls.populate_shortcuts()
         if app.mode == "corner_preset":

@@ -350,7 +350,7 @@ func add_screen() -> int:
         var screen := Surface.new()
         screen.hide()
         add_child(screen)
-        screen.setup(id, app.db.area, controls.case_icon)
+        screen.setup(id, app.db.area, controls.window_icon)
         screen.global_transform = _default_pose(id)
         screens[id] = screen
         selected = id
