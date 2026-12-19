@@ -166,7 +166,7 @@ func render():
                 find_box.call_deferred("select_all")
             U.txt(tabs,"Enter to place    ·    Right-click to pin",16,U.SOFT,790)
         else:
-            for group in CATEGORIES:
+            for group in CATEGORIES+db.build_collections.keys():
                 var selected:bool=b.section==group
                 var cat=U.button(tabs,group,_pick_category.bind(group),U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"",44,16,16,18)
                 buttons[group]=cat
@@ -188,6 +188,11 @@ func render():
         if category in ["Find","Pins"]:_results()
         if category in ["Sets","Homes","Studio"] and db.outdoors(db.area):
             _tile(choices,"project_home","Project home","shop" if b.home_plan==1 else "house")
+        for section in db.build_collections:
+            if category not in ["Sets",section]:continue
+            for entry in db.build_collections[section].layouts:
+                if entry.yard and not db.outdoors(db.area):continue
+                _tile(choices,entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style))
         if category=="Sets":
             for entry in db.journal.layouts:
                 _tile(choices,entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style))
@@ -294,7 +299,9 @@ func _pin_event(event:InputEvent,id:String):
 
 func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bool:
     if category=="Pins":return id in pinned
-    var haystack=(label+" "+id.replace("_"," ")+" "+section+" "+SUGGEST.get(id,"")).to_lower()
+    var collection:Dictionary=db.build_collections.get(section,{})
+    var extra:String=collection.get("terms","")+" "+collection.get("search",{}).get(id,"")
+    var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+section+" "+SUGGEST.get(id,"")).to_lower()
     for word in terms:
         if not haystack.contains(word):return false
     return true
@@ -320,6 +327,11 @@ func _results():
     U.clear(list_row)
     var terms:=query.strip_edges().replace("_"," ").to_lower().split(" ",false)
     var options:=[]
+    for section in db.build_collections:
+        for entry in db.build_collections[section].layouts:
+            if entry.yard and not db.outdoors(db.area):continue
+            if _matches(entry.uid,entry.name,section,terms):
+                options.append([entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style)])
     for entry in db.journal.layouts:
         if entry.get("yard",false) and not db.outdoors(db.area):continue
         if _matches(entry.uid,entry.name,"Sets",terms):
@@ -332,7 +344,7 @@ func _results():
     for id in U.Art.IDS:
         if not db.catalog.has(id):continue
         var spec:Dictionary=db.catalog[id]
-        if not spec.section in CATEGORIES or (spec.get("yard",false) and not db.outdoors(db.area)):continue
+        if (spec.section not in CATEGORIES and not db.build_collections.has(spec.section)) or (spec.get("yard",false) and not db.outdoors(db.area)):continue
         if _matches(id,spec.name,spec.section,terms):options.append([id,spec.name,id,Callable(),-1])
     if category=="Pins":
         options.sort_custom(func(a,c):return pinned.find(a[0])<pinned.find(c[0]))
@@ -422,7 +434,19 @@ func _placement():
             _icon(z,"up","Raise   ]",_lift.bind(.05))
     if b.mode in ["brush","scrub"]:
         U.button(stack,["1 × 1 brush","3 × 3 brush","5 × 5 brush"][b.brush_radius],_radius,U.MINT,U.PINE,"paint")
-    if b.kind in Streams.KINDS:
+    var sample:String=b.plan.get("icon","") if b.kind=="layout" else b.kind
+    if sample in b.Props.Christmas.PORTRAITS and not group_move:
+        var palette=U.grid(stack,3,6)
+        palette.size_flags_horizontal=U.MID
+        for i in 6:
+            var current:int=b.plan_dye if b.kind=="layout" else b.tint
+            var button=U.button(palette,"",b.tint_to.bind(i),U.MINT if i==current else U.WHITE,U.PINE,U.Art.icon(sample,i),54,0,15)
+            button.custom_minimum_size.x=56
+            button.tooltip_text="Finish %d"%(i+1)
+            button.add_theme_constant_override("icon_max_width",50)
+            if current==i:button.add_theme_stylebox_override("normal",U.plate(U.MINT,14,0,0,0,U.TEAL,2))
+            buttons["swatch_"+str(i)]=button
+    elif b.kind in Streams.KINDS:
         var finishes=Streams.WATER if b.kind=="water" else Streams.MEADOW
         U.txt(stack,finishes[b.tint],18,U.PINE,910,HORIZONTAL_ALIGNMENT_CENTER)
         var palette=U.grid(stack,3,6)

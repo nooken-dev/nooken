@@ -129,7 +129,7 @@ func _show(key:String):
     var counts:={}
     for k in _ordered():counts[k]=[0,0]
     for o:Dictionary in db.objects.values():
-        if o.holder or o.kind not in ["shop","house","computer"]:continue
+        if o.holder or (o.kind!="computer" and not db.spec(o.id).get("room",false)):continue
         var area:String=db.region_of(o.area)
         if counts.has(area):counts[area][1 if o.kind=="computer" else 0]+=1
     U.clear(list)

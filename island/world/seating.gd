@@ -1,6 +1,8 @@
 extends RefCounted
 ## Seat surfaces beneath the hips, in furniture space. The front is +Z.
 const SURFACES := {
+    "sleigh_sofa": [Vector3(-.398, .523, .235), Vector3(.398, .523, .235)],
+    "holly_chair": [Vector3(0., .523, .235)],
     "sofa": [Vector3(-.43, .468, .31), Vector3(.43, .468, .31)],
     "bed": [Vector3(-.43, .56, 1.01), Vector3(.43, .56, 1.01)],
     "chair": [Vector3(0., .509, .25)],

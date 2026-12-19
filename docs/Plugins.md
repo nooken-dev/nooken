@@ -2,6 +2,10 @@
 
 Use **Settings → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
 
+The bundled **Christmas in Puffin Bay** adds 24 pieces to **Builder → Christmas**. Place them individually or start with **Village square**, **Cocoa break**, or **New Year’s Eve**. Enter the Candy cottage or Alpine lodge to furnish each room. Hang the wreath and fairy lights on a wall, and use a table for the small decorations. The clock shows local time. Fireworks need outdoor space.
+
+The collection is enabled by default. Set `christmas_enabled = false` under `[plugins]` to start without it on profiles with no saved choice. Use **Settings → Plugins** to change it during play. Turning it off hides the collection and pauses its decorations. Existing objects, rooms, and their contents remain usable. Reduced motion also steadies the decorations and hides firework bursts.
+
 The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
 The bundled **Snapmaker U1** reads a paired Moonraker printer, animates the island printer, and opens print files from Pockets, the research board, or the island. It inspects STL, OBJ and 3MF meshes and draws the deposited filament of G-code and GCO files. The G-code viewer handles linear moves and XY arcs with I/J centers, up to 128 MiB and four million extrusion segments. Large toolpaths display an even sample of the moves. Disabling Snapmaker stops its reads and restores the idle printer prop. Saved pairings, print files and web dashboards remain available.

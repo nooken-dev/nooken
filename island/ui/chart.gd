@@ -10,13 +10,14 @@ const STYLES={
     "mist":["Misty Inlet",&"chart.mist_water",&"chart.mist_land","stone_lantern","Cool mist and quiet rocky coves"]
 }
 const SYMBOLS={
+    "winter_chalet":74.,"gingerbread_house":74.,"christmas_tree":36.,"winter_lantern":21.,
     "house":74.,"shop":74.,"computer":37.,"printer":33.,"windmill":52.,"lamp":21.,
     "mailbox":24.,"tv":32.,"parasol":37.,"koi_pond":54.,"rose_arch":30.,"fir":34.,
     "cherry_tree":44.,"pear_tree":34.,"bush":22.,"rock":22.,"garden_bench":28.,
     "sunflowers":20.,"tulips":19.,"hedge":24.,"picnic":36.,"stump":23.,
     "board":31.,"stone_lantern":23.,"book_divider":26.,"wall":23.,"desk":31.,"chair":20.
 }
-const POINTS=["house","shop","computer","printer","tv"]
+const POINTS=["house","shop","winter_chalet","gingerbread_house","computer","printer","tv"]
 signal chose(pos:Vector2,landmark:String)
 var db
 var bay
@@ -140,7 +141,7 @@ func _draw():
         var pos=locate(record[0])
         var dim=SYMBOLS[o.kind]*clampf(unit/10.,.75,1.35)
         if o.kind in POINTS:points[o.id]=pos
-        if o.kind in POINTS and o.kind not in ["house","shop"]:
+        if o.kind in POINTS and not db.spec(o.id).get("room",false):
             draw_circle(pos,dim*.55,U.color(U.WHITE))
         elif o.kind=="wall":
             var delta=Vector2(unit,0.).rotated(-o.yaw)

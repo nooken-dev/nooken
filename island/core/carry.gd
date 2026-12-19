@@ -224,7 +224,7 @@ func _aim(p:Vector2)->Dictionary:
         if spec.get("surface",false) and db.spec(source).get("small",false):
             table=true
         elif db.accepts(id,origin):return _into(id)
-        elif item.kind not in ["rug","crest_rug","stepping_stones"]:
+        elif item.kind not in ["rug","crest_rug","snowflake_rug","stepping_stones"]:
             return {"error":"Doesn’t fit here","note":db.title(id)}
     var next:=origin.duplicate(true)
     next.merge({"on":"","area":area,"x":0.,"y":0.,"z":0.,"yaw":angle,"holder":"","slot":0},true)

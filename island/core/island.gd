@@ -925,8 +925,9 @@ func label_for(id:String) -> String:
     if stage.sit==id:return "Stand up"
     if o.kind in ["lamp","lamp_desk","wall_light","fan"] and modules.has("smarthome") and modules.smarthome.linked(id):
         return modules.smarthome.label_for(id)
+    if db.spec(id).get("room",false):return "Enter "+db.title(id)
+    if db.spec(id).get("seat",false):return "Sit down"
     match o.kind:
-        "house","shop":return "Enter "+db.title(id)
         "door","gate":return "Close" if o.open else "Open"
         "display_rack":return "Arrange display"
         "tuner":return "Tune Cove Radio"
@@ -940,7 +941,6 @@ func label_for(id:String) -> String:
         "nas":return "Network storage"
         "toolbox":return "Craft a work corner"
         "lamp_desk","wall_light","fan":return "Switch off" if o.get("lit",o.kind!="fan") else "Switch on"
-        "chair","sofa","bed","garden_bench","desk_chair":return "Sit down"
         "mailbox":return "Deliveries"
         "board":return "Research board"
         "whiteboard":return "Draw on whiteboard"
@@ -1053,6 +1053,7 @@ func _world_action(id:String)->WorldAction:
     # Inserting a drive, framing a photo and pinning a document require hands.
     if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
+    if db.spec(id).get("room",false) or db.spec(id).get("seat",false):return WorldAction.APPROACH
     if modules.has("meeting") and modules.meeting.action(kind):return WorldAction.VIEW
     if db.spec(id).get("file",false) and plugins.file_viewers.match_file(db.objects[id]):return WorldAction.VIEW
     if modules.has("devices") and modules.devices.handles(id):return WorldAction.APPROACH
@@ -1069,8 +1070,8 @@ func _world_action(id:String)->WorldAction:
             return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
         "lamp":
             if modules.has("smarthome") and modules.smarthome.linked(id):return WorldAction.APPROACH
-        "house","shop","door","gate","lamp_desk","wall_light","fan",\
-        "chair","sofa","bed","garden_bench","desk_chair","tuner","keyboard","keypad","debug_console",\
+        "door","gate","lamp_desk","wall_light","fan",\
+        "tuner","keyboard","keypad","debug_console",\
         "cabinet","crest_rug","garden_flag","studio_sign","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
         "book_divider","files_drawer","tv","wall_cinema","radio":
@@ -1125,8 +1126,15 @@ func use(id:String,seat_slot:=0):
     if o.kind in ["lamp","lamp_desk","wall_light","fan"] and modules.has("smarthome") and modules.smarthome.linked(id):
         open("home_assistant",{"id":id})
         return
+    if db.spec(id).get("room",false):
+        enter_room(id)
+        return
+    if db.spec(id).get("seat",false):
+        if stage.sit==id:stage.stand()
+        else:stage.settle(id,true,seat_slot)
+        ui.current=""
+        return
     match o.kind:
-        "house","shop":enter_room(id)
         "door","gate","lamp_desk","wall_light","fan":
             var issue:String=stage.toggle(id)
             if issue:toast(issue,"help")
@@ -1137,10 +1145,6 @@ func use(id:String,seat_slot:=0):
             else:
                 sound.cue("door" if o.kind in ["door","gate"] else "switch")
                 stage.player.gesture("tap",stage.boxes.get(id,{}).get("center",Vector3.INF))
-            ui.current=""
-        "chair","sofa","bed","garden_bench","desk_chair":
-            if stage.sit==id:stage.stand()
-            else:stage.settle(id,true,seat_slot)
             ui.current=""
         "whiteboard","meeting_tv","meeting_banner","handout":
             open("meeting",{"id":id})
