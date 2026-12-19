@@ -96,6 +96,11 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
     var picture: Window = pictures[slot]
     check(picture.is_embedded() and picture.always_on_top and feeds.active == chrome,
         label + " opens above the game and leaves the browser focused")
+    await RenderingServer.frame_post_draw
+    var image := picture.get_texture().get_image()
+    var middle := Rect2i(Vector2i.ZERO, image.get_size()).get_center()
+    check(picture.borderless and image.get_pixel(0, 0).a < .1 and image.get_pixelv(middle).a > .9,
+        label + " has transparent rounded corners and no window frame")
     check(not space.ids("shore").has(slot), label + " does not occupy a workspace tile")
     await keyboard(KEY_ESCAPE)
     await pause(.25)
@@ -110,8 +115,25 @@ func check_picture(chrome: int, key: Key, document: bool, firefox := false) -> b
         await pause(.25)
         check(feeds.info(slot).frames > previous, "Video PiP continues to deliver frames outside app focus")
     var center := Vector2(picture.position) + Vector2(picture.size) * .5
+    var before := picture.position
+    await drag(center, center - Vector2(80, 58))
+    check(picture.position == before - Vector2i(80, 58) and feeds.active != slot,
+        label + " moves by dragging the content")
+    if document:
+        await pause(.3)
+        check(not feeds.info(chrome).title.contains("Puffin PiP clicked"), "Dragging does not click the floating document")
+    center = Vector2(picture.position) + Vector2(picture.size) * .5
     await hit(center)
-    if document: check(await title_has(chrome,"Puffin PiP clicked",2.), "A click reaches the floating document")
+    if document:
+        check(await title_has(chrome,"Puffin PiP clicked",2.), "A click reaches the floating document")
+        var original_size := picture.size
+        var corner := Vector2(picture.position + picture.size) - Vector2(7, 7)
+        await drag(corner, corner - Vector2(30, 24))
+        check(picture.size == original_size - Vector2i(30, 24), "The floating document resizes from its corner")
+    elif not firefox:
+        check(await title_has(chrome, "Puffin video paused", 2.), "A click pauses the video through Chrome's controls")
+        await hit(center)
+        check(await title_has(chrome, "Puffin video playing", 2.), "A click resumes the video through Chrome's controls")
     await keyboard(KEY_ESCAPE)
     await pause(.35)
     check(pictures.is_empty() and feeds.info(chrome).state == "live", label + " closes independently of its browser")
@@ -128,16 +150,20 @@ func run_desks():
     DirAccess.make_dir_recursive_absolute(desktops)
     if not await finished_scan(): return
     if "--picture-only" in OS.get_cmdline_user_args():
-        space.launch("chrome", "shore")
-        var browser := await ready_slot("chrome", "shore")
-        if browser < 0: return
-        check(await title_has(browser, "Puffin ready"), "Chrome loads the local PiP fixture")
-        await hit(desk.point_for(browser, Vector2(desk.screens[browser].pixels) * .5))
-        await keyboard(KEY_ENTER)
-        var navigated := await title_has(browser, "Puffin second")
-        check(navigated, "Chrome opens the local video page")
-        if not navigated: return
-        if await check_picture(browser, KEY_P, false): await check_picture(browser, KEY_D, true)
+        for kind in ["chrome", "firefox"]:
+            space.launch(kind, "shore")
+            var browser := await ready_slot(kind, "shore")
+            if browser < 0: return
+            check(await title_has(browser, "Puffin ready"), kind + " loads the local PiP fixture")
+            await hit(desk.point_for(browser, Vector2(desk.screens[browser].pixels) * .5))
+            await keyboard(KEY_ENTER)
+            var navigated := await title_has(browser, "Puffin second")
+            check(navigated, kind + " opens the local video page")
+            if not navigated: return
+            if kind == "firefox":
+                await check_picture(browser, KEY_BRACKETRIGHT, false, true)
+            elif await check_picture(browser, KEY_P, false):
+                await check_picture(browser, KEY_D, true)
         return
     var icons_only: bool = "--native-icons-only" in OS.get_cmdline_user_args()
     if not icons_only:

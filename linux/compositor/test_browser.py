@@ -60,6 +60,12 @@ PICTURE = """
 <video muted autoplay loop playsinline src="video.webm" style="position:fixed;top:0;left:0;width:160px"></video>
 <script>
 const video = document.querySelector('video');
+video.onpause = () => {
+  if (document.pictureInPictureElement === video) document.title = 'Puffin video paused';
+};
+video.onplay = () => {
+  if (document.pictureInPictureElement === video) document.title = 'Puffin video playing';
+};
 addEventListener('keydown', async event => {
   if (event.repeat) return;
   if (event.code === 'KeyP') await video.requestPictureInPicture();
