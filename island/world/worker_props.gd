@@ -2,6 +2,7 @@ extends RefCounted
 ## A worker borrows a lid and unpacks a seat and light field. These props
 ## belong to the visit, never to the saved scene, inventory or undo stack.
 const Props = preload("res://world/props.gd")
+const Config := preload("res://config/game_config.gd")
 const PROJECTOR = preload("res://world/worker_projection.gdshader")
 const SCREEN_AT := Vector3(0.,1.22,1.64)
 var opened := ""
@@ -198,7 +199,7 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         toward_viewer.y = 0.
         var facing_viewer: bool = stopped and work.waving_for_attention \
             and actor.global_basis.z.dot(toward_viewer.normalized()) > .9
-        pose = "question" if facing_viewer else ""
+        pose = ("attention" if work.attention_placard else "question") if facing_viewer else ""
     elif work.seeking:
         pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
@@ -208,3 +209,11 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     elif pose=="read" and not stopped and not work._reading_delivery: pose = "search"
     actor.set_assignment(pose)
     if pose=="confirm": actor._field.kit.present_review(review_only)
+    if pose=="attention":
+        var sign = actor._field.sign
+        sign.view = game.stage.camera
+        sign.reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
+        if work.confirmation.get("native", false):
+            sign.message("permission")
+        else:
+            sign.message("review" if work.confirmation else "input")

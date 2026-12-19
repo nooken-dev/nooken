@@ -43,6 +43,7 @@ var prompt := false
 var seeking := false
 var window_attention := false
 var waving_for_attention := false
+var attention_placard := false
 var quiet_until := 0
 var reported_until := 0
 var reviewed := false
@@ -92,6 +93,7 @@ var _last_station := ""
 var _reached := false
 var _reading_delivery := false
 var _taking_walk := false
+var _last_sign_windows: Array[Rect2] = []
 
 func is_helper() -> bool:
     return subagent or (not token and not session.is_empty())
@@ -209,6 +211,7 @@ func reset_route() -> void:
     _stalled = .0
     _reached = false
     waving_for_attention = false
+    attention_placard = false
     _reset = true
 
 func _new_plan() -> void:
@@ -358,10 +361,10 @@ func _follow_spot(world, guest: Dictionary, player: Vector2) -> Vector2:
             return point
     return Vector2.INF
 
-func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention) -> Vector2:
+func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, placard: bool) -> Vector2:
     var first := Vector2.INF
     var skip := _turn
-    for point: Vector2 in space.spots(world, guest.actor, at):
+    for point: Vector2 in space.spots(world, guest.actor, at, placard):
         if not _safe(world, guest, point, 1.28): continue
         # Give agents who receive questions together their own standing room.
         var reserved := false
@@ -373,33 +376,68 @@ func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention) ->
             if target.distance_squared_to(point) < 1.02 * 1.02:
                 reserved = true
                 break
-        if reserved or not space.clear_sight(world, guest.actor, point): continue
+        if reserved or not space.clear_sight(world, guest.actor, point, placard): continue
         if not first.is_finite(): first = point
         if skip == 0: return point
         skip -= 1
-    return first
+    # Exhausted sign routes can fall back to a wave in a reachable gap.
+    return Vector2.INF if placard else first
+
+func _hold_attention(space: Attention, placard: bool) -> void:
+    if not waving_for_attention:
+        reset_route()
+        _reset = false
+        _turn = 0
+        _reached = true
+        waving_for_attention = true
+    attention_placard = placard
+    look_at = space.camera.global_position
 
 func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
-    if space.fits(world, guest.actor, at) and (waving_for_attention or space.clear_sight(world, guest.actor, at)):
-        if not waving_for_attention:
-            reset_route()
-            _turn = 0
-            _reached = true
-            waving_for_attention = true
-        look_at = space.camera.global_position
+    if space.fits(world, guest.actor, at, 0., true) \
+            and ((waving_for_attention and attention_placard) or space.clear_sight(world, guest.actor, at, true)):
+        _hold_attention(space, true)
         return true
-    if waving_for_attention:
+    var body_visible := space.fits(world, guest.actor, at)
+    if waving_for_attention and (attention_placard or not body_visible):
+        # The board can be covered even while the visitor's face is clear.
         reset_route()
+    if not _reset and not attention_placard and body_visible \
+            and (waving_for_attention or space.clear_sight(world, guest.actor, at)):
+        # A narrow gap can fit the visitor alone. Keep waving there while
+        # checking for a better spot when the windows move.
+        if _retry <= .0 and _last_sign_windows != space.windows:
+            _last_sign_windows.assign(space.windows)
+            _turn = 0
+            var point := _attention_spot(world, guest, at, space, true)
+            if point.is_finite():
+                reset_route()
+                _reset = false
+                attention_placard = true
+                desired = point
+                _retry = .21
+                return false
+            _retry = .47
+        _hold_attention(space, false)
+        return true
     var destination := desired if desired.is_finite() else goal
     if _retry <= .0 and (pending or points or desired.is_finite()) \
-            and not space.fits(world, guest.actor, destination):
+            and not space.fits(world, guest.actor, destination, 0., attention_placard):
         _new_plan()
     return false
 
 func _choose(world, guest: Dictionary, at: Vector2, player: Vector2, space: Attention) -> Vector2:
     if aside: return _rest_spot(world,guest,at)
     if seeking:
-        if window_attention: return _attention_spot(world,guest,at,space)
+        if window_attention:
+            if _last_sign_windows != space.windows:
+                _last_sign_windows.assign(space.windows)
+                _turn = 0
+            var point := _attention_spot(world, guest, at, space, true)
+            attention_placard = point.is_finite()
+            if attention_placard: return point
+            if space.fits(world, guest.actor, at) and space.clear_sight(world, guest.actor, at): return at
+            return _attention_spot(world, guest, at, space, false)
         _target_actor = player
         _look = world.player.position + Vector3.UP*1.03
         # Approach the player's near shoulder. Recheck the line before
