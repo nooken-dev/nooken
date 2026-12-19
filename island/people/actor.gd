@@ -30,6 +30,7 @@ const _UNIFORMS := [
 ]
 const Courier = preload("res://people/courier.gd")
 const _FABRIC := preload("res://people/fabric.gdshader")
+const _FABRIC_CACHE_LIMIT := 128
 const _SWATCHES := preload("res://people/palettes.gd").SWATCHES
 const _COATS := preload("res://people/palettes.gd").COATS
 const _WARDROBE := preload("res://people/agent_wardrobe.gd")
@@ -156,8 +157,8 @@ var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
 var _accessories: Dictionary[StringName, Node3D] = {}
 var _accessory_clearance: Dictionary[StringName, bool] = {}
-var _paint := ShaderMaterial.new()
-var _uniform: ShaderMaterial
+static var _resident_fabrics: Dictionary[String, ShaderMaterial] = {}
+var _paint: ShaderMaterial
 var _wearable: Node3D
 var _rabbit_sweater: ArrayMesh
 var _courier: Courier
@@ -198,7 +199,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	kind = which if _MODELS.has(which) else "player"
 	agent_palette = -1
 	agent_accessory = 0
-	_uniform = null
+	_paint = ShaderMaterial.new() if kind == "player" else null
+	if _paint: _paint.shader = _FABRIC
 	_wearable = null
 	_rabbit_sweater = null
 	_courier = null
@@ -209,7 +211,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_model.scale = Vector3.ONE * .841
 	_upright_model = _model.transform
 	_knockout = .0
-	_paint.shader = _FABRIC
 	for node: Node3D in _rig.find_children("*", "Node3D", true, false):
 		_part[node.name] = node
 		if node is MeshInstance3D:
@@ -378,28 +379,46 @@ func _dress() -> void:
 			_part[&"Daisy"].visible = headdress == 2
 		_part[&"LocksFree"].visible = headdress != 0 and headdress != 3
 		_courier.dress(row)
-	elif kind == "otter" and style:
+		_paint.set_shader_parameter(&"swatches", _swatch_texture(row))
+		return
+	if kind == "otter" and style:
 		for i in _UNIFORM_SLOTS.size():
 			row[_UNIFORM_SLOTS[i]] = _UNIFORMS[style][i]
 	elif _COATS.has(kind):
 		for slot: int in _COATS[kind]:
 			row[slot] = _COATS[kind][slot]
-	_paint.set_shader_parameter(&"swatches", _swatch_texture(row))
+	var fabric := _resident_fabric(row)
+	if fabric != _paint:
+		for part: Node3D in _part.values():
+			if part is MeshInstance3D and part.material_override == _paint:
+				part.material_override = fabric
+		_paint = fabric
+	var clothing := fabric
 	if agent_palette >= 0:
-		if not _uniform:
-			_uniform = ShaderMaterial.new()
-			_uniform.shader = _FABRIC
 		_WARDROBE.tint(row, kind, agent_palette)
-		_uniform.set_shader_parameter(&"swatches", _swatch_texture(row))
-	if kind != "player":
-		# Re-dye fabric on the clothing meshes. Paws, beaks and tails can
-		# use the same pigments and must keep their own swatches.
-		for key in [&"Body", &"ArmL", &"ArmR", &"Beanie", &"Sailor"]:
-			if _part.has(key):
-				_part[key].material_override = _uniform if agent_palette >= 0 else _paint
+		clothing = _resident_fabric(row)
+	# Re-dye clothing while paws, beaks and tails keep their base swatches.
+	for key in [&"Body", &"ArmL", &"ArmR", &"Beanie", &"Sailor"]:
+		if _part.has(key):
+			_part[key].material_override = clothing
 
 
-func _swatch_texture(row: Array) -> ImageTexture:
+static func _resident_fabric(row: Array) -> ShaderMaterial:
+	# Identical material resources let Forward+ draw matching meshes together.
+	# A resident changes material on redress so shared swatches stay immutable.
+	var key := ",".join(PackedStringArray(row))
+	var fabric: ShaderMaterial = _resident_fabrics.get(key)
+	if fabric: return fabric
+	fabric = ShaderMaterial.new()
+	fabric.shader = _FABRIC
+	fabric.set_shader_parameter(&"swatches", _swatch_texture(row))
+	if _resident_fabrics.size() >= _FABRIC_CACHE_LIMIT:
+		_resident_fabrics.erase(_resident_fabrics.keys().front())
+	_resident_fabrics[key] = fabric
+	return fabric
+
+
+static func _swatch_texture(row: Array) -> ImageTexture:
 	var image := Image.create(64, 1, false, Image.FORMAT_RGBA8)
 	for i in row.size():
 		image.set_pixel(i, 0, Color.from_string(row[i], Color.WHITE))

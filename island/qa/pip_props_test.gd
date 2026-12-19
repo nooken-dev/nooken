@@ -83,7 +83,27 @@ func uniforms() -> void:
 	check(coats.front().to_html(false) == "148983","The original teal work outfit stays intact")
 	var second := Actor.new()
 	root.add_child(second)
-	second.setup("otter", 1)
+	second.setup("otter")
+	var shared: ShaderMaterial = pip._part.Body.material_override
+	check(second._part.Body.material_override == shared, "Matching outfits share their fabric material")
+	second.set_style(1)
+	check(second._part.Body.material_override != shared and pip._part.Body.material_override == shared,
+		"Changing one resident's style leaves the other resident's fabric alone")
+	second.set_style(0)
+	second.set_agent_outfit(3, 0)
+	check(second._part.Body.material_override != shared and second._part.Head.material_override == shared
+		and pip._part.Body.material_override == shared, "Tinted agent clothing leaves base fur and other outfits intact")
+	pip.set_agent_outfit(3, 0)
+	check(second._part.Body.material_override == pip._part.Body.material_override,
+		"Matching agent uniforms share their own fabric material")
+	pip.set_agent_outfit(-1, 0)
+	check(pip._part.Body.material_override == shared and second._part.Body.material_override != shared,
+		"Clearing one agent's uniform restores its base fabric")
+	var override := shared.duplicate() as ShaderMaterial
+	second._part.Head.material_override = override
+	second.set_style(2)
+	check(second._part.Head.material_override == override and pip._part.Head.material_override == shared,
+		"Re-dressing preserves a resident's private material override")
 	second.set_assignment("search")
 	check(second._field.kit.lens.mesh == pip._field.kit.lens.mesh and second._field.kit != pip._field.kit, "Share only immutable meshes between workers")
 	second.free()

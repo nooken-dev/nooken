@@ -142,7 +142,7 @@ func _body(kind: String, at: Vector3, size: float = 1., angle: float = 0., shade
 	var obj := MeshInstance3D.new()
 	obj.name = kind.to_pascal_case()
 	obj.mesh = Pieces.mesh_for(kind)
-	obj.material_override = Pieces.material_for(0)
+	obj.material_override = Pieces.material_for(0, obj.mesh)
 	obj.position = at
 	obj.rotation.y = angle
 	obj.scale = Vector3.ONE*size
@@ -317,7 +317,7 @@ func _ground_detail(land: Node3D) -> void:
 			var detail := MultiMeshInstance3D.new()
 			detail.multimesh = batch
 			detail.name = "%s%d"%[kind.to_pascal_case(),sector]
-			detail.material_override = Pieces.material_for(sector%3 if kind=="verge" else 0)
+			detail.material_override = Pieces.material_for(sector%3 if kind=="verge" else 0, batch.mesh)
 			detail.visibility_range_end = 27.
 			if kind != "verge":
 				detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

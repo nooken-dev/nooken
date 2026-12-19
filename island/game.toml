@@ -426,6 +426,14 @@ light_shadow_distance = 20.0
 balanced_compact_shadow_distance = 24.0
 # Sun shadow reach in metres at the other render settings, 5–90.
 shadow_distance = 41.0
+# Internal 3D resolution at Ultra in Forward+, from 0.5 to 1. Lower values use FSR to upscale the island.
+# The HUD and hosted apps retain the window resolution. Applies immediately.
+ultra_render_scale = 1.0
+# Multisample anti-aliasing at Ultra, 2, 4 or 8 samples. Applies immediately.
+ultra_msaa = 8
+# Taps for the Ultra sun-shadow filter on discrete GPUs, 16 or 32. Both use the same filter radius.
+# Compact GPUs and the Dozen contact-shading path use 16. Applies immediately.
+ultra_shadow_samples = 32
 # Distance in metres over which the optional outdoor depth-of-field blur ramps in, 0.1–40.
 focus_transition = 8.0
 # Strength of the optional outdoor depth-of-field blur, 0–0.5.

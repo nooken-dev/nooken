@@ -19,6 +19,10 @@ var lamps:=Node3D.new()
 var contact: MeshInstance3D
 var _desktop := false
 var _ultra_detail := 1.
+var _ultra_scale := 1.
+var _ultra_msaa := Viewport.MSAA_8X
+var _ultra_shadow_samples := 32
+var _scaling_mode := Viewport.SCALING_3D_MODE_BILINEAR
 var _shadow_blur := 1.22
 var _focus_transition := 8.
 var _focus_amount := .049
@@ -69,6 +73,7 @@ func _setup_contact(camera: Camera3D) -> void:
     camera.add_child(contact)
 
 func setup(camera: Camera3D) -> void:
+    _scaling_mode = get_viewport().scaling_3d_mode
     var world:=WorldEnvironment.new()
     add_child(world)
     world.environment=env
@@ -132,6 +137,19 @@ func setup(camera: Camera3D) -> void:
     apply(0.,false)
 
 func configure() -> void:
+    var scale := Config.number("world.lighting","ultra_render_scale",1.,.5,1.)
+    var msaa: Viewport.MSAA = {
+        2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X,
+    }.get(Config.integer("world.lighting","ultra_msaa",8), Viewport.MSAA_8X)
+    var shadow_samples := Config.integer("world.lighting","ultra_shadow_samples",32)
+    var render_budget_changed := scale != _ultra_scale or msaa != _ultra_msaa or shadow_samples != _ultra_shadow_samples
+    _ultra_scale = scale
+    _ultra_msaa = msaa
+    _ultra_shadow_samples = shadow_samples
+    if quality == 3 and render_budget_changed:
+        get_viewport().msaa_3d = _ultra_msaa
+        resize_world()
+        _apply_ultra_shadow_filter()
     env.glow_bloom=Config.number("world.lighting","glow_bloom",.018,0.,1.)
     if compatibility:
         env.adjustment_contrast=Config.number("world.lighting","compatibility_contrast",.92,.2,3.)
@@ -188,7 +206,12 @@ func resize_world() -> void:
     elif quality == 1 and compact:
         budget = BALANCED_PIXELS if integrated_scene() else 1440*810
     var scale := clampf(sqrt(float(budget)/(size.x*size.y)),.1,1.) if budget else 1.
-    vp.scaling_3d_scale = scale
+    var scaler := _scaling_mode
+    if quality == 3 and cinematic_supported and _ultra_scale < 1.:
+        scale = _ultra_scale
+        scaler = Viewport.SCALING_3D_MODE_FSR
+    if vp.scaling_3d_mode != scaler: vp.scaling_3d_mode = scaler
+    if not is_equal_approx(vp.scaling_3d_scale,scale): vp.scaling_3d_scale = scale
     var detail := 1.
     if quality == 0: detail = (5.5 if compact else 2.)/scale
     elif quality == 1 and compact: detail = 4./scale
@@ -215,7 +238,7 @@ func _set_quality(value:int) -> void:
     var reduced := value == 0 or (value == 1 and compact_gpu())
     # Screen-space AA lets Forward+ finish tone mapping before the 4K
     # upscale. Spend the saved multisample bandwidth on a finer scene.
-    vp.msaa_3d = Viewport.MSAA_DISABLED if compact else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,Viewport.MSAA_8X][value]
+    vp.msaa_3d = Viewport.MSAA_DISABLED if compact else [Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X,_ultra_msaa][value]
     if compact and value == 1:
         vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
     elif reduced and not compatibility:
@@ -237,9 +260,6 @@ func _set_quality(value:int) -> void:
         RenderingServer.get_current_rendering_method()=="forward_plus" and \
         RenderingServer.get_video_adapter_type()==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
     var filtered_sun := ultra or high_pcf
-    # Dozen already spends 20 depth taps on the contact pass. Its 16-tap
-    # sun filter covers the same disk as the 32-tap native GPU path.
-    var dense_filter := ultra and not compact_gpu() and not compatibility and not contact
     daylight.directional_shadow_blend_splits=not filtered_sun
     daylight.light_angular_distance=.53 if value>=2 and not filtered_sun else 0.
     daylight.directional_shadow_split_1=.148 if ultra else .24
@@ -257,17 +277,22 @@ func _set_quality(value:int) -> void:
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
     else:
         RenderingServer.directional_shadow_atlas_set_size(4096,false)
-        var filtering := RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
-        if ultra:
-            filtering = RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if dense_filter else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
-        RenderingServer.directional_soft_shadow_filter_set_quality(filtering)
+        if not ultra:
+            RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
         daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if value==1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     _shadow_reach()
     if ultra:
-        # Godot scales the disk radius by 4 for Ultra and 3 for High.
-        _shadow_blur=.72 if dense_filter else .96
+        _apply_ultra_shadow_filter()
     else:
         _shadow_blur=2.35 if high_pcf else (1.22 if compact or value>=2 else 1.)
+
+
+func _apply_ultra_shadow_filter() -> void:
+    var dense := _ultra_shadow_samples != 16 and not compact_gpu() and not compatibility and not contact
+    var filter := RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if dense else RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+    RenderingServer.directional_soft_shadow_filter_set_quality(filter)
+    # Godot multiplies the disk radius by four at 32 taps and three at 16 taps.
+    _shadow_blur = .72 if dense else .96
 
 
 func _apply_look() -> void:

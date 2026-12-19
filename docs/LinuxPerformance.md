@@ -6,7 +6,11 @@ Use `bash linux/run.sh` from a [Linux checkout](Linux.md#build-on-linux). The is
 
 On discrete Linux GPUs using Forward+, **High** keeps native resolution, full geometry, 4× MSAA, glow, contact shading and distance blur. The sun still covers 41 metres with four cascades in a 4096-pixel shadow atlas. Godot filters one cascade per pixel with a wider soft edge.
 
-**Ultra** concentrates the first cascade on the nearest six metres and keeps the same shadow atlas and overall range. Native Forward+ uses 32 samples per shadow on discrete GPUs. WSL with Dozen and Linux integrated graphics use 16 samples over the same area. Filtered skylight follows the weather and time of day. Ultra requests 8× MSAA, with the effective sample count limited by the driver.
+**Ultra** concentrates the first cascade on the nearest six metres and keeps the same shadow atlas and overall range. Native Forward+ defaults to 32 samples per shadow on discrete GPUs. WSL with Dozen and Linux integrated graphics use 16 samples over the same area. Filtered skylight follows the weather and time of day. Ultra defaults to 8× MSAA, with the effective sample count limited by the driver.
+
+For a high-refresh display, the local `[world.lighting]` section can set `ultra_render_scale`, `ultra_msaa` and `ultra_shadow_samples`. Forward+ uses FSR for a lower internal 3D scale and keeps the HUD and hosted apps at output resolution. The 16-tap shadow filter uses the same radius as the 32-tap filter. Cinematic still controls skylight and bokeh independently of these settings.
+
+The patched Linux engine accepts `PUFFIN_WAYLAND_NATIVE_FIFO=1` at launch for a verified Vulkan driver and compositor combination. With VSync enabled, this uses the driver's FIFO swapchain on a compositor that lacks `wp_fifo_v1`. The dedicated Razer uses this path and lets FIFO pace the application with `--max-fps 0`. The stress fixture reports completed draw cadence and the share of intervals that exceed 1.5 screen periods.
 
 Zoom in to see finer geometry and the detailed pear tree. It shares the regular tree’s wind, paint and cutaway effects. Zooming back out restores the regular model and the normal island geometry budget.
 
