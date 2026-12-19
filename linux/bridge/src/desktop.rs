@@ -331,7 +331,12 @@ fn native_binary(kind: &str, home: &Path) -> Option<PathBuf> {
     Some(bin.join(exe))
 }
 
-fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8], &[u8])>) {
+fn display_environment(
+    command: &mut Command,
+    socket: &[u8],
+    x11: Option<(&[u8], &[u8])>,
+    prefer_x11: bool,
+) {
     command
         .env("WAYLAND_DISPLAY", OsStr::from_bytes(socket))
         .env_remove("WAYLAND_SOCKET")
@@ -348,9 +353,17 @@ fn display_environment(command: &mut Command, socket: &[u8], x11: Option<(&[u8],
     {
         command
             .env("DISPLAY", OsStr::from_bytes(display))
-            .env("XAUTHORITY", OsStr::from_bytes(authority))
-            .env("GDK_BACKEND", "wayland,x11")
-            .env("QT_QPA_PLATFORM", "wayland;xcb");
+            .env("XAUTHORITY", OsStr::from_bytes(authority));
+        if prefer_x11 {
+            command
+                .env("GDK_BACKEND", "x11")
+                .env("QT_QPA_PLATFORM", "xcb")
+                .env("XDG_SESSION_TYPE", "x11");
+        } else {
+            command
+                .env("GDK_BACKEND", "wayland,x11")
+                .env("QT_QPA_PLATFORM", "wayland;xcb");
+        }
     }
 }
 
@@ -524,7 +537,11 @@ impl Client {
                 Self::label(&client.server, authority),
             )
         });
-        display_environment(&mut command, socket, x11);
+        // WeChat's Qt window and Chromium helper need the private X11
+        // display when the nested Wayland renderer cannot supply DRM buffers.
+        let prefer_x11 =
+            entry.is_some_and(|app| app.binary.file_name() == Some(OsStr::new("wechat")));
+        display_environment(&mut command, socket, x11, prefer_x11);
         command
             .env_remove("GDK_DEBUG")
             .env_remove("GALLIUM_DRIVER")

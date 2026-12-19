@@ -8,7 +8,7 @@ fn only_a_complete_private_display_pair_allows_x11() {
         cmd.env("DISPLAY", ":0")
             .env("XAUTHORITY", "/host")
             .env("WAYLAND_SOCKET", "3");
-        display_environment(&mut cmd, b"/private", pair);
+        display_environment(&mut cmd, b"/private", pair, true);
         let configured = cmd.get_envs().collect::<BTreeMap<_, _>>();
         for key in ["DISPLAY", "XAUTHORITY", "WAYLAND_SOCKET"] {
             assert_eq!(configured[OsStr::new(key)], None);
@@ -17,17 +17,34 @@ fn only_a_complete_private_display_pair_allows_x11() {
             configured[OsStr::new("WAYLAND_DISPLAY")],
             Some(OsStr::new("/private"))
         );
+        assert_eq!(
+            configured[OsStr::new("QT_QPA_PLATFORM")],
+            Some(OsStr::new("wayland"))
+        );
     }
-    let mut cmd = Command::new("test");
-    display_environment(&mut cmd, b"/private", Some((b":17", b"/cookie")));
-    let configured = cmd.get_envs().collect::<BTreeMap<_, _>>();
-    for (key, value) in [
-        ("DISPLAY", ":17"),
-        ("XAUTHORITY", "/cookie"),
-        ("GDK_BACKEND", "wayland,x11"),
-        ("QT_QPA_PLATFORM", "wayland;xcb"),
+    for (prefer_x11, gtk, qt, session) in [
+        (false, "wayland,x11", "wayland;xcb", "wayland"),
+        (true, "x11", "xcb", "x11"),
     ] {
-        assert_eq!(configured[OsStr::new(key)], Some(OsStr::new(value)));
+        let mut cmd = Command::new("test");
+        cmd.env("XDG_SESSION_TYPE", "wayland");
+        display_environment(
+            &mut cmd,
+            b"/private",
+            Some((b":17", b"/cookie")),
+            prefer_x11,
+        );
+        let configured = cmd.get_envs().collect::<BTreeMap<_, _>>();
+        for (key, value) in [
+            ("DISPLAY", ":17"),
+            ("XAUTHORITY", "/cookie"),
+            ("GDK_BACKEND", gtk),
+            ("QT_QPA_PLATFORM", qt),
+            ("XDG_SESSION_TYPE", session),
+            ("WAYLAND_DISPLAY", "/private"),
+        ] {
+            assert_eq!(configured[OsStr::new(key)], Some(OsStr::new(value)));
+        }
     }
 }
 
