@@ -46,6 +46,9 @@ heading_on_dark = "#c5e3dc"
 dialog_surface = "#fff9e9"
 # Color used by paper, camera_overlay.shutter_normal, camera_overlay.tool_selected_hover, and related roles.
 dialog_surface_dark = "#192427"
+# Translucent surface of the work corner selector.
+hud_corner_surface = "#fff9e9e6"
+hud_corner_surface_dark = "#192427e6"
 # Color used by white, camera_overlay.shutter_border, hud.quickbar_hover_border, and related roles.
 raised_surface = "#fffffa"
 # Color used by white, typing_switches.tile.

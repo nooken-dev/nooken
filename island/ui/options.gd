@@ -83,11 +83,11 @@ func setup(controller) -> void:
     Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
     Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_choices.call_deferred())
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
-    _fps = U.sheet(ui.play_top, &"hud.fps_background", 16, 13, 5, 2)
+    _fps = U.sheet(ui.play_top, &"hud.fps_background", 10, 8, 3)
     _fps.name = "FrameRate"
     _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _reading = U.txt(_fps, "", 16, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
-    U.anchor(_fps, Control.PRESET_TOP_RIGHT, Vector2(100, 34), Vector2(-36, 117))
+    _reading = U.txt(_fps, "", 13, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
+    _fps.visibility_changed.connect(ui.arrange_hud)
     _refresh_preferences()
 
 

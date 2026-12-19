@@ -7,6 +7,9 @@ const Apps=preload("res://desktop/linux_apps.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
+const EDGE_MARGIN := 18.
+const SHORTCUT_GAP := 8
+const CORNER_SURFACE := &"hud.corner_background"
 var app
 var db
 var screen:Control
@@ -19,6 +22,9 @@ var _play_hints: Control
 var _play_canvas: CanvasLayer
 var _play_tween: Tween
 var _play_target := true
+var _left: HBoxContainer
+var _dock_bounds := Rect2()
+var _dock_top := true
 var action:Control
 var overlay:Control
 var _window_panel: Control
@@ -102,7 +108,7 @@ func setup(controller):
     db.changed.connect(_on_items)
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
-    Config.watch(self,["ui.hud"],_refresh_hud_layout)
+    Config.watch(self,["ui.hud","ui.sizing"],_refresh_hud_layout)
     agent_status(db.active)
     refresh_bar()
 
@@ -114,26 +120,33 @@ func badge(id:String,center_glyph:=false)->Texture2D:
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 
 func _style_shortcut(c: Button, bg: Variant, radius: int, hover: Variant = &"hud.shortcut_hover") -> void:
-    c.add_theme_stylebox_override("normal", U.plate(bg, radius))
+    U.style_button(c, bg, U.INK, radius)
     c.add_theme_stylebox_override("hover", U.plate(hover, radius, 0, 0, 0, &"hud.shortcut_hover_border", 2))
+    c.add_theme_stylebox_override("focus", U.focus_ring(radius))
+
+func shortcut_side() -> int:
+    return Config.integer("ui.hud","large_shortcut_size_px",44,36,88)
 
 func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String)->Button:
-    var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,26)
+    var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,14)
     b.tooltip_text=tip
-    _style_shortcut(b,U.PAPER,27)
+    b.accessibility_name=tip
+    _style_shortcut(b,U.PAPER,14)
     var pic=U.texture(b,null,0)
     U.bind_appearance(pic,^"texture",badge.bind(app_id,true))
     pic.name="ShortcutIcon"
     _size_shortcut(b)
     if key_text:
-        var keycap=U.key(b,key_text,U.DARK,U.WHITE)
+        var keycap=U.sheet(b,U.DARK,6,4,1)
+        keycap.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        U.txt(keycap,key_text,11,U.WHITE,900,HORIZONTAL_ALIGNMENT_CENTER)
         keycap.name="Hotkey"
-        U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2(26,25),Vector2(6,6))
+        U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(3,3))
     return b
 
 func _size_shortcut(button: Button) -> void:
-    var side := Config.integer("ui.hud","large_shortcut_size_px",69,48,88)
-    var icon_size := minf(side - 8.,Config.integer("ui.hud","large_shortcut_icon_size_px",50,24,80))
+    var side := U.control_size(shortcut_side())
+    var icon_size := minf(side - 8.,Config.integer("ui.hud","large_shortcut_icon_size_px",31,24,80))
     button.custom_minimum_size = Vector2.ONE * side
     var picture: TextureRect = button.get_node("ShortcutIcon")
     picture.custom_minimum_size = Vector2.ONE * icon_size
@@ -143,6 +156,30 @@ func _refresh_hud_layout() -> void:
     _size_shortcut(phone_btn)
     if not shortcuts.pins.is_empty(): shortcuts.rebuild()
     refresh_bar()
+
+func reserve_dock(bounds: Rect2, top: bool) -> void:
+    if _dock_bounds == bounds and _dock_top == top: return
+    _dock_bounds = bounds
+    _dock_top = top
+    shortcuts.relayout.call_deferred()
+    arrange_hud()
+
+func dock_clearance() -> float:
+    if not _dock_bounds.has_area(): return 0.
+    return _dock_bounds.end.y if _dock_top else play.size.y - _dock_bounds.position.y
+
+func arrange_hud() -> void:
+    var top := 0.
+    var bottom := 0.
+    if _dock_bounds.has_area():
+        if _dock_top:
+            for child: Control in play_top.get_children():
+                if not child.visible or not child.get_rect().grow(6.).intersects(_dock_bounds): continue
+                top = maxf(top, _dock_bounds.end.y + 6. - child.position.y)
+        else:
+            bottom = maxf(0., dock_clearance() - 11.)
+    # A centred dock can share the edge with corner controls when their bounds allow it.
+    play_motion.reserve_edges(Vector2(top,bottom))
 
 func key_hint(id:String,fallback:String)->String:
     if app.monitors.workspace: return app.monitors.workspace.keys.hint(id,fallback)
@@ -155,6 +192,7 @@ func refresh_keys():
     chip.visible=phone.length() in [1,2,3,4]
     chip.get_child(0).text=phone
     phone_btn.tooltip_text="Open your phone    "+phone
+    phone_btn.accessibility_name=phone_btn.tooltip_text
     var cap: Control = _keycaps.interact
     var words := key_hint("interact","")
     cap.visible = not words.is_empty() and words.length() <= 12
@@ -170,23 +208,21 @@ func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
 
 func _hud():
-    var left=U.row(play_top,18)
-    U.anchor(left,Control.PRESET_TOP_LEFT,Vector2(440,74),Vector2(35,30))
-    phone_btn=_shortcut(play_motion.slot(left),"phone","Tab",app.open.bind("phone"),"Open your phone")
-    var work=U.button(play_motion.slot(left),"",app.open.bind("projects"),U.PAPER,U.PINE,"",54,0,27)
+    _left=U.row(play_top,SHORTCUT_GAP)
+    phone_btn=_shortcut(play_motion.slot(_left),"phone","Tab",app.open.bind("phone"),"Open your phone")
+    var work=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.PINE,"",34,0,13)
     corner_btn=work
-    work.custom_minimum_size=Vector2(252,54)
-    work.tooltip_text="Switch work corners   M\nResume this corner   Ctrl + Space"
-    _style_shortcut(work,U.PAPER,27)
-    var body=U.row(work,10)
-    U.fill(body,9)
-    body.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    U.glyph(body,"work",29,U.PINE)
-    corner=U.trim(U.txt(body,"Seaside Studio",20,U.INK,880),136.)
-    U.glyph(body,"down",20,U.PINE)
+    _style_shortcut(work,CORNER_SURFACE,13)
+    var body=U.row(work,6)
+    U.fill(body,8)
+    U.glyph(body,"work",18,U.PINE)
+    corner=U.trim(U.txt(body,"",14,U.INK,850))
+    U.glyph(body,"down",13,U.PINE)
+    _left.minimum_size_changed.connect(_place_left)
+    _place_left()
     shortcuts.setup(app)
     task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",52,0,24)
-    U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(34,124))
+    U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(EDGE_MARGIN,91))
     _style_shortcut(task_bar,U.DARK,25,&"hud.shortcut_task_hover")
     var task_row=U.row(task_bar,10)
     U.fill(task_row,9)
@@ -219,6 +255,10 @@ func _hud():
     instruction_text=U.txt(instruction,"",17,U.WHITE,840)
     instruction.visible=false
     _clock()
+
+func _place_left() -> void:
+    U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,Vector2.ONE * EDGE_MARGIN)
+    arrange_hud()
 
 func set_play_visible(on: bool, animate := false) -> void:
     if animate and _play_target == on: return
@@ -270,6 +310,7 @@ func reveal_hud() -> void:
     _reveal(corner_btn, step >= Tutorial.Step.CORNERS)
     refresh_clock()
     agent_status(db.active)
+    arrange_hud()
 
 func refresh_clock() -> void:
     var show_clock := not teaching() or tutorial.step >= Tutorial.Step.PHONE
@@ -301,6 +342,12 @@ func _on_items(_ids,_keys):
 
 func refresh_bar():
     corner.text=db.project().name
+    var body: HBoxContainer=corner.get_parent()
+    var label_width := corner.get_theme_font("font").get_string_size(corner.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
+        corner.get_theme_font_size("font_size")).x
+    corner_btn.custom_minimum_size.x=ceilf(clampf(label_width,26.,100.)+body.get_combined_minimum_size().x+16.)
+    corner_btn.accessibility_name="Switch work corners    ·    "+corner.text
+    corner_btn.tooltip_text=corner_btn.accessibility_name+"   M\nResume this corner   Ctrl + Space"
     U.clear(quickbar)
     quick=db.pocket_bar()
     var gap := Config.integer("ui.hud","quickbar_dense_gap_px",9,0,20) if quick.size()>8 else Config.integer("ui.hud","quickbar_gap_px",13,0,24)
