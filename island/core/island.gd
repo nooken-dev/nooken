@@ -300,7 +300,7 @@ func apply_settings():
     wall_clock_mode=lighting if lighting else db.settings.get("lighting","Day")
     var value=daylight()
     if absf(stage.night-value)>.002:stage.lighting(value)
-    stage.light.set_quality(db.graphics_quality())
+    stage.apply_graphics()
     stage.weather.set_weather(Config.preferred(db.settings,"preferences.world","weather","Clear",["Clear","Rain","Snow"]))
     apply_sound_settings()
     applied_settings.emit()

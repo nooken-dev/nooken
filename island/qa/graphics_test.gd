@@ -141,6 +141,8 @@ func _ultra(sun: DirectionalLight3D, light):
     check(tree.mesh==base, "Small movements at the boundary keep the distant mesh")
     stage.frame_screens(0.,center,3.4,7.)
     check(tree.mesh==detail, "Approaching again reuses the close model")
+    if light.cinematic_supported:
+        _cinematic(light)
     db.settings.quality = 2
     game.apply_settings()
     stage.snap_view()
@@ -150,3 +152,26 @@ func _ultra(sun: DirectionalLight3D, light):
         "Leaving Ultra restores geometry, lighting and cascades")
     stage.screen_view.clear()
     stage.snap_view()
+
+
+func _cinematic(light) -> void:
+    var stage = game.stage
+    check(light.cinematic and not light.lens.dof_blur_near_enabled, "Ultra lights the spatial workspace and keeps its screens sharp")
+    stage.screen_view.clear()
+    stage.snap_view()
+    var radius: float = light.daylight.shadow_blur
+    var focus: float = light.lens.dof_blur_far_distance
+    check(light.lens.dof_blur_near_enabled and focus>stage.distance and
+        light.lens.dof_blur_near_distance<stage.distance, "Cinematic bokeh keeps the camera target in the sharp band")
+    db.settings.cinematic = false
+    game.apply_settings()
+    check(not light.cinematic and light.daylight.shadow_blur<radius and
+        not light.lens.dof_blur_near_enabled and light.lens.dof_blur_far_distance>focus and
+        root.msaa_3d==Viewport.MSAA_8X, "Disabling cinematic effects restores standard Ultra lighting and focus")
+    db.settings.cinematic = true
+    db.settings.focus = false
+    game.apply_settings()
+    check(light.cinematic and not light.lens.dof_blur_near_enabled and not light.lens.dof_blur_far_enabled,
+        "Distance blur can be disabled independently of cinematic lighting")
+    db.settings.focus = true
+    game.apply_settings()
