@@ -36,6 +36,7 @@ var connections := preload("res://options/connections.gd").new()
 var system := preload("res://options/system_panel.gd").new()
 var shortcut_editor := preload("res://options/shortcut_editor.gd").new()
 var hud_animation := preload("res://options/hud_animation.gd").new()
+var window_appearance := preload("res://options/window_appearance.gd").new()
 var photo := preload("res://options/photo.gd").new()
 var _fps: PanelContainer
 var _reading: Label
@@ -62,11 +63,14 @@ func setup(controller) -> void:
         "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw,
     })
-    if app.feeds.nested: app.pages["window_settings"] = window_settings
+    if app.feeds.nested:
+        app.pages["window_settings"] = window_settings
+        app.pages["window_appearance"] = window_appearance.draw
     connections.setup(app)
     system.setup(app)
     shortcut_editor.setup(self)
     hud_animation.setup(self)
+    window_appearance.setup(self)
     add_child(photo)
     photo.setup(app)
     app.screen_change.connect(_changing_page)
@@ -75,6 +79,7 @@ func setup(controller) -> void:
     DisplayServer.set_system_theme_change_callback(_refresh_system_theme)
     Config.watch(self,["preferences.hud_animation","profile"],hud_animation.reload)
     Config.watch(self,["desktop.dock","profile"],func(): _refresh_dock_choices.call_deferred())
+    Config.watch(self,["desktop.windows","profile"],window_appearance.reload)
     app.windows.fullscreen_settled.connect(_fullscreen_settled)
     _fps = U.sheet(ui.play_top, Color("183c3be0"), 16, 13, 5, 2)
     _fps.name = "FrameRate"
@@ -114,7 +119,7 @@ func _changing_page(previous: String, next: String) -> void:
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
     if previous == "hud_animation": hud_animation.leave()
-    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation"]:
+    if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","window_appearance"]:
         _switches.clear()
         _banks.clear()
         _levels.clear()
@@ -171,7 +176,8 @@ func _page(title: String, subtitle: String, badge: String, width: int, height: i
             U.button(header, "System", app.open.bind("system_panel"), U.PINE, U.WHITE, "sliders", 44, 14, 16, 17).name = "OpenSystem"
     if app.mode in ["settings", "system_panel"]:
         U.button(header, "Wi-Fi & Bluetooth", app.open.bind("connections"), U.MINT, U.PINE, "wifi", 44, 14, 16, 17).name = "OpenConnections"
-    var close: Callable = app.back if app.mode == "window_settings" and app.args.has("return_window") else app.close_all
+    var go_back: bool = app.mode == "window_appearance" or (app.mode == "window_settings" and app.args.has("return_window"))
+    var close: Callable = app.back if go_back else app.close_all
     U.round_btn(header, "close", "Close", close, 43, U.FOG).name = "CloseOptions"
     ui.set_window_panel(center)
     return content
@@ -279,7 +285,7 @@ func settings(_args: Dictionary) -> void:
 
 
 func window_settings(_args: Dictionary) -> void:
-    var box := _page("Window defaults", "Choose the default layout and how the dock appears.", "settings", 694, 532)
+    var box := _page("Window defaults", "Choose the layout, dock and window appearance.", "settings", 694, 532)
     _layout_choices(U.col(box,15))
     var dock := U.row(U.sheet(box,U.WHITE,18,15,12,0),12)
     U.stretch(U.txt(dock,"Dock position",18,U.INK,900))
@@ -293,7 +299,8 @@ func window_settings(_args: Dictionary) -> void:
     _banks.dock_visibility[1].tooltip_text = "Keep the dock visible above app windows."
     _banks.dock_visibility[2].tooltip_text = "Move to the dock’s screen edge to show it over your windows."
     var footer := U.row(box,12)
-    U.stretch(U.txt(footer,"Use Layout in the dock to change this desk only.",15,U.SOFT,750))
+    U.stretch(U.trim(U.txt(footer,"Use Layout in the dock to change this desk only.",15,U.SOFT,750)))
+    U.button(footer,"Window appearance",app.open.bind("window_appearance"),U.FOG,U.PINE,"sliders",43,13,16,16).name = "OpenWindowAppearance"
     U.button(footer,"Done",app.back,U.PINE,U.WHITE,"check",43,21,16,17).name = "DoneWindowSettings"
 
 

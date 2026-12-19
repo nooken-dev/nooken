@@ -85,6 +85,7 @@ watch_band = 0
 [preferences.hud_animation]
 # Animation for the HUD, app dock and in-game windows. Use "slide", "center", "edges", "fade" or "instant".
 # Center and edges stagger the HUD icons. Slide, center and edges ease windows into view with a small scale change.
+# Instant also skips the VR window transition.
 # Applies to the next transition or window opening.
 style = "slide"
 # Milliseconds for the HUD and dock to leave, from 60 to 600 in 10 ms increments.
@@ -183,7 +184,7 @@ spacing_scale = 1.0
 corner_scale = 1.0
 
 [ui.motion]
-# Multiplier for the duration of new popups, HUD reveals, loading fades, and toast fades (0–4). Zero skips these animations.
+# Multiplier for the duration of new popups, HUD reveals, VR window transitions, loading fades, and toast fades (0–4). Zero skips these animations.
 duration_scale = 1.0
 # Time a short toast stays visible before fading, in seconds (0.2–30).
 toast_seconds = 2.76
@@ -1096,6 +1097,14 @@ snap_windows = true
 snap_distance_px = 24.0
 
 [desktop.windows]
+# Show the draggable title bar on hosted apps. When off, the title appears on top-edge hover. Reloads on save and follows the profile policy.
+show_title_bar = true
+# Draw a border on all four sides of hosted app windows. Reloads on save and follows the profile policy.
+show_border = true
+# Border thickness in physical pixels, from 1 to 12, rounded to a whole pixel. Reloads on save and follows the profile policy.
+border_width_px = 2.0
+# Border color in hex (#RRGGBB or #RRGGBBAA). Reloads on save and follows the profile policy.
+border_color = "#73c6b2"
 # Title-bar height at normal density in physical pixels, from 20 to 56.
 title_height_px = 28.0
 # Cap for title height at higher density in physical pixels, from 20 to 72.
@@ -1106,8 +1115,16 @@ resize_grip_px = 8.0
 button_width_px = 30.0
 # Space between the title controls and the window's edges in physical pixels, from 2 to 16.
 button_inset_px = 7.0
-# Corner radius for hosted desktop windows in physical pixels from 0 to 64. Zero shows all client pixels. Reloads on save.
+# Corner radius for hosted desktop windows in physical pixels, from 0 to 64. Zero gives square corners. Reloads on save and follows the profile policy.
 corner_radius_px = 0.0
+# Draw a shadow outside hosted app windows. Reloads on save and follows the profile policy.
+show_shadow = true
+# Shadow falloff. Choose "low" for linear, "medium" for smooth or "high" for Gaussian falloff. Reloads on save and follows the profile policy.
+shadow_quality = "medium"
+# Shadow spread outside the frame in physical pixels, from 0 to 40, rounded to a whole pixel. Zero hides the shadow. Reloads on save and follows the profile policy.
+shadow_size_px = 14.0
+# Shadow opacity nearest the frame, from 0 (transparent) to 1 (opaque). Reloads on save and follows the profile policy.
+shadow_opacity = 0.42
 # Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save.
 corner_radius_fraction = 0.8
 # Frame color for the active window.
@@ -1144,6 +1161,9 @@ background_color = "#143b3c"
 [desktop.spatial]
 # Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately.
 camera_transition_seconds = 0.24
+# Seconds for a VR window to move from the island into its flat view, from 0 to 1, before ui.motion.duration_scale.
+# Zero opens it immediately. Changes apply to the next opening.
+panel_transition_seconds = 0.20
 # Extra horizontal and vertical screen clearance in canvas pixels when framing one monitor.
 focus_padding_px = [92, 64]
 # Downward camera angle in degrees for the monitor overview, from 0 to 55.

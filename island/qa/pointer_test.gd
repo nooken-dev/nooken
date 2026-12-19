@@ -1,6 +1,7 @@
 extends "res://qa/managed_windows.gd"
 ## Disposable local pages. Send motion through the game, never the host mouse.
 var pointer
+const BORDER_COLOR := Color("eb834b")
 
 func point(view, fraction: float) -> Vector2:
     return view.point_for(Vector2(view.source.size) * Vector2(fraction,.60))
@@ -34,6 +35,64 @@ func bitmap_hash() -> int:
     if pointer.needs_canvas(): return hash(pointer._sprite.texture.get_image().get_data())
     return 0
 
+func change_window_appearance(view) -> bool:
+    game.open("window_settings")
+    if not await tap_named(game.ui,"OpenWindowAppearance"): return false
+    if not await tap_named(game.ui,"show_title_bar"): return false
+    var panel: Node = game.ui.overlay
+    var thickness: HSlider = panel.find_child("border_width_px",true,false)
+    var rounding: HSlider = panel.find_child("corner_radius_px",true,false)
+    var size: HSlider = panel.find_child("shadow_size_px",true,false)
+    var opacity: HSlider = panel.find_child("shadow_opacity",true,false)
+    var color: ColorPickerButton = panel.find_child("WindowBorderColor",true,false)
+    thickness.value = 5.
+    rounding.value = 16.
+    size.value = 18.
+    opacity.value = 60.
+    await click(color)
+    var picker := color.get_picker()
+    picker.color = BORDER_COLOR
+    picker.color_changed.emit(BORDER_COLOR)
+    color.get_popup().hide()
+    if not await tap_named(game.ui,"WindowShadowQuality2"): return false
+    if not await tap_named(game.ui,"DoneWindowAppearance"): return false
+    if not await tap_named(game.ui,"DoneWindowSettings"): return false
+    var saved: Dictionary = db.prefs("settings").get("window_appearance",{})
+    check(saved.get("show_title_bar") == false and saved.get("border_width_px") == 5.
+        and saved.get("border_color") == "#eb834b" and saved.get("corner_radius_px") == 16.
+        and saved.get("shadow_quality") == "high" and saved.get("shadow_size_px") == 18.
+        and is_equal_approx(saved.get("shadow_opacity",0.),.6),"Window appearance controls save the chosen values")
+    check(view._header == 0 and not view._caption.visible and view._border == 5. and view._radius == 16.
+        and view._shadow.visible and view._shadow_size == 18. and view._shadow_style.get_shader_parameter("quality") == 2,
+        "Existing app windows use the new title, border, corners and shadow")
+    await check_frame_pixels(view)
+    return true
+
+func check_frame_pixels(view) -> void:
+    var backing := ColorRect.new()
+    backing.color = Color.WHITE
+    backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    backing.position = Vector2.ONE * (view._grip - 24.)
+    backing.size = view.bounds.size + Vector2.ONE * 48.
+    backing.show_behind_parent = true
+    view.add_child(backing)
+    view.move_child(backing,0)
+    await RenderingServer.frame_post_draw
+    var image := root.get_texture().get_image()
+    var frame: Rect2 = view.bounds
+    var all_sides := true
+    for direction in [Vector2.LEFT,Vector2.UP,Vector2.RIGHT,Vector2.DOWN]:
+        var point_: Vector2i = Vector2i(frame.get_center() + direction * (frame.size * .5 - Vector2.ONE * 2.))
+        var seen := image.get_pixelv(point_)
+        var error := absf(seen.r-BORDER_COLOR.r) + absf(seen.g-BORDER_COLOR.g) + absf(seen.b-BORDER_COLOR.b)
+        all_sides = all_sides and error < .08
+    check(all_sides,"The selected color is painted on all four borders")
+    var outside := Vector2i(frame.end.x + 3.,frame.get_center().y)
+    var beyond := Vector2i(frame.end.x + 20.,frame.get_center().y)
+    check(image.get_pixelv(outside).r + .1 < image.get_pixelv(beyond).r,
+        "The shadow falls off outside the window")
+    backing.queue_free()
+
 func run_desks():
     pointer = feeds.cursor
     check(pointer.enabled, "Wayland cursor feedback installed")
@@ -53,10 +112,20 @@ func run_desks():
     var a = space.views[web]
     space.set_layout("floating")
     await pause(.6)
+    check(a._header > 0 and a._caption.visible and a._border == 2. and a._shadow.visible,
+        "The title bar, slim border and shadow are enabled by default")
+    var origin: Vector2 = a.bounds.position
+    var title := title_point(a)
+    await hover(title)
+    check(DisplayServer.cursor_get_shape() == DisplayServer.CURSOR_MOVE and not space._hovered_title.visible,
+        "The restored title bar has a move cursor")
+    await drag(title,title + Vector2(48.,26.) / a.density)
+    check(a.bounds.position == origin + Vector2(48.,26.),"Dragging the title bar moves a floating app without Super")
+    if not await change_window_appearance(a): return
     var bounds: Rect2 = a.bounds
     var content: Rect2 = a.display_rect
-    check(a._header == 0 and content.position == bounds.position and not space._hovered_title.visible,
-        "A floating app has no extra title bar")
+    check(a._header == 0 and content.position == bounds.position + Vector2.ONE * a._border and not space._hovered_title.visible,
+        "Disabling the title bar leaves the border and restores the app's space")
     check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":"shore"}) == "T3 Code (Nightly)", "One T3 Code title")
     check(space.sessions.window_title({"kind":"t3","title":"T3 Code (Nightly)","computer":"shore","instance":1}) == "T3 Code 2 (Nightly)", "Numbered T3 Code title keeps its instance")
     # Firefox can use native shape requests or submit its own cursor images.
@@ -93,7 +162,8 @@ func run_desks():
     space.set_layout("tiled")
     await pause(.75)
     var b = space.views[chrome]
-    check(b._header == 0 and b.display_rect.size.y == b.bounds.size.y, "The app uses the full height of its tile")
+    check(b._header == 0 and b.display_rect.size == b.content_area(b.bounds).size,
+        "The app uses the available space inside the tile border")
     await shot("cursors")
     await verify_shape(b,.25,9,"Chrome I-beam")
     await verify_shape(b,.46,4,"Chrome hand")
@@ -116,7 +186,8 @@ func run_desks():
     space.toggle_fullscreen(chrome)
     await pause(.75)
     await hover(b.point_for(Vector2(b.source.get_center().x, b.source.position.y + 1)))
-    check(not space._hovered_title.visible,"Fullscreen has no hover title")
+    check(not space._hovered_title.visible and b._header == 0 and b._border == 0. and not b._shadow.visible,
+        "Fullscreen fills the display without title, border or shadow")
     print("CURSOR direct=",feeds.direct.slot)
     var direct: bool = feeds.direct.slot == chrome
     await verify_shape(b,.94,0,"Fullscreen custom")
@@ -128,6 +199,14 @@ func run_desks():
     await pause(.25)
     check(pointer.slot == -1 and not pointer.needs_canvas() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Leaving fullscreen releases the hidden pointer")
     await pause(.4)
+    game.open("window_settings")
+    if not await tap_named(game.ui,"OpenWindowAppearance"): return
+    if not await tap_named(game.ui,"show_border"): return
+    if not await tap_named(game.ui,"show_shadow"): return
+    if not await tap_named(game.ui,"DoneWindowAppearance"): return
+    if not await tap_named(game.ui,"DoneWindowSettings"): return
+    check(b._border == 0. and not b._shadow.visible and b._radius == 16.,
+        "Turning off the border and shadow keeps the independently chosen corners")
     await verify_shape(b,.58,-1,"Hidden in a tile")
     await keyboard(KEY_ESCAPE)
     await pause(.2)

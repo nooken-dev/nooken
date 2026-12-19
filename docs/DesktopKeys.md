@@ -52,7 +52,7 @@ On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as 
 
 ## Arrange windows
 
-Hover the top edge of an app to see its title. Right-click its dock icon to maximize, minimize, close it, or view it on the island with the headset.
+Drag the title bar to move a floating app or swap tiled apps. Double-click it to maximize or restore. **Settings → Window defaults → Window appearance** controls the title bar, border, corner radius and shadow. With the title bar off, hover the top edge to see the title. Right-click the app’s dock icon for window actions and the headset.
 
 | Action | Keys or gesture |
 | --- | --- |

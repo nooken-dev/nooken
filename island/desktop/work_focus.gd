@@ -3,7 +3,7 @@ extends RefCounted
 ## and agents keep processing input and updates on the regular scene tree.
 const Config = preload("res://config/game_config.gd")
 const RETURN_PANELS := ["app_library","quick_find","window_name","codex_tasks","drawer","system_panel","window_settings"]
-const DESKTOP_PANELS := RETURN_PANELS + ["app_shortcuts","confirm_quit"]
+const DESKTOP_PANELS := RETURN_PANELS + ["window_appearance","app_shortcuts","confirm_quit"]
 
 var active := false
 var _game

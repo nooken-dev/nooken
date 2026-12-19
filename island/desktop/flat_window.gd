@@ -3,8 +3,10 @@ extends Control
 ## game-window pixels, independent of both canvas stretch and the 3D camera.
 const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
+const Appearance = preload("res://desktop/window_appearance.gd")
 const Layout = preload("res://desktop/window_layout.gd")
 const CORNERS = preload("res://desktop/window_corners.gdshader")
+const SHADOW = preload("res://desktop/window_shadow.gdshader")
 const GRIP := 8.
 const INK := Color("192f35")
 const GLYPH := Color("d7e5e5")
@@ -26,8 +28,13 @@ var _minimize: Button
 var _maximize: Button
 var _close: Button
 var _notice: Label
+var _shadow := Node2D.new()
 var _surface := Node2D.new()
 var _corners := ShaderMaterial.new()
+var _shadow_style := ShaderMaterial.new()
+var _appearance := {}
+var _border := 0.
+var _shadow_size := 0.
 var _radius := 0.
 var _plate := StyleBoxFlat.new()
 var _outline := U.plate(Color("49d8bf22"), 16, 0, 0, 0, U.MINT, 2)
@@ -38,7 +45,6 @@ var _bar_max := 32.
 var _grip := GRIP
 var _button_width := 30.
 var _button_inset := 7.
-var _corner_radius := 0.
 var _corner_fraction := .8
 var _ink := INK
 var _inactive := Color("354448")
@@ -88,19 +94,18 @@ func setup(controller) -> void:
     name = "FlatWindow"
     hide()
     mouse_filter = MOUSE_FILTER_STOP
-    if not desk.workspace:
-        _choose = _action("grid", "Choose a window    F8", _pick)
-        _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
-        _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
-        _world.name = "ShowInWorld"
-        visibility_changed.connect(_update_world_button)
-        _minimize = _action("minus", "Back to the island    ·    F8 to return", desk.leave)
-        _minimize.name = "Minimize"
-        _minimize.visible = _mac
-        _maximize = _action("full", "Maximize or restore", _toggle_size)
-        _close = _action("close", "Return window to Mac desktop" if _mac else "Disconnect and keep the app open", _disconnect)
-        _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
-        _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
+    _choose = _action("grid", "Choose a window    F8", _pick)
+    _caption = U.trim(U.txt(self, "", 13, Color("eef5f4"), 680))
+    _world = U.button(self, "VR", _spatial_view, U.CLEAR, Color("9ddace"), "", 0, 0, 5, 11)
+    _world.name = "ShowInWorld"
+    visibility_changed.connect(_update_world_button)
+    _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app)
+    _minimize.name = "Minimize"
+    _maximize = _action("full", "Maximize or restore", _toggle_size)
+    _close = _action("close", "Return window to Mac desktop" if _mac else "Disconnect and keep the app open", _disconnect)
+    _close.add_theme_stylebox_override("hover", U.plate(Color("b94544"),8))
+    _close.add_theme_stylebox_override("pressed", U.plate(Color("943935"),8))
+    refresh_keys()
     _notice = U.wrap(U.txt(self, "", 16, U.WHITE, 800, HORIZONTAL_ALIGNMENT_CENTER))
     _notice.add_theme_stylebox_override("normal", U.plate(INK, 8, 10, 6))
     _notice.mouse_filter = MOUSE_FILTER_IGNORE
@@ -111,38 +116,55 @@ func setup(controller) -> void:
     # Only the frame and live feed share the mask. Leave the grip and
     # resize preview free to extend beyond the outline.
     _corners.shader = CORNERS
+    _shadow_style.shader = SHADOW
+    _shadow.material = _shadow_style
+    _shadow.show_behind_parent = true
+    _shadow.draw.connect(_draw_shadow)
+    _shadow.hide()
+    add_child(_shadow)
     _surface.show_behind_parent = true
     _surface.draw.connect(_draw_surface)
     add_child(_surface)
     _plate.set_corner_radius_all(10)
     _plate.corner_detail = 12
-    _refresh_chrome()
-    var config_sections := ["desktop.windows", "ui.sizing"]
+    refresh_chrome()
+    var config_sections := [Appearance.SECTION, "ui.sizing", "profile"]
     if not desk.workspace: config_sections.append("desktop.layout")
-    Config.watch(self, config_sections, _refresh_chrome)
+    Config.watch(self, config_sections, refresh_chrome)
 
-func _refresh_chrome() -> void:
+func refresh_chrome() -> void:
     # Size the decorations in physical pixels, like the client frame.
     _bar_min = Config.number("desktop.windows", "title_height_px", 28., 20., 56.)
     _bar_max = maxf(_bar_min, Config.number("desktop.windows", "max_title_height_px", 32., 20., 72.))
     _grip = Config.number("desktop.windows", "resize_grip_px", 8., 4., 24.)
     _button_width = Config.number("desktop.windows", "button_width_px", 30., 22., 48.)
     _button_inset = Config.number("desktop.windows", "button_inset_px", 7., 2., 16.)
-    _corner_radius = Config.number("desktop.windows", "corner_radius_px", 0., 0., 64.)
     _corner_fraction = Config.number("desktop.windows", "corner_radius_fraction", .8, 0., 1.)
     _ink = Config.color("desktop.windows", "active_frame_color", INK)
     _inactive = Config.color("desktop.windows", "inactive_frame_color", Color("354448"))
     _glyph = Config.color("desktop.windows", "button_icon_color", GLYPH)
+    if desk.workspace:
+        _appearance = Appearance.preferences(desk.app.db.settings.get(Appearance.PROFILE))
     _plate.bg_color = _ink if _selected else _inactive
     _notice.add_theme_stylebox_override("normal", U.plate(_ink, 8, 10, 6))
-    if _caption:
-        _caption.add_theme_font_size_override("font_size", Config.integer("desktop.windows", "title_text_px", 13, 10, 22))
-        var icon_size := Config.integer("desktop.windows", "button_icon_px", 16, 10, 28)
-        for button: Button in [_choose, _minimize, _maximize, _close]:
-            button.icon = U.Ink.line(button.get_meta("chrome_icon"), _glyph)
-            button.add_theme_constant_override("icon_max_width", icon_size)
+    _caption.add_theme_font_size_override("font_size", Config.integer("desktop.windows", "title_text_px", 13, 10, 22))
+    var icon_size := Config.integer("desktop.windows", "button_icon_px", 16, 10, 28)
+    for button: Button in [_choose, _minimize, _maximize, _close]:
+        button.icon = U.Ink.line(button.get_meta("chrome_icon"), _glyph)
+        button.add_theme_constant_override("icon_max_width", icon_size)
     _surface.position = Vector2.ONE * _grip
+    _shadow.position = _surface.position
     if id >= 0 and visible: refit()
+
+func refresh_keys() -> void:
+    if not desk.workspace: return
+    var keys = desk.workspace.keys
+    _choose.tooltip_text = "Choose a window    " + keys.hint("screens","F8")
+    _minimize.tooltip_text = "Minimize to dock    " + keys.hint("minimize","Super + M")
+    _maximize.tooltip_text = "Maximize or restore    " + keys.hint("maximize","Super + Alt + F")
+    _close.tooltip_text = "Close app    " + keys.hint("close","Super + W")
+    for button in [_choose,_minimize,_maximize,_close]:
+        button.accessibility_name = button.tooltip_text
 
 
 # Returning from the island can reuse a window without reopening its app.
@@ -159,7 +181,14 @@ func _spatial_view() -> void:
 func _pick() -> void:
     desk.pick_window(id)
 
+func _minimize_app() -> void:
+    if desk.workspace: desk.workspace.minimize(id)
+    else: desk.leave()
+
 func _disconnect() -> void:
+    if desk.workspace:
+        desk.workspace.close_app(id)
+        return
     var slot := id
     desk.leave()
     desk.feeds.release(slot)
@@ -214,9 +243,10 @@ func refresh(screen, info: Dictionary) -> void:
     if _texture != screen.video.albedo_texture:
         _texture = screen.video.albedo_texture
         _surface.queue_redraw()
-    if _caption:
-        var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
-        if _caption.text != title: _caption.text = title
+    var title: String = str(info.get("title", "")) if info.get("title", "") else str(info.get("exe", "Screen %d" % (id + 1)))
+    if desk.workspace and info.has("kind"):
+        title = desk.workspace.Apps.name_of(info) if _caption.size.x < 162. else desk.workspace.sessions.window_title(info)
+    if _caption.text != title: _caption.text = title
     if changed or can_resize != _resize_ok:
         _resize_ok = can_resize
         source = screen.region
@@ -226,7 +256,7 @@ func refresh(screen, info: Dictionary) -> void:
             if _restore_float and _restore_float.pixels == Vector2i.ZERO:
                 _restore_float.pixels = _full
                 var area := _room()
-                _restore_float.at = ((area.size - Vector2(source.size) - Vector2(0,_header)) * .5).max(Vector2.ZERO) + area.position
+                _restore_float.at = ((area.size - Vector2(source.size) - _decoration_size()) * .5).max(Vector2.ZERO) + area.position
         refit(_mac and _drag)
     # Wait until the client supplies real geometry. A tiled or snapped app
     # should keep its preferred free position for a later switch to Floating.
@@ -264,17 +294,23 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     if refresh_size: _last_target = Vector2i.ZERO
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
     var fixed := allocated.has_area()
+    var area := _room()
+    var available := allocated.size if fixed else area.size
     var bar_height := clampf(roundf(_bar_min * density.y), _bar_min, _bar_max)
     _frameless = desk.workspace != null and desk.workspace.fullscreen_id == id
-    _header = 0. if desk.workspace else bar_height
+    var title_bar: bool = not desk.workspace or _appearance.show_title_bar
+    _header = minf(bar_height, maxf(0., available.y - 1.)) if title_bar and not _frameless else 0.
+    _border = 0.
+    if desk.workspace and _appearance.show_border and not _frameless:
+        var limit := floorf((minf(available.x, available.y - _header) - 1.) * .5)
+        _border = clampf(roundf(_appearance.border_width_px), 0., maxf(0., limit))
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
     if _mac_size != Vector2i.ZERO: native = Vector2(_mac_size)
-    var area := _room()
-    var room := ((allocated.size if fixed else area.size) - Vector2(0., _header)).max(Vector2.ONE)
+    var room := (available - _decoration_size()).max(Vector2.ONE)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
-    var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x), extent.y + _header)
+    var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x),extent.y) + _decoration_size()
     var center := (area.get_center() - frame * .5).round()
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     if centered: bounds.position = center
@@ -283,20 +319,15 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     size = frame + Vector2.ONE * _grip * 2.
     scale = Vector2.ONE / density
     _place(bounds.position)
-    var controls_width := _button_width * 4. + _button_inset * 2.
-    var design_width := 256. if desk.workspace else maxf(180., controls_width + 42.)
+    var controls_width := _button_width * (5. if desk.workspace else 4.) + _button_inset * 2.
+    var design_width := maxf(256.,controls_width + 64.) if desk.workspace else maxf(180.,controls_width + 42.)
     var unit := minf(1., frame.x / design_width)
-    var radius := _corner_radius if desk.workspace else bar_height * _corner_fraction * unit
-    _radius = minf(radius, minf(frame.x, frame.y) * .5)
-    _surface.material = _corners if not _frameless and _radius > 0. else null
-    if _surface.material:
-        _corners.set_shader_parameter("half_size", frame * .5)
-        _corners.set_shader_parameter("radius", _radius)
-    _surface.queue_redraw()
-    if not desk.workspace:
-        _layout_capture_bar(frame.x, unit)
-    _notice.position = Vector2(_grip + 7., _grip + _header + 7.)
-    _notice.size = Vector2((frame.x - 14.) / unit, 0.)
+    var radius: float = _appearance.corner_radius_px if desk.workspace else bar_height * _corner_fraction * unit
+    _radius = 0. if _frameless else minf(radius, minf(frame.x, frame.y) * .5)
+    _layout_effects(frame)
+    _layout_title_bar(frame.x,design_width)
+    _notice.position = Vector2.ONE * (_grip + _border + 7.) + Vector2(0.,_header)
+    _notice.size = Vector2(maxf(0., (frame.x - 2. * _border - 14.) / unit), 0.)
     _notice.scale = Vector2.ONE * unit
     if fixed and _resize_ok and source.has_area():
         var target := _client_size(allocated).clamp(Vector2i(64,64),Vector2i(8192,4320))
@@ -305,14 +336,40 @@ func refit(keep_drag := false, refresh_size := false) -> void:
             _send_size(target, refresh_size)
     queue_redraw()
 
-func _layout_capture_bar(width: float, unit: float) -> void:
+func _layout_effects(frame: Vector2) -> void:
+    _surface.material = _corners if _radius > 0. or _border > 0. else null
+    if _surface.material:
+        _corners.set_shader_parameter("half_size", frame * .5)
+        _corners.set_shader_parameter("radius", _radius)
+        _corners.set_shader_parameter("border_width", _border)
+        _corners.set_shader_parameter("border_color", Color.html(_appearance.get("border_color",Appearance.DEFAULTS.border_color)))
+    _surface.queue_redraw()
+    var shadow_on: bool = desk.workspace != null and not _frameless and _appearance.show_shadow
+    _shadow_size = roundf(_appearance.shadow_size_px) if shadow_on else 0.
+    _shadow.visible = _shadow_size > 0. and _appearance.shadow_opacity > 0.
+    if _shadow.visible:
+        _shadow_style.set_shader_parameter("half_size", frame * .5)
+        _shadow_style.set_shader_parameter("radius", _radius)
+        _shadow_style.set_shader_parameter("spread", _shadow_size)
+        _shadow_style.set_shader_parameter("quality", Appearance.SHADOW_QUALITIES.find(_appearance.shadow_quality))
+        _shadow.queue_redraw()
+
+func _layout_title_bar(width: float, design_width: float) -> void:
+    var margin := maxf(_border,_radius) if desk.workspace else 0.
+    var span := width - 2. * margin
+    var visible_bar := _header >= 12. and span > 18.
+    for item: Control in [_caption,_choose,_world,_minimize,_maximize,_close]: item.visible = visible_bar
+    if not visible_bar: return
+    var unit := minf(1., span / design_width)
     var height := _header - 4.
-    var line := Vector2(_grip, _grip + roundf((_header - height * unit) * .5))
+    var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
     var inset := _button_inset * unit
-    var x := width - inset
-    _maximize.visible = _resize_ok
+    var x := span - inset
+    _minimize.visible = desk.workspace != null or _mac
+    _maximize.visible = desk.workspace != null or _resize_ok
     if _maximize.visible:
-        _maximize.icon = U.Ink.line("collapse" if _restore.has(id) else "full", _glyph)
+        var maximized: bool = (desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)) if desk.workspace else _restore.has(id)
+        _maximize.icon = U.Ink.line("collapse" if maximized else "full", _glyph)
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
         var cell := _button_width + (4. if button == _world else 0.)
@@ -332,7 +389,7 @@ func highlight(active: bool) -> void:
     if _selected == active: return
     _selected = active
     _plate.bg_color = _ink if active else _inactive
-    if _caption: _caption.modulate = Color.WHITE if active else Color("c4dcda")
+    _caption.modulate = Color.WHITE if active else Color("c4dcda")
     _surface.queue_redraw()
     queue_redraw()
 
@@ -379,12 +436,33 @@ func _place(at: Vector2) -> void:
         var room := _room()
         bounds.position = Vector2.ZERO if _frameless else bounds.position.clamp(room.position,room.end - bounds.size)
     position = (bounds.position - Vector2.ONE * _grip) / density
-    display_rect.position = bounds.position + Vector2(floorf((bounds.size.x - display_rect.size.x) * .5), _header + floorf((bounds.size.y - _header - display_rect.size.y) * .5))
+    var content := content_area(bounds)
+    display_rect.position = content.position + ((content.size - display_rect.size) * .5).floor()
+
+func _decoration_size() -> Vector2:
+    return Vector2(2. * _border, 2. * _border + _header)
+
+func content_area(frame: Rect2) -> Rect2:
+    return Rect2(frame.position + Vector2(_border,_border + _header),frame.size - _decoration_size())
 
 func _draw_surface() -> void:
     _surface.draw_rect(Rect2(Vector2.ZERO, bounds.size), Color.BLACK if _frameless else _plate.bg_color)
     if _texture and source.has_area():
         _surface.draw_texture_rect_region(_texture, Rect2(display_rect.position - bounds.position, display_rect.size), Rect2(source))
+
+func _draw_shadow() -> void:
+    var spread := _shadow_size
+    var frame := bounds.size
+    var cap := minf(ceilf(_radius),floorf(frame.y * .5))
+    var shade := Color(0.,0.,0.,_appearance.shadow_opacity)
+    # The opaque center needs no shadow draw. The top and bottom bands
+    # include the clipped corners. The side bands connect them.
+    _shadow.draw_rect(Rect2(-spread,-spread,frame.x + 2. * spread,cap + spread),shade)
+    _shadow.draw_rect(Rect2(-spread,frame.y - cap,frame.x + 2. * spread,cap + spread),shade)
+    var height := frame.y - 2. * cap
+    if height > 0.:
+        _shadow.draw_rect(Rect2(-spread,cap,spread,height),shade)
+        _shadow.draw_rect(Rect2(frame.x,cap,spread,height),shade)
 
 func _draw() -> void:
     var panel := Rect2(Vector2.ONE * _grip, bounds.size)
@@ -402,15 +480,16 @@ func _draw() -> void:
         draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.WHITE)
 
 # Match window_corners.gdshader without changing the app's rectangular UVs.
-func _cut_corner(at: Vector2) -> bool:
-    if _frameless or _radius <= 0.: return false
-    var inset := (at - bounds.position).min(bounds.end - at)
-    if inset.x >= _radius or inset.y >= _radius: return false
-    var q := Vector2.ONE - inset / _radius
+func _cut_corner(at: Vector2, border := 0.) -> bool:
+    var radius := _radius - border
+    if radius <= 0.: return false
+    var inset := (at - bounds.position).min(bounds.end - at) - Vector2.ONE * border
+    if inset.x >= radius or inset.y >= radius: return false
+    var q := Vector2.ONE - inset / radius
     return (q * q).dot(q) > 1.
 
 func _on_bar(at: Vector2) -> bool:
-    return _header > 0. and at.y < bounds.position.y + _header and bounds.has_point(at) and not _cut_corner(at)
+    return _header > 0. and at.y < bounds.position.y + _border + _header and bounds.has_point(at) and not _cut_corner(at)
 
 func hit(point: Vector2, drag := false) -> Dictionary:
     var at := point * density
@@ -419,7 +498,7 @@ func hit(point: Vector2, drag := false) -> Dictionary:
     var clipped := not drag and _cut_corner(at)
     if clipped and (not _resize_ok or _locked()): return {}
     var uv := (at - display_rect.position) / display_rect.size
-    var inside := not clipped and display_rect.has_point(at)
+    var inside := not clipped and display_rect.has_point(at) and (_border <= 0. or not _cut_corner(at,_border))
     var pixel := Vector2i(-1, -1)
     if source.has_area() and (inside or drag):
         var relative := Vector2i((uv * Vector2(source.size)).floor())
@@ -457,10 +536,10 @@ func _edge_at(at: Vector2) -> Vector2:
         return (at - bounds.get_center()).sign()
     var edge := Vector2.ZERO
     # Do not steal the first or last row of actual app pixels.
-    if at.x < bounds.position.x: edge.x = -1.
-    elif at.x >= bounds.end.x: edge.x = 1.
-    if at.y < bounds.position.y + minf(3., _header): edge.y = -1.
-    elif at.y >= bounds.end.y: edge.y = 1.
+    if at.x < bounds.position.x + _border: edge.x = -1.
+    elif at.x >= bounds.end.x - _border: edge.x = 1.
+    if at.y < bounds.position.y + _border + minf(3., _header): edge.y = -1.
+    elif at.y >= bounds.end.y - _border: edge.y = 1.
     if edge.y and minf(absf(at.x - bounds.position.x), absf(at.x - bounds.end.x)) < 16.:
         edge.x = signf(at.x - bounds.get_center().x)
     if edge.x and minf(absf(at.y - bounds.position.y), absf(at.y - bounds.end.y)) < 16.:
@@ -509,7 +588,7 @@ func handle(event: InputEventMouse) -> bool:
     if not bar and edge == Vector2.ZERO:
         return false
     if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-        if bar and event.double_click and _resize_ok:
+        if bar and edge == Vector2.ZERO and event.double_click and (desk.workspace or _resize_ok):
             _toggle_size()
         else:
             begin_drag(at,edge,MOUSE_BUTTON_LEFT)
@@ -539,7 +618,7 @@ func _motion(at: Vector2) -> void:
             desk.workspace.preview_title(id,at,_grabbing_tile)
         if not _grabbing_tile: _place(_from.position + delta)
         return
-    var min_size := Vector2(160., 90. + _header)
+    var min_size := Vector2(160., 90.) + _decoration_size()
     var room := _room()
     var first := (_from.position + _edge.min(Vector2.ZERO).abs() * delta).clamp(room.position, _from.end - min_size)
     var last := (_from.end + _edge.max(Vector2.ZERO) * delta).clamp(first + min_size, room.end)
@@ -580,9 +659,12 @@ func place_floating(at: Vector2, pixels: Vector2i) -> bool:
     return true
 
 func _client_size(frame: Rect2) -> Vector2i:
-    return Vector2i(frame.size - Vector2(0., _header)) + _full - source.size
+    return Vector2i(content_area(frame).size) + _full - source.size
 
 func _toggle_size() -> void:
+    if desk.workspace:
+        desk.workspace.zoom(id)
+        return
     if _restore.has(id):
         var old: Dictionary = _restore[id]
         _restore.erase(id)

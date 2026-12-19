@@ -93,11 +93,17 @@ func setup(controller) -> void:
     computer = sessions.preferred(desk.app.db.active)
     _read_layout()
     Config.watch(self, ["desktop.layout", "desktop.dock", "ui.sizing", "profile"], _refresh_config)
+    Config.watch(self, ["desktop.windows"], hide_title)
 
 func _refresh_config() -> void:
     dock.apply_config()
     if follows_default: layout_name = default_layout()
     reflow()
+
+func refresh_window_appearance() -> void:
+    hide_title()
+    _blank.refresh_chrome()
+    for view in views.values(): view.refresh_chrome()
 
 func density() -> Vector2:
     return Vector2(get_window().size) / get_viewport().get_visible_rect().size
@@ -830,7 +836,7 @@ func hover_title(front: Dictionary, point: Vector2) -> void:
     var view = views[front.id]
     var frame: Rect2 = view.bounds
     var pixel: Vector2 = point * view.density
-    if not frame.has_point(pixel) or pixel.y >= frame.position.y + TITLE_HOVER_HEIGHT:
+    if view._header > 0. or not frame.has_point(pixel) or pixel.y >= frame.position.y + view._border + TITLE_HOVER_HEIGHT:
         hide_title()
         return
     var title: String = sessions.window_title(feeds.info(front.id))
@@ -843,7 +849,7 @@ func hover_title(front: Dictionary, point: Vector2) -> void:
     _hovered_title.scale = Vector2.ONE / view.density
     var left: float = frame.get_center().x - width * .5
     if stack_clip.clip_contents: left = clampf(left,room().position.x,room().end.x - width)
-    _hovered_title.position = Vector2(left,frame.position.y + TITLE_HOVER_HEIGHT).round() / view.density
+    _hovered_title.position = Vector2(left,frame.position.y + view._border + TITLE_HOVER_HEIGHT).round() / view.density
     _hovered_title.show()
 
 func hide_title() -> void:
