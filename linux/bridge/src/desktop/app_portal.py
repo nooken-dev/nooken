@@ -645,8 +645,39 @@ def launch(argv):
             alias.cleanup()
 
 
+def launch_with_bus(config, argv):
+    # Activated services can write to the bus daemon's stdout. Keep that
+    # stream away from the supervisor's JSON connection to the game.
+    address_reader, address_writer = socket.socketpair()
+    with address_reader, address_writer:
+        address_reader.settimeout(3)
+        fd = address_writer.fileno()
+        with subprocess.Popen(
+            ["/usr/bin/dbus-daemon", config, "--nofork", "--nopidfile", f"--print-address={fd}"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            pass_fds=(fd,),
+        ) as bus:
+            address_writer.close()
+            try:
+                with address_reader.makefile("rb") as stream:
+                    address = stream.readline(4096)
+                address_reader.close()
+                if not address.startswith(b"unix:") or not address.endswith(b"\n"):
+                    return 1
+                os.environ["DBUS_SESSION_BUS_ADDRESS"] = os.fsdecode(address[:-1])
+                return launch(argv)
+            finally:
+                bus.terminate()
+                try:
+                    bus.wait(timeout=1.5)
+                except subprocess.TimeoutExpired:
+                    bus.kill()
+
+
 if __name__ == "__main__":
     try:
+        if sys.argv[1] == "--private-bus":
+            sys.exit(launch_with_bus(sys.argv[2], sys.argv[3:]))
         sys.exit(launch(sys.argv[1:]))
     except Exception:
         # Avoid forwarding command lines, titles, private paths or URLs.

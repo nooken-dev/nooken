@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import select
+import shlex
 import socket
 import subprocess
 import sys
@@ -27,6 +28,7 @@ REQUEST = "org.freedesktop.portal.Request"
 SETTINGS = "org.freedesktop.portal.Settings"
 CAST = "org.freedesktop.portal.ScreenCast"
 SESSION = "org.freedesktop.portal.Session"
+NOISY_SERVICE = "org.example.PuffinNoisyService"
 
 
 def connect():
@@ -42,6 +44,19 @@ def hold_name():
     owner.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                     "RequestName", GLib.Variant("(su)", (NAME, 4)), None, Gio.DBusCallFlags.NONE, 2000)
     return subprocess.call(sys.argv[2:])
+
+
+def noisy_service():
+    from gi.repository import GLib, Gio
+    print("Activated service stdout", flush=True)
+    print("Activated service stderr", file=sys.stderr, flush=True)
+    conn = connect()
+    loop = GLib.MainLoop()
+    conn.connect("closed", lambda *_: loop.quit())
+    conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                   "RequestName", GLib.Variant("(su)", (NOISY_SERVICE, 4)), None,
+                   Gio.DBusCallFlags.NONE, 2000)
+    loop.run()
 
 
 def screencast(scenario, conn, call, choose, wait, replies):
@@ -258,6 +273,14 @@ def browser(scenario):
             time.sleep(.002)
         return replies.pop(token)
 
+    if scenario == "activation":
+        started = conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                                 "org.freedesktop.DBus", "StartServiceByName",
+                                 GLib.Variant("(su)", (NOISY_SERVICE, 0)), None, flags, 3000)
+        assert started.unpack() == (1,)
+        choose("after_activation")
+        assert wait("after_activation") == (1, {})
+        return
     if scenario.startswith("cast_"):
         return screencast(scenario, conn, call, choose, wait, replies)
     if scenario == "theme":
@@ -395,15 +418,17 @@ class AppPortal(unittest.TestCase):
     def start(self, scenario, collision=False, no_gio=False):
         if scenario == "fallback":
             self.env["PUFFIN_APP_THEME"] = "dark"
-        helper = [*self.python, "-c", SOURCE, *self.python, str(Path(__file__).resolve()),
-                  "--browser", scenario, "--profile=example path", "about:blank"]
+        script = str(Path(__file__).resolve())
+        helper = [*self.python, "-c", SOURCE]
         if no_gio:
             helper.insert(1, "-S")  # Only the supervisor loses site-packages.
         if collision:
             self.env.pop("G_DBUS_DEBUG")
-            helper = [*self.python, str(Path(__file__).resolve()), "--hold-name", *helper]
-        self.proc = subprocess.Popen(["/usr/bin/dbus-run-session", "--", *helper],
-                                     env=self.env, cwd=self.root, stdin=subprocess.PIPE,
+            helper = ["/usr/bin/dbus-run-session", "--", *self.python, script, "--hold-name", *helper]
+        else:
+            helper.extend(["--private-bus", "--session"])
+        helper.extend([*self.python, script, "--browser", scenario, "--profile=example path", "about:blank"])
+        self.proc = subprocess.Popen(helper, env=self.env, cwd=self.root, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
         self.addCleanup(self.close)
 
@@ -455,6 +480,19 @@ class AppPortal(unittest.TestCase):
             for value in ("bogus", name, name):
                 self.proc.stdin.write((json.dumps({"theme": value}) + "\n").encode())
             self.write(request["id"], "cancelled")
+        self.finished()
+
+    def test_activated_service_output_stays_off_the_control_pipe(self):
+        services = self.root / "dbus-1/services"
+        services.mkdir(parents=True)
+        self.env["XDG_DATA_HOME"] = str(self.root)
+        command = shlex.join([*self.python, str(Path(__file__).resolve()), "--noisy-service"])
+        (services / (NOISY_SERVICE + ".service")).write_text(
+            f"[D-BUS Service]\nName={NOISY_SERVICE}\nExec={command}\n")
+        self.start("activation")
+        request = self.read()
+        self.assertEqual(request["mode"], "open")
+        self.write(request["id"], "cancelled")
         self.finished()
 
     def test_filter_round_trip(self):
@@ -652,5 +690,7 @@ if __name__ == "__main__":
         browser(sys.argv[2])
     elif sys.argv[1:2] == ["--hold-name"]:
         sys.exit(hold_name())
+    elif sys.argv[1:2] == ["--noisy-service"]:
+        noisy_service()
     else:
         unittest.main()

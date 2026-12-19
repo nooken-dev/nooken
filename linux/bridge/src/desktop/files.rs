@@ -21,6 +21,7 @@ pub(super) const PICKER_SLOT: i64 = super::LIMIT as i64;
 const REQUEST: usize = 64 * 1024;
 const RESULT: usize = 1024 * 1024;
 const DBUS: &str = "/usr/bin/dbus-run-session";
+const DBUS_DAEMON: &str = "/usr/bin/dbus-daemon";
 const PYTHON: &str = "/usr/bin/python3";
 const NO_FILES: &str = "Install GNOME Files 47 or later to choose files.";
 const PIPE_ERROR: &str = "Lost contact with the file chooser.";
@@ -62,7 +63,7 @@ pub(super) fn available(home: &Path) -> bool {
 pub(super) fn app_portal_available() -> bool {
     // Hosted apps use their private bus. Puffin Bay forwards their chooser
     // requests after checking which app owns the active window.
-    runnable(Path::new(DBUS)) && runnable(Path::new(PYTHON))
+    runnable(Path::new(DBUS_DAEMON)) && runnable(Path::new(PYTHON))
 }
 
 pub(super) fn disable_host_portal(cmd: &mut Command) {
@@ -73,8 +74,7 @@ pub(super) fn disable_host_portal(cmd: &mut Command) {
         .env("GTK_USE_PORTAL", "0");
 }
 
-fn bus() -> Command {
-    let mut cmd = Command::new(DBUS);
+fn clear_bus_environment(cmd: &mut Command) {
     for key in [
         "DBUS_SESSION_BUS_ADDRESS",
         "DBUS_STARTER_ADDRESS",
@@ -83,12 +83,9 @@ fn bus() -> Command {
     ] {
         cmd.env_remove(key);
     }
-    cmd.stderr(Stdio::null());
-    cmd
 }
 
-pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
-    let mut cmd = bus();
+fn bus_config(binary: &Path) -> Result<Option<OsString>, String> {
     if binary
         .file_name()
         .is_some_and(|name| name == "puffin-nautilus")
@@ -97,17 +94,27 @@ pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
         // Never silently fall back to the system configuration for this build.
         let mut opt = OsString::from("--config-file=");
         opt.push(managed_config(binary)?);
-        cmd.arg(opt);
+        return Ok(Some(opt));
     }
-    cmd.arg("--");
+    Ok(None)
+}
+
+pub(super) fn private_bus(binary: &Path) -> Result<Command, String> {
+    let mut cmd = Command::new(DBUS);
+    clear_bus_environment(&mut cmd);
+    if let Some(config) = bus_config(binary)? {
+        cmd.arg(config);
+    }
+    cmd.stderr(Stdio::null()).arg("--");
     Ok(cmd)
 }
 
 pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
-    let mut cmd = private_bus(binary)?;
-    cmd.env_remove("PUFFIN_APP_INSTALLED");
+    let config = bus_config(binary)?.unwrap_or_else(|| OsString::from("--session"));
+    let mut cmd = Command::new(PYTHON);
+    clear_bus_environment(&mut cmd);
+    cmd.env_remove("PUFFIN_APP_INSTALLED").stderr(Stdio::null());
     cmd.args([
-        PYTHON,
         "-I",
         "-B",
         "-c",
@@ -120,7 +127,9 @@ pub(super) fn app_command(binary: &Path) -> Result<Command, String> {
             "\n",
             include_str!("app_portal.py")
         ),
+        "--private-bus",
     ])
+    .arg(config)
     .arg(binary);
     Ok(cmd)
 }
