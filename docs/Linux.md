@@ -103,6 +103,8 @@ The island starts with virtual screens hidden. While walking, press **V** or cli
 
 The headset reveals the current workspace’s live, unminimized screens in the current area. Taking it off hides their 3D surfaces and disables their click targets. You can still use the dock and flat windows, and the apps keep running. Putting it back on restores the screens at their current positions. The physical computer, TV and other island objects remain in place.
 
+**Settings → Plugins → VR Headset** disables the wearable and its 3D controls during play. Re-enable it to restore the previous wear choice and screen placements.
+
 | To | Use |
 | --- | --- |
 | Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the desk name in the dock to pick a workspace or switch computers. |

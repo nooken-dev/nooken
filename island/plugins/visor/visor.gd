@@ -1,7 +1,7 @@
 extends MeshInstance3D
 ## A continuous curved faceplate, knit band and rear adjuster. Points are
 ## specified as (arc length, height, radius) in the moving Head's local frame.
-const FINISH = preload("res://people/visor.gdshader")
+const FINISH = preload("res://plugins/visor/visor.gdshader")
 enum { GLASS, SEAL, SHELL, KNIT, BRASS, LIGHT }
 static var _shared: ArrayMesh
 

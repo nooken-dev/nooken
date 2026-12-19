@@ -38,6 +38,11 @@ func setup(app, first: int) -> void:
     U.anchor(_skip,Control.PRESET_CENTER_TOP,Vector2(157,42),Vector2(-54,18))
     app.screen_change.connect(_screen_changed)
     _enter(first)
+    if not active():
+        _app.db.settings.tutorial_step = step
+        _app.db.remember()
+        hide()
+        set_process(false)
 
 
 func active() -> bool:
@@ -46,11 +51,11 @@ func active() -> bool:
 
 func shortcuts(corner: String) -> Array:
     if corner != "top" or step < Step.POCKETS: return []
-    return ["visor","bag"] if step >= Step.VISOR else ["bag"]
+    return ["visor","bag"] if step >= Step.VISOR and _app.monitors.spatial_available() else ["bag"]
 
 
 func _enter(next: int) -> void:
-    step = next
+    step = Step.DONE if next == Step.VISOR and not _app.monitors.spatial_available() else next
     _age = 0.
     _opened = false
     _ground = Vector2.INF
@@ -59,7 +64,7 @@ func _enter(next: int) -> void:
     _orbit = _app.stage.orbit
     _pitch = _app.stage.pitch
     _zoom = _app.stage.zoom
-    _visor = _app.stage.player.visor_equipped
+    _visor = _app.monitors.wearing_visor()
 
 
 func _advance(next: int) -> void:
@@ -88,6 +93,9 @@ func _screen_changed(_previous: String, page: String) -> void:
 
 
 func _process(delta: float) -> void:
+    if step == Step.VISOR and not _app.monitors.spatial_available():
+        _finish()
+        return
     var stage = _app.stage
     var resting: bool = (_app.monitors.is_focused() or _app.work_focus.active
         or _app.busy or stage.flight.active or _app.carry.dragging or _app._choosing_file())
@@ -119,8 +127,8 @@ func _process(delta: float) -> void:
             Step.PHONE: _target = _app.ui.phone_btn
             Step.CORNERS: _target = _app.ui.corner_btn
             Step.VISOR:
-                if stage.player.visor_equipped != _visor: _finish()
-                else: _target = _app.ui.visor_btn
+                if _app.monitors.wearing_visor() != _visor: _finish()
+                else: _target = _app.ui.shortcuts.button_for("visor")
     if is_instance_valid(_target) and _target.is_visible_in_tree():
         point = _target.get_global_rect().get_center()
     queue_redraw()

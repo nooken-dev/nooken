@@ -243,9 +243,9 @@ func outfits() -> void:
     check(designer.model.style == 1 and designer.model.skin == 3 and designer.model.hair == 7 and designer.model.hat == 4, "Portrait accepts all four appearance controls")
     check(game.stage.player.style == before and designer.model.get_world_3d() != game.stage.player.get_world_3d(), "Preview is a separate live character")
     await press("PreviewVisor")
-    check(designer.model.visor_equipped and not game.stage.player.visor_equipped, "Trying on a headset stays in the portrait")
+    check(designer.model.get_accessory(&"puffin.visor") != null and not game.monitors.wearing_visor(), "Trying on a headset stays in the portrait")
     await press("DiscardLook")
-    check(not game.stage.player.visor_equipped and not db.settings.get("visor",false), "Discard headset preview without changing the island")
+    check(not game.monitors.wearing_visor() and not db.settings.get("visor",false), "Discard headset preview without changing the island")
     check(game.stage.player.style == before and game.mode == "", "Cancel leaves the player unchanged")
     game.open("style")
     await create_timer(.26).timeout
@@ -277,7 +277,7 @@ func outfits() -> void:
     var actor = game.stage.player
     check(game.mode == "" and actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Wear the chosen appearance in the world")
     var prefs: Dictionary = db.prefs("settings")
-    check(actor.visor_equipped and prefs.get("visor",false), "Wear and save the headset with a custom hairstyle and hat")
+    check(actor.get_accessory(&"puffin.visor") != null and prefs.get("visor",false), "Wear and save the headset with a custom hairstyle and hat")
     check(prefs.outfit == 2 and prefs.skin == 5 and prefs.hat == 3 and prefs.hair == 7, "Persist the complete appearance")
 
 
@@ -398,7 +398,7 @@ func restored() -> void:
     var actor = game.stage.player
     check(opts.glove.enabled, "Relaunch restores the glove before opening Settings")
     check(actor.style == 2 and actor.hair == 7 and actor.hat == 3 and actor.skin == 5, "Relaunch restores the selected appearance")
-    check(actor.visor_equipped and game.ui.visor_btn.tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
+    check(actor.get_accessory(&"puffin.visor") != null and game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off"), "Restore headset and HUD together")
     check(not game.sound.placement.enabled,"Remember the stereo preference")
     check(opts._fps.visible and not db.settings.vsync and not db.settings.focus and game.sound._music > .1, "Relaunch restores audio and graphics choices")
     var count := 0

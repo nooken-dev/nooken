@@ -134,7 +134,6 @@ var agent_accessory := 0
 var hair := 0
 var skin := 0
 var hat := 0
-var visor_equipped := false
 var _checking := .0
 var _wrist_follow := .0
 
@@ -145,6 +144,7 @@ var _knockout_bounds := AABB()
 var _rig: Node3D
 var _part: Dictionary[StringName, Node3D] = {}
 var _accessories: Dictionary[StringName, Node3D] = {}
+var _accessory_clearance: Dictionary[StringName, bool] = {}
 var _paint := ShaderMaterial.new()
 var _uniform: ShaderMaterial
 var _wearable: Node3D
@@ -177,6 +177,7 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_model.queue_free()
 		_part.clear()
 		_accessories.clear()
+		_accessory_clearance.clear()
 	else:
 		hand_socket.name = "HandSocket"
 		phone_socket.name = "PhoneSocket"
@@ -207,13 +208,6 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 		_rabbit_sweater = _part.Body.mesh
 	if kind == "player":
 		_courier = Courier.new(_rig, _part)
-		# Include the head-mounted display in the head's wall clearance.
-		var visor := preload("res://people/visor.gd").new()
-		_part.Head.add_child(visor)
-		_part[&"Visor"] = visor
-		visor.visible = visor_equipped
-	else:
-		visor_equipped = false
 	_rng.seed = hash(kind) + get_instance_id()
 	_age = _rng.randf_range(.0, 30.0)
 	_blink = _age + _rng.randf_range(1.4, 4.5)
@@ -273,6 +267,8 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 func watch_walls(stage) -> void:
 	_walls = _WALLS.new(self, stage)
 	_walls.set_accessory(_wearable, agent_accessory != _WARDROBE.SCARF)
+	for id: StringName in _accessory_clearance:
+		_walls.set_attachment(id, get_accessory(id), _accessory_clearance[id])
 
 
 func set_style(index: int) -> void:
@@ -311,17 +307,16 @@ func set_features(hair_index: int, skin_index: int, hat_index: int) -> void:
 	_dress()
 
 
-func set_visor(equipped: bool) -> void:
-	visor_equipped = equipped and kind == "player"
-	if _part.has(&"Visor"):
-		_part.Visor.visible = visor_equipped
-
-
-func attach_accessory(id: StringName, socket: StringName, accessory: Node3D) -> bool:
+func attach_accessory(id: StringName, socket: StringName, accessory: Node3D, include_clearance := false) -> bool:
 	var joint: Node3D = _part.get(socket)
 	if not joint or not accessory or accessory.get_parent() or get_accessory(id): return false
 	joint.add_child(accessory)
 	_accessories[id] = accessory
+	if include_clearance:
+		var head: Node3D = _part.get(&"Head")
+		var follows_head := head != null and (joint == head or head.is_ancestor_of(joint))
+		_accessory_clearance[id] = follows_head
+		if _walls: _walls.set_attachment(id, accessory, follows_head)
 	return true
 
 
@@ -333,6 +328,7 @@ func get_accessory(id: StringName) -> Node3D:
 func detach_accessory(id: StringName) -> void:
 	var accessory := get_accessory(id)
 	_accessories.erase(id)
+	if _accessory_clearance.erase(id) and _walls: _walls.set_attachment(id, null, false)
 	if not accessory: return
 	var parent := accessory.get_parent()
 	if parent: parent.remove_child(accessory)

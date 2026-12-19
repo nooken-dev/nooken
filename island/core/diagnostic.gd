@@ -351,11 +351,11 @@ func mac_window(game):
                 await get_tree().process_frame
             print("Mac resize to final texture (ms) ",(Time.get_ticks_usec()-start)*.001)
             verify(feeds.texture(0) and feeds.texture(0).get_size().distance_to(target)<=3.,"Resize the native window and update its texture")
-            app.set_visor(true)
-            desk.focus_screen(0,false)
-            await get_tree().create_timer(.3).timeout
-            verify(desk.screens[0].visible and desk.screens[0].video.albedo_texture == feeds.texture(0) and feeds.active==0,
-                "Project the same window onto a 3D screen with keyboard focus")
+            if app.set_visor(true):
+                desk.focus_screen(0,false)
+                await get_tree().create_timer(.3).timeout
+                verify(desk.screens[0].visible and desk.screens[0].video.albedo_texture == feeds.texture(0) and feeds.active==0,
+                    "Project the same window onto a 3D screen with keyboard focus")
             if "--pair" in args:
                 app.set_visor(false)
                 await _mac_pair(fixture)
@@ -387,12 +387,16 @@ func check_desktop():
     await get_tree().create_timer(.38).timeout
     verify(app.monitors.is_focused() and app.monitors.controls.available.is_empty() and app.feeds.last_problem.is_empty(),"Window picker isolated from Windows during verification")
     verify(app.stage.camera.current and not app.monitors.controls.in_place.visible,"App picker works without a 3D monitor")
-    app.set_visor(true)
-    app.monitors.edit()
-    await get_tree().create_timer(.29).timeout
-    verify(app.monitors.lens.current and app.monitors.controls.title.text.begins_with("Screen"),"Position monitors with the group camera")
-    app.set_visor(false)
-    verify(not app.monitors.is_focused() and app.stage.camera.current and not app.stage.player.visor_equipped,"Taking off the headset exits 3D arrangement")
+    if app.set_visor(true):
+        app.monitors.edit()
+        await get_tree().create_timer(.29).timeout
+        verify(app.monitors.lens.current and app.monitors.controls.title.text.begins_with("Screen"),"Position monitors with the group camera")
+        app.set_visor(false)
+        verify(not app.monitors.is_focused() and app.stage.camera.current and not app.monitors.wearing_visor(),"Taking off the headset exits 3D arrangement")
+    else:
+        verify(not app.monitors.spatial_available() and not app.monitors.controls._arrange.visible,
+            "The window picker has flat controls with the headset plugin disabled")
+        app.monitors.leave()
     for id in app.monitors.screens.keys():app.monitors.remove_screen(id)
     await get_tree().process_frame
     verify(not app.monitors.is_focused() and app.stage.camera.current and app.feeds.clients.is_empty(),"Desktop releases input and returns to the island")

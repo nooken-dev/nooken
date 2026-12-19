@@ -44,7 +44,6 @@ var phone_btn:Button
 var corner_btn:Button
 var tutorial: Tutorial
 var handset := preload("res://ui/phone.gd").new()
-var visor_btn:Button
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
 var _keycaps := {}
 var clipboard:Control
@@ -169,14 +168,6 @@ func pocket_rect(margin:=6.) -> Rect2:
 
 func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
-
-func refresh_visor():
-    if not is_instance_valid(visor_btn):return
-    var on:bool=app.stage.player.visor_equipped
-    visor_btn.accessibility_name=("Take off the VR headset" if on else "Wear the VR headset to see 3D apps")+"    "+key_hint("visor","V")
-    visor_btn.tooltip_text=visor_btn.accessibility_name+shortcuts.EDIT_HINT
-    _style_shortcut(visor_btn, U.MINT if on else U.PAPER, 27 if visor_btn.custom_minimum_size.x > 53 else 20,
-        &"hud.shortcut_active_hover" if on else &"hud.shortcut_hover")
 
 func _hud():
     var left=U.row(play_top,18)

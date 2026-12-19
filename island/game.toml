@@ -25,6 +25,9 @@ agent_tools_enabled = true
 # Default for the bundled Puffin Watch on profiles that haven't made a Plugins choice.
 # Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
 watch_enabled = true
+# Default for the bundled VR Headset on profiles that haven't made a Plugins choice.
+# Read when an island session starts. Enable or disable it immediately in Settings → Plugins.
+visor_enabled = true
 
 [game.new_island]
 # Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.
@@ -72,7 +75,8 @@ key_level = 0.66
 directional = true
 
 [preferences.controls]
-# Start with the headset equipped. The player can equip it during play to use world screens.
+# Start with the headset equipped when the VR Headset plugin is active.
+# Read when the island session starts or the plugin is enabled. Players can equip it during play.
 visor = false
 
 [preferences.appearance]
@@ -109,6 +113,7 @@ snap = 1
 
 [preferences.hud_shortcuts]
 # Top-right shortcut action IDs in display order. Supports up to 16. An empty array clears the corner.
+# Plugin shortcuts appear while their plugins are enabled.
 top = ["help", "visor", "bag", "build"]
 # Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.
 bottom = ["camera", "tuner", "codex", "t3"]
@@ -829,7 +834,7 @@ capture = "Super+Ctrl+C"
 phone = "Tab"
 # Watch.
 watch = "H"
-# VR headset.
+# Wear or remove the VR headset while its plugin is active.
 visor = "V"
 # Pockets.
 bag = "I"
@@ -843,7 +848,7 @@ help = "F1"
 interact = "E"
 # Inspect item.
 inspect = "F"
-# Focus a screen in 3D.
+# Focus a screen in 3D while wearing the VR headset.
 spatial_focus = "Shift+E"
 # Place item.
 place = "X"

@@ -99,7 +99,7 @@ func customize() -> void:
     if game.feeds.nested: await check_custom_icon()
     await hit(control("ToggleVisor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
-    check(game.mode == "hud_shortcuts" and not game.stage.player.visor_equipped,
+    check(game.mode == "hud_shortcuts" and not game.monitors.wearing_visor(),
         "Right-click edits the top corner without activating the headset")
     if game.mode != "hud_shortcuts": return
     await capture("editor")
@@ -119,7 +119,7 @@ func customize() -> void:
     check(not game.ui.pocket_rect().has_area() and not control("ToggleVisor"), "Removed icons leave no invisible targets")
     check(game.modules.options._fps.visible, "FPS can be enabled from the editor")
     await keyboard(KEY_V)
-    check(game.stage.player.visor_equipped, "Headset key works without its shortcut")
+    check(game.monitors.wearing_visor(), "Headset key works without its shortcut")
     await keyboard(KEY_I)
     check(game.mode == "bag", "Pockets key works without its drop target")
     game.close_all()
@@ -313,11 +313,11 @@ func restore() -> void:
     check(not game.modules.options._fps.visible, "Clear top right can remove a standalone frame counter")
     await press("HudDefaults")
     await press("HudDone")
-    check(game.ui.visor_btn.tooltip_text.begins_with("Take off") and game.ui.pocket_rect().has_area(),
+    check(game.ui.shortcuts.button_for("visor").tooltip_text.begins_with("Take off") and game.ui.pocket_rect().has_area(),
         "Reset restores the current visor state and Pockets drop target")
     if game.feeds.nested:
         check(control("HudLauncher") != null and control("HudSystemTray") != null, "Restore both system buttons")
-    await hit(game.ui.visor_btn.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    await hit(game.ui.shortcuts.button_for("visor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.25).timeout
     for id in ["album","watch","style","settings","devices"]:
         await search(id)

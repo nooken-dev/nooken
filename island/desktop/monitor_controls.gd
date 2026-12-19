@@ -40,6 +40,7 @@ var title: Label
 var status: Label
 var switcher: Button
 var stop: Button
+var _arrange: Button
 var available: Array = []
 var _refresh := 0.
 var _launch_ids := {}
@@ -71,6 +72,7 @@ func clear() -> void:
     search = null
     status = null
     switcher = null
+    _arrange = null
     title = null
     stop = null
     available.clear()
@@ -252,12 +254,10 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     footer.visible = not _native
     if adding:
         U.stretch(U.button(footer, "Back to layout", desk.cancel_picker, U.PINE, U.WHITE, "back", 47, 14, 17, 18))
-    elif desk.wearing_visor():
-        U.stretch(U.button(footer, "Arrange screens", desk.edit, U.PINE, U.WHITE, "move", 47, 14, 17, 18)).name = "ArrangeScreens"
     else:
-        var wear := U.button(footer, "Wear VR headset", _wear, U.PINE, U.WHITE, _icon("visor"), 47, 14, 17, 18)
-        wear.tooltip_text = "Wear the headset and arrange 3D screens"
-        U.stretch(wear).name = "WearHeadset"
+        _arrange = U.button(footer, "", _arrange_screens, U.PINE, U.WHITE, "move", 47, 14, 17, 18)
+        U.stretch(_arrange)
+        refresh_spatial()
     var remove := U.button(footer, "Detach" if nested and Apps.running(info) else "Remove screen", _remove, U.FOG, U.INK, "minus" if nested else "trash", 47, 14, 17, 17)
     remove.name = "RemoveScreen"
     remove.visible = not adding
@@ -324,9 +324,18 @@ func _claude_back() -> void:
 func _library() -> void:
     desk.app.open("app_library",{"owner":desk.workspace.computer,"slot":desk.selected,"new":true,"query":search.text})
 
-func _wear() -> void:
-    desk.app.set_visor(true)
-    desk.edit()
+func refresh_spatial() -> void:
+    if not is_instance_valid(_arrange): return
+    var wearing: bool = desk.wearing_visor()
+    _arrange.visible = desk.spatial_available()
+    _arrange.name = "ArrangeScreens" if wearing else "WearHeadset"
+    _arrange.text = "Arrange screens" if wearing else "Wear VR headset"
+    _arrange.tooltip_text = "Arrange 3D screens" if wearing else "Wear the headset and arrange 3D screens"
+    _arrange.accessibility_name = _arrange.tooltip_text
+    U.glyph_icon(_arrange, "move" if wearing else "visor", U.WHITE)
+
+func _arrange_screens() -> void:
+    if desk.wearing_visor() or desk.request_spatial_view(true): desk.edit()
 
 func _icon(key: String) -> Texture2D:
     if nested and Apps.uses_native_icon(key): return desk.app.ui.badge(key)

@@ -32,7 +32,6 @@ var _turn := 0.
 var _pose := 0.
 var _zoom := false
 var _zoom_button: Button
-var _visor_button: Button
 var _preview_action := ""
 var _preview_seconds := 0.
 
@@ -47,7 +46,6 @@ func draw(controller, parent: Control) -> void:
             initial[key] = posmod(int(Config.preferred(app.db.settings,"preferences.appearance",key,0)), NAMES[key].size())
         app.args.look = initial
     draft = app.args.look
-    if not draft.has("visor"): draft.visor = app.stage.player.visor_equipped
     var body := U.row(parent, 16)
     U.stretch(body, true)
     _portrait(body)
@@ -70,9 +68,6 @@ func draw(controller, parent: Control) -> void:
     var reset := U.button(bottom, "Match outfit", _match, U.FOG, U.INK, "undo")
     reset.tooltip_text = "Use this outfit’s original hat, hair and skin tone"
     reset.name = "Match"
-    _visor_button = U.button(bottom, "VR headset", _try_visor, U.FOG, U.INK, app.ui.badge("visor"))
-    _visor_button.name = "PreviewVisor"
-    style_accessory(_visor_button)
     app.plugins.call_hook(&"wardrobe_controls",[self,bottom,draft])
     U.gap(bottom)
     U.button(bottom, "Cancel", app.back, U.CLEAR, U.INK).name = "DiscardLook"
@@ -245,10 +240,6 @@ func preview_pose(action: String, seconds: float) -> void:
     _preview_seconds = seconds
 
 
-func _try_visor() -> void:
-    draft.visor = _visor_button.button_pressed
-    refresh_preview()
-
 func refresh_preview() -> void:
     for key in NAMES:
         _labels[key].text = NAMES[key][draft[key]]
@@ -258,16 +249,12 @@ func refresh_preview() -> void:
         model.set_style(draft.outfit)
     model.set_features(draft.hair, draft.skin, draft.hat)
     app.plugins.call_hook(&"wardrobe_preview",[model,draft])
-    model.set_visor(draft.visor)
-    _visor_button.set_pressed_no_signal(draft.visor)
-    _visor_button.tooltip_text = "Take off the headset" if draft.visor else "Wear to see virtual screens on the island"
 
 
 func _apply() -> void:
     for key in NAMES:
         app.db.settings[key] = draft[key]
     app.stage.features(true)
-    app.set_visor(draft.visor,false)
     app.plugins.call_hook(&"wardrobe_apply",[draft])
     app.db.remember()
     app.close_all()

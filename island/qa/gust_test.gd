@@ -127,13 +127,14 @@ func exercise():
     game.close_all()
     world.arrive("bay",start,0.)
     game.set_visor(true,false)
+    var visor: Node3D = world.player.get_accessory(&"puffin.visor")
     game.modules.pockets.visit(tree)
     flight.advance(flight.duration*.5)
-    check(not world.player._part.Visor.is_visible_in_tree() and not world.player.is_visible_in_tree(),
+    check(visor and not visor.is_visible_in_tree() and not world.player.is_visible_in_tree(),
         "The visor stays clear of the expression and portal")
     await keyboard(KEY_ESCAPE)
     check(not flight.active and not game.busy and plant.basis.is_equal_approx(still)
-        and world.player._part.Visor.is_visible_in_tree() and world.player._courier.suit.is_visible_in_tree(),
+        and visor and visor.is_visible_in_tree() and world.player._courier.suit.is_visible_in_tree(),
         "Escape restores Kitt, the visor, hands and trees")
     game.set_visor(false,false)
     samples.clear()

@@ -113,7 +113,6 @@ func _boot():
     stage.sound=sound
     add_child(stage)
     stage.setup(db)
-    stage.player.set_visor(Config.preferred(db.settings,"preferences.controls","visor",false))
     stage.footpath.blocked.connect(func(message:String):toast(message,"location"))
     await _loading("Preparing tools and controls…",.66)
     add_child(service)
@@ -192,7 +191,9 @@ func _boot():
             if feeds.nested:
                 toast("Ctrl + Alt + Space opens Launcher    ·    Ctrl + Alt + / shows shortcuts" if monitors.workspace.keys.alternate() else "Super + Space opens Launcher    ·    Super + K shows shortcuts", "keyboard")
             else:
-                toast("F8 opens apps. Press V to put on or take off the VR headset.", "visor")
+                var hints := plugins.call_hook(&"desktop_start_hint")
+                var hint: Array = hints.front() if not hints.is_empty() else ["F8 opens apps and windows.", "desktop_browser"]
+                toast(hint[0], hint[1])
     if qa_path.is_empty() and preload("res://desktop/platform.gd").wayland():
         var agent_bridge = load("res://desktop/agent_bridge.gd").new()
         add_child(agent_bridge)
@@ -395,23 +396,8 @@ func blocks_pointer()->bool:
     var control=get_viewport().gui_get_hovered_control()
     return control!=null and control.mouse_filter!=Control.MOUSE_FILTER_IGNORE
 
-func set_visor(equipped:bool,save_now:=true):
-    if stage.player.visor_equipped==equipped:return
-    stage.player.set_visor(equipped)
-    monitors.visor_changed()
-    ui.refresh_visor()
-    db.settings.visor=equipped
-    if save_now:db.remember()
-
-func toggle_visor():
-    set_visor(not stage.player.visor_equipped)
-    sound.cue("switch")
-    if ui.teaching():return
-    if stage.player.visor_equipped:
-        var visible_here:bool=monitors.screens.values().any(func(s):return s.visible)
-        toast("Headset on    ·    Drag a screen to move it" if visible_here else "Headset on    ·    Apps and screen layout    "+ui.key_hint("screens","F8"),"visor")
-    else:
-        toast("Headset off","check")
+func set_visor(equipped:bool,save_now:=true) -> bool:
+    return monitors.request_spatial_view(equipped,save_now)
 
 func open_desktop():
     if not initialized or busy:return
@@ -481,10 +467,7 @@ func _input(event:InputEvent):
         consume()
         return
     if not mode and event is InputEventKey and event.pressed and not event.echo and not event.is_command_or_control_pressed() and not event.alt_pressed:
-        # V remains text in applications and the F8 search field.
-        if event.keycode==KEY_V and not event.get_modifiers_mask() and not carry.source \
-                and monitors.mode in [monitors.Mode.WALK,monitors.Mode.EDIT]:
-            toggle_visor()
+        if true in plugins.call_hook(&"before_desktop_shortcut",[event]):
             consume()
             return
         if not custom and event.keycode==KEY_F8:

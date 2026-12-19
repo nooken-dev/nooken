@@ -78,7 +78,7 @@ func _build_sample(parent: Control) -> void:
     _sample_icons(left, ["phone", "work"])
     var right := U.row(top, 9, BoxContainer.ALIGNMENT_END)
     U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2(155, 42), Vector2(-15, 12))
-    _sample_icons(right, ["visor", "bag", "build"])
+    _sample_icons(right, ["visor" if _options.app.monitors.spatial_available() else "help", "bag", "build"])
     var pockets := U.row(bottom, 9, BoxContainer.ALIGNMENT_CENTER)
     U.anchor(pockets, Control.PRESET_CENTER_BOTTOM, Vector2(265, 42), Vector2(0, -12))
     _sample_icons(pockets, ["radio", "album", "camera", "watch", "settings"])

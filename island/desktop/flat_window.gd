@@ -101,7 +101,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     _caption = U.trim(U.txt(_visual, "", 13, &"desktop.window_title_text", 680))
     _world = U.button(_visual, "VR", _spatial_view, U.CLEAR, &"desktop.window_vr_text", "", 0, 0, 5, 11)
     _world.name = "ShowInWorld"
-    visibility_changed.connect(_update_world_button)
+    visibility_changed.connect(refresh_spatial_button)
     _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app)
     _minimize.name = "Minimize"
     _maximize = _action("full", "Maximize or restore", _toggle_size)
@@ -181,12 +181,13 @@ func refresh_keys() -> void:
 
 
 # Returning from the island can reuse a window without reopening its app.
-func _update_world_button() -> void:
-    if not is_visible_in_tree() or _close_dialog.is_valid(): return
+func refresh_spatial_button() -> void:
+    if not is_visible_in_tree() or not is_instance_valid(_world) or _close_dialog.is_valid(): return
     var wearing: bool = desk.wearing_visor()
     _world.text = "3D" if wearing else "VR"
     _world.tooltip_text = "View this screen on the island" if wearing else "Put on the VR headset and view this screen on the island"
     _world.accessibility_name = _world.tooltip_text
+    _layout_title_bar(bounds.size.x, _title_design_width())
 
 func _spatial_view() -> void:
     desk.show_in_world(id)
@@ -350,8 +351,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     size = frame + Vector2.ONE * _grip * 2.
     scale = Vector2.ONE / density
     _place(bounds.position)
-    var controls_width := _button_width * (5. if desk.workspace else 4.) + _button_inset * 2.
-    var design_width := maxf(256.,controls_width + 64.) if desk.workspace else maxf(180.,controls_width + 42.)
+    var design_width := _title_design_width()
     var unit := minf(1., frame.x / design_width)
     var radius: float = _appearance.corner_radius_px if desk.workspace else bar_height * _corner_fraction * unit
     _radius = 0. if _frameless else minf(radius, minf(frame.x, frame.y) * .5)
@@ -384,6 +384,10 @@ func _layout_effects(frame: Vector2) -> void:
         _shadow_style.set_shader_parameter("quality", Appearance.SHADOW_QUALITIES.find(_appearance.shadow_quality))
         _shadow.queue_redraw()
 
+func _title_design_width() -> float:
+    var controls_width := _button_width * (5. if desk.workspace else 4.) + _button_inset * 2.
+    return maxf(256.,controls_width + 64.) if desk.workspace else maxf(180.,controls_width + 42.)
+
 func _layout_title_bar(width: float, design_width: float) -> void:
     var margin := maxf(_border,_radius) if desk.workspace else 0.
     var span := width - 2. * margin
@@ -397,7 +401,7 @@ func _layout_title_bar(width: float, design_width: float) -> void:
     var x := span - inset
     var dialog := _close_dialog.is_valid()
     _choose.visible = not dialog
-    _world.visible = not dialog
+    _world.visible = not dialog and desk.spatial_available()
     _minimize.visible = not dialog and (desk.workspace != null or _mac)
     _maximize.visible = _managed() or _resize_ok
     if _maximize.visible:

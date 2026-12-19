@@ -5,9 +5,6 @@ const Monitors = preload("res://desktop/monitors.gd")
 var checks := 0
 var failed := 0
 
-class Avatar extends Node3D:
-    var visor_equipped := false
-
 class Island extends Node:
     signal screen_change(before: String, after: String)
     var play := Control.new()
@@ -18,7 +15,7 @@ class Island extends Node:
     var work_focus := preload("res://desktop/work_focus.gd").new()
     var db := {"area":"island"}
     var light := {"env":Environment.new()}
-    var player := Avatar.new()
+    var player := Node3D.new()
     var camera := Camera3D.new()
     var boxes := {}
     var velocity := Vector2.ZERO
@@ -47,9 +44,9 @@ class Island extends Node:
         camera.look_at(Vector3(0., 1.21, -.67))
         camera.make_current()
 
-    func set_visor(equipped: bool):
-        player.visor_equipped = equipped
-        desktop.visor_changed()
+    func set_visor(equipped: bool, _save_now := true) -> bool:
+        desktop.set_spatial_view(equipped)
+        return true
 
     func set_play_visible(on: bool, _slide := false):
         play.visible = on
@@ -144,6 +141,7 @@ func boot():
     game.add_child(desk)
     game.desktop = desk
     desk.setup(game, sources)
+    desk.set_spatial_equipment(game.set_visor)
     # The mock speaks the Windows picker protocol, even on a Linux CI runner.
     desk.controls.nested = false
     await process_frame
