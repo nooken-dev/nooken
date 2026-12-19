@@ -62,7 +62,9 @@ Use a computer on the island and select **All apps**. Open **Google Chrome**, **
 
 In **Settings → Window defaults → Dock visibility**, choose **Overlay** to keep the dock above your windows or **Auto-hide** to show it when the pointer reaches the dock’s edge. Both modes give app windows the full work area. **Reserve space** keeps the dock beside the work area.
 
-Edit [island/game.toml](../island/game.toml) to adjust the tiled window spacing with `[desktop.layout].tile_gap_px` and the hosted window corners with `[desktop.windows].corner_radius_px`. Both use physical pixels and apply when saved. The default radius of zero keeps every client pixel visible.
+Use **Settings → Window defaults → Window appearance** to show or hide the title bar, change the border thickness and color, round the corners, and tune the shadow. The title bar is on by default and can be dragged to move floating windows or swap tiles. The fullscreen app view uses the whole display.
+
+Edit `[desktop.windows]` in [island/game.toml](../island/game.toml) for the same appearance defaults. They reload when saved and follow the profile override policy. Tiled window spacing is controlled by `[desktop.layout].tile_gap_px`.
 
 ### Find a sound
 
@@ -221,7 +223,7 @@ Run `bash linux/run.sh --test-audio` to check playback, isolation, mute, pause a
 
 Open an island PDF or choose **Read report** in its item details. Puffin Bay looks in `/usr/bin` for GNOME Papers first, then Evince, then Zathura with a PDF plugin. Install `papers` on Arch or `evince` on Ubuntu. Use the reader’s own page, search and zoom controls inside its Puffin Bay window.
 
-Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. Hover over the top edge of the window to see the original filename. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
+Each document opens in a private Wayland session. The app receives a read-only file descriptor for the island copy. The window title shows the original filename. When the title bar is off, hover the top edge to see it. Reopening a report on the same desk restores its open window and current page. Right-click the item and choose **Reading notes** to edit notes or copy them to pockets as Markdown.
 
 Run `bash linux/run.sh --test-pdf` to test page rendering, navigation, notes and reopening documents on a disposable island.
 

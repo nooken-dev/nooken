@@ -18,13 +18,14 @@ func check_compact_agent(slot: int) -> void:
     var room: Rect2 = space.room()
     var frame: Rect2 = view.bounds
     var client: Rect2 = view.display_rect
+    var content: Rect2 = view.content_area(frame)
     check(frame == view.allocated and frame.size == (room.size * Vector2(.8,.92)).round()
         and frame.get_center().distance_to(room.get_center()) <= 1.,
         "The agent keeps its centered frame at 80% of the workspace width")
     var native := Vector2(view.source.size).max(Vector2.ONE)
-    var fit := minf(1., minf(frame.size.x / native.x, frame.size.y / native.y))
-    check(view.source.has_area() and frame.encloses(client) and client.size == (native * fit).round()
-        and client.get_center().distance_to(frame.get_center()) <= 1.,
+    var fit := minf(1., minf(content.size.x / native.x, content.size.y / native.y))
+    check(view.source.has_area() and content.encloses(client) and client.size == (native * fit).round()
+        and client.get_center().distance_to(content.get_center()) <= 1.,
         "The entire app buffer fits the agent frame at its original aspect ratio")
     var pixel: Vector2i = view.source.get_center()
     check(view.hit(view.point_for(Vector2(pixel))).get("pixel") == pixel,
@@ -32,7 +33,7 @@ func check_compact_agent(slot: int) -> void:
 
 func wait_agent_buffer(slot: int) -> void:
     var view = space.views[slot]
-    var target := Vector2i(view.allocated.size)
+    var target := Vector2i(view.content_area(view.allocated).size)
     var deadline := Time.get_ticks_msec() + 4000
     while view.source.size != target and Time.get_ticks_msec() < deadline:
         await process_frame
@@ -250,12 +251,12 @@ func run_desks():
     await check_corners(a)
     var left: Rect2 = a.bounds
     var right: Rect2 = b.bounds
-    await drag(b.bounds.get_center()/b.density,a.bounds.get_center()/a.density,true)
+    await drag(title_point(b),a.bounds.get_center()/a.density)
     await pause(.45)
-    check(b.bounds == left and a.bounds == right, "Super-drag swaps tiled windows without rebinding clients")
-    await drag(b.bounds.get_center()/b.density,a.bounds.get_center()/a.density,true)
+    check(b.bounds == left and a.bounds == right, "Dragging the title bar swaps tiles without rebinding clients")
+    await drag(title_point(b),a.bounds.get_center()/a.density)
     await pause(.45)
-    check(a.bounds == left and b.bounds == right, "A second Super-drag restores tile order")
+    check(a.bounds == left and b.bounds == right, "A second title drag restores tile order")
     var px: Vector2 = Vector2(desk.screens[web].pixels)*.5
     await hit(desk.point_for(web,px))
     await keyboard(KEY_W)
@@ -419,8 +420,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
             if not view.visible or not space.room().encloses(view.bounds): fits=false
             var number:int=int(feeds.info(id).instance)+1
             if number>1:
-                await move_pointer(Vector2(view.bounds.get_center().x,view.bounds.position.y+3.) / view.density)
-                var title: Label = space._hovered_title
+                var title: Label = view._caption
                 if not title.visible or str(number) not in title.text: identified = false
             for other in slots:
                 if id!=other and view.bounds.intersects(space.views[other].bounds):fits=false
@@ -430,7 +430,7 @@ func full_desk(second:int, web:int, extra:int) -> void:
                 var counter: Label = target.find_child("Instance",true,false)
                 if not counter or counter.text != str(number) or not target.get_global_rect().encloses(counter.get_global_rect()): numbered=false
         check(fits,"All ten tiles fit without overlap at "+str(root.size))
-        check(identified,"Hover titles identify numbered tiles at "+str(root.size))
+        check(identified,"Titles identify numbered tiles at "+str(root.size))
         check(numbered,"App numbers remain readable when dock names shorten at "+str(root.size))
         check(accessible,"Ten dock targets remain accessible at "+str(root.size))
         await shot("ten-clients-"+str(resolution.x))

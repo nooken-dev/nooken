@@ -2,6 +2,7 @@ extends SceneTree
 ## Use disposable game data and edit TOML files through the same poller as a player.
 const App := preload("res://core/island.gd")
 const Config := preload("res://config/game_config.gd")
+const Appearance := preload("res://desktop/window_appearance.gd")
 const Motion := preload("res://ui/hud_motion.gd")
 const U := preload("res://ui/paint.gd")
 
@@ -28,8 +29,12 @@ func _exercise() -> void:
     _check(Config.text("input","super_key","missing") == "windows", "The native parser reads the complete master file")
     _check(app.stage.walking_speed(false) == 2.94 and app.stage.weather.mode == "Clear", "Stock config starts with the usual world settings")
     _check(app.db.pocket_slots == 6, "Stock config uses the ordinary new island pocket capacity")
+    var window := Appearance.preferences({})
+    _check(window.show_title_bar and window.show_border and window.border_width_px == 2.
+        and window.show_shadow and window.shadow_quality == "medium", "Stock app windows use the draggable title bar and a slim border")
     app.db.settings.weather = "Snow"
     app.db.settings.hud_animation = {"exit_ms": 290}
+    app.db.settings[Appearance.PROFILE] = {"show_title_bar":true, "border_color":"#eb834b"}
     app.apply_settings()
     app.stage.zoom = 17.
 
@@ -39,6 +44,16 @@ weather = "Rain"
 [preferences.hud_animation]
 exit_ms = 340
 return_ms = 410
+[desktop.windows]
+show_title_bar = false
+show_border = false
+border_width_px = 22
+border_color = "#184052"
+corner_radius_px = 16
+show_shadow = false
+shadow_quality = "high"
+shadow_size_px = 18
+shadow_opacity = 0.63
 [world.movement]
 walk_speed = 3.45
 [world.camera]
@@ -58,6 +73,11 @@ paper = "#a6b9c8"
     var motion := Motion.preferences(app.db.settings.hud_animation)
     _check(is_equal_approx(app.stage.walking_speed(false),3.45), "An atomic save updates live game movement")
     _check(U.tint(U.PAPER) == Color("a6b9c8"), "The shared UI palette picks up the patch")
+    window = Appearance.preferences(app.db.settings[Appearance.PROFILE])
+    _check(window.show_title_bar and window.border_color == "#eb834b" and not window.show_border
+        and window.border_width_px == 12. and window.corner_radius_px == 16. and not window.show_shadow
+        and window.shadow_quality == "high" and window.shadow_size_px == 18. and is_equal_approx(window.shadow_opacity,.63),
+        "App appearance takes live TOML settings and keeps explicit player choices")
     _check(app.stage.weather.mode == "Snow" and motion.exit_ms == 290 and motion.return_ms == 410,
         "A patch provides defaults while explicit profile choices take precedence")
     _check(is_equal_approx(app.stage.distance,9.) and app.stage.zoom == 17.,
@@ -77,6 +97,10 @@ paper = "#a6b9c8"
     _check(app.stage.weather.mode == "Rain" and motion.exit_ms == 340, "The file can take precedence over saved choices")
     _check(app.db.settings.weather == "Snow" and app.db.settings.hud_animation.exit_ms == 290,
         "Effective settings leave the profile choices intact")
+    window = Appearance.preferences(app.db.settings[Appearance.PROFILE])
+    _check(not window.show_title_bar and window.border_color == "#184052"
+        and app.db.settings[Appearance.PROFILE].show_title_bar,
+        "The TOML override policy changes app appearance without overwriting the profile")
 
     var broken := "[world.movement\nwalk_speed = 2.0\n"
     _replace(patch, broken)

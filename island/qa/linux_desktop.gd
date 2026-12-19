@@ -42,8 +42,11 @@ func shot(label: String):
     var image := root.get_texture().get_image()
     check(image.save_png(path) == OK, "Render " + label)
     if label == "calculator":
-        check(desk.flat.display_rect.position == desk.flat.bounds.position
-            and not desk.workspace._hovered_title.visible, "The app fills the frame without a title bar")
+        var at := Vector2i(title_point(desk.flat) * desk.flat.density)
+        var tone := image.get_pixelv(at)
+        var ink: Color = desk.flat._ink
+        check(absf(tone.r-ink.r)+absf(tone.g-ink.g)+absf(tone.b-ink.b) < .08
+            and desk.flat._caption.visible,"The calculator title bar is painted")
     if label == "world" and OS.get_environment("PUFFIN_DOZEN") == "1":
         # In the fixed QA scene this patch is bare grass. Incorrect AO layer
         # selection darkens every other column on every other row.
@@ -108,6 +111,9 @@ func move_pointer(at: Vector2) -> void:
     event.global_position = at
     root.push_input(event,true)
     await process_frame
+
+func title_point(view) -> Vector2:
+    return Vector2(view.bounds.get_center().x,view.bounds.position.y + view._border + view._header * .5) / view.density
 
 func window_action(id: int, action: String) -> bool:
     var dock = desk.workspace.dock
@@ -176,9 +182,9 @@ func exercise():
         return
     var flat = desk.flat
     var origin: Vector2 = flat.bounds.position
-    var at: Vector2 = (origin + Vector2(85., 17.)) / flat.density
-    await drag(at, at - Vector2(86.,40.) / flat.density, true)
-    check(flat.bounds.position != origin, "Move app using Super and a drag")
+    var at := title_point(flat)
+    await drag(at, at - Vector2(86.,40.) / flat.density)
+    check(flat.bounds.position != origin, "Move app by dragging the title bar")
     var saved: Vector2i = desk.screens[0].pixels
     var grip: Vector2 = (flat.bounds.end + Vector2(4.,4.)) / flat.density
     await drag(grip, grip + Vector2(80., 60.) / flat.density)
