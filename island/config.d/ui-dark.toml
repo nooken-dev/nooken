@@ -293,6 +293,12 @@ clear_button = "#653d32"
 clear_confirm = "#9f4637"
 
 [ui.palette.dark.desktop]
+window_status_surface = "$app_status_surface_dark"
+window_status_text = "$text_primary_on_dark"
+window_status_detail = "$text_secondary_on_dark"
+window_status_badge = "$secondary_dark"
+window_status_track = "$app_status_track_dark"
+window_status_accent = "$focus_accent_text_on_dark"
 # Outline of the app window resize preview.
 resize_preview_edge = "$outline_dark"
 # Outline of the snap and swap preview.
