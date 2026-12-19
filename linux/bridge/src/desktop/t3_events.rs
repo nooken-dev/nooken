@@ -316,6 +316,9 @@ impl Marker {
                 .map(|i| (i + 1).to_string()).unwrap_or_default();
             let mut info = json!({"id": (index+1).to_string(), "parent":parent, "inline":worker.thread.is_none(),
                                  "activity":worker.activity, "serial":worker.serial, "selected":false});
+            if worker.parent.is_some() && parent.is_empty() {
+                info["subagent"] = json!(true);
+            }
             if !worker.title.is_empty() {
                 info["title"] = json!(worker.title);
             }
@@ -705,6 +708,11 @@ mod tests {
         assert_eq!(watch.read(&path), Some("think"));
         assert_eq!(watch.marker.workers[0].activity, "done");
         assert!(watch.marker.workers[1].preview);
+        let mut late = Watch::default();
+        assert_eq!(late.read(&path), Some("think"));
+        let summary = late.marker.summary().unwrap();
+        assert_eq!(summary["workers"][0]["parent"], "");
+        assert_eq!(summary["workers"][0]["subagent"], true);
         db.execute_batch(
             "UPDATE orchestration_v2_projection_subagents
             SET status='failed',completed_at=6 WHERE subagent_id='job'",

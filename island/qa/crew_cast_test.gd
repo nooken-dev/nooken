@@ -128,10 +128,37 @@ func wardrobe() -> void:
     crew._native_events([],[])
     for frame in 19: crew.advance(.065)
 
+func helper_lifecycle() -> void:
+    var root_record := {"id":"1","serial":1,"activity":"think"}
+    var child_record := {"id":"2","serial":1,"activity":"read","subagent":true}
+    var client := {"token":"helper-lifecycle","kind":"t3","state":"live","instance":0,
+        "agent_activity":{"workers":[root_record,child_record]},"computer":game.monitors.workspace.computer}
+    crew._native_events([client],[])
+    for frame in 19: crew.advance(.065)
+    var parent = crew.workers["app:helper-lifecycle:1"]
+    var child = crew.workers["app:helper-lifecycle:2"]
+    check(not parent.is_helper() and child.is_helper() and not child.parent_session and child.name,
+        "A native subagent is recognized before its parent appears in the roster")
+    child.follow_player = true
+    child_record.merge({"serial":2,"activity":"done"},true)
+    root_record.merge({"serial":2,"activity":"done"},true)
+    crew._native_events([client],[])
+    crew.advance(.065,false)
+    check(not crew.workers.has(child.identity) and not stage.visitors.has(child.name) and parent.live=="done",
+        "A finished helper leaves during focus mode even if it was following, and the root reply waits")
+    crew._native_events([client],[])
+    check(not crew.workers.has(child.identity),"A repeated terminal snapshot cannot bring the helper back")
+    child_record.merge({"serial":3,"activity":"search"},true)
+    crew._native_events([client],[])
+    check(crew.workers.has(child.identity),"New work can bring the same managed subagent back")
+    crew._native_events([],[])
+    for frame in 19: crew.advance(.065)
+
 func exercise():
     await setup_workers()
     crew = game.modules.crew
     wardrobe()
+    helper_lifecycle()
     var clients := []
     var seen := {}
     for kind in ["t3","codex","opencode","codex","claude"]:

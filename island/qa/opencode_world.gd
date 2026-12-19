@@ -139,17 +139,19 @@ func _tabs(slot: int, token: String, folder: String) -> void:
         await process_frame
         var running := 0
         for work in crew.workers.values():
-            if work.token!=token or not work.name: continue
+            if work.token!=token or not work.name or work.dismissed: continue
             if not work.parent_session and work.live in ["think","tool","reply"]: running += 1
             if work.passage: continue
-            if work.parent_session and work.live=="done": child = work
-            elif not work.parent_session and work.live=="question": first = work
-            elif not work.parent_session and work.live=="done": second = work
+            if work.parent_session: child = work
+            elif work.live=="question": first = work
+            elif work.live=="done": second = work
         if running==2: concurrent = true
-        if first and second and child and first.seeking: break
-    check(first!=null and second!=null and child!=null and crew.workers.size()==3,
-        "Two tabs and a real subagent each have a worker in one OpenCode window")
+        if first and second and child and not crew.workers.has(child.identity) and first.seeking: break
+    check(first!=null and second!=null and child!=null and crew.workers.size()==2,
+        "The real OpenCode subagent visits during work and only the root tabs stay after it finishes")
     if not first or not second or not child: return
+    check(child.dismissed and not crew.workers.has(child.identity) and not game.stage.visitors.has(child.name),
+        "The subagent leaves automatically while the terminal is minimized")
     var route := folder.path_join("route")
     check(desk.workspace.hidden(slot) and first.seeking and crew.needs_attention(token),
         "The hidden terminal still asks for input after the other conversations finish")
@@ -157,27 +159,23 @@ func _tabs(slot: int, token: String, folder: String) -> void:
         "Both workers ran while OpenCode showed two busy tabs with the same title")
     var names := {}
     var sessions := {}
-    for work in [first,second,child]:
+    for work in [first,second]:
         names[work.name] = true
         sessions[work.session] = true
         var actor = game.stage.visitors[work.name].actor
         check(actor.visible and actor.kind=="red_panda" and work.project=="paper" and not work.reviewed \
             and work.session.is_valid_int() and work.session.to_int()>0,
             "An independent red panda waits on the island for "+work.source)
-    check(names.size()==3 and sessions.size()==3 and child.parent_session==first.session,
-        "The subagent belongs to the tab asking for input")
+    check(names.size()==2 and sessions.size()==2 and not sessions.has(child.session) and child.parent_session==first.session,
+        "The subagent has its own identity and belongs to the tab asking for input")
     check(first.source!=second.source and second.selected and not first.selected and not child.selected,
         "The identically titled tabs have distinct labels and only the second is selected")
     if not await _visit(slot,first,route,"first"): return
     await keyboard(KEY_ENTER)
     until = Time.get_ticks_msec()+6500
     while Time.get_ticks_msec()<until and not first.reviewed: await process_frame
-    check(first.live=="done" and first.reviewed and not second.reviewed and not child.reviewed,
-        "Answering the first tab leaves its child and the other tab unread")
-    desk.leave()
-    if not await _visit(slot,child,route,"child"): return
-    check(child.reviewed and not second.reviewed and not first.selected,
-        "Visiting a child reviews only the child even with the parent tab active")
+    check(first.live=="done" and first.reviewed and not second.reviewed,
+        "Answering the first tab leaves the other tab unread")
     desk.leave()
     if not await _visit(slot,second,route,"second"): return
     check(second.reviewed,"The other tab is acknowledged only on its own visit")
@@ -185,7 +183,7 @@ func _tabs(slot: int, token: String, folder: String) -> void:
     until = Time.get_ticks_msec()+3500
     while Time.get_ticks_msec()<until and crew.for_app(token): await process_frame
     check(not crew.for_app(token) and game.feeds.info(slot).get("token")==token,
-        "All three reviewed workers retire without closing their terminal")
+        "Both reviewed root workers retire without closing their terminal")
 
 func _showing(route: String, label: String) -> bool:
     return FileAccess.file_exists(route) and FileAccess.get_file_as_string(route)==label
