@@ -96,6 +96,8 @@ func customize() -> void:
     check_flat_hud()
     check_centered_icon(game.ui.phone_btn)
     check_centered_icon(control("HudT3"))
+    check(game.ui.phone_btn.size == Vector2(44,44) and game.ui.corner_btn.size.x <= 164.,
+        "The phone and work corner use the compact default layout (%s, %s)" % [game.ui.phone_btn.size,game.ui.corner_btn.size])
     if game.feeds.nested: await check_custom_icon()
     await hit(control("ToggleVisor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
@@ -216,6 +218,33 @@ func check_dock(slot: int) -> void:
     space.toggle_fullscreen(slot)
     await create_timer(.28).timeout
     check(dock.bar.phase == 0. and dock.accepts(event), "Exiting fullscreen returns the interactive dock to the chosen edge")
+    await check_dock_scroll(slot)
+
+func check_dock_scroll(slot: int) -> void:
+    var space = game.monitors.workspace
+    var dock = space.dock
+    var previous: Variant = db.settings.get("dock_items")
+    var items := ["workspace"]
+    for i in ceili(root.get_visible_rect().size.x / 4.): items.append("divider")
+    items.append_array(["windows","new"])
+    space.set_dock_items(items)
+    await create_timer(.2).timeout
+    var scroll := dock.bar.find_child("DockScroll",true,false) as ScrollContainer
+    check(scroll != null and root.get_visible_rect().encloses(dock.bar.get_global_rect())
+        and dock.bar.size.x <= root.get_visible_rect().size.x * dock.MAX_WIDTH_FRACTION,
+        "An oversized dock stays within its width limit")
+    if scroll:
+        await hit(scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+        check(scroll.scroll_horizontal > 0,"A wheel gesture scrolls the dock")
+        var task: Button = dock.bar.find_child("Window%d" % slot,true,false)
+        scroll.ensure_control_visible(task)
+        await process_frame
+        check(scroll.get_global_rect().encloses(task.get_global_rect()) and not task.has_meta("window_label")
+            and not task.tooltip_text.is_empty(),"Scrolling reaches the compact app button with its window title")
+        await hit(task.get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
+        check(is_instance_valid(dock.menu) and dock.menu.has_meta("task_slot"),"A scrolled app button still opens window actions")
+        dock.dismiss()
+    space.set_dock_items(previous)
 
 func check_dock_in_place(slot: int) -> void:
     var desk = game.monitors
@@ -333,6 +362,15 @@ func restore() -> void:
     var top := control("HudTop").get_global_rect()
     var bottom := control("HudBottom").get_global_rect()
     check(bounds.encloses(top) and bounds.encloses(bottom) and not top.intersects(bottom)
-        and not bottom.intersects(game.ui.quickbar.get_global_rect()), "Extra rows fit without covering the inventory")
+        and not bottom.intersects(game.ui.quickbar.get_global_rect()), "Extra shortcuts fit without covering the inventory")
+    var shortcuts = game.ui.shortcuts
+    var ordered: Array = shortcuts.pins.top
+    var end_of_row: Rect2 = shortcuts.button_for(ordered[3]).get_global_rect()
+    var first_extra: Rect2 = shortcuts.button_for(ordered[4]).get_global_rect()
+    var second_extra: Rect2 = shortcuts.button_for(ordered[5]).get_global_rect()
+    check(is_equal_approx(end_of_row.end.x,first_extra.end.x)
+        and is_equal_approx(first_extra.end.x,second_extra.end.x)
+        and first_extra.position.y > end_of_row.end.y and second_extra.position.y > first_extra.end.y,
+        "The first four shortcuts form a row and overflow stacks down its right edge")
     check(control("Hud_album").get_global_rect().get_center().y > bounds.get_center().y,
         "Pinning in the other corner moves the existing shortcut")

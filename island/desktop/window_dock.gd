@@ -9,6 +9,8 @@ const Items = preload("res://desktop/dock_items.gd")
 const SECTION := "desktop.dock"
 const EDGES := ["top", "bottom"]
 const VISIBILITY_MODES := ["reserved", "overlay", "auto_hide"]
+const MAX_WIDTH_FRACTION := .56
+const TASK_LABEL_WIDTH := 126.
 const REVEAL_EDGE := 8.
 const HIDE_DELAY_MS := 450
 
@@ -22,11 +24,11 @@ var space
 var bar := Shelf.new()
 var menu: PanelContainer
 var audio := preload("res://desktop/sound_sources.gd").new()
-var item_size := 36
+var item_size := 32
 var edge := "top"
 var visibility_mode := "reserved"
 var items: Array[String] = []
-var _pad := 5
+var _pad := 4
 var _edge_margin := 8.
 var _gap := 4
 var _tool_icon := 20
@@ -39,6 +41,8 @@ var _auto_hide := false
 var _hide_at := 0
 var _pointer := Vector2.INF
 var _island_button: Button
+var _scroll: ScrollContainer
+var _reserved := 0.
 var _active_task := -1
 var _sound_only := false
 var _next_audio := 0
@@ -62,6 +66,7 @@ func setup(manager) -> void:
     bar.name = "Shelf"
     bar.mouse_filter = MOUSE_FILTER_STOP
     add_child(bar)
+    bar.minimum_size_changed.connect(_arrange.call_deferred)
     resized.connect(_resized)
     get_window().mouse_exited.connect(_pointer_left)
 
@@ -74,8 +79,8 @@ func apply_config() -> void:
         SECTION, "visibility", "reserved", VISIBILITY_MODES)
     var saved_items: Variant = settings.get("dock_items")
     items = Items.clean(Config.preferred({"items": saved_items if saved_items is Array else null}, SECTION, "items", Items.DEFAULT))
-    item_size = Config.integer(SECTION, "item_size_px", 36, 28, 64)
-    _pad = Config.integer(SECTION, "vertical_padding_px", 5, 0, 18)
+    item_size = Config.integer(SECTION, "item_size_px", 32, 28, 64)
+    _pad = Config.integer(SECTION, "vertical_padding_px", 4, 0, 18)
     _edge_margin = Config.number(SECTION, "edge_margin_px", 8., 0., 48.)
     _gap = Config.integer(SECTION, "item_gap_px", 4, 0, 14)
     _tool_icon = mini(item_size - 4, Config.integer(SECTION, "tool_icon_px", 20, 10, 40))
@@ -141,15 +146,16 @@ func _arrange() -> void:
     bar.resting = Vector2(maxf(0., (size.x - extent.x) * .5), y).round()
     _pose_shelf(bar.phase)
     _reserve_hud_space()
-    if is_instance_valid(menu) and menu.has_meta("anchor"):
-        _position_menu(bar.find_child(menu.get_meta("anchor"), true, false))
+    _align_menu()
+    var height := reserved_height()
+    if not is_equal_approx(_reserved,height):
+        _reserved = height
+        if space.showing: space.reflow.call_deferred()
 
 func _reserve_hud_space() -> void:
-    var insets := Vector2.ZERO
-    if _shown and not _previewing:
-        if edge == "top" and not _sound_only: insets.x = maxf(0., bar.resting.y + bar.size.y - 18.)
-        if edge == "bottom": insets.y = maxf(0., size.y - bar.resting.y - 11.)
-    space.desk.app.ui.play_motion.reserve_edges(insets)
+    var top := edge == "top"
+    var bounds := Rect2(bar.resting,bar.size) if _shown and not _previewing and not (top and _sound_only) else Rect2()
+    space.desk.app.ui.reserve_dock(bounds,top)
 
 func _pose_shelf(phase: float) -> void:
     bar.phase = phase
@@ -213,13 +219,12 @@ func refresh() -> void:
             var task: Button = _tasks[id]
             _task_tip(task, id)
             if task.has_meta("window_label"): task.get_meta("window_label").text = _label(info, ids)
-    if key != _last:
+    var rebuilt := key != _last
+    if rebuilt:
         _last = key
-        var previous_height := reserved_height()
         _build(ids)
         _arrange.call_deferred()
-        if space.showing and not is_equal_approx(previous_height, reserved_height()): space.reflow.call_deferred()
-    _sync_selection()
+    _sync_selection(rebuilt)
     var was_auto := _auto_hide
     _auto_hide = _has_items and not _previewing and space.showing and visibility_mode == "auto_hide"
     if not _auto_hide:
@@ -238,12 +243,13 @@ func _build(ids: Array[int]) -> void:
         if not keep: dismiss()
     _tasks.clear()
     _island_button = null
-    _active_task = -1
+    var scroll_at := _scroll.scroll_horizontal if _scroll else 0
+    _scroll = null
     U.clear(bar)
-    bar.add_theme_stylebox_override("panel", U.plate(_ink, 19, 6, _pad))
+    var plate := U.plate(_ink, 15, 5, _pad)
+    bar.add_theme_stylebox_override("panel", plate)
     var row := U.row(bar, _gap, BoxContainer.ALIGNMENT_CENTER)
     # The shelf still catches clicks while the editor is open. Its controls stay inert.
-    if _previewing: row.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     if _sound_only:
         _has_items = "audio" in items and not audio.sources.is_empty()
         if _has_items: audio.button(row)
@@ -266,24 +272,32 @@ func _build(ids: Array[int]) -> void:
     for key in items:
         if windows.has(key):
             task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
+            for id in windows[key]: _task(task_rows[key],id,TASK_LABEL_WIDTH,ids)
         else:
             var tool := _add_item(row, key, ids, count)
             if tool: tools.append(tool)
 
     _has_items = row.get_child_count() > 0
-    # Keep fixed actions available even when ten windows share the bar.
+    # Keep the dock centred as windows open. Drop app names first so the fixed
+    # controls stay visible longer, then scroll the row if the icons fill it.
     var cell := U.control_size(item_size)
-    var gap := row.get_theme_constant("separation")
-    var room := size.x - bar.get_combined_minimum_size().x - 20.
-    if room < count * (cell + gap):
-        for button in tools:
-            button.text = ""
-            button.expand_icon = true
-            button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        room = size.x - bar.get_combined_minimum_size().x - 20.
-    var width := clampf(floorf(room / maxi(1, count)) - gap, cell, 170.)
-    for key in task_rows:
-        for id in windows[key]: _task(task_rows[key], id, width, ids)
+    var room := maxf(cell,floorf(size.x * MAX_WIDTH_FRACTION) - plate.get_minimum_size().x)
+    if row.get_combined_minimum_size().x > room:
+        for key in task_rows:
+            U.clear(task_rows[key])
+            for id in windows[key]: _task(task_rows[key],id,cell,ids)
+    if row.get_combined_minimum_size().x > room:
+        for button in tools: _compact_tool(button,cell)
+    if row.get_combined_minimum_size().x > room:
+        _scroll = U.scroll(bar,0.,true)
+        _scroll.name = "DockScroll"
+        _scroll.custom_minimum_size.x = room
+        row.reparent(_scroll,false)
+        _scroll.set_deferred("scroll_horizontal",scroll_at)
+        _scroll.get_h_scroll_bar().value_changed.connect(func(_value): _align_menu.call_deferred())
+    if _previewing:
+        var content: Control = _scroll if _scroll else row
+        content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     if is_instance_valid(menu) and menu.has_meta("anchor") and not bar.find_child(menu.get_meta("anchor"), true, false):
         dismiss()
 
@@ -296,7 +310,7 @@ func _add_item(row: Control, key: String, ids: Array[int], count: int) -> Button
             line.custom_minimum_size = Vector2(1, 21)
             line.size_flags_vertical = U.MID
         "workspace":
-            _desk_button(row, ids)
+            return _desk_button(row, ids)
         "new":
             return _tool(row, "NewWindow", "plus", "New", "Open a new window on " + space.title(space.launch_owner()), _new_window, U.MINT, U.PINE)
         "find":
@@ -342,16 +356,33 @@ func _tool(row: Control, key: String, icon: String, title: String, hint: String,
     button.accessibility_name = hint
     return button
 
-func _sync_selection() -> void:
+func _compact_tool(button: Button, cell: float) -> void:
+    if button.has_meta("workspace_label"):
+        button.get_meta("workspace_label").hide()
+        button.get_meta("workspace_arrow").hide()
+        var identity: HBoxContainer = button.get_child(0)
+        button.custom_minimum_size.x = maxf(cell,identity.get_combined_minimum_size().x + 8.)
+    else:
+        button.text = ""
+        button.expand_icon = true
+        button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _sync_selection(rebuilt: bool) -> void:
     if _island_button:
         _island_button.disabled = not space.showing
         _island_button.tooltip_text = ("Return to the island    " + space.keys.hint("back", "Esc")) if space.showing else "You are on the island"
         _island_button.accessibility_name = _island_button.tooltip_text
     var selected: int = space.desk.selected if space.showing else -1
-    if selected == _active_task: return
+    var changed := selected != _active_task
+    if not changed and not rebuilt: return
     _highlight(_tasks.get(_active_task), false)
     _active_task = selected
     _highlight(_tasks.get(selected), true)
+    if changed and _scroll and _tasks.has(selected): _show_selected.call_deferred()
+
+func _show_selected() -> void:
+    if _scroll and is_instance_valid(_tasks.get(_active_task)):
+        _scroll.ensure_control_visible(_tasks[_active_task])
 
 func _highlight(button: Button, active: bool) -> void:
     if not is_instance_valid(button): return
@@ -360,25 +391,28 @@ func _highlight(button: Button, active: bool) -> void:
     U.style_button(button, bg, fg, 12, 0, U.PINE if active else U.CLEAR)
     for label: Label in button.get_meta("labels", []): U.font_color(label, fg)
 
-func _desk_button(row: Control, ids: Array[int]) -> void:
+func _desk_button(row: Control, ids: Array[int]) -> Button:
     var title: String = space.title(space.computer)
-    var short := title.get_slice("  ·  ",0) if title.begins_with("Desk ") else title
+    var short := title.get_slice("  ·  ",0)
     var page: int = space.pages.current()
     var numbered: bool = page != 1 or ids.any(func(id): return space.pages.number(id) != page)
     var switcher := U.button(row,"",_computers,U.GHOST,U.WHITE,"",item_size,0,12)
     switcher.name = "SwitchComputer"
     switcher.tooltip_text = "Computers and workspaces    ·    " + title + "    ·    Workspace " + str(page)
     switcher.accessibility_name = switcher.tooltip_text
-    var identity := U.row(switcher,6,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(identity,8)
-    U.glyph(identity,"laptop" if space.computer else "phone",19.,U.MINT)
-    var label := U.txt(identity,short,15,U.WHITE,850)
-    var label_width := minf(125.,ceilf(label.get_minimum_size().x))
+    var identity := U.row(switcher,5,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(identity,4)
+    U.glyph(identity,"laptop" if space.computer else "phone",17.,U.MINT)
+    var label := U.txt(identity,short,14,U.WHITE,850)
+    var label_width := minf(100.,ceilf(label.get_minimum_size().x))
     U.trim(label)
     if numbered:
         U.txt(identity,str(page),14,U.SUN,920).name = "WorkspaceNumber"
-    U.glyph(identity,"down" if edge == "top" else "up",14.,U.MINT)
-    switcher.custom_minimum_size.x = identity.get_combined_minimum_size().x + label_width + 16.
+    var arrow := U.glyph(identity,"down" if edge == "top" else "up",11.,U.MINT)
+    switcher.set_meta("workspace_label",label)
+    switcher.set_meta("workspace_arrow",arrow)
+    switcher.custom_minimum_size.x = identity.get_combined_minimum_size().x + label_width + 12.
+    return switcher
 
 func _options() -> void:
     if not _menu("WindowOptionsMenu"): return
@@ -473,36 +507,40 @@ func _task(row: Control, id: int, width: float, ids: Array[int]) -> void:
     button.tooltip_text += "\nRight-click for window actions"
     button.gui_input.connect(_task_menu.bind(id))
     _tasks[id] = button
-    var compact := width < 132.
-    var group := U.row(button,3 if compact else 6,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(group,4. if compact else 6.)
-    var badge := U.texture(group,space.desk.controls._icon(item[2]),_app_icon - 2. if compact else _app_icon)
+    var named := width >= 96.
+    var group := U.row(button,4,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(group,5. if named else 0.)
+    var badge := U.texture(group,space.desk.controls._icon(item[2]),minf(_app_icon,U.control_size(item_size) - 4.))
     audio.mark(badge,info.token)
     if space.pages.number(id) != space.pages.current():
-        var number_tag := U.badge(button,str(space.pages.number(id)),U.MINT,U.PINE,12)
-        U.anchor(number_tag,PRESET_TOP_LEFT,Vector2.ZERO,Vector2(-1,-2))
+        _task_marker(button,str(space.pages.number(id)),U.MINT,U.PINE,PRESET_TOP_LEFT)
     var instance := int(info.get("instance",0))
-    if width >= 96.:
-        var label := U.txt(group,_label(info,ids),14 if compact else 15,U.WHITE,850)
+    if named:
+        var label := U.txt(group,_label(info,ids),14,U.WHITE,850)
         var labels: Array[Label] = [label]
         # A shortened app name must never hide which copy this button raises.
         if instance and not space.sessions.nickname(info):
             var number_label := U.txt(group,str(instance+1),14,U.WHITE,900)
             number_label.name = "Instance"
             labels.append(number_label)
-        button.custom_minimum_size.x = minf(width,maxf(100.,ceilf(group.get_combined_minimum_size().x) + 20.))
+        button.custom_minimum_size.x = minf(width,ceilf(group.get_combined_minimum_size().x) + 14.)
         button.set_meta("window_label",U.trim(label))
         button.set_meta("labels",labels)
     elif instance and not _waiting(info):
-        var number := U.badge(button,str(instance+1),U.GOLD,U.GOLD_INK,12)
-        U.anchor(number,PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(1,-2))
+        _task_marker(button,str(instance+1),U.GOLD,U.GOLD_INK,PRESET_TOP_RIGHT)
     if _waiting(info):
-        var question := U.key(button,"?",U.GOLD,U.GOLD_INK)
+        var question := _task_marker(button,"?",U.GOLD,U.GOLD_INK,PRESET_TOP_RIGHT)
         question.name = "NeedsInput"
-        U.anchor(question,PRESET_TOP_RIGHT,Vector2(24,23),Vector2(5,-5))
     if minimized:
         var dash := U.panel(button,U.GOLD,2)
         U.anchor(dash,PRESET_CENTER_BOTTOM,Vector2(18,3),Vector2(0,-2))
+
+func _task_marker(button: Button, words: String, bg: StringName, fg: StringName, anchor: int) -> PanelContainer:
+    var marker := U.sheet(button,bg,5,3,1)
+    marker.mouse_filter = MOUSE_FILTER_IGNORE
+    U.txt(marker,words,10,fg,900,HORIZONTAL_ALIGNMENT_CENTER)
+    U.anchor(marker,anchor,Vector2.ZERO,Vector2(0,-2))
+    return marker
 
 func _press(id: int) -> void:
     dismiss()
@@ -555,6 +593,14 @@ func _menu(which: String) -> bool:
     menu.name = which
     space.desk.app.ui.open_popup(menu,menu)
     return true
+
+func _align_menu() -> void:
+    if not is_instance_valid(menu) or not menu.has_meta("anchor"): return
+    var anchor: Control = bar.find_child(menu.get_meta("anchor"),true,false)
+    if not anchor or (_scroll and not _scroll.get_global_rect().intersects(anchor.get_global_rect())):
+        dismiss()
+    else:
+        _position_menu(anchor)
 
 func _position_menu(parent: Control) -> void:
     if not is_instance_valid(parent) or not is_instance_valid(menu): return

@@ -235,6 +235,7 @@ banner_workshop = "#d9eee0"
 banner_pc_apps = "#ffe0bc"
 
 [ui.palette.light.hud]
+corner_background = "$hud_corner_surface"
 # Resting fill on an unselected pocket slot.
 quickbar_empty_background = "#fff9e9f0"
 # Resting fill on the active pocket slot.

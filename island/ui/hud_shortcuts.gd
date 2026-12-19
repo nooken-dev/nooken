@@ -18,6 +18,9 @@ var actions := {}
 var pins := {}
 var _top: VBoxContainer
 var _bottom: VBoxContainer
+var _first_row: HBoxContainer
+var _overflow: HBoxContainer
+var _overflow_rows := 0
 var _revision := -1
 var _buttons: Dictionary[String, Button] = {}
 
@@ -25,10 +28,11 @@ var _buttons: Dictionary[String, Button] = {}
 func setup(controller) -> void:
     app = controller
     ui = app.ui
-    _top = U.col(ui.play_top, 12)
+    _top = U.col(ui.play_top, ui.SHORTCUT_GAP)
     _top.name = "HudTop"
-    _bottom = U.col(ui.play_bottom, 11)
+    _bottom = U.col(ui.play_bottom, ui.SHORTCUT_GAP)
     _bottom.name = "HudBottom"
+    ui.play.resized.connect(func(): relayout.call_deferred())
 
 
 func start() -> void:
@@ -112,8 +116,6 @@ func read_pins(saved: Variant) -> Dictionary:
 
 
 func capacity(corner: String) -> int:
-    # Four rows from each edge leave the centre of the island clear even
-    # with a full shelf and the frame counter on the smallest canvas.
     return COLUMNS[corner] * 4
 
 
@@ -127,21 +129,41 @@ func save() -> void:
 func rebuild() -> void:
     _buttons.clear()
     ui.pocket_btn = null
-    _group(_top, "top")
     _group(_bottom, "bottom")
-    position_top()
-    U.anchor(_bottom,Control.PRESET_BOTTOM_RIGHT,Vector2(375,0),Vector2(-34,-34))
+    _group(_top, "top")
+    _position_top()
+    U.anchor(_bottom,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2.ONE * -ui.EDGE_MARGIN)
 
 func button_for(id: String) -> Button:
     return _buttons.get(id)
 
 
-func position_top() -> void:
-    var y := 30.
-    var width := maxf(336.,_top.get_combined_minimum_size().x)
-    U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2(width,0),Vector2(-36,y))
-    if _top.visible: y += _top.size.y + 13.
-    U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(100,34),Vector2(-36,y))
+func relayout() -> void:
+    if pins.is_empty(): return
+    if _overflow and _overflow_rows != _rows_down(): _group(_top, "top")
+    _position_top()
+
+
+func _position_top() -> void:
+    var margin: float = ui.EDGE_MARGIN
+    U.anchor(_top,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-margin,margin))
+    var y := margin
+    var x := -margin
+    var gap := _top.get_theme_constant("separation")
+    if _first_row: y += _first_row.get_combined_minimum_size().y + gap
+    if _overflow: x -= _overflow.get_combined_minimum_size().x + gap
+    U.anchor(app.modules.options._fps,Control.PRESET_TOP_RIGHT,Vector2(66,25),Vector2(x,y))
+    ui.arrange_hud()
+
+
+func _compact_side() -> int:
+    return Config.integer("ui.hud","compact_shortcut_size_px",40,34,70)
+
+
+func _rows_down() -> int:
+    var step := U.control_size(maxi(ui.shortcut_side(),_compact_side())) + _top.get_theme_constant("separation")
+    var height: float = ui.play.size.y - _bottom.get_combined_minimum_size().y - ui.dock_clearance() - 3. * ui.EDGE_MARGIN
+    return maxi(1,floori(height / step) - 1)
 
 
 func _group(box: VBoxContainer, corner: String) -> void:
@@ -149,48 +171,61 @@ func _group(box: VBoxContainer, corner: String) -> void:
     var ids: Array = ui.tutorial.shortcuts(corner) if ui.teaching() else pins[corner]
     ui._reveal(box, not ids.is_empty())
     var top := corner == "top"
-    var compact_size := Config.integer("ui.hud","compact_shortcut_size_px",53,38,70)
-    var large_size := Config.integer("ui.hud","large_shortcut_size_px",69,48,88)
-    var icon_size := minf(compact_size - 8.,Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62))
-    var row: HBoxContainer
+    var columns: int = COLUMNS[corner]
+    var gap: int = ui.SHORTCUT_GAP
+    if top:
+        _first_row = null
+        _overflow = null
+        _overflow_rows = _rows_down()
+    var group: BoxContainer
     for index in ids.size():
-        if index % COLUMNS[corner] == 0:
-            row = U.row(box,20 if top else 11,BoxContainer.ALIGNMENT_END)
-            row.custom_minimum_size.y = large_size + 5 if top else compact_size
-        var id: String = ids[index]
-        var title: String = actions[id][0]
-        var icon: String = actions[id][1]
-        var action := _activate.bind(id)
-        var slot: Control = ui.play_motion.slot(row)
-        var button: Button
-        if id == "system_panel":
-            button = U.round_btn(slot,icon,title,action,compact_size,U.PINE,U.WHITE)
-        elif id in ["launcher","help"]:
-            var small_help := id == "help" and top
-            var size := compact_size - 7 if small_help else compact_size
-            button = U.round_btn(slot,icon,title,action,size,U.PAPER,U.PINE)
-            ui._style_shortcut(button,U.PAPER,23 if small_help else 20)
-        elif top:
-            var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
-            button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
-        else:
-            button = U.button(slot,"",action,U.PAPER,U.DARK,"",compact_size,0,21)
-            button.custom_minimum_size.x = compact_size
-            ui._style_shortcut(button,U.PAPER,20)
-            var picture := U.texture(button,null,icon_size)
-            U.bind_appearance(picture,^"texture",ui.badge.bind(icon,true))
-            picture.name = "ShortcutIcon"
-            U.anchor(picture,Control.PRESET_CENTER,Vector2.ONE * icon_size)
-        button.name = NAMES.get(id,"Hud_" + id)
-        button.accessibility_name = TIPS.get(id,title)
-        if app.monitors.workspace and app.monitors.workspace.keys.bindings:
-            var binding: String = ui.key_hint(id,"")
-            button.accessibility_name = title + ("    " + binding if binding else "")
-        button.tooltip_text = button.accessibility_name + EDIT_HINT
-        button.gui_input.connect(_edit.bind(corner,id))
-        _buttons[id] = button
-        if id == "bag": ui.pocket_btn = button
-        app.plugins.call_hook(&"hud_shortcut_built", [id, button])
+        if top and index >= columns:
+            if not _overflow: _overflow = U.row(box,gap,BoxContainer.ALIGNMENT_END)
+            if (index - columns) % _overflow_rows == 0:
+                group = U.col(_overflow,gap)
+                _overflow.move_child(group,0)
+        elif index % columns == 0:
+            group = U.row(box,gap,BoxContainer.ALIGNMENT_END)
+            if top: _first_row = group
+        _build_button(group,corner,ids[index],top)
+
+
+func _build_button(group: BoxContainer, corner: String, id: String, top: bool) -> void:
+    var title: String = actions[id][0]
+    var icon: String = actions[id][1]
+    var action := _activate.bind(id)
+    var compact_size := _compact_side()
+    var slot: Control = ui.play_motion.slot(group)
+    if group is VBoxContainer: slot.size_flags_horizontal = Control.SIZE_SHRINK_END
+    var button: Button
+    if id == "system_panel":
+        button = U.round_btn(slot,icon,title,action,compact_size,U.PINE,U.WHITE)
+    elif id in ["launcher","help"]:
+        button = U.round_btn(slot,icon,title,action,compact_size,U.PAPER,U.PINE)
+        ui._style_shortcut(button,U.PAPER,14)
+    elif top:
+        var key: String = ui.key_hint(id,actions[id][2] if actions[id].size() > 2 else KEYS.get(id,""))
+        button = ui._shortcut(slot,icon,key if key.length()<=3 else "",action,title)
+    else:
+        button = U.button(slot,"",action,U.PAPER,U.DARK,"",compact_size,0,13)
+        var side := U.control_size(compact_size)
+        var icon_size := minf(side - 8.,Config.integer("ui.hud","compact_shortcut_icon_size_px",28,20,62))
+        button.custom_minimum_size.x = side
+        ui._style_shortcut(button,U.PAPER,13)
+        var picture := U.texture(button,null,icon_size)
+        U.bind_appearance(picture,^"texture",ui.badge.bind(icon,true))
+        picture.name = "ShortcutIcon"
+        U.anchor(picture,Control.PRESET_CENTER,Vector2.ONE * icon_size)
+    button.name = NAMES.get(id,"Hud_" + id)
+    button.accessibility_name = TIPS.get(id,title)
+    if app.monitors.workspace and app.monitors.workspace.keys.bindings:
+        var binding: String = ui.key_hint(id,"")
+        button.accessibility_name = title + ("    " + binding if binding else "")
+    button.tooltip_text = button.accessibility_name + EDIT_HINT
+    button.gui_input.connect(_edit.bind(corner,id))
+    _buttons[id] = button
+    if id == "bag": ui.pocket_btn = button
+    app.plugins.call_hook(&"hud_shortcut_built", [id, button])
 
 
 func _edit(event: InputEvent, corner: String, id: String) -> void:
