@@ -339,7 +339,7 @@ impl Picker {
         if socket.is_empty() {
             return Err(PIPE_ERROR.into());
         }
-        display_environment(&mut cmd, socket, None);
+        display_environment(&mut cmd, socket, None, false);
         environment(&mut cmd);
         theme.configure(&mut cmd, true);
         client
