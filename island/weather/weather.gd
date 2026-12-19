@@ -235,7 +235,7 @@ func _draw_plan() -> void:
             "roof":
                 half += Vector2.ONE*.163
                 dry = 1.
-            "house", "shop":
+            "house", "shop", "winter_chalet", "gingerbread_house":
                 half += Vector2(.312, .333)
                 dry = 1.
             "parasol":
@@ -248,7 +248,7 @@ func _draw_plan() -> void:
                 height = 2.571
                 dry = .283
                 round_base = true
-            "desk", "table", "tea_table", "workbench":
+            "desk", "table", "tea_table", "workbench", "yule_table":
                 dry = .576
             "koi_pond":
                 height = .226

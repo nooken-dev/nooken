@@ -22,6 +22,14 @@ focus_accent = "#12a58d"
 focus_accent_dark = "#237c6e"
 # Color used by teal_text, teal_border, wardrobe.hair_and_skin_hover_border, and related roles.
 focus_accent_text_on_dark = "#77dfc7"
+# Metal, cord, and network inlay for the Tailscale pendant badge.
+pendant_rim_highlight = "#ffe3ad"
+pendant_rim = "#ca8b57"
+pendant_rim_shadow = "#6d402e"
+pendant_cord = "#302a34"
+pendant_enamel = "#219b8b"
+pendant_enamel_shadow = "#113d43"
+pendant_link = "#a1ffee"
 # Color used by button_hover_accent, button_hover_accent_text.
 action_hover_accent = "#f5be52"
 # Color used by button_hover_accent, watch.crown.

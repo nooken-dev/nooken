@@ -121,7 +121,7 @@ func _clipboard(slot: int):
         await keyboard(KEY_V,true)
         await pause(.15)
         check(count==db.objects.size(), "Paste in a focused app stays there")
-        await keyboard(KEY_ESCAPE)
+        await leave_hosted_app()
         game.open("storage",{"id":"trunk"})
         await pause(.25)
         var expected: int = db.inside("trunk").size()+(3 if key==KEY_F else 1)

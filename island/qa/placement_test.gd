@@ -36,8 +36,9 @@ func erase_while_moving():
     b.selected=["deck"]
     b.erase_selected()
     check(db.objects.has("deck") and db.objects.daylight.on=="deck" and db.inside("bag").size()==db.pocket_slots,"Full pockets block removal without separating a frame from its table")
-    check(not db.transfer("frame",db.LOCKER),"Make room for the mounted frame")
-    check(not db.transfer("travel",db.LOCKER),"Make room for the mounted Debug Console")
+    # Free a slot for every tabletop item, including the debug console.
+    var required: int = db.inside("bag").size() + db.mounted("deck").size()
+    check(not db.change(db.pocket_resize(required)), "Make room for all mounted items")
     b.selected=["deck","daylight","wireless"]
     var origin=s.camera.unproject_position(s.boxes.wireless.center)
     b.down(origin)

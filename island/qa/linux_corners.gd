@@ -70,7 +70,7 @@ func run_desks():
     await keyboard(KEY_ESCAPE,false,true)
     shift.pressed=false
     root.push_input(shift,true)
-    check(feeds.active==web and await title_has(web,"Puffin escaped",2.), "Shift+Esc sends a balanced plain Escape to Firefox")
+    check(feeds.active==web and await title_has(web,"Puffin shifted Escape",2.), "Firefox receives Shift and both Escape edges")
     await keyboard(KEY_P)
     check(await title_has(web,"Puffin input p",2.),"Modifier is released before typing")
     root.focus_exited.emit()
@@ -96,13 +96,15 @@ func run_desks():
         await keyboard(KEY_ESCAPE)
         await pause(.25)
         check(feeds.active == second,"Cancel returns focus to the previous window")
+        await leave_hosted_app()
         await keyboard(KEY_1,true,true)
         await pause(.4)
-        check(db.active=="studio" and feeds.active==web,"Jump from Firefox to another corner’s last window without returning to the island")
+        check(db.active=="studio" and feeds.active==web,"The island shortcut restores another corner’s last window")
+        await leave_hosted_app()
         await keyboard(KEY_2,true,true)
         await pause(.4)
         check(db.active=="paper" and feeds.active==second,"Switch directly back with the keyboard")
-    if desk.is_focused(): await keyboard(KEY_ESCAPE)
+    if desk.is_focused(): await leave_hosted_app()
     await keyboard(KEY_M)
     await pause(.26)
     await shot("working")
@@ -110,7 +112,7 @@ func run_desks():
     await keyboard(KEY_1,true,true)
     await pause(.4)
     check(db.active == "studio" and feeds.active == web and space.computer == "shore","Numbered shortcut restores the exact desk and app")
-    if desk.is_focused(): await keyboard(KEY_ESCAPE)
+    if desk.is_focused(): await leave_hosted_app()
     game.open("computer",{"id":"writing"})
     await pause(.3)
     check(space.computer == "writing" and db.active == "paper","Just visiting a desk selects the right workspace")
@@ -119,11 +121,11 @@ func run_desks():
     if shell < 0: return
     await terminal_command("CORNERPROBE")
     await verify_directory("cornerprobe","paper")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await keyboard(KEY_SPACE,true)
     await pause(.65)
     check(feeds.active == shell and db.active == "paper","Ctrl+Space resumes Terminal instead of opening Personal Firefox")
-    if desk.is_focused(): await keyboard(KEY_ESCAPE)
+    if desk.is_focused(): await leave_hosted_app()
     game.open("quick_find")
     await pause(.26)
     await shot("quick-find")
@@ -227,7 +229,7 @@ func test_recovery(web: int,second: int,token: String) -> void:
     check(space.computer=="shore" and db.active=="studio" and db.area==db.objects.shore.area,"Visit the first desk again without opening its app")
     desk.focus_screen(web)
     await pause(.32)
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await keyboard(KEY_V)
     check(desk.screens[web].visible and not desk.screens[second].visible,"Headset shows this computer only")
     desk.arrange()
@@ -260,7 +262,7 @@ func test_recovery(web: int,second: int,token: String) -> void:
     check(feeds.active==web and db.active=="studio" and not space.hidden(web),"Enter restores that exact live browser")
     space.set_tiled(false)
     await snap_right(web)
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     if not await tap_named(desk.controls.root,"RemoveScreen"):return
     check(desk.mode==desk.Mode.PICK and space.computer=="shore" and space.slot_for(token)==-1,"Detach stays on the original computer")
     if desk.mode==desk.Mode.PICK:
@@ -277,7 +279,7 @@ func test_recovery(web: int,second: int,token: String) -> void:
     if feeds.active>=0:
         check(desk.screens[feeds.active].global_transform.is_equal_approx(expected),"Detached browser brings back its own VR placement on another screen")
         check(on_right(feeds.active),"Detached browser restores the same snap on another screen")
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     if not await tap_named(desk.controls.root,"OtherProfile"): return
     check(space.computer=="" and desk.controls.available.is_empty(),"Personal is explicit and has no corner windows")
     if not await tap_named(desk.controls.root,"OtherProfile"):return
@@ -480,7 +482,7 @@ func test_presets() -> void:
     check(space.computer=="shore" and launched.get("kind")=="firefox" and launched.get("computer")=="shore" and space.all_windows().size()==count,
         "A keypad belongs to its physical desk, even when another desk is selected in the same project")
     if space.all_windows().size()>count:await close_slot(desk.selected)
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     game.open("computer",{"id":"shore"})
     game.close_all()
     await keyboard(KEY_M)
@@ -506,20 +508,20 @@ func test_presets() -> void:
     var first_page: int = space.pages.current()
     space.pages.go(6,true,false)
     check(space.pages.number(edit)==6 and not space.views[edit].visible and feeds.active==slot,"A workspace move separates the pair without replacing either profile")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     game.open("computer",{"id":"shore"})
     if not await tap_named(game.ui,"DeskOpenSet"): return
     await pause(.5)
     check(space.all_windows().size()==before+1 and feeds.active==edit,"Opening the same set twice reuses both clients")
     check(space.pages.current()==first_page and space.pages.number(edit)==first_page and space.views[slot].visible and space.views[edit].visible,"Open set reunites its existing windows on the selected workspace")
     check(space.layout_name=="dwindle" and db.prefs("projects").studio.app_set.layout=="dwindle","Research saves and applies the Dwindle layout")
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     game.open("computer",{"id":"shore"})
     await pause(.3)
     if not await tap_named(game.ui,"DeskOpenSet"):return
     await pause(.25)
     check(feeds.active==edit and space.all_windows().size()==before+1,"The physical computer opens this corner’s existing set")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     var key_layout=preload("res://keypad/layout.gd")
     var keys:Array=key_layout.bank(db.project())
     keys[0]=key_layout.fresh("app_set")
@@ -528,7 +530,7 @@ func test_presets() -> void:
     await pause(.35)
     check(feeds.active==edit and space.all_windows().size()==before+1,"The app set shortcut reuses the same Firefox and Mousepad")
     db.project().erase("desk_keys")
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     await keyboard(KEY_M)
     await pause(.25)
     if not await tap_named(game.ui,"CornerWindows"):return
@@ -561,7 +563,7 @@ func test_links_and_files(shell: int) -> void:
         var link:int=desk.selected
         check(space.all_windows().size()==old_count+1 and await title_has(link,"Corner link verified") and feeds.info(link).computer=="" and db.active=="studio","A board link opens in the shared browser even when the corner has a computer")
         if link!=shell: await close_slot(link)
-        if desk.is_focused():await keyboard(KEY_ESCAPE)
+        if desk.is_focused():await leave_hosted_app()
         var address:="http://127.0.0.1:"+port
         var key:={"action":"web","addresses":address+"/blue\n"+address+"/green","paired":true}
         check(game.modules.keypad.actions.run("studio",key,"shore"),"Web set accepts two addresses and a split layout on Linux")
@@ -580,7 +582,7 @@ func test_links_and_files(shell: int) -> void:
             await client_ctrl(KEY_W)
             check(await title_has(sites,"Blue report" if was_blue else "Green report",2.),"Close just one real tab and keep the other")
             await close_slot(sites)
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     var source=FileAccess.open(db.projects.paper.path.path_join("coast notes.txt"),FileAccess.WRITE)
     check(source!=null,"Create a text file in the private project's folder")
     if source:
@@ -610,7 +612,7 @@ func test_links_and_files(shell: int) -> void:
             var saved:String=FileAccess.get_file_as_string(db.projects.paper.path.path_join("coast notes.txt"))
             check(saved.strip_edges()=="Desk-local coast notesx","Mousepad edits save into the original project folder")
             await close_slot(file_slot)
-        if desk.is_focused():await keyboard(KEY_ESCAPE)
+        if desk.is_focused():await leave_hosted_app()
     for role in ["codex","opencode"]:
         var name:String="DeskCodex" if role=="codex" else "DeskOpenCode"
         studio.activate("paper","projects",{"view":"paper"})
@@ -624,14 +626,14 @@ func test_links_and_files(shell: int) -> void:
         await keyboard(KEY_ESCAPE)
         await pause(.38)
         await close_slot(agent)
-        if desk.is_focused():await keyboard(KEY_ESCAPE)
+        if desk.is_focused():await leave_hosted_app()
     var before:int=space.all_windows().size()
     var path:String=db.projects.paper.path
     db.projects.paper.path=path.path_join("missing-directory")
     var sent:bool=space.launch("terminal","writing",true)
     check(not sent and space.all_windows().size()==before,"Missing project folder cannot start a worker elsewhere")
     db.projects.paper.path=path
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     game.close_all()
 
 func close_slot(slot: int):
@@ -667,7 +669,7 @@ func test_assignment() -> void:
     if result:await keyboard(KEY_ENTER)
     await pause(.45)
     check(db.active=="studio" and feeds.info(desk.selected).get("token")==token,"Restore original live browser with its original project")
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     game.open("projects",{"view":"studio","bind":"shore"})
     await pause(.3)
     await click(studio.bind_btn)
@@ -701,7 +703,7 @@ func test_portable() -> void:
     var browser:=await ready_slot("firefox","")
     if browser<0:return
     check(portable!="" and space.sessions.corner(portable)==key and space.windows_at(portable).size()==1,"Portable Firefox shares the Personal window")
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await keyboard(KEY_M)
     await pause(.3)
     await click(studio.put_btn)
@@ -711,7 +713,7 @@ func test_portable() -> void:
     studio.resume(key)
     await pause(.4)
     check(db.active==key and key not in studio.corners.away and feeds.active==browser,"Resuming a sleeping corner brings back the right corner and shared browser")
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     game.close_all()
     await keyboard(KEY_M)
     await pause(.35)
@@ -761,7 +763,7 @@ func prepare_restore():
     await keyboard(KEY_ESCAPE)
     await pause(.42)
     check(feeds.active==second,"Cancel after naming restores the correct window")
-    await keyboard(KEY_F8)
+    await keyboard(KEY_F8,false,false,true)
     await pause(.35)
     desk.controls.search.text="harbor dashboard"
     desk.controls.search.text_changed.emit(desk.controls.search.text)
@@ -776,7 +778,7 @@ func prepare_restore():
     space.set_tiled(false)
     await snap_right(second)
     space.set_tiled(true)
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     await pause(.4)
     # Quit from the island, as a user would. The test harness closes clients
     # directly to prevent their UI transitions changing the saved selection.
@@ -846,7 +848,7 @@ func restore_saved():
     await pause(.4)
     check(on_right(restored),"A numbered Firefox profile keeps its snap after a full process restart")
     await close_slot(restored)
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     if space.launch("calculator","writing",true,restored):
         var other:=await ready_slot("calculator","writing")
         if other>=0:
@@ -854,7 +856,7 @@ func restore_saved():
             await close_slot(other)
         space.select_computer("shore")
     else:check(false,"Can reuse the free screen")
-    if desk.is_focused():await keyboard(KEY_ESCAPE)
+    if desk.is_focused():await leave_hosted_app()
     if not await open_physical_browser("shore"):return
     var direct:=await ready_slot("firefox","shore")
     if direct<0:return

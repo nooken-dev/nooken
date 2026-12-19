@@ -2,6 +2,7 @@ extends SceneTree
 ## Render the real catalog as transparent miniatures. Rebuild after mesh edits.
 const Props=preload("res://world/props.gd")
 const Art=preload("res://ui/art.gd")
+const Christmas=preload("res://plugins/christmas/kit.gd")
 const Actor=preload("res://people/actor.gd")
 var vp:=SubViewport.new()
 var camera:=Camera3D.new()
@@ -37,15 +38,19 @@ func render_all():
     art.vignette.set_shader_parameter("amount",0.)
     var total:=0
     var meeting_only:="--meeting" in OS.get_cmdline_user_args()
-    var ids:=Art.MEETING if meeting_only else Art.BASE
+    var christmas_only:="--christmas" in OS.get_cmdline_user_args()
+    var ids:=Christmas.PORTRAITS if christmas_only else (Art.MEETING if meeting_only else Art.BASE)
     var extras:=Image.create_empty(Art.MEETING.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
     var printer_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
+    var christmas:=Image.create_empty(Christmas.COLUMNS*Art.CELL,6*Christmas.ROWS*Art.CELL,false,Image.FORMAT_RGBA8) if christmas_only else null
     for style in 6:
         var sheet:=extras if meeting_only else Image.create_empty(8*Art.CELL,ceili(ids.size()/8.)*Art.CELL,false,Image.FORMAT_RGBA8)
         for i in ids.size():
             var kind:String=ids[i]
             var obj:Node3D
-            if kind in ["otter","puffin"]:
+            if kind in Christmas.ARRANGEMENTS:
+                obj=arrangement(kind,style)
+            elif kind in ["otter","puffin"]:
                 obj=Actor.new()
                 obj.setup(kind,style%4)
                 obj.pose(0.,"wave",.08)
@@ -54,7 +59,7 @@ func render_all():
             elif kind in ["path","floor"]:
                 obj=paver(kind,style)
             else:
-                if not meeting_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
+                if not christmas_only and not meeting_only and kind not in ["cabinet","wall_cinema"] and kind not in Props.OUTDOOR and kind not in Props.Workshop.IDS and kind not in Props.Interiors.IDS and kind not in Props.Boards.IDS and kind not in Props.Patterns.IDS and kind not in Props.Keypads.IDS and not ResourceLoader.exists(Props.Kit.model_path(kind)):
                     print("Missing piece: ",kind)
                     continue
                 obj=Props.make(kind,style)
@@ -62,10 +67,11 @@ func render_all():
             var contact=obj.get_node_or_null("Contact")
             if contact:contact.visible=false
             var dir=Vector3(.44,.49,1.)
-            if kind in ["rug","crest_rug","keypad","keyboard","floor","path","water","meadow","usb","roof"]:dir=Vector3(.41,1.26,1.)
+            if kind in ["rug","crest_rug","snowflake_rug","toy_train","cookie_plate","keypad","keyboard","floor","path","water","meadow","usb","roof"]:dir=Vector3(.41,1.26,1.)
             if kind in ["photo","disc","wall_frame","wall_cinema","otter","puffin","frame","tv","link","code","code_pin","paper","tape"]:dir=Vector3(.24,.19,1.)
-            if kind in Props.Interiors.WALL_IDS:dir=Vector3(.28,.22,1.)
+            if kind in Props.Interiors.WALL_IDS or kind in Props.Christmas.WALL or kind in ["gingerbread","bauble_stand","midnight_clock"]:dir=Vector3(.28,.22,1.)
             if kind in ["chair","desk_chair"]:dir=Vector3(-.57,.46,1.)
+            if kind in Christmas.ARRANGEMENTS:dir=Vector3(.12,.56,1.)
             if kind=="handout":dir=Vector3(.41,1.55,1.)
             if kind in ["whiteboard","meeting_tv","meeting_banner"]:dir=Vector3(.34,.23,1.)
             camera.position=dir.normalized()*12.
@@ -87,18 +93,33 @@ func render_all():
                 return
             image.fix_alpha_edges()
             var cell:=Vector2i(i,style) if meeting_only else Vector2i(i%8,floori(i/8.))
-            if kind=="printer":
+            if christmas_only:
+                cell=Vector2i(i%Christmas.COLUMNS,floori(float(i)/Christmas.COLUMNS)+style*Christmas.ROWS)
+                christmas.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
+            elif kind=="printer":
                 printer_art.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),Vector2i(style*Art.CELL,0))
             else:
                 sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
             obj.free()
             total+=1
-        if not meeting_only:sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
+        if not christmas_only and not meeting_only:sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
         print("Palette ",style," rendered")
-    if meeting_only:extras.save_png(ProjectSettings.globalize_path("res://meeting/miniatures.png"))
+    if christmas_only:christmas.save_png(ProjectSettings.globalize_path("res://plugins/christmas/miniatures.png"))
+    elif meeting_only:extras.save_png(ProjectSettings.globalize_path("res://meeting/miniatures.png"))
     else:printer_art.save_png(ProjectSettings.globalize_path("res://plugins/snapmaker/assets/miniatures.png"))
     print("Finished ",total," portraits")
     quit()
+
+func arrangement(kind:String,style:int)->Node3D:
+    var layout:Dictionary=preload("res://plugins/christmas/christmas.gd").layouts(catalog)[Christmas.ARRANGEMENTS.find(kind)]
+    var group:=Node3D.new()
+    for piece:Dictionary in layout.pieces:
+        var prop:=Props.make(piece.kind,style)
+        prop.position=Vector3(piece.x,piece.y,piece.z)
+        prop.rotation.y=piece.yaw
+        if piece.support>=0:group.get_child(piece.support).add_child(prop)
+        else:group.add_child(prop)
+    return group
 
 func frame(obj:Node3D)->AABB:
     var bounds:=AABB()

@@ -1,0 +1,17 @@
+[ui.palette.shared.tailscale]
+# Pendant window, cards, and glance surfaces.
+surface = "$dialog_surface"
+card = "$raised_surface"
+glance = "$hud_corner_surface"
+# Text for connection and availability states.
+online = "$primary_ink_on_light"
+idle = "$text_secondary"
+problem = "$danger_text"
+
+[ui.palette.dark.tailscale]
+surface = "$dialog_surface_dark"
+card = "$raised_surface_dark"
+glance = "$hud_corner_surface_dark"
+online = "$primary_text_on_dark"
+idle = "$text_secondary_on_dark"
+problem = "$danger_text_on_dark"

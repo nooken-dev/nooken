@@ -119,29 +119,33 @@ static func make(kind: String, style: int = 0) -> Node3D:
 		shade.position.y = .006
 		shape.add_child(shade)
 	if kind == "house":
-		_add_chimney(shape)
+		add_chimney(shape)
 	var entry := kind == "house" or kind == "shop"
 	if entry:
 		shape.set_meta("bay_entry",true)
-	if kind == "lamp" or entry:
-		var light := OmniLight3D.new()
-		var strength := .62 if entry else 1.38
-		light.set_meta("strength",strength)
-		shape.add_child(light)
-		light.position = Vector3(0.,1.981,2.571) if entry else Vector3(0.,2.06,0.)
-		light.light_color = Color("FFA75D")
-		light.omni_range = 2.914 if entry else 4.66
-		light.omni_attenuation = 1.12
-		light.light_energy = strength * evening
-		light.visible = evening > .05
-		# Also sweep discarded placement previews when time of day stays fixed.
-		if lamps.size() >= _lamp_limit:
-			_refresh_lamps()
-		lamps.append(weakref(light))
+		add_lamp(shape, Vector3(0.,1.981,2.571), .62, 2.914)
+	elif kind == "lamp":
+		add_lamp(shape, Vector3(0.,2.06,0.), 1.38, 4.66)
 	return shape
 
 
-static func _add_chimney(shape: MeshInstance3D) -> void:
+static func add_lamp(shape: MeshInstance3D, at: Vector3, strength: float, reach: float) -> void:
+	var light := OmniLight3D.new()
+	light.set_meta("strength",strength)
+	shape.add_child(light)
+	light.position = at
+	light.light_color = Color("FFA75D")
+	light.omni_range = reach
+	light.omni_attenuation = 1.12
+	light.light_energy = strength * evening
+	light.visible = evening > .05
+	# Also sweep discarded placement previews when time of day stays fixed.
+	if lamps.size() >= _lamp_limit:
+		_refresh_lamps()
+	lamps.append(weakref(light))
+
+
+static func add_chimney(shape: MeshInstance3D) -> void:
 	if smoke_mesh == null:
 		var puff := SphereMesh.new()
 		puff.radial_segments = 10

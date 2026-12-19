@@ -1,7 +1,7 @@
 extends "res://qa/ui_test.gd"
 ## Run with --headless --script res://qa/seating_test.gd.
 const STEP := 1. / 60.
-const KINDS := ["sofa", "chair", "desk_chair", "garden_bench", "bed"]
+const KINDS := ["sofa", "chair", "desk_chair", "garden_bench", "bed", "sleigh_sofa", "holly_chair"]
 const Worker := preload("res://world/worker_walk.gd")
 var stage
 
@@ -14,13 +14,13 @@ func exercise():
     var area: String = "bay_" + db.native.uid()
     var items := []
     for i in KINDS.size():
-        items.append(db.create(KINDS[i], KINDS[i], Vector2(-8. + 4. * i, 2.), .46 + .61 * i, i, area))
+        items.append(db.create(KINDS[i], KINDS[i], Vector2(-12. + 4. * i, 2.), .46 + .61 * i, i, area))
     var issue: String = db.change({"islands":{area:{"name":"Seat test", "style":"coral"}}, "put":items})
-    check(issue.is_empty(), "Place all five seat types " + issue)
+    check(issue.is_empty(), "Place all seat types " + issue)
     if issue.is_empty():
         for id in KINDS:
             await sit_and_stand(area, id)
-        for id in ["sofa", "garden_bench", "bed"]:
+        for id in ["sofa", "garden_bench", "bed", "sleigh_sofa"]:
             await click_both_sides(area, id)
         await share_sofa(area)
         check_sofa_availability(area)

@@ -4,7 +4,7 @@ extends RefCounted
 const Stage := preload("res://world/stage.gd")
 const Build := preload("res://core/build.gd")
 const Homes := preload("res://core/project_home.gd")
-const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware"]
+const SECTIONS := ["Homes", "Garden", "Studio", "Storage", "Media", "Homeware", "Christmas"]
 const PLANS := ["study", "workshop", "media"]
 const PAGE := ["offset", "limit"]
 const POSE := ["x", "y", "z", "yaw", "style", "on", "preview"]
@@ -211,12 +211,18 @@ static func _area(game, args: Dictionary) -> Dictionary:
     return result
 
 
+static func _offered(db, kind: String) -> bool:
+    if not _public(db, kind): return false
+    var section: String = db.catalog[kind].section
+    return section != "Christmas" or db.build_collections.has(section)
+
+
 static func _catalog(db, args: Dictionary) -> Dictionary:
     var rows := []
     var outside: bool = db.outdoors(db.area)
     for kind: String in db.catalog:
         var spec: Dictionary = db.catalog[kind]
-        if not _public(db, kind) or (spec.get("yard", false) and not outside): continue
+        if not _offered(db, kind) or (spec.get("yard", false) and not outside): continue
         if args.has("section") and args.section != spec.section: continue
         var row := {"kind":kind, "name":spec.name, "section":spec.section, "size":spec.size}
         for flag in ["small", "surface", "shelves", "wall", "segment", "roof", "room", "paint", "seat"]:
@@ -442,7 +448,7 @@ static func _build(game, args: Dictionary) -> Dictionary:
         var patch := _template(db, args, Vector2(args.x, args.z), yaw, style)
         if patch.has("error"): return patch
         return _apply(game, patch, args)
-    if not _public(db, kind) or db.catalog[kind].get("paint", false):
+    if not _offered(db, kind) or db.catalog[kind].get("paint", false):
         return {"error":"Choose a piece from puffin_build_catalog or use puffin_paint for a brush."}
     var item: Dictionary = db.create(kind, "", Vector2.ZERO, yaw, style)
     if kind == "computer": item.project = db.active

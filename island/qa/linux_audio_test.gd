@@ -179,7 +179,7 @@ func run_desks():
         return str(feeds.info(shore).title).contains("Puffin audio ready") and source.get("playing",false) \
             and source.get("title") == "Shore playing"
     ): return
-    await keyboard(KEY_ESCAPE)
+    await leave_hosted_app()
     feeds.release(shore)
     desk.screens[shore].present({},null)
     if not await _expect("The island keeps the sound indicator for a detached player",func():

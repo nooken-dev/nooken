@@ -8,7 +8,8 @@ const BASE=[
     "plant","sofa","chair","bed","table","rug","photo","tape",
     "disc","paper","code","archive","fan","hub","otter","puffin",
 ]+preload("res://garden/garden.gd").IDS+preload("res://workshop/kit.gd").IDS+preload("res://interiors/interiors.gd").IDS+preload("res://board/kit.gd").IDS+preload("res://streams/streams.gd").KINDS+preload("res://patterns/kit.gd").IDS+preload("res://keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
-const IDS=["debug_console"]+BASE+MEETING
+const Christmas=preload("res://plugins/christmas/kit.gd")
+const IDS=["debug_console"]+BASE+MEETING+Christmas.IDS
 const CELL=224
 const CONSOLE_ART=preload("res://debug_console/miniatures.png")
 const PRINTER_ART=preload("res://plugins/snapmaker/assets/miniatures.png")
@@ -18,6 +19,14 @@ static func icon(kind:String,style:int=0)->Texture2D:
     style=posmod(style,6)
     var key=kind+str(style)
     if icons.has(key):return icons[key]
+    if kind in Christmas.PORTRAITS:
+        var slot:=Christmas.PORTRAITS.find(kind)
+        var portrait:=AtlasTexture.new()
+        portrait.atlas=load("res://plugins/christmas/miniatures.png")
+        portrait.region=Rect2(Vector2(slot%Christmas.COLUMNS,floori(float(slot)/Christmas.COLUMNS)+style*Christmas.ROWS)*CELL,Vector2.ONE*CELL)
+        portrait.filter_clip=true
+        icons[key]=portrait
+        return portrait
     if kind in ["debug_console","printer"]:
         var cropped:=AtlasTexture.new()
         cropped.atlas=CONSOLE_ART if kind=="debug_console" else PRINTER_ART
