@@ -264,6 +264,8 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
         if not (action.begins_with("focus_") or action.begins_with("move_")) or action.get_slice("_",1) not in DIRECTIONS or action.count("_")!=1:
             return INVALID
     var desk = game.monitors
+    if action == "spatial" and not desk.spatial_available():
+        return {"error":"Enable VR Headset in Settings → Plugins to use 3D app screens."}
     for info: Dictionary in space.all_windows():
         if str(info.token).sha256_text().left(24)!=args.get("window"): continue
         var id: int = space.slot_for(info.token)

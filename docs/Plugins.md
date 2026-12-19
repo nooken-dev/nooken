@@ -1,6 +1,8 @@
 # Puffin Bay plugins
 
-Use **Settings → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables. Settings also lists the bundled Puffin Watch, which you can enable or disable during play.
+Use **Settings → Plugins → Install from ZIP…** to install an add-on. Review its permissions and select **Enable**. Open **Phone → Island → Add-ons** to use its commands, models, characters, and wearables.
+
+The bundled **Puffin Watch** and **VR Headset** are enabled by default. You can disable either during play and re-enable it to restore your saved wear choice. Disabling **VR Headset** hides 3D app screens and releases their controls. Running apps remain available in flat windows and the dock, and 3D placements return when you wear the headset again.
 
 To update an add-on, import a new ZIP with the same plugin ID and a new version. The replacement starts disabled so you can review its permissions again. Share release ZIPs directly. The game checks the package format during local installation, with publisher verification left to the player.
 

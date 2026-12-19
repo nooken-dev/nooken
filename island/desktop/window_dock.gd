@@ -525,7 +525,8 @@ func _task_menu(event: InputEvent, id: int) -> void:
         _option(list,"MaximizeApp","collapse" if state.maximized else "full","Restore layout" if state.maximized else "Maximize",
             keys.hint("maximize",""),_window_action.bind(space.zoom.bind(id)))
         _option(list,"MinimizeApp","minus","Minimize",keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
-        _option(list,"ShowInWorld","island","View on the island","",_window_action.bind(space.desk.show_in_world.bind(id)))
+        if space.desk.spatial_available():
+            _option(list,"ShowInWorld","island","View on the island","",_window_action.bind(space.desk.show_in_world.bind(id)))
     _option(list,"CloseApp","close","Close app",keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
     _position_menu(_tasks[id])
 
@@ -534,6 +535,7 @@ func _task_state(id: int) -> Dictionary:
         "token": space.feeds.info(id).get("token", ""),
         "minimized": space.hidden(id),
         "maximized": space.zoomed == id and not space.compact_agent(id),
+        "spatial": space.desk.spatial_available(),
     }
 
 func _task_menu_matches() -> bool:

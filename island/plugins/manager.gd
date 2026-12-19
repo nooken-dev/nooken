@@ -7,6 +7,7 @@ const Package := preload("res://plugins/package.gd")
 const Assets := preload("res://plugins/assets.gd")
 const Content := preload("res://plugins/content.gd")
 const WATCH := "puffin.watch"
+const VISOR := "puffin.visor"
 const FILE_PREFIX := "plugin-"
 const MAX_QUEUED := 48
 const MAX_IN_FLIGHT := 4
@@ -40,6 +41,11 @@ func setup(controller) -> void:
         "permissions": ["system_metrics", "hud"]}, "bundled": true, "error": "",
         "script": preload("res://plugins/watch/watch.gd"),
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
+    _records[VISOR] = {"manifest": {"id": VISOR, "name": "VR Headset", "version": "1.0.0",
+        "description": "Wear the headset to see, use, and arrange live app screens on the island.",
+        "permissions": []}, "bundled": true, "error": "",
+        "script": preload("res://plugins/visor/headset.gd"),
+        "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)

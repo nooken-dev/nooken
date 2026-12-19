@@ -58,7 +58,7 @@ static func _sound(game) -> Dictionary:
     return result
 
 static func _outfit(game) -> Dictionary:
-    var result := {"visor":game.stage.player.visor_equipped}
+    var result := {}
     for key in Wardrobe.NAMES:
         var options: Array = Wardrobe.NAMES[key]
         result[key] = options[game.stage.player.get("style" if key == "outfit" else key)]
@@ -171,12 +171,7 @@ static func _set_outfit(game, args: Dictionary) -> Dictionary:
     var changes := {}
     var accessory_changes := {}
     for key in args:
-        if key == "visor" and args.visor is bool:
-            var desk = game.monitors
-            if not args.visor and game.stage.player.visor_equipped and (desk.spatial.busy() or
-                    desk.mode in [desk.Mode.EDIT,desk.Mode.PICK] or (desk.mode == desk.Mode.USE and not desk.close_up)):
-                return {"error":"Leave the spatial screen before removing the headset."}
-        elif Wardrobe.NAMES.has(key):
+        if Wardrobe.NAMES.has(key):
             var index := _choice(args[key],Wardrobe.NAMES[key])
             if index < 0: return {"error":"Unknown appearance. Read puffin_settings for the available names."}
             changes[key] = index
@@ -192,7 +187,6 @@ static func _set_outfit(game, args: Dictionary) -> Dictionary:
             if not accepted: return {"error":"Unknown or invalid outfit setting."}
     game.db.settings.merge(changes,true)
     if changes: game.stage.features(changes.has("outfit"))
-    if args.has("visor"): game.set_visor(args.visor,false)
     if accessory_changes: game.plugins.call_hook(&"outfit_apply",[accessory_changes])
     return _save(game,_outfit(game))
 

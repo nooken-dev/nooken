@@ -310,7 +310,7 @@ func run_desks() -> void:
     game.stage.snap_view()
     desk.focus_screen(web)
     await pause(.25)
-    check(game.stage.player.visor_equipped,"Headset is on for a second recall")
+    check(desk.wearing_visor(),"Headset is on for a second recall")
     if not await window_action(web,"ShowInWorld"): return
     await pause(.4)
     center = camera.unproject_position(screen.global_position)

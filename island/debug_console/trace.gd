@@ -148,6 +148,6 @@ func sample() -> void:
         _last.motion = motion
         _logs.event(motion + "  ·  " + _point(db.player))
     _state("Player", db.objects[db.hand].kind.capitalize() if db.hand else "Hands free")
-    _state("Desktop", "Focus" if app.work_focus.active else "VR" if app.stage.player.visor_equipped else "Island")
+    _state("Desktop", "Focus" if app.work_focus.active else "VR" if app.monitors.wearing_visor() else "Island")
     _apps()
     _crew()

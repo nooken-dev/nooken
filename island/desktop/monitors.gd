@@ -35,6 +35,8 @@ var _pressed_keys := {}
 var _last_pixel := Vector2i.ZERO
 var _mac_hover := -1
 var _saved := {}
+var _spatial_equipment: Callable
+var _spatial_view := false
 
 func setup(controller, service) -> void:
     app = controller
@@ -140,7 +142,27 @@ func _blur(keep_transition := false) -> void:
     lens.hold(false)
 
 func wearing_visor() -> bool:
-    return app.stage.player.visor_equipped
+    return _spatial_view
+
+func spatial_available() -> bool:
+    return _spatial_equipment.is_valid()
+
+func set_spatial_equipment(equip: Callable) -> void:
+    _spatial_equipment = equip
+    if not spatial_available() and _spatial_view:
+        set_spatial_view(false)
+    else:
+        _refresh_spatial_controls()
+    if workspace: workspace.refresh_dock()
+
+func request_spatial_view(equipped: bool, save_now := true) -> bool:
+    return spatial_available() and _spatial_equipment.call(equipped, save_now)
+
+func _refresh_spatial_controls() -> void:
+    controls.refresh_spatial()
+    flat.refresh_spatial_button()
+    if workspace:
+        for view in workspace.views.values(): view.refresh_spatial_button()
 
 func assigned(id: int) -> bool:
     if not screens.has(id): return false
@@ -167,7 +189,9 @@ func refresh_surfaces() -> void:
         screen.visible = _in_world(screen, feeds.info(screen.id))
         if screen.visible and mode == Mode.WALK: screen.project_view(app.stage.camera, false)
 
-func visor_changed() -> void:
+func set_spatial_view(equipped: bool) -> void:
+    if _spatial_view == equipped or (equipped and not spatial_available()): return
+    _spatial_view = equipped
     spatial.clear()
     if not wearing_visor(): app.stage.screen_view.clear()
     if not wearing_visor() and (mode in [Mode.EDIT, Mode.PICK] or (mode == Mode.USE and not close_up)):
@@ -176,15 +200,17 @@ func visor_changed() -> void:
     if wearing_visor() and mode == Mode.WALK:
         var fresh := screens.values().filter(func(s): return s.visible and not s.placed)
         if fresh: lens.frame_walk(fresh,false)
+    _refresh_spatial_controls()
 
-func show_in_world(id: int) -> void:
-    if not screens.has(id): return
+func show_in_world(id: int) -> bool:
+    if not spatial_available() or not screens.has(id): return false
     layout.remember_view(id)
-    if not wearing_visor(): app.set_visor(true)
+    if not wearing_visor() and not request_spatial_view(true): return false
     selected = id
     leave()
     layout.bring(id)
     refresh_surfaces()
+    return true
 
 func _restore_screen() -> void:
     panel_transition.finish()

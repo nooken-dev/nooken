@@ -7,8 +7,8 @@ const Apps := preload("res://desktop/linux_apps.gd")
 const PREFERENCES := "preferences.hud_shortcuts"
 const EDIT_HINT := "\nRight-click to edit HUD shortcuts"
 const COLUMNS := {"top":4, "bottom":6}
-const NAMES := {"visor":"ToggleVisor", "launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
-const KEYS := {"visor":"V", "bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T"}
+const NAMES := {"launcher":"HudLauncher", "system_panel":"HudSystemTray", "t3":"HudT3"}
+const KEYS := {"bag":"I", "build":"B", "camera":"C", "projects":"M", "islands":"T"}
 const TIPS := {"help":"Controls and shortcuts    F1", "launcher":"Launcher    Super + Space",
     "camera":"Take a picture    C", "system_panel":"System tray and controls", "t3":"T3 Code    Ctrl + T",
     "codex":"Pip chat    Ctrl + J", "app_library":"All apps", "build":"Arrange and build    B"}
@@ -19,6 +19,7 @@ var pins := {}
 var _top: VBoxContainer
 var _bottom: VBoxContainer
 var _revision := -1
+var _buttons: Dictionary[String, Button] = {}
 
 
 func setup(controller) -> void:
@@ -53,7 +54,7 @@ func _catalog() -> void:
     if _revision == Apps.revision: return
     _revision = Apps.revision
     actions = {
-        "help":["Controls","help"], "visor":["VR headset","visor"], "bag":["Pockets","bag"],
+        "help":["Controls","help"], "bag":["Pockets","bag"],
         "build":["Build","build"], "camera":["Camera","camera"], "tuner":["Cove Radio","radio"],
         "codex":["Pip chat" if app.feeds.nested else "Codex","agent"], "t3":["T3 Code","t3"],
         "album":["Album","album"], "style":["Outfits","style"],
@@ -124,13 +125,15 @@ func save() -> void:
 
 
 func rebuild() -> void:
-    ui.visor_btn = null
+    _buttons.clear()
     ui.pocket_btn = null
     _group(_top, "top")
     _group(_bottom, "bottom")
-    ui.refresh_visor()
     position_top()
     U.anchor(_bottom,Control.PRESET_BOTTOM_RIGHT,Vector2(375,0),Vector2(-34,-34))
+
+func button_for(id: String) -> Button:
+    return _buttons.get(id)
 
 
 func position_top() -> void:
@@ -185,8 +188,9 @@ func _group(box: VBoxContainer, corner: String) -> void:
             button.accessibility_name = title + ("    " + binding if binding else "")
         button.tooltip_text = button.accessibility_name + EDIT_HINT
         button.gui_input.connect(_edit.bind(corner,id))
-        if id == "visor": ui.visor_btn = button
+        _buttons[id] = button
         if id == "bag": ui.pocket_btn = button
+        app.plugins.call_hook(&"hud_shortcut_built", [id, button])
 
 
 func _edit(event: InputEvent, corner: String, id: String) -> void:
@@ -196,8 +200,8 @@ func _edit(event: InputEvent, corner: String, id: String) -> void:
 
 
 func _activate(id: String) -> void:
-    if id == "visor": app.toggle_visor()
-    elif id == "mac_claude": app.open("claude")
+    if true in app.plugins.call_hook(&"hud_action", [id]): return
+    if id == "mac_claude": app.open("claude")
     elif id == "mac_claude_chat": app.open("claude_chats")
     elif id == "codex": app.open("pip_chat")
     elif id == "launcher": app.monitors.workspace.palette.open()

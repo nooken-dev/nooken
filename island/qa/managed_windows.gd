@@ -151,7 +151,7 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await click(equip)
     await pause(.25)
     at = root.get_camera_3d().unproject_position(screen.global_position)
-    check(actor.visor_equipped and screen.visible and desk.screens[edit].visible, "Wearing the headset reveals both active apps")
+    check(desk.wearing_visor() and screen.visible and desk.screens[edit].visible, "Wearing the headset reveals both active apps")
     check(not desk.screens[2].visible and db.prefs("settings").get("visor",false), "Spare monitors are hidden and equipment is saved")
     check(desk.ray_at(at).get("id",-1) == web, "Headset restores 3D input on the same screen")
     await shot("island-headset")
@@ -206,26 +206,26 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await pause(.12)
     await keyboard(KEY_V)
     await pause(.14)
-    check(not actor.visor_equipped and not screen.visible and not desk.spatial.visible, "V takes off the headset and clears 3D hover controls")
+    check(not desk.wearing_visor() and not screen.visible and not desk.spatial.visible, "V takes off the headset and clears 3D hover controls")
     check(not db.prefs("settings").get("visor",true), "Headset removal survives saving")
     if not await tap_named(space,"Window"+str(web)): return
     check(space.showing and feeds.active == web and feeds.info(web).token == original, "A dock click restores the same session without the headset")
     await keyboard(KEY_V)
-    check(not actor.visor_equipped and space.showing, "Typing V in an app never changes equipment")
+    check(not desk.wearing_visor() and space.showing, "Typing V in an app never changes equipment")
     await keyboard(KEY_BACKSPACE)
     if not await window_action(web,"ShowInWorld"): return
     await pause(.22)
     var returned: Transform3D = screen.global_transform
     var center: Vector2 = game.stage.camera.unproject_position(returned.origin)
-    check(actor.visor_equipped and screen.visible and screen.scale.is_equal_approx(moved.basis.get_scale())
+    check(desk.wearing_visor() and screen.visible and screen.scale.is_equal_approx(moved.basis.get_scale())
         and absf(center.x-root.get_visible_rect().get_center().x) < 4.
         and (returned.origin-actor.global_position).dot(actor.global_basis.z) > 1.
         and desk.ray_at(center).get("id",-1) == web, "VR brings the same browser into view at its saved scale")
     await keyboard(KEY_V)
-    check(not actor.visor_equipped and desk.screens.values().all(func(s): return not s.visible), "Taking it off hides every screen at once")
+    check(not desk.wearing_visor() and desk.screens.values().all(func(s): return not s.visible), "Taking it off hides every screen at once")
     await keyboard(KEY_F8)
     if not await tap_named(desk.controls.root,"WearHeadset"): return
-    check(actor.visor_equipped and desk.mode == desk.Mode.EDIT and desk.lens.current, "Wear from F8 to arrange monitors")
+    check(desk.wearing_visor() and desk.mode == desk.Mode.EDIT and desk.lens.current, "Wear from F8 to arrange monitors")
     screen.global_position += Vector3.RIGHT
     var before: Transform3D = screen.global_transform
     desk.arrange()
@@ -236,9 +236,9 @@ func check_visor(web: int, edit: int, original: String) -> void:
     await keyboard(KEY_F8)
     if not await tap_named(desk.controls.root,"ArrangeScreens"):return
     await keyboard(KEY_V)
-    check(not actor.visor_equipped and not desk.is_focused() and game.stage.camera.current, "V also leaves screen layout and restores the island camera")
+    check(not desk.wearing_visor() and not desk.is_focused() and game.stage.camera.current, "V also leaves screen layout and restores the island camera")
     if desk.is_focused(): desk.leave()
-    if actor.visor_equipped: await keyboard(KEY_V)
+    if desk.wearing_visor(): await keyboard(KEY_V)
 
 # A bright backing makes the test independent of the island and time of day.
 # Isolate the window mask from the drop shadow when sampling the backing.

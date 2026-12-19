@@ -265,12 +265,8 @@ const CHAPTERS := [
         "also": ["Web on PC", "t3", {"native": "browser"}],
         "extra": ["WeChat", "t3", {"native": "wechat"}],
         "keys": [
-            ["F8", "Choose an app. Wear the VR headset to arrange screens."],
-            ["Drag", "Move a screen. Scroll as you drag for depth."],
-            ["Edges", "Drag an edge or corner to resize a screen."],
-            ["Right drag", "Turn left or right. Hold Shift and drag up or down to tilt up to 20°."],
+            ["F8", "Choose an app or window."],
             ["Click", "Open flat. Drag its title bar or outer edges."],
-            ["V", "Wear or remove the VR headset on the island."],
             ["Esc", "Walk away and leave your app running."],
             ["F9", "Check live capture and rendering performance."],
             ["Ctrl + T", "Open T3 Code from the island."],
@@ -293,7 +289,7 @@ const WORKSPACE := {
     "keys": [
         ["Super + Space", "Find an app or window on this desk."],
         ["Drag title bar", "Move a floating app or swap tiles."],
-        ["Right-click dock icon", "Manage the app or view it on the island."],
+        ["Right-click dock icon", "Manage the app from its menu."],
         ["Super + arrows", "Focus next pane. Add Shift to move it."],
         ["Super + L", "Cycle layouts. Super + J flips a Dwindle split."],
         ["Super + T", "Float a pane or return it to its tile."],
@@ -302,8 +298,7 @@ const WORKSPACE := {
         ["Super + P", "Pause the island and mute game audio."],
         ["Super + K", "Search shortcuts. In WSLg try Ctrl + Alt + /."],
         ["Ctrl + F8", "Cycle apps on this workspace."],
-        ["Esc", "Walk away. Shift + Esc goes to the app."],
-        ["V   /   F8", "Wear your headset, then arrange 3D screens."]
+        ["Esc", "Walk away. Shift + Esc goes to the app."]
     ]
 }
 
@@ -396,24 +391,26 @@ const LINUX_TOPICS := {
 static func _topic(app, chapter: int) -> Dictionary:
     var item: Dictionary = CHAPTERS[chapter]
     var topic: Dictionary = (LINUX_TOPICS.get(item.name,item) if app.feeds.nested else item).duplicate(true)
-    for entry in app.plugins.call_hook(&"guide_keys",[item.name]):
-        if entry is Array and entry.size() == 2: topic.keys.insert(topic.keys.size()-1,entry)
-    if not app.feeds.nested: return topic
-    var model = app.monitors.workspace.keys.bindings
-    if not model: return topic
-    if item.name == "PC apps":
+    var model = app.monitors.workspace.keys.bindings if app.feeds.nested else null
+    if model and item.name == "PC apps":
         topic.tip = "Super uses %s. Set your default in Settings → Window defaults or change these keys in Settings → Keyboard shortcuts." % model.PREFIXES[model.prefix]
         topic.keys = []
         for id in ["launcher","app_library","keys","layout","split","float","minimize","focus","next","escape","back"]:
             topic.keys.append([model.label(model.bindings[id]),model.rows[id].title])
-    else:
-        var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
-            "F8":"screens","F9":"stats","V":"visor","Ctrl + Space":"resume","Ctrl + J":"codex"}
-        if item.name == "Explore":
-            ids.merge({"Tab":"phone"})
-            topic.keys[2][1] = "Reset your view."
-            topic.keys[3][0] = "Click / " + model.hint("interact")
-            topic.keys[4][0] = "Right click / " + model.hint("inspect")
+    for contribution in app.plugins.call_hook(&"guide_keys",[item.name]):
+        if not contribution is Array or contribution.is_empty(): continue
+        var rows: Array = [contribution] if contribution[0] is String else contribution
+        for entry: Array in rows:
+            if entry.size() == 2: topic.keys.insert(maxi(0, topic.keys.size() - 1), entry)
+    if not model: return topic
+    var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
+        "F8":"screens","F9":"stats","Ctrl + Space":"resume","Ctrl + J":"codex"}
+    if item.name == "Explore":
+        ids.merge({"Tab":"phone"})
+        topic.keys[2][1] = "Reset your view."
+        topic.keys[3][0] = "Click / " + model.hint("interact")
+        topic.keys[4][0] = "Right click / " + model.hint("inspect")
+    if item.name != "PC apps":
         for entry in topic.keys:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
     return topic

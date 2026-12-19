@@ -28,7 +28,7 @@ func exercise() -> void:
             if tour:
                 await click(tour._skip)
                 await _wait_step(Tour.Step.DONE,"Skip tutorial works before the first action")
-                check(not tour.visible and _full_hud() and not game.stage.player.visor_equipped,
+                check(not tour.visible and _full_hud() and not game.monitors.wearing_visor(),
                     "Skipping reveals the normal HUD without changing the player's equipment")
         "skipped": check(not tour and _full_hud(),"Skipping persists across relaunch")
     await done()
@@ -41,7 +41,7 @@ func _first_launch() -> void:
     check(tour.step==Tour.Step.WALK and tour.visible and tour._skip.is_visible_in_tree(),
         "A fresh island opens with a visible marker and Skip tutorial")
     check(not game.ui.phone_btn.visible and not game.ui.corner_btn.visible and not game.ui.quickbar.visible
-        and not game.ui.clock.visible and not is_instance_valid(game.ui.visor_btn),
+        and not game.ui.clock.visible and not is_instance_valid(game.ui.shortcuts.button_for("visor")),
         "The island starts without the advanced HUD")
     if "--captures" in OS.get_cmdline_user_args(): await capture("tutorial-walk")
     await _walk()
@@ -68,7 +68,7 @@ func _lessons() -> void:
     await _panel("projects",Tour.Step.VISOR)
     await keyboard(KEY_V)
     await _wait_step(Tour.Step.DONE,"The headset shortcut completes the tutorial")
-    check(game.stage.player.visor_equipped and not tour.visible and _full_hud(),"Completion reveals the full HUD")
+    check(game.monitors.wearing_visor() and not tour.visible and _full_hud(),"Completion reveals the full HUD")
 
 
 func _walk() -> void:

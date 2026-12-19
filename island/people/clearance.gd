@@ -158,6 +158,7 @@ class Part:
 var room: Room
 var _parts: Array[Part] = []
 var _rig_parts := 0
+var _attachments: Dictionary[StringName, Array] = {}
 var _held: Array[Part] = []
 var _visible: Array[Part] = []
 var _socket_item: Node
@@ -202,12 +203,24 @@ func _init(actor, stage) -> void:
 
 
 func set_accessory(wearable: Node3D, follows_head: bool) -> void:
+	set_attachment(&"resident_outfit", wearable, follows_head)
+
+
+func set_attachment(id: StringName, wearable: Node3D, follows_head: bool) -> void:
+	if wearable:
+		var meshes := wearable.find_children("*", "MeshInstance3D", true, false)
+		if wearable is MeshInstance3D: meshes.push_front(wearable)
+		var parts: Array[Part] = []
+		for mesh: MeshInstance3D in meshes:
+			if not mesh.mesh: continue
+			var shape := Part.new(mesh)
+			shape.group = 1 if follows_head else 0
+			parts.append(shape)
+		_attachments[id] = parts
+	else:
+		_attachments.erase(id)
 	_parts.resize(_rig_parts)
-	if not wearable: return
-	for child in wearable.get_children():
-		var shape := Part.new(child)
-		shape.group = 1 if follows_head else 0
-		_parts.append(shape)
+	for parts: Array in _attachments.values(): _parts.append_array(parts)
 
 
 func _stoop(actor, dt: float) -> void:

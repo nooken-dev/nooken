@@ -218,7 +218,7 @@ func exercise():
         await done()
         return
     await pause(.25)
-    check(game.stage.player.visor_equipped and not desk.is_focused() and desk.screens[0].visible, "VR wears the headset and reveals the calculator")
+    check(desk.wearing_visor() and not desk.is_focused() and desk.screens[0].visible, "VR wears the headset and reveals the calculator")
     var screen: Node3D = desk.screens[0]
     var loc: Vector3 = screen.global_position
     var center := root.get_camera_3d().unproject_position(loc)

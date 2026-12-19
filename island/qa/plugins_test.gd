@@ -1,7 +1,9 @@
 extends SceneTree
 ## Exercise local installs, the real plugin controls, and a private island save.
 const Game := preload("res://core/island.gd")
+const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
+const VISOR := "puffin.visor"
 # Import-free guest. Allocate at byte 1024 and return the JSON at byte zero.
 const WASM := "0061736d01000000010c0260017f017f60027f7f017e03030200010503010001072803066d656d6f727902000c70756666696e5f616c6c6f6300000c70756666696e5f6576656e7400010a0c0205004180080b0400421d0b0b23010041000b1d7b22737461747573223a22514120706c7567696e20737461747573227d"
 
@@ -26,11 +28,32 @@ func _run() -> void:
     await _boot(profile)
     var plugins = _app.plugins
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
+    _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
+        "The bundled headset starts available and unworn")
+    _press(_app.ui, "ToggleVisor")
+    var visor: Node3D = _app.stage.player.get_accessory(&"puffin.visor")
+    _check(_app.monitors.wearing_visor() and visor != null and visor.get_parent().name == &"Head"
+        and _app.stage.player._walls._attachments.has(&"puffin.visor"), "The headset adds its mesh with wall clearance")
     _app.open("settings")
     _press(_app.ui, "OpenPlugins")
     _check(_app.mode == "plugins", "Settings opens the installed plugins page")
     _toggle("puffin.watch")
     _check(plugins.plugin("puffin.watch") == null and not _app.pages.has("watch"), "The toggle unloads the watch and its page")
+    await process_frame
+    _toggle(VISOR)
+    _check(not _app.monitors.spatial_available() and not _app.monitors.wearing_visor()
+        and not _app.stage.player.get_accessory(&"puffin.visor") and _app.db.settings.visor
+        and not _app.stage.player._walls._attachments.has(&"puffin.visor"), "Disabling removes the headset and preserves the wear choice")
+    _check(not _app.ui.shortcuts.button_for("visor") and not _app.set_visor(true), "The disabled headset has no HUD toggle or equip action")
+    var outfit := Actions.call_tool(_app, "puffin_set_outfit", {"visor": true})
+    _check(outfit.has("error") and not _app.monitors.wearing_visor(), "The outfit tool cannot equip a disabled headset")
+    _app.open("style")
+    _check(not _app.ui.overlay.find_child("PreviewVisor", true, false), "The disabled headset is absent from Outfits")
+    _app.back()
+    _app.db.settings.tutorial_step = _app.ui.Tutorial.Step.VISOR
+    _app.ui.start_tutorial()
+    _check(not _app.ui.teaching() and _app.db.settings.tutorial_step == _app.ui.Tutorial.Step.DONE,
+        "The tutorial skips headset practice when the plugin is disabled")
 
     var path := folder.path_join("plugin.zip")
     _check(_package(path, "1.0.0"), "Create a ZIP with code, a PNG, and embedded GLB models")
@@ -79,6 +102,11 @@ func _run() -> void:
     await _status()
     _app.open("settings")
     _press(_app.ui, "OpenPlugins")
+    _check(not _entry(VISOR).active and _app.db.settings.visor, "The headset stays disabled after restarting the profile")
+    _toggle(VISOR)
+    _check(_app.monitors.wearing_visor() and _app.stage.player.get_accessory(&"puffin.visor") != null
+        and _app.ui.shortcuts.button_for("visor") != null, "Re-enabling restores the headset, HUD shortcut, and saved wear state")
+    await process_frame
     var row: Node = _app.ui.find_child("Plugin_" + ID.validate_node_name(), true, false)
     _press(row, "RemovePlugin")
     _press(_app.ui, "ConfirmPluginRemoval")
