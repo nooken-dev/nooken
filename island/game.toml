@@ -120,15 +120,22 @@ stagger_ms = 120
 snap = 1
 
 [preferences.hud_shortcuts]
-# Top-right shortcut action IDs in display order. Supports up to 16. An empty array clears the corner.
-# The first four share a row. Extra shortcuts continue down the right edge. Plugin shortcuts require their plugins.
-top = ["help", "visor", "bag", "build"]
+# Top-right device and island shortcut IDs in display order. Supports up to 16. An empty array clears the corner.
+# Plugin shortcuts appear while their plugins are enabled. Edit HUD to add paired devices.
+top = ["bag", "visor", "devices"]
 # Bottom-right shortcuts on the standard desktop. Supports up to 24 action IDs.
 bottom = ["camera", "tuner", "codex", "t3"]
 # Bottom-right shortcuts on macOS. Supports up to 24 action IDs.
 bottom_macos = ["camera", "tuner", "codex", "app_library"]
 # Bottom-right shortcuts on Linux Wayland and WSLg. Unavailable actions such as a missing system tray are skipped.
 bottom_wayland = ["system_panel", "launcher", "camera", "tuner", "codex", "t3"]
+# Shortcut size as a percentage of the stock button and artwork sizes (60–160). Changes apply immediately.
+icon_size_percent = 100
+# Draw a circular button behind user-supplied app artwork. Applies immediately.
+custom_icon_circles = false
+# Corner layout. Choose "horizontal", "vertical", or "both". Vertical growth starts at the corner edge.
+top_direction = "both"
+bottom_direction = "both"
 
 [display.window]
 # Minimum game window width in pixels, from 640 to 3840 and limited by available screen space on Windows.
@@ -168,10 +175,18 @@ toast_fade_seconds = 0.24
 large_shortcut_size_px = 44
 # Side of badge art on large shortcuts in UI pixels (24–80), limited by the button size.
 large_shortcut_icon_size_px = 31
-# Side of compact buttons such as Help, Launcher and the bottom-right shortcuts in UI pixels (34–70).
+# Side of compact top-right buttons such as Help in UI pixels (34–70).
 compact_shortcut_size_px = 40
-# Side of badge art on compact shortcuts in UI pixels (20–62), limited by the button size.
+# Side of badge art on compact top-right shortcuts in UI pixels (20–62), limited by the button size.
 compact_shortcut_icon_size_px = 28
+# Side of bottom-right app shortcut buttons in UI pixels (34–88).
+bottom_shortcut_size_px = 53
+# Side of bottom-right shortcut artwork in UI pixels (20–80), limited by the button size.
+bottom_shortcut_icon_size_px = 40
+# Gap between bottom-right shortcuts in UI pixels (0–24).
+bottom_shortcut_gap_px = 11
+# Margin from the right and bottom of the viewport for bottom-right shortcuts in UI pixels (0–64).
+bottom_shortcut_margin_px = 34
 # Maximum width of the numbered pocket row in UI pixels (560–840).
 quickbar_width_px = 720
 # Maximum side of a numbered pocket slot in UI pixels (42–88). Slots shrink to fit the row.

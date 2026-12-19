@@ -1,19 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="red" x1="8%" y1="0%" x2="73%" y2="100%">
-      <stop offset="0" stop-color="#ffae8e" data-stop-role="coral"/>
-      <stop offset=".48" stop-color="#f2735c" data-stop-role="ember_face"/>
-      <stop offset="1" stop-color="#a84252" data-stop-role="ember_base"/>
+    <linearGradient id="red" x1="22%" y1="0%" x2="63%" y2="100%">
+      <stop offset="0" stop-color="#ffb591" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#ff6946" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#bf3349" data-stop-role="ember_base"/>
     </linearGradient>
   </defs>
-  <g transform="translate(0 3)" opacity="0.25">
-<path d="M47 12Q78 10 84 38Q90 69 64 81Q35 91 19 67Q4 43 23 23Q34 12 47 12Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+  <rect x="2" y="4" width="92" height="90" rx="27" fill="#bf3349" data-fill-role="ember_base"/>
+  <rect x="2" y="1.7" width="92" height="88" rx="27" fill="url(#red)"/>
+  <g transform="translate(0 0)" opacity="0.48">
+<rect x="4.2" y="4" width="87.6" height="83" rx="24" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.6"/>
 </g>
-  <path d="M47 12Q78 10 84 38Q90 69 64 81Q35 91 19 67Q4 43 23 23Q34 12 47 12Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
-  <path d="M47 12Q78 10 84 38Q90 69 64 81Q35 91 19 67Q4 43 23 23Q34 12 47 12Z" fill="url(#red)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
-  <path d="M15 52Q23 76 48 76Q73 76 82 55Q83 73 65 80Q38 91 22 72Z" fill="#a84252" data-fill-role="ember_base"/>
-  <path d="M23 37Q30 23 45 21M50 21L54 21.5" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="3.4" stroke-opacity="0.8"/>
-  <path d="M33 36L61 62M61 34L34 62" fill="none" stroke="#a84252" data-stroke-role="ember_base" stroke-width="11" stroke-opacity="1"/>
-  <path d="M33 33L61 59M61 31L34 59" fill="none" stroke="#fff0cf" data-stroke-role="paper" stroke-width="10" stroke-opacity="1"/>
+  <g transform="translate(0 0)" opacity="0.16">
+<path d="M5 31Q5 5 31 5H64Q81 5 87 19Q53 16 7 51Z" fill="#fffef6" data-fill-role="highlight"/>
+</g>
+  <path d="M10 21Q16 8 31 8M36 8H40" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" stroke-opacity="0.84"/>
+  <path d="M72 85Q81 83 86 75" fill="none" stroke="#fff6d8" data-stroke-role="paper" stroke-width="2" stroke-opacity="0.55"/>
+  <g transform="translate(0 1)" opacity="0.25">
+<ellipse cx="49" cy="77" rx="29" ry="6" fill="#bf3349" data-fill-role="ember_base"/>
+<ellipse cx="49" cy="77" rx="21" ry="4" fill="#bf3349" data-fill-role="ember_base"/>
+</g>
+  <g transform="translate(48 46) scale(1) translate(-48 -48)" opacity="1">
+<g transform="translate(0 5)" opacity="1">
+<path d="M29 28L67 66M67 28L29 66" fill="none" stroke="#bf3349" data-stroke-role="ember_base" stroke-width="18" stroke-opacity="1"/>
+</g>
+<g transform="translate(0 2)" opacity="1">
+<path d="M29 28L67 66M67 28L29 66" fill="none" stroke="#883b29" data-stroke-role="wood_base" stroke-width="17" stroke-opacity="1"/>
+</g>
+<g transform="translate(0 0)" opacity="1">
+<path d="M29 28L67 66M67 28L29 66" fill="none" stroke="#fff6d8" data-stroke-role="paper" stroke-width="14" stroke-opacity="1"/>
+</g>
+<path d="M26 27L40 41M64 26L52 38M26 65L37 54" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="4" stroke-opacity="1"/>
+</g>
 </svg>

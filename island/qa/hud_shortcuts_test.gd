@@ -71,12 +71,75 @@ func check_custom_icon() -> void:
     check(control("HudT3").get_node("ShortcutIcon").texture == custom
         and game.monitors.controls.window_icon({"kind":"t3"}) == custom,
         "The existing HUD pin and window picker use the same custom artwork")
+    var pin := control("HudT3") as Button
+    var artwork := pin.get_node("ShortcutIcon") as TextureRect
+    check(pin.get_theme_stylebox("normal").bg_color.a == 0. and artwork.size.is_equal_approx(pin.size),
+        "Custom artwork fills its shortcut with a transparent background")
+    game.open("hud_shortcuts",{"corner":"bottom"})
+    await create_timer(.26).timeout
+    if not await press("HudCustomIconCircles"): return
+    pin = control("HudT3") as Button
+    artwork = pin.get_node("ShortcutIcon") as TextureRect
+    check(pin.get_theme_stylebox("normal").bg_color.a > 0. and artwork.size.x < pin.size.x
+        and db.settings.hud_shortcut_appearance.custom_icon_circles,
+        "The circle switch immediately frames the same custom artwork")
+    if not await press("HudCustomIconCircles"): return
+    game.open("app_library",{"query":"T3 Code"})
+    if library.pending: await library.indexed
     DirAccess.remove_absolute(path)
     await keyboard(KEY_F5)
     if library.pending: await library.indexed
     check(game.ui.badge("app_t3") == original and control("HudT3").get_node("ShortcutIcon").texture == original_pin,
         "F5 restores the original artwork after removing the override")
     game.close_all()
+
+func check_orientation_and_size() -> void:
+    const BOTTOM_FIRST := "Hud_camera"
+    const BOTTOM_NEXT := "Hud_tuner"
+    var first := control(BOTTOM_FIRST).get_global_rect()
+    var next := control(BOTTOM_NEXT).get_global_rect()
+    check(first.size == Vector2(53,53) and is_equal_approx(first.position.y,next.position.y),
+        "App Shortcuts start at their original button size in a bottom row")
+
+    game.open("hud_shortcuts",{"corner":"top"})
+    await create_timer(.26).timeout
+    if not await press("HudDirection1") or not await press("HudDone"): return
+    await create_timer(.3).timeout
+    var top := control("ToggleVisor").get_global_rect().get_center()
+    var pocket: Vector2 = game.ui.pocket_btn.get_global_rect().get_center()
+    check(is_equal_approx(top.x,pocket.x) and top.y > pocket.y,"Vertical Devices extend down from the top corner")
+
+    game.open("hud_shortcuts",{"corner":"bottom"})
+    await create_timer(.26).timeout
+    if not await press("HudDirection1") or not await press("HudDone"): return
+    await create_timer(.3).timeout
+    first = control(BOTTOM_FIRST).get_global_rect()
+    next = control(BOTTOM_NEXT).get_global_rect()
+    check(is_equal_approx(first.position.x,next.position.x) and first.position.y > next.position.y,
+        "Vertical App Shortcuts grow up from the bottom corner")
+
+    game.open("hud_shortcuts",{"corner":"top"})
+    await create_timer(.26).timeout
+    if not await press("HudDirection0"): return
+    var slider := control("HudIconSize") as HSlider
+    slider.value = 140
+    if not await press("HudDone"): return
+    await create_timer(.3).timeout
+    top = control("ToggleVisor").get_global_rect().get_center()
+    pocket = game.ui.pocket_btn.get_global_rect().get_center()
+    check(is_equal_approx(top.y,pocket.y) and db.settings.hud_shortcut_appearance.bottom_direction == "vertical",
+        "A horizontal Devices row leaves the bottom direction independent")
+    check(control(BOTTOM_FIRST).size.x == 74 and game.ui.phone_btn.size.x == 62
+        and db.settings.hud_shortcut_appearance.icon_size_percent == 140,
+        "Icon size immediately scales artwork and hit targets in both corners")
+
+    game.open("hud_shortcuts",{"corner":"top"})
+    await create_timer(.26).timeout
+    slider = control("HudIconSize") as HSlider
+    if not await press("HudDefaults"): return
+    check(slider.value == 100 and game.ui.shortcuts.appearance.bottom_direction == "both"
+        and game.ui.shortcuts.appearance.top_direction == "both","Restore defaults resets size and directions")
+    await press("HudDone")
 
 func exercise() -> void:
     var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
@@ -98,6 +161,7 @@ func customize() -> void:
     check_centered_icon(control("HudT3"))
     check(game.ui.phone_btn.size == Vector2(44,44) and game.ui.corner_btn.size.x <= 164.,
         "The phone and work corner use the compact default layout (%s, %s)" % [game.ui.phone_btn.size,game.ui.corner_btn.size])
+    await check_orientation_and_size()
     if game.feeds.nested: await check_custom_icon()
     await hit(control("ToggleVisor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
@@ -110,7 +174,7 @@ func customize() -> void:
     await search("album")
     if not await press("HudAdd_album"): return
     if not await press("HudEarlier_album"): return
-    check(db.prefs("settings").hud_shortcuts.top == ["help","album","build"], "Save custom order by action ID")
+    check(db.prefs("settings").hud_shortcuts.top == ["album","devices"], "Save custom order by action ID")
     await press("fps")
     if not await press("HudTab_bottom"): return
     if game.feeds.nested:
@@ -146,7 +210,7 @@ func customize() -> void:
     await hit(control("HudT3").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.25).timeout
     if not await press("HudClearCorner"): return
-    check(db.settings.hud_shortcuts.bottom.is_empty() and db.settings.hud_shortcuts.top.size() == 3,
+    check(db.settings.hud_shortcuts.bottom.is_empty() and db.settings.hud_shortcuts.top.size() == 2,
         "Clear only the right-clicked corner")
     await press("HudClearAll")
     await press("HudDone")
@@ -348,7 +412,7 @@ func restore() -> void:
         check(control("HudLauncher") != null and control("HudSystemTray") != null, "Restore both system buttons")
     await hit(game.ui.shortcuts.button_for("visor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.25).timeout
-    for id in ["album","watch","style","settings","devices"]:
+    for id in ["album","watch","style","settings","build","help"]:
         await search(id)
         if not await press("HudAdd_" + id): return
     await press("HudTab_bottom")

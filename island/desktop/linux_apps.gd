@@ -92,10 +92,14 @@ static func uses_native_icon(key: String) -> bool:
 static func refresh_icons() -> void:
     if Icons.refresh(): revision += 1
 
-static func icon(key: String) -> Texture2D:
+static func custom_icon(key: String) -> Texture2D:
     var kind := key.trim_prefix("app_")
-    var custom := Icons.texture([kind, display_name(kind)])
-    return custom if custom else native_icon(kind)
+    return Icons.texture([kind, display_name(kind)])
+
+
+static func icon(key: String) -> Texture2D:
+    var custom := custom_icon(key)
+    return custom if custom else native_icon(key)
 
 static func _icon_data(kind: String, rows: Dictionary, icons: Dictionary) -> String:
     var image: String = rows.get(kind,{}).get("icon","")

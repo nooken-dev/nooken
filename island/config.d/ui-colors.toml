@@ -321,41 +321,44 @@ world_outline_dark = "#c5d9dc"
 # Color used by night, model_view.backdrop_shadow.
 world_shadow_dark = "#142226"
 
-# Parchment and the pale cut edge around the illustrated icons.
-native_icon_paper = "#fff0cf"
-# Dark cutouts, lens wells, and facial details inside native badges.
-native_icon_ink = "#382b38"
-# Highlights on sea glass, brass, painted red wood, dyed fabric, and blue glass.
-native_icon_aqua = "#9bf3d5"
-native_icon_gold = "#ffd276"
-native_icon_coral = "#ffae8e"
-native_icon_lilac = "#e5c9ff"
-native_icon_sky = "#b8ebfd"
-# Lit and shaded turquoise paint on island tools and toys.
-native_icon_lagoon_face = "#43c9b3"
-native_icon_lagoon_base = "#23857a"
-# Lit and shaded blue enamel and glass.
-native_icon_ocean_face = "#6abfe9"
-native_icon_ocean_base = "#3b75b1"
-# Lit and shaded red enamel, canvas, and leather.
-native_icon_ember_face = "#f2735c"
-native_icon_ember_base = "#a84252"
-# Lit and shaded lavender fabric and paint.
-native_icon_plum_face = "#b48adb"
-native_icon_plum_base = "#745199"
-# Lit and shaded green foliage and enamel.
-native_icon_moss_face = "#add86f"
-native_icon_moss_base = "#548955"
-# Lit and shaded slate-blue metal and puffin feathers.
-native_icon_slate_face = "#7184a1"
-native_icon_slate_base = "#414863"
-# End grain and dark edges of the island's oak objects.
-native_icon_wood_face = "#dea164"
-native_icon_wood_base = "#995737"
-# Amber used for recessed hardware and the orange stripe of the puffin's beak.
-native_icon_amber = "#e38d3e"
-# Light gleam used on glazed clay, glass, eyes, and painted edges.
-native_icon_highlight = "#fffcef"
+# Ivory enamel, linework and reflections on Puffin Bay's illustrated tiles.
+native_icon_paper = "#fff6d8"
+native_icon_ink = "#222342"
+native_icon_highlight = "#fffef6"
+# Sunlit edges of turquoise, yellow, orange, violet and blue enamel.
+native_icon_aqua = "#adffde"
+native_icon_gold = "#ffda43"
+native_icon_coral = "#ffb591"
+native_icon_lilac = "#e9d4ff"
+native_icon_sky = "#c4f6ff"
+# Turquoise glass, its bezel and its deepest cast shadow.
+native_icon_lagoon_face = "#35dfb6"
+native_icon_lagoon_base = "#0c9b92"
+native_icon_lagoon_edge = "#115269"
+# Blue enamel and reflected light on the water.
+native_icon_ocean_face = "#55d8ff"
+native_icon_ocean_base = "#307ce2"
+native_icon_ocean_edge = "#274e9a"
+# Red lacquer, coral canvas and spun pink thread.
+native_icon_ember_face = "#ff6946"
+native_icon_ember_base = "#bf3349"
+native_icon_rose_light = "#ffd6dd"
+native_icon_rose_face = "#ff8aad"
+native_icon_rose_base = "#e04679"
+# Violet enamel and its lower bevel.
+native_icon_plum_face = "#b391ff"
+native_icon_plum_base = "#754ac6"
+# Fresh leaves and grass along the coast.
+native_icon_moss_face = "#a8ef51"
+native_icon_moss_base = "#2aa562"
+# Steel, smoked glass and puffin feathers.
+native_icon_slate_face = "#83b5d6"
+native_icon_slate_base = "#394478"
+# Leather, oak, and the rims of brass fittings.
+native_icon_wood_face = "#e5823a"
+native_icon_wood_base = "#883b29"
+native_icon_amber = "#ff9925"
+native_icon_sunlight = "#fff898"
 
 # Printer LCD when ready, printing, or complete.
 snapmaker_display_ready = "#5cf0bd"

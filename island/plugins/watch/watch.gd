@@ -174,7 +174,7 @@ func _shortcut(event: InputEventKey) -> bool:
 
 
 func _hud_actions() -> Dictionary:
-    return {"watch":["Watch","watch","H"]} if _active else {}
+    return {"watch":["Watch","watch","H","device"]} if _active else {}
 
 
 func _dress_actor(actor, equip_watch: bool) -> void:

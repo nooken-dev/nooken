@@ -1,18 +1,21 @@
-import { circle, decal, ellipse, group, line, path, spark } from './draw.mjs';
+import { circle, ellipse, group, line, path, spark, tile } from './draw.mjs';
 
-export const game = [group(decal('M14 64Q12 52 22 42Q22 27 32 17Q43 8 55 11Q69 14 73 27L84 35Q89 40 84 46L75 54L78 62Q88 65 88 74Q87 83 74 85Q48 94 20 85Q9 81 9 73Z', [
-  path('M12 64Q25 57 44 60Q57 55 77 62Q87 66 88 73Q87 84 68 86Q46 94 22 85Q9 82 9 74Q9 67 12 64Z', 'blue', 'ink', 2.8),
-  path('M20 70Q28 61 42 64Q52 59 69 65L78 73Q59 83 26 79Z', 'leaf', 'moss_base', 2),
-  path('M24 45Q22 30 31 20Q41 9 55 11Q70 14 74 26Q78 40 68 49Q73 59 69 69Q65 78 49 80Q28 81 22 65Q18 55 24 45Z', 'slate', 'ink', 3),
-  path('M39 54Q45 50 44 40Q41 32 47 25Q54 18 62 22Q69 25 69 32Q71 39 65 47Q71 53 68 62Q67 74 51 76Q40 76 33 68Z', 'cream', 'wood_base', 1.5),
-  path('M28 45Q37 44 41 48Q43 58 32 67Q27 70 23 64Q20 54 28 45Z', 'slate', 'ink', 2),
-  path('M64 29Q77 29 85 39Q84 45 73 49Q67 51 62 46Q67 39 64 29Z', 'red', 'ink', 2.6),
-  path('M73 32Q80 34 85 39Q80 45 75 46Q78 40 73 32Z', 'brass'),
-  line('M69 33Q71 39 68 44', 'gold', 2.5),
-  ellipse(57, 30.5, 3.5, 4.4, 'ink'),
-  circle(57.9, 29.3, 1.25, 'highlight'),
-  path('M38 75Q40 71 45 73L49 79Q42 85 35 80Z', 'brass', 'wood_base', 1.8),
-  path('M54 74Q58 70 63 73L67 79Q58 84 52 80Z', 'brass', 'wood_base', 1.8),
-  line('M30 29Q34 20 43 18M15 74Q20 77 25 75M70 79Q76 77 81 77', 'highlight', 2.5, .87),
-  spark(78, 58, 4.5, 'paper'),
-]), 'translate(0 -2)')];
+export const game = tile('blue', [
+  circle(70, 24, 13, 'brass', 'sunlight', 2),
+  line('M12 38H28M15 33H23M70 48H85', 'highlight', 4),
+  path('M6 61Q20 57 31 63T65 63Q77 60 90 63Q90 85 66 87H30Q10 86 6 61Z', 'sea'),
+  ellipse(47, 72, 33, 9, 'brass', 'wood_face', 1.7),
+  ellipse(47, 69, 32, 8, 'leaf', 'lagoon_base', 1.7),
+  path('M23 44C18 20 34 7 53 10Q72 13 72 34L65 49Q78 71 55 75Q12 78 23 44Z', 'slate', 'ink', 2.5),
+  path('M34 57Q48 47 40 39Q34 26 47 21Q60 17 66 30L60 43Q57 46 65 54Q78 75 49 73Q30 71 34 57Z', 'cream'),
+  path('M25 42Q40 40 35 54Q30 64 15 63Q21 54 20 49Z', 'slate', 'ink', 2),
+  path('M60 29Q79 29 84 42Q75 54 59 46Q62 38 60 29Z', 'red', 'ink', 2.3),
+  path('M72 33Q80 36 83 42Q78 47 71 47Q75 40 72 33Z', 'brass'),
+  line('M66 32Q68 39 65 46', 'gold', 3),
+  ellipse(51, 32, 4.7, 6, 'ink'),
+  circle(52.5, 30, 1.9, 'highlight'),
+  ellipse(47, 42, 5, 2.5, 'coral'),
+  ...[34, 53].map(x => group([path('M0 0Q6 -6 12 0L15 5Q8 8 -2 5Z', 'red', 'wood_base', 1.5)], `translate(${x} 69)`)),
+  line('M29 26Q32 18 42 16M10 67L16 68M66 82L75 80', 'highlight', 2.6),
+  spark(17, 23, 6), spark(80, 60, 5),
+]);

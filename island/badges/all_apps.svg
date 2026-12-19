@@ -1,41 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96"
   stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="oak" x1="8%" y1="0%" x2="73%" y2="100%">
-      <stop offset="0" stop-color="#ffd276" data-stop-role="gold"/>
-      <stop offset=".48" stop-color="#dea164" data-stop-role="wood_face"/>
-      <stop offset="1" stop-color="#995737" data-stop-role="wood_base"/>
+    <linearGradient id="brass" x1="22%" y1="0%" x2="63%" y2="100%">
+      <stop offset="0" stop-color="#fff898" data-stop-role="sunlight"/>
+      <stop offset=".48" stop-color="#ffda43" data-stop-role="gold"/>
+      <stop offset="1" stop-color="#ff9925" data-stop-role="amber"/>
     </linearGradient>
-    <linearGradient id="slate" x1="8%" y1="0%" x2="73%" y2="100%">
-      <stop offset="0" stop-color="#7184a1" data-stop-role="slate_face"/>
-      <stop offset=".48" stop-color="#414863" data-stop-role="slate_base"/>
-      <stop offset="1" stop-color="#382b38" data-stop-role="ink"/>
+    <linearGradient id="teal" x1="22%" y1="0%" x2="63%" y2="100%">
+      <stop offset="0" stop-color="#adffde" data-stop-role="aqua"/>
+      <stop offset=".48" stop-color="#35dfb6" data-stop-role="lagoon_face"/>
+      <stop offset="1" stop-color="#0c9b92" data-stop-role="lagoon_base"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="22%" y1="0%" x2="63%" y2="100%">
+      <stop offset="0" stop-color="#c4f6ff" data-stop-role="sky"/>
+      <stop offset=".48" stop-color="#55d8ff" data-stop-role="ocean_face"/>
+      <stop offset="1" stop-color="#307ce2" data-stop-role="ocean_base"/>
+    </linearGradient>
+    <linearGradient id="red" x1="22%" y1="0%" x2="63%" y2="100%">
+      <stop offset="0" stop-color="#ffb591" data-stop-role="coral"/>
+      <stop offset=".48" stop-color="#ff6946" data-stop-role="ember_face"/>
+      <stop offset="1" stop-color="#bf3349" data-stop-role="ember_base"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="22%" y1="0%" x2="63%" y2="100%">
+      <stop offset="0" stop-color="#e9d4ff" data-stop-role="lilac"/>
+      <stop offset=".48" stop-color="#b391ff" data-stop-role="plum_face"/>
+      <stop offset="1" stop-color="#754ac6" data-stop-role="plum_base"/>
     </linearGradient>
   </defs>
-  <g transform="translate(0 3)" opacity="0.25">
-<path d="M16 25Q16 16 26 15L68 12Q77 12 80 21L84 65Q86 77 74 80L29 84Q18 85 16 73L10 37Q8 28 16 25Z" fill="#382b38" data-fill-role="ink" stroke="#382b38" data-stroke-role="ink" stroke-width="7"/>
+  <rect x="2" y="4" width="92" height="90" rx="27" fill="#115269" data-fill-role="lagoon_edge"/>
+  <rect x="2" y="1.7" width="92" height="88" rx="27" fill="url(#teal)"/>
+  <g transform="translate(0 0)" opacity="0.48">
+<rect x="4.2" y="4" width="87.6" height="83" rx="24" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.6"/>
 </g>
-  <path d="M16 25Q16 16 26 15L68 12Q77 12 80 21L84 65Q86 77 74 80L29 84Q18 85 16 73L10 37Q8 28 16 25Z" fill="#fff0cf" data-fill-role="paper" stroke="#fff0cf" data-stroke-role="paper" stroke-width="8"/>
-  <path d="M16 25Q16 16 26 15L68 12Q77 12 80 21L84 65Q86 77 74 80L29 84Q18 85 16 73L10 37Q8 28 16 25Z" fill="url(#oak)" stroke="#382b38" data-stroke-role="ink" stroke-width="3"/>
-  <path d="M15 26Q14 19 23 18L69 14Q76 14 78 22L82 63Q82 69 74 70L27 76Q20 76 19 69Z" fill="url(#slate)" stroke="#382b38" data-stroke-role="ink" stroke-width="2.3"/>
-  <g transform="translate(25 24) rotate(-6 21 21)" opacity="1">
-<rect x="0" y="3" width="19" height="19" rx="4" fill="#23857a" data-fill-role="lagoon_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<rect x="0" y="0" width="19" height="19" rx="4" fill="#9bf3d5" data-fill-role="aqua" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<path d="M4 4h11" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
-<rect x="24" y="3" width="19" height="19" rx="4" fill="#a84252" data-fill-role="ember_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<rect x="24" y="0" width="19" height="19" rx="4" fill="#ffae8e" data-fill-role="coral" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<path d="M28 4h11" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
-<rect x="0" y="27" width="19" height="19" rx="4" fill="#745199" data-fill-role="plum_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<rect x="0" y="24" width="19" height="19" rx="4" fill="#e5c9ff" data-fill-role="lilac" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<path d="M4 28h11" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
-<rect x="24" y="27" width="19" height="19" rx="4" fill="#995737" data-fill-role="wood_base" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<rect x="24" y="24" width="19" height="19" rx="4" fill="#ffd276" data-fill-role="gold" stroke="#382b38" data-stroke-role="ink" stroke-width="1.6"/>
-<path d="M28 28h11" fill="none" stroke="#fffcef" data-stroke-role="highlight" stroke-width="1.7" stroke-opacity="0.75"/>
-<path d="M9.5 5.7Q10.5 9 13.8 10Q10.5 11 9.5 14.3
-    Q8.5 11 5.2 10Q8.5 9 9.5 5.7Z" fill="#23857a" data-fill-role="lagoon_base"/>
-<path d="M31 7L39 10L31 14Z" fill="#a84252" data-fill-role="ember_base"/>
-<ellipse cx="9.5" cy="33.5" rx="3.1" ry="3.1" fill="#745199" data-fill-role="plum_base"/>
-<path d="M30 34Q34 30 38 34" fill="none" stroke="#995737" data-stroke-role="wood_base" stroke-width="2.3" stroke-opacity="1"/>
+  <g transform="translate(0 0)" opacity="0.16">
+<path d="M5 31Q5 5 31 5H64Q81 5 87 19Q53 16 7 51Z" fill="#fffef6" data-fill-role="highlight"/>
 </g>
-  <path d="M23 79Q30 81 39 78" fill="none" stroke="#ffd276" data-stroke-role="gold" stroke-width="2.2" stroke-opacity="0.8"/>
+  <path d="M10 21Q16 8 31 8M36 8H40" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" stroke-opacity="0.84"/>
+  <path d="M72 85Q81 83 86 75" fill="none" stroke="#fff6d8" data-stroke-role="paper" stroke-width="2" stroke-opacity="0.55"/>
+  <g transform="translate(0 1)" opacity="0.25">
+<ellipse cx="49" cy="77" rx="29" ry="6" fill="#115269" data-fill-role="lagoon_edge"/>
+<ellipse cx="49" cy="77" rx="21" ry="4" fill="#115269" data-fill-role="lagoon_edge"/>
+</g>
+  <g transform="translate(48 46) scale(1) translate(-48 -48)" opacity="1">
+<rect x="15" y="16" width="30" height="30" rx="9" fill="#883b29" data-fill-role="wood_base" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<rect x="15" y="13" width="30" height="30" rx="9" fill="url(#brass)" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<path d="M18 22Q18 16 24 16h12" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.8" stroke-opacity="0.83"/>
+<rect x="51" y="16" width="30" height="30" rx="9" fill="#bf3349" data-fill-role="ember_base" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<rect x="51" y="13" width="30" height="30" rx="9" fill="url(#red)" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<path d="M54 22Q54 16 60 16h12" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.8" stroke-opacity="0.83"/>
+<rect x="15" y="53" width="30" height="30" rx="9" fill="#754ac6" data-fill-role="plum_base" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<rect x="15" y="50" width="30" height="30" rx="9" fill="url(#purple)" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<path d="M18 59Q18 53 24 53h12" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.8" stroke-opacity="0.83"/>
+<rect x="51" y="53" width="30" height="30" rx="9" fill="#274e9a" data-fill-role="ocean_edge" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<rect x="51" y="50" width="30" height="30" rx="9" fill="url(#blue)" stroke="#222342" data-stroke-role="ink" stroke-width="1.8"/>
+<path d="M54 59Q54 53 60 53h12" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="1.8" stroke-opacity="0.83"/>
+<path d="M30 18Q31 27 40 28Q31 29 30 38
+    Q29 29 20 28Q29 27 30 18Z" fill="#fffef6" data-fill-role="highlight"/>
+<path d="M61 20L74 28L61 36Z" fill="#fff6d8" data-fill-role="paper"/>
+<ellipse cx="30" cy="65" rx="6.5" ry="6.5" fill="none" stroke="#fff6d8" data-stroke-role="paper" stroke-width="3.5"/>
+<path d="M59 65H73M66 58V72" fill="none" stroke="#fff6d8" data-stroke-role="paper" stroke-width="4" stroke-opacity="1"/>
+</g>
 </svg>
