@@ -237,10 +237,10 @@ func _seat():
     if stage.sit:
         stage.stand()
         _seat_view()
-    elif seat and stage.nodes.has(seat):app.approach(seat,_sit_here.bind(seat),Vector2.INF,true)
+    elif seat and stage.nodes.has(seat):app.approach(seat,_sit_here.bind(seat),Vector2.INF,0)
 
-func _sit_here(id:String):
-    stage.settle(id)
+func _sit_here(slot:int,id:String):
+    stage.settle(id,true,slot)
     _seat_view()
 
 func _seat_view():
@@ -294,7 +294,7 @@ func _input_view(event:InputEvent):
                 var id:=_pick(event.position)
                 if event.button_index==MOUSE_BUTTON_RIGHT:
                     if db.objects.has(id):app.open("item",{"id":id})
-                elif id:app.click_world(id)
+                elif id:app.click_world(id,event.position*Vector2(view.size)/picture.size,camera)
         elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
             profile.distance=clampf(profile.distance*(1.12 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else .89),3.15,18.)
         elif event.pressed and event.button_index==MOUSE_BUTTON_MIDDLE:_reset()

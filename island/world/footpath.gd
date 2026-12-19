@@ -46,7 +46,7 @@ var _subject := ""
 var _action := Callable()
 var _hand := ""
 var _aim := Vector2.INF
-var _seat_approach := false
+var _seat_slot := -1
 var _seat_entry := Vector2.INF
 var _elapsed := 0.
 var _arrived := false
@@ -244,6 +244,10 @@ func approaching() -> bool:
     return not _subject.is_empty()
 
 
+func reserves_seat(id: String, slot: int) -> bool:
+    return _subject == id and _seat_slot == slot
+
+
 func carry(id: String) -> void:
     carried = id
     if _stage.nodes.has(id):
@@ -280,15 +284,24 @@ func _face(at: Vector2) -> void:
 
 ## Menu actions and direct clicks use the same test, including line of sight.
 ## Leave the menu in place for immediate actions such as taking a second file.
-func interact(id: String, action: Callable, leave_menu: Callable, point := Vector2.INF, seating := false) -> void:
+## A seating action receives the chosen slot after arrival.
+func interact(id: String, action: Callable, leave_menu: Callable, point := Vector2.INF, preferred_seat := -1) -> void:
     cancel()
     var at := _position(id, point)
     if not at.is_finite():
         blocked.emit("Visit that location first.")
         return
-    var entry: Vector2 = _stage.seat_entry(id) if seating else Vector2.INF
+    var slot := -1
+    var entry := Vector2.INF
+    if preferred_seat >= 0:
+        slot = _stage.free_seat_slot(id, preferred_seat)
+        if slot < 0:
+            blocked.emit("There’s no free seat here.")
+            return
+        entry = _stage.seat_entry(id, slot)
+        action = action.bind(slot)
     if _db.native.in_reach(_db.area, _db.player, id, at) and (not entry.is_finite() or entry.distance_squared_to(_db.player) < .01):
-        if not seating: _face(at)
+        if slot < 0: _face(at)
         action.call()
         return
     if leave_menu.is_valid():
@@ -297,7 +310,7 @@ func interact(id: String, action: Callable, leave_menu: Callable, point := Vecto
     _area = _db.area
     _subject = id
     _action = action
-    _seat_approach = seating
+    _seat_slot = slot
     _seat_entry = entry
     _hand = _db.hand
     _aim = at
@@ -322,7 +335,7 @@ func perform() -> void:
         _retry()
         return
     var action := _action
-    var seating := _seat_approach
+    var seating := _seat_slot >= 0
     _finish()
     if not seating: _face(at)
     if action.is_valid():
@@ -395,7 +408,7 @@ func _request() -> void:
         target = _aim
         var coast := _shore if _db.outdoors(_area) else PackedVector2Array()
         if _seat_entry.is_finite():
-            _seat_entry = _stage.seat_entry(_subject)
+            _seat_entry = _stage.seat_entry(_subject, _seat_slot)
         if _seat_entry.is_finite():
             _db.native.request_path(_area, _db.player, _seat_entry, _stage.RADIUS, coast)
         else:
@@ -459,7 +472,7 @@ func _stop() -> void:
         _stage._hold()
     _subject = ""
     _action = Callable()
-    _seat_approach = false
+    _seat_slot = -1
     _seat_entry = Vector2.INF
     _arrived = false
     if active:

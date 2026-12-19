@@ -8,6 +8,7 @@ const LANDMARKS := ["koi_pond","rose_arch","cherry_tree","stone_lantern","windmi
 const TURN := 2.4
 
 var seat := ""
+var seat_slot := -1
 var wildlife: Node3D
 var look := Vector3.INF
 var _area := ""
@@ -18,6 +19,7 @@ var _followed := false
 
 func clear_stop() -> void:
     seat = ""
+    seat_slot = -1
     wildlife = null
     look = Vector3.INF
     _spotted = Vector2.INF
@@ -46,10 +48,12 @@ func choose(world, work, guest: Dictionary, at: Vector2) -> Vector2:
 func arrived(at: Vector2) -> void:
     if at.distance_squared_to(_origin)>2.25: _previous = _origin
 
-func _clear(world, work, guest: Dictionary, point: Vector2, gap: float) -> bool:
-    if point.distance_squared_to(_previous)<gap*gap or not work._safe(world,guest,point,1.45): return false
+func _clear(world, work, guest: Dictionary, point: Vector2, gap: float, shared_seat := "") -> bool:
+    var player_gap := Courtesy.SPACE if shared_seat and world.sit==shared_seat else 1.45
+    if point.distance_squared_to(_previous)<gap*gap or not work._safe(world,guest,point,player_gap): return false
     for other: Dictionary in world.visitors.values():
         if other.actor==guest.actor or not other.actor.visible or not other.has("work"): continue
+        if shared_seat and (other.work.outing.seat==shared_seat or other.work.props.island_seat==shared_seat): continue
         var reserved: Vector2 = Courtesy._position(other.actor)
         if not other.work.seeking:
             if other.work.desired.is_finite(): reserved = other.work.desired
@@ -58,11 +62,11 @@ func _clear(world, work, guest: Dictionary, point: Vector2, gap: float) -> bool:
         if point.distance_squared_to(reserved)<gap*gap: return false
     return true
 
-func _seat_free(world, guest: Dictionary, id: String) -> bool:
-    if world.sit==id: return false
+func _seat_free(world, guest: Dictionary, id: String, slot: int) -> bool:
+    if world.seat_taken(id,slot,guest.actor): return false
     for other: Dictionary in world.visitors.values():
         if other.actor==guest.actor or not other.actor.visible or not other.has("work"): continue
-        if other.work.outing.seat==id or other.work.props.island_seat==id: return false
+        if other.work.outing.seat==id and other.work.outing.seat_slot==slot: return false
     return true
 
 func _choose_seat(world, work, guest: Dictionary, at: Vector2) -> Vector2:
@@ -70,19 +74,23 @@ func _choose_seat(world, work, guest: Dictionary, at: Vector2) -> Vector2:
     var result := Vector2.INF
     for id: String in world.boxes:
         var place: Dictionary = world.boxes[id]
-        if place.kind not in SEATS or not _seat_free(world,guest,id): continue
+        if place.kind not in SEATS: continue
         var node: Node3D = world.nodes[id]
-        var local: Vector3 = world.Seating.SURFACES[place.kind]
-        local.z = place.box.end.z+.56
-        var front := node.transform*local
-        var point := Vector2(front.x,front.z)
-        var distance := at.distance_to(point)
-        var score := absf(distance-6.2) - (2. if place.kind=="garden_bench" else .0)
-        if distance>15. or score>=best or not _clear(world,work,guest,point,2.1): continue
-        best = score
-        result = point
-        seat = id
-        look = front+node.basis.z*1.4+Vector3.UP*.85
+        var surfaces: Array = world.Seating.SURFACES[place.kind]
+        for slot in surfaces.size():
+            var local: Vector3 = surfaces[slot]
+            local.z = place.box.end.z+.56
+            var front := node.transform*local
+            var point := Vector2(front.x,front.z)
+            var distance := at.distance_to(point)
+            var score := absf(distance-6.2) - (2. if place.kind=="garden_bench" else .0)
+            if distance>15. or score>=best or not _seat_free(world,guest,id,slot): continue
+            if not _clear(world,work,guest,point,2.1,id): continue
+            best = score
+            result = point
+            seat = id
+            seat_slot = slot
+            look = front+node.basis.z*1.4+Vector3.UP*.85
     return result
 
 func _choose_landmark(world, work, guest: Dictionary, at: Vector2) -> Vector2:
