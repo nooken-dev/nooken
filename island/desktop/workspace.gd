@@ -540,9 +540,8 @@ func hide_views() -> void:
     desk.app.sync_world_render()
     tiles.hide_dividers()
     _set_strip_clip(false)
-    for view in views.values():
-        view.cancel()
-        view.hide()
+    for id: int in views:
+        _hide_view(id)
     desk.flat = _blank
 
 func refresh_dock() -> void:
@@ -567,7 +566,7 @@ func close_app(id: int) -> void:
     if reply.has("error"): _warn(reply.error)
 
 func _removed(id: int) -> void:
-    if views.has(id): views[id].hide()
+    if views.has(id): _hide_view(id)
     if desk.selected == id and desk.mode == desk.Mode.USE:
         if showing and id in [_agent_view, _panel_view] and not desk.app.work_focus.active:
             desk.leave()
@@ -695,7 +694,7 @@ func reflow(refresh_agent_size := false) -> void:
 
 func _hide_view(id: int) -> void:
     if feeds.cursor.slot == id: feeds.cursor.leave()
-    views[id].hide()
+    views[id].hide_view()
 
 
 func _place_view(id: int, target: Rect2, refresh_agent_size: bool) -> void:

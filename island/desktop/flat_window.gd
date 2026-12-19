@@ -220,6 +220,14 @@ func open(slot: int, screen, info: Dictionary) -> void:
 func resizing() -> bool:
     return visible and _requested != Vector2i.ZERO
 
+func hide_view() -> void:
+    cancel()
+    # The island screen can resize the same client while this view is hidden.
+    if visible and _resize_ok and source.has_area() and not allocated.has_area() and pending_place.is_empty():
+        var pixels := _requested if _requested != Vector2i.ZERO else _full
+        pending_place = {"pixels": pixels}
+    hide()
+
 func clear() -> void:
     centered = false
     if id < 0:
@@ -262,16 +270,17 @@ func refresh(screen, info: Dictionary) -> void:
                 var area := _room()
                 _restore_float.at = ((area.size - Vector2(source.size) - _decoration_size()) * .5).max(Vector2.ZERO) + area.position
         refit(_mac and _drag)
-    # Wait until the client supplies real geometry. A tiled or snapped app
-    # should keep its preferred free position for a later switch to Floating.
+    # Wait for a live buffer. Tiled and snapped windows keep their floating
+    # placement for a later switch to Floating.
     if pending_place and live and source.has_area():
         var place := pending_place
         pending_place = {}
         if allocated.has_area():
-            _restore_float = place
+            _restore_float.merge(place, true)
         else:
-            _places[id] = place.at
-            if _resize_ok: _send_size(place.pixels)
+            if place.has("at"): _places[id] = place.at
+            # Replace any island resize that the client has yet to apply.
+            if _resize_ok: _send_size(place.pixels, true)
             refit()
     if _requested != Vector2i.ZERO and now > _waiting_until:
         _requested = Vector2i.ZERO
