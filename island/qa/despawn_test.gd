@@ -117,6 +117,7 @@ func exercise():
         check(not stage.footpath.active and db.player.is_equal_approx(position), "Despawn leaves the player in place")
     await _mounted_items(land,rendered)
     await _indoor_drawer(land,rendered)
+    await _furnished_house(land)
     await done()
 
 func _mounted_items(land: String, rendered: bool):
@@ -176,3 +177,61 @@ func _indoor_drawer(land: String, rendered: bool):
     game.builder.history(true)
     check(db.inside("drawer").size()==ids.size() and not stage.vanish.is_processing(), "Builder undo restores the drawer")
     game.close_all()
+
+func _furnished_house(land: String):
+    var stage = game.stage
+    var house: Dictionary = db.create("house", "furnished", Vector2(-10., -6.), .2, 0, land)
+    var desk: Dictionary = db.create("desk", "room_desk", Vector2(-2., -1.), .22, 0, house.id)
+    var drive: Dictionary = db.create("usb", "room_drive", Vector2.ZERO, 0., 0, land)
+    drive.on = desk.id
+    drive.y = db.catalog.desk.size[2]
+    var paper: Dictionary = db.at_slot(db.create("paper", "room_notes"), drive.id, 3)
+    var panel: Dictionary = db.create("wall", "room_panel", Vector2(2., -2.), 0., 0, house.id)
+    var frame: Dictionary = db.create("wall_frame", "room_frame", Vector2(0., .131), 0., 0, house.id)
+    frame.on = panel.id
+    frame.y = .8
+    var contents := [desk, drive, panel, frame]
+    var existing: Dictionary = db.at_slot(db.create("plant", "spare_plant"), db.LOCKER, 6)
+    var floor_key := "furnished:0:0"
+    var problem: String = db.change({"put":[house,paper,existing]+contents,
+        "tiles":{floor_key:{"kind":"floor","style":2}}})
+    check(not problem, "Build a house with furnishings, wall pieces, a filled drive and flooring " + problem)
+    if problem: return
+
+    stage.arrive(land, Vector2(-10., -2.), 0.)
+    stage.frame_screens(0., stage.boxes[house.id].center, 9., 26.)
+    var button := await _menu(house.id)
+    if not button: return
+    var revision: int = db.revision
+    var pockets: Array = db.pocket_bar()
+    await click(button)
+    check(not db.objects.has(house.id) and not db.tiles.has(floor_key) and db.revision==revision+1,
+        "Despawn a furnished house and its flooring in one edit")
+    check(contents.all(func(item): return db.parent(item.id)==db.LOCKER),
+        "Store furniture and mounted objects in the Locker")
+    check(db.parent(paper.id)==drive.id and db.pocket_bar()==pockets and db.objects[existing.id].slot==6,
+        "Keep the drive's file, numbered pockets and existing Locker slot")
+    var saved: Dictionary = JSON.parse_string(db.native.load_island())
+    check(not saved.objects.has(house.id) and contents.all(func(item): return saved.objects[item.id].holder==db.LOCKER)
+        and saved.objects[paper.id].holder==drive.id, "Reload sees the stored furnishings and file")
+    await keyboard(KEY_Z,true)
+    check(db.objects.has(house.id) and db.tiles.has(floor_key)
+        and contents.all(func(item): return db.objects[item.id]==item), "Undo restores the room and exact arrangement")
+    await keyboard(KEY_Y,true)
+    check(not db.objects.has(house.id) and contents.all(func(item): return db.parent(item.id)==db.LOCKER),
+        "Redo stores the room contents again")
+
+    await keyboard(KEY_Z,true)
+    game.open("build")
+    game.builder.selected=[house.id]
+    game.builder.erase_selected()
+    check(not db.objects.has(house.id) and contents.all(func(item): return db.parent(item.id)==db.LOCKER),
+        "Builder can also remove a furnished house")
+    game.close_all()
+    game.open("item", {"id":frame.id})
+    await process_frame
+    var place := _button("Place")
+    check(place!=null, "A wall decoration can be placed from the Locker")
+    if place:
+        await click(place)
+        check(game.mode=="build" and game.builder.selected==[frame.id], "Place opens the Builder with the stored decoration")

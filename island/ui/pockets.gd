@@ -654,7 +654,12 @@ func item(params:Dictionary):
     elif not db.file_or_link(o) and not o.holder and db.objects.get(o.on,o).area==db.area:
         var despawn:=U.button(foot,"Despawn",app.builder.despawn.bind(id),Color("fce5da"),Color("993f32"),"trash",51,13)
         despawn.name="Despawn"
-        despawn.tooltip_text="Leave the contents on the floor. Ctrl + Z to undo." if db.inside(id) or db.mounted(id) else "Remove from the world. Ctrl + Z to undo."
+        if spec.get("room",false):
+            despawn.tooltip_text="Move room contents to Pockets → Locker. Ctrl + Z to undo."
+        elif db.inside(id) or db.mounted(id):
+            despawn.tooltip_text="Leave the contents on the floor. Ctrl + Z to undo."
+        else:
+            despawn.tooltip_text="Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
         U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.PINE,U.WHITE,"move",51))
 

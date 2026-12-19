@@ -452,7 +452,11 @@ impl Land {
                 }
             }
             if !o.holder.is_empty() {
-                if !o.on.is_empty() || spec.segment || spec.room || spec.roof || spec.wall {
+                if !o.on.is_empty()
+                    || spec.room
+                    || spec.roof
+                    || (o.holder != "@locker" && (spec.segment || spec.wall))
+                {
                     return Err("Choose a place on the island for this structure.".into());
                 }
                 if !o.slot.is_finite()
