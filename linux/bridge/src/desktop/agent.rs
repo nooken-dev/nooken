@@ -1,5 +1,5 @@
-//! Per-session status for one managed OpenCode terminal. The only request
-//! back to the TUI is a launch-local worker number to navigate to.
+//! Per-session status, navigation and permission replies for one managed
+//! OpenCode terminal. The client resolves each launch-local request number.
 use rustix::fs::{Access, AtFlags, CWD, Mode, OFlags, accessat, mkfifoat};
 use serde_json::{Value, json};
 use std::{
@@ -67,6 +67,7 @@ impl Drop for Files {
         // Only remove the known paths created by this launch.
         let _ = fs::remove_file(self.0.join("events"));
         let _ = fs::remove_file(self.0.join("select"));
+        let _ = fs::remove_file(self.0.join("permission"));
         let _ = fs::remove_file(self.0.join("plugin/server.js"));
         let _ = fs::remove_file(self.0.join("plugin/tui.js"));
         let _ = fs::remove_dir(self.0.join("plugin"));
@@ -100,6 +101,12 @@ struct Worker {
     history: History,
     parent: u32,
     tab: u32,
+    permission: Option<Permission>,
+}
+
+struct Permission {
+    number: u32,
+    prompt: String,
 }
 
 pub(super) struct Activity {
@@ -113,7 +120,7 @@ pub(super) struct Activity {
 }
 
 const FIFO_FLAGS: i32 = (OFlags::NONBLOCK.bits() | OFlags::NOFOLLOW.bits()) as i32;
-const MAX_LINE: usize = 1 + 3 * (1 + 10); // marker and three space-separated u32s
+const MAX_LINE: usize = 1 + 4 * (1 + 10) + 1 + 1024; // status, ids and optional JSON label
 
 impl Activity {
     fn install(command: &mut Command, runtime: &Path) -> io::Result<Self> {
@@ -134,6 +141,7 @@ impl Activity {
         let fifo = files.0.join("events");
         mkfifoat(CWD, &fifo, Mode::RUSR | Mode::WUSR)?;
         mkfifoat(CWD, files.0.join("select"), Mode::RUSR | Mode::WUSR)?;
+        mkfifoat(CWD, files.0.join("permission"), Mode::RUSR | Mode::WUSR)?;
         let input = fs::OpenOptions::new()
             .read(true)
             .custom_flags(FIFO_FLAGS)
@@ -165,31 +173,69 @@ impl Activity {
         if number.to_string() != id || worker.history.recent.back() == Some(&"idle") {
             return false;
         }
+        self.send("select", &number.to_le_bytes())
+    }
+
+    pub(super) fn answer_permission(&self, worker: &str, request: &str, approve: bool) -> bool {
+        let (Ok(worker_id), Ok(request_id)) = (worker.parse::<u32>(), request.parse::<u32>())
+        else {
+            return false;
+        };
+        if worker_id.to_string() != worker
+            || request_id.to_string() != request
+            || !self
+                .workers
+                .get(&worker_id)
+                .and_then(|w| w.permission.as_ref())
+                .is_some_and(|pending| pending.number == request_id)
+        {
+            return false;
+        }
+        let mut packet = [0; 12];
+        packet[..4].copy_from_slice(&worker_id.to_le_bytes());
+        packet[4..8].copy_from_slice(&request_id.to_le_bytes());
+        packet[8..].copy_from_slice(&(if approve { 1u32 } else { 2u32 }).to_le_bytes());
+        self.send("permission", &packet)
+    }
+
+    fn send(&self, name: &str, data: &[u8]) -> bool {
         // Opening for each click also tests that a live TUI is listening.
         let Ok(mut fifo) = fs::OpenOptions::new()
             .write(true)
             .custom_flags(FIFO_FLAGS)
-            .open(self.files.0.join("select"))
+            .open(self.files.0.join(name))
         else {
             return false;
         };
-        fifo.metadata().is_ok_and(|m| m.file_type().is_fifo())
-            && fifo.write_all(&number.to_le_bytes()).is_ok()
+        fifo.metadata().is_ok_and(|m| m.file_type().is_fifo()) && fifo.write_all(data).is_ok()
     }
 
     fn record(&mut self) {
         let Ok(line) = std::str::from_utf8(&self.line) else {
             return;
         };
-        let mut fields = line.split(' ');
+        let mut fields = line.splitn(6, ' ');
         let marker = fields.next().unwrap_or_default();
         let mut number = || fields.next()?.parse::<u32>().ok();
         let (Some(id), Some(parent), Some(tab)) = (number(), number(), number()) else {
             return;
         };
-        if fields.next().is_some() {
-            return;
-        }
+        let permission = match (fields.next(), fields.next()) {
+            (None, None) => None,
+            (Some(number), Some(prompt)) if marker == "?" && prompt.len() <= 1024 => {
+                let (Ok(number), Ok(prompt)) = (
+                    number.parse::<u32>(),
+                    serde_json::from_str::<String>(prompt),
+                ) else {
+                    return;
+                };
+                if number == 0 || prompt.is_empty() {
+                    return;
+                }
+                Some(Permission { number, prompt })
+            }
+            _ => return,
+        };
         if marker == "@" {
             self.selected = id;
             return;
@@ -216,6 +262,7 @@ impl Activity {
         let worker = self.workers.entry(id).or_default();
         worker.parent = parent;
         worker.tab = tab;
+        worker.permission = permission;
         if !worker.history.push(next) {
             return; // Tab reordering does not represent a new action.
         }
@@ -247,6 +294,7 @@ impl Activity {
             self.selected = 0;
             self.active.clear();
             for worker in self.workers.values_mut() {
+                worker.permission = None;
                 if !matches!(
                     worker.history.recent.back().copied(),
                     Some("done" | "failed" | "idle")
@@ -256,7 +304,7 @@ impl Activity {
                 }
             }
         }
-        // Each atomic write contains one marker and three u32 values.
+        // Each atomic write contains one status or navigation update.
         // Bound partial lines and resynchronize on the next newline.
         for &byte in &buffer[..count] {
             if byte == b'\n' {
@@ -279,11 +327,16 @@ impl Activity {
             } else {
                 worker.parent.to_string()
             };
-            workers.push(json!({
+            let mut info = json!({
                 "id": id.to_string(), "parent": parent, "tab": worker.tab,
                 "selected": self.selected == id, "activity": worker.history.recent.back(),
                 "serial": worker.history.serial, "recent": worker.history.recent
-            }));
+            });
+            if let Some(pending) = &worker.permission {
+                info["permission"] =
+                    json!({"request":pending.number.to_string(), "prompt":pending.prompt});
+            }
+            workers.push(info);
         }
         Some(json!({"activity":activity,"serial":self.aggregate.serial,
             "recent":self.aggregate.recent,"workers":workers}))

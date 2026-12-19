@@ -5,8 +5,8 @@ The parent puts us in fresh user, PID and network namespaces, an empty
 environment and an empty temporary folder. The sole network device is lo.
 OpenCode and the game share no desktop profile, API account or shell startup.
 
-Use --island for the native tool loop or --island-tabs for two concurrent
-tabs and a subagent in a single managed terminal.
+Use --island for the native tool loop, --island-tabs for concurrent tabs
+and a child session, or --island-permission for the handheld approval.
 """
 
 import json
@@ -41,7 +41,11 @@ class Model(BaseHTTPRequestHandler):
             "options": [{"label": "Blue", "description": "Sea"},
                         {"label": "Green", "description": "Trees"}],
         }]})
-        if tools and self.server.tabs:
+        if self.server.permission:
+            calls = [("read", {"path": str(Path.cwd() / name)}) for name in (".env", ".env.second")]
+            if tools and step == len(calls):
+                self.server.completed = all("Disposable fixture" in result for result in results)
+        elif tools and self.server.tabs:
             text = next(m["content"] for m in request["messages"] if m["role"] == "user")
             if text == "first":
                 calls = [("subagent", {"agent": "general", "description": "Read the fixture",
@@ -77,7 +81,7 @@ class Model(BaseHTTPRequestHandler):
             }]}
             reason = "tool_calls"
         else:
-            if tools and not self.server.tabs and step == len(calls):
+            if tools and not self.server.tabs and not self.server.permission and step == len(calls):
                 # Verify tool effects too. A status can precede a tool error.
                 expected = ["local.txt", "Blue wave", str(Path.cwd()), "local.txt", "Blue"]
                 self.server.completed = all(text in result for text, result in zip(expected, results))
@@ -110,7 +114,7 @@ def game_check(mode):
             Path.home() / ".local/opt/puffin/opencode-2.5.1/opencode",
             cache / "compositor/libpuffin_wayland.so",
             Path(os.environ.get("GODOT", Path.home() / ".local/bin/godot")), runtime, mode
-        ], check=True, env={}, cwd=folder, timeout=65)
+        ], check=True, env={}, cwd=folder, timeout=80)
 
 
 def main():
@@ -142,6 +146,10 @@ def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), Model) as server:
         server.completed = False
         server.tabs = game and sys.argv[-1] == "--island-tabs"
+        server.permission = game and sys.argv[-1] == "--island-permission"
+        if server.permission:
+            Path(".env").write_text("TEST_NOTE=Disposable fixture\n")
+            Path(".env.second").write_text("TEST_NOTE=Disposable fixture too\n")
         server.child_read = False
         server.delay = .72 if game else .26
         provider = {
@@ -174,7 +182,7 @@ export default {
         else:
             command = [tester, "--ignored", "--nocapture", "--exact",
                        "desktop::agent::tests::opencode_loopback"]
-        subprocess.run(command, check=True, timeout=50,
+        subprocess.run(command, check=True, timeout=65,
                        stdin=subprocess.DEVNULL, env={
             "HOME": home, "PATH": f"{home}/.local/bin:/usr/bin:/bin",
             "XDG_RUNTIME_DIR": base / "run", "XDG_CONFIG_HOME": base / "config",
@@ -185,6 +193,7 @@ export default {
             "PUFFIN_COMPOSITOR_LIBRARY": library, "PUFFIN_OPENCODE_EVENTS": "1",
             "PUFFIN_OPENCODE_LOOPBACK": "1", "PUFFIN_OPENCODE_QA": base / "project",
             "PUFFIN_OPENCODE_TABS": "1" if server.tabs else "0",
+            "PUFFIN_OPENCODE_PERMISSION": "1" if server.permission else "0",
         })
         server.shutdown()
         if not (plugin / "loaded").is_file():
@@ -192,14 +201,14 @@ export default {
         if server.tabs:
             if not server.child_read or not Path("parallel").is_file():
                 raise SystemExit("Expected two same-title busy tabs and a real subagent read.")
-        elif Path("local.txt").read_text() != "Green wave\n":
+        elif not server.permission and Path("local.txt").read_text() != "Green wave\n":
             raise SystemExit("The native app did not edit the synthetic file.")
         if not server.completed:
             raise SystemExit("OpenCode did not return all expected tool results and the selected answer.")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["--island"], ["--island-tabs"]):
+    if sys.argv[1:] in (["--island"], ["--island-tabs"], ["--island-permission"]):
         game_check(sys.argv[1])
     else:
         main()

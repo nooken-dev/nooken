@@ -68,6 +68,10 @@ func select_agent(token: String, session: String) -> bool:
     if not nested or not running or not token or not session: return false
     return _call("agent_select",-1,JSON.stringify([token,session])).get("requested",false)
 
+func answer_agent_permission(token: String, session: String, request: String, approve: bool) -> bool:
+    if not nested or not token or not session or not request: return false
+    return _call("agent_permission",-1,JSON.stringify([token,session,request,approve])).get("requested",false)
+
 # One upload per hosted guest, even when the window has many workers. Never
 # hand a sibling the old image or update its texture with a different page.
 func agent_preview(token: String, session := "") -> Texture2D:

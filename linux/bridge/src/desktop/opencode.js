@@ -1,5 +1,5 @@
 // OpenCode 2.5.1 TUI plugin, private to one --standalone terminal. Only
-// launch-local numbers and allowlisted markers cross the FIFO boundary.
+// launch-local numbers, status and permission summaries cross the FIFO boundary.
 import { constants, openSync, closeSync, fstatSync, readSync, writeSync } from "node:fs"
 
 const types = [
@@ -22,20 +22,22 @@ const tools = new Map([
 export default {
   id: "puffin-bay",
   setup(ctx) {
-    let events, select, timer
+    let events, select, decisions, timer
     const controller = new AbortController()
     function close() {
       controller.abort()
       clearInterval(timer)
       if (events !== undefined) try { closeSync(events) } catch {}
       if (select !== undefined) try { closeSync(select) } catch {}
-      events = select = undefined
+      if (decisions !== undefined) try { closeSync(decisions) } catch {}
+      events = select = decisions = undefined
     }
     try {
       const flags = constants.O_NOFOLLOW | constants.O_NONBLOCK
       events = openSync(new URL("../events", import.meta.url), flags | constants.O_WRONLY)
       select = openSync(new URL("../select", import.meta.url), flags | constants.O_RDONLY)
-      if (!fstatSync(events).isFIFO() || !fstatSync(select).isFIFO()) return close()
+      decisions = openSync(new URL("../permission", import.meta.url), flags | constants.O_RDONLY)
+      if (![events, select, decisions].every(fd => fstatSync(fd).isFIFO())) return close()
     } catch {
       return close()
     }
@@ -43,10 +45,11 @@ export default {
     // TUI memory survives plugin reconciliation but is never saved to disk.
     // Never recycle an index, even after its tab closes or moves.
     const [{ sessions }] = ctx.storage.memory("workers", { initial: { sessions: new Map() } })
+    const permissionApi = ctx.client.permission
     function worker(session, parent) {
       let entry = sessions.get(session)
       if (!entry) {
-        entry = { id: sessions.size + 1, parent: 0, tab: 0, waiting: new Set() }
+        entry = { id: sessions.size + 1, parent: 0, tab: 0, waiting: new Set(), permissions: new Map() }
         sessions.set(session, entry)
       }
       if (parent && parent !== session) entry.parent = worker(parent).id
@@ -68,10 +71,33 @@ export default {
     function publish(entry) {
       const marker = entry.waiting.size ? "?" : entry.state
       if (!marker) return
-      const line = `${marker} ${entry.id} ${entry.parent} ${entry.tab}\n`
+      const approval = nextPermission(entry)
+      const suffix = approval ? ` ${approval.number} ${JSON.stringify(approval.prompt)}` : ""
+      const line = `${marker} ${entry.id} ${entry.parent} ${entry.tab}${suffix}\n`
       if (entry.last === line) return
       send(entry.id, line)
       entry.last = line
+    }
+
+    function nextPermission(entry) {
+      return entry.permissions?.get(entry.waiting.values().next().value)
+    }
+
+    function rememberPermission(entry, data) {
+      entry.waiting.add(data.id)
+      entry.permissions ??= new Map()
+      if (typeof permissionApi?.reply !== "function" || entry.permissions.has(data.id)) return
+      const { action, resources } = data
+      // Use only the native permission scope. Keep tool input, metadata and
+      // results out of the game, and use the native prompt for long scopes.
+      const clean = word => typeof word === "string" && word.length && !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(word)
+      if (!clean(action) || !Array.isArray(resources) || !resources.every(clean)) return
+      const prompt = [action, ...resources].join("\n")
+      if (Buffer.byteLength(JSON.stringify(prompt)) > 1024) return
+      const number = (entry.permissionSerial ?? 0) + 1
+      if (number > 0xffffffff) return
+      entry.permissionSerial = number
+      entry.permissions.set(data.id, { id: data.id, number, prompt })
     }
 
     function update({type, data}) {
@@ -107,12 +133,13 @@ export default {
           entry.waiting.add(data.form.id)
           break
         case "permission.asked":
-          entry.waiting.add(data.id)
+          rememberPermission(entry, data)
           break
         case "form.replied":
         case "form.cancelled":
         case "permission.replied":
           if (!entry.waiting.delete(data.requestID ?? data.id)) return
+          entry.permissions?.delete(data.requestID ?? data.id)
           entry.state = "T"
           break
         case "session.execution.succeeded":
@@ -121,6 +148,7 @@ export default {
         case "session.execution.interrupted":
           if (!entry.last) return
           entry.waiting.clear()
+          entry.permissions?.clear()
           entry.state = type === "session.execution.failed" ? "F"
             : type === "session.execution.interrupted" ? "I" : "D"
           break
@@ -129,6 +157,7 @@ export default {
           entry.archived = true
           if (!entry.last) return
           entry.waiting.clear()
+          entry.permissions?.clear()
           entry.state = "I"
           break
         default:
@@ -137,8 +166,8 @@ export default {
       publish(entry)
     }
 
-    // Read only fixed-size local worker numbers. Navigation is the sole
-    // action. No terminal input, prompts, answers or permission decisions.
+    // Navigation and permission replies have independent fixed-size messages.
+    // Neither writes terminal input or addresses a conversation by its title.
     const requests = Buffer.alloc(64)
     function navigate() {
       let count
@@ -160,11 +189,38 @@ export default {
       }
     }
 
+    const decision = Buffer.alloc(12)
+    function answer() {
+      let count
+      try {
+        count = readSync(decisions, decision, 0, decision.length, null)
+      } catch (error) {
+        if (error.code !== "EAGAIN") close()
+        return
+      }
+      if (count !== decision.length) return
+      const workerID = decision.readUInt32LE(0)
+      const request = decision.readUInt32LE(4)
+      const choice = decision.readUInt32LE(8)
+      if (choice !== 1 && choice !== 2) return
+      for (const [sessionID, entry] of sessions) {
+        if (entry.id !== workerID || entry.archived) continue
+        const permission = nextPermission(entry)
+        if (!permission || permission.number !== request || permission.sending) return
+        permission.sending = true
+        // Keep the prompt until the server reports its real resolution.
+        void permissionApi.reply({sessionID, requestID: permission.id, decision: choice === 1 ? "once" : "reject"})
+          .catch(() => { permission.sending = false })
+        return
+      }
+    }
+
     let selected
     let visible = new Set()
     function refresh() {
       for (const [key, line] of pending) send(key, line)
       navigate()
+      answer()
       // Only inspect this TUI's actual tabs. Listing session history here
       // would resurrect tasks from previous terminal launches.
       const tabs = new Set()

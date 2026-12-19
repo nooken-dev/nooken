@@ -474,7 +474,12 @@ func _accept(name_: String, job: int, request: String, positive: bool) -> void:
     if not guest.actor.visible or not guest.passing.selectable() or not work._reached: return
     var at := Vector2(guest.actor.position.x,guest.actor.position.z)
     if db.player.distance_to(at)>1.97 or not guest.passing._same_side(world,db.player,at): return
-    if work.token:
+    if work.confirmation.get("native",false):
+        if work.confirmation.get("request")!=request: return
+        if not app.feeds.answer_agent_permission(work.token,work.session,request,positive):
+            app.toast("Open the conversation to review the current permission.","help")
+            return
+    elif work.token:
         if work.receipt.get("state")!="pending" or work.receipt.request!=request or work.confirmation.get("request")!=request: return
         if Time.get_ticks_msec()>=work.reported_until: return
         var client: Dictionary = app.monitors.workspace.find_window(work.token)
@@ -817,6 +822,13 @@ func _sessions(client: Dictionary, records: Array) -> void:
         var tab := int(record.get("tab",0))
         var label := "Subagent "+session if work.parent_session else ("Tab "+str(tab) if tab>0 else "#"+session)
         work.source = Apps.name_of(client)+" · "+label
+        if client.kind!="opencode" or work.dismissed or work.receipt.get("state")=="pending": continue
+        var permission: Dictionary = record.get("permission",{})
+        if not permission.is_empty() and work.live=="question":
+            work.confirmation = {"native":true,"request":permission.request,"prompt":permission.prompt,
+                "label":"Allow once","negative":"Reject pending permissions in this conversation"}
+        elif work.confirmation.get("native",false):
+            work.confirmation = {}
 
 func _native_events(monitors: Array, detached: Array) -> void:
     # A browser can exit independently of a long-lived agent. Fold away
