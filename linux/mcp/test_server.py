@@ -40,8 +40,10 @@ class TestBridge(unittest.TestCase):
 
     def test_session(self):
         with tempfile.TemporaryDirectory() as temp:
-            env = dict(os.environ, PUFFIN_MCP="1", PUFFIN_MCP_TEST_ROOT=temp, XDG_RUNTIME_DIR=temp,
-                       PUFFIN_CLIENT_TOKEN="b"*32,
+            settings = Path(temp) / "agent-tools.toml"
+            settings.write_text("[game.session]\nagent_tools_enabled = true\n")
+            env = dict(os.environ, PUFFIN_GAME_CONFIG=str(settings), PUFFIN_MCP_TEST_ROOT=temp,
+                       XDG_RUNTIME_DIR=temp, PUFFIN_CLIENT_TOKEN="b"*32,
                        XDG_DATA_HOME=temp, XDG_CONFIG_HOME=temp)
             env.pop("PUFFIN_MCP_WEATHER_TEST", None)
             with subprocess.Popen([sys.executable, str(HERE / "server.py")], env=env,

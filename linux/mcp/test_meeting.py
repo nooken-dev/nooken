@@ -18,9 +18,10 @@ class TestMeeting(unittest.TestCase):
         godot = shutil.which(os.environ.get("GODOT", "godot"))
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            (root / "agent-tools.toml").write_text("[game.session]\nagent_tools_enabled = true\n")
             env = dict(HOME=tmp, PATH="/usr/bin:/bin", LANG="C.UTF-8", PUFFIN_QA_PROFILES=tmp,
                        XDG_DATA_HOME=tmp, XDG_RUNTIME_DIR=tmp, XDG_CONFIG_HOME=tmp, XDG_CACHE_HOME=tmp,
-                       PUFFIN_MCP="1")
+                       PUFFIN_GAME_CONFIG=str(root / "agent-tools.toml"))
             (root / "brief.md").write_text("# Shorten the crossing")
             (root / "scope.pdf").write_bytes(report())
             for name, count in [("concept.png", 1), ("demo.mp4", 24)]:

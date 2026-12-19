@@ -44,4 +44,4 @@ if git rev-parse --verify 'HEAD^{commit}' >/dev/null 2>&1; then
 fi
 # linux/run.sh acquires the same session lock, including when run by developers.
 exec 9>&-
-/bin/bash linux/run.sh --mcp "$@" 8>&-
+/bin/bash linux/run.sh "$@" 8>&-

@@ -101,7 +101,7 @@ You can archive an individual visit. Empty launch screens, saved chat history an
 
 The T3 observer checks the launched profile’s local v2 status tables in read-only mode on a background thread. A change counter limits queries to times when the database has changed. The observer uses chat titles, run state, item categories and pending request types. It skips prompts, reasoning text, command arguments, tool results, replies and credentials. Work that stays on a linked environment or a different profile can still use [explicit activity reports](../linux/mcp/README.md#report-a-job).
 
-Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `linux/install-agents.sh`. The optional MCP server requires `--mcp`.
+Set `PUFFIN_T3_EVENTS=0`, `PUFFIN_OPENCODE_EVENTS=0` or `PUFFIN_CODEX_EVENTS=0` before starting the Linux game to turn off an automatic integration. OpenCode uses a private, temporary plugin and a standalone process. It leaves an existing inline `OPENCODE_CONFIG_CONTENT` alone. The OpenCode and Codex CLI adapters check the versions installed by `linux/install-agents.sh`. The optional MCP server follows `game.session.agent_tools_enabled` in [game.toml](../island/game.toml).
 
 ### Privacy and limits
 

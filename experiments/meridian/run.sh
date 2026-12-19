@@ -36,7 +36,7 @@ install -m755 "$CARGO_TARGET_DIR/release/libgameos_bridge.so" "$game/bin/"
 export XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_HOME="$user/config" XDG_DATA_HOME="$user/data" XDG_STATE_HOME="$user/state" XDG_CACHE_HOME="$cache/xdg"
 export PUFFIN_CODEX_EVENTS=0 PUFFIN_OPENCODE_EVENTS=0 PUFFIN_PROJECT="$user/work"
-unset PUFFIN_SERVE PUFFIN_MCP PUFFIN_WORKSPACE_QA PUFFIN_WAYLAND_QA PUFFIN_CURSOR_FD_FIXED PUFFIN_DOZEN PUFFIN_WSLG PUFFIN_DIRECT_WAYLAND
+unset PUFFIN_SERVE PUFFIN_WORKSPACE_QA PUFFIN_WAYLAND_QA PUFFIN_CURSOR_FD_FIXED PUFFIN_DOZEN PUFFIN_WSLG PUFFIN_DIRECT_WAYLAND
 if [[ -e "$godot.cursor-fd-fixed" ]]; then export PUFFIN_CURSOR_FD_FIXED=1; fi
 dzn="$tools/dzn/local/share/vulkan/icd.d/dzn_icd.x86_64.json"
 if [[ -e /dev/dxg && -s "$dzn" ]]; then

@@ -153,7 +153,7 @@ def active_session():
 def submit(name, args):
     folder = active_session()
     if not folder:
-        return {"error": "Open one Linux Puffin Bay session with PUFFIN_MCP=1."}
+        return {"error": "Open one Linux Puffin Bay session with agent tools enabled (game.session.agent_tools_enabled in game.toml)."}
     key = secrets.token_hex(16)
     temp, request, result = [folder / (key + ext) for ext in [".tmp", ".req", ".res"]]
     try:

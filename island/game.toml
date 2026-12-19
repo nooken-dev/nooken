@@ -16,6 +16,9 @@ override_saved_preferences = false
 autosave_seconds = 18.0
 # Offer the guided introduction at launch when the island has an unfinished tutorial.
 tutorial_enabled = true
+# Let connected local agents use the game tools over the private local MCP inbox.
+# Set false to close the inbox and refuse agent requests. Applies within about a second while the game is running.
+agent_tools_enabled = true
 
 [game.new_island]
 # Initial pocket capacity for a fresh save, from 4 to 10. The starting items take four slots.

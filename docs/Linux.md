@@ -14,9 +14,9 @@ On the configured Windows PC, open **Start** and search for **Puffin Bay**. The 
 wsl.exe -d PuffinBay -u puffin --cd /home/puffin/code/GameOS --exec /bin/bash linux/play.sh
 ```
 
-To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The launcher runs a private snapshot of the current local Git commit under `~/.cache/puffin/player` and watches [island/game.toml](../island/game.toml) in the checkout for settings changes. Save work in your Linux apps before quitting to load a new build. For development, to run uncommitted code, use `bash linux/run.sh --mcp`.
+To recreate the shortcut on this PC, run [install-start-menu.ps1](../linux/install-start-menu.ps1) in Windows PowerShell. The launcher runs a private snapshot of the current local Git commit under `~/.cache/puffin/player` and watches [island/game.toml](../island/game.toml) in the checkout for settings changes. Save work in your Linux apps before quitting to load a new build. For development, to run uncommitted code, use `bash linux/run.sh`.
 
-On a configured Linux desktop, run `bash linux/run.sh` inside the repository. Add `--mcp` for [live agent controls](../linux/mcp/README.md). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
+On a configured Linux desktop, run `bash linux/run.sh` inside the repository. [Live agent controls](../linux/mcp/README.md) are on by default and follow `game.session.agent_tools_enabled` in [game.toml](../island/game.toml). The WSL distribution is only a development host. The regular WSLg and Linux desktop launches use the Linux Godot executable, Wayland display driver, Rust extension and Linux applications.
 
 ## Wi-Fi and Bluetooth
 
@@ -175,7 +175,7 @@ bash linux/install-browser.sh
 bash linux/install-files.sh
 bash linux/install-foot.sh
 bash linux/run.sh --prepare
-bash linux/run.sh --mcp
+bash linux/run.sh
 ```
 
 For Chrome, install the [Google Chrome stable Linux package](https://www.google.com/chrome/) in this Linux system. The Firefox installer is separate. The Chrome shortcut expects `google-chrome-stable` and the standard `google-chrome.desktop` launcher. Rebuild the compositor with `make -B -C linux/compositor OUT="${XDG_CACHE_HOME:-$HOME/.cache}/puffin/compositor"` after adding X11 support to an existing build.
