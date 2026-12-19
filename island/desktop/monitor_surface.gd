@@ -4,6 +4,10 @@ const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
 const SIZE := Vector2(3.2, 1.8)
 const RIM := .038
+const MIN_SCALE := .18
+const MAX_SCALE := 4.
+const PIXELS_PER_METRE := 222.
+const CLIENT_LIMIT := Vector2(8192, 4320)
 const MAX_TILT_DEGREES := 20.
 const MAX_TILT := deg_to_rad(MAX_TILT_DEGREES)
 const FINISHES := ["43b6a4", "f58c64", "68a1d9", "d6a0c4", "f5b853"]
@@ -14,9 +18,11 @@ var pixels := Vector2i.ZERO
 var region := Rect2i()
 var aperture := SIZE
 var content := SIZE
-# A neighbour can keep the physical frame of its source even if the new
-# client has a different aspect. Pointer coordinates use the fitted content.
+# A matching frame fits the client's original aspect. A manually resized
+# frame fills the aperture and keeps a stable pixel density across drags.
 var frame := Vector2.ZERO
+var frame_density := 0.
+var requested_size := Vector2i.ZERO
 var placed := false
 var flat_size := Vector2.ZERO
 var preview := false
@@ -167,9 +173,22 @@ static func source_rect(info: Dictionary, full: Vector2i) -> Rect2i:
             rect = rect.grow_individual(-3, -caption, -3, -3)
     return rect
 
-func set_frame(extent: Vector2) -> void:
+func set_frame(extent: Vector2, density := 0.) -> void:
+    if frame == extent and frame_density == density: return
     frame = extent
+    frame_density = density
     _fit()
+
+func frame_pixels() -> Vector2i:
+    var border := Vector2(pixels - region.size)
+    var limit := (CLIENT_LIMIT - border) / aperture
+    var density := minf(frame_density, minf(limit.x, limit.y))
+    return Vector2i((aperture * density + border).round().max(Vector2(64, 64)))
+
+func size_label() -> String:
+    if frame_density == 0.: return "%d%%" % roundi(scale.x * 100.)
+    var size := aperture * Vector2(global_basis.x.length(), global_basis.y.length())
+    return "%.2f × %.2f m" % [size.x, size.y]
 
 func _fit() -> void:
     var source := Vector2(region.size) if region.has_area() else SIZE
@@ -181,7 +200,7 @@ func _fit() -> void:
         shell.mesh = _case_mesh()
         number.position = Vector3(-size.x * .5 + .031, -size.y * .5 - .022, -.003)
         light.position = Vector3(size.x * .5 - .024, number.position.y, -.003)
-    content = Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
+    content = aperture if frame_density > 0. else Vector2(aspect, 1.) * minf(aperture.x / aspect, aperture.y)
     panel.mesh.size = content
 
 func ray(origin: Vector3, direction: Vector3, drag := false, two_sided := false) -> Dictionary:

@@ -52,8 +52,13 @@ func bind(id: int) -> void:
     screen.global_transform = Transform3D(upright * Basis.from_scale(scale),origin)
     screen.placed = true
     var frame = place.get("frame")
-    if _numbers(frame,2) and frame[0] > 0. and frame[0] <= 3.21 and frame[1] > 0. and frame[1] <= 1.81:
-        screen.set_frame(Vector2(frame[0],frame[1]))
+    if not _numbers(frame,2): return
+    var extent := Vector2(frame[0], frame[1])
+    var limit := Surface.SIZE * (4.01 / .17)
+    if extent.x <= 0. or extent.y <= 0. or extent.x > limit.x or extent.y > limit.y: return
+    var density = place.get("frame_density", 0.)
+    if typeof(density) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(density): density = 0.
+    screen.set_frame(extent, maxf(0., density))
 
 func save_screen(id: int, write := true) -> bool:
     if not Apps.running(space.feeds.info(id)): return false
@@ -65,6 +70,8 @@ func save_screen(id: int, write := true) -> bool:
     place.area = screen.area
     if screen.frame == Vector2.ZERO: place.erase("frame")
     else: place.frame = [screen.frame.x,screen.frame.y]
+    if screen.frame_density > 0.: place.frame_density = screen.frame_density
+    else: place.erase("frame_density")
     place.pose = [t.origin.x,t.origin.y,t.origin.z,a.x.x,a.x.y,a.x.z,a.y.x,a.y.y,a.y.z,a.z.x,a.z.y,a.z.z]
     if write: db.remember()
     return true

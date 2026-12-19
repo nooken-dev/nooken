@@ -15,7 +15,10 @@ var _start := Vector2.ZERO
 var _last := Vector2.ZERO
 var _pose := Transform3D.IDENTITY
 var _grab := Vector3.ZERO
-var _pivot := Vector3.ZERO
+var _aperture := Vector2.ZERO
+var _frame := Vector2.ZERO
+var _frame_density := 0.
+var _resize_density := 0.
 var _depth := 0.
 var _edge := Vector2.ZERO
 var _angles := Vector3.ZERO
@@ -46,11 +49,15 @@ func busy() -> bool:
 
 func cancel() -> void:
     if busy() and desk.screens.has(_id):
-        desk.screens[_id].global_transform = _pose
+        _restore(desk.screens[_id])
     _release()
 
 func clear() -> void:
     cancel()
+
+func _restore(screen: Surface) -> void:
+    screen.global_transform = _pose
+    screen.set_frame(_frame, _frame_density)
 
 func _release() -> void:
     _id = -1
@@ -92,18 +99,20 @@ func handle(event: InputEvent, hit: Dictionary) -> bool:
         var id := _id
         var tap := not _drag
         var pick := _button == MOUSE_BUTTON_RIGHT
-        var changed: bool = not desk.screens[id].global_transform.is_equal_approx(_pose)
+        var screen: Surface = desk.screens[id]
+        var changed := screen.frame != _frame or screen.frame_density != _frame_density \
+            or not screen.global_transform.is_equal_approx(_pose)
         _release()
         desk.selected = id
         if desk.mode == desk.Mode.EDIT:
             # Arrange owns its transaction until Done. Tapping a panel
             # selects it without sending a click or changing modes.
             if not tap and changed:
-                desk.screens[id].placed = true
-                if _edge != Vector2.ZERO: desk.layout.fit_if_clipped(desk.screens[id])
+                screen.placed = true
+                if _edge != Vector2.ZERO: desk.layout.fit_if_clipped(screen)
             return true
         if not tap and changed:
-            desk.screens[id].placed = true
+            screen.placed = true
             if desk.workspace: desk.workspace.places.save_screen(id)
         if tap:
             if pick: desk.pick_window(id)
@@ -118,8 +127,11 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
     _button = event.button_index
     _start = event.position
     _last = _start
-    var screen: Node3D = desk.screens[_id]
+    var screen: Surface = desk.screens[_id]
     _pose = screen.global_transform
+    _aperture = screen.aperture
+    _frame = screen.frame
+    _frame_density = screen.frame_density
     _grab = camera.project_ray_origin(_start) + camera.project_ray_normal(_start) * float(hit.distance)
     _depth = -camera.to_local(_grab).z
     _edge = Vector2.ZERO
@@ -129,13 +141,15 @@ func _press(event: InputEventMouseButton, hit: Dictionary) -> void:
         _tilting = event.shift_pressed
     else:
         _edge = _edge_at(_project(camera, screen), _start)
-        # The fixed point is on the opposite corner, or directly across
-        # the opposite edge at the same height/width as the mouse press.
-        var anchor := screen.to_local(_grab)
-        var extent := _extent(screen)
-        if _edge.x: anchor.x = -extent.x * _edge.x
-        if _edge.y: anchor.y = -extent.y * _edge.y
-        _pivot = _pose * anchor
+        if _edge == Vector2.ZERO: return
+        var target = _resize_point(camera, _start)
+        if target == null:
+            _edge = Vector2.ZERO
+            return
+        _grab = target
+        _resize_density = _frame_density
+        if _resize_density == 0.:
+            _resize_density = screen.region.size.y / screen.content.y if screen.region.has_area() else Surface.PIXELS_PER_METRE
 
 func turn_label() -> String:
     if not _drag or _button != MOUSE_BUTTON_RIGHT: return ""
@@ -153,7 +167,7 @@ func _motion(event: InputEventMouse) -> void:
     if not _drag and event.position.distance_to(_start) < Config.number("desktop.spatial", "drag_threshold_px", 5., 1., 24.):
         return
     _drag = true
-    var screen: Node3D = desk.screens[_id]
+    var screen: Surface = desk.screens[_id]
     var camera := get_viewport().get_camera_3d()
     var at := event.position.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size)
     var pose := _pose
@@ -171,31 +185,45 @@ func _motion(event: InputEventMouse) -> void:
         pose.basis = Basis.from_euler(_angles) * Basis.from_scale(_pose.basis.get_scale())
         words = turn_label() + ("    ·    Release Shift to turn" if _tilting else "    ·    Shift to tilt") + "    ·    Esc to cancel"
     elif _edge != Vector2.ZERO:
-        var plane := Plane(_pose.basis.z.normalized(), _pose.origin)
-        var target = plane.intersects_ray(camera.project_ray_origin(at), camera.project_ray_normal(at))
-        if target == null: return
-        var arm := _grab - _pivot
-        var ratio := arm.dot(target - _pivot) / maxf(.000001, arm.length_squared())
-        var old := _pose.basis.x.length()
-        var scale := clampf(old * ratio, .18, 4.)
-        pose.basis = _pose.basis.scaled(Vector3.ONE * (scale / old))
-        pose.origin = _pivot + (_pose.origin - _pivot) * (scale / old)
-        words = "Size %d%%    ·    Esc to cancel" % roundi(scale * 100.)
+        _resize(screen, camera, at)
+        if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, screen.size_label() + "    ·    Esc to cancel")
+        return
     else:
         # Keep the exact point grabbed under the mouse at every depth.
         pose.origin = camera.project_position(at, _depth) + (_pose.origin - _grab)
         words = "Scroll for depth    ·    Esc to cancel"
-    if desk.mode == desk.Mode.EDIT and _edge != Vector2.ZERO:
-        pose = desk.layout.clear_cap(screen, pose)
-    _place(screen,camera,pose)
+    _place(screen, camera, pose, screen.aperture)
     if desk.mode != desk.Mode.EDIT: _display(_project(camera, screen), _edge, words)
 
+func _resize_point(camera: Camera3D, at: Vector2) -> Variant:
+    var plane := Plane(_pose.basis.z.normalized(), _pose.origin)
+    return plane.intersects_ray(camera.project_ray_origin(at), camera.project_ray_normal(at))
+
+func _resize(screen: Surface, camera: Camera3D, at: Vector2) -> void:
+    var target = _resize_point(camera, at)
+    if target == null: return
+    var offset: Vector3 = _pose.basis.inverse() * (target - _grab)
+    var nominal := Surface.SIZE / Vector2(_pose.basis.x.length(), _pose.basis.y.length())
+    var aperture := (_aperture + Vector2(offset.x, offset.y) * _edge).clamp(
+        (nominal * Surface.MIN_SCALE).min(_aperture), (nominal * Surface.MAX_SCALE).max(_aperture))
+    if aperture.is_equal_approx(_aperture):
+        _restore(screen)
+        return
+    # Move the center by half of the change on the grabbed axes so the
+    # opposite edge or corner stays in place.
+    var shift := (aperture - _aperture) * _edge * .5
+    var pose := _pose
+    pose.origin += pose.basis * Vector3(shift.x, shift.y, 0.)
+    if desk.mode == desk.Mode.EDIT:
+        pose = desk.layout.clear_cap(aperture, pose)
+    if _place(screen, camera, pose, aperture):
+        screen.set_frame(aperture, _resize_density)
 
 # A keyboard nudge uses camera axes, preserves depth and shares all the
 # near-plane, floor and readability constraints of a pointer drag.
 func nudge(id: int, direction: Vector2) -> void:
     if busy() or not desk.screens.has(id) or not desk.screens[id].visible: return
-    var screen: Node3D = desk.screens[id]
+    var screen: Surface = desk.screens[id]
     var camera := get_viewport().get_camera_3d()
     var center := camera.unproject_position(screen.global_position)
     var area := get_viewport().get_visible_rect().grow(-32.)
@@ -203,14 +231,14 @@ func nudge(id: int, direction: Vector2) -> void:
     var point := (center + direction * distance).clamp(area.position,area.end)
     var pose := screen.global_transform
     pose.origin = camera.project_position(point,-camera.to_local(pose.origin).z)
-    _place(screen,camera,pose)
+    _place(screen, camera, pose, screen.aperture)
     desk.workspace.places.save_screen(id)
 
 
-func _place(screen: Node3D, camera: Camera3D, pose: Transform3D) -> void:
+func _place(screen: Surface, camera: Camera3D, pose: Transform3D, aperture: Vector2) -> bool:
     # The case remains grabbable through a full turn. Only the floor
     # and the camera's near plane constrain the physical frame.
-    var extent := _extent(screen)
+    var extent := _extent(aperture)
     var floor_height := .025
     var stage = desk.app.stage
     if stage.has_method("altitude"):
@@ -219,14 +247,15 @@ func _place(screen: Node3D, camera: Camera3D, pose: Transform3D) -> void:
     var depth := -camera.to_local(pose.origin).z
     var span := (camera.global_basis.inverse() * pose.basis)
     var nearest := depth - absf(span.x.z) * extent.x - absf(span.y.z) * extent.y
-    if nearest > maxf(.25, camera.near):
-        screen.global_transform = pose
+    if nearest <= maxf(.25, camera.near): return false
+    screen.global_transform = pose
+    return true
 
-func _extent(screen) -> Vector2:
-    return screen.aperture * .5 + Vector2.ONE * screen.RIM * .6
+func _extent(aperture: Vector2) -> Vector2:
+    return aperture * .5 + Vector2.ONE * Surface.RIM * .6
 
-func _project(camera: Camera3D, screen: Node3D) -> PackedVector2Array:
-    var extent := _extent(screen)
+func _project(camera: Camera3D, screen: Surface) -> PackedVector2Array:
+    var extent := _extent(screen.aperture)
     var points := PackedVector2Array()
     for corner: Vector2 in CORNERS:
         var world := screen.to_global(Vector3(corner.x * extent.x, corner.y * extent.y, 0.))
@@ -256,7 +285,7 @@ func _edge_at(points: PackedVector2Array, at: Vector2) -> Vector2:
             edge = (CORNERS[i] + CORNERS[(i + 1) % 4]) * .5
     return edge
 
-func editor_handles(camera: Camera3D, screen: Node3D) -> void:
+func editor_handles(camera: Camera3D, screen: Surface) -> void:
     var points := _project(camera, screen)
     var edge := _edge if busy() else _edge_at(points, get_viewport().get_mouse_position())
     if _points != points or _hot != edge:
@@ -266,7 +295,7 @@ func editor_handles(camera: Camera3D, screen: Node3D) -> void:
     _tip.hide()
     show()
 
-func edge_hit(camera: Camera3D, screen: Node3D, point: Vector2) -> Dictionary:
+func edge_hit(camera: Camera3D, screen: Surface, point: Vector2) -> Dictionary:
     if _edge_at(_project(camera,screen),point) == Vector2.ZERO: return {}
     return screen.ray(camera.project_ray_origin(point), camera.project_ray_normal(point), true, true)
 
@@ -275,7 +304,7 @@ func hover(hit: Dictionary, point: Vector2) -> void:
     if not hit:
         hide()
         return
-    var screen: Node3D = desk.screens[hit.id]
+    var screen: Surface = desk.screens[hit.id]
     var points := _project(get_viewport().get_camera_3d(), screen)
     var edge := _edge_at(points, point)
     var words := "Click to open    ·    Drag to move    ·    Right-drag to turn    ·    Shift to tilt"

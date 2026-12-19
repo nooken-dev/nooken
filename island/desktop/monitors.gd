@@ -198,11 +198,14 @@ func _enter(next: Mode, id: int, refresh_dock := true) -> void:
 
 func _save_edits() -> void:
     if mode != Mode.EDIT: return
+    spatial.cancel()
     var changed := false
     for id: int in _saved:
         if not assigned(id): continue
         var screen := screens[id]
-        if screen.area != _saved[id][0] or not screen.global_transform.is_equal_approx(_saved[id][1]):
+        var before: Array = _saved[id]
+        if screen.area != before[0] or not screen.global_transform.is_equal_approx(before[1]) \
+            or screen.frame != before[4] or screen.frame_density != before[5]:
             screen.placed = true
             screen.recalled_at = app.stage.camera.global_position
             if workspace and workspace.places.save_screen(id,false): changed = true
@@ -247,6 +250,7 @@ func _process(dt: float) -> void:
         if workspace and workspace.native_windows.pictures.has(screen.id): continue
         var info: Dictionary = feeds.info(screen.id)
         screen.visible = _in_world(screen, info)
+        if not screen.visible: screen.requested_size = Vector2i.ZERO
         if screen.visible and camera: screen.project_view(camera, mode == Mode.EDIT or mode == Mode.PICK)
         var here: bool = screen.area == app.db.area or (workspace and workspace.showing)
         if not here and mode not in [Mode.PICK, Mode.EDIT]:
@@ -255,6 +259,8 @@ func _process(dt: float) -> void:
             continue
         var before := screen.pixels
         screen.present(info, feeds.texture(screen.id) if info else null)
+        if screen.visible and mode == Mode.WALK and not spatial.busy() and screen.frame_density > 0.:
+            _sync_world_size(screen, info)
         if workspace: workspace.update_view(screen.id,screen,info)
         if screen.id != selected or not is_focused():
             continue
@@ -269,6 +275,16 @@ func _process(dt: float) -> void:
             elif (_keyboard and feeds.active != selected) or screen.state not in ["starting", "live"]:
                 _blur()
         controls.tick(dt, info, _keyboard)
+
+func _sync_world_size(screen: Surface, info: Dictionary) -> void:
+    if screen.state != "live" or not screen.region.has_area() or not info.get("resizable", false): return
+    var target := screen.frame_pixels()
+    if target == screen.requested_size: return
+    # The client may constrain its own size. Send each target once, even
+    # when replacing a request whose new buffer hasn't arrived yet.
+    if target != screen.pixels or screen.requested_size != Vector2i.ZERO:
+        feeds.resize_client(screen.id, target)
+    screen.requested_size = target
 
 func prepare_screens() -> void:
     if not screens.is_empty():
@@ -416,6 +432,7 @@ func bind_window(id: int, token: String, take_focus := true) -> Dictionary:
         return {"error":"Screen unavailable."}
     var result: Dictionary = feeds.bind_window(id, token)
     if not result.has("error"):
+        screens[id].requested_size = Vector2i.ZERO
         if layout.pending == id:
             if workspace:
                 workspace.forget(id)
@@ -804,7 +821,8 @@ func edit() -> void:
     _enter(Mode.EDIT, selected)
     _saved.clear()
     for screen: Surface in screens.values():
-        _saved[screen.id] = [screen.area, screen.global_transform, screen.placed, screen.recalled_at]
+        _saved[screen.id] = [screen.area, screen.global_transform, screen.placed, screen.recalled_at,
+            screen.frame, screen.frame_density]
     layout.begin_edit()
     lens.frame_group(screens)
     controls.editor()
@@ -818,6 +836,7 @@ func reset_edits() -> void:
             screens[id].global_transform = _saved[id][1]
             screens[id].placed = _saved[id][2]
             screens[id].recalled_at = _saved[id][3]
+            screens[id].set_frame(_saved[id][4], _saved[id][5])
     refresh_surfaces()
     if mode == Mode.EDIT:
         lens.frame_group(screens)
