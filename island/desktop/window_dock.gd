@@ -174,6 +174,7 @@ func refresh() -> void:
     if space.fullscreen_id >= 0 or not (space.showing or walking) or (_sound_only and audio.sources.is_empty()):
         _set_present(false)
         return
+    if is_instance_valid(menu) and menu.has_meta("task_slot") and not _task_menu_matches(): dismiss()
     var watch = desk.app.modules.get("watch")
     var meter: bool = watch != null and watch.worn
     var key := str([Apps.revision, size, meter, space.computer, space.title(space.computer), space.layout_name,
@@ -196,10 +197,11 @@ func refresh() -> void:
     _set_present(true)
 
 func _build(ids: Array[int], watch) -> void:
-    # A task completing or a client mapping can rebuild the controls while
-    # the player is choosing an app. Keep that menu and its keyboard focus.
+    # Background app and activity changes can rebuild the controls while a
+    # menu is open. Keep the menu when its actions still apply.
     if is_instance_valid(menu):
-        var keep: bool = (menu.name == "SoundMenu" and not audio.sources.is_empty()) \
+        var keep: bool = menu.has_meta("task_slot") \
+            or (menu.name == "SoundMenu" and not audio.sources.is_empty()) \
             or (menu.name == "WindowLauncher" and menu.get_meta("owner", "") == space.computer and not _sound_only)
         if not keep: dismiss()
     _tasks.clear()
@@ -442,23 +444,37 @@ func _task_menu(event: InputEvent, id: int) -> void:
     if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT or not event.pressed:
         return
     if not _menu("WindowActions%d" % id): return
+    var state := _task_state(id)
+    menu.set_meta("task_slot", id)
+    menu.set_meta("task_state", state)
     var list := U.col(menu,5)
     list.custom_minimum_size.x = 224.
     var keys = space.keys
-    if space.hidden(id):
+    if state.minimized:
         _option(list,"RestoreApp","up","Restore", "", _window_action.bind(space.desk.focus_screen.bind(id)))
     else:
-        var maximized: bool = space.zoomed == id and not space.compact_agent(id)
-        _option(list,"MaximizeApp","collapse" if maximized else "full","Restore layout" if maximized else "Maximize",
+        _option(list,"MaximizeApp","collapse" if state.maximized else "full","Restore layout" if state.maximized else "Maximize",
             keys.hint("maximize",""),_window_action.bind(space.zoom.bind(id)))
         _option(list,"MinimizeApp","minus","Minimize",keys.hint("minimize",""),_window_action.bind(space.minimize.bind(id)))
         _option(list,"ShowInWorld","island","View on the island","",_window_action.bind(space.desk.show_in_world.bind(id)))
     _option(list,"CloseApp","close","Close app",keys.hint("close",""),_window_action.bind(space.close_app.bind(id)))
     _position_menu(_tasks[id])
 
+func _task_state(id: int) -> Dictionary:
+    return {
+        "token": space.feeds.info(id).get("token", ""),
+        "minimized": space.hidden(id),
+        "maximized": space.zoomed == id and not space.compact_agent(id),
+    }
+
+func _task_menu_matches() -> bool:
+    var id: int = menu.get_meta("task_slot")
+    return space.belongs(space.feeds.info(id), space.computer) and menu.get_meta("task_state") == _task_state(id)
+
 func _window_action(action: Callable) -> void:
+    var matches := is_instance_valid(menu) and menu.has_meta("task_slot") and _task_menu_matches()
     dismiss()
-    action.call()
+    if matches: action.call()
 
 func _menu(which: String) -> bool:
     var same := is_instance_valid(menu) and menu.name == which
