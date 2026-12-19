@@ -412,6 +412,13 @@ snapmaker_reel_4 = "#d77aae"
 # Deposited filament in the light and dark toolpath previews.
 snapmaker_toolpath_line = "#164c50"
 snapmaker_toolpath_line_dark = "#8ff9d9"
+# Surfaces of the U1 illustration on the HUD.
+snapmaker_widget_shell = "#d6e3dc"
+snapmaker_widget_shell_shadow = "#68848a"
+snapmaker_widget_chamber = "#122b33"
+# Spool flanges and the winding when the printer does not report a color.
+snapmaker_widget_spool_flange = "#344c56"
+snapmaker_widget_spool_unknown = "#526d76"
 
 [ui.palette]
 # A role added directly here overrides that role in both appearances.

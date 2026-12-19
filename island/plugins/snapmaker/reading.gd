@@ -10,6 +10,17 @@ const STATES={
 const REELS=[&"plugins.puffin.snapmaker.reel_1", &"plugins.puffin.snapmaker.reel_2",
     &"plugins.puffin.snapmaker.reel_3", &"plugins.puffin.snapmaker.reel_4"]
 
+class Spool:
+    var empty := false
+    var material := ""
+    var colours: PackedColorArray
+    var from_file := false
+
+    func colour_codes() -> String:
+        var codes := PackedStringArray()
+        for shade in colours: codes.append("#" + shade.to_html(false).to_upper())
+        return " / ".join(codes)
+
 var state:String
 var filename:String
 var error:String
@@ -27,10 +38,7 @@ var colours:PackedColorArray
 var bed:Dictionary
 var tools:Array
 var active_tool:int
-var spool_empty:bool
-var spool_material:String
-var spool_colours:PackedColorArray
-var spool_from_file:bool
+var spools: Array[Spool] = []
 var position:Vector3
 var speed:float
 var image_path:String
@@ -66,7 +74,8 @@ func _init(source:Dictionary={},stamp:=""):
     materials=_list(model.get("materials"))
     for value:String in _list(model.get("colours")):
         colours.append(_colour(value))
-    if active_tool >= 0: _read_spool(source.get("filament"))
+    var config: Dictionary = source.filament if source.get("filament") is Dictionary else {}
+    for index in REELS.size(): spools.append(_read_spool(config, index))
     image_path=_line(model.get("image"))
     if image_path:preview=Props.image(image_path)
 
@@ -91,31 +100,32 @@ static func _colour(value: String) -> Color:
 static func _slot(values: Variant, index: int) -> Variant:
     return values[index] if values is Array and index < values.size() else null
 
-func _read_spool(raw_config: Variant) -> void:
-    var config: Dictionary = raw_config if raw_config is Dictionary else {}
-    var loaded: Variant = _slot(config.get("filament_exist"), active_tool)
-    spool_empty = loaded is bool and not loaded
-    if spool_empty: return
+func _read_spool(config: Dictionary, index: int) -> Spool:
+    var spool := Spool.new()
+    var loaded: Variant = _slot(config.get("filament_exist"), index)
+    spool.empty = loaded is bool and not loaded
+    if spool.empty: return spool
 
-    spool_material = _line(_slot(config.get("filament_type"), active_tool))
-    if spool_material.nocasecmp_to("NONE") == 0: spool_material = ""
-    var primary := _line(_slot(config.get("filament_color_rgba"), active_tool))
+    spool.material = _line(_slot(config.get("filament_type"), index))
+    if spool.material.nocasecmp_to("NONE") == 0: spool.material = ""
+    var primary := _line(_slot(config.get("filament_color_rgba"), index))
     # Unconfigured tools report white with no material on stock firmware.
-    if spool_material or primary.trim_prefix("#").left(6).to_upper() != "FFFFFF":
-        var multi: Variant = _slot(config.get("filament_color_multi"), active_tool)
+    if spool.material or primary.trim_prefix("#").left(6).to_upper() != "FFFFFF":
+        var multi: Variant = _slot(config.get("filament_color_multi"), index)
         if multi is Dictionary and multi.get("colors") is Array:
             for value: Variant in multi.colors.slice(0, 4):
                 var shade := _colour(_line(value))
-                if shade.a > 0. and not shade in spool_colours: spool_colours.append(shade)
+                if shade.a > 0. and not shade in spool.colours: spool.colours.append(shade)
         var shade := _colour(primary)
-        if spool_colours.is_empty() and shade.a > 0.: spool_colours.append(shade)
-    if spool_material or not spool_colours.is_empty(): return
+        if spool.colours.is_empty() and shade.a > 0.: spool.colours.append(shade)
+    if spool.material or not spool.colours.is_empty() or index != active_tool or not working(): return spool
 
-    var index := active_tool if config.is_empty() else _file_tool(config.get("extruder_map_table"))
-    if index < 0: return
-    spool_material = material(index)
-    if index < colours.size() and colours[index].a > 0.: spool_colours.append(colours[index])
-    spool_from_file = not spool_material.is_empty() or not spool_colours.is_empty()
+    var file_tool := index if config.is_empty() else _file_tool(config.get("extruder_map_table"))
+    if file_tool < 0: return spool
+    spool.material = material(file_tool)
+    if file_tool < colours.size() and colours[file_tool].a > 0.: spool.colours.append(colours[file_tool])
+    spool.from_file = not spool.material.is_empty() or not spool.colours.is_empty()
+    return spool
 
 func _file_tool(mapping: Variant) -> int:
     if not mapping is Array: return -1

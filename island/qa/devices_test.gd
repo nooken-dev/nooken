@@ -246,9 +246,13 @@ func exercise_widget():
     var progress := widget.find_child("PrinterWidgetProgress",true,false) as Label
     var state := widget.find_child("PrinterWidgetState",true,false) as Label
     var spool := widget.find_child("PrinterWidgetSpool",true,false) as Label
+    var diagram := widget.find_child("PrinterDiagram",true,false) as Control
     check(widget.is_visible_in_tree() and progress.text=="68%" and state.text=="Printing · Layer 582/811"
         and spool.text=="Spool 2 · PETG" and "#27B4E2" in widget.tooltip_text,
         "Widget shows progress, layer and the physical spool’s color and material")
+    check(diagram.is_visible_in_tree() and "Spool 1 · PLA · #FFF2BF" in widget.tooltip_text
+        and "Spool 3 · PLA+ · #2B9686" in widget.accessibility_name,
+        "The printer illustration includes the other loaded spools")
     var paused := fixture.duplicate(true)
     paused.state = "paused"
     paused.head.extruder = "extruder3"
@@ -264,12 +268,16 @@ func exercise_widget():
     partial.filament.filament_color_rgba[1] = "FFFFFFFF"
     partial.erase("progress")
     simulate(partial)
-    check(not progress.visible and spool.text=="Spool 2 · Slicer PLA" and "#FFF2BF" in widget.tooltip_text,
+    check(not progress.visible and "Spool 2 · Slicer PLA · #FFF2BF" in widget.tooltip_text,
         "The widget labels a mapped slicer color and leaves unavailable progress blank")
     partial.filament.extruder_map_table[1] = 1
     simulate(partial)
-    check(spool.text=="Spool 2 · Color unavailable" and not "#FFF2BF" in widget.tooltip_text,
+    check(spool.text=="Spool 2 · Color unavailable" and "Spool 1 · PLA · #FFF2BF" in widget.tooltip_text,
         "An ambiguous slicer mapping does not guess the loaded color")
+    simulate({"state":"standby","filament":fixture.filament})
+    check(state.text=="Ready" and diagram.is_visible_in_tree() and not spool.visible
+        and "Spool 2 · PETG · #27B4E2" in widget.tooltip_text,
+        "The widget shows loaded spools while the printer is idle")
     simulate({"error":"Printer unavailable."})
     check(state.text=="Offline" and not spool.is_visible_in_tree() and not progress.visible,
         "An offline printer clears old progress and filament")
