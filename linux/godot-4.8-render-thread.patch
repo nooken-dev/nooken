@@ -1,0 +1,15 @@
+--- a/servers/rendering/rendering_server_default.cpp
++++ b/servers/rendering/rendering_server_default.cpp
+@@ -297,6 +297,12 @@
+ 			server_task_id = WorkerThreadPool::INVALID_TASK_ID;
+ 		}
+ 		server_thread = Thread::MAIN_ID;
++#ifdef RD_ENABLED
++		if (RenderingDevice *rd = RenderingDevice::get_singleton()) {
++			// The main thread destroys the display server and device after this task exits.
++			rd->make_current();
++		}
++#endif
+ 	} else {
+ 		_finish();
+ 	}
