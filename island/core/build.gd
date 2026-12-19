@@ -744,7 +744,7 @@ func _gesture_for(changes:Array):
         else:gesture="place"
     if gesture:stage.player.gesture(gesture,target)
 
-func down(mouse:Vector2,centered:=false):
+func down(mouse:Vector2,centered:=false,modifiers:=0):
     motion(mouse,centered)
     if not ghosts.visible:return
     match mode:
@@ -757,19 +757,15 @@ func down(mouse:Vector2,centered:=false):
             _paint_line(start)
         "select":
             var id:String=stage.pick(mouse)
-            if not id or Input.is_key_pressed(KEY_CTRL):
-                marquee.begin(mouse,Input.is_key_pressed(KEY_SHIFT))
+            var shift:=bool(modifiers & KEY_MASK_SHIFT)
+            var force_box:=bool(modifiers & KEY_MASK_CTRL)
+            if not id or shift or force_box:
+                marquee.begin(mouse,shift,id if not force_box else "")
                 return
-            if Input.is_key_pressed(KEY_SHIFT):
-                var remove:bool=id in selected
-                for pick in db.group_ids(id):
-                    if remove:selected.erase(pick)
-                    elif pick not in selected:selected.append(pick)
-            else:
-                if id not in selected:selected=db.group_ids(id)
-                if selected:
-                    hold_candidate=true
-                    drag_start=mouse
+            if id not in selected:selected=db.group_ids(id)
+            if selected:
+                hold_candidate=true
+                drag_start=mouse
             selected=marquee.normalized(selected)
             refresh.emit()
         "paint":

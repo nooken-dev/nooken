@@ -73,7 +73,7 @@ If you quit with unsaved code, **Keep drafts and quit** preserves Workbench tabs
 | Alt + 0 · Alt + 1–9 | View and run the project’s programmable desk keys |
 | Ctrl + J | Prompt Pip using the installed Codex CLI |
 
-Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it, drag over open ground to select a group and use **Shift + click** to adjust the selection. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
+Choose **Homes → Quick room** or build walls, windows, doors and roofs yourself. In Builder, drag a piece to move it or drag over open ground to select a group. **Shift + drag** adds objects to the selection, and **Shift + click** toggles the piece or group under the pointer. Hold **Alt** to bypass a tabletop. **G** changes the grid, **H** toggles roofs and **Shift + R** rotates by 15°. **Ctrl + D** duplicates a layout. **Ctrl + S** keeps a reusable furniture set. Use **Ctrl + Z / Y** to undo and redo.
 
 ## Listen
 

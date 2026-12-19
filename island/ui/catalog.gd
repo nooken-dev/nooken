@@ -9,7 +9,7 @@ const HOME_HELP={
     "house":"An empty cottage you can enter and furnish."
 }
 const INSTRUCTIONS={
-    "select":"Drag the ground to select   ·   Drag a piece to move   ·   Shift-click to add   ·   Ctrl + S to save a set",
+    "select":"Drag open ground to select   ·   Drag a piece to move   ·   Shift-drag to add   ·   Shift-click to toggle",
     "place":"Click to place   ·   R to rotate   ·   Shift for fine placement",
     "move":"Click to set it down   ·   R to rotate   ·   Esc to cancel",
     "room":"Point at clear ground to preview your room   ·   R to rotate",
@@ -140,7 +140,7 @@ func render():
     tools.visible=not b.only_place
     U.anchor(tools,Control.PRESET_CENTER_LEFT,Vector2(0,0),Vector2(27,-52))
     var toolset=U.col(tools,7)
-    for t in [["pointer","Select · Shift-click for groups","select"],["move","Move a selected piece · M","move"],["paint","Paint furniture and buildings","paint"],["bag","Put objects in your pockets","lift"],["grid","Lift a path or floor","scrub"],["trash","Remove scenery and empty furniture","erase"]]:
+    for t in [["pointer","Select · Shift-drag to add","select"],["move","Move a selected piece · M","move"],["paint","Paint furniture and buildings","paint"],["bag","Put objects in your pockets","lift"],["grid","Lift a path or floor","scrub"],["trash","Remove scenery and empty furniture","erase"]]:
         var active:bool=b.mode==t[2]
         var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),51,U.TEAL if active else U.PAPER,U.WHITE if active else U.INK)
         tool.disabled=t[2]=="move" and not b.selected
