@@ -72,7 +72,7 @@ Click the **gold equalizer** on the window shelf to see what is playing. When th
 
 Use **Pause** and **Resume** for players with media controls. **Mute** silences only that app's active streams. The controls use the app's private MPRIS session and a launch-specific audio tag. Stream detection needs `pactl` and a PulseAudio server or PipeWire's Pulse service. On Arch, install `libpulse` and `pipewire-pulse`.
 
-Each hosted app launch gets one row. When Chrome reports a single playing tab in a recognized English or Chinese tab strip, clicking its title selects that tab. With ambiguous tabs or an app like T3 Code that provides no tab selector, the game brings up the owning window. A player without pause controls can still offer mute.
+Each hosted app launch gets one row. For apps without media sessions, sustained playback appears after a brief delay, and idle streams and short notification sounds stay hidden. These players can still offer mute. When Chrome reports a single playing tab in a recognized English or Chinese tab strip, clicking its title selects that tab. Otherwise the game brings up the owning window.
 
 ### Appearance and typing
 

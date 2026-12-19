@@ -23,13 +23,30 @@ func fixture() -> bool:
 <script>
 const player = document.querySelector('audio');
 let desk;
-function report(state) {
-  const title = desk + ' ' + state;
+let context, gain;
+function show(title) {
   if (document.title !== title) document.title = document.querySelector('h1').textContent = title;
+}
+function report(state) { show(desk + ' ' + state); }
+function webAudio(key) {
+  if (!context) {
+    context = new AudioContext();
+    gain = context.createGain();
+    const tone = context.createOscillator();
+    tone.connect(gain).connect(context.destination);
+    tone.start();
+  }
+  const now = context.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setValueAtTime(key === 'KeyS' ? 0 : .012, now);
+  if (key === 'KeyN') gain.gain.setValueAtTime(0, now + .24);
+  context.resume().then(() => show({KeyN:'Short chime', KeyL:'Sustained signal', KeyS:'Silent signal'}[key]));
 }
 document.onkeydown = e => {
   if (desk && e.code === 'KeyT') window.open('page.html', '_blank');
+  if (!desk && ['KeyN', 'KeyL', 'KeyS'].includes(e.code)) return webAudio(e.code);
   if (desk || !['KeyA', 'KeyB'].includes(e.code)) return;
+  if (context) context.close();
   desk = e.code === 'KeyA' ? 'Shore' : 'Cove';
   player.play().catch(err => report(err.name));
 };
@@ -63,6 +80,7 @@ func _launch(owner: String, key: Key) -> int:
         return -1
     var token: String = feeds.info(slot).token
     check(not space.dock.audio.sources.has(token),"An idle browser has no playback entry")
+    if key == KEY_A and not await _check_signal(slot,token): return -1
     await keyboard(key)
     var playing := await title_has(slot,owner.capitalize() + " playing")
     check(playing,"Audio advances on " + owner)
@@ -72,6 +90,25 @@ func _launch(owner: String, key: Key) -> int:
         return source.get("playing",false) and source.get("can_pause",false) and source.get("can_mute",false)
     ): return -1
     return slot
+
+func _check_signal(slot: int, token: String) -> bool:
+    await keyboard(KEY_N)
+    if not await _expect("Chrome plays a short chime",func(): return str(feeds.info(slot).title).contains("Short chime")):
+        return false
+    var deadline := Time.get_ticks_msec() + 2400
+    while Time.get_ticks_msec() < deadline and not _indicator():
+        await pause(.05)
+    check(not _indicator(),"A chime and its still-open audio stream never show the sound indicator")
+    if _indicator(): return false
+    await keyboard(KEY_L)
+    if not await _expect("Sustained Web Audio appears without media-session controls",func():
+        var source: Dictionary = space.dock.audio.sources.get(token,{})
+        return source.get("playing",false) and source.get("can_mute",false) and not source.get("can_pause",true) and _indicator()
+    ): return false
+    await keyboard(KEY_S)
+    return await _expect("Silence clears the indicator while the app stays open",func():
+        return str(feeds.info(slot).title).contains("Silent signal") and not space.dock.audio.sources.has(token) and not _indicator()
+    )
 
 func _indicator() -> bool:
     if not is_instance_valid(space.dock.bar): return false
