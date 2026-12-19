@@ -5,13 +5,16 @@ extends Timer
 
 const MASTER := "res://game.toml"
 const LOCAL := "game.local.toml"
+const FRAGMENTS := "config.d"
 const POLL_SECONDS := .35
+const PaletteNames := preload("res://config/palette_names.gd")
 static var _active: GameConfig
 static var _sections: Dictionary = {}
 static var _bundled: Dictionary = {}
 static var _bundled_loaded := false
 
 var paths: PackedStringArray
+var _masters: PackedStringArray
 var _parser: RefCounted
 var _observed: Array = []
 var _attempted: Array = []
@@ -28,7 +31,7 @@ func _ready() -> void:
     _sections = {}
     if not ClassDB.class_exists("GameConfigParser"): return
     _parser = ClassDB.instantiate("GameConfigParser")
-    if paths.is_empty(): paths = _config_paths()
+    if paths.is_empty(): _configure_paths()
     _poll(true)
     ignore_time_scale = true
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,28 +45,38 @@ func _exit_tree() -> void:
         _sections = {}
 
 
-static func _config_paths() -> PackedStringArray:
+func _configure_paths() -> void:
     var source := OS.get_environment("PUFFIN_GAME_CONFIG_SOURCE")
     var selected := OS.get_environment("PUFFIN_GAME_CONFIG")
-    var result: PackedStringArray = [source if source else MASTER]
-    var folder := result[0].get_base_dir()
+    _masters = [source if source else MASTER]
+    var folder := _masters[0].get_base_dir()
     if not source and OS.has_feature("template"):
         folder = OS.get_executable_path().get_base_dir()
         if OS.get_name() == "macOS": folder = folder.path_join("../../..").simplify_path()
-        result.append(folder.path_join("game.toml"))
-    result.append(selected if selected else folder.path_join(LOCAL))
-    return result
+        _masters.append(folder.path_join(MASTER.get_file()))
+    paths = _masters.duplicate()
+    paths.append(selected if selected else folder.path_join(LOCAL))
+
+
+static func _layer_files(master: String) -> PackedStringArray:
+    var files := PackedStringArray([master])
+    var folder := master.get_base_dir().path_join(FRAGMENTS)
+    var directory := DirAccess.open(folder)
+    if not directory: return files
+    directory.include_hidden = true
+    var names := directory.get_files()
+    names.sort()
+    for name in names:
+        if name.get_extension().to_lower() == "toml": files.append(folder.path_join(name))
+    return files
 
 
 func _poll(immediate := false) -> void:
-    var sources: Array = []
+    var files := PackedStringArray()
     for path in paths:
-        var file := FileAccess.open(path, FileAccess.READ)
-        if file:
-            sources.append(file.get_as_text())
-        else:
-            var error := FileAccess.get_open_error()
-            sources.append(null if error == ERR_FILE_NOT_FOUND else error)
+        if path in _masters: files.append_array(_layer_files(path))
+        else: files.append(path)
+    var sources := _read_sources(files)
     # A file may briefly disappear or contain part of an edit during a save.
     # Wait for the same contents on two polls and compare text, since several
     # atomic replaces can happen within one filesystem timestamp tick.
@@ -73,18 +86,8 @@ func _poll(immediate := false) -> void:
     _observed = sources
     if sources == _attempted: return
     _attempted = sources
-    var values := {}
-    for i in sources.size():
-        var source: Variant = sources[i]
-        if source == null: continue
-        if source is int:
-            push_warning("Puffin Bay config kept its previous settings. Cannot read %s (%s)." % [paths[i], error_string(source)])
-            return
-        var parsed: Dictionary = _parser.parse(source)
-        if parsed.has("error"):
-            push_warning("Puffin Bay config kept its previous settings. %s\n%s" % [paths[i], parsed.error])
-            return
-        _merge_tables(values, parsed.values)
+    var values: Variant = _merge_sources(sources, _parser)
+    if values == null: return
     var sections := {}
     _index_sections(values, "", sections)
     var modified := []
@@ -94,6 +97,42 @@ func _poll(immediate := false) -> void:
         if not sections.has(key): modified.append(key)
     _sections = sections
     if not modified.is_empty(): changed.emit(modified)
+
+
+static func _read_sources(files: PackedStringArray) -> Array:
+    var sources: Array = []
+    for path in files:
+        var file := FileAccess.open(path, FileAccess.READ)
+        if file:
+            sources.append([path, file.get_as_text()])
+        else:
+            var error := FileAccess.get_open_error()
+            sources.append([path, null if error == ERR_FILE_NOT_FOUND else error])
+    return sources
+
+
+static func _merge_sources(sources: Array, parser: RefCounted) -> Variant:
+    var values := {}
+    for entry: Array in sources:
+        var source: Variant = entry[1]
+        if source == null: continue
+        if source is int:
+            push_warning("Puffin Bay config kept its previous settings. Cannot read %s (%s)." % [entry[0], error_string(source)])
+            return null
+        var parsed: Dictionary = parser.parse(source)
+        if parsed.has("error"):
+            push_warning("Puffin Bay config kept its previous settings. %s\n%s" % [entry[0], parsed.error])
+            return null
+        PaletteNames.migrate(parsed.values)
+        _merge_tables(values, parsed.values)
+    return values
+
+
+static func bundled_values() -> Dictionary:
+    if not ClassDB.class_exists("GameConfigParser"): return {}
+    var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
+    var values: Variant = _merge_sources(_read_sources(_layer_files(MASTER)), parser)
+    return values if values is Dictionary else {}
 
 
 static func _merge_tables(target: Dictionary, patch: Dictionary) -> void:
@@ -165,7 +204,7 @@ static func color(section: String, key: String, fallback: Color) -> Color:
 static func color_value(section: String, key: String, bundled := false, variables := PackedStringArray()) -> Variant:
     var value: Variant = _color_setting(section, key, bundled)
     if value is String and value.begins_with("$"):
-        var name: String = value.substr(1)
+        var name := PaletteNames.current(value.substr(1))
         for use_defaults: bool in [false, true]:
             for table in variables:
                 var hex: Variant = _color_setting(table, name, use_defaults)
@@ -178,9 +217,7 @@ static func _color_setting(section: String, key: String, bundled: bool) -> Varia
     if not bundled: return _value(section, key)
     if not _bundled_loaded and ClassDB.class_exists("GameConfigParser"):
         _bundled_loaded = true
-        var parser: RefCounted = ClassDB.instantiate("GameConfigParser")
-        var parsed: Dictionary = parser.parse(FileAccess.get_file_as_string(MASTER))
-        if parsed.has("values"): _index_sections(parsed.values, "", _bundled)
+        _index_sections(bundled_values(), "", _bundled)
     var entries: Dictionary = _bundled.get(section, {})
     return entries.get(key)
 

@@ -1,0 +1,1182 @@
+# Common overlay colors used in both appearances.
+
+[ui.palette.shared]
+# Defaults for roles with the same starting color in both appearances. A mode table can override any of them.
+# Translucent fill used in the desktop and dark controls. The last two digits are alpha.
+ghost = "#ffffff1a"
+# Foreground on gold controls in both themes. Reloads on save.
+gold_ink = "#35281d"
+# Scrollbar track fill, including its alpha channel.
+scroll_track = "#2447410c"
+# Inactive part of a slider, including its alpha channel.
+slider_track = "#75888652"
+# Selected text behind the cursor in shared text fields, including its alpha channel.
+text_selection = "#18836e55"
+# Background of toast notifications.
+toast_background = "$toast_surface"
+# Background of interaction hints shown over island objects.
+world_hint = "$world_hint_tint"
+# Transparent paint used for clear controls and frames.
+clear = "$clear_fill"
+# Tint during the shared button press animation.
+button_down_modulate = "#e8f2ec"
+# Tint restored when a shared button is released.
+button_up_modulate = "$default_tint"
+# Tint blended with the normal fill of opaque buttons on hover.
+button_hover_tint = "$default_tint"
+# Tint blended with opaque button fills while pressed.
+button_pressed_tint = "$shadow_tint"
+# Tint blended into colored HUD shortcuts while hovered.
+shortcut_hover_tint = "$default_tint"
+
+[ui.palette.shared.archive]
+# Text color for archive sync.
+sync_text = "$danger_text"
+
+[ui.palette.shared.assistant]
+# Overlay color for assistant style.
+claude_tint = "#ffe7d8"
+# Overlay color for assistant text.
+text_paint = "$reply_label_tint"
+
+[ui.palette.shared.board]
+# Overlay color for board style.
+trim = "#94513a"
+# Overlay color for board style.
+wood = "#ecac63"
+# Overlay color for board style.
+brown = "#804735"
+# Overlay color for board style.
+pale = "#f4edd9"
+# Surface fill for board popup.
+popup_panel = "#112e3586"
+# Main text ink on the board's note papers.
+card_ink = "#2a4848"
+# Detail ink and missing-file icon on the board's cards.
+card_detail = "#48615c"
+# Website link ink and icon on pinned cards.
+card_link = "$board_selection_border"
+
+[ui.palette.shared.browser]
+# Background of the browser tab bar.
+chrome_bar = "$toolbar_surface"
+# Fill of an inactive browser tab.
+tab_idle = "#ffffff15"
+# Pin icon on a saved browser bookmark.
+bookmark_saved = "#dc9311"
+# Translucent wash over the browser home wallpaper.
+home_wallpaper_wash = "#12444b18"
+# Text and icon of the browser home Remove shortcut button.
+home_remove_text = "#ab4e32"
+
+[ui.palette.shared.camera_overlay]
+# Tinted glass surface under the camera controls.
+glass = "#143c3cec"
+# Rule-of-thirds guides drawn over the camera view.
+grid = "#ffffff72"
+# Brief flash over the viewport after a photo is taken.
+flash = "#fffae8ad"
+# Text and icons of inactive camera tools.
+tool_text = "$raised_surface"
+
+[ui.palette.shared.capture]
+# Backdrop around the game’s photo cropping canvas.
+editor_background = "#183b3e"
+# Translucent shade outside the selected area of a photo.
+crop_shade = "#0c272eb5"
+# Grid lines displayed while dragging a crop.
+crop_grid = "#ffffff92"
+# Outer crop outline and edges of the crop handles.
+crop_outline = "#105149"
+# Bright inner border around the crop.
+crop_border = "#f5fff8"
+# Centers of the crop resize handles.
+crop_handle = "$crop_handle"
+
+[ui.palette.shared.carry]
+# Item name on the carried-object card.
+item_title = "#b8e6dc"
+# Message about an unavailable drop location.
+unavailable = "#ffba92"
+
+[ui.palette.shared.catalog]
+# Surface fill for catalog render.
+render_panel = "#183f3dea"
+# Text color for catalog feedback.
+feedback_text = "#ffce9e"
+# Button fill or label for catalog selection.
+selection_button = "#ac4334"
+# Furniture finish 1 in the style picker.
+furniture_finish_1 = "#42b7a7"
+# Furniture finish 2 in the style picker.
+furniture_finish_2 = "#f37f69"
+# Furniture finish 3 in the style picker.
+furniture_finish_3 = "#525971"
+# Furniture finish 4 in the style picker.
+furniture_finish_4 = "#ae8cc8"
+# Furniture finish 5 in the style picker.
+furniture_finish_5 = "#73b7dd"
+# Furniture finish 6 in the style picker.
+furniture_finish_6 = "#efb639"
+# Outdoor finish 1 in the style picker.
+outdoor_finish_1 = "#319993"
+# Outdoor finish 2 in the style picker.
+outdoor_finish_2 = "#db6639"
+# Outdoor finish 3 in the style picker.
+outdoor_finish_3 = "#4c81c1"
+# Outdoor finish 4 in the style picker.
+outdoor_finish_4 = "#77a454"
+# Outdoor finish 5 in the style picker.
+outdoor_finish_5 = "#9b72b2"
+# Outdoor finish 6 in the style picker.
+outdoor_finish_6 = "#f2b73d"
+
+[ui.palette.shared.chart]
+# Outer surf line on the Puffin Bay map.
+bay_outer_surf = "#80ced3"
+# Shallow surf line beside the beach on the Puffin Bay map.
+bay_inner_surf = "#b9e4e7"
+# Edge of the grass above the beach on the Puffin Bay map.
+bay_land_edge = "#88b16a"
+# Outer surf line on the Coral Cove map.
+coral_outer_surf = "#7ad1cd"
+# Shallow surf line beside the beach on the Coral Cove map.
+coral_inner_surf = "#b5e6e3"
+# Edge of the grass above the beach on the Coral Cove map.
+coral_land_edge = "#81b664"
+# Outer surf line on the Alpine Lake map.
+alpine_outer_surf = "#8ec5df"
+# Shallow surf line beside the beach on the Alpine Lake map.
+alpine_inner_surf = "#c0dfed"
+# Edge of the grass above the beach on the Alpine Lake map.
+alpine_land_edge = "#72a688"
+# Outer surf line on the Autumn Headland map.
+autumn_outer_surf = "#96c6c6"
+# Shallow surf line beside the beach on the Autumn Headland map.
+autumn_inner_surf = "#c5dfdf"
+# Edge of the grass above the beach on the Autumn Headland map.
+autumn_land_edge = "#c0a059"
+# Outer surf line on the Misty Inlet map.
+mist_outer_surf = "#94bac8"
+# Shallow surf line beside the beach on the Misty Inlet map.
+mist_inner_surf = "#c4d9e1"
+# Edge of the grass above the beach on the Misty Inlet map.
+mist_land_edge = "#759d86"
+# Drawn mark for chart draw.
+draw_mark = "#edffff54"
+# Drawn mark for chart draw.
+draw_mark_2 = "#edffff45"
+# Overlay color for chart draw.
+draw_paint = "#fddd9e"
+# Overlay color for chart draw.
+draw_paint_2 = "#f6d593"
+# Overlay color for chart draw.
+draw_paint_3 = "#79ad68"
+# Overlay color for chart draw.
+draw_paint_4 = "#b48d6c"
+# Drawn mark for chart draw.
+draw_mark_3 = "#ad7957"
+# Drawn mark for chart draw.
+draw_mark_4 = "#deb078"
+# Drawn mark for chart draw.
+draw_mark_5 = "#ad7151"
+# Drawn mark for chart draw.
+draw_mark_6 = "#dd5541"
+# Drawn mark for chart draw.
+draw_mark_7 = "#ed674e"
+# Drawn mark for chart draw.
+draw_mark_8 = "#ffffff48"
+# Water hue on the Puffin Bay map card.
+bay_water = "#66c4ca"
+# Land hue on the Puffin Bay map card.
+bay_land = "#9ac978"
+# Water hue on the Coral Cove map card.
+coral_water = "#5fc8c3"
+# Land hue on the Coral Cove map card.
+coral_land = "#93cf72"
+# Water hue on the Alpine Lake map card.
+alpine_water = "#77b9d8"
+# Land hue on the Alpine Lake map card.
+alpine_land = "#82bd9b"
+# Water hue on the Autumn Headland map card.
+autumn_water = "#80baba"
+# Land hue on the Autumn Headland map card.
+autumn_land = "#dab665"
+# Water hue on the Misty Inlet map card.
+mist_water = "#7eacbd"
+# Land hue on the Misty Inlet map card.
+mist_land = "#85b298"
+
+[ui.palette.shared.chat_files]
+# Overlay color for chat files inspect attachment.
+inspect_attachment_paint = "$default_tint"
+
+[ui.palette.shared.conversations]
+# Line highlight for conversations review.
+review_line = "#315961"
+# Line highlight for conversations review.
+review_line_2 = "#1a5847"
+# Line highlight for conversations review.
+review_line_3 = "#703d44"
+
+[ui.palette.shared.debug_console]
+# Ordinary log message text.
+message = "#d2f5e6"
+# Tint of the minimized log icon while no errors are present.
+badge_neutral = "$default_tint"
+
+[ui.palette.shared.desktop]
+# Tint applied to the app frame during the island-to-desktop transition. White preserves the captured frame colors.
+transition_texture_tint = "$default_tint"
+# Frame fill of the selected app window. The legacy desktop.windows.active_frame_color overrides this role when supplied.
+window_active_frame = "$window_title_surface"
+# Frame fill of an unfocused app window. The legacy desktop.windows.inactive_frame_color overrides this role when supplied.
+window_inactive_frame = "#354448"
+# Title text of the active app window.
+window_title_text = "#eef5f4"
+# Title text of an unfocused app window.
+window_title_inactive_text = "#b7d3d1"
+# Label of the control that moves the app into the island.
+window_vr_text = "#9ddace"
+# Line icons on app title bars. The legacy desktop.windows.button_icon_color overrides this role when supplied.
+window_icon = "#d7e5e5"
+# Default outline of app windows. Saved border colors take precedence unless the file manages preferences. A supplied legacy desktop.windows.border_color replaces this palette default.
+window_border = "#73c6b2"
+# Hover fill of the title-bar close button.
+window_close_hover = "#b94544"
+# Pressed fill of the title-bar close button.
+window_close_pressed = "#943935"
+# Background of the title hint that appears on hover when the title bar is hidden.
+window_hover_title = "$window_title_surface"
+# Fill around hosted app pixels in frameless views and browser picture windows.
+window_letterbox = "$shadow_tint"
+# App window shadow tint. Its alpha combines with desktop.windows.shadow_opacity.
+window_shadow = "$shadow_tint"
+# Line color of the resizing grip beside an app window.
+window_resize_handle = "$selected_surface"
+# Translucent fill of the app window resize preview.
+resize_preview = "#49d8bf22"
+# Translucent fill showing where a window will snap or swap.
+snap_preview = "#6fe5c43a"
+# Top-left color of the diagonal Work Focus background.
+focus_backdrop_start = "#194147"
+# Bottom-right color of the diagonal Work Focus background.
+focus_backdrop_end = "#101d2c"
+# Translucent scrim behind the desktop app launcher.
+launcher_shade = "#071f2888"
+# Translucent scrim behind the desktop shortcut editor.
+shortcut_editor_shade = "#102c35a6"
+# Background of the window picker toolbar in the monitor view.
+monitor_dock = "#133d40f7"
+# Background of the 3D monitor gesture hint and rims of the resize handles.
+monitor_gesture_chip = "#153e40f2"
+# Center of an idle monitor resize handle.
+monitor_handle = "$dialog_surface"
+# Center of the monitor resize handle under the pointer.
+monitor_handle_active = "$selection_accent"
+# Translucent scrim behind the screen and window sharing picker.
+sharing_shade = "#071f289e"
+# Stop sharing button fill.
+sharing_stop = "#b13b3c"
+# Background of the floating performance panel.
+performance_panel = "#112e32ef"
+# Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
+dock_background = "#143b3c"
+# Line separating groups of dock controls.
+dock_divider = "#ffffff38"
+# Text of the unavailable Return to island button.
+dock_disabled_text = "#fffffaad"
+# Glyph tint of the unavailable Return to island button.
+dock_disabled_icon = "#ffffffad"
+
+[ui.palette.shared.devices]
+# Overlay color for devices style.
+cream = "$table_ribbon_surface"
+# Overlay color for devices style.
+pale = "#eaf5ef"
+# Overlay color for devices style.
+pink = "#ffe0d4"
+# Overlay color for devices style.
+rust = "#963c2e"
+# Overlay color for devices style.
+deep = "#134f50"
+# Backdrop or fill for devices render live.
+render_live_background = "#347072"
+# Surface fill for devices temperature.
+temperature_panel = "#48231420"
+
+[ui.palette.shared.display]
+# Text color for display describe.
+describe_text = "#a0382e"
+
+[ui.palette.shared.display_view]
+# Overlay color for display view setup.
+setup_paint = "#fff2d9"
+# Overlay color for display view setup.
+setup_paint_2 = "#d8eeff"
+# Overlay color for display view setup.
+setup_paint_3 = "#fff1bd"
+
+[ui.palette.shared.drop_target]
+# Outer stroke on the destination corners.
+outline = "#073937c6"
+# Inner stroke on the destination corners.
+highlight = "#cdffe5"
+
+[ui.palette.shared.editor]
+# Overlay color for editor style.
+top = "#173e40"
+
+[ui.palette.shared.glove_cursor]
+# Cloth on the glove pointer.
+cloth = "#fffdf4"
+# Fold shadow on the glove pointer.
+fold_shadow = "#c3e0eb"
+# Finger highlight on the glove pointer.
+finger_highlight = "$default_tint"
+# Stitch on the glove pointer.
+stitch = "#82afc1"
+# Cuff on the glove pointer.
+cuff = "#139b91"
+# Cuff highlight on the glove pointer.
+cuff_highlight = "#77e7ce"
+# Cuff button on the glove pointer.
+cuff_button = "#ffce53"
+# Outline on the glove pointer.
+outline = "#133743"
+
+[ui.palette.shared.guide.icons]
+# Tile top of the guide's Travel badge.
+travel_tile_top = "#ffec80"
+# Tile bottom of the guide's Travel badge.
+travel_tile_bottom = "#f69f4d"
+# Tile edge of the guide's Travel badge.
+travel_tile_edge = "#cd6744"
+# Map shadow in the guide's Travel badge.
+travel_map_shadow = "#91513c66"
+# Map paper in the guide's Travel badge.
+travel_map_paper = "#fff8d8"
+# Map water in the guide's Travel badge.
+travel_map_water = "#89d9dc"
+# Map land in the guide's Travel badge.
+travel_map_land = "#6fbd63"
+# Map fold in the guide's Travel badge.
+travel_map_fold = "#30767230"
+# Route in the guide's Travel badge.
+travel_route = "#faffde"
+# Pin edge in the guide's Travel badge.
+travel_pin_edge = "#ba4840"
+# Pin in the guide's Travel badge.
+travel_pin = "#ff7560"
+# Pin center in the guide's Travel badge.
+travel_pin_center = "#fff9de"
+# Reflected light along the top of the guide's Travel badge.
+travel_tile_glint = "$tile_glint"
+# Tile top of the guide's Transfers badge.
+transfers_tile_top = "#a7ebd4"
+# Tile bottom of the guide's Transfers badge.
+transfers_tile_bottom = "#58c5c0"
+# Tile edge of the guide's Transfers badge.
+transfers_tile_edge = "#398c92"
+# Folder shadow in the guide's Transfers badge.
+transfers_folder_shadow = "#ba763b"
+# Folder tab in the guide's Transfers badge.
+transfers_folder_tab = "#f19b48"
+# Folder back in the guide's Transfers badge.
+transfers_folder_back = "#ffcd5d"
+# Folder insert in the guide's Transfers badge.
+transfers_folder_insert = "#fffae1"
+# Folder front in the guide's Transfers badge.
+transfers_folder_front = "#ffbd51"
+# Folder highlight in the guide's Transfers badge.
+transfers_folder_highlight = "#ffe3a1"
+# Document shadow in the guide's Transfers badge.
+transfers_document_shadow = "#1f677675"
+# Document paper in the guide's Transfers badge.
+transfers_document_paper = "$document_preview_surface"
+# Document fold in the guide's Transfers badge.
+transfers_document_fold = "#f3d9a1"
+# Document lines in the guide's Transfers badge.
+transfers_document_lines = "#468e9c"
+# Send arrow in the guide's Transfers badge.
+transfers_send_arrow = "#27576f"
+# Receive arrow in the guide's Transfers badge.
+transfers_receive_arrow = "#fffdec"
+# Reflected light along the top of the guide's Transfers badge.
+transfers_tile_glint = "$tile_glint"
+# Tile top of the guide's Board badge.
+board_tile_top = "#ffd49a"
+# Tile bottom of the guide's Board badge.
+board_tile_bottom = "#ff9b76"
+# Tile edge of the guide's Board badge.
+board_tile_edge = "#c05947"
+# Frame shadow in the guide's Board badge.
+board_frame_shadow = "#934f36"
+# Frame in the guide's Board badge.
+board_frame = "#ffe2a8"
+# Outer cork in the guide's Board badge.
+board_outer_cork = "#c78446"
+# Inner cork in the guide's Board badge.
+board_inner_cork = "#d89e5e"
+# Picture shadow in the guide's Board badge.
+board_picture_shadow = "#9e5e32"
+# Picture frame in the guide's Board badge.
+board_picture_frame = "#fffde6"
+# Picture sky in the guide's Board badge.
+board_picture_sky = "#78dbd7"
+# Picture hills in the guide's Board badge.
+board_picture_hills = "#4c957d"
+# Note shadow in the guide's Board badge.
+board_note_shadow = "#ad642f"
+# Note paper in the guide's Board badge.
+board_note_paper = "#ffe379"
+# Note lines in the guide's Board badge.
+board_note_lines = "#c5863f"
+# Pin thread in the guide's Board badge.
+board_pin_thread = "#cc4e40"
+# Left pin in the guide's Board badge.
+board_left_pin = "#ee5a45"
+# Left pin highlight in the guide's Board badge.
+board_left_pin_highlight = "#ffba97"
+# Right pin in the guide's Board badge.
+board_right_pin = "#28757c"
+# Right pin highlight in the guide's Board badge.
+board_right_pin_highlight = "#89e1cf"
+# Reflected light along the top of the guide's Board badge.
+board_tile_glint = "$tile_glint"
+
+[ui.palette.shared.hud]
+# Color filling the island during scene transitions.
+transition_cover = "$heading"
+# Translucent background of the interaction hint over an island object.
+hint_background = "$world_hint_tint"
+# Translucent background of HUD toasts.
+toast_background = "$toast_surface"
+# Tint behind game dialogs, before their individual opacity setting is applied.
+backdrop = "#091f24"
+# Backdrop of the island frame-rate readout.
+fps_background = "#183c3be0"
+
+[ui.palette.shared.island_view]
+# Surface fill for island view build.
+build_panel = "#143d3bed"
+
+[ui.palette.shared.keypad]
+# Overlay color for keypad style.
+colour_error = "#a5382c"
+# Surface fill for keypad rack.
+rack_panel = "#20363f"
+# Case finish 1 in the style picker.
+case_finish_1 = "#197f78"
+# Case finish 2 in the style picker.
+case_finish_2 = "#ab5753"
+# Case finish 3 in the style picker.
+case_finish_3 = "#494a65"
+# Case finish 4 in the style picker.
+case_finish_4 = "#765798"
+# Case finish 5 in the style picker.
+case_finish_5 = "#396887"
+# Case finish 6 in the style picker.
+case_finish_6 = "#a45c2c"
+# Ready light on the keypad case.
+ready_indicator = "#7ae6af"
+# Activity light on the keypad case.
+activity_indicator = "#ffdf76"
+# Alert light on the keypad case.
+alert_indicator = "#fc9977"
+# Shade blended into the keypad case border and grooves.
+case_shade = "$shadow_tint"
+# Etched label, number and drawing on each keycap.
+cap_ink = "#263c44"
+
+[ui.palette.shared.loading]
+# Backdrop of the in-game loading screen.
+background = "#123331"
+# Title text on the loading screen.
+title = "#f4efe1"
+# Progress and error text on the loading screen.
+message = "#a8c1b9"
+# Unfilled loading bar.
+track = "#365954"
+# Filled portion of the loading bar.
+progress = "#b7d5b7"
+# Loading failure Close button in its normal state.
+close_normal = "#282a2e"
+# Loading failure Close button text in its normal state.
+close_normal_text = "$default_tint"
+# Loading failure Close button in its hover state.
+close_hover = "#3b3e42"
+# Loading failure Close button text in its hover state.
+close_hover_text = "$default_tint"
+# Loading failure Close button in its pressed state.
+close_pressed = "#181a1d"
+# Loading failure Close button text in its pressed state.
+close_pressed_text = "$default_tint"
+# Loading failure Close button in its hover pressed state.
+close_hover_pressed = "#202225"
+# Loading failure Close button text in its hover pressed state.
+close_hover_pressed_text = "$default_tint"
+# Loading failure Close button in its disabled state.
+close_disabled = "#232529"
+# Loading failure Close button in its focus state.
+close_focus = "$clear_fill"
+# Loading failure Close button text in its focus state.
+close_focus_text = "$default_tint"
+# Outline when the loading failure Close button holds keyboard focus.
+close_focus_border = "#5d94cc"
+
+[ui.palette.shared.marquee]
+# Color behind the Builder selection rectangle.
+fill = "#32b59330"
+# Fill inside the Builder selection rectangle.
+selection = "#28aa9940"
+
+[ui.palette.shared.media]
+# Fill behind movie frames in cinema and picture-in-picture.
+video_backdrop = "#081012"
+# Cinema and picture-in-picture transport panel fill.
+video_panel = "#122b2ff4"
+# Text and transport icons over movie panels.
+video_text = "#f3f8eb"
+# Secondary information text in the cinema header.
+video_secondary_text = "#b8cfca"
+# Highlight for an active repeat, caption or audio-track control.
+video_active_icon = "#38d0ae"
+# Backdrop behind a media collection or settings sheet outside cinema.
+library_shade = "#071f254f"
+# Unfilled movie timeline and volume track.
+video_track = "#cce8db45"
+# Movie transport slider handle.
+video_thumb = "$selection_accent"
+# Movie transport slider handle on hover.
+video_thumb_hover = "$selection_accent"
+# Movie transport slider handle when unavailable.
+video_thumb_disabled = "$selection_accent"
+# Chapter marks on the movie timeline.
+video_chapter_tick = "$dialog_surface"
+# Unfilled record timeline and volume track.
+record_track = "#476b661f"
+# Record transport slider handle.
+record_thumb = "$focus_accent"
+# Record transport slider handle on hover.
+record_thumb_hover = "$focus_accent"
+# Record transport slider handle when unavailable.
+record_thumb_disabled = "$focus_accent"
+# Chapter marks on a record timeline.
+record_chapter_tick = "$primary"
+# Engraved turntable grooves. A supplied legacy media.turntable.groove_color overrides this role.
+record_groove = "#35515a"
+# Vinyl and dark turntable details. A supplied legacy media.turntable.vinyl_color overrides this role.
+record_vinyl = "#112932"
+# Turntable platter rim and pickup rim. A supplied legacy media.turntable.rim_color overrides this role.
+record_rim = "#719891"
+# Turntable spindle and pickup arm.
+record_metal = "#b7d4c9"
+# Translucent reflection streaks on the record.
+record_reflection = "#bbf7eb17"
+# Printed ring around the turntable record label.
+record_label_ring = "#fff2adbe"
+# Sun printed on the turntable record label.
+record_label_sun = "$selection_accent"
+# Wave lines on the turntable record label.
+record_label_waves = "$dialog_surface"
+# Center of the pickup arm pivot.
+record_pivot = "$heading"
+# Shadow below the pickup arm.
+record_arm_shadow = "#0c192499"
+# Metal pin in the center of the pickup arm pivot.
+record_pivot_pin = "#ffd7a0"
+# Tip of the turntable needle.
+record_needle = "$warning_accent"
+# Turntable indicator while playing.
+record_power_on = "$selection_accent"
+# Turntable indicator while idle.
+record_power_off = "$text_secondary"
+# Vinyl behind the Cove Radio sleeve.
+sleeve_vinyl = "#131e28"
+# Grooves behind the Cove Radio sleeve.
+sleeve_groove = "#324651"
+# Translucent groove reflections behind the sleeve.
+sleeve_reflection = "#a8c3bd35"
+# Curved details on the Cove Radio record label.
+sleeve_label_detail = "#133a42a8"
+# Shadow under the Cove Radio cover illustration.
+sleeve_shadow = "#121921"
+# Island mix record label.
+station_island = "#faebca"
+# Island mix record label ring.
+station_island_ring = "#968d79"
+# Daytrip record label.
+station_sun = "#ffdb8b"
+# Daytrip record label ring.
+station_sun_ring = "#998353"
+# Blue Hour record label.
+station_jazz = "#e3d8f6"
+# Blue Hour record label ring.
+station_jazz_ring = "#888294"
+# Studio record label.
+station_studio = "#b1e7ee"
+# Studio record label ring.
+station_studio_ring = "#6a8b8f"
+# Stillwater record label.
+station_quiet = "#c8edda"
+# Stillwater record label ring.
+station_quiet_ring = "#788e83"
+# Cove Radio playback status and station name.
+radio_status_text = "#a2e3d2"
+# Cove Radio slider handle.
+radio_slider_thumb = "$radio_handle"
+# Cove Radio slider handle on hover.
+radio_slider_thumb_hover = "$radio_handle"
+# Cove Radio slider handle when unavailable.
+radio_slider_thumb_disabled = "$radio_handle"
+# Ring around the Cove Radio slider handle.
+radio_slider_thumb_edge = "$dialog_surface"
+
+[ui.palette.shared.model_view]
+# X axis and its marker on the model orientation overlay.
+axis_x = "#c95147"
+# Y axis and its marker on the model orientation overlay.
+axis_y = "#0d8070"
+# Z axis and its marker on the model orientation overlay.
+axis_z = "#436caa"
+# Backing around each axis marker.
+axis_outline = "#fffff7d9"
+# Letter drawn over each axis marker.
+axis_letter = "$raised_surface"
+# Top finish of the model preview pedestal.
+pedestal_top = "$dialog_surface"
+# Dashed measurement line.
+ruler_line = "$selection_accent"
+# Ring on the selected measurement points.
+ruler_point_border = "$raised_surface"
+# Center of each selected measurement point.
+ruler_point = "$warning_accent"
+# Text on the measurement label.
+ruler_label = "$raised_surface"
+
+[ui.palette.shared.models]
+# Color of the Lagoon glaze chip in the model studio.
+glaze_lagoon = "#1ca58c"
+# Hover color of the Lagoon glaze chip.
+glaze_lagoon_hover = "#37b09a"
+# Color of the Papaya glaze chip in the model studio.
+glaze_papaya = "#ef7057"
+# Hover color of the Papaya glaze chip.
+glaze_papaya_hover = "#f1816b"
+# Color of the Marigold glaze chip in the model studio.
+glaze_marigold = "#eeaa31"
+# Hover color of the Marigold glaze chip.
+glaze_marigold_hover = "#f0b44a"
+# Color of the Periwinkle glaze chip in the model studio.
+glaze_periwinkle = "#5683c4"
+# Hover color of the Periwinkle glaze chip.
+glaze_periwinkle_hover = "#6a92cb"
+# Color of the Orchid glaze chip in the model studio.
+glaze_orchid = "#ae76b6"
+# Hover color of the Orchid glaze chip.
+glaze_orchid_hover = "#b886bf"
+# Color of the Porcelain glaze chip in the model studio.
+glaze_porcelain = "#f4ecdb"
+# Hover color of the Porcelain glaze chip.
+glaze_porcelain_hover = "#f5eedf"
+# Overlay color for models topology.
+topology_paint = "#ffe6ba"
+# Overlay color for models topology.
+topology_paint_2 = "#8f512b"
+# Surface fill for models dye.
+dye_panel = "#31594b21"
+# Backdrop or fill for models photo.
+photo_background = "#fffaebab"
+# Hover fill for the selected model tool.
+highlight_hover_active = "#2d7d75"
+
+[ui.palette.shared.patterns]
+# Backing behind the compact pattern editor.
+compact_shade = "#102e3338"
+# Backing behind the large pattern editor.
+editor_shade = "#102e3375"
+# Checkmark over a light-colored thread swatch.
+swatch_check_on_light = "$heading"
+# Checkmark over a dark-colored thread swatch.
+swatch_check_on_dark = "$raised_surface"
+
+[ui.palette.shared.phone]
+# Frame surrounding the phone screen.
+frame = "#173f44"
+
+[ui.palette.shared.pockets]
+# Button fill or label for pockets item.
+item_button_2 = "#993f32"
+# Surface fill for pockets swatches.
+swatches_panel = "#59616330"
+
+[ui.palette.shared.postcards]
+# Overlay color for postcards style.
+inks = "#147772"
+# Overlay color for postcards style.
+inks_2 = "#b84533"
+# Overlay color for postcards style.
+inks_3 = "#4e5695"
+# Overlay color for postcards style.
+stock = "#d2ece1"
+# Overlay color for postcards style.
+stock_2 = "#f9dfce"
+# Overlay color for postcards style.
+stock_3 = "#e1e3f6"
+# Tint blended into the postcard finish control on hover.
+finish_hover_tint = "$default_tint"
+
+[ui.palette.shared.project_drawer]
+# Overlay color for project drawer style.
+surface = "#e3ebdd"
+# Overlay color for project drawer style.
+honey = "#ffedc7"
+# Overlay color for project drawer style.
+cocoa = "#854725"
+# Surface fill for project drawer popup.
+popup_panel = "#102f3a82"
+
+[ui.palette.shared.quick_find]
+# Overlay color for quick find append.
+append_paint = "#ffdfad"
+
+[ui.palette.shared.reader]
+# Overlay color for reader style.
+top = "$toolbar_surface"
+
+[ui.palette.shared.reply]
+# Border for reply render.
+render_border = "#6ab7a2"
+# Overlay color for reply label.
+label_paint = "$reply_label_tint"
+# Comment text in assistant code examples.
+code_comment = "#a2c1bc"
+# String literals in assistant code examples.
+code_string = "#b8e7b7"
+# Keywords in assistant code examples.
+code_keyword = "#ffbb88"
+# Number and Boolean values in assistant code examples.
+code_value = "#8cded6"
+# Escaped characters in assistant code examples.
+code_escape = "$raised_surface"
+
+[ui.palette.shared.settings]
+# Destructive confirmation button surface.
+destructive_fill = "$danger_fill"
+# Hover fill of a selected Settings option.
+choice_selected_hover = "#2b7b74"
+# Outline of a Settings slider knob at rest.
+slider_outline = "$primary"
+# Outline of a Settings slider knob on hover.
+slider_highlight_outline = "$focus_accent"
+# Center of a Settings slider knob at rest.
+slider_fill = "$slider_handle"
+# Center of a Settings slider knob on hover.
+slider_highlight_fill = "$slider_handle"
+# Outline of a disabled Settings slider knob.
+slider_disabled_outline = "$primary"
+# Center of a disabled Settings slider knob.
+slider_disabled_fill = "$slider_handle"
+
+[ui.palette.shared.smarthome]
+# Overlay color for smarthome style.
+warm = "#ffefd1"
+# Overlay color for smarthome style.
+peach = "#ffe1d6"
+# Overlay color for smarthome style.
+brick = "#943f31"
+# Overlay color for smarthome style.
+cool = "#ecf5f1"
+# Slider knob outline.
+grabber = "$primary"
+# Slider knob outline on hover.
+grabber_hover = "$focus_accent"
+# Disabled slider knob outline.
+grabber_disabled = "#98aaa6"
+# Fill of the slider knob and empty checkbox.
+control_fill = "#fffcf4"
+# Border of the empty checkbox.
+checkbox_border = "$text_secondary"
+# Fill of a checked checkbox.
+checkbox_selected = "$primary"
+# Check mark over a filled checkbox.
+checkbox_tick = "$slider_handle"
+
+[ui.palette.shared.studio]
+# Text color for studio explain folder.
+explain_folder_text = "#96512a"
+# Corner finish 1 in the style picker.
+corner_finish_1 = "#d3eee1"
+# Corner finish 2 in the style picker.
+corner_finish_2 = "$studio_action_surface"
+# Corner finish 3 in the style picker.
+corner_finish_3 = "#dce1ed"
+# Corner finish 4 in the style picker.
+corner_finish_4 = "#efdef6"
+# Corner finish 5 in the style picker.
+corner_finish_5 = "#d5ebfd"
+# Corner finish 6 in the style picker.
+corner_finish_6 = "#ffedaa"
+
+[ui.palette.shared.t3_desk]
+# Overlay color for t3 desk style.
+top = "#173c3c"
+
+[ui.palette.shared.table]
+# Overlay color for table style.
+top = "#164d48"
+# Overlay color for table style.
+ribbon = "$table_ribbon_surface"
+# Overlay color for table style.
+soft = "#e5eee2"
+# Overlay color for table style.
+caution = "#ffe8ca"
+# Overlay color for table style.
+brown = "#88442b"
+# Surface fill for table popup.
+popup_panel = "#102e387b"
+
+[ui.palette.shared.task_log]
+# Button fill or label for task log row.
+row_button_2 = "#ac4329"
+# Text color for task log display.
+display_text = "#a3412a"
+
+[ui.palette.shared.turn_details]
+# Button fill or label for turn details open.
+open_button = "#af4937"
+
+[ui.palette.shared.tutorial]
+# Fill inside the tutorial's outline around the highlighted control.
+target_fill = "$clear_fill"
+# Progress dot for the current tutorial step.
+current_dot = "$selection_accent"
+# Progress dots for finished tutorial steps.
+complete_dot = "$selected_surface"
+# Progress dots for tutorial steps that are yet to come.
+pending_dot = "$text_secondary"
+# Pointer, ground marker and highlighted mouse button in the tutorial.
+pointer = "$selection_accent"
+# Dark outline of the tutorial's ground marker.
+ground_outline = "$heading"
+# Outline of the tutorial's pointer arrows.
+arrow_outline = "$heading"
+# Lines dividing the buttons in the tutorial's mouse illustration.
+mouse_detail = "$heading"
+# Key label printed inside a tutorial hint.
+key_hint = "$dialog_surface"
+
+[ui.palette.shared.typing_switches]
+# Shadow underneath a typing switch keycap.
+key_shadow = "#2447412b"
+# Character printed on the light typing switch keycaps.
+key_legend = "$heading"
+# Character printed on the Ink switch keycap.
+key_legend_ink = "$raised_surface"
+# Small circle showing the selected typing sound.
+selection_marker = "$primary"
+# Check mark in the selected typing sound circle.
+selection_check = "$raised_surface"
+# Paint on the lower edge of the Off keycap.
+off_side = "#999991"
+# Paint on the main body of the Off keycap.
+off_body = "#deded2"
+# Paint on the upper face of the Off keycap.
+off_top = "#e5e5db"
+# Paint on the lower edge of the Felt keycap.
+felt_side = "#7d9688"
+# Paint on the main body of the Felt keycap.
+felt_body = "#b5d9c5"
+# Paint on the upper face of the Felt keycap.
+felt_top = "#c5e1d1"
+# Paint on the lower edge of the Maple keycap.
+maple_side = "#a67c48"
+# Paint on the main body of the Maple keycap.
+maple_body = "#f0b469"
+# Paint on the upper face of the Maple keycap.
+maple_top = "#f3c489"
+# Paint on the lower edge of the Porcelain keycap.
+porcelain_side = "#748d9e"
+# Paint on the main body of the Porcelain keycap.
+porcelain_body = "#a8cde5"
+# Paint on the upper face of the Porcelain keycap.
+porcelain_top = "#bad8ea"
+# Paint on the lower edge of the Ink keycap.
+ink_side = "#393b48"
+# Paint on the main body of the Ink keycap.
+ink_body = "#525569"
+# Paint on the upper face of the Ink keycap.
+ink_top = "#767989"
+
+[ui.palette.shared.versions]
+# Overlay color for versions open page.
+open_page_paint = "#ffe9cc"
+# Overlay color for versions show.
+show_paint = "#ffe8ba"
+
+[ui.palette.shared.wardrobe]
+# Ambient light on the model in the wardrobe portrait.
+ambient_light = "#d4eaff"
+# Main light on the model in the wardrobe portrait.
+key_light = "#fff0ce"
+# Secondary light on the model in the wardrobe portrait.
+fill_light = "#fff8e4"
+
+[ui.palette.shared.wardrobe.stickers]
+# Background sky in the wardrobe portrait illustration.
+backdrop_sky = "#eef6da"
+# Ground in the wardrobe portrait illustration.
+backdrop_ground = "#edebc2"
+# Cloud outlines in the wardrobe portrait illustration.
+backdrop_clouds = "#fffbe6"
+# Large sparkles in the wardrobe portrait illustration.
+backdrop_big_sparkles = "#f8b957"
+# Small sparkles in the wardrobe portrait illustration.
+backdrop_little_sparkles = "$default_tint"
+# Shadow on the Citrus Post outfit sticker.
+shirt_citrus_post_shadow = "#255157"
+# Fabric on the Citrus Post outfit sticker.
+shirt_citrus_post_fabric = "#17a692"
+# Seams on the Citrus Post outfit sticker.
+shirt_citrus_post_seams = "#82ded0"
+# Collar on the Citrus Post outfit sticker.
+shirt_citrus_post_collar = "#fff2ce"
+# Badge on the Citrus Post outfit sticker.
+shirt_citrus_post_badge = "#ff623e"
+# Shadow on the Blueberry outfit sticker.
+shirt_blueberry_shadow = "#3b3957"
+# Fabric on the Blueberry outfit sticker.
+shirt_blueberry_fabric = "#7064ab"
+# Seams on the Blueberry outfit sticker.
+shirt_blueberry_seams = "#f8a282"
+# Collar on the Blueberry outfit sticker.
+shirt_blueberry_collar = "#fff0d6"
+# Badge on the Blueberry outfit sticker.
+shirt_blueberry_badge = "#db7193"
+# Shadow on the Lemon Soda outfit sticker.
+shirt_lemon_soda_shadow = "#7a4725"
+# Fabric on the Lemon Soda outfit sticker.
+shirt_lemon_soda_fabric = "#f6972a"
+# Seams on the Lemon Soda outfit sticker.
+shirt_lemon_soda_seams = "#ffcf54"
+# Collar on the Lemon Soda outfit sticker.
+shirt_lemon_soda_collar = "#fff7d5"
+# Badge on the Lemon Soda outfit sticker.
+shirt_lemon_soda_badge = "#76be55"
+# Shadow on the Tidepool outfit sticker.
+shirt_tidepool_shadow = "#75343a"
+# Fabric on the Tidepool outfit sticker.
+shirt_tidepool_fabric = "#e85343"
+# Seams on the Tidepool outfit sticker.
+shirt_tidepool_seams = "#f5724b"
+# Collar on the Tidepool outfit sticker.
+shirt_tidepool_collar = "#fff2c9"
+# Badge on the Tidepool outfit sticker.
+shirt_tidepool_badge = "#288bb3"
+# Star paint on the Auto headwear sticker.
+hat_auto_star = "#219d89"
+# Spark paint on the Auto headwear sticker.
+hat_auto_spark = "#fbb543"
+# Cloth paint on the Post Cap headwear sticker.
+hat_post_cap_cloth = "#f36a48"
+# Brim paint on the Post Cap headwear sticker.
+hat_post_cap_brim = "#ce482b"
+# Patch paint on the Post Cap headwear sticker.
+hat_post_cap_patch = "#fff5db"
+# Stitch paint on the Post Cap headwear sticker.
+hat_post_cap_stitch = "#198a76"
+# Hair paint on the Buns headwear sticker.
+hat_buns_hair = "#87512d"
+# Ties paint on the Buns headwear sticker.
+hat_buns_ties = "#f2768f"
+# Leaf paint on the Sprout headwear sticker.
+hat_sprout_leaf = "#5eaa3f"
+# Leaf light paint on the Sprout headwear sticker.
+hat_sprout_leaf_light = "#98ca42"
+# Brim paint on the Sun Hat headwear sticker.
+hat_sun_hat_brim = "#ecb551"
+# Crown paint on the Sun Hat headwear sticker.
+hat_sun_hat_crown = "#ffda78"
+# Ribbon paint on the Sun Hat headwear sticker.
+hat_sun_hat_ribbon = "#dc5c43"
+# Hair paint on the Natural headwear sticker.
+hat_natural_hair = "#915332"
+# Highlight paint on the Natural headwear sticker.
+hat_natural_highlight = "#c0834b"
+
+[ui.palette.shared.wardrobe.swatches]
+# Fill of the Chestnut hair swatch.
+hair_chestnut = "#703925"
+# Check mark on the selected Chestnut hair swatch.
+hair_chestnut_check = "$raised_surface"
+# Fill of the Espresso hair swatch.
+hair_espresso = "#412b34"
+# Check mark on the selected Espresso hair swatch.
+hair_espresso_check = "$raised_surface"
+# Fill of the Strawberry hair swatch.
+hair_strawberry = "#a4412c"
+# Check mark on the selected Strawberry hair swatch.
+hair_strawberry_check = "$raised_surface"
+# Check mark on the selected Honey hair swatch.
+hair_honey_check = "$heading"
+# Fill of the Midnight hair swatch.
+hair_midnight = "#292433"
+# Check mark on the selected Midnight hair swatch.
+hair_midnight_check = "$raised_surface"
+# Check mark on the selected Ash hair swatch.
+hair_ash_check = "$heading"
+# Fill of the Lilac hair swatch.
+hair_lilac = "#975592"
+# Check mark on the selected Lilac hair swatch.
+hair_lilac_check = "$raised_surface"
+# Check mark on the selected Pearl skin swatch.
+skin_pearl_check = "$heading"
+# Check mark on the selected Peach skin swatch.
+skin_peach_check = "$heading"
+# Check mark on the selected Warm skin swatch.
+skin_warm_check = "$heading"
+# Check mark on the selected Caramel skin swatch.
+skin_caramel_check = "$heading"
+# Fill of the Umber skin swatch.
+skin_umber = "#8e4931"
+# Check mark on the selected Umber skin swatch.
+skin_umber_check = "$raised_surface"
+# Fill of the Cocoa skin swatch.
+skin_cocoa = "#5a3029"
+# Check mark on the selected Cocoa skin swatch.
+skin_cocoa_check = "$raised_surface"
+
+[ui.palette.shared.watch]
+# Panel under the wearable HUD clock.
+clock_background = "#10363bf5"
+# Main type and bright highlights on the watch display.
+foreground = "#fff9eb"
+# Secondary type on the watch display.
+secondary = "#adc9c6"
+# Color of the CPU ring, label and chart line.
+cpu = "#ff8c72"
+# Color of the memory ring, label and chart line.
+memory = "#5ce5bc"
+# Color of the free storage ring, label and chart line.
+disk = "#ffd26c"
+# Inactive part of the CPU ring.
+cpu_track = "#3b4041"
+# Inactive part of the memory ring.
+memory_track = "#1e504e"
+# Inactive part of the free storage ring.
+disk_track = "#3b4c40"
+# Face and storage bar background of the watch.
+screen = "#0e272f"
+# Background of the selected reading chart.
+chart_background = "#193840"
+# Divider below the time on the wearable HUD clock.
+glance_divider = "#ffffff28"
+# Reflection on the strap swatches.
+swatch_reflection = "$overlay_reflection"
+# Dashed grid lines on the watch's timeline.
+chart_grid = "#ffffff24"
+# Low-contrast stitch pattern on the watch straps.
+strap_weave = "#00243118"
+# Light side stitching on the watch straps.
+strap_seams = "#ffedc9ba"
+# Dark metal on the edge of the watch crown.
+crown_shadow = "#a05c32"
+# Grooves across the watch crown.
+crown_knurl = "#bc6b37"
+# Light reflections across the watch crown.
+crown_highlight = "#fff3ba"
+# Outer shadow of the watch case.
+case_shadow = "#846450"
+# Dark outer seal around the watch glass.
+glass_seal = "#102029"
+# Inner bevel around the watch glass.
+glass_edge = "#34555b"
+# Arc of reflected light on the watch glass.
+glass_glint = "#ffffff30"
+
+[ui.palette.shared.watch.metrics]
+# The CPU selected reading panel.
+cpu_selection = "#ff8c7221"
+# The CPU selected reading panel when hovered.
+cpu_selection_hover = "#ff8c7233"
+# The CPU shaded area beneath the chart line.
+cpu_chart_area = "#ff8c7222"
+# The CPU soft halo around the latest point on the chart.
+cpu_chart_endpoint = "#ff8c723d"
+# The MEMORY selected reading panel.
+memory_selection = "#5ce5bc21"
+# The MEMORY selected reading panel when hovered.
+memory_selection_hover = "#5ce5bc33"
+# The MEMORY shaded area beneath the chart line.
+memory_chart_area = "#5ce5bc22"
+# The MEMORY soft halo around the latest point on the chart.
+memory_chart_endpoint = "#5ce5bc3d"
+# The DISK selected reading panel.
+disk_selection = "#ffd26c21"
+# The DISK selected reading panel when hovered.
+disk_selection_hover = "#ffd26c33"
+# The DISK shaded area beneath the chart line.
+disk_chart_area = "#ffd26c22"
+# The DISK soft halo around the latest point on the chart.
+disk_chart_endpoint = "#ffd26c3d"
+
+[ui.palette.shared.watch.straps]
+# Selection swatch for the Lagoon strap.
+lagoon_swatch = "$watch_strap_1_surface"
+# Outer shadow beneath the Lagoon watch strap.
+lagoon_shadow = "#0e6e61"
+# Dark inside of the buckle holes on the Lagoon watch strap.
+lagoon_hole = "#073831"
+# Selection swatch for the Mandarin strap.
+mandarin_swatch = "$watch_strap_2_surface"
+# Outer shadow beneath the Mandarin watch strap.
+mandarin_shadow = "#9c4a35"
+# Dark inside of the buckle holes on the Mandarin watch strap.
+mandarin_hole = "#4f261b"
+# Selection swatch for the Blueberry strap.
+blueberry_swatch = "$watch_strap_3_surface"
+# Outer shadow beneath the Blueberry watch strap.
+blueberry_shadow = "#5b4e8d"
+# Dark inside of the buckle holes on the Blueberry watch strap.
+blueberry_hole = "#2e2848"
+# Selection swatch for the Graphite strap.
+graphite_swatch = "$watch_strap_4_surface"
+# Outer shadow beneath the Graphite watch strap.
+graphite_shadow = "#293647"
+# Main fill of the Graphite watch strap.
+graphite_body = "$watch_strap_4_surface"
+# Dark inside of the buckle holes on the Graphite watch strap.
+graphite_hole = "#151c24"
+
+[ui.palette.shared.whiteboard]
+# Paper behind the editable drawing. Exported artwork keeps its own paper.
+editor_paper = "#fffefa"
+
+[ui.palette.shared.worker_tag]
+# Overlay color for worker tag style.
+colors = "#126f67"
+# Overlay color for worker tag style.
+colors_2 = "#6946a3"
+# Overlay color for worker tag style.
+colors_3 = "#a64436"
+# Overlay color for worker tag style.
+colors_4 = "#285f9e"
+# Overlay color for worker tag refresh.
+refresh_paint = "#784819"
+# Conversation accent for agent appearance 1.
+appearance_accent_0 = "#146c65"
+# Conversation accent for agent appearance 2.
+appearance_accent_1 = "#2e56a0"
+# Conversation accent for agent appearance 3.
+appearance_accent_2 = "#9b422c"
+# Conversation accent for agent appearance 4.
+appearance_accent_3 = "#6a4194"
+# Conversation accent for agent appearance 5.
+appearance_accent_4 = "#855a14"
+# Conversation accent for agent appearance 6.
+appearance_accent_5 = "#93416a"
+# Conversation accent for agent appearance 7.
+appearance_accent_6 = "#3b6537"
+# Conversation accent for agent appearance 8.
+appearance_accent_7 = "#435c70"

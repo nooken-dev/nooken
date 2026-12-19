@@ -23,3 +23,4 @@
 *.key
 *.pem
 /island/game.local.toml
+/island/config.d/*.local.toml

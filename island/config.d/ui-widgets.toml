@@ -1,0 +1,197 @@
+# Shared built-in Godot widget and icon colors.
+
+[ui.palette.shared.widget_icons]
+# Shared native widget color for ColorPicker overbright indicator, ColorPresetButton overbright indicator.
+color_000003ff = "#000003"
+# Shared native widget color for HSplitContainer touch dragger, SplitContainer h touch dragger, SplitContainer v touch dragger and 1 related widget paints.
+color_0d0d0dff = "#0d0d0d"
+# Shared native widget color for CheckBox radio unchecked, CheckBox unchecked, PopupMenu radio unchecked and 2 related widget paints.
+color_191919ff = "#191919"
+# Shared native widget color for CheckBox checked, CheckButton checked, CheckButton checked mirrored and 4 related widget paints.
+color_1a1a1aff = "#1a1a1a"
+# Shared native widget color for CheckBox radio unchecked disabled, CheckBox unchecked disabled, PopupMenu radio unchecked disabled and 2 related widget paints.
+color_1b1b1bff = "#1b1b1b"
+# Shared native widget color for CheckBox checked disabled, CheckBox radio checked disabled, CheckButton checked disabled and 6 related widget paints.
+color_575757ff = "#575757"
+# Shared native widget color for TabBar decrement, TabBar increment, TabContainer decrement and 1 related widget paints.
+color_5a5b5aff = "#5a5b5a"
+# Shared native widget color for SplitContainer v grabber, VSplitContainer grabber.
+color_7e7e7eff = "#7e7e7e"
+# Shared native widget color for HSplitContainer grabber, SplitContainer h grabber.
+color_7f7f7fff = "#7f7f7f"
+# Shared native widget color for CodeEdit completion color bg, ColorPicker sample bg, ColorPickerButton bg and 1 related widget paints.
+color_808080ff = "$widget_inactive_icon"
+# Shared native widget color for Debug anchor.
+color_8eef97ff = "#8eef97"
+# Shared native widget color for CheckButton unchecked disabled, CheckButton unchecked disabled mirrored.
+color_9d9d9dff = "#9d9d9d"
+# Shared native widget color for CheckButton unchecked, CheckButton unchecked mirrored, CodeEdit can fold and 18 related widget paints.
+color_b1b1b1ff = "#b1b1b1"
+# Shared native widget color for ColorPicker add preset, ColorPicker bar arrow, ColorPicker menu option and 9 related widget paints.
+color_b2b2b2ff = "#b2b2b2"
+# Shared native widget color for CodeEdit space, CodeEdit tab, TextEdit space and 1 related widget paints.
+color_b3b3b3ff = "$widget_secondary_icon"
+# Shared native widget color for ColorPicker color script.
+color_b8b8b8ff = "#b8b8b8"
+# Shared native widget color for CheckBox radio checked, PopupMenu radio checked.
+color_c5c5c5ff = "#c5c5c5"
+# Shared native widget color for TabBar drop mark, TabContainer drop mark.
+color_d3d3d3ff = "#d3d3d3"
+# Shared native widget color for ColorPicker color copy, FileDialog clear, FileDialog favorite and 11 related widget paints.
+color_e0e0e0ff = "#e0e0e0"
+# Shared native widget color for ColorPicker shape circle, ColorPicker shape rect, ColorPicker shape rect wheel.
+color_eaeaeaff = "#eaeaea"
+# Shared native widget color for ColorPicker picker cursor.
+color_eeeeeeff = "#eeeeee"
+# Shared native widget color for CodeEdit bookmark.
+color_fcfffcff = "#fcfffc"
+# Shared native widget color for HSlider grabber, VSlider grabber.
+color_fdfdfdff = "#fdfdfd"
+# Shared native widget color for GraphEditMinimap resizer, GraphFrame resizer, GraphNode resizer.
+color_fdfffdff = "#fdfffd"
+# Shared native widget color for GraphNode port, HSlider grabber highlight, VSlider grabber highlight.
+color_fefefeff = "#fefefe"
+# Shared native widget color for GraphEdit layout, GraphEdit minimap toggle, GraphEdit snapping toggle and 7 related widget paints.
+color_fefffeff = "#fefffe"
+# Shared native widget color for ColorPicker color hue.
+color_ff0000ff = "#ff0000"
+# Shared native widget color for CodeEdit breakpoint.
+color_ff5d5dff = "#ff5d5d"
+# Shared native widget color for Debug pivot.
+color_ff5f5fff = "#ff5f5f"
+# Shared native widget color for Debug resize.
+color_ff6e6eff = "#ff6e6e"
+# Shared native widget color for CodeEdit can fold code region, CodeEdit folded code region, CodeEdit folded eol icon and 25 related widget paints.
+color_ffffffff = "$default_tint"
+
+[ui.palette.shared.widgets]
+# Shared native widget color for CodeEdit background color, CodeEdit font selected color, GraphFrameTitleLabel font shadow color and 10 related widget paints.
+color_00000000 = "$clear_fill"
+# Shared native widget color for CodeEdit read only edge, GraphEdit connection hover tint color, LineEdit read only edge and 1 related widget paints.
+color_0000004d = "#0000004d"
+# Shared native widget color for TooltipPanel panel fill.
+color_00000080 = "#00000080"
+# Shared native widget color for FlatButton pressed fill, FlatMenuButton pressed fill.
+color_00000082 = "#00000082"
+# Shared native widget color for AcceptDialog panel shadow, Button disabled shadow, Button focus shadow and 168 related widget paints.
+color_00000099 = "#00000099"
+# Shared native widget color for Button font outline color, CheckBox font outline color, CheckButton font outline color and 26 related widget paints.
+color_000000ff = "$shadow_tint"
+# Shared native widget color for Button disabled fill, CodeEdit read only fill, ColorPickerButton disabled fill and 12 related widget paints.
+color_1a1a1a4d = "#1a1a1a4d"
+# Shared native widget color for Button normal fill, CodeEdit completion fill, CodeEdit normal fill and 32 related widget paints.
+color_1a1a1a99 = "#1a1a1a99"
+# Shared native widget color for RichTextLabel selection color.
+color_1a1affcc = "#1a1affcc"
+# Shared native widget color for CodeEdit completion background color.
+color_2b2933ff = "#2b2933"
+# Shared native widget color for PopupMenu panel edge, TabBar tab disabled edge, TabBar tab hovered edge and 4 related widget paints.
+color_2d2d2dff = "#2d2d2d"
+# Shared native widget color for Button hover fill, ColorPickerButton hover fill, FoldableContainer title collapsed hover panel fill and 13 related widget paints.
+color_39393999 = "#39393999"
+# Shared native widget color for GraphEdit menu panel fill.
+color_3d3d3d99 = "#3d3d3d99"
+# Shared native widget color for GraphEditMinimap panel fill.
+color_3d3d3dff = "#3d3d3d"
+# Shared native widget color for AcceptDialog panel fill, PopupMenu panel fill, Window embedded border fill.
+color_404040ff = "#404040"
+# Shared native widget color for CodeEdit current line color, TextEdit current line color.
+color_404042cc = "#404042cc"
+# Shared native widget color for CodeEdit completion selected color.
+color_424245ff = "#424245"
+# Shared native widget color for Tree children hl line color, Tree parent hl line color, Tree relationship line color.
+color_454545ff = "#454545"
+# Shared native widget color for CodeEdit search result border color, TextEdit search result border color.
+color_4d4d4d66 = "#4d4d4d66"
+# Shared native widget color for CodeEdit search result color, TextEdit search result color.
+color_4d4d4dff = "#4d4d4d"
+# Shared native widget color for CodeEdit line length guideline color.
+color_4d80cc1a = "#4d80cc1a"
+# Shared native widget color for GraphNode panel edge, GraphNode titlebar selected edge.
+color_53535399 = "#53535399"
+# Shared native widget color for GraphNode titlebar fill.
+color_5e5e5e99 = "#5e5e5e99"
+# Shared native widget color for PopupMenu font disabled color.
+color_666666cc = "#666666cc"
+# Shared native widget color for PopupMenu hover fill, Window embedded unfocused border fill.
+color_666666ff = "#666666"
+# Shared native widget color for TextEdit word highlighted color.
+color_80808040 = "#80808040"
+# Shared native widget color for CodeEdit selection color, HSeparator separator, LineEdit selection color and 5 related widget paints.
+color_808080ff = "$widget_inactive_icon"
+# Shared native widget color for CodeEdit bookmark color.
+color_80a3ffcc = "#80a3ffcc"
+# Shared native widget color for GraphNode panel selected edge.
+color_9f9f9f99 = "#9f9f9f99"
+# Shared native widget color for GraphEditMinimap camera fill.
+color_a6a6a633 = "#a6a6a633"
+# Shared native widget color for GraphEditMinimap camera edge.
+color_a6a6a673 = "#a6a6a673"
+# Shared native widget color for ItemList font color.
+color_a6a6a6ff = "#a6a6a6"
+# Shared native widget color for CodeEdit line number color.
+color_ababab66 = "#ababab66"
+# Shared native widget color for CodeEdit folded code region color.
+color_ad75c433 = "#ad75c433"
+# Shared native widget color for ItemList guide color, Tree guide color.
+color_b3b3b340 = "#b3b3b340"
+# Shared native widget color for PopupMenu font accelerator color.
+color_b3b3b3cc = "#b3b3b3cc"
+# Shared native widget color for TabBar font unselected color, TabContainer font unselected color, Tree font color.
+color_b3b3b3ff = "$widget_secondary_icon"
+# Shared native widget color for HScrollBar grabber pressed fill, VScrollBar grabber pressed fill.
+color_bfbfbfbf = "#bfbfbfbf"
+# Shared native widget color for CodeEdit code folding color.
+color_cccccccc = "#cccccccc"
+# Shared native widget color for AcceptDialog panel edge, Button disabled edge, Button focus edge and 125 related widget paints.
+color_ccccccff = "#cccccc"
+# Shared native widget color for CodeEdit word highlighted color.
+color_cce6e626 = "#cce6e626"
+# Shared native widget color for CodeEdit completion existing color.
+color_dedede21 = "#dedede21"
+# Shared native widget color for Button font disabled color, CheckBox font disabled color, CheckButton font disabled color and 12 related widget paints.
+color_dfdfdf80 = "#dfdfdf80"
+# Shared native widget color for CodeEdit font placeholder color, LineEdit font placeholder color, TextEdit font placeholder color.
+color_dfdfdf99 = "#dfdfdf99"
+# Shared native widget color for Button font color, CheckBox font color, CheckButton font color and 23 related widget paints.
+color_dfdfdfff = "#dfdfdf"
+# Shared native widget color for CodeEdit breakpoint color.
+color_e64a4dff = "#e64a4d"
+# Shared native widget color for ColorPickerButton font disabled color.
+color_e6e6e64d = "#e6e6e64d"
+# Shared native widget color for Button font focus color, Button font hover color, CheckBox font focus color and 25 related widget paints.
+color_f2f2f2ff = "#f2f2f2"
+# Shared native widget color for CodeEdit executing line color.
+color_fae345ff = "#fae345"
+# Shared native widget color for CodeEdit brace mismatch color.
+color_ff3333ff = "#ff3333"
+# Shared native widget color for GraphNode titlebar selected fill.
+color_ff9f9f99 = "#ff9f9f99"
+# Shared native widget color for Tree hovered dimmed fill.
+color_ffffff08 = "#ffffff08"
+# Shared native widget color for GraphEdit grid minor.
+color_ffffff0d = "#ffffff0d"
+# Shared native widget color for Tree hovered fill.
+color_ffffff12 = "#ffffff12"
+# Shared native widget color for GraphEdit grid major.
+color_ffffff33 = "#ffffff33"
+# Shared native widget color for FileDialog file disabled color.
+color_ffffff40 = "#ffffff40"
+# Shared native widget color for ColorPicker focused not editing cursor color.
+color_ffffff46 = "#ffffff46"
+# Shared native widget color for CodeEdit completion scroll color.
+color_ffffff4a = "#ffffff4a"
+# Shared native widget color for GraphEdit selection fill, ItemList selected fill, ItemList selected focus fill and 4 related widget paints.
+color_ffffff4d = "#ffffff4d"
+# Shared native widget color for Button icon disabled color, CodeEdit completion scroll hovered color, GraphEdit connection valid target tint color and 9 related widget paints.
+color_ffffff66 = "$overlay_reflection"
+# Shared native widget color for SplitContainer touch dragger hover color.
+color_ffffff99 = "#ffffff99"
+# Shared native widget color for Button focus fill, CheckBox focus fill, CheckButton focus fill and 35 related widget paints.
+color_ffffffbf = "#ffffffbf"
+# Shared native widget color for GraphEdit selection stroke.
+color_ffffffcc = "#ffffffcc"
+# Shared native widget color for GraphEditMinimap resizer color.
+color_ffffffd9 = "#ffffffd9"
+# Shared native widget color for Button font hover pressed color, Button font pressed color, Button icon focus color and 51 related widget paints.
+color_ffffffff = "$default_tint"
