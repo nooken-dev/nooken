@@ -45,7 +45,13 @@ Take the watch off and close the preview to stop sampling and clear the graph. T
 
 Place a **Debug Console** from **Builder → Studio**, then click it or press **E** nearby. You can also choose **Use console** in the item’s Pockets details. On a new island, look for one on the tea table west of the starting path.
 
-The console shows recent game logs and can filter or copy them. **Reset game** reloads the current save. **Start fresh** opens a separate starter island, and **Return to main save** switches back. Test saves stay in the **Puffin Bay Debug Saves** folder beside the main save. A normal launch opens the main save. Type `help` in the console for the command list.
+If the last console disappears, open **Pockets → Replace Debug Console** and choose **Use console**. It goes to the first free pocket, or to the Locker if your pockets are full.
+
+Switch **Live diagnostics** on to see the island log during play and in Builder. Each save remembers its own switch. The log keeps the last 300 messages in memory, including game events, warnings and errors. Scroll back or choose **Pause** to read, then **Resume** to catch up. Click the red error count to show errors, or cycle the filter back to **All**. **Clear log** only clears messages.
+
+**Clear area** previews how many pieces will be removed here. Rooms, tiles, files, consoles, occupied and protected furniture and their supports stay in place. Confirm to clear, then press **Ctrl + Z** to undo the whole edit.
+
+**Reset game** reloads the current save. **Start fresh** opens a separate starter island, and **Return to main save** switches back. Test saves stay in the **Puffin Bay Debug Saves** folder beside the main save. A normal launch opens the main save.
 
 ## Bring files into the world
 

@@ -541,6 +541,19 @@ static func _prune_removal(game, selected: Dictionary) -> int:
     return before - selected.size()
 
 
+# The console clears loose furnishings and scenery in the current area.
+# Keep all rooms, flooring and consoles. Pruning also keeps their supports.
+static func console_removal(game) -> Dictionary:
+    var db = game.db
+    var selected := {}
+    for o: Dictionary in db.objects.values():
+        if o.holder or db.objects.get(o.on, o).area != db.area: continue
+        if o.kind != "debug_console" and not db.spec(o.id).get("room", false):
+            selected[o.id] = true
+    _prune_removal(game, selected)
+    return {"remove": selected.keys()}
+
+
 static func _remove(game, args: Dictionary, bulk: bool) -> Dictionary:
     var db = game.db
     var areas := {db.area:true}

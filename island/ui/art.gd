@@ -8,7 +8,7 @@ const BASE=[
     "plant","sofa","chair","bed","table","rug","photo","tape",
     "disc","paper","code","archive","fan","hub","otter","puffin",
 ]+preload("res://garden/garden.gd").IDS+preload("res://workshop/kit.gd").IDS+preload("res://interiors/interiors.gd").IDS+preload("res://board/kit.gd").IDS+preload("res://streams/streams.gd").KINDS+preload("res://patterns/kit.gd").IDS+preload("res://keypad/kit.gd").IDS+["cabinet","wall_cinema","code_pin","tuner","display_rack"]
-const IDS=BASE+MEETING
+const IDS=["debug_console"]+BASE+MEETING
 const CELL=224
 const CONSOLE_ART=preload("res://debug_console/miniatures.png")
 static var bank:Dictionary={}

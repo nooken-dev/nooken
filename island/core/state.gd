@@ -112,17 +112,25 @@ func setup(folder: String) -> String:
 
 func _deliver_debug_console() -> void:
     if settings.get("debug_console_delivered",false): return
-    if not objects.values().any(func(item): return item.kind=="debug_console"):
+    var problem := replace_debug_console()
+    if problem:
+        push_warning("Couldn’t deliver the Debug Console. "+problem)
+        return
+    settings.debug_console_delivered = true
+    persist("settings",settings)
+
+func has_debug_console() -> bool:
+    return objects.values().any(func(item): return item.kind=="debug_console")
+
+func replace_debug_console() -> String:
+    if not has_debug_console():
         var console := incoming(create("debug_console"))
         # A delivery changes stored slots and can succeed even when the old
         # starting point is covered by furniture on a customized island.
         var problem := change({"pocket_slots":pocket_slots,"put":[console]})
-        if problem:
-            push_warning("Couldn’t deliver the Debug Console. "+problem)
-            return
+        if problem: return problem
         debug_console_delivery = console.holder
-    settings.debug_console_delivered = true
-    persist("settings",settings)
+    return ""
 
 # WSLg may need mailbox mode, while the Windows development view can
 # synchronize directly to its physical output. Remember each independently.

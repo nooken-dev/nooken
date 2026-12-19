@@ -3,6 +3,8 @@ extends Node3D
 ## Stage remains responsible for acceleration, collision, footsteps and poses.
 
 signal blocked(message: String)
+signal route_started(destination: Vector2)
+signal route_ended(arrived: bool)
 
 const Bay := preload("res://scenery/bay.gd")
 const TARGET := preload("res://world/footpath.gdshader")
@@ -288,6 +290,7 @@ func interact(id: String, action: Callable, leave_menu: Callable, point := Vecto
     _elapsed = 0.
     _retries = 0
     active = true
+    route_started.emit(at)
     _request()
 
 
@@ -333,6 +336,7 @@ func go(at: Vector2, from_map := false) -> bool:
     _stage.stand()
     _place(at)
     active = true
+    route_started.emit(at)
     _retries = 0
     _request()
     if active and _route and previous.dot(_db.player.direction_to(_route[0])) > previous.length() * .8:
@@ -438,12 +442,14 @@ func _stop() -> void:
 
 
 func cancel() -> void:
+    if active: route_ended.emit(false)
     _stop()
     _cursor.visible = false
     _tail = 0.
 
 
 func _finish(reason := "") -> void:
+    if active and not reason: route_ended.emit(true)
     _stop()
     _tail = RIPPLE
     if reason:
