@@ -71,6 +71,7 @@ var _orbit_response:=14.
 var _follow_response:=13.
 var _focus_height:=1.21
 var _focus_lead:=.67
+var _distance_blur := true
 var _scenery_fade:=.84
 var _clear_response:=21.
 var _restore_response:=15.
@@ -121,8 +122,7 @@ func setup(database) -> void:
     camera.far=170.
     add_child(light)
     light.setup(camera)
-    var quality:=int(db.graphics_quality()) if db.has_method("graphics_quality") else int(db.settings.get("quality",2))
-    light.set_quality(quality)
+    apply_graphics()
     add_child(bay)
     bay.setup()
     add_child(ground)
@@ -212,6 +212,17 @@ func reset_walking_view() -> void:
 func _configure_lighting() -> void:
     light.configure()
     lighting(night)
+    _update_focus()
+
+func apply_graphics() -> void:
+    const DISPLAY := "preferences.display"
+    var quality := int(db.graphics_quality()) if db.has_method("graphics_quality") else int(db.settings.get("quality",2))
+    _distance_blur = Config.preferred(db.settings,DISPLAY,"focus",true)
+    light.set_quality(quality,Config.preferred(db.settings,DISPLAY,"cinematic",true))
+    _update_focus()
+
+func _update_focus() -> void:
+    light.focus(distance,_distance_blur and not editing,work_view.is_empty() and screen_view.is_empty() and not flight.active)
 
 func prepare_travel() -> Node3D:
     # On the first render of a room, the driver can synchronously compile
@@ -639,7 +650,7 @@ func place_camera(dt:float):
     var arm=Vector3(0.,sin(deg_to_rad(current_pitch)),cos(deg_to_rad(current_pitch))).rotated(Vector3.UP,yaw)
     camera.position=look+arm*distance
     camera.look_at(look)
-    light.focus(distance,not editing and Config.preferred(db.settings,"preferences.display","focus",true))
+    _update_focus()
     cut_faces.clear()
     if not db.outdoors(db.area):
         # A shallow orbit near a corner can put the camera outside two sides

@@ -2,6 +2,9 @@ shader_type sky;
 #include "res://weather/sky.gdshaderinc"
 uniform bool interior=false;
 uniform float evening : hint_range(0.,1.) = 0.0;
+uniform bool cinematic=false;
+uniform vec3 key_direction=vec3(-0.48,0.41,-0.76);
+uniform vec4 key_color : source_color = vec4(1.0,0.94,0.81,1.0);
 float star_hash(vec2 p){
     vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
     q+=dot(q,q.yxz+33.33);
@@ -25,4 +28,14 @@ void sky(){
     vec3 interior_floor=mix(vec3(.023,.044,.061),vec3(.094,.192,.187),smoothstep(-1.,-.17,EYEDIR.y));
     if(interior)outcol=mix(interior_floor,outcol,smoothstep(-.20,.038,EYEDIR.y));
     COLOR=weather_sky(outcol,EYEDIR,evening,interior);
+    if (AT_CUBEMAP_PASS && cinematic) {
+        // Filter these broad light sources into the existing environment map.
+        // They shape highlights and shaded surfaces without drawing extra lights.
+        float daylight = 1.0 - smoothstep(0.42,1.0,evening);
+        float clear = 1.0 - 0.82 * clamp(precipitation.x + precipitation.y,0.0,1.0);
+        float key = pow(max(0.0,dot(EYEDIR,key_direction)),18.0);
+        float ground = smoothstep(0.0,0.85,-EYEDIR.y);
+        COLOR += key_color.rgb * key * clear * mix(0.05,0.78,daylight);
+        COLOR += mix(vec3(0.030,0.047,0.077),vec3(0.30,0.22,0.14),daylight) * ground * (interior ? 0.35 : 1.0);
+    }
 }

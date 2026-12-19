@@ -234,6 +234,8 @@ func settings(_args: Dictionary) -> void:
     var quality: int = db.graphics_quality()
     _choices(display, "quality", QUALITY, quality)
     _quality_text = U.txt(display, DETAIL[quality], 16, U.SOFT, 760)
+    _switch(display, "cinematic", "Cinematic effects", "Softer lighting and close-up bokeh at Ultra with Forward+.")
+    _switch(display, "focus", "Distance blur", "Softens outdoor scenery at High and Ultra quality.")
     var bindings = app.monitors.workspace.keys.bindings if app.feeds.nested else null
     if app.feeds.nested:
         var tools := U.row(display,7)
@@ -259,7 +261,6 @@ func settings(_args: Dictionary) -> void:
     for button in _banks.cursor:
         button.custom_minimum_size.x = 124
         button.add_theme_constant_override("icon_max_width", 27)
-    _switch(display, "focus", "Distance blur", "Softens distant scenery at High and Ultra quality.")
     _switch(display, "vsync", "VSync", "Synchronise with your display to prevent tearing.")
     _switch(display, "fullscreen", "Full screen", "Toggle full screen    " + bindings.hint("fullscreen") if bindings else "F11 toggles full screen.")
     var right := U.sheet(body, U.WHITE, 24, 18, 16, 0)
@@ -445,8 +446,6 @@ func _choose(key: String, index: int) -> void:
         db.settings.weather = WEATHER[index]
     else:
         db.settings.quality = index
-        _quality_text.text = DETAIL[index]
-        _paint_switch("focus")
     _paint_choices(key, index)
     app.apply_settings()
     ui.refresh_bar()
@@ -500,7 +499,9 @@ func _paint_switch(key: String) -> void:
         return
     var on := _flag(key)
     var toggle: Button = _switches[key]
-    var unavailable: bool = key == "focus" and db.graphics_quality() < 2
+    var unavailable := false
+    if key == "focus": unavailable = db.graphics_quality() < 2
+    if key == "cinematic": unavailable = db.graphics_quality() != 3 or not app.stage.light.cinematic_supported
     var section := WORLD if key == "wildlife" else (SOUND if key == "directional" else DISPLAY)
     toggle.disabled = unavailable or _managed(section,key)
     on = on and not unavailable
@@ -540,6 +541,7 @@ func _toggle(key: String) -> void:
             return
     if key == "vsync": db.store_vsync(value)
     else: db.settings[key] = value
+    if key in ["focus","cinematic"]: app.stage.apply_graphics()
     _paint_switch(key)
     db.remember()
 
