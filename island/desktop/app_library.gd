@@ -60,6 +60,7 @@ func _reply(reply: Dictionary) -> void:
     if reply.has("apps"):
         Apps.update(reply.apps,reply.get("icons",{}))
         _catalog_revision = str(int(reply.get("revision",0)))
+    if not pending: Apps.refresh_icons()
     if app.mode == "app_library" and is_instance_valid(_query):
         if Apps.revision != before:
             _find(_query.text,true)
@@ -103,8 +104,10 @@ func present(params: Dictionary) -> void:
     _query.name = "SearchApps"
     _query.text_changed.connect(_find)
     _query.text_submitted.connect(func(_text): _submit())
-    _refresh = U.round_btn(search,"reload","Refresh installed Linux apps    F5",refresh,45,U.MINT,U.PINE)
+    _refresh = U.round_btn(search,"reload","Refresh apps and custom icons    F5",refresh,45,U.MINT,U.PINE)
     _refresh.name = "RefreshApps"
+    var icons := U.button(search,"Icon folder",_open_icons,U.MINT,U.PINE,"folder",45,14,16,16)
+    icons.tooltip_text = "Save an image named after an app, then press F5.\n" + Apps.Icons.folder()
     if app.pages.has("app_shortcuts"):
         var more := U.button(search,"Add app",app.open.bind("app_shortcuts"),U.MINT,U.PINE,"plus",45,14,16,16)
         more.name = "ManageShortcuts"
@@ -126,6 +129,11 @@ func present(params: Dictionary) -> void:
     _query.caret_column = _query.text.length()
     refresh()
     app.ui.set_window_panel(sheet)
+
+func _open_icons() -> void:
+    var folder := Apps.Icons.folder()
+    if DirAccess.make_dir_recursive_absolute(folder) == OK and OS.shell_open(folder) == OK: return
+    app.toast("Could not open the icon folder at " + folder, "folder")
 
 func _mode(extra: bool) -> void:
     _extra = extra

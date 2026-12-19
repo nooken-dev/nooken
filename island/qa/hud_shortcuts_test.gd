@@ -37,6 +37,45 @@ func check_flat_hud() -> void:
         "Clock and date have no drop shadow")
     check(game.ui.phone_btn.get_theme_stylebox("hover").border_width_top > 0, "Hover border remains visible")
 
+func check_centered_icon(button: Control) -> void:
+    var picture: TextureRect = button.get_node("ShortcutIcon")
+    check(picture.get_global_rect().get_center().is_equal_approx(button.get_global_rect().get_center()),
+        "%s artwork shares the center of its button" % button.name)
+
+func check_custom_icon() -> void:
+    if OS.get_data_dir() != OUT.path_join("data").simplify_path():
+        check(false, "Use the disposable HUD data directory for icon overrides")
+        return
+    var library = game.modules.app_library
+    var folder := OS.get_data_dir().path_join("puffin-bay/icons")
+    var path := folder.path_join("T3 cOdE.SvG")
+    var original: Texture2D = game.ui.badge("app_t3")
+    var original_pin: Texture2D = control("HudT3").get_node("ShortcutIcon").texture
+    DirAccess.make_dir_recursive_absolute(folder)
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    if not file:
+        check(false, "Write a custom icon into the disposable data directory")
+        return
+    file.store_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="8" y="36" width="30" height="16" fill="red"/></svg>')
+    file.close()
+    game.open("app_library", {"query":"T3 Code"})
+    if library.pending: await library.indexed
+    var custom: Texture2D = game.ui.badge("app_t3")
+    var card := control("App_t3")
+    var pictures := card.find_children("*", "TextureRect", true, false) if card else []
+    check(custom != original and custom.get_size() == Vector2(30, 16)
+        and not pictures.is_empty() and pictures[0].texture == custom,
+        "All apps loads the case-insensitive name match and trims uneven transparent padding")
+    check(control("HudT3").get_node("ShortcutIcon").texture == custom
+        and game.monitors.controls.window_icon({"kind":"t3"}) == custom,
+        "The existing HUD pin and window picker use the same custom artwork")
+    DirAccess.remove_absolute(path)
+    await keyboard(KEY_F5)
+    if library.pending: await library.indexed
+    check(game.ui.badge("app_t3") == original and control("HudT3").get_node("ShortcutIcon").texture == original_pin,
+        "F5 restores the original artwork after removing the override")
+    game.close_all()
+
 func exercise() -> void:
     var folder := OS.get_environment("PUFFIN_WORKSPACE_QA")
     if not OS.is_debug_build() or not folder.is_absolute_path() or not folder.get_file().begins_with("workspace."):
@@ -51,10 +90,12 @@ func exercise() -> void:
     await done()
 
 func customize() -> void:
-    var visor := control("ToggleVisor")
-    check(visor != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
+    check(control("ToggleVisor") != null and game.ui.pocket_btn != null, "A new profile has the original shortcuts")
     check_flat_hud()
-    await hit(visor.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+    check_centered_icon(game.ui.phone_btn)
+    check_centered_icon(control("HudT3"))
+    if game.feeds.nested: await check_custom_icon()
+    await hit(control("ToggleVisor").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
     await create_timer(.3).timeout
     check(game.mode == "hud_shortcuts" and not game.stage.player.visor_equipped,
         "Right-click edits the top corner without activating the headset")

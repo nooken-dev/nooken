@@ -410,8 +410,8 @@ static func glyph_icon(c: Control, key: String, color: Variant, filled := false,
     if themed: bind_appearance(c,property,glyph_texture.bind(key,color,filled))
     else: c.set_indexed(property,Ink.line(key,color,filled))
 
-static func glyph_texture(key: String, color: Variant, filled := false) -> Texture2D:
-    return Ink.line(key,foreground(color),filled)
+static func glyph_texture(key: String, color: Variant, filled := false, centered := false) -> Texture2D:
+    return Ink.line(key,foreground(color),filled,centered)
 
 static func _cue():
     if audio and audio.get_ref():audio.get_ref().cue("click")

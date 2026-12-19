@@ -107,12 +107,12 @@ func setup(controller):
     agent_status(db.active)
     refresh_bar()
 
-func badge(id:String)->Texture2D:
+func badge(id:String,center_glyph:=false)->Texture2D:
     if Apps.uses_native_icon(id):
-        var native := Apps.native_icon(id)
-        return native if native else U.glyph_texture(Apps.icon_fallback(id),U.PINE)
+        var texture := Apps.icon(id)
+        return texture if texture else U.glyph_texture(Apps.icon_fallback(id),U.PINE,false,center_glyph)
     var path="res://badges/"+id+".svg"
-    return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE)
+    return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 
 func _style_shortcut(c: Button, bg: Variant, radius: int, hover: Variant = &"hud.shortcut_hover") -> void:
     c.add_theme_stylebox_override("normal", U.plate(bg, radius))
@@ -123,7 +123,7 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
     b.tooltip_text=tip
     _style_shortcut(b,U.PAPER,27)
     var pic=U.texture(b,null,0)
-    U.bind_appearance(pic,^"texture",badge.bind(app_id))
+    U.bind_appearance(pic,^"texture",badge.bind(app_id,true))
     pic.name="ShortcutIcon"
     _size_shortcut(b)
     if key_text:
@@ -138,7 +138,7 @@ func _size_shortcut(button: Button) -> void:
     button.custom_minimum_size = Vector2.ONE * side
     var picture: TextureRect = button.get_node("ShortcutIcon")
     picture.custom_minimum_size = Vector2.ONE * icon_size
-    U.anchor(picture,Control.PRESET_CENTER,picture.custom_minimum_size,Vector2(-1,-2))
+    U.anchor(picture,Control.PRESET_CENTER,picture.custom_minimum_size)
 
 func _refresh_hud_layout() -> void:
     _size_shortcut(phone_btn)

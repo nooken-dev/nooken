@@ -168,7 +168,8 @@ func _group(box: VBoxContainer, corner: String) -> void:
             button.custom_minimum_size.x = compact_size
             ui._style_shortcut(button,U.PAPER,20)
             var picture := U.texture(button,null,icon_size)
-            U.bind_appearance(picture,^"texture",ui.badge.bind(icon))
+            U.bind_appearance(picture,^"texture",ui.badge.bind(icon,true))
+            picture.name = "ShortcutIcon"
             U.anchor(picture,Control.PRESET_CENTER,Vector2.ONE * icon_size)
         button.name = NAMES.get(id,"Hud_" + id)
         button.accessibility_name = TIPS.get(id,title)
