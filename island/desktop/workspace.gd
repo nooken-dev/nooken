@@ -130,6 +130,15 @@ func set_dock_visibility(value: String) -> void:
     reflow()
     desk.app.db.remember()
 
+func set_dock_items(entries: Variant) -> void:
+    if Config.prefers_file(Dock.SECTION, "items"): return
+    var settings: Dictionary = desk.app.db.settings
+    if entries == null: settings.erase("dock_items")
+    else: settings.dock_items = Dock.Items.clean(entries)
+    dock.apply_config()
+    reflow()
+    desk.app.db.remember()
+
 func tile_gap() -> float:
     return Config.number("desktop.layout", "tile_gap_px", GAP, 0., 48.)
 

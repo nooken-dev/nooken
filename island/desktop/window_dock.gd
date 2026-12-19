@@ -5,6 +5,7 @@ const U = preload("res://ui/paint.gd")
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Motion = preload("res://ui/hud_motion.gd")
 const Config = preload("res://config/game_config.gd")
+const Items = preload("res://desktop/dock_items.gd")
 const SECTION := "desktop.dock"
 const EDGES := ["top", "bottom"]
 const VISIBILITY_MODES := ["reserved", "overlay", "auto_hide"]
@@ -24,6 +25,7 @@ var audio := preload("res://desktop/sound_sources.gd").new()
 var item_size := 36
 var edge := "top"
 var visibility_mode := "reserved"
+var items: Array[String] = []
 var _pad := 5
 var _edge_margin := 8.
 var _gap := 4
@@ -31,6 +33,7 @@ var _tool_icon := 20
 var _app_icon := 23.
 var _ink := Color("143b3c")
 var _shown := false
+var _has_items := false
 var _auto_hide := false
 var _hide_at := 0
 var _pointer := Vector2.INF
@@ -61,11 +64,14 @@ func setup(manager) -> void:
     get_window().mouse_exited.connect(_pointer_left)
 
 func apply_config() -> void:
-    var saved: Variant = space.desk.app.db.settings.get("dock_position")
+    var settings: Dictionary = space.desk.app.db.settings
+    var saved: Variant = settings.get("dock_position")
     edge = Config.preferred({"position": saved if saved in EDGES else null}, SECTION, "position", "top", EDGES)
-    var saved_visibility: Variant = space.desk.app.db.settings.get("dock_visibility")
+    var saved_visibility: Variant = settings.get("dock_visibility")
     visibility_mode = Config.preferred({"visibility": saved_visibility if saved_visibility in VISIBILITY_MODES else null},
         SECTION, "visibility", "reserved", VISIBILITY_MODES)
+    var saved_items: Variant = settings.get("dock_items")
+    items = Items.clean(Config.preferred({"items": saved_items if saved_items is Array else null}, SECTION, "items", Items.DEFAULT))
     item_size = Config.integer(SECTION, "item_size_px", 36, 28, 64)
     _pad = Config.integer(SECTION, "vertical_padding_px", 5, 0, 18)
     _edge_margin = Config.number(SECTION, "edge_margin_px", 8., 0., 48.)
@@ -76,7 +82,7 @@ func apply_config() -> void:
     _last = ""
 
 func reserved_height() -> float:
-    if visibility_mode != "reserved": return 0.
+    if visibility_mode != "reserved" or not _has_items: return 0.
     var spacing := Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
     var cell_height := U.control_size(item_size) + 2. * _pad * spacing
     return maxf(cell_height, bar.get_combined_minimum_size().y) + _edge_margin
@@ -187,7 +193,7 @@ func refresh() -> void:
     var walking: bool = desk.mode == desk.Mode.WALK and not desk.app.mode and not desk.app.stage.flight.active and not desk.app.ui.teaching()
     var ids: Array[int] = space.ids(space.computer)
     _sound_only = walking and not space.showing and ids.is_empty() and not space.has_windows()
-    if space.fullscreen_id >= 0 or not (space.showing or walking) or (_sound_only and audio.sources.is_empty()):
+    if space.fullscreen_id >= 0 or not (space.showing or walking):
         _auto_hide = false
         _hide_at = 0
         _set_present(false)
@@ -213,9 +219,9 @@ func refresh() -> void:
         if space.showing and not is_equal_approx(previous_height, reserved_height()): space.reflow.call_deferred()
     _sync_selection()
     var was_auto := _auto_hide
-    _auto_hide = space.showing and visibility_mode == "auto_hide"
+    _auto_hide = _has_items and space.showing and visibility_mode == "auto_hide"
     if not _auto_hide:
-        _set_present(true)
+        _set_present(_has_items)
     elif not was_auto:
         _set_present(_at_reveal_edge())
     _schedule_hide()
@@ -235,53 +241,94 @@ func _build(ids: Array[int], watch) -> void:
     bar.add_theme_stylebox_override("panel", U.plate(_ink, 19, 6, _pad))
     var row := U.row(bar, _gap, BoxContainer.ALIGNMENT_CENTER)
     if _sound_only:
-        audio.button(row)
+        _has_items = "audio" in items and not audio.sources.is_empty()
+        if _has_items: audio.button(row)
         return
-    var desk = space.desk
-    _desk_button(row, ids)
-    _line(row)
-    var task_index := row.get_child_count()
+
+    var windows := {}
+    var count := 0
+    for id in ids:
+        var kind: String = space.feeds.info(id).kind
+        if Items.HIDDEN_APP + kind in items: continue
+        var key := Items.APP + kind
+        if key not in items: key = Items.WINDOWS
+        if key not in items: continue
+        if not windows.has(key): windows[key] = []
+        windows[key].append(id)
+        count += 1
+
+    var task_rows := {}
     var tools: Array[Button] = []
-    tools.append(_tool(row, "NewWindow", "plus", "New", "Open a new window on " + space.title(space.computer), _new_window, U.MINT, U.PINE))
-    _line(row)
-    tools.append(_tool(row, "FindWindows", "find", "Find", "Find windows, apps and chats    " + space.keys.hint("quick_find", "Ctrl + Alt + K"), desk.app.open.bind("quick_find")))
-    if audio.sources: audio.button(row)
-    if OS.get_name() in ["Linux", "Windows"]:
-        tools.append(_tool(row, "DockSystemTray", "sliders", "System", "Open the system tray and controls", desk.app.open.bind("system_panel")))
-    if _running + _unread:
-        var needs_attention := _unread > 0 or _questions > 0
-        var pip := U.button(row, "?" if _questions else str(_running + _unread), desk.app.open.bind("codex_tasks"),
-            U.GOLD if needs_attention else U.SEA, U.GOLD_INK if needs_attention else U.DARK, "agent", item_size, 9, 12, 15)
-        pip.name = "PipActivity"
-        pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running, _unread]
-        if _questions: pip.tooltip_text += "   ·   Needs your input"
-        pip.accessibility_name = pip.tooltip_text
-    if watch: watch.dock_button(row, self, ids.size() > 3 or size.x < 1680.)
-    if desk.app.work_focus.active:
-        _tool(row, "ExitFocus", "moon", "", "Resume the island    " + space.keys.prefix_hint("focus", "P"),
-            space.set_focus.bind(false), U.GOLD, U.GOLD_INK)
-    _line(row)
-    var layout_hint: String = "Window layout and Focus mode    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
-    tools.append(_tool(row, "WindowOptions", space.layout_name, "Layout", layout_hint, _options, U.GHOST))
-    _island_button = _tool(row, "ReturnIsland", "island", "Island", "", desk.leave)
-    U.font_color(_island_button, Color(U.WHITE, .68), &"font_disabled_color")
-    _island_button.add_theme_color_override("icon_disabled_color", Color(1., 1., 1., .68))
-    tools.append(_island_button)
+    var previous_group := -1
+    for key in items:
+        var index := row.get_child_count()
+        if windows.has(key):
+            task_rows[key] = U.row(row, _gap, BoxContainer.ALIGNMENT_CENTER)
+        else:
+            var tool := _add_item(row, key, ids, watch, count)
+            if tool: tools.append(tool)
+        if row.get_child_count() == index: continue
+        var group := Items.group(key)
+        if previous_group >= 0 and group != previous_group: row.move_child(_line(row), index)
+        previous_group = group
+
+    _has_items = row.get_child_count() > 0
     # Keep fixed actions available even when ten windows share the bar.
     var cell := U.control_size(item_size)
     var gap := row.get_theme_constant("separation")
     var room := size.x - bar.get_combined_minimum_size().x - 20.
-    if room < ids.size() * (cell + gap):
+    if room < count * (cell + gap):
         for button in tools:
             button.text = ""
             button.expand_icon = true
             button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
         room = size.x - bar.get_combined_minimum_size().x - 20.
-    var width := clampf(floorf(room / maxi(1, ids.size())) - gap, cell, 170.)
-    for id in ids:
-        _task(row, id, width, ids)
-        row.move_child(_tasks[id], task_index)
-        task_index += 1
+    var width := clampf(floorf(room / maxi(1, count)) - gap, cell, 170.)
+    for key in task_rows:
+        for id in windows[key]: _task(task_rows[key], id, width, ids)
+    if is_instance_valid(menu) and menu.has_meta("anchor") and not bar.find_child(menu.get_meta("anchor"), true, false):
+        dismiss()
+
+func _add_item(row: Control, key: String, ids: Array[int], watch, count: int) -> Button:
+    var desk = space.desk
+    match key:
+        "workspace":
+            _desk_button(row, ids)
+        "new":
+            return _tool(row, "NewWindow", "plus", "New", "Open a new window on " + space.title(space.computer), _new_window, U.MINT, U.PINE)
+        "find":
+            return _tool(row, "FindWindows", "find", "Find", "Find windows, apps and chats    " + space.keys.hint("quick_find", "Ctrl + Alt + K"), desk.app.open.bind("quick_find"))
+        "audio":
+            if audio.sources: audio.button(row)
+        "system":
+            if OS.get_name() in ["Linux", "Windows"]:
+                return _tool(row, "DockSystemTray", "sliders", "System", "Open the system tray and controls", desk.app.open.bind("system_panel"))
+        "pip":
+            if _running + _unread: _pip_button(row)
+        "watch":
+            if watch: watch.dock_button(row, self, count > 3 or size.x < 1680.)
+        "focus":
+            if desk.app.work_focus.active:
+                _tool(row, "ExitFocus", "moon", "", "Resume the island    " + space.keys.prefix_hint("focus", "P"),
+                    space.set_focus.bind(false), U.GOLD, U.GOLD_INK)
+        "layout":
+            var hint: String = "Window layout and Focus mode    ·    " + space.layout_name.capitalize() + "    " + space.keys.prefix_hint("layout", "L")
+            return _tool(row, "WindowOptions", space.layout_name, "Layout", hint, _options, U.GHOST)
+        "island":
+            _island_button = _tool(row, "ReturnIsland", "island", "Island", "", desk.leave)
+            U.font_color(_island_button, Color(U.WHITE, .68), &"font_disabled_color")
+            _island_button.add_theme_color_override("icon_disabled_color", Color(1., 1., 1., .68))
+            return _island_button
+    return null
+
+func _pip_button(row: Control) -> void:
+    var needs_attention := _unread > 0 or _questions > 0
+    var pip := U.button(row, "?" if _questions else str(_running + _unread), space.desk.app.open.bind("codex_tasks"),
+        U.GOLD if needs_attention else U.SEA, U.GOLD_INK if needs_attention else U.DARK, "agent", item_size, 9, 12, 15)
+    pip.name = "PipActivity"
+    pip.tooltip_text = "Pip   ·   %d running   ·   %d new replies" % [_running, _unread]
+    if _questions: pip.tooltip_text += "   ·   Needs your input"
+    pip.accessibility_name = pip.tooltip_text
 
 func _tool(row: Control, key: String, icon: String, title: String, hint: String, action: Callable, bg := U.CLEAR, fg := U.WHITE) -> Button:
     var button := U.button(row, title, action, bg, fg, icon, item_size, 8 if title else 0, 12, 14)
@@ -342,6 +389,7 @@ func _options() -> void:
     var focus := _option(list,"WorkFocus","moon","Focus mode",space.keys.prefix_hint("focus","P"),_focus,quiet)
     focus.tooltip_text = "Resume the island and game audio" if quiet else "Pause the island and mute game audio"
     _option(list,"KeyboardShortcuts","keyboard","Keyboard shortcuts",space.keys.prefix_hint("keys","K","/"),space.palette.open.bind("keys"))
+    _option(list,"CustomizeDock","sliders","Customize dock","",space.desk.app.open.bind("dock_settings"))
     _option(list,"WindowSettings","settings","Window defaults",space.default_layout().capitalize(),space.desk.app.open.bind("window_settings"))
     _position_menu(bar.find_child("WindowOptions",true,false))
 
@@ -385,10 +433,11 @@ func _jump(index: int) -> void:
     dismiss()
     space.pages.go(index)
 
-func _line(row: Control) -> void:
+func _line(row: Control) -> Control:
     var line := U.panel(row,Color("ffffff38"),0)
     line.custom_minimum_size = Vector2(1,21)
     line.size_flags_vertical = U.MID
+    return line
 
 func _waiting(info: Dictionary) -> bool:
     var crew = space.desk.app.modules.get("crew")
