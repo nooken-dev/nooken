@@ -147,6 +147,7 @@ int pb_window_flags(void *handle) {
         const xcb_size_hints_t *hints = win->xsurface->size_hints;
         fixed = hints && (hints->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE) &&
             (hints->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE) &&
+            hints->min_width > 0 && hints->min_height > 0 &&
             hints->min_width == hints->max_width && hints->min_height == hints->max_height;
         modal = win->xsurface->modal;
     }
