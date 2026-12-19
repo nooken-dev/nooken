@@ -37,9 +37,15 @@ func _draw() -> void:
         Face.rings(self,size*.5,13.,data.levels)
         return
     if _mode == CLOCK:
+        if size.x <= 225.: return
         Face.rings(self, Vector2(48,52),32.,data.levels)
         Face.text(self,Vector2(98,40),_watch.app.ui.stamp.text,30,Face.foreground(),960)
-        Face.text(self,Vector2(189,37),_watch.app.ui.date.text,16,Face.secondary())
+        var words: String = _watch.app.ui.date.text
+        var grip := get_parent().get_node("WidgetGrip") as Control
+        var available := size.x - (40. if grip.visible else 18.) - 185.
+        var width := Face.U.font(850).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+        var px := floori(16. * minf(1., available / maxf(1., width)))
+        Face.text(self,Vector2(185,37),words,px,Face.secondary(),850)
         draw_line(Vector2(98,49),Vector2(size.x-18.,49),Face.U.color(&"watch.glance_divider"),1.)
     else:
         Face.rings(self, Vector2(21,20),13.,data.levels)

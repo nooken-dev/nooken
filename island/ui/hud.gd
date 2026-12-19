@@ -51,6 +51,7 @@ var corner_btn:Button
 var tutorial: Tutorial
 var handset := preload("res://ui/phone.gd").new()
 var shortcuts := preload("res://ui/hud_shortcuts.gd").new()
+var widgets := preload("res://ui/hud_widgets.gd").new()
 var _keycaps := {}
 var clipboard:Control
 var _ticks:=0.
@@ -199,6 +200,7 @@ func shortcut_space(top: bool, margin: float, above_pockets := false) -> Rect2:
             if above_pockets: edge = maxf(edge,play.size.y - quickbar.position.y + SHORTCUT_GAP)
             else: left = maxf(left,quickbar.get_rect().end.x + SHORTCUT_GAP)
         if above_pockets and clock.visible: edge = maxf(edge,play.size.y - clock.position.y + SHORTCUT_GAP)
+        if widgets.visible: left = maxf(left,widgets.get_rect().end.x + SHORTCUT_GAP)
         if not _dock_top: safe_height -= maxf(0.,dock_clearance() - 11.)
     var extent := Vector2(maxf(1.,play.size.x - margin - left),maxf(1.,safe_height - edge))
     var y := edge if top else play.size.y - edge - extent.y
@@ -271,6 +273,8 @@ func _hud():
     stamp=U.over_world(U.txt(top,"",45,U.WHITE,950),3)
     badge_clock=U.glyph(top,"sun",35,U.SUN)
     date=U.over_world(U.txt(clock,"",20,U.WHITE,840))
+    play_bottom.add_child(widgets)
+    widgets.setup(self)
     quickbar=U.row(play_bottom,13,BoxContainer.ALIGNMENT_CENTER)
     U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
     quickbar.resized.connect(func(): shortcuts.relayout.call_deferred())
@@ -354,6 +358,7 @@ func refresh_clock() -> void:
     var show_clock := not teaching() or tutorial.step >= Tutorial.Step.PHONE
     var replaced: bool = true in app.plugins.call_hook(&"hud_clock",[show_clock])
     _reveal(clock,show_clock and not replaced)
+    widgets.reflow()
 
 func _reveal(control: Control, on: bool) -> void:
     if control.get_parent() is Motion.Slot: control.get_parent().visible = on

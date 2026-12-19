@@ -25,7 +25,9 @@ var _settings: ScrollContainer
 var _settings_body: VBoxContainer
 var _setting_controls: Array[BaseButton] = []
 var _shown_settings: Array = []
-var _device_list: ItemList
+var _list_scroll: ScrollContainer
+var _device_list: VBoxContainer
+var _peer_rows: Dictionary[String, Button] = {}
 var _search: LineEdit
 var _selection := ""
 var _shown_devices: Array[Dictionary] = []
@@ -35,6 +37,7 @@ var _detail: VBoxContainer
 var _device_name: Label
 var _device_state: Label
 var _device_dns: Label
+var _dns_row: HBoxContainer
 var _addresses: VBoxContainer
 var _shown_addresses := PackedStringArray()
 var _send: Button
@@ -54,7 +57,7 @@ func setup(plugin) -> void:
     add_theme_stylebox_override("panel", U.plate(&"tailscale.surface", 26, 22, 18))
     var body := U.col(self, 12)
     var header := U.row(body, 12)
-    U.texture(header, plugin.app.ui.badge("tailscale"), 55)
+    U.texture(header, plugin.app.ui.badge("tailscale_app"), 49)
     var title := U.col(header, 1)
     U.stretch(title)
     U.txt(title, "Tailscale", 32, U.INK, 950)
@@ -63,11 +66,11 @@ func setup(plugin) -> void:
     _wear.name = "WearTailscalePendant"
     U.round_btn(header, "close", "Close Tailscale", plugin.app.back, 37, U.FOG, U.INK)
 
-    var summary := U.row(U.sheet(body, CARD, 16, 14, 10), 8)
+    var summary := U.row(U.sheet(body, CARD, 18, 16, 12), 8)
     var local_details := U.col(summary, 1)
     U.stretch(local_details)
-    _state = U.trim(U.txt(local_details, "", 14, ONLINE, 920))
     _local_name = U.trim(U.txt(local_details, "This device", 20, U.INK, 920))
+    _state = U.trim(U.txt(local_details, "", 14, ONLINE, 840))
     _local_address = U.trim(U.txt(local_details, "", 14, IDLE, 740))
     _local_ip = _button(summary, "Copy IP", func():
         _plugin.copy(_client.local.ips[0], "Tailscale IP"))
@@ -83,6 +86,7 @@ func setup(plugin) -> void:
     _settings_tab = _button(toolbar, "Settings", _show_settings.bind(true))
     _settings_tab.name = "TailscaleSettings"
     _settings_tab.toggle_mode = true
+    for tab: Button in [_devices_tab, _settings_tab]: _selection_styles(tab, 11)
     U.gap(toolbar)
     _receive = _button(toolbar, "Receive files", _receive_files)
     _receive.tooltip_text = "Save files waiting in your Taildrop inbox"
@@ -110,48 +114,42 @@ func setup(plugin) -> void:
 func _build_devices(body: Control) -> void:
     _devices = U.row(body, 12)
     U.stretch(_devices, true)
-    var list_card := U.sheet(_devices, CARD, 16, 10, 10)
+    var list_card := U.sheet(_devices, CARD, 18, 11, 11)
     U.stretch(list_card, true)
     list_card.size_flags_stretch_ratio = .86
-    var list_box := U.col(list_card, 6)
+    var list_box := U.col(list_card, 8)
     _search = U.input(list_box, "Find a device", "", 39)
     _search.max_length = 260
     _search.text_changed.connect(func(_text): _filter_devices())
-    _device_list = ItemList.new()
+    _list_scroll = U.scroll(list_box)
+    _device_list = U.col(_list_scroll, 4)
     _device_list.name = "TailscaleDevices"
     _device_list.accessibility_name = "Tailnet devices"
-    _device_list.auto_height = false
-    _device_list.add_theme_font_override("font", U.font(800))
-    U.bind_appearance(_device_list, ^"theme_override_font_sizes/font_size", U._font_size.bind(15))
-    U.font_color(_device_list, U.INK)
-    U.font_color(_device_list, U.INK, &"font_selected_color")
-    _device_list.add_theme_stylebox_override("panel", U.plate(U.CLEAR, 10, 5, 6))
-    _device_list.add_theme_stylebox_override("focus", U.focus_ring(10))
-    _device_list.add_theme_stylebox_override("hovered", U.plate(U.FOG, 8, 6, 6))
-    var selected := U.plate(U.SEA, 8, 6, 6)
-    for role: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
-        _device_list.add_theme_stylebox_override(role, selected)
-    _device_list.add_theme_constant_override("v_separation", 14)
-    _device_list.item_selected.connect(_selected)
-    list_box.add_child(_device_list)
-    U.stretch(_device_list, true)
+    U.stretch(_device_list)
     _list_hint = U.trim(U.txt(list_box, "", 13, IDLE, 750))
 
-    var detail_card := U.sheet(_devices, CARD, 16, 14, 10)
+    var detail_card := U.sheet(_devices, CARD, 18, 16, 13)
     U.stretch(detail_card, true)
     var content := U.col(U.scroll(detail_card), 7)
     U.stretch(content)
     _empty = U.wrap(U.txt(content, "", 15, IDLE, 740))
     _detail = U.col(content, 8)
     _device_name = U.trim(U.txt(_detail, "", 24, U.INK, 920))
-    _device_state = U.trim(U.txt(_detail, "", 14, IDLE, 800))
-    _device_dns = U.trim(U.txt(_detail, "", 15, U.INK, 760))
-    _button(_detail, "Copy MagicDNS name", _copy_peer_name).name = "TailscaleCopyDNS"
-    _addresses = U.col(_detail, 5)
-    _send = _button(_detail, "Send files…", _send_files)
+    _device_state = U.trim(U.txt(_detail, "", 14, IDLE, 820))
+    U.gap(_detail, 0., 2.)
+    var address_card := U.col(U.sheet(_detail, &"tailscale.surface", 13, 10, 7), 4)
+    _dns_row = U.row(address_card, 8)
+    _device_dns = U.trim(U.txt(_dns_row, "", 14, U.INK, 770))
+    var copy := _button(_dns_row, "Copy name", _copy_peer_name)
+    copy.name = "TailscaleCopyDNS"
+    copy.tooltip_text = "Copy MagicDNS name"
+    _addresses = U.col(address_card, 4)
+    var actions := U.row(_detail, 7)
+    _send = _button(actions, "Send files…", _send_files)
     _send.name = "TailscaleSendFiles"
     _send.tooltip_text = "Choose files to send with Taildrop"
-    _login = U.input(_detail, "SSH username (optional)", "", 36)
+    U.gap(_detail, 0., 2.)
+    _login = U.input(_detail, "SSH username (optional)", "", 37)
     _login.max_length = 64
     var ssh_buttons := U.row(_detail, 7)
     _ssh = _button(ssh_buttons, "SSH", func(): _client.ssh(_selection, _login.text, false))
@@ -172,6 +170,15 @@ func _button(parent: Node, words: String, action: Callable) -> Button:
     return button
 
 
+func _selection_styles(button: Button, radius: int) -> void:
+    button.add_theme_stylebox_override("hover", U.plate(&"tailscale.row_hover", radius, 10))
+    button.add_theme_stylebox_override("pressed", U.plate(&"tailscale.row_selected", radius, 10, 0, 0, &"tailscale.row_outline", 1))
+    button.add_theme_stylebox_override("hover_pressed", U.plate(&"tailscale.row_selected_hover", radius, 10, 0, 0, &"tailscale.row_outline", 1))
+    var ring := U.focus_ring(radius, &"tailscale.row_outline")
+    ring.set_expand_margin_all(0.)
+    button.add_theme_stylebox_override("focus", ring)
+
+
 func _show_settings(on: bool) -> void:
     _devices.visible = not on
     _settings.visible = on
@@ -182,6 +189,7 @@ func _show_settings(on: bool) -> void:
 
 
 func _sync() -> void:
+    if not is_inside_tree(): return
     var live := _client.state == "Running"
     var machine: Dictionary = _client.local
     var addresses: PackedStringArray = machine.get("ips", PackedStringArray())
@@ -218,32 +226,54 @@ func _ipv6() -> String:
 func _filter_devices() -> void:
     _shown_devices = _client.peers.duplicate()
     var query := _search.text.strip_edges().to_lower()
-    _device_list.clear()
-    var picked := -1
+    var focused := get_viewport().gui_get_focus_owner()
+    var focus_id: String = focused.get_meta("tailnet_peer", "") if focused else ""
+    var scroll := _list_scroll.scroll_vertical if query.is_empty() else 0
+    U.clear(_device_list)
+    _peer_rows.clear()
     var online := 0
     for device: Dictionary in _shown_devices:
         var searchable := " ".join([device.name, device.dns, device.os, " ".join(device.ips)]).to_lower()
         if not query.is_empty() and query not in searchable: continue
         if device.online: online += 1
-        var index := _device_list.add_item("%s   ·   %s" % [device.name, "Online" if device.online else "Offline"])
-        _device_list.set_item_metadata(index, device.id)
-        var tooltip := "\n".join([device.dns, "   ·   ".join(device.ips)]).strip_edges()
-        _device_list.set_item_tooltip(index, tooltip)
-        if device.id == _selection: picked = index
-    _list_hint.text = "%d online · %d devices" % [online, _device_list.item_count]
-    if _device_list.item_count:
-        picked = maxi(0, picked)
-        _device_list.select(picked)
-        _selected(picked)
-    else:
-        _selection = ""
-        _sync_detail()
+        _peer_rows[device.id] = _device_row(device)
+    _list_hint.text = "%d online · %d devices" % [online, _peer_rows.size()]
+    var picked := _selection if _peer_rows.has(_selection) else (str(_peer_rows.keys()[0]) if _peer_rows else "")
+    _selected(picked)
+    _list_scroll.set_deferred("scroll_vertical", scroll)
+    if _peer_rows.has(focus_id): _peer_rows[focus_id].grab_focus.call_deferred()
 
 
-func _selected(index: int) -> void:
-    var id: String = _device_list.get_item_metadata(index)
+func _device_row(device: Dictionary) -> Button:
+    var button := U.button(_device_list, "", _selected.bind(device.id), U.CLEAR, U.INK, "", 60, 0, 12)
+    button.focus_mode = Control.FOCUS_ALL
+    button.toggle_mode = true
+    button.set_meta("tailnet_peer", device.id)
+    _selection_styles(button, 12)
+    var line := U.row(button, 8)
+    U.fill(line)
+    line.offset_left = 12
+    line.offset_right = -10
+    var identity := U.col(line, 1)
+    U.stretch(identity)
+    identity.size_flags_vertical = U.MID
+    U.trim(U.txt(identity, device.name, 16, U.INK, 880))
+    var address: String = device.ips[0] if device.ips else device.dns
+    if address: U.trim(U.txt(identity, address, 14, IDLE, 750))
+    var status := "Online" if device.online else "Offline"
+    var chip := U.sheet(line, &"tailscale.online_badge" if device.online else &"tailscale.offline_badge", 9, 7, 4)
+    chip.size_flags_vertical = U.MID
+    chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    U.txt(chip, status, 13, ONLINE if device.online else IDLE, 900).name = "PeerStatus"
+    button.accessibility_name = "%s · %s %s" % [device.name, status, address]
+    return button
+
+
+func _selected(id: String) -> void:
+    if _peer_rows.has(_selection): _peer_rows[_selection].set_pressed_no_signal(false)
     if _selection != id: _login.clear()
     _selection = id
+    if _peer_rows.has(id): _peer_rows[id].set_pressed_no_signal(true)
     _sync_detail()
 
 
@@ -261,8 +291,7 @@ func _sync_detail() -> void:
     if _client.active_exit and device.id == _client.active_exit: _device_state.text += "   ·   Exit node in use"
     U.font_color(_device_state, ONLINE if device.online else IDLE)
     _device_dns.text = device.dns
-    _device_dns.visible = not device.dns.is_empty()
-    _detail.find_child("TailscaleCopyDNS", false, false).visible = _device_dns.visible
+    _dns_row.visible = not device.dns.is_empty()
     if _shown_addresses != device.ips:
         _shown_addresses = device.ips
         U.clear(_addresses)
@@ -370,6 +399,7 @@ func _hostname(current: String) -> void:
 
 
 func _result(message: String, failed: bool) -> void:
+    if not is_inside_tree(): return
     _feedback.text = message
     U.font_color(_feedback, PROBLEM if failed else ONLINE)
     _feedback.show()

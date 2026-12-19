@@ -128,6 +128,11 @@ return_ms = 220
 # Milliseconds between the first and last HUD icons when staggered, from 0 to 300 in 10 ms increments.
 stagger_ms = 120
 
+[preferences.hud_widgets]
+# Order of worn widgets from top to bottom. Use "tailscale" and "watch" once each.
+# Missing widget IDs keep their default order. Drag the grips to change the order immediately.
+order = ["tailscale", "watch"]
+
 [preferences.builder]
 # Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine.
 snap = 1

@@ -30,6 +30,18 @@ pendant_cord = "#302a34"
 pendant_enamel = "#219b8b"
 pendant_enamel_shadow = "#113d43"
 pendant_link = "#a1ffee"
+# Colors from Tailscale's black squircle mark.
+tailscale_logo_graphite = "#1f1e1e"
+# Text on the teal wearable cards. The cards stay dark in both island appearances.
+wearable_widget_text = "#fff9eb"
+wearable_widget_muted_text = "#adc9c6"
+# Tailscale device rows when pointed at or both pointed at and selected.
+tailnet_selected_hover = "#bce3de"
+tailnet_row_hover_dark = "#304145"
+tailnet_selected_hover_dark = "#35565b"
+# Offline status chips remain distinct from the hovered device row.
+tailnet_offline_badge = "#e6e2d3"
+tailnet_offline_badge_dark = "#3b4c50"
 # Color used by button_hover_accent, button_hover_accent_text.
 action_hover_accent = "#f5be52"
 # Color used by button_hover_accent, watch.crown.
