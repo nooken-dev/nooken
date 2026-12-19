@@ -134,7 +134,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     _plate.set_corner_radius_all(10)
     _plate.corner_detail = 12
     refresh_chrome()
-    var config_sections := [Appearance.SECTION, "ui.sizing", "profile"]
+    var config_sections := [Appearance.SECTION, "ui.sizing"]
     if not desk.workspace: config_sections.append("desktop.layout")
     Config.watch(self, config_sections, refresh_chrome)
     U.watch_palette(self, _refresh_paint)
@@ -158,8 +158,8 @@ func refresh_chrome() -> void:
 
 func _refresh_paint() -> void:
     if desk.workspace:
-        _appearance = Appearance.preferences(desk.app.db.settings.get(Appearance.PROFILE))
-        _corners.set_shader_parameter("border_color", Color.html(_appearance.border_color))
+        _appearance = Appearance.settings()
+        _corners.set_shader_parameter("border_color", _appearance.border_color)
     _highlight_paint()
     _shadow.queue_redraw()
 

@@ -1016,12 +1016,15 @@ snap_windows = true
 snap_distance_px = 24.0
 
 [desktop.windows]
-# Show the draggable title bar on hosted apps. When off, the title appears on top-edge hover. Reloads on save and follows the profile policy.
+# Window decorations take their values from TOML and update open desktop app windows on save.
+# Show the draggable title bar. When off, the title appears on top-edge hover.
 show_title_bar = true
-# Draw a border on all four sides of hosted app windows. Reloads on save and follows the profile policy.
+# Draw a border on all four sides of the window.
 show_border = true
-# Border thickness in physical pixels, from 1 to 12, rounded to a whole pixel. Reloads on save and follows the profile policy.
+# Border thickness in physical pixels, from 1 to 12, rounded to a whole pixel.
 border_width_px = 2.0
+# Use "palette" for the desktop.window_border role, a quoted hex color, or a "$name" from ui-colors.toml.
+border_color = "palette"
 # Title-bar height at normal density in physical pixels, from 20 to 56.
 title_height_px = 28.0
 # Cap for title height at higher density in physical pixels, from 20 to 72.
@@ -1032,15 +1035,15 @@ resize_grip_px = 8.0
 button_width_px = 30.0
 # Space between the title controls and the window's edges in physical pixels, from 2 to 16.
 button_inset_px = 7.0
-# Corner radius for hosted desktop windows in physical pixels, from 0 to 64. Zero gives square corners. Reloads on save and follows the profile policy.
+# Corner radius in physical pixels, from 0 to 64. Zero gives square corners.
 corner_radius_px = 0.0
-# Draw a shadow outside hosted app windows. Reloads on save and follows the profile policy.
+# Draw a shadow outside hosted app windows.
 show_shadow = true
-# Shadow falloff. Choose "low" for linear, "medium" for smooth or "high" for Gaussian falloff. Reloads on save and follows the profile policy.
+# Shadow falloff. Choose "low" for linear, "medium" for smooth, or "high" for Gaussian falloff.
 shadow_quality = "medium"
-# Shadow spread outside the frame in physical pixels, from 0 to 40, rounded to a whole pixel. Zero hides the shadow. Reloads on save and follows the profile policy.
+# Shadow spread outside the frame in physical pixels, from 0 to 40, rounded to a whole pixel. Zero hides the shadow.
 shadow_size_px = 14.0
-# Shadow opacity nearest the frame, from 0 (transparent) to 1 (opaque). Reloads on save and follows the profile policy.
+# Shadow opacity nearest the frame, from 0 (transparent) to 1 (opaque).
 shadow_opacity = 0.42
 # Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save.
 corner_radius_fraction = 0.8

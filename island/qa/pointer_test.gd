@@ -1,7 +1,21 @@
 extends "res://qa/managed_windows.gd"
 ## Disposable local pages. Send motion through the game, never the host mouse.
 var pointer
-const BORDER_COLOR := Color("eb834b")
+const BORDER_COLOR := "#eb834b"
+const RECOLORED_BORDER := "#37acd3"
+const WINDOW_PATCH := """[desktop.windows]
+show_title_bar = false
+show_border = %s
+border_width_px = 5.0
+border_color = "$outline_test"
+corner_radius_px = 16.0
+show_shadow = %s
+shadow_quality = "high"
+shadow_size_px = 18.0
+shadow_opacity = 0.6
+[ui.colors]
+outline_test = "%s"
+"""
 
 func point(view, fraction: float) -> Vector2:
     return view.point_for(Vector2(view.source.size) * Vector2(fraction,.60))
@@ -35,40 +49,52 @@ func bitmap_hash() -> int:
     if pointer.needs_canvas(): return hash(pointer._sprite.texture.get_image().get_data())
     return 0
 
+func save_window_config(contents: String) -> bool:
+    var path: String = output.path_join("game.local.toml")
+    if OS.get_environment("PUFFIN_GAME_CONFIG") != path:
+        check(false,"Window appearance uses a disposable config patch")
+        return false
+    var error: Error
+    if contents.is_empty():
+        error = DirAccess.remove_absolute(path)
+    else:
+        var file := FileAccess.open(path+".new",FileAccess.WRITE)
+        if not file:
+            check(false,"Write the window appearance patch")
+            return false
+        file.store_string(contents)
+        file.close()
+        error = DirAccess.rename_absolute(path+".new",path)
+    if error != OK:
+        check(false,"Save the window appearance patch")
+        return false
+    var expected := [path, contents if contents else null]
+    var deadline := Time.get_ticks_msec()+5000
+    while expected not in game.game_config._attempted and Time.get_ticks_msec() < deadline:
+        await pause(.05)
+    var applied: bool = expected in game.game_config._attempted
+    check(applied,"Reload the window appearance patch while the client is open")
+    return applied
+
 func change_window_appearance(view) -> bool:
     game.open("window_settings")
-    if not await tap_named(game.ui,"OpenWindowAppearance"): return false
-    if not await tap_named(game.ui,"show_title_bar"): return false
-    var panel: Node = game.ui.overlay
-    var thickness: HSlider = panel.find_child("border_width_px",true,false)
-    var rounding: HSlider = panel.find_child("corner_radius_px",true,false)
-    var size: HSlider = panel.find_child("shadow_size_px",true,false)
-    var opacity: HSlider = panel.find_child("shadow_opacity",true,false)
-    var color: ColorPickerButton = panel.find_child("WindowBorderColor",true,false)
-    thickness.value = 5.
-    rounding.value = 16.
-    size.value = 18.
-    opacity.value = 60.
-    await click(color)
-    var picker := color.get_picker()
-    picker.color = BORDER_COLOR
-    picker.color_changed.emit(BORDER_COLOR)
-    color.get_popup().hide()
-    if not await tap_named(game.ui,"WindowShadowQuality2"): return false
-    if not await tap_named(game.ui,"DoneWindowAppearance"): return false
+    check(not game.pages.has("window_appearance") and not game.ui.overlay.find_child("OpenWindowAppearance",true,false),
+        "Window defaults has no appearance editor")
     if not await tap_named(game.ui,"DoneWindowSettings"): return false
-    var saved: Dictionary = db.prefs("settings").get("window_appearance",{})
-    check(saved.get("show_title_bar") == false and saved.get("border_width_px") == 5.
-        and saved.get("border_color") == "#eb834b" and saved.get("corner_radius_px") == 16.
-        and saved.get("shadow_quality") == "high" and saved.get("shadow_size_px") == 18.
-        and is_equal_approx(saved.get("shadow_opacity",0.),.6),"Window appearance controls save the chosen values")
+    if not await save_window_config(WINDOW_PATCH % ["true","true",BORDER_COLOR]): return false
     check(view._header == 0 and not view._caption.visible and view._border == 5. and view._radius == 16.
-        and view._shadow.visible and view._shadow_size == 18. and view._shadow_style.get_shader_parameter("quality") == 2,
-        "Existing app windows use the new title, border, corners and shadow")
-    await check_frame_pixels(view)
+        and view._corners.get_shader_parameter("border_color") == Color(BORDER_COLOR)
+        and view._shadow.visible and view._shadow_size == 18. and view._shadow_style.get_shader_parameter("quality") == 2
+        and is_equal_approx(view._appearance.shadow_opacity,.6),
+        "The existing app window uses the file's title, border, corners and shadow")
+    await check_frame_pixels(view,Color(BORDER_COLOR))
+    if not await save_window_config(WINDOW_PATCH % ["true","true",RECOLORED_BORDER]): return false
+    check(view._corners.get_shader_parameter("border_color") == Color(RECOLORED_BORDER),
+        "Changing only the palette variable recolors the open window")
+    await check_frame_pixels(view,Color(RECOLORED_BORDER))
     return true
 
-func check_frame_pixels(view) -> void:
+func check_frame_pixels(view, border: Color) -> void:
     var backing := ColorRect.new()
     backing.color = Color.WHITE
     backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,7 +110,7 @@ func check_frame_pixels(view) -> void:
     for direction in [Vector2.LEFT,Vector2.UP,Vector2.RIGHT,Vector2.DOWN]:
         var point_: Vector2i = Vector2i(frame.get_center() + direction * (frame.size * .5 - Vector2.ONE * 2.))
         var seen := image.get_pixelv(point_)
-        var error := absf(seen.r-BORDER_COLOR.r) + absf(seen.g-BORDER_COLOR.g) + absf(seen.b-BORDER_COLOR.b)
+        var error := absf(seen.r-border.r) + absf(seen.g-border.g) + absf(seen.b-border.b)
         all_sides = all_sides and error < .08
     check(all_sides,"The selected color is painted on all four borders")
     var outside := Vector2i(frame.end.x + 3.,frame.get_center().y)
@@ -199,15 +225,13 @@ func run_desks():
     await pause(.25)
     check(pointer.slot == -1 and not pointer.needs_canvas() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Leaving fullscreen releases the hidden pointer")
     await pause(.4)
-    game.open("window_settings")
-    if not await tap_named(game.ui,"OpenWindowAppearance"): return
-    if not await tap_named(game.ui,"show_border"): return
-    if not await tap_named(game.ui,"show_shadow"): return
-    if not await tap_named(game.ui,"DoneWindowAppearance"): return
-    if not await tap_named(game.ui,"DoneWindowSettings"): return
+    if not await save_window_config(WINDOW_PATCH % ["false","false",RECOLORED_BORDER]): return
     check(b._border == 0. and not b._shadow.visible and b._radius == 16.,
         "Turning off the border and shadow keeps the independently chosen corners")
     await verify_shape(b,.58,-1,"Hidden in a tile")
+    if not await save_window_config(""): return
+    check(b._header > 0 and b._border == 2. and b._shadow.visible and b._radius == 0.,
+        "Removing the patch restores the stock appearance while the window stays open")
     await keyboard(KEY_ESCAPE)
     await pause(.2)
     check(pointer.slot == -1 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not space.showing, "Leave restores the game pointer")

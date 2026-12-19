@@ -321,6 +321,7 @@ PYPORTAL
         opts+=(--script "res://qa/${suite#--test-}_test.gd" --audio-driver Dummy)
       elif [[ $suite == --test-cursor ]]; then
         command -v google-chrome-stable >/dev/null || { echo "Install Google Chrome for Linux before running --test-cursor." >&2; exit 2; }
+        export PUFFIN_GAME_CONFIG="$PUFFIN_WORKSPACE_QA/game.local.toml"
         opts+=(--script res://qa/pointer_test.gd --audio-driver Dummy)
       elif [[ $suite == --test-t3-crew ]]; then
         [[ -x "$HOME/.local/bin/puffin-t3" ]] || { echo "Install T3 Code for Linux first." >&2; exit 2; }

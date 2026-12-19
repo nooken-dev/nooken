@@ -149,8 +149,8 @@ static func blend(from: Variant, to: Variant, amount: float) -> Callable:
 
 static func config_color(section: String, key: String, paint: Variant) -> Callable:
     return func(usage: String) -> Color:
-        var legacy: Variant = Config.color_value(section, key)
-        return legacy if legacy is Color else Palette.resolve(paint, usage)
+        var configured: Variant = Config.color_value(section, key, false, Palette.variable_tables())
+        return configured if configured is Color else Palette.resolve(paint, usage)
 
 
 static func _font_size(px: int) -> int:

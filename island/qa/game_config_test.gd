@@ -31,13 +31,15 @@ func _exercise() -> void:
     _check(app.stage.walking_speed(false) == 2.94 and app.stage.weather.mode == "Clear", "Stock config starts with the usual world settings")
     _check(app.db.pocket_slots == 6, "Stock config uses the ordinary new island pocket capacity")
     var stock_paper := U.tint(U.PAPER)
-    var window := Appearance.preferences({})
+    var window := Appearance.settings()
+    var stock_border: Color = window.border_color
     _check(window.show_title_bar and window.show_border and window.border_width_px == 2.
         and window.show_shadow and window.shadow_quality == "medium", "Stock app windows use the draggable title bar and a slim border")
     app.db.settings.weather = "Snow"
     app.db.settings.lighting = "Day"
     app.db.settings.hud_animation = {"exit_ms": 290}
-    app.db.settings[Appearance.PROFILE] = {"show_title_bar":true, "border_color":"#eb834b"}
+    var old_window_settings := {"show_title_bar":true, "border_color":"#eb834b"}
+    app.db.settings.window_appearance = old_window_settings.duplicate()
     app.apply_settings()
     app.stage.zoom = 17.
 
@@ -86,11 +88,11 @@ paper = "#a6b9c8"
     var motion := Motion.preferences(app.db.settings.hud_animation)
     _check(is_equal_approx(app.stage.walking_speed(false),3.45), "An atomic save updates live game movement")
     _check(U.tint(U.PAPER) == Color("a6b9c8"), "The shared UI palette picks up the patch")
-    window = Appearance.preferences(app.db.settings[Appearance.PROFILE])
-    _check(window.show_title_bar and window.border_color == "#eb834b" and not window.show_border
+    window = Appearance.settings()
+    _check(not window.show_title_bar and window.border_color == Color("184052") and not window.show_border
         and window.border_width_px == 12. and window.corner_radius_px == 16. and not window.show_shadow
         and window.shadow_quality == "high" and window.shadow_size_px == 18. and is_equal_approx(window.shadow_opacity,.63),
-        "App appearance takes live TOML settings and keeps explicit player choices")
+        "App appearance uses the live TOML even with older saved choices")
     _check(app.stage.weather.mode == "Snow" and motion.exit_ms == 290 and motion.return_ms == 410,
         "A patch provides defaults while explicit profile choices take precedence")
     _check(is_equal_approx(app.stage.distance,9.) and app.stage.zoom == 17.,
@@ -110,10 +112,8 @@ paper = "#a6b9c8"
     _check(app.stage.weather.mode == "Rain" and motion.exit_ms == 340, "The file can take precedence over saved choices")
     _check(app.db.settings.weather == "Snow" and app.db.settings.hud_animation.exit_ms == 290,
         "Effective settings leave the profile choices intact")
-    window = Appearance.preferences(app.db.settings[Appearance.PROFILE])
-    _check(not window.show_title_bar and window.border_color == "#184052"
-        and app.db.settings[Appearance.PROFILE].show_title_bar,
-        "The TOML override policy changes app appearance without overwriting the profile")
+    _check(Appearance.settings() == window and app.db.settings.window_appearance == old_window_settings,
+        "Changing the profile policy leaves the TOML window appearance in control")
 
     var broken := "[world.movement\nwalk_speed = 2.0\n"
     _replace(patch, broken)
@@ -121,10 +121,11 @@ paper = "#a6b9c8"
     _check(is_equal_approx(app.stage.walking_speed(false),3.45) and app.stage.weather.mode == "Rain",
         "Malformed TOML leaves the previous snapshot active")
 
-    var bounded := "[world.movement]\nwalk_speed = 100\n[ui.palette]\npaper = false\n"
+    var bounded := '[world.movement]\nwalk_speed = 100\n[ui.palette]\npaper = false\n[desktop.windows]\nborder_color = "invalid"\n'
     _replace(patch, bounded)
     await _wait_for_reload(app.game_config, patch, bounded)
-    _check(is_equal_approx(app.stage.walking_speed(false),4.) and U.tint(U.PAPER) == stock_paper,
+    _check(is_equal_approx(app.stage.walking_speed(false),4.) and U.tint(U.PAPER) == stock_paper
+        and Appearance.settings().border_color == stock_border,
         "The next valid save applies bounded values and uses the default for a mismatched type")
 
     DirAccess.remove_absolute(patch)
