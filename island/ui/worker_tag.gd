@@ -39,16 +39,19 @@ class KeyHit extends Button:
 
 var accept: KeyHit
 var decline: KeyHit
+var review: KeyHit
 var _kit: Node3D
+var _talk: Callable
 var _ticket := ""
 var _pressed_ticket := ""
-var _pressed_job := 0
+var _pressed_job := -1
 
 static func accent_for(work) -> Color:
     return COLORS[work.tint] if work.palette<0 else Appearance.Actor.AGENT_ACCENTS[work.palette]
 
 func setup(parent: Control, visitor: String, talk: Callable) -> void:
     parent.add_child(self)
+    _talk = talk.bind(visitor)
     name = "Work_"+visitor
     mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     focus_mode = Control.FOCUS_NONE
@@ -77,7 +80,7 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
             context_requested.emit(visitor,event.global_position))
     button_down.connect(func():_armed=_job)
     pressed.connect(func():
-        if _armed==_job and visible and not disabled: talk.call(visitor)
+        if _armed==_job and visible and not disabled: _talk.call()
         _armed = -1)
 
 func _highlight(on: bool) -> void:
@@ -142,18 +145,18 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
 
 func _disarm() -> void:
     _pressed_ticket = ""
+    _pressed_job = -1
     if is_instance_valid(_kit):
         _kit.held = 0
         _kit.hover = 0
 
-func _wire(visitor: String, positive: bool, answer: Callable) -> KeyHit:
+func _wire(button_name: String, key: int, action: Callable) -> KeyHit:
     var button := KeyHit.new()
-    button.name = "AcceptOnce" if positive else "DeclineOnce"
+    button.name = button_name
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     button.self_modulate.a = 0.
-    var key := 1 if positive else -1
     button.mouse_entered.connect(func(): _kit.hover = key)
     button.mouse_exited.connect(func():
         if is_instance_valid(_kit) and _kit.hover==key: _kit.hover = 0)
@@ -168,12 +171,13 @@ func _wire(visitor: String, positive: bool, answer: Callable) -> KeyHit:
             _pressed_job = _job
             return
         var ticket := _pressed_ticket
-        _pressed_ticket = ""
+        var job := _pressed_job
         var same_key: bool = _kit.held==key and button._has_point(event.position)
         _kit.held = 0
+        _pressed_job = -1
+        _pressed_ticket = ""
         if not same_key or event.canceled or not button.is_visible_in_tree(): return
-        if ticket and ticket==_ticket and _pressed_job==_job:
-            answer.call(visitor,_job,ticket,positive))
+        if ticket==_ticket and job==_job: action.call(job,ticket))
     button.button_up.connect(func():
         if is_instance_valid(_kit): _kit.held = 0)
     add_child(button)
@@ -182,28 +186,46 @@ func _wire(visitor: String, positive: bool, answer: Callable) -> KeyHit:
 # A press cannot carry over to the next question, even in the same job.
 func offer(work, actor, camera: Camera3D, bounds: Vector2, answer: Callable) -> void:
     var choice: Dictionary = work.confirmation
-    if not visible or not choice or not work.seeking or not work._reached or actor.assignment!="confirm" \
+    if not visible or not work.seeking or not work.wants_attention() or not work._reached or actor.assignment!="confirm" \
             or not actor.hand_socket.visible or actor._field.gear!="check" or actor._field.amount.x<.91 \
-            or actor._field.kit.spring>0. or actor.hand_socket.global_basis.z.normalized().dot(camera.global_basis.z)<.45 \
+            or actor._field.kit.spring>0. or (not choice and not actor._field.kit.review_only) \
+            or actor.hand_socket.global_basis.z.normalized().dot(camera.global_basis.z)<.45 \
             or not Rect2(Vector2.ZERO,bounds).has_point(camera.unproject_position(actor.hand_socket.global_position)):
         if accept:
             accept.hide()
             decline.hide()
-            _disarm()
+        if review: review.hide()
+        _disarm()
         return
     _kit = actor._field.kit
-    if not accept:
-        accept = _wire(work.name,true,answer)
-        decline = _wire(work.name,false,answer)
-    if _ticket!=choice.request:
+    var ticket := str(choice.get("request",""))
+    var changed := ticket!=_ticket
+    if changed:
         _disarm()
-        _ticket = choice.request
+        _ticket = ticket
+    if _kit.review_only:
+        if accept:
+            accept.hide()
+            decline.hide()
+        if not review:
+            review = _wire("ReviewRequest",1,func(_job_id: int,_request: String): _talk.call())
+            review.tooltip_text = "Open the conversation to review the request"
+            review.accessibility_name = "Review request"
+        review.track(camera,_kit.review,_kit.RADIUS,_kit.TOP)
+        return
+    if review: review.hide()
+    if not ticket: return
+    if not accept:
+        var visitor: String = work.name
+        accept = _wire("AcceptOnce",1,func(job: int,request: String): answer.call(visitor,job,request,true))
+        decline = _wire("DeclineOnce",-1,func(job: int,request: String): answer.call(visitor,job,request,false))
+    if changed:
         for control in [accept,decline]:
             var description: String = choice.label if control==accept else choice.negative
             control.tooltip_text = choice.prompt+"\n"+description
             control.accessibility_name = choice.prompt+"  "+description
-    accept.track(camera,_kit.approve,_kit.BIG,_kit.TOP)
-    decline.track(camera,_kit.decline,_kit.SMALL,_kit.TOP)
+    accept.track(camera,_kit.approve,_kit.RADIUS,_kit.TOP)
+    decline.track(camera,_kit.decline,_kit.RADIUS,_kit.TOP)
 
 func _above(at: Vector2, blocked: Array, bounds: Vector2) -> Vector2:
     var pos := at-Vector2(size.x*.5,size.y+9.)

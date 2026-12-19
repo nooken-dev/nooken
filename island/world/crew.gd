@@ -436,7 +436,8 @@ func advance(dt: float, animate := true) -> void:
             var page := _browser_page(work)
             if work.set_browsing(page!=null) and work.token: app_revision += 1
             work.tick(world,guest,step)
-            work.props.update(app,work,guest,step,page)
+            var can_review: bool = work.seeking and work.token!="" and _can_open(work)
+            work.props.update(app,work,guest,step,page,can_review)
     if animate and workers: _routes(workers.keys())
 
 func _title(work: Runner) -> String:
@@ -634,9 +635,8 @@ func _show_parent(request: Dictionary) -> void:
     if app.mode or app.busy or app.monitors.is_focused(): return
     var work: Runner = request.worker
     if work.parent_session!=request.session: return
-    if app.monitors.workspace.attach(work.token,-1,true) and by_visitor.get(work.name)==work and not work.dismissed:
-        if work.aside: _aside(work,false)
-        if work.live=="question": work.quiet_until = Time.get_ticks_msec()+60000
+    if app.monitors.workspace.attach(work.token,-1,true) and by_visitor.get(work.name)==work and not work.dismissed and work.aside:
+        _aside(work,false)
 
 func open(name_: String) -> bool:
     var worker: Runner = by_visitor.get(name_)
@@ -667,7 +667,6 @@ func open(name_: String) -> bool:
                 if not app.feeds.select_agent(worker.token,worker.session) and not worker.selected:
                     app.toast("Select this conversation in "+Apps.name_of(info)+".","agent")
             if worker.aside: _aside(worker,false)
-            if worker.live=="question": worker.quiet_until = Time.get_ticks_msec()+60000
     elif _has_chat(worker):
         if worker.aside: _aside(worker,false)
         app.modules.studio.prompt.monitor.view_chat(worker.project,worker.chat)

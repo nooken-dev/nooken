@@ -107,9 +107,10 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 			_body = Vector3(-.05-.035*push,.0,.0)
 			_look = Vector3(-.078+.12*push,.065*sin(3.*_clock),.047)
 			_mount = Transform3D(Basis(Vector3.RIGHT,-.53+.055*push),Vector3(.0,.123+up-.024*push,.325-.041*push))
-			palms[0] = _mount * Vector3(-.468,.013,-.008)
-			palms[1] = _mount * Vector3(.468,.013,-.008)
+			palms[0] = _mount * Vector3(-Kit.PAW_X,-.055,-.064)
+			palms[1] = _mount * Vector3(Kit.PAW_X,-.055,-.064)
 	amount = Vector2(.0 if gear == "lens" else _engaged, _engaged)
+	if gear == "check" and kit.review_only: amount.y = .0
 	body.rotation += _body * _engaged
 
 

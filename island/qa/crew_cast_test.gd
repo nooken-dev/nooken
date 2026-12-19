@@ -184,7 +184,7 @@ func helper_lifecycle() -> void:
 func parent_shortcut() -> void:
     var root_record := {"id":"1","serial":1,"activity":"think"}
     var other_record := {"id":"2","serial":1,"activity":"think","selected":true}
-    var child_record := {"id":"3","serial":1,"activity":"search","parent":"1","title":"/root/workspace_media"}
+    var child_record := {"id":"3","serial":1,"activity":"question","parent":"1","title":"/root/workspace_media"}
     var unknown_record := {"id":"4","serial":1,"activity":"think","subagent":true}
     var records := [root_record,other_record,child_record,unknown_record]
     var token := "parent-shortcut"
@@ -219,6 +219,7 @@ func parent_shortcut() -> void:
     crew._sessions(client,records)
     await process_frame
     check(navigation.opened==[token],"Only confirmation of the parent opens the app")
+    check(child.wants_attention(),"Opening the parent leaves a helper's unanswered request active")
 
     navigation.accepts = false
     navigation.opened.clear()

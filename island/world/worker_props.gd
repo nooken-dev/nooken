@@ -161,7 +161,7 @@ func _seat(game, work, guest: Dictionary, page: Texture2D, resting: bool, dt: fl
     actor._field.projection = display
     actor._field.place_chair = carry
 
-func update(game, work, guest: Dictionary, dt: float, page: Texture2D) -> void:
+func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_review: bool) -> void:
     var actor = guest.actor
     var stopped: bool = work._reached and guest.passing.speed<.33 and not game.stage.editing
     var reading: String = work.station if stopped and work.action in ["read","search"] else ""
@@ -185,11 +185,13 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D) -> void:
         _seat(game,work,guest,page if browsing else null,resting,dt)
         if unfolded: return
     var pose: String = work.action
+    var review_only: bool = can_review and work.confirmation.is_empty()
     if work.seeking:
-        pose = "confirm" if work.confirmation else "question"
+        pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
     elif pose in ["start","retry"]: pose = "think"
     elif opened:
         pose = "rummage" if _search<1.43 or (pose=="search" and fmod(_search,3.3)<1.64) else "read"
     elif pose=="read" and not stopped and not work._reading_delivery: pose = "search"
     actor.set_assignment(pose)
+    if pose=="confirm": actor._field.kit.present_review(review_only)
