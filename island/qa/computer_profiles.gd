@@ -3,6 +3,29 @@ extends "res://qa/linux_workspace.gd"
 ## island and disposable app data. No desktop input or agent prompts.
 const FIRST := "studio/海"
 const SECOND := "studio_海"
+const LINK_SERVER := """from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+import sys
+class Page(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        login = self.path == "/seed"
+        seen = "profile=shared" in self.headers.get("Cookie", "")
+        title = "Saved session" if login else ("Kept session" if seen else "Empty session")
+        if self.path == "/island":
+            title = "Island " + title
+        self.send_response(200)
+        if login:
+            self.send_header("Set-Cookie", "profile=shared; Path=/; Max-Age=600")
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(f"<!doctype html><title>{title}</title>".encode())
+with HTTPServer(("127.0.0.1", 0), Page) as server:
+    Path(sys.argv[1]).write_text(str(server.server_port))
+    server.serve_forever()
+"""
 const FIXTURE := """<!doctype html><title>Opening local fixture</title>
 <style>body{margin:0}input{width:100vw;height:96vh;border:none}</style>
 <input autocomplete="off">
@@ -36,6 +59,9 @@ func exercise():
     fixture.close()
     await boot(profile)
     feeds = game.feeds
+    desk = game.monitors
+    await _shared_links()
+    await _close_all()
     await _browsers()
     await _close_all()
     if await _start(0, "t3", FIRST, 0, "T3 Code") and await _start(1, "t3", SECOND, 0, "T3 Code"):
@@ -45,6 +71,61 @@ func exercise():
         await _t3_windows()
     await _close_all()
     await done()
+
+func _shared_links():
+    var port := output.path_join("profile-link.port")
+    var server := OS.create_process("/usr/bin/python3",["-I","-c",LINK_SERVER,port])
+    for attempt in 40:
+        if FileAccess.file_exists(port): break
+        await pause(.05)
+    var number := FileAccess.get_file_as_string(port).strip_edges()
+    check(number.is_valid_int(),"Start the disposable session fixture")
+    if not number.is_valid_int():
+        if server > 0: OS.kill(server)
+        return
+    var url := "http://127.0.0.1:"+number
+    var space = desk.workspace
+    var first: String = db.active
+    var second := "profile-test-corner"
+    db.project().path = output
+    db.projects[second] = {"name":"Profile test corner","path":output}
+    var opener := output.path_join("bin").path_join("profilelink")
+    var script := FileAccess.open(opener,FileAccess.WRITE)
+    script.store_string("#!/bin/sh\nexec xdg-open "+url+"/read\n")
+    script.close()
+    FileAccess.set_unix_permissions(opener,FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_EXECUTE_OWNER)
+    for kind in ["chrome","firefox"]:
+        game.modules.studio.activate(first)
+        space.set_browser(space.sessions.portable(first),kind)
+        game.open("browser",{"url":url+"/seed"})
+        var browser: int = desk.selected
+        var seeded := await title_has(browser,"Saved session")
+        check(seeded and not feeds.info(browser).get("computer",""),kind+" opens the shared profile from the island")
+        if not seeded: continue
+        game.modules.studio.activate(second)
+        game.open("linux_app",{"kind":"terminal"})
+        var terminal: int = desk.selected
+        for attempt in 100:
+            if feeds.active == terminal and feeds.info(terminal).get("kind") == "terminal": break
+            await pause(.05)
+        for letter in "PROFILELINK".to_ascii_buffer(): await keyboard(letter)
+        await keyboard(KEY_ENTER)
+        check(await title_has(browser,"Kept session") and db.active == second,
+            kind+" keeps its cookie when another corner’s terminal opens a link")
+        desk.leave()
+        game.open("browser",{"url":url+"/island"})
+        check(desk.selected == browser and await title_has(browser,"Island Kept session"),
+            kind+" reuses the same window for the island browser")
+        check(space.launch(kind,space.sessions.portable(second),true,-1,{"url":url+"/read"}),
+            kind+" accepts New window in the shared profile")
+        for attempt in 100:
+            if desk.selected != browser and feeds.info(desk.selected).get("kind") == kind: break
+            await pause(.05)
+        check(desk.selected != browser and await title_has(desk.selected,"Kept session"),
+            kind+" carries the same session into a new shared window")
+        await _close_all()
+        desk.leave()
+    OS.kill(server)
 
 func _t3_windows():
     # Wait beyond Electron's initial blank frame and let each private

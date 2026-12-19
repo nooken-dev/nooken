@@ -277,10 +277,12 @@ The first Personal Firefox profile lives under
 launch can show Firefox's welcome and terms screen. Existing browser profiles
 are separate. The [launch service](../bridge/src/session.rs) sets
 `PUFFIN_FIREFOX_PROFILE` for each computer and extra instance. The profile
-root is `${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
-The ID hash keeps raw object identifiers out of paths. Tabs and windows
-created from within the same Firefox session share that profile. T3 uses its own config and server data
-under the same per-instance scheme.
+root for physical computers is
+`${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/sessions/<id-hash>/<kind>-<instance>`.
+Portable and Personal use the original shared Firefox profile. Shared Chrome uses
+`${XDG_DATA_HOME:-$HOME/.local/share}/puffin-bay/shared/chrome` and can reuse an existing
+profile directory in place. Hosted HTTP links open in the running browser for their
+desktop, using its private display and profile.
 
 The optional integration check runs offline with a throwaway profile and
 Mozilla's automated-test preferences for first-run UI. It samples a known

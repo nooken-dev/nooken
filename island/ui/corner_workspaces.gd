@@ -66,7 +66,7 @@ func details(parent: Control, key: String) -> void:
     var browse := count > 0 or _has_recent(key)
     var caption := "%d window%s" % [count,"" if count == 1 else "s"] if count else ("Recent" if browse else "Apps")
     var windows := U.button(row,caption,
-        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"app_library",{"owner":owner}),
+        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"app_library",{"owner":sessions.portable(key)}),
         U.MINT,U.PINE,"split",58,14,17,17)
     windows.name = "CornerWindows"
     windows.tooltip_text = "Find open, minimized and recent apps across this corner’s desks"
@@ -114,7 +114,8 @@ func settings(params: Dictionary) -> void:
     U.txt(desk,"On this computer",20,U.DARK,910)
     var mode_text: String = space.layout_for(owner).capitalize()
     _setting(desk,space.title(owner),sessions.location(owner)+"  ·  "+mode_text+"  ·  Choose computer","laptop","Desk","corner_desks",{"key":key})
-    U.wrap(U.txt(desk,"Your browsers and T3 Code keep separate profiles here. Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
+    var profiles := "This computer keeps its own app profiles." if sessions.scoped(owner) else "This desktop uses the shared app profiles."
+    U.wrap(U.txt(desk,profiles+" Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
     var note := U.sheet(root,U.SEA,17,15,12,0)
     U.wrap(U.txt(note,"All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files.",16,U.DARK,790))
 
@@ -144,7 +145,7 @@ func desks(params: Dictionary) -> void:
         var count := _snapshot.filter(func(i): return space.belongs(i,owner)).size()
         U.badge(row,"%d open" % count,U.WHITE if current == owner else U.FOG,U.PINE)
         U.glyph(row,"check" if current == owner else "right",23,U.PINE)
-    U.wrap(U.txt(root,"Each desk keeps its own browsers, T3 Code and window layout. Switching desks keeps the same project folder, Pip chats and research board.",18,U.SOFT,730))
+    U.wrap(U.txt(root,"Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder, Pip chats and board follow the corner.",18,U.SOFT,730))
     U.button(root,"Build another workstation",studio.build_corner.bind(key),U.MINT,U.PINE,"build",50)
 
 func _choose_desk(key: String, owner: String) -> void:
@@ -159,7 +160,8 @@ func plan(key: String, saved: Dictionary) -> Dictionary:
     # the player has ever created, or scan every object per unused project.
     if not _with_apps.has(key) and not Apps.valid(saved):
         return {"page":"linux_set","verb":"Open"} if _set_for(key) else {}
-    var owner: String = sessions.preferred(key)
+    var saved_owner: String = saved.get("owner","")
+    var owner: String = saved_owner if sessions.corner(saved_owner) == key else sessions.preferred(key)
     var available := _snapshot.filter(func(w): return space.belongs(w,owner))
     var choices: Array = sessions.recent(owner).duplicate()
     if saved.get("owner") == owner and Apps.valid(saved): choices.push_front(saved)
@@ -311,12 +313,11 @@ func _save(remove: bool) -> void:
 
 # Linux desk keys can start one browser with several tabs and optionally
 # keep Mousepad beside it. Validate capacity before altering the layout.
-func open_web(key: String, links: PackedStringArray, paired: bool) -> bool:
-    var owner: String = space.local_for(key)
+func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
     var active: Array = space.all_windows()
     var running := active.filter(func(w):return space.belongs(w,owner)).map(func(w):return w.kind)
     var browser: String = space.browser(owner)
-    var missing := int(not links.is_empty() or browser not in running) + int(paired and "editor" not in running)
+    var missing := int(browser not in running or links.size()>1) + int(paired and "editor" not in running)
     if not _fits(active.size()+missing):return false
     var target := {}
     if links:
@@ -335,17 +336,18 @@ func _fits(total: int) -> bool:
     app.toast("Close %d window%s first. Quick find    %s"%[over,"" if over == 1 else "s",app.ui.key_hint("quick_find","Ctrl + Alt + K")],"work")
     return false
 
-func open_set(key: String) -> Array:
+func open_set(key: String, owner := "") -> Array:
     var saved := _set_for(key)
     var kinds := saved.filter(Apps.available)
     if saved.size()!=kinds.size(): app.toast("Some saved apps are unavailable. Refresh All apps or edit this set.","work")
     if not kinds: return []
-    var owner: String = sessions.preferred(key)
+    if not owner: owner = sessions.portable(key)
     var active: Array = space.all_windows()
     var missing := kinds.filter(func(kind): return not active.any(func(w): return space.belongs(w,owner) and w.kind == kind))
     if not _fits(active.size() + missing.size()): return []
     if not studio._wake(key): return []
     studio.activate(key)
+    if not space.select_computer(owner): return []
     space.set_layout(Tiles.saved_mode(db.project().app_set))
     var opened := []
     for kind in kinds:

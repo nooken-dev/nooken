@@ -143,7 +143,7 @@ func _outside(event: InputEvent) -> void:
 
 func _grid() -> void:
     dismiss(false)
-    game.open("app_library",{"owner":space.computer})
+    game.open("app_library",{"owner":space.launch_owner()})
 
 
 func dismiss(restore := true) -> void:
@@ -319,7 +319,7 @@ func _choose(i: int, fresh: bool) -> void:
         if item.has("token") and not fresh:
             success = space.attach(item.token)
         else:
-            success = space.launch(item.app,space.computer,true)
+            success = space.launch(item.app,space.launch_owner(),true)
         if success:
             dismiss(false)
         else:

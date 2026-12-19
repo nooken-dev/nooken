@@ -196,7 +196,12 @@ static func _launch(game,space,owner: String,args: Dictionary) -> Dictionary:
     if not space.launch(kind,owner,args.get("new_window",false),slot,options):
         return {"error":"Launch unavailable. Check the app, address and free screens in puffin_workspace."}
     var info: Dictionary = game.feeds.info(slot if slot>=0 else game.monitors.selected)
-    if info.get("kind")!=kind or info.get("computer")!=owner: return {"error":"Check the computer in puffin_workspace."}
+    if options.get("background",false) and not space.belongs(info,owner):
+        for candidate: Dictionary in space.windows_at(owner):
+            if candidate.kind == kind:
+                info = candidate
+                break
+    if info.get("kind")!=kind or not space.belongs(info,owner): return {"error":"Check the computer in puffin_workspace."}
     return _item(game,space,info)
 
 static func _set_workspace(game,space,owner: String,args: Dictionary) -> Dictionary:
@@ -241,7 +246,7 @@ static func _app_set(game,space,args: Dictionary) -> Dictionary:
     if not saved: return {"error":"Save an app set first."}
     if saved.apps.any(func(kind):return not Apps.available(kind)):
         return {"error":"Refresh the app list or edit the set to replace unavailable apps."}
-    var opened: Array = corner.open_set(key)
+    var opened: Array = corner.open_set(key,space.computer)
     if not opened: return {"error":"Unable to open the set. Check free screens and this corner’s folder."}
     return {"opened":opened,"complete":opened.size()==saved.apps.size()}
 

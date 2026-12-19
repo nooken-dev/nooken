@@ -26,6 +26,12 @@ pub(super) struct Launch {
     #[serde(default)]
     pub(super) instance: u8,
     #[serde(default)]
+    pub(super) shared: bool,
+    #[serde(default)]
+    pub(super) new_window: bool,
+    #[serde(default, deserialize_with = "supplied")]
+    previous_portable: Option<String>,
+    #[serde(default)]
     pub(super) resume: bool,
     #[serde(default, deserialize_with = "supplied")]
     folder: Option<PathBuf>,
@@ -48,7 +54,7 @@ fn supplied<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     T::deserialize(input).map(Some)
 }
 
-fn web_link(link: &str) -> bool {
+pub(crate) fn web_link(link: &str) -> bool {
     // A literal web URL only. URL parsers can otherwise accept stripped
     // whitespace, an empty userinfo component or a shorthand like "http:a".
     link.len() <= 8192
@@ -66,7 +72,7 @@ fn web_link(link: &str) -> bool {
 
 impl Launch {
     pub(super) fn parse(argument: &str) -> Result<Self, String> {
-        let request = if argument.trim_start().starts_with('{') {
+        let mut request = if argument.trim_start().starts_with('{') {
             serde_json::from_str(argument)
                 .map_err(|_| "Invalid Linux app session. Check the app, folder, file and link.")?
         } else {
@@ -76,6 +82,9 @@ impl Launch {
                 authorization: None,
                 computer: String::new(),
                 instance: 0,
+                shared: false,
+                new_window: false,
+                previous_portable: None,
                 resume: false,
                 folder: None,
                 url: None,
@@ -98,6 +107,18 @@ impl Launch {
         }
         if usize::from(request.instance) >= LIMIT {
             return Err("Choose a valid app instance.".into());
+        }
+        if (request.new_window && !request.browser())
+            || request.previous_portable.as_ref().is_some_and(|owner| {
+                !request.shared
+                    || request.kind != "chrome"
+                    || !owner
+                        .strip_prefix("@desk:")
+                        .and_then(|id| serde_json::from_str::<[String; 2]>(id).ok())
+                        .is_some_and(|[corner, desk]| !corner.is_empty() && desk.is_empty())
+            })
+        {
+            return Err("Choose a valid browser profile.".into());
         }
         if request.resume && request.kind != "claude" {
             return Err("Only Claude Code accepts a session picker request.".into());
@@ -146,6 +167,10 @@ impl Launch {
             {
                 return Err("The project folder is missing or inaccessible.".into());
             }
+        }
+        if request.shared && (request.browser() || request.kind == "t3") {
+            request.computer.clear();
+            request.instance = 0;
         }
         Ok(request)
     }
@@ -199,18 +224,39 @@ impl Launch {
     }
 
     pub(super) fn uses_terminal(&self) -> bool {
-        matches!(self.kind.as_str(), "terminal" | "codex" | "opencode" | "claude")
+        matches!(
+            self.kind.as_str(),
+            "terminal" | "codex" | "opencode" | "claude"
+        )
+    }
+
+    pub(super) fn browser(&self) -> bool {
+        matches!(self.kind.as_str(), "firefox" | "chrome")
+    }
+
+    pub(super) fn browser_request(&self) -> Option<serde_json::Value> {
+        if !self.browser() || (self.url.is_none() && !self.new_window) {
+            return None;
+        }
+        let urls: Vec<&str> = self
+            .url
+            .iter()
+            .chain(&self.extra_tabs)
+            .map(String::as_str)
+            .collect();
+        Some(serde_json::json!({"browse":urls,"new_window":self.new_window}))
     }
 
     fn reuse(&self, other: &Self) -> bool {
         if self.pdf_asset.is_some() {
             return self.computer == other.computer && self.pdf_asset == other.pdf_asset;
         }
-        self.url.is_none()
-            && matches!(self.kind.as_str(), "firefox" | "chrome" | "t3")
+        matches!(self.kind.as_str(), "firefox" | "chrome" | "t3")
+            && (cfg!(feature = "godot") || self.url.is_none())
             && self.kind == other.kind
             && self.computer == other.computer
             && self.instance == other.instance
+            && self.shared == other.shared
     }
 
     /// Reopen a matching profile or reserve an independent instance number
@@ -245,8 +291,16 @@ impl Launch {
     fn profile(&self, data: &Path) -> Option<PathBuf> {
         // Chrome must never hand Personal launches to the desktop browser.
         // Installed apps get their own XDG directories even on Personal.
-        if self.computer.is_empty()
-            && self.instance == 0
+        if self.shared && self.kind == "chrome" {
+            return Some(data.join("puffin-bay/shared/chrome"));
+        }
+        let (owner, instance) = if self.shared {
+            ("", 0)
+        } else {
+            (self.computer.as_str(), self.instance)
+        };
+        if owner.is_empty()
+            && instance == 0
             && !matches!(self.kind.as_str(), "chrome" | "nautilus" | "pdf")
             && !self.installed()
         {
@@ -254,12 +308,30 @@ impl Launch {
         }
         // Object IDs can contain separators, Unicode and arbitrary project names.
         // Only the digest and a fixed app kind or validated desktop ID enter the path.
-        let digest = blake3::hash(self.computer.as_bytes()).to_hex();
-        Some(
-            data.join("puffin-bay/sessions")
-                .join(&digest[..32])
-                .join(format!("{}-{}", self.kind, self.instance)),
-        )
+        Some(Self::profile_dir(data, owner, &self.kind, instance))
+    }
+
+    fn profile_dir(data: &Path, owner: &str, kind: &str, instance: u8) -> PathBuf {
+        let digest = blake3::hash(owner.as_bytes()).to_hex();
+        data.join("puffin-bay/sessions")
+            .join(&digest[..32])
+            .join(format!("{kind}-{instance}"))
+    }
+
+    fn adopt_shared_chrome(&self, data: &Path, shared: &Path) -> std::io::Result<()> {
+        let old = std::iter::once("")
+            .chain(self.previous_portable.as_deref())
+            .map(|owner| Self::profile_dir(data, owner, "chrome", 0))
+            .find(|path| path.join("chrome/Local State").is_file());
+        let Some(old) = old else {
+            return Ok(());
+        };
+        // Preserve the original data and choose its location once. An existing
+        // shared profile wins, including one just selected by another launch.
+        match std::os::unix::fs::symlink(old, shared) {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+            result => result,
+        }
     }
 
     pub(super) fn configure(
@@ -311,9 +383,18 @@ impl Launch {
         }
         // Chrome takes positional URLs after its options. Firefox keeps all
         // pages in one tab strip when each URL has its own -url option.
-        for url in self.url.iter().chain(&self.extra_tabs) {
-            if self.kind == "firefox" {
-                command.arg("-url");
+        for (index, url) in self.url.iter().chain(&self.extra_tabs).enumerate() {
+            match self.kind.as_str() {
+                "chrome" if index == 0 && self.new_window => {
+                    command.arg("--new-window");
+                }
+                "firefox" if index == 0 && self.new_window && self.extra_tabs.is_empty() => {
+                    command.arg("-new-window");
+                }
+                "firefox" => {
+                    command.arg("-url");
+                }
+                _ => {}
             }
             command.arg(url);
         }
@@ -375,6 +456,10 @@ impl Launch {
         let Some(profile) = self.profile(data) else {
             return Ok(());
         };
+        if qa.is_none() && self.shared && self.kind == "chrome" {
+            directory(profile.parent().expect("profile parent"))?;
+            self.adopt_shared_chrome(data, &profile)?;
+        }
         match self.kind.as_str() {
             "firefox" => {
                 let target = profile.join("firefox");
@@ -434,7 +519,7 @@ impl Launch {
                 }
                 if kind == "chrome" {
                     let mut option = OsString::from("--user-data-dir=");
-                    option.push(profile.join("chrome"));
+                    option.push(profile.canonicalize()?.join("chrome"));
                     command.env_remove("CHROME_USER_DATA_DIR").arg(option);
                     if let Some(base) = qa {
                         // Disposable profiles must not create a host keyring
@@ -639,8 +724,9 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "godot")]
     #[test]
-    fn chrome_links_require_a_free_profile_and_skip_the_qa_homepage() {
+    fn chrome_links_reuse_the_profile_and_skip_the_qa_homepage() {
         let qa = tempfile::tempdir().unwrap();
         fs::write(qa.path().join("page.html"), "test").unwrap();
         let (exe, args, ..) = application("chrome").unwrap();
@@ -661,9 +747,13 @@ mod tests {
             launch
                 .select([("existing", &previous)].into_iter())
                 .unwrap(),
-            None
+            Some("existing")
         );
-        assert_eq!(launch.instance, 1);
+        assert_eq!(launch.instance, 0);
+        assert_eq!(
+            launch.browser_request(),
+            Some(json!({"browse":[link,tab],"new_window":false}))
+        );
         assert_eq!(launch.title(tab, "Chrome"), "Chrome");
         let mut cmd = Command::new(exe);
         launch
@@ -682,8 +772,9 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "godot")]
     #[test]
-    fn a_link_opens_a_free_firefox_profile_even_if_the_url_matches() {
+    fn a_firefox_link_reuses_the_requested_profile() {
         let base = tempfile::tempdir().unwrap();
         let url = "https://example.org/a?x=1&literal=$HOME#now";
         let request = json!({"kind":"firefox", "computer":"desk", "url":url}).to_string();
@@ -692,8 +783,8 @@ mod tests {
         let mut regular = scoped("firefox", "desk", 0);
         let live = [("existing", &open)];
         assert_eq!(regular.select(live.into_iter()).unwrap(), Some("existing"));
-        assert_eq!(launch.select(live.into_iter()).unwrap(), None);
-        assert_eq!(launch.instance, 1);
+        assert_eq!(launch.select(live.into_iter()).unwrap(), Some("existing"));
+        assert_eq!(launch.instance, 0);
         let mut cmd = Command::new("puffin-firefox");
         launch
             .configure(&mut cmd, &[], base.path(), None, base.path())
@@ -702,12 +793,63 @@ mod tests {
         assert!(
             env(&cmd, "PUFFIN_FIREFOX_PROFILE")
                 .unwrap()
-                .ends_with("firefox-1/firefox")
+                .ends_with("firefox-0/firefox")
         );
         assert!(
             launch
                 .select(std::iter::repeat_n(("open", &open), LIMIT))
-                .is_err()
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn shared_chrome_keeps_one_profile_for_links_and_new_windows() {
+        let data = tempfile::tempdir().unwrap();
+        let first = Launch::parse(r#"{"kind":"chrome","computer":"one","shared":true}"#).unwrap();
+        let mut second = Launch::parse(
+            r#"{"kind":"chrome","computer":"two","instance":3,"shared":true,"new_window":true}"#,
+        )
+        .unwrap();
+        let desk = scoped("chrome", "desk", 0);
+        assert_eq!(first.profile(data.path()), second.profile(data.path()));
+        assert_ne!(first.profile(data.path()), desk.profile(data.path()));
+        assert_eq!(
+            second
+                .select([("first", &first), ("desk", &desk)].into_iter())
+                .unwrap(),
+            Some("first")
+        );
+        assert_eq!(
+            second.browser_request(),
+            Some(json!({"browse":[],"new_window":true}))
+        );
+    }
+
+    #[test]
+    fn shared_chrome_adopts_a_saved_portable_profile_once() {
+        let data = tempfile::tempdir().unwrap();
+        let legacy = r#"@desk:["corner",""]"#;
+        let saved = scoped("chrome", legacy, 0).profile(data.path()).unwrap();
+        fs::create_dir_all(saved.join("chrome")).unwrap();
+        fs::write(saved.join("chrome/Local State"), "{}").unwrap();
+        let launch = Launch::parse(
+            &json!({"kind":"chrome","shared":true,"previous_portable":legacy}).to_string(),
+        )
+        .unwrap();
+        let mut command = Command::new("chrome");
+        launch.set_profile(&mut command, data.path(), None).unwrap();
+        let shared = launch.profile(data.path()).unwrap();
+        assert_eq!(
+            shared.canonicalize().unwrap(),
+            saved.canonicalize().unwrap()
+        );
+        let personal = scoped("chrome", "", 0).profile(data.path()).unwrap();
+        fs::create_dir_all(personal.join("chrome")).unwrap();
+        fs::write(personal.join("chrome/Local State"), "{}").unwrap();
+        launch.set_profile(&mut command, data.path(), None).unwrap();
+        assert_eq!(
+            shared.canonicalize().unwrap(),
+            saved.canonicalize().unwrap()
         );
     }
 

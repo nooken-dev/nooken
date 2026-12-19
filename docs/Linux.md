@@ -89,8 +89,8 @@ The numeric keypad follows Num Lock. Turn it on for numbers and off for navigati
 Press **Ctrl + Alt + A** from the island or from a focused app. **All apps** is also available on each computer, through **F8**, and in the dock. The heading shows where your app will run.
 
 - Search by name or keyword. Press **Enter** for the selected tile. Use **↑ / ↓** for rows, **Alt + ← / →** for columns and **Page Up / Page Down** for pages. **Esc** goes back to your window.
-- **Open or resume** returns to an existing instance on this computer. Choose **New window** or **Shift + Enter** for a separate instance. The dock’s **+** menu starts in this mode.
-- At the bottom, choose **Google Chrome** or **Firefox** to handle web shortcuts on this computer. Firefox is the initial choice. This affects the phone, **Ctrl + L** on the island, research links and desk keys. The browser keeps its own tab, bookmark, login and cookie data. New Linux profiles start separately from Windows profiles.
+- **Open or resume** returns to an existing window. **New window**, **Shift + Enter** and the dock’s **+** open another window. Browsers opened this way on a physical computer can use separate profiles. Portable desktops keep using the shared browser profile.
+- At the bottom, choose **Google Chrome** or **Firefox** for web links and browser shortcuts. The choice applies across Portable desktops or to the physical computer you opened the launcher from. Firefox is the initial choice. Chrome and Firefox each retain their own tabs, bookmarks and sign-ins.
 - Open the list again or press **F5** after installing or removing a program. Puffin Bay reads Linux desktop launchers and icons on a background thread. It skips hidden, disabled, terminal-only and unusable entries. The desktop metadata stays in Linux. A selected program runs with the permissions of your Linux account.
 - App tiles, window lists, the dock and the backs of VR windows use installed application icons. CLI shortcuts use the system terminal icon when the tool ships without one.
 - For a trusted program with no menu entry, choose **Add app → Choose program**, select a Linux executable, name it and click **Add shortcut**. This creates a link under `$XDG_DATA_HOME/puffin-bay/shortcuts` (normally `~/.local/share/puffin-bay/shortcuts`). Remove it from **Add app** to delete the link. The executable stays in place. Custom arguments belong in an installed desktop entry.
@@ -105,13 +105,13 @@ The headset reveals the current workspace’s live, unminimized screens in the c
 | To | Use |
 | --- | --- |
 | Resume work on a computer | Select the app on the computer, or choose **Resume windows**. Click the desk name in the dock to pick a workspace or switch computers. |
-| Open the selected computer’s apps | From the island, **Ctrl + L** opens its selected browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
-| Use the original personal profiles | Choose **F8 → Personal apps** or **Personal** in the dock. Use **Back to corner** in the picker to switch back. |
+| Open shared apps on the island | **Ctrl + L** opens your chosen browser, **Ctrl + T** opens T3 Code and **Ctrl + K** opens Mousepad. |
+| Use shared profiles | Open an app from the island or a Portable desktop. **F8 → Personal apps** also uses those profiles. |
 | Resume a project | **Ctrl + Space** from the island. **Ctrl + Shift + 1–6** jumps straight to an assigned project, even inside an app. |
 | Find another window or a chat | **Ctrl + Alt + K** or the magnifying glass in the dock. Search all computers by project, nickname, app, number, status, active title or Pip conversation name. Click the pencil to name a numbered profile. |
 | Follow background work | Click the Pip count in the dock for running tasks and unread replies. **Ctrl + J** from the island opens the current corner’s Pip chat. |
 | Use the same app profile | Press **Ctrl + N** inside the browser or pull a tab away from the tab strip and release. Both windows share your session and cookies. Move, resize, minimize or close them independently. Drag a tab to the other window’s tab strip to put it back. |
-| Open an isolated instance | Choose **+** in the dock, or press **F8** and select a tile under **New window**. Firefox, Chrome and T3 use a separate profile for each instance. |
+| Open an isolated instance | From a physical computer, choose **+** in the dock or **F8 → New window**. |
 | Minimize and restore | Click the active app in the dock to minimize it. A yellow line marks a minimized app. Click it again to restore it. Right-click an app for more window actions. |
 | Switch focus | Click an app or its dock button. **Ctrl + F8** cycles through this workspace's apps. Add **Shift** to reverse. |
 | Tile windows | Choose **Dwindle** to split the focused pane recursively or **Tiled** for the even grid. Choose **Niri** to browse a horizontal strip with **Shift + wheel**. Drag a title onto another tile to swap them. Drag the main divider where shown to resize both sides, or double-click it to reset. |

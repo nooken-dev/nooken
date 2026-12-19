@@ -29,7 +29,8 @@ def tools(tool):
              {**page, "query": app, "refresh": flag}, [], True),
         external("puffin_open_app", "Open or resume a real app inside a game computer. Use an id "
                  "or exact name from puffin_list_apps. new_window=true requests a separate "
-                 "instance. For a specific public web address use Chrome or Firefox with url. "
+                 "window. Portable desktops share one profile per app. For a specific public "
+                 "web address use Chrome or Firefox with url. "
                  "For your own browsing set new_window and background true on your agent's desk "
                  "to keep the island visible and show the page on your worker’s hologram. "
                  "A starting window becomes live asynchronously. Check puffin_workspace.",

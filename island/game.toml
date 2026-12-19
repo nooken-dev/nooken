@@ -1083,7 +1083,7 @@ project6 = "Ctrl+Shift+6"
 [desktop.layout]
 # Default layout for desks that follow the global setting. Choose "dwindle", "tiled", "floating" or "niri". Reloads on save and follows the profile policy.
 default_window_layout = "dwindle"
-# Browser for desks without a saved choice. Choose "firefox" or "chrome". Chrome requires a local installation and falls back to Firefox.
+# Browser when there is no saved choice. Portable desktops share one choice, and physical computers can each choose their own. Use "firefox" or "chrome". Chrome falls back to Firefox if unavailable. Reloads on save for the next launch or link.
 default_browser = "firefox"
 # Outer workspace margin in physical pixels, from 0 to 64. Reflows existing windows on save.
 margin_px = 10.0
