@@ -1,11 +1,14 @@
 //! One playback source per launched app, including hidden and detached windows.
-//! The private portal watches MPRIS. Pulse covers apps without media controls.
+//! The private portal watches MPRIS. Pulse peaks cover apps without media controls.
+#[path = "audio_levels.rs"]
+mod levels;
+
 use super::{Client, Desktop};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     process::Command,
     sync::{Arc, Weak, mpsc},
     thread::{self, JoinHandle},
@@ -59,16 +62,16 @@ impl Playback {
 
     fn streams<'a>(&self, all: &'a [Stream]) -> impl Iterator<Item = &'a Stream> {
         let tag = *self.tag;
-        all.iter().filter(move |s| s.tag == tag)
+        all.iter().filter(move |s| s.input.tag == tag)
     }
 
-    fn source(&self, token: &str, all: &[Stream]) -> Option<Value> {
-        let mut streams = self.streams(all).peekable();
-        let can_mute = streams.peek().is_some();
+    fn source(&self, token: &str, snapshot: &Snapshot) -> Option<Value> {
         let player = self.player.borrow();
-        if !can_mute && player.is_none() {
+        if player.is_none() && !snapshot.audible.contains(self.tag.as_ref()) {
             return None;
         }
+        let mut streams = self.streams(&snapshot.streams).peekable();
+        let can_mute = streams.peek().is_some();
         let player = player.as_ref();
         Some(json!({
             "token": token,
@@ -82,25 +85,37 @@ impl Playback {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Debug)]
-struct Stream {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+struct Input {
     tag: Uuid,
     index: u32,
     pid: Option<u32>,
+    sink: u32,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+struct Stream {
+    input: Input,
     muted: bool,
+    notification: bool,
 }
 
 fn stream(row: &Value) -> Option<Stream> {
     if row["corked"] != false {
         return None;
     }
+    let props = &row["properties"];
     Some(Stream {
-        tag: Uuid::parse_str(row["properties"]["puffin.launch"].as_str()?).ok()?,
-        index: row["index"].as_u64()?.try_into().ok()?,
-        pid: row["properties"]["application.process.id"]
-            .as_str()
-            .and_then(|id| id.parse().ok()),
+        input: Input {
+            tag: Uuid::parse_str(props["puffin.launch"].as_str()?).ok()?,
+            index: row["index"].as_u64()?.try_into().ok()?,
+            pid: props["application.process.id"]
+                .as_str()
+                .and_then(|id| id.parse().ok()),
+            sink: row["sink"].as_u64()?.try_into().ok()?,
+        },
         muted: row["mute"].as_bool()?,
+        notification: matches!(props["media.role"].as_str(), Some("event" | "notification")),
     })
 }
 
@@ -108,11 +123,15 @@ fn pactl(args: &[&str]) -> Result<String, String> {
     crate::system::command(PACTL, args, None, Duration::from_millis(450))
 }
 
-fn list() -> Vec<Stream> {
-    pactl(&["-f", "json", "list", "sink-inputs"])
+fn pulse_rows(kind: &str) -> Vec<Value> {
+    pactl(&["-f", "json", "list", kind])
         .ok()
         .and_then(|s| serde_json::from_str::<Vec<Value>>(&s).ok())
         .unwrap_or_default()
+}
+
+fn list() -> Vec<Stream> {
+    pulse_rows("sink-inputs")
         .iter()
         .filter_map(stream)
         .collect()
@@ -129,24 +148,35 @@ impl Change {
         // Re-read the server immediately before muting. Numeric indices can
         // be reused and the user may already have closed the app.
         for stream in &self.streams {
-            if !self.launch.upgrade().is_some_and(|tag| *tag == stream.tag) {
+            if !self
+                .launch
+                .upgrade()
+                .is_some_and(|tag| *tag == stream.input.tag)
+            {
                 break;
             }
             if current.contains(stream) && stream.muted != self.mute {
-                set(stream.index, self.mute);
+                set(stream.input.index, self.mute);
             }
         }
     }
 }
 
 enum Job {
-    Poll,
+    // The value is true when the launch needs Pulse activity detection.
+    Poll(BTreeMap<Uuid, bool>),
     Mute(Change),
+}
+
+#[derive(Default)]
+struct Snapshot {
+    streams: Vec<Stream>,
+    audible: BTreeSet<Uuid>,
 }
 
 struct Worker {
     jobs: Option<mpsc::SyncSender<Job>>,
-    updates: mpsc::Receiver<Vec<Stream>>,
+    updates: mpsc::Receiver<Snapshot>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -157,20 +187,52 @@ impl Worker {
         let thread = thread::Builder::new()
             .name("App playback".into())
             .spawn(move || {
+                let api = levels::Api::load();
+                let mut levels = None;
+                let mut launches = BTreeMap::new();
                 while let Ok(job) = requests.recv() {
-                    if let Job::Mute(change) = job {
-                        if change.launch.strong_count() == 0 {
-                            continue;
+                    match job {
+                        Job::Poll(current) => launches = current,
+                        Job::Mute(change) => {
+                            if change.launch.strong_count() == 0 {
+                                continue;
+                            }
+                            change.apply(&list(), |index, mute| {
+                                let _ = pactl(&[
+                                    "set-sink-input-mute",
+                                    &index.to_string(),
+                                    if mute { "1" } else { "0" },
+                                ]);
+                            });
                         }
-                        change.apply(&list(), |index, mute| {
-                            let _ = pactl(&[
-                                "set-sink-input-mute",
-                                &index.to_string(),
-                                if mute { "1" } else { "0" },
-                            ]);
-                        });
                     }
-                    if results.send(list()).is_err() {
+                    let mut snapshot = Snapshot::default();
+                    if !launches.is_empty() {
+                        snapshot.streams = list();
+                        snapshot
+                            .streams
+                            .retain(|s| launches.contains_key(&s.input.tag));
+                    }
+                    let inputs = snapshot
+                        .streams
+                        .iter()
+                        .filter(|s| !s.notification && launches[&s.input.tag])
+                        .map(|s| (s.input, s.muted))
+                        .collect::<BTreeMap<_, _>>();
+                    if inputs.is_empty() {
+                        levels = None;
+                    } else if let Some(api) = &api {
+                        if levels.is_none() {
+                            levels = levels::Levels::connect(api);
+                        }
+                        if let Some(meter) = &mut levels {
+                            match meter.poll(&inputs) {
+                                Some(audible) => snapshot.audible = audible,
+                                None => levels = None,
+                            }
+                        }
+                    }
+                    if results.send(snapshot).is_err() {
                         break;
                     }
                 }
@@ -197,15 +259,17 @@ impl Drop for Worker {
 pub(super) struct Monitor {
     worker: Option<Worker>,
     last: Option<Instant>,
-    streams: Vec<Stream>,
+    snapshot: Snapshot,
 }
 
 impl Monitor {
-    fn refresh(&mut self) {
+    fn refresh(&mut self, launches: impl ExactSizeIterator<Item = (Uuid, bool)>) {
         if let Some(worker) = &self.worker {
-            for streams in worker.updates.try_iter() {
-                self.streams = streams;
+            for snapshot in worker.updates.try_iter() {
+                self.snapshot = snapshot;
             }
+        } else if launches.len() == 0 {
+            return;
         }
         if self
             .last
@@ -218,13 +282,13 @@ impl Monitor {
             self.worker = Worker::start();
         }
         if let Some(jobs) = self.worker.as_ref().and_then(|w| w.jobs.as_ref()) {
-            let _ = jobs.try_send(Job::Poll);
+            let _ = jobs.try_send(Job::Poll(launches.collect()));
         }
     }
 
     fn mute(&self, playback: &Playback, mute: bool) -> Result<(), String> {
         let streams: Vec<_> = playback
-            .streams(&self.streams)
+            .streams(&self.snapshot.streams)
             .filter(|s| s.muted != mute)
             .cloned()
             .collect();
@@ -272,13 +336,13 @@ impl Desktop {
                 *entry = (rank, token, playback);
             }
         }
-        // No worker starts and no processes run without a live application.
-        if !apps.is_empty() {
-            self.audio.refresh();
-        }
+        self.audio.refresh(
+            apps.iter()
+                .map(|(tag, (_, _, playback))| (*tag, playback.player.borrow().is_none())),
+        );
         let sources: Vec<_> = apps
             .into_values()
-            .filter_map(|(_, token, playback)| playback.source(token, &self.audio.streams))
+            .filter_map(|(_, token, playback)| playback.source(token, &self.audio.snapshot))
             .collect();
         json!({"sources": sources})
     }
@@ -318,7 +382,7 @@ mod tests {
 
     fn fixture(launch: &Playback, index: u32, muted: bool) -> Value {
         json!({
-            "index": index, "corked": false, "mute": muted,
+            "index": index, "sink": 1, "corked": false, "mute": muted,
             "properties": {
                 "puffin.launch": launch.tag.simple().to_string(),
                 "application.process.id": "45",
@@ -367,12 +431,19 @@ mod tests {
         row["corked"] = json!(false);
         row["properties"]["puffin.launch"] = Value::Null;
         assert!(stream(&row).is_none());
-        let mut streams = vec![stream(&fixture(&launch, 2, true)).unwrap()];
-        assert!(other.source("other", &streams).is_none());
-        assert_eq!(launch.source("app", &streams).unwrap()["muted"], true);
-        streams.push(stream(&fixture(&launch, 3, false)).unwrap());
+        let mut snapshot = Snapshot {
+            streams: vec![stream(&fixture(&launch, 2, true)).unwrap()],
+            ..Snapshot::default()
+        };
+        assert!(launch.source("app", &snapshot).is_none());
+        snapshot.audible.insert(*launch.tag);
+        assert!(other.source("other", &snapshot).is_none());
+        assert_eq!(launch.source("app", &snapshot).unwrap()["muted"], true);
+        snapshot
+            .streams
+            .push(stream(&fixture(&launch, 3, false)).unwrap());
         assert_eq!(
-            launch.source("app", &streams).unwrap(),
+            launch.source("app", &snapshot).unwrap(),
             json!({
                 "token":"app","playing":true,"muted":false,"can_mute":true,
                 "can_pause":false,"can_raise":false,"title":""
@@ -386,14 +457,14 @@ mod tests {
         launch.update(&json!({"owner":":1.3","playing":false,"can_pause":true,
             "can_raise":false,"title":"Radio"}));
         assert_eq!(
-            launch.source("app", &[]).unwrap(),
+            launch.source("app", &Snapshot::default()).unwrap(),
             json!({
                 "token":"app","playing":false,"muted":false,"can_mute":false,
                 "can_pause":true,"can_raise":false,"title":"Radio"
             })
         );
         launch.update(&Value::Null);
-        assert!(launch.source("app", &[]).is_none());
+        assert!(launch.source("app", &Snapshot::default()).is_none());
     }
 
     #[test]
@@ -407,7 +478,10 @@ mod tests {
         };
         let reused = stream(&fixture(&Playback::default(), 5, false)).unwrap();
         let changed = Stream {
-            pid: Some(12),
+            input: Input {
+                pid: Some(12),
+                ..original.input
+            },
             ..original.clone()
         };
         let mut calls = vec![];
