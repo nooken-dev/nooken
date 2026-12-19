@@ -231,6 +231,12 @@ static func plate(color:Variant,r:int=22,x:float=0.,y:float=0.,_depth:int=0,edge
         style.set_border_width_all(width)
     return style
 
+static func focus_ring(radius: int, paint: Variant = &"button_focus", width := 2) -> StyleBoxFlat:
+    var style := plate(CLEAR,radius,0,0,0,paint,width)
+    style.draw_center = false
+    style.set_expand_margin_all(2.)
+    return style
+
 static func shortcut_hover(color: Variant, radius: int) -> StyleBoxFlat:
     var style := _flat_plate(radius,0.,0.)
     bind_appearance(style,^"bg_color",_shortcut_hover_color.bind(color))
@@ -433,7 +439,7 @@ static func button(p:Node,words:String,act:Callable=Callable(),bg:Variant=FOG,fg
     c.expand_icon=words.is_empty()
     if words.is_empty():c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
     style_button(c,bg,fg,r,padx,CLEAR,themed)
-    c.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+    c.add_theme_stylebox_override("focus",focus_ring(r))
     connect_click(c,act)
     attach(p,c)
     return c
@@ -451,15 +457,19 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: int, paddi
     for key in [&"font_color",&"font_hover_color",&"font_pressed_color",&"font_hover_pressed_color",&"font_focus_color"]:
         if themed: font_color(c,fg,key)
         else: c.add_theme_color_override(key,foreground(fg))
-    if themed: font_color(c,alpha(fg,.45),&"font_disabled_color")
-    else: c.add_theme_color_override("font_disabled_color",Palette.resolve(alpha(fg,.45), "text"))
+    var disabled_ink := func():
+        return foreground(&"button_disabled_text") if background(bg).a >= .3 else Color(foreground(fg),.72)
+    if themed: bind_appearance(c,^"theme_override_colors/font_disabled_color",disabled_ink)
+    else: c.add_theme_color_override("font_disabled_color",disabled_ink.call())
 
 static func _button_color(state: String, base_bg: Variant, _base_fg: Variant, _themed: bool) -> Color:
     var bg := background(base_bg)
     var section := Palette.section()
     match state:
         "normal": return bg
-        "disabled": return Color(bg,bg.a * Config.number(section,"disabled_opacity",.57,0.,1.))
+        "disabled":
+            var fill := background(&"button_disabled_background") if bg.a >= .3 else bg
+            return Color(fill,bg.a * Config.number(section,"disabled_opacity",.57,0.,1.))
         "hover":
             if bg.a < .3: return background(&"button_hover_transparent")
             if not Palette.dark and bg.get_luminance() > .76:
@@ -513,7 +523,7 @@ static func text_box(p:Node,hint:String,height:=116.)->TextEdit:
 
 static func _editor_colors(c: Control) -> void:
     font_color(c, INK)
-    font_color(c,alpha(SOFT,.76),&"font_placeholder_color")
+    font_color(c,SOFT,&"font_placeholder_color")
     font_color(c,PINE,&"caret_color")
     bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(&"text_selection"))
 

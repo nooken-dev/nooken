@@ -5,7 +5,7 @@
 # Translucent fill used in the desktop and dark controls. The last two digits are alpha.
 ghost = "#ffffff1a"
 # Foreground on gold controls in both themes. Reloads on save.
-gold_ink = "#35281d"
+gold_ink = "$gold_label_ink"
 # Scrollbar track fill, including its alpha channel.
 scroll_track = "#2447410c"
 # Inactive part of a slider, including its alpha channel.
@@ -780,13 +780,13 @@ slider_disabled_outline = "$primary"
 slider_disabled_fill = "$slider_handle"
 
 [ui.palette.shared.smarthome]
-# Overlay color for smarthome style.
+# Background of a light's summary card.
 warm = "#ffefd1"
-# Overlay color for smarthome style.
+# Background of warnings and secondary disconnect controls.
 peach = "#ffe1d6"
-# Overlay color for smarthome style.
+# Warning label and icon color, also used as the destructive confirmation fill.
 brick = "#943f31"
-# Overlay color for smarthome style.
+# Background of the introduction, fan summary and linked prop cards.
 cool = "#ecf5f1"
 # Slider knob outline.
 grabber = "$primary"
@@ -1162,8 +1162,13 @@ colors_2 = "#6946a3"
 colors_3 = "#a64436"
 # Overlay color for worker tag style.
 colors_4 = "#285f9e"
-# Overlay color for worker tag refresh.
-refresh_paint = "#784819"
+# Face of the device key that reviews a request in the conversation.
+review_face = "$badge_accent"
+# Faces of the explicit approve and decline keys on the device.
+approve_face = "$decision_approve_fill"
+decline_face = "$decision_decline_fill"
+# Symbols drawn over the approve and decline keys.
+decision_symbol = "$raised_surface"
 # Conversation accent for agent appearance 1.
 appearance_accent_0 = "#146c65"
 # Conversation accent for agent appearance 2.

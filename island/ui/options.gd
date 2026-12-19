@@ -414,7 +414,9 @@ func _paint_choices(key: String, selected: int) -> void:
             c.accessibility_name = c.text + " pointer" + (", selected" if active else "")
         c.add_theme_stylebox_override("normal", U.plate(bg, 15, 11, 0))
         c.add_theme_stylebox_override("hover", U.plate(&"settings.choice_selected_hover" if active else &"settings.choice_off_hover", 15, 11, 0))
-        c.add_theme_stylebox_override("pressed", U.plate(&"settings.choice_pressed", 15, 11, 0))
+        var pressed := U.plate(&"settings.choice_pressed", 15, 11, 0)
+        c.add_theme_stylebox_override("pressed", pressed)
+        c.add_theme_stylebox_override("hover_pressed", pressed)
         for state in [&"font_color", &"font_hover_color", &"font_focus_color"]:
             U.font_color(c,fg,state)
         for state in [&"font_pressed_color", &"font_hover_pressed_color"]:

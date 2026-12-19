@@ -169,8 +169,8 @@ func _everywhere():
 func choose(target:String):
     filter=target if target in filters else "All"
     for category in chips:
-        chips[category].add_theme_stylebox_override("normal",U.plate(U.PINE if category==filter else U.FOG,14,11,0))
-        U.font_color(chips[category],U.WHITE if category==filter else U.PINE)
+        var active: bool = category == filter
+        U.style_button(chips[category],U.PINE if active else U.FOG,U.WHITE if active else U.PINE,14,11)
         chips[category].tooltip_text="Search "+category.to_lower()
     _find(query.text)
     query.grab_focus()

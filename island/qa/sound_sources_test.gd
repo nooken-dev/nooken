@@ -58,7 +58,7 @@ func _check_palette_reload() -> void:
         return (button.get_theme_stylebox("normal").bg_color == Color("e6aa63") and
             button.get_theme_color("font_color") == Color("292018"))),"The open equalizer follows live palette overrides")
     DirAccess.remove_absolute(path)
-    check(await until(func(): return button.get_theme_stylebox("normal").bg_color == U.Palette.surface(U.GOLD)),
+    check(await until(func(): return button.get_theme_stylebox("normal").bg_color == U.background(U.GOLD)),
         "Removing the override restores the Dark gold fill")
 
 func exercise():
@@ -80,6 +80,9 @@ func exercise():
     if await tap("SoundPause"):
         check(radio.paused and db.settings.radio_paused, "Pause the radio and save the preference")
         _check_sound_colors(false,"Dark")
+        options.set_theme_index(1)
+        _check_sound_colors(false,"Light")
+        options.set_theme_index(0)
     if await tap("SoundPause"):
         check(not radio.quiet(), "Resume without dismissing the sound list")
     if await tap("SoundJump"):

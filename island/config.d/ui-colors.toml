@@ -6,6 +6,8 @@
 # Shared surfaces, accents, and text.
 # Color used by pine, camera_overlay.tool_hover, hud.quickbar_selected_border, and related roles.
 primary = "#166e66"
+# Text and icons over Light surfaces, including when a button is pressed.
+primary_ink_on_light = "#105d56"
 # Color used by pine, camera_overlay.tool_hover.
 primary_dark = "#166459"
 # Color used by sea, settings.switch_on_hover, wardrobe.outfit_hover, and related roles.
@@ -29,11 +31,11 @@ text_primary = "#2c4545"
 # Color used by ink_text, ink_border.
 text_primary_on_dark = "#e6efec"
 # Color used by soft, media.record_power_off, smarthome.checkbox_border, and related roles.
-text_secondary = "#637875"
+text_secondary = "#455d58"
 # Color used by soft, editor.show_editor_text.
 text_secondary_dark = "#2a403f"
 # Color used by soft_text, soft_border.
-text_secondary_on_dark = "#adbfbb"
+text_secondary_on_dark = "#b9ccc5"
 # Color used by dark, camera_overlay.tool_selected_text, model_view.ruler_edge, and related roles.
 heading = "#154b4a"
 # Color used by dark, model_view.ruler_edge, model_view.ruler_label_background, and related roles.
@@ -54,22 +56,30 @@ muted_surface = "#efeada"
 selected_surface = "#d8f1dd"
 # Color used by mint, camera_overlay.shutter_hover, guide.banner_explore, and related roles.
 selected_surface_dark = "#274a42"
+# Near-white mint text for saturated green controls in Light.
+mint_highlight_text = "#f5fff7"
+# Deep green fill beneath a white label on a pressed Settings choice.
+choice_pressed_fill = "#10584e"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
 selection_accent = "#ffd46d"
 # Color used by sun, camera_overlay.shutter_pressed, camera_overlay.tool_selected, and related roles.
 selection_accent_dark = "#6b5129"
 # Color used by gold, gold_text.
 badge_accent = "#ffd374"
+# Text and symbols on gold badges and review controls.
+gold_label_ink = "#35281d"
 # Color used by coral, coral_text, coral_border.
 danger_accent = "#ee6457"
 # Color used by debug_console.clear_confirm, settings.destructive_text, archive.sync_text.
-danger_text = "#a5422e"
-# Color used by archive.sync_text_text, archive.sync_text_border, settings.destructive_text.
-danger_text_on_dark = "#d09d92"
+danger_text = "#94392c"
+# Light coral lettering for warnings on dark surfaces.
+danger_text_on_dark = "#f6bdb2"
 # Color used by settings.warning_text, settings.destructive_fill.
 danger_fill = "#aa432e"
 # Color used by tangerine, tangerine_text, tangerine_border, and related roles.
 warning_accent = "#ff8650"
+# Background of Home Assistant warnings and secondary disconnect controls in Dark.
+device_warning_surface_dark = "#432d30"
 # Color used by input_border, project_drawer.toolbar_panel, input_border_text, and related roles.
 input_outline = "#d9dfd1"
 # Color used by input_border, project_drawer.toolbar_panel.
@@ -82,6 +92,42 @@ default_tint = "#ffffff"
 shadow_tint = "#000000"
 # Color used by clear, loading.close_focus, tutorial.target_fill, and related roles.
 clear_fill = "#00000000"
+
+# Pocket slot surfaces and edges over the island.
+pocket_selected_light = "#bee6d6"
+pocket_pressed_light = "#afd9cc"
+pocket_outline_light = "#607f76"
+pocket_selected_dark = "#24504a"
+pocket_hover_dark = "#315351"
+pocket_pressed_dark = "#243d3b"
+pocket_outline_dark = "#819b9d"
+
+# Agent request surfaces, text and device keys.
+request_surface_light = "#fff2d9"
+request_hover_light = "#ffeacc"
+request_pressed_light = "#ffdfab"
+request_heading_light = "#612f16"
+request_outline_light = "#986323"
+request_surface_dark = "#24343f"
+request_hover_dark = "#2e4151"
+request_pressed_dark = "#1b2933"
+request_heading_dark = "#ffd48e"
+request_outline_dark = "#d5a363"
+decision_approve_fill = "#146449"
+decision_decline_fill = "#9b4240"
+
+# Soft, distinct conversation accents on dark speech bubbles.
+agent_blue_on_dark = "#b0cbff"
+agent_violet_on_dark = "#d6bcfa"
+agent_gold_on_dark = "#f0cb86"
+agent_rose_on_dark = "#f4b7d8"
+agent_leaf_on_dark = "#b2dca6"
+agent_slate_on_dark = "#b5d5de"
+
+# Dark surfaces for the colored work corner finishes.
+corner_ink_surface_dark = "#343e52"
+corner_wisteria_surface_dark = "#41354d"
+corner_sunflower_surface_dark = "#493e26"
 
 # Colors for individual overlays and controls.
 # Color used by guide.banner_codex, pockets.item_button, task_log.row_button.

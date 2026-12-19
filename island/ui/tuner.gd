@@ -622,12 +622,7 @@ func _songs():
     for key in stations:
         var selected:bool=deck.channel==key
         stations[key].disabled=Config.prefers_file("audio.radio","station")
-        stations[key].add_theme_stylebox_override("normal",U.plate(U.PINE if selected else U.FOG,16,8))
-        stations[key].add_theme_stylebox_override("hover",U.plate(U.TEAL if selected else U.SEA,16,8))
-        stations[key].add_theme_stylebox_override("pressed",U.plate(U.DARK,16,8))
-        for state in ["font_color","font_hover_color","font_focus_color"]:
-            U.font_color(stations[key],U.WHITE if selected else U.PINE,StringName(state))
-        U.font_color(stations[key],U.WHITE,&"font_pressed_color")
+        U.style_button(stations[key],U.PINE if selected else U.FOG,U.WHITE if selected else U.PINE,16,8)
     for key in Deck.LISTS[deck.channel]:
         var name:String=Deck.TRACKS[key][0]
         var btn:=U.button(playlist,"",_choose.bind(key),U.WHITE,U.INK,"",67,0,15,16)

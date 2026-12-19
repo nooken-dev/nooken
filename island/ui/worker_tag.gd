@@ -11,8 +11,8 @@ var _action: Label
 var _badge: TextureRect
 var _talk_key: PanelContainer
 var _tip: Panel
+var _tip_fill: StyleBoxFlat
 var _last := []
-var _surface: Variant = U.WHITE
 var _offset := .0
 var _armed := -1
 var _job := 0
@@ -46,8 +46,8 @@ var _ticket := ""
 var _pressed_ticket := ""
 var _pressed_job := -1
 
-static func accent_for(work) -> Color:
-    return U.color(COLORS[work.tint]) if work.palette<0 else U.color("worker_tag.appearance_accent_%d" % work.palette)
+static func accent_for(work) -> StringName:
+    return COLORS[work.tint] if work.palette < 0 else StringName("worker_tag.appearance_accent_%d" % work.palette)
 
 func setup(parent: Control, visitor: String, talk: Callable) -> void:
     parent.add_child(self)
@@ -68,12 +68,13 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
     _title.max_lines_visible = 1
     _action = U.trim(U.txt(labels,"",17,U.DARK,930))
     _tip = U.panel(self,U.WHITE,2)
+    _tip_fill = U.plate(U.CLEAR,2,0,0,0,U.CLEAR,0,false)
+    _tip.add_theme_stylebox_override("panel",_tip_fill)
     _tip.size = Vector2(13,13)
     _tip.pivot_offset = _tip.size*.5
     _tip.rotation = PI*.25
     _tip.position = Vector2(size.x/2.-6.5,size.y-9.5)
-    mouse_entered.connect(_highlight.bind(true))
-    mouse_exited.connect(_highlight.bind(false))
+    draw.connect(_match_tip)
     gui_input.connect(func(event: InputEvent):
         if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
             accept_event()
@@ -83,11 +84,16 @@ func setup(parent: Control, visitor: String, talk: Callable) -> void:
         if _armed==_job and visible and not disabled: _talk.call()
         _armed = -1)
 
-func _highlight(on: bool) -> void:
-    if not _last: return
-    var color: Variant = _surface
-    if on and not disabled: color=&"worker_tag.hover"
-    _tip.add_theme_stylebox_override("panel",U.plate(color,2))
+func _match_tip() -> void:
+    if _last.is_empty(): return
+    var state := &"normal"
+    match get_draw_mode():
+        DRAW_HOVER: state = &"hover"
+        DRAW_PRESSED: state = &"pressed"
+        DRAW_HOVER_PRESSED: state = &"hover_pressed"
+        DRAW_DISABLED: state = &"disabled"
+    var plate: StyleBoxFlat = get_theme_stylebox(state)
+    if _tip_fill.bg_color != plate.bg_color: _tip_fill.bg_color = plate.bg_color
 
 func refresh(work, title: String, chat_title: String, highlight: bool, can_open := true) -> void:
     var action: String = work.action
@@ -116,9 +122,9 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
     if finished:
         _action.text = "Done · Question" if work.prompt else Work.label(work.live)
         glyph = Work.glyph(work.live)
-    elif confirmation and work.seeking:
-        _action.text = "Permission required" if work.confirmation.get("native",false) else "Review request"
-        glyph = "help"
+    elif attention and can_open:
+        _action.text = "Review permission" if work.confirmation.get("native",false) else "Review request"
+        glyph = "file"
     elif work.aside:
         _action.text = "Snoozed · %d min"%minutes if minutes>0 else ("Settled" if work._reached else "Stepping aside")
         glyph = "moon" if minutes else "pin"
@@ -127,22 +133,34 @@ func refresh(work, title: String, chat_title: String, highlight: bool, can_open 
         glyph = "person"
     _talk_key.visible = highlight and can_open
     _badge.visible = not _talk_key.visible
-    var accent: Color = U.color(&"worker_tag.refresh_paint") if attention else accent_for(work)
-    _title.add_theme_color_override("font_color",U.foreground(U.INK) if failed else accent)
-    _badge.texture = U.Ink.line(glyph,U.foreground(U.CORAL) if failed else accent)
+    _title.get_parent().move_child(_action,0 if attention else 1)
+    var accent := &"worker_tag.refresh_paint" if attention else accent_for(work)
+    U.font_color(_title,&"worker_tag.request_title" if attention else (U.INK if failed else accent))
+    U.font_color(_action,accent if attention else U.DARK)
+    U.glyph_icon(_badge,glyph,&"worker_tag.failed_icon" if failed else accent)
+    _talk_key.add_theme_stylebox_override("panel",U.plate(U.GOLD if attention else U.DARK,9,8,2))
+    U.font_color(_talk_key.get_child(0),U.GOLD_INK if attention else U.WHITE)
     accessibility_name = title
     if can_open:
         accessibility_name = ("Open parent conversation for " if helper else "Talk to ")+title
     if chat_title: accessibility_name += "   ·   "+chat_title
     accessibility_name += "   ·   "+Work.label(work.status())
+    if attention and can_open and not finished: accessibility_name += "   ·   "+_action.text
     if following: accessibility_name += "   ·   Following"
     var identity := Appearance.details(work)
     tooltip_text = accessibility_name+(("\n"+identity) if identity else "")+"\nRight-click for options"
-    _surface = U.SUN if attention else (&"worker_tag.completed" if work.live=="done" else U.WHITE)
-    for s: String in ["normal","hover","pressed","disabled"]:
-        var color: Variant = _surface if s in ["normal","disabled"] else &"worker_tag.hover"
-        add_theme_stylebox_override(s,U.plate(color,23,0,0,4,accent if s=="hover" else U.CLEAR,2))
-    _highlight(is_hovered())
+    var surface := &"worker_tag.request_background" if attention else (&"worker_tag.completed" if work.live=="done" else U.WHITE)
+    var edge := &"worker_tag.request_border" if attention else U.CLEAR
+    var resting := U.plate(surface,23,0,0,0,edge,2 if attention else 0)
+    add_theme_stylebox_override("normal",resting)
+    add_theme_stylebox_override("disabled",resting)
+    var hover := &"worker_tag.request_hover" if attention else &"worker_tag.hover"
+    var pressed := &"worker_tag.request_pressed" if attention else &"worker_tag.pressed"
+    add_theme_stylebox_override("hover",U.plate(hover,23,0,0,0,edge if attention else accent,2))
+    var down := U.plate(pressed,23,0,0,0,edge if attention else accent,2)
+    add_theme_stylebox_override("pressed",down)
+    add_theme_stylebox_override("hover_pressed",down)
+    _match_tip()
 
 func _disarm() -> void:
     _pressed_ticket = ""
@@ -210,7 +228,7 @@ func offer(work, actor, camera: Camera3D, bounds: Vector2, answer: Callable) -> 
             decline.hide()
         if not review:
             review = _wire("ReviewRequest",1,func(_job_id: int,_request: String): _talk.call())
-            review.tooltip_text = "Open the conversation to review the request"
+            review.tooltip_text = "Review request\nOpen the conversation"
             review.accessibility_name = "Review request"
         review.track(camera,_kit.review,_kit.RADIUS,_kit.TOP)
         return

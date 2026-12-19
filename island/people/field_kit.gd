@@ -1,6 +1,7 @@
 extends Node3D
 ## Hand props in the otter's unscaled rig space. Each moving piece uses
 ## one indexed mesh shared across couriers, including the keys and stitches.
+const U := preload("res://ui/paint.gd")
 const SEA := Color("147979")
 const DARK := Color("163e48")
 const INK := Color("183149")
@@ -11,6 +12,7 @@ const HONEY := Color("ff9437")
 const PEPPER := Color("ed5438")
 const OPTIC := Vector3(.0, .411, .107)
 static var _meshes := {}
+static var _key_disc: CylinderMesh
 
 var lens := MeshInstance3D.new()
 var folder := MeshInstance3D.new()
@@ -58,6 +60,9 @@ func _init() -> void:
 	_piece(left, review, "Review", _review)
 	_piece(_decline_base, decline, "Decline", _decline)
 	for cap in [approve, decline, review]: cap.position.z = CAP_Z
+	_request_face(approve,"check",&"worker_tag.approve_face",&"worker_tag.decision_symbol")
+	_request_face(decline,"close",&"worker_tag.decline_face",&"worker_tag.decision_symbol")
+	_request_face(review,"file",&"worker_tag.review_face",U.GOLD_INK)
 	review.hide()
 	check.hide()
 	lid.position = Vector3(.0, .015, .091)
@@ -90,20 +95,41 @@ func _cap(side: Color, face: Color, edge: Color) -> void:
 
 func _approve() -> void:
 	_cap(Color("025440"),Color("00bc78"),Color("63f5bd"))
-	_tile(Vector3(-.052,-.021,TOP),Vector3(.112,.042,.023),.021,Color.WHITE,Vector3(.0,.0,-.79))
-	_tile(Vector3(.035,.003,TOP),Vector3(.186,.042,.023),.021,Color.WHITE,Vector3(.0,.0,.81))
 
 
 func _decline() -> void:
 	_cap(Color("992936"),PEPPER,Color("ffb287"))
-	for angle in [-.785,.785]:
-		_tile(Vector3(.0,.0,TOP),Vector3(.174,.043,.022),.021,Color.WHITE,Vector3(.0,.0,angle))
 
 
 func _review() -> void:
 	_cap(Color("a6642b"),BRASS,IVORY)
-	for x in [-.074,.0,.074]:
-		_turned(Vector3(x,.0,TOP), [[.019,.0,INK],[.024,.004,INK],[.02,.014,INK],[.0,.016,INK]],16)
+
+
+func _request_face(cap: MeshInstance3D, glyph: String, fill: StringName, ink: StringName) -> void:
+	if not _key_disc:
+		_key_disc = CylinderMesh.new()
+		_key_disc.top_radius = .129
+		_key_disc.bottom_radius = .129
+		_key_disc.height = .002
+		_key_disc.radial_segments = 40
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	U.bind_color(paint,^"albedo_color",fill)
+	var face := MeshInstance3D.new()
+	face.name = "Face"
+	face.mesh = _key_disc
+	face.material_override = paint
+	face.rotation.x = PI / 2.
+	face.position.z = TOP + .002
+	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cap.add_child(face)
+	var mark := Sprite3D.new()
+	mark.name = "Symbol"
+	mark.pixel_size = .00345
+	mark.position.z = TOP + .004
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	U.bind_appearance(mark,^"texture",U.glyph_texture.bind(glyph,ink))
+	cap.add_child(mark)
 
 
 func clicked(positive: bool) -> void:

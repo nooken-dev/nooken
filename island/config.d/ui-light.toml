@@ -17,12 +17,21 @@ ink = "$text_primary"
 input_border = "$input_outline"
 # Light green fill for selected cards and positive states.
 mint = "$selected_surface"
+# Foreground on dark controls that use a pale mint accent.
+mint_text = "$mint_highlight_text"
 # Dark outline for labels drawn over the scenery.
 night = "#1c363b"
 # General panel and dialog background.
 paper = "$dialog_surface"
 # Main dark green accent used for controls, links, and line icons.
 pine = "$primary"
+# Pine text and icons on light controls.
+pine_text = "$primary_ink_on_light"
+# Outline on a focused button.
+button_focus = "$primary_ink_on_light"
+# Neutral fill and readable text for a disabled button with a solid background.
+button_disabled_background = "$muted_surface"
+button_disabled_text = "$text_secondary"
 # Border around an unselected numbered pocket slot.
 quickbar_border = "$empty_pocket_outline"
 # Scrollbar handle fill, including its alpha channel.
@@ -222,15 +231,19 @@ banner_pc_apps = "#ffe0bc"
 # Resting fill on an unselected pocket slot.
 quickbar_empty_background = "#fff9e9f0"
 # Resting fill on the active pocket slot.
-quickbar_selected_background = "$selection_accent"
+quickbar_selected_background = "$pocket_selected_light"
 # Fill of a pocket slot on hover.
-quickbar_hover_background = "$selection_accent"
+quickbar_hover_background = "$selected_surface"
+# Fill of a pocket slot while pressed.
+quickbar_pressed_background = "$pocket_pressed_light"
 # Border of an unselected pocket slot.
-quickbar_empty_border = "$empty_pocket_outline"
+quickbar_empty_border = "$pocket_outline_light"
 # Border of the active pocket slot.
 quickbar_selected_border = "$primary"
-# Border of a pocket slot on hover.
-quickbar_hover_border = "$raised_surface"
+# Border of a pocket slot on hover, press and keyboard focus.
+quickbar_hover_border = "$primary"
+# Add-file icon on empty pocket slots.
+quickbar_icon = "$primary_ink_on_light"
 # Fill of a pale island shortcut on hover.
 shortcut_hover = "$shortcut_hover"
 # Fill of the active headset shortcut on hover.
@@ -423,6 +436,8 @@ pull_shine = "#c08743"
 pull_screw = "#ba793f"
 # Tint blended into hovered drawer actions and files.
 hover_tint = "$selection_accent"
+# Tint blended into the active file direction or filter when hovered.
+active_hover_tint = "$primary_ink_on_light"
 # Shade blended into pressed drawer actions.
 pressed_tint = "$shadow_tint"
 # Background of a selected file card.
@@ -460,7 +475,7 @@ inactive_card = "#f4f4e9"
 # Hover fill of an unselected Settings option.
 choice_off_hover = "$selected_surface"
 # Fill while a Settings choice is pressed.
-choice_pressed = "$focus_accent"
+choice_pressed = "$choice_pressed_fill"
 # Hover fill of a Settings toggle that is on.
 switch_on_hover = "$secondary"
 # Hover fill of a Settings toggle that is off.
@@ -643,8 +658,22 @@ swatch_dot = "$raised_surface"
 [ui.palette.light.worker_tag]
 # Hovered conversation badge and its pointer.
 hover = "#e3f5e5"
+# Pressed conversation badge and its pointer.
+pressed = "$secondary"
 # Conversation badge after an agent finishes.
 completed = "#eff9ee"
+# Request bubble and pointer while waiting, hovered and pressed.
+request_background = "$request_surface_light"
+request_hover = "$request_hover_light"
+request_pressed = "$request_pressed_light"
+# Outline that marks a request awaiting the player.
+request_border = "$request_outline_light"
+# Primary action and glyph in the request bubble.
+refresh_paint = "$request_heading_light"
+# Conversation name below the action in the request bubble.
+request_title = "$text_secondary"
+# Error symbol on a failed conversation.
+failed_icon = "$danger_text"
 
 [ui.palette.light.workshop]
 # Surface fill for workshop plotter.
