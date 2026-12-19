@@ -3,6 +3,7 @@ extends RefCounted
 ## Local +Z is the front of each building. All origins are at their ground centre.
 
 const FORM := preload("res://scenery/form.gdshader")
+const STATIC_FORM := preload("res://scenery/form_static.gdshader")
 const SMOKE := preload("res://scenery/chimney.gdshader")
 const CONTACT := preload("res://scenery/contact.gdshader")
 const CONTACT_SIZE := {
@@ -22,6 +23,7 @@ const PALETTES := [
 ]
 static var meshes := {}
 static var paints := {}
+static var _static_meshes: Dictionary[Mesh, bool] = {}
 static var lamps: Array[WeakRef] = []
 static var _lamp_limit := 32
 static var evening := 0.0
@@ -46,11 +48,13 @@ static func mesh_for(kind: String) -> Mesh:
 	return meshes[kind]
 
 
-static func material_for(style: int) -> ShaderMaterial:
+static func material_for(style: int, mesh: Mesh = null) -> ShaderMaterial:
 	style = posmod(style, PALETTES.size())
-	if not paints.has(style):
+	var shader := STATIC_FORM if _static_vertices(mesh) else FORM
+	var key := style + PALETTES.size() if shader == STATIC_FORM else style
+	if not paints.has(key):
 		var paint := ShaderMaterial.new()
-		paint.shader = FORM
+		paint.shader = shader
 		var row: Array = PALETTES[style]
 		var fields := ["tiles","plaster","joinery","petals","fruit"]
 		for index in fields.size():
@@ -59,8 +63,24 @@ static func material_for(style: int) -> ShaderMaterial:
 		paint.set_shader_parameter("evening", evening)
 		paint.set_shader_parameter("precipitation", precipitation)
 		paint.set_shader_parameter("region_id", region_id)
-		paints[style] = paint
-	return paints[style]
+		paints[key] = paint
+	return paints[key]
+
+
+# Godot can use the imported shadow mesh when the paint never writes VERTEX.
+# Check the baked door and wind tags once per imported mesh.
+static func _static_vertices(mesh: Mesh) -> bool:
+	if mesh == null: return false
+	if _static_meshes.has(mesh): return _static_meshes[mesh]
+	for surface in mesh.get_surface_count():
+		var coordinates: Variant = mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV]
+		if coordinates == null: continue
+		for uv: Vector2 in coordinates:
+			if uv.y < -.5 or uv.y > .001:
+				_static_meshes[mesh] = false
+				return false
+	_static_meshes[mesh] = true
+	return true
 
 
 static func set_time(value: float) -> void:
@@ -100,7 +120,7 @@ static func make(kind: String, style: int = 0) -> Node3D:
 	shape.name = kind.to_pascal_case()
 	shape.mesh = mesh_for(kind)
 	if kind == "flowers": shape.lod_bias = 3.
-	shape.material_override = material_for(style)
+	shape.material_override = material_for(style, shape.mesh)
 	if kind in ["pear_tree","bush","fir"]:
 		shape.set_instance_shader_parameter("canopy",2. if kind == "fir" else 1.)
 	shape.extra_cull_margin = .07

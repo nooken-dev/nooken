@@ -1,0 +1,20 @@
+--- a/platform/linuxbsd/wayland/display_server_wayland.cpp
++++ b/platform/linuxbsd/wayland/display_server_wayland.cpp
+@@ -1504 +1504,2 @@
+-		wd.emulate_vsync = (!wayland_thread.is_fifo_available() && rendering_context->window_get_vsync_mode(p_window_id) == DisplayServerEnums::VSYNC_ENABLED);
++		const bool native_fifo = OS::get_singleton()->get_environment("PUFFIN_WAYLAND_NATIVE_FIFO") == "1";
++		wd.emulate_vsync = (!native_fifo && !wayland_thread.is_fifo_available() && rendering_context->window_get_vsync_mode(p_window_id) == DisplayServerEnums::VSYNC_ENABLED);
+--- a/servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl
++++ b/servers/rendering/renderer_rd/shaders/effects/bokeh_dof.glsl
+@@ -192,3 +192,6 @@
+-
+-	for (float ang = 0.0; radius < params.blur_size; ang += GOLDEN_ANGLE) {
+-		vec2 suv = uv + vec2(cos(ang), sin(ang)) * pixel_size * radius;
++	vec2 direction = vec2(1.0, 0.0);
++	// Rotate by the golden angle without recomputing sin and cos at each sample.
++	const mat2 golden_rotation = mat2(-0.73736882, 0.67549038, -0.67549038, -0.73736882);
++
++	while (radius < params.blur_size) {
++		vec2 suv = uv + direction * pixel_size * radius;
+@@ -204,0 +208 @@
++		direction = golden_rotation * direction;

@@ -1,4 +1,5 @@
 // Draw the same silhouette for the painted mesh and the cutaway depth pass.
+// Keep the same instance-uniform slots in both paint shaders and the depth pass.
 instance uniform float door_open : hint_range(0.,1.) = 0.;
 #include "res://regions/foliage.gdshaderinc"
 varying float facing_up;
@@ -17,6 +18,7 @@ void vertex() {
 	haze = smoothstep(21.,96.,distance(CAMERA_POSITION_WORLD,anchor));
 	tide_height = anchor.y;
 	pigment = int(round(UV.x*32.));
+#ifndef FORM_STATIC
 	float flex = UV.y;
 	if (flex < -.5) {
 		// All door hardware shares the leaf's negative motion mask.
@@ -31,6 +33,7 @@ void vertex() {
 		vec3 sway = vec3(.034*breeze, .005*sin(phase*1.55), .021*cos(phase*1.07));
 		VERTEX += transpose(mat3(MODEL_MATRIX)) * sway * flex;
 	}
+#endif
 	if (pigment == 12 || pigment == 15) {
 		NORMAL = normalize(NORMAL + vec3(0.,.24,0.));
 	}

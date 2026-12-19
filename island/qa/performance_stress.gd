@@ -1,5 +1,10 @@
 extends "res://qa/ui_test.gd"
 ## Real Island scene, with deterministic scratch saves and repeatable movement.
+## Visual intervals measure Godot post-draw callbacks, not compositor presentations or scanout.
+## Repeat the Ultra routes with PUFFIN_PERF_CINEMATIC=0 and =1 to isolate the preset.
+## PUFFIN_PERF_FOCUS=0 or =1 controls distance blur independently of Cinematic.
+const Config := preload("res://config/game_config.gd")
+const DISPLAY := "preferences.display"
 const CASES := {
     "fresh_light": [0, false, 0, "Clear"],
     "fresh_balanced": [1, false, 0, "Clear"],
@@ -34,6 +39,9 @@ var agents: Array[Dictionary] = []
 var crowd: Array[Dictionary] = []
 var scene_ms := {}
 var browser_slot := -1
+var cinematic_override := ""
+var focus_override := ""
+var vsync_requested := false
 
 func exercise() -> void:
     var folder := OS.get_environment("PUFFIN_QA_PROFILES")
@@ -49,13 +57,20 @@ func exercise() -> void:
             printerr("Unknown performance case: ", name)
             quit(2)
             return
+    cinematic_override = OS.get_environment("PUFFIN_PERF_CINEMATIC")
+    focus_override = OS.get_environment("PUFFIN_PERF_FOCUS")
+    if cinematic_override not in ["", "0", "1"] or focus_override not in ["", "0", "1"]:
+        printerr("Set PUFFIN_PERF_CINEMATIC and PUFFIN_PERF_FOCUS to 0 or 1, or leave them unset.")
+        quit(2)
+        return
     var seconds := clampf(float(OS.get_environment("PUFFIN_PERF_SECONDS")), 2., 180.)
     if not OS.has_environment("PUFFIN_PERF_SECONDS"): seconds = 12.
     var boot_start := Time.get_ticks_usec()
     await boot(folder.path_join("island"))
     stage = game.stage
     game.force_input = true
-    game.set_vsync(OS.get_environment("PUFFIN_PERF_VSYNC") == "1")
+    vsync_requested = OS.get_environment("PUFFIN_PERF_VSYNC") == "1"
+    game.set_vsync(vsync_requested)
     viewport = root.get_viewport_rid()
     var visual := DisplayServer.get_name() != "headless"
     var dimensions := OS.get_environment("PUFFIN_PERF_EXPECT_SIZE").split("x")
@@ -66,9 +81,12 @@ func exercise() -> void:
             await done()
             return
     if visual: RenderingServer.viewport_set_measure_render_time(viewport, true)
+    var refresh_hz := _refresh_hz(visual)
     print("PERF_ENV ", JSON.stringify({
         "adapter": RenderingServer.get_video_adapter_name(), "renderer": RenderingServer.get_current_rendering_method(),
         "size": [root.size.x, root.size.y], "vsync": DisplayServer.window_get_vsync_mode(),
+        "refresh_hz": refresh_hz if refresh_hz > 0. else null, "max_fps": Engine.max_fps,
+        "frame_source": "post_draw" if visual else "process_frame",
         "display": DisplayServer.get_name(), "boot_ms": (Time.get_ticks_usec() - boot_start) * .001,
     }))
     var gate := OS.get_environment("PUFFIN_PERF_GATE")
@@ -166,9 +184,19 @@ func _browser() -> bool:
     return browser_slot >= 0
 
 func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
-    seed(40821)
+    var hosted := name in ["browser_ultra", "focus_ultra"]
     if game.work_focus.active: game.work_focus.leave()
+    if not hosted and browser_slot >= 0:
+        game.monitors.leave()
+        game.feeds.close_app(browser_slot)
+        var deadline := Time.get_ticks_msec() + 5000
+        while _browser_live() and Time.get_ticks_msec() < deadline:
+            await process_frame
+        check(not _browser_live(), "The hosted browser has closed before measuring the island alone")
+        if failures: return
+        browser_slot = -1
     game.close_all()
+    seed(40821)
     if db.area != "bay": stage.arrive("bay", LANE, 0.)
     if spec[1] and extra_objects == 0: _furnish()
     if not spec[1] and extra_objects:
@@ -177,19 +205,29 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
             if id.begins_with("perf_object_"): removals.append(id)
         check(not db.change({"remove": removals}), "Restore starting neighbourhood")
         extra_objects = 0
+    var removing_visitors := not crowd.is_empty() or not agents.is_empty()
     for resident: Dictionary in crowd: stage.remove_visitor(resident.id)
     crowd.clear()
-    if spec[2]: _populate(spec[2])
     if not agents.is_empty():
         game.modules.crew._native_events([], [])
         for identity: String in game.modules.crew.workers.keys():
             game.modules.crew._release(identity)
         agents.clear()
+    if removing_visitors: await process_frame
+    if spec[2]: _populate(spec[2])
     if name == "crew_ultra": _add_crew()
     db.settings.quality = spec[0]
     db.settings.weather = spec[3]
     db.settings.lighting = "Day"
+    if spec[0] == 3 and not cinematic_override.is_empty():
+        db.settings.cinematic = cinematic_override == "1"
+    if not focus_override.is_empty():
+        db.settings.focus = focus_override == "1"
     game.apply_settings()
+    if visual and spec[0] == 3 and not cinematic_override.is_empty():
+        check((stage.light.get("cinematic") == true) == (cinematic_override == "1"),
+            "Apply the requested Ultra Cinematic setting in " + name)
+        if failures: return
     var shadow: bool = stage.light.daylight.shadow_enabled
     stage.light.daylight.shadow_enabled = shadow and name != "crowd_ultra_no_shadows"
     stage.orbit = 0.
@@ -217,6 +255,7 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     if walking: stage.arrive(db.area, start_at, 0.)
     for resident: Dictionary in crowd:
         resident.guest.passing.place(stage, resident.guest, resident.start)
+        resident.guest.erase("perf_previous")
         resident.distance = 0.
     if name == "builder_ultra" and not stage.editing: game.open("build")
     _ablate(name)
@@ -227,12 +266,14 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     var profile := OS.get_environment("PUFFIN_PERF_SCRIPTS") == "1"
     if profile: EngineDebugger.profiler_enable("scripts", true)
     if visual: RenderingServer.frame_post_draw.connect(_draw)
-    var hosted := name in ["browser_ultra", "focus_ultra"]
     if hosted:
         game.feeds.stats.start(game.feeds.clients)
         game.feeds.stats.hide()
         game.feeds.refresh()
     game.feeds.stats.begin_measurement(game.feeds.clients)
+    var refresh_hz := _refresh_hz(visual)
+    var vsync := DisplayServer.window_get_vsync_mode()
+    var max_fps := Engine.max_fps
     var start := Time.get_ticks_usec()
     var last: Vector2 = db.player
     var metres := 0.
@@ -267,6 +308,9 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
         check(app_stats.presented > 10, "Hosted Chrome delivered visible frames in " + name)
     var deltas := _intervals(times if visual else updates)
     var elapsed := (Time.get_ticks_usec() - start) * .000001
+    var late_threshold := 1500. / refresh_hz if refresh_hz > 0. else 0.
+    var late_intervals := _at_least(deltas, late_threshold) if late_threshold > 0. else 0
+    var has_display_sample := late_threshold > 0. and not deltas.is_empty()
     var moved := 0
     for resident: Dictionary in crowd:
         if resident.distance >= .55: moved += 1
@@ -280,6 +324,11 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     print("PERF_CASE ", JSON.stringify({
         "end_unix_s": Time.get_unix_time_from_system(),
         "case": name, "seconds": elapsed, "frames": deltas.size(),
+        "frame_source": "post_draw" if visual else "process_frame",
+        "refresh_hz": refresh_hz if refresh_hz > 0. else null,
+        "late_frame_threshold_ms": late_threshold if late_threshold > 0. else null,
+        "late_frame_intervals": late_intervals if has_display_sample else null,
+        "late_frame_pct": 100. * late_intervals / deltas.size() if has_display_sample else null,
         "fps": 1000. * deltas.size() / maxf(1., _total(deltas)),
         "frame_ms": _distribution(deltas), "update_ms": _distribution(_intervals(updates)),
         "over_16_7_ms": _above(deltas, 16.7), "over_33_3_ms": _above(deltas, 33.3),
@@ -287,6 +336,11 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
         "process_ms": _distribution(process_ms), "physics_ms": _distribution(physics_ms),
         "draw_calls": calls / maxi(frames, 1), "primitives": primitives / maxi(frames, 1),
         "size": [root.size.x, root.size.y], "scale": root.scaling_3d_scale, "msaa": root.msaa_3d,
+        "quality": stage.light.quality, "cinematic": stage.light.get("cinematic") == true,
+        "cinematic_preference": Config.preferred(db.settings, DISPLAY, "cinematic", true),
+        "focus": Config.preferred(db.settings, DISPLAY, "focus", true),
+        "depth_of_field": not root.disable_3d and stage.light.lens.dof_blur_far_enabled,
+        "vsync": vsync, "vsync_requested": vsync_requested, "max_fps": max_fps,
         "objects": stage.boxes.size(), "occluders": stage.blocks.size(),
         "visitors": stage.visitors.size(), "visible_visitors_at_end": visible, "visible_agents_at_end": crew_visible,
         "walking_residents": moved, "walked_m": metres, "operation_ms": scene_ms,
@@ -301,6 +355,14 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     stage.light.daylight.shadow_enabled = shadow
     stage.light.env.ssao_enabled = ssao
     stage.light.env.glow_enabled = glow
+
+func _browser_live() -> bool:
+    return game.feeds.info(browser_slot).get("state", "") in ["live", "starting"]
+
+func _refresh_hz(visual: bool) -> float:
+    if not visual: return 0.
+    var hz := DisplayServer.screen_get_refresh_rate(root.current_screen)
+    return hz if is_finite(hz) and hz > 0. else 0.
 
 func _ablate(name: String) -> void:
     match name:
@@ -363,6 +425,12 @@ func _above(values: PackedFloat64Array, threshold: float) -> int:
     var count := 0
     for value in values:
         if value > threshold: count += 1
+    return count
+
+func _at_least(values: PackedFloat64Array, threshold: float) -> int:
+    var count := 0
+    for value in values:
+        if value >= threshold: count += 1
     return count
 
 func _total(values: PackedFloat64Array) -> float:
