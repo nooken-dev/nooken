@@ -82,7 +82,7 @@ func event(e:InputEvent,index:int):
             if x<rect.get_center().x and i<dragging:destination=i;break
             if x>=rect.get_center().x and i>dragging:destination=i
         if not is_instance_valid(mark):
-            mark=U.panel(owner.sheet,U.SUN,2)
+            mark=U.panel(owner.sheet,U.SUN,U.R_TRACK)
             mark.z_index=20
         mark.visible=destination!=dragging
         mark.size=Vector2(4,39)
@@ -124,8 +124,8 @@ func menu(stack:Control):
         owner.panel("")
         return
     var tab:Dictionary=owner.state.tabs[current]
-    U.wrap(U.txt(stack,owner._tab_title(tab),19,U.INK,850))
-    U.wrap(U.txt(stack,tab.url.left(185),15,U.SOFT,740))
+    U.wrap(U.txt(stack,owner._tab_title(tab)))
+    U.wrap(U.txt(stack,tab.url.left(185),U.CAPTION,U.SOFT,U.REGULAR))
     owner._menu_item(stack,"Unpin tab" if tab.pinned else "Pin tab","pin",_menu_action.bind(menu_id,"pin"))
     if owner.state.tabs.size()>=2:
         owner._menu_item(stack,"Compare tabs" if current==int(owner.state.current) else "Read on the right","split",_menu_action.bind(menu_id,"compare"))
@@ -180,13 +180,13 @@ func choose_corner(tab:Dictionary):
 
 func corners(stack:Control):
     if transfer.is_empty() or transfer.from!=owner.db.active or find_tab(transfer)<0:
-        U.wrap(U.txt(stack,"That tab has already moved or closed.",17,U.SOFT,760))
+        U.wrap(U.txt(stack,"That tab has already moved or closed.",U.SMALL,U.SOFT,U.REGULAR))
         return
-    var title=U.col(U.sheet(stack,U.WHITE,17,12,11,0),4)
-    U.wrap(U.txt(title,transfer.title,18,U.DARK,870))
-    U.wrap(U.txt(title,"Move a live tab with its account, or review a link to open under another sign-in.",16,U.SOFT,720))
-    query=U.input(stack,"Find a work corner","",44)
-    results=U.col(stack,7)
+    var title=U.col(U.sheet(stack,U.WHITE,U.R_CONTROL,U.MD,U.GAP),U.XS)
+    U.wrap(U.txt(title,transfer.title,U.BODY,U.DARK,U.HEAVY))
+    U.wrap(U.txt(title,"Move a live tab with its account, or review a link to open under another sign-in.",U.SMALL,U.SOFT,U.REGULAR))
+    query=U.input(stack,"Find a work corner","",U.ACTION)
+    results=U.col(stack,U.SNUG)
     U.stretch(results)
     query.text_submitted.connect(func(_v):
         if target_buttons:_send(target_buttons.keys()[0]))
@@ -206,7 +206,7 @@ func _find_corner(value:String):
         var btn=owner._menu_item(results,project.name,"lock" if split else "work",_send.bind(key),"Review link" if split else "Move")
         btn.tooltip_text=("Open the address in " if split else "Move to ")+project.name
         target_buttons[key]=btn
-    if not target_buttons:U.txt(results,"No other matches",17,U.SOFT,760)
+    if not target_buttons:U.txt(results,"No other matches",U.SMALL,U.SOFT,U.REGULAR)
 
 func _send(key:String):
     if not owner.focused or owner.side!="move_tab" or owner.db.active!=transfer.from:return
@@ -226,13 +226,13 @@ func review_copy(stack:Control):
     var key:String=transfer.get("destination","")
     var project:Dictionary=owner.db.projects.get(key,{})
     if not project or not transfer.get("url",""):return
-    U.wrap(U.txt(stack,"Open in "+project.name+"?",20,U.DARK,900))
-    U.wrap(U.txt(stack,"This corner uses different sign-ins. Only the address will open. Your original tab stays where it is.",17,U.INK,720))
-    var path=U.text_box(stack,"",126.)
+    U.wrap(U.txt(stack,"Open in "+project.name+"?",U.LEAD,U.DARK,U.HEAVY))
+    U.wrap(U.txt(stack,"This corner uses different sign-ins. Only the address will open. Your original tab stays where it is.",U.SMALL,U.INK,U.REGULAR))
+    var path=U.text_box(stack,"",U.EDIT_SHORT)
     path.text=transfer.url
     path.editable=false
     path.name="CopyAddress"
-    U.wrap(U.txt(stack,"Check the address for private details before you continue.",16,U.SOFT,700))
+    U.wrap(U.txt(stack,"Check the address for private details before you continue.",U.SMALL,U.SOFT,U.REGULAR))
     U.button(stack,"Open address",_copy_to.bind(key),U.PINE,U.WHITE,"browser").name="CopyToProfile"
     U.button(stack,"Cancel",owner.panel.bind("move_tab")).name="CancelCopy"
 
@@ -246,13 +246,13 @@ func _copy_to(key:String):
     owner.app.modules.studio.activate(key,"browser",{"url":transfer.url})
 
 func listing(stack:Control):
-    query=U.input(stack,"Search tabs","",44)
-    var controls=U.row(stack,6)
-    local_scope=U.button(controls,"This corner",_scope.bind(false),U.FOG,U.PINE,"",39,6,14,16)
-    scope=U.button(controls,"All corners",_scope.bind(true),U.FOG,U.PINE,"work",39,6,14,16)
+    query=U.input(stack,"Search tabs","",U.ACTION)
+    var controls=U.row(stack,U.SNUG)
+    local_scope=U.button(controls,"This corner",_scope.bind(false),U.FOG,U.PINE,"",U.TOOL,U.SNUG)
+    scope=U.button(controls,"All corners",_scope.bind(true),U.FOG,U.PINE,"work",U.TOOL,U.SNUG)
     U.stretch(local_scope)
     U.stretch(scope)
-    results=U.col(stack,7)
+    results=U.col(stack,U.SNUG)
     U.stretch(results)
     query.text_submitted.connect(_first)
     query.text_changed.connect(_matches)
@@ -268,7 +268,7 @@ func _scope(across:bool):
 func _set_scope():
     for b in [scope,local_scope]:
         var enabled:bool=(b==scope)==all_corners
-        b.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,14,6,0,0,U.TEAL,2 if enabled else 0))
+        b.add_theme_stylebox_override("normal",U.plate(U.MINT if enabled else U.FOG,U.R_SMALL,U.SNUG,0,0,U.TEAL,U.FOCUS if enabled else 0))
     scope.tooltip_text="Include open tabs from every corner"
     others=owner._other_sessions() if all_corners else {}
     projects.clear()
@@ -296,7 +296,7 @@ func _matches(value:String):
     for key in projects:_search(key,projects[key],term)
     shown=0
     _append()
-    if not matches:U.txt(results,"No tabs found.",17,U.SOFT,770)
+    if not matches:U.txt(results,"No tabs found.",U.SMALL,U.SOFT)
 
 func _search(key:String,tabs:Array,term:String):
     var name:String=owner.db.projects[key].name
@@ -320,26 +320,26 @@ func _append(button:Button=null):
         var local:bool=key==owner.db.active
         var active:bool=local and i==int(owner.state.current) and not owner.empty
         if all_corners and (n==0 or matches[n-1].corner!=key):
-            U.trim(U.txt(results,owner.db.projects[key].name,16,U.PINE,890))
-        var row=U.row(results,4)
-        var btn=U.button(row,"",_open_result.bind(record),U.MINT if active else U.WHITE,U.INK,"",60,0,13)
+            U.trim(U.txt(results,owner.db.projects[key].name,U.SMALL,U.PINE,U.HEAVY))
+        var row=U.row(results,U.XS)
+        var btn=U.button(row,"",_open_result.bind(record),U.MINT if active else U.WHITE,U.INK,"",U.HERO,0)
         U.stretch(btn)
         hits.append(btn)
-        var content=U.row(btn,8)
-        U.fill(content,8)
-        U.texture(content,icon(t,true),19)
+        var content=U.row(btn,U.SM)
+        U.fill(content,U.SM)
+        U.texture(content,icon(t,true),U.ICON_MD)
         var text=U.col(content,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(text)
-        U.trim(U.txt(text,record.title,16,U.INK,880))
-        U.trim(U.txt(text,t.url.get_slice("/",2),14,U.SOFT,700))
+        U.trim(U.txt(text,record.title,U.SMALL,U.INK,U.HEAVY))
+        U.trim(U.txt(text,t.url.get_slice("/",2),U.CAPTION,U.SOFT,U.REGULAR))
         btn.tooltip_text=t.url
         if local:
-            U.round_btn(row,"pin","Unpin" if t.pinned else "Pin tab",_local_action.bind(record,true),34,U.SUN if t.pinned else U.CLEAR,U.DARK)
-            U.round_btn(row,"close","Close",_local_action.bind(record,false),34,U.CLEAR,U.INK)
-        else:U.glyph(content,"right",18,U.PINE)
+            U.round_btn(row,"pin","Unpin" if t.pinned else "Pin tab",_local_action.bind(record,true),U.DENSE,U.SUN if t.pinned else U.CLEAR,U.DARK)
+            U.round_btn(row,"close","Close",_local_action.bind(record,false),U.DENSE,U.CLEAR,U.INK)
+        else:U.glyph(content,"right",U.ICON_SM,U.PINE)
         shown+=1
     if shown<matches.size():
-        var more=U.button(results,"More tabs",Callable(),U.FOG,U.INK,"down",42)
+        var more=U.button(results,"More tabs",Callable(),U.FOG,U.INK,"down",U.TOOL)
         more.pressed.connect(_append.bind(more))
 
 func _local_action(record:Dictionary,pinning:bool):

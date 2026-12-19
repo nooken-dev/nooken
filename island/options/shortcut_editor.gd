@@ -36,41 +36,41 @@ func draw(args: Dictionary) -> void:
     var box: VBoxContainer = options._page("HUD shortcuts",
         "Pin devices and apps. Right-click an island shortcut to open its corner here.", "grid", 1060, 716)
     _appearance_controls(box)
-    var body := U.row(box,14)
+    var body := U.row(box)
     U.stretch(body,true)
-    var left := U.sheet(body,U.WHITE,23,16,15,0)
+    var left := U.sheet(body,U.WHITE,U.R_GROUP,U.LG,U.LG)
     left.custom_minimum_size.x = 404
-    var list := U.col(left,12)
-    _tabs = U.row(list,6)
-    var directions := U.col(list,3)
-    U.txt(directions,"Direction",16,U.INK,820)
+    var list := U.col(left,U.MD)
+    _tabs = U.row(list,U.SNUG)
+    var directions := U.col(list,U.XXS)
+    U.txt(directions,"Direction",U.SMALL)
     options._choices(directions,DIRECTION_BANK,Shortcuts.DIRECTIONS.values(),0,_set_direction)
     _scroll = U.scroll(list)
-    _pins = U.col(_scroll,6)
+    _pins = U.col(_scroll,U.SNUG)
     U.stretch(_pins)
-    var summary := U.row(list,8)
-    _count = U.txt(summary,"",16,U.SOFT,760)
+    var summary := U.row(list,U.SM)
+    _count = U.txt(summary,"",U.SMALL,U.SOFT,U.REGULAR)
     U.gap(summary)
-    _clear = U.button(summary,"Clear corner",_clear_corner,U.FOG,RED,"minus",39,12,16,16)
+    _clear = U.button(summary,"Clear corner",_clear_corner,U.FOG,RED,"minus",U.TOOL)
     _clear.name = "HudClearCorner"
-    var right := U.stretch(U.sheet(body,U.WHITE,23,16,15,0))
-    var library := U.col(right,10)
-    var title := U.row(library,8)
-    _heading = U.txt(title,"",22,U.DARK,940)
+    var right := U.stretch(U.sheet(body,U.WHITE,U.R_GROUP,U.LG,U.LG))
+    var library := U.col(right)
+    var title := U.row(library,U.SM)
+    _heading = U.txt(title,"",U.LEAD,U.DARK,U.HEAVY)
     U.gap(title)
-    _pages = U.row(title,8,BoxContainer.ALIGNMENT_END)
+    _pages = U.row(title,U.SM,BoxContainer.ALIGNMENT_END)
     _query = U.input(library,"Search shortcuts and apps")
     _query.name = "FindHudShortcut"
     _query.text_changed.connect(_search)
-    _grid = U.grid(library,4,8)
-    var footer := U.row(box,10)
-    U.button(footer,"Restore defaults",_reset,U.FOG,U.INK,"undo",46,14,17,17).name = "HudDefaults"
-    U.button(footer,"Remove all",_clear_all,U.FOG,RED,"trash",46,14,17,17).name = "HudClearAll"
-    U.button(footer,"HUD animation",options.app.open.bind("hud_animation"),U.FOG,U.PINE,"play",46,14,17,17).name = "OpenHudAnimation"
+    _grid = U.grid(library,4,U.SM)
+    var footer := U.row(box,U.GAP)
+    U.button(footer,"Restore defaults",_reset,U.FOG,U.INK,"undo", U.TOOL).name = "HudDefaults"
+    U.button(footer,"Remove all",_clear_all,U.FOG,RED,"trash", U.TOOL).name = "HudClearAll"
+    U.button(footer,"HUD animation",options.app.open.bind("hud_animation"),U.FOG,U.PINE,"play", U.TOOL).name = "OpenHudAnimation"
     U.gap(footer)
     options._switch(footer,"fps","Show frame rate","Display frames per second below the top shortcuts.")
-    U.gap(footer,12)
-    U.button(footer,"Done",options.app.close_all,U.PINE,U.WHITE,"check",48,22,19).name = "HudDone"
+    U.gap(footer,U.MD)
+    U.button(footer,"Done",options.app.close_all,U.PINE,U.WHITE,"check",U.LARGE).name = "HudDone"
     refresh(args.get("shortcut",""))
 
 
@@ -79,7 +79,7 @@ func refresh(focus := "") -> void:
     for corner: String in LABELS:
         var active := corner == _corner
         var tab := U.button(_tabs,LABELS[corner],_select.bind(corner),U.PINE if active else U.FOG,
-            U.WHITE if active else U.INK,"",44,12,16,18)
+            U.WHITE if active else U.INK,"")
         U.stretch(tab)
         tab.name = "HudTab_" + corner
         tab.tooltip_text = "Top-right corner" if corner == "top" else "Bottom-right corner"
@@ -91,26 +91,26 @@ func refresh(focus := "") -> void:
     var scroll := _scroll.scroll_vertical
     U.clear(_pins)
     if ids.is_empty():
-        U.gap(_pins,1,92)
-        var icon := U.glyph(_pins,"plus",38,U.TEAL)
+        U.gap(_pins,U.HAIR,U.TILE_SM)
+        var icon := U.glyph(_pins,"plus",U.ICON_FEATURE,U.TEAL)
         icon.size_flags_horizontal = U.MID
-        U.txt(_pins,"This corner is empty",20,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(_pins,"Add a shortcut or leave it clear.",16,U.SOFT,730,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(_pins,"This corner is empty",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(_pins,"Add a shortcut or leave it clear.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     for i in ids.size():
         var id: String = ids[i]
         var entry: Array = hud.actions[id]
-        var tile := U.sheet(_pins,U.MINT if id == focus else U.PAPER,17,10,7,0)
-        var row := U.row(tile,7)
-        U.texture(row,options.ui.badge(entry[1]),39)
-        var label := U.trim(U.txt(row,entry[0],17,U.INK,850))
+        var tile := U.sheet(_pins,U.MINT if id == focus else U.PAPER,U.R_CONTROL,U.GAP,U.SNUG)
+        var row := U.row(tile,U.SNUG)
+        U.texture(row,options.ui.badge(entry[1]),U.ICON_FEATURE)
+        var label := U.trim(U.txt(row,entry[0],U.SMALL))
         label.tooltip_text = entry[0]
-        var up := U.round_btn(row,"up","Move earlier",_shift.bind(id,-1),34,U.WHITE,U.PINE)
+        var up := U.round_btn(row,"up","Move earlier",_shift.bind(id,-1),U.DENSE,U.WHITE,U.PINE)
         up.name = "HudEarlier_" + id
         up.disabled = i == 0
-        var down := U.round_btn(row,"down","Move later",_shift.bind(id,1),34,U.WHITE,U.PINE)
+        var down := U.round_btn(row,"down","Move later",_shift.bind(id,1),U.DENSE,U.WHITE,U.PINE)
         down.name = "HudLater_" + id
         down.disabled = i + 1 == ids.size()
-        U.round_btn(row,"close","Remove " + entry[0],_remove.bind(id),34,U.WHITE,RED).name = "HudRemove_" + id
+        U.round_btn(row,"close","Remove " + entry[0],_remove.bind(id),U.DENSE,U.WHITE,RED).name = "HudRemove_" + id
         if id == focus: _show_pin.call_deferred(tile)
     if not focus: _scroll.set_deferred("scroll_vertical",scroll)
     _catalog()
@@ -122,21 +122,20 @@ func _show_pin(tile: Control) -> void:
 
 
 func _appearance_controls(parent: Control) -> void:
-    var row := U.row(U.sheet(parent,U.WHITE,20,14,7),12)
-    U.txt(row,"Icon size",17,U.INK,830)
+    var row := U.row(U.sheet(parent,U.WHITE,U.R_CARD,U.MD,U.SNUG))
+    U.txt(row,"Icon size",U.SMALL)
     _size = options._slider(row,"HudIconSize",Vector2(Shortcuts.ICON_SIZE_LIMITS),
         Shortcuts.ICON_SIZE_STEP,hud.appearance.icon_size_percent)
     U.stretch(_size)
     _size.accessibility_name = "HUD icon size"
     _size.value_changed.connect(_set_icon_size)
-    _size_readout = U.txt(row,"",16,U.PINE,870)
-    _size_readout.custom_minimum_size.x = 53
-    U.gap(row,16)
-    U.txt(row,"Circles behind custom icons",17,U.INK,830)
-    _circles = U.button(row,"",_toggle_circles,U.FOG,U.PINE,"",37,11,16,16)
+    _size_readout = U.txt(row,"",U.SMALL,U.PINE,U.HEAVY)
+    U.min_width(_size_readout, U.HERO)
+    U.gap(row,U.LG)
+    U.txt(row,"Circles behind custom icons",U.SMALL)
+    _circles = U.toggle(row,"Circles behind custom icons",false,_toggle_circles)
     _circles.name = "HudCustomIconCircles"
     _circles.tooltip_text = "Give user-supplied app artwork a circular button background."
-    _circles.custom_minimum_size.x = 81
 
 
 func _refresh_appearance() -> void:
@@ -145,11 +144,8 @@ func _refresh_appearance() -> void:
     _size.editable = not U.Config.prefers_file(Shortcuts.PREFERENCES,"icon_size_percent")
     _size_readout.text = "%d%%" % size
     var on: bool = hud.appearance.custom_icon_circles
-    _circles.text = "On" if on else "Off"
-    _circles.accessibility_name = "Circles behind custom icons · " + _circles.text
+    U.set_toggle(_circles,on)
     _circles.disabled = U.Config.prefers_file(Shortcuts.PREFERENCES,"custom_icon_circles")
-    U.style_button(_circles,U.MINT if on else U.FOG,U.PINE,16,11)
-    U.glyph_icon(_circles,"check" if on else "minus",U.PINE if on else U.SOFT)
     var key := _corner + "_direction"
     var selected: int = Shortcuts.DIRECTIONS.keys().find(hud.appearance[key])
     options._paint_choices(DIRECTION_BANK,selected)
@@ -187,32 +183,32 @@ func _catalog() -> void:
             if Catalog.is_device(id,hud.actions[id]) == (_corner == "top"): choices.append(id)
         elif title.containsn(query) or id.containsn(query): choices.append(id)
     if choices.is_empty():
-        U.txt(_grid,"No matches",17,U.SOFT)
+        U.txt(_grid,"No matches",U.SMALL,U.SOFT)
         return
     _page = clampi(_page,0,ceili(float(choices.size()) / PAGE) - 1)
     var first := _page * PAGE
     if choices.size() > PAGE:
-        U.round_btn(_pages,"left","Previous",_turn.bind(-1),35,U.FOG,U.PINE).disabled = first == 0
-        U.txt(_pages,"%d / %d" % [_page+1,ceili(float(choices.size()) / PAGE)],16,U.SOFT)
-        U.round_btn(_pages,"right","Next",_turn.bind(1),35,U.FOG,U.PINE).disabled = first + PAGE >= choices.size()
+        U.round_btn(_pages,"left","Previous",_turn.bind(-1),U.COMPACT,U.FOG,U.PINE).disabled = first == 0
+        U.txt(_pages,"%d / %d" % [_page+1,ceili(float(choices.size()) / PAGE)],U.SMALL,U.SOFT)
+        U.round_btn(_pages,"right","Next",_turn.bind(1),U.COMPACT,U.FOG,U.PINE).disabled = first + PAGE >= choices.size()
     for i in range(first,mini(first+PAGE,choices.size())):
         var id: String = choices[i]
         var entry: Array = hud.actions[id]
         var move := id in other
-        var card := U.button(_grid,"",_add.bind(id),U.FOG if move else U.PAPER,U.PINE,"",89,0,17)
+        var card := U.button(_grid,"",_add.bind(id),U.FOG if move else U.PAPER,U.PINE,"",U.TILE_SM,0,U.R_CARD)
         U.stretch(card)
         card.name = "HudAdd_" + id
         card.tooltip_text = ("Move " if move else "Add ") + entry[0] + " to " + LABELS[_corner].to_lower()
         card.accessibility_name = card.tooltip_text
         card.disabled = ids.size() >= hud.capacity(_corner)
         if card.disabled: card.tooltip_text = "Remove a shortcut to make room."
-        var content := U.col(card,3,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(content,5)
-        U.texture(content,options.ui.badge(entry[1]),43).size_flags_horizontal = U.MID
-        var font_size := 13 if str(entry[0]).length() > 14 else 15
-        U.trim(U.txt(content,entry[0],font_size,U.INK,840,HORIZONTAL_ALIGNMENT_CENTER))
+        var content := U.col(card,U.XXS,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(content,U.XS)
+        U.texture(content,options.ui.badge(entry[1]),U.ICON_FEATURE).size_flags_horizontal = U.MID
+        var font_size := U.MICRO if str(entry[0]).length() > 14 else U.CAPTION
+        U.trim(U.txt(content,entry[0],font_size,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
         var mark := ("up" if _corner == "top" else "down") if move else "plus"
-        U.anchor(U.glyph(card,mark,17,U.PINE),Control.PRESET_TOP_RIGHT,Vector2(17,17),Vector2(-7,7))
+        U.anchor(U.glyph(card,mark,U.ICON_SM,U.PINE),Control.PRESET_TOP_RIGHT,Vector2(17,17),Vector2(-7,7))
 
 
 func _turn(step: int) -> void:

@@ -3,10 +3,14 @@ extends Control
 ## heading record stay pinned while scrolling in either direction.
 const U = preload("res://ui/paint.gd")
 const Sheet = preload("res://table/sheet.gd")
-const BAR := 17.0
-const NUM := 71.0
-const TOP := 39.0
-const ROW := 42.0
+# One set of measurements drives the viewport, hit testing and drawing.
+var BAR: float
+var NUM: float
+var TOP: float
+var ROW: float
+var _inset: int
+var _body: int
+var _axis: int
 const RULE := &"table.grid_rule"
 const AXIS := &"table.axis_surface"
 const STRIPE := &"table.row_stripe"
@@ -34,7 +38,19 @@ var grab_x := 0.0
 var fitting := false
 
 func _ready() -> void:
-    U.watch_draw(self)
+    U.watch_palette(self, _measure)
+    _measure()
+
+
+func _measure() -> void:
+    BAR = U.px(U.TABLE_BAR)
+    NUM = U.px(U.TABLE_AXIS)
+    _body = U.px(U.BODY)
+    _axis = U.px(U.SMALL)
+    _inset = U.px(U.MD)
+    TOP = maxf(U.px(U.TABLE_HEAD), U.font(U.HEAVY).get_height(_axis) + U.px(U.SM))
+    ROW = maxf(U.px(U.TABLE_ROW), U.font(U.HEAVY).get_height(_body) + U.px(U.SM))
+    fit()
 
 func setup(source: Sheet, commit: Callable) -> void:
     sheet = source
@@ -95,8 +111,8 @@ func _best(x: int, all_rows: bool, minimum := 90.0) -> float:
     for y in end:
         var text := sheet.value(x, y).left(70).replace("\n", "  ")
         if text:
-            var font := U.font(900 if sheet.header and y == 0 else 690)
-            width = maxf(width, 34.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x)
+            var font := U.font(U.HEAVY if sheet.header and y == 0 else U.REGULAR)
+            width = maxf(width, 2 * _inset + U.px(U.SM) + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _body).x)
             if width > maximum:
                 return maximum
     return ceilf(width)
@@ -161,8 +177,8 @@ func _get_tooltip(p: Vector2) -> String:
         return ""
     var first_line := value.left(100)
     if value.length() <= 100 and not first_line.contains("\n") and not first_line.contains("\r") and not first_line.contains("\t"):
-        var font := U.font(900 if cell.y < frozen else 690)
-        if font.get_string_size(first_line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x < rect_of(cell).size.x - 26:
+        var font := U.font(U.HEAVY if cell.y < frozen else U.REGULAR)
+        if font.get_string_size(first_line, HORIZONTAL_ALIGNMENT_LEFT, -1, _body).x < rect_of(cell).size.x - 2 * _inset:
             return ""
     var lines := PackedStringArray()
     for line: String in value.left(290).replace("\r\n", "\n").replace("\r", "\n").split("\n"):
@@ -278,7 +294,7 @@ func _gui_input(event: InputEvent) -> void:
                 set_process(true)
         accept_event()
 
-func _text(rect: Rect2, text: String, weight: int, px: int, paint: Variant, align: int) -> void:
+func _text(rect: Rect2, text: String, weight: StringName, px: int, paint: Variant, align: int) -> void:
     var font := U.font(weight)
     var baseline := rect.position + Vector2(0, roundf((rect.size.y - font.get_height(px)) * 0.5 + font.get_ascent(px)))
     draw_string(font, baseline, text, align, rect.size.x, px, U.foreground(paint))
@@ -303,8 +319,8 @@ func _cell(at: Vector2i, a: Vector2i, b: Vector2i) -> void:
     if field:
         var text := field.left(190).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "  ↵  ").replace("\t", "   ")
         var numeric := not heading and text.is_valid_float()
-        var content := rect.grow_individual(-13, 0, -13, 0)
-        _text(content, text, 890 if heading else 690, 19, U.DARK if heading else U.INK,
+        var content := rect.grow_individual(-_inset, 0, -_inset, 0)
+        _text(content, text, U.HEAVY if heading else U.REGULAR, _body, U.DARK if heading else U.INK,
             HORIZONTAL_ALIGNMENT_RIGHT if numeric else HORIZONTAL_ALIGNMENT_LEFT)
 
 func _draw() -> void:
@@ -328,14 +344,15 @@ func _draw() -> void:
     # half a line at fractional DPI or on the smallest supported window.
     for x in range(start_col, end_col):
         var line_x := NUM + edge[x + 1] - h.value
-        draw_line(Vector2(line_x, TOP), Vector2(line_x, size.y), U.color(RULE), 1.35)
+        draw_line(Vector2(line_x, TOP), Vector2(line_x, size.y), U.color(RULE), U.px(U.RULE))
     for y in visible_rows:
         var line_y := rect_of(Vector2i(0, y)).end.y
         draw_line(Vector2(NUM, line_y), Vector2(size.x, line_y),
-            U.color(&"table.frozen_rule" if y < frozen else RULE), 2.0 if y < frozen else 1.35)
+            U.color(&"table.frozen_rule" if y < frozen else RULE), U.px(U.FOCUS if y < frozen else U.RULE))
     if sheet.cursor.y in visible_rows:
         var selected_rect := rect_of(sheet.cursor)
-        draw_rect(selected_rect.grow(-1.5), U.color(U.PINE), false, 3)
+        var stroke := U.px(U.SELECT)
+        draw_rect(selected_rect.grow(-stroke * .5), U.color(U.PINE), false, stroke)
         draw_circle(selected_rect.end - Vector2(3, 3), 4, U.color(U.PINE), true, -1, true)
     draw_rect(Rect2(0, 0, size.x, TOP), U.color(AXIS))
     draw_rect(Rect2(0, 0, NUM, size.y), U.color(AXIS))
@@ -346,15 +363,15 @@ func _draw() -> void:
         var code := Sheet.letter(x)
         if x == sheet.sort_col:
             code += "  ↑" if sheet.ascending else "  ↓"
-        _text(rect, code, 930, 17, U.WHITE if marked else U.DARK, HORIZONTAL_ALIGNMENT_CENTER)
+        _text(rect, code, U.HEAVY, _axis, U.WHITE if marked else U.DARK, HORIZONTAL_ALIGNMENT_CENTER)
         draw_line(rect.end, rect.position + Vector2(rect.size.x, 0), U.color(&"table.axis_rule"))
     for y in visible_rows:
         var rect := Rect2(0, rect_of(Vector2i(0, y)).position.y, NUM, ROW)
         var marked := y >= a.y and y <= b.y
         draw_rect(rect, U.color(U.PINE if marked else AXIS))
-        _text(rect, str(y + 1), 870, 17, U.WHITE if marked else U.DARK, HORIZONTAL_ALIGNMENT_CENTER)
+        _text(rect, str(y + 1), U.HEAVY, _axis, U.WHITE if marked else U.DARK, HORIZONTAL_ALIGNMENT_CENTER)
         draw_line(rect.end, rect.position + Vector2(0, ROW), U.color(&"table.axis_rule"))
     draw_rect(Rect2(0, 0, NUM, TOP), U.color(&"table.corner_surface"))
-    draw_colored_polygon(PackedVector2Array([Vector2(29, 26), Vector2(43, 12), Vector2(43, 26)]), U.color(&"table.corner_mark"))
+    draw_colored_polygon(PackedVector2Array([Vector2(NUM*.4, TOP*.65), Vector2(NUM*.6, TOP*.3), Vector2(NUM*.6, TOP*.65)]), U.color(&"table.corner_mark"))
     draw_rect(Rect2(size.x - BAR, 0, BAR, size.y), U.color(RAIL))
     draw_rect(Rect2(0, size.y - BAR, size.x, BAR), U.color(RAIL))

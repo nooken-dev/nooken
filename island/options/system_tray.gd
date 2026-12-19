@@ -29,22 +29,22 @@ func setup(controller, host) -> void:
 
 func draw(parent: VBoxContainer, change: Callable) -> void:
     _panel = parent
-    var shortcuts := U.row(parent, 10)
-    _audio = U.button(shortcuts, "Sound", change.bind("sound"), U.MINT, U.PINE, "volume", 55)
-    _power = U.button(shortcuts, "Power", change.bind("power"), &"settings.tray_power_background", U.INK, "power", 55)
-    _clock = U.button(shortcuts, app.ui.stamp.text, change.bind("clock"), &"settings.tray_clock_background", U.INK, "clock", 55)
+    var shortcuts := U.row(parent, U.GAP)
+    _audio = U.button(shortcuts, "Sound", change.bind("sound"), U.MINT, U.PINE, "volume", U.HERO)
+    _power = U.button(shortcuts, "Power", change.bind("power"), &"settings.tray_power_background", U.INK, "power", U.HERO)
+    _clock = U.button(shortcuts, app.ui.stamp.text, change.bind("clock"), &"settings.tray_clock_background", U.INK, "clock", U.HERO)
     _clock.tooltip_text = "Date & time"
     _power.name = "TrayPower"
     for button in [_audio, _power, _clock]: U.stretch(button)
-    var sheet := U.sheet(parent, U.WHITE, 26, 20, 17, 0)
+    var sheet := U.sheet(parent, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(sheet, true)
-    _items = U.col(sheet, 10)
-    var session_buttons := U.row(parent, 10)
+    _items = U.col(sheet)
+    var session_buttons := U.row(parent, U.GAP)
     for key: String in preload("res://options/controls.gd").SESSION:
         var spec: Array = preload("res://options/controls.gd").SESSION[key]
         var danger := key == "shutdown"
         var button := U.button(session_buttons, spec[0], _session.bind(key), &"settings.warning_background" if danger else U.FOG,
-            &"settings.warning_text" if danger else U.DARK, spec[1], 46, 12, 16, 17)
+            &"settings.warning_text" if danger else U.DARK, spec[1], U.TOOL)
         button.name = "Tray" + key.capitalize()
         button.disabled = true
         _buttons[spec[2]] = button
@@ -110,24 +110,24 @@ func _snapshot(result: Dictionary, ticket: int) -> void:
 
 func _render() -> void:
     U.clear(_items)
-    var header := U.row(_items, 10)
+    var header := U.row(_items, U.GAP)
     if _menu:
-        U.round_btn(header, "back", "Return to the tray", cancel_prompt, 38, U.FOG, U.PINE)
-    U.trim(U.txt(header, _menu.get("title", "System tray"), 22, U.DARK, 940))
+        U.round_btn(header, "back", "Return to the tray", cancel_prompt, U.COMPACT, U.FOG, U.PINE)
+    U.trim(U.txt(header, _menu.get("title", "System tray"), U.LEAD, U.DARK, U.HEAVY))
     if not _menu:
-        U.button(header, "Refresh", _refresh.bind(true), U.MINT, U.PINE, "reload", 38, 12, 13, 16)
+        U.button(header, "Refresh", _refresh.bind(true), U.MINT, U.PINE, "reload", U.COMPACT)
     if _problem:
-        U.wrap(U.txt(_items, _problem, 16, &"settings.warning_text", 820))
+        U.wrap(U.txt(_items, _problem, U.SMALL, &"settings.warning_text"))
     var rows: Array = _menu.get("rows", _icons)
     if rows.is_empty():
         U.gap(_items)
-        U.glyph(U.row(_items, 0, BoxContainer.ALIGNMENT_CENTER), "grid", 36, U.PINE)
-        U.txt(_items, "No menu actions" if _menu else "No tray apps", 21, U.DARK, 920, HORIZONTAL_ALIGNMENT_CENTER)
+        U.glyph(U.row(_items, 0, BoxContainer.ALIGNMENT_CENTER), "grid", U.ICON_XL, U.PINE)
+        U.txt(_items, "No menu actions" if _menu else "No tray apps", U.LEAD, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
         if not _menu:
-            U.txt(_items, "Apps that publish a tray icon will appear here.", 17, U.SOFT, 730, HORIZONTAL_ALIGNMENT_CENTER)
+            U.txt(_items, "Apps that publish a tray icon will appear here.", U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
         U.gap(_items)
         return
-    var list := U.col(U.scroll(_items), 7)
+    var list := U.col(U.scroll(_items), U.SNUG)
     U.stretch(list)
     for i in rows.size():
         var row: Dictionary = rows[i]
@@ -135,17 +135,17 @@ func _render() -> void:
         if _menu:
             var glyph := "right" if row.get("submenu",false) else ("check" if row.get("checked",false) else "")
             var entry := U.button(list, title, _act.bind({"action":"menu","id":_menu.id,"entry":row.id}, _menu.title),
-                U.FOG, U.INK, glyph, 44, 15, 15, 17)
+                U.FOG, U.INK, glyph, U.TOOL)
             entry.name = "TrayEntry" + str(i)
             entry.clip_text = true
             entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
             entry.tooltip_text = title
             entry.disabled = not row.get("enabled",true)
             continue
-        var strip := U.row(list, 8)
+        var strip := U.row(list, U.SM)
         var tint := &"settings.tray_attention_background" if row.get("status") == "NeedsAttention" else &"settings.tray_item_background"
         var button := U.button(strip, title, _act.bind({"action":"activate","id":row.id},title),
-            tint, U.INK, _icon(row), 52, 16, 17, 18)
+            tint, U.INK, _icon(row), U.LARGE)
         button.name = "TrayItem" + str(i)
         button.clip_text = true
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -153,7 +153,7 @@ func _render() -> void:
         button.gui_input.connect(_pointer.bind(row))
         U.stretch(button)
         U.round_btn(strip, "more", "Open menu", _act.bind({"action":"context","id":row.id}, title),
-            48, U.MINT, U.PINE).name = "TrayMenu" + str(i)
+            U.LARGE, U.MINT, U.PINE).name = "TrayMenu" + str(i)
 
 
 func _icon(row: Dictionary) -> Variant:

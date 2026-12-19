@@ -238,16 +238,16 @@ func open_board(params: Dictionary) -> void:
     dialog = ""
     controls = {}
     app.ui.dim(0.45)
-    var shell := U.sheet(app.ui.overlay, U.PAPER, 33, 22, 18, 16)
+    var shell := U.sheet(app.ui.overlay, U.PAPER, U.R_FRAME, U.XL, U.LG)
     U.anchor(shell, Control.PRESET_CENTER, Vector2(1476, 876))
-    var column := U.col(shell, 13)
+    var column := U.col(shell, U.MD)
     _top(column)
-    var body := U.row(column, 16)
+    var body := U.row(column, U.LG)
     U.stretch(body, true)
-    var frame := U.sheet(body, WOOD, 20, 17, 17, 5)
-    frame.add_theme_stylebox_override("panel", U.plate(WOOD, 22, 17, 17, 5, TRIM, 3))
+    var frame := U.sheet(body, WOOD, U.R_CARD, U.LG, U.LG)
+    frame.add_theme_stylebox_override("panel", U.plate(WOOD, U.R_CARD, U.LG, U.LG, 5, TRIM, U.SELECT))
     frame.size_flags_vertical = U.MID
-    var inset := U.sheet(frame, TRIM, 10, 4, 4, 0)
+    var inset := U.sheet(frame, TRIM, U.R_CHIP, U.XS, U.XS)
     var support := Control.new()
     support.custom_minimum_size = Data.SIZE
     inset.add_child(support)
@@ -258,9 +258,9 @@ func open_board(params: Dictionary) -> void:
     canvas.opened.connect(_open_card)
     canvas.note_requested.connect(_new_note)
     controls.start = _welcome(support)
-    var right := U.sheet(body, PALE, 21, 16, 15, 0)
+    var right := U.sheet(body, PALE, U.R_CARD, U.LG, U.LG)
     U.stretch(right, true)
-    controls.inspector = U.col(right, 10)
+    controls.inspector = U.col(right)
     _bottom(column)
     _redraw()
     set_process_input(true)
@@ -278,44 +278,44 @@ func open_board(params: Dictionary) -> void:
         _warn("Your unfinished edit is here. Save it to keep it on the board.")
 
 func _top(column: Control) -> void:
-    var row := U.row(column, 11)
+    var row := U.row(column, U.GAP)
     if app.trail:
-        U.round_btn(row, "back", "Back", app.back, 43)
+        U.round_btn(row, "back", "Back", app.back, U.ACTION)
     U.texture(row, Canvas.emblem(), 70, 65)
-    var labels := U.col(row, -4, BoxContainer.ALIGNMENT_CENTER)
+    var labels := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(labels)
-    U.txt(labels, "Research board", 31, U.DARK, 965)
-    controls.title = U.trim(U.txt(labels, "", 18, U.SOFT, 780))
-    U.button(row, "New note", _new_note, U.SUN, U.DARK, "edit", 47)
-    U.button(row, "Pin file", _choose_file, U.PINE, U.WHITE, "file", 47)
-    U.button(row, "Web link", _new_web, U.MINT, U.PINE, "browser", 47)
-    U.round_btn(row, "find", "Find a card    Ctrl + F", _find_cards, 45)
-    controls.export = U.button(row, "Export Markdown", _export, U.FOG, U.INK, "download", 47)
-    U.round_btn(row, "close", "Close board", app.close_all, 45)
+    U.txt(labels, "Research board", U.DISPLAY, U.DARK, U.HEAVY)
+    controls.title = U.trim(U.txt(labels, "", U.BODY, U.SOFT))
+    U.button(row, "New note", _new_note, U.SUN, U.DARK, "edit", U.LARGE)
+    U.button(row, "Pin file", _choose_file, U.PINE, U.WHITE, "file", U.LARGE)
+    U.button(row, "Web link", _new_web, U.MINT, U.PINE, "browser", U.LARGE)
+    U.round_btn(row, "find", "Find a card    Ctrl + F", _find_cards, U.ACTION)
+    controls.export = U.button(row, "Export Markdown", _export, U.FOG, U.INK, "download", U.LARGE)
+    U.round_btn(row, "close", "Close board", app.close_all, U.ACTION)
 
 func _bottom(column: Control) -> void:
-    var row := U.row(column, 10)
-    controls.undo = U.round_btn(row, "undo", "Undo    Ctrl + Z", _history.bind(false), 41)
-    controls.redo = U.round_btn(row, "redo", "Redo    Ctrl + Y", _history.bind(true), 41)
-    controls.tidy = U.button(row, "Tidy", _tidy, U.FOG, U.INK, "grid", 41, 13, 15, 17)
+    var row := U.row(column, U.GAP)
+    controls.undo = U.round_btn(row, "undo", "Undo    Ctrl + Z", _history.bind(false), U.TOOL)
+    controls.redo = U.round_btn(row, "redo", "Redo    Ctrl + Y", _history.bind(true), U.TOOL)
+    controls.tidy = U.button(row, "Tidy", _tidy, U.FOG, U.INK, "grid", U.TOOL)
     controls.tidy.tooltip_text = "Arrange this sheet into rows"
-    controls.hint = U.trim(U.txt(row, "", 17, U.SOFT, 770, HORIZONTAL_ALIGNMENT_CENTER))
-    controls.previous = U.round_btn(row, "left", "Previous sheet", _turn.bind(-1), 41)
-    controls.sheet = U.txt(row, "", 17, U.DARK, 890, HORIZONTAL_ALIGNMENT_CENTER)
-    controls.sheet.custom_minimum_size.x = 114
-    controls.next = U.round_btn(row, "right", "Next sheet", _turn.bind(1), 41)
+    controls.hint = U.trim(U.txt(row, "", U.SMALL, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
+    controls.previous = U.round_btn(row, "left", "Previous sheet", _turn.bind(-1), U.TOOL)
+    controls.sheet = U.txt(row, "", U.SMALL, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.min_width(controls.sheet, U.NORMAL)
+    controls.next = U.round_btn(row, "right", "Next sheet", _turn.bind(1), U.TOOL)
 
 func _welcome(parent: Control) -> Control:
     var middle := U.center(parent)
     U.fill(middle)
-    var card := U.sheet(middle, U.PAPER, 12, 28, 24, 8)
+    var card := U.sheet(middle, U.PAPER, U.R_SMALL, U.XXL, U.XXL)
     card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var column := U.col(card, 7, BoxContainer.ALIGNMENT_CENTER)
-    var pictures := U.row(column, 10, BoxContainer.ALIGNMENT_CENTER)
+    var column := U.col(card, U.SNUG, BoxContainer.ALIGNMENT_CENTER)
+    var pictures := U.row(column, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     for kind in ["photo", "paper", "link"]:
         U.texture(pictures, U.Art.icon(kind), 90)
-    U.txt(column, "What are you working on?", 29, U.DARK, 945, HORIZONTAL_ALIGNMENT_CENTER)
-    U.txt(column, "Start with a note or pin an island file here.", 19, U.SOFT, 760, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(column, "What are you working on?", U.TITLE, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(column, "Start with a note or pin an island file here.", U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     return middle
 
 func _redraw() -> void:
@@ -396,38 +396,38 @@ func _inspector() -> void:
     if card.is_empty():
         _contents(column)
         return
-    var line := U.row(column, 6)
+    var line := U.row(column, U.SNUG)
     var kind: String = {"note": "Sticky note", "item": "Island file", "web": "Web reference"}[card.kind]
-    U.trim(U.txt(line, kind, 22, U.DARK, 930))
-    U.round_btn(line, "close", "Show this sheet", _picked.bind(""), 35, U.WHITE, U.DARK)
+    U.trim(U.txt(line, kind, U.LEAD, U.DARK, U.HEAVY))
+    U.round_btn(line, "close", "Show this sheet", _picked.bind(""), U.COMPACT, U.WHITE, U.DARK)
     var scroll := U.scroll(column)
-    var content := U.col(scroll, 10)
+    var content := U.col(scroll)
     U.stretch(content)
-    var block := U.col(U.sheet(content, Data.HUES[int(card.hue)], 14, 13, 12, 1), 6)
+    var block := U.col(U.sheet(content, Data.HUES[int(card.hue)], U.R_SMALL, U.MD, U.MD), U.SNUG)
     if card.kind == "item":
         var item: Dictionary = db.lookup_item(card.item)
         if item:
             U.texture(block, U.Art.item(db, item), 0, 128)
-    U.wrap(U.txt(block, Data.title(db, card), 21, U.DARK, 940))
+    U.wrap(U.txt(block, Data.title(db, card), U.LEAD, U.DARK, U.HEAVY))
     if card.note:
-        U.wrap(U.txt(block, card.note, 18, U.INK, 725))
+        U.wrap(U.txt(block, card.note, U.BODY, U.INK, U.REGULAR))
     if card.kind == "item":
         var item: Dictionary = db.lookup_item(card.item)
         if item:
             if item.get("filename", "") and item.filename != Data.title(db, card):
-                U.wrap(U.txt(content, item.filename, 17, U.DARK, 820))
-            U.wrap(U.txt(content, db.location(card.item), 17, U.SOFT, 780))
+                U.wrap(U.txt(content, item.filename, U.SMALL, U.DARK))
+            U.wrap(U.txt(content, db.location(card.item), U.SMALL, U.SOFT))
             if item.get("bytes", 0):
-                U.txt(content, String.humanize_size(int(item.bytes)), 16, U.SOFT, 760)
+                U.txt(content, String.humanize_size(int(item.bytes)), U.SMALL, U.SOFT, U.REGULAR)
         else:
-            U.wrap(U.txt(content, "The original file is no longer on the island.", 17, BROWN, 780))
+            U.wrap(U.txt(content, "The original file is no longer on the island.", U.SMALL, BROWN))
     if card.get("url", ""):
-        U.wrap(U.txt(content, card.url, 16, U.PINE, 785))
+        U.wrap(U.txt(content, card.url, U.SMALL, U.PINE))
     if card.get("quote", ""):
-        var quote := U.col(U.sheet(content, U.WHITE, 14, 13, 12, 0), 5)
-        U.txt(quote, "Selected passage", 16, U.SOFT, 860)
-        U.wrap(U.txt(quote, card.quote, 17, U.INK, 740))
-        U.txt(quote, card.added.left(10) + "   ·   UTC", 15, U.SOFT, 750)
+        var quote := U.col(U.sheet(content, U.WHITE, U.R_SMALL, U.MD, U.MD), U.XS)
+        U.txt(quote, "Selected passage", U.SMALL, U.SOFT, U.HEAVY)
+        U.wrap(U.txt(quote, card.quote, U.SMALL, U.INK, U.REGULAR))
+        U.txt(quote, card.added.left(10) + "   ·   UTC", U.CAPTION, U.SOFT, U.REGULAR)
     var links := []
     for pair in current.threads:
         if selected in pair:
@@ -435,57 +435,57 @@ func _inspector() -> void:
             if other:
                 links.append(other)
     if links:
-        U.txt(content, "Connected to", 16, U.SOFT, 810)
+        U.txt(content, "Connected to", U.SMALL, U.SOFT)
         for other in links:
-            var visit := U.button(content, Data.title(db, other), _reveal.bind(other.uid), U.WHITE, U.PINE, "right", 39, 10, 14, 16)
+            var visit := U.button(content, Data.title(db, other), _reveal.bind(other.uid), U.WHITE, U.PINE, "right", U.TOOL)
             visit.clip_text = true
             visit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     if card.kind == "web":
-        U.button(column, "Open page", _open_card.bind(selected), U.PINE, U.WHITE, "browser", 48)
+        U.button(column, "Open page", _open_card.bind(selected), U.PINE, U.WHITE, "browser", U.LARGE)
     if card.kind == "item" and db.archive.has(card.item):
-        U.button(column, "Show in archive", _open_card.bind(selected), U.PINE, U.WHITE, "folder", 47)
+        U.button(column, "Show in archive", _open_card.bind(selected), U.PINE, U.WHITE, "folder", U.LARGE)
     elif card.kind == "item" and db.objects.has(card.item):
-        var actions := U.row(column, 7)
+        var actions := U.row(column, U.SNUG)
         var media: bool = db.objects[card.item].kind in ["tape", "disc"]
-        U.stretch(U.button(actions, "Open item" if media else "Open file", _open_card.bind(selected), U.PINE, U.WHITE, "eye", 47, 11, 15, 17))
+        U.stretch(U.button(actions, "Open item" if media else "Open file", _open_card.bind(selected), U.PINE, U.WHITE, "eye", U.TOOL))
         var travel_label: String = app.modules.travel.label(card.item)
         if travel_label:
-            U.round_btn(actions, "location", travel_label, app.modules.travel.visit.bind(card.item), 44, U.WHITE, U.PINE)
-        U.round_btn(actions, "more", "Item details", app.open.bind("item", {"id":card.item}), 44, U.WHITE, U.PINE)
+            U.round_btn(actions, "location", travel_label, app.modules.travel.visit.bind(card.item), U.ACTION, U.WHITE, U.PINE)
+        U.round_btn(actions, "more", "Item details", app.open.bind("item", {"id":card.item}), U.ACTION, U.WHITE, U.PINE)
     U.button(column, "Edit note" if card.kind == "note" else "Annotate", _edit.bind(card, false),
-        U.PINE if card.kind == "note" else U.WHITE, U.WHITE if card.kind == "note" else U.PINE, "edit", 45)
-    var actions := U.row(column, 7)
-    var join := U.button(actions, "Cancel" if joining else "Thread", _join, U.MINT, U.PINE, "link", 42, 12, 14, 16)
+        U.PINE if card.kind == "note" else U.WHITE, U.WHITE if card.kind == "note" else U.PINE, "edit")
+    var actions := U.row(column, U.SNUG)
+    var join := U.button(actions, "Cancel" if joining else "Thread", _join, U.MINT, U.PINE, "link", U.TOOL)
     U.stretch(join)
     join.disabled = canvas.items.size() < 2
     join.tooltip_text = Data.CONNECT
-    U.stretch(U.button(actions, "Unpin", _unpin, U.WHITE, BROWN, "close", 42, 12, 14, 16))
+    U.stretch(U.button(actions, "Unpin", _unpin, U.WHITE, BROWN, "close", U.TOOL))
 
 func _contents(column: Control) -> void:
-    var head := U.row(column, 8)
-    U.trim(U.txt(head, "On this sheet", 21, U.DARK, 930))
+    var head := U.row(column, U.SM)
+    U.trim(U.txt(head, "On this sheet", U.LEAD, U.DARK, U.HEAVY))
     U.badge(head, str(canvas.items.size()), U.WHITE, U.PINE)
     var scroll := U.scroll(column)
-    var list := U.col(scroll, 7)
+    var list := U.col(scroll, U.SNUG)
     U.stretch(list)
     if not canvas.items:
-        U.wrap(U.txt(list, "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together.", 18, U.INK, 765))
+        U.wrap(U.txt(list, "Cards stay with this work corner. Bring a selection over from the browser to keep the passage and its source together.", U.BODY, U.INK, U.REGULAR))
     for card in canvas.items:
         var kind: String = card.kind
         var art: Texture2D
         if kind == "item":
             var item: Dictionary = db.lookup_item(card.item)
             if item: art = U.Art.item(db, item)
-        var button := U.button(list, Data.title(db, card), _reveal.bind(card.uid), Data.HUES[int(card.hue)], U.DARK, art, 46, 11, 12, 17)
+        var button := U.button(list, Data.title(db, card), _reveal.bind(card.uid), Data.HUES[int(card.hue)], U.DARK, art, U.TOOL)
         if not art:
             var symbol: String = {"item":"file", "note":"edit", "web":"browser"}.get(kind,"file")
             U.glyph_icon(button, symbol, U.SOFT if kind == "item" else U.PINE)
         button.clip_text = true
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    var help := U.col(U.sheet(column, U.WHITE, 15, 14, 11, 0), 4)
-    U.txt(help, "Keep the original", 17, U.PINE, 935)
-    U.wrap(U.txt(help, "Pin a reference here and leave its file exactly where it is.", 16, U.SOFT, 760))
+    var help := U.col(U.sheet(column, U.WHITE, U.R_CONTROL, U.MD, U.GAP), U.XS)
+    U.txt(help, "Keep the original", U.SMALL, U.PINE, U.HEAVY)
+    U.wrap(U.txt(help, "Pin a reference here and leave its file exactly where it is.", U.SMALL, U.SOFT, U.REGULAR))
 
 func _open_card(uid: String) -> void:
     var card := Data.find(current, uid)
@@ -519,12 +519,12 @@ func _popup(kind: String, heading: String, width := 624) -> VBoxContainer:
     U.fill(U.panel(modal, &"board.popup_panel", 0))
     var center := U.center(modal)
     U.fill(center)
-    var shell := U.sheet(center, U.PAPER, 29, 23, 23, 13)
+    var shell := U.sheet(center, U.PAPER, U.R_DIALOG, U.XXL, U.XXL)
     shell.custom_minimum_size.x = width
-    var column := U.col(shell, 13)
-    var line := U.row(column, 10)
-    U.trim(U.txt(line, heading, 27, U.DARK, 950))
-    U.round_btn(line, "close", "Close dialog", _hide_popup, 41)
+    var column := U.col(shell, U.MD)
+    var line := U.row(column, U.GAP)
+    U.trim(U.txt(line, heading, U.TITLE, U.DARK, U.HEAVY))
+    U.round_btn(line, "close", "Close dialog", _hide_popup, U.TOOL)
     dialog = kind
     return column
 
@@ -575,36 +575,36 @@ func _edit(card: Dictionary, fresh: bool) -> void:
     var column := _popup("edit", heading, 650)
     form.card = card.duplicate(true)
     form.fresh = fresh
-    var paper := U.sheet(column, Data.HUES[int(card.hue)], 17, 15, 15, 0)
+    var paper := U.sheet(column, Data.HUES[int(card.hue)], U.R_CONTROL, U.LG, U.LG)
     form.paper = paper
-    var fields := U.col(paper, 10)
+    var fields := U.col(paper)
     form.title = U.input(fields, "Card title", Data.title(db, card) if not fresh else "")
     form.title.max_length = 170
     if web:
         form.address = U.input(fields, "https://", card.url)
         form.address.max_length = 4096
-        U.txt(fields, "Quoted passage", 17, U.INK, 870)
-        form.quote = U.text_box(fields, "Add a passage from the source", 115)
+        U.txt(fields, "Quoted passage", U.SMALL, U.INK, U.HEAVY)
+        form.quote = U.text_box(fields, "Add a passage from the source", U.EDIT_SHORT)
         form.quote.text = card.quote
     elif item:
-        U.wrap(U.txt(fields, "This label and note stay on the board. The file keeps its name.", 16, U.INK, 765))
-    U.txt(fields, "Your notes" if web or item else "Note", 17, U.INK, 870)
-    form.body = U.text_box(fields, "Write an idea, question or reminder", 137 if web else 207)
+        U.wrap(U.txt(fields, "This label and note stay on the board. The file keeps its name.", U.SMALL, U.INK, U.REGULAR))
+    U.txt(fields, "Your notes" if web or item else "Note", U.SMALL, U.INK, U.HEAVY)
+    form.body = U.text_box(fields, "Write an idea, question or reminder", U.EDIT_MEDIUM if web else U.EDIT_TALL)
     form.body.text = card.note
-    var row := U.row(column, 8)
-    U.txt(row, "Paper", 17, U.SOFT, 830)
+    var row := U.row(column, U.SM)
+    U.txt(row, "Paper", U.SMALL, U.SOFT)
     form.swatches = []
     for i in Data.HUES.size():
-        var color := U.round_btn(row, "check", Data.HUE_NAMES[i], _hue.bind(i), 38, Data.HUES[i], U.DARK, false)
+        var color := U.round_btn(row, "check", Data.HUE_NAMES[i], _hue.bind(i), U.COMPACT, Data.HUES[i], U.DARK, false)
         form.swatches.append(color)
     _hue(int(card.hue))
-    form.problem = U.wrap(U.txt(column, "", 17, BROWN, 805))
+    form.problem = U.wrap(U.txt(column, "", U.SMALL, BROWN))
     form.problem.hide()
-    var actions := U.row(column, 10, BoxContainer.ALIGNMENT_END)
-    U.txt(actions, "Ctrl + S to save", 16, U.SOFT, 760)
+    var actions := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
+    U.txt(actions, "Ctrl + S to save", U.SMALL, U.SOFT, U.REGULAR)
     U.gap(actions)
     U.button(actions, "Cancel", _hide_popup)
-    U.button(actions, ("Pin link" if web else "Pin note") if fresh else "Save changes", _apply_form, U.PINE, U.WHITE, "check", 47)
+    U.button(actions, ("Pin link" if web else "Pin note") if fresh else "Save changes", _apply_form, U.PINE, U.WHITE, "check", U.LARGE)
     if web and fresh:
         form.address.grab_focus()
     elif fresh:
@@ -616,7 +616,7 @@ func _edit(card: Dictionary, fresh: bool) -> void:
 
 func _hue(index: int) -> void:
     form.card.hue = index
-    form.paper.add_theme_stylebox_override("panel", U.plate(Data.HUES[index], 17, 15, 15))
+    form.paper.add_theme_stylebox_override("panel", U.plate(Data.HUES[index], U.R_CONTROL, U.LG, U.LG))
     for i in form.swatches.size():
         if i == index: U.glyph_icon(form.swatches[i], "check", U.DARK)
         else: form.swatches[i].icon = null
@@ -671,12 +671,12 @@ func _unpin() -> void:
     if not card:
         return
     var column := _popup("remove", "Remove this card?", 555)
-    U.wrap(U.txt(column, Data.title(db, card).left(120), 20, U.INK, 890))
+    U.wrap(U.txt(column, Data.title(db, card).left(120), U.LEAD, U.INK, U.HEAVY))
     var hint := "The attached note and threads will leave this board. Undo restores them."
     if card.kind == "item":
         hint = "The original file stays where it is. Undo restores the card and its threads."
-    U.wrap(U.txt(column, hint, 18, U.SOFT, 770))
-    var row := U.row(column, 10, BoxContainer.ALIGNMENT_END)
+    U.wrap(U.txt(column, hint, U.BODY, U.SOFT))
+    var row := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
     U.button(row, "Cancel", _hide_popup)
     U.button(row, "Remove card", _remove.bind(selected), U.CORAL, U.WHITE, "close")
 
@@ -717,7 +717,7 @@ func _picker(items: Array, file: bool) -> void:
     form.file = file
     form.items = items
     form.search = U.input(column, "Search by name, location or file type" if file else "Search all sheets, passages and notes")
-    form.list = U.col(U.scroll(column, 479), 7)
+    form.list = U.col(U.scroll(column, 479), U.SNUG)
     U.stretch(form.list)
     if file:
         U.button(column, "Open Pockets", app.open.bind("bag"), U.FOG, U.DARK, "bag")
@@ -744,21 +744,21 @@ func _list(query: String, limit := 32) -> void:
             break
         if not form.first:
             form.first = item.id
-        var row := U.row(U.sheet(form.list, U.WHITE, 16, 12, 9, 0), 11)
+        var row := U.row(U.sheet(form.list, U.WHITE, U.R_CONTROL, U.MD, U.SM), U.GAP)
         if item.asset:
-            U.texture(row, U.Art.item(db, item.asset), 57)
+            U.texture(row, U.Art.item(db, item.asset), U.BADGE)
         else:
-            U.glyph(row, "browser" if item.kind == "web" else "edit", 42, U.PINE)
-        var title := U.col(row, -2, BoxContainer.ALIGNMENT_CENTER)
+            U.glyph(row, "browser" if item.kind == "web" else "edit", U.ICON_FEATURE, U.PINE)
+        var title := U.col(row, U.TIGHT, BoxContainer.ALIGNMENT_CENTER)
         U.stretch(title)
-        U.trim(U.txt(title, item.title, 19, U.DARK, 910))
-        U.trim(U.txt(title, item.description, 16, U.SOFT, 745))
+        U.trim(U.txt(title, item.title, U.BODY, U.DARK, U.HEAVY))
+        U.trim(U.txt(title, item.description, U.SMALL, U.SOFT, U.REGULAR))
         var view: bool = not form.file or pinned.has(item.id)
         U.button(row, "Show" if view else "Pin", _pick.bind(item.id), U.MINT if view else U.PINE,
-            U.DARK if view else U.WHITE, "right" if view else "pin", 42)
+            U.DARK if view else U.WHITE, "right" if view else "pin", U.TOOL)
         shown += 1
     if not shown:
-        U.txt(form.list, "No matches yet.", 19, U.SOFT, 770, HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(form.list, "No matches yet.", U.BODY, U.SOFT, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _pick_first(_text: String) -> void:
     if form.first:
@@ -802,11 +802,11 @@ func _export_finished(data: Dictionary, key: String) -> void:
         app.toast("Board saved as Markdown in "+db.title(item.holder)+".", "bag")
         return
     var column := _popup("saved", "Saved in "+db.title(item.holder), 525)
-    var row := U.row(U.sheet(column, U.WHITE, 16, 13, 10, 0), 11)
-    U.texture(row, U.Art.item(db, item), 60)
-    U.trim(U.txt(row, item.filename, 19, U.DARK, 890))
-    U.wrap(U.txt(column, "Your notes, citations and connections are in a separate Markdown file.", 18, U.INK, 770))
-    var options := U.row(column, 10, BoxContainer.ALIGNMENT_END)
+    var row := U.row(U.sheet(column, U.WHITE, U.R_CONTROL, U.MD, U.GAP), U.GAP)
+    U.texture(row, U.Art.item(db, item), U.BADGE)
+    U.trim(U.txt(row, item.filename, U.BODY, U.DARK, U.HEAVY))
+    U.wrap(U.txt(column, "Your notes, citations and connections are in a separate Markdown file."))
+    var options := U.row(column, U.GAP, BoxContainer.ALIGNMENT_END)
     U.button(options, "Done", _hide_popup)
     U.button(options, "Open Markdown", app.use.bind(item.id), U.PINE, U.WHITE, "file")
 

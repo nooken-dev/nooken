@@ -12,7 +12,7 @@ const SHADOW = preload("res://desktop/window_shadow.gdshader")
 const GRIP := 8.
 const TITLE_ROW_INSET := 2.
 const BUTTON_PAINT_INSET := 2.
-const BUTTON_RADIUS := 6
+const BUTTON_RADIUS := U.R_CHIP
 const SPATIAL_GAP := 4.
 
 var desk
@@ -44,7 +44,7 @@ var _border := 0.
 var _shadow_size := 0.
 var _radius := 0.
 var _plate := StyleBoxFlat.new()
-var _outline := U.plate(&"desktop.resize_preview", 16, 0, 0, 0, &"desktop.resize_preview_edge", 2)
+var _outline := U.plate(&"desktop.resize_preview", U.R_CONTROL, 0, 0, 0, &"desktop.resize_preview_edge", U.FOCUS)
 var _resize_ok := false
 var _header := 28.
 var _bar_min := 28.
@@ -102,7 +102,7 @@ func _action(icon: String, hint: String, action: Callable, ink: Variant,
         var style := U.plate(hover if state == "hover" else pressed, BUTTON_RADIUS)
         style.set_expand_margin_all(-BUTTON_PAINT_INSET)
         button.add_theme_stylebox_override(state,style)
-    var focus := U.focus_ring(BUTTON_RADIUS, &"desktop.window_button_focus", 1)
+    var focus := U.focus_ring(BUTTON_RADIUS, &"desktop.window_button_focus", U.RULE)
     focus.set_expand_margin_all(-BUTTON_PAINT_INSET)
     button.add_theme_stylebox_override("focus",focus)
     _set_action_hint(button,hint)
@@ -118,7 +118,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     _visual.draw.connect(_draw_frame_controls)
     add_child(_visual)
     _choose = _action("grid", "Choose a window    F8", _pick, _glyph)
-    _caption = U.trim(U.txt(_visual, "", 13, &"desktop.window_title_text", 760))
+    _caption = U.trim(U.txt(_visual, "", U.MICRO, &"desktop.window_title_text", U.REGULAR))
     _world = _action("visor", "View this screen on the island", _spatial_view, &"desktop.window_vr_text")
     _world.name = "ShowInWorld"
     visibility_changed.connect(refresh_spatial_button)
@@ -146,7 +146,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     _surface.show_behind_parent = true
     _surface.draw.connect(_draw_surface)
     _visual.add_child(_surface)
-    _plate.set_corner_radius_all(10)
+    _plate.set_corner_radius_all(U.px(U.R_CHIP))
     _plate.corner_detail = 12
     refresh_chrome()
     var config_sections := [Appearance.SECTION, "ui.sizing"]
@@ -588,7 +588,7 @@ func _draw_frame_controls() -> void:
         var chip := Rect2((outline.get_center() - Vector2(69, 16)).round(), Vector2(138, 32))
         _visual.draw_style_box(_plate, chip)
         var ink := &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text"
-        _visual.draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.foreground(ink))
+        _visual.draw_string(U.font(U.STRONG), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, U.px(U.SMALL), U.foreground(ink))
 
 # Match window_corners.gdshader without changing the app's rectangular UVs.
 func _cut_corner(at: Vector2, border := 0.) -> bool:

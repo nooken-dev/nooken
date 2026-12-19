@@ -9,12 +9,12 @@ var _badge := Control.new()
 var _heading: Label
 var _detail: Label
 var _art: Texture2D
-var _inset := 12.
+var _inset := float(U.px(U.MD))
 var _period := 0.
 var _phase := 0.
 var _banner := false
 var _banner_rect := Rect2()
-var _banner_style := U.plate(SURFACE, 9, 0, 0, 0, TRACK, 1)
+var _banner_style := U.plate(SURFACE, U.R_CHIP, 0, 0, 0, TRACK, U.RULE)
 
 
 func _ready() -> void:
@@ -25,8 +25,8 @@ func _ready() -> void:
     _badge.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     _badge.draw.connect(_draw_badge)
     add_child(_badge)
-    _heading = U.trim(U.txt(self, "", 19, &"desktop.window_status_text", 760, HORIZONTAL_ALIGNMENT_CENTER))
-    _detail = U.wrap(U.trim(U.txt(self, "", 13, &"desktop.window_status_detail", 560, HORIZONTAL_ALIGNMENT_CENTER)))
+    _heading = U.trim(U.txt(self, "", U.BODY, &"desktop.window_status_text", U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
+    _detail = U.wrap(U.trim(U.txt(self, "", U.MICRO, &"desktop.window_status_detail", U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)))
     _detail.max_lines_visible = 3
     resized.connect(_layout)
     visibility_changed.connect(_sync_motion)
@@ -36,7 +36,7 @@ func _ready() -> void:
 
 func fit(area: Rect2, radius: float) -> void:
     # Reserve space at the corners even when the title bar is hidden.
-    _inset = maxf(12., ceilf(radius * .25) + 2.)
+    _inset = maxf(U.px(U.MD), ceilf(radius * .25) + U.px(U.XXS))
     position = area.position
     size = area.size
     _layout()
@@ -63,8 +63,8 @@ func _layout() -> void:
     var title_height := float(_heading.get_line_height())
     _heading.visible = not _heading.text.is_empty() and width >= 36. and height >= title_height
     if not _heading.visible: title_height = 0.
-    var detail_gap := 5. if _heading.visible else 0.
-    var banner_padding := 6. if _banner else 0.
+    var detail_gap := float(U.px(U.XS)) if _heading.visible else 0.
+    var banner_padding := float(U.px(U.SNUG)) if _banner else 0.
     var detail_width := maxf(0., width - 3. * banner_padding)
     _detail.size.x = detail_width
     var line_height := float(_detail.get_line_height() + 1)
@@ -77,9 +77,9 @@ func _layout() -> void:
     else:
         detail_gap = 0.
     var text_height := title_height + detail_gap + detail_height
-    var badge_side := minf(74., minf(width, height - text_height - 13.))
+    var badge_side := minf(74., minf(width, height - text_height - U.px(U.MD)))
     _badge.visible = _art != null and badge_side >= 34.
-    var badge_height := badge_side + 13. if _badge.visible else 0.
+    var badge_height := badge_side + U.px(U.MD) if _badge.visible else 0.
     var top := _inset + banner_padding if _banner else (size.y - badge_height - text_height) * .5
     if _badge.visible:
         _badge.position = Vector2((size.x - badge_side) * .5, top).round()

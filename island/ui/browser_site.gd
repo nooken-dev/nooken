@@ -43,7 +43,7 @@ func sync():
 func panel(stack:Control,col:Control):
     var tab:Dictionary=browser.active_tab()
     if not tab or browser.empty:
-        U.wrap(U.txt(stack,"Open a web page first.",18,U.SOFT,780))
+        U.wrap(U.txt(stack,"Open a web page first.",U.BODY,U.SOFT))
         return
     source=int(tab.id)
     address=tab.url
@@ -55,34 +55,34 @@ func panel(stack:Control,col:Control):
     request.clear()
     states.clear()
     origin=address.get_slice("/",0)+"//"+address.get_slice("/",2)
-    var header=U.col(U.sheet(stack,U.WHITE,18,13,11,0),6)
-    var line=U.row(header,8)
-    U.glyph(line,"lock" if address.begins_with("https:") else "browser",24,U.PINE)
-    U.wrap(U.txt(line,origin,18,U.DARK,900))
-    U.trim(U.txt(header,browser._tab_title(tab),16,U.SOFT,710)).tooltip_text=address
-    if not address.begins_with("https:"):U.txt(header,"HTTP · Unencrypted",15,U.CORAL,830)
+    var header=U.col(U.sheet(stack,U.WHITE,U.R_CONTROL,U.MD,U.GAP),U.SNUG)
+    var line=U.row(header,U.SM)
+    U.glyph(line,"lock" if address.begins_with("https:") else "browser",U.ICON,U.PINE)
+    U.wrap(U.txt(line,origin,U.BODY,U.DARK,U.HEAVY))
+    U.trim(U.txt(header,browser._tab_title(tab),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=address
+    if not address.begins_with("https:"):U.txt(header,"HTTP · Unencrypted",U.CAPTION,U.CORAL)
     if tab.get("loading",false) or not browser._http(address):
-        U.wrap(U.txt(stack,"Let the page finish loading before managing site access.",17,U.SOFT,760))
+        U.wrap(U.txt(stack,"Let the page finish loading before managing site access.",U.SMALL,U.SOFT,U.REGULAR))
         U.button(col,"Try again",browser.panel.bind("site",true),U.MINT,U.PINE,"reload")
         return
-    var line2=U.row(stack,7)
-    U.stretch(U.button(line2,"Copy link",browser.perform.bind("copy"),U.FOG,U.INK,"copy",40,9,14,16))
-    U.stretch(U.button(line2,"Open externally",browser.perform.bind("external"),U.FOG,U.INK,"launch",40,9,14,16))
-    U.gap(stack,0.,3.)
+    var line2=U.row(stack,U.SNUG)
+    U.stretch(U.button(line2,"Copy link",browser.perform.bind("copy"),U.FOG,U.INK,"copy",U.TOOL,U.SM))
+    U.stretch(U.button(line2,"Open externally",browser.perform.bind("external"),U.FOG,U.INK,"launch",U.TOOL,U.SM))
+    U.gap(stack,0,U.XXS)
     cookie_btn=browser._menu_item(stack,"Cookies","file",_review_remove)
     cookie_btn.disabled=true
-    var title=U.row(stack,8)
-    U.trim(U.txt(title,"Site access",19,U.DARK,930))
-    U.round_btn(title,"reload","Refresh settings",browser.panel.bind("site",true),34,U.FOG)
-    summary=U.wrap(U.txt(stack,"Checking the browser profile…",15,U.SOFT,760))
-    rows=U.col(stack,7)
-    prompt=U.sheet(col,U.WHITE,18,14,11,0)
+    var title=U.row(stack,U.SM)
+    U.trim(U.txt(title,"Site access",U.BODY,U.DARK,U.HEAVY))
+    U.round_btn(title,"reload","Refresh settings",browser.panel.bind("site",true),U.DENSE,U.FOG)
+    summary=U.wrap(U.txt(stack,"Checking the browser profile…",U.CAPTION,U.SOFT,U.REGULAR))
+    rows=U.col(stack,U.SNUG)
+    prompt=U.sheet(col,U.WHITE,U.R_CONTROL,U.MD,U.GAP)
     prompt.visible=false
-    note=U.wrap(U.txt(col,"",15,U.PINE,790))
+    note=U.wrap(U.txt(col,"",U.CAPTION,U.PINE))
     note.visible=false
-    reload=U.button(col,"Reload page",_reload,U.PINE,U.WHITE,"reload",46)
+    reload=U.button(col,"Reload page",_reload,U.PINE,U.WHITE,"reload")
     reload.visible=false
-    U.gap(stack,0.,4.)
+    U.gap(stack,0,U.XS)
     browser._menu_item(stack,"Save page as PDF","file",browser.perform.bind("save_pdf")).disabled=browser.state.get("printing",0)>0
     browser._menu_item(stack,"Save as a prop","location",browser.pin_to_island)
     _command({"operation":"cookies"})
@@ -134,15 +134,15 @@ func _draw():
     U.clear(rows)
     controls.clear()
     for key in KINDS:
-        var group=U.col(U.sheet(rows,U.WHITE,15,11,9,0),6)
-        U.txt(group,KINDS[key],16,U.DARK,880)
-        var line=U.row(group,5)
+        var group=U.col(U.sheet(rows,U.WHITE,U.R_CONTROL,U.GAP,U.SM),U.SNUG)
+        U.txt(group,KINDS[key],U.SMALL,U.DARK,U.HEAVY)
+        var line=U.row(group,U.XS)
         var state=states.get(key,"default")
         controls[key]={}
         for which in OPTIONS:
             var on:bool=state==which
             var bg := U.PINE if on else U.FOG
-            var btn=U.button(line,OPTIONS[which],_change.bind(key,which),bg,U.WHITE if on else U.INK,"",34,6,11,15)
+            var btn=U.button(line,OPTIONS[which],_change.bind(key,which),bg,U.WHITE if on else U.INK,"",U.DENSE,U.SNUG)
             U.stretch(btn)
             if which=="allow" and not origin.begins_with("https://"):
                 btn.disabled=true
@@ -179,13 +179,13 @@ func _confirm(kind:String,title:String,detail:String,data:Dictionary,label:Strin
     note.visible=false
     reload.visible=false
     prompt.visible=true
-    var col=U.col(prompt,7)
-    U.txt(col,title,18,U.DARK,925)
-    U.wrap(U.txt(col,origin,16,U.PINE,820))
-    U.wrap(U.txt(col,detail,15,U.SOFT,740))
-    var line=U.row(col,7)
-    cancel_btn=U.button(line,"Cancel",_cancel,U.FOG,U.INK,"",41,10,14,16)
-    apply_btn=U.button(line,label,_apply,U.CORAL if kind=="remove" else U.PINE,U.WHITE,"",41,10,14,16)
+    var col=U.col(prompt,U.SNUG)
+    U.txt(col,title,U.BODY,U.DARK,U.HEAVY)
+    U.wrap(U.txt(col,origin,U.SMALL,U.PINE))
+    U.wrap(U.txt(col,detail,U.CAPTION,U.SOFT,U.REGULAR))
+    var line=U.row(col,U.SNUG)
+    cancel_btn=U.button(line,"Cancel",_cancel,U.FOG,U.INK,"",U.TOOL)
+    apply_btn=U.button(line,label,_apply,U.CORAL if kind=="remove" else U.PINE,U.WHITE,"",U.TOOL)
     U.stretch(cancel_btn)
     U.stretch(apply_btn)
 

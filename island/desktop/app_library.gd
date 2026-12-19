@@ -85,44 +85,44 @@ func present(params: Dictionary) -> void:
     for info: Dictionary in space.windows_at(_owner):
         _live[info.kind] = int(_live.get(info.kind,0))+1
     app.ui.dim(.34)
-    var sheet := U.sheet(app.ui.overlay,U.PAPER,32,25,21,12)
+    var sheet := U.sheet(app.ui.overlay,U.PAPER,U.R_FRAME,U.XXL,U.XL)
     sheet.name = "AppLibrary"
     U.anchor(sheet,Control.PRESET_CENTER,Vector2(862,735))
-    var body := U.col(sheet,12)
-    var top := U.row(body,12)
-    U.texture(top,app.ui.badge("all_apps"),51.)
-    var namebox := U.stretch(U.col(top,-3))
-    U.txt(namebox,"All apps",30,U.INK,970)
-    U.trim(U.txt(namebox,space.title(_owner),16,U.PINE,800))
-    _open_mode = U.button(top,"Open or resume",_mode.bind(false),U.WHITE,U.PINE,"",42,13,15,16)
-    _new_mode = U.button(top,"New window",_mode.bind(true),U.WHITE,U.PINE,"plus",42,13,15,16)
+    var body := U.col(sheet,U.MD)
+    var top := U.row(body)
+    U.texture(top,app.ui.badge("all_apps"),U.ICON_HERO)
+    var namebox := U.stretch(U.col(top,U.TIGHT))
+    U.txt(namebox,"All apps",U.TITLE,U.INK,U.HEAVY)
+    U.trim(U.txt(namebox,space.title(_owner),U.SMALL,U.PINE))
+    _open_mode = U.button(top,"Open or resume",_mode.bind(false),U.WHITE,U.PINE,"",U.TOOL)
+    _new_mode = U.button(top,"New window",_mode.bind(true),U.WHITE,U.PINE,"plus",U.TOOL)
     _new_mode.name = "LibraryNew"
     _open_mode.name = "LibraryResume"
-    U.badge_button(top,"close","Back    Esc",app.back,42).name = "CloseLibrary"
-    var search := U.row(body,10)
-    _query = U.input(search,"Find an app by name or keyword",params.get("query",""),48)
+    U.badge_button(top,"close","Back    Esc",app.back,U.TOOL).name = "CloseLibrary"
+    var search := U.row(body,U.GAP)
+    _query = U.input(search,"Find an app by name or keyword",params.get("query",""),U.LARGE)
     _query.name = "SearchApps"
     _query.text_changed.connect(_find)
     _query.text_submitted.connect(func(_text): _submit())
-    _refresh = U.round_btn(search,"reload","Refresh apps and custom icons    F5",refresh,45,U.MINT,U.PINE)
+    _refresh = U.round_btn(search,"reload","Refresh apps and custom icons    F5",refresh,U.ACTION,U.MINT,U.PINE)
     _refresh.name = "RefreshApps"
-    var icons := U.button(search,"Icon folder",_open_icons,U.MINT,U.PINE,"folder",45,14,16,16)
+    var icons := U.button(search,"Icon folder",_open_icons,U.MINT,U.PINE,"folder", U.TOOL)
     icons.tooltip_text = "Save an image named after an app, then press F5.\n" + Apps.Icons.folder()
     if app.pages.has("app_shortcuts"):
-        var more := U.button(search,"Add app",app.open.bind("app_shortcuts"),U.MINT,U.PINE,"plus",45,14,16,16)
+        var more := U.button(search,"Add app",app.open.bind("app_shortcuts"),U.MINT,U.PINE,"plus", U.TOOL)
         more.name = "ManageShortcuts"
         more.tooltip_text = "Add or remove shortcuts to installed programs without a Linux launcher"
-    var header := U.row(body,9)
-    _count = U.stretch(U.txt(header,"",17,U.INK,900))
-    _prev = U.round_btn(header,"back","Previous page    Page Up",_page.bind(-1),34,U.FOG,U.PINE)
+    var header := U.row(body,U.SM)
+    _count = U.stretch(U.txt(header,"",U.SMALL,U.INK,U.HEAVY))
+    _prev = U.round_btn(header,"back","Previous page    Page Up",_page.bind(-1),U.DENSE,U.FOG,U.PINE)
     _prev.name = "PreviousApps"
-    _next = U.round_btn(header,"right","Next page    Page Down",_page.bind(1),34,U.FOG,U.PINE)
+    _next = U.round_btn(header,"right","Next page    Page Down",_page.bind(1),U.DENSE,U.FOG,U.PINE)
     _next.name = "NextApps"
     var area := U.stretch(U.col(body,0),true)
-    _grid = U.grid(area,COLS,9)
+    _grid = U.grid(area,COLS,U.SM)
     _grid.name = "InstalledApps"
-    _detail = U.trim(U.txt(body,"",16,U.SOFT,750))
-    _browsers = U.row(body,7)
+    _detail = U.trim(U.txt(body,"",U.SMALL,U.SOFT,U.REGULAR))
+    _browsers = U.row(body,U.SNUG)
     _browser_choices()
     _mode(_extra)
     _find(_query.text)
@@ -146,8 +146,8 @@ func _mode(extra: bool) -> void:
     _extra = extra
     for b: Button in [_open_mode,_new_mode]:
         var chosen := (b == _new_mode) == _extra
-        b.add_theme_stylebox_override("normal",U.plate(U.MINT if chosen else U.WHITE,15,13,0))
-        b.add_theme_stylebox_override("hover",U.plate(U.SEA if chosen else U.FOG,15,13,0))
+        b.add_theme_stylebox_override("normal",U.plate(U.MINT if chosen else U.WHITE,U.R_CONTROL,U.MD,0))
+        b.add_theme_stylebox_override("hover",U.plate(U.SEA if chosen else U.FOG,U.R_CONTROL,U.MD,0))
         b.accessibility_name = b.text+(" selected" if chosen else "")
     _query.grab_focus()
     _status()
@@ -170,11 +170,11 @@ func _browser_choices() -> void:
     _browsers.visible = Apps.available("chrome")
     if not _browsers.visible: return
     var choice: String = "Open links on this computer with" if space.sessions.scoped(_owner) else "Open shared browser links with"
-    U.stretch(U.txt(_browsers,choice,16,U.INK,830))
+    U.stretch(U.txt(_browsers,choice,U.SMALL))
     for kind: String in ["firefox","chrome"]:
         var on: bool = kind == space.browser(_owner)
         var label := Apps.display_name(kind)
-        var b := U.button(_browsers,label,_choose_browser.bind(kind),U.MINT if on else U.WHITE,U.PINE,"check" if on else "",40,13,15,16)
+        var b := U.button(_browsers,label,_choose_browser.bind(kind),U.MINT if on else U.WHITE,U.PINE,"check" if on else "",U.TOOL)
         b.name = "Default"+kind.capitalize()
         b.accessibility_name = label+(" selected" if on else "")
         b.tooltip_text = "Use "+label+" for links and browser shortcuts"
@@ -200,41 +200,41 @@ func _draw_page() -> void:
     _next.disabled = first + PAGE >= _results.size()
     _grid.columns = COLS if _results else 1
     if not _results:
-        var empty := U.col(U.sheet(_grid,U.WHITE,20,25,29,0),10,BoxContainer.ALIGNMENT_CENTER)
+        var empty := U.col(U.sheet(_grid,U.WHITE,U.R_CARD,U.XXL,U.SECTION),U.GAP,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(empty.get_parent())
-        U.glyph(empty,"find",42.,U.PINE).size_flags_horizontal = U.MID
-        U.txt(empty,"No matching apps",22,U.INK,930,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(empty,"Try another name or refresh after installing a Linux app.",17,U.SOFT,780,HORIZONTAL_ALIGNMENT_CENTER)
+        U.glyph(empty,"find",U.ICON_FEATURE,U.PINE).size_flags_horizontal = U.MID
+        U.txt(empty,"No matching apps",U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(empty,"Try another name or refresh after installing a Linux app.",U.SMALL,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
     for i in range(first,mini(first + PAGE,_results.size())):
         var entry: Array = _results[i]
         var kind: String = entry[0]
         var label := Apps.display_name(kind)
-        var button := U.button(_grid,"",_open.bind(kind),U.WHITE,U.INK,"",92,0,18)
+        var button := U.button(_grid,"",_open.bind(kind),U.WHITE,U.INK,"",U.TILE_SM,0,U.R_CARD)
         button.name = "App_"+kind
         button.set_meta("app_id",kind)
         button.accessibility_name = label
         button.tooltip_text = label
         U.stretch(button)
-        var box := U.col(button,4,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(box,6.)
-        U.texture(box,app.ui.badge(entry[2]),46.).size_flags_horizontal = U.MID
-        U.trim(U.txt(box,label,16,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER))
+        var box := U.col(button,U.XS,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(box,U.SNUG)
+        U.texture(box,app.ui.badge(entry[2]),U.ICON_HERO).size_flags_horizontal = U.MID
+        U.trim(U.txt(box,label,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
         if _live.has(kind):
-            var badge := U.badge(button,str(_live[kind])+" open",U.MINT,U.PINE,12)
+            var badge := U.badge(button,str(_live[kind])+" open",U.MINT,U.PINE,U.MICRO)
             U.anchor(badge,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-6,6))
             button.tooltip_text += "   ·   %d open" % _live[kind]
         _cards.append(button)
     # Empty grid columns must still occupy their share of a full row.
     if _cards and _cards.size() < COLS:
         for _i in range(COLS-_cards.size()):
-            U.stretch(U.gap(_grid,1,1))
+            U.stretch(U.gap(_grid,U.HAIR,U.HAIR))
     _highlight()
     _status()
 
 func _highlight() -> void:
     for i in _cards.size():
         var selected := _selected % PAGE == i
-        _cards[i].add_theme_stylebox_override("normal",U.plate(U.SEA if selected else U.WHITE,18,0,0,0,U.TEAL,2 if selected else 0))
+        _cards[i].add_theme_stylebox_override("normal",U.plate(U.SEA if selected else U.WHITE,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS if selected else 0))
 
 func _select(index: int) -> void:
     if not _results: return

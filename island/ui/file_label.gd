@@ -1,7 +1,11 @@
 extends RefCounted
 ## Fit names into two lines. A photo sequence or a code revision is often
 ## identified by its suffix. Clip the middle last, leaving the end in view.
-static func fit(label: String, typeface: Font, width: float, px := 16) -> String:
+const U := preload("res://ui/paint.gd")
+
+
+static func fit(label: String, typeface: Font, width: float, px := 0) -> String:
+    if px == 0: px = U.px(U.SMALL)
     var words := label.replace("\n", " ").replace("\r", " ").replace("\t", " ")
     if _width(typeface, words, px) <= width:return words
     var head := _count(typeface, words, width, px, false)

@@ -54,11 +54,11 @@ func open(kind: String, url := ""):
 
 func layout_buttons(page: Control):
     placement = 0
-    _placements = U.row(page,5)
+    _placements = U.row(page,U.XS)
     var labels := ["Keep","Left","Center","Right","Fill"]
     var tips := ["Keep the app’s position","Left half","Center on this display","Right half","Fill the work area"]
     for i in labels.size():
-        var button := U.button(_placements,labels[i],_place.bind(i),U.FOG,U.PINE,"",38,6,12,15)
+        var button := U.button(_placements,labels[i],_place.bind(i),U.FOG,U.PINE,"",U.COMPACT,U.SNUG)
         button.tooltip_text = tips[i]
         button.name = "Place"+labels[i]
         U.stretch(button)

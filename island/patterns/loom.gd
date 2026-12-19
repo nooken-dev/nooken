@@ -17,11 +17,11 @@ func _ready() -> void:
 
 func _draw() -> void:
     var frame := Rect2(Vector2.ZERO,size)
-    draw_style_box(U.plate(&"patterns.loom_base",26,0,0,6,U.CLEAR,0,false), frame)
-    draw_style_box(U.plate(&"patterns.loom_outer_wood",24,0,0,0,&"patterns.loom_outer_border",2,false),frame.grow(-1.))
-    draw_style_box(U.plate(&"patterns.loom_inner_wood",22,0,0,0,&"patterns.loom_inner_border",2,false),frame.grow(-4.))
-    draw_style_box(U.plate(&"patterns.loom_trim",9,0,0,0,U.CLEAR,0,false),frame.grow(-18.))
-    draw_style_box(U.plate(&"patterns.loom_well",7,0,0,0,U.CLEAR,0,false),frame.grow(-21.))
+    draw_style_box(U.plate(&"patterns.loom_base",U.R_GROUP,0,0,6,U.CLEAR,0,false), frame)
+    draw_style_box(U.plate(&"patterns.loom_outer_wood",U.R_GROUP,0,0,0,&"patterns.loom_outer_border",U.FOCUS,false),frame.grow(-1.))
+    draw_style_box(U.plate(&"patterns.loom_inner_wood",U.R_CARD,0,0,0,&"patterns.loom_inner_border",U.FOCUS,false),frame.grow(-4.))
+    draw_style_box(U.plate(&"patterns.loom_trim",U.R_CHIP,0,0,0,U.CLEAR,0,false),frame.grow(-18.))
+    draw_style_box(U.plate(&"patterns.loom_well",U.R_CHIP,0,0,0,U.CLEAR,0,false),frame.grow(-21.))
     for y in [12., size.y-12.]:
         for i in 47:
             var p := 32.+float(i)*13.

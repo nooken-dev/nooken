@@ -41,10 +41,10 @@ func _create():
     popup.content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
     popup.close_requested.connect(close)
     add_child(popup)
-    frame=U.sheet(popup,U.WHITE,0,5,4,0)
+    frame=U.sheet(popup,U.WHITE,0,U.XS,U.XS)
     frame.theme=U.theme()
     U.fill(frame)
-    column=U.col(frame,1)
+    column=U.col(frame,U.HAIR)
 
 func _changed(text:String,box:LineEdit):
     if not browser.focused or not is_instance_valid(box) or not box.has_focus():return
@@ -80,14 +80,14 @@ func _changed(text:String,box:LineEdit):
     selected=-1
     for i:int in results.size():
         var saved:Dictionary=results[i]
-        var button=U.button(column,"",_navigate.bind(i),U.CLEAR,U.INK,"",51,0,11)
+        var button=U.button(column,"",_navigate.bind(i),U.CLEAR,U.INK,"",U.LARGE,0)
         button.focus_mode=Control.FOCUS_NONE
-        var line=U.row(button,11)
-        U.fill(line,9)
-        U.glyph(line,saved.icon,20,U.PINE)
-        var title=U.trim(U.txt(line,saved.title,17,U.INK,810))
+        var line=U.row(button,U.GAP)
+        U.fill(line,U.SM)
+        U.glyph(line,saved.icon,U.ICON_MD,U.PINE)
+        var title=U.trim(U.txt(line,saved.title,U.SMALL))
         title.size_flags_stretch_ratio=.84
-        U.trim(U.txt(line,saved.url,16,U.SOFT,680))
+        U.trim(U.txt(line,saved.url,U.SMALL,U.SOFT,U.REGULAR))
         buttons.append(button)
     _place()
     if not popup.visible:popup.show()
@@ -133,7 +133,7 @@ func shortcut(e:InputEventKey)->bool:
     if code not in [KEY_UP,KEY_DOWN]:return false
     if not is_instance_valid(source):close();return false
     selected=posmod(selected+1+(-1 if code==KEY_UP else 1),results.size()+1)-1
-    for i in buttons.size():buttons[i].add_theme_stylebox_override("normal",U.plate(U.MINT if selected==i else U.CLEAR,11))
+    for i in buttons.size():buttons[i].add_theme_stylebox_override("normal",U.plate(U.MINT if selected==i else U.CLEAR,U.R_SMALL))
     source.text=original if selected<0 else results[selected].url
     source.caret_column=source.text.length()
     return true

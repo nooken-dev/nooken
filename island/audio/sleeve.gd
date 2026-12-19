@@ -19,7 +19,7 @@ func _init():
     size_flags_horizontal=Control.SIZE_SHRINK_CENTER
 
 func _ready():
-    jacket=U.panel(self,U.WHITE,13,0)
+    jacket=U.panel(self,U.WHITE,U.R_SMALL)
     jacket.size=Vector2(262.,262.)
     jacket.position=Vector2(10,7)
     jacket.clip_children=CanvasItem.CLIP_CHILDREN_ONLY
@@ -68,5 +68,5 @@ func _draw():
     for j in 6:
         var phase=angle+j*TAU/6.
         draw_arc(center,52.,phase,phase+.47,11,arcs,2.,true)
-    draw_style_box(U.plate(&"media.sleeve_shadow",14,0,0,0,U.CLEAR,0,false),Rect2(10,9,264,263))
+    draw_style_box(U.plate(&"media.sleeve_shadow",U.R_SMALL,0,0,0,U.CLEAR,0,false),Rect2(10,9,264,263))
 

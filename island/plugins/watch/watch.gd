@@ -39,10 +39,10 @@ func activate(controller, manager) -> void:
     var ui = app.ui
     var slot: Control = ui.play_motion.slot(ui.play_bottom)
     manager.own(ID,slot)
-    _icon = U.button(slot,"",app.open.bind("watch"),U.PAPER,U.INK,"",0,0,21)
+    _icon = U.button(slot,"",app.open.bind("watch"),U.PAPER,U.INK,"",0,0,U.R_CARD)
     _icon.name = "OpenWatch"
-    ui._style_shortcut(_icon,U.PAPER,21)
-    _icon_art = U.texture(_icon,null,0.)
+    ui._style_shortcut(_icon,U.PAPER,U.R_CARD)
+    _icon_art = U.texture(_icon,null,0)
     U.bind_appearance(_icon_art,^"texture",ui.badge.bind("watch"))
     var cap := U.key(_icon,"H",U.DARK,U.WHITE)
     cap.name = "Hotkey"
@@ -232,7 +232,7 @@ func _dock_state() -> bool:
 
 func _dock_item(key: String, row: Control, dock, compact: bool) -> void:
     if key != "watch" or not _dock_state(): return
-    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",dock.item_size,0,12)
+    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",dock.item_size,0,U.R_SMALL)
     button.name = "DockWatch"
     button.custom_minimum_size.x = dock.item_size if compact else 213.
     _dock_control = button
@@ -277,7 +277,7 @@ func _wardrobe_apply(draft: Dictionary) -> void:
 
 func _devices_header(header: Control) -> void:
     if not _active: return
-    var button := U.button(header,"Puffin Watch",app.open.bind("watch"),U.FOG,U.INK,app.ui.badge("watch"),43)
+    var button := U.button(header,"Puffin Watch",app.open.bind("watch"),U.FOG,U.INK,app.ui.badge("watch"))
     button.name = "DeviceWatch"
     button.tooltip_text = "CPU, memory and disk space    " + app.ui.key_hint("watch","H")
     header.move_child(button,header.get_child_count()-2)

@@ -21,12 +21,12 @@ static func metric_color(index: int) -> Color:
     return U.color(U.config_color("ui.watch",METRIC_KEYS[index],METRIC_COLORS[index]))
 
 
-static func text(c: CanvasItem, at: Vector2, words: String, px: int, color: Color,
-        weight := 850, width := -1., align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-    c.draw_string(U.font(weight),at,words,align,width,px,color)
+static func text(c: CanvasItem, at: Vector2, words: String, px: Variant, color: Color,
+        weight: StringName = U.STRONG, width := -1., align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+    c.draw_string(U.font(weight),at,words,align,width,U.px(px) if px is StringName else px,color)
 
 
-static func box(c: CanvasItem, rect: Rect2, color: Variant, radius: int) -> void:
+static func box(c: CanvasItem, rect: Rect2, color: Variant, radius: Variant) -> void:
     c.draw_style_box(U.plate(color,radius,0,0,0,U.CLEAR,0,false),rect)
 
 

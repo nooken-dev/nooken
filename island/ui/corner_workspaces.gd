@@ -48,46 +48,46 @@ func _profile_hint(owner: String) -> String:
 
 func details(parent: Control, key: String) -> void:
     var owner: String = sessions.preferred(key)
-    var row := U.row(parent,8)
-    var button := U.button(row,"",app.open.bind("corner_desks",{"key":key}),U.SEA,U.DARK,"",58,0,17)
+    var row := U.row(parent,U.SM)
+    var button := U.button(row,"",app.open.bind("corner_desks",{"key":key}),U.SEA,U.DARK,"",U.HERO,0)
     U.stretch(button)
     button.name = "CornerDesks"
     button.accessibility_name = "Choose a computer"
     button.tooltip_text = "Choose where apps open\n"+_profile_hint(owner)
-    var label := U.row(button,10)
-    U.fill(label,11)
-    U.glyph(label,"laptop",22,U.DARK)
-    var info := U.stretch(U.col(label,-2,BoxContainer.ALIGNMENT_CENTER))
-    U.trim(U.txt(info,space.title(owner),17,U.DARK,910))
-    U.trim(U.txt(info,sessions.location(owner),15,U.PINE,740))
-    U.glyph(label,"down",16,U.DARK)
+    var label := U.row(button,U.GAP)
+    U.fill(label,U.GAP)
+    U.glyph(label,"laptop",U.ICON_MD,U.DARK)
+    var info := U.stretch(U.col(label,U.TIGHT,BoxContainer.ALIGNMENT_CENTER))
+    U.trim(U.txt(info,space.title(owner),U.SMALL,U.DARK,U.HEAVY))
+    U.trim(U.txt(info,sessions.location(owner),U.CAPTION,U.PINE,U.REGULAR))
+    U.glyph(label,"down",U.ICON_SM,U.DARK)
     var count := count_for(key)
     var chat_count: int = db.projects[key].get("chats",{}).size()
     var browse := count > 0 or _has_recent(key)
     var caption := "%d window%s" % [count,"" if count == 1 else "s"] if count else ("Recent" if browse else "Apps")
     var windows := U.button(row,caption,
         app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"app_library",{"owner":sessions.portable(key)}),
-        U.MINT,U.PINE,"split",58,14,17,17)
+        U.MINT,U.PINE,"split",U.HERO,U.MD,U.R_CARD,U.SMALL)
     windows.name = "CornerWindows"
     windows.tooltip_text = "Find open, minimized and recent apps across this corner’s desks"
     var chats := U.button(row,"%d chat%s" % [chat_count,"" if chat_count == 1 else "s"] if chat_count else "Pip chat",
-        studio.activate.bind(key,"chats" if chat_count else "codex"),U.FOG,U.PINE,"agent",58,14,17,17)
+        studio.activate.bind(key,"chats" if chat_count else "codex"),U.FOG,U.PINE,"agent",U.HERO,U.MD,U.R_CARD,U.SMALL)
     chats.name = "CornerChats"
     chats.tooltip_text = "Pip chats with Codex in "+db.projects[key].name+"    Ctrl + J"
 
 func _setting(parent: Control, title: String, subtitle: String, icon: String, id: String, target: String, params: Dictionary) -> void:
-    var button := U.button(parent,"",app.open.bind(target,params),U.WHITE,U.PINE,"",68,0,17)
+    var button := U.button(parent,"",app.open.bind(target,params),U.WHITE,U.PINE,"",U.ROW_SM,0,U.R_CONTROL)
     button.name = "Settings" + id
     button.tooltip_text = subtitle
     button.accessibility_name = title+"  ·  "+subtitle
     U.stretch(button)
-    var row := U.row(button,13)
-    U.fill(row,12)
-    U.glyph(row,icon,25,U.PINE)
-    var labels := U.stretch(U.col(row,-2,BoxContainer.ALIGNMENT_CENTER))
-    U.trim(U.txt(labels,title,18,U.INK,900))
-    U.trim(U.txt(labels,subtitle,16,U.SOFT,740))
-    U.glyph(row,"right",18,U.PINE)
+    var row := U.row(button)
+    U.fill(row,U.MD)
+    U.glyph(row,icon,U.ICON,U.PINE)
+    var labels := U.stretch(U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER))
+    U.trim(U.txt(labels,title,U.BODY,U.INK,U.HEAVY))
+    U.trim(U.txt(labels,subtitle,U.SMALL,U.SOFT,U.REGULAR))
+    U.glyph(row,"right",U.ICON_SM,U.PINE)
 
 func settings(params: Dictionary) -> void:
     var key: String = params.key
@@ -95,8 +95,8 @@ func settings(params: Dictionary) -> void:
     var owner: String = sessions.preferred(key)
     var root: VBoxContainer = app.ui.window("Corner settings",850,782,project.name)
     root.get_parent().name = "WorkspaceSettings"
-    var shared := U.col(root,7)
-    U.txt(shared,"Shared by every desk in this corner",20,U.DARK,910)
+    var shared := U.col(root,U.SNUG)
+    U.txt(shared,"Shared by every desk in this corner",U.LEAD,U.DARK,U.HEAVY)
     _setting(shared,"Project and notes",studio._path_label(project.path),"folder","Project","corner_form",{"key":key})
     var kinds := _set_for(key)
     var group := "Choose apps to open together"
@@ -109,15 +109,15 @@ func settings(params: Dictionary) -> void:
     var effort: String = project.get("effort","")
     var agent := (model if model else "Codex default")+"  ·  "+(effort.capitalize()+" effort" if effort else "Default effort")
     _setting(shared,"Pip model and effort",agent+"  ·  Applies to the next message","agent","Model","models",{"corner":key})
-    U.wrap(U.txt(shared,"Pip shares this folder and its chats across desks. One task can run in each corner. Edits need your permission for that message.",16,U.SOFT,750))
-    var desk := U.col(root,7)
-    U.txt(desk,"On this computer",20,U.DARK,910)
+    U.wrap(U.txt(shared,"Pip shares this folder and its chats across desks. One task can run in each corner. Edits need your permission for that message.",U.SMALL,U.SOFT,U.REGULAR))
+    var desk := U.col(root,U.SNUG)
+    U.txt(desk,"On this computer",U.LEAD,U.DARK,U.HEAVY)
     var mode_text: String = space.layout_for(owner).capitalize()
     _setting(desk,space.title(owner),sessions.location(owner)+"  ·  "+mode_text+"  ·  Choose computer","laptop","Desk","corner_desks",{"key":key})
     var profiles := "This computer keeps its own app profiles." if sessions.scoped(owner) else "This desktop uses the shared app profiles."
-    U.wrap(U.txt(desk,profiles+" Window names, positions and the current layout follow this desk.",16,U.SOFT,750))
-    var note := U.sheet(root,U.SEA,17,15,12,0)
-    U.wrap(U.txt(note,"All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files.",16,U.DARK,790))
+    U.wrap(U.txt(desk,profiles+" Window names, positions and the current layout follow this desk.",U.SMALL,U.SOFT,U.REGULAR))
+    var note := U.sheet(root,U.SEA,U.R_CONTROL,U.LG,U.MD)
+    U.wrap(U.txt(note,"All corners use your Linux account and command-line logins. Projects with overlapping folders can change the same files.",U.SMALL,U.DARK))
 
 func _has_recent(key: String) -> bool:
     for owner in sessions.choices(key):
@@ -128,25 +128,25 @@ func desks(params: Dictionary) -> void:
     var key: String = params.key
     var current: String = sessions.preferred(key)
     var root = app.ui.window("Choose a computer",747,643,db.projects[key].name+"  ·  Choose where this corner opens its apps.")
-    var list := U.stretch(U.col(U.scroll(root),8))
+    var list := U.stretch(U.col(U.scroll(root),U.SM))
     refresh()
     for owner: String in sessions.choices(key):
-        var choice := U.button(list,"",_choose_desk.bind(key,owner),U.MINT if current == owner else U.WHITE,U.DARK,"",84,0,20)
+        var choice := U.button(list,"",_choose_desk.bind(key,owner),U.MINT if current == owner else U.WHITE,U.DARK,"",U.ROW_LG,0,U.R_CONTROL)
         U.stretch(choice)
         choice.set_meta("owner",owner)
         choice.tooltip_text = _profile_hint(owner)
         choice.accessibility_name = space.title(owner)
-        var row := U.row(choice,14)
-        U.fill(row,14)
-        U.texture(row,U.Art.icon("computer",studio._accent(key)),55.)
+        var row := U.row(choice)
+        U.fill(row,U.MD)
+        U.texture(row,U.Art.icon("computer",studio._accent(key)),U.BADGE)
         var desc := U.stretch(U.col(row,0,BoxContainer.ALIGNMENT_CENTER))
-        U.trim(U.txt(desc,space.title(owner),20,U.INK,900))
-        U.trim(U.txt(desc,sessions.location(owner),16,U.SOFT,740))
+        U.trim(U.txt(desc,space.title(owner),U.LEAD,U.INK,U.HEAVY))
+        U.trim(U.txt(desc,sessions.location(owner),U.SMALL,U.SOFT,U.REGULAR))
         var count := _snapshot.filter(func(i): return space.belongs(i,owner)).size()
         U.badge(row,"%d open" % count,U.WHITE if current == owner else U.FOG,U.PINE)
-        U.glyph(row,"check" if current == owner else "right",23,U.PINE)
-    U.wrap(U.txt(root,"Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder, Pip chats and board follow the corner.",18,U.SOFT,730))
-    U.button(root,"Build another workstation",studio.build_corner.bind(key),U.MINT,U.PINE,"build",50)
+        U.glyph(row,"check" if current == owner else "right",U.ICON,U.PINE)
+    U.wrap(U.txt(root,"Physical computers keep their own app profiles. Portable desktops share profiles across corners. The project folder, Pip chats and board follow the corner.",U.BODY,U.SOFT,U.REGULAR))
+    U.button(root,"Build another workstation",studio.build_corner.bind(key),U.MINT,U.PINE,"build",U.LARGE)
 
 func _choose_desk(key: String, owner: String) -> void:
     if not studio._wake(key) or sessions.corner(owner) != key: return
@@ -195,21 +195,21 @@ func _set_label(kinds: Array) -> String:
     return "Custom" if kinds else "Choose apps"
 
 func preset_bar(parent: Control, key: String) -> void:
-    var row := U.row(parent,8)
+    var row := U.row(parent,U.SM)
     var kinds := _set_for(key)
     var title := _set_label(kinds) + " set" if kinds else "Set up apps"
-    var choose := U.button(row,title,app.open.bind("corner_preset",{"key":key}),U.FOG,U.PINE,"settings",45,13,15,16)
+    var choose := U.button(row,title,app.open.bind("corner_preset",{"key":key}),U.FOG,U.PINE,"settings", U.TOOL)
     U.stretch(choose)
     choose.name = "CornerPreset"
     choose.tooltip_text = "Choose the apps and layout to open together"
     if kinds:
-        var button := U.button(row,"Open set",open_set.bind(key),U.MINT,U.PINE,"split",45,13,15,16)
+        var button := U.button(row,"Open set",open_set.bind(key),U.MINT,U.PINE,"split", U.TOOL)
         button.name = "OpenSet"
         button.tooltip_text = " + ".join(kinds.map(func(kind): return Apps.choice(kind)[1]))
-    U.button(row,"Files",studio.activate.bind(key,"drawer"),U.FOG,U.PINE,"folder",45,13,15,16).name = "CornerFiles"
-    U.button(row,"Board",studio.activate.bind(key,"board"),U.FOG,U.PINE,"pin",45,13,15,16).name = "CornerBoard"
+    U.button(row,"Files",studio.activate.bind(key,"drawer"),U.FOG,U.PINE,"folder", U.TOOL).name = "CornerFiles"
+    U.button(row,"Board",studio.activate.bind(key,"board"),U.FOG,U.PINE,"pin", U.TOOL).name = "CornerBoard"
     if db.projects[key].get("chats",{}):
-        U.button(row,"Pip chat",studio.activate.bind(key,"codex"),U.FOG,U.PINE,"agent",45,13,15,16).name = "CornerPip"
+        U.button(row,"Pip chat",studio.activate.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name = "CornerPip"
 
 func preset(params: Dictionary) -> void:
     _preset_key = params.key
@@ -218,14 +218,14 @@ func preset(params: Dictionary) -> void:
     _chosen = _set_for(_preset_key)
     _layout = Tiles.saved_mode(project.get("app_set",{}))
     var root = app.ui.window("App set",785,806,project.name+"  ·  Choose what opens together on this corner’s selected desk.")
-    _preview = U.col(root,12)
+    _preview = U.col(root,U.MD)
     U.stretch(_preview,true)
-    var footer := U.row(root,8)
-    U.button(footer,"Cancel",app.back,U.FOG,U.INK,"",50)
+    var footer := U.row(root,U.SM)
+    U.button(footer,"Cancel",app.back,U.FOG,U.INK,"",U.LARGE)
     U.gap(footer)
     if project.has("app_set"):
-        U.button(footer,"Remove set",_save.bind(true),U.WHITE,U.PINE,"trash",50,13,16,17)
-    _save_button = U.button(footer,"Save set",_save.bind(false),U.PINE,U.WHITE,"check",50)
+        U.button(footer,"Remove set",_save.bind(true),U.WHITE,U.PINE,"trash", U.ACTION)
+    _save_button = U.button(footer,"Save set",_save.bind(false),U.PINE,U.WHITE,"check",U.LARGE)
     _save_button.name = "SaveSet"
     _redraw()
 
@@ -233,17 +233,17 @@ func _redraw() -> void:
     var prior := _preview.find_child("AppSetList",true,false) as ScrollContainer
     var offset := prior.scroll_vertical if prior else 0
     U.clear(_preview)
-    U.txt(_preview,"Start with a preset",19,U.INK,910)
-    var presets := U.row(_preview,7)
+    U.txt(_preview,"Start with a preset",U.BODY,U.INK,U.HEAVY)
+    var presets := U.row(_preview,U.SNUG)
     for label in PRESETS:
         var active: bool = PRESETS[label] == _chosen
-        var button := U.button(presets,label,_use.bind(label),U.MINT if active else U.WHITE,U.PINE,"check" if active else "",44,9,14,16)
+        var button := U.button(presets,label,_use.bind(label),U.MINT if active else U.WHITE,U.PINE,"check" if active else "",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
         button.name = "Preset"+label
         U.stretch(button)
-    U.txt(_preview,"Choose apps",19,U.INK,910)
+    U.txt(_preview,"Choose apps",U.BODY,U.INK,U.HEAVY)
     var scroll := U.scroll(_preview,149.)
     scroll.name = "AppSetList"
-    var choices := U.stretch(U.grid(scroll,4,8))
+    var choices := U.stretch(U.grid(scroll,4,U.SM))
     scroll.set_deferred("scroll_vertical",offset)
     var choices_here := Apps.entries()
     for kind: String in _chosen:
@@ -251,30 +251,30 @@ func _redraw() -> void:
     for item in choices_here:
         if item[0] == "animation": continue
         var active: bool = item[0] in _chosen
-        var chip := U.button(choices,"",_toggle.bind(item[0]),U.MINT if active else U.WHITE,U.PINE,"",68,0,15)
+        var chip := U.button(choices,"",_toggle.bind(item[0]),U.MINT if active else U.WHITE,U.PINE,"",U.ROW_SM,0,U.R_CONTROL)
         U.stretch(chip)
         chip.name = "Set"+item[0].capitalize()
         chip.accessibility_name = item[1]
         chip.tooltip_text = item[1] if Apps.available(item[0]) else "Unavailable. Click to remove this saved shortcut."
-        var row := U.row(chip,7)
-        U.fill(row,10)
-        U.texture(row,app.ui.badge(item[2]),35.)
-        U.trim(U.txt(row,item[1] if Apps.available(item[0]) else "Unavailable",16,U.INK,850))
-        if active: U.glyph(row,"check",16,U.PINE)
-    U.txt(_preview,"Window layout",19,U.INK,910)
-    var modes := U.row(_preview,9)
+        var row := U.row(chip,U.SNUG)
+        U.fill(row,U.GAP)
+        U.texture(row,app.ui.badge(item[2]),U.ICON_XL)
+        U.trim(U.txt(row,item[1] if Apps.available(item[0]) else "Unavailable",U.SMALL))
+        if active: U.glyph(row,"check",U.ICON_SM,U.PINE)
+    U.txt(_preview,"Window layout",U.BODY,U.INK,U.HEAVY)
+    var modes := U.row(_preview,U.SM)
     for layout: String in ["dwindle","tiled","floating","niri"]:
         var name_text := layout.capitalize()
         var icon: String = {"dwindle":"dwindle","tiled":"split","floating":"copy","niri":"niri"}[layout]
-        var mode := U.button(modes,name_text,_mode.bind(layout),U.MINT if layout == _layout else U.WHITE,U.PINE,icon,46,10,16,17)
+        var mode := U.button(modes,name_text,_mode.bind(layout),U.MINT if layout == _layout else U.WHITE,U.PINE,icon,U.ACTION,U.GAP,U.R_CONTROL,U.SMALL)
         mode.name = "Preset"+name_text
         U.stretch(mode)
     var owner: String = sessions.preferred(_preset_key)
-    var box := U.col(U.sheet(_preview,U.WHITE,20,16,13,0),5)
-    U.trim(U.txt(box,"On "+space.title(owner),18,U.INK,900))
+    var box := U.col(U.sheet(_preview,U.WHITE,U.R_CARD,U.LG,U.MD),U.XS)
+    U.trim(U.txt(box,"On "+space.title(owner),U.BODY,U.INK,U.HEAVY))
     var names := " + ".join(_chosen.map(func(kind): return Apps.choice(kind)[1]))
-    U.trim(U.txt(box,names if names else "Choose at least one app.",18,U.PINE,810)).tooltip_text = names
-    U.wrap(U.txt(box,"Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner.",16,U.SOFT,720))
+    U.trim(U.txt(box,names if names else "Choose at least one app.",U.BODY,U.PINE)).tooltip_text = names
+    U.wrap(U.txt(box,"Open set reuses running windows and leaves your other work open. Agents wait for you to send a prompt. Saving a set only changes this corner.",U.SMALL,U.SOFT,U.REGULAR))
     _save_button.disabled = _chosen.is_empty()
 
 func _use(label: String) -> void:

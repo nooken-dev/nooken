@@ -509,11 +509,11 @@ func _set_status(id: String, text: String) -> void:
     if not _status_labels.has(id):
         if _status_labels.size() >= STATUS_LIMIT: return
         if not _status_stack:
-            _status_stack = U.col(_app.ui.play_top, 4)
+            _status_stack = U.col(_app.ui.play_top, U.XS)
             _status_stack.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
         var group := "plugins." + id + "."
-        var panel := U.sheet(_status_stack, group + "paper", 12, 10, 4)
-        _status_labels[id] = U.txt(panel, "", 14, group + "ink")
+        var panel := U.sheet(_status_stack, group + "paper", U.R_SMALL, U.GAP, U.XS)
+        _status_labels[id] = U.txt(panel, "", U.CAPTION, group + "ink")
     _status_labels[id].text = text
     U.anchor(_status_stack, Control.PRESET_CENTER_TOP, Vector2.ZERO, Vector2(0, 74))
 

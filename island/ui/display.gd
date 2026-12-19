@@ -71,44 +71,44 @@ func show_rack(params:Dictionary):
     var content:VBoxContainer=app.ui.window(db.title(rack),1350,878,"Drag a piece between shelves and Pockets, or select it and click a spot.")
     var header:HBoxContainer=content.get_child(0)
     var close_button=header.get_child(-1)
-    undo_btn=U.round_btn(header,"undo","Undo move   Ctrl + Z",history.bind(true),44,U.FOG)
-    redo_btn=U.round_btn(header,"redo","Redo move   Ctrl + Y",history.bind(false),44,U.FOG)
-    face_btn=U.button(header,"Turn rack",turn_view,U.FOG,U.INK,"rotate",44,14,17,17)
+    undo_btn=U.round_btn(header,"undo","Undo move   Ctrl + Z",history.bind(true),U.ACTION,U.FOG)
+    redo_btn=U.round_btn(header,"redo","Redo move   Ctrl + Y",history.bind(false),U.ACTION,U.FOG)
+    face_btn=U.button(header,"Turn rack",turn_view,U.FOG,U.INK,"rotate", U.TOOL)
     face_btn.tooltip_text="See the other side   V"
-    U.round_btn(header,"more","Rack options",app.open.bind("item",{"id":rack}),44,U.FOG)
+    U.round_btn(header,"more","Rack options",app.open.bind("item",{"id":rack}),U.ACTION,U.FOG)
     header.move_child(close_button,-1)
-    var body=U.row(content,18)
+    var body=U.row(content,U.LG)
     U.stretch(body,true)
-    var panel=U.col(body,10)
+    var panel=U.col(body)
     U.stretch(panel,true)
     view=View.new()
     panel.add_child(view)
     U.stretch(view,true)
     var from_back:=cos(app.stage.orbit-active.yaw)<0.
     view.setup(db,rack,params.get("rear",from_back))
-    var bar=U.row(U.sheet(panel,U.WHITE,20,14,10,0),12)
+    var bar=U.row(U.sheet(panel,U.WHITE,U.R_CARD,U.MD,U.GAP))
     portrait=U.texture(bar,null,57,51)
     var copy=U.col(bar,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(copy)
-    message=U.trim(U.txt(copy,"",21,U.INK,920))
-    detail=U.trim(U.txt(copy,"",16,U.SOFT,730))
-    turn_btn=U.round_btn(bar,"rotate","Turn the item   R   ·   Shift + R for 15°",turn_item,46,U.FOG)
-    pack_btn=U.button(bar,"Take",take,U.MINT,U.PINE,"bag",46)
-    use_btn=U.button(bar,"Use",activate,U.PINE,U.WHITE,"enter",46)
-    bag=U.sheet(body,U.FOG,26,16,16,0)
+    message=U.trim(U.txt(copy,"",U.LEAD,U.INK,U.HEAVY))
+    detail=U.trim(U.txt(copy,"",U.SMALL,U.SOFT,U.REGULAR))
+    turn_btn=U.round_btn(bar,"rotate","Turn the item   R   ·   Shift + R for 15°",turn_item,U.ACTION,U.FOG)
+    pack_btn=U.button(bar,"Take",take,U.MINT,U.PINE,"bag")
+    use_btn=U.button(bar,"Use",activate,U.PINE,U.WHITE,"enter")
+    bag=U.sheet(body,U.FOG,U.R_GROUP,U.LG,U.LG)
     bag.custom_minimum_size.x=433
-    var side=U.col(bag,12)
-    var row=U.row(side,10)
+    var side=U.col(bag,U.MD)
+    var row=U.row(side,U.GAP)
     U.texture(row,U.Art.icon("basket",1),45,39)
-    U.trim(U.txt(row,"Pockets",24,U.DARK,950))
-    U.round_btn(row,"plus","Import files into Pockets   Ctrl + O",app.import_files,41,U.WHITE,U.PINE)
-    search=U.input(side,"Find a small item","",46)
+    U.trim(U.txt(row,"Pockets",U.HEADING,U.DARK,U.HEAVY))
+    U.round_btn(row,"plus","Import files into Pockets   Ctrl + O",app.import_files,U.TOOL,U.WHITE,U.PINE)
+    search=U.input(side,"Find a small item","",U.ACTION)
     search.text_changed.connect(func(_v):limit=72;scroll.scroll_vertical=0;_fill())
     scroll=U.scroll(side)
-    list=U.grid(scroll,3,9)
+    list=U.grid(scroll,3,U.SM)
     U.stretch(list)
     list.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
-    U.wrap(U.txt(side,"R turns a piece. Scroll over the rack to adjust depth.",16,U.SOFT,750))
+    U.wrap(U.txt(side,"R turns a piece. Scroll over the rack to adjust depth.",U.SMALL,U.SOFT,U.REGULAR))
     _fill()
     _select(params.get("select",db.hand))
     _buttons()
@@ -123,20 +123,20 @@ func _fill():
         var title:String=db.title(item.id)
         if query and not query in (title+" "+db.spec(item.id).name+" "+item.get("filename","")).to_lower():continue
         if controls.size()>=limit:
-            U.button(list,"More",_more,U.WHITE,U.PINE,"down",66)
+            U.button(list,"More",_more,U.WHITE,U.PINE,"down",U.ROW_SM)
             break
-        var button=U.button(list,"",_select.bind(item.id),U.WHITE,U.INK,"",115,0,18)
-        button.custom_minimum_size.x=116.
+        var button=U.button(list,"",_select.bind(item.id),U.WHITE,U.INK,"",U.TILE_MD,0,U.R_CARD)
+        U.min_width(button, U.NORMAL)
         button.mouse_default_cursor_shape=Control.CURSOR_DRAG
         button.tooltip_text=title
-        var col=U.col(button,3,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(col,7)
+        var col=U.col(button,U.XXS,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(col,U.SNUG)
         U.texture(col,U.Art.item(db,item),86,73).size_flags_horizontal=U.H
-        U.trim(U.txt(col,title,15,U.INK,820,HORIZONTAL_ALIGNMENT_CENTER))
+        U.trim(U.txt(col,title,U.CAPTION,U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
         controls[item.id]=button
         U.stretch(button)
     if not controls:
-        var note=U.wrap(U.txt(list,"No matching items." if query else "Small items in your pockets will appear here.",19,U.SOFT,810))
+        var note=U.wrap(U.txt(list,"No matching items." if query else "Small items in your pockets will appear here.",U.BODY,U.SOFT))
         note.custom_minimum_size.x=376
     _highlight()
 
@@ -147,7 +147,7 @@ func _more():
 func _highlight():
     for id in controls:
         var b:Button=controls[id]
-        b.add_theme_stylebox_override("normal",U.plate(U.MINT,18,0,0,0,U.PINE,2) if selected==id else U.plate(U.WHITE,18))
+        b.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.PINE,U.FOCUS) if selected==id else U.plate(U.WHITE,U.R_CONTROL))
 
 func _owned(id:String)->bool:
     if not id or not db.objects.has(id):return false

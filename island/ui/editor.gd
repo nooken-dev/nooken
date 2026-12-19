@@ -200,33 +200,33 @@ func show_editor(params:Dictionary):
     var frame=U.layer(ui.overlay)
     frame.mouse_filter=Control.MOUSE_FILTER_STOP
     U.fill(U.panel(frame,TOP,0))
-    var line=U.row(frame,7)
-    U.fill(line,7.)
+    var line=U.row(frame,U.SNUG)
+    U.fill(line,U.SNUG)
     line.anchor_bottom=0
     line.offset_bottom=47.
-    U.gap(line,4)
-    U.button(line,"Island",app.close_all,U.GHOST,U.WHITE,"home",40,14,14,16).tooltip_text="Return to the island    Ctrl + Shift + Q"
+    U.gap(line,U.XS)
+    U.button(line,"Island",app.close_all,U.GHOST,U.WHITE,"home",U.TOOL).tooltip_text="Return to the island    Ctrl + Shift + Q"
     var island_view=app.modules.island_view.control(line)
-    var corner=U.button(line,proj.name.left(21),app.open.bind("projects"),U.CLEAR,U.MINT,"work",39,10,15,17)
+    var corner=U.button(line,proj.name.left(21),app.open.bind("projects"),U.CLEAR,U.MINT,"work",U.TOOL)
     corner.tooltip_text="Switch work corners    Ctrl + Shift + 1–6\n"+proj.path
-    U.trim(U.txt(line,"  /    Workbench",16,&"editor.show_editor_text",710))
-    changed=U.txt(line,"●  Unsaved  ",15,U.SUN,850)
-    term=U.txt(line,"Shell open   ",15,U.MINT,780)
-    U.button(line,"T3 Code",app.open.bind("t3"),U.GHOST,U.WHITE,ui.badge("t3"),38,13,14,16).tooltip_text="Use your T3 Code window at this desk"
+    U.trim(U.txt(line,"  /    Workbench",U.SMALL,&"editor.show_editor_text",U.REGULAR))
+    changed=U.txt(line,"●  Unsaved  ",U.CAPTION,U.SUN)
+    term=U.txt(line,"Shell open   ",U.CAPTION,U.MINT)
+    U.button(line,"T3 Code",app.open.bind("t3"),U.GHOST,U.WHITE,ui.badge("t3"), U.COMPACT).tooltip_text="Use your T3 Code window at this desk"
     if app.modules.has("screens"):
-        U.round_btn(line,"eye","Show this screen on project computers for this session",app.modules.screens.send_to_desks.bind("editor"),39,U.GHOST,U.WHITE)
-    U.round_btn(line,"split","Open browser beside the editor",_pair,39,U.GHOST,U.WHITE)
-    U.button(line,"Browser",app.open.bind("browser"),U.CLEAR,U.WHITE,"browser",38,13,14,16)
-    agent=U.button(line,"Codex",app.modules.studio.prompt.desk.toggle,U.GHOST,U.WHITE,"agent",38,13,14,16)
+        U.round_btn(line,"eye","Show this screen on project computers for this session",app.modules.screens.send_to_desks.bind("editor"),U.TOOL,U.GHOST,U.WHITE)
+    U.round_btn(line,"split","Open browser beside the editor",_pair,U.TOOL,U.GHOST,U.WHITE)
+    U.button(line,"Browser",app.open.bind("browser"),U.CLEAR,U.WHITE,"browser", U.COMPACT)
+    agent=U.button(line,"Codex",app.modules.studio.prompt.desk.toggle,U.GHOST,U.WHITE,"agent", U.COMPACT)
     agent.tooltip_text="Show Codex beside the editor    Ctrl + Shift + J"
-    U.gap(line,4)
+    U.gap(line,U.XS)
     dock=U.layer(frame)
     dock.offset_top=54.
     var cover=U.center(dock)
     U.fill(cover)
-    var col=U.col(cover,14,BoxContainer.ALIGNMENT_CENTER)
+    var col=U.col(cover,U.MD,BoxContainer.ALIGNMENT_CENTER)
     U.texture(col,ui.badge("editor"),92)
-    var message=U.txt(col,"Opening "+proj.name+"…",21,U.PAPER,870,HORIZONTAL_ALIGNMENT_CENTER)
+    var message=U.txt(col,"Opening "+proj.name+"…",U.LEAD,U.PAPER,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     message.custom_minimum_size.x=480.
     var reply=_present(params)
     app.args={}

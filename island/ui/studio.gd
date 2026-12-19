@@ -81,7 +81,7 @@ func _bound(key:String):
 
 func _decorate(key:String,image:String,holder:Control,dim:=80):
     var n=_accent(key)
-    var bg=U.sheet(holder,SWATCHES[n],23,7,7,0)
+    var bg=U.sheet(holder,SWATCHES[n],U.R_GROUP,U.SNUG,U.SNUG)
     bg.size_flags_vertical=U.MID
     bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.texture(bg,Art.icon(image,n),dim)
@@ -157,7 +157,7 @@ func _resume_action(row:Control,key:String)->Button:
     var title:String="split view" if last.get("paired",false) else surface_title(last)
     if last.has("reference"):title="comparison"
     if last.get("companion",false):title="with Codex"
-    var button=U.button(row,last.get("verb","Resume")+" "+title,resume.bind(key),U.PINE,U.WHITE,"right",51,13,17,18)
+    var button=U.button(row,last.get("verb","Resume")+" "+title,resume.bind(key),U.PINE,U.WHITE,"right",U.LARGE)
     button.tooltip_text="Pick up here with Ctrl + Space on the island"
     var n:int=corners.slots.find(key)
     if n>=0 and n<6:button.tooltip_text+="\nFrom any workspace    Ctrl + Shift + %d"%(n+1)
@@ -219,24 +219,24 @@ func projects(params:Dictionary):
         workspaces.refresh()
         help_text="The old corner keeps its windows and profiles. This desk opens the new corner separately." if bind else "Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume."
     var root=ui.window("Assign this computer" if bind else "Work corners",1168 if workspaces else 1116,852 if workspaces else 798,help_text)
-    var body=U.row(root,20)
+    var body=U.row(root,U.XL)
     U.stretch(body,true)
-    var nav=U.col(body,11)
+    var nav=U.col(body)
     nav.custom_minimum_size.x=365.
-    find_box=U.input(nav,"Find by name, folder or note",params.get("query",""),49)
+    find_box=U.input(nav,"Find by name, folder or note",params.get("query",""),U.LARGE)
     find_box.max_length=180
     find_box.tooltip_text="Search both lists. Use ↑ and ↓ to choose a match, then Enter to switch."
     find_box.gui_input.connect(_move_result)
     find_box.text_changed.connect(_filter)
     find_box.text_submitted.connect(_choose_result)
-    tabs=U.row(nav,7)
+    tabs=U.row(nav,U.SNUG)
     scroll=U.scroll(nav)
-    rows=U.col(scroll,7)
+    rows=U.col(scroll,U.SNUG)
     U.stretch(rows)
     if workspaces:
-        U.button(nav,"Find windows & chats",app.open.bind("quick_find"),U.WHITE,U.PINE,"find",48).name="FindWork"
-    add_btn=U.button(nav,"New corner",app.open.bind("corner_form",{"bind":bind}),U.MINT,U.PINE,"plus",52)
-    pane=U.sheet(body,U.WHITE,27,22,18,0)
+        U.button(nav,"Find windows & chats",app.open.bind("quick_find"),U.WHITE,U.PINE,"find",U.LARGE).name="FindWork"
+    add_btn=U.button(nav,"New corner",app.open.bind("corner_form",{"bind":bind}),U.MINT,U.PINE,"plus",U.LARGE)
+    pane=U.sheet(body,U.WHITE,U.R_DIALOG,U.XL,U.LG)
     U.stretch(pane,true)
     selected=params.get("view",db.active)
     viewing_away=params.get("away",selected in corners.away)
@@ -293,9 +293,9 @@ func _refresh(rebuild:=false):
     app.args.away=viewing_away
     U.clear(tabs)
     ready_tab=U.button(tabs,"Working   %d"%ready.size(),_show_list.bind(false),
-        U.PINE if not viewing_away else U.FOG,U.WHITE if not viewing_away else U.INK,"work",43,10,17,17)
+        U.PINE if not viewing_away else U.FOG,U.WHITE if not viewing_away else U.INK,"work",U.TOOL)
     away_tab=U.button(tabs,"Put away   %d"%stored.size(),_show_list.bind(true),
-        U.PINE if viewing_away else U.FOG,U.WHITE if viewing_away else U.INK,"folder",43,10,17,17)
+        U.PINE if viewing_away else U.FOG,U.WHITE if viewing_away else U.INK,"folder",U.TOOL)
     U.stretch(ready_tab)
     U.stretch(away_tab)
     _show_rows(matches,rebuild)
@@ -312,21 +312,21 @@ func _refresh(rebuild:=false):
 
 func _empty(searching:bool,other_count:int):
     var middle=U.center(pane)
-    var col=U.col(middle,15,BoxContainer.ALIGNMENT_CENTER)
+    var col=U.col(middle,U.LG,BoxContainer.ALIGNMENT_CENTER)
     col.custom_minimum_size.x=385
     U.texture(col,ui.badge("find" if searching else "work"),126)
-    U.txt(col,"No matches here" if searching else "Nothing put away yet",26,U.INK,930,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(col,"No matches here" if searching else "Nothing put away yet",U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     var hint:String
     if searching:
         hint="Try a different name, folder or note."
         if other_count:hint="There’s a match in your other list." if other_count==1 else "Your other list has %d matches."%other_count
     else:
         hint="Put away a finished corner to keep your list short. Its files, tabs and chats stay together."
-    U.wrap(U.txt(col,hint,19,U.SOFT,740,HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(col,hint,U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     if other_count:
         var title="Go to Working" if viewing_away else "Go to Put away"
-        U.button(col,title,_show_list.bind(not viewing_away),U.MINT,U.PINE,"right",48)
-    if searching:U.button(col,"Clear search",_clear_search,U.FOG,U.INK,"close",48)
+        U.button(col,title,_show_list.bind(not viewing_away),U.MINT,U.PINE,"right",U.LARGE)
+    if searching:U.button(col,"Clear search",_clear_search,U.FOG,U.INK,"close",U.LARGE)
 
 func _clear_search():
     find_box.clear()
@@ -366,16 +366,16 @@ func _reveal_match(container:int,target:int):
 func _row(key:String)->Button:
     var project:Dictionary=db.projects[key]
     var current:bool=key==selected
-    var line=U.button(rows,"",_inspect.bind(key),U.PINE if current else U.WHITE,U.INK,"",79,0,22)
+    var line=U.button(rows,"",_inspect.bind(key),U.PINE if current else U.WHITE,U.INK,"",U.ROW_LG,0,U.R_CONTROL)
     line.tooltip_text=project.name+"\n"+_path_label(project.path)
     U.stretch(line)
     line.set_meta("highlighted",current)
-    var row=U.row(line,12)
-    U.fill(row,10)
+    var row=U.row(line)
+    U.fill(row,U.GAP)
     _decorate(key,"computer",row,44)
     var column=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(column)
-    U.trim(U.txt(column,project.name,20,U.WHITE if current else U.INK,930))
+    U.trim(U.txt(column,project.name,U.LEAD,U.WHITE if current else U.INK,U.HEAVY))
     var slot:int=corners.slots.find(key)
     var tag:String="Ctrl + %d"%(slot+1) if slot>=0 else ("Put away" if viewing_away else "No shortcut")
     var folder:String=project.path.replace("\\","/").trim_suffix("/").get_file()
@@ -388,8 +388,8 @@ func _row(key:String)->Button:
     if jobs.turns.has(key) or jobs.unseen.has(key):
         if workspaces:tag="Pip   ·   "+("New reply" if jobs.unseen.has(key) and not jobs.turns.has(key) else jobs.summary(key))
         else:tag="Codex   ·   "+jobs.summary(key)
-    U.trim(U.txt(column,tag,16,U.MINT if current else U.SOFT,750))
-    U.glyph(row,"right",18,U.MINT if current else U.SOFT)
+    U.trim(U.txt(column,tag,U.SMALL,U.MINT if current else U.SOFT,U.REGULAR))
+    U.glyph(row,"right",U.ICON_SM,U.MINT if current else U.SOFT)
     return line
 
 func _inspect(key:String):
@@ -398,29 +398,29 @@ func _inspect(key:String):
     _refresh()
 
 func _shortcuts(content:Control,key:String):
-    var block=U.sheet(content,&"studio.shortcuts_panel",19,12,10,0)
-    var row=U.row(block,8,BoxContainer.ALIGNMENT_CENTER)
+    var block=U.sheet(content,&"studio.shortcuts_panel",U.R_CARD,U.MD,U.GAP)
+    var row=U.row(block,U.SM,BoxContainer.ALIGNMENT_CENTER)
     if viewing_away:
-        U.glyph(row,"folder",24,U.SOFT)
-        U.trim(U.txt(row,"Using this corner brings it back.",17,U.INK,780))
-        put_btn=U.button(row,"Bring back",_bring_back.bind(key),U.PINE,U.WHITE,"undo",43,13,15,17)
+        U.glyph(row,"folder",U.ICON,U.SOFT)
+        U.trim(U.txt(row,"Using this corner brings it back.",U.SMALL))
+        put_btn=U.button(row,"Bring back",_bring_back.bind(key),U.PINE,U.WHITE,"undo", U.TOOL)
         put_btn.tooltip_text="Return this corner without switching projects"
         return
-    U.txt(row,"Ctrl  +",19,U.INK,910)
+    U.txt(row,"Ctrl  +",U.BODY,U.INK,U.HEAVY)
     var current:int=corners.slots.find(key)
     for i in corners.COUNT:
         var owner:String=corners.slots[i]
         var bg:Variant=SWATCHES[_accent(owner)] if owner else U.WHITE
         var chip=U.button(row,str(i+1),_assign_slot.bind(key,i),U.PINE if current==i else bg,
-            U.WHITE if current==i else U.INK,"",42,0,13,19)
-        chip.custom_minimum_size.x=43
+            U.WHITE if current==i else U.INK,"",U.TOOL,0,U.R_SMALL,U.BODY)
+        U.min_width(chip, U.ACTION)
         key_buttons.append(chip)
         var tip="Assign Ctrl + %d"%(i+1)
         if current==i:tip="Clear Ctrl + %d"%(i+1)
         elif owner:tip+="   ·   "+("Swap with " if current>=0 else "Reassign from ")+db.projects[owner].name
         chip.tooltip_text=tip+"\nCtrl + Shift + %d resumes the assigned corner."%(i+1)
     U.gap(row)
-    put_btn=U.button(row,"Put away",_put_away.bind(key),&"studio.shortcuts_button",U.INK,"folder",43,12,15,17)
+    put_btn=U.button(row,"Put away",_put_away.bind(key),&"studio.shortcuts_button",U.INK,"folder", U.TOOL)
     var ready:Array=corners.visible_keys(false)
     put_btn.disabled=ready.size()<=1
     if put_btn.disabled:put_btn.tooltip_text="Keep one working corner. Create or bring back another first."
@@ -468,61 +468,61 @@ func _bring_back(key:String):
     app.toast("Back on your Working list","work")
 
 func _details(key:String,bind:String):
-    var content=U.col(pane,11)
+    var content=U.col(pane)
     var stack=db.projects[key]
-    var top=U.row(content,16)
+    var top=U.row(content,U.LG)
     _decorate(key,"desk",top,67)
-    var heading=U.col(top,3,BoxContainer.ALIGNMENT_CENTER)
+    var heading=U.col(top,U.XXS,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(heading)
-    U.trim(U.txt(heading,stack.name,28,U.INK,930))
-    var description=U.trim(U.txt(heading,_path_label(stack.path),16,U.SOFT,730))
+    U.trim(U.txt(heading,stack.name,U.TITLE,U.INK,U.HEAVY))
+    var description=U.trim(U.txt(heading,_path_label(stack.path),U.SMALL,U.SOFT,U.REGULAR))
     description.tooltip_text=stack.path
     if workspaces and not bind:
-        var settings=U.button(top,"Settings",app.open.bind("corner_settings",{"key":key}),U.FOG,U.PINE,"settings",44,12,16,17)
+        var settings=U.button(top,"Settings",app.open.bind("corner_settings",{"key":key}),U.FOG,U.PINE,"settings", U.TOOL)
         settings.name="CornerSettings"
         settings.tooltip_text="See what is shared, change apps, desk keys and Pip settings"
-    U.round_btn(top,"edit","Edit this corner",app.open.bind("corner_form",{"key":key,"bind":bind}),44,U.FOG)
+    U.round_btn(top,"edit","Edit this corner",app.open.bind("corner_form",{"key":key,"bind":bind}),U.ACTION,U.FOG)
     var destinations=_bound(key)
     if workspaces:workspaces.details(content,key)
     else:_counts(content,key,stack,destinations)
     _shortcuts(content,key)
     _work_apps(content,key,true)
     if workspaces:workspaces.preset_bar(content,key)
-    var memo=U.sheet(content,&"studio.details_panel",19,16,12,0)
+    var memo=U.sheet(content,&"studio.details_panel",U.R_CARD,U.LG,U.MD)
     U.stretch(memo,true)
-    var pad=U.col(memo,6)
-    var head=U.row(pad,6)
-    U.glyph(head,"note",21,U.SOFT)
-    U.txt(head,"For next time",18,U.INK,910)
+    var pad=U.col(memo,U.SNUG)
+    var head=U.row(pad,U.SNUG)
+    U.glyph(head,"note",U.ICON_MD,U.SOFT)
+    U.txt(head,"For next time",U.BODY,U.INK,U.HEAVY)
     U.gap(head)
-    U.round_btn(head,"edit","Edit project note",app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),33,U.CLEAR)
+    U.round_btn(head,"edit","Edit project note",app.open.bind("corner_form",{"key":key,"bind":bind,"notes":true}),U.DENSE,U.CLEAR)
     var note=U.scroll(pad)
     var text:String=stack.get("notes","")
     if not text:
         text="Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks." if workspaces else "Leave yourself a note here. Your browser tabs, files and Codex chat will be waiting when you come back."
-    U.wrap(U.txt(note,text,18,U.SOFT if not stack.get("notes","") else U.INK,710))
-    var travel=U.row(content,8)
+    U.wrap(U.txt(note,text,U.BODY,U.SOFT if not stack.get("notes","") else U.INK,U.REGULAR))
+    var travel=U.row(content,U.SM)
     if destinations:
         var one=destinations.size()==1
         var desk_label:="Visit desk" if one else "Visit a desk"
         if one and not app.modules.travel.label(destinations[0]):desk_label="Use desk"
-        var button=U.button(travel,desk_label,visit.bind(key,destinations[0]) if one else app.open.bind("corner_sites",{"key":key}),U.FOG,U.INK,"location",49,10)
+        var button=U.button(travel,desk_label,visit.bind(key,destinations[0]) if one else app.open.bind("corner_sites",{"key":key}),U.FOG,U.INK,"location",U.LARGE)
         U.stretch(button)
-    build_btn=U.button(travel,"Build workstation",build_corner.bind(key),U.MINT,U.PINE,"build",49,11)
+    build_btn=U.button(travel,"Build workstation",build_corner.bind(key),U.MINT,U.PINE,"build",U.LARGE)
     U.stretch(build_btn)
-    house_btn=U.button(travel,"Build home",build_home.bind(key),U.MINT,U.PINE,"home",49,12,17,17)
+    house_btn=U.button(travel,"Build home",build_home.bind(key),U.MINT,U.PINE,"home", U.ACTION)
     house_btn.tooltip_text="Build a furnished project home on this island"
     var label:String="Assign to this computer" if bind else ("Return to island" if key==db.active else "Switch to this corner")
-    var actions=U.row(content,8)
+    var actions=U.row(content,U.SM)
     var last=last_view(key)
     var can_resume:bool=not bind and not last.is_empty() and last.get("page")!="linux_set"
-    bind_btn=U.button(actions,label,_desk_action.bind(bind,key),U.FOG if can_resume else U.PINE,U.INK if can_resume else U.WHITE,"check" if bind else "right",55,12,17,18)
+    bind_btn=U.button(actions,label,_desk_action.bind(bind,key),U.FOG if can_resume else U.PINE,U.INK if can_resume else U.WHITE,"check" if bind else "right",U.HERO,U.MD,U.R_CARD,U.BODY)
     U.stretch(bind_btn)
     resume_btn=_resume_action(actions,key) if can_resume else null
 
 
 func _counts(content:Control,key:String,stack:Dictionary,destinations:Array):
-    var bar=U.row(content,8)
+    var bar=U.row(content,U.SM)
     var urls:Dictionary=db.profiles.get("sessions",{}).get(key,{})
     var tabs:int=urls.get("urls",[]).size()
     var n:int=stack.files.size()
@@ -574,22 +574,22 @@ func build_home(key:String):
 func corner_sites(params:Dictionary):
     var key:String=params.key
     var root=ui.window("Visit a desk",635,664,db.projects[key].name)
-    var list=U.col(U.scroll(root),10)
+    var list=U.col(U.scroll(root))
     U.stretch(list)
     for id in _bound(key):
-        var row=U.button(list,"",visit.bind(key,id),U.WHITE,U.INK,"",97,0,18)
-        var box=U.row(row,10)
-        U.fill(box,10)
+        var row=U.button(list,"",visit.bind(key,id),U.WHITE,U.INK,"",U.TILE_SM,0,U.R_CARD)
+        var box=U.row(row,U.GAP)
+        U.fill(box,U.GAP)
         U.texture(box,Art.item(db,db.objects[id]),78)
         var text=U.col(box,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(text)
-        U.trim(U.txt(text,app.monitors.workspace.title(workspaces.sessions.for_desk(id)) if workspaces else db.title(id),21,U.INK,900))
-        U.trim(U.txt(text,db.location(db.outermost(id)),17,U.SOFT,710))
-        U.glyph(box,"right",24,U.PINE)
-    U.button(root,"Build another workstation",build_corner.bind(key),U.PINE,U.WHITE,"build",52)
+        U.trim(U.txt(text,app.monitors.workspace.title(workspaces.sessions.for_desk(id)) if workspaces else db.title(id),U.LEAD,U.INK,U.HEAVY))
+        U.trim(U.txt(text,db.location(db.outermost(id)),U.SMALL,U.SOFT,U.REGULAR))
+        U.glyph(box,"right",U.ICON,U.PINE)
+    U.button(root,"Build another workstation",build_corner.bind(key),U.PINE,U.WHITE,"build",U.LARGE)
 
 func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
-    var row:=U.row(parent,8)
+    var row:=U.row(parent,U.SM)
     if workspaces:
         var owner:String=workspaces.sessions.for_desk(computer_id) if computer_id else workspaces.sessions.portable(key)
         var web := Apps.choice(app.monitors.workspace.browser(owner))
@@ -618,13 +618,13 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
         tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])+" in "+db.projects[key].name
 
 func _work_tile(row:Control,icon:String,title:String,route:Callable,color:Variant,compact:bool)->Button:
-    var tile:=U.button(row,"",route,color,U.INK,"",96 if compact else 110,0,20)
+    var tile:=U.button(row,"",route,color,U.INK,"",U.TILE_SM if compact else U.TILE_MD,0,U.R_CARD)
     tile.accessibility_name=title
     U.stretch(tile)
-    var col:=U.col(tile,2,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(col,3)
-    U.texture(col,ui.badge(icon),54 if compact else 64).size_flags_horizontal=U.MID
-    U.txt(col,title,16 if compact else 17,U.INK,880,HORIZONTAL_ALIGNMENT_CENTER)
+    var col:=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(col,U.XXS)
+    U.texture(col,ui.badge(icon),U.BADGE if compact else U.EMBLEM).size_flags_horizontal=U.MID
+    U.txt(col,title,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     return tile
 
 func _launch(which:String):
@@ -649,18 +649,18 @@ func computer(params:Dictionary):
     if workspaces:app.monitors.workspace.select_computer(owner)
     var machine_name:String=app.monitors.workspace.title(owner) if workspaces else db.title(id)
     var root=ui.window(machine_name,736,752 if app.feeds.nested else 812,db.location(id),true)
-    var card=U.sheet(root,SWATCHES[_accent(key)],24,14,12,0)
-    var row=U.row(card,17)
+    var card=U.sheet(root,SWATCHES[_accent(key)],U.R_GROUP,U.MD,U.MD)
+    var row=U.row(card,U.LG)
     if app.modules.screens.has_shot(key):
-        U.round_btn(row,"close","Clear the still from all computers in this corner",app.modules.screens.clear.bind(key),41,U.WHITE,U.PINE)
+        U.round_btn(row,"close","Clear the still from all computers in this corner",app.modules.screens.clear.bind(key),U.TOOL,U.WHITE,U.PINE)
         U.texture(row,app.modules.screens.shots.get(key),98,76)
     else:U.texture(row,Art.item(db,pc),95)
-    var label=U.col(row,-1,BoxContainer.ALIGNMENT_CENTER)
+    var label=U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(label)
-    U.txt(label,"Work corner",16,U.SOFT,760)
-    U.trim(U.txt(label,db.project().name,23,U.DARK,930))
-    U.trim(U.txt(label,_path_label(db.project().path),16,U.SOFT,710)).tooltip_text=db.project().path
-    var screens:=U.button(row,"PC apps",app.open_desktop,U.PINE,U.WHITE,"laptop",46,12,17,16)
+    U.txt(label,"Work corner",U.SMALL,U.SOFT,U.REGULAR)
+    U.trim(U.txt(label,db.project().name,U.HEADING,U.DARK,U.HEAVY))
+    U.trim(U.txt(label,_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
+    var screens:=U.button(row,"PC apps",app.open_desktop,U.PINE,U.WHITE,"laptop", U.TOOL)
     screens.name="OpenMonitors"
     screens.tooltip_text="Open Windows apps    F8"
     if app.feeds.nested:
@@ -669,68 +669,68 @@ func computer(params:Dictionary):
         screens.text="All apps"
         screens.icon=U.Ink.line("grid",U.WHITE)
         screens.tooltip_text="Search installed Linux apps on this computer"
-    if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),48,U.WHITE)
-    U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),49,U.WHITE)
+    if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),U.LARGE,U.WHITE)
+    U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),U.LARGE,U.WHITE)
     _work_apps(root,key,false,id)
     _desktop_choice(root,id,Desktop.first(pc))
-    var tray=U.sheet(root,U.WHITE,22,16,12,0)
-    var usb=U.row(tray,13)
+    var tray=U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD)
+    var usb=U.row(tray)
     var inside:Array=db.inside(id)
     U.texture(usb,Art.icon("usb",int(inside[0].style) if inside else 2),78)
     var sub=U.col(usb,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(sub)
-    U.trim(U.txt(sub,db.title(inside[0].id) if inside else "USB port",21,U.INK,920))
-    U.trim(U.txt(sub,"%d items on drive"%db.inside(inside[0].id).size() if inside else "Insert a drive from your pockets",16,U.SOFT,690))
-    U.button(usb,"Open" if inside else "Insert",app.open.bind("storage",{"id":inside[0].id if inside else id}),U.FOG,U.INK,"right",43,13)
-    var nav=U.row(root,8)
+    U.trim(U.txt(sub,db.title(inside[0].id) if inside else "USB port",U.LEAD,U.INK,U.HEAVY))
+    U.trim(U.txt(sub,"%d items on drive"%db.inside(inside[0].id).size() if inside else "Insert a drive from your pockets",U.SMALL,U.SOFT,U.REGULAR))
+    U.button(usb,"Open" if inside else "Insert",app.open.bind("storage",{"id":inside[0].id if inside else id}),U.FOG,U.INK,"right")
+    var nav=U.row(root,U.SM)
     if app.pages.has("drawer"):
-        U.stretch(U.button(nav,"Project files",app.open.bind("drawer",{"id":inside[0].id} if inside else {}),U.FOG,U.INK,"folder",47,13))
-    else:U.stretch(U.button(nav,"Assign corner",app.open.bind("projects",{"bind":id}),U.FOG,U.INK,"work",47))
+        U.stretch(U.button(nav,"Project files",app.open.bind("drawer",{"id":inside[0].id} if inside else {}),U.FOG,U.INK,"folder",U.LARGE))
+    else:U.stretch(U.button(nav,"Assign corner",app.open.bind("projects",{"bind":id}),U.FOG,U.INK,"work",U.LARGE))
     var keyboard=""
     var chair=""
     for item in db.objects.values():
         if item.get("computer","")!=id or item.holder:continue
         if item.kind=="keyboard":keyboard=item.id
         if item.kind in ["chair","desk_chair"]:chair=item.id
-    if keyboard:U.stretch(U.button(nav,"Keycaps",app.open.bind("customize",{"id":keyboard}),U.FOG,U.INK,"paint",47))
-    if chair and app.stage.nodes.has(chair):U.stretch(U.button(nav,"Stand" if app.stage.sit==chair else "Take a seat",_sit.bind(chair),U.MINT,U.PINE,"laptop",47))
+    if keyboard:U.stretch(U.button(nav,"Keycaps",app.open.bind("customize",{"id":keyboard}),U.FOG,U.INK,"paint",U.LARGE))
+    if chair and app.stage.nodes.has(chair):U.stretch(U.button(nav,"Stand" if app.stage.sit==chair else "Take a seat",_sit.bind(chair),U.MINT,U.PINE,"laptop",U.LARGE))
     U.gap(root)
     if app.feeds.nested:
         var space = app.monitors.workspace
         var open: Array = space.windows_at(owner)
-        var details := U.row(root,10)
+        var details := U.row(root,U.GAP)
         var message := "This computer’s own app profiles" if not open else ("%d open window%s" % [open.size(),"" if open.size()==1 else "s"])
-        U.stretch(U.txt(details,message,17,U.SOFT,820))
-        U.button(details,"Pip chat",activate.bind(key,"codex"),U.FOG,U.PINE,"agent",45,14,15,16).name="DeskPip"
+        U.stretch(U.txt(details,message,U.SMALL,U.SOFT))
+        U.button(details,"Pip chat",activate.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name="DeskPip"
         if workspaces._set_for(key):
-            U.button(details,"Open set",workspaces.open_set.bind(key,owner),U.MINT,U.PINE,"split",45,14,15,16).name="DeskOpenSet"
+            U.button(details,"Open set",workspaces.open_set.bind(key,owner),U.MINT,U.PINE,"split", U.TOOL).name="DeskOpenSet"
         else:
-            U.button(details,"Set up apps",app.open.bind("corner_preset",{"key":key}),U.WHITE,U.PINE,"settings",45,14,15,16).name="DeskPreset"
-        var actions:=U.row(root,8)
-        U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG,U.INK,"home",51))
-        U.stretch(U.button(actions,"Resume windows" if open else "Choose an app",space.switch_to.bind(owner),U.PINE,U.WHITE,"split",51))
+            U.button(details,"Set up apps",app.open.bind("corner_preset",{"key":key}),U.WHITE,U.PINE,"settings", U.TOOL).name="DeskPreset"
+        var actions:=U.row(root,U.SM)
+        U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG,U.INK,"home",U.LARGE))
+        U.stretch(U.button(actions,"Resume windows" if open else "Choose an app",space.switch_to.bind(owner),U.PINE,U.WHITE,"split",U.LARGE))
         return
-    U.txt(root,"Open on Windows",17,U.SOFT,810)
-    var external=U.row(root,9)
+    U.txt(root,"Open on Windows",U.SMALL,U.SOFT)
+    var external=U.row(root,U.SM)
     if db.info.apps.editor:U.stretch(U.button(external,db.info.apps.editor,_launch.bind("editor"),U.WHITE,U.INK,"launch"))
     U.stretch(U.button(external,"Project folder",_open_folder.bind(db.project().path),U.WHITE,U.INK,"folder"))
-    var actions=U.row(root,8)
+    var actions=U.row(root,U.SM)
     var returning:bool=not last_view(key).is_empty()
-    U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG if returning else U.PINE,U.INK if returning else U.WHITE,"home",51))
+    U.stretch(U.button(actions,"Back to island",app.close_all,U.FOG if returning else U.PINE,U.INK if returning else U.WHITE,"home",U.LARGE))
     resume_btn=_resume_action(actions,key)
 
 func _desktop_choice(parent:Control,id:String,current:String):
-    var strip:=U.row(parent,7)
-    U.glyph(strip,"pin",20,U.PINE)
-    U.txt(strip,"Open first",17,U.DARK,880)
-    U.gap(strip,4)
+    var strip:=U.row(parent,U.SNUG)
+    U.glyph(strip,"pin",U.ICON_MD,U.PINE)
+    U.txt(strip,"Open first",U.SMALL,U.DARK,U.HEAVY)
+    U.gap(strip,U.XS)
     for kind:String in [""]+Desktop.APPS.keys():
         if app.feeds.nested and kind=="wechat":continue
         var active:=kind==current
         var title:=Desktop.title(kind) if kind else "Menu"
         if app.feeds.nested and kind=="browser":title=Apps.choice(app.monitors.workspace.browser(workspaces.sessions.for_desk(id)))[1]
         var button:=U.button(strip,title,_pin_desktop.bind(id,kind),U.PINE if active else U.FOG,
-            U.WHITE if active else U.INK,"check" if active else "",44,10,15,16)
+            U.WHITE if active else U.INK,"check" if active else "",U.TOOL)
         button.name="PinDesktop"+(Desktop.APPS[kind].key if kind else "Menu")
         button.accessibility_name="Open "+title+" first"+(" · Selected" if active else "")
         button.tooltip_text="Return to the computer menu" if not kind or active else "Open "+title+" first on this computer"
@@ -817,49 +817,49 @@ func corner_form(params:Dictionary):
     var initial:Dictionary=db.projects[revised] if updating else {}
     var root=ui.window("Edit work corner" if updating else "New work corner",687,883,
         "Keep the same project and history." if updating else "Link a folder you work in, or start with an empty one.")
-    U.txt(root,"Name",18,U.INK,890)
-    name_box=U.input(root,"e.g. Tide clock",initial.get("name",params.get("folder","").get_file()),52)
+    U.txt(root,"Name",U.BODY,U.INK,U.HEAVY)
+    name_box=U.input(root,"e.g. Tide clock",initial.get("name",params.get("folder","").get_file()),U.LARGE)
     name_box.max_length=42
-    U.txt(root,"Project folder",18,U.INK,890)
+    U.txt(root,"Project folder",U.BODY,U.INK,U.HEAVY)
     chosen_path=initial.get("path",params.get("folder",""))
-    var row=U.row(root,7)
+    var row=U.row(root,U.SNUG)
     path_box=U.input(row,"Create a new folder on this island",chosen_path)
     path_box.editable=false
     path_box.clear_button_enabled=false
     path_box.tooltip_text=chosen_path
     path_box.set_deferred("caret_column",chosen_path.length())
-    var browse:=U.button(row,"Browse",_pick_path,U.MINT,U.PINE,"folder",48)
+    var browse:=U.button(row,"Browse",_pick_path,U.MINT,U.PINE,"folder",U.LARGE)
     browse.name="BrowseCornerFolder"
     browse.tooltip_text="Choose a project folder"
     if updating and not workspaces:
-        U.round_btn(row,"launch","Open project folder",func():_open_folder(chosen_path),46,U.FOG,U.PINE)
+        U.round_btn(row,"launch","Open project folder",func():_open_folder(chosen_path),U.ACTION,U.FOG,U.PINE)
     if not updating:
-        U.round_btn(row,"close","Start with an empty folder",_set_path.bind(""),42,U.FOG)
-    folder_hint=U.wrap(U.txt(root,"",16,U.SOFT,720))
+        U.round_btn(row,"close","Start with an empty folder",_set_path.bind(""),U.TOOL,U.FOG)
+    folder_hint=U.wrap(U.txt(root,"",U.SMALL,U.SOFT,U.REGULAR))
     _explain_folder()
-    U.txt(root,"Corner colour",18,U.INK,880)
-    var paints=U.row(root,12)
+    U.txt(root,"Corner colour",U.BODY,U.INK,U.HEAVY)
+    var paints=U.row(root)
     accent_id=_accent(revised) if updating else order.size()%6
     _paints(paints)
     own_sites=initial.get("separate_sites",false)==true
     if workspaces:
-        var profiles=U.col(U.sheet(root,U.WHITE,20,15,12,0),5)
-        U.txt(profiles,"What stays separate",18,U.INK,910)
-        U.wrap(U.txt(profiles,"Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder, Pip chats and app set belong to the corner.",16,U.PINE,740))
-        U.wrap(U.txt(profiles,"All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart.",16,U.SOFT,710))
+        var profiles=U.col(U.sheet(root,U.WHITE,U.R_CARD,U.LG,U.MD),U.XS)
+        U.txt(profiles,"What stays separate",U.BODY,U.INK,U.HEAVY)
+        U.wrap(U.txt(profiles,"Portable desktops share browser sign-ins and app profiles. Physical computers keep their own profiles. The folder, Pip chats and app set belong to the corner.",U.SMALL,U.PINE,U.REGULAR))
+        U.wrap(U.txt(profiles,"All corners use the same Linux account, file permissions and command-line logins. Choose different folders to keep projects apart.",U.SMALL,U.SOFT,U.REGULAR))
     else:
         site_locked=updating and not app.modules.browser.can_change_profile(revised)
-        var sites=U.row(root,7)
-        U.txt(sites,"Website sign-ins",18,U.INK,880)
+        var sites=U.row(root,U.SNUG)
+        U.txt(sites,"Website sign-ins",U.BODY,U.INK,U.HEAVY)
         U.gap(sites)
-        site_options=U.row(sites,6)
-        site_caption=U.wrap(U.txt(root,"",16,U.SOFT,720))
+        site_options=U.row(sites,U.SNUG)
+        site_caption=U.wrap(U.txt(root,"",U.SMALL,U.SOFT,U.REGULAR))
         _choose_sites(own_sites)
-    U.txt(root,"Note to self",18,U.INK,880)
-    note_box=U.text_box(root,"Where did you leave off?",111.)
+    U.txt(root,"Note to self",U.BODY,U.INK,U.HEAVY)
+    note_box=U.text_box(root,"Where did you leave off?",U.EDIT_SHORT)
     note_box.text=initial.get("notes","")
     U.stretch(note_box,true)
-    save_btn=U.button(root,"Save changes" if updating else "Create corner",save_form,U.PINE,U.WHITE,"check",53)
+    save_btn=U.button(root,"Save changes" if updating else "Create corner",save_form,U.PINE,U.WHITE,"check",U.HERO)
     save_btn.name="SaveCorner"
     name_box.text_submitted.connect(func(_v):save_form())
     if params.get("notes",false):note_box.grab_focus()
@@ -871,7 +871,7 @@ func _choose_sites(own:bool):
     for separate in [false,true]:
         var active=separate==own_sites
         var btn=U.button(site_options,"Separate" if separate else "Shared",_choose_sites.bind(separate),
-            U.PINE if active else U.FOG,U.WHITE if active else U.INK,"check" if active else "",41,13,16,16)
+            U.PINE if active else U.FOG,U.WHITE if active else U.INK,"check" if active else "",U.TOOL)
         btn.name="SeparateSites" if separate else "SharedSites"
         btn.disabled=site_locked and not active
     if site_locked:
@@ -882,7 +882,7 @@ func _choose_sites(own:bool):
 func _paints(row:Control):
     U.clear(row)
     for i in SWATCHES.size():
-        var choice=U.button(row,"",_dye.bind(row,i),SWATCHES[i],U.DARK,"check" if i==accent_id else "",49,0,16,18,false)
+        var choice=U.button(row,"",_dye.bind(row,i),SWATCHES[i],U.DARK,"check" if i==accent_id else "",U.LARGE,0,U.R_CONTROL,U.BODY,false)
         U.stretch(choice)
         choice.tooltip_text=["Harbour","Apricot","Ink","Wisteria","Tide","Sunflower"][i]
 

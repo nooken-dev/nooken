@@ -44,28 +44,28 @@ func prepare(id:=""):
 func panel(col:Control):
     prepare()
     origin=Vector2.INF
-    search=U.input(col,"Find a file, drive or place",query,42)
+    search=U.input(col,"Find a file, drive or place",query,U.TOOL)
     search.text_changed.connect(_filter)
     search.text_submitted.connect(_first)
     var scroller=U.scroll(col,66)
-    rows=U.col(scroller,6)
+    rows=U.col(scroller,U.SNUG)
     U.stretch(rows)
-    var line=U.row(col,7)
-    tally=U.button(line,"",_view_selected,U.MINT,U.PINE,"",37,10,12,16)
+    var line=U.row(col,U.SNUG)
+    tally=U.button(line,"",_view_selected,U.MINT,U.PINE,"", U.COMPACT)
     U.stretch(tally)
-    clear_btn=U.button(line,"Clear",reset,U.FOG,U.INK,"close",37,11,12,16)
-    grip=U.button(col,"Drag files onto the page",Callable(),U.PINE,U.WHITE,"move",48,8,18,17)
+    clear_btn=U.button(line,"Clear",reset,U.FOG,U.INK,"close", U.COMPACT)
+    grip=U.button(col,"Drag files onto the page",Callable(),U.PINE,U.WHITE,"move",U.LARGE,U.SM,U.R_CONTROL,U.SMALL)
     grip.mouse_default_cursor_shape=Control.CURSOR_DRAG
     grip.gui_input.connect(_pointer)
     grip.tooltip_text="Hold and drag here, then release over an upload area."
-    var actions=U.row(col,8)
-    copy_btn=U.button(actions,"Copy files",_send.bind("copy"),U.MINT,U.PINE,"copy",44,11,14,16)
+    var actions=U.row(col,U.SM)
+    copy_btn=U.button(actions,"Copy files",_send.bind("copy"),U.MINT,U.PINE,"copy",U.TOOL)
     copy_btn.tooltip_text="Paste into a site or another app with Ctrl + V"
-    path_btn=U.button(actions,"Copy path",_send.bind("path"),U.WHITE,U.PINE,"file",44,11,14,16)
+    path_btn=U.button(actions,"Copy path",_send.bind("path"),U.WHITE,U.PINE,"file",U.TOOL)
     path_btn.tooltip_text="In the Windows file picker, paste into File name and press Enter"
     U.stretch(copy_btn)
     U.stretch(path_btn)
-    hint=U.wrap(U.txt(col,"",15,U.SOFT,740))
+    hint=U.wrap(U.txt(col,"",U.CAPTION,U.SOFT,U.REGULAR))
     refresh()
 
 func reset():
@@ -107,20 +107,20 @@ func refresh():
     list.sort_custom(func(a,b):return a.rank<b.rank if a.rank!=b.rank else a.name.naturalnocasecmp_to(b.name)<0)
     U.clear(rows)
     buttons.clear()
-    if not list:U.wrap(U.txt(rows,"No matches here." if needle else "Drop files into the game to add them to your island.",17,U.SOFT,720))
+    if not list:U.wrap(U.txt(rows,"No matches here." if needle else "Drop files into the game to add them to your island.",U.SMALL,U.SOFT,U.REGULAR))
     for i in mini(list.size(),limit):
         var info=list[i]
         var o:Dictionary=db.objects[info.id]
-        var btn=U.button(rows,"",toggle.bind(info.id),U.WHITE,U.INK,"",69,0,14)
+        var btn=U.button(rows,"",toggle.bind(info.id),U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
         btn.tooltip_text=info.alias+"\n"+info.name+"\n"+info.place
-        var line=U.row(btn,8)
-        U.fill(line,9.)
-        U.texture(line,U.Art.item(db,o),50)
-        var labels=U.col(line,1,BoxContainer.ALIGNMENT_CENTER)
+        var line=U.row(btn,U.SM)
+        U.fill(line,U.SM)
+        U.texture(line,U.Art.item(db,o),U.ICON_HERO)
+        var labels=U.col(line,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(labels)
-        U.trim(U.txt(labels,info.name,17,U.DARK,840))
-        U.trim(U.txt(labels,info.place,15,U.PINE,740))
-        var mark=U.glyph(line,"check",23,U.PINE)
+        U.trim(U.txt(labels,info.name,U.SMALL,U.DARK))
+        U.trim(U.txt(labels,info.place,U.CAPTION,U.PINE,U.REGULAR))
+        var mark=U.glyph(line,"check",U.ICON,U.PINE)
         buttons[o.id]={"button":btn,"mark":mark}
         _mark(o.id)
     if list.size()>limit:U.button(rows,"Show more",_more)
@@ -130,7 +130,7 @@ func _mark(id:String):
     if not buttons.has(id):return
     var entry=buttons[id]
     entry.mark.modulate.a=1. if id in chosen else 0.
-    entry.button.add_theme_stylebox_override("normal",U.plate(U.MINT if id in chosen else U.WHITE,14))
+    entry.button.add_theme_stylebox_override("normal",U.plate(U.MINT if id in chosen else U.WHITE,U.R_SMALL))
 
 func toggle(id:String):
     if id in chosen:chosen.erase(id)

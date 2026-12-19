@@ -43,19 +43,19 @@ func review(params:Dictionary):
         return
     var n:=items.size()
     var body=ui.window("Put away %d files?"%n if n>1 else "Put this away?",610,506,"Island archive")
-    var shelf=U.row(U.sheet(body,U.WHITE,23,12,12,0),8,BoxContainer.ALIGNMENT_CENTER)
+    var shelf=U.row(U.sheet(body,U.WHITE,U.R_GROUP,U.MD,U.MD),U.SM,BoxContainer.ALIGNMENT_CENTER)
     for i in mini(n,4):
         var item:Dictionary=db.objects[items.keys()[i]]
         U.texture(shelf,U.Art.item(db,item),104.,111.)
-    if n>4:U.txt(shelf,"+%d"%(n-4),18,U.PINE,830)
+    if n>4:U.txt(shelf,"+%d"%(n-4),U.BODY,U.PINE)
     var label:String=db.title(items.keys()[0]) if n==1 else "Everything you selected"
-    U.trim(U.txt(body,label,22,U.INK,930,HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text=label
-    U.wrap(U.txt(body,"Keep the files and their versions on disk. You can restore them to their original places or to your pockets from any archive cabinet or Pockets → Archive.",18,U.INK,730))
-    U.wrap(U.txt(body,"Open editors can still save changes to these files.",16,U.SOFT,760))
+    U.trim(U.txt(body,label,U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text=label
+    U.wrap(U.txt(body,"Keep the files and their versions on disk. You can restore them to their original places or to your pockets from any archive cabinet or Pockets → Archive.",U.BODY,U.INK,U.REGULAR))
+    U.wrap(U.txt(body,"Open editors can still save changes to these files.",U.SMALL,U.SOFT,U.REGULAR))
     U.gap(body)
-    var bar=U.row(body,9)
-    U.stretch(U.button(bar,"Cancel",app.back,U.FOG,U.INK,"back",50)).name="CancelArchive"
-    confirm_btn=U.button(bar,"Archive",_store.bind(items),U.PINE,U.WHITE,"folder",50)
+    var bar=U.row(body,U.SM)
+    U.stretch(U.button(bar,"Cancel",app.back,U.FOG,U.INK,"back",U.LARGE)).name="CancelArchive"
+    confirm_btn=U.button(bar,"Archive",_store.bind(items),U.PINE,U.WHITE,"folder",U.LARGE)
     U.stretch(confirm_btn)
 
 func _store(items:Dictionary):
@@ -81,25 +81,25 @@ func browse(params:Dictionary):
     for id in params.get("ids",[]):
         if db.archive.has(id):selected[id]=true
     var body=ui.window("Island archive",1048,754,"Find files you’ve put away. Every cabinet opens the same archive.")
-    var menu=U.row(body,9)
+    var menu=U.row(body,U.SM)
     search=U.input(menu,"Search by file, date or former location",params.get("query",""))
-    all_btn=U.button(menu,"Select all",_all,U.FOG,U.INK,"",46,12)
+    all_btn=U.button(menu,"Select all",_all,U.FOG,U.INK,"")
     U.button(menu,"Add files",app.open.bind("organize",{"from":"bag","anywhere":true}),U.MINT,U.PINE,"plus").name="AddToArchive"
-    var row=U.row(body,15)
+    var row=U.row(body,U.LG)
     U.stretch(row,true)
-    var stack=U.col(row,10)
+    var stack=U.col(row)
     U.stretch(stack,true)
-    results=U.col(U.scroll(stack,243.),8)
+    results=U.col(U.scroll(stack,243.),U.SM)
     U.stretch(results)
-    var bar=U.row(stack,10)
-    previous=U.round_btn(bar,"left","Previous page",_list.bind(-1),40,U.FOG)
-    next_btn=U.round_btn(bar,"right","Next page",_list.bind(1),40,U.FOG)
-    count=U.txt(bar,"",17,U.SOFT,790)
+    var bar=U.row(stack,U.GAP)
+    previous=U.round_btn(bar,"left","Previous page",_list.bind(-1),U.TOOL,U.FOG)
+    next_btn=U.round_btn(bar,"right","Next page",_list.bind(1),U.TOOL,U.FOG)
+    count=U.txt(bar,"",U.SMALL,U.SOFT)
     U.gap(bar)
-    U.button(bar,"Clear",_clear,U.FOG,U.INK,"close",40,10,15,16)
-    var panel=U.sheet(row,U.WHITE,22,16,16,0)
+    U.button(bar,"Clear",_clear,U.FOG,U.INK,"close",U.TOOL)
+    var panel=U.sheet(row,U.WHITE,U.R_CARD,U.LG,U.LG)
     panel.custom_minimum_size.x=347
-    preview=U.col(panel,9)
+    preview=U.col(panel,U.SM)
     search.text_changed.connect(_filter)
     _filter(search.text)
     if selected:
@@ -147,27 +147,27 @@ func _list(step:int):
     next_btn.disabled=end==visible_ids.size()
     count.text="%d – %d of %d"%[start+1,end,visible_ids.size()] if visible_ids else "0 files"
     if not visible_ids:
-        var empty=U.col(U.sheet(results,U.WHITE,20,26,22,0),12)
-        U.txt(empty,"No matches" if db.archive else "Nothing filed away yet",21,U.INK,890)
-        U.wrap(U.txt(empty,"Try a different name or earlier location." if db.archive else "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet.",18,U.SOFT,740))
+        var empty=U.col(U.sheet(results,U.WHITE,U.R_CARD,U.XXL,U.XL),U.MD)
+        U.txt(empty,"No matches" if db.archive else "Nothing filed away yet",U.LEAD,U.INK,U.HEAVY)
+        U.wrap(U.txt(empty,"Try a different name or earlier location." if db.archive else "Choose Add files, select an item and press Archive. You can also hold a file and use a cabinet.",U.BODY,U.SOFT,U.REGULAR))
     for i in range(start,end):
         var id:String=visible_ids[i]
         var record:Dictionary=db.archive[id]
         var file:Dictionary=record.item
         var title:=_name_of(file)
-        var btn:=U.button(results,"",_pick.bind(id),U.WHITE,U.INK,"",81,0,18)
+        var btn:=U.button(results,"",_pick.bind(id),U.WHITE,U.INK,"",U.ROW_LG,0,U.R_CONTROL)
         btn.tooltip_text=title+"   ·   "+record.place
-        var row=U.row(btn,12)
-        U.fill(row,8)
-        U.texture(row,U.Art.item(db,file),63.)
-        var text=U.col(row,2,BoxContainer.ALIGNMENT_CENTER)
+        var row=U.row(btn)
+        U.fill(row,U.SM)
+        U.texture(row,U.Art.item(db,file),U.EMBLEM)
+        var text=U.col(row,U.XXS,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(text)
-        U.trim(U.txt(text,title,18,U.INK,890))
-        U.trim(U.txt(text,record.place,16,U.SOFT,730))
-        U.txt(row,_date(record.stamp),15,U.SOFT,740)
-        var dot=U.sheet(row,U.FOG,14,4,4,0)
+        U.trim(U.txt(text,title,U.BODY,U.INK,U.HEAVY))
+        U.trim(U.txt(text,record.place,U.SMALL,U.SOFT,U.REGULAR))
+        U.txt(row,_date(record.stamp),U.CAPTION,U.SOFT,U.REGULAR)
+        var dot=U.sheet(row,U.FOG,U.R_SMALL,U.XS,U.XS)
         dot.size_flags_vertical=U.MID
-        var mark=U.glyph(dot,"check",20,U.PINE)
+        var mark=U.glyph(dot,"check",U.ICON_MD,U.PINE)
         cards[id]=[btn,mark]
     results.get_parent().scroll_vertical=0
     _sync()
@@ -199,7 +199,7 @@ func _sync():
         var on:=selected.has(id)
         var card:Button=cards[id][0]
         cards[id][1].modulate.a=1. if on else 0.
-        card.add_theme_stylebox_override("normal",U.plate(U.MINT if on else U.WHITE,18,0,0,0,U.TEAL,2 if on else 0))
+        card.add_theme_stylebox_override("normal",U.plate(U.MINT if on else U.WHITE,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS if on else 0))
     all_btn.text="Deselect all" if visible_ids and visible_ids.all(func(id):return selected.has(id)) else "Select all"
     all_btn.disabled=not visible_ids
     U.clear(preview)
@@ -209,8 +209,8 @@ func _sync():
     if not selected:
         U.gap(preview)
         U.texture(U.center(preview),U.Art.icon("cabinet"),202.)
-        U.txt(preview,"%d archived"%db.archive.size(),23,U.INK,940,HORIZONTAL_ALIGNMENT_CENTER)
-        U.wrap(U.txt(preview,"Select a file to restore it. Hold Shift to include a range.",17,U.SOFT,750,HORIZONTAL_ALIGNMENT_CENTER))
+        U.txt(preview,"%d archived"%db.archive.size(),U.HEADING,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.wrap(U.txt(preview,"Select a file to restore it. Hold Shift to include a range.",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
         U.gap(preview)
         return
     var total:=0
@@ -222,26 +222,26 @@ func _sync():
         var entry:Dictionary=db.archive[selected.keys()[0]]
         var item:Dictionary=entry.item
         U.texture(U.center(preview),U.Art.item(db,item),265.,154.)
-        U.trim(U.txt(preview,_name_of(item),21,U.DARK,920,HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text=_name_of(item)
+        U.trim(U.txt(preview,_name_of(item),U.LEAD,U.DARK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)).tooltip_text=_name_of(item)
         var sub:String=db.catalog[item.kind].name
         if total:sub+="   ·   "+String.humanize_size(total)
-        U.trim(U.txt(preview,sub,16,U.SOFT,750,HORIZONTAL_ALIGNMENT_CENTER))
-        var label=U.col(U.sheet(preview,U.FOG,15,12,8,0),1)
-        U.txt(label,"Filed from",15,U.SOFT,740)
-        U.trim(U.txt(label,entry.place,18,U.INK,890)).tooltip_text=entry.place
+        U.trim(U.txt(preview,sub,U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+        var label=U.col(U.sheet(preview,U.FOG,U.R_CONTROL,U.MD,U.SM),U.HAIR)
+        U.txt(label,"Filed from",U.CAPTION,U.SOFT,U.REGULAR)
+        U.trim(U.txt(label,entry.place,U.BODY,U.INK,U.HEAVY)).tooltip_text=entry.place
     else:
         var holder=U.center(preview)
-        var stack=U.grid(holder,2,8)
+        var stack=U.grid(holder,2,U.SM)
         for id in selected.keys().slice(0,4):
             U.texture(stack,U.Art.item(db,db.archive[id].item),84.)
-        U.txt(preview,"%d selected"%selected.size(),22,U.INK,920,HORIZONTAL_ALIGNMENT_CENTER)
-        U.txt(preview,"When archived   ·   "+String.humanize_size(total),16,U.SOFT,710,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(preview,"%d selected"%selected.size(),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(preview,"When archived   ·   "+String.humanize_size(total),U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     U.gap(preview)
-    error_label=U.wrap(U.txt(preview,"",16,&"archive.sync_text",800))
+    error_label=U.wrap(U.txt(preview,"",U.SMALL,&"archive.sync_text"))
     error_label.visible=false
     if not already_pockets:
-        original_btn=U.button(preview,"Restore original places" if selected.size()>1 else "Restore original place",_restore.bind(false),U.MINT,U.PINE,"location",49)
-    pockets_btn=U.button(preview,"Restore to pockets",_restore.bind(true),U.PINE,U.WHITE,"bag",51)
+        original_btn=U.button(preview,"Restore original places" if selected.size()>1 else "Restore original place",_restore.bind(false),U.MINT,U.PINE,"location",U.LARGE)
+    pockets_btn=U.button(preview,"Restore to pockets",_restore.bind(true),U.PINE,U.WHITE,"bag",U.LARGE)
 
 func _restore(pockets:bool):
     if app.mode!="archive" or not selected:return

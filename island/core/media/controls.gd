@@ -213,39 +213,39 @@ func refresh() -> void:
 func _transport(parent):
     var ink := W.LIGHT if dark else U.INK
     var chip := U.GHOST if dark else U.FOG
-    var stack := U.col(parent, 6)
-    var line := U.row(stack, 16)
+    var stack := U.col(parent, U.SNUG)
+    var line := U.row(stack, U.LG)
     timeline = W.timeline(line, m, dark)
-    duration = U.txt(line, "0:00   /   0:00", 16, ink, 840)
-    var row := U.row(stack, 6)
-    prev_button = W.button(row, "previous", "Previous   B", m.previous, 42, U.CLEAR, ink)
+    duration = U.txt(line, "0:00   /   0:00", U.SMALL, ink)
+    var row := U.row(stack, U.SNUG)
+    prev_button = W.button(row, "previous", "Previous   B", m.previous, U.TOOL, U.CLEAR, ink)
     prev_button.name = "PlaybackPrevious"
     if not compact:
-        back_seek = W.button(row, "previous10", "Back ten seconds   J", m.skip.bind(-1.), 42, U.CLEAR, ink)
-    play_button = W.button(row, "play", "Play or pause   Space", m.pause, 53, U.SUN)
+        back_seek = W.button(row, "previous10", "Back ten seconds   J", m.skip.bind(-1.), U.TOOL, U.CLEAR, ink)
+    play_button = W.button(row, "play", "Play or pause   Space", m.pause, U.HERO, U.SUN)
     play_button.name = "PlaybackToggle"
     if not compact:
-        forward_seek = W.button(row, "next10", "Forward ten seconds   L", m.skip.bind(1.), 42, U.CLEAR, ink)
-    next_button = W.button(row, "next", "Next   N", m.next, 42, U.CLEAR, ink)
+        forward_seek = W.button(row, "next10", "Forward ten seconds   L", m.skip.bind(1.), U.TOOL, U.CLEAR, ink)
+    next_button = W.button(row, "next", "Next   N", m.next, U.TOOL, U.CLEAR, ink)
     next_button.name = "PlaybackNext"
-    U.gap(row, 8)
-    mute_button = W.button(row, "volume", "Mute   M", m._mute, 39, U.CLEAR, ink)
+    U.gap(row, U.SM)
+    mute_button = W.button(row, "volume", "Mute   M", m._mute, U.TOOL, U.CLEAR, ink)
     mute_button.name = "PlaybackMute"
     volume = W.volume(row, m, dark, 88 if compact else 110)
     U.gap(row)
-    speed_button = U.button(row, "1×", m.panels.show.bind("speed"), chip, ink, "", 41, 14, 15, 17)
+    speed_button = U.button(row, "1×", m.panels.show.bind("speed"), chip, ink, "", U.TOOL)
     speed_button.tooltip_text = "Playback speed and resume settings    [   ]"
     speed_button.name = "PlaybackSpeed"
     if compact:
-        loop_button = W.button(row, "repeat", "Repeat this recording", m._loop, 41, chip, ink)
+        loop_button = W.button(row, "repeat", "Repeat this recording", m._loop, U.TOOL, chip, ink)
     else:
-        loop_button = U.button(row, "Repeat", m._loop, chip, ink, "", 41, 14, 15, 16)
+        loop_button = U.button(row, "Repeat", m._loop, chip, ink, "", U.TOOL)
         W.paint_icon(loop_button, "repeat", ink)
     loop_button.name = "PlaybackRepeat"
     track_button = W.button(row, "captions" if dark else "tracks", "Audio, captions and chapters" if dark else "Audio tracks and chapters",
-        m.panels.show.bind("captions" if dark else "audio"), 41, chip, ink)
+        m.panels.show.bind("captions" if dark else "audio"), U.TOOL, chip, ink)
     track_button.name = "PlaybackTracks"
-    queue_button = U.button(row, "Up next", m.browse.bind(m.device), U.MINT, U.PINE, "", 41, 16, 15, 17)
+    queue_button = U.button(row, "Up next", m.browse.bind(m.device), U.MINT, U.PINE, "", U.TOOL)
     W.paint_icon(queue_button, "queue", U.PINE)
     queue_button.tooltip_text = "Queue and collection    Q"
     queue_button.name = "PlaybackQueue"
@@ -260,31 +260,31 @@ func cinema():
     m.ui.overlay.add_child(bg)
     U.fill(bg)
     bg.gui_input.connect(_input)
-    view = U.texture(bg, m.frame, 0.)
+    view = U.texture(bg, m.frame, 0)
     view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
     U.fill(view)
-    message = U.txt(bg, "", 21, U.WHITE, 850, HORIZONTAL_ALIGNMENT_CENTER)
+    message = U.txt(bg, "", U.LEAD, U.WHITE, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     U.fill(message)
-    head = U.sheet(bg, W.NIGHT, 24, 13, 9, 4)
+    head = U.sheet(bg, W.NIGHT, U.R_GROUP, U.MD, U.SM)
     U.anchor(head, Control.PRESET_TOP_LEFT, Vector2(440 if compact else 555, 68), Vector2(24, 23))
-    var nav := U.row(head, 14)
-    U.round_btn(nav, "back", "Back to the island    Esc", m.app.close_all, 43, U.GHOST, U.WHITE)
-    var text := U.col(nav, -2)
+    var nav := U.row(head)
+    U.round_btn(nav, "back", "Back to the island    Esc", m.app.close_all, U.ACTION, U.GHOST, U.WHITE)
+    var text := U.col(nav, U.TIGHT)
     U.stretch(text)
-    title = U.trim(U.txt(text, "", 21, U.WHITE, 925))
-    info = U.trim(U.txt(text, "", 15, W.FAINT, 740))
-    toolbar = U.sheet(bg, W.NIGHT, 24, 11, 10, 4)
+    title = U.trim(U.txt(text, "", U.LEAD, U.WHITE, U.HEAVY))
+    info = U.trim(U.txt(text, "", U.CAPTION, W.FAINT, U.REGULAR))
+    toolbar = U.sheet(bg, W.NIGHT, U.R_GROUP, U.GAP, U.GAP)
     U.anchor(toolbar, Control.PRESET_TOP_RIGHT, Vector2(292, 64), Vector2(-24, 23))
-    var links := U.row(toolbar, 8, BoxContainer.ALIGNMENT_CENTER)
-    var camera := W.button(links, "camera", "Pause and crop a still    Ctrl + Shift + X", m.take_still, 42, U.GHOST, W.LIGHT)
+    var links := U.row(toolbar, U.SM, BoxContainer.ALIGNMENT_CENTER)
+    var camera := W.button(links, "camera", "Pause and crop a still    Ctrl + Shift + X", m.take_still, U.TOOL, U.GHOST, W.LIGHT)
     camera.name = "CaptureStill"
-    var pop := U.button(links, "Float", m._floating, U.MINT, U.PINE, "pip", 42, 14)
+    var pop := U.button(links, "Float", m._floating, U.MINT, U.PINE, "pip", U.TOOL)
     pop.tooltip_text = "Picture in picture    P"
     pop.name = "PlaybackPopout"
-    focus_button = W.button(links, "full", "Auto-hide controls   F", m._switch_focus, 42, U.GHOST, W.LIGHT)
-    var eject := W.button(links, "eject", "Eject to pockets", m._eject, 42, U.GHOST, W.LIGHT)
+    focus_button = W.button(links, "full", "Auto-hide controls   F", m._switch_focus, U.TOOL, U.GHOST, W.LIGHT)
+    var eject := W.button(links, "eject", "Eject to pockets", m._eject, U.TOOL, U.GHOST, W.LIGHT)
     eject.name = "PlaybackEject"
-    bar = U.sheet(bg, W.NIGHT, 28, 25, 12, 6)
+    bar = U.sheet(bg, W.NIGHT, U.R_DIALOG, U.XXL, U.MD)
     var width := minf(m.ui.screen.size.x - 48., 1088.)
     U.anchor(bar, Control.PRESET_CENTER_BOTTOM, Vector2(width, 111), Vector2(0, -24))
     _transport(bar)
@@ -296,23 +296,23 @@ func record():
     dark = false
     compact = true
     var shell: VBoxContainer = m.ui.window("Now playing", 836, 566)
-    var cover := U.sheet(shell, U.DARK, 24, 17, 9, 0)
+    var cover := U.sheet(shell, U.DARK, U.R_GROUP, U.LG, U.SM)
     U.stretch(cover, true)
-    var row := U.row(cover, 22)
+    var row := U.row(cover, U.XL)
     disc = Record.new()
     row.add_child(disc)
-    var lines := U.col(row, 4, BoxContainer.ALIGNMENT_CENTER)
+    var lines := U.col(row, U.XS, BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines, true)
-    info = U.trim(U.txt(lines, "", 17, U.MINT, 810))
-    title = U.trim(U.txt(lines, "", 28, U.WHITE, 960))
-    artist = U.trim(U.txt(lines, "", 17, W.FAINT, 720))
-    U.gap(lines, 0, 17)
-    var next_row := U.row(lines, 10)
-    W.paint_icon(U.texture(next_row, null, 21), "queue", U.SUN)
-    upcoming = U.trim(U.txt(next_row, "", 17, U.SUN, 790))
-    bar = U.sheet(shell, U.CLEAR, 0, 3, 0, 0)
+    info = U.trim(U.txt(lines, "", U.SMALL, U.MINT))
+    title = U.trim(U.txt(lines, "", U.TITLE, U.WHITE, U.HEAVY))
+    artist = U.trim(U.txt(lines, "", U.SMALL, W.FAINT, U.REGULAR))
+    U.gap(lines, 0, U.LG)
+    var next_row := U.row(lines, U.GAP)
+    W.paint_icon(U.texture(next_row, null, U.ICON_MD), "queue", U.SUN)
+    upcoming = U.trim(U.txt(next_row, "", U.SMALL, U.SUN))
+    bar = U.sheet(shell, U.CLEAR, 0, U.XXS, 0)
     _transport(bar)
-    var actions := U.row(shell, 10)
+    var actions := U.row(shell, U.GAP)
     var eject := U.button(actions, "Eject", m._eject, U.FOG, U.INK, "eject")
     eject.name = "PlaybackEject"
     U.button(actions, "Switch record", m.browse.bind(m.device, true), U.FOG, U.INK, "note").name = "SwitchRecord"
@@ -324,24 +324,24 @@ func record():
 func devices():
     reset()
     var shell: VBoxContainer = m.ui.window("Media", 756, 680, "Choose a TV or stereo to load a tape or record.")
-    var list := U.col(U.scroll(shell, 268), 8)
+    var list := U.col(U.scroll(shell, 268), U.SM)
     U.stretch(list)
     for o in m.db.objects.values():
         if o.kind not in m.db.PLAYERS or m.db.stored(o.id):
             continue
         var media: Array = m.db.inside(o.id)
-        var row := U.row(U.sheet(list, U.WHITE, 21, 12, 8, 0), 11)
-        U.texture(row, U.Art.icon(o.kind, int(o.style)), 68)
-        var copy := U.col(row, -1)
+        var row := U.row(U.sheet(list, U.WHITE, U.R_CARD, U.MD, U.SM), U.GAP)
+        U.texture(row, U.Art.icon(o.kind, int(o.style)), U.EMBLEM)
+        var copy := U.col(row, U.TIGHT)
         U.stretch(copy)
-        U.trim(U.txt(copy, m.db.title(o.id), 19, U.INK, 900))
-        U.trim(U.txt(copy, m.db.location(o.id), 15, U.SOFT, 740))
+        U.trim(U.txt(copy, m.db.title(o.id), U.BODY, U.INK, U.HEAVY))
+        U.trim(U.txt(copy, m.db.location(o.id), U.CAPTION, U.SOFT, U.REGULAR))
         if media:
-            U.trim(U.txt(copy, m.db.title(media[0].id), 16, U.PINE, 800))
+            U.trim(U.txt(copy, m.db.title(media[0].id), U.SMALL, U.PINE))
             var picture: bool = media[0].kind == "photo"
-            W.button(row, "eye" if picture else "play", "View" if picture else "Play", m.play.bind(o.id, true), 44, U.MINT, U.PINE)
-        U.button(row, "Browse", m.browse.bind(o.id), U.PINE, U.WHITE, "find", 43, 13)
-        U.round_btn(row, "eject", "Open storage", m.app.open.bind("storage", {"id":o.id}), 43, U.FOG)
+            W.button(row, "eye" if picture else "play", "View" if picture else "Play", m.play.bind(o.id, true), U.ACTION, U.MINT, U.PINE)
+        U.button(row, "Browse", m.browse.bind(o.id), U.PINE, U.WHITE, "find")
+        U.round_btn(row, "eject", "Open storage", m.app.open.bind("storage", {"id":o.id}), U.ACTION, U.FOG)
     if not list.get_child_count():
         U.button(list, "Build a TV", m.app.open.bind("build", {"kind":"tv"}))
     U.button(shell, "Bring files", m.app.import_files, U.MINT, U.PINE, "download")

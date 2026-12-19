@@ -107,16 +107,16 @@ func _draw_item(item: Dictionary) -> void:
                 var dims := Vector2(minf(label.x + 16, 340), label.y + 4)
                 var at := center - dims / 2
                 area = Rect2(at if infinite else at.clamp(Vector2.ZERO, Data.EXTENT - dims), dims)
-                draw_style_box(Paint.plate(Color(item.get("fill", PAPER)), 8), area)
+                draw_style_box(Paint.plate(Color(item.get("fill", PAPER)), Paint.R_CHIP), area)
         "check":
             var mark := Data.checkbox(rect)
             var done: bool = item.get("checked", false)
             # The label can be white on a dark panel. Keep the control legible
             # independently of the text and panel colours.
             if done:
-                draw_style_box(Paint.plate(Color("057968"), 7, 0, 0, 0, PAPER, 2), mark)
+                draw_style_box(Paint.plate(&"whiteboard.checked", Paint.R_CHIP, 0, 0, 0, PAPER, Paint.FOCUS), mark)
             else:
-                draw_style_box(Paint.plate(PAPER, 7, 0, 0, 0, Color("386362"), 2), mark)
+                draw_style_box(Paint.plate(PAPER, Paint.R_CHIP, 0, 0, 0, &"whiteboard.unchecked_border", Paint.FOCUS), mark)
             if done:
                 var tick := PackedVector2Array()
                 for f in [Vector2(0.20, 0.52), Vector2(0.42, 0.74), Vector2(0.82, 0.26)]:
@@ -127,7 +127,7 @@ func _draw_item(item: Dictionary) -> void:
             align = HORIZONTAL_ALIGNMENT_LEFT
         "text":
             if item.has("fill"):
-                draw_style_box(Paint.plate(tint, 9), rect)
+                draw_style_box(Paint.plate(tint, Paint.R_CHIP), rect)
                 area = area.grow(-6)
             align = HORIZONTAL_ALIGNMENT_LEFT
         "sticky":
@@ -140,7 +140,7 @@ func _draw_item(item: Dictionary) -> void:
             draw_colored_polygon([a, b, rect.end - Vector2.ONE * corner], paper.darkened(0.16))
             area = rect.grow(-14)
         "rect":
-            draw_style_box(Paint.plate(tint, 19, 0, 0, 0, ink, 4), rect)
+            draw_style_box(Paint.plate(tint, Paint.R_CARD, 0, 0, 0, ink, Paint.RIM), rect)
             area = rect.grow(-9)
         "ellipse", "diamond":
             var outline := PackedVector2Array()

@@ -35,11 +35,11 @@ func setup(controller) -> void:
     _grips = U.layer(self)
     _grips.draw.connect(_draw_grips)
     U.watch_draw(_grips)
-    _tip = U.sheet(self, IDLE, 16, 13, 6, 3)
+    _tip = U.sheet(self, IDLE, U.R_CONTROL, U.MD, U.SNUG)
     _tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var row := U.row(_tip, 8)
-    _icon = U.glyph(row, "move", 19., U.SUN)
-    _caption = U.txt(row, "", 15, U.WHITE, 850)
+    var row := U.row(_tip, U.SM)
+    _icon = U.glyph(row, "move", U.ICON_MD, U.SUN)
+    _caption = U.txt(row, "", U.CAPTION, U.WHITE)
     hide()
 
 func busy() -> bool:

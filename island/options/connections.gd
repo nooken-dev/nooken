@@ -38,7 +38,7 @@ func managed_by_windows() -> bool:
 func draw(args: Dictionary) -> void:
     var box: VBoxContainer = app.modules.options._page("Connections",
         "Wi-Fi and Bluetooth on this computer", "settings", 820, 664)
-    _body = U.col(box, 14)
+    _body = U.col(box, U.MD)
     U.stretch(_body, true)
     _select(args.radio if TITLES.has(args.get("radio")) else _radio)
 
@@ -84,16 +84,16 @@ func _received(result: Dictionary, kind: String) -> void:
 
 func _render() -> void:
     U.clear(_body)
-    var tabs := U.row(_body, 8)
+    var tabs := U.row(_body, U.SM)
     for kind: String in TITLES:
         var selected := kind == _radio
         var tab := U.button(tabs, TITLES[kind], _select.bind(kind),
-            U.PINE if selected else U.WHITE, U.WHITE if selected else U.DARK, kind, 48, 14, 18, 19)
+            U.PINE if selected else U.WHITE, U.WHITE if selected else U.DARK, kind, U.LARGE)
         tab.name = "WiFiTab" if kind == "wifi" else "BluetoothTab"
         U.stretch(tab)
-    var panel := U.sheet(_body, U.WHITE, 26, 20, 17, 0)
+    var panel := U.sheet(_body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(panel, true)
-    var card := U.col(panel, 12)
+    var card := U.col(panel, U.MD)
     if _windows:
         _empty(card, "Managed by Windows", "This session uses your Windows connections.")
         U.button(card, "Open Windows %s settings" % TITLES[_radio], _host_settings,
@@ -105,9 +105,9 @@ func _render() -> void:
     else:
         _overview(card)
     if _problem:
-        var warning := U.row(U.sheet(_body, &"settings.warning_background", 16, 14, 9, 0), 10)
-        U.glyph(warning, "help", 21, BRICK)
-        var label := U.wrap(U.txt(warning, _problem, 16, BRICK, 800))
+        var warning := U.row(U.sheet(_body, &"settings.warning_background", U.R_CONTROL, U.MD, U.SM), U.GAP)
+        U.glyph(warning, "help", U.ICON_MD, BRICK)
+        var label := U.wrap(U.txt(warning, _problem, U.SMALL, BRICK))
         label.name = "ConnectionError"
         label.max_lines_visible = 3
         label.tooltip_text = _problem
@@ -126,9 +126,9 @@ func _host_settings() -> void:
 func _empty(card: Control, title: String, hint: String) -> void:
     U.gap(card)
     var row := U.row(card, 0, BoxContainer.ALIGNMENT_CENTER)
-    U.glyph(U.sheet(row, U.MINT, 44, 21, 21, 0), _radio, 40, U.PINE)
-    U.txt(card, title, 24, U.DARK, 930, HORIZONTAL_ALIGNMENT_CENTER)
-    U.wrap(U.txt(card, hint, 17, U.SOFT, 720, HORIZONTAL_ALIGNMENT_CENTER))
+    U.glyph(U.sheet(row, U.MINT, U.R_FRAME, U.XL, U.XL), _radio, U.ICON_FEATURE, U.PINE)
+    U.txt(card, title, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(card, hint, U.SMALL, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     U.gap(card)
 
 
@@ -153,21 +153,21 @@ func _overview(card: Control) -> void:
         enable.name = "RadioPower"
         enable.disabled = busy
         return
-    var status := U.row(card, 12)
-    U.glyph(U.sheet(status, U.MINT, 19, 12, 12, 0), _radio, 28, U.PINE)
-    var text := U.col(status, -2)
+    var status := U.row(card)
+    U.glyph(U.sheet(status, U.MINT, U.R_CARD, U.MD, U.MD), _radio, U.ICON_LG, U.PINE)
+    var text := U.col(status, U.TIGHT)
     U.stretch(text)
-    U.txt(text, TITLES[_radio] + " is on", 22, U.DARK, 940).name = "RadioTitle"
+    U.txt(text, TITLES[_radio] + " is on", U.LEAD, U.DARK, U.HEAVY).name = "RadioTitle"
     var hint: String = _snapshot.get("message", "")
     if busy: hint = ACTIONS[_task[_radio]]
     if hint.is_empty():
         hint = "Networks in range and saved connections" if wifi else "Paired and nearby devices"
-    var line := U.trim(U.txt(text, hint, 16, U.SOFT, 720))
+    var line := U.trim(U.txt(text, hint, U.SMALL, U.SOFT, U.REGULAR))
     line.tooltip_text = hint
-    var toggle := U.button(status, "Turn off", _choose.bind("power", {}), U.FOG, U.DARK, "power", 42, 14, 16, 16)
+    var toggle := U.button(status, "Turn off", _choose.bind("power", {}), U.FOG, U.DARK, "power", U.TOOL)
     toggle.name = "RadioPower"
     toggle.disabled = busy
-    var scan := U.button(status, "Scan", _send.bind("scan"), U.MINT, U.PINE, "reload", 42, 14, 16, 16)
+    var scan := U.button(status, "Scan", _send.bind("scan"), U.MINT, U.PINE, "reload", U.TOOL)
     scan.name = "ScanRadio"
     scan.disabled = busy
     var entries: Array = _snapshot.get("networks" if wifi else "devices", [])
@@ -175,7 +175,7 @@ func _overview(card: Control) -> void:
         _empty(card, "No networks found" if wifi else "No devices found",
             "Try scanning again closer to your router." if wifi else "Put your accessory in pairing mode, then scan.")
         return
-    var list := U.col(U.scroll(card), 8)
+    var list := U.col(U.scroll(card), U.SM)
     U.stretch(list)
     var groups := ["Connected", "Available networks", "Saved · out of range"] if wifi else ["Connected", "Paired", "Nearby"]
     for group in 3:
@@ -187,7 +187,7 @@ func _overview(card: Control) -> void:
                 section = 1 if known else 2
             if section != group: continue
             if first:
-                U.txt(list, groups[group], 16, U.PINE, 920)
+                U.txt(list, groups[group], U.SMALL, U.PINE, U.HEAVY)
                 first = false
             _row(list, item, busy)
 
@@ -196,11 +196,11 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
     var wifi := _radio == "wifi"
     var online: bool = item.get("connected", false)
     var known: bool = item.get("saved" if wifi else "paired", false)
-    var row := U.row(U.sheet(parent, U.MINT if online else &"settings.inactive_card", 18, 13, 9, 0), 10)
-    U.glyph(row, "check" if online else _radio, 25, U.PINE)
-    var text := U.col(row, -2)
+    var row := U.row(U.sheet(parent, U.MINT if online else &"settings.inactive_card", U.R_CONTROL, U.MD, U.SM), U.GAP)
+    U.glyph(row, "check" if online else _radio, U.ICON, U.PINE)
+    var text := U.col(row, U.TIGHT)
     U.stretch(text)
-    var label := U.trim(U.txt(text, _name(item), 19, U.DARK, 910))
+    var label := U.trim(U.txt(text, _name(item), U.BODY, U.DARK, U.HEAVY))
     label.tooltip_text = _name(item)
     var details := PackedStringArray()
     if wifi:
@@ -211,15 +211,15 @@ func _row(parent: Control, item: Dictionary, busy: bool) -> void:
             details.append("%d%% signal" % int(item.signal))
     else:
         details.append(item.id)
-    U.trim(U.txt(text, "  ·  ".join(details), 15, U.SOFT, 740))
+    U.trim(U.txt(text, "  ·  ".join(details), U.CAPTION, U.SOFT, U.REGULAR))
     if online or not wifi or item.get("in_range",true):
         var action := "disconnect" if online else ("connect" if wifi or known else "pair")
         var button := U.button(row, action.capitalize(), _choose.bind(action, item),
-            U.WHITE if online else U.PINE, U.DARK if online else U.WHITE, "", 40, 14, 14, 16)
+            U.WHITE if online else U.PINE, U.DARK if online else U.WHITE, "", U.TOOL)
         button.name = action.capitalize()
         button.disabled = busy
     if known:
-        var forget := U.round_btn(row, "trash", "Forget " + _name(item), _choose.bind("forget", item), 40, U.CLEAR, BRICK)
+        var forget := U.round_btn(row, "trash", "Forget " + _name(item), _choose.bind("forget", item), U.TOOL, U.CLEAR, BRICK)
         forget.name = "Forget"
         forget.disabled = busy
 
@@ -258,8 +258,8 @@ func _confirmation(card: Control) -> void:
     var needs_key: bool = wifi and _prompt=="connect" and _target.get("secure",false) and not _target.get("saved",false)
     var external: bool = needs_key and _target.get("security") in ["802.1X","WEP"]
     U.gap(card)
-    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock" if needs_key else _radio, 42, U.PINE)
-    var title := U.trim(U.txt(card, target, 26, U.DARK, 940, HORIZONTAL_ALIGNMENT_CENTER))
+    U.glyph(U.row(card, 0, BoxContainer.ALIGNMENT_CENTER), "lock" if needs_key else _radio, U.ICON_FEATURE, U.PINE)
+    var title := U.trim(U.txt(card, target, U.HEADING, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER))
     title.tooltip_text = target
     var hint := ""
     match _prompt:
@@ -273,16 +273,16 @@ func _confirmation(card: Control) -> void:
             elif needs_key: hint = "Enter the Wi-Fi password. Your system manages saved passwords."
             elif _target.get("saved",false): hint = "Join this network using your saved settings?"
             else: hint = "Join this network without a password?"
-    U.wrap(U.txt(card, hint, 18, U.SOFT, 730, HORIZONTAL_ALIGNMENT_CENTER))
+    U.wrap(U.txt(card, hint, U.BODY, U.SOFT, U.REGULAR, HORIZONTAL_ALIGNMENT_CENTER))
     if needs_key and not external:
-        var password_row := U.row(U.pad(card, 62, 4), 8)
+        var password_row := U.row(U.pad(card, U.GUTTER, U.XS), U.SM)
         _password = U.input(password_row, "Wi-Fi password")
         _password.name = "NetworkPassword"
         _password.secret = true
         _password.text_submitted.connect(func(_text): _accept())
         _password.grab_focus.call_deferred()
-        U.round_btn(password_row, "eye", "Show or hide password", _reveal, 45, U.FOG, U.DARK).name = "RevealPassword"
-    var buttons := U.row(card, 10, BoxContainer.ALIGNMENT_CENTER)
+        U.round_btn(password_row, "eye", "Show or hide password", _reveal, U.ACTION, U.FOG, U.DARK).name = "RevealPassword"
+    var buttons := U.row(card, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     U.button(buttons, "Cancel", cancel_prompt).name = "CancelConnection"
     if not external:
         var accept := U.button(buttons, action, _accept, BRICK if warning else U.PINE, U.WHITE)

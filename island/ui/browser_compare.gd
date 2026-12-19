@@ -31,17 +31,17 @@ func compose(pane:Control):
     U.fill(top)
     top.anchor_bottom=0.
     top.offset_bottom=58.
-    var bar=U.row(top,4)
-    U.fill(bar,8.)
-    back=U.round_btn(bar,"back","Back on the right",run.bind("back"),37,U.CLEAR)
-    forward=U.round_btn(bar,"forward","Forward on the right",run.bind("forward"),37,U.CLEAR)
-    reload=U.round_btn(bar,"reload","Reload this page",run.bind("reload"),37,U.CLEAR)
-    address=U.input(bar,"Another page","",42)
-    address.add_theme_font_size_override("font_size",16)
+    var bar=U.row(top,U.XS)
+    U.fill(bar,U.SM)
+    back=U.round_btn(bar,"back","Back on the right",run.bind("back"),U.COMPACT,U.CLEAR)
+    forward=U.round_btn(bar,"forward","Forward on the right",run.bind("forward"),U.COMPACT,U.CLEAR)
+    reload=U.round_btn(bar,"reload","Reload this page",run.bind("reload"),U.COMPACT,U.CLEAR)
+    address=U.input(bar,"Another page","",U.TOOL)
+    U.type_size(address, U.SMALL)
     address.select_all_on_focus=true
     address.text_submitted.connect(navigate)
-    U.round_btn(bar,"move","Swap pages",swap,37,U.WHITE)
-    U.round_btn(bar,"close","Return to one page   Ctrl + Shift + S",stop,37,U.WHITE)
+    U.round_btn(bar,"move","Swap pages",swap,U.COMPACT,U.WHITE)
+    U.round_btn(bar,"close","Return to one page   Ctrl + Shift + S",stop,U.COMPACT,U.WHITE)
     top.hide()
 
 func start(slot:=-1):

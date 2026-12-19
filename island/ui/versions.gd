@@ -34,16 +34,16 @@ func open_page(params:Dictionary):
     file=db.objects[id]
     var view=app.get_viewport().get_visible_rect().size
     shell=app.ui.window(file.name,clampi(int(view.x)-58,900,1390),clampi(int(view.y)-68,550,856),"Version history   ·   "+db.location(id))
-    var header=U.row(shell,8)
-    U.glyph(header,"history",26,U.PINE)
-    status=U.trim(U.txt(header,"Checking versions…",18,U.PINE,850))
-    U.round_btn(header,"reload","Refresh",open_again,36,U.FOG)
-    var main=U.row(shell,14)
+    var header=U.row(shell,U.SM)
+    U.glyph(header,"history",U.ICON,U.PINE)
+    status=U.trim(U.txt(header,"Checking versions…",U.BODY,U.PINE))
+    U.round_btn(header,"reload","Refresh",open_again,U.COMPACT,U.FOG)
+    var main=U.row(shell)
     U.stretch(main,true)
-    var strip=U.col(main,8)
-    strip.custom_minimum_size.x=198
-    U.txt(strip,"Saved versions",17,U.SOFT,860)
-    list=U.col(U.scroll(strip),7)
+    var strip=U.col(main,U.SM)
+    U.min_width(strip, U.PICKER)
+    U.txt(strip,"Saved versions",U.SMALL,U.SOFT,U.HEAVY)
+    list=U.col(U.scroll(strip),U.SNUG)
     U.stretch(list)
     var a=panel(main,"Earlier",U.color(&"versions.open_page_paint"))
     var b=panel(main,"Current file",U.MINT)
@@ -51,9 +51,9 @@ func open_page(params:Dictionary):
     now=b.text
     older_size=a.info
     current_size=b.info
-    var footer=U.row(shell,14)
-    U.wrap(U.txt(footer,"Each island document keeps up to 20 earlier versions or 32 MiB. Recovering adds a new file and leaves the current one intact.",16,U.SOFT,740))
-    restore=U.button(footer,"Copy to pockets",_copy,U.PINE,U.WHITE,"bag",50)
+    var footer=U.row(shell)
+    U.wrap(U.txt(footer,"Each island document keeps up to 20 earlier versions or 32 MiB. Recovering adds a new file and leaves the current one intact.",U.SMALL,U.SOFT,U.REGULAR))
+    restore=U.button(footer,"Copy to pockets",_copy,U.PINE,U.WHITE,"bag",U.LARGE)
     restore.disabled=true
     rows.clear()
     snapshot={}
@@ -65,16 +65,16 @@ func open_again():
     app.redraw()
 
 func panel(parent:Control,title:String,color:Variant)->Dictionary:
-    var col=U.col(parent,8)
+    var col=U.col(parent,U.SM)
     U.stretch(col,true)
-    var head=U.row(col,6)
-    U.badge(head,title,color,U.DARK,16)
-    var label=U.trim(U.txt(head,"",15,U.SOFT,710,HORIZONTAL_ALIGNMENT_RIGHT))
-    var text=U.text_box(col,"",205)
+    var head=U.row(col,U.SNUG)
+    U.badge(head,title,color,U.DARK,U.SMALL)
+    var label=U.trim(U.txt(head,"",U.CAPTION,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT))
+    var text=U.text_box(col,"",U.EDIT_TALL)
     text.editable=false
     text.selecting_enabled=true
-    text.add_theme_font_size_override("font_size",17)
-    text.add_theme_stylebox_override("read_only",U.plate(U.WHITE,16,12,11))
+    U.type_size(text, U.SMALL)
+    text.add_theme_stylebox_override("read_only",U.plate(U.WHITE,U.R_CONTROL,U.MD,U.GAP))
     U.stretch(text,true)
     return {"text":text,"info":label}
 
@@ -97,13 +97,13 @@ func _listed(result:Dictionary,token:int):
         return
     for i in revisions.size():
         var change:Dictionary=revisions[i]
-        var label=U.button(list,"",choose.bind(i),U.WHITE,U.INK,"",70,0,15,16)
-        var col=U.col(label,1,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(col,9)
+        var label=U.button(list,"",choose.bind(i),U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL,U.SMALL)
+        var col=U.col(label,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(col,U.SM)
         var time=_timestamp(change.time)
         label.tooltip_text=time+"   ·   "+String.humanize_size(int(change.bytes))
-        U.trim(U.txt(col,time.left(10),17,U.DARK,900))
-        U.trim(U.txt(col,time.right(8)+"   ·   "+String.humanize_size(int(change.bytes)),15,U.PINE,770))
+        U.trim(U.txt(col,time.left(10),U.SMALL,U.DARK,U.HEAVY))
+        U.trim(U.txt(col,time.right(8)+"   ·   "+String.humanize_size(int(change.bytes)),U.CAPTION,U.PINE))
         rows.append(label)
     choose(0)
 
@@ -118,7 +118,7 @@ func choose(index:int):
     generation+=1
     selected=index
     for i in rows.size():
-        rows[i].add_theme_stylebox_override("normal",U.plate(U.MINT if i==index else U.WHITE,15,0,0,0,U.TEAL if i==index else U.CLEAR,2))
+        rows[i].add_theme_stylebox_override("normal",U.plate(U.MINT if i==index else U.WHITE,U.R_CONTROL,0,0,0,U.TEAL if i==index else U.CLEAR,U.FOCUS))
     status.text="Comparing with "+_timestamp(revisions[index].time)
     restore.disabled=true
     snapshot={}

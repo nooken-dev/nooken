@@ -54,39 +54,39 @@ func setup(plugin) -> void:
     name = "TailscalePanel"
     _plugin = plugin
     _client = plugin.client
-    add_theme_stylebox_override("panel", U.plate(&"tailscale.surface", 26, 22, 18))
-    var body := U.col(self, 12)
-    var header := U.row(body, 12)
-    U.texture(header, plugin.app.ui.badge("tailscale_app"), 49)
-    var title := U.col(header, 1)
+    add_theme_stylebox_override("panel", U.plate(&"tailscale.surface", U.R_GROUP, U.XL, U.LG))
+    var body := U.col(self, U.MD)
+    var header := U.row(body)
+    U.texture(header, plugin.app.ui.badge("tailscale_app"), U.ICON_HERO)
+    var title := U.col(header, U.HAIR)
     U.stretch(title)
-    U.txt(title, "Tailscale", 32, U.INK, 950)
-    _source = U.trim(U.txt(title, "", 14, IDLE, 730))
-    _wear = U.button(header, "Wear pendant", func(): _plugin.equip(not _plugin.worn), U.FOG, U.INK, "", 37, 12, 12, 14)
+    U.txt(title, "Tailscale", U.DISPLAY, U.INK, U.HEAVY)
+    _source = U.trim(U.txt(title, "", U.CAPTION, IDLE, U.REGULAR))
+    _wear = U.button(header, "Wear pendant", func(): _plugin.equip(not _plugin.worn), U.FOG, U.INK, "", U.COMPACT)
     _wear.name = "WearTailscalePendant"
-    U.round_btn(header, "close", "Close Tailscale", plugin.app.back, 37, U.FOG, U.INK)
+    U.round_btn(header, "close", "Close Tailscale", plugin.app.back, U.COMPACT, U.FOG, U.INK)
 
-    var summary := U.row(U.sheet(body, CARD, 18, 16, 12), 8)
-    var local_details := U.col(summary, 1)
+    var summary := U.row(U.sheet(body, CARD, U.R_CONTROL, U.LG, U.MD), U.SM)
+    var local_details := U.col(summary, U.HAIR)
     U.stretch(local_details)
-    _local_name = U.trim(U.txt(local_details, "This device", 20, U.INK, 920))
-    _state = U.trim(U.txt(local_details, "", 14, ONLINE, 840))
-    _local_address = U.trim(U.txt(local_details, "", 14, IDLE, 740))
+    _local_name = U.trim(U.txt(local_details, "This device", U.LEAD, U.INK, U.HEAVY))
+    _state = U.trim(U.txt(local_details, "", U.CAPTION, ONLINE))
+    _local_address = U.trim(U.txt(local_details, "", U.CAPTION, IDLE, U.REGULAR))
     _local_ip = _button(summary, "Copy IP", func():
         _plugin.copy(_client.local.ips[0], "Tailscale IP"))
     _local_ip.name = "TailscaleCopyLocalIP"
     _local_ip6 = _button(summary, "Copy IPv6", func(): _plugin.copy(_ipv6(), "Tailscale IPv6"))
     _local_dns = _button(summary, "Copy name", func(): _plugin.copy(_client.local.dns, "MagicDNS name"))
-    _toggle = U.button(summary, "Connect", _client.toggle, U.PINE, U.WHITE, "", 38, 13, 12, 14)
+    _toggle = U.button(summary, "Connect", _client.toggle, U.PINE, U.WHITE, "", U.COMPACT)
     _toggle.name = "TailscaleToggle"
 
-    var toolbar := U.row(body, 8)
+    var toolbar := U.row(body, U.SM)
     _devices_tab = _button(toolbar, "Devices", _show_settings.bind(false))
     _devices_tab.toggle_mode = true
     _settings_tab = _button(toolbar, "Settings", _show_settings.bind(true))
     _settings_tab.name = "TailscaleSettings"
     _settings_tab.toggle_mode = true
-    for tab: Button in [_devices_tab, _settings_tab]: _selection_styles(tab, 11)
+    for tab: Button in [_devices_tab, _settings_tab]: _selection_styles(tab)
     U.gap(toolbar)
     _receive = _button(toolbar, "Receive files", _receive_files)
     _receive.tooltip_text = "Save files waiting in your Taildrop inbox"
@@ -96,12 +96,12 @@ func setup(plugin) -> void:
     _build_devices(body)
     _settings = U.scroll(body)
     _settings.name = "TailscalePreferences"
-    _settings_body = U.col(_settings, 6)
+    _settings_body = U.col(_settings, U.SNUG)
     U.stretch(_settings_body)
-    var footer := U.row(body, 8)
-    _activity = U.wrap(U.txt(footer, "", 14, IDLE, 780))
+    var footer := U.row(body, U.SM)
+    _activity = U.wrap(U.txt(footer, "", U.CAPTION, IDLE))
     _cancel_transfer = _button(footer, "Cancel transfer", _client.cancel_transfer)
-    _feedback = U.wrap(U.txt(body, "", 14, IDLE, 740))
+    _feedback = U.wrap(U.txt(body, "", U.CAPTION, IDLE, U.REGULAR))
     _feedback.hide()
     _client.changed.connect(_sync)
     _client.action_done.connect(_result)
@@ -112,46 +112,46 @@ func setup(plugin) -> void:
 
 
 func _build_devices(body: Control) -> void:
-    _devices = U.row(body, 12)
+    _devices = U.row(body)
     U.stretch(_devices, true)
-    var list_card := U.sheet(_devices, CARD, 18, 11, 11)
+    var list_card := U.sheet(_devices, CARD, U.R_CONTROL, U.GAP, U.GAP)
     U.stretch(list_card, true)
     list_card.size_flags_stretch_ratio = .86
-    var list_box := U.col(list_card, 8)
-    _search = U.input(list_box, "Find a device", "", 39)
+    var list_box := U.col(list_card, U.SM)
+    _search = U.input(list_box, "Find a device", "", U.TOOL)
     _search.max_length = 260
     _search.text_changed.connect(func(_text): _filter_devices())
     _list_scroll = U.scroll(list_box)
-    _device_list = U.col(_list_scroll, 4)
+    _device_list = U.col(_list_scroll, U.XS)
     _device_list.name = "TailscaleDevices"
     _device_list.accessibility_name = "Tailnet devices"
     U.stretch(_device_list)
-    _list_hint = U.trim(U.txt(list_box, "", 13, IDLE, 750))
+    _list_hint = U.trim(U.txt(list_box, "", U.MICRO, IDLE, U.REGULAR))
 
-    var detail_card := U.sheet(_devices, CARD, 18, 16, 13)
+    var detail_card := U.sheet(_devices, CARD, U.R_CONTROL, U.LG, U.MD)
     U.stretch(detail_card, true)
-    var content := U.col(U.scroll(detail_card), 7)
+    var content := U.col(U.scroll(detail_card), U.SNUG)
     U.stretch(content)
-    _empty = U.wrap(U.txt(content, "", 15, IDLE, 740))
-    _detail = U.col(content, 8)
-    _device_name = U.trim(U.txt(_detail, "", 24, U.INK, 920))
-    _device_state = U.trim(U.txt(_detail, "", 14, IDLE, 820))
-    U.gap(_detail, 0., 2.)
-    var address_card := U.col(U.sheet(_detail, &"tailscale.surface", 13, 10, 7), 4)
-    _dns_row = U.row(address_card, 8)
-    _device_dns = U.trim(U.txt(_dns_row, "", 14, U.INK, 770))
+    _empty = U.wrap(U.txt(content, "", U.CAPTION, IDLE, U.REGULAR))
+    _detail = U.col(content, U.SM)
+    _device_name = U.trim(U.txt(_detail, "", U.HEADING, U.INK, U.HEAVY))
+    _device_state = U.trim(U.txt(_detail, "", U.CAPTION, IDLE))
+    U.gap(_detail, 0, U.XXS)
+    var address_card := U.col(U.sheet(_detail, &"tailscale.surface", U.R_SMALL, U.GAP, U.SNUG), U.XS)
+    _dns_row = U.row(address_card, U.SM)
+    _device_dns = U.trim(U.txt(_dns_row, "", U.CAPTION))
     var copy := _button(_dns_row, "Copy name", _copy_peer_name)
     copy.name = "TailscaleCopyDNS"
     copy.tooltip_text = "Copy MagicDNS name"
-    _addresses = U.col(address_card, 4)
-    var actions := U.row(_detail, 7)
+    _addresses = U.col(address_card, U.XS)
+    var actions := U.row(_detail, U.SNUG)
     _send = _button(actions, "Send files…", _send_files)
     _send.name = "TailscaleSendFiles"
     _send.tooltip_text = "Choose files to send with Taildrop"
-    U.gap(_detail, 0., 2.)
-    _login = U.input(_detail, "SSH username (optional)", "", 37)
+    U.gap(_detail, 0, U.XXS)
+    _login = U.input(_detail, "SSH username (optional)", "", U.COMPACT)
     _login.max_length = 64
-    var ssh_buttons := U.row(_detail, 7)
+    var ssh_buttons := U.row(_detail, U.SNUG)
     _ssh = _button(ssh_buttons, "SSH", func(): _client.ssh(_selection, _login.text, false))
     _ssh.name = "TailscaleSSH"
     _ssh.tooltip_text = "Connect in a terminal using the system SSH client"
@@ -165,17 +165,17 @@ func _fit() -> void:
 
 
 func _button(parent: Node, words: String, action: Callable) -> Button:
-    var button := U.button(parent, words, action, U.FOG, U.INK, "", 35, 10, 11, 14)
+    var button := U.button(parent, words, action, U.FOG, U.INK, "", U.COMPACT)
     button.focus_mode = Control.FOCUS_ALL
     return button
 
 
-func _selection_styles(button: Button, radius: int) -> void:
-    button.add_theme_stylebox_override("hover", U.plate(&"tailscale.row_hover", radius, 10))
-    button.add_theme_stylebox_override("pressed", U.plate(&"tailscale.row_selected", radius, 10, 0, 0, &"tailscale.row_outline", 1))
-    button.add_theme_stylebox_override("hover_pressed", U.plate(&"tailscale.row_selected_hover", radius, 10, 0, 0, &"tailscale.row_outline", 1))
-    var ring := U.focus_ring(radius, &"tailscale.row_outline")
-    ring.set_expand_margin_all(0.)
+func _selection_styles(button: Button) -> void:
+    const radius := U.R_SMALL
+    button.add_theme_stylebox_override("hover", U.plate(&"tailscale.row_hover", radius, U.GAP))
+    button.add_theme_stylebox_override("pressed", U.plate(&"tailscale.row_selected", radius, U.GAP, 0, 0, &"tailscale.row_outline", U.RULE))
+    button.add_theme_stylebox_override("hover_pressed", U.plate(&"tailscale.row_selected_hover", radius, U.GAP, 0, 0, &"tailscale.row_outline", U.RULE))
+    var ring := U.focus_ring(radius, &"tailscale.row_outline", U.FOCUS, true)
     button.add_theme_stylebox_override("focus", ring)
 
 
@@ -245,26 +245,25 @@ func _filter_devices() -> void:
 
 
 func _device_row(device: Dictionary) -> Button:
-    var button := U.button(_device_list, "", _selected.bind(device.id), U.CLEAR, U.INK, "", 60, 0, 12)
+    var button := U.button(_device_list, "", _selected.bind(device.id), U.CLEAR, U.INK, "", U.ROW_SM, 0, U.R_SMALL)
     button.focus_mode = Control.FOCUS_ALL
     button.toggle_mode = true
     button.set_meta("tailnet_peer", device.id)
-    _selection_styles(button, 12)
-    var line := U.row(button, 8)
+    _selection_styles(button)
+    var line := U.row(button, U.SM)
     U.fill(line)
-    line.offset_left = 12
-    line.offset_right = -10
-    var identity := U.col(line, 1)
+    U.inset_x(line,U.MD)
+    var identity := U.col(line, U.HAIR)
     U.stretch(identity)
     identity.size_flags_vertical = U.MID
-    U.trim(U.txt(identity, device.name, 16, U.INK, 880))
+    U.trim(U.txt(identity, device.name, U.SMALL, U.INK, U.HEAVY))
     var address: String = device.ips[0] if device.ips else device.dns
-    if address: U.trim(U.txt(identity, address, 14, IDLE, 750))
+    if address: U.trim(U.txt(identity, address, U.CAPTION, IDLE, U.REGULAR))
     var status := "Online" if device.online else "Offline"
-    var chip := U.sheet(line, &"tailscale.online_badge" if device.online else &"tailscale.offline_badge", 9, 7, 4)
+    var chip := U.sheet(line, &"tailscale.online_badge" if device.online else &"tailscale.offline_badge", U.R_CHIP, U.SNUG, U.XS)
     chip.size_flags_vertical = U.MID
     chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    U.txt(chip, status, 13, ONLINE if device.online else IDLE, 900).name = "PeerStatus"
+    U.txt(chip, status, U.MICRO, ONLINE if device.online else IDLE, U.HEAVY).name = "PeerStatus"
     button.accessibility_name = "%s · %s %s" % [device.name, status, address]
     return button
 
@@ -296,8 +295,8 @@ func _sync_detail() -> void:
         _shown_addresses = device.ips
         U.clear(_addresses)
         for address: String in _shown_addresses:
-            var row := U.row(_addresses, 8)
-            U.trim(U.txt(row, address, 15, U.INK, 800))
+            var row := U.row(_addresses, U.SM)
+            U.trim(U.txt(row, address, U.CAPTION))
             _button(row, "Copy IP", _plugin.copy.bind(address, "Tailscale IP")).name = "TailscaleCopyPeerIP"
     _send.disabled = not device.can_send or not _client.busy.is_empty()
     _send.tooltip_text = "Choose files to send with Taildrop" if device.can_send else "Taildrop is unavailable for this device"
@@ -335,7 +334,7 @@ func _sync_settings() -> void:
         _setting_controls.clear()
         if values.is_empty():
             var detail := _client.preferences_problem if _client.preferences_problem else _client.problem
-            U.wrap(U.txt(_settings_body, detail if detail else "Waiting for Tailscale preferences…", 15, IDLE, 750))
+            U.wrap(U.txt(_settings_body, detail if detail else "Waiting for Tailscale preferences…", U.CAPTION, IDLE, U.REGULAR))
         else:
             for key: String in Client.SWITCHES:
                 if values.has(key): _preference_switch(key, values[key])
@@ -345,30 +344,22 @@ func _sync_settings() -> void:
 
 
 func _preference_row(label: String) -> HBoxContainer:
-    var row := U.row(U.sheet(_settings_body, CARD, 12, 12, 6), 10)
-    U.wrap(U.txt(row, label, 16, U.INK, 850))
+    var row := U.row(U.sheet(_settings_body, CARD, U.R_SMALL, U.MD, U.SNUG), U.GAP)
+    U.wrap(U.txt(row, label, U.SMALL))
     return row
 
 
 func _preference_switch(key: String, on: bool) -> void:
     var row := _preference_row(Client.SWITCHES[key])
-    var button := _button(row, "On" if on else "Off", _client.set_preference.bind(key, not on))
+    var button := U.toggle(row, Client.SWITCHES[key], on, _client.set_preference.bind(key, not on))
     button.name = "TailscalePref_" + key
-    button.custom_minimum_size.x = 67
-    button.accessibility_name = "%s · %s" % [Client.SWITCHES[key], button.text]
-    if on: U.style_button(button, U.SEA, U.INK, 11, 10)
     _setting_controls.append(button)
 
 
 func _exit_nodes(current: String, devices: Array[Dictionary]) -> void:
     var row := _preference_row("Exit node")
-    var picker := OptionButton.new()
+    var picker := U.dropdown(row, "Exit node")
     picker.name = "TailscaleExitNode"
-    picker.fit_to_longest_item = false
-    picker.custom_minimum_size = Vector2(212, 35)
-    U.style_button(picker, U.FOG, U.INK, 11, 10)
-    picker.add_theme_stylebox_override("focus", U.focus_ring(11))
-    row.add_child(picker)
     picker.add_item("None")
     picker.set_item_metadata(0, "")
     var selection := 0
@@ -391,7 +382,7 @@ func _exit_nodes(current: String, devices: Array[Dictionary]) -> void:
 
 func _hostname(current: String) -> void:
     var row := _preference_row("Device name")
-    var field := U.input(row, "System name", current, 36)
+    var field := U.input(row, "System name", current, U.COMPACT)
     field.max_length = 63
     var save := _button(row, "Apply", func(): _client.set_preference("hostname", field.text))
     field.text_submitted.connect(func(value): _client.set_preference("hostname", value))

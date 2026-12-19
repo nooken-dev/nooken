@@ -16,21 +16,21 @@ var caller: Actor
 func setup(work, project: String) -> void:
     name = "FrontDoor"
     mouse_filter = MOUSE_FILTER_STOP
-    add_theme_stylebox_override("panel",U.plate(U.PAPER,25,15,14,8))
-    var box := U.col(self,12)
-    var row := U.row(box,13)
+    add_theme_stylebox_override("panel",U.plate(U.PAPER,U.R_GROUP,U.LG,U.MD,8))
+    var box := U.col(self,U.MD)
+    var row := U.row(box)
     _portrait(row,work)
     var details := U.stretch(U.col(row,0,BoxContainer.ALIGNMENT_CENTER))
-    var heading := U.row(details,6)
-    bell = U.glyph(heading,"bell",18,U.PINE)
+    var heading := U.row(details,U.SNUG)
+    bell = U.glyph(heading,"bell",U.ICON_SM,U.PINE)
     bell.pivot_offset = Vector2(9,3)
-    U.txt(heading,"At your door",15,U.PINE,900)
-    U.trim(U.txt(details,work.source,21,U.INK,940))
-    U.trim(U.txt(details,project,15,U.SOFT,740))
-    var choices := U.row(box,9)
-    later = U.button(choices,"Not now",decided.emit.bind(false),U.FOG,U.INK,"",40,15,14,16)
+    U.txt(heading,"At your door",U.CAPTION,U.PINE,U.HEAVY)
+    U.trim(U.txt(details,work.source,U.LEAD,U.INK,U.HEAVY))
+    U.trim(U.txt(details,project,U.CAPTION,U.SOFT,U.REGULAR))
+    var choices := U.row(box,U.SM)
+    later = U.button(choices,"Not now",decided.emit.bind(false),U.FOG,U.INK,"",U.TOOL)
     later.name = "NotNow"
-    let_in = U.button(choices,"Let in",decided.emit.bind(true),U.PINE,U.WHITE,"home",40,18,14,16)
+    let_in = U.button(choices,"Let in",decided.emit.bind(true),U.PINE,U.WHITE,"home",U.TOOL)
     let_in.name = "LetIn"
     U.stretch(later)
     U.stretch(let_in)
@@ -69,7 +69,7 @@ func _portrait(row: Control, work) -> void:
     caller.setup(work.model,work.outfit)
     caller.set_agent_outfit(work.palette,work.accessory)
     caller.set_interest(camera.position)
-    var frame := U.sheet(row,U.MINT,22,0,0,0)
+    var frame := U.sheet(row,U.MINT,U.R_CARD,0,0)
     frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
     U.texture(frame,view.get_texture(),78.)
 

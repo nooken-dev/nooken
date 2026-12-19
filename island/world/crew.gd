@@ -582,21 +582,21 @@ func _menu(params: Dictionary) -> void:
         return
     var ui = app.ui
     ui.dim(.13)
-    var card := U.sheet(ui.overlay,U.PAPER,22,14,14,7)
+    var card := U.sheet(ui.overlay,U.PAPER,U.R_CARD,U.MD,U.MD)
     card.name = "AgentMenu"
     card.custom_minimum_size.x = 332
-    var box := U.col(card,6)
-    var row := U.row(box,10)
-    U.glyph(row,"agent",32,Tag.accent_for(work))
-    var details := U.stretch(U.col(row,-2))
-    U.trim(U.txt(details,work.source,18,U.INK,920))
+    var box := U.col(card,U.SNUG)
+    var row := U.row(box,U.GAP)
+    U.glyph(row,"agent",U.ICON_XL,Tag.accent_for(work))
+    var details := U.stretch(U.col(row,U.TIGHT))
+    U.trim(U.txt(details,work.source,U.BODY,U.INK,U.HEAVY))
     var identity := Appearance.details(work)
-    if identity: U.trim(U.txt(details,identity,14,U.PINE))
-    U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),14,U.SOFT))
+    if identity: U.trim(U.txt(details,identity,U.CAPTION,U.PINE))
+    U.trim(U.txt(details,Activity.label(work.status())+"   ·   "+db.projects.get(work.project,{}).get("name","Personal"),U.CAPTION,U.SOFT))
     if work.parent_session:
         var parent: Runner = workers.get(_app_key(work.token,work.parent_session))
-        U.trim(U.txt(details,"Helping "+(parent.source if parent else "#"+work.parent_session),14,U.PINE))
-    U.round_btn(row,"close","Close",app.back,32)
+        U.trim(U.txt(details,"Helping "+(parent.source if parent else "#"+work.parent_session),U.CAPTION,U.PINE))
+    U.round_btn(row,"close","Close",app.back,U.DENSE)
     var choices := [["Archive","Archive","folder","Dismiss this visit. The task and chat stay open."]]
     if work.live!="failed":
         choices.push_front(["Snooze","Snooze for 10 minutes","moon","Wait to the side and resume automatically."])
@@ -610,11 +610,11 @@ func _menu(params: Dictionary) -> void:
     for item: Array in choices:
         var main: bool = item[0]=="Open"
         var button := U.button(box,item[1],_choose.bind(params,item[0]),U.PINE if main else U.WHITE,
-            U.WHITE if main else U.INK,item[2],41,12,13,16)
+            U.WHITE if main else U.INK,item[2],U.TOOL)
         button.name = "Agent"+item[0]
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.tooltip_text = item[3]
-    U.txt(box,"Archiving keeps the conversation open.",13,U.SOFT,720,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(box,"Archiving keeps the conversation open.",U.MICRO,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     card.reset_size()
     var padding := Vector2(12,12)
     var corner: Vector2 = params.at+padding

@@ -97,48 +97,48 @@ func draw(start:Control):
     U.fill(scroll)
     var center=U.center(scroll)
     U.stretch(center,true)
-    var frame=U.sheet(center,&"browser.home_panel",35,32,27,9)
-    content=U.col(frame,15)
-    var top=U.row(content,13)
-    U.texture(top,app.ui.badge("browser"),56)
-    title=U.trim(U.txt(top,db.project().name,31,U.DARK,950))
+    var frame=U.sheet(center,&"browser.home_panel",U.R_FRAME,U.SECTION,U.XXL)
+    content=U.col(frame,U.LG)
+    var top=U.row(content)
+    U.texture(top,app.ui.badge("browser"),U.BADGE)
+    title=U.trim(U.txt(top,db.project().name,U.DISPLAY,U.DARK,U.HEAVY))
     title.tooltip_text=db.project().name
-    configure=U.button(top,"Customize",customize,U.MINT,U.PINE,"settings",41,14,16,16)
+    configure=U.button(top,"Customize",customize,U.MINT,U.PINE,"settings",U.TOOL)
     configure.tooltip_text="Background and shortcuts for this work corner"
-    var parent=U.sheet(content,U.WHITE,29,15,6,0)
-    parent.add_theme_stylebox_override("panel",U.plate(U.WHITE,31,15,6,0,&"browser.home_search_border",2))
-    var bar=U.row(parent,12)
-    U.glyph(bar,"find",25,U.PINE)
-    var find=U.input(bar,"Search the web","",50)
+    var parent=U.sheet(content,U.WHITE,U.R_DIALOG,U.LG,U.SNUG)
+    parent.add_theme_stylebox_override("panel",U.plate(U.WHITE,U.R_FRAME,U.LG,U.SNUG,0,&"browser.home_search_border",U.FOCUS))
+    var bar=U.row(parent)
+    U.glyph(bar,"find",U.ICON,U.PINE)
+    var find=U.input(bar,"Search the web","",U.LARGE)
     browser.search=find
-    find.add_theme_stylebox_override("normal",U.plate(U.CLEAR,20,8,0))
+    find.add_theme_stylebox_override("normal",U.plate(U.CLEAR,U.R_CARD,U.SM,0))
     find.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-    find.add_theme_font_size_override("font_size",20)
+    U.type_size(find, U.LEAD)
     browser.hints.attach(find)
     find.text_submitted.connect(browser._typed)
-    U.round_btn(bar,"right","Go",_go,43,U.PINE,U.WHITE)
-    shortcuts=U.grid(content,3,10)
+    U.round_btn(bar,"right","Go",_go,U.ACTION,U.PINE,U.WHITE)
+    shortcuts=U.grid(content,3)
     var items=links()
     for i in items.size():
         var link:Dictionary=items[i]
-        var tile=U.button(shortcuts,link.title,browser.navigate.bind(link.url,false),&"browser.home_shortcut",U.DARK,link.get("icon","browser"),56,15,17,17)
+        var tile=U.button(shortcuts,link.title,browser.navigate.bind(link.url,false),&"browser.home_shortcut",U.DARK,link.get("icon","browser"),U.HERO,U.LG,U.R_CARD,U.SMALL)
         tile.tooltip_text=link.title+"\n"+link.url+"\nRight-click to edit"
         tile.alignment=HORIZONTAL_ALIGNMENT_LEFT
         tile.clip_text=true
         tile.gui_input.connect(_tile_event.bind(i))
         U.stretch(tile)
-    add=U.button(shortcuts,"Add shortcut",edit.bind(-1,{}),&"browser.home_add_shortcut",U.INK,"plus",56,15,17,17)
+    add=U.button(shortcuts,"Add shortcut",edit.bind(-1,{}),&"browser.home_add_shortcut",U.INK,"plus",U.HERO,U.LG,U.R_CARD,U.SMALL)
     add.alignment=HORIZONTAL_ALIGNMENT_LEFT
     add.clip_text=true
     U.stretch(add)
     favorites=null
     if browser.data.stars and options().get("favorites",true):
-        var row=U.row(content,9)
-        U.trim(U.txt(row,"Favorites",19,U.DARK,900))
-        U.button(row,"View all",browser.panel.bind("favorites"),U.CLEAR,U.PINE,"right",36,6,15,16)
-        favorites=U.grid(content,3,9)
+        var row=U.row(content,U.SM)
+        U.trim(U.txt(row,"Favorites",U.BODY,U.DARK,U.HEAVY))
+        U.button(row,"View all",browser.panel.bind("favorites"),U.CLEAR,U.PINE,"right",U.COMPACT)
+        favorites=U.grid(content,3,U.SM)
         for fav in browser.data.stars.slice(0,6):
-            var btn=U.button(favorites,fav.title,browser.navigate.bind(fav.url,false),U.WHITE,U.INK,"pin",48,12,15,16)
+            var btn=U.button(favorites,fav.title,browser.navigate.bind(fav.url,false),U.WHITE,U.INK,"pin", U.ACTION)
             btn.clip_text=true
             btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
             btn.tooltip_text=fav.url
@@ -158,8 +158,8 @@ func fit():
     configure.text="Customize" if available>=465. else ""
     configure.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT if configure.text else HORIZONTAL_ALIGNMENT_CENTER
     configure.expand_icon=configure.text.is_empty()
-    configure.custom_minimum_size.x=42.
-    title.add_theme_font_size_override("font_size",31 if available>=510. else 24)
+    U.min_width(configure, U.TOOL)
+    U.type_size(title, U.DISPLAY if available>=510. else U.HEADING)
     browser.search.placeholder_text="Search with "+browser.data.provider+" or enter a web address" if available>581. else "Search or enter address"
 
 func _tile_event(e:InputEvent,i:int):
@@ -204,58 +204,58 @@ func panel(box:Control):
     picks.clear()
     edit_rows.clear()
     var key:String=options().get("view","pier")
-    U.trim(U.txt(box,db.project().name,19,U.DARK,930)).tooltip_text=db.project().name
-    U.txt(box,"Background",17,U.PINE,830)
-    var choices=U.row(box,8)
+    U.trim(U.txt(box,db.project().name,U.BODY,U.DARK,U.HEAVY)).tooltip_text=db.project().name
+    U.txt(box,"Background",U.SMALL,U.PINE)
+    var choices=U.row(box,U.SM)
     for id in VIEWS:
-        var holder=U.col(choices,5)
+        var holder=U.col(choices,U.XS)
         U.stretch(holder)
         var selected=key==id
-        var tile=U.button(holder,"",_choose.bind(id),U.MINT,U.PINE,"",68,0,14)
-        var frame=U.panel(tile,&"browser.home_background",10)
-        U.fill(frame,4)
+        var tile=U.button(holder,"",_choose.bind(id),U.MINT,U.PINE,"",U.ROW_SM,0,U.R_CONTROL)
+        var frame=U.panel(tile,&"browser.home_background",U.R_CHIP)
+        U.fill(frame,U.XS)
         frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
         frame.clip_contents=true
         if id!="plain":_bg(frame,_art(id,true))
         if selected:
-            var spot=U.panel(tile,U.PINE,14)
+            var spot=U.panel(tile,U.PINE,U.R_SMALL)
             U.anchor(spot,Control.PRESET_BOTTOM_RIGHT,Vector2(28,28),Vector2(-4,-4))
             spot.mouse_filter=Control.MOUSE_FILTER_IGNORE
-            U.fill(U.glyph(spot,"check",16,U.WHITE),5)
+            U.fill(U.glyph(spot,"check",U.ICON_SM,U.WHITE),U.XS)
         picks[id]=tile
-        U.txt(holder,VIEWS[id],15,U.PINE if selected else U.INK,800,HORIZONTAL_ALIGNMENT_CENTER)
+        U.txt(holder,VIEWS[id],U.CAPTION,U.PINE if selected else U.INK,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
     var own:bool=not VIEWS.has(key)
-    user_photo=U.button(box,"Change photo" if own else "Choose island photo",browser.panel.bind("home_photo"),U.MINT if own else U.WHITE,U.PINE,"camera",43,12,14,16)
+    user_photo=U.button(box,"Change photo" if own else "Choose island photo",browser.panel.bind("home_photo"),U.MINT if own else U.WHITE,U.PINE,"camera", U.TOOL)
     var show:bool=options().get("favorites",true)
-    favorite_toggle=U.button(box,"Hide favorites" if show else "Show favorites",_toggle_favorites,U.WHITE,U.INK,"eye",43,12,14,16)
+    favorite_toggle=U.button(box,"Hide favorites" if show else "Show favorites",_toggle_favorites,U.WHITE,U.INK,"eye", U.TOOL)
     favorite_toggle.tooltip_text="Show up to six shared favorites on this corner’s start page"
-    var row=U.row(box,9)
-    U.trim(U.txt(row,"Shortcuts",18,U.PINE,860))
-    U.round_btn(row,"plus","New shortcut",edit.bind(-1,{}),40,U.MINT)
+    var row=U.row(box,U.SM)
+    U.trim(U.txt(row,"Shortcuts",U.BODY,U.PINE,U.HEAVY))
+    U.round_btn(row,"plus","New shortcut",edit.bind(-1,{}),U.TOOL,U.MINT)
     var list=links()
     for i in list.size():
         var item:Dictionary=list[i]
-        var line=U.row(box,5)
-        var btn=U.button(line,item.title,edit.bind(i,item),U.WHITE,U.DARK,item.get("icon","browser"),43,11,13,16)
+        var line=U.row(box,U.XS)
+        var btn=U.button(line,item.title,edit.bind(i,item),U.WHITE,U.DARK,item.get("icon","browser"),U.TOOL)
         btn.clip_text=true
         btn.tooltip_text=item.url
         btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
         U.stretch(btn)
-        var up=U.round_btn(line,"up","Move earlier",_move.bind(i,-1),36,U.WHITE)
-        var down=U.round_btn(line,"down","Move later",_move.bind(i,1),36,U.WHITE)
+        var up=U.round_btn(line,"up","Move earlier",_move.bind(i,-1),U.COMPACT,U.WHITE)
+        var down=U.round_btn(line,"down","Move later",_move.bind(i,1),U.COMPACT,U.WHITE)
         up.disabled=i==0
         down.disabled=i+1==list.size()
         edit_rows.append({"button":btn,"up":up,"down":down})
-    reset=U.button(box,"Restore default shortcuts",ask_restore,U.FOG,U.INK,"undo",43,11,14,16)
+    reset=U.button(box,"Restore default shortcuts",ask_restore,U.FOG,U.INK,"undo",U.TOOL)
     reset.disabled=links()==INITIAL
-    U.wrap(U.txt(box,"Changes apply to this corner. Your shared favorites stay intact.",16,U.SOFT,710))
+    U.wrap(U.txt(box,"Changes apply to this corner. Your shared favorites stay intact.",U.SMALL,U.SOFT,U.REGULAR))
 
  
 func ask_restore():
     browser.panel("home_reset")
 
 func restore(box:Control):
-    U.wrap(U.txt(box,"Replace this corner’s shortcuts with the five original links? Your favorites and background will stay as they are.",17,U.INK,770))
+    U.wrap(U.txt(box,"Replace this corner’s shortcuts with the five original links? Your favorites and background will stay as they are.",U.SMALL))
     U.button(box,"Keep my shortcuts",customize,U.MINT,U.PINE)
     U.button(box,"Restore original links",func():
         if _write("links",INITIAL.duplicate(true)):customize()
@@ -279,7 +279,7 @@ func edit(index:int,item:Dictionary):
 
 func _icons():
     for code in icon_buttons:
-        icon_buttons[code].add_theme_stylebox_override("normal",U.plate(U.SUN if code==symbol else U.WHITE,13,6,0))
+        icon_buttons[code].add_theme_stylebox_override("normal",U.plate(U.SUN if code==symbol else U.WHITE,U.R_SMALL,U.SNUG,0))
 
 func _set_icon(code:String):
     symbol=code
@@ -287,31 +287,31 @@ func _set_icon(code:String):
 
 func editor(box:Control):
     symbol=original.get("icon","browser")
-    U.trim(U.txt(box,db.project().name,19,U.PINE,910))
-    U.txt(box,"Shortcut name",17,U.INK,820)
-    edit_name=U.input(box,"Use site name",str(original.get("title","")).left(64),46)
+    U.trim(U.txt(box,db.project().name,U.BODY,U.PINE,U.HEAVY))
+    U.txt(box,"Shortcut name",U.SMALL)
+    edit_name=U.input(box,"Use site name",str(original.get("title","")).left(64),U.ACTION)
     edit_name.max_length=64
     edit_name.text_submitted.connect(func(_s):edit_url.grab_focus())
-    U.txt(box,"Web address",17,U.INK,820)
-    edit_url=U.input(box,"https://…",original.get("url",""),46)
+    U.txt(box,"Web address",U.SMALL)
+    edit_url=U.input(box,"https://…",original.get("url",""),U.ACTION)
     edit_url.max_length=32768
     edit_url.text_submitted.connect(func(_s):_save_link())
-    U.txt(box,"Icon",17,U.INK,820)
-    var grid=U.grid(box,6,7)
+    U.txt(box,"Icon",U.SMALL)
+    var grid=U.grid(box,6,U.SNUG)
     icon_buttons.clear()
     for code in ICONS:
-        var button=U.round_btn(grid,code,code.capitalize(),_set_icon.bind(code),43,U.WHITE,U.INK)
+        var button=U.round_btn(grid,code,code.capitalize(),_set_icon.bind(code),U.ACTION,U.WHITE,U.INK)
         icon_buttons[code]=button
     _icons()
-    error=U.wrap(U.txt(box,"",16,&"browser.home_error_text",770))
+    error=U.wrap(U.txt(box,"",U.SMALL,&"browser.home_error_text"))
     error.visible=false
     edit_url.text_changed.connect(func(_text):error.visible=false)
-    var row=U.row(box,8)
-    U.stretch(U.button(row,"Cancel",customize,U.FOG,U.INK,"",46))
-    save=U.button(row,"Save" if slot>=0 else "Add shortcut",_save_link,U.PINE,U.WHITE,"check",46,14,16,17)
+    var row=U.row(box,U.SM)
+    U.stretch(U.button(row,"Cancel",customize,U.FOG,U.INK,""))
+    save=U.button(row,"Save" if slot>=0 else "Add shortcut",_save_link,U.PINE,U.WHITE,"check", U.TOOL)
     U.stretch(save)
     erase=null
-    if slot>=0:erase=U.button(box,"Remove shortcut",_remove,U.WHITE,&"browser.home_remove_text","trash",44,13,15,16)
+    if slot>=0:erase=U.button(box,"Remove shortcut",_remove,U.WHITE,&"browser.home_remove_text","trash", U.TOOL)
     edit_name.grab_focus.call_deferred()
 
 func _problem(words:String):
@@ -356,10 +356,10 @@ func _remove():
     if _write("links",items):customize()
 
 func photos(box:Control,col:Control):
-    U.wrap(U.txt(box,"Choose a photograph you keep on the island. Only this corner shows it.",17,U.INK,740))
-    photo_find=U.input(box,"Search photos", "",44)
+    U.wrap(U.txt(box,"Choose a photograph you keep on the island. Only this corner shows it.",U.SMALL,U.INK,U.REGULAR))
+    photo_find=U.input(box,"Search photos", "",U.ACTION)
     photo_find.text_changed.connect(_find_photos)
-    photo_list=U.col(box,8)
+    photo_list=U.col(box,U.SM)
     U.stretch(photo_list)
     U.button(col,"Back to start page",customize,U.FOG,U.INK,"back")
     _find_photos("")
@@ -378,22 +378,22 @@ func _photo_rows():
     U.clear(photo_list)
     photo_controls.clear()
     if not photo_ids:
-        U.wrap(U.txt(photo_list,"No matching photos. Bring a photo to the island or take one with C.",16,U.SOFT,740))
+        U.wrap(U.txt(photo_list,"No matching photos. Bring a photo to the island or take one with C.",U.SMALL,U.SOFT,U.REGULAR))
     for id in photo_ids.slice(photo_page*12,photo_page*12+12):
-        var u=U.button(photo_list,"",_choose.bind(id),U.MINT if view_id==id else U.WHITE,U.INK,"",74,0,15)
-        var line=U.row(u,12)
-        U.fill(line,9)
+        var u=U.button(photo_list,"",_choose.bind(id),U.MINT if view_id==id else U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
+        var line=U.row(u)
+        U.fill(line,U.SM)
         U.texture(line,_art(id,true),83,56)
         var label=U.col(line,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(label)
-        U.trim(U.txt(label,db.title(id),17,U.INK,850))
-        U.trim(U.txt(label,db.location(id),15,U.SOFT,750))
+        U.trim(U.txt(label,db.title(id),U.SMALL))
+        U.trim(U.txt(label,db.location(id),U.CAPTION,U.SOFT,U.REGULAR))
         photo_controls[id]=u
     if photo_ids.size()>12:
-        var row=U.row(photo_list,7)
-        U.round_btn(row,"back","Previous photos",_turn.bind(-1),42,U.FOG).disabled=photo_page==0
-        U.trim(U.txt(row,"Photos    %d / %d"%[photo_page+1,ceili(photo_ids.size()/12.)],16,U.INK,760,HORIZONTAL_ALIGNMENT_CENTER))
-        U.round_btn(row,"right","More photos",_turn.bind(1),42,U.FOG).disabled=photo_page*12+12>=photo_ids.size()
+        var row=U.row(photo_list,U.SNUG)
+        U.round_btn(row,"back","Previous photos",_turn.bind(-1),U.TOOL,U.FOG).disabled=photo_page==0
+        U.trim(U.txt(row,"Photos    %d / %d"%[photo_page+1,ceili(photo_ids.size()/12.)],U.SMALL,U.INK,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
+        U.round_btn(row,"right","More photos",_turn.bind(1),U.TOOL,U.FOG).disabled=photo_page*12+12>=photo_ids.size()
 
 func _turn(direction:int):
     photo_page+=direction

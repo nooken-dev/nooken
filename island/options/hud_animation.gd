@@ -28,27 +28,27 @@ func draw(_args: Dictionary) -> void:
     _readings.clear()
     _values = Motion.preferences(_options.db.settings.get("hud_animation"))
     var box: VBoxContainer = _options._page("HUD animation", "Island HUD, app dock and game windows", "grid", 780, 485)
-    var styles := U.col(U.sheet(box, U.WHITE, 21, 14, 11), 7)
-    U.txt(styles, "Style", 18, U.INK, 870)
+    var styles := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.MD, U.GAP), U.SNUG)
+    U.txt(styles, "Style", U.BODY, U.INK, U.HEAVY)
     _options._choices(styles, STYLE_BANK, Motion.STYLES.values(), Motion.STYLES.keys().find(_values.style), _choose)
-    var times := U.row(U.sheet(box, U.WHITE, 21, 14, 11), 19)
+    var times := U.row(U.sheet(box, U.WHITE, U.R_CARD, U.MD, U.GAP), U.XL)
     for key: String in TIMINGS:
-        var group := U.stretch(U.col(times, 3))
-        var heading := U.row(group, 6)
-        U.stretch(U.txt(heading, TIMINGS[key], 17, U.INK, 830))
-        _readings[key] = U.txt(heading, "", 16, U.PINE, 870)
+        var group := U.stretch(U.col(times, U.XXS))
+        var heading := U.row(group, U.SNUG)
+        U.stretch(U.txt(heading, TIMINGS[key], U.SMALL))
+        _readings[key] = U.txt(heading, "", U.SMALL, U.PINE, U.HEAVY)
         var bar: HSlider = _options._slider(group, "HudMotion_" + key, Vector2(Motion.LIMITS[key]), Motion.STEP_MS, _values[key])
         bar.accessibility_name = TIMINGS[key]
         bar.tooltip_text = TIMING_HINTS[key]
         bar.value_changed.connect(_change_time.bind(key))
         _sliders[key] = bar
     _build_sample(box)
-    var footer := U.row(box, 9)
-    U.button(footer, "Restore defaults", _restore, U.FOG, U.PINE, "undo", 44, 13, 16, 16).name = "HudMotionDefaults"
+    var footer := U.row(box, U.SM)
+    U.button(footer, "Restore defaults", _restore, U.FOG, U.PINE, "undo", U.TOOL).name = "HudMotionDefaults"
     U.gap(footer)
-    U.button(footer, "Preview", _preview, U.MINT, U.PINE, "play", 44, 14, 16, 17).name = "HudMotionPreview"
+    U.button(footer, "Preview", _preview, U.MINT, U.PINE, "play", U.TOOL).name = "HudMotionPreview"
     var back: Callable = _options.app.back if _options.app.trail else _options.app.close_all
-    U.button(footer, "Done", back, U.PINE, U.WHITE, "check", 44, 19, 16, 17).name = "HudMotionDone"
+    U.button(footer, "Done", back, U.PINE, U.WHITE, "check", U.TOOL).name = "HudMotionDone"
     _refresh()
 
 
@@ -66,20 +66,20 @@ func reload() -> void:
 
 
 func _build_sample(parent: Control) -> void:
-    var frame := U.panel(parent, U.DARK, 21)
+    var frame := U.panel(parent, U.DARK, U.R_CARD)
     frame.custom_minimum_size.y = 147
     frame.clip_contents = true
     _sample = U.layer(frame)
     var top := U.layer(_sample)
     var bottom := U.layer(_sample)
     _motion = Motion.new(_sample, top, bottom)
-    var left := U.row(top, 9)
+    var left := U.row(top, U.SM)
     U.anchor(left, Control.PRESET_TOP_LEFT, Vector2(100, 42), Vector2(15, 12))
     _sample_icons(left, ["phone", "work"])
-    var right := U.row(top, 9, BoxContainer.ALIGNMENT_END)
+    var right := U.row(top, U.SM, BoxContainer.ALIGNMENT_END)
     U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2(155, 42), Vector2(-15, 12))
     _sample_icons(right, ["visor" if _options.app.monitors.spatial_available() else "help", "bag", "build"])
-    var pockets := U.row(bottom, 9, BoxContainer.ALIGNMENT_CENTER)
+    var pockets := U.row(bottom, U.SM, BoxContainer.ALIGNMENT_CENTER)
     U.anchor(pockets, Control.PRESET_CENTER_BOTTOM, Vector2(265, 42), Vector2(0, -12))
     _sample_icons(pockets, ["radio", "album", "camera", "watch", "settings"])
 
@@ -87,9 +87,9 @@ func _build_sample(parent: Control) -> void:
 func _sample_icons(row: HBoxContainer, badges: Array) -> void:
     for id: String in badges:
         var slot := _motion.slot(row)
-        var tile := U.sheet(slot, U.PAPER, 13, 7, 7)
+        var tile := U.sheet(slot, U.PAPER, U.R_SMALL, U.SNUG, U.SNUG)
         tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        U.texture(tile, _options.ui.badge(id), 28)
+        U.texture(tile, _options.ui.badge(id), U.ICON_LG)
 
 
 func _refresh() -> void:

@@ -31,76 +31,76 @@ func present(params: Dictionary) -> void:
         return
     var tools: bool = Config.flag("game.session","agent_tools_enabled",true)
     var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
-    var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,21,16,13,0),14)
-    U.texture(status,app.ui.badge("agent"),54.)
-    var copy := U.col(status,2)
+    var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,U.R_CARD,U.LG,U.MD))
+    U.texture(status,app.ui.badge("agent"),U.BADGE)
+    var copy := U.col(status,U.XXS)
     U.stretch(copy)
-    U.txt(copy,"Game tools are connected" if tools else "Game tools are off",21,U.DARK,920)
+    U.txt(copy,"Game tools are connected" if tools else "Game tools are off",U.LEAD,U.DARK,U.HEAVY)
     U.wrap(U.txt(copy,"Agents can change the weather, build, move around, arrange windows and launch installed apps."
-        if tools else "Set game.session.agent_tools_enabled in game.toml to let connected agents help.",17,U.DARK,730))
-    var body := U.col(U.scroll(root),10)
+        if tools else "Set game.session.agent_tools_enabled in game.toml to let connected agents help.",U.SMALL,U.DARK,U.REGULAR))
+    var body := U.col(U.scroll(root))
     U.stretch(body)
-    var row := U.row(body,10)
-    U.txt(row,"Panel controls",22,U.DARK,930)
-    U.badge(row,"Allowed" if enabled else "Off",U.MINT if enabled else U.FOG,U.PINE,16)
+    var row := U.row(body,U.GAP)
+    U.txt(row,"Panel controls",U.LEAD,U.DARK,U.HEAVY)
+    U.badge(row,"Allowed" if enabled else "Off",U.MINT if enabled else U.FOG,U.PINE,U.SMALL)
     U.gap(row)
-    U.button(row,"Turn off panel controls" if enabled else "Allow for this session",_toggle,U.PINE,U.WHITE,"check",44,17,17,17).name = "TogglePanelAccess"
-    U.wrap(U.txt(body,"Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.",17,U.INK,740))
-    U.gap(body,0,6)
-    row = U.row(body,10)
-    U.txt(row,"Engine logs",22,U.DARK,930)
-    U.badge(row,"Shared" if engine_logs else "Off",U.MINT if engine_logs else U.FOG,U.PINE,16)
+    U.button(row,"Turn off panel controls" if enabled else "Allow for this session",_toggle,U.PINE,U.WHITE,"check", U.TOOL).name = "TogglePanelAccess"
+    U.wrap(U.txt(body,"Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.",U.SMALL,U.INK,U.REGULAR))
+    U.gap(body,0,U.SNUG)
+    row = U.row(body,U.GAP)
+    U.txt(row,"Engine logs",U.LEAD,U.DARK,U.HEAVY)
+    U.badge(row,"Shared" if engine_logs else "Off",U.MINT if engine_logs else U.FOG,U.PINE,U.SMALL)
     U.gap(row)
-    U.button(row,"Stop sharing" if engine_logs else "Share for this session",_toggle_engine_logs,U.PINE,U.WHITE,"terminal",44,17,17,17).name = "ToggleEngineLogs"
-    U.wrap(U.txt(body,"Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.",17,U.INK,740))
+    U.button(row,"Stop sharing" if engine_logs else "Share for this session",_toggle_engine_logs,U.PINE,U.WHITE,"terminal", U.TOOL).name = "ToggleEngineLogs"
+    U.wrap(U.txt(body,"Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.",U.SMALL,U.INK,U.REGULAR))
     if OS.get_name() == "Linux":
-        U.gap(body,0,6)
-        row = U.row(body,10)
-        U.txt(row,"Meeting sources",22,U.DARK,930)
-        U.badge(row,"Shared" if source_container else "Off",U.MINT if source_container else U.FOG,U.PINE,16)
+        U.gap(body,0,U.SNUG)
+        row = U.row(body,U.GAP)
+        U.txt(row,"Meeting sources",U.LEAD,U.DARK,U.HEAVY)
+        U.badge(row,"Shared" if source_container else "Off",U.MINT if source_container else U.FOG,U.PINE,U.SMALL)
         U.gap(row)
         if source_container:
-            U.button(row,"Stop sharing",_share_sources.bind(""),U.SUN,U.DARK,"",44).name = "RevokeMeetingSources"
-            U.trim(U.txt(body,app.db.title(source_container)+"   ·   "+app.db.location(source_container),18,U.PINE,880))
+            U.button(row,"Stop sharing",_share_sources.bind(""),U.SUN,U.DARK,"").name = "RevokeMeetingSources"
+            U.trim(U.txt(body,app.db.title(source_container)+"   ·   "+app.db.location(source_container),U.BODY,U.PINE,U.HEAVY))
         else:
-            U.button(row,"Choose storage",app.open.bind("agent_access",{"sources":true}),U.PINE,U.WHITE,"folder",44).name = "ChooseMeetingSources"
-        U.wrap(U.txt(body,"Share copies in one labelled container with connected agents. They can read text, view PDFs, photos and video frames, and use them in a meeting. Project folders and Pockets stay private.",17,U.INK,740))
-    var footer := U.row(root,10)
-    U.trim(U.txt(footer,"Permissions turn off when you quit.",16,U.SOFT,740))
-    U.button(footer,"Done",app.back,U.FOG,U.PINE,"",44,18,17,17)
+            U.button(row,"Choose storage",app.open.bind("agent_access",{"sources":true}),U.PINE,U.WHITE,"folder").name = "ChooseMeetingSources"
+        U.wrap(U.txt(body,"Share copies in one labelled container with connected agents. They can read text, view PDFs, photos and video frames, and use them in a meeting. Project folders and Pockets stay private.",U.SMALL,U.INK,U.REGULAR))
+    var footer := U.row(root,U.GAP)
+    U.trim(U.txt(footer,"Permissions turn off when you quit.",U.SMALL,U.SOFT,U.REGULAR))
+    U.button(footer,"Done",app.back,U.FOG,U.PINE,"", U.TOOL)
 
 func _choose_sources(review: String) -> void:
     var root = app.ui.window("Meeting sources",738,604,"Read only   ·   This play session")
     var files := Sources.members(app.db,review) if review else {}
     if files:
-        U.trim(U.txt(root,app.db.title(review)+"   ·   "+app.db.location(review),20,U.DARK,900))
-        U.wrap(U.txt(root,"All connected agents can read these files, including later edits. New files stay private until you share again.",17,U.INK,740))
-        var filenames := U.col(U.scroll(root),7)
+        U.trim(U.txt(root,app.db.title(review)+"   ·   "+app.db.location(review),U.LEAD,U.DARK,U.HEAVY))
+        U.wrap(U.txt(root,"All connected agents can read these files, including later edits. New files stay private until you share again.",U.SMALL,U.INK,U.REGULAR))
+        var filenames := U.col(U.scroll(root),U.SNUG)
         U.stretch(filenames)
         for id in files:
-            U.wrap(U.txt(filenames,app.db.objects[id].filename,17,U.PINE,790))
-        var action := U.row(root,12)
-        U.button(action,"Back to storage",app.open.bind("agent_access",{"sources":true}),U.FOG,U.PINE,"back",44)
+            U.wrap(U.txt(filenames,app.db.objects[id].filename,U.SMALL,U.PINE))
+        var action := U.row(root)
+        U.button(action,"Back to storage",app.open.bind("agent_access",{"sources":true}),U.FOG,U.PINE,"back")
         U.gap(action)
         var share := "Share %d file%s" % [files.size(),"" if files.size()==1 else "s"]
-        U.button(action,share,_share_sources.bind(review,files),U.PINE,U.WHITE,"check",44).name = "ShareMeetingSources"
+        U.button(action,share,_share_sources.bind(review,files),U.PINE,U.WHITE,"check").name = "ShareMeetingSources"
         return
-    U.wrap(U.txt(root,"Choose one labelled container to review the files inside. Only copies stored directly in it can be shared.",17,U.INK,740))
-    var list := U.col(U.scroll(root),9)
+    U.wrap(U.txt(root,"Choose one labelled container to review the files inside. Only copies stored directly in it can be shared.",U.SMALL,U.INK,U.REGULAR))
+    var list := U.col(U.scroll(root),U.SM)
     U.stretch(list)
     var options := Sources.options(app.db)
     if not options:
-        U.wrap(U.txt(list,"Label a storage item and put text, CSV, PDF, photo or video files directly inside it. Place the storage on the island or in a room.",18,U.SOFT))
+        U.wrap(U.txt(list,"Label a storage item and put text, CSV, PDF, photo or video files directly inside it. Place the storage on the island or in a room.",U.BODY,U.SOFT))
     for option: Dictionary in options:
-        var row := U.row(U.sheet(list,U.FOG,18,14,10,0),12)
-        var info := U.col(row,1)
+        var row := U.row(U.sheet(list,U.FOG,U.R_CONTROL,U.MD,U.GAP))
+        var info := U.col(row,U.HAIR)
         U.stretch(info)
-        U.trim(U.txt(info,option.name,19,U.DARK,900))
-        U.trim(U.txt(info,option.location,16,U.SOFT))
+        U.trim(U.txt(info,option.name,U.BODY,U.DARK,U.HEAVY))
+        U.trim(U.txt(info,option.location,U.SMALL,U.SOFT))
         var label := "Review %d file%s" % [option.count,"" if option.count==1 else "s"]
         var action: Callable = app.open.bind("agent_access",{"sources":true,"review":option.id})
-        U.button(row,label,action,U.PINE,U.WHITE,"",44).name = "ReviewMeetingSources"
-    U.button(root,"Cancel",app.open.bind("agent_access"),U.FOG,U.PINE,"back",44)
+        U.button(row,label,action,U.PINE,U.WHITE,"").name = "ReviewMeetingSources"
+    U.button(root,"Cancel",app.open.bind("agent_access"),U.FOG,U.PINE,"back")
 
 func _share_sources(id: String, listed: Dictionary = {}) -> void:
     var files := Sources.members(app.db,id) if id else {}

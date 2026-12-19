@@ -111,9 +111,9 @@ func drag_motion(point: Vector2, copying := false) -> void:
     _dragging = true
     if copying and not _copy_hint:
         const U := preload("res://ui/paint.gd")
-        _copy_hint = U.sheet(self,U.PINE,15,12,6,3)
+        _copy_hint = U.sheet(self,U.PINE,U.R_CONTROL,U.MD,U.SNUG)
         _copy_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        U.txt(_copy_hint,"+  Copy here",16,U.WHITE).mouse_filter = Control.MOUSE_FILTER_IGNORE
+        U.txt(_copy_hint,"+  Copy here",U.SMALL,U.WHITE).mouse_filter = Control.MOUSE_FILTER_IGNORE
         _copy_hint.reset_size()
     if _copy_hint:
         _copy_hint.visible = copying

@@ -51,13 +51,14 @@ func activate(controller, manager) -> void:
     var ui = app.ui
     var quick: Control = ui.play_motion.slot(ui.play_bottom)
     manager.own(ID, quick)
-    _shortcut = U.button(quick, "", app.open.bind(PAGE), U.PAPER, U.INK, "", 46, 0, 15)
+    _shortcut = U.button(quick, "", app.open.bind(PAGE), U.PAPER, U.INK, "", U.ACTION, 0)
     _shortcut.name = "OpenTailscale"
     _shortcut.tooltip_text = "Open Tailscale"
     _shortcut.accessibility_name = _shortcut.tooltip_text
-    ui._style_shortcut(_shortcut, U.PAPER, 15)
-    var icon := U.texture(_shortcut, ui.badge(APP_BADGE), 33)
-    U.anchor(icon, Control.PRESET_CENTER, Vector2(33,33))
+    ui._style_shortcut(_shortcut, U.PAPER, U.R_CONTROL)
+    var icon := U.texture(_shortcut, ui.badge(APP_BADGE), U.ICON_XL)
+    U.anchor(icon, Control.PRESET_CENTER)
+    U.watch_palette(_shortcut, _place_shortcut)
     ui.widgets.item_rect_changed.connect(_place_shortcut, CONNECT_DEFERRED)
     ui.widgets.visibility_changed.connect(_place_shortcut, CONNECT_DEFERRED)
     _place_shortcut()
@@ -66,18 +67,19 @@ func activate(controller, manager) -> void:
     _widget.name = "TailscaleWidget"
     _glance = Glance.new()
     _widget.add_child(_glance)
-    U.anchor(_glance, Control.PRESET_CENTER_LEFT, Vector2(89, 104), Vector2(3, 0))
-    var body := U.col(_widget, 3, BoxContainer.ALIGNMENT_CENTER)
+    U.fill(_glance)
+    _glance.anchor_right = 0
+    U.bind_appearance(_glance, ^"offset_right", U.px.bind(U.WIDGET_LEADING))
+    var body := U.col(_widget, U.XXS, BoxContainer.ALIGNMENT_CENTER)
     U.fill(body)
-    body.offset_left = 94
-    body.offset_right = -25
-    U.txt(body, "Tailscale", 21, &"hud_widgets.ink", 920)
-    _summary = U.trim(U.txt(body, "", 14, &"hud_widgets.muted", 820))
+    U.inset_x(body, U.WIDGET_LEADING, U.XXL)
+    U.txt(body, "Tailscale", U.LEAD, &"hud_widgets.ink", U.HEAVY)
+    _summary = U.trim(U.txt(body, "", U.CAPTION, &"hud_widgets.muted"))
     _summary.name = "TailscaleWidgetStatus"
-    var row := U.row(body, 6)
-    _toggle = U.button(row, "Connect", client.toggle, &"hud_widgets.chip", &"hud_widgets.ink", "", 28, 8, 9, 13)
+    var row := U.row(body, U.SNUG)
+    _toggle = U.button(row, "Connect", client.toggle, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
     _toggle.name = "TailscaleWidgetToggle"
-    _copy = U.button(row, "Copy IP", _copy_local, &"hud_widgets.chip", &"hud_widgets.ink", "", 28, 9, 9, 13)
+    _copy = U.button(row, "Copy IP", _copy_local, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
     _copy.name = "TailscaleWidgetCopy"
     for button: Button in [_toggle, _copy]:
         button.focus_mode = Control.FOCUS_ALL
@@ -140,7 +142,7 @@ func _place_shortcut() -> void:
     var bottom := -145.
     if widgets.visible:
         bottom = minf(bottom, widgets.offset_top - widgets.get_theme_constant("separation"))
-    U.anchor(_shortcut.get_parent(), Control.PRESET_BOTTOM_LEFT, Vector2(48,48), Vector2(32,bottom))
+    U.anchor(_shortcut.get_parent(), Control.PRESET_BOTTOM_LEFT, Vector2.ONE * U.px(U.LARGE), Vector2(U.px(U.SECTION),bottom))
 
 
 func _update_widget() -> void:
@@ -172,7 +174,7 @@ func _page(_args: Dictionary) -> void:
 
 func _devices_header(header: Control) -> void:
     if not _active: return
-    var button := U.button(header, "Tailscale", app.open.bind(PAGE), U.FOG, U.INK, app.ui.badge(APP_BADGE), 43)
+    var button := U.button(header, "Tailscale", app.open.bind(PAGE), U.FOG, U.INK, app.ui.badge(APP_BADGE))
     header.move_child(button, header.get_child_count() - 2)
 
 

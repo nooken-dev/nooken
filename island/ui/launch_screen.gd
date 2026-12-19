@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## This screen can draw before the island's scripts and their assets are loaded.
 const BASE_FONT := preload("res://art/fonts/Nunito.ttf")
+const M := preload("res://ui/metrics.gd")
 const Config := preload("res://config/game_config.gd")
 const Palette := preload("res://ui/palette.gd")
 
@@ -29,20 +30,20 @@ func _ready() -> void:
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _stack = VBoxContainer.new()
     _stack.custom_minimum_size.x = Config.integer("ui.loading","message_width_px",280,160,550)
-    _stack.add_theme_constant_override("separation",12)
+    _stack.add_theme_constant_override("separation",M.px(M.MD))
     center.add_child(_stack)
 
     var title_size := Config.integer("ui.loading","title_size_px",36,22,64)
-    _title = _label("Puffin Bay",title_size,820)
+    _title = _label("Puffin Bay",M.scaled(title_size,"font"),M.metric(M.STRONG))
     _bar = ProgressBar.new()
-    _bar.custom_minimum_size = Vector2(192.,4.)
+    _bar.custom_minimum_size = Vector2(M.px(M.TILE_XL),M.px(M.XS))
     _bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     _bar.max_value = 1.
     _bar.step = 0.
     _bar.show_percentage = false
     _stack.add_child(_bar)
     var status_size := Config.integer("ui.loading","message_size_px",15,12,28)
-    _status = _label("Loading game resources…",status_size,650)
+    _status = _label("Loading game resources…",M.scaled(status_size,"font"),M.metric(M.REGULAR))
     _status.name = "LoadingStage"
     _status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _read_palette()
@@ -58,7 +59,9 @@ func failed(message: String) -> void:
     _bar.hide()
     _close = Button.new()
     _close.text = "Close"
-    _close.custom_minimum_size = Vector2(104.,38.)
+    _close.custom_minimum_size = Vector2(M.px(M.NORMAL),M.px(M.TOOL))
+    _close.add_theme_font_override("font",_title.get_theme_font("font"))
+    _close.add_theme_font_size_override("font_size",M.px(M.SMALL))
     _close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     _close.pressed.connect(get_tree().quit)
     _stack.add_child(_close)
@@ -94,13 +97,13 @@ func _apply_palette() -> void:
     _veil.color = _color("background",&"loading.background")
     _title.add_theme_color_override("font_color",_color("title_color",&"loading.title"))
     _status.add_theme_color_override("font_color",_color("message_color",&"loading.message"))
-    _bar.add_theme_stylebox_override("background",_plate(_color("track_color",&"loading.track"),2))
-    _bar.add_theme_stylebox_override("fill",_plate(_color("progress_color",&"loading.progress"),2))
+    _bar.add_theme_stylebox_override("background",_plate(_color("track_color",&"loading.track"),M.px(M.R_TRACK)))
+    _bar.add_theme_stylebox_override("fill",_plate(_color("progress_color",&"loading.progress"),M.px(M.R_TRACK)))
     if not is_instance_valid(_close): return
     for state: String in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
-        var style := _plate(Palette.resolve(StringName("loading.close_" + state)),9)
+        var style := _plate(Palette.resolve(StringName("loading.close_" + state)),M.px(M.R_SMALL))
         if state == "focus":
-            style.set_border_width_all(2)
+            style.set_border_width_all(M.px(M.FOCUS))
             style.border_color = Palette.resolve(&"loading.close_focus_border")
         _close.add_theme_stylebox_override(state,style)
         var text := Palette.resolve(StringName("loading.close_" + state + "_text"))

@@ -46,44 +46,44 @@ func draw(controller, parent: Control) -> void:
             initial[key] = posmod(int(Config.preferred(app.db.settings,"preferences.appearance",key,0)), NAMES[key].size())
         app.args.look = initial
     draft = app.args.look
-    var body := U.row(parent, 16)
+    var body := U.row(parent, U.LG)
     U.stretch(body, true)
     _portrait(body)
-    var paper := U.sheet(body, U.WHITE, 24, 19, 15, 0)
+    var paper := U.sheet(body, U.WHITE, U.R_GROUP, U.XL, U.LG)
     U.stretch(paper, true)
-    var sections := U.col(paper, 9)
+    var sections := U.col(paper, U.SM)
     for key in NAMES:
-        var group := U.col(sections, 5)
+        var group := U.col(sections, U.XS)
         group.size_flags_vertical = U.H
-        var title := U.row(group, 5)
-        U.txt(title, TAGS[key], 19, U.DARK, 920)
+        var title := U.row(group, U.XS)
+        U.txt(title, TAGS[key], U.BODY, U.DARK, U.HEAVY)
         U.gap(title)
-        _labels[key] = U.txt(title, "", 16, U.PINE, 840)
-        var row := U.row(group, 8)
+        _labels[key] = U.txt(title, "", U.SMALL, U.PINE)
+        var row := U.row(group, U.SM)
         _buttons[key] = []
         for index in NAMES[key].size():
             var button := _sample(row, key, index)
             _buttons[key].append(button)
-    var bottom := U.row(parent, 10)
+    var bottom := U.row(parent, U.GAP)
     var reset := U.button(bottom, "Match outfit", _match, U.FOG, U.INK, "undo")
     reset.tooltip_text = "Use this outfit’s original hat, hair and skin tone"
     reset.name = "Match"
     app.plugins.call_hook(&"wardrobe_controls",[self,bottom,draft])
     U.gap(bottom)
     U.button(bottom, "Cancel", app.back, U.CLEAR, U.INK).name = "DiscardLook"
-    U.button(bottom, "Wear it", _apply, U.PINE, U.WHITE, "check", 49, 24, 19).name = "Wear"
+    U.button(bottom, "Wear it", _apply, U.PINE, U.WHITE, "check", U.LARGE).name = "Wear"
     refresh_preview()
 
 
 func style_accessory(button: Button) -> void:
     button.toggle_mode = true
     U.font_color(button,U.INK,&"font_hover_pressed_color")
-    button.add_theme_stylebox_override("pressed", U.plate(&"wardrobe.accessory_selected",17,17,0,0,&"wardrobe.accessory_selected_border",2))
-    button.add_theme_stylebox_override("hover_pressed", U.plate(&"wardrobe.accessory_selected_hover",17,17,0,0,&"wardrobe.accessory_selected_hover_border",2))
+    button.add_theme_stylebox_override("pressed", U.plate(&"wardrobe.accessory_selected",U.R_CONTROL,U.LG,0,0,&"wardrobe.accessory_selected_border",U.FOCUS))
+    button.add_theme_stylebox_override("hover_pressed", U.plate(&"wardrobe.accessory_selected_hover",U.R_CONTROL,U.LG,0,0,&"wardrobe.accessory_selected_hover_border",U.FOCUS))
 
 
 func _portrait(parent: Control) -> void:
-    var card := U.sheet(parent, CARD_BG, 25, 0, 0, 0)
+    var card := U.sheet(parent, CARD_BG, U.R_GROUP, 0, 0)
     card.custom_minimum_size.x = 347
     var stack := U.col(card, 0)
     var window := U.layer(stack)
@@ -138,13 +138,13 @@ func _portrait(parent: Control) -> void:
     var drawing := U.texture(window, viewport.get_texture(), 0)
     U.fill(drawing)
     _zoom = false
-    _zoom_button = U.round_btn(window, "find", "Look closer", _zoom_in, 39, U.WHITE, U.PINE)
+    _zoom_button = U.round_btn(window, "find", "Look closer", _zoom_in, U.TOOL, U.WHITE, U.PINE)
     _zoom_button.name = "PortraitZoom"
     U.anchor(_zoom_button, Control.PRESET_TOP_RIGHT, Vector2(39, 39), Vector2(-13, 13))
-    var bar := U.row(U.pad(stack, 10, 8), 14, BoxContainer.ALIGNMENT_CENTER)
-    U.round_btn(bar, "left", "Turn left", _spin.bind(-1.), 39, U.WHITE, U.PINE).name = "TurnLeft"
-    U.txt(bar, "Drag to turn", 17, U.DARK, 820, HORIZONTAL_ALIGNMENT_CENTER)
-    U.round_btn(bar, "right", "Turn right", _spin.bind(1.), 39, U.WHITE, U.PINE).name = "TurnRight"
+    var bar := U.row(U.pad(stack, U.GAP, U.SM), U.MD, BoxContainer.ALIGNMENT_CENTER)
+    U.round_btn(bar, "left", "Turn left", _spin.bind(-1.), U.TOOL, U.WHITE, U.PINE).name = "TurnLeft"
+    U.txt(bar, "Drag to turn", U.SMALL, U.DARK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
+    U.round_btn(bar, "right", "Turn right", _spin.bind(1.), U.TOOL, U.WHITE, U.PINE).name = "TurnRight"
     _pose = 1.06
     _preview_seconds = 0.
 
@@ -183,22 +183,22 @@ func animate(dt: float) -> void:
 
 func _sample(parent: Control, key: String, index: int) -> Button:
     var compact := key in ["hair", "skin"]
-    var height := 43 if compact else (81 if key == "outfit" else 56)
+    var height := U.ACTION if compact else (U.ROW_LG if key == "outfit" else U.HERO)
     var c := U.button(parent, "", _pick.bind(key, index), U.FOG, U.PINE, "", height, 0)
     c.tooltip_text = NAMES[key][index] if index or key == "outfit" else "Match the outfit"
     c.name = key + str(index)
     if compact:
-        c.custom_minimum_size.x = height
-        parent.add_theme_constant_override("separation", 22 if key == "hair" else 32)
+        U.min_width(c,height)
+        U.separation(parent, U.XL if key == "hair" else U.SECTION)
     else:
         U.stretch(c)
         var col := U.col(c, 0, BoxContainer.ALIGNMENT_CENTER)
-        U.fill(col, 2)
-        var icon := U.texture(col,null,47. if key == "outfit" else 42.)
+        U.fill(col, U.XXS)
+        var icon := U.texture(col,null,U.ICON_HERO if key == "outfit" else U.ICON_FEATURE)
         U.bind_appearance(icon,^"texture",_art.bind(key,index))
         icon.size_flags_horizontal = U.MID
         if key == "outfit":
-            U.txt(col, NAMES[key][index], 15, U.INK, 870, HORIZONTAL_ALIGNMENT_CENTER)
+            U.txt(col, NAMES[key][index], U.CAPTION, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
     return c
 
 
@@ -210,18 +210,18 @@ func _paint(c: Button, key: String, index: int) -> void:
         if not index: U.glyph_icon(c,"spark",U.PINE,true)
         elif selected: U.glyph_icon(c,"check",paints[1][index])
         else: c.icon = null
-        c.add_theme_constant_override("icon_max_width",22)
+        U.icon_width(c, U.ICON_MD)
         var edge := &"wardrobe.hair_and_skin_selected_border"
-        c.add_theme_stylebox_override("normal",U.plate(fill,22,0,0,0,edge,3 if selected else 0))
-        c.add_theme_stylebox_override("hover",U.plate(fill,22,0,0,0,&"wardrobe.hair_and_skin_hover_border",3))
-        c.add_theme_stylebox_override("pressed",U.plate(fill,22,0,0,0,&"wardrobe.hair_and_skin_pressed_border",3))
+        c.add_theme_stylebox_override("normal",U.plate(fill,U.R_CARD,0,0,0,edge,U.SELECT if selected else 0))
+        c.add_theme_stylebox_override("hover",U.plate(fill,U.R_CARD,0,0,0,&"wardrobe.hair_and_skin_hover_border",U.SELECT))
+        c.add_theme_stylebox_override("pressed",U.plate(fill,U.R_CARD,0,0,0,&"wardrobe.hair_and_skin_pressed_border",U.SELECT))
         return
 
     var edge := &"wardrobe.outfit_selected_border"
     var border_width := 2 if selected else 0
-    c.add_theme_stylebox_override("normal",U.plate(&"wardrobe.outfit_selected" if selected else U.PAPER,15,0,0,0,edge,border_width))
-    c.add_theme_stylebox_override("hover",U.plate(&"wardrobe.outfit_hover",15,0,0,0,edge,border_width))
-    c.add_theme_stylebox_override("pressed",U.plate(&"wardrobe.outfit_pressed",15,0,0,0,edge,border_width))
+    c.add_theme_stylebox_override("normal",U.plate(&"wardrobe.outfit_selected" if selected else U.PAPER,U.R_CONTROL,0,0,0,edge,border_width))
+    c.add_theme_stylebox_override("hover",U.plate(&"wardrobe.outfit_hover",U.R_CONTROL,0,0,0,edge,border_width))
+    c.add_theme_stylebox_override("pressed",U.plate(&"wardrobe.outfit_pressed",U.R_CONTROL,0,0,0,edge,border_width))
 
 
 func _pick(key: String, index: int) -> void:

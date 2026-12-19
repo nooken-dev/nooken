@@ -1,0 +1,192 @@
+# Shared game and plugin metrics. Override individual keys under [ui.metrics] in game.local.toml.
+# Whole canvas pixels before [ui.sizing] scaling, except for unitless Nunito weights.
+# Values clamp to the ranges below. Fractions and wrong types fall back to stock.
+# Saving updates bound controls and drawings within about a second. One-time measurements
+# (including rich text runs and initial window layout) refresh when rebuilt or reopened.
+[ui.metrics]
+
+# Font
+# Counters and miniature legends (11 to 14).
+font_micro = 12
+# Hints, metadata and dense controls (12 to 16).
+font_caption = 14
+# Secondary labels and toolbars (14 to 18).
+font_small = 16
+# Reading text, inputs and actions (16 to 20).
+font_body = 18
+# Emphasized values and subheads (18 to 22).
+font_lead = 20
+# Section headings (20 to 26).
+font_heading = 24
+# Window titles (24 to 32).
+font_title = 28
+# Feature titles (28 to 36).
+font_display = 32
+# HUD clock and hero readouts (36 to 52).
+font_clock = 44
+
+# Weight
+# Running copy and editable text (500 to 750).
+weight_regular = 700
+# Labels and actions (700 to 850).
+weight_strong = 800
+# Titles and emphasis (800 to 950).
+weight_heavy = 900
+
+# Space
+# Optical leading between two stacked labels only (-4 to 0).
+space_tight = -2
+# Fine alignment and rules (0 to 2).
+space_hair = 1
+# Keycap and line inset (0 to 4).
+space_xxs = 2
+# Related marks (2 to 6).
+space_xs = 4
+# Dense groups (4 to 8).
+space_snug = 6
+# Icon to label and adjacent controls (6 to 10).
+space_sm = 8
+# Stacked rows and grids (8 to 12).
+space_gap = 10
+# Row gutters and compact padding (8 to 16).
+space_md = 12
+# Action padding and card insets (12 to 20).
+space_lg = 16
+# Group insets (16 to 24).
+space_xl = 20
+# Section margins (20 to 32).
+space_xxl = 24
+# Large section breaks (24 to 40).
+space_section = 32
+# Indented form rows and wide outer gutters (40 to 96).
+space_gutter = 64
+
+# Radius
+# Rules and tracks (0 to 8).
+radius_track = 4
+# Keycaps and small chips (0 to 12).
+radius_chip = 8
+# Compact controls (0 to 16).
+radius_small = 12
+# Buttons and fields (0 to 24).
+radius_control = 16
+# Cards and tiles (0 to 28).
+radius_card = 20
+# Group panels (0 to 32).
+radius_group = 24
+# Dialogs and sheets (0 to 40).
+radius_dialog = 28
+# Outer frames (0 to 48).
+radius_frame = 32
+
+# Button
+# Smallest nested or secondary tool (28 to 32).
+button_mini = 28
+# Dense icon tools (28 to 36).
+button_dense = 32
+# Compact actions (32 to 40).
+button_compact = 36
+# Toolbar controls (36 to 44).
+button_tool = 40
+# Default actions (40 to 48).
+button_action = 44
+# Primary actions and fields (44 to 52).
+button_large = 48
+# Largest single-line action (48 to 56).
+button_hero = 56
+
+# Row
+# Two-line list items (56 to 72).
+row_sm = 64
+# List items with artwork (64 to 80).
+row_md = 72
+# Descriptive list items (72 to 88).
+row_lg = 80
+# Compact artwork tiles (80 to 112).
+row_tile_sm = 96
+# Standard artwork tiles (96 to 128).
+row_tile_md = 112
+# Large artwork tiles (128 to 160).
+row_tile_lg = 144
+# Showcase tiles (160 to 224).
+row_tile_xl = 192
+
+# Width
+# Short action (64 to 96).
+width_short = 80
+# On and Off switches (80 to 120).
+width_toggle = 92
+# Standard fixed action (96 to 144).
+width_normal = 120
+# Wide action (144 to 208).
+width_wide = 176
+# Dropdowns and search boxes (168 to 256).
+width_picker = 212
+# Maximum preferred width of a standalone action (240 to 480).
+width_limit = 320
+
+# Icon
+# Inline marks (10 to 16).
+icon_xs = 12
+# Small icons (12 to 20).
+icon_sm = 16
+# Compact actions (16 to 24).
+icon_md = 20
+# Standard symbols (20 to 28).
+icon_default = 24
+# Large actions (24 to 32).
+icon_lg = 28
+# Navigation (28 to 40).
+icon_xl = 32
+# Feature icons (32 to 48).
+icon_feature = 40
+# Oversized icons (40 to 56).
+icon_hero = 48
+# Illustrated app badges (48 to 64).
+icon_badge = 56
+# Large app badges (56 to 80).
+icon_emblem = 64
+
+# Line
+# Dividers and input borders (1 to 2).
+line_rule = 1
+# Focus and hover outlines (1 to 4).
+line_focus = 2
+# Selected outlines (2 to 5).
+line_select = 3
+# High-visibility canvas selections and shutter rim (3 to 6).
+line_rim = 4
+
+# Table
+# Column header height (32 to 52).
+table_head = 40
+# Data row height (34 to 56).
+table_row = 42
+# Row number gutter (60 to 96).
+table_axis = 72
+# Scrollbar allocation (12 to 24).
+table_bar = 16
+
+# Field
+# Short multiline editors (88 to 136).
+field_edit_short = 112
+# Medium multiline editors (112 to 184).
+field_edit_medium = 144
+# Tall multiline editors (168 to 248).
+field_edit_tall = 208
+# Full-page editors (240 to 336).
+field_edit_page = 288
+
+# HUD widgets use one footprint. The control multiplier can grow the height.
+# Width of the widget stack (304 to 400).
+widget_width = 317
+# Minimum height before growth for larger controls (104 to 136).
+widget_height = 104
+# Space for the leading gauge in each widget (88 to 100).
+widget_leading = 94
+# Gauge radius inside that space (28 to 36).
+widget_ring = 32
+
+# Special
+# Camera shutter diameter (72 to 96).
+special_shutter = 88

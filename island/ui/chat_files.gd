@@ -72,19 +72,19 @@ func render(key:String,target):
     var items=tray(key)
     target.visible=not items.is_empty()
     if not target.visible:return
-    var grid=U.grid(target,mini(items.size(),2 if owner.desk.active() else 3),5)
+    var grid=U.grid(target,mini(items.size(),2 if owner.desk.active() else 3),U.XS)
     for item in items:
-        var group=U.sheet(grid,U.WHITE,13,3,2,0)
+        var group=U.sheet(grid,U.WHITE,U.R_SMALL,U.XXS,U.XXS)
         U.stretch(group)
-        var row=U.row(group,2)
+        var row=U.row(group,U.XXS)
         var icon:Variant=U.Art.item(db,db.objects[item.id]) if item.has("photo") and db.objects.has(item.id) else ("browser" if item.get("web",false) else "file")
-        var chip=U.button(row,item.title,app.open.bind("chat_preview",{"id":item.id}),U.CLEAR,U.PINE,icon,34,5,10,15)
+        var chip=U.button(row,item.title,app.open.bind("chat_preview",{"id":item.id}),U.CLEAR,U.PINE,icon,U.DENSE,U.XS)
         chip.clip_text=true
         chip.alignment=HORIZONTAL_ALIGNMENT_LEFT
         chip.tooltip_text="Review before sending  ·  "+item.title
         U.stretch(chip)
         chips[item.id]=chip
-        U.round_btn(row,"close","Remove "+item.title,_discard.bind(key,item.id,item),32,U.CLEAR)
+        U.round_btn(row,"close","Remove "+item.title,_discard.bind(key,item.id,item),U.DENSE,U.CLEAR)
 
 func _discard(key:String,id:String,expected:Dictionary={}):
     if key!=db.active:return
@@ -102,30 +102,30 @@ func inspect_attachment(params:Dictionary):
     if not item:app.back.call_deferred();return
     var image:bool=item.has("photo")
     var root=app.ui.window("Review attachment",920,779,db.project().name)
-    var head=U.row(root,12)
-    U.glyph(head,"camera" if image else ("browser" if item.get("web",false) else "file"),28,U.PINE)
+    var head=U.row(root)
+    U.glyph(head,"camera" if image else ("browser" if item.get("web",false) else "file"),U.ICON_LG,U.PINE)
     var name:String=item.get("file",item.title)
-    U.trim(U.txt(head,name if name else item.title,21,U.DARK,920)).tooltip_text=name
+    U.trim(U.txt(head,name if name else item.title,U.LEAD,U.DARK,U.HEAVY)).tooltip_text=name
     inspected=null
     if image:
         var photo=preload("res://world/props.gd").image(db.image_path(db.objects.get(item.id,{}),false))
         if photo:
             U.stretch(U.texture(root,photo,230,296),true)
-            U.wrap(U.txt(root,"Only the %d × %d preview is attached. The original stays on the island."%[photo.get_width(),photo.get_height()],17,U.SOFT,740))
-        else:U.wrap(U.txt(root,"This preview is unavailable. Remove it and choose another picture.",18,U.CORAL))
+            U.wrap(U.txt(root,"Only the %d × %d preview is attached. The original stays on the island."%[photo.get_width(),photo.get_height()],U.SMALL,U.SOFT,U.REGULAR))
+        else:U.wrap(U.txt(root,"This preview is unavailable. Remove it and choose another picture.",U.BODY,U.CORAL))
     else:
-        U.wrap(U.txt(root,"Your draft includes the name above and the text below. Edit this excerpt without changing the original.",17,U.SOFT,730))
-        inspected=U.text_box(root,"Leave blank to include only the name.",322.)
+        U.wrap(U.txt(root,"Your draft includes the name above and the text below. Edit this excerpt without changing the original.",U.SMALL,U.SOFT,U.REGULAR))
+        inspected=U.text_box(root,"Leave blank to include only the name.",U.EDIT_PAGE)
         inspected.text=item.get("text","")
         U.stretch(inspected,true)
-    var buttons=U.row(root,10)
-    U.button(buttons,"Remove from draft",remove_reviewed.bind(item),U.FOG,U.INK,"close",47,14,16,17)
+    var buttons=U.row(root,U.GAP)
+    U.button(buttons,"Remove from draft",remove_reviewed.bind(item),U.FOG,U.INK,"close", U.ACTION)
     U.gap(buttons)
-    if image:apply_excerpt=U.button(buttons,"Back to draft",app.back,U.PINE,U.WHITE,"back",47)
+    if image:apply_excerpt=U.button(buttons,"Back to draft",app.back,U.PINE,U.WHITE,"back",U.LARGE)
     else:
-        var count=U.txt(buttons,"",16,U.SOFT,730)
-        U.button(buttons,"Cancel",app.back,U.WHITE,U.INK,"",47)
-        apply_excerpt=U.button(buttons,"Use excerpt",_update_excerpt.bind(item),U.PINE,U.WHITE,"check",47)
+        var count=U.txt(buttons,"",U.SMALL,U.SOFT,U.REGULAR)
+        U.button(buttons,"Cancel",app.back,U.WHITE,U.INK,"",U.LARGE)
+        apply_excerpt=U.button(buttons,"Use excerpt",_update_excerpt.bind(item),U.PINE,U.WHITE,"check",U.LARGE)
         var validate=func():
             var bytes=inspected.text.to_utf8_buffer().size()
             apply_excerpt.disabled=bytes>63000 or (not name and inspected.text.strip_edges().is_empty())
@@ -147,17 +147,17 @@ func _update_excerpt(item:Dictionary):
 func files(params:Dictionary):
     var claude:bool=app.service.chats.provider(db.active)=="claude"
     var root=app.ui.window("Attach to Claude" if claude else "Attach to Pip chat",1090,805,"Choose text or an image preview. Only the attachments you add will be included when you send your message.")
-    var body=U.row(root,15)
+    var body=U.row(root,U.LG)
     U.stretch(body,true)
-    var nav=U.col(body,10)
+    var nav=U.col(body)
     nav.custom_minimum_size.x=393
     search_box=U.input(nav,"Find island files…")
     search_box.text_changed.connect(_populate)
-    listing=U.col(U.scroll(nav),7)
+    listing=U.col(U.scroll(nav),U.SNUG)
     U.stretch(listing)
-    var pane=U.sheet(body,U.WHITE,21,18,14,0)
+    var pane=U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.MD)
     U.stretch(pane,true)
-    detail=U.col(pane,10)
+    detail=U.col(pane)
     current=""
     current_data={}
     _populate("")
@@ -187,24 +187,24 @@ func _populate(q:String):
         return a.filename.naturalnocasecmp_to(b.filename)<0)
     for i in mini(80,results.size()):
         var o=results[i]
-        var btn=U.button(listing,"",_preview.bind(o.id),U.MINT if current==o.id else U.WHITE,U.INK,"",75,0,17)
+        var btn=U.button(listing,"",_preview.bind(o.id),U.MINT if current==o.id else U.WHITE,U.INK,"",U.ROW_MD,0,U.R_CONTROL)
         U.stretch(btn)
-        var row=U.row(btn,10)
-        U.fill(row,8)
-        U.texture(row,U.Art.item(db,o),55)
+        var row=U.row(btn,U.GAP)
+        U.fill(row,U.SM)
+        U.texture(row,U.Art.item(db,o),U.BADGE)
         var text=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(text)
-        U.trim(U.txt(text,o.filename,18,U.INK,910))
-        U.trim(U.txt(text,db.location(o.id),15,U.SOFT,730))
-        if _selected(o.id):U.glyph(row,"check",22,U.PINE)
+        U.trim(U.txt(text,o.filename,U.BODY,U.INK,U.HEAVY))
+        U.trim(U.txt(text,db.location(o.id),U.CAPTION,U.SOFT,U.REGULAR))
+        if _selected(o.id):U.glyph(row,"check",U.ICON_MD,U.PINE)
         controls[o.id]=btn
-    if not results:U.txt(listing,"No matching text or photos",17,U.SOFT)
-    elif results.size()>80:U.txt(listing,"Search to narrow the list.",17,U.SOFT)
+    if not results:U.txt(listing,"No matching text or photos",U.SMALL,U.SOFT)
+    elif results.size()>80:U.txt(listing,"Search to narrow the list.",U.SMALL,U.SOFT)
     _highlight()
 
 func _highlight():
     for id in controls:
-        controls[id].add_theme_stylebox_override("normal",U.plate(U.MINT if current==id else U.WHITE,17,0,0))
+        controls[id].add_theme_stylebox_override("normal",U.plate(U.MINT if current==id else U.WHITE,U.R_CONTROL,0,0))
 
 func _preview(id:String):
     if not db.objects.has(id):return
@@ -214,18 +214,18 @@ func _preview(id:String):
     _highlight()
     U.clear(detail)
     var obj:Dictionary=db.objects[id]
-    U.trim(U.txt(detail,obj.filename,23,U.INK,930))
+    U.trim(U.txt(detail,obj.filename,U.HEADING,U.INK,U.HEAVY))
     if obj.kind=="photo":
         var image=preload("res://world/props.gd").image(db.image_path(obj,false))
         if not image:
-            U.wrap(U.txt(detail,"This picture has no preview.",18,U.SOFT))
+            U.wrap(U.txt(detail,"This picture has no preview.",U.BODY,U.SOFT))
             return
         U.stretch(U.texture(detail,image,230,268),true)
-        U.wrap(U.txt(detail,"Send this preview (%d × %d). The original stays on your island."%[image.get_width(),image.get_height()],17,U.SOFT,760))
+        U.wrap(U.txt(detail,"Send this preview (%d × %d). The original stays on your island."%[image.get_width(),image.get_height()],U.SMALL,U.SOFT,U.REGULAR))
         current_data={"id":id,"title":obj.filename,"photo":obj.asset}
         _buttons()
     else:
-        var hint=U.txt(detail,"Opening a local copy…",17,U.SOFT,790)
+        var hint=U.txt(detail,"Opening a local copy…",U.SMALL,U.SOFT)
         app.service.request("read",{"asset":obj.asset},_contents.bind(id,seen,hint))
 
 func _contents(result:Dictionary,id:String,serial:int,hint):
@@ -239,11 +239,11 @@ func _contents(result:Dictionary,id:String,serial:int,hint):
         U.wrap(hint)
         return
     hint.text="Select a passage or include the whole document."
-    excerpt=U.text_box(detail,"Empty file",300.)
+    excerpt=U.text_box(detail,"Empty file",U.EDIT_PAGE)
     excerpt.editable=false
     excerpt.text=result.text
     U.font_color(excerpt,U.INK,&"font_readonly_color")
-    excerpt.add_theme_stylebox_override("read_only",U.plate(&"chat_files.contents_panel",18,13,13))
+    excerpt.add_theme_stylebox_override("read_only",U.plate(&"chat_files.contents_panel",U.R_CONTROL,U.MD,U.MD))
     U.stretch(excerpt,true)
     current_data={"id":id,"title":db.objects[id].filename}
     _buttons()
@@ -261,10 +261,10 @@ func _size():
     add_button.disabled=not valid
 
 func _buttons():
-    var line=U.row(detail,10)
-    U.button(line,"Cancel",app.back,U.FOG,U.INK,"",50,15)
+    var line=U.row(detail,U.GAP)
+    U.button(line,"Cancel",app.back,U.FOG,U.INK,"",U.LARGE)
     U.gap(line)
-    add_button=U.button(line,"Add picture",_add,U.PINE,U.WHITE,"plus",50,16)
+    add_button=U.button(line,"Add picture",_add,U.PINE,U.WHITE,"plus",U.LARGE)
 
 func _add():
     if not current_data or current_data.id!=current:return

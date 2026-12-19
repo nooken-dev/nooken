@@ -24,40 +24,40 @@ func setup(room, item: Dictionary, bar: Control, save: Callable) -> void:
     _data = item.get("meeting",{}).duplicate(true)
     _save = U.button(bar,"Save banner",save.bind(item,_data),U.PINE,U.WHITE,"check")
     _save.name = "SavePrint"
-    add_theme_constant_override("separation",16)
-    var stage := U.sheet(self,&"meeting.banner_backdrop",18,26,26,0)
+    U.separation(self,U.LG)
+    var stage := U.sheet(self,&"meeting.banner_backdrop",U.R_CONTROL,U.XXL,U.XXL)
     U.stretch(stage,true)
     stage.add_child(_frame)
-    var panel := U.col(U.sheet(self,U.WHITE,18,21,24,0),12)
+    var panel := U.col(U.sheet(self,U.WHITE,U.R_CONTROL,U.XL,U.XXL),U.MD)
     panel.custom_minimum_size.x = 300
-    U.txt(panel,"Artwork",22)
+    U.txt(panel,"Artwork",U.LEAD)
     _upload = U.button(panel,"Upload image",_pick,U.MINT,U.DARK,"upload")
     _upload.name = "BannerUpload"
-    _info = U.txt(panel,"",16,U.SOFT)
+    _info = U.txt(panel,"",U.SMALL,U.SOFT)
     U.wrap(_info)
-    U.txt(panel,"Print size",20)
-    var dimensions := U.row(panel,12)
+    U.txt(panel,"Print size",U.LEAD)
+    var dimensions := U.row(panel)
     var face := Kit.banner_face(_data)
     _width = _measure(dimensions,"Width",face.x,5.28)
     _height = _measure(dimensions,"Height",face.y,3.52)
-    _match = U.button(panel,"Match image proportions",_proportions,U.FOG,U.INK,"",42,10,14,16)
+    _match = U.button(panel,"Match image proportions",_proportions,U.FOG,U.INK,"",U.TOOL)
     _match.name = "BannerProportions"
-    U.txt(panel,"Image fit",20)
-    var fit := U.row(panel,6)
+    U.txt(panel,"Image fit",U.LEAD)
+    var fit := U.row(panel,U.SNUG)
     for mode: String in FITS:
-        var button := U.button(fit,FITS[mode],_choose.bind(mode),U.FOG,U.INK,"",40,10,14,16)
+        var button := U.button(fit,FITS[mode],_choose.bind(mode),U.FOG,U.INK,"",U.TOOL)
         button.name = "Banner" + FITS[mode]
         button.toggle_mode = true
-        button.add_theme_stylebox_override("pressed",U.plate(U.MINT,14,10,0))
-        button.add_theme_stylebox_override("hover_pressed",U.plate(U.MINT,14,10,0))
+        button.add_theme_stylebox_override("pressed",U.plate(U.MINT,U.R_SMALL,U.GAP,0))
+        button.add_theme_stylebox_override("hover_pressed",U.plate(U.MINT,U.R_SMALL,U.GAP,0))
         U.stretch(button)
         _choices[mode] = button
     _refresh()
 
 func _measure(parent: Control, label: String, value: float, maximum: float) -> SpinBox:
-    var field := U.col(parent,4)
+    var field := U.col(parent,U.XS)
     U.stretch(field)
-    U.txt(field,label,16,U.SOFT)
+    U.txt(field,label,U.SMALL,U.SOFT)
     var measure := SpinBox.new()
     measure.name = "Banner" + label
     measure.min_value = .4
@@ -67,12 +67,12 @@ func _measure(parent: Control, label: String, value: float, maximum: float) -> S
     measure.suffix = "m"
     measure.custom_minimum_size = Vector2(136,44)
     var edit := measure.get_line_edit()
-    edit.add_theme_font_override("font",U.font(780))
-    edit.add_theme_font_size_override("font_size",18)
+    edit.add_theme_font_override("font",U.font(U.STRONG))
+    U.type_size(edit, U.BODY)
     U.font_color(edit,U.INK)
     U.font_color(edit,U.PINE,&"caret_color")
-    edit.add_theme_stylebox_override("normal",U.plate(U.FOG,13,12,4))
-    edit.add_theme_stylebox_override("focus",U.plate(U.CLEAR,13,12,4,0,U.TEAL,2))
+    edit.add_theme_stylebox_override("normal",U.plate(U.FOG,U.R_SMALL,U.MD,U.XS))
+    edit.add_theme_stylebox_override("focus",U.plate(U.CLEAR,U.R_SMALL,U.MD,U.XS,0,U.TEAL,U.FOCUS))
     field.add_child(measure)
     measure.value_changed.connect(_resize.unbind(1))
     return measure

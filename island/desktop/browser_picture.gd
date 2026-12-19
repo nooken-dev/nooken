@@ -40,7 +40,7 @@ func setup(space, slot: int, info: Dictionary, order: int) -> void:
     var maximum_scale := minf(available.x / pixels.x, available.y / pixels.y)
     size = Vector2i((pixels * minf(maxf(1., minimum_scale), maximum_scale)).round())
     space.add_child(self)
-    var mask := U.fill(U.panel(self, Color.WHITE, 10, 0, false))
+    var mask := U.fill(U.panel(self, Color.WHITE, U.R_CHIP, 0, false))
     mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
     U.fill(U.panel(mask, &"desktop.window_letterbox", 0))
     _view = U.texture(mask, null, 0)

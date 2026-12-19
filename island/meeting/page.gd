@@ -72,7 +72,7 @@ func _artwork(data: Dictionary) -> void:
     draw_rect(Rect2(Vector2.ZERO,size),U.color(&"meeting.artwork_matte") if overlay else Color.WHITE)
     if not _photo:
         var ink := U.foreground(&"meeting.artwork_missing") if overlay else Color("2c4545")
-        draw_string(U.font(),Vector2(12,size.y*.5),"Image unavailable",HORIZONTAL_ALIGNMENT_CENTER,size.x-24,20,ink)
+        draw_string(U.font(),Vector2(12,size.y*.5),"Image unavailable",HORIZONTAL_ALIGNMENT_CENTER,size.x-24,U.px(U.LEAD),ink)
         return
     var source := _photo.get_size()
     var ratio := size / source
@@ -293,7 +293,7 @@ func _table(rows: Array, box: Rect2) -> void:
         for j in row.size():
             if widths.size() <= j:
                 widths.append(0)
-            var natural := U.font(800).get_string_size(row[j]).x
+            var natural := U.font(U.STRONG).get_string_size(row[j]).x
             widths[j] = maxf(widths[j], clampf(natural, 64, 164))
     var total := 0.0
     for w in widths:

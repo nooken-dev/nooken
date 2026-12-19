@@ -95,7 +95,7 @@ func poll(now: int) -> void:
         else: dock.dismiss()
 
 func button(row: Control) -> void:
-    _button = U.button(row,"",_toggle,U.GHOST,U.MINT,"",dock.item_size,0,12)
+    _button = U.button(row,"",_toggle,U.GHOST,U.MINT,"",dock.item_size,0,U.R_SMALL)
     _button.name = "SoundSources"
     _button.custom_minimum_size.x = 50
     _button.draw.connect(_wave.bind(_button))
@@ -109,7 +109,7 @@ func _update_button() -> void:
     _button.tooltip_text = "\n".join(lines)
     _button.accessibility_name = _button.tooltip_text
     var active := _playing > 0
-    U.style_button(_button,U.GOLD if active else U.GHOST,U.GOLD_INK if active else U.MINT,12)
+    U.style_button(_button,U.GOLD if active else U.GHOST,U.GOLD_INK if active else U.MINT,U.R_SMALL)
     _button.queue_redraw()
 
 func _wave(target: Button) -> void:
@@ -118,7 +118,7 @@ func _wave(target: Button) -> void:
     var count := _playing if active else sources.size()
     var center := target.size*.5
     if count>1:
-        target.draw_string(U.font(930),center+Vector2(3,5),str(count),HORIZONTAL_ALIGNMENT_CENTER,20,14,ink)
+        target.draw_string(U.font(U.HEAVY),center+Vector2(3,5),str(count),HORIZONTAL_ALIGNMENT_CENTER,20,U.px(U.CAPTION),ink)
         center.x -= 9.
     var t := Time.get_ticks_msec()*.007
     for i in 5:
@@ -127,10 +127,10 @@ func _wave(target: Button) -> void:
         target.draw_line(Vector2(x,center.y-span),Vector2(x,center.y+span),ink,2.65,true)
 
 func mark(badge: TextureRect, token: String) -> void:
-    var speaker := U.panel(badge,U.GOLD,8)
+    var speaker := U.panel(badge,U.GOLD,U.R_CHIP)
     speaker.name = "AudioBadge"
     U.anchor(speaker,Control.PRESET_BOTTOM_RIGHT,Vector2(16,16),Vector2(4,4))
-    U.anchor(U.glyph(speaker,"volume",12,U.GOLD_INK),Control.PRESET_CENTER,Vector2(12,12))
+    U.anchor(U.glyph(speaker,"volume",U.ICON_XS,U.GOLD_INK),Control.PRESET_CENTER,Vector2(12,12))
     _marks[token] = speaker
     _mark_state(speaker,token)
 
@@ -148,16 +148,16 @@ func _toggle() -> void:
 func _populate() -> void:
     var menu: PanelContainer = dock.menu
     U.clear(menu)
-    var list := U.col(menu,10)
+    var list := U.col(menu)
     list.custom_minimum_size.x = minf(428.,dock.size.x-52.)
-    var head := U.row(list,9)
-    U.glyph(head,"volume",22,U.PINE)
-    U.stretch(U.txt(head,"Sound sources",20,U.INK,940))
-    if _playing: U.badge(head,str(_playing)+" playing",U.MINT,U.PINE,14)
-    U.round_btn(head,"close","Close",dock.dismiss,30)
+    var head := U.row(list,U.SM)
+    U.glyph(head,"volume",U.ICON_MD,U.PINE)
+    U.stretch(U.txt(head,"Sound sources",U.LEAD,U.INK,U.HEAVY))
+    if _playing: U.badge(head,str(_playing)+" playing",U.MINT,U.PINE,U.CAPTION)
+    U.round_btn(head,"close","Close",dock.dismiss,U.MINI)
     var rows := list
     if sources.size()>4:
-        rows = U.col(U.scroll(list,minf(368.,dock.size.y-220.)),9)
+        rows = U.col(U.scroll(list,minf(368.,dock.size.y-220.)),U.SM)
         U.stretch(rows)
     for token: String in sources: _row(rows,token,sources[token])
     dock._position_menu(_button)
@@ -197,19 +197,19 @@ func _phone_action(token: String, action: String) -> void:
             if item.get("can_mute", false): _act(token, item, "unmute" if item.muted else "mute")
 
 func _row(parent: Control, token: String, item: Dictionary, compact := false) -> Control:
-    var card := U.sheet(parent,U.WHITE,16,6,6,0)
+    var card := U.sheet(parent,U.WHITE,U.R_CONTROL,U.SNUG,U.SNUG)
     card.name = "SoundRow"
     card.set_meta("token",token)
-    var row := U.row(card,6)
+    var row := U.row(card,U.SNUG)
     var jump_action := _phone_action.bind(token,"jump") if compact else _jump.bind(token,item)
-    var jump := U.button(row,"",jump_action,U.CLEAR,U.PINE,"",49 if compact else 64,0,13)
+    var jump := U.button(row,"",jump_action,U.CLEAR,U.PINE,"",U.LARGE if compact else U.ROW_SM,0,U.R_CONTROL)
     jump.name = "SoundJump"
     U.stretch(jump)
-    var body := U.row(jump,10)
-    U.fill(body,6)
+    var body := U.row(jump,U.GAP)
+    U.fill(body,U.SNUG)
     U.texture(body,space.desk.controls._icon(item.icon) if item.has("owner") else
-        game.ui.badge("radio" if token==RADIO else item.icon),30 if compact else 36)
-    var lines := U.col(body,-3,BoxContainer.ALIGNMENT_CENTER)
+        game.ui.badge("radio" if token==RADIO else item.icon),U.ICON_LG if compact else U.ICON_XL)
+    var lines := U.col(body,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(lines)
     var where := item.name as String
     if item.has("owner"):
@@ -218,26 +218,26 @@ func _row(parent: Control, token: String, item: Dictionary, compact := false) ->
             if item.page: where += "  ·  Workspace "+str(item.page)
             else: where += "  ·  Detached"
     var title: String = item.title if item.title else item.name
-    U.trim(U.txt(lines,title,17,U.INK,930)).name = "SoundTitle"
+    U.trim(U.txt(lines,title,U.SMALL,U.INK,U.HEAVY)).name = "SoundTitle"
     var detail := where if item.title else where.trim_prefix(item.name+"  ·  ")
     if item.muted or not item.playing: detail = _status(item)+"  ·  "+detail
-    U.trim(U.txt(lines,detail,14,U.SOFT,800)).name = "SoundWhere"
-    U.glyph(body,"launch",16,U.PINE)
+    U.trim(U.txt(lines,detail,U.CAPTION,U.SOFT)).name = "SoundWhere"
+    U.glyph(body,"launch",U.ICON_SM,U.PINE)
     jump.tooltip_text = "Go to "+where+"\n"+title
     jump.accessibility_name = jump.tooltip_text
     if item.get("can_mute",false):
         var mute_action := _phone_action.bind(token,"mute") if compact else _act.bind(token,item,"unmute" if item.muted else "mute")
         var mute := U.round_btn(row,"mute" if item.muted else "volume",("Unmute " if item.muted else "Mute ")+where,
-            mute_action,38,U.FOG,U.PINE)
+            mute_action,U.COMPACT,U.FOG,U.PINE)
         mute.name = "SoundMute"
         mute.accessibility_name = mute.tooltip_text
     if item.can_pause:
         var pause_action := _phone_action.bind(token,"pause") if compact else _act.bind(token,item,"pause" if item.playing else "play")
         var pause := U.round_btn(row,"pause" if item.playing else "play",("Pause " if item.playing else "Resume ")+title+"\n"+where,
-            pause_action,43,U.PINE,U.WHITE)
+            pause_action,U.ACTION,U.PINE,U.WHITE)
         pause.name = "SoundPause"
         pause.accessibility_name = pause.tooltip_text
-    U.gap(row,1)
+    U.gap(row,U.HAIR)
     return card
 
 func _jump(token: String, item: Dictionary) -> void:

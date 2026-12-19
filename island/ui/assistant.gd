@@ -94,8 +94,8 @@ func add_switch(parent:Control,compact:=false):
     if not claude and not db.info.apps.has("claude"):return
     var label:="Codex" if claude else "Claude"
     var button=U.button(parent,"" if compact else label,_switch.bind(label.to_lower()),U.FOG if compact else U.WHITE,U.PINE,
-        ui.badge("agent" if claude else "claude"),37 if compact else 42,0 if compact else 13,16,16)
-    if compact:button.custom_minimum_size.x=37
+        ui.badge("agent" if claude else "claude"),U.TOOL)
+    if compact:U.min_width(button, U.COMPACT)
     button.name=label+"Switch"
     button.accessibility_name="Switch to "+label
     button.tooltip_text=button.accessibility_name+". Your draft stays in this chat."
@@ -117,7 +117,7 @@ func add_model_button(parent:Control,compact:=false):
     var label:String="Profile" if claude else project.get("model","")
     if not claude and project.get("effort",""):label+=" · "+project.effort
     model_button=U.button(parent,label if label else "Model",app.open.bind("claude_profile" if claude else "models"),
-        U.FOG,U.INK,"settings",39 if compact else 49,10 if compact else 12,15,16)
+        U.FOG,U.INK,"settings",U.TOOL)
     model_button.clip_text=true
     if compact:U.stretch(model_button)
     else:model_button.custom_minimum_size.x=clampf(label.length()*9.+56.,126.,248.)
@@ -176,49 +176,49 @@ func conversation(params:Dictionary):
     begin_composer()
     var root=ui.window("Claude Code" if claude else "Pip chat",928,888,"Project chat" if claude else "Powered by Codex",true)
     var header=root.get_child(0)
-    var tasks=U.button(header,"Tasks",follow_task,U.FOG,U.INK,"work",43,14,16,17)
+    var tasks=U.button(header,"Tasks",follow_task,U.FOG,U.INK,"work", U.TOOL)
     header.move_child(tasks,-2)
-    chat_button=U.button(header,"Chats",app.open.bind("chats"),U.FOG,U.INK,"history",43,14,16,17)
+    chat_button=U.button(header,"Chats",app.open.bind("chats"),U.FOG,U.INK,"history", U.TOOL)
     header.move_child(chat_button,-2)
     var editor_name:="Mousepad" if app.feeds.nested else ("VS Code" if OS.get_name()=="macOS" else "Workbench")
-    editor_button=U.button(header,editor_name,app.open.bind("editor"),U.MINT,U.PINE,"terminal",43,14,16,17)
+    editor_button=U.button(header,editor_name,app.open.bind("editor"),U.MINT,U.PINE,"terminal", U.TOOL)
     header.move_child(editor_button,-2)
-    var desktop=U.button(header,"T3 Code",app.open.bind("t3"),U.WHITE,U.INK,ui.badge("t3"),43,14,16,17)
+    var desktop=U.button(header,"T3 Code",app.open.bind("t3"),U.WHITE,U.INK,ui.badge("t3"), U.TOOL)
     desktop.name="UseDesktopT3"
     desktop.tooltip_text="Open T3 Code. Your conversations stay here."
     header.move_child(desktop,-2)
-    var card=U.sheet(root,CLAUDE_TINT if claude else U.MINT,21,13,8,0)
-    var bar=U.row(card,12)
+    var card=U.sheet(root,CLAUDE_TINT if claude else U.MINT,U.R_CARD,U.MD,U.SM)
+    var bar=U.row(card)
     U.texture(bar,ui.badge("claude") if claude else U.Art.icon("otter",0),72)
     var identity=U.col(bar,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(identity)
-    var title=U.row(identity,9)
-    U.trim(U.txt(title,db.project().name,22,U.DARK,945))
-    status=U.txt(title,"",16,U.PINE,900)
-    chat_name=U.trim(U.txt(identity,"",17,U.PINE,850))
-    note=U.trim(U.txt(identity,"",16,U.SOFT,750))
+    var title=U.row(identity,U.SM)
+    U.trim(U.txt(title,db.project().name,U.LEAD,U.DARK,U.HEAVY))
+    status=U.txt(title,"",U.SMALL,U.PINE,U.HEAVY)
+    chat_name=U.trim(U.txt(identity,"",U.SMALL,U.PINE))
+    note=U.trim(U.txt(identity,"",U.SMALL,U.SOFT,U.REGULAR))
     add_switch(bar)
     activity.add_button(bar)
-    U.round_btn(bar,"work","Switch work corners",app.open.bind("projects"),42,U.WHITE)
-    start=U.round_btn(bar,"plus","New conversation in this corner",_new_chat,42,U.WHITE)
-    elsewhere=U.button(root,"Other tasks",follow_task,U.SUN,U.INK,"agent",42,12,16,17)
+    U.round_btn(bar,"work","Switch work corners",app.open.bind("projects"),U.TOOL,U.WHITE)
+    start=U.round_btn(bar,"plus","New conversation in this corner",_new_chat,U.TOOL,U.WHITE)
+    elsewhere=U.button(root,"Other tasks",follow_task,U.SUN,U.INK,"agent",U.TOOL)
     elsewhere.clip_text=true
     scroll=U.scroll(root,228.)
-    feed=U.col(scroll,12)
+    feed=U.col(scroll,U.MD)
     U.stretch(feed)
-    compose=U.col(root,9)
-    attach=U.sheet(compose,U.SEA,16,12,4,0)
+    compose=U.col(root,U.SM)
+    attach=U.sheet(compose,U.SEA,U.R_CONTROL,U.MD,U.XS)
     files.render(key,attach)
-    field=U.text_box(compose,"Ask about this project or describe a change…",112.)
+    field=U.text_box(compose,"Ask about this project or describe a change…",U.EDIT_SHORT)
     field.text=jobs.chats.draft(key,_chat_id)
     field.caret_blink=true
-    var controls=U.row(compose,9)
-    attach_button=U.round_btn(controls,"plus","Attach an island file",app.open.bind("codex_files"),48,U.MINT,U.PINE)
+    var controls=U.row(compose,U.SM)
+    attach_button=U.round_btn(controls,"plus","Attach an island file",app.open.bind("codex_files"),U.LARGE,U.MINT,U.PINE)
     add_model_button(controls)
-    edit=U.button(controls,"Read only",_toggle,U.FOG,U.INK,"lock",49,14,15,17)
-    var tips=U.trim(U.txt(controls,"",16,U.SOFT,750))
+    edit=U.button(controls,"Read only",_toggle,U.FOG,U.INK,"lock", U.ACTION)
+    var tips=U.trim(U.txt(controls,"",U.SMALL,U.SOFT,U.REGULAR))
     tips.name="policy"
-    send=submit_button(controls,50,22,17,18)
+    send=submit_button(controls,U.LARGE)
     finish_composer()
 
 func finish_composer():
@@ -262,7 +262,7 @@ func _set_buttons():
     elif write_for_turn:edit.tooltip_text="Switch back to read-only mode."
     elif claude:edit.tooltip_text="Let Claude ask to edit project files or use MCP tools for this turn. Review each request before allowing it."
     else:edit.tooltip_text="Allow Codex to edit files in this project for this turn only."
-    edit.add_theme_stylebox_override("normal",U.plate(U.SUN if write_for_turn else U.FOG,15,14,0))
+    edit.add_theme_stylebox_override("normal",U.plate(U.SUN if write_for_turn else U.FOG,U.R_CONTROL,U.MD,0))
     var hint=edit.get_parent().get_node("policy")
     hint.text=("" if write_for_turn else "Ctrl ↵") if desk.active() else ("File changes allowed for this turn" if write_for_turn else "Ctrl + Enter to send")
     if claude and write_for_turn and not desk.active():hint.text="Review each edit and MCP tool request"
@@ -278,7 +278,7 @@ func _set_buttons():
     send.disabled=stopping or (busy and not mine)
     send.tooltip_text="Stop this task" if mine else ("Wait for the other chat in this corner." if busy else "Send    Ctrl + Enter")
     send.icon=U.Ink.line("stop" if mine else "send",U.WHITE)
-    send.add_theme_stylebox_override("normal",U.plate(U.CORAL if mine else U.PINE,17,22,0))
+    send.add_theme_stylebox_override("normal",U.plate(U.CORAL if mine else U.PINE,U.R_CONTROL,U.XL,0))
     var installed:bool=db.info.apps.get("claude" if claude else "codex",false)
     status.text=jobs.summary(key) if mine else ("Ready" if installed else "Not installed")
     if not mine and recent:status.text=recent.back().state
@@ -328,8 +328,8 @@ func _open_chat(target:String):
     _set_buttons()
     field.grab_focus()
 
-func submit_button(parent:Control,height:int,padding:int,radius:int,px:int)->Button:
-    var button=U.button(parent,"Send",Callable(),U.PINE,U.WHITE,"send",height,padding,radius,px)
+func submit_button(parent:Control,height:StringName)->Button:
+    var button=U.button(parent,"Send",Callable(),U.PINE,U.WHITE,"send",height)
     # Capture the action on press. A completion before release must never
     # turn a Stop click into a Send of the player's next unsent draft.
     button.button_down.connect(func():_pressed_turn=_shown_turn)
@@ -425,26 +425,26 @@ func _messages(follow:bool):
     var chat:Dictionary=jobs.chats.current(key)
     if chat.has("parent") and db.projects[key].chats.has(chat.parent):
         var parent=db.projects[key].chats[chat.parent]
-        var from=U.button(feed,"Branch of "+parent.name,_open_chat.bind(chat.parent),U.SEA,U.PINE,"split",43,13,16,17)
+        var from=U.button(feed,"Branch of "+parent.name,_open_chat.bind(chat.parent),U.SEA,U.PINE,"split", U.TOOL)
         from.clip_text=true
         from.tooltip_text="Open the original conversation"
     var earliest=maxi(0,all.size()-_last_limit)
-    if earliest:U.button(feed,"Earlier messages",_older,U.FOG,U.INK,"up",42,11,15,16)
+    if earliest:U.button(feed,"Earlier messages",_older,U.FOG,U.INK,"up",U.TOOL)
     for index in range(earliest,all.size()):
         _one(all[index])
     if not all and desk.active():
         desk.welcome()
     elif not all:
-        var blank=U.sheet(feed,U.WHITE,24,24,21,0)
-        var c=U.col(blank,10)
-        var line=U.row(c,13)
-        U.texture(line,ui.badge("claude" if claude else "agent"),58)
-        U.txt(line,"What are we working on?",25,U.DARK,925)
+        var blank=U.sheet(feed,U.WHITE,U.R_GROUP,U.XXL,U.XL)
+        var c=U.col(blank)
+        var line=U.row(c)
+        U.texture(line,ui.badge("claude" if claude else "agent"),U.BADGE)
+        U.txt(line,"What are we working on?",U.HEADING,U.DARK,U.HEAVY)
         var intro:="Claude Code uses your local profile. Check the model, skills and MCP servers in Profile." if claude else "Pip brings your prompt to Codex on this computer."
-        U.wrap(U.txt(c,intro+" You can leave the desk and come back to this chat while it works.",18,U.SOFT,720))
-        U.gap(c,1,4)
+        U.wrap(U.txt(c,intro+" You can leave the desk and come back to this chat while it works.",U.BODY,U.SOFT,U.REGULAR))
+        U.gap(c,U.HAIR,U.XS)
         for example in ["Summarize this project and tell me where to start.","Review the latest changes and suggest tests."]:
-            var b=U.button(c,example,_example.bind(example),U.FOG,U.INK,"spark",48,16,17,17)
+            var b=U.button(c,example,_example.bind(example),U.FOG,U.INK,"spark", U.ACTION)
             b.alignment=HORIZONTAL_ALIGNMENT_LEFT
     if follow:_bottom()
 
@@ -463,7 +463,7 @@ func _example(text:String):
         field.insert_text_at_caret(("\n\n" if field.text else "")+text)
 
 func _separator(text:String):
-    U.txt(feed,text,16,U.SOFT,830,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(feed,text,U.SMALL,U.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER)
 
 func _text(parent:Control,text:String)->RichTextLabel:
     var box=RichTextLabel.new()
@@ -474,11 +474,11 @@ func _text(parent:Control,text:String)->RichTextLabel:
     box.context_menu_enabled=true
     box.focus_mode=Control.FOCUS_CLICK
     box.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-    box.add_theme_font_override("normal_font",U.font(690))
-    box.add_theme_font_size_override("normal_font_size",17 if desk.active() else 19)
+    box.add_theme_font_override("normal_font",U.font(U.REGULAR))
+    U.type_size(box,U.SMALL if desk.active() else U.BODY,&"normal_font_size")
     U.font_color(box,U.INK,&"default_color")
-    box.add_theme_color_override("selection_color",U.color(&"assistant.text_paint"))
-    box.add_theme_constant_override("line_separation",4)
+    U.bind_color(box,^"theme_override_colors/selection_color",&"assistant.text_paint")
+    U.separation(box, U.XS, &"line_separation")
     box.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
     box.text=text
     U.stretch(U.attach(parent,box))
@@ -490,23 +490,23 @@ func _date(stamp:float)->String:
     return "%d/%d   %02d:%02d"%[t.month,t.day,t.hour,t.minute]
 
 func _prompt(item:Dictionary):
-    var ask=U.sheet(feed,&"assistant.prompt_panel",20,16,12,0)
-    var a=U.col(ask,5)
-    var line=U.row(a,8)
-    U.txt(line,"You",17,U.DARK,930)
+    var ask=U.sheet(feed,&"assistant.prompt_panel",U.R_CARD,U.LG,U.MD)
+    var a=U.col(ask,U.XS)
+    var line=U.row(a,U.SM)
+    U.txt(line,"You",U.SMALL,U.DARK,U.HEAVY)
     var imported:bool=item.get("imported",false)
     if imported:
-        U.badge(line,"Imported",U.WHITE,U.INK,14)
+        U.badge(line,"Imported",U.WHITE,U.INK,U.CAPTION)
     else:
         var mode:="Ask to edit" if claude else "Edit project"
-        U.badge(line,mode if item.edit else "Read only",U.SUN if item.edit else U.WHITE,U.INK,14)
+        U.badge(line,mode if item.edit else "Read only",U.SUN if item.edit else U.WHITE,U.INK,U.CAPTION)
     U.gap(line)
-    if not imported and not desk.active():U.txt(line,_date(item.get("when",0.)),15,U.SOFT,750)
-    U.round_btn(line,"copy","Copy prompt",_copy.bind(item.prompt),32,U.CLEAR)
-    U.round_btn(line,"edit","Use as draft",_example.bind(item.get("plain",item.prompt)),32,U.CLEAR)
+    if not imported and not desk.active():U.txt(line,_date(item.get("when",0.)),U.CAPTION,U.SOFT,U.REGULAR)
+    U.round_btn(line,"copy","Copy prompt",_copy.bind(item.prompt),U.DENSE,U.CLEAR)
+    U.round_btn(line,"edit","Use as draft",_example.bind(item.get("plain",item.prompt)),U.DENSE,U.CLEAR)
     _text(a,item.get("plain",item.prompt))
     if item.get("labels",[]):
-        var details=U.button(a,"Included   ·   "+",  ".join(item.labels),app.open.bind("message_content",{"task":item}),U.WHITE,U.PINE,"file",42,12,15,16)
+        var details=U.button(a,"Included   ·   "+",  ".join(item.labels),app.open.bind("message_content",{"task":item}),U.WHITE,U.PINE,"file",U.TOOL)
         details.clip_text=true
         details.alignment=HORIZONTAL_ALIGNMENT_LEFT
 
@@ -514,32 +514,32 @@ func _one(item:Dictionary):
     # A transcript can begin with an assistant reply or end with a user prompt.
     if item.prompt:_prompt(item)
     if item.get("imported",false) and not item.response:return
-    var row=U.sheet(feed,U.WHITE,20,16,12,0)
-    var b=U.col(row,6)
-    var title=U.row(b,9)
-    U.texture(title,ui.badge("claude" if claude else "agent"),34)
-    U.txt(title,"Claude" if claude else "Codex",18,U.DARK,940)
-    var model=U.trim(U.txt(title,item.get("model",""),15,U.SOFT,750))
+    var row=U.sheet(feed,U.WHITE,U.R_CARD,U.LG,U.MD)
+    var b=U.col(row,U.SNUG)
+    var title=U.row(b,U.SM)
+    U.texture(title,ui.badge("claude" if claude else "agent"),U.ICON_XL)
+    U.txt(title,"Claude" if claude else "Codex",U.BODY,U.DARK,U.HEAVY)
+    var model=U.trim(U.txt(title,item.get("model",""),U.CAPTION,U.SOFT,U.REGULAR))
     var problem:bool=item.state in ["Stopped","Failed","Interrupted"]
-    var badge=U.badge(title,item.state,U.SUN if item.pending else (&"assistant.one_accent" if problem else U.MINT),U.INK,14)
+    var badge=U.badge(title,item.state,U.SUN if item.pending else (&"assistant.one_accent" if problem else U.MINT),U.INK,U.CAPTION)
     if item.pending:
         stream_badge=badge.get_child(0)
         stream_model=model
     if not item.pending and item.response:
-        actions.save=U.round_btn(title,"bag","Keep reply in Pockets as Markdown",_save_reply.bind(item),35,U.FOG)
-        U.round_btn(title,"copy","Copy response",_copy.bind(item.response),35,U.FOG)
+        actions.save=U.round_btn(title,"bag","Keep reply in Pockets as Markdown",_save_reply.bind(item),U.COMPACT,U.FOG)
+        U.round_btn(title,"copy","Copy response",_copy.bind(item.response),U.COMPACT,U.FOG)
     _last_streamed=item.response
     if item.response and not item.pending:
         latest=null
         Reply.render(b,app,item.response,desk.active())
     else:latest=_text(b,item.response if item.response else item.note)
-    if problem and item.response:U.wrap(U.txt(b,item.note,17,U.CORAL,790))
+    if problem and item.response:U.wrap(U.txt(b,item.note,U.SMALL,U.CORAL))
     # A relative path from another session could match a different file here.
     if other_folder:return
     if item.get("diff",""):
-        actions.diff=U.button(b,"Review changes",app.open.bind("review_patch",{"diff":item.diff}),U.MINT,U.PINE,"split",43)
+        actions.diff=U.button(b,"Review changes",app.open.bind("review_patch",{"diff":item.diff}),U.MINT,U.PINE,"split")
     if item.get("changed") is Array and item.changed:
-        U.txt(b,"Files updated during this turn",16,U.SOFT,860)
+        U.txt(b,"Files updated during this turn",U.SMALL,U.SOFT,U.HEAVY)
         var seen:={}
         for path in item.changed:
             var relative=_relative_file(path)
@@ -547,7 +547,7 @@ func _one(item:Dictionary):
             seen[relative]=true
             var open_params={"relative":relative}
             if desk.active():open_params.companion=true
-            var btn=U.button(b,relative,app.open.bind("editor",open_params),U.FOG,U.INK,"file",43,10,14,16)
+            var btn=U.button(b,relative,app.open.bind("editor",open_params),U.FOG,U.INK,"file",U.TOOL)
             btn.alignment=HORIZONTAL_ALIGNMENT_LEFT
             btn.clip_text=true
             btn.tooltip_text="Open "+relative+" in the project editor"
@@ -562,18 +562,18 @@ func _content(params:Dictionary):
     var task=params.task
     var root=ui.window("Sent to Claude" if task.get("provider")=="claude" else "Sent to Codex",940,798,db.project().name)
     if task.get("photos",[]):
-        var row=U.row(root,13)
+        var row=U.row(root)
         for asset in task.photos:
             var path=db.image_path({"asset":asset})
             var pic=preload("res://world/props.gd").image(path)
             if pic:U.texture(row,pic,124)
-    source_view=U.text_box(root,"",260.)
+    source_view=U.text_box(root,"",U.EDIT_PAGE)
     source_view.text=task.prompt
     source_view.editable=false
     U.font_color(source_view,U.INK,&"font_readonly_color")
-    source_view.add_theme_stylebox_override("read_only",U.plate(U.WHITE,20,15,12))
+    source_view.add_theme_stylebox_override("read_only",U.plate(U.WHITE,U.R_CARD,U.LG,U.MD))
     U.stretch(source_view,true)
-    U.button(root,"Return",app.back,U.PINE,U.WHITE,"back",46)
+    U.button(root,"Return",app.back,U.PINE,U.WHITE,"back")
 
 func _relative_file(path:String)->String:
     var clean=path.replace("\\","/")

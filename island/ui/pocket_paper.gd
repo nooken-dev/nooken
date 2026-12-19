@@ -200,8 +200,8 @@ func show_editor(_parameters: Dictionary):
     var intro := "Edit to keep a draft until you quit, or save a file to keep it on the island."
     if pasted:intro = "Check the content before saving. A link stays local until you open it."
     var box = app.ui.window(title, 778, 626, intro)
-    var row = U.row(box, 15)
-    U.texture(row, U.Art.icon("paper"), 48)
+    var row = U.row(box, U.LG)
+    U.texture(row, U.Art.icon("paper"), U.ICON_HERO)
     var suggest := "Island notes.md"
     if pasted:
         suggest = Links.host(_paste.strip_edges()).validate_filename().left(78) + ".txt" if _link(_paste) else "Clipping.txt"
@@ -212,24 +212,24 @@ func show_editor(_parameters: Dictionary):
     _name.max_length = 96
     _name.select_all_on_focus = true
     U.stretch(_name)
-    _page = U.text_box(box, "Start writing…", 286)
+    _page = U.text_box(box, "Start writing…", U.EDIT_PAGE)
     _page.name = "PaperBody"
     U.stretch(_page, true)
     _page.text = _note.text
     if resumed:
         _page.set_caret_line(_note.line)
         _page.set_caret_column(_note.column)
-    var actions = U.row(box, 9)
+    var actions = U.row(box, U.SM)
     _discard = U.button(actions, "Discard" if resumed else "Cancel", discard, U.FOG, U.INK)
     _discard.name = "PaperDiscard"
     U.gap(actions)
-    _compass = U.button(actions, "Make compass", make_compass, U.MINT, U.PINE, "browser", 47, 12, 16, 17)
+    _compass = U.button(actions, "Make compass", make_compass, U.MINT, U.PINE, "browser", U.ACTION)
     _compass.name = "MakeCompass"
     _compass.tooltip_text = "Keep just the link in Pockets, without visiting the site."
-    _pin = U.button(actions, "Pin to board", save.bind(true), U.SUN, U.INK, "pin", 47, 12, 16, 17)
+    _pin = U.button(actions, "Pin to board", save.bind(true), U.SUN, U.INK, "pin", U.ACTION)
     _pin.name = "PaperPin"
     _pin.tooltip_text = "Save a file and pin it to " + db.projects[db.active].name
-    _keep = U.button(actions, "Save to pockets", save.bind(false), U.PINE, U.WHITE, "bag", 47, 14, 16, 17)
+    _keep = U.button(actions, "Save to pockets", save.bind(false), U.PINE, U.WHITE, "bag", U.ACTION)
     _keep.name = "PaperSave"
     _keep.tooltip_text = "Save to Pockets    Ctrl + S"
     _page.text_changed.connect(_changed)

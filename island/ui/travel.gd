@@ -108,17 +108,17 @@ func _preview(parent:Control,key:String,width:int,height:int):
 
 func islands(params:Dictionary):
     var root=ui.window("Your islands",1190,824,"Pick a building to go inside, choose a landmark or drop a pin.")
-    var body=U.row(root,20)
+    var body=U.row(root,U.XL)
     U.stretch(body,true)
-    var nav=U.col(body,12)
+    var nav=U.col(body,U.MD)
     nav.custom_minimum_size.x=350.
     sidebar=U.scroll(nav)
-    list=U.col(sidebar,10)
+    list=U.col(sidebar)
     U.stretch(list)
-    add_button=U.button(nav,"New island",app.open.bind("region_form"),U.MINT,U.PINE,"plus",55)
-    var pane=U.sheet(body,U.WHITE,29,18,15,0)
+    add_button=U.button(nav,"New island",app.open.bind("region_form"),U.MINT,U.PINE,"plus",U.HERO)
+    var pane=U.sheet(body,U.WHITE,U.R_DIALOG,U.LG,U.LG)
     U.stretch(pane,true)
-    view=U.col(pane,11)
+    view=U.col(pane)
     var key:String=params.get("view",db.region_of(db.area))
     _show(key if db.outdoors(key) else "bay")
 
@@ -137,48 +137,48 @@ func _show(key:String):
     choices.clear()
     for k in _ordered():
         var active:bool=k==selected
-        var btn=U.button(list,"",_show.bind(k),U.PINE if active else U.WHITE,U.INK,"",96,0,22)
+        var btn=U.button(list,"",_show.bind(k),U.PINE if active else U.WHITE,U.INK,"",U.TILE_SM,0,U.R_CARD)
         U.stretch(btn)
         choices[k]=btn
-        var row=U.row(btn,12)
-        U.fill(row,12)
+        var row=U.row(btn)
+        U.fill(row,U.MD)
         var style=db.islands.get(k,{}).get("style","bay")
         var tile=Chart.new()
         row.add_child(tile)
         tile.custom_minimum_size=Vector2(72.,72.)
         tile.setup(app,k,style,true)
-        var column=U.col(row,1,BoxContainer.ALIGNMENT_CENTER)
+        var column=U.col(row,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(column)
-        U.trim(U.txt(column,db.title(k),21,U.WHITE if active else U.INK,920))
+        U.trim(U.txt(column,db.title(k),U.LEAD,U.WHITE if active else U.INK,U.HEAVY))
         var qty:int=counts[k][1]
         var label:String="You’re here" if k==current else ("No desks yet" if qty<1 else "%d computer%s"%[qty,"" if qty==1 else "s"])
-        U.trim(U.txt(column,label,17,U.MINT if active else U.SOFT,720))
-        U.glyph(row,"location" if k==current else "right",19,U.MINT if active else U.SOFT)
+        U.trim(U.txt(column,label,U.SMALL,U.MINT if active else U.SOFT,U.REGULAR))
+        U.glyph(row,"location" if k==current else "right",U.ICON_MD,U.MINT if active else U.SOFT)
         if active:app.modules.studio._reveal.call_deferred(sidebar.get_instance_id(),btn.get_instance_id())
     var region_style:String=db.islands.get(key,{}).get("style","bay")
-    var heading=U.row(view,10)
-    U.trim(U.txt(heading,db.title(key),27,U.INK,960))
+    var heading=U.row(view,U.GAP)
+    U.trim(U.txt(heading,db.title(key),U.TITLE,U.INK,U.HEAVY))
     var n=counts[key][0]
     if n:U.badge(heading,str(n)+(" building" if n==1 else " buildings"),U.MINT)
     var computers=counts[key][1]
     if computers:U.badge(heading,str(computers)+(" computer" if computers==1 else " computers"),U.SEA)
     edit_button=null
     if key!="bay":
-        edit_button=U.round_btn(heading,"edit","Edit name and landscape",app.open.bind("region_form",{"id":key}),42,U.FOG)
+        edit_button=U.round_btn(heading,"edit","Edit name and landscape",app.open.bind("region_form",{"id":key}),U.TOOL,U.FOG)
     chart=Chart.new()
     view.add_child(chart)
     chart.custom_minimum_size=Vector2(550,440)
     U.stretch(chart,true)
     chart.setup(app,key,region_style)
     chart.chose.connect(_pick)
-    var footer=U.row(view,12)
-    U.glyph(footer,"location",23,U.PINE)
-    var caption=U.col(footer,-1,BoxContainer.ALIGNMENT_CENTER)
+    var footer=U.row(view)
+    U.glyph(footer,"location",U.ICON,U.PINE)
+    var caption=U.col(footer,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(caption)
-    pin_label=U.trim(U.txt(caption,"",19,U.INK,910))
-    description=U.trim(U.txt(caption,"",16,U.SOFT,740))
-    build_button=U.button(footer,"Build here",_travel.bind(true),U.MINT,U.PINE,"build",54)
-    visit_button=U.button(footer,"Visit",_travel.bind(false),U.PINE,U.WHITE,"right",54,23)
+    pin_label=U.trim(U.txt(caption,"",U.BODY,U.INK,U.HEAVY))
+    description=U.trim(U.txt(caption,"",U.SMALL,U.SOFT,U.REGULAR))
+    build_button=U.button(footer,"Build here",_travel.bind(true),U.MINT,U.PINE,"build",U.HERO)
+    visit_button=U.button(footer,"Visit",_travel.bind(false),U.PINE,U.WHITE,"right",U.HERO)
     var saved:Array=db.settings.get("landings",{}).get(key,[.16,4.95])
     if current==key and db.area!=key:
         var door=db.objects[db.area]
@@ -272,51 +272,51 @@ func region_form(params:Dictionary):
     var root=ui.window("Edit island" if editing else "A new island",1146,552 if editing else 736,
         "Changing the scenery keeps every building and object in place." if editing else
         "Carry your pockets, work corners and apps with you. Each island keeps its own buildings and furniture.")
-    var row=U.row(root,18)
-    U.txt(row,"Island name",19,U.INK,900)
-    name_box=U.input(row,"Name your island",db.title(editing) if editing else _default_name(setting),53)
+    var row=U.row(root,U.LG)
+    U.txt(row,"Island name",U.BODY,U.INK,U.HEAVY)
+    name_box=U.input(row,"Name your island",db.title(editing) if editing else _default_name(setting),U.HERO)
     name_box.max_length=52
     name_box.text_submitted.connect(func(_s):_save())
-    U.txt(root,"Landscape",21,U.INK,960)
+    U.txt(root,"Landscape",U.LEAD,U.INK,U.HEAVY)
     styles.clear()
     starts.clear()
-    var strip=U.row(root,10)
+    var strip=U.row(root,U.GAP)
     for k in Chart.STYLES:
         var data=Chart.STYLES[k]
-        var btn=U.button(strip,"",_style.bind(k),U.WHITE,U.INK,"",193,0,21)
+        var btn=U.button(strip,"",_style.bind(k),U.WHITE,U.INK,"",U.TILE_XL,0,U.R_CARD)
         U.stretch(btn)
         styles[k]=btn
-        var layout=U.col(btn,6,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(layout,9)
+        var layout=U.col(btn,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(layout,U.SM)
         _preview(layout,k,170,118)
-        var text=U.txt(layout,data[0],18,U.INK,910,HORIZONTAL_ALIGNMENT_CENTER)
+        var text=U.txt(layout,data[0],U.BODY,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
         text.clip_text=true
         btn.tooltip_text=data[4]
-    description=U.txt(root,"",18,U.SOFT,760,HORIZONTAL_ALIGNMENT_CENTER)
+    description=U.txt(root,"",U.BODY,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
     if not editing:
-        var header=U.row(root,12)
-        U.txt(header,"Start with",21,U.INK,960)
+        var header=U.row(root)
+        U.txt(header,"Start with",U.LEAD,U.INK,U.HEAVY)
         U.gap(header)
-        var project=U.row(header,8)
+        var project=U.row(header,U.SM)
         project.custom_minimum_size.x=330
-        U.trim(U.txt(project,db.project().name,18,U.PINE,840,HORIZONTAL_ALIGNMENT_RIGHT))
-        U.glyph(project,"work",22,U.PINE)
-        var options=U.row(root,12)
+        U.trim(U.txt(project,db.project().name,U.BODY,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
+        U.glyph(project,"work",U.ICON_MD,U.PINE)
+        var options=U.row(root)
         for i in STARTS.size():
-            var card=U.button(options,"",_start.bind(i),U.WHITE,U.INK,"",107,0,20)
+            var card=U.button(options,"",_start.bind(i),U.WHITE,U.INK,"",U.TILE_MD,0,U.R_CARD)
             U.stretch(card)
             starts[i]=card
-            var holder=U.row(card,9)
-            U.fill(holder,14)
+            var holder=U.row(card,U.SM)
+            U.fill(holder,U.MD)
             U.texture(holder,U.Art.icon(STARTS[i][0]),74)
-            var stack=U.col(holder,2,BoxContainer.ALIGNMENT_CENTER)
+            var stack=U.col(holder,U.XXS,BoxContainer.ALIGNMENT_CENTER)
             U.stretch(stack)
-            U.trim(U.txt(stack,STARTS[i][1],20,U.INK,930))
-            U.trim(U.txt(stack,STARTS[i][2],16,U.SOFT,720))
-    U.gap(root,0.,0.)
-    var actions=U.row(root,13,BoxContainer.ALIGNMENT_END)
-    U.button(actions,"Cancel",app.back,U.FOG,U.INK,"",55,24)
-    save_button=U.button(actions,"Save island" if editing else "Create and visit",_save,U.PINE,U.WHITE,"check" if editing else "right",55,27)
+            U.trim(U.txt(stack,STARTS[i][1],U.LEAD,U.INK,U.HEAVY))
+            U.trim(U.txt(stack,STARTS[i][2],U.SMALL,U.SOFT,U.REGULAR))
+    U.gap(root,0,0)
+    var actions=U.row(root,U.MD,BoxContainer.ALIGNMENT_END)
+    U.button(actions,"Cancel",app.back,U.FOG,U.INK,"",U.HERO)
+    save_button=U.button(actions,"Save island" if editing else "Create and visit",_save,U.PINE,U.WHITE,"check" if editing else "right",U.HERO)
     _style(setting)
     _start(starter)
 
@@ -327,7 +327,7 @@ func _highlight(buttons:Dictionary,key):
         for s in ["normal","hover","pressed"]:
             var tint: StringName = U.MINT if selected_here else U.WHITE
             if s != "normal": tint = &"travel.option_selected_hover" if selected_here else &"travel.option_hover"
-            btn.add_theme_stylebox_override(s,U.plate(tint,21,0,0,0,U.TEAL if selected_here else U.FOG,3 if selected_here else 1))
+            btn.add_theme_stylebox_override(s,U.plate(tint,U.R_CARD,0,0,0,U.TEAL if selected_here else U.FOG,U.SELECT if selected_here else U.RULE))
 
 func _style(key:String):
     if not editing and (not name_box.text.strip_edges() or name_box.text==_default_name(setting)):

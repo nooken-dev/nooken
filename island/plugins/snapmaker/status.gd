@@ -112,7 +112,7 @@ func summary(record: Dictionary) -> Array:
 
 func header(parent: Control, uid: String) -> void:
     selected = uid
-    update_button = U.button(parent,"Refresh",_user_refresh,Colors.PALE,Colors.PINE,"reload",43,15,16,17)
+    update_button = U.button(parent,"Refresh",_user_refresh,Colors.PALE,Colors.PINE,"reload", U.TOOL)
 
 func draw(parent: Control, _record: Dictionary) -> void:
     live = parent
@@ -158,51 +158,51 @@ func _render_live():
     var busy:bool=poll.jobs.has(selected)
     update_button.disabled=busy
     update_button.text="Checking…" if busy else "Refresh"
-    var hero:=U.sheet(live,Colors.DEEP,24,16,16,0)
-    var row:=U.row(hero,18)
+    var hero:=U.sheet(live,Colors.DEEP,U.R_GROUP,U.LG,U.LG)
+    var row:=U.row(hero,U.LG)
     if not s.has_job() or (not s.tools and not s.bed):U.stretch(hero,true)
-    var icon:=U.button(row,"",app.open.bind("device_preview",{"device":selected,"image":s.image_path}),&"plugins.puffin.snapmaker.render_live_button",Colors.INK,"",185,0,18)
-    icon.custom_minimum_size.x=185
-    var art:=U.texture(icon,s.preview if s.preview else U.Art.icon("printer"),0.)
-    U.fill(art,10)
+    var icon:=U.button(row,"",app.open.bind("device_preview",{"device":selected,"image":s.image_path}),&"plugins.puffin.snapmaker.render_live_button",Colors.INK,"",U.TILE_XL,0,U.R_CARD)
+    U.min_width(icon, U.WIDE)
+    var art:=U.texture(icon,s.preview if s.preview else U.Art.icon("printer"),0)
+    U.fill(art,U.GAP)
     if s.preview:
         icon.tooltip_text="Enlarge slicer preview"
-        var expand:=U.panel(icon,Colors.DEEP,14)
+        var expand:=U.panel(icon,Colors.DEEP,U.R_SMALL)
         U.anchor(expand,Control.PRESET_BOTTOM_RIGHT,Vector2(29,29),Vector2(-6,-6))
-        var symbol:=U.glyph(expand,"full",16,Colors.PAPER)
+        var symbol:=U.glyph(expand,"full",U.ICON_SM,Colors.PAPER)
         U.anchor(symbol,Control.PRESET_CENTER,Vector2(16,16))
     else:
         icon.disabled=true
         icon.mouse_default_cursor_shape=Control.CURSOR_ARROW
-        icon.add_theme_stylebox_override("disabled",U.plate(&"plugins.puffin.snapmaker.render_live_disabled",18))
-    var info:=U.col(row,7,BoxContainer.ALIGNMENT_CENTER)
+        icon.add_theme_stylebox_override("disabled",U.plate(&"plugins.puffin.snapmaker.render_live_disabled",U.R_CONTROL))
+    var info:=U.col(row,U.SNUG,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(info)
-    var head:=U.row(info,8)
+    var head:=U.row(info,U.SM)
     var trouble:bool=s.state in ["offline","not ready","error","cancelled"]
     U.badge(head,s.status(busy),Colors.PINK if trouble else (Colors.SUN if s.state=="paused" else Colors.MINT),Colors.RUST if trouble else Colors.DARK)
     U.gap(head)
     if s.has_job():
-        U.txt(head,s.percent(),27,Colors.PAPER,960)
-        var file:=U.trim(U.txt(info,s.filename if s.filename else "Print job",21,Colors.WHITE,880))
+        U.txt(head,s.percent(),U.TITLE,Colors.PAPER,U.HEAVY)
+        var file:=U.trim(U.txt(info,s.filename if s.filename else "Print job",U.LEAD,Colors.WHITE,U.HEAVY))
         file.mouse_filter=Control.MOUSE_FILTER_PASS
         file.tooltip_text=s.filename
         var bar:=ProgressBar.new()
         bar.show_percentage=false
-        bar.custom_minimum_size.y=13
+        U.min_height(bar, U.MD)
         bar.step=.01
         bar.value=s.progress*100.
-        bar.add_theme_stylebox_override("background",U.plate(&"plugins.puffin.snapmaker.render_live_background",8))
-        bar.add_theme_stylebox_override("fill",U.plate(Colors.SUN,8))
+        bar.add_theme_stylebox_override("background",U.plate(&"plugins.puffin.snapmaker.render_live_background",U.R_CHIP))
+        bar.add_theme_stylebox_override("fill",U.plate(Colors.SUN,U.R_CHIP))
         info.add_child(bar)
         var timing:=[]
         if s.elapsed:timing.append(s.elapsed+" elapsed")
         if s.estimate>s.seconds and s.seconds>=0 and s.working():timing.append("~"+Reading.duration(s.estimate-s.seconds)+" left")
-        if timing:U.trim(U.txt(info,"   ·   ".join(timing),16,Colors.PAPER,810))
+        if timing:U.trim(U.txt(info,"   ·   ".join(timing),U.SMALL,Colors.PAPER))
         var summary:=[]
         if s.layer_caption():summary.append(s.layer_caption())
         if s.height>0:summary.append("%.1f mm tall"%s.height)
         if s.layer_height>0:summary.append("%.2f mm layers"%s.layer_height)
-        if summary:U.trim(U.txt(info,"  ·  ".join(summary),15,Colors.MINT,765))
+        if summary:U.trim(U.txt(info,"  ·  ".join(summary),U.CAPTION,Colors.MINT,U.REGULAR))
     else:
         var headline:="No active print"
         var detail:="New prints will appear here, including a preview when your slicer supplies one."
@@ -216,47 +216,48 @@ func _render_live():
             "not ready","error":
                 headline="Printer needs attention"
                 detail="Check the printer’s own display and refresh when it’s ready."
-        U.trim(U.txt(info,headline,23,Colors.PAPER,925))
-        U.wrap(U.txt(info,detail,17,Colors.MINT,755))
+        U.trim(U.txt(info,headline,U.HEADING,Colors.PAPER,U.HEAVY))
+        U.wrap(U.txt(info,detail,U.SMALL,Colors.MINT,U.REGULAR))
     if s.tools or s.bed:_temperatures(s)
-    var note:=U.row(live,8)
-    U.glyph(note,"history",18,Colors.SOFT)
+    var note:=U.row(live,U.SM)
+    U.glyph(note,"history",U.ICON_SM,Colors.SOFT)
     var update:="Checked "+s.received if s.received else "No reading yet"
     if busy:update="Requesting a new reading"
     elif not service.auto_query:update+="  ·  Manual refresh"
-    refresh_note=U.trim(U.txt(note,update,15,Colors.SOFT,730))
-    if s.speed>0.:U.txt(note,"%d%% speed"%roundi(s.speed*100.),15,Colors.SOFT,760)
+    refresh_note=U.trim(U.txt(note,update,U.CAPTION,Colors.SOFT,U.REGULAR))
+    if s.speed>0.:U.txt(note,"%d%% speed"%roundi(s.speed*100.),U.CAPTION,Colors.SOFT,U.REGULAR)
     scroll.set_deferred("scroll_vertical",offset)
 
 func _temperatures(s:Reading):
-    var header:=U.row(live,7)
-    U.txt(header,"Temperatures",19,Colors.INK,925)
+    var header:=U.row(live,U.SNUG)
+    U.txt(header,"Temperatures",U.BODY,Colors.INK,U.HEAVY)
     U.gap(header)
     var position:=s.position_caption()
-    if position:U.txt(header,position,16,Colors.SOFT,780)
-    var slots:=U.row(live,8)
+    if position:U.txt(header,position,U.SMALL,Colors.SOFT)
+    var slots:=U.row(live,U.SM)
     if s.bed:_temperature(slots,"Bed",s.bed,false)
     for i in s.tools.size():
         if s.tools[i] is Dictionary:_temperature(slots,"Tool "+str(i+1),s.tools[i],s.active_tool==i,s.reel_paint(i),s.material(i))
 
 func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,reel: Variant = Colors.CLEAR,material:=""):
-    var tile:=U.sheet(parent,Colors.MINT if active else Colors.CREAM,17,10,10,0)
+    var tile:=U.sheet(parent,Colors.MINT if active else Colors.CREAM,U.R_CONTROL,U.GAP,U.GAP)
     U.stretch(tile)
-    if active:tile.add_theme_stylebox_override("panel",U.plate(Colors.MINT,17,10,10,0,Colors.TEAL,2))
-    var column:=U.col(tile,-1)
-    var top:=U.row(column,5,BoxContainer.ALIGNMENT_CENTER)
+    if active:tile.add_theme_stylebox_override("panel",U.plate(Colors.MINT,U.R_CONTROL,U.GAP,U.GAP,0,Colors.TEAL,U.FOCUS))
+    var column:=U.col(tile,U.TIGHT)
+    var top:=U.row(column,U.XS,BoxContainer.ALIGNMENT_CENTER)
     if U.color(reel).a>0:
-        var swatch:=U.panel(top,reel,7)
-        swatch.custom_minimum_size=Vector2(13,13)
+        var swatch:=U.panel(top,reel,U.R_CHIP)
+        U.min_width(swatch, U.ICON_XS)
+        U.min_height(swatch, U.ICON_XS)
         swatch.size_flags_vertical=U.MID
-        swatch.add_theme_stylebox_override("panel",U.plate(reel,7,0,0,0,&"plugins.puffin.snapmaker.temperature_panel",1,false))
-    U.txt(top,label,16,Colors.PINE if active else Colors.SOFT,880)
+        swatch.add_theme_stylebox_override("panel",U.plate(reel,U.R_CHIP,0,0,0,&"plugins.puffin.snapmaker.temperature_panel",U.RULE,false))
+    U.txt(top,label,U.SMALL,Colors.PINE if active else Colors.SOFT,U.HEAVY)
     var now:=Reading.number(reading.get("temperature"),INF)
     var target:=Reading.number(reading.get("target"),INF)
-    U.txt(column,"%d°"%roundi(now) if is_finite(now) else "—",25,Colors.INK,955,HORIZONTAL_ALIGNMENT_CENTER)
+    U.txt(column,"%d°"%roundi(now) if is_finite(now) else "—",U.HEADING,Colors.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     var goal:="Target %d°"%roundi(target) if target>0. and is_finite(target) else ("Off" if target==0. else "—")
-    U.trim(U.txt(column,goal,15,Colors.PINE if active else Colors.SOFT,780,HORIZONTAL_ALIGNMENT_CENTER))
-    if material:U.trim(U.txt(column,material,14,Colors.SOFT,720,HORIZONTAL_ALIGNMENT_CENTER))
+    U.trim(U.txt(column,goal,U.CAPTION,Colors.PINE if active else Colors.SOFT,U.STRONG,HORIZONTAL_ALIGNMENT_CENTER))
+    if material:U.trim(U.txt(column,material,U.CAPTION,Colors.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     tile.tooltip_text=("Active tool   ·   " if active else "")+("Temperature %.1f °C"%now if is_finite(now) else "No reading")
     if material:tile.tooltip_text+="   ·   "+material
 
@@ -267,11 +268,11 @@ func preview(params:Dictionary):
         return
     var bounds:=get_viewport().get_visible_rect().size
     var frame:VBoxContainer=ui.window("Slicer preview",mini(772,int(bounds.x)-48),mini(800,int(bounds.y)-48),"",false,Colors.GROUP)
-    var backing:=U.sheet(frame,Colors.PALE,27,22,19,0)
+    var backing:=U.sheet(frame,Colors.PALE,U.R_DIALOG,U.XL,U.XL)
     U.stretch(backing,true)
-    var photo:=U.texture(backing,current.preview,0.)
+    var photo:=U.texture(backing,current.preview,0)
     U.stretch(photo,true)
-    U.trim(U.txt(frame,current.filename,19,Colors.INK,880,HORIZONTAL_ALIGNMENT_CENTER))
+    U.trim(U.txt(frame,current.filename,U.BODY,Colors.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
 
 func _available_printers(candidates: Array)->Array:
     var available:=[]
@@ -302,7 +303,7 @@ func _suggestions(result: Dictionary, container: WeakRef, label: LineEdit, addre
     if not is_instance_valid(fields) or fields.is_queued_for_deletion(): return
     var available := _available_printers(result.get("printers",[]))
     if available.is_empty(): return
-    var suggestions := U.row(fields,12)
-    var saved := U.button(suggestions,"Use saved printer from slicer",Callable(),Colors.MINT,Colors.PINE,"download",38,11,15,16)
-    var count := U.txt(suggestions,"%d available"%available.size() if available.size()>1 else "",16,Colors.SOFT,750)
+    var suggestions := U.row(fields)
+    var saved := U.button(suggestions,"Use saved printer from slicer",Callable(),Colors.MINT,Colors.PINE,"download", U.COMPACT)
+    var count := U.txt(suggestions,"%d available"%available.size() if available.size()>1 else "",U.SMALL,Colors.SOFT,U.REGULAR)
     saved.pressed.connect(_fill_printer.bind(available,label,address,saved,count))

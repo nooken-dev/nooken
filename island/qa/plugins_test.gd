@@ -78,6 +78,7 @@ func _run() -> void:
     _app.open("phone", {"phone_tab": "island"})
     _press(_app.ui, "PhoneAddons")
     _check(_app.mode == "plugin_content", "Phone Island opens the add-on contributions")
+    await _live_plugin_metrics(config)
     _press(_app.ui, _action("hello"))
     _press(_app.ui, _action("triangle"))
     _press(_app.ui, _action("visitor"))
@@ -154,6 +155,29 @@ func _check_device_shortcuts() -> void:
         "Removing the paired device clears its shortcut from the HUD")
     shortcuts.pins = shortcuts.defaults()
     shortcuts.save()
+
+
+func _live_plugin_metrics(config: String) -> void:
+    await _status()
+    var action := _app.ui.find_child(_action("hello"),true,false) as Button
+    var status: Label = _app.plugins._status_labels.get(ID)
+    _check(action != null and status != null, "Show the installed package's command and status together")
+    if not action or not status: return
+    var style: StyleBoxFlat = action.get_theme_stylebox("normal")
+    var original := FileAccess.get_file_as_string(config)
+    var patch := FileAccess.open(config, FileAccess.WRITE)
+    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nspace_gap = 12\nradius_small = 8\n")
+    patch.close()
+    var deadline := Time.get_ticks_msec() + 6000
+    while action.custom_minimum_size.y != 40 and Time.get_ticks_msec() < deadline:
+        await create_timer(.05).timeout
+    _check(action.custom_minimum_size.y == 40 and action.get_theme_font_size("font_size") == 16
+        and style.content_margin_left == 12 and style.corner_radius_top_left == 8,
+        "Update the installed ZIP's existing button without reloading the guest")
+    _check(status.get_theme_font_size("font_size") == 16, "Apply the same caption change to its HUD status")
+    patch = FileAccess.open(config, FileAccess.WRITE)
+    patch.store_string(original)
+    patch.close()
 
 
 func _file_viewers(folder: String, config: String) -> void:

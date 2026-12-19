@@ -1,8 +1,8 @@
-extends RefCounted
+extends "res://ui/metrics.gd"
 const Ink=preload("res://ui/ink.gd")
 const Art=preload("res://ui/art.gd")
 const Badges=preload("res://ui/badge_paint.gd")
-const Config=preload("res://config/game_config.gd")
+const Metrics := preload("res://ui/metrics.gd")
 const Palette=preload("res://ui/palette.gd")
 const Widgets=preload("res://ui/widget_paint.gd")
 const BASE_FONT=preload("res://art/fonts/Nunito.ttf")
@@ -162,32 +162,48 @@ static func config_color(section: String, key: String, paint: Variant) -> Callab
         return configured if configured is Color else Palette.resolve(paint, usage)
 
 
-static func _font_size(px: int) -> int:
-    return maxi(1, roundi(px * Config.number("ui.sizing", "font_scale", 1., .75, 1.3)))
+static func _font_size(value: Variant) -> int:
+    return maxi(1, scaled(value, "font"))
 
 
-static func _icon_size(px: float) -> float:
-    return px * Config.number("ui.sizing", "icon_scale", 1., .6, 1.3)
+static func _icon_width(value: Variant) -> int:
+    return scaled(value, "icon")
 
 
-static func _icon_width(px: int) -> int:
-    return roundi(_icon_size(px))
+static func _glyph_extent(value: Variant) -> Vector2:
+    return Vector2.ONE * _icon_width(value)
 
 
-static func _glyph_extent(px: float) -> Vector2:
-    return Vector2.ONE * _icon_size(px)
+static func control_size(value: Variant) -> float:
+    return px(value) if value is StringName else float(value) * scale_for("control")
 
 
-static func control_size(px: float) -> float:
-    return px * Config.number("ui.sizing", "control_scale", 1., .8, 1.25)
+static func _separation(value: Variant) -> int:
+    return scaled(value, "spacing")
 
 
-static func _spacing(px: float) -> float:
-    return px * Config.number("ui.sizing", "spacing_scale", 1., .6, 1.35)
+static func type_size(c: Control, token: Variant, key := &"font_size") -> void:
+    bind_appearance(c, NodePath("theme_override_font_sizes/" + key), _font_size.bind(token))
 
 
-static func _separation(px: int) -> int:
-    return roundi(_spacing(px))
+static func icon_width(c: Control, token: Variant) -> void:
+    bind_appearance(c, ^"theme_override_constants/icon_max_width", _icon_width.bind(token))
+
+
+static func separation(c: Control, token: Variant, key := &"separation") -> void:
+    bind_appearance(c, NodePath("theme_override_constants/" + key), _separation.bind(token))
+
+
+static func min_width(c: Control, token: StringName) -> void:
+    bind_appearance(c, ^"custom_minimum_size:x", control_size.bind(token))
+
+
+static func min_height(c: Control, token: Variant) -> void:
+    bind_appearance(c, ^"custom_minimum_size:y", control_size.bind(token))
+
+
+static func _typeface(c: Control, token: Variant) -> void:
+    bind_appearance(c, ^"theme_override_fonts/font", font.bind(token))
 
 
 static func font_color(c: Control, color: Variant, key := &"font_color") -> void:
@@ -198,7 +214,8 @@ static func seconds(base: float) -> float:
     return base * Config.number("ui.motion", "duration_scale", 1., 0., 4.)
 
 
-static func font(weight:int=800)->Font:
+static func font(face: Variant = STRONG) -> Font:
+    var weight := metric(face) if face is StringName else int(face)
     if not _fonts.has(weight):
         var v=FontVariation.new()
         v.base_font=BASE_FONT
@@ -214,70 +231,126 @@ static func theme() -> Theme:
     var t=Theme.new()
     _theme=t
     Widgets.install(t,bind_appearance)
-    t.default_font=font(750)
-    bind_appearance(t, ^"default_font_size", _font_size.bind(19))
-    t.set_stylebox("panel","TooltipPanel",plate(DARK,14,13,8))
+    bind_appearance(t, ^"default_font", font.bind(STRONG))
+    bind_appearance(t, ^"default_font_size", _font_size.bind(BODY))
+    t.set_stylebox("panel","TooltipPanel",plate(DARK,R_CONTROL,MD,SM))
     bind_appearance(t, ^"TooltipLabel/colors/font_color", foreground.bind(WHITE))
-    bind_appearance(t, ^"TooltipLabel/font_sizes/font_size", _font_size.bind(16))
+    bind_appearance(t, ^"TooltipLabel/font_sizes/font_size", _font_size.bind(SMALL))
     for type in ["HScrollBar","VScrollBar"]:
-        t.set_stylebox("scroll",type,plate(&"scroll_track",4,3,3))
+        t.set_stylebox("scroll",type,plate(&"scroll_track",R_TRACK,XXS,XXS))
         for state in ["grabber","grabber_highlight","grabber_pressed"]:
-            t.set_stylebox(state,type,plate(&"scroll_thumb",5,4,4))
+            t.set_stylebox(state,type,plate(&"scroll_thumb",R_TRACK,XS,XS))
     for type in ["HSlider","VSlider"]:
-        t.set_stylebox("slider",type,plate(&"slider_track",5,4,4))
-        t.set_stylebox("grabber_area",type,plate(TEAL,5,4,4))
-        t.set_stylebox("grabber_area_highlight",type,plate(PINE,5,4,4))
+        t.set_stylebox("slider",type,plate(&"slider_track",R_TRACK,XS,XS))
+        t.set_stylebox("grabber_area",type,plate(TEAL,R_TRACK,XS,XS))
+        t.set_stylebox("grabber_area_highlight",type,plate(PINE,R_TRACK,XS,XS))
+    t.set_stylebox("panel","PopupMenu",plate(WHITE,R_CONTROL,XS,XS,0,&"input_border",RULE))
+    t.set_stylebox("hover","PopupMenu",plate(MINT,R_SMALL,SM,SNUG))
+    for key in ["font_color","font_hover_color","font_disabled_color","font_accelerator_color","font_separator_color"]:
+        var role := INK if key == "font_color" else (PINE if key == "font_hover_color" else SOFT)
+        bind_appearance(t,NodePath("PopupMenu/colors/"+key),foreground.bind(role))
+    bind_appearance(t,^"PopupMenu/font_sizes/font_size",_font_size.bind(SMALL))
+    bind_appearance(t,^"PopupMenu/constants/v_separation",_separation.bind(MD))
+    bind_appearance(t,^"PopupMenu/constants/h_separation",_separation.bind(SM))
     return t
 
+# Connect once per material, not once per corner and side. A bound method
+# disconnects when Godot releases its StyleBox. Draw-only plates can opt out.
+class Surface extends StyleBoxFlat:
+    var radius: Variant
+    var horizontal: Variant
+    var vertical: Variant
+    var stroke: Variant
+    var ring := false
+
+    func measure() -> void:
+        var curve := Metrics.scaled(radius, "corner")
+        var x := Metrics.scaled(horizontal, "spacing")
+        var y := Metrics.scaled(vertical, "spacing")
+        if corner_radius_top_left != curve: set_corner_radius_all(curve)
+        if content_margin_left != x:
+            content_margin_left = x
+            content_margin_right = x
+        if content_margin_top != y:
+            content_margin_top = y
+            content_margin_bottom = y
+        if stroke:
+            var line := Metrics.scaled(stroke, "")
+            if border_width_top != line: set_border_width_all(line)
+            if ring and expand_margin_left != line: set_expand_margin_all(line)
+
+
+static func _flat_plate(radius: Variant, x: Variant, y: Variant, width: Variant = 0, themed := true) -> Surface:
+    var style := Surface.new()
+    style.radius = radius
+    style.horizontal = x
+    style.vertical = y
+    style.stroke = width
+    style.corner_detail = 12
+    style.measure()
+    if themed: _events.refreshed.connect(style.measure)
+    return style
+
+
 # Keep the old depth slot for positional callers that specify a border after it.
-static func plate(color:Variant,r:int=22,x:float=0.,y:float=0.,_depth:int=0,edge:Variant=CLEAR,width:int=0,themed:=true)->StyleBoxFlat:
-    var style := _flat_plate(r,x,y)
+static func plate(color: Variant, r: Variant = R_CARD, x: Variant = 0, y: Variant = 0,
+        _depth := 0, edge: Variant = CLEAR, width: Variant = 0, themed := true) -> StyleBoxFlat:
+    var style := _flat_plate(r,x,y,width,themed)
     if themed: bind_color(style,^"bg_color",color)
     else: style.bg_color=background(color)
     if width:
         if themed: bind_appearance(style,^"border_color",_border.bind(edge))
         else: style.border_color=_border(edge)
-        style.set_border_width_all(width)
     return style
 
-static func focus_ring(radius: int, paint: Variant = &"button_focus", width := 2) -> StyleBoxFlat:
-    var style := plate(CLEAR,radius,0,0,0,paint,width)
+
+static func focus_ring(radius: Variant = R_CONTROL, paint: Variant = &"button_focus", width: Variant = FOCUS, inset := false) -> StyleBoxFlat:
+    var style := plate(CLEAR,radius,0,0,0,paint,width) as Surface
     style.draw_center = false
-    style.set_expand_margin_all(2.)
+    style.ring = not inset
+    style.measure()
     return style
 
-static func shortcut_hover(color: Variant, radius: int) -> StyleBoxFlat:
-    var style := _flat_plate(radius,0.,0.)
+
+static func shortcut_hover(color: Variant, radius: Variant) -> StyleBoxFlat:
+    var style := _flat_plate(radius,0,0,FOCUS)
     bind_appearance(style,^"bg_color",_shortcut_hover_color.bind(color))
     bind_appearance(style,^"border_color", func(): return _border(PINE if Palette.dark else WHITE))
-    style.set_border_width_all(2)
     return style
+
 
 static func _shortcut_hover_color(paint: Variant) -> Color:
     if paint == PAPER: return background(Palette.SHORTCUT_HOVER)
     return background(paint).lerp(background(&"shortcut_hover_tint"),
         Config.number(Palette.section(),"shortcut_hover_blend",.12,0.,1.))
 
-static func _flat_plate(radius: int, x: float, y: float) -> StyleBoxFlat:
-    var s=StyleBoxFlat.new()
-    s.set_corner_radius_all(roundi(radius * Config.number("ui.sizing", "corner_scale", 1., 0., 1.5)))
-    s.corner_detail=12
-    s.content_margin_left=_spacing(x)
-    s.content_margin_right=_spacing(x)
-    s.content_margin_top=_spacing(y)
-    s.content_margin_bottom=_spacing(y)
-    s.anti_aliasing=true
-    return s
+
 
 static func attach(p:Node,c:Control)->Control:
     if p:p.add_child(c)
     return c
 
-static func fill(c:Control,margin:float=0.)->Control:
+static func fill(c: Control, margin: Variant = 0) -> Control:
     c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    c.offset_left=margin;c.offset_top=margin
-    c.offset_right=-margin;c.offset_bottom=-margin
+    if margin is StringName:
+        for side in ["left","top"]:
+            bind_appearance(c, NodePath("offset_" + side), _inset.bind(margin, 1.))
+        for side in ["right","bottom"]:
+            bind_appearance(c, NodePath("offset_" + side), _inset.bind(margin, -1.))
+    elif margin:
+        c.offset_left=margin;c.offset_top=margin
+        c.offset_right=-margin;c.offset_bottom=-margin
     return c
+
+
+static func inset_x(c: Control, token: StringName, right: StringName = &"") -> void:
+    bind_appearance(c, ^"offset_left", _inset.bind(token, 1.))
+    bind_appearance(c, ^"offset_right", _inset.bind(right if right else token, -1.))
+
+
+static func _inset(token: StringName, direction: float) -> float:
+    return px(token) * direction
+
 
 static func anchor(c:Control,preset:int,size:=Vector2.ZERO,delta:=Vector2.ZERO) -> Control:
     c.size=size.max(c.get_combined_minimum_size())
@@ -296,20 +369,20 @@ static func layer(p:Node)->Control:
     attach(p,c)
     return fill(c)
 
-static func sheet(p:Node,color:Variant=PAPER,r:int=28,x:int=20,y:int=18,_depth:=0,themed:=true)->PanelContainer:
+static func sheet(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,x:Variant=XL,y:Variant=LG,_depth:=0,themed:=true)->PanelContainer:
     var c=PanelContainer.new()
     c.add_theme_stylebox_override("panel",plate(color,r,x,y,0,CLEAR,0,themed))
     attach(p,c)
     return c
 
-static func panel(p:Node,color:Variant=PAPER,r:int=28,_depth:int=0,themed:=true) -> Panel:
+static func panel(p:Node,color:Variant=PAPER,r:Variant=R_DIALOG,_depth:int=0,themed:=true) -> Panel:
     var c=Panel.new()
     c.add_theme_stylebox_override("panel",plate(color,r,0,0,0,CLEAR,0,themed))
     attach(p,c)
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     return c
 
-static func pad(p:Node,x:=20,y:=18)->MarginContainer:
+static func pad(p:Node,x:Variant=XL,y:Variant=LG)->MarginContainer:
     var c=MarginContainer.new()
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     for side in ["left","right"]:
@@ -319,21 +392,21 @@ static func pad(p:Node,x:=20,y:=18)->MarginContainer:
     attach(p,c)
     return c
 
-static func row(p:Node,gap:=12,align:=BoxContainer.ALIGNMENT_BEGIN)->HBoxContainer:
+static func row(p:Node,gap:Variant=MD,align:=BoxContainer.ALIGNMENT_BEGIN)->HBoxContainer:
     var c=HBoxContainer.new()
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     bind_appearance(c, ^"theme_override_constants/separation", _separation.bind(gap))
     c.alignment=align
     attach(p,c)
     return c
-static func col(p:Node,gap:=10,align:=BoxContainer.ALIGNMENT_BEGIN)->VBoxContainer:
+static func col(p:Node,gap:Variant=GAP,align:=BoxContainer.ALIGNMENT_BEGIN)->VBoxContainer:
     var c=VBoxContainer.new()
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     bind_appearance(c, ^"theme_override_constants/separation", _separation.bind(gap))
     c.alignment=align
     attach(p,c)
     return c
-static func grid(p:Node,columns:int,gap:=10)->GridContainer:
+static func grid(p:Node,columns:int,gap:Variant=GAP)->GridContainer:
     var c=GridContainer.new()
     c.columns=columns
     bind_appearance(c, ^"theme_override_constants/h_separation", _separation.bind(gap))
@@ -348,12 +421,16 @@ static func center(p:Node)->CenterContainer:
     attach(p,c)
     return c
 
-static func gap(p:Node,w:=0.,h:=0.)->Control:
+static func gap(p:Node,w:Variant=0,h:Variant=0)->Control:
     var c=Control.new()
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    c.custom_minimum_size=Vector2(w,h)
-    if w==0 and h==0:stretch(c,true)
+    bind_appearance(c, ^"custom_minimum_size", _spacer.bind(w,h))
+    if not w and not h: stretch(c,true)
     return attach(p,c)
+
+static func _spacer(w: Variant, h: Variant) -> Vector2:
+    return Vector2(_separation(w), _separation(h))
+
 
 static func scroll(p:Node,height:=0.,horizontal:=false)->ScrollContainer:
     var s=ScrollContainer.new()
@@ -365,11 +442,11 @@ static func scroll(p:Node,height:=0.,horizontal:=false)->ScrollContainer:
     stretch(s,true)
     return s
 
-static func txt(p:Node,words:String,px:int=19,color:Variant=INK,weight:=800,align:=HORIZONTAL_ALIGNMENT_LEFT)->Label:
+static func txt(p:Node,words:String,px:Variant=BODY,color:Variant=INK,weight:Variant=STRONG,align:=HORIZONTAL_ALIGNMENT_LEFT)->Label:
     var c=Label.new()
     c.text=words
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    c.add_theme_font_override("font",font(weight))
+    _typeface(c,weight)
     bind_appearance(c, ^"theme_override_font_sizes/font_size", _font_size.bind(px))
     font_color(c, color)
     c.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -379,7 +456,7 @@ static func txt(p:Node,words:String,px:int=19,color:Variant=INK,weight:=800,alig
 
 static func wrap(c:Label)->Label:
     c.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-    c.add_theme_constant_override("line_spacing",1)
+    separation(c,HAIR,&"line_spacing")
     stretch(c)
     return c
 
@@ -391,16 +468,19 @@ static func trim(c:Label,width:=0.)->Label:
     return c
 
 # A centered stroke keeps white lettering readable over bright scenery.
-static func over_world(c:Label,size:int=2)->Label:
+static func over_world(c:Label,size:Variant=FOCUS)->Label:
     bind_appearance(c, ^"theme_override_colors/font_outline_color", tint.bind(alpha(NIGHT,.82)))
-    c.add_theme_constant_override("outline_size",size)
+    bind_appearance(c, ^"theme_override_constants/outline_size", scaled.bind(size,""))
     return c
 
-static func texture(p:Node,t:Texture2D,size:=32.,size_y:float=-1.)->TextureRect:
+static func texture(p:Node,t:Texture2D,size:Variant=ICON_XL,size_y:float=-1.)->TextureRect:
     var c=TextureRect.new()
     c.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
     c.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    c.custom_minimum_size=Vector2(size,size if size_y<0 else size_y)
+    if size is StringName:
+        bind_appearance(c, ^"custom_minimum_size", _glyph_extent.bind(size))
+    else:
+        c.custom_minimum_size=Vector2(size,size if size_y<0 else size_y)
     c.size_flags_vertical=MID
     c.texture=t
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -408,7 +488,7 @@ static func texture(p:Node,t:Texture2D,size:=32.,size_y:float=-1.)->TextureRect:
     attach(p,c)
     return c
 
-static func glyph(p:Node,key:String,size:=25.,colr:Variant=INK,filled:=false)->TextureRect:
+static func glyph(p:Node,key:String,size:Variant=ICON,colr:Variant=INK,filled:=false)->TextureRect:
     var c := texture(p,null,0.)
     glyph_icon(c,key,colr,filled)
     bind_appearance(c, ^"custom_minimum_size", _glyph_extent.bind(size))
@@ -427,42 +507,73 @@ static func _cue():
 
 static func connect_click(c:BaseButton,act:Callable):
     c.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-    c.focus_mode=Control.FOCUS_CLICK
+    c.focus_mode=Control.FOCUS_ALL
     c.pressed.connect(_cue)
     if act.is_valid():c.pressed.connect(act)
     c.button_down.connect(func():c.self_modulate=color(&"button_down_modulate"))
     c.button_up.connect(func():c.self_modulate=color(&"button_up_modulate"))
 
-static func button(p:Node,words:String,act:Callable=Callable(),bg:Variant=FOG,fg:Variant=INK,icon:Variant="",height:int=46,padx:int=17,r:int=17,px:int=18,themed:=true)->Button:
-    var c=Button.new()
-    c.text=words
-    bind_appearance(c, ^"custom_minimum_size:y", control_size.bind(height))
-    c.size_flags_vertical=MID
-    c.add_theme_font_override("font",font(840))
-    bind_appearance(c, ^"theme_override_font_sizes/font_size", _font_size.bind(px))
-    bind_appearance(c, ^"theme_override_constants/h_separation", _separation.bind(9))
-    bind_appearance(c, ^"theme_override_constants/icon_max_width", _icon_width.bind(maxi(0,mini(26,height-12))))
+# Height selects a coherent inset, radius, label and glyph. Use zeros only
+# for controls whose child layout or host window provides that dimension.
+const BUTTONS := {
+    MINI: [SM, R_CHIP, CAPTION, ICON_SM],
+    DENSE: [SM, R_SMALL, CAPTION, ICON_SM],
+    COMPACT: [GAP, R_SMALL, CAPTION, ICON_MD],
+    TOOL: [MD, R_SMALL, SMALL, ICON_MD],
+    ACTION: [LG, R_CONTROL, BODY, ICON],
+    LARGE: [LG, R_CONTROL, BODY, ICON],
+    HERO: [XL, R_CARD, LEAD, ICON_LG],
+}
+
+
+static func button(p: Node, words: String, act: Callable = Callable(), bg: Variant = FOG,
+        fg: Variant = INK, icon: Variant = "", height: Variant = ACTION, padx: Variant = null,
+        r: Variant = null, px: Variant = null, themed := true) -> Button:
+    var spec: Array = BUTTONS.get(height, BUTTONS[ACTION])
+    if padx == null: padx = spec[0]
+    if r == null: r = spec[1]
+    if px == null: px = spec[2]
+    var c := Button.new()
+    c.text = words
+    min_height(c,height)
+    c.size_flags_vertical = MID
+    _typeface(c,STRONG)
+    type_size(c,px)
+    separation(c,SM,&"h_separation")
+    icon_width(c,spec[3])
+    if words and p is HBoxContainer and BUTTONS.has(height):
+        # Let Godot measure translated text before limiting the row allocation.
+        # Enabling ellipsis unconditionally would collapse its intrinsic width.
+        min_width(c,height)
+        bind_appearance(c, ^"custom_maximum_size:x", control_size.bind(LIMIT))
+
     if icon is Texture2D:c.icon=icon
     elif icon is String and not icon.is_empty():
         glyph_icon(c,icon,fg,false,themed)
     c.expand_icon=words.is_empty()
     if words.is_empty():c.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
     style_button(c,bg,fg,r,padx,CLEAR,themed)
+    connect_click(c,act)
+    attach(p,c)
+    if c.custom_maximum_size.x > 0 and c.get_minimum_size().x > c.custom_maximum_size.x:
+        c.tooltip_text = words
+        c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        min_width(c,LIMIT)
+    return c
+
+
+static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, padding: Variant = 0,
+        edge: Variant = CLEAR, themed := true) -> void:
     var focus := func(_usage: String) -> Color:
         var custom: Variant = Palette.plugin_state(bg, "focus", "border")
         return custom if custom is Color else _border(&"button_focus")
-    c.add_theme_stylebox_override("focus",focus_ring(r,focus))
-    connect_click(c,act)
-    attach(p,c)
-    return c
-
-static func style_button(c: Button, bg: Variant, fg: Variant, radius: int, padding := 0, edge: Variant = CLEAR, themed := true) -> void:
+    c.add_theme_stylebox_override("focus",focus_ring(radius,focus))
+    var outline := _border(edge).a > 0.
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
-        var style := _flat_plate(radius,padding,0.)
+        var style := _flat_plate(radius,padding,0,RULE if outline else 0,themed)
         if themed: bind_appearance(style,^"bg_color",_button_color.bind(state,bg,fg,true))
         else: style.bg_color=_button_color(state,bg,fg,false)
-        if _border(edge).a > 0.:
-            style.set_border_width_all(1)
+        if outline:
             if themed: bind_appearance(style,^"border_color",_border.bind(edge))
             else: style.border_color=_border(edge)
         c.add_theme_stylebox_override(state,style)
@@ -499,51 +610,95 @@ static func _button_color(state: String, base_bg: Variant, _base_fg: Variant, _t
             if bg.a <= .2: return background(&"button_pressed_transparent")
             return bg.lerp(background(&"button_pressed_tint"),Config.number(section,"button_pressed_blend",.088,0.,1.))
 
-static func round_btn(p:Node,key:String,hint:String,action:Callable=Callable(),size:=44,bg:Variant=FOG,fg:Variant=INK,themed:=true)->Button:
-    var c=button(p,"",action,bg,fg,key,size,0,size/2,18,themed)
+static func round_btn(p: Node, key: String, hint: String, action: Callable = Callable(),
+        size: Variant = ACTION, bg: Variant = FOG, fg: Variant = INK, themed := true) -> Button:
+    var c := button(p,"",action,bg,fg,key,size,0,R_FRAME,BODY,themed)
     bind_appearance(c, ^"custom_minimum_size:x", control_size.bind(size))
-    bind_appearance(c, ^"theme_override_constants/icon_max_width", _icon_width.bind(roundi(.517*size)))
-    c.tooltip_text=hint
+    c.tooltip_text = hint
+    c.accessibility_name = hint
     return c
 
-static func badge_button(parent:Node,key:String,hint:String,action:Callable,size:int,bg:Variant=FOG)->Button:
+
+static func badge_button(parent: Node, key: String, hint: String, action: Callable,
+        size: Variant, bg: Variant = FOG) -> Button:
     var button := round_btn(parent,"",hint,action,size,bg)
     button.icon = badge_texture("res://badges/%s.svg" % key)
-    button.accessibility_name = hint
-    bind_appearance(button,^"theme_override_constants/icon_max_width",_icon_width.bind(roundi(size * .82)))
+    icon_width(button, ICON_XL if size in [DENSE, COMPACT, TOOL] else ICON_FEATURE)
     return button
 
-static func input(p:Node,hint:String,initial:="",height:=48,group:="")->LineEdit:
+
+# The owner commits a change first, then calls set_toggle with the saved
+# value. This also works for asynchronous device settings and managed options.
+static func toggle(parent: Node, title: String, on: bool, action: Callable) -> Button:
+    var c := button(parent,"",action,FOG,PINE,"",COMPACT,MD,R_CARD,SMALL)
+    c.set_meta("setting_title",title)
+    min_width(c,TOGGLE)
+    c.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    icon_width(c,ICON_MD)
+    set_toggle(c,on)
+    return c
+
+
+static func set_toggle(c: Button, on: bool) -> void:
+    c.text = "On" if on else "Off"
+    c.accessibility_name = str(c.get_meta("setting_title")) + " · " + c.text
+    glyph_icon(c,"check" if on else "minus",PINE if on else SOFT)
+    style_button(c,MINT if on else FOG,PINE,R_CARD,MD)
+    var hover := &"settings.switch_on_hover" if on else &"settings.switch_off_hover"
+    c.add_theme_stylebox_override("hover",plate(hover,R_CARD,MD))
+
+
+static func dropdown(parent: Node, title: String) -> OptionButton:
+    var c := OptionButton.new()
+    c.accessibility_name = title
+    c.fit_to_longest_item = false
+    c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    c.size_flags_vertical = MID
+    min_width(c,PICKER)
+    min_height(c,TOOL)
+    type_size(c,SMALL)
+    _typeface(c,STRONG)
+    separation(c,SM,&"arrow_margin")
+    separation(c,SM,&"h_separation")
+    style_button(c,FOG,INK,R_SMALL,MD)
+    c.add_theme_constant_override("modulate_arrow",1)
+    c.get_popup().theme = theme()
+    attach(parent,c)
+    return c
+
+
+static func input(p:Node,hint:String,initial:="",height:Variant=LARGE,group:="")->LineEdit:
     var c:=LineEdit.new()
     c.placeholder_text=hint
     c.text=initial
     bind_appearance(c, ^"custom_minimum_size:y", control_size.bind(height))
     c.size_flags_vertical=MID
     c.clear_button_enabled=true
-    bind_appearance(c, ^"theme_override_font_sizes/font_size", _font_size.bind(19))
-    c.add_theme_font_override("font",font(680))
+    bind_appearance(c, ^"theme_override_font_sizes/font_size", _font_size.bind(BODY))
+    _typeface(c,REGULAR)
     _editor_colors(c,group)
     font_color(c,scoped(group,SOFT),&"clear_button_color")
-    c.add_theme_stylebox_override("normal",plate(scoped(group,WHITE),16,14,5,0,scoped(group,&"input_border"),1))
-    c.add_theme_stylebox_override("read_only",plate(scoped(group,WHITE),16,14,5,0,scoped(group,&"input_border"),1))
+    c.add_theme_stylebox_override("normal",plate(scoped(group,WHITE),R_CONTROL,MD,XS,0,scoped(group,&"input_border"),RULE))
+    c.add_theme_stylebox_override("read_only",plate(scoped(group,WHITE),R_CONTROL,MD,XS,0,scoped(group,&"input_border"),RULE))
     font_color(c,scoped(group,SOFT),&"font_uneditable_color")
-    c.add_theme_stylebox_override("focus",plate(CLEAR,16,14,5,0,scoped(group,TEAL),2))
+    c.add_theme_stylebox_override("focus",focus_ring(R_CONTROL,scoped(group,&"button_focus")))
     attach(p,c)
     stretch(c)
     return c
 
-static func text_box(p:Node,hint:String,height:=116.)->TextEdit:
+static func text_box(p:Node,hint:String,height:Variant=EDIT_SHORT)->TextEdit:
     var e=TextEdit.new()
     e.placeholder_text=hint
     e.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
     bind_appearance(e, ^"custom_minimum_size:y", control_size.bind(height))
-    e.add_theme_font_override("font",font(660))
-    bind_appearance(e, ^"theme_override_font_sizes/font_size", _font_size.bind(19))
+    _typeface(e,REGULAR)
+    bind_appearance(e, ^"theme_override_font_sizes/font_size", _font_size.bind(BODY))
     _editor_colors(e)
     font_color(e,INK,&"font_readonly_color")
-    e.add_theme_stylebox_override("normal",plate(WHITE,18,15,11,0,FOG,1))
-    e.add_theme_stylebox_override("read_only",plate(WHITE,18,15,11,0,FOG,1))
-    e.add_theme_stylebox_override("focus",plate(CLEAR,18,15,11,0,TEAL,2))
+    e.add_theme_stylebox_override("normal",plate(WHITE,R_CONTROL,LG,GAP,0,&"input_border",RULE))
+    e.add_theme_stylebox_override("read_only",plate(WHITE,R_CONTROL,LG,GAP,0,&"input_border",RULE))
+    e.add_theme_stylebox_override("focus",focus_ring(R_CONTROL))
     attach(p,e)
     stretch(e)
     return e
@@ -555,18 +710,19 @@ static func _editor_colors(c: Control, group := "") -> void:
     bind_appearance(c, ^"theme_override_colors/selection_color", tint.bind(scoped(group,&"text_selection")))
 
 static func key(p:Node,words:String,bg:Variant=PAPER,fg:Variant=INK)->PanelContainer:
-    var c=sheet(p,bg,9,8,2)
+    var c=sheet(p,bg,R_CHIP,SM,XXS)
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
     c.size_flags_vertical=MID
-    c.custom_minimum_size=Vector2(27,25)
-    txt(c,words,15,fg,950,HORIZONTAL_ALIGNMENT_CENTER)
+    min_width(c,MINI)
+    min_height(c,MINI)
+    txt(c,words,CAPTION,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     return c
 
-static func badge(p:Node,text:String,bg:Variant=MINT,fg:Variant=PINE,px:=16)->PanelContainer:
-    var c=sheet(p,bg,20,12,4)
+static func badge(p:Node,text:String,bg:Variant=MINT,fg:Variant=PINE,px:Variant=SMALL)->PanelContainer:
+    var c=sheet(p,bg,R_CARD,MD,XS)
     c.size_flags_vertical=MID
     c.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    txt(c,text,px,fg,870,HORIZONTAL_ALIGNMENT_CENTER)
+    txt(c,text,px,fg,HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
     return c
 
 static func clear(parent:Node):

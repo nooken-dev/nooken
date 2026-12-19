@@ -98,7 +98,7 @@ func _init() -> void:
     size_flags_vertical = SIZE_EXPAND_FILL
 
 func _ready() -> void:
-    var column := Paint.col(self, 8)
+    var column := Paint.col(self, Paint.SM)
     Paint.fill(column)
     _toolbar(column)
     _stage = Paint.gap(column)
@@ -122,23 +122,23 @@ func _ready() -> void:
     _refresh()
 
 func _navigation(column: Control) -> void:
-    var row := Paint.row(column, 9, BoxContainer.ALIGNMENT_CENTER)
-    _infinity = Paint.button(row, "Infinite canvas", _expand, Paint.FOG, Paint.INK, "", 35, 12, 13, 16)
+    var row := Paint.row(column, Paint.SM, BoxContainer.ALIGNMENT_CENTER)
+    _infinity = Paint.button(row, "Infinite canvas", _expand, Paint.FOG, Paint.INK, "", Paint.COMPACT)
     _infinity.name = "InfiniteCanvas"
     _infinity.tooltip_text = "Draw beyond the page. Pan with the middle mouse button or Space and drag."
-    _hint = Paint.txt(row, "", 15, Paint.SOFT, 740, HORIZONTAL_ALIGNMENT_CENTER)
+    _hint = Paint.txt(row, "", Paint.CAPTION, Paint.SOFT, Paint.REGULAR, HORIZONTAL_ALIGNMENT_CENTER)
     Paint.trim(_hint)
     Paint.stretch(_hint)
-    _progress = Paint.txt(row, "", 16, Paint.PINE, 820)
-    _navigation_bar = Paint.row(row, 5)
-    _hand = Paint.button(_navigation_bar, "Pan", _toggle_pan, Paint.FOG, Paint.INK, "move", 35, 11, 13, 16)
+    _progress = Paint.txt(row, "", Paint.SMALL, Paint.PINE)
+    _navigation_bar = Paint.row(row, Paint.XS)
+    _hand = Paint.button(_navigation_bar, "Pan", _toggle_pan, Paint.FOG, Paint.INK, "move", Paint.COMPACT)
     _hand.name = "PanCanvas"
-    Paint.round_btn(_navigation_bar,"minus","Zoom out",_scale.bind(.8),34,Paint.FOG,Paint.INK)
-    _percent = Paint.button(_navigation_bar,"100%",_reset_zoom,Paint.CLEAR,Paint.INK,"",35,5,10,15)
+    Paint.round_btn(_navigation_bar,"minus","Zoom out",_scale.bind(.8),Paint.DENSE,Paint.FOG,Paint.INK)
+    _percent = Paint.button(_navigation_bar,"100%",_reset_zoom,Paint.CLEAR,Paint.INK,"",Paint.COMPACT,Paint.XS)
     _percent.tooltip_text = "Reset zoom"
     _percent.custom_minimum_size.x = 58
-    Paint.round_btn(_navigation_bar,"plus","Zoom in",_scale.bind(1.25),34,Paint.FOG,Paint.INK)
-    Paint.button(_navigation_bar, "Fit all", _fit_all, Paint.FOG, Paint.INK, "", 35, 11, 13, 16).name = "FitAll"
+    Paint.round_btn(_navigation_bar,"plus","Zoom in",_scale.bind(1.25),Paint.DENSE,Paint.FOG,Paint.INK)
+    Paint.button(_navigation_bar, "Fit all", _fit_all, Paint.FOG, Paint.INK, "", Paint.COMPACT).name = "FitAll"
 
 func _expand() -> void:
     if infinite and not Data.validate(_items).is_empty():
@@ -174,18 +174,18 @@ func _scale(factor: float, anchor := Vector2.INF) -> void:
     _refresh()
 
 func _context_menu() -> void:
-    _menu = Paint.sheet(self, Paint.WHITE, 17, 6, 6, 5)
+    _menu = Paint.sheet(self, Paint.WHITE, Paint.R_CONTROL, Paint.SNUG, Paint.SNUG)
     _menu.name = "BoardLayers"
-    var list := Paint.col(_menu, 2)
+    var list := Paint.col(_menu, Paint.XXS)
     for label in ["Bring to front", "Bring forward", "Send backward", "Send to back"]:
-        var button := Paint.button(list, label, _reorder.bind(_layers.size()), Paint.CLEAR, Paint.INK, "", 37, 14, 10, 16)
+        var button := Paint.button(list, label, _reorder.bind(_layers.size()), Paint.CLEAR, Paint.INK, "", Paint.COMPACT)
         button.name = label.replace(" ","")
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.custom_minimum_size.x = 184
         _layers.append(button)
     list.add_child(HSeparator.new())
-    Paint.button(list,"Duplicate",func(): _menu.hide(); _duplicate(),Paint.CLEAR,Paint.INK,"copy",36,12,10,16)
-    Paint.button(list,"Delete",func(): _menu.hide(); _remove(),Paint.CLEAR,Paint.CORAL,"trash",36,12,10,16)
+    Paint.button(list,"Duplicate",func(): _menu.hide(); _duplicate(),Paint.CLEAR,Paint.INK,"copy", Paint.COMPACT)
+    Paint.button(list,"Delete",func(): _menu.hide(); _remove(),Paint.CLEAR,Paint.CORAL,"trash", Paint.COMPACT)
     _menu.hide()
 
 func _show_layers(pos: Vector2, pointer: Vector2) -> void:
@@ -215,8 +215,8 @@ func _reorder(action: int) -> void:
 func _toolbar(column: VBoxContainer) -> void:
     var bar := HFlowContainer.new()
     bar.alignment = FlowContainer.ALIGNMENT_CENTER
-    bar.add_theme_constant_override("h_separation", 10)
-    bar.add_theme_constant_override("v_separation", 5)
+    Paint.separation(bar, Paint.GAP, &"h_separation")
+    Paint.separation(bar, Paint.XS, &"v_separation")
     column.add_child(bar)
     var row := _group(bar)
     for key in TOOLS:
@@ -225,20 +225,20 @@ func _toolbar(column: VBoxContainer) -> void:
         var info: Array = TOOLS[key]
         var symbol: String = info[1]
         var custom := symbol.begins_with("M")
-        var button := Paint.button(row, "", _choose.bind(key), Paint.CLEAR, Paint.INK, "" if custom else symbol, 40, 0, 13)
+        var button := Paint.button(row, "", _choose.bind(key), Paint.CLEAR, Paint.INK, "" if custom else symbol, Paint.TOOL, 0)
         if custom: Paint.bind_appearance(button, ^"icon", _path_icon.bind(symbol))
         button.custom_minimum_size.x = 40
-        button.add_theme_constant_override("icon_max_width", 22)
+        Paint.icon_width(button, Paint.ICON_MD)
         button.tooltip_text = info[0]
         button.name = key
         _tools[key] = button
     row = _group(bar)
-    _fill = Paint.button(row, "Ink", func(): _sync_palette(), Paint.SEA, Paint.PINE, "", 32, 7, 10, 15)
+    _fill = Paint.button(row, "Ink", func(): _sync_palette(), Paint.SEA, Paint.PINE, "", Paint.DENSE, Paint.SNUG)
     _fill.toggle_mode = true
     _fill.custom_minimum_size.x = 44
     _fill.tooltip_text = "Switch between ink and fill. Pick the same fill again to clear it."
     for code in COLORS:
-        var swatch := Paint.button(row, "", _recolor.bind(code), Paint.CLEAR, Paint.INK, "", 32, 0, 16)
+        var swatch := Paint.button(row, "", _recolor.bind(code), Paint.CLEAR, Paint.INK, "", Paint.DENSE, 0)
         swatch.custom_minimum_size.x = 32
         swatch.tooltip_text = COLORS[code]
         swatch.draw.connect(_draw_swatch.bind(swatch, code))
@@ -246,7 +246,7 @@ func _toolbar(column: VBoxContainer) -> void:
         _swatches[code] = swatch
     row = _group(bar)
     _action(row, "minus", "Smaller text", _resize_font.bind(-2))
-    _font_label = Paint.txt(row, "", 16, Paint.INK, 850, HORIZONTAL_ALIGNMENT_CENTER)
+    _font_label = Paint.txt(row, "", Paint.SMALL, Paint.INK, Paint.STRONG, HORIZONTAL_ALIGNMENT_CENTER)
     _font_label.custom_minimum_size.x = 30
     _action(row, "plus", "Larger text", _resize_font.bind(2))
     row = _group(bar)
@@ -257,7 +257,7 @@ func _toolbar(column: VBoxContainer) -> void:
     _action(row, "trash", "Delete  ·  Del", _remove)
 
 func _group(parent: Control) -> HBoxContainer:
-    return Paint.row(Paint.sheet(parent, Paint.WHITE, 17, 5, 4, 1), 1, BoxContainer.ALIGNMENT_CENTER)
+    return Paint.row(Paint.sheet(parent, Paint.WHITE, Paint.R_CONTROL, Paint.XS, Paint.XS), Paint.HAIR, BoxContainer.ALIGNMENT_CENTER)
 
 func _path_icon(key: String) -> Texture2D:
     var img := Image.new()
@@ -267,7 +267,7 @@ func _path_icon(key: String) -> Texture2D:
     return ImageTexture.create_from_image(img)
 
 func _action(row: HBoxContainer, key: String, hint: String, callback: Callable) -> void:
-    var button := Paint.round_btn(row, key, hint, callback, 38, Paint.CLEAR, Paint.INK)
+    var button := Paint.round_btn(row, key, hint, callback, Paint.COMPACT, Paint.CLEAR, Paint.INK)
     button.name = key
     _actions[key] = button
 
@@ -302,7 +302,7 @@ func _refresh(message := "") -> void:
     _surface.queue_redraw()
     _surface.mouse_default_cursor_shape = CURSOR_ARROW if _tool == "select" else CURSOR_CROSS
     for key in _tools:
-        _tools[key].add_theme_stylebox_override("normal", Paint.plate(Paint.SUN if key == _tool else Paint.CLEAR, 13))
+        _tools[key].add_theme_stylebox_override("normal", Paint.plate(Paint.SUN if key == _tool else Paint.CLEAR, Paint.R_SMALL))
     var has_item := _selected >= 0
     var can_write: bool = has_item and _items[_selected].type != "pen"
     _fill.disabled = _tool == "pen" or (has_item and not can_write)
@@ -318,9 +318,9 @@ func _refresh(message := "") -> void:
     for button in _actions.values():
         button.modulate.a = 0.32 if button.disabled else 1.0
     _infinity.text = "∞  Infinite canvas" if not infinite else "∞  Infinite canvas  ✓"
-    _infinity.add_theme_stylebox_override("normal",Paint.plate(Paint.MINT if infinite else Paint.FOG,13,12))
+    _infinity.add_theme_stylebox_override("normal",Paint.plate(Paint.MINT if infinite else Paint.FOG,Paint.R_SMALL,Paint.MD))
     _navigation_bar.visible = infinite
-    _hand.add_theme_stylebox_override("normal",Paint.plate(Paint.SUN if _panning else Paint.FOG,13,11))
+    _hand.add_theme_stylebox_override("normal",Paint.plate(Paint.SUN if _panning else Paint.FOG,Paint.R_SMALL,Paint.GAP))
     _percent.text = ("%.2f%%" if _canvas.magnification < .01 else "%.0f%%") % (_canvas.magnification * 100.)
     var done := 0
     _checks.clear()
@@ -689,15 +689,15 @@ func _release() -> void:
     _commit(_replace(_draft), _selected if _selected >= 0 else _items.size())
 
 func _build_text_editor() -> void:
-    _panel = Paint.sheet(self, Paint.PAPER, 20, 10, 10, 6)
-    var col := Paint.col(_panel, 8)
-    _entry = Paint.text_box(col, "Write a label…", 115)
+    _panel = Paint.sheet(self, Paint.PAPER, Paint.R_CARD, Paint.GAP, Paint.GAP)
+    var col := Paint.col(_panel, Paint.SM)
+    _entry = Paint.text_box(col, "Write a label…", Paint.EDIT_SHORT)
     _entry.text_changed.connect(_count_text)
-    var row := Paint.row(col, 6)
-    _counter = Paint.txt(row, "", 14, Paint.SOFT)
+    var row := Paint.row(col, Paint.SNUG)
+    _counter = Paint.txt(row, "", Paint.CAPTION, Paint.SOFT)
     Paint.stretch(_counter)
-    Paint.button(row, "Cancel", _dismiss, Paint.FOG, Paint.INK, "", 34, 14, 12, 16)
-    Paint.button(row, "Done", _finish_edit, Paint.PINE, Paint.WHITE, "check", 34, 14, 12, 16)
+    Paint.button(row, "Cancel", _dismiss, Paint.FOG, Paint.INK, "", Paint.DENSE, Paint.MD, Paint.R_SMALL, Paint.SMALL)
+    Paint.button(row, "Done", _finish_edit, Paint.PINE, Paint.WHITE, "check", Paint.DENSE, Paint.MD, Paint.R_SMALL, Paint.SMALL)
     _panel.hide()
 
 func _place_editor() -> void:

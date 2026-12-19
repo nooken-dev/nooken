@@ -96,35 +96,35 @@ func _open(game, owner: Dictionary, types: int) -> void:
 
     var center := U.center(_shade)
     U.fill(center)
-    var frame := U.sheet(center,U.PAPER,24,22,20,8)
+    var frame := U.sheet(center,U.PAPER,U.R_GROUP,U.XL,U.XL)
     frame.custom_minimum_size.x = 506
     frame.mouse_filter = Control.MOUSE_FILTER_STOP
     frame.mouse_force_pass_scroll_events = false
-    var body := U.col(frame,12)
-    var heading := U.row(body,10)
-    U.glyph(heading,"laptop",26.,U.PINE)
-    U.txt(heading,"Choose what to share",24,U.INK,920)
+    var body := U.col(frame,U.MD)
+    var heading := U.row(body,U.GAP)
+    U.glyph(heading,"laptop",U.ICON,U.PINE)
+    U.txt(heading,"Choose what to share",U.HEADING,U.INK,U.HEAVY)
     var requester := Apps.name_of(game.feeds.info(owner.slot))
-    U.wrap(U.txt(body,"%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private." % requester,16,U.SOFT,720))
+    U.wrap(U.txt(body,"%s can only see what you choose in Puffin Bay. Your computer’s desktop stays private." % requester,U.SMALL,U.SOFT,U.REGULAR))
     if types & SCREEN:
         _choice(body,-1,"Entire Puffin Bay screen","Includes notifications and every app you switch to.")
     if types & WINDOW:
         var slots: Array[int] = []
         for slot: int in game.feeds.clients:
             if _window(slot): slots.append(slot)
-        U.txt(body,"One app window",16,U.PINE,880)
+        U.txt(body,"One app window",U.SMALL,U.PINE,U.HEAVY)
         if slots.is_empty():
-            U.txt(body,"No other windows are open.",16,U.SOFT,720)
+            U.txt(body,"No other windows are open.",U.SMALL,U.SOFT,U.REGULAR)
         else:
-            var list := U.col(U.scroll(body,mini(3,slots.size()) * 68 - 6),6)
+            var list := U.col(U.scroll(body,mini(3,slots.size()) * 68 - 6),U.SNUG)
             U.stretch(list)
             for slot in slots:
                 var info := _window(slot)
                 var caption := Apps.caption(info).strip_escapes().strip_edges().left(140)
                 _choice(list,slot,Apps.name_of(info),caption if caption else "Only this window",info)
-    var actions := U.row(body,10,BoxContainer.ALIGNMENT_END)
-    _register(U.button(actions,"Cancel",shutdown,U.FOG,U.INK,"",42,20,15,17),"CancelShare")
-    _confirm = U.button(actions,"Share",_approve,U.PINE,U.WHITE,"check",42,20,15,17)
+    var actions := U.row(body,U.GAP,BoxContainer.ALIGNMENT_END)
+    _register(U.button(actions,"Cancel",shutdown,U.FOG,U.INK,"",U.TOOL),"CancelShare")
+    _confirm = U.button(actions,"Share",_approve,U.PINE,U.WHITE,"check",U.TOOL)
     _register(_confirm,"ConfirmShare")
     _confirm.disabled = true
     _buttons[0].grab_focus()
@@ -133,28 +133,28 @@ func _open(game, owner: Dictionary, types: int) -> void:
 func _register(button: Button, id: String) -> void:
     button.name = id
     button.focus_mode = Control.FOCUS_ALL
-    button.add_theme_stylebox_override("focus",U.plate(U.CLEAR,15,0,0,0,U.TEAL,2))
+    button.add_theme_stylebox_override("focus",U.plate(U.CLEAR,U.R_CONTROL,0,0,0,U.TEAL,U.FOCUS))
     _buttons.append(button)
 
 
 func _choice(parent: Control, slot: int, title: String, detail: String, info := {}) -> void:
-    var button := U.button(parent,"",Callable(),U.WHITE,U.PINE,"",62,0,15)
+    var button := U.button(parent,"",Callable(),U.WHITE,U.PINE,"",U.ROW_SM,0,U.R_CONTROL)
     _register(button,"ShareScreen" if slot < 0 else "ShareWindow"+str(slot))
     button.set_meta("slot",slot)
     button.set_meta("token",info.get("token",""))
     button.set_meta("label",title)
     button.accessibility_name = title + ". " + detail
     button.toggle_mode = true
-    button.add_theme_stylebox_override("pressed",U.plate(U.MINT,15,0,0,0,U.PINE,2))
+    button.add_theme_stylebox_override("pressed",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.PINE,U.FOCUS))
     button.add_theme_stylebox_override("hover_pressed",button.get_theme_stylebox("pressed"))
-    var row := U.row(U.fill(U.pad(button,14,5)),12)
-    if slot < 0: U.glyph(row,"laptop",30.,U.PINE)
-    else: U.texture(row,_game.ui.badge(Apps.choice(info.kind)[2]),30.)
+    var row := U.row(U.fill(U.pad(button,U.MD,U.XS)))
+    if slot < 0: U.glyph(row,"laptop",U.ICON_LG,U.PINE)
+    else: U.texture(row,_game.ui.badge(Apps.choice(info.kind)[2]),U.ICON_LG)
     var words := U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(words)
-    U.trim(U.txt(words,title,17,U.INK,860))
-    U.trim(U.txt(words,detail,15,U.SOFT,700))
-    var check := U.glyph(row,"check",22.,U.PINE)
+    U.trim(U.txt(words,title,U.SMALL,U.INK,U.HEAVY))
+    U.trim(U.txt(words,detail,U.CAPTION,U.SOFT,U.REGULAR))
+    var check := U.glyph(row,"check",U.ICON_MD,U.PINE)
     check.visible = false
     button.toggled.connect(check.set_visible)
     button.pressed.connect(_select.bind(button))
@@ -230,13 +230,13 @@ func _approve() -> void:
 
 func _show_stream(screen: bool, label: String) -> void:
     sharing = true
-    _indicator = U.sheet(self,U.NIGHT,20,6,5,4)
+    _indicator = U.sheet(self,U.NIGHT,U.R_CARD,U.SNUG,U.XS)
     _indicator.mouse_filter = Control.MOUSE_FILTER_STOP
-    var row := U.row(_indicator,9)
-    U.gap(row,3)
-    U.glyph(row,"laptop",19.,U.MINT)
-    U.txt(row,"Sharing " + label.left(24),15,U.WHITE)
-    _stop = U.button(row,"Stop sharing",shutdown,&"desktop.sharing_stop",U.WHITE,"stop",32,12,15,15)
+    var row := U.row(_indicator,U.SM)
+    U.gap(row,U.XXS)
+    U.glyph(row,"laptop",U.ICON_MD,U.MINT)
+    U.txt(row,"Sharing " + label.left(24),U.CAPTION,U.WHITE)
+    _stop = U.button(row,"Stop sharing",shutdown,&"desktop.sharing_stop",U.WHITE,"stop",U.DENSE)
     _stop.name = "StopSharing"
     _stop.focus_mode = Control.FOCUS_NONE
     U.anchor(_indicator,Control.PRESET_CENTER_TOP,Vector2.ZERO,Vector2(0,6))

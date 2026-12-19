@@ -399,14 +399,14 @@ func _compose():
     U.fill(top)
     top.anchor_bottom=0
     top.offset_bottom=50.
-    var topline=U.row(top,7)
-    U.fill(topline,4.)
-    U.gap(topline,5)
-    var home_btn=U.button(topline,"Island",app.close_all,U.GHOST,U.WHITE,"home",40,12,15,16)
+    var topline=U.row(top,U.SNUG)
+    U.fill(topline,U.XS)
+    U.gap(topline,U.XS)
+    var home_btn=U.button(topline,"Island",app.close_all,U.GHOST,U.WHITE,"home",U.TOOL)
     home_btn.tooltip_text="Return to Puffin Bay · Ctrl + Shift + Q"
     var island_view=app.modules.island_view.control(topline)
     island_view.name="IslandViewButton"
-    _brand=U.button(topline,db.project().name.left(18),app.open.bind("projects"),U.CLEAR,U.MINT,"work",40,8,15,16)
+    _brand=U.button(topline,db.project().name.left(18),app.open.bind("projects"),U.CLEAR,U.MINT,"work",U.TOOL,U.SM)
     _brand.tooltip_text="Switch work corners   ·   "+("Separate website sign-ins" if profile_for(db.active) else "Shared website sign-ins")
     if profile_for(db.active):
         U.glyph_icon(_brand,"lock",U.SUN)
@@ -414,45 +414,45 @@ func _compose():
     strip=U.scroll(topline,0,true)
     strip.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
     strip.mouse_default_cursor_shape=Control.CURSOR_ARROW
-    tabs=U.row(strip,4)
+    tabs=U.row(strip,U.XS)
     strip.gui_input.connect(_scroll_tabs)
-    U.round_btn(topline,"plus","New tab    Ctrl + T",new_home,38,U.GHOST,U.WHITE)
-    U.round_btn(topline,"down","Search tabs   Ctrl + Shift + A",panel.bind("tabs"),38,U.GHOST,U.WHITE)
-    split_btn=U.round_btn(topline,"split","Open Workbench beside the browser",toggle_split,38,U.GHOST,U.WHITE)
-    U.button(topline,"Code",app.open.bind("editor"),U.CLEAR,U.WHITE,"terminal",38,11,15,16).tooltip_text="Workbench    Ctrl + Shift + K"
-    agent=U.button(topline,"Codex",app.modules.studio.prompt.desk.toggle,U.GHOST,U.WHITE,"agent",38,12,15,16)
+    U.round_btn(topline,"plus","New tab    Ctrl + T",new_home,U.COMPACT,U.GHOST,U.WHITE)
+    U.round_btn(topline,"down","Search tabs   Ctrl + Shift + A",panel.bind("tabs"),U.COMPACT,U.GHOST,U.WHITE)
+    split_btn=U.round_btn(topline,"split","Open Workbench beside the browser",toggle_split,U.COMPACT,U.GHOST,U.WHITE)
+    U.button(topline,"Code",app.open.bind("editor"),U.CLEAR,U.WHITE,"terminal", U.COMPACT).tooltip_text="Workbench    Ctrl + Shift + K"
+    agent=U.button(topline,"Codex",app.modules.studio.prompt.desk.toggle,U.GHOST,U.WHITE,"agent", U.COMPACT)
     agent.tooltip_text="Show Codex beside the page    Ctrl + Shift + J"
-    U.gap(topline,4)
-    bar=U.row(sheet,5)
+    U.gap(topline,U.XS)
+    bar=U.row(sheet,U.XS)
     U.fill(bar)
     bar.anchor_bottom=0
     bar.offset_top=50.;bar.offset_bottom=108.;bar.offset_left=12.;bar.offset_right=-12.
-    go_back=U.round_btn(bar,"back","Back    Alt + Left",perform.bind("back"),41,U.CLEAR)
-    go_next=U.round_btn(bar,"forward","Forward    Alt + Right",perform.bind("forward"),41,U.CLEAR)
-    refresh_btn=U.round_btn(bar,"reload","Reload    Ctrl + R",perform.bind("reload"),41,U.CLEAR)
-    start_button=U.round_btn(bar,"home","Start page",new_home,41,U.CLEAR)
-    U.gap(bar,2.)
-    lock=U.round_btn(bar,"browser","Site information",panel.bind("site"),38,LEDGE)
-    address=U.input(bar,"Search the web or type an address","",42)
-    address.add_theme_font_size_override("font_size",18)
+    go_back=U.round_btn(bar,"back","Back    Alt + Left",perform.bind("back"),U.TOOL,U.CLEAR)
+    go_next=U.round_btn(bar,"forward","Forward    Alt + Right",perform.bind("forward"),U.TOOL,U.CLEAR)
+    refresh_btn=U.round_btn(bar,"reload","Reload    Ctrl + R",perform.bind("reload"),U.TOOL,U.CLEAR)
+    start_button=U.round_btn(bar,"home","Start page",new_home,U.TOOL,U.CLEAR)
+    U.gap(bar,U.XXS)
+    lock=U.round_btn(bar,"browser","Site information",panel.bind("site"),U.COMPACT,LEDGE)
+    address=U.input(bar,"Search the web or type an address","",U.TOOL)
+    U.type_size(address, U.BODY)
     address.select_all_on_focus=true
     hints.attach(address)
     address.text_submitted.connect(_typed)
     address.gui_input.connect(_address_event)
-    zoom=U.button(bar,"100%",perform.bind("normal"),LEDGE,U.INK,"",37,10,13,16)
+    zoom=U.button(bar,"100%",perform.bind("normal"),LEDGE,U.INK,"", U.COMPACT)
     zoom.tooltip_text="Reset zoom   Ctrl + 0"
-    star=U.round_btn(bar,"pin","Save favorite    Ctrl + D",favorite,42,U.CLEAR)
-    pop=U.round_btn(bar,"pip","Picture in picture or float this tab    Ctrl + Shift + P",popout,43,LEDGE,U.PINE)
-    favorites_button=U.round_btn(bar,"bookmark","Favorites    Ctrl + Shift + O",panel.bind("favorites"),41,U.CLEAR)
-    downloads_button=U.round_btn(bar,"download","Downloads    Ctrl + J",panel.bind("downloads"),41,U.CLEAR)
+    star=U.round_btn(bar,"pin","Save favorite    Ctrl + D",favorite,U.TOOL,U.CLEAR)
+    pop=U.round_btn(bar,"pip","Picture in picture or float this tab    Ctrl + Shift + P",popout,U.ACTION,LEDGE,U.PINE)
+    favorites_button=U.round_btn(bar,"bookmark","Favorites    Ctrl + Shift + O",panel.bind("favorites"),U.TOOL,U.CLEAR)
+    downloads_button=U.round_btn(bar,"download","Downloads    Ctrl + J",panel.bind("downloads"),U.TOOL,U.CLEAR)
     downloads.attach(downloads_button)
-    tray_button=U.round_btn(bar,"upload","File tray    Ctrl + Shift + U",panel.bind("tray"),41,U.CLEAR)
-    menu=U.round_btn(bar,"more","Browser menu",panel.bind("menu"),41,U.CLEAR)
+    tray_button=U.round_btn(bar,"upload","File tray    Ctrl + Shift + U",panel.bind("tray"),U.TOOL,U.CLEAR)
+    menu=U.round_btn(bar,"more","Browser menu",panel.bind("menu"),U.TOOL,U.CLEAR)
     bookmarks.attach(sheet)
     dock=U.layer(sheet)
     dock.mouse_filter=Control.MOUSE_FILTER_STOP
     dock.offset_top=108.
-    rail=U.sheet(sheet,PAPER,0,19,13,0)
+    rail=U.sheet(sheet,PAPER,0,U.XL,U.MD)
     U.fill(rail)
     rail.anchor_left=1.
     rail.offset_left=-389.
@@ -471,7 +471,7 @@ func _compose():
     sash.visible=false
     sash.anchor_bottom=1.
     sash.offset_top=108.
-    var handle=U.panel(sash,U.MINT,3)
+    var handle=U.panel(sash,U.MINT,U.R_TRACK)
     U.anchor(handle,Control.PRESET_CENTER,Vector2(4.,57.))
     _task_status("")
     sheet.resized.connect(_resize_chrome)
@@ -537,7 +537,7 @@ func _layout():
             return
     elif app.modules.has("editor"):app.modules.editor.leave_split()
     if compare.active():compare.sync()
-    split_btn.add_theme_stylebox_override("normal",U.plate(U.TEAL if paired else U.GHOST,19))
+    split_btn.add_theme_stylebox_override("normal",U.plate(U.TEAL if paired else U.GHOST,U.R_CARD))
     split_btn.tooltip_text="Hide the side editor" if paired else "Open Workbench beside the browser"
     if docked and not simultaneous:split_btn.tooltip_text="Show Workbench in place of Codex"
     if empty:_fit_home()
@@ -651,24 +651,24 @@ func _make_tabs():
         var color=U.INK if current or beside else U.WHITE
         var title="New tab" if home else _tab_title(state.tabs[i])
         var pinned:bool=not home and state.tabs[i].get("pinned",false)
-        var chip=U.button(tabs,"",_tab.bind(i),bg,color,"",40,0,13)
+        var chip=U.button(tabs,"",_tab.bind(i),bg,color,"",U.TOOL,0)
         chip.custom_minimum_size.x=46. if pinned else _tab_width(count)
         chip.tooltip_text=title if home else title+"\n"+state.tabs[i].url.left(136)
-        var row=U.row(chip,6)
-        U.fill(row,4)
+        var row=U.row(chip,U.SNUG)
+        U.fill(row,U.XS)
         if pinned:row.alignment=BoxContainer.ALIGNMENT_CENTER
-        else:U.gap(row,5)
-        var icon=U.texture(row,null,19)
+        else:U.gap(row,U.XS)
+        var icon=U.texture(row,null,U.ICON_MD)
         tab_tools.paint_icon(icon,{} if home else state.tabs[i],current)
-        var label=U.trim(U.txt(row,title,16,color,770))
+        var label=U.trim(U.txt(row,title,U.SMALL,color))
         label.visible=not pinned
         var audio=null
         if not home:
-            audio=U.round_btn(row,"volume","Mute tab",toggle_sound.bind(int(state.tabs[i].id)),27,U.CLEAR,color)
+            audio=U.round_btn(row,"volume","Mute tab",toggle_sound.bind(int(state.tabs[i].id)),U.MINI,U.CLEAR,color)
             audio.visible=false
             audio.gui_input.connect(tab_tools.child_event.bind(i))
         if not pinned:
-            var closer=U.round_btn(row,"close","Close tab   Ctrl + W",close_tab.bind(i),29,U.CLEAR,color)
+            var closer=U.round_btn(row,"close","Close tab   Ctrl + W",close_tab.bind(i),U.MINI,U.CLEAR,color)
             closer.gui_input.connect(tab_tools.child_event.bind(i))
         chip.gui_input.connect(tab_tools.event.bind(i))
         if current:_reveal_tab.call_deferred(chip.get_instance_id())
@@ -860,12 +860,12 @@ func _history_toggle():
     panel("menu",true)
 
 func _menu_item(parent:Control,text:String,key:String,action:Callable,shortcut_text:="")->Button:
-    var c=U.button(parent,"",action,&"browser.photo_tool",U.INK,"",46,5,12)
-    var row=U.row(c,12)
-    U.fill(row,10.)
-    U.glyph(row,key,21,U.PINE)
-    U.trim(U.txt(row,text,17,U.INK,780)).name="MenuTitle"
-    if shortcut_text:U.txt(row,shortcut_text,14,U.SOFT,650)
+    var c=U.button(parent,"",action,&"browser.photo_tool",U.INK,"",U.ACTION,U.XS)
+    var row=U.row(c)
+    U.fill(row,U.GAP)
+    U.glyph(row,key,U.ICON_MD,U.PINE)
+    U.trim(U.txt(row,text,U.SMALL)).name="MenuTitle"
+    if shortcut_text:U.txt(row,shortcut_text,U.CAPTION,U.SOFT,U.REGULAR)
     return c
 
 func panel(view:String,force:=false):
@@ -876,16 +876,16 @@ func panel(view:String,force:=false):
     _layout()
     if not side:
         return
-    var col=U.col(rail,11)
-    var header=U.row(col,11)
+    var col=U.col(rail)
+    var header=U.row(col,U.GAP)
     var titles={"personalize":"Start page","home_reset":"Restore shortcuts?","home_photo":"Island photos","shortcut":"Edit shortcut" if landing.slot>=0 else "Add shortcut","tabs":"Open tabs","tab":"Tab options","move_tab":"Move to corner","copy_link":"Review link","rename":"Edit favorite","prefs":"Preferences","menu":"Browser","favorites":"Favorites","downloads":"Downloads","tray":"File tray","history":"History","site":"Current site","clear":"Clear site data?"}
-    U.trim(U.txt(header,titles.get(side,""),25,U.INK,930))
-    U.round_btn(header,"close","Close panel",panel.bind(""),38,LEDGE)
+    U.trim(U.txt(header,titles.get(side,""),U.HEADING,U.INK,U.HEAVY))
+    U.round_btn(header,"close","Close panel",panel.bind(""),U.COMPACT,LEDGE)
     if side=="tray":
         tray.panel(col)
         return
     var scroller=U.scroll(col,60)
-    var stack=U.col(scroller,7)
+    var stack=U.col(scroller,U.SNUG)
     U.stretch(stack)
     if side=="personalize":landing.panel(stack)
     elif side=="home_photo":landing.photos(stack,col)
@@ -896,10 +896,10 @@ func panel(view:String,force:=false):
     elif side=="move_tab":tab_tools.corners(stack)
     elif side=="copy_link":tab_tools.review_copy(stack)
     elif side=="menu":
-        var z=U.row(U.sheet(stack,U.WHITE,14,8,6,0),9)
-        U.round_btn(z,"minus","Zoom out   Ctrl + −",perform.bind("smaller"),38,LEDGE)
-        U.stretch(U.button(z,zoom.text,perform.bind("normal"),PAPER,U.INK,"",39,7))
-        U.round_btn(z,"plus","Zoom in   Ctrl + +",perform.bind("larger"),38,LEDGE)
+        var z=U.row(U.sheet(stack,U.WHITE,U.R_SMALL,U.SM,U.SNUG),U.SM)
+        U.round_btn(z,"minus","Zoom out   Ctrl + −",perform.bind("smaller"),U.COMPACT,LEDGE)
+        U.stretch(U.button(z,zoom.text,perform.bind("normal"),PAPER,U.INK,"",U.TOOL,U.SNUG))
+        U.round_btn(z,"plus","Zoom in   Ctrl + +",perform.bind("larger"),U.COMPACT,LEDGE)
         _menu_item(stack,"Take a page photo","camera",perform.bind("photograph"),"Ctrl Shift X").disabled=empty
         _menu_item(stack,"Search tabs","list",panel.bind("tabs"),"Ctrl Shift A")
         _menu_item(stack,"Quick find","find",app.modules.quick_find.toggle,"Ctrl Alt K")
@@ -931,20 +931,20 @@ func panel(view:String,force:=false):
         _menu_item(stack,"Preferences","settings",panel.bind("prefs"))
         _menu_item(stack,"Clear site data…","trash",panel.bind("clear"))
     elif side=="prefs":
-        U.txt(stack,"Website sign-ins",18,U.DARK,890)
+        U.txt(stack,"Website sign-ins",U.BODY,U.DARK,U.HEAVY)
         var own=profile_for(db.active)!=""
-        U.wrap(U.txt(stack,"This corner has separate cookies and history. Favorites are shared." if own else "This corner shares cookies and history with the other shared corners.",16,U.SOFT,710))
+        U.wrap(U.txt(stack,"This corner has separate cookies and history. Favorites are shared." if own else "This corner shares cookies and history with the other shared corners.",U.SMALL,U.SOFT,U.REGULAR))
         _menu_item(stack,"Edit work corner","work",app.open.bind("corner_form",{"key":db.active}))
-        U.gap(stack,1,5)
+        U.gap(stack,U.HAIR,U.XS)
         _menu_item(stack,"Customize start page","home",landing.customize)
-        U.txt(stack,"Search engine",18,U.DARK,890)
+        U.txt(stack,"Search engine",U.BODY,U.DARK,U.HEAVY)
         for engine in ["DuckDuckGo","Google","Bing","Brave"]:
             _menu_item(stack,engine,"check" if engine==data.provider else "find",_provider.bind(engine))
-        U.gap(stack,1,12)
+        U.gap(stack,U.HAIR,U.MD)
         _menu_item(stack,"Favorites bar","check" if data.get("favorites_bar",false) else "bookmark",bookmarks.toggle,"Ctrl Shift B")
         _menu_item(stack,"Address suggestions","check" if data.suggestions else "find",_toggle_hints)
-        U.wrap(U.txt(stack,"Suggestions come from your local favorites and history. Search text is sent to your search engine only when you submit it.",16,U.SOFT,690))
-        U.gap(stack,1,12)
+        U.wrap(U.txt(stack,"Suggestions come from your local favorites and history. Search text is sent to your search engine only when you submit it.",U.SMALL,U.SOFT,U.REGULAR))
+        U.gap(stack,U.HAIR,U.MD)
         _menu_item(stack,"Record history" if not activity.history_on else "Pause history","history",_history_toggle)
         _menu_item(stack,"Clear cookies and history","trash",panel.bind("clear"))
         U.button(col,"Back to menu",panel.bind("menu"))
@@ -954,16 +954,16 @@ func panel(view:String,force:=false):
             panel("favorites")
             return
         var fav:Dictionary=data.stars[favorite_index]
-        U.txt(stack,"Name",17,U.DARK,820)
-        edit_favorite=U.input(stack,"Favorite name",fav.title,49)
+        U.txt(stack,"Name",U.SMALL,U.DARK)
+        edit_favorite=U.input(stack,"Favorite name",fav.title,U.LARGE)
         edit_favorite.max_length=168
         edit_favorite.text_submitted.connect(func(_v):_rename_save())
-        U.txt(stack,"Collection",17,U.DARK,820)
-        bookmarks.edit_collection=U.input(stack,"Optional collection",fav.get("folder",""),47)
+        U.txt(stack,"Collection",U.SMALL,U.DARK)
+        bookmarks.edit_collection=U.input(stack,"Optional collection",fav.get("folder",""),U.LARGE)
         bookmarks.edit_collection.max_length=420
         bookmarks.edit_collection.text_submitted.connect(func(_v):_rename_save())
-        U.wrap(U.txt(stack,fav.url,16,U.SOFT,690))
-        U.button(stack,"Save",_rename_save,U.PINE,U.WHITE,"check",46)
+        U.wrap(U.txt(stack,fav.url,U.SMALL,U.SOFT,U.REGULAR))
+        U.button(stack,"Save",_rename_save,U.PINE,U.WHITE,"check")
         if favorite_index>0:U.button(stack,"Move to top",_prioritize,U.MINT,U.PINE,"up")
         U.button(stack,"Cancel",panel.bind("favorites"))
         edit_favorite.grab_focus()
@@ -972,24 +972,24 @@ func panel(view:String,force:=false):
     elif side=="downloads":downloads.panel(stack,col)
     elif side=="clear":
         var scope:String="only in "+db.project().name if profile_for(db.active) else "in every corner that uses shared sign-ins"
-        U.wrap(U.txt(stack,"This signs you out of sites "+scope+". It clears this profile’s cookies, site storage, cache, history, zoom and downloads list. Favorites, open tabs and saved files stay.",18,U.INK,700))
+        U.wrap(U.txt(stack,"This signs you out of sites "+scope+". It clears this profile’s cookies, site storage, cache, history, zoom and downloads list. Favorites, open tabs and saved files stay.",U.BODY,U.INK,U.REGULAR))
         U.button(stack,"Clear browser data",_clear_data,U.CORAL,U.WHITE)
         U.button(stack,"Cancel",panel.bind("menu"))
     else:
         var entries:Array=data.stars if side=="favorites" else activity.visits
         if side=="history":
             if not activity.history_on:
-                U.wrap(U.txt(stack,"History is paused, including recently closed pages. Open tabs are still saved.",16,U.SOFT,730))
+                U.wrap(U.txt(stack,"History is paused, including recently closed pages. Open tabs are still saved.",U.SMALL,U.SOFT,U.REGULAR))
             if entries or activity.closed:
                 U.button(col,"Clear history",_erase_history,U.FOG,U.INK,"trash").name="ClearHistory"
         if side=="favorites" and not empty:
             var marked=saved_index(active_tab().get("url",""))!=-1
             U.button(col,"Remove favorite" if marked else "Save current page",favorite,U.MINT,U.PINE,"pin")
         if side=="favorites":bookmarks.toolbar(stack)
-        elif not entries and activity.history_on:U.wrap(U.txt(stack,"Nothing here yet.",17,U.SOFT,750))
-        var result_holder=U.col(stack,7)
+        elif not entries and activity.history_on:U.wrap(U.txt(stack,"Nothing here yet.",U.SMALL,U.SOFT,U.REGULAR))
+        var result_holder=U.col(stack,U.SNUG)
         if entries.size()>4 or (side=="favorites" and entries):
-            var search_text=U.input(stack,"Filter "+titles[side].to_lower(),"",41)
+            var search_text=U.input(stack,"Filter "+titles[side].to_lower(),"",U.TOOL)
             stack.move_child(search_text,0)
             search_text.text_changed.connect(_filter_entries.bind(result_holder,entries))
             if side=="favorites":
@@ -1004,24 +1004,24 @@ func _filter_entries(text:String,root:Control,entries:Array,start_at:=0):
         var item:Dictionary=entries[i]
         var url:String=item.get("url","")
         if text and not text.to_lower() in (item.title+" "+url+" "+item.get("folder","")).to_lower():continue
-        var row=U.row(root,5)
+        var row=U.row(root,U.XS)
         var select=_visit_saved.bind(url)
-        var btn=U.button(row,"",select,U.WHITE,U.INK,"",65,0,15)
+        var btn=U.button(row,"",select,U.WHITE,U.INK,"",U.ROW_SM,0,U.R_CONTROL)
         U.stretch(btn)
-        var label=U.col(btn,-1,BoxContainer.ALIGNMENT_CENTER)
-        U.fill(label,9)
-        U.trim(U.txt(label,item.title,17,U.INK,830))
+        var label=U.col(btn,U.TIGHT,BoxContainer.ALIGNMENT_CENTER)
+        U.fill(label,U.SM)
+        U.trim(U.txt(label,item.title,U.SMALL))
         var subtitle:String=url.get_slice("/",2) if url else "Add another copy"
         if item.get("folder",""):subtitle=item.folder+"  ·  "+subtitle
-        U.trim(U.txt(label,subtitle,14,U.SOFT,730))
+        U.trim(U.txt(label,subtitle,U.CAPTION,U.SOFT,U.REGULAR))
         btn.tooltip_text=url
         if side=="favorites":
-            U.round_btn(row,"edit","Rename or move favorite",_rename_favorite.bind(i),33,U.CLEAR)
-            U.round_btn(row,"close","Remove",_remove_saved.bind(i),33,U.CLEAR)
+            U.round_btn(row,"edit","Rename or move favorite",_rename_favorite.bind(i),U.DENSE,U.CLEAR)
+            U.round_btn(row,"close","Remove",_remove_saved.bind(i),U.DENSE,U.CLEAR)
         count+=1
         if count>=70:
             if i+1<entries.size():
-                var more=U.button(root,"More…",Callable(),U.MINT,U.PINE,"down",44)
+                var more=U.button(root,"More…",Callable(),U.MINT,U.PINE,"down")
                 more.pressed.connect(_extend_page.bind(more,text,root,entries,i+1))
             break
 
@@ -1233,23 +1233,23 @@ func restore_popup():
 
 
 func _create_find():
-    find_bar=U.sheet(sheet,LEDGE,0,14,6,0)
+    find_bar=U.sheet(sheet,LEDGE,0,U.MD,U.SNUG)
     U.fill(find_bar)
     find_bar.anchor_bottom=0
     find_bar.offset_top=108.
     find_bar.offset_bottom=165.
-    var content=U.row(find_bar,8)
-    U.gap(content,4)
-    U.glyph(content,"find",22,U.PINE)
-    find_text=U.input(content,"Find on this page","",42)
+    var content=U.row(find_bar,U.SM)
+    U.gap(content,U.XS)
+    U.glyph(content,"find",U.ICON_MD,U.PINE)
+    find_text=U.input(content,"Find on this page","",U.TOOL)
     find_text.text_changed.connect(func(_t):pending_find=.12)
-    find_match=U.txt(content,"",17,U.SOFT,740,HORIZONTAL_ALIGNMENT_CENTER)
-    find_match.custom_minimum_size.x=106
-    match_case=U.button(content,"Aa",_case_find,U.WHITE,U.PINE,"",38,14,13,17)
+    find_match=U.txt(content,"",U.SMALL,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER)
+    U.min_width(find_match, U.TOGGLE)
+    match_case=U.button(content,"Aa",_case_find,U.WHITE,U.PINE,"", U.COMPACT)
     match_case.tooltip_text="Match case"
-    U.round_btn(content,"up","Previous   Shift + Enter",perform.bind("find_prev"),39,U.WHITE)
-    U.round_btn(content,"down","Next   Enter",perform.bind("find_next"),39,U.WHITE)
-    U.round_btn(content,"close","Close   Esc",_end_find.bind(true),39,U.CLEAR)
+    U.round_btn(content,"up","Previous   Shift + Enter",perform.bind("find_prev"),U.TOOL,U.WHITE)
+    U.round_btn(content,"down","Next   Enter",perform.bind("find_next"),U.TOOL,U.WHITE)
+    U.round_btn(content,"close","Close   Esc",_end_find.bind(true),U.TOOL,U.CLEAR)
     find_bar.visible=false
     with_case=false
 
@@ -1292,7 +1292,7 @@ func _show_find():
 
 func _case_find():
     with_case=not with_case
-    match_case.add_theme_stylebox_override("normal",U.plate(U.SUN if with_case else U.WHITE,13,14,0))
+    match_case.add_theme_stylebox_override("normal",U.plate(U.SUN if with_case else U.WHITE,U.R_SMALL,U.MD,0))
     _run_find()
     find_text.grab_focus()
 

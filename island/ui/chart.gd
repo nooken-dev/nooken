@@ -108,7 +108,7 @@ func _draw():
     var theme=STYLES[style]
     var water=U.color(theme[1])
     var grass=U.color(theme[2])
-    var radius:int=16 if mini else 25
+    var radius := U.R_CONTROL if mini else U.R_GROUP
     draw_style_box(U.plate(water,radius),Rect2(Vector2.ZERO,size))
     center=size*.5-Vector2.DOWN*size.y*.05
     unit=minf(size.x/56.,size.y/55.)
@@ -165,7 +165,7 @@ func _draw():
     draw_circle(compass,28.,U.color(&"chart.draw_mark_8"))
     draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,-21.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.color(U.PINE))
     draw_colored_polygon(PackedVector2Array([compass+Vector2(0.,20.),compass+Vector2(-6.,1.),compass+Vector2(6.,1.)]),U.color(U.PAPER))
-    draw_string(U.font(960),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,16,U.color(U.DARK))
+    draw_string(U.font(U.HEAVY),compass+Vector2(-10.,46.),"N",HORIZONTAL_ALIGNMENT_CENTER,20.,U.px(U.SMALL),U.color(U.DARK))
     draw_line(Vector2(24.,size.y-24.),Vector2(24.+unit*5,size.y-24.),U.color(U.PAPER),3.,true)
-    draw_string(U.font(860),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,15,U.color(U.PINE))
+    draw_string(U.font(U.HEAVY),Vector2(24.,size.y-31.),"5 m",HORIZONTAL_ALIGNMENT_LEFT,-1.,U.px(U.CAPTION),U.color(U.PINE))
 

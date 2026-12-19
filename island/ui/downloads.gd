@@ -23,19 +23,19 @@ func setup(controller):
     app.service.notice.connect(_on_notice)
 
 func attach(button:Button):
-    indicator=U.panel(button,U.TEAL,6,0)
+    indicator=U.panel(button,U.TEAL,U.R_TRACK)
     U.anchor(indicator,Control.PRESET_TOP_RIGHT,Vector2(10.,10.),Vector2(-3.,4.))
     indicator.mouse_filter=Control.MOUSE_FILTER_IGNORE
     indicator.visible=not browser.state.get("downloads",[]).is_empty()
     slow_id=""
 
 func panel(parent:Control,col:Control):
-    transfers=U.col(parent,7)
+    transfers=U.col(parent,U.SNUG)
     var hint="New files go to "+db.title(app.service.inbox())+"."
-    note=U.wrap(U.txt(parent,hint,16,U.SOFT,740))
-    search=U.input(parent,"Find a download","",42)
+    note=U.wrap(U.txt(parent,hint,U.SMALL,U.SOFT,U.REGULAR))
+    search=U.input(parent,"Find a download","",U.TOOL)
     search.text_changed.connect(_filter)
-    records=U.col(parent,7)
+    records=U.col(parent,U.SNUG)
     U.stretch(records)
     U.button(col,"Open pockets",app.open.bind("bag"),U.PINE,U.WHITE,"bag")
     jobs.clear()
@@ -64,7 +64,7 @@ func receive(event:Dictionary):
         app.toast(error,"download" if event.get("cancelled",false) else "help")
     if is_instance_valid(indicator) and not _visible():
         indicator.visible=true
-        indicator.add_theme_stylebox_override("panel",U.plate(U.TEAL if event.get("ok",false) else U.CORAL,6))
+        indicator.add_theme_stylebox_override("panel",U.plate(U.TEAL if event.get("ok",false) else U.CORAL,U.R_TRACK))
 
 func _on_notice(_message:String,_kind:String):
     if _visible():update_due=true
@@ -83,7 +83,7 @@ func sync():
             var identity:String=current.id+str(paused)+str(active.size())+str(percent)
             if identity!=slow_id:
                 slow_id=identity
-                indicator.add_theme_stylebox_override("panel",U.plate(U.TANGERINE if paused else U.TEAL,6))
+                indicator.add_theme_stylebox_override("panel",U.plate(U.TANGERINE if paused else U.TEAL,U.R_TRACK))
                 browser.downloads_button.tooltip_text=("Paused" if paused else "Downloading")+" · "+current.title+(" · %d%%"%percent if percent>=0 else "")
         elif slow_id:
             slow_id=""
@@ -111,24 +111,24 @@ func sync():
     if update_due:_filter(search.text)
 
 func _line(d:Dictionary):
-    var layout=U.col(U.sheet(transfers,U.WHITE,17,13,12,0),7)
-    var row=U.row(layout,5)
-    var column=U.col(row,1,BoxContainer.ALIGNMENT_CENTER)
+    var layout=U.col(U.sheet(transfers,U.WHITE,U.R_CONTROL,U.MD,U.MD),U.SNUG)
+    var row=U.row(layout,U.XS)
+    var column=U.col(row,U.HAIR,BoxContainer.ALIGNMENT_CENTER)
     U.stretch(column)
-    U.trim(U.txt(column,d.title,18,U.DARK,890)).tooltip_text=d.title
+    U.trim(U.txt(column,d.title,U.BODY,U.DARK,U.HEAVY)).tooltip_text=d.title
     var corner:String=db.projects.get(d.workspace,{}).get("name","")
-    U.trim(U.txt(column,d.host+"  ·  "+corner,14,U.SOFT,720))
-    var toggle=U.round_btn(row,"play","Resume",_toggle.bind(d.id),36,U.MINT,U.PINE)
-    var stop=U.round_btn(row,"close","Cancel download",_command.bind("cancel_download",d.id),36,U.FOG)
+    U.trim(U.txt(column,d.host+"  ·  "+corner,U.CAPTION,U.SOFT,U.REGULAR))
+    var toggle=U.round_btn(row,"play","Resume",_toggle.bind(d.id),U.COMPACT,U.MINT,U.PINE)
+    var stop=U.round_btn(row,"close","Cancel download",_command.bind("cancel_download",d.id),U.COMPACT,U.FOG)
     var track=ProgressBar.new()
     track.max_value=1.
     track.step=.001
     track.show_percentage=false
-    track.custom_minimum_size.y=9.
-    track.add_theme_stylebox_override("background",U.plate(U.FOG,5))
-    track.add_theme_stylebox_override("fill",U.plate(U.TEAL,5))
+    U.min_height(track, U.SM)
+    track.add_theme_stylebox_override("background",U.plate(U.FOG,U.R_TRACK))
+    track.add_theme_stylebox_override("fill",U.plate(U.TEAL,U.R_TRACK))
     U.attach(layout,track)
-    var info=U.trim(U.txt(layout,"",15,U.PINE,770))
+    var info=U.trim(U.txt(layout,"",U.CAPTION,U.PINE))
     jobs[d.id]={"progress":track,"info":info,"toggle":toggle,"cancel":stop,"state":null}
 
 func _toggle(id:String):
@@ -162,26 +162,26 @@ func _filter(query:String):
         var pending=_busy(id)
         var site:String=db.location(id) if here else ("Adding to the island…" if pending else "Copy to Pockets")
         if query and not query.to_lower() in (name+" "+description+" "+site).to_lower():continue
-        var line=U.row(records,5)
-        var btn=U.button(line,"",_open.bind(entry),U.WHITE,U.INK,"",82 if description else 69,0,16)
+        var line=U.row(records,U.XS)
+        var btn=U.button(line,"",_open.bind(entry),U.WHITE,U.INK,"",U.ROW_LG if description else U.ROW_MD,0,U.R_CONTROL)
         btn.disabled=pending
         btn.tooltip_text=("Show island file" if here else "Make another copy")+"   ·   "+entry.title
         U.stretch(btn)
-        var row=U.row(btn,7)
-        U.fill(row,7)
-        if here:U.texture(row,U.Art.item(db,db.lookup_item(id)),45)
-        else:U.glyph(row,"download",24,U.PINE)
+        var row=U.row(btn,U.SNUG)
+        U.fill(row,U.SNUG)
+        if here:U.texture(row,U.Art.item(db,db.lookup_item(id)),U.ICON_HERO)
+        else:U.glyph(row,"download",U.ICON,U.PINE)
         var stack=U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
         U.stretch(stack)
-        U.trim(U.txt(stack,name,17,U.INK,880))
-        U.trim(U.txt(stack,site,15,U.PINE,780))
-        if description:U.trim(U.txt(stack,description,14,U.SOFT,720))
+        U.trim(U.txt(stack,name,U.SMALL,U.INK,U.HEAVY))
+        U.trim(U.txt(stack,site,U.CAPTION,U.PINE))
+        if description:U.trim(U.txt(stack,description,U.CAPTION,U.SOFT,U.REGULAR))
         if here:
             results[id]=btn
-            U.round_btn(line,"copy","Make a fresh copy in pockets",browser._download.bind(entry),36,U.FOG)
+            U.round_btn(line,"copy","Make a fresh copy in pockets",browser._download.bind(entry),U.COMPACT,U.FOG)
         count+=1
     if count==0 and (query or not browser.state.get("downloads",[])):
-        U.txt(records,"No matches." if query else "No downloads yet.",17,U.SOFT)
+        U.txt(records,"No matches." if query else "No downloads yet.",U.SMALL,U.SOFT)
 
 func _open(entry:Dictionary):
     var id:String=entry.get("id","")

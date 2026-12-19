@@ -30,7 +30,7 @@ func _init() -> void:
         var word := Label3D.new()
         word.name = "KnockWord"
         word.text = "KNOCK!"
-        word.font = U.font(980)
+        word.font = U.font(U.HEAVY)
         word.font_size = 64
         word.pixel_size = .00142
         word.outline_size = 16

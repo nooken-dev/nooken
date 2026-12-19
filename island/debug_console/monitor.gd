@@ -36,7 +36,7 @@ var _page: Array[Dictionary] = []
 var _log_inks: Array[Color] = []
 var _end := 0
 var _minimum := 0
-var _font_size := 14
+var _font_size := U.metric(U.CAPTION)
 var _paused := false
 var _minimized := false
 var _expanded := false
@@ -52,14 +52,14 @@ func setup(controller, logs: Logs) -> void:
     _logs = logs
     name = "DebugMonitor"
     mouse_force_pass_scroll_events = false
-    _frame = U.plate(&"debug_console.panel", 20, 12, 10, 0, U.TEAL, 2)
+    _frame = U.plate(&"debug_console.panel", U.R_CARD, U.MD, U.GAP, 0, U.TEAL, U.FOCUS)
     _read_preferences()
-    _body = U.col(self, 6)
+    _body = U.col(self, U.SNUG)
     _header()
     _search_row()
     _log_view()
     _footer()
-    _badge = U.round_btn(self, "terminal", "Open island log · Drag to move", _restore, 58, U.DARK, U.MINT)
+    _badge = U.round_btn(self, "terminal", "Open island log · Drag to move", _restore, U.HERO, U.DARK, U.MINT)
     _badge.name = "DebugBadge"
     U.bind_color(_badge, ^"modulate", &"debug_console.badge_neutral")
     _badge.gui_input.connect(_drag_input)
@@ -70,36 +70,36 @@ func setup(controller, logs: Logs) -> void:
 
 
 func _header() -> void:
-    var head := U.row(_body, 7)
-    _title_bar = U.row(head, 8)
+    var head := U.row(_body, U.SNUG)
+    _title_bar = U.row(head, U.SM)
     _title_bar.name = "DebugLogTitle"
     _title_bar.mouse_filter = Control.MOUSE_FILTER_STOP
     _title_bar.mouse_default_cursor_shape = Control.CURSOR_DRAG
     _title_bar.tooltip_text = "Drag to move the island log"
     _title_bar.gui_input.connect(_drag_input)
     U.stretch(_title_bar)
-    U.texture(_title_bar, U.Art.icon("debug_console"), 31)
-    U.txt(_title_bar, "Island log", 19, U.PAPER, 940).mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _errors = U.button(head, "", _set_filter.bind(Logs.Level.ERROR), U.CORAL, U.WHITE, "", 30, 10, 12, 14)
+    U.texture(_title_bar, U.Art.icon("debug_console"), U.ICON_XL)
+    U.txt(_title_bar, "Island log", U.BODY, U.PAPER, U.HEAVY).mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _errors = U.button(head, "", _set_filter.bind(Logs.Level.ERROR), U.CORAL, U.WHITE, "", U.MINI)
     _errors.tooltip_text = "Show errors"
     _errors.hide()
-    _full = U.round_btn(head, "full", "Expand log", _expand, 32, U.GHOST, U.MINT)
+    _full = U.round_btn(head, "full", "Expand log", _expand, U.DENSE, U.GHOST, U.MINT)
     _full.name = "DebugExpand"
-    U.round_btn(head, "minus", "Minimize to a movable icon", _minimize, 32, U.GHOST, U.MINT).name = "DebugFold"
+    U.round_btn(head, "minus", "Minimize to a movable icon", _minimize, U.DENSE, U.GHOST, U.MINT).name = "DebugFold"
 
 
 func _search_row() -> void:
-    var row := U.row(_body, 6)
-    _search = U.input(row, "Search log messages", "", 34)
+    var row := U.row(_body, U.SNUG)
+    _search = U.input(row, "Search log messages", "", U.DENSE)
     _search.name = "DebugLogSearch"
     _search.max_length = 160
-    _search.add_theme_font_size_override("font_size", 15)
+    U.type_size(_search, U.CAPTION)
     _search.text_changed.connect(func(_text): _filter_matches())
-    _filter = U.button(row, FILTERS[0], _cycle, U.MINT, U.PINE, "down", 34, 10, 12, 14)
+    _filter = U.button(row, FILTERS[0], _cycle, U.MINT, U.PINE, "down", U.DENSE)
     _filter.name = "DebugLogFilter"
     _filter.tooltip_text = "Cycle all levels, warnings and errors, or errors only"
     _filter.custom_minimum_size.x = 127
-    _pause = U.button(row, "Pause", _toggle_pause, U.GHOST, U.WHITE, "", 34, 11, 12, 14)
+    _pause = U.button(row, "Pause", _toggle_pause, U.GHOST, U.WHITE, "", U.DENSE)
     _pause.name = "DebugPause"
     _pause.custom_minimum_size.x = 76
 
@@ -120,33 +120,33 @@ func _log_view() -> void:
     var mono := SystemFont.new()
     mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Cascadia Mono", "Menlo", "Consolas", "monospace"])
     _messages.add_theme_font_override("normal_font", mono)
-    _messages.add_theme_font_size_override("normal_font_size", _font_size)
+    U.type_size(_messages,_font_size,&"normal_font_size")
     U.font_color(_messages, &"debug_console.selection_background", &"selection_color")
-    _messages.add_theme_stylebox_override("normal", U.plate(&"debug_console.log_surface", 12, 10, 7))
+    _messages.add_theme_stylebox_override("normal", U.plate(&"debug_console.log_surface", U.R_SMALL, U.GAP, U.SNUG))
     _body.add_child(_messages)
     U.stretch(_messages, true)
 
 
 func _footer() -> void:
-    var row := U.row(_body, 5)
-    _older = U.round_btn(row, "left", "Older messages", _turn_page.bind(-1), 32, U.GHOST, U.MINT)
+    var row := U.row(_body, U.XS)
+    _older = U.round_btn(row, "left", "Older messages", _turn_page.bind(-1), U.DENSE, U.GHOST, U.MINT)
     _older.name = "DebugOlder"
-    _newer = U.round_btn(row, "right", "Newer messages", _turn_page.bind(1), 32, U.GHOST, U.MINT)
+    _newer = U.round_btn(row, "right", "Newer messages", _turn_page.bind(1), U.DENSE, U.GHOST, U.MINT)
     _newer.name = "DebugNewer"
-    _range = U.trim(U.txt(row, "", 14, U.MINT, 800), 100)
+    _range = U.trim(U.txt(row, "", U.CAPTION, U.MINT), 100)
     _range.name = "DebugLogRange"
-    var smaller := U.button(row, "A−", _change_font.bind(-1), U.GHOST, U.MINT, "", 32, 8, 11, 15)
+    var smaller := U.button(row, "A−", _change_font.bind(-1), U.GHOST, U.MINT, "", U.DENSE)
     smaller.name = "DebugSmaller"
     smaller.tooltip_text = "Smaller log text"
-    var larger := U.button(row, "A+", _change_font.bind(1), U.GHOST, U.MINT, "", 32, 8, 11, 15)
+    var larger := U.button(row, "A+", _change_font.bind(1), U.GHOST, U.MINT, "", U.DENSE)
     larger.name = "DebugLarger"
     larger.tooltip_text = "Larger log text"
-    _copy_button = U.button(row, "Copy", _copy, U.MINT, U.PINE, "copy", 32, 10, 11, 14)
+    _copy_button = U.button(row, "Copy", _copy, U.MINT, U.PINE, "copy", U.DENSE)
     _copy_button.name = "DebugCopy"
     _copy_button.tooltip_text = "Copy the selection or all matching messages"
-    _save_button = U.round_btn(row, "download", "Save matching messages to a file", _choose_export, 32, U.GHOST, U.MINT)
+    _save_button = U.round_btn(row, "download", "Save matching messages to a file", _choose_export, U.DENSE, U.GHOST, U.MINT)
     _save_button.name = "DebugSaveLog"
-    U.round_btn(row, "trash", "Clear log history", _clear, 32, U.GHOST, U.MINT).name = "DebugClearLog"
+    U.round_btn(row, "trash", "Clear log history", _clear, U.DENSE, U.GHOST, U.MINT).name = "DebugClearLog"
     _draw()
 
 
@@ -154,7 +154,7 @@ func _read_preferences() -> void:
     var prefs = _app.db.settings.get("debug_log", {})
     if not prefs is Dictionary: return
     _minimized = prefs.get("minimized", false) == true
-    var font_size = prefs.get("font_size", 14)
+    var font_size = prefs.get("font_size", U.metric(U.CAPTION))
     if font_size is float or font_size is int:
         _font_size = clampi(int(font_size), 11, 22)
     var dock = prefs.get("dock", [])
@@ -250,7 +250,7 @@ func has_text_focus() -> bool:
 
 func _change_font(amount: int) -> void:
     _font_size = clampi(_font_size + amount, 11, 22)
-    _messages.add_theme_font_size_override("normal_font_size", _font_size)
+    U.type_size(_messages,_font_size,&"normal_font_size")
     _remember()
 
 

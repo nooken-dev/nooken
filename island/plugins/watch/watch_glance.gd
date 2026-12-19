@@ -3,6 +3,7 @@ extends Control
 ## windows and app fullscreen never get a floating overlay.
 const Face = preload("res://plugins/watch/watch_art.gd")
 const Data = Face.Data
+const U = Face.U
 enum { CLOCK, DESK, COMPACT }
 var _watch
 var _mode: int
@@ -36,22 +37,23 @@ func _draw() -> void:
     if _mode == COMPACT:
         Face.rings(self,size*.5,13.,data.levels)
         return
+    var leading := float(U.px(U.WIDGET_LEADING))
     if _mode == CLOCK:
         if size.x <= 225.: return
-        Face.rings(self, Vector2(48,52),32.,data.levels)
-        Face.text(self,Vector2(98,40),_watch.app.ui.stamp.text,30,Face.foreground(),960)
+        Face.rings(self, Vector2(leading * .5, size.y * .5), U.px(U.WIDGET_RING),data.levels)
+        Face.text(self,Vector2(leading,40),_watch.app.ui.stamp.text,U.TITLE,Face.foreground(),U.HEAVY)
         var words: String = _watch.app.ui.date.text
         var grip := get_parent().get_node("WidgetGrip") as Control
         var available := size.x - (40. if grip.visible else 18.) - 185.
-        var width := Face.U.font(850).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-        var px := floori(16. * minf(1., available / maxf(1., width)))
-        Face.text(self,Vector2(185,37),words,px,Face.secondary(),850)
-        draw_line(Vector2(98,49),Vector2(size.x-18.,49),Face.U.color(&"watch.glance_divider"),1.)
+        var width := U.font(U.STRONG).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, U.px(U.SMALL)).x
+        var px := floori(U.px(U.SMALL) * minf(1., available / maxf(1., width)))
+        Face.text(self,Vector2(185,37),words,px,Face.secondary(),U.STRONG)
+        draw_line(Vector2(leading,49),Vector2(size.x-U.px(U.LG),49),Face.U.color(&"watch.glance_divider"),U.px(U.RULE))
     else:
         Face.rings(self, Vector2(21,20),13.,data.levels)
     for i in 3:
-        var x: float = (98.+i*62.) if _mode == CLOCK else (43.+i*46.)
+        var x: float = (leading+i*62.) if _mode == CLOCK else (43.+i*46.)
         var y: float = 68. if _mode == CLOCK else 15.
-        Face.text(self, Vector2(x,y),Data.SHORT[i],13 if _mode == CLOCK else 11,Face.metric_color(i),940)
+        Face.text(self, Vector2(x,y),Data.SHORT[i],U.MICRO,Face.metric_color(i),U.HEAVY)
         Face.text(self, Vector2(x,y+(21. if _mode == CLOCK else 17.)),data.value(i),
-            (17 if i == 2 else 19) if _mode == CLOCK else 14,Face.foreground(),890)
+            (U.SMALL if i == 2 else U.BODY) if _mode == CLOCK else U.CAPTION,Face.foreground(),U.HEAVY)
