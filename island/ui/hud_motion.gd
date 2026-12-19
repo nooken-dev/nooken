@@ -62,9 +62,9 @@ static func staggered(style: String) -> bool:
     return style in ["center", "edges"]
 
 
-static func seconds(values: Dictionary, returning: bool) -> float:
+static func seconds(values: Dictionary, returning: bool, include_stagger := true) -> float:
     var travel: int = values.return_ms if returning else values.exit_ms
-    var stagger: int = values.stagger_ms if staggered(values.style) else 0
+    var stagger: int = values.stagger_ms if include_stagger and staggered(values.style) else 0
     return (travel + stagger) * .001
 
 

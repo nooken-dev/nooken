@@ -92,7 +92,9 @@ func customize() -> void:
         var slot: int = game.monitors.selected
         var info: Dictionary = game.feeds.info(slot)
         check(info.get("kind") == "calculator" and info.get("state") == "live", "Pinned Linux app opens in the current desk")
-        if info.get("kind") == "calculator": game.feeds.close_app(slot)
+        if info.get("state") == "live" and info.get("kind") == "calculator":
+            await check_dock_animation(slot)
+            game.feeds.close_app(slot)
         await create_timer(.65).timeout
         game.monitors.leave()
     await capture("custom")
@@ -106,6 +108,39 @@ func customize() -> void:
     check(empty_hud(), "Remove all hides both shortcut groups and frame rate")
     await capture("empty")
     await customize_animation()
+
+func check_dock_animation(slot: int) -> void:
+    var desk = game.monitors
+    var space = desk.workspace
+    var dock = space.dock
+    await create_timer(.26).timeout
+    var desktop: Control = dock.bar
+    var dock_y := desktop.position.y
+    desk.leave()
+    var departing: Tween = desktop.tween
+    var entering: Tween = dock.bar.tween
+    check(departing != null and entering != null and desktop.is_visible_in_tree()
+        and desktop.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
+        "Switching back keeps the outgoing shelf visible without taking input")
+    if not departing or not entering: return
+    departing.custom_step(.09)
+    entering.custom_step(.09)
+    var leaving_y := desktop.position.y
+    check(leaving_y > dock_y and dock.bar.position.y < dock.bar.resting.y,
+        "The desktop shelf leaves downward and the island shelf enters from above")
+    desk.focus_screen(slot)
+    check(is_equal_approx(dock.bar.position.y, leaving_y), "Reversing app focus resumes the shelf from its current position")
+    await create_timer(.27).timeout
+    check(dock._departing.is_empty() and dock.bar.phase == 0., "The dock finishes with only the current shelf")
+    space.toggle_fullscreen(slot)
+    var event := InputEventMouseMotion.new()
+    event.position = Vector2(root.get_visible_rect().size.x * .5, dock_y + 15.)
+    check(dock.visible and not dock.bar and not dock.accepts(event), "The fullscreen app gets pointer input during the dock exit")
+    await create_timer(.24).timeout
+    check(not dock.visible, "The dock clears fullscreen after the exit")
+    space.toggle_fullscreen(slot)
+    await create_timer(.28).timeout
+    check(dock.bar.phase == 0. and dock.accepts(event), "Exiting fullscreen restores the dock at its interactive position")
 
 func customize_animation() -> void:
     game.open("settings")

@@ -103,7 +103,7 @@ func run_desks():
     check(space.dock.menu == null and feeds.active == ed,"Esc dismisses the shelf glance")
     space.toggle_fullscreen(ed)
     await pause(.3)
-    check(not space.dock.bar.is_visible_in_tree(),"Fullscreen has no watch overlay")
+    check(not space.dock.visible,"Fullscreen has no watch overlay")
     space.toggle_fullscreen(ed)
     await pause(.35)
     if not await tap_named(space,"DockWatch"): return
