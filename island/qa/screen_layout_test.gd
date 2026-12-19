@@ -24,26 +24,35 @@ func check_facing(screen, camera: Camera3D) -> void:
     check(cap.y > bottom.y and root.get_visible_rect().has_point(cap), "The frame leaves Kitt's head uncovered")
 
 func drag_corner(screen) -> void:
-    var old: float = screen.scale.x
-    var center: Vector2 = desk.lens.unproject_position(screen.global_position)
-    var point: Vector2 = desk.lens.unproject_position(screen.to_global(Vector3(screen.aperture.x,screen.aperture.y,0.)*.5))
-    for down in [true,false]:
-        var event := InputEventMouseButton.new()
-        event.button_index = MOUSE_BUTTON_LEFT
-        event.pressed = down
-        event.position = point
-        event.global_position = point
-        root.push_input(event,true)
+    var old: Vector2 = screen.aperture
+    var top_right := Vector3(old.x, old.y, 0.) * .5
+    var target := top_right - Vector3(old.x * .17, old.y * .08, 0.)
+    await drag(desk.lens.unproject_position(screen.to_global(top_right)),
+        desk.lens.unproject_position(screen.to_global(target)))
+    check(screen.aperture.is_equal_approx(old * Vector2(.83, .92))
+        and screen.content == screen.aperture and desk.mode == desk.Mode.EDIT,
+        "Arrange changes width and height independently and the live image follows")
+
+func wait_for_frame(screen) -> bool:
+    var target: Vector2i = screen.frame_pixels()
+    var deadline := Time.get_ticks_msec() + 3000
+    while screen.pixels != target and Time.get_ticks_msec() < deadline:
         await process_frame
-        if down:
-            point = point.lerp(center,.24)
-            var motion := InputEventMouseMotion.new()
-            motion.position = point
-            motion.global_position = point
-            motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-            root.push_input(motion,true)
-            await process_frame
-    check(screen.scale.x < old*.96 and desk.mode == desk.Mode.EDIT, "Drag a corner to resize in Arrange")
+    return screen.pixels == target
+
+func check_walking_resize(screen) -> void:
+    desk.show_in_world(screen.id)
+    await pause(.35)
+    var camera := root.get_camera_3d()
+    var before: Vector2 = screen.aperture
+    var native: Vector2i = screen.frame_pixels()
+    var at := camera.unproject_position(screen.to_global(Vector3.RIGHT * before.x * .5))
+    var target := camera.unproject_position(screen.to_global(Vector3.RIGHT * before.x * .38))
+    await drag(at, target)
+    check(desk.mode == desk.Mode.WALK and screen.aperture.is_equal_approx(before * Vector2(.88, 1.)),
+        "A side drag on the island changes width alone")
+    check(await wait_for_frame(screen) and screen.pixels.x < native.x and screen.pixels.y == native.y,
+        "The app uses the new width on release and keeps its height")
 
 func turn_screen(screen: Node3D, delta: Vector2, tilt := false, capture := "") -> void:
     var point := root.get_camera_3d().unproject_position(screen.global_position)
@@ -155,13 +164,15 @@ func run_desks() -> void:
     if not await tap_named(ui,"ShrinkScreen"): return
     check(is_equal_approx(screen.scale.x,original_scale), "Size buttons reverse exactly")
     await drag_corner(screen)
+    var custom: Vector2 = screen.aperture
     var dragged: float = screen.scale.x
     await hit(desk.lens.unproject_position(screen.global_position),MOUSE_BUTTON_WHEEL_DOWN)
     var scale: Vector3 = screen.scale
     check(scale.x < dragged, "The wheel resizes a screen after dragging its corner")
     if not await tap_named(ui,"GatherHere"): return
     await pause(.2)
-    check(scale.is_equal_approx(screen.scale) and screen.pixels == pixels, "Gather keeps the frame and client dimensions")
+    check(scale.is_equal_approx(screen.scale) and screen.aperture == custom and screen.pixels == pixels,
+        "Gather keeps the custom shape and the app buffer waits for Done")
     check_facing(screen,desk.lens)
     for side in ["Left","Above"]:
         if not await add_neighbour(side): return
@@ -201,6 +212,13 @@ func run_desks() -> void:
         and screen.to_local(other.global_position).x > screen.aperture.x, "Matching frame placed to the right")
     await shot("pair")
     if not await tap_named(ui,"DoneLayout"): return
+    var target: Vector2i = screen.frame_pixels()
+    check(await wait_for_frame(screen) and screen.pixels != pixels and screen.content == custom,
+        "Firefox reflows to the resized VR frame after Done")
+    screen.set_frame(Vector2.ZERO)
+    space.places.bind(web)
+    check(screen.aperture == custom and screen.content == custom and screen.frame_pixels() == target,
+        "The app's saved placement restores the custom size and pixel density")
     var saved: Transform3D = other.global_transform
     var original: Vector2 = other.aperture
     check(desk.mode == desk.Mode.WALK and desk.screens[web].visible and other.visible, "Done returns to the island")
@@ -299,3 +317,4 @@ func run_desks() -> void:
         check(panels.all(func(p): return space.views[p.id].visible), "Choosing a layout restores all three apps")
         await keyboard(KEY_ESCAPE)
         await pause(.2)
+    await check_walking_resize(screen)

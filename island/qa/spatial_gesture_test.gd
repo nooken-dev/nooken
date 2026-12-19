@@ -1,6 +1,7 @@
 extends SceneTree
 ## Independent of Windows, captured application state, or the world save.
 const Gesture = preload("res://desktop/spatial_gesture.gd")
+const Surface = preload("res://desktop/monitor_surface.gd")
 
 class Desk extends Node3D:
     enum Mode { WALK, EDIT }
@@ -20,14 +21,9 @@ class Desk extends Node3D:
     func open_panel(id: int): focus = id
     func pick_window(id: int): picker = id
 
-class Monitor extends Node3D:
-    const RIM := .069
-    var aperture := Vector2(3.2, 1.8)
-    var placed := false
-
 var desk := Desk.new()
 var gesture := Gesture.new()
-var screen := Monitor.new()
+var screen := Surface.new()
 var camera := Camera3D.new()
 var checks := 0
 var failed := 0
@@ -74,6 +70,12 @@ func run() -> void:
     camera.look_at(Vector3(0., 1.21, -.67))
     camera.make_current()
     desk.add_child(screen)
+    screen.setup(3, "island", func(_info): return null)
+    var image := GradientTexture2D.new()
+    image.gradient = Gradient.new()
+    image.width = 320
+    image.height = 180
+    screen.present({"state":"live", "width":image.width, "height":image.height}, image)
     desk.screens[3] = screen
     screen.position = Vector3(.2, 2.6, -1.5)
     screen.rotation = Vector3(-.25, .4, .19)
@@ -119,16 +121,40 @@ func run() -> void:
     gesture.handle(esc, {})
     check(placed.is_equal_approx(screen.global_transform) and not gesture.busy(), "Escape restores the complete previous pose")
 
-    var ext := screen.aperture * .5 + Vector2.ONE * Monitor.RIM * .6
-    for axis: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(1, 0), Vector2(0, -1)]:
+    var rim := Vector2.ONE * Surface.RIM
+    var ext := screen.aperture * .5 + rim * .6
+    for axis: Vector2 in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1),
+            Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
         screen.global_transform = placed
+        screen.set_frame(Vector2.ZERO)
         var pivot := point(-ext * axis)
         var handle := point(ext * axis)
+        var delta := Vector2(.42, -.28) * axis + Vector2(.24, .34) * (Vector2.ONE - axis.abs())
+        var target := point(ext * axis + delta)
+        var expected := screen.aperture + delta * axis
         press(handle)
-        var target := point(ext * axis * 1.5)
         drag(target)
         gesture.handle(click(target, false), {})
-        check(absf(screen.scale.x - 1.25) < .001 and point(-ext * axis).distance_to(pivot) < .01, "Resize %s keeps its opposite point fixed" % axis)
+        var next_extent := screen.aperture * .5 + rim * .6
+        check(screen.aperture.is_equal_approx(expected) and point(-next_extent * axis).distance_to(pivot) < .01,
+            "Resize %s changes the grabbed axes and holds the opposite side" % axis)
+    var custom := screen.frame
+    var size: Vector3 = screen.shell.get_aabb().size
+    check(screen.content == custom and screen.panel.mesh.size == custom
+        and Vector2(size.x, size.y).is_equal_approx(custom + rim * 2.),
+        "The resized case and live quad use the same aperture")
+    var sample := point(custom * Vector2(.31, .27))
+    var ray := screen.ray(camera.project_ray_origin(sample), camera.project_ray_normal(sample))
+    check(ray.get("pixel") == Vector2i(259, 41), "The full image maps to the resized frame's pointer coordinates")
+    var resized_pose := screen.global_transform
+    var handle := point(Vector2(custom.x * .5, 0.))
+    press(handle)
+    drag(point(Vector2(custom.x * .5 - .4, .12)))
+    check(screen.aperture.x < custom.x, "The preview changes shape again")
+    gesture.handle(esc, {})
+    check(screen.global_transform.is_equal_approx(resized_pose) and screen.frame == custom and screen.content == custom,
+        "Escape restores the previously resized frame and pose")
+    screen.set_frame(Vector2.ZERO)
     # Start from a rolled legacy pose and an elevated camera. Neither the
     # old bank nor the camera's pitch should leak into a horizontal turn.
     screen.global_transform = start

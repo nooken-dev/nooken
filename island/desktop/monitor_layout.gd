@@ -6,7 +6,6 @@ const GAP := .28
 const TILT := .21
 const RADIUS := 10.
 const CLEARANCE := 1.82
-const PIXELS_PER_METRE := 222.
 var desk
 var pending := -1
 var anchor := -1
@@ -31,7 +30,8 @@ func facing() -> Basis:
 func _size_from_view(screen: Surface) -> void:
     if screen.placed or screen.flat_size == Vector2.ZERO: return
     var ratio := screen.flat_size / screen.aperture
-    screen.scale = Vector3.ONE * clampf(minf(ratio.x,ratio.y) / PIXELS_PER_METRE, .18, 4.)
+    screen.scale = Vector3.ONE * clampf(minf(ratio.x, ratio.y) / Surface.PIXELS_PER_METRE,
+        Surface.MIN_SCALE, Surface.MAX_SCALE)
     screen.placed = true
 
 
@@ -133,8 +133,8 @@ func _arrange(ids: Array[int]) -> void:
         desk.lens.frame_walk(ids.map(func(id): return desk.screens[id]))
 
 
-func clear_cap(screen: Surface, pose: Transform3D) -> Transform3D:
-    var half := screen.aperture*.5 + Vector2.ONE * Surface.RIM
+func clear_cap(aperture: Vector2, pose: Transform3D) -> Transform3D:
+    var half := aperture*.5 + Vector2.ONE * Surface.RIM
     var low: float = desk.app.stage.player.global_position.y + CLEARANCE
     var rise := absf(pose.basis.x.y)*half.x + absf(pose.basis.y.y)*half.y
     pose.origin.y = maxf(pose.origin.y, low + rise)
@@ -145,9 +145,16 @@ func resize(steps: float) -> void:
     if pending >= 0 or not desk.screens.has(desk.selected): return
     var screen: Surface = desk.screens[desk.selected]
     var pose := screen.global_transform
-    var scale := clampf(screen.scale.x * pow(1.1,steps), .18, 4.)
+    var old := screen.scale.x
+    var low := Surface.MIN_SCALE
+    var high := Surface.MAX_SCALE
+    if screen.frame_density > 0.:
+        var shape := screen.aperture / Surface.SIZE
+        low = minf(old, low / minf(1., minf(shape.x, shape.y)))
+        high = maxf(old, high / maxf(1., maxf(shape.x, shape.y)))
+    var scale := clampf(old * pow(1.1, steps), low, high)
     pose.basis = pose.basis.orthonormalized().scaled(Vector3.ONE * scale)
-    screen.global_transform = clear_cap(screen,pose)
+    screen.global_transform = clear_cap(screen.aperture, pose)
     screen.placed = true
     fit_if_clipped(screen)
     desk.controls.edit_status()
