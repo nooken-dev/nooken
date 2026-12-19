@@ -37,7 +37,6 @@ const H=Control.SIZE_EXPAND_FILL
 const MID=Control.SIZE_SHRINK_CENTER
 static var _fonts:Dictionary={}
 static var audio: WeakRef
-static var _dialog_theme: Theme
 
 class AppearanceBinding:
     var target: WeakRef
@@ -184,43 +183,6 @@ static func theme() -> Theme:
         t.set_stylebox("slider",type,plate(Color("75888652"),5,4,4))
         t.set_stylebox("grabber_area",type,plate(TEAL,5,4,4))
         t.set_stylebox("grabber_area_highlight",type,plate(PINE,5,4,4))
-    return t
-
-# Embedded FileDialog uses Godot's controls in a separate Window theme.
-static func dialog_theme() -> Theme:
-    if _dialog_theme: return _dialog_theme
-    var base := ThemeDB.get_default_theme()
-    var t := Theme.new()
-    t.merge_with(theme())
-    _dialog_theme = t
-    var surfaces := {
-        "Window":{"embedded_border":PAPER,"embedded_unfocused_border":FOG},
-        "AcceptDialog":{"panel":PAPER},
-        "LineEdit":{"normal":WHITE,"read_only":FOG},
-        "ItemList":{"panel":WHITE,"hovered":FOG,"selected":MINT,"selected_focus":MINT,
-            "hovered_selected":SEA,"hovered_selected_focus":SEA},
-        "PopupMenu":{"panel":PAPER,"hover":MINT},
-        "Button":{"normal":FOG,"hover":MINT,"pressed":SEA,"disabled":FOG},
-        "OptionButton":{"normal":FOG,"hover":MINT,"pressed":SEA,"disabled":FOG},
-    }
-    for type in surfaces:
-        for state in surfaces[type]:
-            var style := base.get_stylebox(state,type).duplicate() as StyleBoxFlat
-            var color: Color = surfaces[type][state]
-            _bind_appearance(style,^"bg_color",background.bind(color))
-            t.set_stylebox(state,type,style)
-    for type in ["Button","OptionButton","LineEdit","ItemList","PopupMenu","Label"]:
-        for key in base.get_color_list(type):
-            if key.begins_with("font_") and not key.ends_with("outline_color") and not key.ends_with("shadow_color"):
-                var color := SOFT if "disabled" in key or "placeholder" in key else INK
-                _bind_appearance(t,NodePath("%s/colors/%s" % [type,key]),foreground.bind(color))
-    for state in ["normal","hover","focus","pressed"]:
-        _bind_appearance(t,NodePath("Button/colors/icon_%s_color" % state),foreground.bind(PINE))
-    for key in ["folder_icon_color","file_icon_color"]:
-        _bind_appearance(t,NodePath("FileDialog/colors/"+key),foreground.bind(PINE))
-    _bind_appearance(t,^"FileDialog/colors/file_disabled_color",foreground.bind(SOFT))
-    _bind_appearance(t,^"Window/colors/title_color",foreground.bind(INK))
-    _bind_appearance(t,^"LineEdit/colors/caret_color",foreground.bind(PINE))
     return t
 
 # Keep the old depth slot for positional callers that specify a border after it.

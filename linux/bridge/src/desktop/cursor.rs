@@ -1,6 +1,6 @@
 //! Pointer feedback is independent of texture commits and keyboard focus.
 //! Drag icons stay separate from the explicitly accepted file transfer.
-use super::{Action, Client, Desktop, Motion, Server, files};
+use super::{Action, Client, Desktop, Motion, Server};
 use godot::prelude::*;
 use libloading::Library;
 
@@ -61,11 +61,10 @@ impl Info {
 
 impl Desktop {
     fn hover_client(&mut self, slot: i64) -> Option<&mut Client> {
-        let client = if self.picker.is_some() {
-            self.input(slot)?
-        } else {
-            self.client(slot)?
-        };
+        if self.picker.is_some() {
+            return None;
+        }
+        let client = self.client(slot)?;
         (client.has_window() && !client.suspended && !client.covered && !client.server.is_null())
             .then_some(client)
     }
@@ -74,12 +73,7 @@ impl Desktop {
     // transferring keyboard focus, scrolling, or pressing a mouse button.
     pub(crate) fn hover(&mut self, slot: i64, at: Vector2i) -> bool {
         if at.x < 0 || at.y < 0 {
-            let client = if slot == files::SLOT {
-                self.picker.as_mut().map(|picker| &mut picker.client)
-            } else {
-                self.client(slot)
-            };
-            if let Some(c) = client
+            if let Some(c) = self.client(slot)
                 && !c.server.is_null()
                 && let Some(api) = &c.api.cursor
             {

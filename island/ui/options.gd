@@ -135,7 +135,7 @@ func _input(event: InputEvent) -> void:
         return
     if not event.pressed or event.echo or event.ctrl_pressed or event.alt_pressed:
         return
-    if is_instance_valid(app.file_picker) and app.file_picker.visible:
+    if app._choosing_file():
         return
     if event.keycode == KEY_ESCAPE and app.mode == "system_panel" and system.cancel_prompt():
         app.consume()

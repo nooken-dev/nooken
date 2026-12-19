@@ -97,7 +97,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if (game.busy or game.mode or game.carry.source or desk.spatial.busy()
             or desk.mode not in [desk.Mode.WALK, desk.Mode.USE]
             or ("moving_view" in game and game.moving_view)
-            or ("file_picker" in game and is_instance_valid(game.file_picker) and game.file_picker.visible)):
+            or ("file_picker" in game and is_instance_valid(game.file_picker))):
         return {"error":"Finish the current island action first."}
     match tool:
         "puffin_build": return _build(game, args)

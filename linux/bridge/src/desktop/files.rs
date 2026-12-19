@@ -1,7 +1,6 @@
-//! Private GNOME Files displays and browser FileChooser requests.
-//! Only the rendering thread owns Wayland objects. Bounded, nonblocking
-//! pipes keep D-Bus and interactive dialogs out of its critical path.
-use super::{Api, Client, Desktop, Launch, display_environment};
+//! Files launchers and file chooser requests for Puffin Bay and hosted apps.
+//! Bounded, nonblocking pipes keep desktop dialogs off the rendering thread.
+use super::Desktop;
 use rustix::fs::{Access, AtFlags, CWD, accessat};
 use serde_json::{Value, json};
 use std::{
@@ -9,12 +8,11 @@ use std::{
     io::{self, Read, Write},
     os::{fd::OwnedFd, unix::net::UnixStream},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Child, Command, Stdio},
     rc::Rc,
     time::{Duration, Instant},
 };
 
-pub(super) const SLOT: i64 = 10;
 const REQUEST: usize = 64 * 1024;
 const RESULT: usize = 1024 * 1024;
 const DBUS: &str = "/usr/bin/dbus-run-session";
@@ -57,8 +55,8 @@ pub(super) fn available(home: &Path) -> bool {
 }
 
 pub(super) fn app_portal_available() -> bool {
-    // Even without Nautilus, route requests to the game's embedded chooser.
-    // Never let the browser discover the surrounding desktop's portal.
+    // Hosted apps use their private bus. Puffin Bay forwards their chooser
+    // requests after checking which app owns the active window.
     runnable(Path::new(DBUS)) && runnable(Path::new(PYTHON))
 }
 
@@ -289,75 +287,56 @@ fn selection(reply: &Value, multiple: bool) -> Result<Value, String> {
             Ok(result)
         }
         Some("cancelled") => Ok(json!({"status":"cancelled"})),
-        Some("error") => {
-            Ok(json!({"status":"error","error":"Files could not complete this request."}))
-        }
+        Some("error") => Ok(
+            json!({"status":"error","error":"The system file picker couldn’t complete this request."}),
+        ),
         _ => Err("Choose a local file or folder.".into()),
     }
 }
 
 pub(super) struct Picker {
-    pipe: Pipe, // close both endpoints before dropping the private display
-    pub(super) client: Client,
-    pub(super) focused: bool,
+    pipe: Pipe,
+    child: Option<Child>,
     multiple: bool,
 }
 
 impl Picker {
-    fn start(api: Rc<Api>, request: &Value, theme: super::theme::Theme) -> Result<Self, String> {
+    fn start(request: &Value) -> Result<Self, String> {
         if !valid(request) {
             return Err(BAD_REQUEST.into());
         }
-        let dimension = |k: &str| {
-            request[k]
-                .as_i64()
-                .filter(|n| (1..=8192).contains(n))
-                .map(|n| n as i32)
-                .ok_or(BAD_REQUEST)
-        };
-        let (w, h) = (dimension("width")?, dimension("height")?);
-        if w * h > 8192 * 4320 {
-            return Err(BAD_REQUEST.into());
-        }
-        let home = dirs::home_dir().ok_or(NO_FILES)?;
-        let binary = executable(&home).ok_or(NO_FILES)?;
-        let mut cmd = private_bus(&binary)?;
+        let mut cmd = Command::new(PYTHON);
         cmd.args([
-            PYTHON,
             "-I",
             "-B",
             "-c",
-            concat!(
-                include_str!("appearance.py"),
-                "\n",
-                include_str!("nautilus.py")
-            ),
+            include_str!("system_picker.py"),
         ])
-        .arg(binary);
-        let client = Client::display(api, Launch::parse("nautilus")?, "Files", w, h)?;
-        let socket = Client::label(&client.server, client.api.socket);
-        if socket.is_empty() {
-            return Err(PIPE_ERROR.into());
-        }
-        display_environment(&mut cmd, socket, None, false);
-        environment(&mut cmd);
-        theme.configure(&mut cmd, true);
-        client
-            .launch
-            .configure(&mut cmd, &[], &home, None, &home)
-            .map_err(|_| NO_FILES)?;
-        let mut pipe = Pipe::attach(&mut cmd)?;
-        *client.app().child.borrow_mut() = Some(cmd.spawn().map_err(|_| NO_FILES)?);
-        pipe.queue(request)?;
-        if pipe.pending.is_empty() {
-            pipe.input.take();
-        }
-        Ok(Self {
-            client,
+        .env_remove("G_DBUS_DEBUG")
+        .stderr(Stdio::null());
+        let pipe = Pipe::attach(&mut cmd)?;
+        let child = cmd.spawn().map_err(|_| PIPE_ERROR)?;
+        let mut dialog = Self {
             pipe,
-            focused: false,
+            child: Some(child),
             multiple: request["mode"] == "multiple",
-        })
+        };
+        dialog.pipe.queue(request)?;
+        Ok(dialog)
+    }
+}
+
+impl Drop for Picker {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take()
+            && child.try_wait().ok().flatten().is_none()
+        {
+            // Closing the pipe tells the helper to dismiss the dialog. Reap
+            // it off the game thread because that may involve desktop IPC.
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
     }
 }
 
@@ -392,14 +371,9 @@ impl Desktop {
             if argument.len() > REQUEST + 1024 {
                 return Err(BAD_REQUEST.into());
             }
-            let request: Value = serde_json::from_str(argument).map_err(|_| BAD_REQUEST)?;
-            if self.api.is_none() {
-                self.api = Some(Rc::new(Api::load()?));
-            }
-            let dialog =
-                Picker::start(self.api.as_ref().unwrap().clone(), &request, self.app_theme)?;
+            let request = serde_json::from_str(argument).map_err(|_| BAD_REQUEST)?;
+            self.picker = Some(Picker::start(&request)?);
             self.blur();
-            self.picker = Some(dialog);
             return Ok(json!({"status":"pending"}));
         }
         if action == "picker_cancel" || self.picker.is_none() {
@@ -407,27 +381,18 @@ impl Desktop {
             return Ok(json!({"status":"cancelled"}));
         }
         let dialog = self.picker.as_mut().unwrap();
-        match action {
-            "picker_focus" | "picker_blur" => {
-                if action == "picker_focus" && !dialog.client.has_window() {
-                    return Err(PIPE_ERROR.into());
-                }
-                dialog.focused = action == "picker_focus";
-                dialog.client.focus(dialog.focused);
-                Ok(json!({"status":"pending"}))
-            }
-            "picker_result" => match dialog.pipe.read(true) {
-                Ok(None) if !dialog.client.minimized => Ok(json!({"status":"pending"})),
-                result => {
-                    let dialog = self.picker.take().unwrap();
-                    match result? {
-                        Some(reply) => selection(&reply, dialog.multiple),
-                        None => Ok(json!({"status":"cancelled"})),
-                    }
-                }
-            },
-            _ => Err(BAD_REQUEST.into()),
+        let result = dialog.pipe.read(true);
+        if matches!(result, Ok(None)) {
+            return Ok(json!({"status":"pending"}));
         }
+        let dialog = self.picker.take().unwrap();
+        let result = result?.ok_or(PIPE_ERROR)?;
+        if result["status"] == "error"
+            && let Some(error) = result["error"].as_str()
+        {
+            return Err(error.into());
+        }
+        selection(&result, dialog.multiple)
     }
 
     fn prompt_valid(&self, prompt: &Prompt) -> bool {
@@ -670,6 +635,7 @@ impl Desktop {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::desktop::{Api, Client, Launch};
     use std::{fs, os::unix::fs::symlink};
 
     fn pair() -> (Pipe, UnixStream, UnixStream) {

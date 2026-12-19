@@ -37,8 +37,8 @@ func manual_shortcut() -> bool:
     if not await tap_named(game.ui,"ManageShortcuts"): return false
     if not await tap_named(game.ui,"SelectProgram"): return false
     if not await Picker.ready(self): return false
-    check(game.file_picker._request.folder == output.path_join("home"),"Program chooser starts in the private QA home")
-    if not await Picker.choose_path(self,"/usr/bin/galculator"): return false
+    check(Picker.request(self).options.current_folder == output.path_join("home"),"Program chooser starts in the private QA home")
+    if not await Picker.respond(self,["/usr/bin/galculator"]): return false
     var shortcut = library.shortcuts
     var field: LineEdit = game.ui.overlay.find_child("ShortcutName",true,false)
     if game.mode != "app_shortcuts" or not is_instance_valid(field) or not is_instance_valid(shortcut.add):

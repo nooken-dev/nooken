@@ -1319,16 +1319,11 @@ func _file_destination(point:Vector2,from_app:bool,pasting:=false)->Dictionary:
     return {"holder":landing,"spot":spot}
 
 func _choosing_file()->bool:
-    # Native dialogs can be open while their Godot Window remains hidden.
     return is_instance_valid(file_picker)
-
-func _native_picker_done(box:FileDialog):
-    if file_picker==box:file_picker=null
-    box.queue_free()
 
 func _stop_file_picker():
     if is_instance_valid(share_picker) and share_picker.choosing:share_picker.shutdown()
-    if is_instance_valid(file_picker) and file_picker is CanvasLayer:file_picker.shutdown()
+    if file_picker is Files:file_picker.shutdown()
 
 func portal_picker(request:Dictionary):
     if not feeds.running:return
@@ -1343,32 +1338,9 @@ func picker_home()->String:
 
 func file_dialog(action:int,title:String,callback:Callable,filename:="",filters:=PackedStringArray(),folder:="",portal:={}):
     if _choosing_file():return
-    if OS.get_name()=="Linux":
-        file_picker=Files.new()
-        add_child(file_picker)
-        file_picker.open(self,action,title,callback,filename,filters,folder,portal)
-        return
-    var box=FileDialog.new()
-    file_picker=box
-    box.theme=U.dialog_theme()
-    box.title=title
-    box.access=FileDialog.ACCESS_FILESYSTEM
-    box.file_mode=action
-    box.use_native_dialog=true
-    box.force_native=true
-    box.filters=filters
-    box.current_dir=folder if folder else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
-    if filename:box.current_file=filename
-    var cleanup:=_native_picker_done.bind(box)
-    box.canceled.connect(cleanup)
-    box.files_selected.connect(cleanup.unbind(1))
-    box.dir_selected.connect(cleanup.unbind(1))
-    box.file_selected.connect(cleanup.unbind(1))
-    if action==FileDialog.FILE_MODE_OPEN_FILES:box.files_selected.connect(callback)
-    elif action==FileDialog.FILE_MODE_OPEN_DIR:box.dir_selected.connect(callback)
-    else:box.file_selected.connect(callback)
-    add_child(box)
-    box.popup_centered_ratio(.73)
+    file_picker=Files.new()
+    add_child(file_picker)
+    file_picker.open(self,action,title,callback,filename,filters,folder,portal)
 
 func import_files(holder:="bag",archive:=false,slot:=-1):
     if holder=="bag" and db.next_slot("bag")>=db.pocket_slots:

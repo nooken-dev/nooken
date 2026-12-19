@@ -137,7 +137,7 @@ func _label(node: Control) -> String:
 
 func _choices() -> Array:
     if not enabled or app.mode not in PANELS or app.monitors.is_focused(): return []
-    if is_instance_valid(app.file_picker) and app.file_picker.visible: return []
+    if app._choosing_file(): return []
     var result := []
     for node: Control in app.ui.overlay.find_children("*","Control",true,false):
         if not node.is_visible_in_tree() or node.name in EXCLUDED: continue

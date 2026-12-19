@@ -81,23 +81,9 @@ func files(id: int) -> bool:
     if not await picker.ready(self): return false
     var owner: Dictionary = game.file_picker._portal
     check(owner.get("slot")==id and owner.get("token")==token,"Files belongs to the active tab window")
-    var dialog = game.file_picker
-    var start: Vector2 = dialog._frame.position
-    var title: Vector2 = dialog._header.get_global_rect().get_center()
-    await drive(title,title+Vector2(-62,32),6)
-    check(dialog._frame.position.distance_to(start+Vector2(-62,32))<2.,
-        "A browser file prompt moves independently by its caption")
-    var moved: Vector2 = dialog._frame.position
-    var edge: Vector2 = dialog._frame.get_global_rect().end - Vector2(4,4)
-    var pixels: Vector2i = dialog.pixels
-    await drive(edge,edge-Vector2(130,77),9)
-    until = Time.get_ticks_msec()+2200
-    while dialog.pixels!=dialog._target() and Time.get_ticks_msec()<until: await pause(.04)
-    check(dialog.pixels==dialog._target() and dialog.pixels.x<pixels.x and dialog.pixels.y<pixels.y and
-        dialog._frame.position.distance_to(moved)<2. and dialog.surface.texture.get_size()==Vector2(dialog.pixels),
-        "Dragging the corner resizes the real Files client at the same position")
-    if not await tap_named(game.file_picker,"CancelPicker"): return false
-    if not await picker.closed(self): return false
+    check(game.file_picker.get_child_count() == 0 and not game.file_picker is CanvasLayer,
+        "The detached browser opens the desktop picker without in-game decoration")
+    if not await picker.respond(self,[],1): return false
     await pause(.3)
     check(feeds.active==id,"Picker returns to the exact same Chrome window")
     return true
