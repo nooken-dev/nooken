@@ -1043,8 +1043,9 @@ max_title_height_px = 32.0
 resize_grip_px = 8.0
 # Title-bar button width in physical pixels, from 22 to 48.
 button_width_px = 30.0
-# Space between the title controls and the window's edges in physical pixels, from 2 to 16.
-button_inset_px = 7.0
+# Minimum gap from the inside of the frame to the title controls in physical pixels, from 2 to 16.
+# Rounded corners may add clearance. Updates open windows on save.
+button_inset_px = 4.0
 # Corner radius in physical pixels, from 0 to 64. Zero gives square corners.
 corner_radius_px = 0.0
 # Draw a shadow outside hosted app windows.
@@ -1059,8 +1060,8 @@ shadow_opacity = 0.42
 corner_radius_fraction = 0.8
 # Title text size in physical pixels before fitting to narrow tiles, from 10 to 22.
 title_text_px = 13
-# Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28.
-button_icon_px = 16
+# Maximum title-bar icon width in physical pixels before fitting to narrow tiles, from 10 to 28. Updates open windows on save.
+button_icon_px = 18
 
 [desktop.dock]
 # Edge used by the dock on the island, in app views and in the dock editor's live preview.

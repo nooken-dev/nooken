@@ -10,6 +10,10 @@ const WindowStatus = preload("res://desktop/window_status.gd")
 const CORNERS = preload("res://desktop/window_corners.gdshader")
 const SHADOW = preload("res://desktop/window_shadow.gdshader")
 const GRIP := 8.
+const TITLE_ROW_INSET := 2.
+const BUTTON_PAINT_INSET := 2.
+const BUTTON_RADIUS := 6
+const SPATIAL_GAP := 4.
 
 var desk
 var id := -1
@@ -47,7 +51,7 @@ var _bar_min := 28.
 var _bar_max := 32.
 var _grip := GRIP
 var _button_width := 30.
-var _button_inset := 7.
+var _button_inset := 4.
 var _corner_fraction := .8
 var _ink: Variant = U.config_color(Appearance.SECTION, "active_frame_color", &"desktop.window_active_frame")
 var _inactive: Variant = U.config_color(Appearance.SECTION, "inactive_frame_color", &"desktop.window_inactive_frame")
@@ -85,11 +89,23 @@ var _grabbing_tile := false
 var _moved := false
 var _free_drag := Rect2()
 
-# The whole cell is clickable. Only the hovered control gets a fill.
-func _action(icon: String, hint: String, action: Callable) -> Button:
-    var button := U.button(_visual,"",action,U.CLEAR,_glyph,icon,0,0,8,12)
+func _set_action_hint(button: Button, hint: String) -> void:
     button.tooltip_text = hint
     button.accessibility_name = hint
+
+
+# Inset the paint without shrinking the clickable cell.
+func _action(icon: String, hint: String, action: Callable, ink: Variant,
+        hover := &"desktop.window_button_hover", pressed := &"desktop.window_button_pressed") -> Button:
+    var button := U.button(_visual,"",action,U.CLEAR,ink,icon,0,0,BUTTON_RADIUS)
+    for state in ["hover", "pressed", "hover_pressed"]:
+        var style := U.plate(hover if state == "hover" else pressed, BUTTON_RADIUS)
+        style.set_expand_margin_all(-BUTTON_PAINT_INSET)
+        button.add_theme_stylebox_override(state,style)
+    var focus := U.focus_ring(BUTTON_RADIUS, &"desktop.window_button_focus", 1)
+    focus.set_expand_margin_all(-BUTTON_PAINT_INSET)
+    button.add_theme_stylebox_override("focus",focus)
+    _set_action_hint(button,hint)
     return button
 
 func setup(controller, close_dialog := Callable()) -> void:
@@ -101,20 +117,18 @@ func setup(controller, close_dialog := Callable()) -> void:
     _visual.mouse_filter = MOUSE_FILTER_IGNORE
     _visual.draw.connect(_draw_frame_controls)
     add_child(_visual)
-    _choose = _action("grid", "Choose a window    F8", _pick)
-    _caption = U.trim(U.txt(_visual, "", 13, &"desktop.window_title_text", 680))
-    _world = U.button(_visual, "VR", _spatial_view, U.CLEAR, &"desktop.window_vr_text", "", 0, 0, 5, 11)
+    _choose = _action("grid", "Choose a window    F8", _pick, _glyph)
+    _caption = U.trim(U.txt(_visual, "", 13, &"desktop.window_title_text", 760))
+    _world = _action("visor", "View this screen on the island", _spatial_view, &"desktop.window_vr_text")
     _world.name = "ShowInWorld"
     visibility_changed.connect(refresh_spatial_button)
-    _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app)
+    _minimize = _action("minus", "Back to the island    ·    F8 to return", _minimize_app, _glyph)
     _minimize.name = "Minimize"
-    _maximize = _action("full", "Maximize or restore", _toggle_size)
+    _maximize = _action("window_maximize", "Maximize window", _toggle_size, _glyph)
     var close_hint := "Close file picker" if _close_dialog.is_valid() else (
         "Return window to Mac desktop" if _mac else "Disconnect and keep the app open")
-    _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect)
-    _close.add_theme_stylebox_override("hover", U.plate(&"desktop.window_close_hover",8))
-    _close.add_theme_stylebox_override("pressed", U.plate(&"desktop.window_close_pressed",8))
-    _close.add_theme_stylebox_override("hover_pressed", U.plate(&"desktop.window_close_pressed",8))
+    _close = _action("close", close_hint, _close_dialog if _close_dialog.is_valid() else _disconnect,
+        _glyph, &"desktop.window_close_hover", &"desktop.window_close_pressed")
     refresh_keys()
     _visual.add_child(_status)
     if desk.workspace: _header = 0.
@@ -146,12 +160,12 @@ func refresh_chrome() -> void:
     _bar_max = maxf(_bar_min, Config.number("desktop.windows", "max_title_height_px", 32., 20., 72.))
     _grip = Config.number("desktop.windows", "resize_grip_px", 8., 4., 24.)
     _button_width = Config.number("desktop.windows", "button_width_px", 30., 22., 48.)
-    _button_inset = Config.number("desktop.windows", "button_inset_px", 7., 2., 16.)
+    _button_inset = Config.number("desktop.windows", "button_inset_px", 4., 2., 16.)
     _corner_fraction = Config.number("desktop.windows", "corner_radius_fraction", .8, 0., 1.)
     _refresh_paint()
     _caption.add_theme_font_size_override("font_size", Config.integer("desktop.windows", "title_text_px", 13, 10, 22))
-    var icon_size := Config.integer("desktop.windows", "button_icon_px", 16, 10, 28)
-    for button: Button in [_choose, _minimize, _maximize, _close]:
+    var icon_size := Config.integer("desktop.windows", "button_icon_px", 18, 10, 28)
+    for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         button.add_theme_constant_override("icon_max_width", icon_size)
     _surface.position = Vector2.ONE * _grip
     _shadow.position = _surface.position
@@ -173,21 +187,28 @@ func _highlight_paint() -> void:
 func refresh_keys() -> void:
     if not _managed(): return
     var keys = desk.workspace.keys
-    _choose.tooltip_text = "Choose a window    " + keys.hint("screens","F8")
-    _minimize.tooltip_text = "Minimize to dock    " + keys.hint("minimize","Super + M")
-    _maximize.tooltip_text = "Maximize or restore    " + keys.hint("maximize","Super + Alt + F")
-    _close.tooltip_text = "Close app    " + keys.hint("close","Super + W")
-    for button in [_choose,_minimize,_maximize,_close]:
-        button.accessibility_name = button.tooltip_text
+    _set_action_hint(_choose, "Choose a window    " + keys.hint("screens","F8"))
+    _set_action_hint(_minimize, "Minimize to dock    " + keys.hint("minimize","Super + M"))
+    _set_action_hint(_close, "Close app    " + keys.hint("close","Super + W"))
+    _refresh_maximize_button()
+
+
+func _refresh_maximize_button() -> void:
+    var maximized := _restore.has(id)
+    var hint := ""
+    if _managed():
+        maximized = id >= 0 and desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)
+        hint = "    " + desk.workspace.keys.hint("maximize","Super + Alt + F")
+    U.glyph_icon(_maximize, "window_restore" if maximized else "window_maximize", _glyph)
+    _set_action_hint(_maximize, ("Restore window" if maximized else "Maximize window") + hint)
 
 
 # Returning from the island can reuse a window without reopening its app.
 func refresh_spatial_button() -> void:
     if not is_visible_in_tree() or not is_instance_valid(_world) or _close_dialog.is_valid(): return
     var wearing: bool = desk.wearing_visor()
-    _world.text = "3D" if wearing else "VR"
-    _world.tooltip_text = "View this screen on the island" if wearing else "Put on the VR headset and view this screen on the island"
-    _world.accessibility_name = _world.tooltip_text
+    U.glyph_icon(_world, "cube" if wearing else "visor", &"desktop.window_vr_text")
+    _set_action_hint(_world, "View this screen on the island" if wearing else "Put on the VR headset and view this screen on the island")
     _layout_title_bar(bounds.size.x, _title_design_width())
 
 func _spatial_view() -> void:
@@ -403,37 +424,38 @@ func _layout_effects(frame: Vector2) -> void:
         _shadow.queue_redraw()
 
 func _title_design_width() -> float:
-    var controls_width := _button_width * (5. if desk.workspace else 4.) + _button_inset * 2.
+    var controls_width := _button_width * (5. if desk.workspace or _mac else 4.) + SPATIAL_GAP
     return maxf(256.,controls_width + 64.) if desk.workspace else maxf(180.,controls_width + 42.)
 
 func _layout_title_bar(width: float, design_width: float) -> void:
-    var margin := maxf(_border,_radius) if desk.workspace else 0.
+    # Solve the frame's cubic corner at the top of the button row.
+    var inner_radius := maxf(0., _radius - _border)
+    var rise := maxf(0., inner_radius - TITLE_ROW_INSET)
+    var corner_inset := inner_radius - pow(pow(inner_radius,3.) - pow(rise,3.),1. / 3.)
+    var margin := _border + maxf(_button_inset,ceilf(corner_inset))
     var span := width - 2. * margin
     var visible_bar := _header >= 12. and span > 18.
     for item: Control in [_caption,_choose,_world,_minimize,_maximize,_close]: item.visible = visible_bar
     if not visible_bar: return
     var unit := minf(1., span / design_width)
-    var height := _header - 4.
+    var height := _header - 2. * TITLE_ROW_INSET
     var line := Vector2(_grip + margin, _grip + _border + roundf((_header - height * unit) * .5))
-    var inset := _button_inset * unit
-    var x := span - inset
+    var x := span
     var dialog := _close_dialog.is_valid()
     _choose.visible = not dialog
     _world.visible = not dialog and desk.spatial_available()
     _minimize.visible = not dialog and (desk.workspace != null or _mac)
     _maximize.visible = _managed() or _resize_ok
-    if _maximize.visible:
-        var maximized: bool = (desk.workspace.zoomed == id and not desk.workspace.compact_agent(id)) if _managed() else _restore.has(id)
-        U.glyph_icon(_maximize, "collapse" if maximized else "full", _glyph)
+    if _maximize.visible: _refresh_maximize_button()
     for button: Button in [_close,_maximize,_minimize,_world]:
         if not button.visible: continue
-        var cell := _button_width + (4. if button == _world else 0.)
-        x -= cell * unit
+        if button == _world: x -= SPATIAL_GAP * unit
+        x -= _button_width * unit
         button.position = line + Vector2(x, 0.)
-        button.size = Vector2(cell, height)
-    _choose.position = line + Vector2(inset, 0.)
+        button.size = Vector2(_button_width, height)
+    _choose.position = line
     _choose.size = Vector2(_button_width, height)
-    var caption_start := _button_inset + (0. if dialog else _button_width + 3.)
+    var caption_start := 2. if dialog else _button_width + 4.
     _caption.position = line + Vector2(caption_start * unit, 0.)
     _caption.size = Vector2(maxf(0., x / unit - caption_start - 8.), height)
     _caption.visible = _caption.size.x >= 20.
@@ -565,7 +587,8 @@ func _draw_frame_controls() -> void:
         var px := _client_size(_preview)
         var chip := Rect2((outline.get_center() - Vector2(69, 16)).round(), Vector2(138, 32))
         _visual.draw_style_box(_plate, chip)
-        _visual.draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.foreground(U.WHITE))
+        var ink := &"desktop.window_title_text" if _selected else &"desktop.window_title_inactive_text"
+        _visual.draw_string(U.font(830), chip.position + Vector2(0, 22), "%d × %d" % [px.x, px.y], HORIZONTAL_ALIGNMENT_CENTER, chip.size.x, 16, U.foreground(ink))
 
 # Match window_corners.gdshader without changing the app's rectangular UVs.
 func _cut_corner(at: Vector2, border := 0.) -> bool:

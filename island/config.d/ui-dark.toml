@@ -293,6 +293,12 @@ clear_button = "#653d32"
 clear_confirm = "#9f4637"
 
 [ui.palette.dark.desktop]
+# Title-bar control surfaces and keyboard focus outline.
+window_button_hover = "$shortcut_hover_dark"
+window_button_pressed = "$window_control_pressed_dark"
+window_button_focus = "$primary_text_on_dark"
+window_close_hover = "$window_close_hover_dark"
+window_close_pressed = "$window_close_pressed_dark"
 window_status_surface = "$app_status_surface_dark"
 window_status_text = "$text_primary_on_dark"
 window_status_detail = "$text_secondary_on_dark"

@@ -168,6 +168,19 @@ clear_button = "#ffe1cd"
 clear_confirm = "$danger_text"
 
 [ui.palette.light.desktop]
+# Frame and text colors for focused and unfocused app windows.
+window_active_frame = "$window_title_surface_light"
+window_inactive_frame = "$window_title_inactive_light"
+window_title_text = "$text_primary"
+window_title_inactive_text = "$text_secondary"
+# Title-bar icons and control states.
+window_icon = "$text_primary"
+window_vr_text = "$primary_ink_on_light"
+window_button_hover = "$window_control_hover_light"
+window_button_pressed = "$window_control_pressed_light"
+window_button_focus = "$primary_ink_on_light"
+window_close_hover = "$window_close_hover_light"
+window_close_pressed = "$window_close_pressed_light"
 # Outline of the app window resize preview.
 resize_preview_edge = "$selected_surface"
 # Outline of the snap and swap preview.

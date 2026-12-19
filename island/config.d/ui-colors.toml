@@ -286,6 +286,21 @@ widget_inactive_icon = "#808080"
 widget_secondary_icon = "#b3b3b3"
 # Color used by desktop.window_active_frame, desktop.window_hover_title.
 window_title_surface = "#192f35"
+# Selected window title bar in Light.
+window_title_surface_light = "#e6efec"
+# Unfocused window title bar in Light.
+window_title_inactive_light = "#edf1ef"
+# Window control hover and pressed fills in Light.
+window_control_hover_light = "#d2e2dd"
+window_control_pressed_light = "#bdd5ce"
+# Window control pressed fill in Dark.
+window_control_pressed_dark = "#39565b"
+# Close control hover and pressed fills in Light.
+window_close_hover_light = "#f2d5d7"
+window_close_pressed_light = "#e9bcc0"
+# Close control hover and pressed fills in Dark.
+window_close_hover_dark = "#64383e"
+window_close_pressed_dark = "#7c4249"
 # Client background while an app has no live frame.
 app_status_surface = "#eef6f4"
 app_status_surface_dark = "#10262d"
