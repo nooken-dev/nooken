@@ -93,7 +93,7 @@ const isSettings=()=>view==='settings'
 const islandTabs=Object.keys(gameData.menu.island)
 const settingOwners={
   stats:'graphics',screens:'graphics',keys:'controls',window_style:'desktop_hud',bluetooth:'connectivity',
-  window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
+  window_appearance_stock:'desktop_hud',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){
@@ -165,7 +165,7 @@ function defaultParent(){
   if(view==='archive')return ''
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
-  if(view==='window_style')return 'window_settings'
+  if(view==='window_style'||view==='window_appearance_stock')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
   if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
@@ -279,6 +279,12 @@ function layout(){
   if(id!==body.dataset.view)dismissToast()
   body.style.setProperty('--return-time',values.hudStyle===4?'0ms':values.returnMs+'ms')
   body.dataset.view=id
+  const opacity=id==='watch'?appliedStock('ui.watch.backdrop_opacity'):
+    id==='photo'?appliedStock('media.photo.backdrop_opacity'):
+    gameData.menu.dialogOpacity[id]??appliedStock('ui.hud.dialog_backdrop_opacity')
+  body.style.setProperty('--scene-shade-opacity',`${100*opacity}%`)
+  body.style.setProperty('--confirmation-opacity',`${100*gameData.menu.dialogOpacity.confirm_quit}%`)
+  body.style.setProperty('--scene-shade-ink',gameplayColor('hud.backdrop'))
   body.style.setProperty('--camera-magnification',id==='camera'?cameraScale(values.lens):1)
   applyCameraPan()
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
@@ -378,9 +384,11 @@ function nativeCanvasScale(){
 function fitNativeBook(){
   const {books,owners}=gameData.menu
   const scale=nativeCanvasScale()
+  body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
+  const ownedSettings=settingsDetail()&&!['keys','stats','screens'].includes(view)
   const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&view!=='window_style'&&
-    (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||!!desktopStockScopes[view])&&!!scale
+    (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view])&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
   const pixels=key=>gameData.paint.metrics[key][1]

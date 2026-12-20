@@ -212,11 +212,14 @@ func _tools(body: VBoxContainer) -> void:
     controls.header.tooltip_text = "Pin the first row and keep it out of sorts"
     _separator(tools)
     controls.asc = U.button(tools, "Sort", _sort.bind(true), U.WHITE, U.DARK, "up", U.TOOL)
+    controls.asc.accessibility_name = "Sort ascending"
     controls.desc = U.button(tools, "Sort", _sort.bind(false), U.WHITE, U.DARK, "down", U.TOOL)
+    controls.desc.accessibility_name = "Sort descending"
     U.gap(tools)
     var finder := U.row(U.sheet(tools, U.WHITE, U.R_CONTROL, U.MD, 0), U.XXS)
     U.glyph(finder, "find", U.ICON_MD, U.PINE)
     search = U.input(finder, "Find in table", active.query, U.ACTION)
+    search.accessibility_name = search.placeholder_text
     U.min_width(search, U.PICKER)
     search.add_theme_stylebox_override("normal", U.plate(U.WHITE, U.R_SMALL, U.GAP, U.XS))
     search.add_theme_stylebox_override("focus", U.plate(SOFT, U.R_SMALL, U.GAP, U.XS))
@@ -229,6 +232,7 @@ func _tools(body: VBoxContainer) -> void:
 func _edit_bar(body: VBoxContainer) -> void:
     var edit := U.row(body, U.GAP)
     address = U.input(edit, "A1", "", U.LARGE)
+    address.accessibility_name = "Cell address"
     address.size_flags_horizontal = Control.SIZE_FILL
     U.min_width(address, U.WIDE)
     address.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -243,6 +247,7 @@ func _edit_bar(body: VBoxContainer) -> void:
     var value := U.row(strip, U.SM)
     U.glyph(value, "edit", U.ICON_MD, U.SOFT)
     entry = U.text_box(value, "Type a value or double-click a cell", U.LARGE)
+    entry.accessibility_name = "Cell value"
     entry.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
     entry.scroll_fit_content_height = false
     entry.scroll_smooth = false

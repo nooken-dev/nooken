@@ -4,7 +4,6 @@
 [data-view=tailscale] #content{flex:0 1 auto;overflow:hidden}
 [data-view=tailscale] .head,[data-view=watch] .head{display:none}
 body.cinematic[data-view=watch] main{justify-content:flex-start;padding-inline:clamp(var(--icon-gap),5vw,96px)}
-[data-view=watch][data-device-window] main::before{display:none}
 [data-view=watch] #book{width:min(518px,100%);height:auto;max-height:100%}
 [data-view=watch] #book>.sheet{height:auto;max-height:calc(100vh - var(--device-edge) * 2);padding:0;border:0;box-shadow:none;background:none}
 [data-view=watch] #content{border:0;mask:none}

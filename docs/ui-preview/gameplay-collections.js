@@ -8,15 +8,12 @@ const inventoryRecords=new Map([
   ['rack-drive',{kind:'usb',name:'USB drive',location:'Display rack · The Bindery'}],
   ['shore',{kind:'computer',name:'Garden desk',location:'Puffin Bay'}],
   ['shore-stick',{kind:'usb',name:'Studio drive',location:'Puffin Bay'}],
-  ['tides',{kind:'paper',name:'tides.ts'}],
+  ['tides',{kind:'code',name:'tides.ts'}],
   ['studio-record',{kind:'disc',name:'Pier sessions.ogg'}],
   ['studio-tape',{kind:'tape',name:'The last ferry.mp4'}]
 ])
-const chestFiles=['Harbor notes.txt','Weather log.csv','Garden plan.csv','Camera checklist.md','Boat schedule.txt',
-  'Field recording notes.md','Letter from the studio.txt','Pier measurements.csv','Window sketches.txt','Sanderling list.csv']
-for(const [index,name] of chestFiles.entries())inventoryRecords.set('chest-file-'+index,{kind:'paper',name})
 const inventoryBoxes=new Map([
-  ['trunk',['tides',...chestFiles.map((_,i)=>'chest-file-'+i)]],['usb',[]],['case',[]],['frame',[]],
+  ['trunk',['tides']],['usb',[]],['case',[]],['frame',[]],
   ['daylight',['album-photo-0']],['wall-print',[]],['rack-frame',[]],['rack-drive',[]],['shore',['shore-stick']],['shore-stick',[]],
   ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
 ])
@@ -190,7 +187,7 @@ const storageCaption={wall_cinema:'Insert a photo for still art or a videotape f
   usb:'Carry files between computers or export them as a ZIP.'}
 function storageActions(kind,inside){
   const id=inventoryBox,media=inside[0],direct=storedIn(id)==='bag'
-  return actions(act('Options','item:'+id,'more'),kind==='usb'?to('drawer','Project files','folder'):'',inventorySpec(id).capacity>1?to('organize','Organize','group'):'',
+  return actions(act('Options','item:'+id,'more'),kind==='usb'?to('drawer','Project files','folder','mint-action'):'',inventorySpec(id).capacity>1?to('organize','Organize','group','mint-action'):'',
     ['sorter','nas','plotter'].includes(kind)?to('machine','Controls','settings'):'',kind==='computer'&&media?act('Open drive','openStorage:'+media,'folder','primary'):'',
     photoFrames.includes(kind)&&media&&inventoryKind(media)==='photo'?act('View','storageView','eye','primary'):'',
     players.includes(kind)&&media&&inventoryKind(media)!=='photo'?to(kind==='radio'?'media':'cinema','Play','play','primary'):'',
@@ -201,10 +198,10 @@ register('storage','Storage','drawer',()=>{
   const kind=inventoryKind(inventoryBox),inside=inventoryBoxes.get(inventoryBox),count=inside.length
   const caption=kind==='computer'?(count?'Drop Windows files here to copy them to the connected drive.':'Plug in a USB drive. Dropped files go to Pockets until you do.'):
     storageCaption[kind]||'Items stay here when you move this container.'
-  const tools=actions(pocketArt(inventoryBox),`<span class="sink-tag">${count} of ${inventorySpec(inventoryBox).capacity} slots</span>`,
+  const tools=actions(pocketArt(inventoryBox),`<span class="sink-tag storage-capacity">${count} of ${inventorySpec(inventoryBox).capacity} slots</span>`,
     kind==='usb'&&inventoryKind(storedIn(inventoryBox))==='computer'?act('Eject','storageEject','eject'):'',
-    kind==='usb'?act('Open ZIP','storageImport:zip','folder'):'',
-    !['computer','tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?act('Import','storageImport','download'):'',
+    kind==='usb'?act('Open ZIP','storageImport:zip','folder','mint-action'):'',
+    !['computer','tv','wall_cinema','radio','frame','wall_frame','plotter'].includes(kind)?act('Import','storageImport','download','mint-action'):'',
     kind==='usb'?gameAction('Export ZIP','storageExport','upload','primary','',inside.length?'':'disabled'):'')
   return `<div class="gameplay-panel storage-screen">${hint(caption)}${tools}<div class="storage-panes">${storagePane('inside')}${storagePane('pockets')}</div>${storageActions(kind,inside)}</div>`
 },'containers files inside transfer')
@@ -426,7 +423,7 @@ register('my_layouts','Your layouts','grid',()=>{
     ${gameIcon('Rename layout','renameLayout:'+id,'edit')}${gameIcon('Forget this layout','askForgetLayout:'+id,'trash')}${act('Place','placeLayout:'+id,'build','primary')}</div>`).join('')
   const empty=`<div class="layout-empty">${artTile('toolbox')}<h3>Start with your favorite pieces</h3>${hint('Select furniture in Builder. Hold Shift to include more pieces, then press Ctrl + S to save the set here.')}</div>`
   return `<div class="gameplay-panel layout-library">${hint('Choose a set to place. Each copy can be edited independently.')}
-    <div class="gameplay-scroll">${list||empty}</div><footer class="actions">${act('Builder','layoutsBuilder','build')}${act('Done','back','check','primary')}</footer></div>`
+    <div class="gameplay-scroll">${list||empty}</div><footer class="actions">${act('Builder','layoutsBuilder','build','mint-action')}${act('Done','back','check','primary')}</footer></div>`
 },'saved sets furniture arrangements templates')
 register('name_layout','Save layout','edit',()=>{
   const plan=layoutDraft||fallbackLayout()

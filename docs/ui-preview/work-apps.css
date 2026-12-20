@@ -1,9 +1,7 @@
 /* Each tool keeps the same window shape it uses on the island. */
-body.cinematic:has(.work-app) main{--work-scale:max(.62,min(100vw / 1600px,100vh / 960px));--work-dim:color-mix(in srgb,var(--work-dim-ink) 31%,transparent);
-  --work-drawer-dim:color-mix(in srgb,var(--work-dim-ink) 42%,transparent);--work-photo-dim:color-mix(in srgb,var(--work-dim-ink) 76%,transparent);padding:0;justify-content:center;align-items:center}
+body.cinematic:has(.work-app) main{--work-scale:max(.62,min(100vw / 1600px,100vh / 960px));padding:0;justify-content:center;align-items:center}
 body.cinematic:has(.app-conversation,.app-rename) main{justify-content:flex-start;padding-inline:var(--book-margin)}
-body:has(.work-app:not(.app-full)) main::before{content:"";position:absolute;inset:0;background:var(--work-dim)}
-body:has(.app-drawer) main::before{--work-dim:var(--work-drawer-dim)}
+body:has(.work-app:not(.app-full)) main::before{content:"";position:absolute;inset:0;background:var(--scene-shade);pointer-events:none}
 body:has(.work-app) #book{
   width:min(var(--work-width),calc(100vw / var(--work-scale) - 2 * var(--device-pad)));
   height:min(var(--work-height),calc(100vh / var(--work-scale) - 2 * var(--device-pad)));
@@ -154,7 +152,7 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-editor-sheet{flex:1;min-height:0;display:flex}
 .work-editor-sheet textarea{flex:1;border-radius:0;resize:none;border-inline:0;font-family:monospace}
 .work-editor-sheet .work-no-wrap{white-space:pre}
-.app-photo{background:var(--work-photo-dim)!important;color:var(--work-chrome-ink);padding:var(--device-pad)!important}
+.app-photo{background:var(--scene-shade)!important;color:var(--work-chrome-ink);padding:var(--device-pad)!important}
 .app-photo h2{color:inherit}
 .app-photo>.work-app-bar:last-child{justify-content:center}
 .work-photo-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
@@ -163,7 +161,7 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .app-crop>.work-app-bar{background:var(--paper);color:var(--ink);padding:var(--menu-gap) var(--device-pad)}
 .work-crop-note{text-align:center;padding:var(--icon-gap);color:inherit!important}
 .work-crop-frame{position:absolute;left:var(--crop-x);top:var(--crop-y);transform:translate(-50%,-50%);width:min(66%,900px);max-height:95%;aspect-ratio:var(--crop-ratio);
-  outline:var(--outline) solid var(--work-chrome-ink);box-shadow:0 0 0 100vmax var(--work-photo-dim);pointer-events:none}
+  outline:var(--outline) solid var(--work-chrome-ink);box-shadow:0 0 0 100vmax var(--scene-shade);pointer-events:none}
 .app-cinema{background:var(--work-video);color:var(--work-chrome-ink);position:relative}
 .work-movie{width:100%;height:100%;display:block;object-fit:contain}
 .app-cinema>.work-app-bar,.work-film-transport{position:absolute;z-index:1;background:var(--work-video-panel);color:var(--work-chrome-ink);padding:var(--menu-gap) var(--device-gap);border-radius:var(--card-corner);gap:var(--icon-gap)}

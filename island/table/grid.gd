@@ -54,6 +54,7 @@ func _measure() -> void:
 
 func setup(source: Sheet, commit: Callable) -> void:
     sheet = source
+    accessibility_name = source.filename
     before = commit
     focus_mode = Control.FOCUS_ALL
     clip_contents = true

@@ -142,7 +142,8 @@ def read_capture_index(folder, viewport, appearance, matte):
             return {}, ("dimension-mismatch", reason), metadata
         if data.get("appearance") != appearance:
             raise ValueError(f"Capture index declares {data.get('appearance')!r} for {appearance} appearance")
-        if matte_color(data.get("matte")) != matte:
+        actual_matte = matte_color(data.get("matte"))
+        if matte is not None and actual_matte != matte:
             raise ValueError(f"Capture index declares {data['matte']} for matte {matte}")
         cases = {}
         for entry in data["cases"]:
@@ -164,7 +165,7 @@ def inspect_capture(root, folder, viewport, case_id, target, index):
     info = {"requested": target}
 
     def finish(status, reason):
-        return dict(info, status=status, reason=reason), None
+        return dict(info, status=status, reason=reason), None, None
 
     if reason := unavailable_reason(target):
         return finish("unrequested", reason)
@@ -184,11 +185,12 @@ def inspect_capture(root, folder, viewport, case_id, target, index):
         return finish("malformed", "Capture index needs a capture status and a path for a captured image")
     path = folder / entry["path"]
     try:
+        resolved = path.resolve()
         if (Path(entry["path"]).is_absolute() or path.suffix.lower() != ".png"
-                or not path.resolve().is_relative_to(folder.resolve())):
+                or not resolved.is_relative_to(folder.resolve()) or not resolved.is_relative_to(root.resolve())):
             return finish("malformed", "Capture path must name a PNG inside its capture folder")
-        raw = path.read_bytes()
-        info["path"] = path.resolve().relative_to(root.resolve()).as_posix()
+        raw = resolved.read_bytes()
+        info["path"] = resolved.relative_to(root.resolve()).as_posix()
         with Image.open(BytesIO(raw), formats=("PNG",)) as image:
             info["size"] = list(image.size)
             info["mode"] = image.mode
@@ -202,7 +204,7 @@ def inspect_capture(root, folder, viewport, case_id, target, index):
         with Image.open(BytesIO(raw), formats=("PNG",)) as image:
             if image.is_animated:
                 return finish("malformed", "Expected a single screenshot frame")
-            return dict(info, status="captured"), image.convert("RGBA")
+            return dict(info, status="captured"), image.convert("RGBA"), raw
     except FileNotFoundError:
         return finish("missing", f"Screenshot file {entry['path']!r} is missing")
     except (Image.DecompressionBombError, OSError, RuntimeError, ValueError, SyntaxError) as error:
@@ -217,29 +219,101 @@ def difference_mask(left, right):
     return ImageChops.lighter(rgb, alpha).point([0] + [255] * 255)
 
 
+def change_metrics(changes):
+    bounds = changes.getbbox()
+    return {"total_pixels": changes.width * changes.height,
+            "changed_pixels": changes.histogram()[255], "bounds": list(bounds) if bounds else None}
+
+
+def save_diff(image, changes, path):
+    heatmap = image.convert("L").point([16 + value // 5 for value in range(256)]).convert("RGB")
+    heatmap.paste("#ff2fa8", (0, 0, *image.size), changes)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    heatmap.save(path)
+
+
 def compare_images(native, guide, matte, path):
     from PIL import Image
 
     if native.mode != "RGBA" or guide.mode != "RGBA" or native.size != guide.size:
         raise ValueError("Pixel comparison needs equal-size RGBA images")
     changes = difference_mask(native, guide)
-    bounds = changes.getbbox()
     background = Image.new("RGBA", native.size, matte)
-    changed = changes.histogram()[255]
     non_matte = {
         name: difference_mask(image, background).histogram()[255]
         for name, image in (("native", native), ("guide", guide))
     }
-    heatmap = native.convert("L").point([16 + value // 5 for value in range(256)]).convert("RGB")
-    heatmap.paste("#ff2fa8", (0, 0, *native.size), changes)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    heatmap.save(path)
-    return {
-        "total_pixels": native.width * native.height,
-        "changed_pixels": changed,
-        "bounds": list(bounds) if bounds else None,
-        "non_matte_pixels": non_matte,
-    }
+    save_diff(native, changes, path)
+    return dict(change_metrics(changes), non_matte_pixels=non_matte)
+
+
+def baseline_asset(root, group, source, case_id):
+    file = group / "baseline" / source / f"{case_id}.png"
+    if file.resolve() != root.resolve() / file.relative_to(root):
+        raise ValueError("Baseline evidence must be written inside the report directory")
+    return file
+
+
+def baseline_fixture_limits(case, previous, indexes, baseline_indexes):
+    if previous is None:
+        yield "The baseline case instructions are unavailable"
+    elif any(case.get(key) != previous.get(key) for key in ("native", "web", "boundary")):
+        yield "The case instructions differ between runs"
+    current_matte = matte_color(indexes["guide"][2]["matte"])
+    if any(matte_color(index[2]["matte"]) != current_matte for index in baseline_indexes.values()):
+        yield "The capture mattes differ between runs"
+    for key, label in (("browser", "Browser versions"), ("clock", "Guide capture clocks")):
+        if indexes["guide"][2].get(key) != baseline_indexes["guide"][2].get(key):
+            yield f"{label} differ between runs"
+
+
+def compare_baseline(case, row, images, root, group, indexes, baseline):
+    case_id = case["id"]
+    viewport = tuple(row["viewport"])
+    previous = baseline["cases"].get(case_id)
+    previous_group = baseline["root"] / size_name(viewport) / row["appearance"]
+    before_images = {}
+    result = {}
+    for source, (manifest_key, _) in SOURCES.items():
+        target = (previous if previous is not None else case).get(manifest_key)
+        capture, before_images[source], raw = inspect_capture(
+            baseline["root"], previous_group / source, viewport, case_id, target, baseline["indexes"][source])
+        capture.pop("path", None)
+        capture.pop("details", None)
+        if raw is not None:
+            file = baseline_asset(root, group, source, case_id)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(raw)
+            capture["path"] = file.relative_to(root).as_posix()
+        result[source] = capture
+
+    before_guide, after_guide = before_images["guide"], images["guide"]
+    if before_guide is not None and after_guide is not None:
+        file = baseline_asset(root, group, "diff", case_id)
+        changes = difference_mask(before_guide, after_guide)
+        save_diff(before_guide, changes, file)
+        result["guide_change"] = dict(change_metrics(changes), diff=file.relative_to(root).as_posix())
+
+    before_native, after_native = before_images["native"], images["native"]
+    comparison = row.get("comparison")
+    if comparison and before_native is not None and before_guide is not None and not (previous or {}).get("boundary"):
+        native_changed = difference_mask(before_native, after_native).histogram()[255]
+        before_count = difference_mask(before_native, before_guide).histogram()[255]
+        after_count = comparison["changed_pixels"]
+        limits = list(baseline_fixture_limits(case, previous, indexes, baseline["indexes"]))
+        if native_changed:
+            limits.append(f"The game reference changed by {native_changed:,} pixels")
+        if not comparison["non_matte_pixels"]["native"]:
+            limits.append("The updated game reference contains only the capture matte")
+        result["game_guide_delta"] = {
+            "before_changed_pixels": before_count,
+            "after_changed_pixels": after_count,
+            "changed_pixels_delta": after_count - before_count,
+            "native_changed_pixels": native_changed,
+            "controlled": not limits,
+            "limits": limits,
+        }
+    return result
 
 
 def review_data(review):
@@ -249,7 +323,7 @@ def review_data(review):
     return {"status": status, "criteria": review}
 
 
-def collect_results(manifest, root, sizes=(), review_path=None):
+def collect_results(manifest, root, sizes=(), review_path=None, baseline_path=None):
     viewports = set(sizes)
     viewports.update(viewport_size(value) for value in manifest.get("viewports", []))
     viewports.update(viewport_size(path.name) for path in root.iterdir()
@@ -258,12 +332,27 @@ def collect_results(manifest, root, sizes=(), review_path=None):
     matte = manifest["matte"]
     cases = manifest["cases"]
     reviews = read_reviews(review_path, {case["id"] for case in cases}, viewports) if review_path else {}
+    baseline_cases = {}
+    baseline_problem = None
+    if baseline_path is not None:
+        if not baseline_path.is_dir() or baseline_path.resolve() == root.resolve():
+            raise ValueError("The baseline must be a separate capture directory")
+        try:
+            baseline_cases = {case["id"]: case for case in read_manifest(baseline_path / "cases.json")["cases"]}
+        except (OSError, ValueError):
+            baseline_problem = "Baseline case instructions could not be read. Treat the reported deltas as observations."
     rows = []
     capture_sets = []
     for viewport in viewports:
         for appearance in APPEARANCES:
             group = root / size_name(viewport) / appearance
             indexes = {source: read_capture_index(group / source, viewport, appearance, matte) for source in SOURCES}
+            baseline = None
+            if baseline_path is not None:
+                previous = baseline_path / size_name(viewport) / appearance
+                baseline_indexes = {source: read_capture_index(previous / source, viewport, appearance, None)
+                                    for source in SOURCES}
+                baseline = {"root": baseline_path, "cases": baseline_cases, "indexes": baseline_indexes}
             sources = {}
             for source, (_, problem, metadata) in indexes.items():
                 index_path = group / source / "results.json"
@@ -274,12 +363,12 @@ def collect_results(manifest, root, sizes=(), review_path=None):
                 }
             capture_sets.append({"viewport": list(viewport), "appearance": appearance, "sources": sources})
             for case in cases:
-                row = compare_case(case, root, group, viewport, appearance, matte, indexes, reviews)
+                row = compare_case(case, root, group, viewport, appearance, matte, indexes, reviews, baseline)
                 rows.append(row)
     summary = Counter(row["status"] for row in rows)
     source_issues = sum(row[source]["status"] not in ("captured", "unrequested")
                         for row in rows for source in SOURCES)
-    return {
+    result = {
         "schema": 1,
         "matte": matte,
         "viewports": [list(viewport) for viewport in viewports],
@@ -290,9 +379,17 @@ def collect_results(manifest, root, sizes=(), review_path=None):
         "criteria": {key: {"name": name, "check": rule} for key, (name, rule) in CRITERIA.items()},
         "review_scale": REVIEW_SCALE,
     }
+    if baseline_path is not None:
+        evidence = [row["baseline"] for row in rows if "baseline" in row]
+        result["baseline"] = {
+            "guide_pairs": sum("guide_change" in item for item in evidence),
+            "controlled_deltas": sum(item.get("game_guide_delta", {}).get("controlled", False) for item in evidence),
+            "manifest_issue": baseline_problem,
+        }
+    return result
 
 
-def compare_case(case, root, group, viewport, appearance, matte, indexes, reviews):
+def compare_case(case, root, group, viewport, appearance, matte, indexes, reviews, baseline=None):
     case_id = case["id"]
     row = {
         "id": case_id,
@@ -304,8 +401,8 @@ def compare_case(case, root, group, viewport, appearance, matte, indexes, review
     }
     images = {}
     for source, (manifest_key, _) in SOURCES.items():
-        row[source], images[source] = inspect_capture(root, group / source, viewport, case_id,
-                                                       case.get(manifest_key), indexes[source])
+        row[source], images[source], _ = inspect_capture(root, group / source, viewport, case_id,
+                                                          case.get(manifest_key), indexes[source])
     statuses = [row[source]["status"] for source in SOURCES]
     if case.get("boundary"):
         row["status"] = "expected-unpaired"
@@ -324,6 +421,8 @@ def compare_case(case, root, group, viewport, appearance, matte, indexes, review
     else:
         row["status"] = next((status for status in ("malformed", "dimension-mismatch", "missing")
                               if status in statuses), "capture-error")
+    if baseline and (case_id in baseline["cases"] or any(case_id in index[0] for index in baseline["indexes"].values())):
+        row["baseline"] = compare_baseline(case, row, images, root, group, indexes, baseline)
     return row
 
 
@@ -354,8 +453,8 @@ dt{font-weight:650}dd{margin:0}.technical{font-family:ui-monospace,monospace}.wa
 .stats{font-variant-numeric:tabular-nums;margin:.65rem 0}.stats strong{display:inline-block;margin-right:.9rem}
 .panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:.8rem 0}
 figure{margin:0;min-width:0}figure img{display:block;width:100%;height:auto}.frame{border:1px solid var(--rule);background:#161c23;overflow:hidden;border-radius:.35rem}
-figcaption{padding:.4rem .2rem;font-size:.9rem}.wipe{position:relative;--split:50%}.wipe .game,.divider{position:absolute;inset:0}.wipe img{user-select:none;pointer-events:none}
-.wipe .game{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figcaption{padding:.4rem .2rem;font-size:.9rem}.wipe{position:relative;--split:50%}.wipe .reveal,.divider{position:absolute;inset:0}.wipe img{user-select:none;pointer-events:none}
+.wipe .reveal{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 .divider{left:var(--split);width:2px;background:white;box-shadow:0 0 4px #000;pointer-events:none}
 .slider-row{display:flex;align-items:center;gap:.55rem}.slider-row label{white-space:nowrap}.slider-row input{min-width:24px;flex:1}
 .diff-key{display:inline-block;background:#ff2fa8;width:.8rem;height:.8rem;border:1px solid #771247;border-radius:.15rem;vertical-align:baseline;margin-right:.3rem}
@@ -388,7 +487,7 @@ for (const wipe of document.querySelectorAll('.wipe')) {
   const draw = () => {
     const percent = 100 * Number(range.value) / Number(range.max)
     wipe.style.setProperty('--split', `${percent}%`)
-    range.setAttribute('aria-valuetext', `Game ${Math.round(percent)}%, offline guide ${Math.round(100 - percent)}%`)
+    range.setAttribute('aria-valuetext', `${wipe.dataset.reveal} ${Math.round(percent)}%, ${wipe.dataset.background} ${Math.round(100 - percent)}%`)
   }
   const move = event => {
     const bounds = wipe.getBoundingClientRect()
@@ -411,27 +510,85 @@ def image_tag(path, description, size, css_class=""):
             f'width="{width}" height="{height}" loading="lazy" draggable="false">')
 
 
-def diff_view(row, anchor):
-    comparison = row["comparison"]
+def wipe_figure(row, anchor, background, foreground, label):
     viewport = row["viewport"]
     width = viewport[0]
-    return f"""
-<div class="panes">
-  <figure>
-    <div class="frame wipe">
-      {image_tag(row['guide']['path'], 'Offline guide screenshot', viewport)}
-      {image_tag(row['native']['path'], 'Game screenshot', viewport, 'game')}
+    background_path, background_label = background
+    foreground_path, foreground_label = foreground
+    return f"""<figure>
+    <div class="frame wipe" data-reveal="{foreground_label}" data-background="{background_label}">
+      {image_tag(background_path, f'{background_label} screenshot', viewport)}
+      {image_tag(foreground_path, f'{foreground_label} screenshot', viewport, 'reveal')}
       <span class="divider" aria-hidden="true"></span>
     </div>
-    <figcaption class="slider-row"><label for="wipe-{anchor}">Game reveal</label>
-      <input id="wipe-{anchor}" type="range" min="0" max="{width}" value="{width // 2}" aria-label="Reveal game screenshot for {escape(row['title'])}">
+    <figcaption class="slider-row"><label for="{anchor}">{label}</label>
+      <input id="{anchor}" type="range" min="0" max="{width}" value="{width // 2}" aria-label="Reveal {foreground_label.lower()} for {escape(row['title'])}">
     </figcaption>
-  </figure>
-  <figure>
-    <div class="frame">{image_tag(comparison['diff'], 'Map of changed pixels', viewport)}</div>
-    <figcaption><span class="diff-key" aria-hidden="true"></span>Changed pixels</figcaption>
-  </figure>
-</div>"""
+  </figure>"""
+
+
+def diff_figure(path, viewport, label):
+    return f"""<figure>
+    <div class="frame">{image_tag(path, f'Map of {label.lower()}', viewport)}</div>
+    <figcaption><span class="diff-key" aria-hidden="true"></span>{label}</figcaption>
+  </figure>"""
+
+
+def diff_view(row, anchor):
+    wipe = wipe_figure(row, f"wipe-{anchor}", (row["guide"]["path"], "Offline guide"),
+                       (row["native"]["path"], "Game"), "Game reveal")
+    diff = diff_figure(row["comparison"]["diff"], row["viewport"], "Changed pixels")
+    return f'<div class="panes">{wipe}{diff}</div>'
+
+
+def bounds_stat(bounds):
+    return f' · Bounds x [{bounds[0]}, {bounds[2]}), y [{bounds[1]}, {bounds[3]})' if bounds else ''
+
+
+def baseline_view(row, anchor):
+    baseline = row.get("baseline")
+    if baseline is None:
+        return ""
+    sources = []
+    issues = []
+    for source, (_, label) in SOURCES.items():
+        previous = baseline[source]
+        if "path" in previous:
+            sources.append(f'<li><a href="{quote(previous["path"])}">{label} before PNG</a></li>')
+        elif previous["status"] != "unrequested":
+            issues.append(f'<li>{label} before · {escape(previous["reason"])}</li>')
+    heading = "Guide before and after"
+    panes = ""
+    change = baseline.get("guide_change")
+    if change:
+        heading += f' · {change["changed_pixels"]:,} guide pixels changed'
+        bounds = bounds_stat(change["bounds"])
+        wipe = wipe_figure(row, f"baseline-wipe-{anchor}", (baseline["guide"]["path"], "Guide before"),
+                           (row["guide"]["path"], "Guide after"), "Guide after reveal")
+        diff = diff_figure(change["diff"], row["viewport"], "Guide pixels changed")
+        panes = f'<p class="stats">{change["changed_pixels"]:,} of {change["total_pixels"]:,} pixels changed{bounds}</p><div class="panes">{wipe}{diff}</div>'
+        sources.append(f'<li><a href="{quote(row["guide"]["path"])}">Guide after PNG</a></li>')
+        sources.append(f'<li><a href="{quote(change["diff"])}">Guide change PNG</a></li>')
+    else:
+        panes = '<p class="subdued">Both guide captures are needed for the before and after view.</p>'
+    metrics = ""
+    delta = baseline.get("game_guide_delta")
+    if delta:
+        label = "Controlled delta" if delta["controlled"] else "Observed delta"
+        before, after = delta["before_changed_pixels"], delta["after_changed_pixels"]
+        metrics = (f'<p class="stats"><strong>Game–guide mismatches · {before:,} before → {after:,} after pixels</strong>'
+                   f'{label} {delta["changed_pixels_delta"]:+,}</p>')
+        if delta["controlled"]:
+            metrics += '<p class="subdued">The game screenshots match in every decoded channel. The recorded capture fixtures match.</p>'
+        else:
+            issues.extend(f'<li>{escape(limit)}</li>' for limit in delta["limits"])
+    return f"""
+<details class="baseline"><summary>{heading}</summary>
+  {metrics}
+  {'<ul class="source-issues">' + ''.join(issues) + '</ul>' if issues else ''}
+  {panes}
+  {'<ul class="links">' + ''.join(sources) + '</ul>' if sources else ''}
+</details>"""
 
 
 def standalone_images(row):
@@ -488,8 +645,7 @@ def report_case(row, group_id):
     if comparison:
         changed = comparison["changed_pixels"]
         total = comparison["total_pixels"]
-        bounds = comparison["bounds"]
-        rectangle = f' · Bounds x [{bounds[0]}, {bounds[2]}), y [{bounds[1]}, {bounds[3]})' if bounds else ''
+        rectangle = bounds_stat(comparison["bounds"])
         native = comparison["non_matte_pixels"]["native"]
         guide = comparison["non_matte_pixels"]["guide"]
         statistics = (f'<p class="stats"><strong>{changed:,} changed of {total:,} pixels{rectangle}</strong> '
@@ -508,6 +664,7 @@ def report_case(row, group_id):
   {statistics}
   {diff_view(row, anchor) if comparison else standalone_images(row)}
   {'<ul class="links">' + ''.join(sources) + '</ul>' if sources else ''}
+  {baseline_view(row, anchor)}
   {review_table(row)}
   <details><summary>Routes and observed state</summary><pre>{escape(json.dumps(metadata, indent=2, ensure_ascii=False))}</pre></details>
 </article>"""
@@ -560,6 +717,13 @@ def render_report(result):
     rubric = "".join(f'<dt>{name}</dt><dd>{check}</dd>' for name, check in CRITERIA.values())
     result_options = "".join(f'<option value="{key}">{label}</option>' for key, label in STATUSES.items() if result["summary"][key])
     measurements = '<li><a href="style-metrics.json">Control measurements</a></li>' if result.get("control_measurements") else ''
+    baseline = result.get("baseline")
+    baseline_note = ""
+    if baseline is not None:
+        baseline_note = (f'<p>Baseline coverage · {baseline["guide_pairs"]:,} guide before-and-after pairs · '
+                         f'{baseline["controlled_deltas"]:,} deltas with the same game reference and recorded fixtures.</p>')
+        if baseline["manifest_issue"]:
+            warnings.append(baseline["manifest_issue"])
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Puffin Bay UI pixel report</title><style>{STYLE}</style>
@@ -568,6 +732,7 @@ def render_report(result):
     <h1>Puffin Bay UI pixel report</h1>
     <p>Game screenshots and the standalone guide captured at the same viewport and appearance.</p>
     <ul class="summary" aria-label="Comparison results">{summary}</ul>
+    {baseline_note}
     {''.join(f'<p class="warning">{warning}</p>' for warning in warnings)}
     <nav aria-label="Capture sets"><ul class="jump">{''.join(jumps)}<li><a href="results.json">JSON results</a></li>{measurements}</ul></nav>
   </header>
@@ -610,13 +775,14 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True, help="Capture root and report destination")
     parser.add_argument("--viewport", action="append", default=[], metavar="WIDTHxHEIGHT", help="Add an expected viewport to the discovered matrix")
     parser.add_argument("--review", type=Path, help="Optional JSON file with observed usability scores and evidence")
+    parser.add_argument("--baseline", type=Path, help="Previous capture directory for guide before-and-after evidence")
     parser.add_argument("--strict", action="store_true", help="Exit 1 for pixel differences, missing or invalid captures, or an empty matrix")
     args = parser.parse_args(argv)
     try:
         sizes = [viewport_size(value) for value in args.viewport]
         manifest = read_manifest(args.cases)
         args.out.mkdir(parents=True, exist_ok=True)
-        result = collect_results(manifest, args.out, sizes, args.review)
+        result = collect_results(manifest, args.out, sizes, args.review, args.baseline)
         result["control_measurements"] = (args.out / "style-metrics.json").is_file()
         (args.out / "results.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
         (args.out / "report.html").write_text(render_report(result), encoding="utf8")
