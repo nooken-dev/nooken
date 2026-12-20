@@ -204,10 +204,9 @@ func _build_row(row: VBoxContainer, field: Dictionary) -> void:
     label.accessibility_name = field.path
     var reset := U.round_btn(name_group,"undo","Restore "+field.key,_reset_field.bind(row,field),U.COMPACT,U.CLEAR,U.PINE)
     reset.name = "ResetField"
-    reset.visible = _data.draft.has(field.path) or _dirty.has(field.path)
+    reset.visible = _can_restore(field)
     var managed := _data.manual.has(field.path)
     if managed or _data.problem:
-        reset.visible = false
         var info := "Overridden in "+Config.active().paths[-1].get_file() if managed else "Editing unavailable"
         var read_only := U.wrap(U.txt(row,str(_data.value(field)),U.SMALL,U.PINE))
         U.interface_text(read_only)
@@ -393,7 +392,7 @@ func _stage(row: Control, field: Dictionary, next: Variant) -> void:
     if preview:preview_key = field.key
     if _data.changed(field.path): _dirty[field.path] = true
     else: _dirty.erase(field.path)
-    row.find_child("ResetField",true,false).visible = _data.draft.has(field.path) or _dirty.has(field.path)
+    row.find_child("ResetField",true,false).visible = _can_restore(field)
     if field.kind in ["color","rgb"]:
         for path: String in _visible_rows:
             var entry: Dictionary = _data.fields[path]
@@ -402,6 +401,10 @@ func _stage(row: Control, field: Dictionary, next: Variant) -> void:
             var update: Variant = _data.resolved(entry,_data.value(entry))
             if swatch and update is Color: swatch.color = update
     _summary()
+
+
+func _can_restore(field: Dictionary) -> bool:
+    return not _data.problem and not _data.manual.has(field.path) and _data.value(field) != field.initial
 
 
 func _reset_field(row: Control, field: Dictionary) -> void:
@@ -430,9 +433,8 @@ func _reset_all() -> void:
 func _summary() -> void:
     if preview:preview.reflect(_data,preview_key)
     _apply.disabled = _dirty.is_empty() or not _errors.is_empty() or not _data.problem.is_empty()
-    var restorable := _data.draft.keys().any(func(path: String):
-        return _data.fields.has(path) and not _data.manual.has(path) and _data.matches(_data.fields[path].section,_scopes))
-    _reset.disabled = not _data.problem.is_empty() or (_dirty.is_empty() and not restorable)
+    _reset.disabled = not _data.draft.keys().any(func(path: String):
+        return _data.fields.has(path) and _data.matches(_data.fields[path].section,_scopes) and _can_restore(_data.fields[path]))
     if _data.problem: _status.text = _data.problem
     elif is_instance_valid(_suggestions): _status.text = "Pick a color variable with ↑ or ↓ and Enter."
     elif _errors: _status.text = "Check the highlighted value before applying."

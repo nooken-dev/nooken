@@ -128,7 +128,7 @@ function updateWindows(){
 function placeWindows(){
   if(!panes.size||!sampleDesk.clientWidth)return
   const w=sampleDesk.clientWidth,h=sampleDesk.clientHeight,n=panes.size
-  const gap=Math.min(values.tileGap,Math.floor(Math.min(w,h)/Math.max(1,n)))
+  const gap=Math.min(windowValue('tile_gap_px'),Math.floor(Math.min(w,h)/Math.max(1,n)))
   const split=bound(windowValue('initial_split_fraction'),.2,.8)
   const focus=[...panes.keys()].indexOf(activePane)
   const rects=[]
@@ -198,8 +198,8 @@ sampleDesk.onpointermove=e=>{
   const a=e.clientX-base.left,b=e.clientY-base.top
   panes.get(activePane).floating=[a-x,b-y,pane.offsetWidth,pane.offsetHeight]
   dragPane.snap=null
-  const {width:w,height:h}=base,d=values.snapDistance,g=values.tileGap
-  if(values.snapWindows&&a>=-d&&a<=w+d&&b>=-d&&b<=h+d){
+  const {width:w,height:h}=base,d=windowValue('snap_distance_px'),g=windowValue('tile_gap_px')
+  if(windowValue('snap_windows')&&a>=-d&&a<=w+d&&b>=-d&&b<=h+d){
     const side=a<=d||a>=w-d,edge=b<=d||b>=h-d
     if(side||edge)dragPane.snap=[side&&a>w/2?(w+g)/2:0,edge&&b>h/2?(h+g)/2:0,side?(w-g)/2:w,edge&&(side||b>h/2)?(h-g)/2:h]
   }
@@ -242,15 +242,10 @@ function previewPage(){
   runExample(demoMode||(view==='window_settings'?layouts[values.defaultLayout].toLowerCase():'frame'))
 }
 function previewChange(key){
-  if(!example.isConnected)return
-  if(view==='window_settings'){
-    if(key==='defaultLayout')runExample(layouts[values.defaultLayout].toLowerCase())
-    else if(key===deskLayoutKey())runExample(layouts[deskLayout()].toLowerCase())
-    else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
-  }else{
-    const mode=['desktopMargin','tileGap'].includes(key)?'spacing':['snapWindows','snapDistance'].includes(key)?'snap':'frame'
-    runExample(mode,key)
-  }
+  if(!example.isConnected||view!=='window_settings')return
+  if(key==='defaultLayout')runExample(layouts[values.defaultLayout].toLowerCase())
+  else if(key===deskLayoutKey())runExample(layouts[deskLayout()].toLowerCase())
+  else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
 }
 const windowValue=key=>currentValue(stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key))
 function previewField(r){
@@ -261,6 +256,7 @@ function runExample(mode,field=''){
   clearTimeout(demoTimer)
   const scenes=gameData.windowScenes[mode],demo=scenes.length>1
   const live=view==='window_style'
+  const snap=windowValue('snap_windows')
   example.classList.toggle('live-desktop',live)
   layoutButton.hidden=chooseWindow.hidden=!live
   if(live){
@@ -268,7 +264,7 @@ function runExample(mode,field=''){
     previewMode=previewMode[0].toUpperCase()+previewMode.slice(1)
     if(field!==example.dataset.field){
       if(mode==='snap'||['resize_grip_px','agent_window_fraction'].includes(field))previewMode='Floating'
-      if((field==='tileGap'||field==='preferred_tile_size_px')&&previewMode==='Floating')previewMode='Tiled'
+      if((field==='tile_gap_px'||field==='preferred_tile_size_px')&&previewMode==='Floating')previewMode='Tiled'
       if(field==='initial_split_fraction')previewMode='Dwindle'
     }
   }
@@ -280,15 +276,16 @@ function runExample(mode,field=''){
   example.dataset.field=field
   demoMode=mode
   example.querySelector('strong').textContent=demo?mode[0].toUpperCase()+mode.slice(1)+'  ·  Layout preview':live?'Live preview':'Window preview'
-  example.querySelector('p').textContent=demo?gameData.layoutChoices[mode][1]:mode==='snap'&&!values.snapWindows?'Snapping is off. Move windows freely up to the edge.':gameData.windowNotes[mode]
+  example.querySelector('p').textContent=demo?gameData.layoutChoices[mode][1]:mode==='snap'&&!snap?'Snapping is off. Move windows freely up to the edge.':gameData.windowNotes[mode]
   replay.hidden=!demo||values.motion
   example.dataset.dock=demo?['top','bottom'][values.dockposition]:'none'
   example.dataset.mode=mode
   example.dataset.visibility=values.dockvisibility
   const css=example.style
-  const gap=!live&&['tiled','niri','dwindle'].includes(mode)?values.tileGap:0
-  css.setProperty('--margin',values.desktopMargin+'px')
-  css.setProperty('--space',values.desktopMargin-gap/2+'px')
+  const gap=!live&&['tiled','niri','dwindle'].includes(mode)?windowValue('tile_gap_px'):0
+  const margin=windowValue('margin_px')
+  css.setProperty('--margin',margin+'px')
+  css.setProperty('--space',margin-gap/2+'px')
   css.setProperty('--tile',gap+'px')
   const barHeight=field==='max_title_height_px'?Math.max(windowValue('max_title_height_px'),windowValue('title_height_px')):windowValue('title_height_px')
   css.setProperty('--bar-height',barHeight+'px')
@@ -297,15 +294,16 @@ function runExample(mode,field=''){
   css.setProperty('--mark-space',windowValue('button_width_px')+'px')
   css.setProperty('--mark-inset',windowValue('button_inset_px')+'px')
   css.setProperty('--grip',windowValue('resize_grip_px')+'px')
-  css.setProperty('--radius',(field==='corner_radius_fraction'?barHeight*windowValue('corner_radius_fraction'):values.windowRadius)+'px')
+  css.setProperty('--radius',(field==='corner_radius_fraction'?barHeight*windowValue('corner_radius_fraction'):windowValue('corner_radius_px'))+'px')
   css.setProperty('--border-paint',resolveStockColor(stockByPath.get('desktop.windows.border_color')))
-  css.setProperty('--border',values.windowBorder?values.borderWidth+'px':'0')
-  css.setProperty('--snap',mode==='snap'&&values.snapWindows?values.snapDistance+'px':'0px')
-  css.setProperty('--size',values.windowShadow&&values.windowShadowSize?values.windowShadowSize+'px':'0px')
-  css.setProperty('--alpha',values.windowShadowOpacity/100)
-  css.setProperty('--blur',[.7,1,.8][values.shadowQuality])
-  css.setProperty('--spread',[.07,0,-.14][values.shadowQuality])
-  example.classList.toggle('no-title',!values.titleBar)
+  css.setProperty('--border',windowValue('show_border')?windowValue('border_width_px')+'px':'0')
+  css.setProperty('--snap',mode==='snap'&&snap?windowValue('snap_distance_px')+'px':'0px')
+  css.setProperty('--size',windowValue('show_shadow')?windowValue('shadow_size_px')+'px':'0px')
+  css.setProperty('--alpha',windowValue('shadow_opacity'))
+  const quality=windowValue('shadow_quality')
+  css.setProperty('--blur',({low:.7,medium:1,high:.8})[quality])
+  css.setProperty('--spread',({low:.07,medium:0,high:-.14})[quality])
+  example.classList.toggle('no-title',!windowValue('show_title_bar'))
   const sampleNotes={
     preferred_tile_size_px:'Preferred tile size. The layout can shrink it to fit.',
     agent_window_fraction:'A focused agent opens centered on the desktop.',
@@ -349,6 +347,3 @@ function runExample(mode,field=''){
 }
 replay.onclick=()=>runExample(demoMode)
 addEventListener('resize',fitExample)
-document.addEventListener('input',e=>{
-  if(example.isConnected&&e.target.type==='range')previewChange(e.target.id)
-})

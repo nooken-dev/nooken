@@ -1196,7 +1196,7 @@ $('#heading').onclick=e=>bay.openNavigation(e.currentTarget)
 $('#theme').onclick=()=>{values.theme=body.classList.contains('dark')?1:0;render(false)}
 $('#flip').onclick=()=>guide?bay.go('settings'):bay.go('guide')
 document.addEventListener('input',e=>{
-const n=e.target;if(n.type!=='range')return
+const n=e.target;if(n.type!=='range'||n.hasAttribute('data-stock-slider'))return
 if(n.id==='curve-time'){stopPlayback();drawCurves(+n.value);return}
 if (Object.hasOwn(values,n.id)) values[n.id]=+n.value
 n.closest('.level').querySelector('output').textContent=n.value+'%'

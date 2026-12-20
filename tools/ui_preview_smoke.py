@@ -177,11 +177,25 @@ frame.onload = () => {
             get('[data-source=camera]').click()
             get('[data-dismiss-sources]').click()
             check(get('.live-window .scene-live'), 'Preview multiple windows '+note)
-            input('#windowRadius','32')
+            const radius='[data-path="desktop.windows.corner_radius_px"]'
+            const reset=radius+' [data-stock-reset]'
+            check(get(reset).hidden, 'No restore icon at the default '+note)
+            input(radius+' [data-stock-slider]','32')
             check(pane === get('.live-window'), 'Keep the same window when editing its frame '+note)
             check(get('.window-example').style.getPropertyValue('--radius') === '32px','Live corner radius')
-            input('#tileGap','25')
+            get('#stock-apply').click()
+            check(!get(reset).hidden && get('#stock-apply').disabled, 'An applied override can be restored '+note)
+            get(reset).click()
+            check(get(reset).hidden && !get('#stock-apply').disabled &&
+                  get('.window-example').style.getPropertyValue('--radius') === '0px', 'Restore hides the icon before Apply '+note)
+            const gap='[data-path="desktop.layout.tile_gap_px"]'
+            const field=gap+' [data-stock-input]', stockGap=get(field).value
+            input(field,'25')
             check(get('.window-example').dataset.mode === 'spacing','Preview gap between windows')
+            input(field,stockGap)
+            check(get(gap+' [data-stock-reset]').hidden && get('#stock-clear').disabled, 'Typing the factory value hides the icon '+note)
+            get('#stock-apply').click()
+            check(get('#stock-apply').disabled, 'Apply saves the restored defaults '+note)
           }
         }
         if (id === 'hud' || id === 'desktop') {
