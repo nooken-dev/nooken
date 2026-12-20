@@ -175,6 +175,68 @@ body:has(.app-full) #brand:not(:is(:hover,:focus-visible)){opacity:.01}
 .work-movie-idle> :is(.work-app-bar,.work-film-transport){visibility:hidden}
 #work-film-caption{position:absolute;bottom:20%;align-self:center;padding:var(--menu-gap);background:var(--work-video-panel);color:var(--work-chrome-ink)}
 
+body:has(.app-debug-console) #book{--work-width:600px;--work-height:352px}
+body:has(.app-debug-console .debug-main-save) #book{--work-height:418px}
+body:has(.app-debug-clear) #book{--work-width:555px;--work-height:350px}
+body:has(.app-debug-window):has(dialog.game-quit[open]) main::before{background:none}
+.work-app.app-debug-window{
+  padding:var(--launcher-inset) var(--device-pad);
+  border:0;
+  box-shadow:inset 0 0 0 var(--selected-outline) var(--rim),
+    inset 0 calc(-1 * (var(--book-bevel) + var(--selected-outline))) var(--edge),0 var(--book-bevel) var(--shade);
+}
+.app-debug-window .work-app-head{flex-wrap:nowrap;gap:var(--device-gap)}
+.app-debug-window .work-app-title{gap:var(--picker-gap);padding-block-start:var(--selected-outline)}
+.app-debug-window .work-app-title h2{font-size:var(--title-size)}
+.app-debug-window .work-app-title small{font-weight:var(--reading-weight);white-space:pre}
+.app-debug-window p{font-size:var(--device-small);font-weight:var(--picker-weight)}
+.debug-diagnostics{
+  display:flex;align-items:center;flex-wrap:wrap;gap:var(--device-gap);
+  background:var(--debug-surface);color:var(--debug-white);border-radius:var(--debug-group-corner);
+  padding:var(--device-gap) var(--book-edge);
+}
+.debug-diagnostics .miniature{--art:78px}
+.debug-diagnostics-copy{
+  display:grid;gap:var(--button-depth);align-self:flex-start;flex:1;padding-block-start:var(--button-outline);
+}
+.debug-diagnostics h3,.debug-clear-summary h3{font:var(--device-heading)/1.2 var(--title)}
+.debug-diagnostics p{color:var(--debug-mint);margin:0}
+.debug-diagnostics-choices{display:flex;gap:var(--device-gap)}
+.debug-ghost.chunk{
+  --paint-fill:var(--debug-ghost);--paint-hover:var(--debug-ghost-hover);--paint-press:var(--debug-ghost-press);
+  border-color:transparent;box-shadow:none;color:var(--debug-white);
+}
+.debug-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--icon-gap)}
+.app-debug-window .debug-actions .chunk,.app-debug-window .debug-main-save{white-space:normal}
+.debug-actions .chunk:has(.sym),.debug-main-save.chunk{
+  display:grid;grid-template-columns:var(--icon-size) minmax(0,1fr);text-align:center;
+}
+.app-debug-console .debug-actions .chunk,.debug-main-save.chunk{min-height:var(--large);padding-inline:var(--book-edge)}
+.debug-plain.chunk:enabled{
+  --paint-fill:var(--debug-fill);
+  --paint-hover-tint:var(--hover-tint);
+  --paint-hover-blend:var(--hover-blend);
+  border-color:transparent;box-shadow:none;color:var(--debug-ink,var(--ink));
+}
+.debug-fresh{--debug-fill:var(--tint);--debug-ink:var(--pine-ink)}
+.debug-clear-summary{
+  display:grid;gap:var(--library-pad);padding:var(--device-gap) var(--book-edge);
+  background:var(--fog);border-radius:var(--control-corner);
+}
+.debug-clear-summary p{margin:0}
+.app-debug-clear .debug-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--device-gap)}
+.app-debug-clear .debug-undo{color:var(--ink)}
+@supports (line-height:round(up,1em,1px)){
+  .app-debug-window{
+    --debug-title-line:calc(round(up,1em * var(--title-font-ascent),1px) + round(up,1em * var(--title-font-descent),1px));
+    --debug-body-line:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px));
+  }
+  .app-debug-window .work-app-title h2{line-height:var(--debug-title-line)}
+  .app-debug-window .work-app-title small,.app-debug-window p{line-height:var(--debug-body-line)}
+  .debug-diagnostics h3,.debug-clear-summary h3{line-height:calc(var(--debug-title-line) + var(--button-depth))}
+  .app-debug-window :is(.debug-diagnostics,.debug-clear-summary) p{line-height:calc(var(--debug-body-line) + var(--button-depth))}
+}
+
 @media (max-width:700px){
   body.cinematic:has(.work-app) main{--work-scale:.92}
   body:has(.work-app:not(.app-full)) #book{width:calc(100vw / var(--work-scale) - 2 * var(--menu-gap));height:min(var(--work-height),calc(100vh / var(--work-scale) - 2 * var(--menu-gap)))}

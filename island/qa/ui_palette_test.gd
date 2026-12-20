@@ -164,6 +164,8 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     _check(track.bg_color.a == 0. and scroll.get_minimum_size().x + thumb.expand_margin_left +
         thumb.expand_margin_right == metrics.scroll_thumb, "Keep the stock scrollbar thin with a transparent track")
     var action := U.button(row, "Save", Callable(), U.PINE, U.WHITE, "check")
+    var cancel := U.button(row, "Cancel", Callable(), U.CANCEL_FILL, U.ACTIVE_INK)
+    var danger := U.button(row, "Discard", Callable(), U.DANGER_FILL, U.ACTIVE_INK)
     var large := U.button(row, "Long label ".repeat(12))
     var icon := U.round_btn(row, "close", "Close")
     var badge := U.badge_button(row, "all_apps", "All apps", Callable(), U.COMPACT)
@@ -198,6 +200,9 @@ control_scale = 1.25
 spacing_scale = 0.75
 corner_scale = 0.5
 icon_scale = 0.75
+[ui.palette.shared]
+action_hover_blend = 0.5
+action_bevel_blend = 0.6
 """), "Save a size and scale override")
     var deadline := Time.get_ticks_msec() + 6000
     while action.custom_minimum_size.y != 60 and Time.get_ticks_msec() < deadline:
@@ -206,6 +211,13 @@ icon_scale = 0.75
         "Clamp before scaling text and icon buttons")
     _check(action.get_theme_font_size("font_size") == 24 and action.get_theme_constant("icon_max_width") == 21,
         "Apply text and icon scales exactly once")
+    for button: Button in [action, cancel, danger]:
+        var normal := button.get_theme_stylebox("normal") as U.Surface
+        var hover := button.get_theme_stylebox("hover") as U.Surface
+        _check(hover.bg_color.is_equal_approx(normal.bg_color.lerp(U.background(U.KEYCAP), .5)),
+            "Reload the shared hover blend for " + button.text)
+        var lip := U.background(U.ACTIVE_LIP) if button == action else normal.bg_color.lerp(U.background(U.ACTIVE_INK), .6)
+        _check(normal.bevel_color.is_equal_approx(lip), "Reload the action bevel for " + button.text)
     _check(row.get_theme_constant("separation") == 11 and face.content_margin_left == 14 and
         face.corner_radius_top_left == 5, "Update open row, padding and corners")
     for state in ["normal","hover","pressed","hover_pressed","disabled"]:

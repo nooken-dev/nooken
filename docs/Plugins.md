@@ -122,7 +122,7 @@ toolpath_line = "$my_print_line"
 fog_hover = "#466171"
 ```
 
-Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../island/config.d/ui-snapmaker.toml).
+Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. `_pressed` also applies while the pointer is over the pressed button. Use `_hover_pressed` in the same palette layer for a distinct color in that state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../island/config.d/ui-snapmaker.toml).
 
 ## WebAssembly events
 

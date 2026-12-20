@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import re
+import struct
 import tomllib
 from pathlib import Path
 
@@ -85,7 +86,7 @@ ROLES = {
     "disabled-ink": "button_disabled_text", "tooltip-ink": "keycap", "pine-ink": "pine",
     "slider-handle": "slider_handle", "slider-rim": "slider_rim",
     "switch-idle": "settings.switch_idle", "switch-on-hover": "settings.switch_on_hover",
-    "switch-off-hover": "settings.switch_off_hover", "pressed-tint": "button_pressed_tint",
+    "switch-off-hover": "settings.switch_off_hover", "hover-tint": "button_hover_tint", "pressed-tint": "button_pressed_tint",
     "agent-action": "pine", "agent-action-ink": "white", "agent-menu-shade": "hud.backdrop",
     **{f"launch-{key.replace('_', '-')}": f"loading.{key}" for key in (
         "background", "title", "message", "track", "progress", "close_normal", "close_normal_text",
@@ -114,6 +115,7 @@ METRICS = {
     "book-bevel": "SNUG", "book-row-gap": "SM", "book-lift": "GAP", "book-tab": "ROW_MD",
     "book-rail": "HERO", "book-bird": "TILE_SM", "book-badge-type": "TITLE", "book-badge-icon": "ICON",
     "menu-gap": "SNUG", "pad": "SECTION", "action": "ACTION", "title-size": "DISPLAY",
+    "scroll-thumb-size": "SCROLL_THUMB", "scroll-start-inset": "XS", "scroll-end-inset": "XXS",
     "settings-lead": "LEAD", "settings-choice-height": "HERO", "settings-key-width": "TILE_SM",
     "native-clock-type": "CLOCK",
     "settings-lane-height": "LIMIT", "settings-lane-width": "PICKER",
@@ -281,7 +283,7 @@ def theme_variables(stock, mode):
             role += "_text"
         if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
             role += "_border"
-        if name in ("pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action") and role + "_surface" in palette:
+        if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action") and role + "_surface" in palette:
             role += "_surface"
         value = palette[role]
         if value.startswith("$"):
@@ -289,15 +291,32 @@ def theme_variables(stock, mode):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
             raise ValueError(f"Invalid {mode} color for {role}")
         properties.append(f"--{name}:{value};")
-    properties.append(f"--pressed-blend:{100 * palette['button_pressed_blend']:g}%;")
-    properties.append(f"--disabled-opacity:{100 * palette['disabled_opacity']:g}%;")
+    for name, key in (("hover-blend", "button_hover_blend"), ("bright-hover-blend", "bright_hover_blend"),
+                      ("pressed-blend", "button_pressed_blend"), ("disabled-opacity", "disabled_opacity"),
+                      ("action-hover-blend", "action_hover_blend"), ("action-bevel-blend", "action_bevel_blend")):
+        properties.append(f"--{name}:{100 * palette[key]:g}%;")
     return "\n  ".join(properties)
+
+
+def font_metrics(filename, face):
+    """Read the line box from the bundled font used by Paint and Chromium."""
+    data = (ISLAND / "art/fonts" / filename).read_bytes()
+    count, = struct.unpack_from(">H", data, 4)
+    tables = dict((name, offset) for name, _, offset, _ in struct.iter_unpack(">4sIII", data[12:12 + count * 16]))
+    units, = struct.unpack_from(">H", data, tables[b"head"] + 18)
+    ascent, descent = struct.unpack_from(">hh", data, tables[b"hhea"] + 4)
+    return {f"{face}-font-ascent": ascent / units, f"{face}-font-descent": -descent / units}
 
 
 def sizes_and_motion(stock):
     inset, radius, size, icon = stock["buttons"]["ACTION"]
-    tokens = {**METRICS, "button-inset": inset, "button-corner": radius, "button-size": size, "icon-size": icon}
+    compact_inset, compact_radius, compact_size, _ = stock["buttons"]["COMPACT"]
+    tokens = {**METRICS, "button-inset": inset, "button-corner": radius, "button-size": size, "icon-size": icon,
+              "compact-button-inset": compact_inset, "compact-button-corner": compact_radius, "compact-button-size": compact_size}
     entries = [f"--{name}:{stock['metrics'][token][1]}px;" for name, token in tokens.items()]
+    for filename, face in (("Nunito.ttf", "body"), ("LilitaOne-Regular.ttf", "title")):
+        entries.extend(f"--{name}:{value:g};" for name, value in font_metrics(filename, face).items())
+    entries.append(f"--reading-weight:{stock['metrics']['REGULAR'][1]};")
     entries.append(f"--button-weight:{stock['metrics']['HEAVY'][1]};")
     entries.append(f"--tooltip-weight:{stock['metrics']['HEAVY'][1]};")
     entries.append(f"--picker-weight:{stock['metrics']['STRONG'][1]};")
@@ -411,16 +430,31 @@ def game_data(stock):
     find_index = source(ISLAND / "core/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
+    display, sound, world = (preferences[key] for key in ("display", "sound", "world"))
+    settings_defaults = {key: display[key] for key in ("focus", "cinematic", "battery_saver")}
+    settings_defaults.update(
+        quality=2 if display["quality"] == -1 else display["quality"], render=display["render_percent"],
+        frame_limit=display["frame_limit"], vsync=display["vsync"] != "off", show_fps=display["fps"],
+        cursor=int(display["glove_cursor"]), motion=display["reduced_motion"],
+        theme=["dark", "light", "system"].index(display["app_theme"]),
+        time=["Day", "Sunset", "Night", "Local time"].index(world["lighting"] if world["lighting"] != "saved" else "Day"),
+        weather=["Clear", "Rain", "Snow"].index(world["weather"]), wildlife=world["wildlife"],
+        directional=sound["directional"],
+    )
+    for preview, game in (("volume", "master"), ("radio", "music"), ("typing", "key_level"),
+                          ("effects", "effects"), ("ambience", "ambience"), ("footsteps", "footsteps")):
+        settings_defaults[preview] = round(sound[game] * 100)
     data = {
         # The guide reads the same stock rows, icons and badges as the screens.
         # Only Paint's named recipes and bounds need additional metadata.
         "paint": {key: stock[key] for key in ("metrics", "buttons", "scaleBounds")},
+        "settingsDefaults": settings_defaults,
         "menu": {
             "island": island,
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},
             "books": sorted(set(gd_literal(source(ISLAND / "ui/hud.gd"), "MENU_PAGES")) | {
-                "album", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
+                "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
                 "rename", "search", "send_to", "storage", "style",
             }),
             "canvas": canvas,
@@ -479,6 +513,7 @@ def game_data(stock):
         "workBrowserShortcuts": gd_literal(source(ISLAND / "ui/browser_home.gd"), "INITIAL"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
         "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
+        "rack": {side: asset(SOURCE / f"assets/rack-{side}.webp") for side in ("front", "back")},
         "landscapes": landscapes,
         "regionStyles": {key: [style[0], style[4], style[3]] for key, style in regions.items()},
         "regionStarts": gd_literal(source(ISLAND / "ui/travel.gd"), "STARTS"),

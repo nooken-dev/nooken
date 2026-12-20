@@ -502,7 +502,19 @@ frame.onload = () => {
           !doc.querySelector('#content [data-go=plugin_content]'), 'An installed ZIP starts disabled')
     get(enablePackage).click()
     get('#content [data-go=plugin_content]').click()
-    get('[data-act=runSamplePlugin]').click()
+    const runCommand = get('[data-act=runSamplePlugin]')
+    const commandStyle = win.getComputedStyle(runCommand)
+    const recipe = name => commandStyle.getPropertyValue('--'+name).trim()
+    const paletteProbe = doc.createElement('span')
+    paletteProbe.style.cssText = 'color:var(--pine-ink);background:var(--tint)'
+    runCommand.append(paletteProbe)
+    const paletteStyle = win.getComputedStyle(paletteProbe)
+    check(commandStyle.minHeight === recipe('compact') && commandStyle.paddingLeft === recipe('compact-button-inset') &&
+          commandStyle.borderTopLeftRadius === recipe('compact-button-corner') && commandStyle.fontSize === recipe('compact-button-size') &&
+          commandStyle.backgroundColor === paletteStyle.backgroundColor && commandStyle.color === paletteStyle.color &&
+          runCommand.getAttribute('aria-label') === 'Run Say hello', 'The host applies the compact Paint recipe to the ZIP command')
+    paletteProbe.remove()
+    runCommand.click()
     check(get('#notice').textContent.includes('Hello from the island'), 'The host runs the enabled sample add-on command')
     bay.go('watch_settings',true)
     get('[data-key=watchMetric_gpu_temperature]').click()
@@ -981,6 +993,36 @@ frame.onload = () => {
     get('[data-do=restart_game]').click()
     bay.go('system',true)
     check(get('.game-update').textContent.includes('a57e061/dev'), 'System shows the new revision after restart')
+    bay.go('display',true)
+    check(get('#heading span').textContent==='Display rack' && doc.querySelectorAll('[data-rack-shelf]').length===3,
+          'The organizer shows the rack and all three shelves')
+    const piece = get('.rack-pocket'), pieceId = piece.dataset.rackItem
+    piece.click()
+    get('[data-act="rackPlace:2:1"]').click()
+    check(get(`[data-rack-drop="2:1"][data-rack-item="${pieceId}"]`), 'Click a shelf to place an item from Pockets')
+    doc.body.dispatchEvent(new win.KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true,cancelable:true}))
+    check(get(`.rack-pockets [data-rack-item="${pieceId}"]`), 'Ctrl + Z returns the item to Pockets')
+    const front = get('.rack-stage img').src
+    keydown(doc.body,'v')
+    check(get('.rack-stage').getAttribute('aria-label') === 'Back of display rack' && get('.rack-stage img').src!==front,
+          'V turns the rack to its other side')
+    input('[data-rack-query]','no fixture matches')
+    check(get('.rack-pockets').textContent==='No matching items.', 'Search filters small items in Pockets')
+    bay.go('frame_display',true)
+    check(get('.bay-picture').getAttribute('aria-label')==='Gallery frame', 'The photo-frame example opens separately')
+    bay.go('machine',true)
+    get('[data-act="chooseDelivery:photo:wire"]').click()
+    check(get('.sorter-wire-header h2').textContent.includes('Pick a destination') && get('#book').hidden,
+          'The sorter opens its destination picker on the island')
+    keydown(doc.body,'w')
+    check(get('.sorter-wire-places').style.getPropertyValue('--wire-y')==='22px', 'W moves the island picker')
+    get('[data-act="swapDelivery:route"]').click()
+    check(get('#heading span').textContent==='Send photographs to…' && get('[data-act="connectDelivery:plotter"]'),
+          'All places lists containers compatible with photographs')
+    get('[data-act="swapDelivery:wire"]').click()
+    get('[data-wire-place=trunk]').click()
+    check(doc.body.dataset.view==='machine' && get('.sorter-list .sorter-destination').textContent.includes('Travel chest'),
+          'Choosing a place on the island connects the photograph route and returns to the sorter')
     bay.go('kitchen',true)
     check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
     finish({screens:bay.ids.length, sizes, appearances:appearances.length, errors})

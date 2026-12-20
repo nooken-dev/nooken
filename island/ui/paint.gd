@@ -25,6 +25,7 @@ const CARD_OUTLINE := &"card_outline"
 const HEADING_INK := &"heading"
 const CANCEL_FILL := &"cancel_fill"
 const DANGER_FILL := &"danger_fill"
+const ACTION_FILLS := [ACTIVE, CANCEL_FILL, DANGER_FILL]
 const QUINT := Vector4(.22, 1., .36, 1.)
 const EXPO := Vector4(.16, 1., .3, 1.)
 const QUART := Vector4(.76, 0., .24, 1.)
@@ -880,7 +881,7 @@ static func button(p: Node, words: String, act: Callable = Callable(), bg: Varia
         if bg in [PINE]: bg = ACTIVE
         elif bg in [CORAL]: bg = DANGER_FILL
     if bg in [SUN] and fg in [DARK,INK]: bg = ACTIVE
-    if bg in [ACTIVE,CANCEL_FILL,DANGER_FILL] and fg in [WHITE,INK,DARK]: fg = ACTIVE_INK
+    if bg in ACTION_FILLS and fg in [WHITE,INK,DARK]: fg = ACTIVE_INK
     var c := Button.new()
     c.text = words
     min_height(c,height)
@@ -917,7 +918,7 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
         var custom: Variant = Palette.plugin_state(bg, "focus", "border")
         return custom if custom is Color else _border(&"button_focus")
     c.add_theme_stylebox_override("focus",focus_ring(radius,focus))
-    var action: bool = bg in [ACTIVE,CANCEL_FILL,DANGER_FILL]
+    var action: bool = bg in ACTION_FILLS
     var raised: bool = action or bg in [PAPER,FOG] or _card_fill(bg)
     var book_tab := c.has_meta(&"tab_title")
     if line == null:
@@ -926,15 +927,19 @@ static func style_button(c: Button, bg: Variant, fg: Variant, radius: Variant, p
             line = RULE
             edge = ACTIVE_OUTLINE if action else CONTROL_OUTLINE
     var lip: Variant = BUTTON_LIP
-    if bg in [ACTIVE]: lip = ACTIVE_LIP
-    elif action: lip = blend(bg,ACTIVE_INK,.23)
+    if bg in [ACTIVE]:
+        lip = ACTIVE_LIP
+    elif action:
+        lip = func(usage: String) -> Color:
+            var amount := Config.number("ui.palette.shared", "action_bevel_blend", .23, 0., 1.)
+            return Palette.resolve(bg, usage).lerp(Palette.resolve(ACTIVE_INK, usage), amount)
     if raised and not c.draw.is_connected(_draw_lip.bind(c)):
         c.draw.connect(_draw_lip.bind(c))
         _watch_hover(c)
     for state in ["normal","hover","pressed","disabled","hover_pressed"]:
         var style := _flat_plate(radius,padding,0,line,themed)
-        if themed: bind_appearance(style,^"bg_color",_button_color.bind(state,bg,fg,true))
-        else: style.bg_color=_button_color(state,bg,fg,false)
+        if themed: bind_appearance(style,^"bg_color",_button_color.bind(state,bg))
+        else: style.bg_color=_button_color(state,bg)
         if line:
             var border: Variant = &"quiet_outline" if action and state == "disabled" else edge
             if themed: bind_appearance(style,^"border_color",_border.bind(border))
@@ -980,7 +985,7 @@ static func _tint_button(c: Button, entering: bool) -> void:
     var tween := motion(c,after.set_bg_color,start,after.tint_target,.12)
     if tween: after.transition = weakref(tween)
 
-static func _button_color(state: String, base_bg: Variant, _base_fg: Variant, _themed: bool) -> Color:
+static func _button_color(state: String, base_bg: Variant) -> Color:
     var custom: Variant = Palette.plugin_state(base_bg, state, "surface")
     if custom is Color: return custom
     var bg := background(base_bg)
@@ -992,8 +997,9 @@ static func _button_color(state: String, base_bg: Variant, _base_fg: Variant, _t
             return Color(fill,bg.a * Config.number(section,"disabled_opacity",.57,0.,1.))
         "hover":
             if bg.a < .3: return background(&"button_hover_transparent")
-            if base_bg in [ACTIVE,CANCEL_FILL,DANGER_FILL]:
-                return bg.lerp(background(KEYCAP),.18)
+            if base_bg in ACTION_FILLS:
+                var amount := Config.number("ui.palette.shared", "action_hover_blend", .18, 0., 1.)
+                return bg.lerp(background(KEYCAP), amount)
             if base_bg in [FACE,PAPER,WHITE,FOG]:
                 return bg.lerp(background(&"button_hover_accent"),Config.number(section,"bright_hover_blend",.24,0.,1.))
             return bg.lerp(background(&"button_hover_tint"),Config.number(section,"button_hover_blend",.105,0.,1.))
@@ -1186,7 +1192,11 @@ static func dropdown(parent: Node, title: String, hide_scrollbar := false) -> Op
 
 
 static func _open_dropdown(anchor: OptionButton, popup: PopupMenu) -> void:
-    if not popup.visible or not popup.is_embedded(): return
+    if not popup.visible: return
+    # Opening with a pointer starts keyboard navigation from the current choice.
+    if anchor.selected >= 0 and not popup.is_item_disabled(anchor.selected):
+        popup.set_focused_item.call_deferred(anchor.selected)
+    if not popup.is_embedded(): return
     # Keep Godot's edge-aware placement. Leave breathing room only where
     # the menu opens directly below its control and the viewport allows it.
     var bottom := (anchor.get_global_transform_with_canvas() * anchor.size).y

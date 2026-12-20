@@ -82,13 +82,20 @@ static func plugin_state(paint: Variant, state: String, usage := "") -> Variant:
     var name := String(paint)
     var split := name.rfind(".")
     if split < 8 or not name.begins_with("plugins."): return null
-    return _plugin_color(name.substr(8, split - 8), name.substr(split + 1) + "_" + state, usage)
+    var role := name.substr(split + 1)
+    # Look for the ordinary pressed role in each layer before consulting
+    # lower-priority colors for a pressed button under the pointer.
+    var fallback := role + "_pressed" if state == "hover_pressed" else ""
+    return _plugin_color(name.substr(8, split - 8), role + "_" + state, usage, fallback)
 
 
-static func _plugin_color(id: String, role: String, usage: String) -> Variant:
+static func _plugin_color(id: String, role: String, usage: String, fallback := "") -> Variant:
     var mode := "dark" if dark else "light"
     var variables := variable_tables()
     var keys := [role + "_" + usage, role] if usage else [role]
+    if fallback:
+        if usage: keys.append(fallback + "_" + usage)
+        keys.append(fallback)
     for key: String in keys:
         for layer: String in [mode, "shared"]:
             var value: Variant = Config.color_value("ui.palette.%s.plugins.%s" % [layer, id], key, false, variables)

@@ -3,6 +3,9 @@ const inventoryRecords=new Map([
   ['trunk',{kind:'case',name:'Travel chest',location:'Puffin Bay  (-2.2, 5.2)'}],
   ['daylight',{kind:'frame',name:'The first day',location:'Seaside Studio'}],
   ['wall-print',{kind:'wall_frame',name:'Gallery frame',location:'Seaside Studio'}],
+  ['rack-frame',{kind:'frame',name:'Photo frame',location:'Display rack · The Bindery'}],
+  ['rack-radio',{kind:'tuner',name:'Cove Radio',location:'Display rack · The Bindery'}],
+  ['rack-drive',{kind:'usb',name:'USB drive',location:'Display rack · The Bindery'}],
   ['shore',{kind:'computer',name:'Garden desk',location:'Puffin Bay'}],
   ['shore-stick',{kind:'usb',name:'Studio drive',location:'Puffin Bay'}],
   ['tides',{kind:'paper',name:'tides.ts'}],
@@ -14,7 +17,7 @@ const chestFiles=['Harbor notes.txt','Weather log.csv','Garden plan.csv','Camera
 for(const [index,name] of chestFiles.entries())inventoryRecords.set('chest-file-'+index,{kind:'paper',name})
 const inventoryBoxes=new Map([
   ['trunk',['tides',...chestFiles.map((_,i)=>'chest-file-'+i)]],['usb',[]],['case',[]],['frame',[]],
-  ['daylight',['album-photo-0']],['wall-print',[]],['shore',['shore-stick']],['shore-stick',[]],
+  ['daylight',['album-photo-0']],['wall-print',[]],['rack-frame',[]],['rack-drive',[]],['shore',['shore-stick']],['shore-stick',[]],
   ['tv',['studio-tape']],['radio',['studio-record']],['wall_cinema',[]],['plotter',[]],['sorter',[]],['shelf',[]]
 ])
 const boxState=new Map()
@@ -66,7 +69,7 @@ function detachInventory(id){
   }else if(holder){
     const group=holder==='locker'?lockerItems:inventoryBoxes.get(holder)
     group.splice(group.indexOf(id),1)
-  }
+  }else rackItems.delete(id)
 }
 function moveInventory(id,box){
   if(!id||storedIn(id)===box)return false
@@ -249,8 +252,8 @@ function rememberImportedFile(file){
     appendAlbumPhoto(id,file.name,URL.createObjectURL(file),'Puffin Bay')
   return id
 }
-commands.storageImport=type=>{
-  const box=inventoryBox,field=document.createElement('input')
+commands.storageImport=(type,box=inventoryBox)=>{
+  const field=document.createElement('input')
   field.type='file';field.multiple=true
   if(type==='zip')field.accept='.zip,application/zip'
   field.addEventListener('change',async()=>{
@@ -258,7 +261,7 @@ commands.storageImport=type=>{
       const remaining=inventorySpec(box).capacity-inventoryBoxes.get(box).length
       const files=type==='zip'?await unpackStorageZip(field.files[0],remaining):[...field.files].slice(0,remaining)
       for(const file of files)if(!moveInventory(rememberImportedFile(file),box))break
-      if(view==='storage'&&inventoryBox===box)redraw()
+      if(view==='storage'&&inventoryBox===box||view==='machine'&&box==='sorter')redraw()
     }catch{toast('Couldn’t open this ZIP.')}
   },{once:true})
   field.click()

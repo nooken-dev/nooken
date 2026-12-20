@@ -480,10 +480,11 @@ const samplePluginActive=()=>samplePluginInstalled&&values.helloPlugin
 function renderPluginStatus(){
   return samplePluginActive()?'<div class="addon-status" role="status">Hello from the island</div>':''
 }
+const addonAction=(label,command,item)=>button(label,`data-act="${command}" aria-label="${esc(label+' '+item)}"`,'','addon-action')
 register('plugin_content','Plugin content','group',()=>hint('Commands and items from enabled plugins.')+
-  (samplePluginActive()?card('Island add-on',sub('Say hello','Command',act('Run','runSamplePlugin','','primary')),
-    sub('Wharf marker','Model',act(values.sampleMarker?'Remove':'Place nearby','placeSampleMarker','','primary')),
-    sub('Sailor cap','Wearable',act(values.sampleCap?'Take off':'Wear','wearSampleCap','','primary')))
+  (samplePluginActive()?card('Island add-on',sub('Say hello','Command',addonAction('Run','runSamplePlugin','Say hello')),
+    sub('Wharf marker','Model',addonAction(values.sampleMarker?'Remove':'Place nearby','placeSampleMarker','Wharf marker')),
+    sub('Sailor cap','Wearable',addonAction(values.sampleCap?'Take off':'Wear','wearSampleCap','Sailor cap')))
     :card('No add-on commands or items',hint('Install and enable an add-on in Plugins to use it here.')))+
   actions(to('plugins','Manage plugins','group'),act('Done','back','check','primary')))
 commands.runSamplePlugin=()=>toast('Hello from the island')
@@ -1019,8 +1020,98 @@ commands.removePreviewShortcut=id=>{
 register('launcher','Launcher','launcher',launcherPage,'quick find search installed apps windows chats and files')
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
 register('stats','Performance','sliders',()=>card('Frame time',sub('60 FPS','16.7 ms per frame · Sample'),progress(60),keyList([['GPU','Forward+ · Ultra'],['Scene','3840 × 2160'],['Render scale',values.render+'%'],['Video memory','2,108 MiB']]))+set('show_fps','Show frame rate')+links('graphics','debug_console'))
-register('debug_console','Debug console','terminal',()=>search('Filter events')+card('Session log',...['Loaded Seaside Studio','Ready · 88 registered panels','Connected island controls','Previewing local UI'].map((s,i)=>`<div data-search="log">${sub('10:4'+i,s)}</div>`))+empty+input('Command','debugCommand','','Type a console command…')+actions(demo('Run','enter'),to('debug_clear','Clear','trash','danger'))+links('stats'))
-register('debug_clear','Clear log?','trash',()=>hint('Clear the events displayed in the preview console?')+actions(act('Cancel','back','','cancel'),demo('Clear log','trash','danger')))
+const debugArea='Puffin Bay'
+const debugSampleSave=()=>({revision:8,removable:144,previousClear:0,diagnostics:false})
+const debugMainSave=debugSampleSave()
+let debugSave=debugMainSave
+const debugSessionPrompts={
+  reset:['Reset game?','Reload your current island from its saved state.','Reset game'],
+  fresh:['Start fresh?','Open a new test save with the starter island. You can return to your main save from the console.','Start fresh'],
+  main:['Return to main save?','Your test save stays on disk.','Return to main save']
+}
+function debugConsolePage(){
+  const test=debugSave!==debugMainSave
+  const subtitle=`${test?'Test save':'Main save'}   ·   ${debugArea}   ·   Revision ${debugSave.revision}`
+  const selected=[false,true].map(enabled=>button(enabled?'ON':'OFF',
+    `data-act="debugDiagnostics:${enabled?'on':'off'}" aria-pressed="${enabled===debugSave.diagnostics}"`,
+    '',enabled===debugSave.diagnostics?'primary':'debug-ghost')).join('')
+  const colors={surface:gameplayColor('dark'),white:gameplayColor('white_text')||gameplayColor('white'),
+    mint:gameplayColor('mint_text')||gameplayColor('mint'),ghost:gameplayColor('ghost'),
+    'ghost-hover':gameplayColor('button_hover_transparent'),'ghost-press':gameplayColor('button_pressed_transparent')}
+  const palette=Object.entries(colors).map(([role,color])=>`--debug-${role}:${color}`).join(';')
+  const corner=gameData.paint.metrics.R_GROUP[1]
+  const diagnostics=`<section class="debug-diagnostics" style="${palette};--debug-group-corner:${corner}px">${artTile('debug_console')}
+    <div class="debug-diagnostics-copy"><h3>Live diagnostics</h3><p>Island and Builder HUD</p></div>
+    <div class="debug-diagnostics-choices" role="group" aria-label="Live diagnostics">${selected}</div></section>`
+  const clear=button('Clear area',`data-go="debug_clear" style="--debug-fill:${gameplayColor('debug_console.clear_button')}"`,
+    'trash','debug-plain')
+  return appWindow('app-debug-window app-debug-console',appHeading('Debug Console',subtitle),diagnostics+appSpacer+
+    `<div class="debug-actions">${act('Reset game','debugSession:reset','history')}${clear}
+    ${act('Start fresh','debugSession:fresh','home','debug-plain debug-fresh')}</div>`+
+    (test?act('Return to main save','debugSession:main','back','primary debug-main-save'):'')+
+    '<p>Start fresh opens a separate test save.</p>')
+}
+function debugClearPage(){
+  const count=debugSave.removable
+  const summary=count?`Remove ${count} pieces here`:'Nothing to remove here'
+  const confirm=button('Clear area',`data-act="debugClearArea" ${count?'':'disabled'}
+    style="--debug-fill:${gameplayColor('debug_console.clear_confirm')};--debug-ink:${gameplayColor('white_text')||gameplayColor('white')}"`,
+    'trash','debug-plain')
+  return appWindow('app-debug-window app-debug-clear',appHeading('Clear area?',debugArea),
+    `<section class="debug-clear-summary"><h3>${summary}</h3>
+    <p>Keeps rooms, tiles, files, consoles, occupied and protected furniture, and their supports.</p></section>
+    <p class="debug-undo">Use Ctrl + Z on the island to undo.</p>
+    <div class="debug-actions">${act('Cancel','debugBack')}${confirm}</div>`)
+}
+commands.debugDiagnostics=option=>{
+  debugSave.diagnostics=option==='on'
+  appRefresh(`[data-act="debugDiagnostics:${option}"]`)
+}
+commands.debugSession=mode=>{
+  const [title,message,label]=debugSessionPrompts[mode]
+  dialog('quit')
+  modal.querySelector('#modalTitle').textContent=title
+  modal.querySelector('.quit-copy').textContent=message
+  const accept=modal.querySelector('.actions .danger')
+  accept.textContent=label
+  delete accept.dataset.do
+  accept.dataset.act=`applyDebugSession:${mode}`
+}
+commands.applyDebugSession=mode=>{
+  if(mode==='fresh')debugSave=debugSampleSave()
+  if(mode==='main')debugSave=debugMainSave
+  go('hud')
+}
+commands.debugBack=()=>history.length?back():go('hud')
+commands.debugClearArea=()=>{
+  const count=debugSave.removable
+  if(!count)return
+  debugSave.previousClear=count
+  debugSave.removable=0
+  debugSave.revision++
+  go('hud')
+  toast(`Cleared ${count} pieces   ·   Ctrl + Z to undo`)
+}
+const debugWindowOpen=()=>['debug_console','debug_clear'].includes(view)&&!modal.open
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&debugWindowOpen()){
+    event.preventDefault()
+    event.stopPropagation()
+    commands.debugBack()
+  }
+  if(view==='hud'&&!modal.open&&!flyout&&!event.target.closest('input,textarea,[contenteditable]')&&
+    event.ctrlKey&&!event.shiftKey&&!event.altKey&&!event.metaKey&&event.key.toLowerCase()==='z'&&debugSave.previousClear){
+    event.preventDefault()
+    debugSave.removable=debugSave.previousClear
+    debugSave.previousClear=0
+    debugSave.revision++
+  }
+},true)
+document.addEventListener('pointerdown',event=>{
+  if(event.button===0&&event.target.matches('main[data-ui]')&&debugWindowOpen())commands.debugBack()
+})
+register('debug_console','Debug Console','terminal',debugConsolePage,'diagnostics island session save reset fresh')
+register('debug_clear','Clear area?','trash',debugClearPage)
 group('Reference','bookmark')
 register('index','All screens','grid',()=>directory())
 register('guide','UI guide','bookmark',null)

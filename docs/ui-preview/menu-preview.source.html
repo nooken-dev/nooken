@@ -28,7 +28,10 @@ body.dark{
   --table-header:#304b62; --table-stripe:#293d4f; --table-selected:#38526a;
   --tag-neutral:#33495c; --tag-ready:#274b46; --tag-ready-ink:#b9e8ce; --tag-alert:#573941;
 }
-:root,body.dark{--active-shadow:inset 0 var(--button-bevel) var(--active-lip),0 var(--button-depth) var(--shade)}
+:root,body.dark{
+  --button-shadow:0 var(--button-depth) var(--shade);
+  --active-shadow:inset 0 var(--button-bevel) var(--active-lip),var(--button-shadow);
+}
 html,body{height:100%;margin:0;overflow:hidden}
 body{font:750 17px/1.35 Bay,sans-serif;color:var(--ink);background:#65b6bd;font-variant-numeric:tabular-nums;user-select:none;-webkit-tap-highlight-color:transparent}
 :where(*){scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) var(--scroll-track)}
@@ -36,7 +39,7 @@ body{font:750 17px/1.35 Bay,sans-serif;color:var(--ink);background:#65b6bd;font-
 button,input{font:inherit;color:inherit;appearance:none;background:none;border:none;padding:0;margin:0;border-radius:var(--button-corner);min-height:var(--action);cursor:pointer;touch-action:manipulation}
 button{font-weight:var(--button-weight);display:inline-flex;align-items:center;justify-content:center;gap:var(--icon-gap);line-height:1.15;position:relative;transition:background-color var(--hover-time) var(--quint)}
 button:disabled{cursor:default;color:var(--soft)}
-:focus-visible,.padfocus{outline:var(--outline) solid var(--ring);outline-offset:var(--outline)}
+:focus-visible,.padfocus,.show-focus{outline:var(--outline) solid var(--ring);outline-offset:var(--outline)}
 [hidden]{display:none!important}
 svg{display:block;flex:none}
 .sym{width:var(--icon-size);height:var(--icon-size)}
@@ -85,10 +88,15 @@ main{display:flex;align-items:center;justify-content:flex-start;padding:68px 4vw
 #close{margin-right:-9px}
 #heading:hover{color:var(--ink)}
 #close,.round{border-radius:50%;width:var(--action);flex:none}
-.chunk,.round,.field{--paint-fill:var(--button-face);border:var(--button-outline) solid var(--control-outline);background:var(--paint-fill);box-shadow:inset 0 var(--button-bevel) var(--button-lip);padding:0 calc(var(--button-inset) - var(--button-outline)) var(--outline);font-size:var(--button-size)}
+:where(.chunk,.round,.field,.choice,.switch,.picked,.calendar-grid button){
+  --paint-fill:var(--button-face);
+  --paint-hover:color-mix(in srgb,var(--paint-fill),var(--paint-hover-tint,var(--hover-fill)) var(--paint-hover-blend,var(--bright-hover-blend)));
+  --paint-press:color-mix(in srgb,var(--paint-fill),var(--pressed-tint) var(--pressed-blend));
+}
+.chunk,.round,.field{border:var(--button-outline) solid var(--control-outline);background:var(--paint-fill);box-shadow:inset 0 var(--button-bevel) var(--button-lip);padding:0 calc(var(--button-inset) - var(--button-outline)) var(--outline);font-size:var(--button-size)}
 .round{padding:0 0 2px}
 .field[data-pick]{min-width:min(var(--picker-width),100%);min-height:var(--picker-height);padding-inline:var(--picker-inset);border-radius:var(--small-corner);font-size:var(--tooltip-type);font-weight:var(--picker-weight)}
-:is(.chunk,.round,.field,.entry):where(:enabled:not([aria-disabled=true],.picked)):hover{background:var(--hover-fill)}
+.entry:where(:enabled:not([aria-disabled=true],.picked)):hover{background:var(--hover-fill)}
 :is(.chunk,.round,.field,.choice,.switch):is(:disabled,[aria-disabled=true]){background:color-mix(in srgb,var(--disabled-face) var(--disabled-opacity),transparent);box-shadow:none;color:var(--disabled-ink)}
 :is(.chunk.primary,.chunk.cancel,.chunk.danger,.chunk[aria-selected=true],.choice[aria-pressed=true]):is(:disabled,[aria-disabled=true]){border-color:var(--quiet-outline)}
 .chunk[aria-disabled=true]{cursor:not-allowed}
@@ -101,10 +109,18 @@ p{font-size:15px;color:var(--soft);line-height:1.4}
 h3+p,.row p{margin-top:4px}
 .block+.block{margin-top:22px}
 .block+.ruled{border-top:2px dashed var(--seam);padding-top:19px}
-.choice,.sink-jumps .chunk{min-width:0;min-height:52px;display:flex;background:var(--button-face);border:var(--button-outline) solid var(--control-outline);border-radius:17px;box-shadow:inset 0 var(--button-bevel) var(--button-lip),0 var(--button-depth) var(--shade);padding:6px 4px 8px}
-:is(.choice:not([aria-pressed=true]),.sink-jumps .chunk):where(:enabled:not([aria-disabled=true])):hover{background:var(--hover-fill)}
-:is(.choice[aria-pressed=true],.picked,.chunk.primary,.chunk[aria-selected=true]):where(:not(:disabled,[aria-disabled=true])){--paint-fill:var(--active);background:var(--paint-fill);color:var(--active-ink);border-color:var(--active-outline);box-shadow:var(--active-shadow)}
-:is(.choice[aria-pressed=true],.picked,.chunk.primary,.chunk[aria-selected=true]):where(:enabled:not([aria-disabled=true])):hover{background:color-mix(in srgb,var(--paint-fill),var(--tooltip-ink) 18%)}
+.choice,.sink-jumps .chunk{min-width:0;min-height:52px;display:flex;background:var(--paint-fill);border:var(--button-outline) solid var(--control-outline);border-radius:17px;box-shadow:inset 0 var(--button-bevel) var(--button-lip),var(--button-shadow);padding:6px 4px 8px}
+.chunk.cancel{--action-fill:var(--cancel-fill)}
+.chunk.danger{--action-fill:var(--danger-fill)}
+.chunk:is(.cancel,.danger){--action-lip:color-mix(in srgb,var(--action-fill),var(--active-ink) var(--action-bevel-blend))}
+:is(.choice[aria-pressed=true],.picked,.chunk.primary,.chunk.cancel,.chunk.danger,.chunk[aria-selected=true]):where(:not(:disabled,[aria-disabled=true])){
+  --paint-fill:var(--action-fill,var(--active));
+  --paint-hover-tint:var(--key);
+  --paint-hover-blend:var(--action-hover-blend);
+  background:var(--paint-fill);color:var(--active-ink);border-color:var(--active-outline);
+  box-shadow:inset 0 var(--button-bevel) var(--action-lip,var(--active-lip)),var(--button-shadow);
+}
+:is(.chunk,.round,.field,.choice,.picked):where(:enabled:not([aria-disabled=true])):hover,.chunk.show-hover{background:var(--paint-hover)}
 .choices{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:11px}
 .choice-label{min-width:0;max-width:100%;text-wrap:balance}
 .choices .stamp{flex-direction:column;justify-content:flex-start;gap:6px;padding:4px 4px 8px}
@@ -124,7 +140,7 @@ h3+p,.row p{margin-top:4px}
 .switch:enabled:hover{background:var(--switch-off-hover)}
 .switch[aria-checked=true]:enabled:hover{background:var(--switch-on-hover)}
 .switch:disabled:before{border:var(--button-outline) solid var(--quiet-outline)}
-:is(.chunk,.round,.field,.choice,.switch,:where(.calendar-grid) button):enabled:not([aria-disabled=true]):active{background:color-mix(in srgb,var(--paint-fill,var(--button-face)),var(--pressed-tint) var(--pressed-blend));box-shadow:none;transition-duration:0ms}
+:is(.chunk,.round,.field,.choice,.switch,:where(.calendar-grid) button):enabled:not([aria-disabled=true]):active,.chunk.show-press{background:var(--paint-press);box-shadow:none;transition-duration:0ms}
 #dock,#hints{position:fixed;bottom:24px;display:flex;gap:12px;align-items:center;color:var(--key)}
 #dock{right:3vw}
 #hints{left:3vw;gap:20px}
@@ -164,14 +180,6 @@ dialog .entry+.entry{margin-top:var(--menu-gap)}
 #content .entry:where(:enabled):hover{background:var(--hover-fill)}
 #content .entry+.entry{margin-top:9px}
 .field{min-width:110px;justify-content:space-between}
-.chunk.cancel{--action-fill:var(--cancel-fill)}
-.chunk.danger{--action-fill:var(--danger-fill)}
-.chunk:is(.cancel,.danger):where(:enabled:not([aria-disabled=true])){
-  --paint-fill:var(--action-fill);
-  --hover-fill:color-mix(in srgb,var(--action-fill),var(--key) 18%);
-  --button-lip:color-mix(in srgb,var(--action-fill),var(--active-ink) 23%);
-  color:var(--active-ink);border-color:var(--active-outline);box-shadow:inset 0 var(--button-bevel) var(--button-lip),0 var(--button-depth) var(--shade);
-}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:15px}
 .range{position:relative;--thumb:27px;--fraction:0}
 /* A single rail, split at the center of the thumb's actual travel. Only the outer ends are rounded. */
@@ -504,9 +512,6 @@ dialog.finder { width:min(486px,94vw); }
 .state-grid .chunk { display:inline-flex;justify-content:center;align-items:center;gap:6px;padding-inline:6px;min-height:44px;border-radius:12px;font-weight:900;user-select:none; }
 .state-grid .sym { width:21px;height:21px; }
 .state-grid p { font-size:14px; }
-.show-hover { background:var(--hover-fill); }
-.show-press { background:color-mix(in srgb,var(--button-face),var(--pressed-tint) var(--pressed-blend));box-shadow:none; }
-.show-focus { outline:var(--outline) solid var(--ring);outline-offset:var(--outline); }
 .state-grid .muted { background:var(--disabled-face);border-color:var(--quiet-outline);box-shadow:none;color:var(--soft); }
 .state-grid .spinner { animation:none; }
 .timing-list { margin:0; }
@@ -1203,11 +1208,13 @@ function dialog(type, release){
     action(update?'Save and restart':busy?'Quit anyway':'Save and quit',update?'restart_game':'island','','danger')
   const message=update?'Puffin Bay will save your island and open '+release.version+'. Save any work in your open apps first.':
     'Your island saves automatically.'
-  openDialog(update?'Restart Puffin Bay?':'Leave Puffin Bay?','<p>'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
+  openDialog(update?'Restart Puffin Bay?':'Leave Puffin Bay?','<p class="quit-copy">'+message+'</p>'+warning+'<div class="actions">'+choices+'</div>',
     '.actions .cancel','confirmation game-quit')
-  modal.querySelector('.strip>.round').remove()
+  const header=modal.querySelector('.strip'),copy=document.createElement('div')
+  copy.append(header.querySelector('#modalTitle'),modal.querySelector('.quit-copy'))
+  header.innerHTML='<span class="quit-puffin" aria-hidden="true">'+bay.puffinArt()+'</span>'
+  header.append(copy)
   modal.style.zoom=bay.nativeCanvasScale()||1
-  modal.insertAdjacentHTML('afterbegin','<span class="quit-puffin" aria-hidden="true">'+bay.puffinArt()+'</span>')
   if(update)modal.querySelector('[data-do=restart_game]').onclick=()=>{
     modal.close()
     release.restart()

@@ -1,15 +1,24 @@
 body[data-view=settings] .bay-page{gap:var(--launcher-inset)}
-body[data-view=settings] .bay-page h2{font-size:var(--settings-lead)}
-body[data-view=settings] .bay-page h3{font-size:var(--library-body)}
-body[data-view=settings] .bay-page p{font-size:var(--library-name)}
+body[data-view=settings] .bay-page h2{font-size:var(--settings-lead);font-weight:var(--button-weight)}
+body[data-view=settings] .bay-page h3{font-size:var(--library-body);font-weight:var(--button-weight)}
+body[data-view=settings] .bay-page p{font-size:var(--library-name);font-weight:var(--reading-weight)}
 body[data-view=settings] .bay-page p + p{margin-top:var(--icon-gap)}
 body[data-view=settings] .bay-page .actions{margin-top:var(--library-gap)}
-body[data-view=settings] .bay-page:has([data-key=time]){padding-block-start:var(--library-tight)}
-body[data-view=settings] .block:has([data-key=time],[data-key=weather]) h2{margin-bottom:calc(var(--library-gap) + var(--library-tight))}
+body[data-view=settings] .bay-page .choices{gap:var(--book-lift)}
+body[data-view=settings] .bay-page .choice{font-size:var(--library-name);border-radius:var(--control-corner)}
+body[data-view=settings] .bay-page .block:has(>.choices)>h2{margin-bottom:var(--library-gap)}
+body[data-view=settings] .bay-page .row>div>h3+p{margin-top:var(--button-depth)}
+body[data-view=settings] .bay-rows:has(>.settings-link){gap:var(--icon-gap)}
+@supports (line-height:round(up,1em,1px)){
+  body[data-view=settings] :is(.bay-page,.settings-link){
+    --settings-line:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px));
+  }
+  body[data-view=settings] .bay-page :is(h2,h3,p,.choice-label),
+  .settings-link :is(b,small){line-height:var(--settings-line,1.4)}
+}
 body[data-view=settings] .choice[data-key=time]{
   min-height:var(--library-tile);
-  padding:var(--library-pad);
-  padding-block-end:var(--icon-gap);
+  padding:calc(var(--icon-gap) - var(--button-outline));
   gap:var(--library-tight);
   border-radius:var(--control-corner);
 }
@@ -31,11 +40,12 @@ body[data-view=settings] .settings-resources h2{margin:0;color:var(--sea);font-w
 body[data-view=settings] .settings-resources p{font-weight:var(--picker-weight)}
 .settings-resources .bay-meter{height:var(--icon-gap);border-radius:var(--meter-corner)}
 .settings-resources .bay-meter i{background:var(--slider-fill)}
-#content .settings-link{min-height:var(--library-row);border:var(--outline) solid var(--card-outline);background:var(--face);box-shadow:none;padding:var(--library-gap) var(--dialog-gap);gap:var(--library-gap)}
+#content .entry.settings-link{min-height:var(--library-row);border:var(--button-outline) solid var(--card-outline);background:var(--face);box-shadow:none;padding:var(--library-gap) var(--dialog-gap);gap:var(--library-gap)}
 #content .settings-link:hover{background:var(--hover-fill)}
 .settings-link>.sym:first-child{width:var(--toast-icon)}
-.settings-link b{font-size:var(--library-body)}
-.settings-link small{font-size:var(--library-name)}
+.settings-link>.sym:last-child{width:var(--library-tool-icon)}
+.entry.settings-link b{font-size:var(--library-body);font-weight:var(--button-weight)}
+.entry.settings-link small{font-size:var(--library-name);font-weight:var(--reading-weight);margin-top:var(--button-depth)}
 .game-update-actions{display:grid;justify-items:start;gap:var(--icon-gap)}
 .game-update .chunk{min-height:var(--picker-height)}
 [data-do=fps]{min-width:var(--library-width);justify-content:space-between}
@@ -327,17 +337,33 @@ body.glove-pointer :is(button:enabled,a){cursor:var(--glove-hand),pointer}
 .system-audio-range{flex-wrap:wrap}
 .app-shortcut-editor{flex-wrap:wrap;align-items:end}
 .app-shortcut-editor .sink-field{flex:1;min-width:min(100%,var(--picker-width))}
-dialog.game-quit{display:grid;width:min(calc(var(--book-width) - var(--library-min-tile)),calc(100% - 2 * var(--dialog-gap)));grid-template-columns:auto minmax(0,1fr);gap:var(--watch-line-gap-wide) var(--library-gap);padding:var(--book-inset-y)}
+dialog.game-quit{
+  display:flex;
+  flex-direction:column;
+  width:min(calc(var(--book-width) - var(--library-min-tile)),calc(100% - 2 * var(--dialog-gap)));
+  gap:var(--dialog-gap);
+  padding:var(--book-inset-y);
+  border:0;
+  border-radius:var(--frame-corner);
+  box-shadow:inset 0 0 0 var(--selected-outline) var(--rim),inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade);
+}
 dialog.game-quit:not([open]){display:none}
 dialog.game-quit::backdrop{background:color-mix(in srgb,var(--agent-menu-shade) 42%,transparent)}
 body:has(.game-quit[open]) :is(#book,#brand,#dock,#hints){visibility:hidden}
-.game-quit .strip{margin:0}
-.game-quit .strip h2{margin:0}
-.game-quit .quit-puffin{grid-row:span 2;--art:var(--device-art-size);align-self:center}
-.game-quit .actions{grid-column:1/-1;margin-top:var(--book-bevel);display:flex;flex-wrap:wrap}
-.game-quit .actions .chunk{flex:1;min-height:var(--large)}
-.game-quit .quit-warnings{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--icon-gap);background:var(--settings-quit-warning);border-radius:var(--control-corner);padding:var(--picker-inset);color:var(--red)}
+.game-quit .strip{margin:0;gap:var(--book-lift)}
+.game-quit .strip>div{flex:1;min-width:0}
+.game-quit .strip h2{margin:0;font-size:var(--book-badge-type)}
+.game-quit .quit-copy{font-size:var(--library-body);font-weight:var(--reading-weight);margin-top:calc(-1 * var(--button-depth))}
+.game-quit .quit-puffin{--art:var(--device-art-size);flex:none}
+.game-quit .actions{margin:0;display:flex;flex-wrap:wrap;gap:var(--icon-gap) var(--library-gap)}
+.game-quit .actions .chunk{flex:1 1 auto;min-height:var(--large)}
+.game-quit .actions .chunk:focus{outline:var(--outline) solid var(--ring);outline-offset:0}
+.game-quit .quit-warnings{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--icon-gap);background:var(--settings-quit-warning);border-radius:var(--control-corner);padding:var(--picker-inset);color:var(--red)}
 .game-quit .quit-warnings p{color:inherit}
+@supports (line-height:round(up,1em,1px)){
+  .game-quit .strip h2{line-height:calc(round(up,1em * var(--title-font-ascent),1px) + round(up,1em * var(--title-font-descent),1px))}
+  .game-quit .quit-copy{line-height:calc(round(up,1em * var(--body-font-ascent),1px) + round(up,1em * var(--body-font-descent),1px))}
+}
 
 @media(max-width:540px){
   [data-view=window_settings] .current-desk{flex-wrap:wrap}

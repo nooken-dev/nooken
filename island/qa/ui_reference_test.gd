@@ -459,6 +459,7 @@ func _compact() -> void:
         var menu := picker.get_popup()
         check(menu.visible,"A pointer click opens the compact dropdown")
         if menu.visible:
+            check(menu.get_focused_item() == picker.selected,"Opening the category picker focuses the current choice")
             var index := Settings.CATEGORIES.keys().find("controls")
             menu.set_focused_item(index-1)
             await keyboard(KEY_DOWN)

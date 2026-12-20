@@ -81,11 +81,13 @@ func _run() -> void:
     await _status()
     _check(plugins._status_labels.has(ID), "An enabled Wasm plugin returns a permitted HUD status")
 
-    await _file_viewers(folder, config)
     _app.open("phone", {"phone_tab": "island"})
     _press(_app.ui, "PhoneAddons")
     _check(_app.mode == "plugin_content", "Phone Island opens the add-on contributions")
     await _live_plugin_metrics(config)
+    await _file_viewers(folder, config)
+    _app.open("phone", {"phone_tab": "island"})
+    _press(_app.ui, "PhoneAddons")
     _press(_app.ui, _action("hello"))
     _press(_app.ui, _action("triangle"))
     _press(_app.ui, _action("visitor"))
@@ -182,9 +184,17 @@ func _live_plugin_metrics(config: String) -> void:
     _check(action != null and status != null, "Show the installed package's command and status together")
     if not action or not status: return
     var style: StyleBoxFlat = action.get_theme_stylebox("normal")
+    var pressed: StyleBoxFlat = action.get_theme_stylebox("pressed")
+    var held: StyleBoxFlat = action.get_theme_stylebox("hover_pressed")
+    _check(pressed.bg_color == Color("62a7a9") and held.bg_color == pressed.bg_color,
+        "Use the installed pressed fill while the pointer stays over the command")
+    _check(action.get_theme_color("font_pressed_color") == Color("203d3e") and
+        action.get_theme_color("font_hover_pressed_color") == Color("192745"),
+        "An explicit hover-pressed ink takes precedence in the same palette layer")
     var original := FileAccess.get_file_as_string(config)
     var patch := FileAccess.open(config, FileAccess.WRITE)
-    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nspace_gap = 12\nradius_small = 8\n")
+    patch.store_string(original + "\n[ui.metrics]\nbutton_compact = 40\nfont_caption = 16\nspace_gap = 12\nradius_small = 8\n" +
+        "\n[ui.palette.shared.plugins.example.qa]\nmint_hover_pressed = \"#80b6bd\"\npine_pressed_text = \"#142424\"\n")
     patch.close()
     var deadline := Time.get_ticks_msec() + 6000
     while action.custom_minimum_size.y != 40 and Time.get_ticks_msec() < deadline:
@@ -193,6 +203,10 @@ func _live_plugin_metrics(config: String) -> void:
         and style.content_margin_left == 12 and style.corner_radius_top_left == 8,
         "Update the installed ZIP's existing button without reloading the guest")
     _check(status.get_theme_font_size("font_size") == 16, "Apply the same caption change to its HUD status")
+    _check(held.bg_color == Color("80b6bd") and pressed.bg_color == Color("62a7a9") and
+        action.get_theme_color("font_pressed_color") == Color("142424") and
+        action.get_theme_color("font_hover_pressed_color") == Color("142424"),
+        "Reload the command in place and prefer the local pressed role over authored colors")
     patch = FileAccess.open(config, FileAccess.WRITE)
     patch.store_string(original)
     patch.close()
@@ -590,7 +604,8 @@ func _package(path: String, version: String, api := 1) -> bool:
         "icon": "icon.png", "wasm": "plugin.wasm", "permissions": ["hud", "file_preview"], "events": ["area_entered"],
         "commands": [{"id": "hello", "name": "Say hello", "icon": "icon.png"}],
         "viewers": [{"id": "packet", "name": "Open packet", "extensions": ["qaformat", "gcode"]}],
-        "colors": {"shared": {"paper": "#daedd6"}, "dark": {"paper": "#31492c"}},
+        "colors": {"shared": {"paper": "#daedd6", "mint_pressed": "#62a7a9",
+            "pine_pressed_text": "#203d3e", "pine_hover_pressed_text": "#192745"}, "dark": {"paper": "#31492c"}},
         "models": [{"id": "triangle", "name": "Triangle", "asset": "model.glb"}],
         "characters": [{"id": "visitor", "name": "Triangle visitor", "asset": "model.glb"}],
         "wearables": [{"id": "wrist", "name": "Wrist triangle", "asset": "wrist.glb", "socket": "left_wrist"}]}

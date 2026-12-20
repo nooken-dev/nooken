@@ -264,7 +264,7 @@ function workOrganize(){
     <aside class="bay-card work-app-aside"><strong>Move to</strong>${appSearch('Find a drive, case or shelf','organizeDestinations',organizeTargetQuery)}
       ${appScroll(organizeTargets(),'organize-destinations')}${appDisabled(appAction('Move files','organizeMove','right','primary'),!organizeSelected.size||!organizeDestination)}</aside></div>
     ${appBar(appDisabled(appAction('Undo move','organizeUndo','undo'),!organizeUndo.length),appDisabled(appAction('Export ZIP','organizeExport','upload'),!organizeSelected.size),
-      to('archive','Archive','folder'),appSpacer,appAction('Done','back','check','primary'))}</section>`
+      appDisabled(appAction('Archive','reviewOrganizedArchive','folder'),!organizeSelected.size),appSpacer,appAction('Done','back','check','primary'))}</section>`
 }
 commands.organizeScope=()=>{organizeEverywhere=!organizeEverywhere;redraw()}
 commands.organizeAll=()=>{for(const file of organizeFiles())organizeSelected.add(file);redraw()}
