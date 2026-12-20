@@ -25,6 +25,7 @@ const CASES := {
     "crowd_ultra_no_shadows": [3, true, 32, "Clear"],
     "crowd_ultra_no_post": [3, true, 32, "Clear"],
     "room_idle_ultra": [3, true, 0, "Clear"],
+    "outdoor_idle_ultra": [3, false, 0, "Clear"],
 }
 const KINDS := ["chair", "lamp", "bush", "rock", "flowers", "fence", "pear_tree", "basket"]
 const ANIMALS := ["otter", "puffin", "rabbit", "fox", "red_panda", "axolotl"]
@@ -35,7 +36,7 @@ var updates := PackedInt64Array()
 var gpu := PackedFloat64Array()
 var render_cpu := PackedFloat64Array()
 var viewport: RID
-var room_rendering: RefCounted
+var world_rendering: RefCounted
 var extra_objects := 0
 var agents: Array[Dictionary] = []
 var crowd: Array[Dictionary] = []
@@ -70,7 +71,8 @@ func exercise() -> void:
     var boot_start := Time.get_ticks_usec()
     await boot(folder.path_join("island"))
     stage = game.stage
-    room_rendering = game.get("room_rendering")
+    world_rendering = game.get("world_rendering")
+    if not world_rendering: world_rendering = game.get("room_rendering")
     game.force_input = true
     vsync_requested = OS.get_environment("PUFFIN_PERF_VSYNC") == "1"
     game.set_vsync(vsync_requested)
@@ -245,8 +247,8 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     elif name in ["browser_ultra", "focus_ultra"]:
         if not await _browser(): return
         if name == "focus_ultra": game.work_focus.enter()
-    var idle_room := name == "room_idle_ultra"
-    var walking := name not in ["browser_ultra", "focus_ultra", "builder_ultra"] and not idle_room
+    var idle_view := name in ["room_idle_ultra", "outdoor_idle_ultra"]
+    var walking := name not in ["browser_ultra", "focus_ultra", "builder_ultra"] and not idle_view
     var msaa := root.msaa_3d
     var ssao: bool = stage.light.env.ssao_enabled
     var glow: bool = stage.light.env.glow_enabled
@@ -270,7 +272,7 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     var profile := OS.get_environment("PUFFIN_PERF_SCRIPTS") == "1"
     if profile: EngineDebugger.profiler_enable("scripts", true)
     if visual:
-        if idle_room: RenderingServer.frame_pre_draw.connect(_draw_room)
+        if idle_view: RenderingServer.frame_pre_draw.connect(_draw_viewport)
         else: RenderingServer.frame_post_draw.connect(_draw)
     if hosted:
         game.feeds.stats.start(game.feeds.clients)
@@ -305,7 +307,7 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
         last = db.player
     if profile: EngineDebugger.profiler_enable("scripts", false)
     if visual:
-        if idle_room: RenderingServer.frame_pre_draw.disconnect(_draw_room)
+        if idle_view: RenderingServer.frame_pre_draw.disconnect(_draw_viewport)
         else: RenderingServer.frame_post_draw.disconnect(_draw)
     _key(KEY_W, false)
     _key(KEY_S, false)
@@ -332,7 +334,7 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
     print("PERF_CASE ", JSON.stringify({
         "end_unix_s": Time.get_unix_time_from_system(),
         "case": name, "seconds": elapsed, "frames": deltas.size(),
-        "frame_source": ("viewport_draw_start" if idle_room else "post_draw") if visual else "process_frame",
+        "frame_source": ("viewport_draw_start" if idle_view else "post_draw") if visual else "process_frame",
         "refresh_hz": refresh_hz if refresh_hz > 0. else null,
         "late_frame_threshold_ms": late_threshold if late_threshold > 0. else null,
         "late_frame_intervals": late_intervals if has_display_sample else null,
@@ -359,7 +361,7 @@ func _case(name: String, spec: Array, seconds: float, visual: bool) -> void:
         "app_processing_ms": app_stats.processing_ms,
     }))
     if walking: check(metres > 1., "Walked the route in " + name)
-    if idle_room: check(is_zero_approx(metres), "Player stayed in place in " + name)
+    if idle_view: check(is_zero_approx(metres), "Player stayed in place in " + name)
     if spec[2] and walking: check(moved >= spec[2] * .65, "Most residents walked in " + name)
     root.msaa_3d = msaa
     stage.light.daylight.shadow_enabled = shadow
@@ -419,8 +421,8 @@ func _draw() -> void:
     value = RenderingServer.viewport_get_measured_render_time_cpu(viewport)
     if is_finite(value) and value > 0.: render_cpu.append(value)
 
-func _draw_room() -> void:
-    if room_rendering == null or room_rendering.get("drawing") == true:
+func _draw_viewport() -> void:
+    if world_rendering == null or world_rendering.get("drawing") == true:
         _draw()
 
 func _intervals(values: PackedInt64Array) -> PackedFloat64Array:

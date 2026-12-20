@@ -657,7 +657,7 @@ func _camera_zoom_target() -> float:
     if editing: return clamp_zoom(plan_zoom,BUILDER_CAMERA)
     return work_view.get("distance",screen_view.get("distance",clamp_zoom(zoom)))
 
-func room_view_at_rest() -> bool:
+func view_at_rest(outdoors: bool) -> bool:
     if editing or free_cam or work_view or flight.active or footpath.held or footpath.active:
         return false
     if player_action or _seating.moving or not velocity.is_zero_approx(): return false
@@ -665,8 +665,10 @@ func room_view_at_rest() -> bool:
         return false
     if not is_equal_approx(distance,_camera_zoom_target()) or not look.is_equal_approx(_look_target()):
         return false
-    for guest: Dictionary in visitors.values():
-        if guest.actor.visible and guest.passing.speed > .02: return false
+    # Outdoor scenery and residents keep moving at the higher outdoor idle rate.
+    if not outdoors:
+        for guest: Dictionary in visitors.values():
+            if guest.actor.visible and guest.passing.speed > .02: return false
     return true
 
 func place_camera(dt:float):

@@ -6,9 +6,11 @@ const SECTION := "world.rendering"
 var drawing := true
 var _viewport: RID
 var _update_mode := RenderingServer.VIEWPORT_UPDATE_WHEN_VISIBLE
-var _idle_fps := 0
-var _delay_usec := 0
-var _idle_after := 0
+var _room_fps := 0
+var _outdoor_fps := 0
+var _room_delay_usec := 0
+var _outdoor_delay_usec := 0
+var _last_activity := 0
 var _next_draw := 0
 var _sample_start := 0
 var _sample_frames := 0
@@ -24,13 +26,15 @@ func setup(viewport: Viewport) -> void:
 
 
 func configure() -> void:
-    _idle_fps = Config.integer(SECTION, "room_idle_fps", 30, 0, 60)
-    _delay_usec = roundi(Config.number(SECTION, "room_idle_seconds", 1.25, .25, 10.) * 1000000.)
+    _room_fps = Config.integer(SECTION, "room_idle_fps", 30, 0, 60)
+    _outdoor_fps = Config.integer(SECTION, "outdoor_idle_fps", 48, 0, 60)
+    _room_delay_usec = roundi(Config.number(SECTION, "room_idle_seconds", 1.25, .25, 10.) * 1000000.)
+    _outdoor_delay_usec = roundi(Config.number(SECTION, "outdoor_idle_seconds", 2., .25, 10.) * 1000000.)
     wake()
 
 
 func enabled() -> bool:
-    return _idle_fps > 0 and _viewport.is_valid()
+    return (_room_fps > 0 or _outdoor_fps > 0) and _viewport.is_valid()
 
 
 func stop() -> void:
@@ -42,26 +46,28 @@ func stop() -> void:
 
 func wake(now := -1) -> void:
     if not _viewport.is_valid(): return
-    _idle_after = (Time.get_ticks_usec() if now < 0 else now) + _delay_usec
+    _last_activity = Time.get_ticks_usec() if now < 0 else now
     _next_draw = 0
     _set_drawing(true)
 
 
-func pace(still: bool) -> int:
+func pace(still: bool, outdoors: bool) -> int:
     var now := Time.get_ticks_usec()
-    if not still or (Engine.max_fps > 0 and Engine.max_fps <= _idle_fps):
+    var idle_fps := _outdoor_fps if outdoors else _room_fps
+    if idle_fps == 0 or not still or (Engine.max_fps > 0 and Engine.max_fps <= idle_fps):
         wake(now)
         return 0
-    if now < _idle_after: return 0
+    var delay := _outdoor_delay_usec if outdoors else _room_delay_usec
+    if now - _last_activity < delay: return 0
     var due := now >= _next_draw
     if due:
-        var interval := roundi(1000000. / _idle_fps)
+        var interval := roundi(1000000. / idle_fps)
         # Keep the cadence through normal jitter. After a stall, start fresh.
         _next_draw = now + interval if now - _next_draw >= interval else _next_draw + interval
     _set_drawing(due)
     # Skipped presents no longer wait for VSync. Keep input polling responsive
     # and let the engine sleep between polls on an otherwise uncapped game.
-    return maxi(60, _idle_fps * 2)
+    return maxi(60, idle_fps * 2)
 
 
 func frames_per_second() -> int:
