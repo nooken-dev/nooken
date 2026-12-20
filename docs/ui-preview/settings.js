@@ -97,7 +97,7 @@ commands.order=(k,i,step)=>{const ids=lists[k],j=+i+(+step);[ids[i],ids[j]]=[ids
 commands.remove=(k,i)=>{lists[k].splice(+i,1);redraw()}
 commands.add=(k,id)=>{if(lists[k].length>=(k==='top'?16:24))return toast('No room for more shortcuts');lists[k].push(id);redraw();toast(shortcutName(id)+' added')}
 commands.restoreList=k=>{lists[k]=[...originalLists[k]];redraw()}
-register('dock_settings','Customize dock','sliders',()=>dockPosition()+set('showDock','Show dock','Keep the dock available in Work Focus.')+title('Pinned apps')+listEditor('dock')+links('desktop'))
+register('dock_settings','Customize dock','sliders',()=>dockPosition()+set('showDock','Show dock','Show shortcuts on the island and in Work Focus.')+title('Dock shortcuts')+listEditor('dock')+links('desktop'))
 register('hud_shortcuts','Edit HUD','grid',()=>{
   const k=['top','bottom','widgets'][values.corner]
   if(k==='widgets')return miniChoices('corner',['Top right','Bottom right','Widgets'])+set('showWidgets','Show widgets')+widgetSettings()+listEditor(k)

@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "hud")
-STYLES = ("island", "widgets", "stock")
+SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "hud")
+STYLES = ("island", "widgets", "stock", "dock")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.

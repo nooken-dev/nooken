@@ -1580,10 +1580,11 @@ const tipButton = tip.previousElementSibling
 let flyout = null, anchor = null, flyoutScroll = 0, tipScroll = 0
 function placeNear(panel, button) {
   const box = button.getBoundingClientRect()
+  const edge = button.closest('.app-dock')?.getBoundingClientRect() || box
   const width = panel.offsetWidth, height = panel.offsetHeight
-  const below = innerHeight - box.bottom
-  const downward = below > height + 20 || below > box.top
-  const top = downward ? box.bottom + 8 : box.top - height - 8
+  const below = innerHeight - edge.bottom
+  const downward = below > height + 20 || below > edge.top
+  const top = downward ? edge.bottom + 8 : edge.top - height - 8
   const row=button.closest('.row')?.getBoundingClientRect()
   const alignEnd=row&&box.right>=row.right-2
   const ideal = panel===optionList ? (alignEnd?box.right-width:box.left) : box.left+(box.width-width)/2
@@ -1638,9 +1639,10 @@ function openOptions(button,label,items,selected,choose,art=[]){
   button.setAttribute('aria-expanded','true')
   button.setAttribute('aria-controls',optionList.id)
   const box=button.getBoundingClientRect()
+  const edge=button.closest('.app-dock')?.getBoundingClientRect()||box
   optionList.setAttribute('aria-label',label)
   optionList.style.minWidth=Math.min(innerWidth-24,Math.max(box.width,184))+'px'
-  optionList.style.maxHeight=Math.min(368,Math.max(box.top,innerHeight-box.bottom)-24)+'px'
+  optionList.style.maxHeight=Math.min(368,Math.max(edge.top,innerHeight-edge.bottom)-24)+'px'
   optionList.replaceChildren(...items.map((item,i)=>{
     const el=document.createElement('button')
     el.type='button'

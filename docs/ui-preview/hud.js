@@ -10,8 +10,7 @@ const points=[
 const hitTargets=()=>`<div class="hit-map">${points.map(([x,y,w,h,id,label])=>`<button class="bay-hit" data-go="${id}" aria-label="${label}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${label}</span></button>`).join('')}</div>`
 const tooltip=label=>`<span aria-hidden="true" class="hud-tip">${esc(label)}</span>`
 function tileButton(id,keyHint='',css=''){
-  const label=css==='dock-key'?dockName(id):shortcutName(id)
-  if(id==='divider')return '<i class="dock-rule"></i>'
+  const label=shortcutName(id)
   return `<button class="hud-key ${css}" data-go="${id}" aria-label="${esc(label)}">${badge(shortcutIcon(id))}${keyHint?'<kbd>'+keyHint+'</kbd>':''}${tooltip(label)}</button>`
 }
 function pocketsRow(){
@@ -36,7 +35,7 @@ function corner(k){
 
 function islandHUD(){
   const label=['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]
-  return hitTargets()+
+  return appDock()+hitTargets()+
     `<div class="hud-home">${tileButton('phone','Tab','home-phone')}<button class="hud-pill location" data-go="projects">${icon('work')}<span>${label}</span>${icon('down')}</button></div>
     <div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>
     ${corner('top')}${corner('bottom')}
@@ -67,12 +66,9 @@ commands.rotate=()=>{values.spin=(values.spin+1)%4;redraw()}
 commands.capture=()=>{photo=values.time===3?body.classList.contains('night')?2:body.classList.contains('sunset')?1:0:values.time;go('photo');toast('Photo preview')}
 const windowBar=(name,id)=>`<div class="window-bar"><b>${name}</b>${round('data-go="'+id+'"','Open '+name,'window_maximize')}${round('data-go="hud"','Return to island','close')}</div>`
 function desktopHUD(){
-  const visible=values.showDock?lists.dock:['launcher']
-  return `<div class="desk-world pos-${values.dockposition} layout-${values.defaultLayout}">
-    <div class="desk-head">${to('hud','Island','island','primary')}${to('projects',desks[values.selectedDesk],'work')}${to('window_settings','Layout','tiled')}${round('data-go="system_panel"','Computer settings','sliders')}</div>
+  return appDock()+`<div class="desk-world layout-${deskLayout()}">
     <div class="desk-windows"><section class="desk-window">${windowBar('Workbench','editor')}<div class="desk-inner">${input('welcome.md','editorText','Welcome to the island!\n\nThe boat leaves at sunset.\nMeet us by the green door.','',true)}${actions(demo('Save','check','primary'),to('drawer','Files','folder'),to('codex','Ask Pip','agent'))}</div></section>
     <section class="desk-window">${windowBar('Island journal','browser')}<div class="desk-inner">${preview(0)}${title('A new studio by the sea')}${hint('Look for the teal door across from the radio.')}${actions(to('reader','Read field notes','file'))}</div></section></div>
-    <div aria-label="Desktop dock" class="app-dock ${values.dockvisibility===2?'auto-hide':''}">${visible.map(id=>tileButton(id,'','dock-key')).join('')||tileButton('launcher')}</div>
   </div>`
 }
 const worldView=()=>view==='camera'?cameraHUD():view==='builder'?buildSample():view==='desktop'?desktopHUD():view==='loading'?`<div class="loading-bay"><div>${badge('game')}<h1>Puffin Bay</h1>${progress(84)}<p>Preparing Seaside Studio…</p>${to('hud','Enter island','island','primary')}</div></div>`:islandHUD()
