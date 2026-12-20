@@ -667,7 +667,7 @@ func _input(event:InputEvent):
             elif mode=="build" and builder.marquee.active:builder.marquee.finish(false)
             elif mode=="build" and builder.section=="Find" and (typing or (builder.mode=="select" and not builder.selected)):build_ui.close_search()
             elif mode=="build" and (builder.mode!="select" or builder.selected) and not builder.only_place:builder.reset()
-            elif mode:back()
+            elif mode:back(true)
             elif stage.footpath.active:stage.footpath.cancel()
             elif db.hand:equip("")
             elif stage.sit:stage.stand()
@@ -913,7 +913,10 @@ func open(page:String,params:Dictionary={},remember:=true):
         if page in ["browser","t3","codex","projects","phone","computer"]:
             for i in range(trail.size()-1,-1,-1):
                 if trail[i][0]==page:trail.remove_at(i)
-        trail.append([mode,builder.suspended() if mode=="build" else args])
+        var previous := [mode,builder.suspended() if mode=="build" else args]
+        # Back rebuilds Settings, so keep the originating action's name with its category.
+        if mode=="settings":previous.append(modules.options.settings_focus_origin())
+        trail.append(previous)
         if trail.size()>24:trail.pop_front()
     _navigate(page,params)
 
@@ -961,7 +964,7 @@ func _navigate(page:String,params:Dictionary):
             if mode==page:remember_project_surface(mode,args)
     if was != page and mode == page: ui.animate_page(was.is_empty())
 
-func back():
+func back(restore_settings_focus := false):
     if mode=="islands" and modules.travel.close_finder():return
     if mode=="devices" and modules.devices.close_details():return
     if mode in work_focus.RETURN_PANELS and feeds.nested and (args.has("return_window") or args.has("return_picker") or args.has("return_launcher")):
@@ -983,8 +986,11 @@ func back():
     if trail:
         var prev=trail.pop_back()
         _navigate(prev[0],prev[1])
+        if restore_settings_focus and mode=="settings" and prev[0]=="settings":
+            modules.options.restore_settings_focus(prev[2] if prev.size()>2 else &"")
     elif MenuBook.OWNERS.has(mode):
         _navigate("settings",{"category":MenuBook.OWNERS[mode]})
+        if restore_settings_focus and mode=="settings":modules.options.restore_settings_focus()
     else:close_all()
 
 func redraw():

@@ -232,7 +232,8 @@
         ],
         "expected_page": "settings",
         "assertions": [
-          {"target": "SettingsCategory", "expect": {"visible": true, "args": {"category": "audio"}}}
+          {"target": "SettingsCategory", "expect": {"visible": true, "args": {"category": "audio"}}},
+          {"target": "OpenSoundDetail", "expect": {"visible": true, "focused": false}}
         ]
       },
       "web": {
@@ -241,7 +242,7 @@
           {"action": "click", "target": "#content [data-go='sound_detail']"},
           {"action": "click", "target": "#trail [data-act='back']"}
         ],
-        "expect": {"view": "settings", "heading": "Audio"}
+        "expect": {"view": "settings", "heading": "Audio", "hidden": ["#content [data-go='sound_detail']:focus"]}
       }
     },
     {
@@ -433,7 +434,10 @@
     {
       "id": "new-note",
       "category": "Inventory",
-      "native": {"page": "note", "assertions": [{"target": "PaperBody", "expect": {"visible": true, "focused": true}}]},
+      "native": {
+        "page": "note",
+        "assertions": [{"target": "PaperBody", "expect": {"visible": true, "focused": true, "accessible_name": "Note"}}]
+      },
       "web": {"route": "note"}
     },
     {
@@ -552,6 +556,7 @@
       "title": "Save a copy opens the copied asset and keeps literal text",
       "category": "Work",
       "native": {
+        "isolate_profile": true,
         "page": "table",
         "args": {"id": "gift_table"},
         "settle_ms": 800,
@@ -610,7 +615,10 @@
     {
       "id": "pip-chat",
       "category": "Pip",
-      "native": {"page": "codex", "args": {"provider": "codex"}},
+      "native": {
+        "page": "codex", "args": {"provider": "codex"},
+        "assertions": [{"target": "text:Message", "expect": {"visible": true, "editable": true, "accessible_name": "Message"}}]
+      },
       "web": {"route": "codex"}
     },
     {
@@ -628,8 +636,13 @@
     {
       "id": "pip-attach-files",
       "category": "Pip",
-      "native": {"page": "codex_files", "args": {"id": "gift_letter"}},
-      "web": {"route": "codex_files"}
+      "native": {
+        "page": "codex_files", "args": {"id": "gift_letter"},
+        "assertions": [
+          {"target": "text:Garden plan (copy).csv", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "codex_files", "entry_args": ["id"]}
     },
     {
       "id": "pip-message-details",
@@ -656,6 +669,45 @@
       "category": "Work",
       "native": {"page": "document_link", "args": {"url": "https://example.org/tides"}},
       "web": {"route": "document_link"}
+    },
+    {
+      "id": "computer-main",
+      "title": "Computer at Seaside Studio",
+      "category": "Desktop",
+      "native": {
+        "page": "computer",
+        "args": {"id": "shore"},
+        "assertions": [
+          {"target": "OpenMonitors", "expect": {"text": "All apps", "fully_visible": true, "disabled": false}}
+        ]
+      },
+      "web": {"route": "computer", "expect": {"visible": [".app-computer [data-go='app_library']"]}}
+    },
+    {
+      "id": "computer-all-apps-keyboard",
+      "title": "Open the computer’s All apps from the keyboard",
+      "category": "Desktop",
+      "native": {
+        "page": "computer",
+        "args": {"id": "shore"},
+        "steps": [
+          {"action": "focus", "target": "OpenMonitors", "expect": {"focused": true, "text": "All apps"}},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expected_page": "app_library",
+        "assertions": [
+          {"expect": {"args": {"computer": "shore"}}},
+          {"target": "SearchApps", "expect": {"visible": true, "focused": true}}
+        ]
+      },
+      "web": {
+        "route": "computer",
+        "steps": [
+          {"action": "focus", "target": ".app-computer [data-go='app_library']"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expect": {"view": "app_library"}
+      }
     },
     {
       "id": "all-apps",
@@ -1277,7 +1329,13 @@
     {
       "id": "version-history",
       "category": "Inventory",
-      "native": {"page": "versions", "args": {"id": "gift_code"}, "settle_ms": 700},
+      "native": {
+        "page": "versions", "args": {"id": "gift_code"}, "settle_ms": 700,
+        "assertions": [
+          {"target": "text:Earlier contents", "expect": {"visible": true, "editable": false}},
+          {"target": "text:Current file contents", "expect": {"visible": true, "editable": false}}
+        ]
+      },
       "web": {"route": "versions", "entry_args": ["id"]}
     },
     {
@@ -1779,6 +1837,189 @@
       }
     },
     {
+      "id": "addon-content-before",
+      "title": "Clean profile with no approved add-on contributions",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {"sample_addon": "clean"},
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [],
+        "assertions": [
+          {"target": "text:No add-on commands or items", "expect": {"visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugin_content"}
+    },
+    {
+      "id": "addon-remove-cancel",
+      "title": "Cancel keeps the approved package",
+      "category": "Plugins",
+      "native": {
+        "page": "plugins",
+        "args": {"sample_addon": "clean"},
+        "expected_initial_page": "plugins",
+        "expected_page": "plugin_details",
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborNotesZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Notes"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "TogglePlugin"},
+          {"action": "wait", "ms": 130},
+          {"action": "click", "target": "RemovePlugin"},
+          {"action": "click", "target": "CancelPluginRemoval"}
+        ],
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "On"}},
+          {"target": "RemovePlugin", "expect": {"visible": true}},
+          {"target": "ConfirmPluginRemoval", "expect": {"visible": false}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugins"}
+    },
+    {
+      "id": "addon-removed",
+      "title": "Confirming removal returns to Plugins and removes the entry",
+      "category": "Plugins",
+      "native": {
+        "page": "plugins",
+        "args": {"sample_addon": "clean"},
+        "expected_initial_page": "plugins",
+        "expected_page": "plugins",
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborNotesZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Notes"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "TogglePlugin"},
+          {"action": "wait", "ms": 130},
+          {"action": "click", "target": "RemovePlugin"},
+          {"action": "click", "target": "ConfirmPluginRemoval"}
+        ],
+        "assertions": [
+          {"target": "InstallPlugin", "expect": {"visible": true}},
+          {"target": "Plugin_example_harbor-notes", "expect": {"visible": false}},
+          {"target": "text:No matches. Try another name.", "expect": {"visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugins"}
+    },
+    {
+      "id": "addon-theme-consent",
+      "title": "Harbor Colors lists the palette permission before enablement",
+      "category": "Plugins",
+      "native": {
+        "page": "plugins",
+        "args": {"sample_addon": "clean"},
+        "expected_initial_page": "plugins",
+        "expected_page": "plugin_details",
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborColorsZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Colors"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "assertions": [
+          {"target": "text:Harbor Colors settings", "expect": {"visible": true}},
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "Off"}},
+          {"target": "text:Access · Change colors used by other plugins", "expect": {"visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugins"}
+    },
+    {
+      "id": "addon-theme-approved",
+      "title": "Enabling the data-only palette uses the normal consent control",
+      "category": "Plugins",
+      "native": {
+        "page": "plugins",
+        "args": {"sample_addon": "clean"},
+        "expected_initial_page": "plugins",
+        "expected_page": "plugin_details",
+        "steps": [
+          {"action": "click", "target": "InstallPlugin"},
+          {"action": "click", "target": "InstallHarborColorsZip"},
+          {"action": "wait", "ms": 130},
+          {"action": "type", "target": "DirectorySearch", "value": "Harbor Colors"},
+          {"action": "key", "value": "Enter"},
+          {"action": "click", "target": "TogglePlugin"}
+        ],
+        "assertions": [
+          {"target": "TogglePlugin", "expect": {"visible": true, "text": "On"}},
+          {"target": "text:Access · Change colors used by other plugins", "expect": {"visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugins"}
+    },
+    {
+      "id": "addon-file-viewer-themed",
+      "title": "An enabled theme package repaints the real file viewer",
+      "category": "Plugins",
+      "native": {
+        "page": "item",
+        "args": {"id": "gift_letter", "sample_addon": "theme"},
+        "expected_initial_page": "item",
+        "expected_page": "plugin_file_viewer",
+        "steps": [
+          {"action": "click", "target": "text:Read sample letter"}
+        ],
+        "assertions": [
+          {"target": "text:Read sample letter", "expect": {"visible": true}},
+          {"target": "text:Letter from Pip.txt", "expect": {"visible": true}},
+          {"target": "text:A note from Pip", "expect": {"visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "item"}
+    },
+    {
+      "id": "addon-content-themed",
+      "title": "An enabled theme package repaints the host model controls",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {"sample_addon": "theme"},
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [],
+        "assertions": [
+          {"target": "text:Harbor marker", "expect": {"visible": true}},
+          {"target": "text:Place nearby Harbor marker", "expect": {"fully_visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugin_content"}
+    },
+    {
+      "id": "addon-model-placement",
+      "title": "Place the validated static model using the existing control",
+      "category": "Plugins",
+      "native": {
+        "page": "plugin_content",
+        "args": {"sample_addon": "enabled"},
+        "expected_initial_page": "plugin_content",
+        "expected_page": "plugin_content",
+        "steps": [
+          {"action": "click", "target": "text:Place nearby Harbor marker"}
+        ],
+        "assertions": [
+          {"target": "text:Remove Harbor marker", "expect": {"fully_visible": true}}
+        ],
+        "settle_ms": 500
+      },
+      "web": {"route": "plugin_content"}
+    },
+    {
       "id": "visor-example",
       "category": "Plugins",
       "web": {"route": "visor"},
@@ -1786,23 +2027,37 @@
     },
     {
       "id": "printer-edit-saved",
+      "title": "Edit a saved printer from Devices",
       "category": "Devices",
       "native": {
-        "page": "device_edit",
-        "skip_reason": "This form edits a saved printer. The isolated profile can open the pairing form without having a paired printer."
+        "page": "devices",
+        "args": {"sample_printer": true, "device": "ui-audit-printer"},
+        "steps": [{"action": "click", "target": "text:Edit printer"}],
+        "expected_page": "device_edit",
+        "assertions": [
+          {"target": "text:Device name", "expect": {"visible": true, "text": "Harbor printer", "args": {"device": "ui-audit-printer", "kind": "printer"}}},
+          {"target": "text:Printer address", "expect": {"visible": true, "text": "127.0.0.1"}},
+          {"target": "text:Save", "expect": {"visible": true, "disabled": false}}
+        ]
       },
-      "web": {"route": "device_edit"},
-      "boundary": "This form edits a saved printer. The isolated profile can open the pairing form without having a paired printer."
+      "web": {"route": "device_edit"}
     },
     {
       "id": "printer-link-saved",
+      "title": "Choose an island object for a saved printer",
       "category": "Devices",
       "native": {
-        "page": "device_link",
-        "skip_reason": "The populated native picker needs a saved printer ID and a compatible island prop. The offline example pre-pairs a fictional printer."
+        "page": "devices",
+        "args": {"sample_printer": true, "device": "ui-audit-printer"},
+        "steps": [{"action": "click", "target": "text:Link object"}],
+        "expected_page": "device_link",
+        "assertions": [
+          {"target": "text:Link", "expect": {"visible": true, "disabled": false, "args": {"device": "ui-audit-printer", "kind": "printer"}}},
+          {"target": "text:Build another", "expect": {"visible": true, "disabled": false}},
+          {"target": "text:Done", "expect": {"visible": true, "disabled": false}}
+        ]
       },
-      "web": {"route": "device_link"},
-      "boundary": "The populated native picker needs a saved printer ID and a compatible island prop. The offline example pre-pairs a fictional printer."
+      "web": {"route": "device_link"}
     },
     {
       "id": "printer-camera",
@@ -2167,30 +2422,106 @@
       "category": "Pip",
       "native": {
         "page": "rename_chat",
-        "skip_reason": "The native name editor needs an existing conversation ID. The clean profile has no conversation to rename."
+        "args": {"sample_pip": "rename"},
+        "settle_ms": 660,
+        "assertions": [
+          {"target": "ConversationName", "expect": {"text": "North pier survey", "focused": true, "visible": true}},
+          {"target": "text:Save", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "rename_chat"},
-      "boundary": "The native name editor needs an existing conversation ID. The clean profile has no conversation to rename."
+      "web": {"route": "rename_chat", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "rename-conversation-saved",
+      "category": "Pip",
+      "native": {
+        "page": "chats",
+        "args": {"sample_pip": "rename"},
+        "settle_ms": 660,
+        "steps": [
+          {"action": "click", "target": "RenameConversation"},
+          {"action": "focus", "target": "ConversationName"},
+          {"action": "key", "value": "Control+a"},
+          {"action": "type", "target": "ConversationName", "value": "Pier inspection"},
+          {"action": "click", "target": "text:Save"}
+        ],
+        "assertions": [
+          {"target": "text:Pier inspection", "expect": {"visible": true}},
+          {"target": "ConversationName", "expect": {"visible": false}}
+        ]
+      },
+      "web": {"route": "chats"}
     },
     {
       "id": "attachment-preview",
       "category": "Pip",
       "native": {
         "page": "chat_preview",
-        "skip_reason": "The game needs an actual draft attachment. The browser has a sample excerpt built into the page."
+        "args": {"sample_pip": "attachment"},
+        "settle_ms": 660,
+        "assertions": [
+          {"target": "AttachmentExcerpt", "expect": {"text": "North pier survey\n\nThe lower steps are exposed at low tide.\nStart with the railing bolts at the shore end.", "focused": true, "visible": true, "editable": true}},
+          {"target": "text:Use excerpt", "expect": {"visible": true, "disabled": false}}
+        ]
       },
-      "web": {"route": "chat_preview"},
-      "boundary": "The game needs an actual draft attachment. The browser has a sample excerpt built into the page."
+      "web": {"route": "chat_preview", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "attachment-preview-edited",
+      "category": "Pip",
+      "native": {
+        "page": "codex",
+        "args": {"sample_pip": "attachment"},
+        "settle_ms": 660,
+        "steps": [
+          {"action": "click", "target": "text:north-pier.txt"},
+          {"action": "focus", "target": "AttachmentExcerpt"},
+          {"action": "key", "value": "Control+a"},
+          {"action": "type", "target": "AttachmentExcerpt", "value": "Checked the railing bolts."},
+          {"action": "click", "target": "text:Use excerpt"},
+          {"action": "click", "target": "text:north-pier.txt"}
+        ],
+        "expected_page": "chat_preview",
+        "assertions": [
+          {"target": "AttachmentExcerpt", "expect": {"text": "Checked the railing bolts.", "focused": true, "visible": true}}
+        ]
+      },
+      "web": {"route": "chat_preview"}
     },
     {
       "id": "pip-activity",
       "category": "Pip",
       "native": {
         "page": "pip_activity",
-        "skip_reason": "The native activity panel needs a current agent turn. The offline progress example stands in for a task."
+        "args": {"sample_pip": "activity"},
+        "settle_ms": 660,
+        "assertions": [
+          {"target": "StopWork", "expect": {"visible": true, "disabled": false}},
+          {"target": "text:Latest activity", "expect": {"visible": true}},
+          {"target": "text:north-pier.txt", "expect": {"visible": true}},
+          {"target": "text:2 files", "expect": {"visible": true}}
+        ]
       },
-      "web": {"route": "pip_activity"},
-      "boundary": "The native activity panel needs a current agent turn. The offline progress example stands in for a task."
+      "web": {"route": "pip_activity", "entry_args": ["sample_pip"]}
+    },
+    {
+      "id": "pip-activity-stopped",
+      "category": "Pip",
+      "native": {
+        "page": "codex",
+        "args": {"sample_pip": "activity"},
+        "settle_ms": 660,
+        "steps": [
+          {"action": "click", "target": "ViewWork"},
+          {"action": "click", "target": "StopWork"}
+        ],
+        "assertions": [
+          {"target": "StopWork", "expect": {"visible": false}},
+          {"target": "ViewWork", "expect": {"visible": false}},
+          {"target": "text:Send", "expect": {"visible": true, "disabled": false}}
+        ]
+      },
+      "web": {"route": "codex"}
     },
     {
       "id": "codex-models",
@@ -2375,7 +2706,7 @@
     },
     {
       "id": "hud-shortcut-edit-context",
-      "title": "Edit a HUD shortcut by right click",
+      "title": "Edit HUD fully expanded after right-clicking Camera",
       "category": "Interaction",
       "native": {
         "page": "",
@@ -2384,7 +2715,9 @@
         ],
         "expected_page": "hud_shortcuts",
         "assertions": [
-          {"target": "OptionsPage", "expect": {"visible": true, "args": {"shortcut": "camera"}}}
+          {"target": "OptionsPage", "expect": {"fully_visible": true, "args": {"corner": "bottom", "shortcut": "camera"}}},
+          {"target": "HudTab_bottom", "expect": {"selected": true}},
+          {"target": "HudRemove_camera", "expect": {"fully_visible": true}}
         ]
       },
       "web": {
@@ -2392,7 +2725,101 @@
         "steps": [
           {"action": "right_click", "target": ".hud-corner [data-go='camera']"}
         ],
-        "expect": {"view": "hud_shortcuts"}
+        "measure": ["#book", ".hud-pin-list [data-hud-selected='camera']"],
+        "expect": {
+          "view": "hud_shortcuts",
+          "heading": "Edit HUD",
+          "visible": ["[data-set='corner:1'][aria-pressed='true']", ".hud-pin-list [data-hud-selected='camera']"]
+        }
+      }
+    },
+    {
+      "id": "hud-shortcut-context-width-start",
+      "title": "Edit HUD width just after right-clicking Camera",
+      "category": "Interaction",
+      "native": {
+        "page": "",
+        "steps": [
+          {"action": "wait", "ms": 320},
+          {"action": "right_click", "target": "Hud_camera"}
+        ],
+        "settle_ms": 0,
+        "expected_page": "hud_shortcuts",
+        "assertions": [
+          {"target": "OptionsPage", "expect": {"visible": true, "args": {"corner": "bottom", "shortcut": "camera"}}},
+          {"target": "HudTab_bottom", "expect": {"selected": true}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "wait", "ms": 320},
+          {"action": "right_click", "target": ".hud-corner [data-go='camera']", "ms": 24}
+        ],
+        "settle_ms": 0,
+        "measure": ["#book"],
+        "expect": {"view": "hud_shortcuts", "visible": ["[data-set='corner:1'][aria-pressed='true']"]}
+      }
+    },
+    {
+      "id": "hud-shortcut-context-width-65",
+      "title": "Edit HUD width after a 65 ms expansion wait",
+      "category": "Interaction",
+      "native": {
+        "page": "",
+        "steps": [
+          {"action": "wait", "ms": 320},
+          {"action": "right_click", "target": "Hud_camera", "ms": 65}
+        ],
+        "settle_ms": 0,
+        "expected_page": "hud_shortcuts",
+        "assertions": [
+          {"target": "OptionsPage", "expect": {"visible": true, "args": {"corner": "bottom", "shortcut": "camera"}}},
+          {"target": "HudTab_bottom", "expect": {"selected": true}}
+        ]
+      },
+      "web": {
+        "route": "hud",
+        "steps": [
+          {"action": "wait", "ms": 320},
+          {"action": "right_click", "target": ".hud-corner [data-go='camera']", "ms": 65}
+        ],
+        "settle_ms": 0,
+        "measure": ["#book"],
+        "expect": {"view": "hud_shortcuts", "visible": ["[data-set='corner:1'][aria-pressed='true']"]}
+      }
+    },
+    {
+      "id": "settings-edit-hud-keyboard",
+      "title": "Open Edit HUD with the keyboard from Desktop & HUD",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "desktop"},
+        "steps": [
+          {"action": "focus", "target": "EditHud"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expected_page": "hud_shortcuts",
+        "assertions": [
+          {"target": "MenuParent", "expect": {"text": "Desktop & HUD"}},
+          {"target": "HudTab_top", "expect": {"selected": true}},
+          {"target": "HudDone", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "desktop_hud",
+        "steps": [
+          {"action": "focus", "target": "#content [data-go='hud_shortcuts']"},
+          {"action": "key", "value": "Space"}
+        ],
+        "measure": ["#book"],
+        "expect": {
+          "view": "hud_shortcuts",
+          "heading": "Edit HUD",
+          "text": {"#trail .parent-label": "Desktop & HUD"},
+          "visible": ["[data-set='corner:0'][aria-pressed='true']", ".hud-editor-footer [data-go='hud']"]
+        }
       }
     },
     {
@@ -2413,6 +2840,7 @@
         "steps": [
           {"action": "hover", "target": ".hud-home [data-go='phone']", "ms": 750}
         ],
+        "measure": ["#control-tooltip"],
         "expect": {"view": "hud", "visible": ["#control-tooltip:popover-open"]}
       }
     },
@@ -2438,6 +2866,7 @@
         "expect": {
           "view": "settings",
           "heading": "Environment",
+          "text": {".rail-slot:has([data-nav='3']) .rail-label": "Audio"},
           "visible": [".rail [data-nav='3']:hover", ".rail-slot:has([data-nav='3']:hover) .rail-label"]
         }
       }
@@ -2622,6 +3051,118 @@
           {"action": "click", "target": "#content [data-go='sound_detail']"}
         ],
         "expect": {"view": "sound_detail", "visible": ["#trail .parent-label", "#trail [data-act='back']"]}
+      }
+    },
+    {
+      "id": "settings-audio-detail-back-focus",
+      "title": "Keyboard focus on Back in Footsteps & desk keys",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "audio"},
+        "steps": [
+          {"action": "click", "target": "OpenSoundDetail"},
+          {"action": "focus", "target": "SettingsCategory"},
+          {"action": "key", "value": "Shift+Tab"}
+        ],
+        "expected_page": "sound_detail",
+        "assertions": [
+          {"target": "MenuBack", "expect": {"focused": true, "fully_visible": true}},
+          {"target": "MenuParent", "expect": {"text": "Audio"}}
+        ]
+      },
+      "web": {
+        "route": "audio",
+        "steps": [
+          {"action": "click", "target": "#content [data-go='sound_detail']"},
+          {"action": "focus", "target": "#heading"},
+          {"action": "key", "value": "Shift+Tab"}
+        ],
+        "expect": {
+          "view": "sound_detail",
+          "text": {"#trail .parent-label": "Audio"},
+          "visible": ["#trail [data-act='back']:focus-visible"]
+        }
+      }
+    },
+    {
+      "id": "settings-audio-back-keyboard",
+      "title": "Activate submenu Back with the keyboard",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "audio"},
+        "steps": [
+          {"action": "click", "target": "OpenSoundDetail"},
+          {"action": "focus", "target": "SettingsCategory"},
+          {"action": "key", "value": "Shift+Tab"},
+          {"action": "key", "value": "Enter"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"visible": true, "args": {"category": "audio"}}},
+          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "audio",
+        "steps": [
+          {"action": "click", "target": "#content [data-go='sound_detail']"},
+          {"action": "focus", "target": "#heading"},
+          {"action": "key", "value": "Shift+Tab"},
+          {"action": "key", "value": "Space"}
+        ],
+        "expect": {
+          "view": "settings",
+          "heading": "Audio",
+          "visible": ["#content [data-go='sound_detail']:focus-visible"]
+        }
+      }
+    },
+    {
+      "id": "settings-audio-back-escape",
+      "title": "Escape restores focus to Footsteps & desk keys",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "audio"},
+        "steps": [
+          {"action": "focus", "target": "OpenSoundDetail"},
+          {"action": "key", "value": "Enter"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"args": {"category": "audio"}}},
+          {"target": "OpenSoundDetail", "expect": {"fully_visible": true, "focus_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "audio",
+        "steps": [
+          {"action": "focus", "target": "#content [data-go='sound_detail']"},
+          {"action": "key", "value": "Space"},
+          {"action": "key", "value": "Escape"}
+        ],
+        "expect": {"view": "settings", "heading": "Audio", "visible": ["#content [data-go='sound_detail']:focus-visible"]}
+      }
+    },
+    {
+      "id": "settings-audio-direct-back-escape",
+      "title": "Escape from a directly opened submenu focuses its category picker",
+      "category": "Interaction",
+      "native": {
+        "page": "sound_detail",
+        "steps": [{"action": "key", "value": "Escape"}],
+        "expected_page": "settings",
+        "assertions": [
+          {"target": "SettingsCategory", "expect": {"fully_visible": true, "focus_visible": true, "args": {"category": "audio"}}}
+        ]
+      },
+      "web": {
+        "route": "sound_detail",
+        "steps": [{"action": "key", "value": "Escape"}],
+        "expect": {"view": "settings", "heading": "Audio", "visible": ["#heading:focus-visible"]}
       }
     },
     {
@@ -2924,6 +3465,71 @@
         ],
         "settle_ms": 0,
         "expect": {"view": "hud_animation", "visible": [".hud-motion-sample"]}
+      }
+    },
+    {
+      "id": "hud-motion-replay-complete",
+      "title": "HUD animation after the keyboard replay returns",
+      "category": "Interaction",
+      "native": {
+        "page": "hud_animation",
+        "steps": [
+          {"action": "focus", "target": "HudMotionPreview"},
+          {"action": "key", "value": "Enter", "ms": 780}
+        ],
+        "settle_ms": 0,
+        "assertions": [
+          {"target": "HudMotionStyle0", "expect": {"selected": true}},
+          {"target": "HudMotionPreview", "expect": {"focused": true, "fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "hud_animation",
+        "steps": [
+          {"action": "focus", "target": "[data-act='demoMotion']"},
+          {"action": "key", "value": "Space", "ms": 780}
+        ],
+        "settle_ms": 0,
+        "measure": [".hud-motion-sample", ".hud-sample-row > span"],
+        "expect": {
+          "view": "hud_animation",
+          "visible": ["[data-act='hudMotionStyle:0'][aria-pressed='true']", "[data-act='demoMotion']:focus", ".hud-sample-row > span"]
+        }
+      }
+    },
+    {
+      "id": "hud-motion-fade-while-exiting",
+      "title": "HUD animation partway through a 600 ms fade",
+      "category": "Interaction",
+      "native": {
+        "page": "hud_animation",
+        "steps": [
+          {"action": "click", "target": "HudMotionStyle3"},
+          {"action": "focus", "target": "HudMotion_exit_ms"},
+          {"action": "key", "value": "End"},
+          {"action": "click", "target": "HudMotionPreview", "ms": 270}
+        ],
+        "settle_ms": 0,
+        "assertions": [
+          {"target": "HudMotionStyle3", "expect": {"selected": true}},
+          {"target": "text:600 ms", "expect": {"fully_visible": true}}
+        ]
+      },
+      "web": {
+        "route": "hud_animation",
+        "steps": [
+          {"action": "click", "target": "[data-act='hudMotionStyle:3']"},
+          {"action": "focus", "target": "#exitMs"},
+          {"action": "key", "value": "End"},
+          {"action": "click", "target": "[data-act='demoMotion']", "ms": 270}
+        ],
+        "settle_ms": 0,
+        "measure": [".hud-motion-sample", ".hud-sample-row > span"],
+        "expect": {
+          "view": "hud_animation",
+          "visible": ["[data-act='hudMotionStyle:3'][aria-pressed='true']", ".hud-sample-row > span"],
+          "text": {"output[for='exitMs']": "600 ms"}
+        }
       }
     },
     {
@@ -3491,6 +4097,19 @@
         "expect": {"view": "guide", "visible": [".guide-page .chunk.primary[data-do='try']:active"]}
       },
       "boundary": "The offline guide exposes a dedicated button-state specimen."
+    },
+    {
+      "id": "guide-buttons-hover",
+      "title": "Guide button while hovering its sample action",
+      "category": "Guide",
+      "web": {
+        "route": "guide-buttons",
+        "steps": [
+          {"action": "hover", "target": ".guide-page .chunk.primary[data-do='try']", "ms": 140}
+        ],
+        "expect": {"view": "guide", "visible": [".guide-page .chunk.primary[data-do='try']:hover"]}
+      },
+      "boundary": "The Buttons chapter provides this hover specimen in the static guide."
     },
     {
       "id": "hud-held-pocket",

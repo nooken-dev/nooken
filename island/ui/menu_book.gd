@@ -66,6 +66,7 @@ var _tip_key := ""
 var _hover := ""
 var _motion := {}
 var _trail: HBoxContainer
+var _back_button: Button
 var _parent: Label
 var _local_back: Callable
 var _base_parent := ""
@@ -217,7 +218,8 @@ func _build_rail() -> void:
 func _build_trail(column: VBoxContainer) -> void:
     _trail = U.row(column,U.LG)
     _trail.name = "MenuTrail"
-    U.button(_trail,"Back",_back,U.FACE,U.INK,"back",U.TOOL).name = "MenuBack"
+    _back_button = U.button(_trail,"Back",_back,U.FACE,U.INK,"back",U.TOOL)
+    _back_button.name = "MenuBack"
     _parent = U.trim(U.txt(_trail,"",U.SMALL,U.INK,U.HEAVY))
     _parent.name = "MenuParent"
     if _app.trail:
@@ -242,6 +244,7 @@ func local_parent(title := "", back := Callable()) -> void:
 
 func _back() -> void:
     if _local_back.is_valid(): _local_back.call()
+    elif _settings and _back_button.has_focus(true): _app.back(true)
     else: _app.back()
 
 

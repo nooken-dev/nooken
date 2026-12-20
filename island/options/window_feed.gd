@@ -53,6 +53,7 @@ func setup(game, preview: Control, bar: Control) -> void:
     _picker.name = "PreviewSource"
     _zoom = U.round_btn(bar,"full","Fit entire window",_toggle_zoom,U.TOOL,U.FACE)
     _zoom.name = "PreviewZoom"
+    get_window().size_changed.connect(_place)
     _refresh_sources()
     set_process_input(false)
 
@@ -287,7 +288,7 @@ func _show(id: int, rect: Rect2) -> void:
                 var factor := maxf(1.,U.px(U.LIMIT)/float(mini(pixels.x,pixels.y)))
                 viewport.size_2d_override = Vector2i((Vector2(pixels)*factor).round())
                 viewport.size_2d_override_stretch = true
-            viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+                viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _builtin(id: int) -> SubViewport:
@@ -296,6 +297,7 @@ func _builtin(id: int) -> SubViewport:
         view.gui_disable_input = true
         view.world_2d = World2D.new()
         view.disable_3d = id==MAP
+        if id==CAMERA: view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
         add_child(view)
         if id==MAP:
             var key: String = _game.db.region_of(_game.db.area)

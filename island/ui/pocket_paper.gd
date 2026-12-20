@@ -214,7 +214,7 @@ func show_editor(_parameters: Dictionary):
     _name.max_length = 96
     _name.select_all_on_focus = true
     U.stretch(_name)
-    _page = U.text_box(box, "Start writing…", U.EDIT_PAGE)
+    _page = U.text_box(box, "Start writing…", U.EDIT_PAGE, "Note")
     _page.name = "PaperBody"
     U.stretch(_page, true)
     _page.text = _note.text

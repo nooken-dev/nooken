@@ -135,7 +135,7 @@ func _sorter(o:Dictionary):
     U.badge(head,"%d in tray"%items.size(),U.FOG,U.INK)
     U.gap(head)
     var auto:bool=o.get("automatic",false)
-    U.button(head,"Sort on arrival" if auto else "Sort by hand",_automatic.bind(id,not auto),U.MINT if auto else U.FOG,U.PINE if auto else U.INK,"check" if auto else "pointer",U.TOOL)
+    U.button(head,"Sort on arrival" if auto else "Sort by hand",_automatic.bind(id,not auto),U.MINT if auto else U.FOG,U.PINE if auto else U.INK,"check" if auto else "pointer",U.TOOL,null,null,U.BODY)
     scroll=U.scroll(root,290.)
     var stack=U.col(scroll,U.SNUG)
     U.stretch(stack)
@@ -154,7 +154,7 @@ func _sorter(o:Dictionary):
             U.badge(row,"%d / %d"%[n,cap],U.SUN if n>=cap else U.MINT,U.DARK,U.CAPTION)
         else:
             U.trim(U.txt(row,"No connection" if not dst else "Missing destination",U.SMALL,U.SOFT,U.REGULAR))
-        U.button(row,"Change" if linked else "Connect",_choose.bind(id,kind,"route"),U.FOG if linked else U.MINT,U.PINE,"", U.COMPACT)
+        U.button(row,"Change" if linked else "Connect",_choose.bind(id,kind,"route"),U.FOG if linked else U.MINT,U.PINE,"", U.COMPACT,null,null,U.SMALL)
         U.round_btn(row,"pointer","Pick a destination in the world",_choose.bind(id,kind,"wire"),U.COMPACT,U.SEA,U.DARK)
     scroll.set_deferred("scroll_vertical",routes_scroll)
     var foot=_controls(root,o)

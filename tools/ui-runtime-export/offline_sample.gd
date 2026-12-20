@@ -5,6 +5,7 @@ extends RefCounted
 const DATA := "res://offline_sample.dat"
 const OBJECTS := "res://offline_objects.pack"
 const AppCatalogSample := preload("res://desktop/app_catalog_sample.gd")
+const AssetSample := preload("res://ui/asset_capture_sample.gd")
 const TableSheet := preload("res://table/sheet.gd")
 const TablePaste := preload("res://offline_table_paste.gd")
 const _MAX_TABLE_BYTES := 8 * 1024 * 1024
@@ -77,10 +78,10 @@ func configure(folder: String) -> String:
     _preferences = seed.preferences.duplicate(true)
     _objects = seed.island.duplicate(true)
     # The starter spreadsheet needs a named shelf for the consent workflow.
-    var objects: Dictionary = _objects.objects
-    if omarchy_enabled() and objects.has("bookcase") and objects.bookcase.name.is_empty() \
-            and objects.get("gift_table", {}).get("holder") == "bookcase":
-        objects.bookcase.name = "Garden planning shelf"
+    if omarchy_enabled():
+        var shelf := AssetSample.named_table_shelf(_objects.objects)
+        if not shelf.is_empty():
+            _objects.objects[shelf.id] = shelf
     for entry: Dictionary in _preferences.projects.values():
         entry.path = folder.path_join(String(entry.path).get_file())
         DirAccess.make_dir_recursive_absolute(entry.path)

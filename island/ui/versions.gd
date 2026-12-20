@@ -70,7 +70,7 @@ func panel(parent:Control,title:String,color:Variant)->Dictionary:
     var head=U.row(col,U.SNUG)
     U.badge(head,title,color,U.DARK,U.SMALL)
     var label=U.trim(U.txt(head,"",U.CAPTION,U.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT))
-    var text=U.text_box(col,"",U.EDIT_TALL)
+    var text=U.text_box(col,"",U.EDIT_TALL,title+" contents")
     text.editable=false
     text.selecting_enabled=true
     U.type_size(text, U.SMALL)

@@ -489,16 +489,6 @@
      var root = app.ui.window("Agent access",738,604,"Local MCP   ·   This play session")
      var status := U.row(U.sheet(root,U.MINT if tools else U.FOG,U.R_CARD,U.LG,U.MD))
      U.texture(status,app.ui.badge("agent"),U.BADGE)
-@@ -25,7 +27,8 @@
-     U.stretch(copy)
-     U.txt(copy,"Game tools are connected" if tools else "Game tools are off",U.LEAD,U.DARK,U.HEAVY)
-     U.wrap(U.txt(copy,"Agents can change the weather, build, move around, arrange windows and launch installed apps."
--        if tools else "Set game.session.agent_tools_enabled in game.toml to let connected agents help.",U.SMALL,U.DARK,U.REGULAR))
-+        if tools else ("Explore the session permissions on the sample island." if offline else
-+            "Set game.session.agent_tools_enabled in game.toml to let connected agents help."),U.SMALL,U.DARK,U.REGULAR))
-     var body := U.col(U.scroll(root))
-     U.stretch(body)
-     var row := U.row(body,U.GAP)
 --- a/plugins/meetings/meetings.gd
 +++ b/plugins/meetings/meetings.gd
 @@ -10,6 +10,7 @@

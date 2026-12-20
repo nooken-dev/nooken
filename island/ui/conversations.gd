@@ -116,7 +116,7 @@ func _list(q:String):
         if chat.thread:
             var branch=U.round_btn(stack,"split","Continue on a new branch",_branch.bind(id),U.ACTION,U.FOG)
             forks[id]=branch
-        U.round_btn(stack,"edit","Rename conversation",app.open.bind("rename_chat",{"id":id}),U.ACTION,U.FOG)
+        U.round_btn(stack,"edit","Rename conversation",app.open.bind("rename_chat",{"id":id}),U.ACTION,U.FOG).name = "RenameConversation"
     if _claude:_local_sessions(linked,needle)
     elif not rows:
         U.wrap(U.txt(chat_list,"No matches in this corner." if needle else "Conversations in this work corner will appear here.",U.BODY,U.SOFT,U.REGULAR))
@@ -261,6 +261,7 @@ func rename_chat(args:Dictionary):
     var chat:Dictionary=db.project().chats[args.id]
     var box=app.ui.window("Conversation name",602,262,db.project().name,true)
     rename_field=U.input(box,"Name",chat.name)
+    rename_field.name = "ConversationName"
     rename_field.max_length=84
     rename_field.text_submitted.connect(func(_s):_save_name(chat))
     var row=U.row(box,U.SM,BoxContainer.ALIGNMENT_END)

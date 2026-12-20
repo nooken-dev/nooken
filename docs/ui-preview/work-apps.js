@@ -34,7 +34,7 @@ let workChat=0,workProvider=0,renameWorkChat=0,workChatEditable=false,chatFileSe
 const workChatSearch=()=>workProvider?'Search chats and folders':'Search titles, drafts and messages'
 const workChatContext=()=>`<div class="bay-card work-context">${badge(workProvider?'claude':'agent')}<div class="work-app-title"><strong>${appCorner}</strong>
   <small>${esc(workChats[workChat].name)}</small><small>${workChatEditable?'Can edit project':'Read only'}</small></div>
-  ${appAction(workProvider?'Claude Code':'Codex','workProviders','down')}${appLink('history','Activity','pip_activity')}${appLink('work','Switch work corners','projects')}
+  ${appAction(workProvider?'Claude Code':'Codex','workProviders','down')}${to('pip_activity','Activity','list')}${appLink('work','Switch work corners','projects')}
   ${appIcon('plus','New conversation in this corner','newWorkChat')}</div>`
 function workConversation(){
   const chat=workChats[workChat]

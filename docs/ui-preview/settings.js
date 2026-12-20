@@ -822,15 +822,21 @@ commands.seasonal=()=>{values.buildSection=sections.indexOf('Christmas');go('bui
 group('Connections','wifi')
 const permissionTag=(text,on)=>`<span class="sink-tag${on?' ready':''}">${esc(text)}</span>`
 const permissionRow=(label,on,value,action,description,sharedWith='')=>`<section class="agent-permission"><div class="row"><h3>${esc(label)}</h3>${permissionTag(on?value:'Off',on)}${action}</div>${hint(sharedWith)}${hint(description)}</section>`
-register('agent_access','Agent access','agent',()=>
-  hint('Local MCP · This play session')+
-  card('',`<div class="bay-object">${badge('agent')}<div><h3>Game tools are connected</h3>${hint('Agents can change the weather, build, move around, arrange windows and launch installed apps.')}</div></div>`)+
-  permissionRow('Panel controls',values.panelAccess,'Allowed',act(values.panelAccess?'Turn off panel controls':'Allow for this session','toggleAgentPermission:panelAccess','check','primary'),
-    'Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.')+
-  permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal','primary'),
-    'Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.')+
-  (values.meetingsPlugin?meetingSourcePermission():'' )+
-  sub('Permissions turn off when you quit.','',act('Done','back')))
+register('agent_access','Agent access','agent',()=>`<div class="agent-access">
+  <p class="agent-access-subtitle">Local MCP · This play session</p>
+  <section class="agent-tools-status">${badge('agent')}<div>
+    <h3>Game tools are off</h3>
+    ${hint('Set game.session.agent_tools_enabled in game.toml to let connected agents help.')}
+  </div></section>
+  <section class="agent-permissions" aria-label="Session permissions">
+    ${permissionRow('Panel controls',values.panelAccess,'Allowed',act(values.panelAccess?'Turn off panel controls':'Allow for this session','toggleAgentPermission:panelAccess','check','primary'),
+      'Agents can read desk and button labels, change settings and open apps using game controls. Private screens, messages and typing in apps stay private.')}
+    ${permissionRow('Engine logs',values.engineLogs,'Shared',act(values.engineLogs?'Stop sharing':'Share for this session','toggleAgentPermission:engineLogs','terminal','primary'),
+      'Agents can already see game events and metrics. Sharing engine logs includes terminal output, which can contain local paths and error details.')}
+    ${values.meetingsPlugin?meetingSourcePermission():''}
+  </section>
+  <footer class="agent-access-footer">${hint('Permissions turn off when you quit.')}${act('Done','back')}</footer>
+</div>`)
 commands.toggleAgentPermission=key=>{values[key]=!values[key];redraw()}
 let backupExample='sample'
 const backupSamples=[['Today · 09:40','Automatic · 48 MB'],['Yesterday · 18:10','Manual · 47 MB']]

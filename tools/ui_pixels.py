@@ -147,6 +147,58 @@ def run_capture(cmd, env, folder, label, timeout):
     return status == 0 and (folder / "results.json").is_file()
 
 
+def run_native_capture(cmd, env, folder, label, timeout, snapshot):
+    from ui_pixels_report import read_capture_index
+
+    manifest = json.loads(snapshot.read_text(encoding="utf-8"))
+    shared = []
+    separate = []
+    for case in manifest["cases"]:
+        if (case.get("native") or {}).get("isolate_profile") is True:
+            separate.append((f"case-{case['id']}", [case]))
+        else:
+            shared.append(case)
+    if not separate or (not shared and len(separate) == 1):
+        return run_capture(cmd, env, folder, label, timeout)
+
+    batches = [("shared", shared)] + separate if shared else separate
+    size = tuple(map(int, env["PUFFIN_UI_PIXELS_RESOLUTION"].split("x")))
+    appearance = env["PUFFIN_UI_PIXELS_APPEARANCE"]
+    all_rows, metadata = {}, {}
+    routes, covered = set(), set()
+    passed = True
+    for name, cases in batches:
+        batch_folder = folder / "profiles" / name
+        batch_folder.mkdir(parents=True)
+        batch_manifest = batch_folder / "cases.json"
+        batch_manifest.write_text(json.dumps(dict(manifest, cases=cases), ensure_ascii=False), encoding="utf-8")
+        batch_env = dict(env, PUFFIN_UI_PIXELS_CASES=str(batch_manifest), PUFFIN_UI_PIXELS_OUT=str(batch_folder))
+        passed = run_capture(cmd, batch_env, batch_folder, f"{label} ({name})", timeout) and passed
+        index, issue, actual = read_capture_index(batch_folder, size, appearance, manifest["matte"])
+        if not issue:
+            inventory = actual.pop("inventory", {})
+            if metadata and metadata != actual:
+                issue = ("error", "Native capture profiles reported different render settings.")
+            else:
+                metadata = actual
+                routes.update(inventory.get("routes", []))
+                covered.update(set(inventory.get("routes", [])) - set(inventory.get("unpaired_routes", [])))
+        for case in cases:
+            identifier = case["id"]
+            row = index.get(identifier) if not issue else None
+            if row and row.get("status") == "captured" and isinstance(row.get("path"), str):
+                row["path"] = (batch_folder.relative_to(folder) / row["path"]).as_posix()
+            all_rows[identifier] = row or {"id": identifier, "status": "error",
+                                           "reason": issue[1] if issue else "The profile did not report this case."}
+            passed = bool(row) and passed
+    if not metadata:
+        metadata = {"viewport": size, "appearance": appearance, "matte": manifest["matte"]}
+    metadata["inventory"] = {"routes": sorted(routes), "unpaired_routes": sorted(routes - covered)}
+    metadata["cases"] = [all_rows[case["id"]] for case in manifest["cases"]]
+    (folder / "results.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return passed
+
+
 def capture_viewport(args, viewport, destination, manifest):
     with wayland(viewport, destination, args) as env:
         for appearance in APPEARANCES:
@@ -164,7 +216,8 @@ def capture_viewport(args, viewport, destination, manifest):
                 "--resolution", viewport, "--max-fps", "60", "--audio-driver", "Dummy",
                 "--script", "res://qa/ui_pixel_capture.gd", "--", "--desktop-lab",
             ]
-            native_ok = run_capture(native_cmd, native_env, native, f"Game {viewport} {appearance}", args.timeout)
+            native_ok = run_native_capture(native_cmd, native_env, native, f"Game {viewport} {appearance}",
+                                           args.timeout, manifest)
             if args.live_web:
                 dimensions = tuple(map(int, viewport.split("x")))
                 guide_ok = args.capture_web(args.preview, args.browser, dimensions, appearance, guide,

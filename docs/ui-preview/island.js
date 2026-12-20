@@ -174,8 +174,9 @@ function defaultParent(){
   if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
 }
-function back(){
+function back(keyboard=false){
   if(modal.open){modal.close();return}
+  const restoreSettingsFocus=keyboard||document.activeElement?.matches('#trail [data-act="back"]:focus-visible')
   if(['connections','bluetooth','system_panel'].includes(view)&&cancelNativeSettings())return
   if(view==='hello_settings'&&removingSamplePlugin){commands.cancelSamplePluginRemoval();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
@@ -194,7 +195,11 @@ function back(){
   const state=history.pop()
   if(!state||(state.view==='hud'&&settingsDetail())){
     const parent=defaultParent()
-    if(parent){go(parent,true);return}
+    if(parent){
+      go(parent,true)
+      if(restoreSettingsFocus&&isSettings()&&!guide)heading.focus({preventScroll:true})
+      return
+    }
     if(guide||closed){go('settings',true);return}
     go('hud');return
   }
@@ -207,10 +212,13 @@ function back(){
   const query=content.querySelector('[data-filter]')
   if(query&&(state.query||state.stockPage)){query.value=state.query||'';filter(query,state.stockPage)}
   content.scrollTop=state.scroll
-  const matches=b=>state.origin&&(b.dataset.go===state.origin||b.dataset.act===state.origin)&&b.getClientRects().length
+  const settingsParent=isSettings()&&!guide
+  if(settingsParent&&!restoreSettingsFocus)return
+  const matches=b=>state.origin&&!b.disabled&&(b.dataset.go===state.origin||b.dataset.act===state.origin)&&b.getClientRects().length
   const source=[...content.querySelectorAll('[data-go],[data-act]')].find(matches)||all('[data-go],[data-act]').find(matches)
   if(!['launcher','app_library','keys','window_name'].includes(view))
     (source||(!closed?heading:null))?.focus({preventScroll:true})
+  if(settingsParent&&source)source.scrollIntoView({block:'nearest'})
 }
 commands.back=back
 commands.ancestor=i=>{history.length=+i+1;back()}

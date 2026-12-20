@@ -83,15 +83,12 @@ func computer(params:Dictionary):
         U.trim(U.txt(label,db.project_path_label(db.project().path),U.SMALL,U.SOFT,U.REGULAR)).tooltip_text=db.project().path
     else:
         U.trim(U.txt(label,"Desktop",U.HEADING,U.DARK,U.HEAVY))
-    var screens:=U.button(row,"PC apps",app.open_desktop,U.PINE,U.WHITE,"laptop", U.TOOL)
-    screens.name="OpenMonitors"
-    screens.tooltip_text="Open Windows apps    F8"
-    if app.feeds.nested:
-        screens.pressed.disconnect(app.open_desktop)
-        screens.pressed.connect(app.open.bind("app_library",{"computer":id}))
-        screens.text="All apps"
-        screens.icon=U.Ink.line("grid",U.WHITE)
-        screens.tooltip_text="Search installed Linux apps on this computer"
+    var nested: bool = app.feeds.nested
+    var open_apps: Callable = app.open.bind("app_library", {"computer":id}) if nested else app.open_desktop
+    var screens := U.button(row, "All apps" if nested else "PC apps", open_apps,
+        U.PINE, U.WHITE, "grid" if nested else "laptop", U.TOOL)
+    screens.name = "OpenMonitors"
+    screens.tooltip_text = "Search installed Linux apps on this computer" if nested else "Open Windows apps    F8"
     if app.pages.has("board"):U.round_btn(row,"pin","Research board",app.open.bind("board"),U.LARGE,U.WHITE)
     if corners:
         U.round_btn(row,"work","Assign a different corner",app.open.bind("projects",{"bind":id}),U.LARGE,U.WHITE)

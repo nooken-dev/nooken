@@ -225,6 +225,14 @@ func settings(args: Dictionary) -> void:
     _settings.setup(self,args)
 
 
+func settings_focus_origin() -> StringName:
+    return _settings.focus_origin() if is_instance_valid(_settings) else &""
+
+
+func restore_settings_focus(origin := &"") -> void:
+    if is_instance_valid(_settings): _settings.restore_focus.call_deferred(origin)
+
+
 func stock_settings(args: Dictionary) -> void:
     var book := Book.new()
     var body := book.setup(app,args.get("title","Stock settings"))

@@ -669,9 +669,10 @@ body:is([data-view=machine],[data-view=route]) main::before{display:none}
 .sorter-overview{--art:var(--device-short-height);background:var(--tint)}
 .sorter-overview>div{flex:1;min-width:0}
 .sorter-heading h3{margin-bottom:0}
-.sorter-heading .chunk{margin-inline-start:auto}
+.sorter-heading .chunk{margin-inline-start:auto;font-size:var(--device-body)}
 .sorter-list{display:grid;align-content:start;gap:var(--icon-gap);overflow:auto;min-height:0;flex:1;padding:var(--outline)}
 .sorter-list .sorter-row{padding:var(--picker-gap) var(--icon-gap);--art:var(--large)}
+.sorter-list .sorter-row>.chunk[data-act$=":route"]{font-size:var(--device-small)}
 .sorter-row>strong,.sorter-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .sorter-row>.sorter-destination{flex:2}
 .sorter-destination>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

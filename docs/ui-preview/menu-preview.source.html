@@ -1178,11 +1178,11 @@ const token = name => getComputedStyle(body).getPropertyValue('--' + name).trim(
 function toast(t){bay.toast(t)}
 function navigate(i){if(guide)page=i;else{bay.category(i);detail='';cat=i}render(true,'#heading')}
 function turn(dir){if(!guide&&bay.turn(dir))return;navigate((index()+dir+names().length)%names().length)}
-function back(){
+function back(keyboard=false){
 if(flyout){closeFlyout();return}
 if(!tip.hidden){hideTip();return}
 if(modal.open){modal.close();return}
-bay.back()
+bay.back(keyboard)
 }
 function island(){bay.go('hud')}
 function openDialog(heading, markup, initialFocus = '.picked', variant = '') {
@@ -1272,7 +1272,7 @@ controls[(controls.indexOf(document.activeElement)+dir+controls.length)%controls
 }
 function handle(k,pad=false){
 const a=document.activeElement
-if(k==='Escape'){back();return true}
+if(k==='Escape'){back(true);return true}
 if(a.matches('[data-day]') && moveDate(k))return true
 if(modal.open && modal.classList.contains('finder') && a.id==='find-query'){
   if(k==='ArrowDown'||k==='ArrowUp'){moveResult(k==='ArrowDown'?1:-1);return true}

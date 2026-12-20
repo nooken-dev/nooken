@@ -64,6 +64,19 @@ func setup(controller, args: Dictionary) -> void:
     select(category)
 
 
+func focus_origin() -> StringName:
+    var action := get_viewport().gui_get_focus_owner()
+    return action.name if action is Button and _body.is_ancestor_of(action) else &""
+
+
+func restore_focus(origin: StringName) -> void:
+    if not is_inside_tree(): return
+    var action := _body.find_child(String(origin),true,false) as Button if origin else null
+    if not action or action.disabled or not action.is_visible_in_tree() or action.focus_mode != Control.FOCUS_ALL:
+        action = _book.picker
+    action.grab_focus()
+
+
 func select(key: String) -> void:
     if key == _current:
         if key == "agents": cancel_agent_rule()

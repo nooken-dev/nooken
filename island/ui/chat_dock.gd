@@ -172,7 +172,7 @@ func _mount():
     owner.add_model_button(line2,true)
     owner.attach=U.sheet(owner.compose,U.SEA,U.R_CONTROL,U.SM,U.XS)
     owner.files.render(owner.key,owner.attach)
-    owner.field=U.text_box(owner.compose,"Ask about this project…",U.EDIT_SHORT)
+    owner.field=U.text_box(owner.compose,"Ask about this project…",U.EDIT_SHORT,"Message")
     owner.field.text=owner.jobs.chats.draft(owner.key,db.project().chat)
     owner.field.caret_blink=true
     var controls=U.row(owner.compose,U.SM)
