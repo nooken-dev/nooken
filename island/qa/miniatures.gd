@@ -40,7 +40,11 @@ func render_all():
     var total:=0
     var meeting_only:="--meeting" in OS.get_cmdline_user_args()
     var christmas_only:="--christmas" in OS.get_cmdline_user_args()
-    var ids:=Christmas.PORTRAITS if christmas_only else (Meetings.PORTRAITS if meeting_only else Art.BASE)
+    var printer_only:="--printer" in OS.get_cmdline_user_args()
+    var ids:=Art.BASE
+    if christmas_only: ids=Christmas.PORTRAITS
+    elif meeting_only: ids=Meetings.PORTRAITS
+    elif printer_only: ids=["printer"]
     var extras:=Image.create_empty(Meetings.PORTRAITS.size()*Art.CELL,6*Art.CELL,false,Image.FORMAT_RGBA8)
     var printer_art:=Image.create_empty(6*Art.CELL,Art.CELL,false,Image.FORMAT_RGBA8)
     var christmas:=Image.create_empty(Christmas.COLUMNS*Art.CELL,6*Christmas.ROWS*Art.CELL,false,Image.FORMAT_RGBA8) if christmas_only else null
@@ -103,7 +107,8 @@ func render_all():
                 sheet.blit_rect(image,Rect2i(0,0,Art.CELL,Art.CELL),cell*Art.CELL)
             obj.free()
             total+=1
-        if not christmas_only and not meeting_only:sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
+        if not christmas_only and not meeting_only and not printer_only:
+            sheet.save_png(ProjectSettings.globalize_path("res://art/miniatures%d.png"%style))
         print("Palette ",style," rendered")
     if christmas_only:christmas.save_png(ProjectSettings.globalize_path("res://plugins/christmas/miniatures.png"))
     elif meeting_only:extras.save_png(ProjectSettings.globalize_path("res://plugins/meetings/miniatures.png"))

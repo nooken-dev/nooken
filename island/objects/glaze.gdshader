@@ -5,6 +5,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // UV is a pair of discrete material selectors. COLOR contains the linear
 // underpaint and per-vertex contact shading baked on each moving assembly.
 uniform vec4 dyes[21];
+instance uniform vec3 printer_tether_shift = vec3(0.);
 varying vec3 local;
 varying vec3 pigment;
 varying flat int finish;
@@ -14,6 +15,14 @@ void vertex() {
 	int tint = clamp(int(UV.x), 0, 20);
 	finish = int(UV.y);
 	pigment = dyes[tint].rgb * COLOR.rgb;
+	if (dot(printer_tether_shift, printer_tether_shift) > 0.) {
+		// Each ring and clip stores one position along the cable. Move the whole
+		// cross section together so the umbilical keeps its gauge as it flexes.
+		float t = clamp((fract(UV.x) - .125) / .75, 0., 1.);
+		VERTEX += printer_tether_shift * (1. - t * t * (3. - 2. * t));
+		float arch = sin(PI * t);
+		VERTEX.y -= length(printer_tether_shift.xz) * .16 * arch * arch;
+	}
 }
 
 // Stylised irregular cathedrals in the timber, bent around a few knots.
@@ -87,6 +96,15 @@ void fragment() {
 		polish = .38;
 	} else if (finish == 5) {
 		shine = .435;
+	} else if (finish == 19) {
+		// Fade the fine powder coating before it can alias on a distant plate.
+		vec2 grain = local.xz * 1240.;
+		vec2 cell = floor(grain);
+		float fleck = fract(sin(dot(cell, vec2(127.1,311.7))) * 43758.5453);
+		float detail = 1. - smoothstep(.45, 1.5, max(fwidth(grain.x), fwidth(grain.y)));
+		ink *= 1. + (fleck - .5) * .24 * detail;
+		shine = .77;
+		metal = .12;
 	} else if (finish == 18) {
 		// Slip-glazed roof tiles catch light without a harsh, broad glare.
 		shine = .61;

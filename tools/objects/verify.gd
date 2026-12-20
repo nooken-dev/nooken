@@ -1,4 +1,4 @@
-## Run with verify.ps1. Tests the actual imported Godot meshes, including
+## Run with verify.mjs. Tests the actual imported Godot meshes, including
 ## coordinate conversion, import quantisation and material selectors.
 extends SceneTree
 
@@ -13,9 +13,11 @@ const TYPES := [
 const SCREENS := ["tv", "computer", "photo", "frame", "wall_frame", "hub", "printer"]
 const PARTS := {
 	"case": ["Lid"], "disc": ["Record"], "fan": ["Rotor"], "hub": ["Indicator"],
-	"printer": ["Carriage", "Bed", "Rails", "Glass", "Dock0","Dock1","Dock2","Dock3"],
+	"printer": ["Carriage", "Bed", "Rails", "Glass", "Dock0", "Dock1", "Dock2", "Dock3",
+		"Tube0", "Tube1", "Tube2", "Tube3"],
 }
 const SLOP := .003
+const U1_SCALE := 1.36 / 1.46
 var failures := 0
 var checks := 0
 var triangles := 0
@@ -45,6 +47,7 @@ func _initialize() -> void:
 				_roofs(obj)
 			"printer":
 				_print_travel(obj)
+				_spool_caps(obj.get_node("Craft"))
 			"keyboard":
 				_caps(obj)
 			"case":
@@ -80,11 +83,15 @@ func _dimensions(kind: String, obj: Node3D, dims: Array) -> void:
 		if m.name != &"Screen":
 			var valid := true
 			for uv: Vector2 in data[Mesh.ARRAY_TEX_UV]:
-				if not uv.is_finite() or uv.x < 0. or uv.y < 0. or uv.x >= 21. or uv.y >= 19.:
+				if not uv.is_finite() or uv.x < 0. or uv.y < 0. or uv.x >= 21. or uv.y >= 20.:
 					valid = false
 			_check(valid and data[Mesh.ARRAY_COLOR] != null, "Invalid material data on " + kind)
 	var centre := Vector3(0.,dims[2]*.5,0.)
 	var extent := Vector3(dims[0],dims[2],dims[1])*.5
+	if kind == "printer":
+		_check(AABB(centre-extent,extent*2.).grow(SLOP).encloses(bounds), "U1 exceeds its furniture reservation")
+		# Visible clearances of 587 × 499 × 730 mm. The catalogue also allows room for placement.
+		extent = Vector3(1.174, 1.46, .998) * U1_SCALE * .5
 	var err := (bounds.position-(centre-extent)).abs().max((bounds.end-(centre+extent)).abs())
 	_check(err[err.max_axis_index()] < SLOP, "%s bounds %s differ from %s" % [kind,bounds,dims])
 
@@ -175,17 +182,46 @@ func _roofs(obj: Node3D) -> void:
 func _print_travel(obj: Node3D) -> void:
 	var head: MeshInstance3D = obj.get_node("Carriage")
 	var bed: MeshInstance3D = obj.get_node("Bed")
-	for x in [-.25,.25]:
-		for z in [-.094, .275]:
-			head.position.x = x
-			head.position.z = z
-			var head_box := head.transform * head.get_aabb()
-			for i in 4:
-				var parked: MeshInstance3D = obj.get_node("Dock%d" % i)
-				_check(not head_box.intersects(parked.transform * parked.get_aabb()), "Carriage strikes dock")
-			bed.position.y = .655
-			_check(head_box.position.y > (bed.transform * bed.get_aabb()).end.y, "Head strikes build plate")
-			_check(absf(head_box.position.y-.668)<.001, "Printer nozzle height changed")
+	var docks: Array[MeshInstance3D] = []
+	for i in 4:
+		docks.append(obj.get_node("Dock%d" % i))
+	bed.position.y = .655 * U1_SCALE
+	var plate_top := (bed.transform * bed.get_aabb()).end.y
+	for x in [-.27,.27]:
+		for z in [-.27,.27]:
+			head.position.x = bed.position.x + x * U1_SCALE
+			head.position.z = bed.position.z + z * U1_SCALE
+			for tool in docks:
+				var head_box := head.transform * head.get_aabb().merge(tool.get_aabb())
+				for neighbour in docks:
+					if neighbour != tool:
+						_check(not head_box.intersects(neighbour.transform * neighbour.get_aabb()), "Carriage strikes dock")
+				_check(head_box.end.z < .4195 * U1_SCALE, "Carriage strikes the front bezel")
+				_check(head_box.position.y > plate_top, "Head strikes build plate")
+				_check(absf(head_box.position.y - .668 * U1_SCALE) < .001, "Printer nozzle height changed")
+
+func _spool_caps(body: MeshInstance3D) -> void:
+	var data := body.mesh.surface_get_arrays(0)
+	var points := body.transform * (data[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	for side in [-1., 1.]:
+		for spool in 2:
+			for offset in [Vector2(.003, .005), Vector2(.014, -.007), Vector2(.028, .010)]:
+				var origin := Vector3(side, (.232 + spool*.410 + offset.x) * U1_SCALE,
+					(.014 + spool*.054 + offset.y) * U1_SCALE)
+				var depth := 0.
+				var hits := 0
+				for i in range(0, indices.size(), 3):
+					var hit: Variant = Geometry3D.ray_intersects_triangle(origin, Vector3(-side, 0., 0.),
+						points[indices[i]], points[indices[i+1]], points[indices[i+2]])
+					if hit == null: continue
+					var surface: float = hit.x * side
+					if surface > depth + .00002:
+						depth = surface
+						hits = 1
+					elif absf(surface - depth) < .00002:
+						hits += 1
+				_check(depth > .58 * U1_SCALE and hits == 1, "Spool hub has overlapping front faces")
 
 func _caps(obj: Node3D) -> void:
 	Kit.set_style(obj,0)

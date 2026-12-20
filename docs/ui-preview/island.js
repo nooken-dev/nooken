@@ -26,7 +26,11 @@ const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',r
 const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
 const badge=(k,alt='')=>badges[k]?`<img class="badge" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
 const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
-const artTile=id=>{const n=tiles.indexOf(id);return n<0?badge(id):`<span class="miniature" aria-hidden="true" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(Math.ceil(tiles.length/12)-1)}%"></span>`}
+function artTile(id){
+    if(id==='printer')return `<img class="miniature" src="${gameData.printerPortrait}" alt="">`
+    const n=tiles.indexOf(id)
+    return n<0?badge(id):`<span class="miniature" aria-hidden="true" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(Math.ceil(tiles.length/12)-1)}%"></span>`
+}
 const name=id=>screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
 const register=(id,label,ico,draw,keywords='')=>{
   const [name,symbol]=gameData.menu.island[id]||[gameData.menu.titles[id]||label,ico]

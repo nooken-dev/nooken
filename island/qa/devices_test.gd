@@ -7,6 +7,7 @@ extends SceneTree
 const App=preload("res://core/island.gd")
 const Links=preload("res://devices/links.gd")
 const Reading=preload("res://plugins/snapmaker/reading.gd")
+const Instrument=preload("res://plugins/snapmaker/instrument.gd")
 const Poll=preload("res://plugins/snapmaker/poll.gd")
 const Diagram=preload("res://plugins/snapmaker/printer_diagram.gd")
 const U=preload("res://ui/paint.gd")
@@ -515,11 +516,21 @@ func exercise_print():
     moving.head.extruder="extruder3"
     simulate(moving)
     await create_timer(.82).timeout
-    var pos:Vector3=node.get_node("Carriage").position
-    check(is_equal_approx(pos.x,-.245) and is_equal_approx(pos.z,-.094),"Measured positions clamp within the gantry")
-    check(is_equal_approx(node.get_node("Rails").position.z,pos.z-.001),"The rails follow the carriage")
-    check(is_equal_approx(node.get_node("Bed").position.y,.229),"Bed stays above lower chassis")
-    check(not node.get_node("Dock3").visible and node.get_node("Dock1").visible,"Changing tools exchanges the parked heads")
+    var carriage: MeshInstance3D = node.get_node("Carriage")
+    var bed: MeshInstance3D = node.get_node("Bed")
+    var parked: MeshInstance3D = node.get_node("Dock3")
+    var tether: MeshInstance3D = node.get_node("Tube3")
+    var corner := bed.position - Vector3(1., 0., 1.) * Instrument.BED_TRAVEL * .5
+    check(is_equal_approx(carriage.position.x, corner.x) and is_equal_approx(carriage.position.z, corner.z),
+        "Measured positions clamp to the rear-left corner of the PEI sheet")
+    check(is_equal_approx(node.get_node("Rails").position.z,carriage.position.z),"The rails follow the carriage")
+    check(is_equal_approx(bed.position.y,Instrument.BED_CEILING - Instrument.BED_TRAVEL),"Bed stays above lower chassis")
+    var mounted := carriage.get_node_or_null("CarriedToolhead") as MeshInstance3D
+    check(mounted and mounted.visible and mounted.mesh == parked.mesh and not parked.visible and node.get_node("Dock1").visible,
+        "The selected head moves from its dock onto the carriage")
+    var shift: Variant = tether.get_instance_shader_parameter(&"printer_tether_shift")
+    check(shift is Vector3 and shift.is_equal_approx(carriage.position - tether.position),
+        "The selected head's tether follows the carriage")
     var other:Dictionary=db.objects.u1.duplicate(true)
     other.style=2
     check(not db.change({"put":[other]}),"Restyle the live machine")
@@ -534,6 +545,8 @@ func exercise_print():
     await capture("paused")
     simulate({"state":"printing","progress":0.,"layer":null,"speed":null,"tools":[],"model":null,"bed":null,"head":null})
     check(not node.has_node("Bed/Print"),"An absent thumbnail never shows the previous print")
+    check(node.get_node("Dock3").visible and not node.get_node("Carriage/CarriedToolhead").visible,
+        "A reading without a selected tool returns all four heads to their docks")
     await capture("incomplete")
     simulate(fixture)
 
@@ -763,7 +776,8 @@ func live():
     var printer_node:Node3D=game.stage.nodes.u1
     check(printer_node.get_node("Screen").material_override!=null,"Current state reached the in-world display")
     if s.working() and s.position.is_finite():
-        check(printer_node.get_node("Carriage").position.x>=-.246 and printer_node.get_node("Carriage").position.x<=.246,"Measured carriage position within its rails")
+        check(absf(printer_node.get_node("Carriage").position.x) <= Instrument.BED_TRAVEL * .5 + .001,
+            "Measured carriage position within its rails")
     if s.preview and s.has_job():
         check(printer_node.has_node("Bed/Print") and find_button("Enlarge slicer preview")!=null,"Live thumbnail produced a relief and an inspectable preview")
     var overflow:=[]

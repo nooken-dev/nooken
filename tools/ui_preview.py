@@ -296,6 +296,7 @@ def game_data(stock):
         },
         "records": asset(SOURCE / "assets/records.webp"),
         "printerCamera": asset(SOURCE / "assets/printer-camera.webp"),
+        "printerPortrait": asset(SOURCE / "assets/printer-portrait.webp"),
         "landscapes": landscapes,
         "regionStyles": {key: [style[0], style[4], style[3]] for key, style in regions.items()},
         "regionStarts": gd_literal(source(ISLAND / "ui/travel.gd"), "STARTS"),
