@@ -48,36 +48,22 @@
 .attention-knocks b:nth-child(3){animation-delay:1.45s}
 .attention-scene[data-routine=knock] img{animation:cue-listen 3.18s .92s ease-in-out infinite;transform-origin:bottom}
 @keyframes cue-approach{from{transform:translate(-55%,-72%) scale(.74)}}
+.fairy-vial,.fairy-sprite{display:none;position:absolute}
+.attention-scene[data-routine=fairy] .attention-worker{bottom:14%;animation:cue-approach .8s ease-out both}
+.attention-scene[data-routine=fairy] img{transform-origin:bottom;animation:fairy-pull 7.8s .8s infinite}
+.attention-scene[data-routine=fairy] .fairy-vial{display:block;left:66%;bottom:18%;width:34%;aspect-ratio:1;border:1px solid var(--cue-mint);border-radius:45% 45% 54% 54%;background:radial-gradient(circle at 31% 22%,var(--cue-petal),transparent 18%),radial-gradient(transparent 33%,var(--cue-glass));animation:fairy-pull 7.8s .8s infinite}
+.fairy-vial:before,.fairy-vial i{content:'';position:absolute;left:26%;width:48%;bottom:96%;height:24%;background:var(--cue-ink);border-block:1px solid var(--cue-gold)}
+.fairy-vial i{left:30%;width:40%;bottom:119%;background:var(--cue-cork);border:none;animation:fairy-cork 7.8s .8s infinite}
+.attention-scene[data-routine=fairy] .fairy-sprite{display:block;left:68%;bottom:23%;width:29%;aspect-ratio:1;border:2px solid var(--cue-petal);border-radius:50%;background:radial-gradient(circle at 30% 53%,var(--cue-ink) 9%,transparent 12%),radial-gradient(circle at 70% 53%,var(--cue-ink) 9%,transparent 12%),var(--cue-honey);animation:fairy-flight 7.8s .8s ease-in-out infinite both,fairy-call 7.8s 2.383s infinite}
+.fairy-sprite i,.fairy-sprite b{position:absolute;top:-48%;left:96%;height:116%;width:76%;background:linear-gradient(var(--cue-iris),var(--cue-mint));border:1px solid var(--cue-petal);border-radius:100% 14% 100% 6%;transform-origin:bottom left;animation:fairy-beat .09s alternate infinite}
+.fairy-sprite b{left:auto;right:96%;transform-origin:bottom right;border-radius:14% 100% 6% 100%}
+@keyframes fairy-beat{to{scale:.52 .84}}
+@keyframes fairy-pull{0%,8%,26%,74%,90%,100%{transform:none}16%,82%{transform:translateY(9%) rotate(-7deg)}20%{transform:translateY(-6%) rotate(7deg)}}
+@keyframes fairy-cork{0%,16%,83%,100%{transform:none}20%,78%{transform:translate(-440%,-180%) rotate(-32deg)}}
+@keyframes fairy-call{0%,10%,100%{box-shadow:0 0 6px var(--cue-gold)}4%,14%{box-shadow:0 0 16px 5px var(--cue-petal)}}
+@keyframes fairy-flight{0%,18%,80%,100%{transform:scale(.42)}22%,76%{transform:translateY(-135%) scale(.23)}27%{transform:translate(80%,-315%)}34%,46%{transform:translate(56%,-290%) scale(1.35)}57%{transform:translate(-121%,-406%)}64%{transform:translate(-254%,-306%)}70%{transform:translate(-83%,-334%)}}
 @keyframes cue-listen{0%,44%,93%{rotate:0deg}55%,79%{rotate:9deg}}
 @keyframes cue-knock{13%,54%,100%{opacity:0}16%{opacity:1;transform:translateY(0) rotate(-10deg)}49%{opacity:.74;transform:translateY(-2.35em) rotate(9deg)}}
-.attention-worker>[class^=signal-]{display:none;position:absolute}
-.attention-scene:is([data-routine=flags],[data-routine=bell],[data-routine=bubbles],[data-routine=lookout],[data-routine=glider]) .attention-worker{animation:cue-approach .8s ease-out both;bottom:16%;width:clamp(31px,9%,58px)}
-.attention-scene[data-routine=flags] .signal-flags{display:block;inset:0}
-.signal-flags i{position:absolute;left:14%;bottom:33%;width:4%;height:60%;background:var(--cue-paper);border-radius:1em;transform-origin:bottom;animation:cue-hoist 1.03s ease-in-out infinite}
-.signal-flags i::before{content:'';position:absolute;width:1200%;height:55%;right:80%;background:linear-gradient(-35deg,var(--cue-coral) 41%,var(--cue-paper) 42% 58%,var(--cue-coral) 59%);border:1px solid var(--cue-gold)}
-.signal-flags i+i{left:83%;scale:-1 1;animation-delay:-.515s;--direction:1}
-.signal-flags i+i::before{background:radial-gradient(closest-side,var(--cue-paper) 34%,var(--cue-sea) 39%)}
-@keyframes cue-hoist{0%,100%{rotate:calc(6deg * var(--direction,-1));translate:0 -16%}50%{rotate:calc(56deg * var(--direction,-1));translate:0 12%}}
-.attention-scene[data-routine=bell] .signal-bell{display:block;left:93%;bottom:9%;width:53%;height:12%;background:var(--cue-coral);border-top:2px solid var(--cue-ink);animation:cue-cart .68s .8s ease-out backwards}
-.signal-bell::before,.signal-bell::after{content:'';position:absolute;bottom:-100%;width:31%;aspect-ratio:1;border-radius:50%;background:var(--cue-sea);border:2px solid var(--cue-ink)}
-.signal-bell::before{left:1%}.signal-bell::after{right:1%}
-.signal-bell i{position:absolute;inset:-320% 5% 100%;background:radial-gradient(ellipse at 35% 29%,var(--cue-paper),var(--cue-gold) 49%,var(--cue-wood));border-radius:100% 100% 9% 9%}
-.signal-bell b{position:absolute;bottom:265%;left:-23%;width:8%;height:410%;background:var(--cue-ink);transform-origin:bottom;animation:cue-ring 4.36s .8s ease-in-out infinite}
-.signal-bell b::after{content:'';position:absolute;left:-180%;top:-26%;width:460%;aspect-ratio:1;background:var(--cue-coral);border-radius:50%}
-@keyframes cue-cart{from{translate:-60% -70%;scale:.05}}
-@keyframes cue-ring{0%,18%,31%,43%,50%,65%,100%{rotate:4deg}25%,36%,58%{rotate:57deg}}
-.attention-scene[data-routine=bubbles] .signal-soap{display:block;left:5%;width:90%;bottom:98%;overflow:visible;filter:drop-shadow(0 1px 1px var(--cue-ink))}
-.signal-soap circle{fill:var(--cue-lagoon);fill-opacity:.84;stroke:var(--cue-paper);stroke-width:3px;transform-box:fill-box;transform-origin:center;animation:cue-soap 5.8s calc(1.84s + var(--order) * .109s) infinite both}
-.signal-soap circle:nth-child(3n){fill:var(--cue-berry)}
-@keyframes cue-soap{0%,60%,100%{opacity:0;scale:0}0%{translate:-12px 105px}18%,47%{opacity:1;scale:1;translate:0 0}54%{opacity:.75;scale:1.21}}
-.attention-scene[data-routine=lookout] .signal-crate{display:block;left:10%;width:80%;bottom:0;height:30%;border:2px solid var(--cue-sea);background:linear-gradient(20deg,transparent 42%,var(--cue-sea) 44% 53%,transparent 55%),repeating-linear-gradient(var(--cue-plank) 0 4px,var(--cue-wood) 4px 6px);transform-origin:bottom;animation:cue-build 5.94s .8s infinite both}
-.attention-scene[data-routine=lookout] img{animation:cue-hop 5.94s .8s infinite both}
-.attention-scene[data-routine=lookout] .signal-scope{display:block;width:23%;aspect-ratio:1;top:-3%;left:26%;border-radius:50%;background:var(--cue-lagoon);border:2px solid var(--cue-ink);box-shadow:0 0 0 1px var(--cue-gold);animation:cue-scan 5.94s .8s infinite both}
-@keyframes cue-build{0%,9%,86%,100%{scale:1 0}14%,80%{scale:1}}
-@keyframes cue-hop{0%,6%,90%,100%{translate:0 0}12%,84%{translate:0 -48%}17%,79%{translate:0 -30%}}
-@keyframes cue-scan{0%,18%,58%,100%{scale:0}27%,52%{scale:1}40%{translate:95% 0}}
-.attention-scene[data-routine=glider] .signal-plane{display:block;top:42%;left:81%;width:54%;height:37%;background:linear-gradient(158deg,var(--cue-paper) 45%,var(--cue-coral) 46% 54%,var(--cue-sea) 55%);clip-path:polygon(0 13%,100% 0,36% 100%,26% 53%);animation:cue-flight 5.05s .8s ease-in-out infinite}
-@keyframes cue-flight{0%,20%,74%,100%{transform:none}32%{transform:translate(25%,-202%) rotate(-90deg)}43%{transform:translate(-128%,-273%) rotate(-169deg)}57%{transform:translate(-244%,-104%) rotate(-255deg)}67%{transform:translate(-125%,15%) rotate(-336deg)}74%,100%{transform:rotate(-360deg)}}
 .attention-scene:is([data-routine=umbrella],[data-routine=balloons],[data-routine=wave]) .attention-paw{display:block;bottom:22%;right:3%;width:13%;height:34%;border-radius:52%;background:var(--cue-rib);rotate:25deg;transform-origin:50% 92%;animation:cue-wave .61s .7s ease-in-out infinite alternate}
 .attention-paw::after{content:'';position:absolute;inset:-14% -20% 58%;border-radius:50%;background:var(--cue-berry);border:1px solid var(--cue-rib)}
 @keyframes cue-wave{from{rotate:4deg}to{rotate:64deg}}

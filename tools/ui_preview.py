@@ -153,7 +153,7 @@ def script_json(data):
 
 def asset(path):
     mime = {".ttf": "font/ttf", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".ogg": "audio/ogg",
-            ".png": "image/png", ".webm": "video/webm"}[path.suffix]
+            ".mp3": "audio/mpeg", ".png": "image/png", ".webm": "video/webm"}[path.suffix]
     data = source(path).encode("utf8") if path.suffix == ".svg" else path.read_bytes()
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
 
@@ -442,6 +442,7 @@ def game_data(stock):
         "gloveCursor": glove_cursor(stock),
         "dock": game_settings["desktop"]["dock"],
         "audioSamples": {
+            "fairy": asset(ISLAND / "audio/fx/hey_listen.mp3"),
             **{key: asset(ISLAND / f"audio/fx/{key}.ogg") for key in ("click", "bird0", "success")},
             **{key: asset(ISLAND / f"audio/touch/{key}0.ogg")
                for key in ("grass", "wood", "snow", "felt", "maple", "porcelain", "ink")},

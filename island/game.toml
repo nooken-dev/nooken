@@ -88,7 +88,7 @@ fps = false
 # Use the glove cursor instead of the system pointer.
 glove_cursor = false
 # Keep app launch indicators still and skip display-rack rotation. Workers hold an umbrella in rain or raise a paw.
-# Disables lightning, knocks, the balloon torch, flags, bell cart, bubbles, crate and glider. Applies immediately.
+# Disables lightning, knocks, the balloon torch and the fairy bottle (including its voice). Applies immediately.
 # Update Watch meters instantly and stop the printer widget’s spool animation.
 # Keep Christmas toys, lights and flames still and hide the firework bursts.
 reduced_motion = false
