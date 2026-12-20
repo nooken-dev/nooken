@@ -49,6 +49,11 @@ METRICS = {
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
     "control-corner": "R_CONTROL", "launcher-inset": "XL",
+    "library-width": "WIDE", "library-tile": "TILE_MD", "library-row": "ROW_SM", "library-min-tile": "TILE_LG",
+    "library-pad": "SNUG", "library-gap": "MD", "library-tight": "XS", "library-page-button": "DENSE",
+    "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING",
+    "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
+    "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
     "watch-ring": "WIDGET_RING", "watch-compact-height": "HERO", "watch-rule": "RULE",
     "watch-pad": "MD", "watch-pad-wide": "XL", "watch-gap": "SM", "watch-gap-wide": "LG",
     "watch-row-narrow": "SNUG", "watch-line-gap": "XXS", "watch-line-gap-wide": "XS",
@@ -244,6 +249,7 @@ def game_data(stock):
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
     examples = source(ISLAND / "options/window_preview.gd")
     launcher = source(ISLAND / "ui/quick_find.gd")
+    library = source(ISLAND / "desktop/app_library.gd")
     find_index = source(ISLAND / "core/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
@@ -272,6 +278,10 @@ def game_data(stock):
             "halfLife": game_settings["desktop"]["launcher"]["usage_half_life_days"],
             "apps": gd_literal(apps, "SHORTCUTS"), "terms": gd_literal(apps, "TERMS"),
             "badges": gd_literal(source(ISLAND / "ui/hud.gd"), "APP_BADGES"),
+        },
+        "appLibrary": {
+            "columns": gd_literal(library, "COLS"), "gridRows": gd_literal(library, "GRID_ROWS"),
+            "listRows": gd_literal(library, "LIST_ROWS"), "defaultView": game_settings["desktop"]["launcher"]["default_view"],
         },
         "records": asset(SOURCE / "assets/records.webp"),
         "landscapes": landscapes,

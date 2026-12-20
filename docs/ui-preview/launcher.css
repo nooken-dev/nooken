@@ -1,11 +1,12 @@
-body[data-view=launcher] main{justify-content:center;align-items:center;padding:var(--pad)}
+body:is([data-view=launcher],[data-view=app_library]) main{justify-content:center;align-items:center}
+body[data-view=launcher] main{padding:var(--pad)}
 body[data-view=launcher] main::before{content:"";position:absolute;inset:0;z-index:1;background:var(--launcher-shade)}
 body[data-view=launcher] :is(#book,#brand,#dock,#notice){z-index:2}
 .launcher-app-background{
   position:absolute;inset:var(--pad);overflow:hidden;padding:var(--pad);
   background:var(--paper);border:var(--outline) solid var(--control-outline);border-radius:var(--dialog-corner)
 }
-body[data-view=launcher] :is(.rail,.perch,.head,#trail,#hints){display:none}
+body:is([data-view=launcher],[data-view=app_library]) :is(.rail,.perch,.head,#trail,#hints){display:none}
 body[data-view=launcher] #book{height:auto;max-height:100%;display:flex}
 body[data-view=launcher] .sheet{width:100%;height:auto;max-height:100%;padding:0;border-radius:var(--dialog-corner)}
 body[data-view=launcher] #content{padding:var(--launcher-inset);overflow:hidden;scrollbar-gutter:auto}
@@ -65,3 +66,68 @@ body[data-view=launcher] .bay-page{gap:12px;padding:0}
   body[data-view=launcher] main{padding:var(--icon-gap)}
   body[data-view=launcher] #brand,body[data-view=launcher] #dock{display:none}
 }
+
+body[data-view=app_library] main{padding:var(--launcher-inset);background:var(--launcher-shade)}
+body[data-view=app_library] :is(#brand,#dock){display:none}
+body[data-view=app_library] #book{
+  --grid-height:calc(var(--library-grid-rows)*var(--library-tile) + (var(--library-grid-rows) - 1)*var(--icon-gap));
+  --list-height:calc(var(--library-list-rows)*var(--library-row) + (var(--library-list-rows) - 1)*var(--icon-gap));
+  width:min(100%,calc(var(--library-columns)*var(--library-width) + (var(--library-columns) - 1)*var(--icon-gap) + 2*var(--launcher-inset)));
+  height:min(100%,calc(max(var(--grid-height),var(--list-height)) + 2*(var(--launcher-inset) + var(--library-pad)) +
+    3*var(--library-gap) + var(--library-badge) + var(--large) + var(--compact) + 2*var(--selected-outline)));
+}
+body[data-view=app_library] .sheet{width:100%;padding:0;border-radius:var(--dialog-corner)}
+body[data-view=app_library] #content{min-height:0;overflow:hidden;scrollbar-gutter:auto;padding:calc(var(--launcher-inset) - var(--selected-outline))}
+body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding:0}
+.library-head,.library-search,.library-toolbar,.library-pages,.library-views{display:flex;align-items:center;gap:var(--icon-gap)}
+.library-head{--art:var(--library-badge)}
+.library-title,#library-count{min-width:0;flex:1;color:var(--soft);font-size:var(--library-caption);text-align:left}
+.library-title :is(h2,span),#library-count,.library-app b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.library-title h2{margin:0;color:var(--ink);font:var(--library-heading)/1.1 var(--title)}
+.library-head .round{width:var(--compact);min-height:var(--compact)}
+.library-head .sym,.library-views .sym{width:var(--library-tool-icon);height:var(--library-tool-icon)}
+.library-pages .sym,.library-field .sym{width:var(--library-small-icon);height:var(--library-small-icon)}
+.library-field{position:relative;flex:1;min-width:0}
+#library-query{
+  width:100%;min-height:var(--large);cursor:text;user-select:text;
+  padding:0 var(--library-gap);border:var(--outline) solid var(--input-border);border-radius:var(--small-corner);
+  background:var(--input-face);color:var(--ink);font-size:var(--library-body)
+}
+#library-query:not(:placeholder-shown){padding-right:var(--compact)}
+#library-query::placeholder{color:var(--soft);opacity:1}
+#library-query:focus{outline:var(--outline) solid var(--ring);outline-offset:var(--outline)}
+.library-field button{position:absolute;right:var(--library-tight);top:50%;translate:0 -50%;width:var(--compact);min-height:var(--compact)}
+.library-pages,.library-views{gap:var(--library-tight)}
+.library-pages .round{width:var(--library-page-button);min-height:var(--library-page-button)}
+.library-views .chunk{
+  min-width:var(--compact);min-height:var(--compact);padding-inline:var(--icon-gap);font-size:var(--library-caption);border-radius:var(--control-corner)
+}
+.library-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:var(--library-pad);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+#library-results{display:grid;grid-template-columns:repeat(var(--app-columns),minmax(0,1fr));gap:var(--icon-gap);align-content:start}
+.library-app.chunk{
+  --art:var(--library-art);display:grid;align-content:center;justify-items:center;min-width:0;min-height:var(--library-tile);
+  gap:var(--library-tight);padding:var(--library-pad);border-radius:var(--control-corner);font-size:var(--library-name)
+}
+.library-app b{max-width:100%}
+.library-app small{min-height:1.15em;font-size:var(--library-status);color:var(--soft);white-space:nowrap}
+.library-app .sym{width:var(--art);height:var(--art)}
+#library-results[data-layout=list] .library-app{
+  min-height:var(--library-row);grid-template-columns:var(--art) minmax(0,1fr) auto;gap:var(--library-gap);
+  align-items:center;justify-items:start;text-align:left;padding-inline:var(--library-gap)
+}
+#library-results[data-layout=list] .library-app small{justify-self:end}
+.library-app[aria-selected=true],.library-views .chunk[aria-pressed=true]{
+  background:var(--active);color:var(--active-ink);border-color:var(--active-outline);box-shadow:inset 0 calc(-1 * var(--selected-outline)) var(--active-lip)
+}
+:is(.library-app[aria-selected=true],.library-views .chunk[aria-pressed=true]):hover{
+  background:color-mix(in srgb,var(--active),var(--key) 18%);
+}
+.library-app[aria-selected=true] small{color:var(--active-ink)}
+.library-app:enabled:is(:hover,:active){transform:none}
+.library-empty{
+  grid-column:1/-1;display:grid;justify-items:center;gap:var(--icon-gap);padding:var(--launcher-inset);
+  background:var(--face);color:var(--soft);border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner);
+  font-size:var(--library-name);text-align:center
+}
+.library-empty b{color:var(--ink);font-size:var(--library-body)}
+.library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}

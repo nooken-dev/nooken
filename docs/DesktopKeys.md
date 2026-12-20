@@ -46,6 +46,8 @@ Windows and WSLg retain the shortcut guide and optional Ctrl + left Alt prefix d
 | Open T3 Code | **Super + Shift + A** or **Super + Ctrl + Enter** |
 | See agent activity | **Super + Ctrl + X** |
 
+In All apps, choose **Grid** or **List**. Puffin Bay remembers that view for your island. Use the arrow keys to pick an app, **Page Up / Down** to browse more, **F5** to refresh, and **Shift + Enter** to open a new window. Manage custom app entries in **Settings → Desktop & HUD → App shortcuts**.
+
 Search for `finder`, `files` or `file manager` for Files. On Linux, Puffin Bay prefers [GNOME Files](Linux.md#files-inside-the-game) inside the current computer. When Files is unavailable it can use an installed file manager or the active corner's project drawer. Closing the drawer returns you to the same app and keeps Focus on if you were using it.
 
 On WSLg, **Ctrl + left Alt** is an additional prefix for common actions such as Space, arrows, Shift + arrows, numbers, Shift + F, J, T and P. In the keyboard guide, toggle **Use Ctrl + Alt** to change this preference. Right Alt is reserved for AltGr. **Ctrl + Alt + K** opens the Launcher and **Ctrl + Alt + A** opens All apps. Bindings that need a further Ctrl or Alt, and app editing shortcuts, use Super. If a host shortcut takes precedence, open the Launcher from the dock.

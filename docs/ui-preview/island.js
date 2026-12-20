@@ -105,6 +105,7 @@ function snapshot(){
   const el=document.activeElement
   return {view,cat,guide,page,root,rootAt,scroll:content.scrollTop,held,selectedItem,
     launcher:view==='launcher'?[$('#launcher-query')?.value,$('#launcher-filter')?.value]:null,
+    library:view==='app_library'?[$('#library-query')?.value,Number($('#library-results [aria-selected=true]')?.dataset.index||0)]:null,
     origin:el?.dataset.go||el?.dataset.act,query:content.querySelector('[data-filter]')?.value,
     stockPage:Number(content.querySelector('#stock-results')?.dataset.page||0)}
 }
@@ -131,10 +132,10 @@ function go(id,replace=false){
   else if(root!=='settings'&&islandTabs.includes(view))root=view
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
-  if(!closed&&keyboard&&id!=='launcher')(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
+  if(!closed&&keyboard&&!['launcher','app_library'].includes(id))(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
 }
 function defaultParent(){
-  if(view==='launcher')return 'hud'
+  if(['launcher','app_library'].includes(view))return 'hud'
   if(guide||closed||isSettings()||view==='index')return ''
   if(view==='window_style')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
@@ -157,6 +158,7 @@ function back(){
   closed=fieldModes.includes(view)&&!guide
   render(true)
   if(state.launcher)setupLauncher(...state.launcher)
+  if(state.library)setupAppLibrary(...state.library)
   const query=content.querySelector('[data-filter]')
   if(query&&(state.query||state.stockPage)){query.value=state.query||'';filter(query,state.stockPage)}
   content.scrollTop=state.scroll
@@ -256,6 +258,8 @@ function layout(){
   }
   if(id==='character_rule')refreshCharacterActions()
   if(id==='launcher')setupLauncher()
+  libraryResize?.disconnect()
+  if(id==='app_library')setupAppLibrary()
   if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
   fitHUD()
   previewPage()

@@ -16,6 +16,8 @@ With no running apps, the game shows the island map and camera together. The HTM
 
 The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, chats, files and game actions. Use Tab to cycle filters, the arrow keys to select a result, Enter to open it or Shift + Enter to open another app window. The preview starts with sample usage and updates suggestions as you choose apps. Its sample history resets on reload.
 
+Open [All apps](../ui-preview.html#app_library) with Super + Alt + Space or Ctrl + Alt + A. Grid and List share search, selection and pagination. The preview remembers the chosen layout in browsers that allow local file storage. Use Settings → Desktop & HUD → App shortcuts to manage entries for Linux programs that lack a launcher.
+
 Open [Your islands](../ui-preview.html#islands) and select **Find island**. The current island appears first. Search by part of a name and press Enter to see the first matching map. Esc returns to the map without changing the selection.
 
 [Cove Radio](../ui-preview.html#tuner) uses the same station choices and rounded track covers as the game. The offline cover strip in `assets/records.webp` contains the PNGs from `island/audio/art` in filename order at 200 × 200 pixels each.

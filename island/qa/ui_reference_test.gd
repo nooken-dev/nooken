@@ -63,6 +63,55 @@ func _launcher_ranking() -> void:
         check(is_equal_approx(after.get("tool:tuner",0.),radio.weight*.5),"Older use contributes half after the configured time")
 
 
+func _app_library() -> void:
+    if not game.feeds.nested: return
+    var overlay: Control = game.ui.overlay
+    var full := overlay.size
+    var library = game.modules.app_library
+    for appearance in ["light","dark"]:
+        U.apply_theme(appearance)
+        game.open("app_library")
+        await create_timer(.3).timeout
+        var query := _find("SearchApps") as LineEdit
+        var grid := _find("InstalledApps") as GridContainer
+        check(query and grid and query.has_focus(),"All apps opens with search focused")
+        if not query or not grid: break
+        if not await _press("LibraryGrid"): break
+        var wide_columns := grid.columns
+        check(wide_columns > 1 and overlay.get_global_rect().encloses(_find("AppLibrary").get_global_rect()),
+            "The app grid fits the full canvas in " + appearance)
+        await _snap("app-grid-"+appearance)
+        overlay.size = Vector2(390,580)
+        await process_frame
+        await process_frame
+        check(grid.columns >= 1 and grid.columns < wide_columns and overlay.get_global_rect().encloses(_find("AppLibrary").get_global_rect()),
+            "App tiles reflow within the narrow canvas in " + appearance)
+        await _snap("app-grid-narrow-"+appearance)
+        query.text = "browser"
+        query.text_changed.emit(query.text)
+        var result: Array = library._results.duplicate()
+        check(result.size() >= 1,"Search matches app keywords")
+        if not await _press("LibraryList"): break
+        check(grid.columns == 1 and query.text == "browser" and library._results == result,
+            "Switching to List keeps the search and results")
+        check(db.prefs("settings").get("launcher_view") == "list","The launcher view is written to the profile")
+        await keyboard(KEY_ESCAPE)
+        game.open("app_library")
+        await create_timer(.3).timeout
+        grid = _find("InstalledApps") as GridContainer
+        check(grid and grid.columns == 1,"Reopening All apps restores List")
+        await keyboard(KEY_DOWN)
+        check(library._selected == 1,"Down moves one app in List")
+        await _snap("app-list-narrow-"+appearance)
+        overlay.size = full
+        await process_frame
+        await _snap("app-list-"+appearance)
+        game.close_all()
+    overlay.size = full
+    game.close_all()
+    U.apply_theme(U.theme_mode(db.settings))
+
+
 func _press(id: String) -> bool:
     var button := _find(id) as BaseButton
     if not button or not button.is_visible_in_tree() or button.disabled:
@@ -409,4 +458,7 @@ func exercise() -> void:
         if not await _press("CloseOptions"): break
         check(not game.mode,"Close returns to the island")
     await _launcher_ranking()
+    root.size = DESKTOP
+    await create_timer(.5).timeout
+    await _app_library()
     await done()
