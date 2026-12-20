@@ -255,6 +255,17 @@ func _step(foot: Foot, u: float, duty: float, stride: float, contact: bool,
 		_hip.y = lerpf(_hip.y, minf(_hip.y, limit), effort if move > .04 else 1.)
 
 
+func dangle(weight: float, elapsed: float) -> void:
+	# Keep the ordinary grounded solve at either end of the flight. The
+	# heels trail the knees independently once the last toe has lifted.
+	for foot in feet:
+		var kick := sin(3.9 * elapsed + 1.42 * foot.side)
+		var hip := Basis.from_euler(Vector3(-.35 - .18 * kick, .08 * foot.side, .18 * foot.side))
+		foot.thigh.basis = foot.thigh.basis.slerp(hip, weight)
+		foot.calf.basis = foot.calf.basis.slerp(Basis(Vector3.RIGHT, .86 - .24 * kick), weight)
+		foot.shoe.basis = foot.shoe.basis.slerp(Basis(Vector3.RIGHT, .12 + .13 * kick), weight)
+
+
 func _bend(foot: Foot, seat: float, age: float) -> void:
 	var side := foot.side
 	var offset := Vector3(side * .098, .0, .0)

@@ -11,7 +11,7 @@ const ACTIONS := {
 	"edit": "work", "reply": "work", "plan": "work",
 	"think": "thinking", "question": "wave", "done": "joy",
 	"rummage": "folder", "browse": "cast", "confirm": "check",
-	"attention_still": "", "rain_umbrella": "", "screen_knock": "", "balloon_attention": ""
+	"attention_still": "", "rain_umbrella": "", "startled_run": "", "screen_knock": "", "balloon_attention": ""
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
@@ -21,7 +21,9 @@ var lead := 1
 var kit: Kit
 var umbrella: Umbrella
 var balloons: Balloons
-var balloon_target := Vector3.INF
+var lift := .0
+var dangle := .0
+var crouch := .0
 var knock: Knock
 var gear := ""
 var requested := ""
@@ -98,8 +100,24 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 	_read = lerpf(float(activity == "read"), _read, exp(-dt * 9.))
 	_weight = smoothstep(.0, .858, _lift)
 	amount = Vector2.ZERO
+	lift = .0
+	dangle = .0
+	crouch = .0
 	if gear:
 		return ""
+	if activity == "balloon_attention":
+		balloons.advance(dt)
+		lift = balloons.lift
+		dangle = smoothstep(.02, .37, lift)
+		crouch = .107 * balloons.crouch()
+	if activity == "rain_umbrella":
+		umbrella.advance(dt)
+		lift = umbrella.jump
+		dangle = smoothstep(.0, .17, lift)
+		crouch = umbrella.crouch
+	if activity == "screen_knock":
+		var motion := Knock.motion(elapsed)
+		crouch = .035 * motion.x * (1. - motion.y)
 	if not activity:
 		return fallback
 	if activity == "question":
@@ -117,27 +135,69 @@ func scribe_rate(activity: String) -> float:
 		_: return 1.
 
 
+func _wave(hand: int, time: float, weight: float) -> void:
+	var sign_x := Knock.side(hand)
+	var angle := time * 10.4 + .65 * sin(2.71 * time)
+	var reach := sin(angle)
+	# Reach out on the downswing, then bring the paw back beside the cheek.
+	palms[hand] = Vector3(sign_x * (.49 + .141 * reach),
+		.609 + .072 * cos(angle + .32) - .091 * reach, .152 + .045 * sin(angle - .52))
+	amount[hand] = weight
+
+
+func _pilot(body: Node3D) -> void:
+	var lift_paw := smoothstep(.30, .80, elapsed)
+	var buckle := smoothstep(.77, 1.12, elapsed)
+	var stow := smoothstep(.0, Balloons.STOW_TIME, balloons.time) if balloons.phase == Balloons.Phase.STOW else .0
+	var free := 1 - Balloons.TORCH_HAND
+	palms[free] = Vector3(.34, -.024, .26).lerp(Vector3(.52, .46, .18), lift_paw)
+	palms[free] = palms[free].lerp(Vector3(.22, .431, -.16), buckle)
+	amount[free] = smoothstep(.0, .29, elapsed) * (1. - smoothstep(.99, 1.37, elapsed))
+	var raise := smoothstep(.58, 1.32, elapsed) * (1. - stow)
+	palms[Balloons.TORCH_HAND] = Vector3(-.31, .042, .08).lerp(Vector3(-.47, .49, .31), raise)
+	amount[Balloons.TORCH_HAND] = smoothstep(.28, .62, elapsed) * (1. - stow)
+	var wave := dangle
+	if balloons.phase == Balloons.Phase.DESCEND:
+		wave *= 1. - smoothstep(.0, .38, balloons.time)
+	if wave > .0: _wave(free, elapsed, wave)
+	body.rotation += Vector3(.29 * balloons.crouch() - .056 * dangle, -.14 * (1. - lift_paw),
+		-.122 * balloons.crouch() + .047 * sin(elapsed * 2.1) * dangle)
+
+
+func _shelter(body: Node3D) -> void:
+	var hand := umbrella.hand
+	var other := 1 - hand
+	var side := Umbrella.side(hand)
+	var windup := smoothstep(1.59, 2.01, umbrella.age) * (1. - umbrella.toss)
+	var recoil := umbrella.fear * sin(24. * umbrella.age) * .048
+	palms[hand] = Vector3(side * (.35 + .142 * umbrella.raise + .11 * umbrella.toss - .155 * windup),
+		.012 + .388 * umbrella.raise + .093 * umbrella.fear - .13 * umbrella.toss + recoil,
+		.076 + .127 * umbrella.raise + .172 * windup)
+	amount[hand] = smoothstep(.0, .20, umbrella.time) * (1. - smoothstep(Umbrella.THROW, Umbrella.THROW + .34, umbrella.age))
+	if umbrella.wave > .0: _wave(other, umbrella.time, umbrella.wave)
+	if umbrella.fear > .0:
+		palms[other] = Vector3(-side * (.50 + recoil), .621 - recoil, .17).lerp(
+			Vector3(-side * .163, .45, .31), smoothstep(.58, 1.18, umbrella.age))
+		amount[other] = umbrella.fear
+	body.rotation += Vector3(.31 * (1. - umbrella.raise) - .21 * dangle + .095 * windup,
+		side * (.28 * windup - .28 * umbrella.toss),
+		side * (.12 * umbrella.fear - .14 * umbrella.toss + .043 * umbrella.wave * cos(8. * umbrella.time)))
+
+
 func prepare(actor, body: Node3D, activity: String) -> void:
 	_body = Vector3.ZERO
 	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
 	if activity == "rain_umbrella" and not gear:
-		var beat := .82 if umbrella.reduced_motion else fposmod(elapsed, Umbrella.PERIOD)
-		var lift := smoothstep(.05, .52, beat)
-		var toss := smoothstep(Umbrella.THROW - .24, Umbrella.THROW, beat) * (1. - smoothstep(Umbrella.THROW, Umbrella.THROW + .32, beat))
-		var reach := smoothstep(4.39, 5.18, beat) * (1. - smoothstep(5.62, Umbrella.PERIOD, beat))
-		var side := Umbrella.side(umbrella.hand)
-		palms[umbrella.hand] = Vector3(side * (.52 + .15 * toss - .19 * reach),
-			.245 + .13 * lift - .25 * reach, .30 + .09 * toss - .22 * reach)
-		amount[umbrella.hand] = 1.
-		body.rotation.z += side * (.10 * toss - .08 * reach)
+		_shelter(body)
+	if activity == "startled_run" and not gear:
+		var flail := sin(14. * elapsed)
+		for i in 2:
+			var side := Knock.side(i)
+			palms[i] = Vector3(side * (.48 + .083 * flail * side), .52 - .135 * side * flail, .12)
+		amount = Vector2.ONE * smoothstep(.0, .16, elapsed)
+		body.rotation.z += .093 * flail
 	if activity == "balloon_attention" and not gear:
-		var hand := balloons.hand
-		var side := Knock.side(hand)
-		palms[hand] = Vector3(side * .43, .423, .33)
-		amount[hand] = smoothstep(.12, .59, elapsed)
-		palms[1 - hand] = Vector3(-side * .11, .29, .17)
-		amount[1 - hand] = smoothstep(.0, .13, elapsed) * (1. - smoothstep(.29, Balloons.TAKEOFF + .11, elapsed))
-		body.rotation.z += .026 * sin(elapsed * 2.1)
+		_pilot(body)
 	if activity == "attention_still" and not gear:
 		palms[1] = Vector3(.48, .54, .17)
 		amount[1] = 1.
@@ -147,8 +207,12 @@ func prepare(actor, body: Node3D, activity: String) -> void:
 		palms[knock.hand] = Vector3(side * (.499 + .012 * motion.y), .418 + .072 * motion.y,
 			.169 + .261 * motion.y)
 		amount[knock.hand] = motion.x
-		body.rotation.x += .071 * motion.x + .050 * motion.y
-		body.rotation.z += side * .064 * motion.x
+		body.rotation.x += .055 * motion.x + .113 * motion.y
+		body.rotation.z += side * (.076 * motion.x - .049 * motion.y)
+		# Cup the free paw to listen in the pause between triplets.
+		var beat := fposmod(elapsed, Knock.PERIOD)
+		palms[1 - knock.hand] = Vector3(-side * .41, .498, .177)
+		amount[1 - knock.hand] = smoothstep(1.24, 1.75, beat) * (1. - smoothstep(2.47, 2.94, beat))
 	if not gear: return
 	var gait = actor._gait
 	var run: float = gait.run
@@ -274,6 +338,32 @@ func face(actor, head: Node3D, activity: String) -> void:
 			actor._part.EyeL.scale.y *= 1. - .29 * focus
 			actor._part.BrowL.rotation.z -= .134 * focus
 			actor._part.BrowR.position.y += .012 * focus
+	elif activity == "rain_umbrella" or activity == "startled_run":
+		var running := activity == "startled_run"
+		var fright := 1. if running else umbrella.fear
+		if not running:
+			var side := Umbrella.side(umbrella.hand)
+			var peek := smoothstep(.46, .81, umbrella.age) * (1. - smoothstep(1.87, 2.23, umbrella.age))
+			head.rotation += Vector3(.24 * (1. - umbrella.raise) - .22 * peek, side * .53 * peek,
+				side * (.114 * peek + .075 * sin(5.5 * elapsed) * umbrella.wave))
+		for eye in actor._rig_sides:
+			if not eye.brow: continue
+			eye.brow.position.y += .046 * fright
+			eye.eye.scale.y *= (1. + .25 * fright) * (1. - .92 * dangle)
+		if actor._part.has(&"Smile") and fright > .4:
+			actor._part.Smile.hide()
+			actor._part.Joy.show()
+			actor._part.Joy.scale = Vector3(.54, 1.27 + .11 * sin(18. * elapsed), 1.)
+		if actor._part.has(&"Beak"): actor._part.Beak.rotation.x += .36 * fright
+	elif activity == "screen_knock":
+		var side := Knock.side(knock.hand)
+		head.rotation.z += side * .175 * amount[1 - knock.hand]
+		head.rotation.x += .073 * Knock.motion(elapsed).y
+		actor._part.BrowL.position.y += .023 * amount[1 - knock.hand]
+	elif activity == "balloon_attention":
+		head.rotation.x += .28 * balloons.crouch()
+		head.rotation.z += .096 * sin(3.6 * elapsed) * dangle
+		actor._part.BrowR.position.y += .019 * dangle
 	elif activity == "question":
 		var ask := smoothstep(.0, .32, elapsed) * (.47 + .53 * cos(3.6 * elapsed))
 		head.rotation.z += .125 * ask
@@ -284,12 +374,13 @@ func face(actor, head: Node3D, activity: String) -> void:
 func attach(actor, torso: Transform3D) -> void:
 	if actor.assignment == "rain_umbrella" and not gear:
 		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[umbrella.hand])
-		umbrella.hold(actor.global_basis, grip, elapsed)
+		umbrella.hold(actor.global_basis, grip, actor.head_center())
 		return
 	if actor.assignment == "balloon_attention" and not gear:
 		var feet: Vector3 = actor.global_position + actor.attention_offset
-		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[balloons.hand])
-		balloons.hold(actor.global_basis, feet, grip, elapsed, feet.distance_squared_to(balloon_target) < .16)
+		var model: Transform3D = actor._model.global_transform
+		balloons.hold(actor.global_basis, feet, model * torso, model * actor._palms[Balloons.TORCH_HAND],
+			model * actor._palms[1 - Balloons.TORCH_HAND], elapsed)
 		return
 	if actor.assignment == "screen_knock" and not gear:
 		var knuckles: Vector3 = actor.to_global(actor._model.transform * actor._palms[knock.hand])

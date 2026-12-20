@@ -196,20 +196,21 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     var pose: String = work.action
     var review_only: bool = can_review and work.confirmation.is_empty()
     var reduced_motion := false
-    if work.window_attention:
+    if actor.assignment == "balloon_attention" and actor._field.balloons.phase != Attention.Balloons.Phase.DONE:
+        pose = "balloon_attention"
+    elif work.window_attention:
         reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
         var toward_viewer: Vector3 = work.look_at - actor.position
         toward_viewer.y = 0.
         var facing_viewer: bool = stopped and work.waving_for_attention \
             and actor.global_basis.z.dot(toward_viewer.normalized()) > .9
-        pose = ""
+        pose = "startled_run" if work.attention_running else ""
         if facing_viewer:
-            if work.attention_routine == Attention.Routine.BALLOONS: pose = "balloon_attention"
-            elif actor.attention_offset.length_squared() < .0225:
-                match work.attention_routine:
-                    Attention.Routine.KNOCK: pose = "screen_knock"
-                    Attention.Routine.UMBRELLA: pose = "rain_umbrella"
-                    Attention.Routine.WAVE: pose = "attention_still" if reduced_motion else "question"
+            match work.attention_routine:
+                Attention.Routine.BALLOONS: pose = "balloon_attention"
+                Attention.Routine.KNOCK: pose = "screen_knock"
+                Attention.Routine.UMBRELLA: pose = "rain_umbrella"
+                Attention.Routine.WAVE: pose = "attention_still" if reduced_motion else "question"
     elif work.seeking:
         pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
@@ -217,6 +218,7 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     elif opened:
         pose = "rummage" if _search<1.43 or (pose=="search" and fmod(_search,3.3)<1.64) else "read"
     elif pose=="read" and not stopped and not work._reading_delivery: pose = "search"
+    var launching: bool = pose == "balloon_attention" and actor.assignment != pose
     actor.set_assignment(pose)
     if pose=="confirm": actor._field.kit.present_review(review_only)
     if pose=="rain_umbrella":
@@ -240,5 +242,8 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         if not knock.tapped.is_connected(tap):
             knock.tapped.connect(tap)
     if pose=="balloon_attention":
-        actor._field.balloon_target = work.attention_air
-        actor._field.balloons.camera = game.stage.camera
+        var balloons: Attention.Balloons = actor._field.balloons
+        balloons.camera = game.stage.camera
+        if launching: balloons.launch(work.attention_air.y - actor.global_position.y)
+        var click: Callable = game.sound.cue.bind("attention_lantern")
+        if not balloons.clicked.is_connected(click): balloons.clicked.connect(click)

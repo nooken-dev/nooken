@@ -46,25 +46,32 @@ ink = "$heading"
 glass = "$mint_highlight_text"
 
 [ui.palette.shared.attention_umbrella]
-# White center and cyan fringe of the lightning strike.
+# White center, charged air and blue-violet glow of the lightning strike.
 bolt_core = "$raised_surface"
 bolt_fringe = "$attention_lightning"
-# Waterproof fabric and the seam trim and handle.
-cloth = "$primary"
-trim = "$selection_accent"
+corona = "$attention_corona"
+droplet = "$attention_lagoon"
+# Alternating rain panels, edge piping and the hooked handle.
+cloth = "$selection_accent"
+panel = "$attention_canopy"
+trim = "$raised_surface"
 # Umbrella ribs and the shaft inside the fabric.
 frame = "$attention_umbrella_frame"
-# Colors at the edge and center of the flames.
-ember = "$warning_accent"
-spark = "$selection_accent"
+# Flame edges, hot core, soot and the sunlit edge of the vapor.
+ember = "$attention_fire"
+spark = "$attention_flame_core"
+smoke = "$attention_ash"
+vapor = "$attention_vapor"
 
 [ui.palette.shared.attention_balloons]
 # The three helium envelopes.
-lagoon = "$attention_lightning"
+lagoon = "$attention_lagoon"
 sun = "$selection_accent"
 berry = "$attention_balloon_berry"
 # Harness straps, torch casing and hardware.
 harness = "$attention_umbrella_frame"
+housing = "$primary"
+cord = "$raised_surface"
 trim = "$selection_accent"
 # Warm-white torch lens, beam and glare.
 light = "$request_surface_light"

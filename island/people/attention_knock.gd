@@ -33,8 +33,8 @@ func _init() -> void:
         word.text = "KNOCK!"
         word.font = U.font(U.HEAVY)
         word.font_size = 64
-        word.pixel_size = .00142
-        word.outline_size = 16
+        word.pixel_size = .00155
+        word.outline_size = 19
         if i == 0:
             _word_half = (word.font.get_string_size(word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, word.font_size) * .5
                 + Vector2.ONE * word.outline_size) * word.pixel_size
@@ -101,8 +101,8 @@ static func _project(view: Camera3D, center: Vector3, across: Vector3, up: Vecto
 static func sweep_bounds(view: Camera3D, feet: Vector3, height: float, lead: int) -> Rect2:
     var hit := estimated_impact(view, feet, height, lead)
     # Room for every word's ascent, including the overshoot of the spring.
-    var middle := hit + view.global_basis * Vector3(side(lead) * .125, .23, .08)
-    return _project(view, middle, view.global_basis.x * .37, view.global_basis.y * .51)
+    var middle := hit + view.global_basis * Vector3(side(lead) * .19, .26, .08)
+    return _project(view, middle, view.global_basis.x * .41, view.global_basis.y * .51)
 
 
 func begin() -> void:
@@ -145,10 +145,11 @@ func _draw_word(index: int, view: Basis, age: float) -> void:
     var t := age / WORD_TIME
     var outward := side(hand)
     var rise := 1. - pow(1. - t, 1.46)
-    var offset := Vector3(outward * (.124 + .11 * rise + .024 * (2 - index)),
-        .119 + .50 * rise - .035 * index, .081 + .065 * t)
+    var offset := Vector3(outward * (.148 + .12 * rise + .024 * (2 - index)),
+        .139 + .50 * rise - .047 * index, .081 + .065 * t)
     var tilt := outward * (-.21 + .12 * index + .15 * t)
     var pop := .21 + .86 * smoothstep(.0, .104, age) + .22 * sin(21. * age) * exp(-5. * age)
+    pop *= .93 + .084 * index
     var fade := 1. - smoothstep(.60, 1., t)
     word.modulate = Color(_letters, fade)
     word.outline_modulate = Color(_ink, fade)
@@ -160,7 +161,7 @@ func _draw_impact(index: int, view: Basis, age: float) -> void:
     var mark := _marks[index]
     mark.visible = age < .28
     if not mark.visible: return
-    var spread := .65 + 2.4 * age
+    var spread := .53 + .85 * (1. - exp(-14. * age)) + .11 * index
     var paint := mark.material_override as StandardMaterial3D
     paint.albedo_color = Color(_glass, 1. - smoothstep(.038, .28, age))
     mark.global_transform = Transform3D(view.scaled_local(Vector3.ONE * spread),
