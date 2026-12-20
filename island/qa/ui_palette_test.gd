@@ -199,9 +199,12 @@ icon_scale = 0.75
         "Apply text and icon scales exactly once")
     _check(row.get_theme_constant("separation") == 11 and face.content_margin_left == 14 and
         face.corner_radius_top_left == 5, "Update open row, padding and corners")
-    for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+    for state in ["normal","hover","pressed","hover_pressed","disabled"]:
         _check(action.get_theme_stylebox(state).corner_radius_top_left == 5, "Keep the same shape in " + state)
-    _check(action.get_theme_stylebox("focus").border_width_top == 3, "Bind focus outline")
+    var ring := action.get_theme_stylebox("focus") as StyleBoxFlat
+    _check(ring.border_width_top == 3 and ring.expand_margin_top == 6, "Keep one stroke clear around focus")
+    _check(ring.corner_radius_top_left - ring.expand_margin_left == face.corner_radius_top_left,
+        "The focus ring and the button keep the same corner center after scaling")
     _check(dropdown.custom_minimum_size.x == 238 and dropdown.selected == 1 and
         dropdown.get_popup().get_theme_font_size("font_size") == 19,
         "Retain popup selection and fall back on invalid fractional type size")

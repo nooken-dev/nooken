@@ -36,7 +36,7 @@ button{font-weight:var(--button-weight);display:inline-flex;align-items:center;j
 button:disabled{cursor:default;color:var(--soft)}
 @media(hover:hover){button:enabled:where(:not([aria-disabled=true])):hover{transform:translateY(-2px)}}
 button:enabled:where(:not([aria-disabled=true])):active{transform:translateY(2px);transition-duration:var(--press-time);transition-timing-function:var(--quint)}
-:focus-visible,.padfocus{outline:3px solid var(--ring);outline-offset:3px}
+:focus-visible,.padfocus{outline:var(--outline) solid var(--ring);outline-offset:var(--outline)}
 [hidden]{display:none!important}
 svg{display:block;flex:none}
 .sym{width:var(--icon-size);height:var(--icon-size)}

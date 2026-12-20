@@ -12,20 +12,6 @@ var _viewport: RID
 var prefix := SUPER
 
 
-func _event(code: int, down: bool, mask: int, letter := 0, location := KEY_LOCATION_UNSPECIFIED) -> void:
-    var event := InputEventKey.new()
-    event.pressed = down
-    event.keycode = code
-    event.physical_keycode = code
-    event.meta_pressed = mask & SUPER != 0
-    event.shift_pressed = mask & SHIFT != 0
-    event.ctrl_pressed = mask & CTRL != 0
-    event.alt_pressed = mask & ALT != 0
-    event.unicode = letter
-    event.location = location
-    root.push_input(event,true)
-
-
 func chord(code: int, mask := SUPER) -> void:
     var mods := {SUPER:KEY_META, CTRL:KEY_CTRL, ALT:KEY_ALT, SHIFT:KEY_SHIFT}
     var held := 0
@@ -44,15 +30,6 @@ func chord(code: int, mask := SUPER) -> void:
             _event(mods[flag],false,held,0,KEY_LOCATION_LEFT)
     await process_frame
     await pause(.09)
-
-
-func type_query(query: String) -> void:
-    for i in query.length():
-        var code := query.to_upper().unicode_at(i)
-        _event(code,true,0,query.unicode_at(i))
-        _event(code,false,0)
-        await process_frame
-    await pause(.16)
 
 
 func _button(at: Vector2, button: MouseButton, down: bool, with_super := false) -> void:

@@ -41,6 +41,8 @@ register('style','Outfits','style',()=>{
     if(!island.starter)return []
     return [island.starter===1?['computer','Outdoor studio',48,43]:['house','Garden cottage',48,43]]
   }
+  // The appearance editor can display this same map without opening another menu.
+  commands.previewMap=()=>({name:islands[current].name,html:chart(islands[current])})
   function chart(island){
     const style=island.style,fill=k=>palette[style+'_'+k]
     const coast='M113 119 Q108 83 154 74 Q181 66 194 45 T264 31 Q302 16 337 43 Q359 64 390 56 Q437 56 440 95 Q476 113 443 147 Q434 179 397 179 Q381 214 332 206 L240 211 Q197 214 179 190 Q125 191 120 153 Q96 142 113 119 Z'
