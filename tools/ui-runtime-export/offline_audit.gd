@@ -3,7 +3,9 @@ extends Node
 
 const Sample := preload("res://offline_sample.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
+const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://plugins/sample_addons.gd")
+const PrinterSample := preload("res://plugins/snapmaker/printer_capture_sample.gd")
 const ConnectionsSample := preload("res://options/connections_sample.gd")
 const HomeSample := preload("res://plugins/home_assistant/home_assistant_sample.gd")
 const TailnetPreview := preload("res://plugins/tailscale/preview_service.gd")
@@ -15,6 +17,7 @@ const MATTE := Color("#35424a")
 
 var _game: Node
 var _addons: AddonSample
+var _printer := PrinterSample.new()
 var _table_clipboard := ""
 var _options: Dictionary
 var _preferences: Dictionary
@@ -25,6 +28,7 @@ var _action: JavaScriptObject
 var _read: JavaScriptObject
 var _fullscreen_change: JavaScriptObject
 var _connections := ConnectionsSample.new()
+var _pip := PipSample.new()
 var _home := HomeSample.new()
 var _tailnet := TailnetPreview.new()
 
@@ -71,6 +75,7 @@ func _entered(child: Node) -> void:
 
 func _started(game: Node) -> void:
     _game = game
+    _pip.setup(game)
     game.modules.table.read_clipboard = _read_table_clipboard
     game.modules.table.write_clipboard = _write_table_clipboard
     game.modules.options.connections.request = _connections.request
@@ -129,12 +134,22 @@ func _hide_outer_camera() -> void:
 
 func _open(page: String, args := {}) -> void:
     if not is_instance_valid(_game) or not _game.initialized: return
+    if args.has("sample_pip"):
+        if not _pip.open(page, args.sample_pip):
+            _last_action.merge({"status":"error", "reason":"Could not open the Pip sample."}, true)
+        _publish.call_deferred()
+        return
     if page == "web_photo":
         AssetSample.crop(_game)
         _publish.call_deferred()
         return
     if page == "import_issues" or args.get("sample_asset") == "skipped": AssetSample.skipped(_game)
     if args.get("sample_home", false): _home.reset(true)
+    if _options.get("capture", false) and args.get("sample_printer", false):
+        var printer_issue := _printer.prepare(_game)
+        if printer_issue:
+            _last_action.merge({"status": "error", "reason": printer_issue}, true)
+            return
     if page == "home_link" and not args.has("entity"): args = args.merged({"entity":HomeSample.LINK_DEVICE})
     if _options.get("capture", false) and args.has("sample_addon"):
         var issue := "The sample add-ons are unavailable."
@@ -180,6 +195,7 @@ func _reset() -> void:
         workspace.palette.dismiss(false)
         _game.monitors.leave()
     _game.close_all()
+    _pip.reset()
     _game.service.skipped_files.clear()
     var copies: Array = _game.db.native.reset_table()
     for id: String in copies: _game.db.objects.erase(id)
@@ -231,6 +247,9 @@ func _reset() -> void:
         var issue := _addons.reset()
         if issue:
             _last_action.merge({"status": "error", "reason": issue}, true)
+    var printer_issue := _printer.reset()
+    if printer_issue:
+        _last_action.merge({"status": "error", "reason": printer_issue}, true)
 
 
 func _prepare(action: String, target: String) -> void:

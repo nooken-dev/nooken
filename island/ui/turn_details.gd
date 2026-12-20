@@ -40,8 +40,9 @@ func update_button() -> void:
     if not button.has_meta("last") or button.get_meta("last") != label:
         button.set_meta("last",label)
         button.text = label
-        button.icon = U.Ink.line("help" if waiting else "list",U.DARK)
-        button.add_theme_stylebox_override("normal",U.plate(U.SUN if waiting else U.WHITE,U.R_CONTROL,U.MD,0))
+        var ink: StringName = U.ACTIVE_INK if waiting else U.PINE
+        U.style_button(button, U.ACTIVE if waiting else U.WHITE, ink, U.R_CONTROL, U.MD)
+        U.glyph_icon(button, "help" if waiting else "list", ink)
         var who := "Claude" if chat.claude else "Pip"
         button.tooltip_text = "Answer "+who+"’s question" if waiting else "See what "+who+" is doing in this project"
 

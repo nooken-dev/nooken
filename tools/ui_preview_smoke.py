@@ -148,7 +148,12 @@ frame.onload = () => {
             'The audio detail shows Back and its parent category above the title')
       get('#trail [data-act=back]').click()
       check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
-            doc.activeElement === get(sound), 'Back returns to the Audio category and its opening row')
+            doc.activeElement !== get(sound), 'Pointer Back returns to Audio without focusing the opening row')
+      get(sound).focus()
+      get(sound).click()
+      keydown(doc.activeElement, 'Escape')
+      check(doc.body.dataset.view === 'settings' && heading.textContent.trim() === audio &&
+            doc.activeElement === get(sound), 'Escape returns to Audio and focuses the opening row')
       bay.go('hud', true)
       bay.go('sound_detail', true)
       check(get('#trail .parent-label').textContent === audio, 'A direct audio detail uses its owning category')

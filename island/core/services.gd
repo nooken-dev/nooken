@@ -378,7 +378,9 @@ func stop_turn(key:String,id:int):
     turns[key].stopping=true
     turns[key].erase("subagents")
     Activity.clear_question(turns[key])
-    cancel(turn_id(key))
+    if turns[key].get("local_preview",false):
+        _agent_end.call_deferred({"error":"Task cancelled."},key,id)
+    else:cancel(id)
     work_changed.emit(key)
     agent_changed.emit(key)
 
@@ -408,7 +410,7 @@ func agent(text:String,allow_write:bool,photos:Array=[],labels:Array=[],plain:="
     _begin_turn(db.active,int(result.id),prompt,plain,allow_write,photos,labels)
     return ""
 
-func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,photos:Array,labels:Array):
+func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,photos:Array,labels:Array,local_preview:=false):
     var chat:String=chats.on_start(key,prompt)
     if not db.tasks.has(key):db.tasks[key]=[]
     var provider:String=chats.provider(key)
@@ -416,8 +418,9 @@ func _begin_turn(key:String,id:int,prompt:String,plain:String,allow_write:bool,p
         "pending":true,"when":Time.get_unix_time_from_system(),"model":"","changed":[],"chat":chat,
         "photos":photos.duplicate(),"labels":labels.duplicate(),"thread":db.projects[key].thread}
     db.tasks[key].append(task)
-    callbacks[id]=[_agent_end.bind(key,id),_agent_step.bind(key,id)]
     turns[key]={"id":id,"task":task,"stopping":false,"activity":"start","serial":0,"steps":[]}
+    if local_preview and qa:turns[key].local_preview=true
+    else:callbacks[id]=[_agent_end.bind(key,id),_agent_step.bind(key,id)]
     work_changed.emit(key)
     db.persist("projects",db.projects)
     db.persist("tasks",db.tasks)

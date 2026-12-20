@@ -24,7 +24,7 @@ The dock is visible on the island and in [Work Focus](../ui-preview.html#desktop
 
 [Window appearance](../ui-preview.html#window_appearance_stock) opens the game’s field groups with a live preview beside them. Open **Windows** to show several windows inside one desktop. Choose running apps on this workspace, the island map or a view from the island camera. The layout picker here affects only the preview. Drag floating windows to an edge to try snapping. Scroll through Niri columns with the mouse wheel. App content starts at actual pixel size. Use **Fit entire window** to see all of a large app. Your open apps keep their size and position.
 
-With no running apps, the game shows the island map and camera together. The guide starts with the same pair and uses an offline camera image. In supported browsers, use **Windows → Add window** once per app you want to show. Each window needs your permission. Its image stays local. Turning it off in **Windows** or leaving Window appearance ends sharing.
+With no running apps, the game shows the island map and camera together. The component guide starts with the same pair and uses an offline camera image. In **Game UI**, the island camera keeps updating while its tile is visible. Resize the browser window to switch between the stacked and side-by-side previews. In supported browsers, use **Windows → Add window** once per app you want to show in the component guide. Each window needs your permission. Its image stays local. Turning it off in **Windows** or leaving Window appearance ends sharing.
 
 The [Launcher](../ui-preview.html#launcher) opens from the dock, Super + Space or Ctrl + Alt + K. It suggests frequently used apps and searches across windows, chats, files and game actions. Use Tab or Shift + Tab to cycle filters and keep focus in Search. Use the arrow keys to select a result, Enter to open it or Shift + Enter to open another app window. The preview starts with sample usage and updates suggestions as you choose apps. Its sample history resets on reload.
 
@@ -83,6 +83,8 @@ Open `report.html` from the output. Search by screen or interaction, then move t
 Pass `--baseline target/ui-pixels/previous-run` to add separate pointer-controlled before-and-after comparisons for the game and the guide. The report records when the game pixels or capture settings change. The exact game-versus-guide result uses the new captures.
 
 The [case inventory](../../tools/ui_pixels_cases.json) declares the entry route, action sequence and available counterparts. Keep intentionally platform-specific screens and guide-only examples in the inventory with a reason. The capture indexes list registered routes, actual state, physical geometry, and font measurements. The generated usability scores cover observable checks such as control names, rendered text size, panel bounds and exercised keyboard states. Record visual hierarchy, readability and task feedback observations separately in a review file. The pixel report accepts those observations with `--review`.
+
+Set `native.isolate_profile` when a case saves a lasting change to the sample island. That case gets its own disposable game process and keeps its original capture index. For example, the Table copy case exercises Save a copy without adding a file to the attachment picker or archive in later cases.
 
 ## Run the game's UI in the offline guide
 

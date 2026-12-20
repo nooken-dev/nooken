@@ -212,7 +212,7 @@ func conversation(params:Dictionary):
     compose=U.col(root,U.SM)
     attach=U.sheet(compose,U.SEA,U.R_CONTROL,U.MD,U.XS)
     files.render(key,attach)
-    field=U.text_box(compose,"Ask about this project or describe a change…",U.EDIT_SHORT)
+    field=U.text_box(compose,"Ask about this project or describe a change…",U.EDIT_SHORT,"Message")
     field.text=jobs.chats.draft(key,_chat_id)
     field.caret_blink=true
     var controls=U.row(compose,U.SM)

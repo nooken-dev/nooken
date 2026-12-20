@@ -4,7 +4,9 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
 const AssetSample := preload("res://ui/asset_capture_sample.gd")
+const PipSample := preload("res://ui/pip_sample.gd")
 const AddonSample := preload("res://plugins/sample_addons.gd")
+const PrinterSample := preload("res://plugins/snapmaker/printer_capture_sample.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
 const DEFAULT_SETTLE_MS := 360
@@ -25,7 +27,9 @@ var _pointer := Vector2(-1, -1)
 var _held := false
 var _acted: Array[String] = []
 var _host := Host.new()
+var _pip := PipSample.new()
 var _addons: AddonSample
+var _printer := PrinterSample.new()
 var _settings: Dictionary
 var _notices: Array[Dictionary]
 var _unread_notices: int
@@ -114,6 +118,7 @@ func exercise() -> void:
     game.stage.light.edge.get_parent().hide()
     game.screen_change.connect(_screen_changed)
     _host.setup(game)
+    _pip.setup(game)
     var update_issue := _install_update_fixture(profile)
     if update_issue:
         await _fail(update_issue)
@@ -128,6 +133,13 @@ func exercise() -> void:
     _settings = db.settings.duplicate(true)
     _notices = game.ui.handset._notices.duplicate(true)
     _unread_notices = game.ui.handset._unread
+    if OS.get_environment("PUFFIN_UI_PIXELS_APP_CATALOG") == "1":
+        var shelf := AssetSample.named_table_shelf(db.objects)
+        if not shelf.is_empty():
+            var issue: String = db.change({"put": [shelf]})
+            if issue:
+                await _fail("Could not name the sample shelf. " + issue)
+                return
     var declared := {}
     for entry: Dictionary in cases:
         var target: Variant = entry.get("native")
@@ -144,6 +156,7 @@ func exercise() -> void:
     _report.inventory = {"routes": routes,
         "unpaired_routes": routes.filter(func(route: String) -> bool: return not declared.has(route))}
     if not _write_report(): failures += 1
+    _pip.reset()
     game.quittable = true
     await game.shutdown()
     quit(1 if failures else 0)
@@ -245,6 +258,9 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if reset_issue: return _error(id, reset_issue)
     if args.get("sample_home", false) and not _host.prepare_home():
         return _error(id, "The Home Assistant sample is unavailable.")
+    if args.get("sample_printer", false):
+        var printer_issue := _printer.prepare(game)
+        if printer_issue: return _error(id, printer_issue)
     if args.has("sample_addon"):
         if not args.sample_addon is String: return _error(id, "Expected a sample add-on state name.")
         var demo := AddonSample.new()
@@ -260,7 +276,10 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         db.settings.tutorial_step = Tutorial.Step[lesson.to_upper()]
         game.ui.start_tutorial()
         if not game.ui.teaching(): return _error(id, "The tutorial lesson is unavailable.")
-    if args.get("sample_asset") == "photo":
+    if args.has("sample_pip"):
+        if not _pip.open(page, args.sample_pip):
+            return _error(id, "Could not open the Pip sample.")
+    elif args.get("sample_asset") == "photo":
         if page != "web_photo" or not AssetSample.crop(game):
             return _error(id, "Could not open the sample photo crop.")
     else:
@@ -311,8 +330,10 @@ func _reset_case() -> String:
         game.monitors.workspace.palette.dismiss(false)
         if game.work_focus.active or game.monitors.is_focused(): game.monitors.leave()
     game.close_all()
+    _pip.reset()
     game.service.skipped_files.clear()
     if db.hand: game.equip("")
+    game.modules.table.sessions.clear()
     var owner := root.gui_get_focus_owner()
     if owner: owner.release_focus()
     _motion(Vector2(-1, -1))
@@ -330,6 +351,8 @@ func _reset_case() -> String:
         if issue: return issue
         _addons.detach()
         _addons = null
+    var printer_issue := _printer.reset()
+    if printer_issue: return printer_issue
     game.ui.dismiss_toast()
     game.ui.handset._notices = _notices.duplicate(true)
     game.ui.handset._unread = _unread_notices

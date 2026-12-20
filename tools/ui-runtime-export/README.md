@@ -32,6 +32,8 @@ The measured prototype PCK was approximately 206 MB and the separate standalone 
 
 ## Capture and inspect
 
+The Pip activity, Conversation name and Attachment preview Guide pages open the actual game with sample data. The conversation and its excerpt can be edited for this session. Stop finishes the simulated task through the game’s ordinary activity callback.
+
 A direct engine page can opt into the audit with `?capture`. The standalone guide's isolated game frame sets `window.puffinPreview.capture = true` for the same mode. It can also supply `appearance` and an initial `route`. Capture mode suppresses the outer 3D camera and its vignette, while preserving in-panel art, overlays and the game state used by layout. The browser broker reads `window.puffinGameState` after `window.puffinReadState()`. It uses `open` and `back` for the game lifecycle, `reset` for startup preferences, and `focus` and `reveal` for named control preparation. Pointer and keyboard interactions use Chromium input.
 
 **Game UI** opens the current guide destination when the manifest defines an initial sample. Open Tables to try Garden plan.csv. The link `?game=1&route=table` opens the same sample directly. Use the Game UI button with Enter or its browser access key G. Game UI starts the Omarchy fixture. Add `?platform=portable` to use the hosted settings routes. The direct engine export starts in portable mode and accepts `?platform=omarchy`. The Omarchy fixture uses the original workspace, key editor, dock and Window layout. All apps, Launcher, and App set use the same catalog as the native pixel audit. App shortcuts adds entries to that catalog for the session. Tray, Sound, Power, Date & time, and Accounts use fictional desktop data. Host applications, system clipboard access, and screen sharing require the installed game. Both modes record their platform in capture metadata.
@@ -43,6 +45,8 @@ Meeting sources can share the bundled Garden plan.csv from its sample shelf for 
 Tailscale uses a fictional local device and two peers. Connect, disconnect, search and preference changes operate within the preview. The installed game handles SSH and file exchanges. Native UI capture uses the same local responses as the browser.
 
 Home Assistant starts with sample devices in the interactive guide. The sample address is `https://home-assistant.invalid` and the pairing form accepts the demo value `puffin-demo-home`. Pairing, device controls and linking affect this session. Native capture exercises the same sample responses in an isolated profile.
+
+The two saved-printer captures start in Devices with the same fictional printer. Both use the stock edit and island object link panels. The fixture suspends printer polling until reset and uses the local loopback address. Camera and print preview captures still require a device feed.
 
 Puffin Watch and System display readings from a fictional computer in the native and Web audit. The installed game reads the current computer during regular use.
 

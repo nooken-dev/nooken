@@ -1252,9 +1252,10 @@ static func input(p:Node,hint:String,initial:="",height:Variant=LARGE,group:="")
     stretch(c)
     return c
 
-static func text_box(p:Node,hint:String,height:Variant=EDIT_SHORT)->TextEdit:
+static func text_box(p:Node,hint:String,height:Variant=EDIT_SHORT,label:="")->TextEdit:
     var e=TextEdit.new()
     e.placeholder_text=hint
+    e.accessibility_name=label if label else hint
     e.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
     bind_appearance(e, ^"custom_minimum_size:y", control_size.bind(height))
     _typeface(e,REGULAR)

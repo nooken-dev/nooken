@@ -92,7 +92,7 @@ function fields(){
     block(toggle('vsync','VSync','Managed by the game configuration.',true))+level('render','3D render scale',50)+block(fps())+
     text('Keep the choice in place','Open U.dropdown against the field, with a check on the current value. Flip the list above the field if it needs more space. Arrows move between choices, Enter selects and Esc closes the list.')+
     text('Slider tracks','Draw one continuous track. The fill ends under the center of the thumb, including near zero. Round only the outside ends of the track.')+
-    text('Text fields','Use U.input for a line and U.text_box for paragraphs. Give each field a label and a solid outline. Read-only values stay selectable. Explain errors and managed settings beside the field.',
+    text('Text fields','Use U.input for a line and U.text_box for paragraphs. Use a solid outline and give each field a label. If a multiline hint explains what to write, give the field a separate accessible name such as Message. Read-only values stay selectable. Explain errors and managed settings beside the field.',
       actions(jump('Form examples','forms','edit'),find('Field sizes','Metrics','field_')))
 }
 function navigation(){

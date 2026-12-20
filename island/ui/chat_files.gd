@@ -116,6 +116,7 @@ func inspect_attachment(params:Dictionary):
     else:
         U.wrap(U.txt(root,"Your draft includes the name above and the text below. Edit this excerpt without changing the original.",U.SMALL,U.SOFT,U.REGULAR))
         inspected=U.text_box(root,"Leave blank to include only the name.",U.EDIT_PAGE)
+        inspected.name = "AttachmentExcerpt"
         inspected.text=item.get("text","")
         U.stretch(inspected,true)
     var buttons=U.row(root,U.GAP)

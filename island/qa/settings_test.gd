@@ -158,9 +158,10 @@ func exercise() -> void:
         check(game.mode == "settings" and game.args.category == "desktop","Return to Desktop & HUD from " + id)
     await _press("EditHud")
     check(game.mode == "hud_shortcuts","Open the HUD editor")
-    game.back()
+    await keyboard(KEY_ESCAPE)
     await create_timer(.35).timeout
-    check(game.mode == "settings" and game.args.category == "desktop","Back retains the originating category")
+    check(game.mode == "settings" and game.args.category == "desktop" and _control("EditHud").has_focus(true),
+        "Escape restores Edit HUD focus and retains Desktop & HUD")
     for id in ["controls","connectivity","integrations","system"]:
         await _page(id)
         _layout(id)
@@ -297,6 +298,21 @@ func _sound_detail_navigation() -> void:
     await _press("MenuBack")
     await create_timer(.3).timeout
     check(game.mode == "settings" and game.args.category == "audio","Back returns to Audio")
+    check(not _control("OpenSoundDetail").has_focus(),"Pointer Back leaves the rebuilt link unfocused")
+
+    await _press("OpenSoundDetail")
+    _control("SettingsCategory").grab_focus()
+    await keyboard(KEY_TAB,false,true)
+    check(_control("MenuBack").has_focus(true),"Shift+Tab visibly focuses the submenu Back button")
+    await keyboard(KEY_ENTER)
+    check(game.mode == "settings" and _control("OpenSoundDetail").has_focus(true),
+        "Keyboard Back restores visible focus to the originating Settings link")
+
+    await keyboard(KEY_ENTER)
+    check(game.mode == "sound_detail","Enter reopens the focused Settings link")
+    await keyboard(KEY_ESCAPE)
+    check(game.mode == "settings" and _control("OpenSoundDetail").has_focus(true),
+        "Escape restores focus to the originating Settings link")
 
     game.open("sound_detail",{},false)
     await create_timer(.3).timeout
@@ -306,7 +322,8 @@ func _sound_detail_navigation() -> void:
         "A directly opened Settings detail shows its owning category")
     await keyboard(KEY_ESCAPE)
     await create_timer(.3).timeout
-    check(game.mode == "settings" and game.args.category == "audio","Escape returns a directly opened detail to Audio")
+    check(game.mode == "settings" and game.args.category == "audio" and _control("SettingsCategory").has_focus(true),
+        "Escape from a directly opened detail focuses the parent category picker")
 
 
 func _compact(large := false) -> void:
