@@ -150,8 +150,36 @@ func cancel(job: int) -> void:
     _events = _events.filter(func(item: Dictionary) -> bool: return item.id != job)
 
 
-func change(_patch: String, _commit: bool) -> String:
-    return _unavailable("for island construction and object transfers")
+func change(patch: String, commit: bool) -> String:
+    var resize: Variant = JSON.parse_string(patch)
+    # GameState supplies the resize plan and the revision of its source snapshot.
+    if not resize is Dictionary or resize.size() != 3 or not resize.has_all(["pocket_slots", "put", "revision"]):
+        return _unavailable("for island construction and object transfers")
+    if not resize.put is Array or not resize.put.is_empty():
+        return _unavailable("for pocket changes that move items")
+    if _objects.is_empty(): return _unavailable("without the bundled native sample")
+    var revision: Variant = resize.revision
+    if not (revision is int or revision is float) or revision != _objects.revision:
+        return JSON.stringify({"error":"The island changed. Please retry."})
+    var count: Variant = resize.pocket_slots
+    if not (count is int or count is float) or not is_finite(count) or count != floorf(count) or count < 1 or count > 10:
+        return JSON.stringify({"error":"Choose between 1 and 10 pocket slots."})
+    for item: Dictionary in _objects.objects.values():
+        if item.holder == "bag" and item.slot >= count:
+            return _unavailable("for pocket changes that move items")
+    if commit:
+        _objects.pocket_slots = int(count)
+        _objects.revision = int(_objects.revision) + 1
+    return JSON.stringify({"revision":_objects.revision})
+
+
+func reset_pockets() -> Dictionary:
+    var initial: Dictionary = sample().island
+    if _objects.pocket_slots == initial.pocket_slots and _objects.revision == initial.revision:
+        return {}
+    _objects.pocket_slots = initial.pocket_slots
+    _objects.revision = initial.revision
+    return {"pocket_slots":initial.pocket_slots, "revision":initial.revision}
 
 
 func can_stand(_area: String, _position: Vector2, _radius: float) -> bool:
