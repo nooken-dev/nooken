@@ -107,8 +107,51 @@ func run_desks():
     if not await tap_named(game.ui,"DefaultNiri") or not await tap_named(game.ui,"UseDefaultLayout"): return
     check(space.default_layout() == "niri" and space.follows_default,
         "Settings supports Niri as the inherited desktop default")
+    await check_window_preview()
     await check_dock_visibility(first)
     await check_dock_customization(first)
+
+
+func check_window_preview() -> void:
+    if not await tap_named(game.ui,"OpenWindowAppearance"): return
+    var window = game.ui.overlay.find_child("PreviewWindow",true,false)
+    var picker = game.ui.overlay.find_child("PreviewSource",true,false)
+    var feed = game.ui.overlay.find_child("WindowPreview",true,false)._feed
+    check(window and picker and feed._choices.size() > 3, "Choose from multiple real apps and the island map")
+    if window and picker and feed._choices.size() > 3:
+        var id: int = desk.selected
+        var screen = desk.screens[id]
+        var bounds: Rect2 = space.views[id].bounds
+        var pixels: Vector2i = screen.pixels
+        check(window._texture == screen.video.albedo_texture and window.source.position == screen.region.position
+            and window.display_rect.size == Vector2(window.source.size),
+            "Inspect the selected application's actual pixels")
+        if not await tap_named(game.ui,"PreviewZoom"): return
+        check(window.source == screen.region, "Fit shows the complete client buffer")
+        var row = game.ui.overlay.find_child("StockScroll",true,false).get_parent()._visible_rows["desktop.windows.corner_radius_px"]
+        var slider = row.find_children("*","HSlider",true,false)[0]
+        var original: float = slider.value
+        slider.value = 23.
+        await pause(.2)
+        check(window._radius == slider.value and space.views[id]._radius == original
+            and space.views[id].bounds == bounds and screen.pixels == pixels,
+            "A pending radius redraws only the preview and preserves the client's allocation")
+        slider.value = original
+        if not await tap_named(game.ui,"PreviewSource"): return
+        var other: int = space.pages.members(false).filter(func(slot): return slot!=id)[0]
+        if not await tap_named(game.ui,"PreviewSource"+str(other)): return
+        check(feed._views.size()==2 and feed._views[other]._texture==desk.screens[other].video.albedo_texture
+            and not window.bounds.intersects(feed._views[other].bounds),
+            "Two live apps share one desktop without overlap")
+        if not await tap_named(game.ui,"PreviewSource-1"): return
+        check(feed._views.size()==3 and feed._views[-1]._texture is ViewportTexture and desk.selected==id,
+            "Adding the island map leaves both clients alone")
+        if not await tap_named(game.ui,"PreviewSource"+str(other)): return
+        check(feed._views.size()==2 and space.views.has(other), "Removing a preview keeps the real client open")
+        await keyboard(KEY_ESCAPE)
+        await pause(.15)
+        check(game.mode=="stock_settings" and not feed._popup,"Escape closes only the windows list")
+    await tap_named(game.ui,"MenuBack")
 
 
 func check_live_desktop_config(id: int) -> void:

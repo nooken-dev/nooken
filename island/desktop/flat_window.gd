@@ -35,6 +35,7 @@ var _maximize: Button
 var _close: Button
 var _status := WindowStatus.new()
 var _has_frame := false
+var _read_only := false
 var _close_dialog: Callable
 var _visual := Control.new()
 var _shadow := Node2D.new()
@@ -104,16 +105,40 @@ func _set_action_hint(button: Button, hint: String) -> void:
 # Inset the paint without shrinking the clickable cell.
 func _action(icon: String, hint: String, action: Callable, ink: Variant,
         hover := &"desktop.window_button_hover", pressed := &"desktop.window_button_pressed") -> Button:
-    var button := U.button(_visual,"",action,U.CLEAR,ink,icon,0,0,BUTTON_RADIUS)
+    var button := U.button(_visual,"",Callable() if _read_only else action,U.CLEAR,ink,icon,0,0,BUTTON_RADIUS)
     for state in ["hover", "pressed", "hover_pressed"]:
         var style := U.plate(hover if state == "hover" else pressed, BUTTON_RADIUS)
         style.set_expand_margin_all(-BUTTON_PAINT_INSET)
         button.add_theme_stylebox_override(state,style)
-    var focus := U.focus_ring(BUTTON_RADIUS, &"desktop.window_button_focus", U.RULE)
+    var focus := U.focus_ring(BUTTON_RADIUS, &"desktop.window_button_focus", U.RULE, true)
     focus.set_expand_margin_all(-BUTTON_PAINT_INSET)
     button.add_theme_stylebox_override("focus",focus)
     _set_action_hint(button,hint)
     return button
+
+# A preview borrows the texture only. It has no slot, client resize timer,
+# input callbacks or workspace membership, even if the source disappears.
+func setup_preview(controller) -> void:
+    _read_only = true
+    mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+    focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+    setup(controller)
+    name = "PreviewWindow"
+    _status.hide()
+
+func present_preview(area: Rect2, image: Texture2D, region: Rect2i, title: String,
+        draft: Dictionary, actual_size := false) -> void:
+    assert(_read_only)
+    _appearance = draft.duplicate()
+    _apply_chrome()
+    _caption.text = title
+    _texture = image
+    _has_frame = true
+    source = region
+    density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
+    allocated = Rect2(area.position.round(),area.size.round())
+    _fit_frame(allocated, false, false, actual_size)
+    show()
 
 func setup(controller, close_dialog := Callable()) -> void:
     desk = controller
@@ -124,7 +149,7 @@ func setup(controller, close_dialog := Callable()) -> void:
     _visual.mouse_filter = MOUSE_FILTER_IGNORE
     _visual.draw.connect(_draw_frame_controls)
     add_child(_visual)
-    if desk.feeds.nested:
+    if not _read_only and desk.feeds.nested:
         _resize_timer = Timer.new()
         _resize_timer.one_shot = true
         _resize_timer.ignore_time_scale = true
@@ -164,30 +189,34 @@ func setup(controller, close_dialog := Callable()) -> void:
     refresh_chrome()
     var config_sections := [Appearance.SECTION, "ui.sizing"]
     if not desk.workspace: config_sections.append("desktop.layout")
-    Config.watch(self, config_sections, refresh_chrome)
+    if not _read_only: Config.watch(self, config_sections, refresh_chrome)
     U.watch_palette(self, _refresh_paint)
 
 func refresh_chrome() -> void:
+    _appearance = Appearance.settings()
+    _apply_chrome()
+    if id != -1 and visible: refit()
+
+func _apply_chrome() -> void:
     # Size the decorations in physical pixels, like the client frame.
-    _bar_min = Config.number("desktop.windows", "title_height_px", 28., 20., 56.)
-    _bar_max = maxf(_bar_min, Config.number("desktop.windows", "max_title_height_px", 32., 20., 72.))
-    _grip = Config.number("desktop.windows", "resize_grip_px", 8., 4., 24.)
-    _button_width = Config.number("desktop.windows", "button_width_px", 30., 22., 48.)
-    _button_inset = Config.number("desktop.windows", "button_inset_px", 4., 2., 16.)
-    _corner_fraction = Config.number("desktop.windows", "corner_radius_fraction", .8, 0., 1.)
-    _refresh_paint()
-    _caption.add_theme_font_size_override("font_size", Config.integer("desktop.windows", "title_text_px", 13, 10, 22))
-    var icon_size := Config.integer("desktop.windows", "button_icon_px", 18, 10, 28)
+    _bar_min = _appearance.title_height_px
+    _bar_max = maxf(_bar_min, _appearance.max_title_height_px)
+    _grip = _appearance.resize_grip_px
+    _button_width = _appearance.button_width_px
+    _button_inset = _appearance.button_inset_px
+    _corner_fraction = _appearance.corner_radius_fraction
+    _caption.add_theme_font_size_override("font_size", _appearance.title_text_px)
+    var icon_size: int = _appearance.button_icon_px
     for button: Button in [_choose, _world, _minimize, _maximize, _close]:
         button.add_theme_constant_override("icon_max_width", icon_size)
     _surface.position = Vector2.ONE * _grip
     _shadow.position = _surface.position
-    if id != -1 and visible: refit()
+    _refresh_paint()
 
 func _refresh_paint() -> void:
-    if desk.workspace:
-        _appearance = Appearance.settings()
-        _corners.set_shader_parameter("border_color", _appearance.border_color)
+    if not _read_only:
+        _appearance.border_color = U.color(U.config_color(Appearance.SECTION, "border_color", &"desktop.window_border"))
+    _corners.set_shader_parameter("border_color", _appearance.border_color)
     _highlight_paint()
     _shadow.queue_redraw()
 
@@ -387,17 +416,20 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     if not keep_drag: cancel()
     if refresh_size: _last_target = Vector2i.ZERO
     density = Vector2(get_window().size) / get_viewport().get_visible_rect().size
+    _fit_frame(_room(), keep_drag, refresh_size)
+
+func _fit_frame(area: Rect2, keep_drag := false, refresh_size := false, actual_size := false) -> void:
     var live_drag := keep_drag and _wayland_drag()
     var previous_position := bounds.position
     var fixed := allocated.has_area() and not live_drag
-    var area := _room()
     var available := allocated.size if fixed else area.size
     var bar_height := clampf(roundf(_bar_min * density.y), _bar_min, _bar_max)
-    _frameless = _managed() and desk.workspace.fullscreen_id == id
-    var title_bar: bool = not desk.workspace or _appearance.show_title_bar
+    _frameless = not _read_only and _managed() and desk.workspace.fullscreen_id == id
+    var decorated := desk.workspace != null or _read_only
+    var title_bar: bool = not decorated or _appearance.show_title_bar
     _header = minf(bar_height, maxf(0., available.y - 1.)) if title_bar and not _frameless else 0.
     _border = 0.
-    if desk.workspace and _appearance.show_border and not _frameless:
+    if decorated and _appearance.show_border and not _frameless:
         var limit := floorf((minf(available.x, available.y - _header) - 1.) * .5)
         _border = clampf(roundf(_appearance.border_width_px), 0., maxf(0., limit))
     var native := Vector2(source.size) if source.has_area() else Vector2(358., 240.)
@@ -406,10 +438,14 @@ func refit(keep_drag := false, refresh_size := false) -> void:
         native = Vector2(_wayland_target - _wayland_inset).max(Vector2.ONE)
     if live_drag: native = content_area(_preview).size.max(Vector2.ONE)
     var room := (available - _decoration_size()).max(Vector2.ONE)
+    if actual_size:
+        # Inspect the top-left client pixels at 1:1 without reconfiguring it.
+        native = native.min(room.floor())
+        source.size = Vector2i(native)
     var ratio := minf(1., minf(room.x / native.x, room.y / native.y))
     var extent := (native * ratio).round().max(Vector2.ONE)
     _visual.texture_filter = TEXTURE_FILTER_NEAREST if extent == Vector2(source.size) else TEXTURE_FILTER_LINEAR
-    var frame := allocated.size if fixed else Vector2(extent.x if desk.workspace else maxf(144., extent.x),extent.y) + _decoration_size()
+    var frame := allocated.size if fixed else Vector2(extent.x if decorated else maxf(144., extent.x),extent.y) + _decoration_size()
     var center := (area.get_center() - frame * .5).round()
     bounds = allocated if fixed else Rect2(_places.get(id, center), frame)
     if centered: bounds.position = center
@@ -420,7 +456,7 @@ func refit(keep_drag := false, refresh_size := false) -> void:
     _place(bounds.position)
     var design_width := _title_design_width()
     var unit := minf(1., frame.x / design_width)
-    var radius: float = _appearance.corner_radius_px if desk.workspace else bar_height * _corner_fraction * unit
+    var radius: float = _appearance.corner_radius_px if decorated else bar_height * _corner_fraction * unit
     _radius = 0. if _frameless else minf(radius, minf(frame.x, frame.y) * .5)
     _layout_effects(frame)
     _layout_title_bar(frame.x,design_width)
@@ -439,7 +475,7 @@ func _layout_effects(frame: Vector2) -> void:
         _corners.set_shader_parameter("radius", _radius)
         _corners.set_shader_parameter("border_width", _border)
     _surface.queue_redraw()
-    var shadow_on: bool = desk.workspace != null and not _frameless and _appearance.show_shadow
+    var shadow_on: bool = (desk.workspace != null or _read_only) and not _frameless and _appearance.show_shadow
     _shadow_size = roundf(_appearance.shadow_size_px) if shadow_on else 0.
     _shadow.visible = _shadow_size > 0. and _appearance.shadow_opacity > 0.
     if _shadow.visible:

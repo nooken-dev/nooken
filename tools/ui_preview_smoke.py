@@ -117,13 +117,27 @@ frame.onload = () => {
           check(box.left >= 0 && box.right <= width+1 && box.bottom <= height+1, 'Preview fits '+note)
           check(width === 1920 ? box.left >= sheet.right : box.bottom <= panel.getBoundingClientRect().top+1,
                 'Preview placement '+note)
+          if (width === 1920) {
+            check(Math.abs(box.top-sheet.top)<1 && Math.abs(box.bottom-sheet.bottom)<1 &&
+                  Math.abs(box.width-sheet.width)<1, 'Matching preview and settings frames '+note)
+          }
           if (id === 'window_settings') {
             for (const [index,mode] of ['dwindle','tiled','floating','niri'].entries()) {
               get('[data-key=defaultLayout][data-val="'+index+'"]').click()
               check(get('.window-example').dataset.mode === mode, 'Preview '+mode)
             }
           } else {
+            const pane=get('.live-window')
+            check(pane && pane.querySelector('section[inert] .region-chart'), 'Current island in a read-only window '+note)
+            check(!doc.querySelector('.live-window video'), 'No automatic window capture '+note)
+            get('[data-choose-window]').click()
+            get('[data-source=camera]').click()
+            check(!doc.querySelector('.live-window .scene-live'), 'Hide a preview window '+note)
+            get('[data-source=camera]').click()
+            get('[data-dismiss-sources]').click()
+            check(get('.live-window .scene-live'), 'Preview multiple windows '+note)
             input('#windowRadius','32')
+            check(pane === get('.live-window'), 'Keep the same window when editing its frame '+note)
             check(get('.window-example').style.getPropertyValue('--radius') === '32px','Live corner radius')
             input('#tileGap','25')
             check(get('.window-example').dataset.mode === 'spacing','Preview gap between windows')
@@ -146,11 +160,15 @@ frame.onload = () => {
       }
     }
     bay.go('hud',true)
-    get('[data-dock=projects]').click()
-    get('#option-list button:nth-child(2)').click()
+    function selectComputer(name) {
+      get('[data-dock=projects]').click()
+      const computer = [...doc.querySelectorAll('#option-list > button')].find(item => item.textContent.trim() === name)
+      check(computer, 'Missing computer '+name)
+      computer.click()
+    }
+    selectComputer('Home')
     check(get('.dock-task').dataset.go === 'browser', 'Home computer tasks')
-    get('[data-dock=projects]').click()
-    get('#option-list button').click()
+    selectComputer('Work')
     check(get('.dock-task').dataset.go === 't3', 'Work computer tasks')
     check(doc.querySelectorAll('[data-dock=launcher]').length===1,'The dock offers one Launcher')
     get('[data-dock=launcher]').click()

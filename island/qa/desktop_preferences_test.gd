@@ -61,8 +61,19 @@ func _desktop() -> void:
     check(game.mode == "stock_settings" and "desktop.windows" in game.args.get("sections", [])
         and _control("StockSearch") != null, "Window appearance opens its stock fields")
     var sample = _control("WindowPreview")
+    var window = _control("PreviewWindow")
     var bounds := _control("WindowExample").get_global_rect()
     check(game.ui.overlay.get_global_rect().encloses(bounds),"Window preview fits inside the viewport")
+    if not sample._slot.visible:
+        var settings: Rect2 = sample._book.sheet.get_global_rect()
+        check(bounds.size.is_equal_approx(settings.size) and is_equal_approx(bounds.position.y,settings.position.y),
+            "Both panels share the same width, height and top edge")
+    var picker := _control("PreviewSource")
+    var ring: StyleBoxFlat = picker.get_theme_stylebox("focus")
+    var face: StyleBoxFlat = picker.get_theme_stylebox("normal")
+    check(ring.expand_margin_left > ring.border_width_left
+        and ring.corner_radius_top_left == face.corner_radius_top_left + ring.expand_margin_left,
+        "Keyboard highlight clears the button and follows its corners")
     var editor = _control("StockScroll").get_parent()
     var row = editor._visible_rows["desktop.windows.border_width_px"]
     var slider = row.find_children("*","HSlider",true,false)[0]
@@ -70,12 +81,21 @@ func _desktop() -> void:
     slider.value = 8 if original!=8 else 4
     check(sample.style.border_width_px==slider.value and not _control("StockApply").disabled,
         "Staged border width updates the preview before Apply")
+    check(window != null and window.get_script() == preload("res://desktop/flat_window.gd")
+        and window.id == -1 and window._texture != null and window.source.has_area()
+        and window.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_DISABLED,
+        "Appearance uses the desktop renderer and a real read-only surface")
+    check(window != null and window._border == slider.value
+        and window._corners.get_shader_parameter("border_width") == slider.value,
+        "The desktop corner shader uses the pending border width")
     slider.value = original
     var shadow = editor._visible_rows["desktop.windows.shadow_opacity"]
     var opacity = shadow.find_children("*","HSlider",true,false)[0]
     var saved_opacity: float = opacity.value
     opacity.value = .68
     check(is_equal_approx(sample.style.shadow_opacity,.68),"Preview opacity as a fraction of full shadow")
+    check(window != null and is_equal_approx(window._appearance.shadow_opacity,.68),
+        "The production shadow uses the pending opacity")
     opacity.value = saved_opacity
     if not await _press("MenuBack"): return
     if game.feeds.nested and not await _press("DoneWindowSettings"): return

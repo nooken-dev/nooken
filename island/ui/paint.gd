@@ -473,6 +473,12 @@ class Surface extends StyleBoxFlat:
 
     func measure() -> void:
         var curve := Metrics.scaled(radius, "corner")
+        # An outside focus ring needs the same corner centers as the button.
+        # Leave one stroke of space between the two outlines.
+        if ring:
+            var outset := Metrics.scaled(stroke, "") * 2
+            if expand_margin_left != outset: set_expand_margin_all(outset)
+            if curve > 0: curve += outset
         var x := Metrics.scaled(horizontal, "spacing")
         var y := Metrics.scaled(vertical, "spacing")
         if square_end == SIDE_RIGHT:
@@ -495,7 +501,6 @@ class Surface extends StyleBoxFlat:
         if stroke:
             var line := Metrics.scaled(stroke, "")
             if border_width_top != line: set_border_width_all(line)
-            if ring and expand_margin_left != line: set_expand_margin_all(line)
         if depth:
             shadow_offset = Vector2.DOWN * Metrics.px(depth)
             shadow_size = Metrics.px(Metrics.HAIR)

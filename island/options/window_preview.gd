@@ -1,5 +1,6 @@
 extends Control
-## A miniature workspace. No surfaces, applications or saved layouts are changed by playback.
+## Animated layout diagrams and a read-only view of the desktop window renderer.
+const Feed := preload("res://options/window_feed.gd")
 const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const Appearance := preload("res://desktop/window_appearance.gd")
@@ -35,12 +36,12 @@ const SCENES := {
         [[-86,0,62,100],[-24,0,62,100],[38,0,62,100]],
         [[-43,0,62,100],[19,0,62,100],[81,0,62,100]]
     ],
-    "frame": [[[8,8,63,66],[33,31,59,61]]],
+    "frame": [[[0,0,100,100]]],
     "spacing": [[[0,0,50,100],[50,0,50,100]]],
     "snap": [[[6,10,56,68],[44,29,45,61]]]
 }
 const NOTES := {
-    "frame":"Adjust the frame and shadow around these sample windows.",
+    "frame":"Choose windows to preview together. Your apps keep their size and position.",
     "spacing":"The margin surrounds the desktop. The gap separates the windows.",
     "snap":"The highlighted strip shows how close to an edge a window will snap."
 }
@@ -54,6 +55,10 @@ var _slot: Control
 var _title: Label
 var _caption: Label
 var _replay: Button
+var _feed: Feed
+var _toolbar: HBoxContainer
+var _details: VBoxContainer
+var _layout := ""
 var _time := 0.
 var _margin := 10.
 var _gap := 12.
@@ -73,12 +78,14 @@ func setup(book: Book) -> void:
     column.add_child(_slot)
     column.move_child(_slot,book.scroll.get_index())
     _slot.hide()
-    card = U.sheet(book,U.PAPER,U.R_GROUP,U.LG,U.MD)
+    card = U.sheet(book,U.PAPER,U.R_DIALOG,U.LG,U.MD)
     card.name = "WindowExample"
     var stack := U.col(card,U.SM)
     var bar := U.row(stack,U.SM)
     U.glyph(bar,"desktop",U.ICON_MD,U.PINE)
-    _title = U.trim(U.txt(bar,"",U.LEAD,U.PINE,U.HEAVY))
+    _details = U.col(bar,U.XXS)
+    U.stretch(_details)
+    _title = U.trim(U.txt(_details,"",U.LEAD,U.PINE,U.HEAVY))
     _replay = U.round_btn(bar,"reload","Replay window layout",replay,U.TOOL,U.FACE)
     _replay.name = "ReplayLayout"
     name = "WindowPreview"
@@ -86,6 +93,7 @@ func setup(book: Book) -> void:
     clip_contents = true
     stack.add_child(self)
     U.stretch(self,true)
+    resized.connect(_fit_feed)
     _caption = U.wrap(U.txt(stack,"",U.SMALL,U.SOFT,U.REGULAR))
     style = Appearance.settings()
     _margin = Config.number("desktop.layout","margin_px",10.,0.,64.)
@@ -102,17 +110,16 @@ func setup(book: Book) -> void:
 func _fit() -> void:
     var space := U.px(U.SECTION)
     var available := _book.get_parent_control().size.x - _book.position.x - _book.size.x - 2.*space
-    var inline := available < U.px(U.LIMIT)+U.px(U.PICKER)
+    var inline := available < _book.size.x
     _caption.visible = not inline
+    if _feed: _title.visible = not inline or _book.size.x>U.px(U.LIMIT)+U.px(U.PICKER)
     _slot.visible = inline
     if inline:
         _slot.custom_minimum_size.y = U.px(U.TILE_XL if _book.size.y >= U.px(U.BOOK_HEIGHT) else U.TILE_LG)
         _position_inline()
     else:
-        var width := minf(available,_book.size.y*1.9)
-        var height := minf(_book.size.y,width*.58+U.px(U.TILE_SM))
-        card.size = Vector2(width,height).floor()
-        card.position = Vector2(_book.size.x+space+(available-width)*.5,(_book.size.y-height)*.5).round()
+        card.position = Vector2(_book.size.x+space,0.)
+        card.size = _book.size
 
 
 func _position_inline() -> void:
@@ -130,8 +137,11 @@ func layout(next: String, side: String, visibility: String) -> void:
 
 func _select(next: String) -> void:
     mode = next if next in SCENES else "frame"
-    var demo := mode in Picker.CHOICES
+    var demo := mode in Picker.CHOICES and not _feed
     _title.text = mode.capitalize()+"  ·  Layout preview" if demo else "Window preview"
+    if _feed:
+        _title.text = "Live preview"
+        _fit_feed()
     _caption.text = Picker.CHOICES[mode][1] if demo else NOTES[mode]
     if mode=="snap" and not _snap:_caption.text = "Snapping is off. Move windows freely up to the edge."
     _replay.visible = demo and not U.reduced_motion and U.seconds(1.)>0.
@@ -148,15 +158,20 @@ func reflect(data: Data, changed: String) -> void:
             value = data.resolved(field,value)
             if not value is Color:continue
         style[key] = value
-    for key in ["title_height_px","title_text_px","button_inset_px","button_width_px","button_icon_px",
-            "max_title_height_px","corner_radius_fraction","resize_grip_px"]:
-        style[key] = data.value(data.fields["desktop.windows."+key])
+    if not _feed:
+        _feed = Feed.new()
+        add_child(_feed)
+        U.fill(_feed,U.FOCUS)
+        _toolbar = U.row(_details.get_parent(),U.SM)
+        _feed.setup(_book._app,self,_toolbar)
+        _fit()
     _margin = data.value(data.fields["desktop.layout.margin_px"])
     _gap = data.value(data.fields["desktop.layout.tile_gap_px"])
     _snap = data.value(data.fields["desktop.layout.snap_windows"])
     _distance = data.value(data.fields["desktop.layout.snap_distance_px"])
     _split = data.value(data.fields["desktop.layout.initial_split_fraction"])
     _field = changed
+    _layout = data.value(data.fields["desktop.layout.default_window_layout"])
     var agent: Array = data.value(data.fields["desktop.layout.agent_window_fraction"])
     _agent_fraction = Vector2(agent[0],agent[1]).clamp(Vector2(.3,.3),Vector2.ONE)
     var tile: Array = data.value(data.fields["desktop.layout.preferred_tile_size_px"])
@@ -165,18 +180,23 @@ func reflect(data: Data, changed: String) -> void:
     var next := "frame"
     if changed in ["tile_gap_px","margin_px"]:next = "spacing"
     if changed in ["snap_windows","snap_distance_px"]:next = "snap"
-    if changed=="default_window_layout":next = data.value(data.fields["desktop.layout.default_window_layout"])
-    if changed=="initial_split_fraction":next = "dwindle"
-    var start := next!=mode
     _select(next)
     match changed:
         "agent_window_fraction":_caption.text = "A focused agent opens centered on the desktop."
         "preferred_tile_size_px":_caption.text = "Preferred tile size. The layout can shrink it to fit."
         "default_browser":_caption.text = _browser+" opens new links when available."
-        "resize_grip_px":_caption.text = "Drag the highlighted area to resize a floating window."
+        "resize_grip_px":_caption.text = "The highlight shows the resize area around a floating window."
         "max_title_height_px":_caption.text = "Title bars at high display density."
         "corner_radius_fraction":_caption.text = "Captured windows use the title height to round their corners."
-    if start and next in Picker.CHOICES:replay()
+
+
+func _fit_feed() -> void:
+    if not _feed or not _feed.visible: return
+    var draft := style.duplicate()
+    if _field=="max_title_height_px":draft.title_height_px=maxf(draft.title_height_px,draft.max_title_height_px)
+    if _field=="corner_radius_fraction":draft.corner_radius_px=draft.title_height_px*draft.corner_radius_fraction
+    _feed.present(draft,_field,_layout)
+    queue_redraw()
 
 
 func replay() -> void:
@@ -193,6 +213,9 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
     if not mode or size.x<1. or size.y<1.:return
+    if _feed:
+        _box(Rect2(Vector2.ZERO,size),U.background(U.MINT),U.px(U.R_CARD),U.px(U.FOCUS),U.background(U.FRAME_RIM))
+        return
     var zoom := minf(1.,minf(size.y/280.,size.x/500.))
     draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*zoom)
     var area := Rect2(Vector2.ZERO,size/zoom)
@@ -202,14 +225,8 @@ func _draw() -> void:
     if dock and visibility_mode=="reserved":
         stage.size.y-=U.px(U.ACTION)
         if edge=="top":stage.position.y+=U.px(U.ACTION)
-    if mode=="snap" and _snap:
-        _box(Rect2(stage.position,Vector2(_distance,stage.size.y)),U.background(U.ACTIVE),U.px(U.R_SMALL))
     var gap := _gap if mode in ["tiled","dwindle","niri","spacing"] else 0.
     stage = stage.grow(-minf(_margin,stage.size.y*.23)+gap*.5)
-    if _field in ["agent_window_fraction","preferred_tile_size_px"]:
-        var bounds := stage.size*_agent_fraction if _field=="agent_window_fraction" else _tile_size.min(stage.size)
-        _window(Rect2(stage.get_center()-bounds*.5,bounds),0)
-        return
     var scenes: Array = SCENES[mode]
     var step := mini(floori(_time),scenes.size()-1)
     var prior: Array = scenes[step]
@@ -251,9 +268,7 @@ func _box(rect: Rect2, fill: Color, radius: int, border:=0, ink:=Color.TRANSPARE
 
 func _window(rect: Rect2, index: int) -> void:
     var h := float(style.get("title_height_px",28.))
-    if _field=="max_title_height_px":h=maxf(h,style.max_title_height_px)
     var corner := float(style.corner_radius_px)
-    if _field=="corner_radius_fraction":corner=h*style.corner_radius_fraction
     var radius := mini(roundi(corner),floori(minf(rect.size.x,rect.size.y)*.5))
     var width := roundi(style.border_width_px) if style.show_border else 0
     if style.show_shadow and style.shadow_size_px>0.:
@@ -269,9 +284,6 @@ func _window(rect: Rect2, index: int) -> void:
             previous = opacity
             var spread: float = style.shadow_size_px*t
             _box(rect.grow(spread),tint,radius+roundi(spread))
-    if _field=="resize_grip_px" and index==1:
-        var grip := roundi(style.resize_grip_px)
-        _box(rect.grow(grip),U.background(U.ACTIVE),radius+grip)
     _box(rect,U.background(U.FACE),radius,width,style.border_color)
     var inner := rect.grow(-width-U.px(U.SM))
     if inner.size.x<40. or inner.size.y<26.:return
@@ -283,8 +295,6 @@ func _window(rect: Rect2, index: int) -> void:
         var ink := U.foreground(U.INK)
         if inner.size.x>inset*2.+length+font_size*3. and inner.size.y>h:
             var title: String = ["Photos","Cove Radio","Postcards","Clock"][index]
-            if _field=="default_browser" and index==1:title=_browser
-            if _field=="agent_window_fraction":title="Agent"
             draw_string(U.font(U.HEAVY),Vector2(inner.position.x+inset,y+font_size*.33),
                 title,HORIZONTAL_ALIGNMENT_LEFT,inner.size.x-2.*inset-length,font_size,ink)
             var center := Vector2(inner.end.x-inset-length*.5,y)

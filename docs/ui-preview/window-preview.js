@@ -2,14 +2,220 @@
 const example=document.createElement('aside')
 example.className='window-example'
 example.setAttribute('aria-label','Window preview')
-example.innerHTML=`<header>${icon('desktop')}<strong aria-live="polite"></strong>${round('data-replay','Replay window layout','reload')}</header>
+example.innerHTML=`<header>${icon('desktop')}<div><strong aria-live="polite"></strong></div>${button('Layout','data-preview-layout hidden aria-haspopup="listbox" aria-expanded="false"')}${button('Windows','data-choose-window hidden aria-haspopup="dialog" aria-expanded="false"')}${round('data-zoom-window hidden','Fit entire window','full')}${round('data-replay','Replay window layout','reload')}</header>
   <div class="sample-screen"><div class="sample-desktop"></div><div class="sample-dock"><i></i><i></i><i></i><i></i></div></div><p></p>`
 const sampleDesk=example.querySelector('.sample-desktop'),replay=example.querySelector('[data-replay]')
 let demoMode='',demoTimer,exampleView=''
+// Each selected window owns its video, so changing layout or editing a field
+// never starts another capture or replaces a stream that is already playing.
+const chooseWindow=example.querySelector('[data-choose-window]'),zoomWindow=example.querySelector('[data-zoom-window]')
+const layoutButton=example.querySelector('[data-preview-layout]')
+const sourceList=stockPopup('preview-sources','dialog')
+sourceList.setAttribute('aria-label','Preview windows')
+const panes=new Map()
+let requestId=0,actualPixels=true,previewMode='',activePane,dragPane,shareId=0
+
+function addPane(id,title,markup,stream){
+  const pane=document.createElement('div')
+  pane.className='sample-window live-window'
+  pane.dataset.pane=id
+  pane.innerHTML=`<div>${icon('grid')}<b></b>${['visor','minus','window_maximize','close'].map(k=>icon(k)).join('')}</div>
+    ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}`
+  pane.querySelector('b').textContent=title
+  if(stream){
+    pane.querySelector('video').srcObject=stream
+    stream.getVideoTracks()[0].addEventListener('ended',()=>{if(panes.has(id))dropPane(id)},{once:true})
+  }
+  panes.set(id,{pane,title,stream})
+  sampleDesk.append(pane)
+  activePane=id
+}
+function addBuiltin(id){
+  if(id==='map'){
+    const map=commands.previewMap()
+    addPane(id,map.name+' · Island map',map.html)
+    const chart=panes.get(id).pane.querySelector('.region-chart')
+    chart.parentElement.style.backgroundColor=chart.style.getPropertyValue('--water')
+  }else addPane(id,'Island camera','<div class="bay-picture scene-live"></div>')
+}
+function releasePane({pane,stream}){
+  if(stream){
+    stream.getTracks().forEach(track=>track.stop())
+    pane.querySelector('video').srcObject=null
+  }
+  pane.remove()
+}
+function dropPane(id){
+  const item=panes.get(id)
+  panes.delete(id)
+  releasePane(item)
+  if(!panes.size)addBuiltin('map')
+  if(!panes.has(activePane))activePane=[...panes.keys()].at(-1)
+  updateWindows()
+  if(flyout===sourceList)listWindows()
+}
+function stopPreview(){
+  requestId++
+  if(flyout===sourceList)closeFlyout(false)
+  for(const item of panes.values())releasePane(item)
+  panes.clear()
+  dragPane=null
+  previewMode=''
+}
+addEventListener('pagehide',stopPreview)
+
+async function addSharedWindow(){
+  closeFlyout()
+  const token=++requestId
+  try{
+    const stream=await navigator.mediaDevices.getDisplayMedia({
+      video:{displaySurface:'window'},audio:false,selfBrowserSurface:'exclude',monitorTypeSurfaces:'exclude'
+    })
+    const track=stream.getVideoTracks()[0],surface=track?.getSettings().displaySurface
+    if(token!==requestId||!track||track.readyState==='ended'||surface&&surface!=='window'){
+      stream.getTracks().forEach(t=>t.stop())
+      if(token===requestId)example.querySelector('p').textContent='Select a single app window to preview it.'
+      return
+    }
+    addPane('shared'+ ++shareId,track.label||'Shared window','',stream)
+    updateWindows()
+  }catch{
+    if(token===requestId)example.querySelector('p').textContent='No window added. Your selection is unchanged.'
+  }
+}
+
+function listWindows(){
+  const builtins=[['map','Island map'],['camera','Island camera']]
+  const apps=[...panes].filter(([,p])=>p.stream).map(([id,item])=>[id,item.title])
+  sourceList.innerHTML=`<div class="source-heading"><b>Preview windows</b>${round('data-dismiss-sources','Close preview windows list','close')}</div>`+
+    [...apps,...builtins].map(([id,title])=>`<div class="source-line">
+      ${icon(id==='map'?'island':id==='camera'?'camera':'desktop')}<span>${esc(title)}</span>
+      <button type="button" class="switch" data-source="${id}" role="switch" aria-checked="${panes.has(id)}" aria-label="${esc(title)}"
+        ${!id.startsWith('shared')&&panes.size===1&&panes.has(id)?'disabled':''}>${panes.has(id)?'On':'Off'}</button>
+    </div>`).join('')+(navigator.mediaDevices?.getDisplayMedia?button('Add window','data-add-window','plus'):'')
+  sourceList.querySelector('[data-dismiss-sources]').onclick=()=>closeFlyout()
+  sourceList.querySelector('[data-add-window]')?.addEventListener('click',addSharedWindow)
+  for(const control of sourceList.querySelectorAll('[data-source]'))control.onclick=()=>{
+    const id=control.dataset.source
+    if(panes.has(id))dropPane(id)
+    else{addBuiltin(id);updateWindows();listWindows()}
+    const next=sourceList.querySelector('[data-source="'+id+'"]:enabled')||sourceList.querySelector('button')
+    next.focus({preventScroll:true})
+  }
+  if(flyout===sourceList)placeNear(sourceList,chooseWindow)
+}
+chooseWindow.onclick=()=>{
+  if(flyout===sourceList)return closeFlyout()
+  listWindows()
+  attachStockPopup(sourceList,chooseWindow)
+  sourceList.querySelector('button').focus({preventScroll:true})
+}
+zoomWindow.onclick=()=>{actualPixels=!actualPixels;updateWindows()}
+layoutButton.onclick=()=>openOptions(layoutButton,'Preview layout',layouts,layouts.indexOf(previewMode),index=>{
+  previewMode=layouts[index];updateWindows()
+})
+function updateWindows(){
+  if(!panes.size){addBuiltin('map');addBuiltin('camera')}
+  if(!previewMode)previewMode=layouts[values.defaultLayout]
+  layoutButton.innerHTML=esc(previewMode)+icon('down')
+  chooseWindow.innerHTML=icon('window_restore')+'Windows · '+panes.size
+  zoomWindow.hidden=![...panes.values()].some(item=>item.stream)
+  zoomWindow.setAttribute('aria-label',actualPixels?'Fit entire window':'Show actual pixels')
+  zoomWindow.innerHTML=icon(actualPixels?'full':'find')
+  example.dataset.arrange=previewMode
+  placeWindows()
+}
+function placeWindows(){
+  if(!panes.size||!sampleDesk.clientWidth)return
+  const w=sampleDesk.clientWidth,h=sampleDesk.clientHeight,n=panes.size
+  const gap=Math.min(values.tileGap,Math.floor(Math.min(w,h)/Math.max(1,n)))
+  const split=bound(windowValue('initial_split_fraction'),.2,.8)
+  const focus=[...panes.keys()].indexOf(activePane)
+  const rects=[]
+  if(previewMode==='Floating'){
+    for(const [i,item] of [...panes.values()].entries()){
+      const t=(i+1)/(n+1)
+      rects.push(item.floating||[w*.32*t,h*.26*t,w*.68,h*.74])
+    }
+  }else if(previewMode==='Niri'){
+    const width=Math.max(1,Math.round((w-gap)/2)),offset=Math.max(0,focus-1)*(width+gap)
+    for(let i=0;i<n;i++)rects.push([i*(width+gap)-offset,0,width,h])
+  }else if(previewMode==='Tiled'&&n>=4){
+    const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols)
+    for(let i=0;i<n;i++){
+      const y=Math.floor(i/cols),count=Math.min(cols,n-y*cols)
+      rects.push([(i%cols)*(w+gap)/count,y*(h+gap)/rows,(w+gap)/count-gap,(h+gap)/rows-gap])
+    }
+  }else{
+    rects.push([0,0,w,h])
+    for(let i=1;i<n;i++){
+      const r=rects[i-1],axis=r[2]>=r[3]?0:1
+      const free=r[axis+2]-gap,half=Math.round(free*(i===1?split:.5))
+      r[axis+2]=half
+      const next=[...r];next[axis]+=half+gap;next[axis+2]=free-half
+      rects.push(next)
+    }
+  }
+  let i=0
+  for(const [id,item] of panes){
+    const {pane}=item
+    let [x,y,width,height]=rects[i++]
+    const field=example.dataset.field
+    if(id===activePane&&['agent_window_fraction','preferred_tile_size_px'].includes(field)){
+      const [a,b]=windowValue(field)
+      width=field==='agent_window_fraction'?w*bound(a,.3,1):Math.min(w,bound(a,160,640))
+      height=field==='agent_window_fraction'?h*bound(b,.3,1):Math.min(h,bound(b,96,480))
+      x=(w-width)/2;y=(h-height)/2
+    }
+    width=bound(width,1,w);height=bound(height,1,h)
+    if(previewMode==='Floating'){x=bound(x,0,w-width);y=bound(y,0,h-height)}
+    Object.assign(pane.style,{left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.round(width)+'px',height:Math.round(height)+'px'})
+    pane.classList.toggle('focused',id===activePane)
+    if(item.stream)pane.querySelector('video').style.objectFit=actualPixels?'none':'contain'
+  }
+}
+new ResizeObserver(placeWindows).observe(sampleDesk)
+sampleDesk.onwheel=e=>{
+  if(previewMode!=='Niri'||!panes.size)return
+  e.preventDefault()
+  const ids=[...panes.keys()]
+  activePane=ids[bound(ids.indexOf(activePane)+Math.sign(e.deltaX||e.deltaY),0,ids.length-1)]
+  placeWindows()
+}
+sampleDesk.onpointerdown=e=>{
+  const pane=e.target.closest('.live-window')
+  if(!pane||e.button!==0)return
+  activePane=pane.dataset.pane
+  placeWindows()
+  if(previewMode!=='Floating')return
+  const box=pane.getBoundingClientRect()
+  dragPane={pane,x:e.clientX-box.left,y:e.clientY-box.top}
+  sampleDesk.setPointerCapture(e.pointerId)
+}
+sampleDesk.onpointermove=e=>{
+  if(!dragPane)return
+  const {pane,x,y}=dragPane,base=sampleDesk.getBoundingClientRect()
+  const a=e.clientX-base.left,b=e.clientY-base.top
+  panes.get(activePane).floating=[a-x,b-y,pane.offsetWidth,pane.offsetHeight]
+  dragPane.snap=null
+  const {width:w,height:h}=base,d=values.snapDistance,g=values.tileGap
+  if(values.snapWindows&&a>=-d&&a<=w+d&&b>=-d&&b<=h+d){
+    const side=a<=d||a>=w-d,edge=b<=d||b>=h-d
+    if(side||edge)dragPane.snap=[side&&a>w/2?(w+g)/2:0,edge&&b>h/2?(h+g)/2:0,side?(w-g)/2:w,edge&&(side||b>h/2)?(h-g)/2:h]
+  }
+  placeWindows()
+}
+sampleDesk.onpointerup=()=>{
+  if(dragPane?.snap)panes.get(activePane).floating=dragPane.snap
+  dragPane=null
+  placeWindows()
+}
+sampleDesk.onlostpointercapture=()=>{dragPane=null}
+
 function fitExample(){
   if(!example.isConnected)return
   const w=innerWidth-book.offsetLeft-book.offsetWidth-64
-  const inline=w<532
+  const inline=w<book.offsetWidth
   example.classList.toggle('inline',inline)
   if(inline){
     if(example.nextElementSibling!==content)content.before(example)
@@ -17,14 +223,14 @@ function fitExample(){
     example.style.height=''
   }else{
     if(example.parentNode!==book)book.append(example)
-    const width=Math.min(w,book.offsetHeight*1.9)
-    example.style.width=width+'px'
-    example.style.height=Math.min(book.offsetHeight,width*.58+96)+'px'
+    example.style.width=book.offsetWidth+'px'
+    example.style.height=book.offsetHeight+'px'
   }
 }
 function previewPage(){
   clearTimeout(demoTimer)
   if(guide||!['window_settings','window_style'].includes(view)){
+    stopPreview()
     example.remove()
     demoMode=exampleView=''
     return
@@ -43,28 +249,45 @@ function previewChange(key){
     else if(['dockposition','dockvisibility'].includes(key))runExample(demoMode)
   }else{
     const mode=['desktopMargin','tileGap'].includes(key)?'spacing':['snapWindows','snapDistance'].includes(key)?'snap':'frame'
-    runExample(mode)
+    runExample(mode,key)
   }
 }
 const windowValue=key=>currentValue(stockByPath.get('desktop.windows.'+key)||stockByPath.get('desktop.layout.'+key))
 function previewField(r){
-  const mode=r.key==='default_window_layout'?currentValue(r):r.key==='initial_split_fraction'?'dwindle':'frame'
+  const mode=['margin_px','tile_gap_px'].includes(r.key)?'spacing':['snap_windows','snap_distance_px'].includes(r.key)?'snap':'frame'
   runExample(mode,r.key)
 }
 function runExample(mode,field=''){
   clearTimeout(demoTimer)
   const scenes=gameData.windowScenes[mode],demo=scenes.length>1
-  if(demoMode!==mode||demo||field||example.dataset.field)sampleDesk.replaceChildren()
+  const live=view==='window_style'
+  example.classList.toggle('live-desktop',live)
+  layoutButton.hidden=chooseWindow.hidden=!live
+  if(live){
+    if(!previewMode||field==='default_window_layout')previewMode=field==='default_window_layout'?String(windowValue(field)):layouts[values.defaultLayout]
+    previewMode=previewMode[0].toUpperCase()+previewMode.slice(1)
+    if(field!==example.dataset.field){
+      if(mode==='snap'||['resize_grip_px','agent_window_fraction'].includes(field))previewMode='Floating'
+      if((field==='tileGap'||field==='preferred_tile_size_px')&&previewMode==='Floating')previewMode='Tiled'
+      if(field==='initial_split_fraction')previewMode='Dwindle'
+    }
+  }
+  if(!live){
+    stopPreview()
+    chooseWindow.hidden=zoomWindow.hidden=true
+    sampleDesk.replaceChildren()
+  }
   example.dataset.field=field
   demoMode=mode
-  example.querySelector('strong').textContent=demo?mode[0].toUpperCase()+mode.slice(1)+'  ·  Layout preview':'Window preview'
+  example.querySelector('strong').textContent=demo?mode[0].toUpperCase()+mode.slice(1)+'  ·  Layout preview':live?'Live preview':'Window preview'
   example.querySelector('p').textContent=demo?gameData.layoutChoices[mode][1]:mode==='snap'&&!values.snapWindows?'Snapping is off. Move windows freely up to the edge.':gameData.windowNotes[mode]
   replay.hidden=!demo||values.motion
   example.dataset.dock=demo?['top','bottom'][values.dockposition]:'none'
   example.dataset.mode=mode
   example.dataset.visibility=values.dockvisibility
   const css=example.style
-  const gap=['tiled','niri','dwindle','spacing'].includes(mode)?values.tileGap:0
+  const gap=!live&&['tiled','niri','dwindle'].includes(mode)?values.tileGap:0
+  css.setProperty('--margin',values.desktopMargin+'px')
   css.setProperty('--space',values.desktopMargin-gap/2+'px')
   css.setProperty('--tile',gap+'px')
   const barHeight=field==='max_title_height_px'?Math.max(windowValue('max_title_height_px'),windowValue('title_height_px')):windowValue('title_height_px')
@@ -86,12 +309,22 @@ function runExample(mode,field=''){
   const sampleNotes={
     preferred_tile_size_px:'Preferred tile size. The layout can shrink it to fit.',
     agent_window_fraction:'A focused agent opens centered on the desktop.',
-    resize_grip_px:'Drag the highlighted area to resize a floating window.',
+    resize_grip_px:'The highlight shows the resize area around a floating window.',
     default_browser:windowValue('default_browser')+' opens new links when available.',
     max_title_height_px:'Title bars at high display density.',
     corner_radius_fraction:'Captured windows use the title height to round their corners.'
   }
   if(sampleNotes[field])example.querySelector('p').textContent=sampleNotes[field]
+  if(live){
+    if(!panes.size)sampleDesk.replaceChildren()
+    const dark=body.classList.contains('dark')
+    for(const [property,role] of [['--frame-fill','window_active_frame'],['--frame-ink','window_title_text']]){
+      const row=stockByPath.get('ui.palette.'+(dark?'dark':'light')+'.desktop.'+role)||stockByPath.get('ui.palette.shared.desktop.'+role)
+      if(row)css.setProperty(property,resolveStockColor(row))
+    }
+    updateWindows()
+    return
+  }
   function step(i){
     example.classList.toggle('hidden-dock',values.dockvisibility===2&&i>0)
     scenes[i].forEach(([x,y,w,h],j)=>{
@@ -100,20 +333,11 @@ function runExample(mode,field=''){
         if(!x)w=100*split
         else{x=100*split+(x-50)*2*(1-split);w*=2*(1-split)}
       }
-      if(field==='agent_window_fraction'||field==='preferred_tile_size_px'){
-        if(j)return
-        const [a,b]=windowValue(field)
-        w=field==='agent_window_fraction'?100*bound(a,.3,1):Math.min(100,100*bound(a,160,640)/Math.max(1,sampleDesk.clientWidth))
-        h=field==='agent_window_fraction'?100*bound(b,.3,1):Math.min(100,100*bound(b,96,480)/Math.max(1,sampleDesk.clientHeight))
-        x=(100-w)/2;y=(100-h)/2
-      }
       let pane=sampleDesk.children[j]
       if(!pane){
         pane=document.createElement('div')
         pane.className='sample-window'
         pane.innerHTML=`<div><b>${['Photos','Cove Radio','Postcards','Clock'][j]}</b>${icon('close')}</div>${stamp(j)}`
-        if(field==='default_browser'&&j===1)pane.querySelector('b').textContent=windowValue(field)
-        if(field==='agent_window_fraction')pane.querySelector('b').textContent='Agent'
         sampleDesk.append(pane)
         if(i&&!values.motion)pane.animate([{scale:0},{scale:1}],{duration:530,easing:'cubic-bezier(0.22,1,0.36,1)'})
       }

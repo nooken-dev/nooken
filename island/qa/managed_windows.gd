@@ -4,6 +4,29 @@ extends "res://qa/linux_workspace.gd"
 const DockPaint := preload("res://ui/paint.gd")
 var space
 
+func _event(code: int, down: bool, mask: int, letter := 0, location := KEY_LOCATION_UNSPECIFIED) -> void:
+    var event := InputEventKey.new()
+    event.pressed = down
+    event.keycode = code
+    event.physical_keycode = code
+    event.meta_pressed = mask & KEY_MASK_META != 0
+    event.shift_pressed = mask & KEY_MASK_SHIFT != 0
+    event.ctrl_pressed = mask & KEY_MASK_CTRL != 0
+    event.alt_pressed = mask & KEY_MASK_ALT != 0
+    event.unicode = letter
+    event.location = location
+    root.push_input(event,true)
+
+
+func type_query(query: String) -> void:
+    for i in query.length():
+        var code := query.to_upper().unicode_at(i)
+        _event(code,true,0,query.unicode_at(i))
+        _event(code,false,0)
+        await process_frame
+    await pause(.16)
+
+
 func tap_named(parent: Node, key: String) -> bool:
     await pause(.12)
     var target: Control = parent.find_child(key, true, false)
