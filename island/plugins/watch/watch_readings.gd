@@ -4,17 +4,17 @@ extends RefCounted
 const SPAN := 60000
 const LABELS := ["CPU", "Memory", "Disk free"]
 const SHORT := ["CPU", "RAM", "FREE"]
-const DEFAULT_HUD_METRICS := ["cpu", "ram", "gpu", "disk_free"]
+const DEFAULT_HUD_METRICS := ["cpu", "gpu", "ram"]
 const HUD_METRICS := {
-    "cpu": {"label":"CPU usage", "icon":"processor", "detail":"Load across all logical processors.", "accent":"cpu", "ring":true},
-    "ram": {"label":"RAM usage", "icon":"memory", "detail":"Share of system memory in use.", "accent":"memory", "ring":true},
-    "gpu": {"label":"GPU usage", "icon":"graphics_card", "detail":"Load on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
-    "disk_free": {"label":"Disk free", "icon":"disk_drive", "detail":"Available space on the drive that holds your island.", "accent":"disk", "ring":true},
-    "gpu_temperature": {"label":"GPU temperature", "icon":"temperature", "detail":"Rendering GPU temperature in °C when its sensor is available.", "accent":"gpu", "ring":false},
-    "vram": {"label":"Video memory used", "icon":"graphics_card", "detail":"Memory in use on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
-    "disk_used": {"label":"Disk usage", "icon":"disk_drive", "detail":"Share of the island drive’s storage in use.", "accent":"disk", "ring":true},
-    "ram_available": {"label":"Available RAM", "icon":"memory", "detail":"System memory available to apps.", "accent":"memory", "ring":false},
-    "logical_cpus": {"label":"Logical processors", "icon":"grid", "detail":"Logical processors available to the game.", "accent":"cpu", "ring":false},
+    "cpu": {"caption":"CPU", "label":"CPU usage", "icon":"processor", "detail":"Load across all logical processors.", "accent":"cpu", "ring":true},
+    "ram": {"caption":"Memory", "label":"RAM usage", "icon":"memory", "detail":"Share of system memory in use.", "accent":"memory", "ring":true},
+    "gpu": {"caption":"GPU", "label":"GPU usage", "icon":"graphics_card", "detail":"Load on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
+    "disk_free": {"caption":"Disk free", "label":"Disk free", "icon":"disk_drive", "detail":"Available space on the drive that holds your island.", "accent":"disk", "ring":true},
+    "gpu_temperature": {"caption":"GPU temp", "label":"GPU temperature", "icon":"temperature", "detail":"Rendering GPU temperature in °C when its sensor is available.", "accent":"gpu", "ring":false},
+    "vram": {"caption":"VRAM", "label":"Video memory used", "icon":"graphics_card", "detail":"Memory in use on the rendering GPU when reported by its driver.", "accent":"gpu", "ring":true},
+    "disk_used": {"caption":"Disk used", "label":"Disk usage", "icon":"disk_drive", "detail":"Share of the island drive’s storage in use.", "accent":"disk", "ring":true},
+    "ram_available": {"caption":"RAM free", "label":"Available RAM", "icon":"memory", "detail":"System memory available to apps.", "accent":"memory", "ring":false},
+    "logical_cpus": {"caption":"CPU threads", "label":"Logical processors", "icon":"grid", "detail":"Logical processors available to the game.", "accent":"cpu", "ring":false},
 }
 
 var serial := 0
@@ -120,6 +120,15 @@ func hud_value(id: String) -> String:
         "ram_available": return capacity(memory_available) if levels.y >= 0. else "—"
         "logical_cpus": return str(threads) if threads > 0 else "—"
     return "—"
+
+
+func hud_memory_detail() -> String:
+    if levels.y < 0.: return ""
+    var used := capacity(memory_total - memory_available).rsplit(" ", true, 1)
+    var total := capacity(memory_total).rsplit(" ", true, 1)
+    var amount := used[0].trim_suffix(".0")
+    if used[1] != total[1]: amount += " " + used[1]
+    return "%s / %s %s" % [amount, total[0].trim_suffix(".0"), total[1]]
 
 
 func hud_level(id: String) -> float:

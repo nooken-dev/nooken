@@ -571,9 +571,9 @@ screen = "$editable_surface"
 foreground = "$menu_rim"
 secondary = "$watch_face_secondary_light"
 chart_background = "$watch_monitor_dial"
-chart_grid = "$watch_monitor_outline"
+chart_grid = "$watch_face_edge_light"
 glass_seal = "$menu_bevel"
-glass_edge = "$watch_monitor_outline"
+glass_edge = "$watch_face_edge_light"
 # Metric type, filled arcs and unfilled tracks over the light glass.
 cpu = "$watch_cpu_label_on_light"
 memory = "$primary_ink_on_light"
@@ -584,14 +584,15 @@ disk_track = "$watch_disk_track_light"
 # Surface and outline of the island system monitor.
 widget_surface = "$watch_monitor_surface"
 widget_outline = "$watch_monitor_outline"
-# Inset behind the circular gauge and its unfilled track.
+# Dock dial inset and the unfilled bars and rings in the HUD.
 widget_dial = "$watch_monitor_dial"
 widget_track = "$watch_monitor_track"
 # Text and metric accents on the system monitor.
-widget_ink = "$menu_rim"
-widget_cpu = "$watch_cpu_label_on_light"
-widget_memory = "$primary_ink_on_light"
-widget_gpu = "$watch_gpu_label_on_light"
+widget_ink = "$watch_monitor_ink"
+widget_muted = "$watch_monitor_muted"
+widget_cpu = "$watch_monitor_cpu"
+widget_memory = "$watch_monitor_memory"
+widget_gpu = "$watch_monitor_gpu"
 widget_disk = "$watch_disk_label_on_light"
 # Wearable HUD clock panel on hover.
 clock_hover_background = "#24464bf5"

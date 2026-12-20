@@ -177,11 +177,11 @@ game_style = false
 show_widgets = true
 
 [preferences.watch]
-# Readings shown in the Watch HUD in this order. Defaults to CPU, RAM, GPU and disk free.
+# Readings shown in the Watch HUD in this order. Defaults to CPU, GPU and memory.
 # IDs: cpu, ram, gpu, disk_free, gpu_temperature (°C), vram, disk_used, ram_available, logical_cpus.
 # An empty list hides the monitor. Unknown IDs and duplicates are skipped. Unsupported readings use —.
 # Applies on save when managed by TOML, or immediately in the Watch plugin settings.
-hud_metrics = ["cpu", "ram", "gpu", "disk_free"]
+hud_metrics = ["cpu", "gpu", "ram"]
 
 [preferences.builder]
 # Initial snap preset when Builder opens. 0 is coarse, 1 is normal and 2 is fine.

@@ -29,7 +29,7 @@ ROLES = {
         "clock_background", "foreground", "screen", "glass_edge", "case_wall",
         "cpu", "memory", "disk", "gpu",
         "cpu_track", "memory_track", "disk_track", "widget_surface", "widget_outline",
-        "widget_dial", "widget_track", "widget_ink", "widget_cpu", "widget_memory",
+        "widget_dial", "widget_track", "widget_ink", "widget_muted", "widget_cpu", "widget_memory",
         "widget_gpu", "widget_disk",
     )},
     **{f"corner-{i}": f"studio.corner_finish_{i}" for i in range(1, 7)},
@@ -45,11 +45,15 @@ METRICS = {
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
-    "watch-height": "ROW_LG", "watch-compact-height": "HERO", "watch-ring": "WIDGET_RING",
-    "watch-icon-size": "ICON_MD", "watch-reading-gap": "XXS",
-    "watch-value-size": "LEAD", "watch-narrow-value-size": "SMALL",
-    "watch-pad": "LG", "watch-pad-vertical": "MD", "watch-dial-inset": "SNUG", "watch-gap": "SM",
-    "watch-wide-layout": "WIDGET_WIDTH", "watch-cell": "SHORT",
+    "watch-ring": "WIDGET_RING", "watch-compact-height": "HERO", "watch-rule": "RULE",
+    "watch-pad": "MD", "watch-pad-wide": "XL", "watch-gap": "SM", "watch-gap-wide": "LG",
+    "watch-row-narrow": "SNUG", "watch-line-gap": "XXS", "watch-line-gap-wide": "XS",
+    "watch-bar-height": "SNUG", "watch-bar-narrow": "XS", "watch-track-corner": "R_TRACK",
+    "watch-icon": "ICON_LG", "watch-icon-wide": "ICON_FEATURE", "watch-icon-narrow": "ICON_MD",
+    "watch-label": "CAPTION", "watch-label-wide": "BODY", "watch-label-narrow": "MICRO",
+    "watch-value-size": "LEAD", "watch-value-wide": "DISPLAY", "watch-narrow-value-size": "SMALL",
+    "watch-value-width": "HERO", "watch-value-rail-wide": "SHORT", "watch-value-rail-narrow": "TOOL",
+    "watch-wide-layout": "WIDGET_WIDTH", "watch-illustrated-width": "WIDGET_ILLUSTRATED_WIDTH",
 }
 
 
@@ -146,6 +150,8 @@ def sizes_and_motion(stock):
     tokens = {**METRICS, "button-inset": inset, "button-corner": radius, "button-size": size, "icon-size": icon}
     entries = [f"--{name}:{stock['metrics'][token][1]}px;" for name, token in tokens.items()]
     entries.append(f"--button-weight:{stock['metrics']['HEAVY'][1]};")
+    entries.append(f"--watch-reading-weight:{stock['metrics']['STRONG'][1]};")
+    entries.append(f"--watch-detail-weight:{stock['metrics']['TEXT'][1]};")
     entries.append(f"--toast-hold:{round(stock['motion']['toast_seconds'] * 1000)}ms;")
     paint = source(ISLAND / "ui/paint.gd")
     for name in ("QUINT", "EXPO", "QUART"):

@@ -6,6 +6,8 @@ const Data := Art.Data
 const SURFACE := &"watch.widget_surface"
 const BORDER := &"watch.widget_outline"
 const INK := &"watch.widget_ink"
+const MUTED := &"watch.widget_muted"
+const TRACK := &"watch.widget_track"
 
 var _watch
 var _widgets
@@ -14,10 +16,14 @@ var _style_mode: Variant
 var _row: HBoxContainer
 var _grid: GridContainer
 var _dial := Control.new()
+var _divider := ColorRect.new()
 var _ids: Array[String] = []
 var _rings: Array[String] = []
 var _glyphs: Dictionary[String, TextureRect] = {}
+var _labels: Dictionary[String, Label] = {}
 var _values: Dictionary[String, Label] = {}
+var _bars: Dictionary[String, ProgressBar] = {}
+var _memory_detail: Label
 
 
 func attach(watch, card: Button) -> void:
@@ -28,14 +34,16 @@ func attach(watch, card: Button) -> void:
     card.add_child(self)
     mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
     U.fill(self)
-    _row = U.row(self, U.LG)
+    _row = U.row(self, U.MD)
     U.fill(_row)
     _row.add_child(_dial)
     _dial.name = "MonitorDial"
     _dial.size_flags_vertical = U.MID
     _dial.draw.connect(_draw_dial)
     U.watch_draw(_dial)
-    _grid = U.grid(_row, 1, U.SM)
+    _divider.name = "MonitorDivider"
+    _row.add_child(_divider)
+    _grid = U.grid(_row, 3, U.SM)
     _grid.name = "Readings"
     U.stretch(_grid)
     _grid.size_flags_vertical = U.MID
@@ -48,55 +56,80 @@ func attach(watch, card: Button) -> void:
 
 func _layout(width: int, compact: bool) -> Dictionary:
     var narrow := compact or width < U.px(U.WIDGET_WIDTH)
-    var pad := U.px(U.SM if narrow else U.LG)
-    var dial := 0 if narrow or _rings.is_empty() else 2 * (U.px(U.WIDGET_RING) + U.px(U.SNUG))
-    var gap := U.px(U.SM)
-    var available := width - 2 * pad - (dial + U.px(U.LG) if dial else 0)
-    var cell := U.px(U.SHORT) - (U.px(U.MD) if narrow else 0)
-    var count := maxi(1, _ids.size())
-    var capacity := clampi(floori(float(available + gap) / maxi(1, cell + gap)), 1, count)
-    var rows := ceili(float(count) / capacity)
-    var columns := ceili(float(count) / rows)
+    var wide := not narrow and width >= U.px(U.WIDGET_ILLUSTRATED_WIDTH) + U.px(U.SHORT)
     return {
-        "pad": pad, "vertical": U.px(U.SM if narrow else U.MD),
-        "dial": dial, "columns": columns, "gap": gap,
-        "value_size": U.SMALL if narrow else U.LEAD,
+        "pad": U.px(U.SM if narrow else (U.XL if wide else U.MD)),
+        "dial": 0 if narrow or _rings.is_empty() else roundi(width * .31),
+        "outer_gap": U.LG if wide else U.SM,
+        "column_gap": U.MD if wide else U.SM,
+        "row_gap": U.LG if wide else (U.SNUG if narrow else U.SM),
+        "line_gap": U.XS if wide else U.XXS,
+        "icon_size": U.ICON_FEATURE if wide else (U.ICON_MD if narrow else U.ICON_LG),
+        "bar_height": U.XS if narrow else U.SNUG,
+        "label_size": U.BODY if wide else (U.MICRO if narrow else U.CAPTION),
+        "value_size": U.DISPLAY if wide else (U.SMALL if narrow else U.LEAD),
+        "value_width": U.SHORT if wide else (U.TOOL if narrow else U.HERO),
+        "detail_size": U.SMALL if wide else (U.MICRO if narrow else U.CAPTION),
     }
 
 
 func height_for(width: int, compact: bool) -> int:
     var layout := _layout(width, compact)
-    var rows := ceili(float(_ids.size()) / layout.columns)
-    var font := U.font(U.STRONG)
-    var cell := U.px(U.ICON_MD) + U.px(U.XXS) + ceili(font.get_height(U.px(layout.value_size)))
-    var content: int = maxi(layout.dial, rows * cell + maxi(0, rows - 1) * layout.gap)
-    return maxi(U.px(U.HERO if compact else U.ROW_LG), content + 2 * int(layout.vertical))
+    var value_height := ceili(U.font(U.STRONG).get_height(U.px(layout.value_size)))
+    var label_height := ceili(U.font(U.HEAVY).get_height(U.px(layout.label_size)))
+    var detail_height := ceili(U.font(U.TEXT).get_height(U.px(layout.detail_size)))
+    var line_gap := U.px(layout.line_gap)
+    var row_min := maxi(value_height, U.px(layout.icon_size))
+    var height := maxi(0, _ids.size() - 1) * U.px(layout.row_gap)
+    for id in _ids:
+        var copy_height := label_height
+        if Data.HUD_METRICS[id].ring: copy_height += line_gap + U.px(layout.bar_height)
+        if id == "ram": copy_height += line_gap + detail_height
+        height += maxi(row_min, copy_height)
+    return maxi(height, layout.dial) + 2 * int(layout.pad)
 
 
 func _fit() -> void:
     var layout := _layout(_widgets.actual_width, _widgets.compact)
     _row.offset_left = layout.pad
     _row.offset_right = -layout.pad
-    _row.offset_top = layout.vertical
-    _row.offset_bottom = -layout.vertical
+    _row.offset_top = layout.pad
+    _row.offset_bottom = -layout.pad
+    U.separation(_row, layout.outer_gap)
+    U.separation(_grid, layout.column_gap, &"h_separation")
+    U.separation(_grid, layout.row_gap, &"v_separation")
     _dial.custom_minimum_size = Vector2.ONE * layout.dial
     _dial.visible = layout.dial > 0
-    _grid.columns = layout.columns
-    for value: Label in _values.values(): U.type_size(value, layout.value_size)
+    _divider.custom_minimum_size.x = U.px(U.RULE)
+    _divider.visible = _dial.visible
+    for id in _ids:
+        _glyphs[id].custom_minimum_size = Vector2.ONE * U.px(layout.icon_size)
+        U.type_size(_labels[id], layout.label_size)
+        U.type_size(_values[id], layout.value_size)
+        U.min_width(_values[id], layout.value_width)
+        U.separation(_labels[id].get_parent(), layout.line_gap)
+        if _bars.has(id): U.min_height(_bars[id], layout.bar_height)
+    if is_instance_valid(_memory_detail): U.type_size(_memory_detail, layout.detail_size)
     _style()
     _dial.queue_redraw()
 
 
-func _style() -> void:
+func _style(rebuilt := false) -> void:
     var themed: bool = _widgets.game_style
     var ink := U.INK if themed else INK
     if _style_mode != themed:
         _style_mode = themed
-        U.style_button(_card, U.FACE if themed else SURFACE, ink, U.R_GROUP, 0,
+        U.style_button(_card, U.FACE if themed else SURFACE, ink, U.R_DIALOG, 0,
             U.CONTROL_OUTLINE if themed else BORDER, true, U.RULE, U.XXS)
+        U.bind_color(_divider, ^"color", U.DIVIDER if themed else TRACK)
+    elif not rebuilt:
+        return
     for id in _ids:
-        U.glyph_icon(_glyphs[id], Data.HUD_METRICS[id].icon, U.PINE if themed else _accent(id))
+        U.font_color(_labels[id], ink)
         U.font_color(_values[id], ink)
+        if _bars.has(id):
+            _bars[id].add_theme_stylebox_override("background", U.plate(U.DIVIDER if themed else TRACK, U.R_TRACK))
+    if is_instance_valid(_memory_detail): U.font_color(_memory_detail, U.SOFT if themed else MUTED)
 
 
 func _accent(id: String) -> StringName:
@@ -107,14 +140,20 @@ func _refresh() -> void:
     if _ids != _watch.hud_metrics:
         _ids.assign(_watch.hud_metrics)
         _rebuild_readings()
+        _style(true)
         _fit()
     var data: Data = _watch.readings
     var tip: String = "System monitor   " + _watch.app.ui.key_hint("watch", "H")
     var readout := PackedStringArray([tip])
+    var memory := data.hud_memory_detail()
+    if is_instance_valid(_memory_detail): _memory_detail.text = memory
     for id in _ids:
         var value := data.hud_value(id)
         _values[id].text = value
-        readout.append("%s   %s" % [Data.HUD_METRICS[id].label, value])
+        if _bars.has(id): _bars[id].set_value_no_signal(maxf(0., data.hud_level(id)))
+        var line := "%s   %s" % [Data.HUD_METRICS[id].label, value]
+        if id == "ram" and not memory.is_empty(): line += "   ·   " + memory
+        readout.append(line)
     _card.tooltip_text = "\n".join(readout)
     _card.accessibility_name = _card.tooltip_text
     _dial.queue_redraw()
@@ -123,17 +162,33 @@ func _refresh() -> void:
 func _rebuild_readings() -> void:
     U.clear(_grid)
     _glyphs.clear()
+    _labels.clear()
     _values.clear()
+    _bars.clear()
     _rings.clear()
+    _memory_detail = null
+    for id: String in ["cpu","ram","gpu"] + _ids:
+        if id in _ids and id not in _rings and Data.HUD_METRICS[id].ring:
+            _rings.append(id)
+            if _rings.size() == 4: break
     for id in _ids:
         var metric: Dictionary = Data.HUD_METRICS[id]
-        if metric.ring and _rings.size() < 4: _rings.append(id)
-        var cell := U.stretch(U.col(_grid, U.XXS))
-        var glyph := U.glyph(cell, metric.icon, U.ICON_MD, _accent(id))
+        var glyph := U.glyph(_grid, metric.icon, U.ICON_LG, _accent(id))
         glyph.name = "MetricGlyph_" + id
-        glyph.size_flags_horizontal = U.MID
         _glyphs[id] = glyph
-        var value := U.trim(U.txt(cell, "", U.LEAD, INK, U.STRONG, HORIZONTAL_ALIGNMENT_CENTER))
+        var copy := U.stretch(U.col(_grid, U.XXS))
+        var label := U.trim(U.txt(copy, metric.caption.to_upper(), U.CAPTION, INK, U.HEAVY))
+        label.name = "MetricLabel_" + id
+        _labels[id] = label
+        if metric.ring:
+            var bar := U.progress_bar(copy, U.SNUG, 1., .001, TRACK, _accent(id))
+            bar.name = "MetricBar_" + id
+            _bars[id] = bar
+        if id == "ram":
+            _memory_detail = U.trim(U.txt(copy, "", U.CAPTION, MUTED, U.TEXT))
+            _memory_detail.name = "MemoryCapacity"
+        var value := U.txt(_grid, "", U.LEAD, INK, U.STRONG, HORIZONTAL_ALIGNMENT_RIGHT)
+        value.size_flags_vertical = U.MID
         value.name = "MetricValue_" + id
         U.interface_text(value)
         _values[id] = value
@@ -142,12 +197,14 @@ func _rebuild_readings() -> void:
 func _draw_dial() -> void:
     var data: Data = _watch.readings
     var center := _dial.size * .5
-    var radius := float(U.px(U.WIDGET_RING))
-    var track := U.color(&"watch.widget_track")
-    _dial.draw_circle(center, minf(center.x, center.y), U.color(&"watch.widget_dial"), true, -1., true)
-    var spacing := .19 if _rings.size() == 4 else .229
+    var outer := minf(center.x, center.y)
+    if outer <= 0.: return
+    var stroke := maxf(U.px(U.RIM), outer * .13)
+    var radius := outer - stroke * .5
+    var track := U.color(U.DIVIDER if _widgets.game_style else TRACK)
+    var spacing := .19 if _rings.size() == 4 else .23
     for i in _rings.size():
         var id := _rings[i]
-        Art.meter_ring(_dial, center, radius * (1. - i * spacing), U.px(U.RIM), data.hud_level(id),
+        Art.meter_ring(_dial, center, radius * (1. - i * spacing), stroke, data.hud_level(id),
             U.color(_accent(id)), track)
-    Art.pulse(_dial, center, radius / 59., U.foreground(INK))
+    Art.pulse(_dial, center, radius / 53., U.foreground(U.INK if _widgets.game_style else INK), true)

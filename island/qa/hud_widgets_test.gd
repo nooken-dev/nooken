@@ -21,11 +21,16 @@ func run() -> void:
     check(widgets._visible_ids() == ["printer","watch","clock"],"Paired printer, worn watch and stock clock appear together")
     check(not widgets.find_child("WidgetGrip",true,false),"Widget faces have no drag icons")
     var monitor: Button = widgets._cards.watch
-    for id: String in ["cpu", "ram", "gpu", "disk_free"]:
+    var stock_metrics := {"cpu": "CPU", "gpu": "GPU", "ram": "MEMORY"}
+    for id: String in stock_metrics:
         var glyph := monitor.find_child("MetricGlyph_" + id, true, false) as TextureRect
-        check(glyph and glyph.texture and glyph.is_visible_in_tree(), "The HUD shows a hardware icon for " + id)
-    check(monitor.accessibility_name.contains("CPU usage") and monitor.tooltip_text.contains("Disk free"),
-        "The icon-based monitor retains metric names for tooltips and accessibility")
+        var label := monitor.find_child("MetricLabel_" + id, true, false) as Label
+        var bar := monitor.find_child("MetricBar_" + id, true, false) as ProgressBar
+        check(glyph and glyph.texture and label and label.text == stock_metrics[id] and bar,
+            "The HUD shows a labeled hardware icon and usage bar for " + id)
+    check(monitor.find_child("MemoryCapacity", true, false) != null, "The memory row includes a capacity line")
+    check(monitor.accessibility_name.contains("CPU usage") and monitor.tooltip_text.contains("RAM usage"),
+        "The monitor retains full metric names for tooltips and accessibility")
     await _sizes()
     await _gestures()
     await _edit_hud()
@@ -81,7 +86,9 @@ func _sizes() -> void:
         var monitor: Button = widgets._cards.watch
         var dial := monitor.find_child("MonitorDial", true, false) as Control
         var has_dial: bool = width >= U.px(U.WIDGET_WIDTH)
-        check(dial.is_visible_in_tree() == has_dial, "The monitor reserves the dial for wider cards")
+        var divider := monitor.find_child("MonitorDivider", true, false) as Control
+        check(dial.is_visible_in_tree() == has_dial and divider.is_visible_in_tree() == has_dial,
+            "The monitor reserves the gauge and divider for wider cards")
         if has_dial:
             check(monitor.get_global_rect().grow(-U.px(U.SM)).encloses(dial.get_global_rect()),
                 "The circular gauge has padding on every side")

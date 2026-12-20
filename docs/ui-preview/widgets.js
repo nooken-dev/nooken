@@ -20,7 +20,7 @@ function printerArt(){
 const watchMetrics=gameData.watchMetrics
 let savedWatchMetrics
 const watchSamples={
-  cpu:['2%',2],ram:['11%',11],gpu:['24%',24],disk_free:['542 GiB',54],
+  cpu:['2%',2],gpu:['18%',18],ram:['12%',12,'23 / 192 GiB'],disk_free:['542 GiB',54],
   gpu_temperature:['56 °C'],vram:['2.3 GiB',19],disk_used:['46%',46],
   ram_available:['28.5 GiB'],logical_cpus:['16']
 }
@@ -48,27 +48,42 @@ function watchMetricSettings(){
     set('watchMetric_'+id,metric.label,metric.detail+(managed?' Managed by your configuration file.':''),managed)))
 }
 function rings(ids=['cpu','ram','disk_free'],monitor=false){
-  const drawn=ids.filter(id=>watchMetrics[id].ring).slice(0,4)
+  const ordered=monitor?[...new Set(['cpu','ram','gpu',...ids])].filter(id=>ids.includes(id)):ids
+  const drawn=ordered.filter(id=>watchMetrics[id].ring).slice(0,4)
+  const stroke=monitor?5.46:6
   if(!drawn.length)return ''
   return `<svg class="system-rings" viewBox="0 0 84 84" aria-hidden="true" fill="none">
     ${drawn.map((id,i)=>{
-      const {accent}=watchMetrics[id],level=watchSamples[id][1],radius=38-i*(drawn.length===4?7.2:8.7)
+      const {accent}=watchMetrics[id],level=watchSamples[id][1]
+      const radius=monitor?(42-stroke/2)*(1-i*(drawn.length===4?.19:.23)):38-i*(drawn.length===4?7.2:8.7)
       const track=monitor?'--watch-widget-track':`--watch-${accent}-track`
       const ink=monitor?`--watch-widget-${accent}`:`--watch-${accent}`
-      return `<g stroke-width="6"><circle cx="42" cy="42" r="${radius}" stroke="var(${track})"/>
+      return `<g stroke-width="${stroke}"><circle cx="42" cy="42" r="${radius}" stroke="var(${track})"/>
         <circle cx="42" cy="42" r="${radius}" stroke="var(${ink})" stroke-dasharray="${level} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`
     }).join('')}
-    <path d="M31 42h6l3-8 5 16 3-8h5" stroke="var(${monitor?'--watch-widget-ink':'--watch-foreground'})" stroke-width="3" stroke-linejoin="round"/></svg>`
+    <path d="${monitor?'M31 42h5.8l3-6.7 4.4 13.4 3-6.7H53':'M31 42h6l3-8 5 16 3-8h5'}"
+      stroke="var(${monitor?'--watch-widget-ink':'--watch-foreground'})" stroke-width="${monitor?2.25:3}" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+}
+function monitorMarkup(){
+  const ids=values.watchMetricIds
+  const gauge=rings(ids,true)
+  const readings=ids.map(id=>{
+    const {icon,caption,label,accent,ring}=watchMetrics[id]
+    const [value,level,detail]=watchSamples[id]
+    const bar=ring?`<span class="watch-meter" aria-hidden="true"><span style="width:${level}%"></span></span>`:''
+    const capacity=detail?`<span class="watch-capacity">${esc(detail)}</span>`:''
+    return `<span data-metric="${id}" title="${esc(label)}" style="--metric:var(--watch-widget-${accent})">
+      ${glyph(icon)}<span class="watch-metric-copy"><small>${esc(caption.toUpperCase())}</small>${bar}${capacity}</span>
+      <b>${esc(value)}</b></span>`
+  }).join('')
+  return `${gauge}${gauge?'<span class="watch-divider" aria-hidden="true"></span>':''}<span class="metrics-values">${readings}</span>`
 }
 const widgetMarkup={
   printer_camera:()=>`${printerArt()}<span class="printer-body"><span class="machine-name">${esc(values.printerName||'Printer')}</span>
     <span class="machine-state">Ready</span><span class="material-row">${filament.map(c=>`<i style="--spool:${c}"></i>`).join('')}<span>PLA</span></span>
     <small class="machine-extra">Nozzle 24 °C &nbsp;·&nbsp; Bed 22 °C</small></span>
     <span class="printer-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-4v12l-6-4z" stroke-linejoin="round"/></svg></span>`,
-  watch:()=>`${rings(values.watchMetricIds,true)}<span class="metrics-values">${values.watchMetricIds.map(id=>{
-    const metric=watchMetrics[id]
-    return `<span data-metric="${id}" title="${esc(metric.label)}" style="--metric:var(--watch-widget-${metric.accent})">${glyph(metric.icon)}<b>${watchSamples[id][0]}</b></span>`
-  }).join('')}</span>`,
+  watch:monitorMarkup,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
   tailscale:()=>`${glyph('link')} Tailscale <b>${values.tailscale?'Linked':'Offline'}</b>`
@@ -80,7 +95,7 @@ function widgetColumn(sample=false){
   const items=ids.map(id=>{
     const label={
       printer_camera:'Printer, ready. Open camera',
-      watch:'System monitor. '+values.watchMetricIds.map(id=>`${watchMetrics[id].label} ${watchSamples[id][0]}`).join(', '),
+      watch:'System monitor. '+values.watchMetricIds.map(id=>[watchMetrics[id].label,...watchSamples[id].filter(value=>typeof value==='string')].join(' ')).join(', '),
       environment:'Clock and weather. Open Environment settings.'
     }[id]||widgetLabels[id]
     return `<div class="widget-shell w-${id}" data-widget="${id}">
@@ -141,16 +156,8 @@ function fitWatchMonitor(monitor,width,compact){
   const style=getComputedStyle(monitor)
   const measure=name=>parseFloat(style.getPropertyValue('--watch-'+name))
   const narrow=compact||width<measure('wide-layout')
-  const gap=measure('gap'), pad=measure('pad'), vertical=measure('pad-vertical')
-  const showDial=!narrow&&!!monitor.querySelector('.system-rings')
-  const dial=showDial?2*(measure('ring')+measure('dial-inset'))+pad:0
-  const available=width-2*(narrow?gap:pad)-dial
-  const cell=measure('cell')-(narrow?vertical:0)
-  const count=values.watchMetricIds.length
-  const capacity=bound(Math.floor((available+gap)/(cell+gap)),1,count)
-  const rows=Math.ceil(count/capacity)
   monitor.toggleAttribute('data-narrow',narrow)
-  monitor.style.setProperty('--watch-columns',Math.ceil(count/rows))
+  monitor.toggleAttribute('data-wide',!narrow&&width>=measure('illustrated-width')+measure('value-rail-wide'))
 }
 document.addEventListener('input',e=>{if(e.target.id==='widgetWidth'){values.widgetWidth=+e.target.value;sizeWidgetColumn()}})
 function changeWidth(edge,next){
