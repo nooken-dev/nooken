@@ -8,12 +8,16 @@ const ID := "puffin.watch"
 func test_readings() -> void:
     var r := Readings.new()
     r.read({"serial":1,"cpu_percent":null,"disk_available_bytes":8,"disk_total_bytes":0},10)
-    check(r.levels == Vector3.ONE * -1. and r.value(0) == "—" and r.gpu_value() == "—", "Unknown and unavailable readings aren’t shown as zero")
+    check(r.levels == Vector3.ONE * -1. and r.value(0) == "—" and r.gpu_value() == "—" and r.hud_value("ram_available") == "—", "Unknown and unavailable readings aren’t shown as zero")
     var packet := {"serial":2,"memory_total_bytes":1000,"memory_available_bytes":300,
-        "cpu_percent":31.5,"disk_total_bytes":2048,"disk_available_bytes":512,"gpu_percent":42.3}
+        "cpu_percent":31.5,"disk_total_bytes":2048,"disk_available_bytes":512,"gpu_percent":42.3,
+        "gpu_temperature_c":63.7,"vram_bytes":1024,"vram_total_bytes":4096,"logical_cpus":16}
     r.read(packet,1010)
     check(r.levels.is_equal_approx(Vector3(.315,.7,.25)) and r.value(2) == "512 B" and r.gpu_value() == "42%",
         "CPU, memory used, free disk and GPU use the right units")
+    check(r.hud_value("gpu_temperature") == "64 °C" and r.hud_value("vram") == "1.0 KiB" and
+        r.hud_value("disk_used") == "75%" and r.hud_value("logical_cpus") == "16" and r.hud_level("vram") == .25,
+        "Additional Watch metrics use the right units and ratios")
     check(not r.read(packet,1050) and r.history.size() == 2,"Native samples are plotted only once")
     for i in 100:
         packet.serial += 1
@@ -21,8 +25,11 @@ func test_readings() -> void:
     check(r.history.size() <= 61,"Minute history is bounded")
     packet.serial += 1
     packet.gpu_percent = 101.
+    packet.gpu_temperature_c = null
+    packet.erase("vram_bytes")
     r.read(packet,400000)
-    check(r.history.size() == 1 and r.gpu_value() == "—", "Discard stale history and invalid GPU readings")
+    check(r.history.size() == 1 and r.gpu_value() == "—" and r.hud_value("gpu_temperature") == "—" and
+        r.hud_value("vram") == "—", "Discard stale history and unavailable GPU readings")
 
 
 func wrist_detail(device: Node3D) -> void:

@@ -895,6 +895,18 @@ skin_warm = "$wardrobe_skin_shadow"
 skin_caramel = "$wardrobe_skin_shadow"
 
 [ui.palette.dark.watch]
+# Surface and outline of the island system monitor.
+widget_surface = "$watch_monitor_surface_dark"
+widget_outline = "$watch_monitor_outline_dark"
+# Inset behind the circular gauge and its unfilled track.
+widget_dial = "$watch_monitor_dial_dark"
+widget_track = "$watch_monitor_track_dark"
+# Text and metric accents on the system monitor.
+widget_ink = "$wearable_widget_text"
+widget_cpu = "$watch_cpu_label_on_dark"
+widget_memory = "$watch_memory_label_on_dark"
+widget_gpu = "$native_icon_lilac"
+widget_disk = "$watch_disk_label_on_dark"
 # Wearable HUD clock panel on hover.
 clock_hover_background = "#174d55f5"
 # Main brass color of the watch crown.

@@ -5,6 +5,9 @@ const Config = U.Config
 const Device = preload("res://plugins/watch/wristwatch.gd")
 const Face = preload("res://plugins/watch/watch_face.gd")
 const Glance = preload("res://plugins/watch/watch_glance.gd")
+const Monitor = preload("res://plugins/watch/watch_monitor.gd")
+const Data = preload("res://plugins/watch/watch_readings.gd")
+const HUD_PREFERENCES := "preferences.watch"
 const ID := "puffin.watch"
 const ACCESSORY := &"puffin.watch"
 const WRIST_POSE := "inspect_wrist"
@@ -12,7 +15,8 @@ signal updated
 
 var app
 var _plugins
-var readings := preload("res://plugins/watch/watch_readings.gd").new()
+var readings := Data.new()
+var hud_metrics: Array[String] = []
 var worn := false
 var band := 0
 var supported := false
@@ -35,9 +39,10 @@ func activate(controller, manager) -> void:
     _timer.timeout.connect(_poll)
     add_child(_timer)
     var ui = app.ui
-    _widget = ui.widgets.create_card("watch", "System monitor", app.open.bind("watch"))
+    var monitor := Monitor.new()
+    _widget = ui.widgets.create_card("watch", "System monitor", app.open.bind("watch"), monitor.height_for)
     _widget.name = "WatchWidget"
-    Glance.new().attach(self,_widget,Glance.HUD)
+    monitor.attach(self, _widget)
     manager.own(ID,_widget)
     manager.add_hook(ID,&"island_shortcut",_shortcut)
     manager.add_hook(ID,&"hud_widget_visibility",_show_widget)
@@ -57,8 +62,10 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID,&"outfit_apply",_outfit_apply)
     Config.watch(self,["ui.watch"],_apply_config)
     Config.watch(self,["preferences.appearance","profile"],_read_equipment)
+    Config.watch(self, [HUD_PREFERENCES, "profile"], _read_hud_metrics)
     _apply_config()
     refresh_key()
+    _read_hud_metrics()
     _read_equipment()
     if app.initialized: _refresh_surfaces()
 
@@ -129,7 +136,34 @@ func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -
         app.toast("Watch changed for this session. Couldn’t save the outfit.","help")
 
 func _show_widget(on: bool) -> void:
-    app.ui.widgets.show_card("watch", _active and on and worn)
+    app.ui.widgets.show_card("watch", _active and on and worn and not hud_metrics.is_empty())
+
+
+func _read_hud_metrics() -> void:
+    if not _active: return
+    var saved := {"hud_metrics": app.db.settings.get("watch_hud_metrics")}
+    var configured: Variant = Config.preferred(saved, HUD_PREFERENCES, "hud_metrics", Data.DEFAULT_HUD_METRICS)
+    var selection: Array[String] = []
+    for id in configured if configured is Array else Data.DEFAULT_HUD_METRICS:
+        if id is String and Data.HUD_METRICS.has(id) and id not in selection:
+            selection.append(id)
+    hud_metrics = selection
+    _show_widget(app.ui.widgets_unlocked())
+    updated.emit()
+    app.ui.widgets.reflow()
+
+
+func _toggle_hud_metric(id: String) -> bool:
+    var showing := id in hud_metrics
+    if not _active or Config.prefers_file(HUD_PREFERENCES, "hud_metrics"): return showing
+    var selection := hud_metrics.duplicate()
+    if showing: selection.erase(id)
+    else: selection.append(id)
+    app.db.settings.watch_hud_metrics = selection
+    _read_hud_metrics()
+    if not app.db.persist("settings", app.db.settings):
+        app.toast("Watch readings changed for this session. Couldn’t save your choices.", "help")
+    return id in hud_metrics
 
 
 func _shortcut(event: InputEventKey) -> bool:
@@ -185,7 +219,9 @@ func _poll() -> void:
     # The Wayland counter measures the rendering device. The native Windows
     # diagnostics counter measures this process's GPU activity.
     if app.feeds.nested:
-        sample["gpu_percent"] = app.feeds.resource_metrics(self).get("gpu_percent")
+        var device_sample: Dictionary = app.feeds.resource_metrics(self)
+        for key in ["gpu_percent", "gpu_temperature_c", "vram_bytes", "vram_total_bytes"]:
+            sample[key] = device_sample.get(key)
     if not readings.read(sample, Time.get_ticks_msec()): return
     if worn:
         var device: Device = app.stage.player.get_accessory(ACCESSORY)
@@ -277,6 +313,12 @@ func draw_plugin_settings(page, parent: Control) -> void:
     if Config.prefers_file("preferences.appearance", "watch_band"):
         picker.disabled = true
         U.wrap(U.txt(card, "The strap is managed by your configuration file.", U.SMALL, U.SOFT))
+    var metrics: VBoxContainer = page.section(parent, "HUD readings")
+    var managed := Config.prefers_file(HUD_PREFERENCES, "hud_metrics")
+    for id: String in Data.HUD_METRICS:
+        var metric: Dictionary = Data.HUD_METRICS[id]
+        page.preference(metrics, metric.label, metric.detail, id in hud_metrics,
+            _toggle_hud_metric.bind(id), managed).name = "WatchMetric_" + id
     page.link(parent, "Open Puffin Watch", "eye", "watch")
 
 

@@ -220,6 +220,7 @@ document.addEventListener('click',e=>{
       if(r.path==='preferences.hud_widgets.show_widgets')values.showWidgets=v
       if(r.section==='preferences.hud_widgets'&&['order','hidden'].includes(r.key))reorder=true
     }
+    applyWatchMetricPreferences()
     if(reorder){
       const order=currentValue(stockByPath.get('preferences.hud_widgets.order'))
       const hidden=currentValue(stockByPath.get('preferences.hud_widgets.hidden'))

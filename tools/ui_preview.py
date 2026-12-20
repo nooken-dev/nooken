@@ -25,7 +25,9 @@ ROLES = {
     "shade": "frame_shadow", "disabled-face": "button_disabled_background", "clock-weather": "sun",
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
         "clock_background", "foreground", "cpu", "memory", "disk", "gpu",
-        "cpu_track", "memory_track", "disk_track",
+        "cpu_track", "memory_track", "disk_track", "widget_surface", "widget_outline",
+        "widget_dial", "widget_track", "widget_ink", "widget_cpu", "widget_memory",
+        "widget_gpu", "widget_disk",
     )},
     **{f"corner-{i}": f"studio.corner_finish_{i}" for i in range(1, 7)},
     **{key.replace("_", "-"): key for key in (
@@ -40,7 +42,9 @@ METRICS = {
     "icon-gap": "SM", "card-corner": "R_CARD",
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "watch-height": "ROW_LG", "watch-compact-height": "HERO", "watch-ring": "WIDGET_RING",
-    "watch-label-size": "MICRO", "watch-value-size": "BODY", "watch-narrow-value-size": "CAPTION",
+    "watch-label-size": "CAPTION", "watch-value-size": "LEAD", "watch-narrow-value-size": "SMALL",
+    "watch-pad": "LG", "watch-pad-vertical": "MD", "watch-dial-inset": "SNUG", "watch-gap": "SM",
+    "watch-wide-layout": "WIDGET_WIDTH", "watch-cell": "SHORT",
 }
 
 
@@ -245,6 +249,8 @@ def game_data(stock):
         "catalog": [[key, value["name"], value["section"]] for key, value in catalog.items()],
         "widgetDefaults": preferences["hud_widgets"], "phoneTab": stock["phone"]["opening_tab"],
         "widgetBounds": [int(n) for n in limits.groups()],
+        "watchMetrics": gd_literal(source(ISLAND / "plugins/watch/watch_readings.gd"), "HUD_METRICS"),
+        "watchDefaultMetrics": preferences["watch"]["hud_metrics"],
         "shortcuts": preferences["hud_shortcuts"], "animation": preferences["hud_animation"],
         "presets": gd_literal(source(ISLAND / "ui/corner_workspaces.gd"), "PRESETS"),
     }

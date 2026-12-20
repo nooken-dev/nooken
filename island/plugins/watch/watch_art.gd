@@ -45,16 +45,20 @@ static func rings(c: CanvasItem, center: Vector2, radius: float, values: Vector3
         var width := stroke + (1.5 if selected == i else 0.)
         var ink := metric_color(i)
         var track := U.color(RING_TRACKS[i])
-        var count := maxi(28,ceili(PI * r * .6))
-        c.draw_arc(center,r,-PI*.5,TAU-PI*.5,count+1,track,width,true)
-        if values[i] < 0.: continue
-        var finish := -PI*.5 + values[i]*TAU
-        var start := center + Vector2.UP*r
-        var end := center + Vector2.from_angle(finish)*r
-        if values[i] > .0001:
-            c.draw_arc(center,r,-PI*.5,finish,maxi(3,ceili(count*values[i])+1),ink,width,true)
-            c.draw_circle(start,width*.5,ink,true,-1.,true)
-        c.draw_circle(end,width*.5,ink,true,-1.,true)
-        if radius > 50.:
-            c.draw_circle(end,width*.17,highlight,true,-1.,true)
+        meter_ring(c, center, r, width, values[i], ink, track, highlight if radius > 50. else Color.TRANSPARENT)
     if radius >= 28.: pulse(c,center,radius/59.,highlight)
+
+
+static func meter_ring(c: CanvasItem, center: Vector2, radius: float, width: float, value: float,
+        ink: Color, track: Color, highlight := Color.TRANSPARENT) -> void:
+    var count := maxi(28, ceili(PI * radius * .6))
+    c.draw_arc(center, radius, -PI * .5, TAU - PI * .5, count + 1, track, width, true)
+    if value < 0.: return
+    var finish := -PI * .5 + value * TAU
+    var end := center + Vector2.from_angle(finish) * radius
+    if value > .0001:
+        c.draw_arc(center, radius, -PI * .5, finish, maxi(3, ceili(count * value) + 1), ink, width, true)
+        c.draw_circle(center + Vector2.UP * radius, width * .5, ink, true, -1., true)
+    c.draw_circle(end, width * .5, ink, true, -1., true)
+    if highlight.a > 0.:
+        c.draw_circle(end, width * .17, highlight, true, -1., true)

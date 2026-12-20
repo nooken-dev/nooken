@@ -10,8 +10,8 @@ register('device_edit','Edit device','edit',()=>input('Display name','deviceName
 register('device_link','Link to object','link',()=>object('computer','Seaside Studio · Desk 1')+pick('paired','Device',['Seaside PC','Studio laptop','Snapmaker U1'])+set('wake','Wake device when used')+actions(to('devices','Cancel','','cancel'),demo('Link device','link','primary')))
 register('device_preview','Device preview','desktop',()=>preview(0,'Seaside PC · Live view sample')+sub('1920 × 1080','Connected over local network',status('Online'))+actions(to('desktop','Open desktop','desktop','primary'),to('device_edit','Edit','edit'))+links('device_link','connections'))
 register('watch','Puffin Watch','watch',()=>{
-  const gpu=telemetry.find(([label])=>label==='GPU')[1]
-  const readings=telemetry.filter(([label])=>label!=='GPU').map(([label,value])=>[label==='Disk'?'Disk free':label,value])
+  const gpu=watchSamples.gpu[0]
+  const readings=['cpu','ram','disk_free'].map(id=>[watchMetrics[id].short,watchSamples[id][0]])
   return `<div class="watch-face" style="--strap:${['#377c7a','#d67739','#6575b3','#525967'][values.watch_band]}"><div>${rings()}<span>WSL · GPU ${gpu}</span></div></div>`+
     card('System monitor',keyList(readings))+pluginLink('watch')
 })

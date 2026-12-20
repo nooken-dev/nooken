@@ -17,29 +17,70 @@ function printerArt(){
     ${filament.map((c,i)=>`<circle cx="${94+i*36}" cy="${147-i*5}" r="7" fill="${c}" stroke="#a5b5cb" stroke-width="2"/>`).join('')}
     <circle cx="216" cy="253" r="5" fill="#ffa833"/></svg>`
 }
-const telemetry=[['CPU','2%','cpu',2],['RAM','11%','memory',11],['GPU','24%','gpu'],['Disk','542 GiB','disk',54]]
-const rings=()=>`<svg class="system-rings" viewBox="0 0 84 84" aria-hidden="true" fill="none">
-  ${telemetry.filter(([, , , level])=>level!==undefined).map(([, , role, level],i)=>`<g stroke-width="7"><circle cx="42" cy="42" r="${38-9*i}" stroke="var(--watch-${role}-track)"/>
-    <circle cx="42" cy="42" r="${38-9*i}" stroke="var(--watch-${role})" stroke-dasharray="${level} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`).join('')}
-  <path d="M31 42h6l3-8 5 16 3-8h5" stroke="var(--watch-foreground)" stroke-width="3" stroke-linejoin="round"/></svg>`
+const watchMetrics=gameData.watchMetrics
+let savedWatchMetrics
+const watchSamples={
+  cpu:['2%',2],ram:['11%',11],gpu:['24%',24],disk_free:['542 GiB',54],
+  gpu_temperature:['56 °C'],vram:['2.3 GiB',19],disk_used:['46%',46],
+  ram_available:['28.5 GiB'],logical_cpus:['16']
+}
+function setWatchMetrics(selection){
+  values.watchMetricIds=[...new Set(selection.filter(id=>Object.hasOwn(watchMetrics,id)))]
+  for(const id of Object.keys(watchMetrics))values['watchMetric_'+id]=values.watchMetricIds.includes(id)
+}
+setWatchMetrics(gameData.watchDefaultMetrics)
+function watchMetricsManaged(){
+  const policy=stockByPath.get('profile.override_saved_preferences')
+  return stockApplied.get(policy.i)??policy.initial
+}
+function applyWatchMetricPreferences(){
+  const preference=stockByPath.get('preferences.watch.hud_metrics')
+  const configured=stockApplied.get(preference.i)??preference.initial
+  setWatchMetrics(watchMetricsManaged()||!savedWatchMetrics?configured:savedWatchMetrics)
+}
+function changeWatchMetric(id,on){
+  savedWatchMetrics=on?[...values.watchMetricIds,id]:values.watchMetricIds.filter(item=>item!==id)
+  applyWatchMetricPreferences()
+}
+function watchMetricSettings(){
+  const managed=watchMetricsManaged()
+  return card('HUD readings',...Object.entries(watchMetrics).map(([id,metric])=>
+    set('watchMetric_'+id,metric.label,metric.detail+(managed?' Managed by your configuration file.':''),managed)))
+}
+function rings(ids=['cpu','ram','disk_free'],monitor=false){
+  const drawn=ids.filter(id=>watchMetrics[id].ring).slice(0,4)
+  if(!drawn.length)return ''
+  return `<svg class="system-rings" viewBox="0 0 84 84" aria-hidden="true" fill="none">
+    ${drawn.map((id,i)=>{
+      const {accent}=watchMetrics[id],level=watchSamples[id][1],radius=38-i*(drawn.length===4?7.2:8.7)
+      const track=monitor?'--watch-widget-track':`--watch-${accent}-track`
+      const ink=monitor?`--watch-widget-${accent}`:`--watch-${accent}`
+      return `<g stroke-width="6"><circle cx="42" cy="42" r="${radius}" stroke="var(${track})"/>
+        <circle cx="42" cy="42" r="${radius}" stroke="var(${ink})" stroke-dasharray="${level} 100" pathLength="100" stroke-linecap="round" transform="rotate(-90 42 42)"/></g>`
+    }).join('')}
+    <path d="M31 42h6l3-8 5 16 3-8h5" stroke="var(${monitor?'--watch-widget-ink':'--watch-foreground'})" stroke-width="3" stroke-linejoin="round"/></svg>`
+}
 const widgetMarkup={
   printer_camera:()=>`${printerArt()}<span class="printer-body"><span class="machine-name">${esc(values.printerName||'Printer')}</span>
     <span class="machine-state">Ready</span><span class="material-row">${filament.map(c=>`<i style="--spool:${c}"></i>`).join('')}<span>PLA</span></span>
     <small class="machine-extra">Nozzle 24 °C &nbsp;·&nbsp; Bed 22 °C</small></span>
     <span class="printer-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10l6-4v12l-6-4z" stroke-linejoin="round"/></svg></span>`,
-  watch:()=>`${rings()}<span class="metrics-values">${telemetry.map(([label,value,role])=>`<span style="--metric:var(--watch-${role})"><small>${label}</small><b>${value}</b></span>`).join('')}</span>`,
+  watch:()=>`${rings(values.watchMetricIds,true)}<span class="metrics-values">${values.watchMetricIds.map(id=>{
+    const metric=watchMetrics[id]
+    return `<span data-metric="${id}" style="--metric:var(--watch-widget-${metric.accent})"><small>${esc(metric.short)}</small><b>${watchSamples[id][0]}</b></span>`
+  }).join('')}</span>`,
   environment:()=>`<span class="clock-readout"><span><b data-clock></b>${values.weather?weather(values.weather):glyph(body.classList.contains('night')?'moon':'sun')}</span>
     <span data-dayline></span></span><span class="clock-details">${['Clear','Rain','Snow'][values.weather]}<small>${['Seaside Studio','Harbor Landing','Lighthouse Lookout'][values.spot]}</small></span>`,
   tailscale:()=>`${glyph('link')} Tailscale <b>${values.tailscale?'Linked':'Offline'}</b>`
 }
-const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer,watch:values.watch,environment:true,tailscale:values.pendant})[id])
+const activeWidgets=()=>lists.widgets.filter(id=>available(id)&&({printer_camera:values.printer,watch:values.watch&&values.watchMetricIds.length,environment:true,tailscale:values.pendant})[id])
 function widgetColumn(sample=false){
   const ids=activeWidgets()
   if(!values.showWidgets||!ids.length)return sample?hint('Enable a widget below to see it here.'):''
   const items=ids.map(id=>{
     const label={
       printer_camera:'Printer, ready. Open camera',
-      watch:'System monitor. '+telemetry.map(([name,value])=>`${name==='Disk'?'Disk free':name} ${value}`).join(', '),
+      watch:'System monitor. '+values.watchMetricIds.map(id=>`${watchMetrics[id].label} ${watchSamples[id][0]}`).join(', '),
       environment:'Clock and weather. Open Environment settings.'
     }[id]||widgetLabels[id]
     return `<div class="widget-shell w-${id}" data-widget="${id}">
@@ -87,12 +128,29 @@ function sizeWidgetColumn(){
   }else limit=Math.min(widgetMax,Math.max(112,col.parentElement.clientWidth-56))
   const min=Math.min(limit,widgetMin),w=bound(values.widgetWidth,min,limit)
   col.style.setProperty('--widget-width',w+'px')
+  const monitor=col.querySelector('.w-watch')
+  if(monitor)fitWatchMonitor(monitor,w,col.classList.contains('widget-compact'))
   edge.setAttribute('aria-valuenow',w);edge.setAttribute('aria-valuetext',w+' pixels')
   edge.setAttribute('aria-valuemin',min);edge.setAttribute('aria-valuemax',limit)
   edge.querySelector('output').textContent=w+' px'
   const rect=edge.getBoundingClientRect(),readout=edge.querySelector('output')
   edge.classList.toggle('flip',rect.right+readout.offsetWidth+16>innerWidth)
   edge.classList.toggle('low',rect.top<readout.offsetHeight+16)
+}
+function fitWatchMonitor(monitor,width,compact){
+  const style=getComputedStyle(monitor)
+  const measure=name=>parseFloat(style.getPropertyValue('--watch-'+name))
+  const narrow=compact||width<measure('wide-layout')
+  const gap=measure('gap'), pad=measure('pad'), vertical=measure('pad-vertical')
+  const showDial=!narrow&&!!monitor.querySelector('.system-rings')
+  const dial=showDial?2*(measure('ring')+measure('dial-inset'))+pad:0
+  const available=width-2*(narrow?gap:pad)-dial
+  const cell=measure('cell')-(narrow?vertical:0)
+  const count=values.watchMetricIds.length
+  const capacity=bound(Math.floor((available+gap)/(cell+gap)),1,count)
+  const rows=Math.ceil(count/capacity)
+  monitor.toggleAttribute('data-narrow',narrow)
+  monitor.style.setProperty('--watch-columns',Math.ceil(count/rows))
 }
 document.addEventListener('input',e=>{if(e.target.id==='widgetWidth'){values.widgetWidth=+e.target.value;sizeWidgetColumn()}})
 function changeWidth(edge,next){

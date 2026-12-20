@@ -407,6 +407,15 @@ func _plugin_navigation() -> void:
             _press(_app.ui, "WearWatch")
             _check(watch.worn != equipped and strap.is_inside_tree(), "Wear the watch without rebuilding other fields")
             _press(_app.ui, "WearWatch")
+            _press(_app.ui, "WatchMetric_gpu_temperature")
+            _check(watch.hud_metrics.has("gpu_temperature") and
+                _app.db.prefs("settings").get("watch_hud_metrics", []).has("gpu_temperature") and
+                watch._widget.find_child("MetricValue_gpu_temperature", true, false) != null,
+                "The temperature switch updates the HUD and saves the choice")
+            _press(_app.ui, "WatchMetric_gpu_temperature")
+            _check(not watch.hud_metrics.has("gpu_temperature") and
+                watch._widget.find_child("MetricValue_gpu_temperature", true, false) == null,
+                "Turning off a metric removes only that reading")
             var previous: int = watch.band
             var next := (previous + 1) % strap.item_count
             strap.item_selected.emit(next)

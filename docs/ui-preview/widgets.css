@@ -33,11 +33,16 @@
 .material-row span,.machine-extra,.clock-details{display:none}
 .printer-video{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:#ffffff26;position:absolute;top:8px;right:13px}
 .printer-video svg{width:19px}
-.w-watch .widget-face{padding-inline:var(--button-inset);gap:var(--icon-gap);background:var(--watch-clock-background);color:var(--watch-foreground);border-radius:var(--frame-corner);min-height:var(--watch-height)}
-.system-rings{width:min(20cqw,calc(2 * var(--watch-ring) + var(--icon-gap)));flex:none}
-.metrics-values{display:grid;grid-template-columns:repeat(3,1fr) 1.5fr;flex:1;min-width:0;white-space:nowrap}
-.metrics-values small{display:block;font-weight:var(--button-weight);text-transform:uppercase;color:var(--metric);font-size:var(--watch-label-size)}
+.w-watch .widget-face{padding:var(--watch-pad-vertical) var(--watch-pad);gap:var(--watch-pad);background:var(--watch-widget-surface);color:var(--watch-widget-ink);border:1px solid var(--watch-widget-outline);min-height:var(--watch-height)}
+.system-rings{width:calc(2 * var(--watch-ring) + var(--icon-gap));flex:none}
+.w-watch .system-rings{width:calc(2 * (var(--watch-ring) + var(--watch-dial-inset)));padding:var(--watch-dial-inset);box-sizing:border-box;background:var(--watch-widget-dial);border-radius:50%}
+.metrics-values{display:grid;grid-template-columns:repeat(var(--watch-columns,2),minmax(0,1fr));gap:var(--watch-gap);flex:1;min-width:0;white-space:nowrap}
+.metrics-values :is(small,b){display:block;overflow:hidden;text-overflow:ellipsis}
+.metrics-values small{font-weight:800;color:var(--metric);font-size:var(--watch-label-size)}
 .metrics-values b{font-size:var(--watch-value-size);font-variant-numeric:tabular-nums}
+.w-watch[data-narrow] .system-rings{display:none}
+.w-watch[data-narrow] .widget-face{padding:var(--watch-gap)}
+.w-watch[data-narrow] .metrics-values b{font-size:var(--watch-narrow-value-size)}
 .w-environment .widget-face{box-shadow:none;color:#fff;background:transparent;border-radius:20px;line-height:1.12;padding:6px 12px 3px 4px;gap:16px;justify-content:space-between;white-space:nowrap;text-shadow:0 2px 3px #05242799,0 3px 11px #04271eb3}
 .w-environment .widget-face:before{content:"";position:absolute;inset:-12px 0 -15px -30px;background:radial-gradient(ellipse at 36% 55%,#092d2988 0%,transparent 70%);z-index:-1;pointer-events:none}
 .clock-readout>span:first-child{display:flex;gap:12px;align-items:center}
@@ -53,7 +58,6 @@
 .widget-themed .w-environment .widget-face:before{content:none}
 .widget-themed .clock-readout .sym{color:var(--clock-weather);filter:none}
 .widget-themed .metrics-values small{color:var(--sea)}
-.widget-themed .system-rings{background:var(--watch-clock-background);border-radius:50%}
 .widget-themed .printer-video{background:var(--hover-fill)}
 .widget-stage{background:var(--bay-day) left 75%/cover;border-radius:16px;display:flex;justify-content:center;padding:16px 28px;min-width:0}
 .widget-edge{position:absolute;z-index:4;left:100%;top:0;bottom:0;display:flex;align-items:center;justify-content:center;width:27px;cursor:ew-resize;touch-action:none;outline:none}
@@ -79,7 +83,7 @@
 .widget-compact .machine-state{font-size:18px}
 .widget-compact .printer-video,.widget-compact .machine-extra,.widget-compact .material-row,.widget-compact .system-rings,.widget-compact .clock-details{display:none}
 .widget-compact .w-watch .widget-face,.widget-compact .w-environment .widget-face{height:auto;min-height:var(--watch-compact-height)}
-.widget-compact .metrics-values b{font-size:var(--watch-narrow-value-size)}
+.widget-compact .w-watch .widget-face{padding:var(--watch-gap)}
 .widget-compact .clock-readout [data-dayline]{font-size:var(--watch-narrow-value-size);margin:0}
 .widget-compact .clock-readout b{font-size:28px}
 .widget-compact .clock-readout .sym{width:21px}
@@ -93,13 +97,6 @@
  .machine-extra{font-size:14px;color:var(--w-muted)}
  .clock-details{margin-right:4px;font-size:20px;font-weight:1000;text-align:right}
  .clock-details small{display:block;font-size:15px;margin-top:5px}
-}
-@container(max-width:316px){
- .w-watch .widget-face{padding-inline:var(--icon-gap)}
- .metrics-values b{font-size:var(--watch-narrow-value-size)}
-}
-@container(max-width:219px){
- .system-rings{display:none}
 }
 @container(max-width:306px){
  .printer-video{display:none}
@@ -115,7 +112,6 @@
 }
 @container(max-width:155px){
  .clock-readout .sym,.w-tailscale b{display:none}
- .metrics-values small,.metrics-values b{font-size:clamp(9px,8cqw,14px)}
  .w-printer_camera .widget-face{min-height:72px;padding:11px 5px 11px 38cqw}
  .machine-name{font-size:12px}
  .machine-state{font-size:17px}

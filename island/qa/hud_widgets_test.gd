@@ -72,6 +72,13 @@ func _sizes() -> void:
         widgets.set_width(width,false)
         await settle()
         _verify_column(str(width))
+        var monitor: Button = widgets._cards.watch
+        var dial := monitor.find_child("MonitorDial", true, false) as Control
+        var has_dial: bool = width >= U.px(U.WIDGET_WIDTH)
+        check(dial.is_visible_in_tree() == has_dial, "The monitor reserves the dial for wider cards")
+        if has_dial:
+            check(monitor.get_global_rect().grow(-U.px(U.SM)).encloses(dial.get_global_rect()),
+                "The circular gauge has padding on every side")
         await _snap(str(width))
         var extra: Control = widgets.find_child("PrinterWidgetDetail",true,false)
         var camera: Control = widgets.find_child("PrinterWidgetCamera",true,false)
