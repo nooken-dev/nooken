@@ -1,6 +1,6 @@
 extends SceneTree
-## Run in an isolated copy. Default mode injects a fake read-only service,
-## never contacting a host or writing to the user's game. Pass -- --live-u1
+## Run in an isolated copy. Default mode uses a fake read-only service and
+## a loopback camera, never contacting a printer. Pass -- --live-u1
 ## to check the first configured U1 with no screenshots or identifying output.
 ## Pass -- --local-webview to test one dashboard with an isolated loopback
 ## HTTP fixture instead of intercepting the browser page route.
@@ -8,6 +8,8 @@ const App=preload("res://core/island.gd")
 const Links=preload("res://devices/links.gd")
 const Reading=preload("res://plugins/snapmaker/reading.gd")
 const Poll=preload("res://plugins/snapmaker/poll.gd")
+const Diagram=preload("res://plugins/snapmaker/printer_diagram.gd")
+const U=preload("res://ui/paint.gd")
 const SNAPMAKER="puffin.snapmaker"
 var OUTPUT := ProjectSettings.globalize_path("res://../target/devices").simplify_path()+"/"
 const PREVIEW="""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="336" viewBox="0 0 336 336">
@@ -204,6 +206,7 @@ func scenarios():
     await click("Devices")
     check(game.mode=="devices","Open from phone")
     await capture("devices")
+    check(find_button("View printer camera") != null, "Devices also offers the camera")
     await click("Enlarge slicer preview")
     check(game.mode=="device_preview","Open thumbnail at full size")
     await capture("model")
@@ -246,19 +249,57 @@ func exercise_widget():
     var progress := widget.find_child("PrinterWidgetProgress",true,false) as Label
     var state := widget.find_child("PrinterWidgetState",true,false) as Label
     var spool := widget.find_child("PrinterWidgetSpool",true,false) as Label
-    var diagram := widget.find_child("PrinterDiagram",true,false) as Control
-    check(widget.is_visible_in_tree() and progress.text=="68%" and state.text=="Printing · Layer 582/811"
+    var diagram := widget.find_child("PrinterDiagram",true,false) as Diagram
+    var slots := widget.find_child("PrinterWidgetSlots",true,false) as Control
+    var marker := slots.get_child(0) as Node2D
+    check(widget.is_visible_in_tree() and progress.text=="68%" and state.text=="Printing"
         and spool.text=="Spool 2 · PETG" and "#27B4E2" in widget.tooltip_text,
-        "Widget shows progress, layer and the physical spool’s color and material")
+        "Widget shows progress and the physical spool’s color and material")
+    check("Layer 582 of 811" in widget.accessibility_name and fixture.file in widget.tooltip_text,
+        "Layer and filename remain available in the printer details")
     check(diagram.is_visible_in_tree() and "Spool 1 · PLA · #FFF2BF" in widget.tooltip_text
         and "Spool 3 · PLA+ · #2B9686" in widget.accessibility_name,
         "The printer illustration includes the other loaded spools")
+    await capture("printer-widget")
+    check(slots.size.x == 4 * slots.size.y and marker.visible and is_equal_approx(marker.position.x,slots.size.x * .375),
+        "Four color dots mark the second spool in use")
+    check(widget.size.x==U.px(U.WIDGET_ILLUSTRATED_WIDTH) and widget.get_theme_stylebox("normal").expand_margin_top<0
+        and diagram.get_global_rect().end.x<=progress.get_global_rect().position.x,
+        "The wider widget leaves the cable loops above the surface and clear of the readout")
+    check(await turning_spools(diagram)==[1],"Only the feeding spool turns")
+    var next := fixture.duplicate(true)
+    next.head.extruder = "extruder3"
+    simulate(next)
+    check(await turning_spools(diagram)==[3],"A tool change moves the animation to the far side")
+    check(is_equal_approx(marker.position.x,slots.size.x * .875) and
+        is_equal_approx(marker.rotation,diagram.reels[3].material.get_shader_parameter("angle")),
+        "The moving ring follows a hidden spool")
+    widget.hide()
+    check(not diagram.is_processing(),"A hidden widget stops animating")
+    widget.show()
+    db.settings.reduced_motion = true
+    game.apply_settings()
+    check(not diagram.is_processing() and spool.text=="Spool 4 · PLA",
+        "Reduce Motion stops the reels and keeps the active spool visible")
+    db.settings.reduced_motion = false
+    game.apply_settings()
+    check(diagram.is_processing(),"Turning off Reduce Motion restarts the active spool")
+    next.filament.filament_exist[3] = false
+    simulate(next)
+    check(not diagram.is_processing() and not marker.visible,"An empty holder cannot feed filament")
+    next.erase("head")
+    simulate(next)
+    check(not diagram.is_processing() and spool.text=="Active spool unavailable","No spinning without a known tool")
     var paused := fixture.duplicate(true)
     paused.state = "paused"
     paused.head.extruder = "extruder3"
     simulate(paused)
-    check(state.text.begins_with("Paused") and spool.text=="Spool 4 · PLA"
+    check(state.text=="Paused" and not diagram.is_processing() and spool.text=="Spool 4 · PLA"
         and "#EE5A64 / #F5B453" in widget.tooltip_text,"A tool change updates both colors of the active spool")
+    var far_side := diagram.reels[3].material as ShaderMaterial
+    var bands: PackedColorArray = far_side.get_shader_parameter("filament")
+    check(far_side.get_shader_parameter("bands")==2 and bands[0].to_html(false)=="ee5a64"
+        and bands[1].to_html(false)=="f5b453","Both filament colors reach the illustrated reel")
     paused.filament.filament_exist[3] = false
     simulate(paused)
     check(spool.text=="Spool 4 · No filament" and not "#EE5A64" in widget.tooltip_text,
@@ -275,11 +316,13 @@ func exercise_widget():
     check(spool.text=="Spool 2 · Color unavailable" and "Spool 1 · PLA · #FFF2BF" in widget.tooltip_text,
         "An ambiguous slicer mapping does not guess the loaded color")
     simulate({"state":"standby","filament":fixture.filament})
-    check(state.text=="Ready" and diagram.is_visible_in_tree() and not spool.visible
+    check(state.text=="Ready" and diagram.is_visible_in_tree() and not diagram.is_processing() and not spool.visible and not marker.visible
         and "Spool 2 · PETG · #27B4E2" in widget.tooltip_text,
         "The widget shows loaded spools while the printer is idle")
+    simulate({"state":"complete","filament":fixture.filament,"head":fixture.head})
+    check(progress.text=="100%" and not diagram.is_processing(),"The last spool stops when the print finishes")
     simulate({"error":"Printer unavailable."})
-    check(state.text=="Offline" and not spool.is_visible_in_tree() and not progress.visible,
+    check(state.text=="Offline" and not diagram.is_processing() and not spool.is_visible_in_tree() and not progress.visible,
         "An offline printer clears old progress and filament")
     simulate(fixture)
     await settle()
@@ -287,11 +330,87 @@ func exercise_widget():
     if tailscale and tailscale.is_visible_in_tree():
         check(tailscale.get_global_rect().end.y <= widget.get_global_rect().position.y,
             "The Tailscale shortcut sits above the printer widget")
+    await exercise_camera(widget.find_child("PrinterWidgetCamera",true,false))
     await press(widget)
     check(game.mode=="devices" and devices.selected==db.devices.printers[0].id,
         "The printer widget opens the matching device")
     game.close_all()
     await create_timer(.35).timeout
+
+func exercise_camera(button: Button):
+    var listener := TCPServer.new()
+    var started := listener.listen(0, "127.0.0.1")
+    check(started == OK, "Start an isolated U1 camera")
+    if started != OK: return
+    var record: Dictionary = db.devices.printers[0]
+    var original: String = record.host
+    record.host = "127.0.0.1:%d" % listener.get_local_port()
+    await press(button)
+    var viewer = game.ui.overlay.find_child("PrinterCamera",true,false)
+    check(viewer != null and game.mode == "printer_camera" and game.args.device == record.id,
+        "The camera button opens the paired printer directly")
+    if viewer:
+        await camera_frames(listener,viewer)
+        game.close_all()
+        check(not viewer.is_processing() and not viewer._pending and not viewer._photo.texture,
+            "Closing the camera stops requests and drops the frame")
+    listener.stop()
+    record.host = original
+    await settle()
+
+func camera_frames(listener: TCPServer, viewer):
+    var ws := WebSocketPeer.new()
+    var http: StreamPeerTCP
+    var image := Image.create_empty(320,180,false,Image.FORMAT_RGB8)
+    var cached := image.save_jpg_to_buffer()
+    image.fill(Color.CORNFLOWER_BLUE)
+    var fresh := image.save_jpg_to_buffer()
+    var count := 0
+    var monitoring := false
+    var deadline := Time.get_ticks_msec() + 8000
+    while Time.get_ticks_msec() < deadline:
+        await process_frame
+        if listener.is_connection_available():
+            var client := listener.take_connection()
+            if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED: ws.accept_stream(client)
+            else: http = client
+        ws.poll()
+        while ws.get_available_packet_count():
+            var request: Dictionary = JSON.parse_string(ws.get_packet().get_string_from_utf8())
+            monitoring = request.method == "camera.start_monitor" and request.params.domain == "lan"
+            ws.send_text(JSON.stringify({"jsonrpc":"2.0","id":request.id,"result":true}))
+        if http:
+            http.poll()
+            if not http.get_available_bytes(): continue
+            check(http.get_utf8_string(http.get_available_bytes()).begins_with("GET /server/files/camera/monitor.jpg "),
+                "Request a local U1 camera image")
+            count += 1
+            if count == 3: check(not viewer._photo.texture, "A repeated cached image is never shown as live")
+            var body := cached if count < 3 else fresh
+            var header := "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nConnection: close\r\nContent-Length: %d\r\n\r\n" % body.size()
+            http.put_data(header.to_utf8_buffer() + body)
+            http.disconnect_from_host()
+            http = null
+        if viewer._photo.texture: break
+    check(monitoring and viewer._photo.texture and viewer._photo.texture.get_size() == Vector2(320,180),
+        "A changed JPEG reaches the camera viewer")
+    if not viewer._photo.texture: return
+    await capture("camera")
+    viewer._last_change -= viewer.STALE_MS
+    await settle()
+    check(not viewer._photo.texture and viewer._retry.visible, "A frozen feed clears the image and offers Retry")
+    await capture("camera-stalled")
+    await press(viewer._retry)
+    check(viewer.is_processing() and not viewer._retry.visible, "Retry reconnects without leaving the camera")
+
+func turning_spools(diagram:Diagram)->Array:
+    var angles := diagram.reels.map(func(reel:ColorRect): return reel.material.get_shader_parameter("angle"))
+    await process_frame
+    await process_frame
+    var moving := []
+    for i in diagram.reels.size():
+        if diagram.reels[i].material.get_shader_parameter("angle")!=angles[i]:moving.append(i)
+    return moving
 
 func plugin_toggle():
     var dashboard: Dictionary = devices.links.save("hub","","Saved dashboard","https://unit.invalid/panel","")

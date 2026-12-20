@@ -1,103 +1,118 @@
 extends Control
-## The U1 enclosure and its four side-mounted spools, painted from a live reading.
+## Transparent, three-quarter view. The far spools sit behind the enclosure.
+signal turned(angle: float)
+
 const U := preload("res://ui/paint.gd")
 const Reading := preload("res://plugins/snapmaker/reading.gd")
-const FRAME := &"plugins.puffin.snapmaker.widget_shell"
-const TRIM := &"plugins.puffin.snapmaker.widget_trim"
-const CHAMBER := &"plugins.puffin.snapmaker.widget_chamber"
-const FLANGE := &"plugins.puffin.snapmaker.widget_spool_flange"
-const RIM := &"plugins.puffin.snapmaker.widget_spool_rim"
-const WINDING := &"plugins.puffin.snapmaker.widget_spool_unknown"
-const EXTENT := Vector2(136, 105)
-const MOUNTS := [Vector2(20, 46), Vector2(20, 78), Vector2(116, 46), Vector2(116, 78)]
+const REEL := preload("res://plugins/snapmaker/spool.gdshader")
+const UNKNOWN := &"plugins.puffin.snapmaker.widget_spool_unknown"
+const EXTENT := Vector2(360, 432)
+# Only a sliver of the windings on the right clears the front door.
+const MOUNTS := [Vector2(48, 220), Vector2(58, 324), Vector2(276, 198), Vector2(278, 300)]
 
+var reels: Array[ColorRect] = []
+var _angles := PackedFloat32Array([0., 0., 0., 0.])
+var _case: Texture2D
 var _reading: Reading
-var _signal := &"hud_widgets.muted"
-var _body: StyleBoxFlat
-var _door: StyleBoxFlat
-var _screen: StyleBoxFlat
+var _signal: StringName
+var _turn_seconds := 0.
+var _active := -1
+var _view := Transform2D.IDENTITY
 
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _body = U.plate(FRAME, U.R_CHIP, 0, 0, 0, TRIM, U.RULE)
-    _door = U.plate(CHAMBER, U.R_TRACK)
-    _screen = U.plate(CHAMBER, U.R_TRACK)
-    resized.connect(queue_redraw)
+    texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    for index in MOUNTS.size():
+        var reel := ColorRect.new()
+        var paint := ShaderMaterial.new()
+        paint.shader = REEL
+        paint.set_shader_parameter("angle", 0.)
+        reel.material = paint
+        reel.show_behind_parent = index >= 2
+        reel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        reels.append(reel)
+        add_child(reel)
+    resized.connect(_fit)
+    visibility_changed.connect(_update_motion)
+    U.watch_palette(self, _paint_reels)
     U.watch_draw(self)
+    _fit()
+    _update_motion()
 
 
-func show_reading(reading: Reading, status_paint: StringName) -> void:
-    _reading = reading
-    _signal = status_paint
+func _fit() -> void:
+    var factor := minf(size.x / EXTENT.x, size.y / EXTENT.y)
+    _view = Transform2D(0., Vector2.ONE * factor, 0., (size - EXTENT * factor) * .5)
+    for index in reels.size():
+        var radius := factor * (47. if index >= 2 else 50.)
+        var reel := reels[index]
+        reel.size = Vector2(1.6, 2.4) * radius
+        reel.position = _view * MOUNTS[index] - Vector2(.6, 1.2) * radius
     queue_redraw()
 
 
+func show_reading(reading: Reading, status_paint: StringName) -> void:
+    if not _case: _case = U.badge_texture("res://badges/snapmaker_u1.svg")
+    _reading = reading
+    _signal = status_paint
+    _active = reading.active_tool if reading.working() else -1
+    if _active >= 0: turned.emit(_angles[_active])
+    _paint_reels()
+    _update_motion()
+    queue_redraw()
+
+
+func _paint_reels() -> void:
+    if not _reading: return
+    var hub := U.color(&"plugins.puffin.snapmaker.widget_chamber")
+    var flange := U.color(&"plugins.puffin.snapmaker.widget_spool_flange")
+    var rim := U.color(&"plugins.puffin.snapmaker.widget_spool_rim")
+    for index in reels.size():
+        var spool := _reading.spools[index]
+        var shades := spool.colours.duplicate()
+        if shades.is_empty(): shades.append(U.color(UNKNOWN))
+        var paint := reels[index].material as ShaderMaterial
+        paint.set_shader_parameter("bands", shades.size())
+        shades.resize(4)
+        paint.set_shader_parameter("filament", shades)
+        paint.set_shader_parameter("empty", spool.empty)
+        paint.set_shader_parameter("flange", flange)
+        paint.set_shader_parameter("hub", hub)
+        paint.set_shader_parameter("rim", rim)
+        paint.set_shader_parameter("accent", U.color(_signal) if index == _active else hub)
+
+
+func set_motion(reduced: bool) -> void:
+    _turn_seconds = 0. if reduced else U.seconds(3.)
+    _update_motion()
+
+
+func _update_motion() -> void:
+    set_process(is_visible_in_tree() and _turn_seconds > 0. and _active >= 0
+        and _reading.state == "printing" and not _reading.spools[_active].empty)
+
+
+func _process(delta: float) -> void:
+    _angles[_active] = fposmod(_angles[_active] + TAU * delta / _turn_seconds, TAU)
+    reels[_active].material.set_shader_parameter("angle", _angles[_active])
+    turned.emit(_angles[_active])
+
+
 func _draw() -> void:
-    if not _reading or size.x <= 0 or size.y <= 0: return
-    var scale_factor := minf(size.x / EXTENT.x, size.y / EXTENT.y)
-    draw_set_transform((size - EXTENT * scale_factor) * .5, 0., Vector2.ONE * scale_factor)
-    var active := _reading.active_tool if _reading.working() else -1
-    var accent := U.color(_signal)
-    var trim := U.color(TRIM)
-    for index in MOUNTS.size():
-        var mount: Vector2 = MOUNTS[index]
-        var tube := accent if active == index else trim
-        draw_line(mount, Vector2(38 if index < 2 else 98, mount.y), tube, 2., true)
-        var inlet := 48. + index * 13.
-        var points := PackedVector2Array([Vector2(inlet - 3, 30), Vector2(inlet - 3, 15),
-            Vector2(inlet - 2, 11), Vector2(inlet, 9), Vector2(inlet + 2, 11),
-            Vector2(inlet + 3, 15), Vector2(inlet + 3, 30)])
-        draw_polyline(points, tube, 1.5, true)
-    _draw_enclosure(accent, trim)
-    for index in MOUNTS.size():
-        _draw_spool(index, _reading.spools[index], active == index, accent)
-
-
-func _draw_enclosure(accent: Color, trim: Color) -> void:
-    var chamber := U.color(CHAMBER)
-    draw_line(Vector2(42, 95), Vector2(94, 95), Color(chamber, .65), 5., true)
-    draw_style_box(_body, Rect2(35, 28, 66, 65))
-    draw_style_box(_door, Rect2(42, 46, 52, 41))
-    draw_line(Vector2(46, 53), Vector2(90, 53), trim, 1.5, true)
-    for index in 4:
-        draw_rect(Rect2(48. + index * 10., 51., 5., 6.), U.color(FLANGE))
-    draw_line(Vector2(67, 55), Vector2(67, 65), trim, 1.5, true)
-    draw_rect(Rect2(63, 57, 8, 6), U.color(FRAME))
-    draw_circle(Vector2(67, 65), 1.2, accent, true, -1., true)
-    var bed := PackedVector2Array([Vector2(47, 80), Vector2(54, 74), Vector2(82, 74), Vector2(89, 80)])
-    draw_colored_polygon(bed, trim)
-    draw_line(Vector2(47, 81), Vector2(89, 81), U.color(FLANGE), 2., true)
-    draw_line(Vector2(90, 64), Vector2(90, 71), trim, 1.5, true)
-    draw_style_box(_screen, Rect2(74, 33, 20, 10))
-    draw_circle(Vector2(78, 38), 1.35, accent, true, -1., true)
-    draw_line(Vector2(81, 37), Vector2(90, 37), accent, 1., true)
-    draw_line(Vector2(81, 40), Vector2(87, 40), trim, 1., true)
-
-
-func _draw_spool(index: int, spool: Reading.Spool, active: bool, accent: Color) -> void:
-    var center: Vector2 = MOUNTS[index]
-    var flange := U.color(FLANGE)
-    var rim := U.color(RIM)
-    var hub := U.color(CHAMBER)
-    if active:
-        draw_circle(center, 16.5, Color(accent, .18), true, -1., true)
-        draw_arc(center, 15.8, 0., TAU, 48, accent, 1.4, true)
-    var depth := Vector2(3.5 if index < 2 else -3.5, 0)
-    draw_circle(center + depth, 12.5, flange, true, -1., true)
-    draw_arc(center + depth, 12.1, 0., TAU, 40, Color(rim, .38), 1., true)
-    draw_circle(center, 12.5, flange, true, -1., true)
-    if not spool.empty:
-        var shades := spool.colours if not spool.colours.is_empty() else PackedColorArray([U.color(WINDING)])
-        var turn := TAU / shades.size()
-        for band in shades.size():
-            var start := -PI * .5 + band * turn
-            var finish := start + turn
-            var filament := shades[band]
-            draw_arc(center, 8.5, start, finish, 40, filament, 5., true)
-            draw_arc(center, 9.6, start, finish, 40, filament.lerp(rim, .28), .8, true)
-            draw_arc(center, 7.2, start, finish, 40, filament.darkened(.20), .7, true)
-    draw_arc(center, 12., 0., TAU, 40, Color(rim, .62), 1., true)
-    draw_circle(center, 5.9, hub, true, -1., true)
-    draw_string(U.font(U.HEAVY), center + Vector2(-6, 3.4), str(index + 1),
-        HORIZONTAL_ALIGNMENT_CENTER, 12., 9, U.color(&"hud_widgets.ink" if active else RIM))
+    if not _reading or not _case: return
+    draw_set_transform_matrix(_view)
+    draw_texture_rect(_case, Rect2(Vector2.ZERO, EXTENT), false)
+    var trim := U.color(&"plugins.puffin.snapmaker.widget_trim")
+    var shell := U.color(&"plugins.puffin.snapmaker.widget_shell")
+    for index in reels.size():
+        var colors := _reading.spools[index].colours
+        var indicator := colors[0] if colors else U.color(UNKNOWN)
+        var inlet := Vector2(94 + index * 36, 147 - index * 5)
+        draw_circle(inlet, 8., shell if index == _active else trim, true, -1., true)
+        draw_circle(inlet, 6., indicator, true, -1., true)
+    draw_circle(Vector2(216, 253), 4., U.color(_signal), true, -1., true)
+    if _reading.has_job() and _reading.preview:
+        var extent := _reading.preview.get_size()
+        var fit := extent * minf(103. / extent.x, 82. / extent.y)
+        draw_texture_rect(_reading.preview, Rect2(Vector2(211. - fit.x * .5, 348. - fit.y), fit), false)

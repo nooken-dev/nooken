@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+    width="720" height="864" viewBox="0 0 360 432" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The four reels, their feed indicators and the job on the bed are live layers. -->
+  <defs>
+    <linearGradient id="porcelain" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop stop-color="#fffef6" data-stop-role="highlight"/>
+      <stop offset=".6" stop-color="#dfe7f4" data-stop-role="printer_shell"/>
+      <stop offset="1" stop-color="#8d9bb7" data-stop-role="printer_trim"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#8d9bb7" data-stop-role="printer_trim"/>
+      <stop offset=".28" stop-color="#dfe7f4" data-stop-role="printer_shell"/>
+      <stop offset=".64" stop-color="#fffef6" data-stop-role="highlight"/>
+      <stop offset="1" stop-color="#dfe7f4" data-stop-role="printer_shell"/>
+    </linearGradient>
+    <linearGradient id="side" x1="10%" y1="80%" x2="85%" y2="0%">
+      <stop stop-color="#343e56" data-stop-role="printer_graphite"/>
+      <stop offset=".6" stop-color="#8d9bb7" data-stop-role="printer_trim"/>
+      <stop offset="1" stop-color="#dfe7f4" data-stop-role="printer_shell"/>
+    </linearGradient>
+    <linearGradient id="rail" x2="0%" y2="100%">
+      <stop stop-color="#fffef6" data-stop-role="highlight"/>
+      <stop offset=".5" stop-color="#8d9bb7" data-stop-role="printer_trim"/>
+      <stop offset="1" stop-color="#343e56" data-stop-role="printer_graphite"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="35%" y2="100%">
+      <stop stop-color="#0d1322" data-stop-role="printer_shadow"/>
+      <stop offset=".6" stop-color="#343e56" data-stop-role="printer_graphite"/>
+      <stop offset="1" stop-color="#172538" data-stop-role="printer_chamber"/>
+    </linearGradient>
+    <linearGradient id="lamp" x2="0%" y2="100%">
+      <stop stop-color="#c4f6ff" data-stop-role="sky" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#55d8ff" data-stop-role="ocean_face" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="10%" y1="25%" x2="95%" y2="70%">
+      <stop stop-color="#fff6d8" data-stop-role="paper"/>
+      <stop offset=".55" stop-color="#ffb591" data-stop-role="coral"/>
+      <stop offset="1" stop-color="#ca8b57" data-stop-role="pendant_rim"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#0d1322" data-stop-role="printer_shadow" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#0d1322" data-stop-role="printer_shadow" stop-opacity="0"/>
+    </radialGradient>
+    <path id="loop" d="M-9 0L-12 -86C-13 -119 7 -120 9 -96L14 -6"/>
+    <g id="feeder">
+      <g fill="none">
+        <use xlink:href="#loop" stroke="#0d1322" data-stroke-role="printer_shadow" stroke-width="11"/>
+        <use xlink:href="#loop" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="6"/>
+        <use xlink:href="#loop" stroke="#fffef6" data-stroke-role="highlight" stroke-width="3.5" transform="translate(-1 -1)"/>
+      </g>
+      <path d="M11 -18L12 -1M-9 -15V0" stroke="#343e56" data-stroke-role="printer_graphite" stroke-width="10"/>
+      <path d="M11 -17V-12M-9 -14V-9" stroke="#dfe7f4" data-stroke-role="printer_shell" stroke-width="7"/>
+      <path d="M-15 -1L7 -5L17 1V40L-10 44L-16 37Z" fill="#0d1322" data-fill-role="printer_shadow"/>
+      <path d="M-8 6L17 2V38L-8 42Z" fill="#343e56" data-fill-role="printer_graphite"/>
+      <path d="M-14 -1L7 -5L16 1L-8 5Z" fill="#8d9bb7" data-fill-role="printer_trim"/>
+      <path d="M-3 28L9 26M-3 33L9 31" stroke="#0d1322" data-stroke-role="printer_shadow" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <ellipse cx="186" cy="393" rx="166" ry="39" fill="url(#shadow)"/>
+  <path d="M122 393L161 392V413Q141 422 125 414ZM248 375L290 370V390Q275 399 249 397Z" fill="#0d1322" data-fill-role="printer_shadow"/>
+  <path fill="url(#side)" stroke="#0d1322" data-stroke-role="printer_shadow" stroke-width="5"
+      d="M40 140Q39 128 52 126L209 105Q221 103 231 110L300 157Q309 163 309 175V366Q309 379 297 381L137 405Q114 409 102 398L47 346Q40 339 40 324Z"/>
+  <!-- Recessed top frame and four separate tool bays. -->
+  <path fill="url(#porcelain)" d="M41 134Q42 127 55 126L210 105Q224 104 233 112L302 159Q310 166 297 168L136 193Q115 196 102 187Z"/>
+  <path fill="#0d1322" data-fill-role="printer_shadow" d="M64 134L216 114L282 159L127 181Z"/>
+  <path fill="#343e56" data-fill-role="printer_graphite" d="M65 135L215 115V131L82 149Z"/>
+  <path fill="none" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="4" d="M128 182L282 160L217 115"/>
+  <path stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" d="M49 136L105 184M226 111L294 158"/>
+  <use xlink:href="#feeder" x="90" y="132"/>
+  <use xlink:href="#feeder" x="126" y="127"/>
+  <use xlink:href="#feeder" x="162" y="122"/>
+  <use xlink:href="#feeder" x="198" y="117"/>
+  <path d="M102 165L258 144V155L114 175Z" fill="#0d1322" data-fill-role="printer_shadow"/>
+  <path d="M111 165L258 145V150L113 170Z" fill="url(#rail)"/>
+  <path fill="#8d9bb7" data-fill-role="printer_trim" d="M163 155L188 151L201 159V181L171 185L163 176Z"/>
+  <path fill="#fffef6" data-fill-role="highlight" d="M163 155L188 151L201 159L173 163Z"/>
+  <path fill="#dfe7f4" data-fill-role="printer_shell" d="M173 163L201 159V182L173 186Z"/>
+  <circle cx="187" cy="175" r="8" fill="#343e56" data-fill-role="printer_graphite"/>
+  <circle cx="187" cy="175" r="5" fill="#ff9925" data-fill-role="amber"/>
+  <!-- Side panel, vent and softly rounded front corner. -->
+  <path d="M48 157L91 193V368L48 332Z" fill="#343e56" data-fill-role="printer_graphite" opacity=".26"/>
+  <path d="M96 190V377M101 193V381" stroke="#343e56" data-stroke-role="printer_graphite" stroke-width="2.8" opacity=".55"/>
+  <path d="M100 185Q110 192 132 189V405Q113 409 102 398Z" fill="url(#edge)"/>
+  <path d="M111 195V389" stroke="#fffef6" data-stroke-role="highlight" stroke-width="3" opacity=".58"/>
+  <g transform="matrix(1 -.14 0 1 120 191)">
+    <path fill="url(#porcelain)" d="M0 0H176Q189 0 189 13V201Q189 215 175 215H0Z"/>
+    <path d="M0 1H173Q187 1 187 15V196" fill="none" stroke="#fffef6" data-stroke-role="highlight" stroke-width="4"/>
+    <path d="M0 212H173Q185 212 185 203" fill="none" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="4"/>
+    <!-- Small embossed U1 mark and touch panel. -->
+    <path d="M23 18V29C23 39 38 39 38 29V18M46 22L52 18V36" fill="none" stroke="#343e56" data-stroke-role="printer_graphite" stroke-width="5"/>
+    <rect x="116" y="8" width="56" height="34" rx="6" fill="#8d9bb7" data-fill-role="printer_trim"/>
+    <rect x="116" y="6" width="56" height="34" rx="6" fill="#0d1322" data-fill-role="printer_shadow"/>
+    <rect x="121" y="11" width="46" height="24" rx="3" fill="#274e9a" data-fill-role="ocean_edge"/>
+    <circle cx="132" cy="23" r="6" fill="none" stroke="#c4f6ff" data-stroke-role="sky" stroke-width="3"/>
+    <path d="M145 19H161M145 26H154" stroke="#c4f6ff" data-stroke-role="sky" stroke-width="3"/>
+    <!-- Glass door, rails, brass nozzle and floating spring-steel plate. -->
+    <rect x="14" y="48" width="161" height="157" rx="10" fill="#0d1322" data-fill-role="printer_shadow"/>
+    <rect x="22" y="56" width="145" height="141" rx="5" fill="url(#glass)"/>
+    <path fill="#0d1322" data-fill-role="printer_shadow" d="M112 57H166V193L112 150Z"/>
+    <path fill="#343e56" data-fill-role="printer_graphite" d="M118 61L155 91V175L118 148Z"/>
+    <path fill="#8d9bb7" data-fill-role="printer_trim" opacity=".34" d="M27 56H110V149H27Z"/>
+    <path d="M35 58V161M105 58V157M155 66V178" stroke="#0d1322" data-stroke-role="printer_shadow" stroke-width="8"/>
+    <path d="M35 58V161M105 58V157M155 66V178" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="3"/>
+    <circle cx="69" cy="102" r="27" fill="#172538" data-fill-role="printer_chamber"/>
+    <path d="M55 89H83M51 98H87M51 107H87M55 116H83" stroke="#343e56" data-stroke-role="printer_graphite" stroke-width="5"/>
+    <path fill="url(#lamp)" d="M32 62H150L160 155H26Z"/>
+    <path d="M32 62H155" stroke="#c4f6ff" data-stroke-role="sky" stroke-width="4"/>
+    <path fill="#0d1322" data-fill-role="printer_shadow" d="M24 72H165V84H24Z"/>
+    <path d="M26 74H162" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="3"/>
+    <rect x="76" y="58" width="42" height="32" rx="6" fill="url(#porcelain)"/>
+    <rect x="81" y="62" width="32" height="22" rx="4" fill="#172538" data-fill-role="printer_chamber"/>
+    <path d="M89 90L94 99H100L105 90Z" fill="#ff9925" data-fill-role="amber"/>
+    <path d="M88 67H105" stroke="#c4f6ff" data-stroke-role="sky" stroke-width="3"/>
+    <path d="M24 150H111L153 181V189H26Z" fill="#0d1322" data-fill-role="printer_shadow"/>
+    <path d="M24 150H111L153 181H24Z" fill="url(#plate)"/>
+    <path d="M26 181H151" stroke="#fff6d8" data-stroke-role="paper" stroke-width="3"/>
+    <path d="M34 188H147" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="3"/>
+    <path fill="#c4f6ff" data-fill-role="sky" opacity=".12" d="M22 61Q22 56 28 56H61L22 169ZM76 56H84L37 192H29Z"/>
+    <path fill="#c4f6ff" data-fill-role="sky" opacity=".09" d="M124 193L166 83V148L149 193Z"/>
+    <path d="M24 183V65M37 198H149" fill="none" stroke="#c4f6ff" data-stroke-role="sky" stroke-width="2" opacity=".65"/>
+    <rect x="162" y="111" width="16" height="44" rx="5" fill="#0d1322" data-fill-role="printer_shadow"/>
+    <rect x="166" y="114" width="11" height="38" rx="4" fill="#343e56" data-fill-role="printer_graphite"/>
+    <path d="M176 119V146" stroke="#8d9bb7" data-stroke-role="printer_trim" stroke-width="3"/>
+  </g>
+</svg>

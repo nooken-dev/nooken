@@ -7,6 +7,7 @@ const Colors = preload("res://plugins/snapmaker/colors.gd")
 const Reading = preload("res://plugins/snapmaker/reading.gd")
 const Instrument = preload("res://plugins/snapmaker/instrument.gd")
 const Poll = preload("res://plugins/snapmaker/poll.gd")
+const Camera = preload("res://plugins/snapmaker/camera.gd")
 
 var app
 var db
@@ -112,7 +113,9 @@ func summary(record: Dictionary) -> Array:
 
 func header(parent: Control, uid: String) -> void:
     selected = uid
-    update_button = U.button(parent,"Refresh",_user_refresh,Colors.PALE,Colors.PINE,"reload", U.TOOL)
+    U.round_btn(parent, "camera", "View printer camera", app.open.bind("printer_camera", {"device": uid}),
+        U.TOOL, Colors.FOG, Colors.INK)
+    update_button = U.button(parent,"Refresh",_user_refresh,Colors.FOG,Colors.INK,"reload", U.TOOL)
 
 func draw(parent: Control, _record: Dictionary) -> void:
     live = parent
@@ -260,6 +263,21 @@ func _temperature(parent:Control,label:String,reading:Dictionary,active:bool,ree
     if material:U.trim(U.txt(column,material,U.CAPTION,Colors.SOFT,U.REGULAR,HORIZONTAL_ALIGNMENT_CENTER))
     tile.tooltip_text=("Active tool   ·   " if active else "")+("Temperature %.1f °C"%now if is_finite(now) else "No reading")
     if material:tile.tooltip_text+="   ·   "+material
+
+func camera(params: Dictionary) -> void:
+    var uid: String = params.get("device", "")
+    var record: Dictionary = links.entry(uid)
+    var host := Poll.printer_host(record.get("host", ""))
+    if links.kind_for(uid) != "printer" or not host:
+        app.back.call_deferred()
+        return
+    var bounds := get_viewport().get_visible_rect().size - Vector2.ONE * U.px(U.XXL) * 2.
+    var frame: VBoxContainer = ui.window("Printer camera", mini(1024, int(bounds.x)), mini(720, int(bounds.y)),
+        record.name, false, Colors.GROUP)
+    var viewer := Camera.new()
+    frame.add_child(viewer)
+    viewer.start(host)
+    links.changed.connect(viewer.check_pairing.bind(links, uid, record.host, app.back))
 
 func preview(params:Dictionary):
     var current:=_reading(params.get("device",""))

@@ -92,6 +92,7 @@ const EDIT_TALL := &"field_edit_tall"
 const EDIT_PAGE := &"field_edit_page"
 
 const WIDGET_WIDTH := &"widget_width"
+const WIDGET_ILLUSTRATED_WIDTH := &"widget_illustrated_width"
 const WIDGET_HEIGHT := &"widget_height"
 const WIDGET_LEADING := &"widget_leading"
 const WIDGET_RING := &"widget_ring"
@@ -177,6 +178,7 @@ const RULES := {
     EDIT_TALL: [208, 168, 248, "control"],
     EDIT_PAGE: [288, 240, 336, "control"],
     WIDGET_WIDTH: [317, 304, 400, ""],
+    WIDGET_ILLUSTRATED_WIDTH: [360, 320, 400, ""],
     WIDGET_HEIGHT: [104, 104, 136, "control"],
     WIDGET_LEADING: [94, 88, 100, ""],
     WIDGET_RING: [32, 28, 36, ""],

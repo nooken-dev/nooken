@@ -22,6 +22,7 @@ func activate(app, manager) -> void:
     add_child(studio)
     studio.setup(app, MESH_FORMATS)
     manager.register_page(ID, "device_preview", status.preview)
+    manager.register_page(ID, "printer_camera", status.camera)
     manager.register_page(ID, "model", studio.show_model)
     manager.register_page(ID, "toolpath", studio.show_toolpath)
     manager.register_file_viewer(ID, "model", "Inspect model", MESH_FORMATS, "model")
