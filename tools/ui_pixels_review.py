@@ -94,9 +94,15 @@ def review(details, surface, viewport, case, evidence):
         measured["affordance"] = rating(2 if not unnamed else 1 if unnamed < len(items) else 0, observation, evidence)
     font_sizes = [value["physical_px"] for control in items if label(control)
                   and (value := font(control, details, surface)) and isinstance(value["physical_px"], (int, float))]
+    subject = "labeled control"
+    if not font_sizes:
+        subject = "visible text"
+        runs = literal_text_runs(details, surface) or {}
+        font_sizes = [value["physical_px"] for group in runs.values() for _, run in group
+                      if (value := text_font(run, details, surface)) and positive_number(value["physical_px"])]
     if font_sizes:
         smallest = min(font_sizes)
-        observation = (f"The smallest measured labeled control uses {smallest:.2f} physical px. "
+        observation = (f"The smallest measured {subject} uses {smallest:.2f} physical px. "
                        f"The audit flags sizes below {MIN_CONTROL_FONT_PX} px for manual reading checks.")
         measured["legibility"] = rating(2 if smallest >= MIN_CONTROL_FONT_PX else 1, observation, evidence)
     spec = case.get("native" if surface == "native" else "web", {})

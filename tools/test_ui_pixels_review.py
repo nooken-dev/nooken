@@ -9,6 +9,12 @@ from tools import ui_pixels_review as review
 
 
 class TextMeasurementsTests(unittest.TestCase):
+    def test_static_screen_gets_a_legibility_score_without_controls(self):
+        details = {"text_runs": [{"text": "Loading island", "font": {"size": "20px", "font_px": 12.5}}]}
+        scored = review.review(details, "guide", [1000, 654], {}, "startup/results.json")
+        self.assertEqual(scored["legibility"]["score"], 2)
+        self.assertIn("visible text", scored["legibility"]["observation"])
+
     def test_unique_literal_matches_preserve_bounds_and_observed_fonts(self):
         native_font = {"font_family": "Nunito ExtraLight", "font_size": 20, "font_weight": 900}
         guide_font = {"family": "Nunito, sans-serif", "size": "20px", "font_px": 12,
