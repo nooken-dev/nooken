@@ -305,11 +305,18 @@ func check_dock(slot: int) -> void:
     var dock = space.dock
     await create_timer(.28).timeout
     check(dock.edge == "top", "A new profile places the dock at the top")
+    var art: TextureRect = dock.bar.find_child("IslandArt",true,false)
+    check(art and art.texture and art.texture.get_image().get_used_rect().has_area(),
+        "The Island action has a visible palm badge")
     await check_dock_in_place(slot)
     await click(dock.bar.find_child("WindowOptions", true, false))
+    check(dock.menu and dock.menu.find_children("*","Button",true,false).size()==4
+        and dock.menu.find_child("NiriWindows",true,false)!=null,"Layout only shows the four layouts")
+    await keyboard(KEY_ESCAPE)
+    await click(dock.bar.find_child("SwitchComputer",true,false))
     var settings: Control = dock.menu.find_child("WindowSettings", true, false) if dock.menu else null
     if not settings:
-        check(false, "Window defaults opens from Layout")
+        check(false, "Window defaults opens from the computer switcher")
         return
     await click(settings)
     if not await press("dock_position1"): return

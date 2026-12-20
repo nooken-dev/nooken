@@ -35,8 +35,12 @@ var edit_button:Button
 var styles:={}
 var starts:={}
 var choices:={}
-var sidebar
-var list
+var browse:Button
+var finder:VBoxContainer
+var search:LineEdit
+var empty:Label
+var sidebar:ScrollContainer
+var counts:={}
 var view
 
 func setup(controller):
@@ -112,44 +116,75 @@ func _preview(parent:Control,key:String):
 func islands(params:Dictionary):
     var root=ui.window("Your islands",1190,824,"Pick a building to go inside, choose a landmark or drop a pin.")
     var nav=U.row(root,U.MD)
-    sidebar=U.scroll(nav,0,true)
-    U.min_height(sidebar,U.ROW_SM)
-    sidebar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-    list=U.row(sidebar,U.SM,BoxContainer.ALIGNMENT_BEGIN)
-    U.stretch(list,true)
+    browse=U.button(nav,"Find island",_browse,U.FACE,U.INK,"find",U.ACTION)
+    browse.name="BrowseIslands"
+    U.stretch(browse)
     add_button=U.button(nav,"New island",app.open.bind("region_form"),U.FACE,U.INK,"plus",U.ACTION)
-    add_button.size_flags_vertical=Control.SIZE_SHRINK_CENTER
     view=U.col(root,U.MD)
     U.stretch(view,true)
-    var key:String=params.get("view",db.region_of(db.area))
-    _show(key if db.outdoors(key) else "bay")
-
-func _show(key:String):
-    selected=key
-    app.args.view=key
+    finder=U.col(root,U.SM)
+    U.stretch(finder,true)
+    finder.hide()
+    search=U.input(finder,"Search islands")
+    search.name="FindIsland"
+    search.clear_button_enabled=true
+    search.text_changed.connect(_filter_islands)
+    search.text_submitted.connect(_first_island)
+    empty=U.wrap(U.txt(finder,"No matching islands. Try another name.",U.BODY,U.SOFT))
+    sidebar=U.scroll(finder)
+    U.min_height(sidebar,U.LIMIT)
+    var list:=U.col(U.stretch(U.pad(sidebar,U.SM,U.SM)),U.MD)
     var current:String=db.region_of(db.area)
-    var counts:={}
-    for k in _ordered():counts[k]=[0,0]
+    var keys:Array=_ordered()
+    keys.sort_custom(func(a,b):return db.title(a).naturalnocasecmp_to(db.title(b))<0)
+    keys.erase(current)
+    keys.push_front(current)
+    counts.clear()
+    for k in keys:counts[k]=[0,0]
     for o:Dictionary in db.objects.values():
         if o.holder or (o.kind!="computer" and not db.spec(o.id).get("room",false)):continue
         var area:String=db.region_of(o.area)
         if counts.has(area):counts[area][1 if o.kind=="computer" else 0]+=1
-    U.clear(list)
-    U.clear(view)
     choices.clear()
-    for k in _ordered():
-        var active:bool=k==selected
-        var btn=U.button(list,db.title(k),_show.bind(k),U.FACE,U.INK,"",U.ACTION)
+    for k in keys:
+        var btn:=U.button(list,"",_show.bind(k),U.FACE,U.INK,"",U.ROW_SM,0)
         choices[k]=btn
-        U.stretch(btn)
-        U.min_width(btn,U.TILE_SM)
-        btn.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-        btn.clip_text=true
-        U.set_choice(btn,active,false)
+        var line:=U.row(btn,U.MD)
+        U.fill(line,U.MD)
+        var style:String=db.islands.get(k,{}).get("style","bay")
+        var file:="res://regions/previews/"+style+".jpg"
+        if ResourceLoader.exists(file):
+            U.thumbnail(line,load(file),U.ACTION)
+        else:U.glyph(line,"island",U.ICON_LG,U.PINE)
+        U.trim(U.txt(line,db.title(k),U.BODY,U.INK,U.HEAVY)).name="IslandName"
+        if k==current:U.badge(line,"You’re here",U.MINT)
         var qty:int=counts[k][1]
-        var label:String="You?re here" if k==current else ("No desks yet" if qty<1 else "%d computer%s"%[qty,"" if qty==1 else "s"])
-        btn.tooltip_text=db.title(k)+" ? "+label
-        if active:app.modules.studio._reveal.call_deferred(sidebar.get_instance_id(),btn.get_instance_id())
+        if qty:
+            U.glyph(line,"desktop",U.ICON,U.INK).name="ComputerIcon"
+            U.txt(line,str(qty),U.SMALL,U.INK).name="ComputerCount"
+        btn.tooltip_text=db.title(k)+(" · You’re here" if k==current else "")
+    var key:String=params.get("view",db.region_of(db.area))
+    _show(key if db.outdoors(key) else "bay")
+
+func _show(key:String):
+    var previous:=selected
+    selected=key
+    app.args.view=key
+    var current:String=db.region_of(db.area)
+    close_finder()
+    U.clear(view)
+    for k in choices:
+        var btn:Button=choices[k]
+        if k!=previous and k!=key and btn.has_meta("painted"):continue
+        btn.set_meta("painted",true)
+        U.set_choice(btn,k==key)
+        var ink:=U.ACTIVE_INK if k==key else U.INK
+        U.font_color(btn.find_child("IslandName",true,false),ink)
+        var number:=btn.find_child("ComputerCount",true,false) as Label
+        if number:
+            U.font_color(number,ink)
+            U.glyph_icon(btn.find_child("ComputerIcon",true,false),"desktop",ink)
+        btn.accessibility_name=btn.tooltip_text+(", selected" if k==key else "")
     var region_style:String=db.islands.get(key,{}).get("style","bay")
     var heading=U.row(view,U.GAP)
     U.trim(U.txt(heading,db.title(key),U.TITLE,U.INK,U.HEAVY))
@@ -179,6 +214,45 @@ func _show(key:String):
         var door=db.objects[db.area]
         _pick(Vector2(door.x,door.z),db.area)
     else:_pick(db.player if db.area==key else Vector2(saved[0],saved[1]),"")
+
+func _browse():
+    if finder.visible:
+        close_finder()
+        return
+    finder.show()
+    view.hide()
+    browse.text="Show map"
+    U.glyph_icon(browse,"back",U.INK)
+    search.clear()
+    _filter_islands("")
+    search.grab_focus()
+
+func close_finder()->bool:
+    if not is_instance_valid(finder):return false
+    var open:=finder.visible
+    finder.hide()
+    view.show()
+    browse.text="Find island (%d)"%choices.size()
+    U.glyph_icon(browse,"find",U.INK)
+    if open:browse.grab_focus()
+    return open
+
+func _filter_islands(query:String):
+    var matches:=0
+    var term:=query.strip_edges()
+    for key in choices:
+        var match_name:bool=term.is_empty() or db.title(key).findn(term)>=0
+        choices[key].visible=match_name
+        if match_name:matches+=1
+    empty.visible=matches==0
+    sidebar.visible=matches>0
+    sidebar.scroll_vertical=0
+
+func _first_island(_query:String):
+    for key in choices:
+        if choices[key].visible:
+            _show(key)
+            return
 
 func _pick(pos:Vector2,id:String):
     marked=id

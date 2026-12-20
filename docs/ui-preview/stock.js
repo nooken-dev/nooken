@@ -96,7 +96,7 @@ function stockResults(rows,page){
     if(!sectionMap.has(r.section))sectionMap.set(r.section,[])
     sectionMap.get(r.section).push(r)
   }
-  return [...sectionMap].map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(section)}</h3>${hint(rows[0].file)}</header>${rows.map(stockMarkup).join('')}</section>`).join('')
+  return [...sectionMap].map(([section,rows])=>`<section class="bay-card stock-section" data-cluster><header><h3>${esc(section)}</h3>${hint(rows[0].file)}</header>${rows.map(row=>stockMarkup(row)).join('')}</section>`).join('')
 }
 function renderStockResults(query,page=0){
   const term=query.trim().toLowerCase(),target=$('#stock-results')
@@ -112,16 +112,17 @@ function renderStockResults(query,page=0){
   stockSummary()
 }
 function stockSummary(){
+  if(!$('#stock-count'))return
   const count=pendingChanges().length
   const invalid=content.querySelector('.stock-error:not([hidden]),[data-completing]')
   $('#stock-count').textContent=invalid?'Check the highlighted value.':countChanges(count)
   $('#stock-apply').disabled=!!invalid||!count
   $('#stock-clear').disabled=!stockDraft.size
 }
-function stockMarkup(r){
+function stockMarkup(r,label=r.key){
   const changed=stockDraft.has(r.i)
   return `<div class="bay-setting stock-item stock-${r.kind}" data-stock="${r.i}" data-path="${esc(r.path)}" data-search="${esc(stockSearch(r))}">
-    <div class="stock-line"><div class="stock-key"><b>${esc(r.key)}</b><button data-stock-reset aria-label="Reset ${esc(r.key)}" title="Restore default" ${changed?'':'hidden'}>${icon('undo')}</button></div>
+    <div class="stock-line"><div class="stock-key"><b>${esc(label)}</b><button data-stock-reset aria-label="Reset ${esc(r.key)}" title="Restore default" ${changed?'':'hidden'}>${icon('undo')}</button></div>
     <div class="stock-value">${stockControl(r)}</div></div>
     <p id="desc-${r.i}" ${r.desc?'':'hidden'}>${esc(r.desc)}</p><span class="stock-error" role="status" hidden></span></div>`
 }
@@ -142,6 +143,7 @@ function updateStock(row,r,value,replace=false){
   noteDraft(r,value)
   if(replace)row.querySelector('.stock-value').innerHTML=stockControl(r)
   stockStatus(row,r)
+  if(view==='window_style')previewField(r)
   if(r.kind==='color'||r.kind==='rgb'){
     paintStockChip(row,r)
     if(r.section==='ui.colors'||r.key==='window_border'){

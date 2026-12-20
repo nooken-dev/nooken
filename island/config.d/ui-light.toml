@@ -197,11 +197,11 @@ clear_confirm = "$danger_text"
 
 [ui.palette.light.desktop]
 # Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
-dock_background = "$dialog_surface"
+dock_background = "$raised_surface"
 # Line separating groups of dock controls.
 dock_divider = "$section_rule"
-# Text of the unavailable Return to island button.
-dock_disabled_text = "$text_secondary"
+# Text on the selected Island tab while walking.
+dock_disabled_text = "$keycap_legend"
 # Glyph tint of the unavailable Return to island button.
 dock_disabled_icon = "$text_secondary"
 # Frame and text colors for focused and unfocused app windows.

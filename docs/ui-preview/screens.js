@@ -65,11 +65,12 @@ register('style','Outfits','style',()=>{
   }
   register('islands','Your islands','travel',()=>{
     const island=islands[selectedIsland]
-    queueMicrotask(()=>{
-      const active=content.querySelector('.region-strip [aria-pressed=true]')
-      if(active)active.parentElement.scrollLeft=Math.max(0,active.offsetLeft+active.offsetWidth-active.parentElement.clientWidth+4)
-    })
-    const choices=islands.map(({name},i)=>`<button type="button" class="choice" data-act="selectRegion:${i}" aria-pressed="${i===selectedIsland}" title="${esc(name)}${i===current?' · You’re here':''}"><span>${esc(name)}</span></button>`).join('')
+    const order=islands.map((_,i)=>i).sort((a,b)=>a===current?-1:b===current?1:islands[a].name.localeCompare(islands[b].name,undefined,{numeric:true}))
+    const options=order.map(i=>{
+      const {name,style,starter}=islands[i]
+      const desks=i===0?2:Number(starter>0)
+      return `<button type="button" class="choice" data-act="selectRegion:${i}" data-name="${esc(name)}" aria-pressed="${i===selectedIsland}">${landscape(style)}<span>${esc(name)}</span>${i===current?'<small class="sink-tag">You’re here</small>':''}${desks?icon('desktop')+desks:''}${i===selectedIsland?mark:''}</button>`
+    }).join('')
     const buildings=selectedIsland===0?2:Number(island.starter===2)
     const computers=selectedIsland===0?2:Number(island.starter>0)
     const count=(n,label)=>n?`<span class="sink-tag">${n} ${label}${n===1?'':'s'}</span>`:''
@@ -77,11 +78,35 @@ register('style','Outfits','style',()=>{
     const coords=[(pin.x-50)*.7,(pin.y-50)*.5].map(n=>n.toFixed(1)).join(', ')
     const edit=selectedIsland?round('data-act="editRegion"','Edit name and landscape','edit'):''
     return hint('Pick a building to go inside, choose a landmark or drop a pin.')+
-      `<div class="region-nav"><div class="region-strip" role="group" aria-label="Your islands">${choices}</div>${act('New island','newRegion','plus')}</div>`+
+      `<div class="region-nav">${act('Find island ('+islands.length+')','browseIslands','find')}${act('New island','newRegion','plus')}</div>
+      <div class="region-directory" hidden><input class="sink-text" type="search" placeholder="Search islands" aria-label="Search islands" autocomplete="off">
+        <p hidden>No matching islands. Try another name.</p><div class="region-results" role="group" aria-label="Your islands">${options}</div></div><div class="region-map">`+
       `<div class="region-heading"><h2>${esc(island.name)}</h2>${count(buildings,'building')}${count(computers,'computer')}${edit}</div>`+chart(island)+
       `<div class="region-footer">${icon('location')}<div aria-live="polite"><strong>${esc(caption)}</strong><p>${coords} · ${esc(island.name)}</p></div>${actions(act('Build here','travel:build','build'),act('Visit','travel','right','primary'))}</div>`+
-      links('projects','my_layouts','backup')
+      links('projects','my_layouts','backup')+'</div>'
   })
+  commands.browseIslands=()=>{
+    const button=content.querySelector('[data-act="browseIslands"]')
+    const panel=content.querySelector('.region-directory'),search=panel.querySelector('input')
+    const open=panel.hidden
+    panel.hidden=!open
+    content.querySelector('.region-map').hidden=open
+    button.innerHTML=open?icon('back')+'Show map':icon('find')+'Find island ('+islands.length+')'
+    if(!open){button.focus();return}
+    const results=panel.querySelector('.region-results')
+    search.oninput=()=>{
+      const q=search.value.trim().toLowerCase()
+      for(const item of results.children)item.hidden=!item.dataset.name.toLowerCase().includes(q)
+      panel.querySelector('p').hidden=!!results.querySelector('button:not([hidden])')
+      results.scrollTop=0
+    }
+    search.onkeydown=e=>{
+      if(e.key==='Enter'){e.preventDefault();results.querySelector('button:not([hidden])')?.click()}
+    }
+    search.value=''
+    search.oninput()
+    search.focus()
+  }
   commands.selectRegion=index=>{
     selectedIsland=Number(index)
     pin=islands[selectedIsland].landing||{x:50,y:66}
@@ -252,7 +277,15 @@ function player(){
 commands.listen=()=>{values.playing=!values.playing;redraw()}
 commands.song=i=>{values.track=+i;values.playing=true;redraw()}
 commands.skip=delta=>{const order=stationIds[values.channel];commands.song(order[(order.indexOf(values.track)+(+delta)+order.length)%order.length])}
-register('tuner','Cove Radio','radio',()=>player()+speaker('radio','Cove Radio volume')+pick('channel','Station',stations)+
-  rows(...stationIds[values.channel].map(i=>`<button class="entry ${i===values.track?'picked':''}" data-act="song:${i}">${icon(i===values.track&&values.playing?'volume':'note')}${esc(tracks[i][1])}</button>`))+links('audio'))
+const covers=tracks.map(t=>t[0]).sort()
+function sleeve(i){
+  return `<span class="record-thumb" aria-hidden="true" style="background-image:url(${gameData.records});background-position:${100*covers.indexOf(tracks[i][0])/(covers.length-1)}% 0"></span>`
+}
+register('tuner','Cove Radio','radio',()=>groupRow('channel','Station',stations)+
+  `<div class="radio-deck"><section class="radio-player">${sleeve(values.track)}<h2>${esc(tracks[values.track][1])}</h2>${hint((values.playing?'Playing':'Paused')+' · '+stations[values.channel])}${range('playhead','Playback position')}${actions(round('data-act="skip:-1"','Previous','previous'),round('data-act="listen"',values.playing?'Pause':'Play',values.playing?'pause':'play'),round('data-act="skip:1"','Next','next'))}${speaker('radio','Cove Radio volume')}</section>
+  <section class="radio-tracks"><h3>Track list</h3>
+  ${rows(...stationIds[values.channel].map(i=>`<button class="entry bay-entry ${i===values.track?'picked':''}" data-act="song:${i}" aria-pressed="${i===values.track}">${sleeve(i)}<span><b>${esc(tracks[i][1])}</b><small>${esc(tracks[i][2])}</small></span>${i===values.track?icon('note'):''}</button>`))}
+  ${actions(demo('Take record','note'),demo('Print cover','camera'))}</section></div>`+
+  rows(set('ownStation','Own station'),set('radioAtWork','Play at work'))+actions(to('build','Place radio','plus','primary'),to('audio','Sound settings','volume')))
 register('media','Now playing','play',()=>player()+range('playhead','Playback position')+rows(set('repeat','Repeat'),set('shuffle','Shuffle'),set('captions','Show captions'))+links('tuner','cinema','album'))
 register('cinema','Cinema','desktop',()=>preview(1,'The last ferry · 00:48 / 02:24')+range('playhead','Seek')+actions(demo('Back 10s','previous10'),demo('Play','play','primary'),demo('Forward 10s','next10'),demo('Full screen','full'))+range('volumeMedia','Volume')+set('captions','Captions')+links('media','album'))

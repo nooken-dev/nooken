@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
 SOURCE = ROOT / "docs/ui-preview"
 PREVIEW = ROOT / "docs/ui-preview.html"
-SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "hud")
-STYLES = ("island", "widgets", "stock", "dock")
+SCRIPTS = ("island", "settings", "screens", "apps", "widgets", "stock", "stock-colors", "characters", "dock", "window-preview", "hud")
+STYLES = ("island", "widgets", "stock", "dock", "window-preview")
 # The preview has separate identifiers for a settings tab and the live desktop.
 CATEGORIES = {"desktop": "desktop_hud"}
 # Pages using the same editor in the preview and the game may have different route names.
@@ -224,6 +224,7 @@ def game_data(stock):
         raise ValueError("Document the HUD widget width limits in the preview")
     # Chart color roles use Godot's &"name" StringName literal.
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
+    examples = source(ISLAND / "options/window_preview.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
     data = {
         "menu": {
@@ -237,6 +238,10 @@ def game_data(stock):
             "portraits": {k: asset(ISLAND / f"people/portraits/{k}.webp") for k in characters},
         },
         "badges": {p.stem: asset(p) for p in sorted((ISLAND / "badges").glob("*.svg"), key=lambda p: p.name)},
+        "windowScenes": gd_literal(examples, "SCENES"),
+        "windowNotes": gd_literal(examples, "NOTES"),
+        "layoutChoices": gd_literal(source(ISLAND / "desktop/layout_picker.gd"), "CHOICES"),
+        "records": asset(SOURCE / "assets/records.webp"),
         "landscapes": landscapes,
         "regionStyles": {key: [style[0], style[4], style[3]] for key, style in regions.items()},
         "regionStarts": gd_literal(source(ISLAND / "ui/travel.gd"), "STARTS"),

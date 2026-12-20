@@ -55,6 +55,8 @@ func exercise():
         await done()
         return
     FileAccess.open(marker,FileAccess.WRITE).store_string(db.root)
+    # Leave room for both pressings even when the new-game gifts fill every pocket.
+    prepare_pockets()
     check(await wait_track("sprout") and not music.quiet() and music.position>0.,"Fresh profile starts a station")
     if failures:await done();return
     for key in Deck.TRACKS:
@@ -99,6 +101,8 @@ func exercise():
     check(await wait_track("tidepool"),"Near the end cue the next track")
     await click(radio.stations.jazz)
     check(await wait_track("docklights"),"Choose the jazz station")
+    check(radio.stations.jazz.get_node("ChoiceMark").visible and not radio.stations.island.get_node("ChoiceMark").visible,
+        "Only the selected station carries the standard choice check")
     await settle(.28)
     await click(radio.rows.low_tide.button)
     check(await wait_track("low_tide"),"Pick Low Tide by its illustrated cover")

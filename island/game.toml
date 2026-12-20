@@ -1165,7 +1165,7 @@ show_shadow = true
 shadow_quality = "medium"
 # Shadow spread outside the frame in physical pixels, from 0 to 40, rounded to a whole pixel. Zero hides the shadow.
 shadow_size_px = 14.0
-# Shadow opacity nearest the frame, from 0 (transparent) to 1 (opaque).
+# Shadow opacity nearest the frame, from 0 to 1. Zero is transparent and 1 is opaque. Updates on save.
 shadow_opacity = 0.42
 # Corner radius for captured windows with a title bar as a fraction of its height, from 0 to 1. Reloads on save.
 corner_radius_fraction = 0.8
@@ -1187,18 +1187,19 @@ position = "top"
 items = ["workspace", "divider", "windows", "new", "divider", "find", "audio", "system", "pip", "watch", "focus", "divider", "layout", "island"]
 # Dock behavior in app views. "reserved" sets aside space, "overlay" uses the full work area, and "auto_hide" reveals the dock at its edge. Reloads on save and follows the profile policy.
 visibility = "reserved"
-# Space between the dock and its edge in canvas pixels, from 0 to 48.
-edge_margin_px = 8.0
-# Height of dock cells in canvas pixels, from 28 to 64.
-item_size_px = 32
-# Vertical space around dock cells in canvas pixels, from 0 to 18.
-vertical_padding_px = 4
+# The dimensions below use canvas pixels and update the dock on save.
+# Space between the dock and its edge, from 0 to 48 (default 18).
+edge_margin_px = 18.0
+# Height of dock cells, from 28 to 64 (default 42).
+item_size_px = 42
+# Vertical space around dock cells, from 0 to 18 (default 7).
+vertical_padding_px = 7
 # Space between dock cells in canvas pixels, from 0 to 14.
 item_gap_px = 4
-# Dock tool icon size in canvas pixels, from 10 to 40 and limited by the cell height.
-tool_icon_px = 20
-# Dock app icon size in canvas pixels, from 12 to 44 and limited by the cell height.
-app_icon_px = 23.0
+# Dock tool icon size (default 24), from 10 to 40 and limited by the cell height.
+tool_icon_px = 24
+# Dock app icon size (default 32), from 12 to 44 and limited by the cell height.
+app_icon_px = 32.0
 
 [desktop.spatial]
 # Camera transition to a monitor or arrangement view in seconds, from 0 to 3. Zero switches immediately.

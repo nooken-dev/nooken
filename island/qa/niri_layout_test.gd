@@ -103,7 +103,7 @@ func run_desks():
     await chord(KEY_L,prefix)
     await pause(.3)
     check(space.layout_name == "niri","Super+L cycles from Tiled to Niri")
-    if not await tap_named(space,"WindowOptions") or not await tap_named(space,"WindowSettings"): return
+    if not await tap_named(space,"SwitchComputer") or not await tap_named(space,"WindowSettings"): return
     if not await tap_named(game.ui,"DefaultNiri") or not await tap_named(game.ui,"UseDefaultLayout"): return
     check(space.default_layout() == "niri" and space.follows_default,
         "Settings supports Niri as the inherited desktop default")
@@ -174,7 +174,7 @@ func check_dock_visibility(id: int) -> void:
         "Auto-hide reveals at the selected bottom edge too")
 
 func check_dock_customization(id: int) -> void:
-    if not await tap_named(space, "WindowOptions") or not await tap_named(space, "CustomizeDock"): return
+    if not await tap_named(space, "SwitchComputer") or not await tap_named(space, "CustomizeDock"): return
     var bar: Control = space.dock.bar
     await pause(.6)
     check(bar.is_visible_in_tree() and space.dock.visibility_mode == "auto_hide",
@@ -214,7 +214,7 @@ func check_dock_customization(id: int) -> void:
     await check_dock_dividers(shown, hidden, bar)
 
     if not await tap_named(game.ui, "DoneDockSettings"): return
-    if not await tap_named(space, "WindowOptions") or not await tap_named(space, "CustomizeDock"): return
+    if not await tap_named(space, "SwitchComputer") or not await tap_named(space, "CustomizeDock"): return
     shown = game.ui.find_child("ShownDockItems", true, false)
     hidden = game.ui.find_child("HiddenDockItems", true, false)
     editor = shown.find_child("DockItem_app_editor", true, false)

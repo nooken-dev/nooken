@@ -24,6 +24,8 @@ func exercise():
         await keyboard(KEY_T)
         await pause()
         check(travel.choices.size()==4 and travel.selected==db.area,"Map has all islands after restart")
+        await click(travel.browse)
+        await pause()
         await click(travel.choices["bay"])
         await pause()
         await travel_to(travel.visit_button)
@@ -37,7 +39,7 @@ func exercise():
     game.equip("pocket_usb")
     await keyboard(KEY_T)
     await capture("map")
-    var destination := travel.choices["bay"] as Button
+    var destination := travel.browse as Button
     check(absf(destination.get_global_rect().get_center().y-travel.add_button.get_global_rect().get_center().y)<=1.,
         "Island choices and New island are centered on the same line")
     check(game.mode=="islands" and travel.chart.points.has("shore") and travel.chart.points.has("cottage"),"Travel shortcut opens live map with objects")
@@ -126,6 +128,16 @@ func exercise():
             await keyboard(KEY_T)
             await pause()
     await capture("islands")
+    await click(travel.browse)
+    await pause()
+    check(travel.search.has_focus() and not travel.view.visible,"Find island focuses search without covering the map")
+    travel.search.text="no match"
+    travel.search.text_changed.emit(travel.search.text)
+    check(travel.empty.visible and not travel.sidebar.visible,"No matches hides the island list")
+    travel.search.text="JeTT"
+    travel.search.text_changed.emit(travel.search.text)
+    await pause()
+    check(travel.choices[key].visible and not travel.choices.bay.visible,"Filter island names regardless of case")
     await click(travel.choices[key])
     await pause()
     var point=Vector2(11.,5.)

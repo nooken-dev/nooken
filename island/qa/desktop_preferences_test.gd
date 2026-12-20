@@ -54,11 +54,29 @@ func _desktop() -> void:
         var space = game.monitors.workspace
         if not await _press("DefaultNiri"): return
         check(space.default_layout() == "niri", "Set the scrolling layout")
+        check(_control("WindowPreview").get("mode")=="niri","Preview uses the selected layout")
         if not await _press("DefaultTiled"): return
         check(space.default_layout() == "tiled", "Select another default")
         if not await _press("OpenWindowAppearance"): return
     check(game.mode == "stock_settings" and "desktop.windows" in game.args.get("sections", [])
         and _control("StockSearch") != null, "Window appearance opens its stock fields")
+    var sample = _control("WindowPreview")
+    var bounds := _control("WindowExample").get_global_rect()
+    check(game.ui.overlay.get_global_rect().encloses(bounds),"Window preview fits inside the viewport")
+    var editor = _control("StockScroll").get_parent()
+    var row = editor._visible_rows["desktop.windows.border_width_px"]
+    var slider = row.find_children("*","HSlider",true,false)[0]
+    var original: float = slider.value
+    slider.value = 8 if original!=8 else 4
+    check(sample.style.border_width_px==slider.value and not _control("StockApply").disabled,
+        "Staged border width updates the preview before Apply")
+    slider.value = original
+    var shadow = editor._visible_rows["desktop.windows.shadow_opacity"]
+    var opacity = shadow.find_children("*","HSlider",true,false)[0]
+    var saved_opacity: float = opacity.value
+    opacity.value = .68
+    check(is_equal_approx(sample.style.shadow_opacity,.68),"Preview opacity as a fraction of full shadow")
+    opacity.value = saved_opacity
     if not await _press("MenuBack"): return
     if game.feeds.nested and not await _press("DoneWindowSettings"): return
     check(game.mode == "settings" and game.args.category == "desktop", "Window settings return to Desktop & HUD")
