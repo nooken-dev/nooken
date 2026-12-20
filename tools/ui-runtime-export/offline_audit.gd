@@ -5,6 +5,7 @@ const Sample := preload("res://offline_sample.gd")
 const Paint := preload("res://ui/paint.gd")
 const WindowPreview := preload("res://options/window_preview.gd")
 const KeyBindings := preload("res://desktop/keybindings.gd")
+const Tutorial := preload("res://ui/tutorial.gd")
 const MATTE := Color("#35424a")
 
 var _game: Node
@@ -111,6 +112,7 @@ func _browser_action(args: Array) -> void:
                 var params: Variant = JSON.parse_string(String(args[2])) if args.size() > 2 else {}
                 if params is Dictionary: _open(String(args[1]), params)
         "back": _game.back()
+        "tutorial": _start_tutorial(String(args[1]) if args.size() > 1 else "")
         "reset":
             _reset()
         "focus", "reveal":
@@ -122,6 +124,7 @@ func _browser_action(args: Array) -> void:
 
 
 func _reset() -> void:
+    _clear_tutorial()
     var focus := get_tree().root.gui_get_focus_owner()
     if focus: focus.release_focus()
     var workspace = _game.monitors.workspace
@@ -231,7 +234,32 @@ func _state() -> Dictionary:
         "settings":{"quality":_game.db.graphics_quality(), "theme":_game.db.settings.get("app_theme", "")}})
     var frame := _layout_frame()
     if not frame.is_empty(): result.frame = frame
+    var tutorial: Tutorial = _game.ui.tutorial
+    if is_instance_valid(tutorial):
+        result.tutorial = {"active":tutorial.active(),
+            "lesson":String(Tutorial.Step.find_key(tutorial.step)).to_lower()}
     return result
+
+
+func _start_tutorial(lesson: String) -> void:
+    var key := lesson.to_upper()
+    if key == "DONE" or not Tutorial.Step.has(key):
+        _last_action.merge({"status":"error", "reason":"Unrecognized tutorial lesson."}, true)
+        return
+    _clear_tutorial()
+    _game.db.settings.tutorial_step = Tutorial.Step[key]
+    _game.ui.start_tutorial()
+    if not _game.ui.teaching():
+        _last_action.merge({"status":"error", "reason":"The tutorial lesson is unavailable."}, true)
+
+
+func _clear_tutorial() -> void:
+    var tutorial: Tutorial = _game.ui.tutorial
+    if not is_instance_valid(tutorial): return
+    if tutorial.active(): tutorial._finish()
+    tutorial.get_parent().remove_child(tutorial)
+    tutorial.queue_free()
+    _game.ui.tutorial = null
 
 
 func _layout_frame() -> Dictionary:
