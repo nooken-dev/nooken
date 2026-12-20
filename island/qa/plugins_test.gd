@@ -117,6 +117,10 @@ func _run() -> void:
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
     _check(not _entry(WORK_CORNERS).active and not _app.pages.has("projects"), "Work Corners stays disabled after restarting the profile")
+    if _app.feeds.nested:
+        var workspace = _app.monitors.workspace
+        _check(workspace.computer.is_empty() and workspace.sessions.saved_owners() == [""],
+            "A disabled profile starts directly in the shared desktop")
     _toggle(WORK_CORNERS)
     _check(_entry(WORK_CORNERS).active and _app.db.projects.paper.notes == "Keep this work corner",
         "Re-enabling restores access to the saved project")
@@ -369,6 +373,16 @@ func _work_corners_lifecycle() -> void:
     if _app.feeds.nested: routes.append_array(["corner_settings", "corner_desks", "corner_preset"])
     _check(_entry(WORK_CORNERS).active and routes.all(func(route): return _app.pages.has(route)),
         "Work Corners starts enabled with its contributed pages")
+    var space = _app.monitors.workspace
+    var saved_desk := ""
+    var saved_portable := ""
+    if space:
+        saved_desk = space.sessions.for_desk("shore")
+        saved_portable = space.sessions.portable("paper")
+        _check(saved_desk != saved_portable and space.select_computer(saved_desk) and space.computer == saved_desk,
+            "Enabled Work Corners selects a physical desktop profile")
+        var example := {"computer":saved_desk,"kind":"editor","instance":3,"state":"live"}
+        _check(space.sessions.remember(example), "Record a recent app in the physical profile")
     db.projects.paper.notes = "Keep this work corner"
     _check(db.persist("projects",db.projects), "Save a project before toggling Work Corners")
     _app.open("settings", {"category":"integrations"})
@@ -382,15 +396,30 @@ func _work_corners_lifecycle() -> void:
     _check(not routes.any(func(route): return _app.pages.has(route)) and not HudCatalog.entries(_app).has("projects")
         and not _app.ui.corner_btn.visible, "Disabling removes Work Corners pages and HUD controls")
     _check(db.projects.paper.notes == "Keep this work corner", "Disabling preserves the saved corner")
+    if space:
+        _check(space.computer.is_empty() and space.sessions.saved_owners() == [""] and space.sessions.recent(saved_desk).is_empty()
+            and not space.select_computer(saved_desk) and not space.select_computer(saved_portable),
+            "Disabling switches to the shared desktop and rejects saved profile handles")
+        _check(not space.belongs({"computer":saved_desk,"kind":"editor","instance":3,"state":"live"},""),
+            "A desk window stays outside the shared desktop")
+        space.dock._computers()
+        var dock_menu: Control = space.dock.menu
+        _check(dock_menu and dock_menu.name == "Workspaces" and not dock_menu.find_child("DockCorners",true,false)
+            and not dock_menu.find_children("*","Button",true,false).any(func(button):return button.has_meta("computer")),
+            "The dock keeps its workspaces and removes the computer switcher")
+        space.dock.dismiss()
     _app.open("phone")
     _check(not _app.ui.overlay.find_child("PhoneCorners",true,false), "The phone hides the disabled corner selector")
-    _app.open("quick_find", {"query":"work corners"})
+    _app.open("quick_find", {"query":"work corners","owner":saved_desk})
     var find = _app.modules.quick_find
-    _check("Corners" not in find.filters and not find.index.rows.any(func(item):
-        return item.type == "corner" or item.get("page") == "projects"), "Quick Find excludes the disabled corners")
+    _check("Corners" not in find.filters and find.launch_desk == "" and not find.index.rows.any(func(item):
+        return (item.type in ["corner","personal"] or item.get("page") == "projects" or
+            (item.type in ["window","launcher"] and item.get("owner","") != ""))),
+        "The Launcher excludes disabled corners and desktop profiles even with a saved desk in its route")
     _app.open("computer", {"id":"shore"})
     _check(_app.mode == "computer" and _app.ui.overlay.find_child("DeskApps",true,false),
         "A physical computer keeps its apps available")
+    if space: await _shared_desktop_routes(space)
     _app.open("codex")
     _check(_app.mode == "codex" and is_instance_valid(_app.modules.prompt.field), "Pip still opens without Work Corners")
     _app.close_all()
@@ -411,7 +440,42 @@ func _work_corners_lifecycle() -> void:
     _toggle(WORK_CORNERS)
     _check(routes.all(func(route): return _app.pages.has(route)) and _app.ui.corner_btn.visible,
         "Re-enabling restores the corner routes and HUD entry")
+    if space:
+        _check(space.sessions.for_desk("shore") == saved_desk and space.sessions.portable("paper") == saved_portable
+            and space.sessions.recent(saved_desk).any(func(item):return item.kind == "editor" and int(item.instance) == 3),
+            "Re-enabling restores the original profile and its recent apps")
     _toggle(WORK_CORNERS)
+
+
+func _shared_desktop_routes(space) -> void:
+    var db = _app.db
+    var before: String = db.active
+    var old_area: String = db.area
+    var browser: String = space.browser("")
+    var folder: String = space.sessions.folder("")
+    space.set_layout("floating")
+    _check(space.launch_owner().is_empty() and not _app.ui.overlay.find_child("PinDesktopMenu",true,false),
+        "The physical computer opens shared apps and hides per-desk startup controls")
+    var island: String = "bay_" + db.native.uid()
+    var machine: Dictionary = db.create("computer","shared_desktop_test",Vector2(4.,4.),0.,0,island)
+    machine.project = "paper"
+    var issue: String = db.change({"islands":{island:{"name":"Shared Desktop","style":"mist"}},"put":[machine]})
+    _check(issue.is_empty(),"Save a computer with a different project on another island")
+    if issue: return
+    _app.close_all()
+    _app.stage.arrive(island,Vector2.ZERO,0.)
+    await process_frame
+    _app.open("computer",{"id":machine.id})
+    _check(db.area == island and db.active == before and space.computer.is_empty() and space.launch_owner().is_empty()
+        and space.sessions.for_desk(machine.id).is_empty() and space.sessions.folder("") == folder
+        and space.browser("") == browser and space.layout_name == "floating",
+        "A computer on another island uses the same desktop folder, browser and layout")
+    _app.close_all()
+    space.pick("")
+    _check(not _app.ui.screen.find_child("OtherProfile",true,false), "The app picker hides profile navigation")
+    _app.monitors.leave()
+    _app.stage.arrive(old_area,Vector2.ZERO,0.)
+    await process_frame
 
 
 func _entry(id: String) -> Dictionary:

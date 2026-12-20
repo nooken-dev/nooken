@@ -172,7 +172,7 @@ register('corner_preset','App set','grid',()=>title('Start with a preset')+
   card('Choose apps',rows(...Object.entries(presetApps).map(([app,label])=>set('start_'+app,label))))+
   pick('deskLayout','Window layout',['Use default',...layouts])+
   actions(act('Cancel','back','','cancel'),act('Save set','back','check','primary')))
-register('computer','Computer','desktop',()=>object('computer',desks[values.selectedDesk]+' · Desk 1')+actions(to('desktop','Open desktop','desktop','primary'),to('device_link','Link computer','link'),to('app_library','All apps','grid'))+deskApps()+links('drawer','board','keypad','system_panel'))
+register('computer','Computer','desktop',()=>object('computer',routeAvailable('projects')?desks[values.selectedDesk]+' · Desk 1':'Desktop')+actions(to('desktop','Open desktop','desktop','primary'),to('device_link','Link computer','link'),to('app_library','All apps','grid'))+deskApps()+links('drawer','board','keypad','system_panel'))
 const cornerFinishes=['Harbour','Apricot','Ink','Wisteria','Tide','Sunflower']
 const deskDetails=desks.map((name,i)=>({cornerName:name,projectPath:'Projects / '+name,cornerColor:i,cornerSites:0,cornerNotes:''}))
 let editedDesk=-1
@@ -248,13 +248,13 @@ register('message_content','Message details','file',()=>card('Pip · 10:14',hint
 register('t3','T3 Code','t3',()=>sub('Seaside Studio','Island notes · Local workspace',status('Ready'))+links('chats','codex_tasks','review_patch','codex_files','models')+actions(to('codex','New thread','plus','primary'),to('desktop','Open on desktop','desktop')))
 group('System','desktop')
 register('desktop','Work Focus','work',null)
-register('windows','Open windows','grid',()=>sub(computers[values.desk],'1 window',to('desktop','Overview','desktop'))+
+register('windows','Open windows','grid',()=>sub(desktopTitle(),'1 window',to('desktop','Overview','desktop'))+
   rows(sub(deskTaskName(),name(deskTask()),act('Rename','renameWindow','edit')))+links(['projects','Move or open a workspace'])+
   actions(to('launcher','Launcher','plus','primary'),to('window_settings','Layout','dwindle')))
-commands.renameWindow=()=>{values.newWindowName=windowNames[values.desk];go('window_name')}
-commands.saveWindowName=()=>{windowNames[values.desk]=values.newWindowName||'';back()}
-register('window_name','Name this window','edit',()=>input('Window name','newWindowName',windowNames[values.desk],'e.g. Release checks')+
-  hint('Use this name in the dock and Quick find. Clear the name to use the app title again.')+
+commands.renameWindow=()=>{values.newWindowName=windowNames[desktopIndex()];go('window_name')}
+commands.saveWindowName=()=>{windowNames[desktopIndex()]=values.newWindowName||'';back()}
+register('window_name','Name this window','edit',()=>input('Window name','newWindowName',windowNames[desktopIndex()],'e.g. Release checks')+
+  hint('Use this name in the dock and Launcher. Clear the name to use the app title again.')+
   actions(act('Cancel','back','','cancel'),act('Save name','saveWindowName','check','primary')))
 register('focus_mode','Focus mode','moon',()=>card('Work Focus',hint('Keep your apps in view while the island is paused.'),set('quiet','Do not disturb'),set('muteIsland','Mute island audio'),actions(to('desktop','Enter Work Focus','work','primary'),to('hud','Return to island','island')))+links('window_settings','dock_settings'))
 register('sound_sources','Sound sources','volume',()=>card('Device',speaker('systemVolume','Speakers'),speaker('micVolume','Microphone'))+card('Applications',speaker('volume','Island'),speaker('radio','Cove Radio'),speaker('volumeMedia','Browser'))+actions(act('System sound','soundPanel','sliders'),to('audio','Game sound','volume')))

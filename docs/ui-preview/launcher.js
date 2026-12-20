@@ -10,7 +10,7 @@ function launcherWeight(id){
 
 function launcherEntries(){
   const {apps,badges,terms,actions,tools}=gameData.launcher
-  const detail=computers[values.desk]
+  const detail=desktopTitle()
   const catalog=apps.map(([id,title])=>({
     id,label:id==='chrome'?'Google Chrome':title,art:badges[id],terms:terms[id],detail,tag:'App',rank:25,
     app:id,newWindow:!['claude','claude_chat'].includes(id),
@@ -24,9 +24,9 @@ function launcherEntries(){
   const contexts=[
     {id:'chat_preview',label:chatTitles[0],symbol:'agent',terms:'chat conversation pip',tag:'Pip chat',detail,categories:['Chats'],rank:31},
     {id:'reader',label:'Tide report.pdf',symbol:'file',terms:'island file document',tag:'Document',detail:'Pockets',categories:['Files','Island'],rank:22},
-    {id:'projects',label:detail,symbol:'desktop',terms:'desk computer work corner',tag:'Corner',detail:'Work corners',categories:['Corners','Island'],rank:42,visit:true},
-    {id:'corner_sites',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Research',categories:['Web'],rank:10}
+    {id:routeAvailable('corner_sites')?'corner_sites':'browser',label:'Harbor tides',symbol:'link',terms:'web bookmark favorite',tag:'Favorite',detail:'Saved sites',categories:['Web'],rank:10}
   ]
+  if(routeAvailable('projects'))contexts.push({id:'projects',label:detail,symbol:'desktop',terms:'desk computer work corner',tag:'Corner',detail:'Work corners',categories:['Corners','Island'],rank:42,visit:true})
   return [{...running,label:deskTaskName(),appName:running.label,categories:['Windows',...(running.categories.includes('Web')?['Web']:['Chats'])],
     open:true,tag:'Open',rank:62},...catalog,...toolsHere,...commands,...contexts]
 }
@@ -145,7 +145,7 @@ function setupLauncher(text='',category='All'){
     if(!item||fresh&&!item.newWindow)return
     if(item.app)launcherHistory.set(item.app,[launcherWeight(item.app)+1,Date.now()])
     const layout=layouts.findIndex(label=>label.toLowerCase()===item.id)
-    if(layout>=0){values.deskLayout=layout+1;back();return}
+    if(layout>=0){values[deskLayoutKey()]=layout+1;back();return}
     const id=launcherRoutes[item.id]||item.id
     if(screens.has(id))go(id)
     else back()

@@ -68,7 +68,7 @@ const layouts=['Dwindle','Tiled','Floating','Niri']
 const dockPosition=()=>groupRow('dockposition','Dock position',['Top','Bottom'])+groupRow('dockvisibility','Visibility',['Reserve space','Overlay','Auto-hide'])
 register('window_settings','Window layout','tiled',()=>groupRow('defaultLayout','Default layout',layouts)+
   hint(gameData.layoutChoices[layouts[values.defaultLayout].toLowerCase()][1])+
-  pick('deskLayout','Desk layout',['Use default',...layouts],'Override the layout on the current desk.')+dockPosition()+links('window_style','dock_settings','desktop'))
+  pick(deskLayoutKey(),routeAvailable('projects')?'Desk layout':'Desktop layout',['Use default',...layouts],'Override the current layout.')+dockPosition()+links('window_style','dock_settings','desktop'))
 Object.assign(values,{titleBar:true,windowBorder:true,windowShadow:true,windowShadowSize:14,windowShadowOpacity:42,borderWidth:2,windowRadius:0,shadowQuality:1,snapWindows:true,snapDistance:24,tileGap:12,desktopMargin:10})
 function advancedWindows(){
   const main=['show_title_bar','show_border','border_width_px','border_color','corner_radius_px','show_shadow','shadow_quality','shadow_size_px','shadow_opacity','snap_windows','snap_distance_px','tile_gap_px','margin_px']
@@ -91,15 +91,15 @@ const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:
 const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','board','style','desktop']
 const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'Launcher',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island'}
 const shortcutName=id=>widgetLabels[id]||name(id)
-const dockName=id=>dockNames[id]||shortcutName(id)
+const dockName=id=>id==='projects'&&!routeAvailable(id)?'Workspaces':dockNames[id]||shortcutName(id)
 const shortcutIcon=id=>id==='divider'?'divider':screens.get(id)?.ico||'grid'
 Object.assign(values,{dockposition:0,corner:0,customCircles:false})
 const listEditor=k=>{
   const source=lists[k], options=k==='widgets'?Object.values(widgetIds):k==='dock'?[...new Set([...Object.keys(dockNames),...shortcutIds])]:shortcutIds
   const shortcutName=k==='dock'?dockName:id=>widgetLabels[id]||name(id)
-  return rows(...source.map((id,i)=>`<div class="short-row">${badge(shortcutIcon(id))}<b>${esc(shortcutName(id))}</b>${round('data-act="order:'+k+':'+i+':-1" '+(!i?'disabled':''),'Move '+shortcutName(id)+' up','up')}${round('data-act="order:'+k+':'+i+':1" '+(i===source.length-1?'disabled':''),'Move '+shortcutName(id)+' down','down')}${round('data-act="remove:'+k+':'+i+'"','Remove '+shortcutName(id),'minus')}</div>`))+
+  return rows(...source.map((id,i)=>id==='projects'&&k!=='dock'&&!routeAvailable(id)?'':`<div class="short-row">${badge(shortcutIcon(id))}<b>${esc(shortcutName(id))}</b>${round('data-act="order:'+k+':'+i+':-1" '+(!i?'disabled':''),'Move '+shortcutName(id)+' up','up')}${round('data-act="order:'+k+':'+i+':1" '+(i===source.length-1?'disabled':''),'Move '+shortcutName(id)+' down','down')}${round('data-act="remove:'+k+':'+i+'"','Remove '+shortcutName(id),'minus')}</div>`))+
      actions(act('Restore defaults','restoreList:'+k,'reload'),k==='dock'?act('Add divider','add:dock:divider','divider'):'')+
-     block(title(k==='widgets'?'Available widgets':'Add a shortcut')+search(k==='widgets'?'Find a widget':'Find a shortcut')+`<div class="screen-links">${options.filter(id=>available(id)&&!source.includes(id)).map(id=>`<button class="entry" data-search="${id}" data-act="add:${k}:${id}">${badge(shortcutIcon(id))}<span>${esc(shortcutName(id))}</span>${icon('plus')}</button>`).join('')}</div>`)
+     block(title(k==='widgets'?'Available widgets':'Add a shortcut')+search(k==='widgets'?'Find a widget':'Find a shortcut')+`<div class="screen-links">${options.filter(id=>(k==='dock'&&id==='projects'||available(id))&&!source.includes(id)).map(id=>`<button class="entry" data-search="${id}" data-act="add:${k}:${id}">${badge(shortcutIcon(id))}<span>${esc(shortcutName(id))}</span>${icon('plus')}</button>`).join('')}</div>`)
 }
 commands.order=(k,i,step)=>{const ids=lists[k],j=+i+(+step);[ids[i],ids[j]]=[ids[j],ids[i]];redraw()}
 commands.remove=(k,i)=>{lists[k].splice(+i,1);redraw()}

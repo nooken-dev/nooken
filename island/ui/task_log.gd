@@ -53,7 +53,7 @@ func _list():
     if not keys:
         var note=U.col(U.sheet(entries,U.WHITE,U.R_GROUP,U.XXL,U.XXL),U.SM)
         U.txt(note,"Your next task will appear here",U.HEADING,U.DARK,U.HEAVY)
-        U.wrap(U.txt(note,"Send a prompt in a work corner. You can switch projects, walk away or start a task in another corner while you wait.",U.BODY,U.SOFT,U.REGULAR))
+        U.wrap(U.txt(note,"Open Pip chat to start a task. You can follow its progress here.",U.BODY,U.SOFT,U.REGULAR))
     for key in keys.slice(0,count):
         _row(key)
     if keys.size()>count:more=U.button(entries,"More corners",_more,U.FOG,U.INK,"down")

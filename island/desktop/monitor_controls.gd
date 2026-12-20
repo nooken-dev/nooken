@@ -266,14 +266,7 @@ func picker(ids: Array[int], info: Dictionary) -> void:
     remove.name = "RemoveScreen"
     remove.visible = not adding
     remove.tooltip_text = "Detach this screen. Find the running app in the Launcher.    " + desk.workspace.keys.hint("quick_find","Ctrl + Alt + K") if nested else "Remove this screen and stop its capture. The app stays open."
-    if nested and not adding:
-        var profile := U.row(page,U.SNUG)
-        U.trim(U.txt(profile, desk.workspace.sessions.description(desk.workspace.computer),U.CAPTION,U.SOFT))
-        var aim: String = "" if desk.workspace.computer else desk.workspace.sessions.preferred(desk.app.db.active)
-        var label_text := "Personal apps" if desk.workspace.computer else "Back to corner"
-        var go := U.button(profile,label_text,desk.workspace.pick.bind(aim),U.MINT,U.PINE,"phone" if desk.workspace.computer else "work",U.COMPACT)
-        go.name = "OtherProfile"
-        go.tooltip_text = "Switch to "+desk.workspace.title(aim)
+    if nested and not adding: desk.app.plugins.call_hook(&"picker_profiles", [page])
     refresh(true)
     tick(0., info, false)
     search.grab_focus()

@@ -1,16 +1,20 @@
-// The briefcase selects a project. This switcher selects a computer.
+// Keep the shared desktop's sample windows and layout across islands.
 const computers=['Work','Home']
-const deskTask=()=>values.desk?'browser':'t3'
-const windowNames=['','']
-const deskTaskName=()=>windowNames[values.desk]||name(deskTask())
-const deskLayout=()=>values.deskLayout?values.deskLayout-1:values.defaultLayout
+const desktopIndex=()=>routeAvailable('projects')?values.desk:computers.length
+const desktopTitle=()=>computers[desktopIndex()]||'Desktop'
+const deskTask=()=>desktopIndex()===1?'browser':'t3'
+const windowNames=['','','']
+const workspaceNumbers=[1,1,1]
+const deskTaskName=()=>windowNames[desktopIndex()]||name(deskTask())
+const deskLayoutKey=()=>routeAvailable('projects')?'deskLayout':'sharedDeskLayout'
+const deskLayout=()=>values[deskLayoutKey()]?values[deskLayoutKey()]-1:values.defaultLayout
 const dockSymbols={projects:'desktop',launcher:'plus',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
 
 function dockButton(id,title='',art='',kind=''){
   const menu=['projects','window_settings','more'].includes(id)
   const current=id==='hud'&&view==='hud'
-  const label=id==='projects'?computers[values.desk]+' · '+dockName(id):
+  const label=id==='projects'?desktopTitle()+' · '+dockName(id):
     id==='more'?'More shortcuts':current?'On the island':dockName(id)
   const action=menu?'aria-haspopup="listbox" aria-expanded="false"':'data-go="'+id+'"'
   return `<button class="dock-control ${kind}" data-dock="${id}" ${action} aria-label="${esc(label)}"
@@ -27,12 +31,12 @@ function appDock(){
   const items=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','pip_activity','stats','focus_mode'].includes(id))return []
     if(id==='windows')return lists.dock.includes(deskTask())?[]:[deskTask()]
-    return available(id)?[id]:[]
+    return id==='projects'||available(id)?[id]:[]
   })
   if(!items.some(id=>id!=='divider'))return ''
   const controls=items.map((id,i)=>{
     if(id==='divider')return i&&i<items.length-1&&items[i-1]!=='divider'?'<i class="dock-rule" aria-hidden="true"></i>':''
-    if(id==='projects')return dockButton(id,computers[values.desk],icon('desktop'),'dock-work')
+    if(id==='projects')return dockButton(id,desktopTitle(),icon('desktop'),'dock-work')
     if(id==='hud')return dockButton(id,'Island',badge('dock_island'),'dock-island')
     if(id==='window_settings')return dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))
     if(id==='launcher')return dockButton(id,'',icon('plus'),'dock-new')
@@ -49,15 +53,34 @@ function appDock(){
 function dockMenu(button){
   const id=button.dataset.dock
   if(id==='projects'){
-    const destinations=['desktop','windows','projects','focus_mode','keys','dock_settings','window_settings'].filter(routeAvailable)
-    openOptions(button,'Computers & workspaces',[...computers,...destinations.map(name)],values.desk,i=>{
-      if(i>=computers.length)return go(destinations[i-computers.length])
-      values.desk=i
-      render(false,'[data-dock="projects"]')
-    },[...computers.map(()=> 'desktop'),...destinations.map(page=>screens.get(page)?.ico||'grid')].map(icon))
+    const links=[['Focus mode','focus_mode','moon'],['Keyboard shortcuts','keys','keyboard'],
+      ['Customize dock','dock_settings','sliders'],['Window layout','window_settings','settings']]
+    const profiles=routeAvailable('projects')?computers:[]
+    const pages=Array.from({length:10},(_,i)=>String(i+1))
+    if(profiles.length)links.unshift(['Corners','projects','work'])
+    const endOfProfiles=pages.length+profiles.length
+    openOptions(button,dockName(id),[...pages,...profiles,...links.map(([label])=>label)],
+      workspaceNumbers[desktopIndex()]-1,i=>{
+        if(i<pages.length)workspaceNumbers[desktopIndex()]=i+1
+        else if(i<endOfProfiles)values.desk=i-pages.length
+        else return go(links[i-endOfProfiles][1])
+        render(false,'[data-dock="projects"]')
+      },[...pages.map(()=>''),...profiles.map(()=>icon('desktop')),...links.map(([, ,art])=>icon(art))],menu=>{
+        const buttons=[...menu.querySelectorAll('button')]
+        menu.insertAdjacentHTML('afterbegin',`<div class="dock-menu-heading" aria-hidden="true"><strong>Workspaces</strong><span>${esc(desktopTitle())}</span></div><div class="dock-pages" role="group" aria-label="Workspaces"></div>`)
+        const grid=menu.querySelector('.dock-pages')
+        for(const [i,tile] of buttons.slice(0,pages.length).entries()){
+          tile.setAttribute('aria-label','Workspace '+pages[i])
+          tile.querySelector('.mark')?.remove()
+          grid.append(tile)
+        }
+        if(profiles.length){
+          grid.insertAdjacentHTML('afterend','<div class="dock-menu-heading" aria-hidden="true"><strong>Computers</strong></div>')
+        }
+      })
   }else if(id==='window_settings'){
     openOptions(button,'Window layout',layouts,deskLayout(),i=>{
-      values.deskLayout=i+1
+      values[deskLayoutKey()]=i+1
       render(false,'[data-dock="window_settings"]')
     },layouts.map(label=>icon(label.toLowerCase())))
   }else if(id==='more'){

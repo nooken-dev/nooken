@@ -6,7 +6,7 @@ const APP := "app:"
 const HIDDEN_APP := "hide:"
 const DEFAULT := ["workspace", DIVIDER, WINDOWS, "new", DIVIDER, "audio", "system", "pip", "watch", "focus", DIVIDER, "layout", "island"]
 const CONTROLS := {
-    "workspace": ["Computers & workspaces", "laptop"],
+    "workspace": ["Workspaces", "laptop"],
     WINDOWS: ["Other open windows", "grid"],
     "new": ["Launcher", "plus"],
     "audio": ["Sound sources", "volume"],

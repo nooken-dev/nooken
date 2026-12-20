@@ -28,7 +28,8 @@ func setup(host, manager) -> void:
     app = host.app
     db = host.db
     space = app.monitors.workspace
-    sessions = space.sessions
+    sessions = preload("res://plugins/work_corners/desktop_profiles.gd").new()
+    sessions.setup_for(host)
     manager.register_page(studio.ID,"corner_desks",desks)
     manager.register_page(studio.ID,"corner_preset",preset)
     manager.register_page(studio.ID,"corner_settings",settings)
@@ -360,3 +361,54 @@ func app_set(args: Dictionary) -> Dictionary:
     var opened: Array = open_set(key,space.computer)
     if not opened: return {"error":"Unable to open the set. Check this corner’s folder and apps."}
     return {"opened":opened,"complete":opened.size()==saved.apps.size()}
+
+
+func draw_dock_computers(list: Control) -> void:
+    var header := U.row(list,U.SM)
+    U.stretch(U.txt(header,"Computers",U.BODY,U.INK,U.HEAVY))
+    U.button(header,"Corners",app.open.bind("projects"),U.FACE,U.INK,"work",U.COMPACT).name = "DockCorners"
+    var running: Array = space.all_windows()
+    var owners: Array[String] = [""]
+    for info: Dictionary in running:
+        if info.computer not in owners: owners.append(info.computer)
+    if space.computer not in owners: owners.append(space.computer)
+    var rows = list
+    if owners.size()>2:
+        var scroller := U.scroll(list)
+        U.min_height(scroller, U.EDIT_TALL)
+        rows = U.stretch(U.col(scroller,U.GAP))
+        U.min_width(list, U.LIMIT)
+    for owner in owners:
+        var label: String = space.title(owner)
+        var active: bool = owner == space.computer
+        var ink := U.ACTIVE_INK if active else U.INK
+        var target := U.button(rows,"",space.switch_to.bind(owner),U.FACE,U.INK,"",U.ROW_SM,0)
+        U.min_width(target, U.LIMIT)
+        U.set_choice(target, active)
+        target.set_meta("computer",owner)
+        target.accessibility_name = "Switch to " + label
+        var row := U.row(target,U.GAP)
+        U.fill(row,U.SM)
+        U.glyph(row,"laptop" if owner else "phone",U.ICON,ink)
+        var text := U.stretch(U.col(row,U.TIGHT,BoxContainer.ALIGNMENT_CENTER))
+        U.trim(U.txt(text,label,U.SMALL,ink,U.HEAVY))
+        var location: String = space.sessions.description(owner)
+        target.tooltip_text = label + "\n" + location
+        U.trim(U.txt(text,location,U.CAPTION,ink if active else U.SOFT))
+        var count := running.filter(func(info): return space.belongs(info,owner)).size()
+        U.txt(row,str(count),U.SMALL,ink)
+
+func draw_picker_profiles(page: Control) -> void:
+    var profile := U.row(page,U.SNUG)
+    U.trim(U.txt(profile, space.sessions.description(space.computer),U.CAPTION,U.SOFT))
+    var aim: String = "" if space.computer else space.sessions.preferred(db.active)
+    var label_text := "Personal apps" if space.computer else "Back to corner"
+    var go := U.button(profile,label_text,space.pick.bind(aim),U.MINT,U.PINE,"phone" if space.computer else "work",U.COMPACT)
+    go.name = "OtherProfile"
+    go.tooltip_text = "Switch to "+space.title(aim)
+
+func index_personal(index) -> void:
+    # A direct Personal route keeps profiles made before corners accessible
+    # even when neither the dock nor any Personal window is open.
+    index.add({"type":"personal","tag":"Personal","symbol":"desktop_browser","title":"Personal apps",
+        "detail":"Open the personal app picker","action":"Choose app"},"personal computer profile browser t3 phone",16)

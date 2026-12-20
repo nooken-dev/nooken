@@ -32,7 +32,7 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
                 rank = 86
         index.add(item,terms + Apps.keywords(info) + " " + info.get("exe","") + " " + info.get("title",""),rank)
         seen[[owner,info.kind,int(info.instance)]] = true
-    for owner: String in [""] + sessions.records.keys():
+    for owner: String in sessions.saved_owners():
         for saved: Dictionary in sessions.recent(owner):
             if sessions.app_owner(saved.kind,owner) != owner: continue
             if not Apps.valid(saved) or seen.has([owner,saved.kind,int(saved.instance)]): continue
@@ -41,10 +41,7 @@ static func rebuild(index, app, windows: Array, launch_owner: String) -> void:
             var item := _entry(info,space,"Recent")
             item.action = "Reopen"
             index.add(item,"closed window windows profile session " + Apps.keywords(info),15 if owner == space.computer else 8)
-    # A direct Personal route keeps profiles made before corners accessible
-    # even when neither the dock nor any Personal window is open.
-    index.add({"type":"personal","tag":"Personal","symbol":"desktop_browser","title":"Personal apps",
-        "detail":"Open the personal app picker","action":"Choose app"},"personal computer profile browser t3 phone",16)
+    app.plugins.call_hook(&"desktop_find_entries", [index])
     for item in Apps.entries():
         index.add({"type":"launcher","tag":"App","symbol":item[2],"title":Apps.display_name(item[0]),"kind":item[0],"owner":launch_owner,
             "detail":space.title(launch_owner),"action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)

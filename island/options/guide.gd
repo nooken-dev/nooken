@@ -387,11 +387,17 @@ static func _topic(app, chapter: int) -> Dictionary:
             if entry.size() == 2: topic.keys.insert(maxi(0, topic.keys.size() - 1), entry)
     if not app.work_corners():
         if item.name == "Work":
-            topic.tip = "Enable Work Corners in Settings → Integrations → Plugins to organize project workspaces."
-            topic.keys = []
-            topic.action = ["Plugins","plugins"]
+            topic.title = "Open the desktop"
+            topic.tip = "Use the same desktop from the island or from a computer."
+            topic.keys = [["F8","Open apps and screens."],["Ctrl + Alt + K","Find windows, files and island tools."]]
+            topic.action = ["All apps","app_library"] if app.feeds.nested else ["Browser","browser"]
         else:
-            topic.keys = topic.keys.filter(func(entry): return entry[0] != "Ctrl + Space")
+            topic.keys = topic.keys.filter(func(entry):return not entry[1].contains("Personal apps") and entry[0] != "Ctrl + Space")
+            for entry in topic.keys:
+                if entry[0]=="Ctrl + Shift + A": entry[1]="Find open browser tabs."
+            if item.name=="Browser" and app.feeds.nested:
+                topic.title = "Choose a browser"
+                topic.tip = "Desktop links use the same browser choice on every island."
     if not model: return topic
     var ids := {"Ctrl + Alt + K":"quick_find", "Ctrl + Alt + A":"all_apps", "Ctrl + F8":"cycle",
         "F8":"screens","F9":"stats","Ctrl + Space":"resume","Ctrl + J":"codex"}

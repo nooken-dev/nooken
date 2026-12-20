@@ -106,7 +106,7 @@ func setup(controller):
     app.service.agent_changed.connect(_task_status)
 
 func profile_for(corner:String)->String:
-    return corner if db.projects.get(corner,{}).get("separate_sites",false)==true else ""
+    return corner if app.work_corners() and db.projects.get(corner,{}).get("separate_sites",false)==true else ""
 
 func profile_activity(profile:String)->Dictionary:
     if not profile:return data
@@ -151,7 +151,7 @@ func _other_sessions(known:Dictionary={})->Dictionary:
     var snapshot=known if known.has("others") else command("other_tabs")
     var others:Dictionary=snapshot.get("others",{})
     for key in others:
-        if db.projects.has(key):_store_deck(key,others[key])
+        if db.projects.has(key) or key==app.AppSessions.DESKTOP:_store_deck(key,others[key])
     return others
 
 func _store_deck(workspace:String,deck:Dictionary):
@@ -328,18 +328,19 @@ func show_browser(params:Dictionary):
     scale_mode=false
     _compose()
     _switching=false
-    var profile=profile_for(db.active)
-    if current_workspace!=db.active or profile!=state.get("profile",""):
+    var workspace: String = app.desktop_workspace()
+    var profile=profile_for(workspace)
+    if current_workspace!=workspace or profile!=state.get("profile",""):
         _record()
         _switching=true
-        var status=command("workspace_local" if profile else "workspace",db.active)
+        var status=command("workspace_local" if profile else "workspace",workspace)
         if status.has("error") or status.get("profile","")!=profile:
             # Never navigate a protected corner in the previous profile.
             _switching=false
             app.close_all()
             app.toast(status.get("error","The requested website profile could not be opened."),"help")
             return
-        current_workspace=db.active
+        current_workspace=workspace
         activity=profile_activity(profile)
         if not known_profiles.has(profile):
             command("zooms",JSON.stringify(activity.zooms))
@@ -882,9 +883,9 @@ func panel(view:String,force:=false):
         _menu_item(stack,"Clear site data…","trash",panel.bind("clear"))
     elif side=="prefs":
         U.txt(stack,"Website sign-ins",U.BODY,U.DARK,U.HEAVY)
-        var own=profile_for(db.active)!=""
-        U.wrap(U.txt(stack,"This corner has separate cookies and history. Favorites are shared." if own else "This corner shares cookies and history with the other shared corners.",U.SMALL,U.SOFT,U.REGULAR))
         if app.work_corners():
+            var own=profile_for(db.active)!=""
+            U.wrap(U.txt(stack,"This corner has separate cookies and history. Favorites are shared." if own else "This corner shares cookies and history with the other shared corners.",U.SMALL,U.SOFT,U.REGULAR))
             _menu_item(stack,"Edit work corner","work",app.open.bind("corner_form",{"key":db.active}))
         U.gap(stack,U.HAIR,U.XS)
         _menu_item(stack,"Customize start page","home",landing.customize)
@@ -922,7 +923,8 @@ func panel(view:String,force:=false):
     elif side=="site":site_info.panel(stack,col)
     elif side=="downloads":downloads.panel(stack,col)
     elif side=="clear":
-        var scope:String="only in "+db.project().name if profile_for(db.active) else "in every corner that uses shared sign-ins"
+        var scope := "on this desktop"
+        if app.work_corners(): scope = "only in "+db.project().name if profile_for(db.active) else "in every corner that uses shared sign-ins"
         U.wrap(U.txt(stack,"This signs you out of sites "+scope+". It clears this profile’s cookies, site storage, cache, history, zoom and downloads list. Favorites, open tabs and saved files stay.",U.BODY,U.INK,U.REGULAR))
         U.button(stack,"Clear browser data",_clear_data,U.CORAL,U.WHITE)
         U.button(stack,"Cancel",panel.bind("menu"))

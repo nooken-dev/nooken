@@ -163,7 +163,7 @@ func find_tab(ref:Dictionary)->int:
     return -1
 
 func _open_result(record:Dictionary):
-    if owner.db.active!=record.corner:
+    if owner.current_workspace!=record.corner:
         if owner.db.projects.has(record.corner):
             owner.app.open_project(record.corner,"browser",{"find_tab":record})
         return
@@ -299,14 +299,14 @@ func _matches(value:String):
     matches.clear()
     hits.clear()
     var term=value.to_lower().strip_edges()
-    _search(owner.db.active,owner.state.tabs,term)
+    _search(owner.current_workspace,owner.state.tabs,term)
     for key in projects:_search(key,projects[key],term)
     shown=0
     _append()
     if not matches:U.txt(results,"No tabs found.",U.SMALL,U.SOFT)
 
 func _search(key:String,tabs:Array,term:String):
-    var name:String=owner.db.projects[key].name
+    var name:String=owner.db.projects.get(key,{}).get("name","Desktop")
     for i in tabs.size():
         var t:Dictionary=tabs[i]
         if term and term not in (t.title+" "+t.url+(" "+name if all_corners else "")).to_lower():continue
@@ -324,7 +324,7 @@ func _append(button:Button=null):
         var key:String=record.corner
         var t:Dictionary=record.tab
         var i:int=record.index
-        var local:bool=key==owner.db.active
+        var local:bool=key==owner.current_workspace
         var active:bool=local and i==int(owner.state.current) and not owner.empty
         if all_corners and (n==0 or matches[n-1].corner!=key):
             U.trim(U.txt(results,owner.db.projects[key].name,U.SMALL,U.PINE,U.HEAVY))

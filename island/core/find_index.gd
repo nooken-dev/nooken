@@ -101,12 +101,13 @@ func rebuild(app):
                 add({"type":"card","key":key,"tag":"Web link" if web else "Research","title":Boards.title(db,card),
                     "detail":name+"    ·    Research board","card":card.uid,"action":"View card","symbol":"board","web":web},
                     "web links site board reference" if web else "note board reference",12+offset)
-        if linux:continue
+        if linux or (not corners and not here):continue
+        var workspace: String = key if corners else app.desktop_workspace()
         var tabs:Array=[]
-        if live.has(key):
-            tabs=live[key].tabs
-        elif not browser.started.get(key,false):
-            var data:Dictionary=browser.data.sessions.get(key,{})
+        if live.has(workspace):
+            tabs=live[workspace].tabs
+        elif not browser.started.get(workspace,false):
+            var data:Dictionary=browser.data.sessions.get(workspace,{})
             var urls:Array=data.get("urls",[])
             var titles:Array=data.get("titles",[])
             for n in urls.size():
@@ -119,7 +120,7 @@ func rebuild(app):
             if tab.has("id"):target.id=int(tab.id)
             var title:String=browser._tab_title(tab)
             var origin:String=tab.url.get_slice("/",2)
-            add({"type":"tab","key":key,"tag":"Browser tab","title":title,"detail":name+"    ·    "+origin,
+            add({"type":"tab","key":key,"tag":"Browser tab","title":title,"detail":(name if corners else "Desktop")+"    ·    "+origin,
                 "target":target,"symbol":"browser","action":"Go to tab"},tab.url.get_slice("?",0).get_slice("#",0),18+offset)
     for page in browser.data.get("stars",[]):
         if not browser._http(page.get("url","")):continue
@@ -138,7 +139,9 @@ func rebuild(app):
         var go:String=o.id if not db.stored(o.id) else ""
         var action:="Open live file" if source else ("Open" if file else "Details")
         var extra:String=o.kind.replace("_"," ")+" "+o.get("filename","")
-        if o.kind=="computer":extra+=" "+db.projects.get(o.get("project",""),{}).get("name","")+" workstation desk"
+        if o.kind=="computer":
+            extra+=" workstation desk"
+            if corners: extra+=" "+db.projects.get(o.get("project",""),{}).get("name","")
         add({"type":"file" if file else "thing","id":o.id,"title":title,"detail":place,
             "tag":tag,"action":action,"visit":go},extra,22 if source else (9 if file else 0))
     for id in db.archive:
@@ -148,7 +151,7 @@ func rebuild(app):
     for native in ([] if linux else Desktop.APPS.keys()):
         var entry:Dictionary=Desktop.APPS[native]
         add({"type":"app","tag":"Windows","symbol":entry.badge,"title":entry.title,"page":"t3",
-            "native":native,"action":"Open","detail":db.project().name},NATIVE_TERMS[native],24)
+            "native":native,"action":"Open","detail":db.project().name if corners else "Desktop"},NATIVE_TERMS[native],24)
     var tools := TOOLS.duplicate()
     for entry in app.plugins.call_hook(&"find_tools"):
         if entry is Array and entry.size() == 4: tools.append(entry)

@@ -92,17 +92,15 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     var owner: String = space.computer
     var id: String = args.get("desk","current")
     if id != "current":
-        var owners := _desks(game,space)
+        var owners := _desks(space)
         var index := owners.find_custom(func(d):return _desk_id(game,d)==id)
         if index < 0: return {"error":"Choose a desk ID from puffin_workspace."}
         owner = owners[index]
     if tool == "puffin_open_app": return _launch(game,space,owner,args)
     return _set_workspace(game,space,owner,args)
 
-static func _desks(game,space) -> Array[String]:
-    var owners: Array[String] = [""]
-    for key: String in game.db.projects:
-        for owner: String in space.sessions.choices(key): owners.append(owner)
+static func _desks(space) -> Array[String]:
+    var owners: Array[String] = space.sessions.desks()
     for info in space.all_windows():
         if info.computer not in owners: owners.append(info.computer)
     return owners
@@ -142,7 +140,7 @@ static func _current_panel(game,space) -> String:
     return game.mode if game.mode else game.monitors.Mode.keys()[game.monitors.mode].to_lower()
 
 static func _workspace(game,space,args: Dictionary) -> Dictionary:
-    var owners := _desks(game,space)
+    var owners := _desks(space)
     var start := int(args.get("offset",0))
     var end := start+int(args.get("limit",25))
     var windows := []
