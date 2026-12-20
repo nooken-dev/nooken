@@ -212,11 +212,8 @@ func guide() -> void:
         await _guide_jump(i, chapters[i].also, "GuideAlternative")
         if chapters[i].has("extra"):
             await _guide_jump(i, chapters[i].extra, "GuideExtra")
-    check(game.service.running_id == 0 and not game.modules.editor.has_shell(), "Guide links leave Codex and the shell idle")
+    check(game.service.running_id == 0, "Guide links leave Codex idle")
     check(db.objects.size() == original_count and db.projects.size() == original_projects, "Jump buttons open a view without automatically building or creating projects")
-    # Workbench was launched by the real guide links. End its synthetic
-    # session so status polling cannot overwrite the quit test’s mock flags.
-    game.modules.editor.shutdown()
 
 
 func _select_chapter(chapter: int) -> void:
@@ -277,8 +274,6 @@ func _guide_jump(index: int, route: Array, id: String) -> void:
                 var browser = game.modules.browser
                 if args.has("panel"):
                     expected = browser.side == args.panel
-                elif args.has("paired"):
-                    expected = browser.paired and game.modules.editor.paired
             "build": expected = game.builder.kind == args.kind
             "search": expected = game.modules.pockets.category == args.category
     if not expected:
@@ -420,25 +415,16 @@ func exit_dialog() -> void:
     check(game.mode == "confirm_quit" and not opts.has_pending_work(), "Settings offers a clean exit")
     await press("CancelQuit")
     check(game.mode == "settings" and not game.quittable, "Cancel returns to the previous page")
-    # Inject status flags only. No real task, terminal or job starts here.
-    var editor = game.modules.editor
     var work = game.service
-    var state: Dictionary = editor.state
-    editor.state = {"any_terminal":true}
-    check(opts.has_pending_work(), "Open terminal prevents a silent exit")
-    editor.state = {"pending":true}
-    check(opts.has_pending_work(), "Wait for pending editor status")
-    editor.state = {"dirty":true, "any_terminal":true}
     work.set_process(false)
     work.turns[game.db.active] = {"id":30001,"task":{"state":"Reading"},"stopping":false}
     work.delivering = true
     await game.request_quit()
     await capture("quit-active")
-    check(game.mode == "confirm_quit" and opts._quit_state.size() == 4, "OS close warns about edits, terminal, Codex and transfers")
+    check(game.mode == "confirm_quit" and opts._quit_state.size() == 2, "OS close warns about Codex and transfers")
     work.turns.erase(game.db.active)
     work.delivering = false
     work.set_process(true)
-    editor.state = state
     var settled := await _stable_control("ApproveQuit")
     check(not opts.has_pending_work() and opts._quit_state.is_empty(), "Warnings clear when work finishes")
     check(settled, "The clean exit button settles after the warnings redraw")

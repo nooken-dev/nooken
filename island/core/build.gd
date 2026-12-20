@@ -130,7 +130,7 @@ func enter(id:="",pick_kind:="",place_only:=false,options:Dictionary={}):
             if pick_kind=="project_home":home_plan=clampi(int(options.get("home_plan",0)),0,2)
             tint=int(db.project().get("style",1 if db.active=="paper" else 0))
         if options.has("style"):tint=clampi(int(options.style),0,5)
-        choose(pick_kind,options.get("pattern",{}))
+        choose(pick_kind)
     refresh.emit()
 
 func leave():
@@ -235,7 +235,6 @@ func suspended()->Dictionary:
     if plan:
         data.plan=plan
         data.dye=plan_dye
-    if base and base[0].has("pattern"):data.pattern=base[0].pattern
     return {"restore":data,"only":only_place}
 
 func restore(data:Dictionary):
@@ -256,7 +255,7 @@ func restore(data:Dictionary):
     elif selected_tool in ["erase","lift","scrub","paint"]:
         choose(selected_tool)
     elif selected_tool in ["place","room","brush"] and (db.catalog.has(desired) or desired in SETS or desired=="room"):
-        choose(desired,data.get("pattern",{}))
+        choose(desired)
     for id in data.get("selected",[]):
         if db.objects.has(id) and not selected.has(id):
             var item:Dictionary=db.objects[id]
@@ -296,7 +295,7 @@ func cycle_home(step:int):
     fingerprint=""
     refresh.emit()
 
-func choose(which:String,pattern:Dictionary={}):
+func choose(which:String):
     if only_place:return
     if which=="project_home" and not db.outdoors(db.area):
         app.toast("Step outside to build a project home.","home")
@@ -319,7 +318,6 @@ func choose(which:String,pattern:Dictionary={}):
         var o:Dictionary=db.create(kind,seed,Vector2.ZERO,0.,tint)
         if kind=="computer":
             o.project=db.active
-        if kind in Props.Patterns.IDS and pattern:o.pattern=pattern.duplicate(true)
         if kind=="link":o.url="https://duckduckgo.com/"
         base=[o]
     refresh.emit()
@@ -832,8 +830,7 @@ func down(mouse:Vector2,centered:=false,modifiers:=0):
                 var prev:=angle
                 var level:=lift
                 if mode=="room":stage.ground.rebuild(db)
-                var pattern:Dictionary=base[0].get("pattern",{}) if base else {}
-                choose(what,pattern)
+                choose(what)
                 angle=prev
                 lift=level
 

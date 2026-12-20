@@ -64,7 +64,7 @@ const CHAPTERS := [
             ["Ctrl + Alt + K", "Find a tab, file, project, object or tool."],
             ["Ctrl + Shift + 1 – 6", "Switch corners from the island and resume the other workspace."],
             ["Ctrl + L", "Open the browser address bar."],
-            ["Ctrl + K", "Open Workbench in this project."],
+            ["Ctrl + K", "Open your desktop text editor."],
             ["Ctrl + J", "Open Codex from the island."]
         ]
     },
@@ -102,23 +102,8 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Patterns", "badge": "style", "icon": "garden_flag", "title": "Draw a personal crest",
-        "tip": "In Outfits → Patterns, draw from scratch or choose Photo. A single design can become a rug, flag or sign.",
-        "action": ["Pattern Studio", "patterns"],
-        "also": ["View album", "album"],
-        "keys": [
-            ["B / G", "Brush individual stitches or fill an area."],
-            ["E / I", "Erase or sample a colour from the cloth."],
-            ["X / Y", "Mirror your strokes across either axis."],
-            ["Double-click", "Mix a thread colour or reset the model view."],
-            ["R / H", "Turn the pattern or toggle the grid."],
-            ["Ctrl + S", "Keep this version in your library."],
-            ["Place", "Set down a copy. Apply updates an existing piece."]
-        ]
-    },
-    {
         "name": "Saves", "badge": "settings", "icon": "case", "title": "Keep a copy you can find",
-        "tip": "Your island saves automatically. Save open documents and unfinished designs before quitting.",
+        "tip": "Your island saves automatically. Save open documents before quitting.",
         "action": ["Find a file", "search", {"category": "Files"}],
         "also": ["Open pockets", "bag"],
         "keys": [
@@ -164,18 +149,14 @@ const CHAPTERS := [
         ]
     },
     {
-        "name": "Workbench", "badge": "editor", "icon": "keyboard", "title": "Read and edit side by side",
-        "tip": "Markdown preview shows HTML as text. It never runs code, follows links or fetches images.",
-        "action": ["Open Workbench", "editor"],
-        "also": ["Split with web", "browser", {"paired": true}],
+        "name": "Project files", "badge": "editor", "icon": "keyboard", "title": "Work in the linked folder",
+        "tip": "Project files open in your desktop editor. Copy a file to Pockets to keep a separate island version.",
+        "action": ["Project files", "drawer"],
         "keys": [
-            ["Ctrl + P", "Find a project file by name or path."],
-            ["Ctrl + Enter", "Open the file picker’s selection beside your work."],
-            ["Ctrl + \\", "Split the editor. Repeat to keep the focused view."],
-            ["Ctrl + Shift + V", "Preview the current Markdown document."],
-            ["F6", "Move between the two panes."],
-            ["Ctrl + S", "Save changes to the open file."],
-            ["Ctrl + Shift + Q", "Return to the island. Open tabs stay in memory."]
+            ["Ctrl + K", "Open your desktop editor in this corner."],
+            ["Quick find", "Search files remembered by this corner."],
+            ["Source pin", "Open the linked project file."],
+            ["Read text", "Read an island copy from its item details."]
         ]
     },
     {
@@ -198,16 +179,16 @@ const CHAPTERS := [
         "tip": "Each corner has nine shortcuts. Paired keyboards and pads share the same colours, icons and actions.",
         "action": ["Open desk keys", "keypad"],
         "also": ["Edit layout", "keypad", {"edit": true}],
-        "extra": ["Footsteps & typing", "sound_detail"],
+        "extra": ["Footsteps & desk keys", "sound_detail"],
         "keys": [
             ["Alt + 0", "Show the active layout from the island."],
             ["Alt + 1 – 9", "Use a key directly. On the pad, press 1 – 9."],
             ["Edit keys", "Pick a cap and choose Change for a new action."],
-            ["Web set", "Open up to four pages, optionally beside code."],
+            ["Web set", "Open up to four pages together."],
             ["Saved item", "Follow a file even when it moves into a case."],
             ["Drag / Swap", "Exchange two keys. Rename and recolour each cap."],
             ["Ctrl + S", "Save this layout before leaving the game."],
-            ["Footsteps & typing", "Try four typing sounds for this corner’s editor."]
+            ["Footsteps & desk keys", "Try four sounds for this corner’s desk keypad."]
         ]
     },
     {
@@ -356,7 +337,7 @@ const LINUX_TOPICS := {
             ["Esc","Return to the app you were using."]
         ]
     },
-    "Workbench": {
+    "Project files": {
         "name":"Project files","badge":"editor","icon":"keyboard","title":"Work in the linked folder",
         "tip":"All corners share Linux permissions. Files opened in Mousepad are originals. Copy a file into Pockets to keep a separate version.",
         "action":["Project files","drawer"],"also":["Mousepad","editor"],

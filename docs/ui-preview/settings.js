@@ -40,10 +40,10 @@ const settingsPages={
 }
 const speaker=(k,label)=>`<div class="bay-speaker">${round('data-act="mute:'+k+'"',(!values[k]?'Unmute ':'Mute ')+label,values[k]?'volume':'mute')}${range(k,label)}</div>`
 commands.mute=k=>{if(values[k]){muted.set(k,values[k]);values[k]=0}else values[k]=muted.get(k)||defaults[k];redraw()}
-register('sound_detail','Footsteps & typing','keyboard',()=>rows(speaker('effects','Sound effects'),speaker('footsteps','Footsteps'))+
+register('sound_detail','Footsteps & desk keys','keyboard',()=>rows(speaker('effects','Sound effects'),speaker('footsteps','Footsteps'))+
   card('Walk on',actions(...['Grass','Boards','Snow'].map(s=>demo(s,'play'))))+
-  title('Keyboard sound')+miniChoices('typingSound',['Off','Felt','Maple','Porcelain','Ink'])+
-  speaker('typing','Typing')+input('Try typing','typeTest','','The sea is calm today…')+links(['keypad','Customize a desk keypad.','Desk keys','keypad']))
+  title('Desk keypad sounds')+miniChoices('typingSound',['Off','Felt','Maple','Porcelain','Ink'])+
+  speaker('typing','Desk keys')+links(['keypad','Customize a desk keypad.','Desk keys','keypad']))
 register('keys','Keyboard shortcuts','keyboard',shortcutIndex,'bindings keys shortcuts')
 register('config','Stock settings','sliders',()=>stockPage(),'defaults toml metrics palette')
 function shortcutIndex(){
@@ -80,7 +80,7 @@ const sampleWidgets=gameData.widgetDefaults.order.filter(id=>id!=='tailscale'&&!
 const originalLists={top:gameData.shortcuts.top,bottom:gameData.shortcuts.bottom,widgets:sampleWidgets,dock:[...dockIds]}
 const lists=Object.fromEntries(Object.entries(originalLists).map(([k,ids])=>[k,[...ids]]))
 const widgetLabels={printer_camera:'Printer',watch:'System monitor',environment:'Clock & weather',tailscale:'Tailscale',divider:'Divider'}
-const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','patterns','quick_find','board','style','desktop']
+const shortcutIds=['phone','bag','build','projects','camera','tuner','help','islands','album','search','visor','launcher','settings','app_library','devices','tailscale','codex','t3','home_assistant','watch','printer_camera','system_panel','browser','drawer','editor','quick_find','board','style','desktop']
 const dockNames={projects:'Computers & workspaces',windows:'Other open windows',launcher:'New window',quick_find:'Find',sound_sources:'Sound sources',system_panel:'System',pip_activity:'Pip activity',stats:'CPU, RAM & free space',focus_mode:'Exit Focus mode',window_settings:'Layout',hud:'Return to island'}
 const shortcutName=id=>widgetLabels[id]||name(id)
 const dockName=id=>dockNames[id]||shortcutName(id)

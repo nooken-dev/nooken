@@ -88,7 +88,7 @@ func _decorate(key:String,image:String,holder:Control,dim:=80):
     bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
     U.texture(bg,Art.icon(image,n),dim)
 
-const SURFACES={"t3":"T3 Code","editor":"Workbench","browser":"Browser","codex":"Codex","reader":"PDF notes","table":"Table"}
+const SURFACES={"t3":"T3 Code","browser":"Browser","codex":"Codex","reader":"PDF notes","table":"Table"}
 
 # Save only a surface or a file locator. A native picker doesn't replace the
 # last successful workspace until the user has actually joined a window.
@@ -104,8 +104,7 @@ func remember(page:String,params:Dictionary):
         var kind=params.get("native","t3")
         if not app.modules.t3.joined or not Desktop.title(kind):return
         if kind!="t3":slot.native=kind
-    if page in ["browser","editor"] and params.get("companion",false):slot.companion=true
-    if page=="browser" and params.get("paired",false):slot.paired=true
+    if page=="browser" and params.get("companion",false):slot.companion=true
     if page=="browser" and params.has("reference"):slot.reference=int(params.reference)
     if page in ["reader","table"]:
         if not db.objects.has(params.get("id","")):return
@@ -126,7 +125,9 @@ func last_view(key:String)->Dictionary:
         if not Desktop.title(kind):return {}
         return {"page":"t3"} if kind=="t3" else {"page":"t3","native":kind}
     if page in ["reader","table"] and not db.objects.has(last.get("id","")):return {}
-    return last
+    var view := last.duplicate()
+    if page=="browser":view.erase("paired")
+    return view
 
 func resume(key:String,fallback:=""):
     if not db.projects.has(key):return
@@ -140,7 +141,7 @@ func resume(key:String,fallback:=""):
             activate(key,"browser")
             return
     if not slot:
-        activate(key,fallback if fallback in ["editor","codex","browser","t3"] else "browser")
+        activate(key,fallback if fallback in ["codex","browser","t3"] else "browser")
         return
     var page:String=slot.page
     slot.erase("page")
@@ -156,7 +157,7 @@ func surface_title(slot:Dictionary)->String:
 func _resume_action(row:Control,key:String)->Button:
     var last:=last_view(key)
     if not last:return null
-    var title:String="split view" if last.get("paired",false) else surface_title(last)
+    var title:String=surface_title(last)
     if last.has("reference"):title="comparison"
     if last.get("companion",false):title="with Codex"
     var button=U.button(row,last.get("verb","Resume")+" "+title,resume.bind(key),U.PINE,U.WHITE,"right",U.LARGE)
@@ -490,7 +491,7 @@ func _details(key:String,bind:String):
     U.round_btn(top,"edit","Edit this corner",app.open.bind("corner_form",{"key":key,"bind":bind}),U.ACTION,U.FOG)
     var destinations=_bound(key)
     if workspaces:workspaces.details(content,key)
-    else:_counts(content,key,stack,destinations)
+    else:_counts(content,key,destinations)
     _shortcuts(content,key)
     _work_apps(content,key,true)
     if workspaces:workspaces.preset_bar(content,key)
@@ -526,19 +527,11 @@ func _details(key:String,bind:String):
     resume_btn=_resume_action(actions,key) if can_resume else null
 
 
-func _counts(content:Control,key:String,stack:Dictionary,destinations:Array):
+func _counts(content:Control,key:String,destinations:Array):
     var bar=U.row(content,U.SM)
     var urls:Dictionary=db.profiles.get("sessions",{}).get(key,{})
     var tabs:int=urls.get("urls",[]).size()
-    var n:int=stack.files.size()
     U.badge(bar,"%d browser tab%s"%[tabs,"" if tabs==1 else "s"],U.SEA)
-    var editor=app.modules.get("editor")
-    if editor and editor.edits.get(key,false):
-        U.badge(bar,"Unsaved code",U.SUN,U.INK)
-    elif editor and editor.kept.has(key):
-        U.badge(bar,"Kept drafts",U.SUN,U.INK)
-    else:
-        U.badge(bar,"%d file%s open"%[n,"" if n==1 else "s"],U.MINT)
     U.badge(bar,"%d desk%s"%[destinations.size(),"" if destinations.size()==1 else "s"],U.FOG,U.INK)
 
 func _reveal(control:int,target:int):
@@ -618,7 +611,7 @@ func _work_apps(parent:Control,key:String,compact:=false,computer_id:=""):
         var tile:=Layout.app_tile(row,entry.title,ui.badge(entry.badge),route,compact)
         tile.name="Desk"+entry.key
         tile.tooltip_text=entry.tip
-    for entry in [["browser","Browser","browser","Web"],["editor","Code","editor","Code"],["agent","Codex","codex","Codex"]]:
+    for entry in [["browser","Browser","browser","Web"],["agent","Codex","codex","Codex"]]:
         var tile:=Layout.app_tile(row,entry[1],ui.badge(entry[0]),activate.bind(key,entry[2]),compact)
         tile.name="Desk"+entry[3]
         tile.tooltip_text="Open "+("the island browser" if entry[2]=="browser" else entry[1])+" in "+db.projects[key].name
@@ -775,7 +768,7 @@ func _folder_key(path:String)->String:
 func _explain_folder():
     if not is_instance_valid(folder_hint):return
     if not workspaces:
-        folder_hint.text="Workbench uses this folder. Save to link it in place." if revised else "Workbench saves directly in this folder. Codex starts in read-only mode."
+        folder_hint.text="Save to link this folder in place." if revised else "Project files stay in this folder. Codex starts in read-only mode."
         return
     var path:=_folder_key(chosen_path)
     folder_hint.text="New app sessions start here. Save to link this folder in place. Open apps keep their current folder." if revised else "Terminal, Codex CLI, Claude Code and OpenCode start here. Pip starts read-only. Linking a folder keeps the original files in place."

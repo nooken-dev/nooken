@@ -162,7 +162,7 @@ func _display_path() -> String:
     return db.native._linux(project) if preload("res://desktop/platform.gd").hosted() else project
 
 func _editor_name() -> String:
-    return "Mousepad" if app.feeds.nested else "Workbench"
+    return "Mousepad" if app.feeds.nested else "the text editor"
 
 func _header(column: Control) -> void:
     var bar := U.row(column)

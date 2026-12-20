@@ -14,7 +14,6 @@ func second(label:String)->bool:
 func exercise():
     await boot()
     browser=game.modules.browser
-    desk=game.modules.editor
     var right=browser.compare
     var first="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/cos"
     var next="https://threejs.org/docs/#api/en/math/Vector3"
@@ -94,10 +93,10 @@ func exercise():
     await keyboard(KEY_SPACE,true)
     await create_timer(.34).timeout
     check(right.target==main and browser.state.reference!=null and browser.state.tabs.size()==2,"Work corner resumes at the comparison")
-    browser.toggle_split()
-    check(not right.active() and not browser.state.reference and desk.paired,"Switch reference to code editor")
+    right.stop()
+    check(not right.active() and not browser.state.reference,"Stop comparing without closing either page")
     right.start()
-    check(not desk.paired and right.active() and not browser.paired,"Switch editor to reference")
+    check(right.active() and browser.state.reference!=null,"Return to the second page")
     var kept=int(browser.active_tab().id)
     right.key("address")
     await keyboard(KEY_W,true)

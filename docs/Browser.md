@@ -2,8 +2,6 @@
 
 Press **Ctrl + L** on the island. The address bar accepts a web address, a search, or a local development server such as `localhost:5173`. Choose a search engine in **Browser menu → Preferences**. Suggestions come from this game’s favorites and history.
 
-![Browser and Workbench side by side in one corner](../evidence/native/research.png)
-
 ## Make a start page for this project
 
 Open a new tab and click **Customize**. Select the pier, lighthouse or plain background. **Choose island photo** finds pictures by name or filename. The start page remembers the picture when you put it in a frame, case or USB drive. The image stays in the game and never loads as part of a website.
@@ -45,15 +43,15 @@ Drag a tab to rearrange it. A middle click closes it. Right-click to pin, mute, 
 
 Returning to the island keeps the browser in memory. A restart restores HTTP and HTTPS addresses, titles, selection, pins and mute state. Background tabs load when you select them. A web app’s unsent form data and in-memory navigation history may be lost when you quit. Save work before closing tabs or the game.
 
-Use the split button for the current project’s [Workbench](../workbench/README.md). The divider adjusts the space given to each side. Use the **palm tree** next to Island to see the live world when there is room. A nearby project desk can seat you or mirror the current view. Closing it, changing tabs or leaving the view stops the mirror. The browser menu can also send a still to computers in the same corner.
+Use **Compare two tabs** to place two pages side by side. Drag the divider to adjust each side. Use the **palm tree** next to Island to see the live world when there is room. A nearby project desk can seat you or mirror the current view. Closing it, changing tabs or leaving the view stops the mirror. The browser menu can also send a still to computers in the same corner.
 
-On a wide screen, open Workbench with the split button and then press **Ctrl + Shift + J**. Drag either divider to adjust the browser, editor and Codex. **Add page** and **Add code** each collect a separate reference in your draft. You can combine selected text from a page with code, review each attachment and edit excerpts before sending. Collecting a source again replaces only that source’s excerpt. In a narrow window the editor waits behind the browser while Codex is open. Widen the window or close Codex to bring it back.
+Press **Ctrl + Shift + J** to open Codex beside the current page. Drag the divider to size the chat. **Include selection** adds the selected text and its page address to your draft. Review attached passages before sending.
 
 Select a passage on a site, then choose **Pin to research board**, **Save excerpt to pockets** or **Ask Codex about selection**. The last option prepares a draft. Check any quote or URL before sending it. **Save page as PDF** creates a document, while **Save as web compass** places a link in your pockets. You can move a compass to any room or USB drive.
 
 ## Take a page photo
 
-Press **Ctrl + Shift + X** on a loaded page, or choose **Browser menu → Take a page photo**. In a comparison, use the shortcut on the page you want. The camera captures the visible part of that page. It leaves out the browser controls, other pages and side editor. Some protected content may appear blank.
+Press **Ctrl + Shift + X** on a loaded page, or choose **Browser menu → Take a page photo**. In a comparison, use the shortcut on the page you want. The camera captures the visible part of that page. It leaves out the browser controls and other pages. Some protected content may appear blank.
 
 ![Choose the part of the pier page to turn into a picture](../evidence/native/web_photo_selection.png)
 

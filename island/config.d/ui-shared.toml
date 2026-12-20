@@ -332,10 +332,6 @@ outline = "#073937c6"
 # Inner stroke on the destination corners.
 highlight = "#cdffe5"
 
-[ui.palette.shared.editor]
-# Overlay color for editor style.
-top = "#173e40"
-
 [ui.palette.shared.glove_cursor]
 # Cloth on the glove pointer.
 cloth = "#fffdf4"
@@ -541,16 +537,6 @@ radio_slider_thumb_hover = "$radio_handle"
 radio_slider_thumb_disabled = "$radio_handle"
 # Ring around the Cove Radio slider handle.
 radio_slider_thumb_edge = "$dialog_surface"
-
-[ui.palette.shared.patterns]
-# Backing behind the compact pattern editor.
-compact_shade = "#102e3338"
-# Backing behind the large pattern editor.
-editor_shade = "#102e3375"
-# Checkmark over a light-colored thread swatch.
-swatch_check_on_light = "$heading"
-# Checkmark over a dark-colored thread swatch.
-swatch_check_on_dark = "$raised_surface"
 
 [ui.palette.shared.phone]
 # Frame surrounding the phone screen.

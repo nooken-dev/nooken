@@ -224,10 +224,6 @@ snap_preview_edge = "$selected_surface"
 # Background of the category label on a launcher result.
 launcher_tag = "#fffefaab"
 
-[ui.palette.light.editor]
-# Text color for editor show editor.
-show_editor_text = "$editor_highlight_text"
-
 [ui.palette.light.guide]
 # Background of the guide's chapter index.
 index_background = "#f0eddc"
@@ -247,16 +243,14 @@ banner_work = "#d7eeef"
 banner_media = "#e7e4f8"
 # Banner background on the guide's Travel page.
 banner_travel = "#dbeee3"
-# Banner background on the guide's Patterns page.
-banner_patterns = "#fce2e4"
 # Banner background on the guide's Saves page.
 banner_saves = "#f6e6c8"
 # Banner background on the guide's Browser page.
 banner_browser = "#d6ebf8"
 # Banner background on the guide's Web Tools page.
 banner_web_tools = "#ffebc0"
-# Banner background on the guide's Workbench page.
-banner_workbench = "#e6e4f8"
+# Banner background on the guide's Project files page.
+banner_project_files = "#e6e4f8"
 # Banner background on the guide's Transfers page.
 banner_transfers = "#d8eeec"
 # Banner background on the guide's Desk Keys page.
@@ -365,70 +359,6 @@ backdrop_shadow = "#56756e"
 [ui.palette.light.organize]
 # Hover fill or highlight for organize sync.
 sync_hover = "$sync_hover"
-
-[ui.palette.light.patterns]
-# Hover fill for the selected pattern tab.
-tab_hover_active = "#347b65"
-# Hover fill for an inactive pattern tab.
-tab_hover = "#f5dfb3"
-# Bottom of the wooden drawing loom.
-loom_base = "#a6633c"
-# Outer wood frame around the cloth.
-loom_outer_wood = "#e6a261"
-# Border line on the outer frame of the loom.
-loom_outer_border = "#cf8248"
-# Inner wood frame around the cloth.
-loom_inner_wood = "#f4c17d"
-# Border line on the inner frame of the loom.
-loom_inner_border = "#ffdda1"
-# Dark wood lining inside the loom.
-loom_trim = "#aa5f36"
-# Wood at the bottom of the loom opening.
-loom_well = "#865039"
-# Lines marking the joints on the frame.
-loom_joint = "#c57845"
-# Shadows beneath the loom's brass pegs.
-loom_peg_shadow = "#b0673a"
-# Rims of the loom's brass pegs.
-loom_peg_rim = "#e28c2c"
-# Tops of the loom's brass pegs.
-loom_peg_face = "#ffda64"
-# Highlights on the loom's brass pegs.
-loom_peg_shine = "#ffffcb"
-# Backdrop behind the 3D pattern preview.
-preview_background = "#d7f0e5"
-# Decorative specks on the pattern preview.
-preview_speck = "#fffcf297"
-# Soft shadow beneath the patterned prop preview.
-preview_shadow = "#26604c0c"
-# Crop corner guides on an imported photo.
-crop_corner = "$default_tint"
-# Outer rim of the color mixer handle.
-mixer_handle_outer = "$text_primary"
-# Inner rim of the color mixer handle.
-mixer_handle_inner = "$raised_surface"
-# Border between the color picker and its surround.
-mixer_panel_border = "#25484866"
-# Ring around the selected thread or trim swatch.
-swatch_selected_border = "$primary"
-# Ring around a hovered thread or trim swatch.
-swatch_hover_border = "$focus_accent"
-# Light ring inside the active thread swatch border.
-swatch_ring = "$raised_surface"
-# Shadow of the round swatches.
-swatch_shadow = "#1e3e3944"
-# Reflection on the round thread swatches.
-swatch_shine = "#ffffff5e"
-# Divider lines between the editable stitches. Alpha controls the strength.
-grid_joint = "#12262e33"
-# Bevel highlight on the editable stitches. Alpha controls the strength.
-grid_highlight = "#ffffff0a"
-# Guide line showing an active mirror axis on the cloth.
-grid_mirror_axis = "#ffd14feb"
-# Outer ring around the hovered or mirrored stitch.
-grid_cursor_outline = "#0d363b"
-# Inner highlight around the hovered or mirrored stitch.
-grid_cursor_highlight = "#fffce8"
 
 [ui.palette.light.pockets]
 # Button fill or label for pockets item.

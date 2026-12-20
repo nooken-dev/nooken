@@ -94,11 +94,5 @@ func exercise():
         await click(chat.history.rows[original])
         await create_timer(.32).timeout
         check(db.project().thread==thread and service.chats.messages("studio").size()==2,"Reselect original conversation")
-    game.open("editor",{"relative":"pier.md"})
-    await create_timer(2.).timeout
-    var work=game.modules.editor
-    work.command("qa","window.monaco.editor.getEditors()[0].getValue()")
-    await create_timer(.32).timeout
-    check(not work.test_events.is_empty() and "14:42" in work.test_events.back(),"Codex changes visible in Monaco")
     await done()
 

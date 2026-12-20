@@ -154,7 +154,6 @@ func _boot():
     install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
-    install("patterns","res://ui/patterns.gd")
     install("keypad","res://ui/keypad.gd")
     install("travel","res://ui/travel.gd")
     install("screens","res://ui/screens.gd")
@@ -164,7 +163,6 @@ func _boot():
     install("media","res://core/playback.gd")
     install("browser","res://ui/browser.gd")
     install("web_photo","res://ui/web_photo.gd")
-    install("editor","res://ui/editor.gd")
     install("options","res://ui/options.gd")
     install("tuner","res://ui/tuner.gd")
     install("quick_find","res://ui/quick_find.gd")
@@ -270,7 +268,7 @@ func sync_world_render() -> void:
     stage.light.set_desktop(showing)
     var covered: bool = showing and space.fullscreen_id >= 0
     get_viewport().disable_3d = covered or work_focus.active or mode in [
-        "browser","editor","t3","reader","cinema","table","web_photo"]
+        "browser","t3","reader","cinema","table","web_photo"]
     battery_saver.set_world_visible(not get_viewport().disable_3d)
 
 
@@ -554,7 +552,7 @@ func _input(event:InputEvent):
             modules.studio.activate_index(key-KEY_1,true)
             consume()
             return
-        if mode in ["browser","editor"]:
+        if mode=="browser":
             var prompt=modules.studio.prompt
             if event.ctrl_pressed and event.shift_pressed and key==KEY_J:
                 prompt.desk.toggle()
@@ -754,7 +752,7 @@ func open(page:String,params:Dictionary={},remember:=true):
         var kind: String = {"browser":"chrome","mac_finder":"finder","mac_terminal":"terminal"}.get(page,"")
         if page=="t3":kind=params.get("native","t3")
         if kind=="browser":kind="chrome"
-        if page=="editor" and not params.has("asset"):kind="code"
+        if page=="editor" and not params.has("relative"):kind="code"
         if kind:
             if mode:close_all()
             monitors.open_mac(kind,params.get("url",""))
@@ -803,9 +801,18 @@ func open(page:String,params:Dictionary={},remember:=true):
         if page=="browser" or (page=="t3" and params.get("native") in ["browser","edge","chrome"]):
             space.launch("chrome" if params.get("native") == "chrome" else space.browser(owner),owner,false,-1,params)
             return
-        if page=="editor" and not params.has("asset"):
+        if page=="editor":
             space.launch("editor",owner,false,-1,params)
             return
+    if page=="editor":
+        if params.has("relative"):
+            service.request("open_project_text", {"project":db.project().path,"relative":params.relative},
+                func(result): toast(result.get("error","Opening text editor"),"help" if result.has("error") else "launch"))
+        elif OS.get_name()=="Windows":
+            modules.studio._launch("editor")
+        else:
+            toast("Open a text editor from your desktop.","help")
+        return
     if page=="":
         close_all()
         return
@@ -816,7 +823,7 @@ func open(page:String,params:Dictionary={},remember:=true):
     elif mode and page!=mode:
         # The work apps link to one another. Keep one entry per surface so
         # a long editing session is still only a few Back presses from home.
-        if page in ["browser","editor","t3","codex","projects","phone","computer"]:
+        if page in ["browser","t3","codex","projects","phone","computer"]:
             for i in range(trail.size()-1,-1,-1):
                 if trail[i][0]==page:trail.remove_at(i)
         trail.append([mode,builder.suspended() if mode=="build" else args])
@@ -844,7 +851,7 @@ func _navigate(page:String,params:Dictionary):
     screen_change.emit(was,mode)
     ui.wipe()
     ui.refresh_bar()
-    stage.player_action="phone" if mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","patterns","keypad","sound_detail","connections"] else ""
+    stage.player_action="phone" if mode in ["phone","projects","settings","plugins","plugin_content","search","quick_find","app_library","tuner","devices","codex","pip_activity","style","album","islands","region_form","organize","archive","shelve","drawer","codex_tasks","chats","rename_chat","models","message_content","chat_preview","codex_files","review_patch","keypad","sound_detail","connections"] else ""
     if was!=mode and mode!="":
         match mode:
             "bag":sound.cue("satchel")
@@ -852,7 +859,7 @@ func _navigate(page:String,params:Dictionary):
             "storage":
                 if db.objects.get(params.get("id",""),{}).get("kind","") in ["case","basket","shelf","tea_table"]:sound.cue("latch")
             "reader":sound.cue("paper")
-            "browser","editor","t3","cinema","media","codex","help","web_photo":pass
+            "browser","t3","cinema","media","codex","help","web_photo":pass
             _:sound.cue("open" if was=="" else "page")
     match mode:
         "":
@@ -954,7 +961,6 @@ func label_for(id:String) -> String:
         "keyboard":return "Customize keys"
         "keypad":return "Desk keys"
         "cabinet":return "Archive "+db.title(db.hand) if modules.archive.can_archive(db.hand) else "Island archive"
-        "crest_rug","garden_flag","studio_sign":return "Edit pattern"
         "sorter":return "Sort deliveries"
         "plotter":return "Print photo"
         "nas":return "Network storage"
@@ -1087,7 +1093,7 @@ func _world_action(id:String)->WorldAction:
             return WorldAction.VIEW if _document_view(db.objects[id]) else WorldAction.DETAILS
         "door","gate","lamp_desk","wall_light","fan",\
         "tuner","keyboard","keypad","debug_console",\
-        "cabinet","crest_rug","garden_flag","studio_sign","sorter","plotter",\
+        "cabinet","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
         "book_divider","tv","wall_cinema","radio":
             return WorldAction.APPROACH
@@ -1097,7 +1103,8 @@ func _document_view(o:Dictionary)->String:
     var ext:String=o.get("filename","").get_extension().to_lower()
     if o.kind=="pdf":return "reader" if ext=="pdf" else ""
     if pages.has("table") and ext in ["csv","tsv"]:return "table"
-    return "editor" if o.get("text",false) else ""
+    if o.get("text",false):return "item"
+    return ""
 
 func click_world(id:String,mouse:=Vector2.INF,view:Camera3D=null):
     use_world(id,false,stage.seat_slot_at(id,mouse,view))
@@ -1191,7 +1198,6 @@ func use(id:String,seat_slot:=0):
             stage.player.gesture("place",stage.boxes.get(id,{}).get("center",Vector3.INF))
             if modules.archive.can_archive(db.hand):modules.archive.single(db.hand)
             else:open("archive")
-        "crest_rug","garden_flag","studio_sign":open("patterns",{"id":id})
         "sorter","plotter","nas","toolbox":open("machine",{"id":id})
         "link":open("browser",{"url":o.get("url","https://duckduckgo.com/")})
         "code_pin":open_source(o)
@@ -1207,8 +1213,7 @@ func use(id:String,seat_slot:=0):
             else:open("storage",{"id":id})
         "pdf","model","code","paper","sheet","mail":
             var page:=_document_view(o)
-            if page=="editor":open(page,{"asset":o.asset,"name":o.get("filename",o.name)})
-            else:open(page if page else "item",{"id":id})
+            open(page if page else "item",{"id":id})
         _:open("item",{"id":id})
 
 func enter_room(where:String,landing:Dictionary={}):
@@ -1391,9 +1396,6 @@ func request_quit():
     _stop_file_picker()
     if initialized and not quittable and modules.has("options"):
         if mode=="confirm_quit":return
-        checking_quit=true
-        if modules.has("editor"):await modules.editor.prepare_quit()
-        checking_quit=false
         if modules.options.has_pending_work():
             open("confirm_quit")
             return
@@ -1439,7 +1441,6 @@ func shutdown():
     monitors.shutdown()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()
-    if modules.has("editor"):modules.editor.shutdown()
     if modules.has("reader"):modules.reader.shutdown()
     if modules.has("browser"):modules.browser.shutdown()
     if modules.has("media"):modules.media.shutdown()
@@ -1459,7 +1460,6 @@ func _exit_tree():
     save()
     feeds.shutdown()
     if modules.has("t3"):modules.t3.shutdown()
-    db.native.editor(0,"shutdown","",Rect2i())
     db.native.media("shutdown","")
     db.native.web(0,"shutdown","",Rect2i())
     U.audio=null

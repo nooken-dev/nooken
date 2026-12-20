@@ -69,9 +69,9 @@ Terminal, Codex CLI and OpenCode start in the project folder. Pip uses that same
 
 Save documents before quitting. Puffin Bay remembers your chosen app profiles, manual window sizes and positions, snaps and headset placements. Use **F8 → Arrange screens → Gather here** to bring this computer’s screens to your current room while wearing the headset. Press **Esc** to undo layout edits, or **Done** to keep them. A restart ends live processes. The game only starts a client again when you ask. You can have ten simultaneous clients, including minimized or detached ones. See [Linux window controls](Linux.md#working-with-windows) and the [evaluation](CornerEvaluation.md).
 
-## Original Windows browser and Workbench
+## Windows browser and project files
 
-The original Windows integration has a separate browser and editor. Each corner can use shared [website sign-ins](Browser.md#website-sign-ins) or a separate profile. Its Quick find includes browser tabs, favorites, remembered Workbench files, research cards and island objects. In Workbench use **Ctrl + P** for the full project picker.
+Each corner can use shared [website sign-ins](Browser.md#website-sign-ins) or a separate profile. Quick find includes browser tabs, favorites, remembered project files, research cards and island objects. **Ctrl + K** opens the installed text editor in the linked folder.
 
 ## Find a corner
 
@@ -102,18 +102,6 @@ Choose a working corner and click one of the six number keys beside **Ctrl +**. 
 - **Ctrl + Space** resumes the current corner from the island.
 
 Choosing another assigned number swaps the two shortcuts. If the selected corner has no shortcut, it takes that number and the previous owner stays on the list. Click your highlighted number again to free it. Other keys stay in place. A new corner can take the first available number.
-
-## Make a physical shortcut in Windows Workbench
-
-From a saved source file in Workbench, press **Ctrl + Alt + P** to put a [source pin](IslandGuide.md#leave-a-source-pin) in Pockets. Carry it into another room or set it next to the keyboard. Using it opens the linked corner and takes you to the saved line and column. A pin opens the live project file.
-
-## Keep unfinished work in Windows Workbench
-
-Switching corners or walking away leaves the editor running. To close the game with unfinished code, choose **Keep drafts and quit**. This covers open Workbench tabs in every corner, including untitled notes and files you have named but haven’t saved yet. Other quit warnings still apply. **Stay here** takes you back to work.
-
-After relaunch, look for **Kept drafts** in Work corners. Open Workbench to resume editing. If the file changed on disk while you were away, use **Compare** to review it. With a missing original, choose **Save copy** to keep your text elsewhere. **Discard and quit** abandons unsaved code from open editors. Corners you haven’t reopened keep their saved drafts.
-
-Windows protects these local copies under the current account. Save your files to keep a permanent copy before backing up, moving computers or relocating a linked folder. For recovery between saves, press **Ctrl + ,** in Workbench and enable **Recover unsaved edits**. This is optional per corner. It also works while you visit other projects. A crash can lose edits made since the last completed copy. See the [recovery limits](../workbench/README.md#recover-unsaved-edits).
 
 ## Finish a project
 

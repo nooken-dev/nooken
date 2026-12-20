@@ -88,7 +88,6 @@ func toggle():
         if app.modules.studio.prompt.desk.active():app.modules.studio.prompt.desk.close()
         if surface=="browser":
             if room.side:room.panel("")
-            if room.paired:room.toggle_split()
             if room.compare.active():room.compare.stop()
     else:
         enabled=not enabled
@@ -103,7 +102,7 @@ func layout():
     var slot:Control=room.dock
     var free_width:float=slot.size.x+slot.offset_left
     var position:float=clampf(width,MINIMUM,_width_limit())
-    # Preserve a usable area for the current website or editor after any resize.
+    # Preserve a usable area for the active app after resizing.
     var ratio:float=float(app.get_window().size.x)/maxf(slot.get_parent().size.x,1.)
     var min_pixels:=900. if surface=="t3" else 635.
     var spare:float=free_width-maxf(785.,min_pixels/maxf(.3,ratio))-GAP
@@ -128,7 +127,6 @@ func refresh_native():
     if surface=="browser":
         if room.state.visible:room.command("resize")
         if room.empty:room._fit_home()
-    elif surface=="editor" and room.showing:room.command("resize")
 
 func _build(parent:Control):
     showing=true

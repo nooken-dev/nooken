@@ -145,7 +145,7 @@ func run_desks():
 
 func test_guide():
     var help=preload("res://options/guide.gd")
-    for topic in ["Work","Browser","Web tools","Workbench","Codex","PC apps"]:
+    for topic in ["Work","Browser","Web tools","Project files","Codex","PC apps"]:
         var i:int=help.CHAPTERS.map(func(c):return c.name).find(topic)
         var expected:Dictionary=help._topic(game,i)
         game.open("help",{"chapter":i})

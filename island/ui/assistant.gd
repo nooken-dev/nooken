@@ -180,9 +180,12 @@ func conversation(params:Dictionary):
     header.move_child(tasks,-2)
     chat_button=U.button(header,"Chats",app.open.bind("chats"),U.FOG,U.INK,"history", U.TOOL)
     header.move_child(chat_button,-2)
-    var editor_name:="Mousepad" if app.feeds.nested else ("VS Code" if OS.get_name()=="macOS" else "Workbench")
-    editor_button=U.button(header,editor_name,app.open.bind("editor"),U.MINT,U.PINE,"terminal", U.TOOL)
-    header.move_child(editor_button,-2)
+    var editor_name = db.info.apps.get("editor")
+    if app.feeds.nested:editor_name="Mousepad"
+    elif OS.get_name()=="macOS":editor_name="VS Code"
+    if editor_name:
+        editor_button=U.button(header,editor_name,app.open.bind("editor"),U.MINT,U.PINE,"terminal", U.TOOL)
+        header.move_child(editor_button,-2)
     var desktop=U.button(header,"T3 Code",app.open.bind("t3"),U.WHITE,U.INK,ui.badge("t3"), U.TOOL)
     desktop.name="UseDesktopT3"
     desktop.tooltip_text="Open T3 Code. Your conversations stay here."

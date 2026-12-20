@@ -82,12 +82,6 @@ func _identity()->String:
         var current:Dictionary=web.active_tab()
         if not current or current.get("loading",true):return ""
         return str(current.id)+" "+current.url
-    var editor=app.modules.editor
-    if surface=="editor" and editor.showing and editor.active_key==db.active:
-        var project:Dictionary=db.project()
-        var documents:Array=project.get("files",[])
-        var current:int=project.get("current",0)
-        return "editor "+(JSON.stringify(documents[current]) if current>=0 and current<documents.size() else "scratch")
     return ""
 
 func start_mirror(source:String,id:String):
@@ -97,7 +91,7 @@ func start_mirror(source:String,id:String):
     surface=source
     start_key=_identity()
     if not start_key:
-        app.toast("Open the page or editor first.","eye")
+        app.toast("Open a work window first.","eye")
         return
     live=db.active
     linked=id

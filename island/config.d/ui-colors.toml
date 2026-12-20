@@ -125,7 +125,7 @@ tailnet_offline_dark = "#8ea4a0"
 action_hover_accent = "#eae0cc"
 # Color used by button_hover_accent, watch.crown.
 action_hover_accent_dark = "#2c455b"
-# Color used by ink, meeting.artwork_missing, patterns.mixer_handle_outer.
+# Color used by ink and meeting.artwork_missing.
 text_primary = "#293f42"
 # Color used by ink_text, ink_border.
 text_primary_on_dark = "#f1ede5"
@@ -278,16 +278,14 @@ drawer_local_surface = "#f2ead7"
 drawer_popup_outline = "#83939982"
 # Color used by project_drawer.open_drawer_panel, project_drawer.open_drawer_panel_text.
 drawer_shared_surface = "#c6d7c6"
-# Color used by editor.show_editor_text, editor.show_editor_text_text.
-editor_highlight_text = "#aad0cb"
 # Color used by quickbar_border, hud.quickbar_empty_border, quickbar_border_text.
 empty_pocket_outline = "#fffff7"
 # Color used by chat_files.contents_panel, settings.inactive_card.
 file_contents_dark = "#2d3837"
 # Color used by chat_files.contents_panel, chat_files.contents_panel_text.
 file_contents_surface = "#f6f4e9"
-# Color used by guide.banner_media, guide.banner_workbench.
-guide_workbench_surface = "#2a343c"
+# Color used by guide.banner_media and guide.banner_project_files.
+guide_media_surface = "#2a343c"
 # Color used by keypad.compose_panel, keypad.compose_panel_text.
 keypad_compose_surface = "#f0edde"
 # Color used by keypad.rack_panel_text, keypad.rack_panel_border.

@@ -63,14 +63,6 @@
 body:has(.app-dock.own-row) :is(.hud-home,.reference-row,.hud-corner.top,#resume){margin-top:77px}
 body:has(.app-dock.above) .fps-chip{margin-top:80px}
 body:has(.app-dock.below) :is(.inventory-row,.held-slot,.hud-left,.hud-corner.bottom){margin-bottom:80px}
-.desk-world{padding:18px clamp(12px,3vw,54px)}
-.app-dock.reserved.above+.desk-world{padding-top:108px}
-.app-dock.reserved.below+.desk-world{padding-bottom:108px}
-.desk-world.layout-0 .desk-windows{grid-template-columns:1.4fr 1fr}
-.desk-world.layout-3 .desk-windows{grid-template-columns:1fr 1.4fr}
-@media(max-width:940px){
-  .desk-world:is(.layout-0,.layout-3) .desk-windows{grid-template-columns:1fr}
-}
 .app-dock.auto-hide{transition:translate var(--enter-time) var(--expo) 450ms}
 /* Cover the gap to the edge while the dock slides out under the pointer. */
 .app-dock.auto-hide::before{content:"";position:absolute;inset:-3px;pointer-events:auto;z-index:-1}

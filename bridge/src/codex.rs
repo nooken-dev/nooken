@@ -389,7 +389,7 @@ pub fn run(ctx: &Context, root: &Path, project: &Path, args: &Value) -> Result<V
                 if let Some(d) = p["diff"].as_str() {
                     diff = d.chars().take(131072).collect();
                     if diff.len() < d.len() {
-                        diff.push_str("\n…\nOpen Workbench to review the rest of this change.")
+                        diff.push_str("\n…\nOpen the project in your editor to review the rest of this change.")
                     }
                 }
             }

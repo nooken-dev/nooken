@@ -64,13 +64,7 @@ const buildSample=()=>`<div class="build-stage ${values.grid?'with-grid':''}">
 commands.buildToggle=k=>{values[k]=!values[k];redraw()}
 commands.rotate=()=>{values.spin=(values.spin+1)%4;redraw()}
 commands.capture=()=>{photo=values.time===3?body.classList.contains('night')?2:body.classList.contains('sunset')?1:0:values.time;go('photo');toast('Photo preview')}
-const windowBar=(name,id)=>`<div class="window-bar"><b>${name}</b>${round('data-go="'+id+'"','Open '+name,'window_maximize')}${round('data-go="hud"','Return to island','close')}</div>`
-function desktopHUD(){
-  return appDock()+`<div class="desk-world layout-${deskLayout()}">
-    <div class="desk-windows"><section class="desk-window">${windowBar('Workbench','editor')}<div class="desk-inner">${input('welcome.md','editorText','Welcome to the island!\n\nThe boat leaves at sunset.\nMeet us by the green door.','',true)}${actions(demo('Save','check','primary'),to('drawer','Files','folder'),to('codex','Ask Pip','agent'))}</div></section>
-    <section class="desk-window">${windowBar('Island journal','browser')}<div class="desk-inner">${preview(0)}${title('A new studio by the sea')}${hint('Look for the teal door across from the radio.')}${actions(to('reader','Read field notes','file'))}</div></section></div>
-  </div>`
-}
+const desktopHUD=()=>appDock()+'<div class="desk-world" aria-hidden="true"></div>'
 const worldView=()=>view==='camera'?cameraHUD():view==='builder'?buildSample():view==='desktop'?desktopHUD():view==='loading'?`<div class="loading-bay"><div>${badge('game')}<h1>Puffin Bay</h1>${progress(84)}<p>Preparing Seaside Studio…</p>${to('hud','Enter island','island','primary')}</div></div>`:islandHUD()
 if(!guide&&startAt){
   if(cats.includes(startAt))cat=cats.indexOf(startAt)

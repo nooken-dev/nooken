@@ -184,14 +184,5 @@ func more(first:Dictionary,original:int):
     browser._tab(0)
     await pause(.52)
     check(game.mode=="browser" and not photo.source and not photo._acquiring,"Changing tab during capture discards the result")
-    browser.toggle_split()
-    await pause(.64)
-    check(browser.paired and game.modules.editor.showing,"Workbench shares the page")
-    photo.take()
-    captured=await until(func():return game.mode=="web_photo",4600)
-    check(captured and photo.source.get_width()<root.size.x*.7,"A side editor is never in the picture")
-    if not captured:return
-    await keyboard(KEY_ESCAPE)
-    check(game.mode=="browser" and browser.paired and game.modules.editor.showing,"Return to the split view")
     check(original+1==db.objects.size(),"All cancelled photographs leave the save alone")
 

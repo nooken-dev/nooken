@@ -12,7 +12,6 @@ const NATIVE_TERMS={
 }
 const TOOLS=[
     ["Browser","browser","browser","internet search web site new tab"],
-    ["Workbench","editor","editor","code terminal shell editor programming"],
     ["Codex","agent","codex","Pip assistant chat tasks agent prompt"],
     ["Work corners","work","projects","project workspace new folder"],
     ["Project files","work","drawer","source import copy drawer export"],
@@ -25,7 +24,7 @@ const TOOLS=[
     ["Desk keys","keypad","keypad","keyboard shortcuts macros"],
     ["Island archive","cabinet","archive","recover restore files"],
     ["Cove Radio","tuner","tuner","songs music stations mix soundtrack ambient sound stereo"],
-    ["Footsteps & typing","settings","sound_detail","keyboard typing switches walking footsteps sound"],
+    ["Footsteps & desk keys","settings","sound_detail","keyboard typing switches walking footsteps sound"],
     ["Write a note","bag","note","create new text document pocket note compass"],
     ["Map & islands","find","islands","travel visit landscape"],
     ["Guide","puffin","help","controls Skipper help keyboard"],
@@ -69,7 +68,6 @@ func rebuild(app):
         var offset:int=8 if here else (-7 if studio.corners.away.has(key) else 0)
         var info:Dictionary=studio.last_view(key)
         var label:String=studio.surface_title(info)
-        if info.get("paired",false):label="Browser and Workbench"
         if info.get("companion",false):label+=" with Codex"
         var status:="Current corner" if here else ("Put away" if offset<0 else "Work corner")
         var verb:String=info.get("verb","Open" if linux and not info else "Resume")
@@ -88,7 +86,7 @@ func rebuild(app):
             # Older saves stored filenames directly, before line/column data.
             var rel:String=entry if entry is String else (entry.get("relative","") if entry is Dictionary else "")
             if not rel:continue
-            add({"type":"code","tag":"Project file" if linux else "Workbench","key":key,"relative":rel,"symbol":"editor","title":rel.get_file(),
+            add({"type":"code","tag":"Project file","key":key,"relative":rel,"symbol":"editor","title":rel.get_file(),
                 "detail":name+"    ·    "+rel,"action":"Open file"},"code project editor file",20+offset)
         if project.has("board"):
             for card in Boards.read(db,key).cards:
@@ -148,9 +146,9 @@ func rebuild(app):
     for entry in app.plugins.call_hook(&"find_tools"):
         if entry is Array and entry.size() == 4: tools.append(entry)
     for tool in tools:
-        if linux and tool[2] in ["browser","editor","codex"]:continue
+        if linux and tool[2] in ["browser","codex"]:continue
         add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":db.project().name if tool[2] in ["browser","editor","codex","board","drawer","keypad"] else "Puffin Bay"},tool[3],24)
+            "detail":db.project().name if tool[2] in ["browser","codex","board","drawer","keypad"] else "Puffin Bay"},tool[3],24)
 
 func _matches_filter(record:Dictionary,filter:String)->bool:
     match filter:

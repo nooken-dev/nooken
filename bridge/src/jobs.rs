@@ -81,7 +81,7 @@ impl Context {
     pub fn isolated() -> Self {
         Self::standalone()
     }
-    #[cfg(any(windows, test, not(feature = "godot")))]
+    #[cfg(any(test, not(feature = "godot")))]
     pub fn standalone() -> Self {
         Self {
             tx: mpsc::channel().0,
@@ -307,6 +307,26 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         "model" => model::execute(root, &args),
         "table" => crate::table::execute(ctx, root, &args),
         "drawer" => crate::drawer::execute(ctx, root, &args),
+        #[cfg(any(windows, target_os = "macos"))]
+        "open_project_text" => {
+            let path = crate::files::project_path(root, &args, false)?;
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
+            if !crate::files::text_file(name) {
+                return Err("Choose a text or source file.".into());
+            }
+            #[cfg(windows)]
+            return crate::codex::launch("editor", &path);
+            #[cfg(target_os = "macos")]
+            std::process::Command::new("/usr/bin/open")
+                .args(["-a", "Visual Studio Code"])
+                .arg(path)
+                .spawn()
+                .map(|_| json!({"launched":"editor"}))
+                .map_err(|err| err.to_string())
+        }
         "bookmarks" => crate::bookmarks::execute(&args),
         #[cfg(any(windows, target_os = "linux"))]
         "home" => crate::plugins::home_assistant::execute(ctx, root, &args),

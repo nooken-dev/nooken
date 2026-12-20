@@ -391,7 +391,6 @@ func follow(go:bool):
             var last:Dictionary=studio.last_view(key)
             var opts={"find_tab":r.target}
             if last.get("page","")=="browser":
-                opts.paired=last.get("paired",false)
                 opts.companion=last.get("companion",false)
             studio.activate(key,"browser",opts)
         "star":

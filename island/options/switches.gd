@@ -1,7 +1,7 @@
 extends RefCounted
 ## A key from each set is also the audition button. No keyboard input is
 ## captured on this page. The selected project can send anonymous taps from
-## the Workbench code editor, never from websites or a terminal.
+## the programmable desk keypad.
 const U=preload("res://ui/paint.gd")
 const IDS=["","felt","maple","porcelain","ink"]
 const TITLES=["Off","Felt","Maple","Porcelain","Ink"]
@@ -75,7 +75,7 @@ func render(parent:Control,controller,project:String):
     caps.clear()
     var top=U.row(parent)
     U.glyph(top,"volume",U.ICON,U.PINE)
-    U.txt(top,"Typing in Workbench",U.LEAD,U.DARK,U.HEAVY)
+    U.txt(top,"Desk keypad sounds",U.LEAD,U.DARK,U.HEAVY)
     var project_name=U.trim(U.txt(top,app.db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT))
     project_name.tooltip_text=project_name.text
     U.stretch(project_name)
@@ -95,10 +95,10 @@ func refresh():
     for cap in caps:
         cap.active=cap.idx==maxi(chosen,0)
         cap.queue_redraw()
-    if chosen<=0:hint.text="Choose a switch to hear it and use it in this corner’s code editor."
-    elif not app.sound.typing_enabled(corner):hint.text="Raise Actions and Typing to hear this corner’s keys."
+    if chosen<=0:hint.text="Choose a switch to hear it and use it for this corner’s desk keys."
+    elif not app.sound.typing_enabled(corner):hint.text="Raise Sound effects and Desk keys to hear this corner’s keys."
     elif app.sound.deck.media:hint.text="Typing sounds pause during browser or media playback."
-    else:hint.text="Only the code editor plays key sounds. Websites, terminals and chat stay quiet."
+    else:hint.text="Press a desk key to hear the selected switch."
 
 func select(index:int):
     var config:Dictionary=app.sound.switches.duplicate()
@@ -112,7 +112,6 @@ func select(index:int):
             return
         app.db.settings.typing_switches=config
         app.sound.switches=config
-        app.modules.editor.refresh_typing()
     refresh()
     audition+=1
     if index==0 or not app.sound.typing_enabled(corner):return

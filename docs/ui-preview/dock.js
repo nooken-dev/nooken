@@ -1,5 +1,8 @@
 // The briefcase selects a project. This switcher selects a computer.
 const computers=['Work','Home']
+const deskTask=()=>values.desk?'browser':'t3'
+const windowNames=['','']
+const deskTaskName=()=>windowNames[values.desk]||name(deskTask())
 const deskLayout=()=>values.deskLayout?values.deskLayout-1:values.defaultLayout
 const dockSymbols={projects:'desktop',launcher:'plus',quick_find:'find',system_panel:'sliders',
   sound_sources:'volume',stats:'clock',pip_activity:'agent',focus_mode:'moon'}
@@ -30,11 +33,9 @@ function dockButton(id,title='',art='',kind=''){
 function appDock(){
   if(!values.showDock)return ''
   const island=view==='hud'
-  // The island sample has one running app. Work Focus also has active status tools.
-  const tasks=island?[values.desk?'browser':'t3']:['editor','browser']
   const items=lists.dock.flatMap(id=>{
     if(island&&['sound_sources','pip_activity','stats','focus_mode'].includes(id))return []
-    if(id==='windows')return tasks.filter(task=>!lists.dock.includes(task))
+    if(id==='windows')return lists.dock.includes(deskTask())?[]:[deskTask()]
     return available(id)?[id]:[]
   })
   if(!items.some(id=>id!=='divider'))return ''
@@ -44,7 +45,7 @@ function appDock(){
     if(id==='hud')return dockButton(id,'Island',dockPalm,'dock-island')
     if(id==='window_settings')return dockButton(id,'',icon(layouts[deskLayout()].toLowerCase()))
     if(id==='launcher')return dockButton(id,'',icon('plus'),'dock-new')
-    if(!dockSymbols[id])return dockButton(id,name(id),badge(shortcutIcon(id)),'dock-task')
+    if(!dockSymbols[id])return dockButton(id,id===deskTask()?deskTaskName():name(id),badge(shortcutIcon(id)),'dock-task')
     return dockButton(id)
   })
   const mode=island?'island':['reserved','overlay','auto-hide'][values.dockvisibility]
@@ -105,24 +106,9 @@ function fitDock(){
     const extras=[...dock.querySelectorAll('[data-go]:not(.dock-new,.dock-island)')].reverse()
     while(dock.offsetWidth>width&&extras.length)extras.shift().hidden=true
   }
-  if(view==='desktop')highlightWindow()
   for(const button of dock.querySelectorAll('button:not([hidden])')){
     const tip=button.querySelector('.hud-tip'),x=button.getBoundingClientRect().left+button.offsetWidth/2
     const margin=tip.offsetWidth/2+8
     tip.style.setProperty('--tip-shift',bound(x,margin,innerWidth-margin)-x+'px')
   }
 }
-function highlightWindow(){
-  for(const task of world.querySelectorAll('.app-dock .dock-task')){
-    if(task.dataset.go===(values.focusedApp||'editor'))task.setAttribute('aria-current','true')
-    else task.removeAttribute('aria-current')
-  }
-}
-function selectWindow(event){
-  const pane=event.target.closest('.desk-window')
-  if(!pane)return
-  values.focusedApp=pane.querySelector('.window-bar [data-go]').dataset.go
-  highlightWindow()
-}
-world.addEventListener('focusin',selectWindow)
-world.addEventListener('pointerdown',selectWindow)

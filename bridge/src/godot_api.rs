@@ -24,7 +24,6 @@ struct IslandBridge {
     library: reader::Reader,
     display: display::Display,
     photo: display::Display,
-    desk: workbench::Workbench,
     t3_dock: t3::Dock,
     spatial_desktop: desktop::Desktop,
     watch: system_watch::Watch,
@@ -450,20 +449,9 @@ impl IslandBridge {
         self.movie.take_frame(|s| PackedByteArray::from(s))
     }
     #[func]
-    fn editor(&mut self, hwnd: i64, cmd: GString, param: GString, area: Rect2i) -> GString {
-        answer(self.desk.command(
-            &self.root,
-            hwnd,
-            &cmd.to_string(),
-            &param.to_string(),
-            [area.position.x, area.position.y, area.size.x, area.size.y],
-        ))
-    }
-    #[func]
     fn send_screen(&mut self, source: GString) -> GString {
         let dest = match source.to_string().as_str() {
             "browser" => self.browser.presented_view(),
-            "editor" => self.desk.presented_view(),
             _ => None,
         };
         answer(self.display.submit(dest))

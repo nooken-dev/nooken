@@ -9,7 +9,9 @@ mod drafts;
 mod search;
 
 use crate::{
-    files, jobs,
+    files,
+    files::relative_path,
+    jobs,
     terminal::{Event, Terminal},
 };
 use include_dir::{Dir, include_dir};
@@ -22,7 +24,7 @@ use std::{
     cell::Cell,
     collections::{HashSet, VecDeque},
     num::NonZeroIsize,
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     rc::Rc,
     sync::{
         Arc,
@@ -307,33 +309,6 @@ struct Session {
     terminal: Terminal,
     starting: Option<u64>,
     stopping: Option<u64>,
-}
-
-pub(crate) fn relative_path(path: &str) -> bool {
-    if path.is_empty()
-        || path.len() > 4096
-        || path.contains([':', '<', '>', '"', '|', '?', '*'])
-        || path.chars().any(char::is_control)
-        || !Path::new(path)
-            .components()
-            .all(|p| matches!(p, Component::Normal(_)))
-    {
-        return false;
-    }
-    path.split(['\\', '/']).all(|part| {
-        let name = part.split('.').next().unwrap_or("").to_uppercase();
-        !part.is_empty()
-            && part.len() <= 236
-            && !part.ends_with(['.', ' '])
-            && !part.eq_ignore_ascii_case(".git")
-            && !matches!(
-                name.as_str(),
-                "AUX" | "CON" | "PRN" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
-            )
-            && !(name.chars().count() == 4
-                && (name.starts_with("COM") || name.starts_with("LPT"))
-                && name.ends_with(|c: char| c.is_numeric()))
-    })
 }
 
 fn integer(n: &Value, default: usize) -> usize {

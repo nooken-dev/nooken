@@ -444,7 +444,7 @@ fn scan(ctx: &Context, base: &Path, args: &Value, #[cfg(unix)] pins: &Pins) -> R
         let file = relative.rsplit('/').next().unwrap_or("");
         entries.push(
             json!({"relative":relative,"bytes":meta.len(),"kind":files::classify(file),
-            "pinnable":files::text_file(file) && meta.len() <= 8*1024*1024 && crate::workbench::relative_path(relative),
+            "pinnable":files::text_file(file) && meta.len() <= 8*1024*1024 && crate::files::relative_path(relative),
             "ticket":ticket(base,relative,meta)}),
         );
         if last.elapsed().as_millis() > 180 {

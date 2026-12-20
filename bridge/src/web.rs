@@ -473,6 +473,7 @@ impl Browser {
                                 65 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("tabs"),
                                 70 => Some("find"),
                                 77 => Some("mute"),
+                                #[cfg(not(feature = "godot"))]
                                 75 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("editor"),
                                 74 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("codex"),
                                 83 if GetKeyState(VK_SHIFT.0 as i32) < 0 => Some("compare"),
