@@ -164,6 +164,11 @@ func _setup_info() -> Dictionary:
 func project_entry(label_text: String, path: String) -> Dictionary:
     return {"name":label_text,"path":path,"thread":"","files":[],"notes":""}
 
+func project_path_label(folder:String)->String:
+    if folder.replace("\\","/").begins_with(root.replace("\\","/")+"/"):
+        return "On this island   /   "+folder.get_file()
+    return folder
+
 func project() -> Dictionary:
     return projects[active]
 

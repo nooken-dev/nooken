@@ -72,7 +72,7 @@ func exercise():
         check(card.url==url+"/doc/44" and card.title=="Document 44 · Request 1" and card.quote=="The selected tide is at 07:29.","Board gets the exact selection, page title and source")
     browser._page_prompt()
     await sleep_short()
-    var selected=game.modules.studio.prompt.files.expand("studio")
+    var selected=game.modules.prompt.files.expand("studio")
     check(game.mode=="codex" and "07:29" in selected.extra and not game.service.running_id,"Selected text enters an unsent draft")
     game.back()
     await sleep_short()

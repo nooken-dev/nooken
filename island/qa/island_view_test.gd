@@ -32,7 +32,7 @@ func exercise():
         await pause(.58)
         check(fits(browser),"Work corner remembers island view across restart")
         check(not mirrors.mirroring() and not stage.screen_source.has("shore"),"Never relaunch a private mirror")
-        game.modules.studio.activate("paper","browser",{"url":base+"/doc/83"})
+        game.open_project("paper","browser",{"url":base+"/doc/83"})
         await pause()
         check(not island.showing and browser.last_bounds.size==Vector2i(root.size.x,browser.last_bounds.size.y),"Preference is separate in another corner")
         await done()

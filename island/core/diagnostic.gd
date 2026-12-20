@@ -438,7 +438,7 @@ func run(game):
     verify(stored and db.archive.has("gift_snap") and not db.objects.has("gift_snap"),"File a photo in the archive")
     var returned:bool=stored and db.retrieve(["gift_snap"],false).is_empty()
     verify(returned and db.objects.gift_snap.asset==saved_asset and db.parent("gift_snap")==home,"Restore the original photo")
-    verify(app.modules.studio.corners.slots[0]=="studio" and app.modules.studio.corners.slots[1]=="paper","Work corner shortcuts")
+    verify(app.work_corners().corners.slots[0]=="studio" and app.work_corners().corners.slots[1]=="paper","Work corner shortcuts")
     report.profile=db.root
     await RenderingServer.frame_post_draw
     get_viewport().get_texture().get_image().save_png(db.root.path_join("arrival.png"))
@@ -508,7 +508,7 @@ func run(game):
                 if app.mode=="web_photo":app.back()
                 await get_tree().create_timer(.28).timeout
                 verify(app.mode=="browser" and browser.focused and not capture.source,"Return to browsing without storing a capture")
-        var chat=app.modules.studio.prompt.desk
+        var chat=app.modules.prompt.desk
         chat.open()
         await get_tree().create_timer(.32).timeout
         var left=UI.pixel_rect(browser.dock)

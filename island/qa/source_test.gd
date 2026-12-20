@@ -123,7 +123,7 @@ func exercise():
     await capture("source_desk"+suffix)
     var at=game.stage.camera.unproject_position(game.stage.nodes[pin].to_global(Vector3(0,.25,0)))
     check(game.stage.pick(at)==pin,"Marker can be picked independently of its supporting desk")
-    game.modules.studio.activate("paper")
+    game.open_project("paper")
     await done()
 
 func restart():

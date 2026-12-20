@@ -15,7 +15,7 @@ func exercise() -> void:
     var feeds = game.feeds
     var space = desk.workspace
     db.projects.paper.path = folder
-    game.modules.studio.activate("paper")
+    game.open_project("paper")
     game.open("linux_agent",{"computer":"writing"})
     var until := Time.get_ticks_msec()+11000
     while Time.get_ticks_msec()<until and (feeds.active<0 or feeds.info(feeds.active).get("state")!="live"): await process_frame

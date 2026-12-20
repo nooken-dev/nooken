@@ -633,7 +633,8 @@ func _computers() -> void:
     _workspaces(list)
     var header := U.row(list,U.SM)
     U.stretch(U.txt(header,"Computers",U.BODY,U.INK,U.HEAVY))
-    U.button(header,"Corners",space.desk.app.open.bind("projects"),U.FACE,U.INK,"work",U.COMPACT).name = "DockCorners"
+    if space.desk.app.work_corners():
+        U.button(header,"Corners",space.desk.app.open.bind("projects"),U.FACE,U.INK,"work",U.COMPACT).name = "DockCorners"
     var running: Array = space.all_windows()
     var owners := _owners()
     for info: Dictionary in running:

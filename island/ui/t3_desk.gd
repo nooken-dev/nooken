@@ -129,9 +129,10 @@ func show_desk(params:Dictionary):
     back.tooltip_text="Return to the island    Ctrl + Shift + Q"
     island=app.modules.island_view.control(toolbar)
     island.name="ShowIsland"
-    corner=U.button(toolbar,db.project().name.left(21),app.open.bind("projects"),U.GHOST,U.MINT,"work",U.TOOL)
-    corner.name="DeskCorner"
-    corner.tooltip_text="Change work corner    ·    "+db.project().name
+    if app.work_corners():
+        corner=U.button(toolbar,db.project().name.left(21),app.open.bind("projects"),U.GHOST,U.MINT,"work",U.TOOL)
+        corner.name="DeskCorner"
+        corner.tooltip_text="Change work corner    ·    "+db.project().name
     if computer_id:
         var menu:=U.round_btn(toolbar,"settings","Computer menu",app.open.bind("computer",{"id":computer_id}),U.TOOL,U.GHOST,U.WHITE)
         menu.name="ComputerSettings"
@@ -537,7 +538,7 @@ func _remember():
         remembered.erase(db.active+"/chrome")
         remembered.erase(db.active+"/edge")
     remembered[_key()]=selection
-    app.modules.studio.remember("t3",{"native":kind})
+    app.remember_project_surface("t3",{"native":kind})
 
 func _discard():
     if app.modules.screens.surface=="t3":app.modules.screens.stop_mirror()

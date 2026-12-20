@@ -7,6 +7,7 @@ const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
 const MEETINGS := "puffin.meetings"
 const HOME_ASSISTANT := "puffin.home_assistant"
+const WORK_CORNERS := "puffin.work_corners"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
@@ -35,6 +36,7 @@ func _run() -> void:
     var plugins = _app.plugins
     await _meeting_lifecycle()
     await _home_assistant_lifecycle()
+    await _work_corners_lifecycle()
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
         "The bundled headset starts available and unworn")
@@ -114,6 +116,10 @@ func _run() -> void:
     await _status()
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
+    _check(not _entry(WORK_CORNERS).active and not _app.pages.has("projects"), "Work Corners stays disabled after restarting the profile")
+    _toggle(WORK_CORNERS)
+    _check(_entry(WORK_CORNERS).active and _app.db.projects.paper.notes == "Keep this work corner",
+        "Re-enabling restores access to the saved project")
     _check(not _entry(VISOR).active and _app.db.settings.visor, "The headset stays disabled after restarting the profile")
     _toggle(VISOR)
     _check(_app.monitors.wearing_visor() and _app.stage.player.get_accessory(&"puffin.visor") != null
@@ -354,6 +360,58 @@ func _home_assistant_lifecycle() -> void:
     _press(_app.ui, "OpenHomeAssistant")
     _check(_app.mode == "home_assistant", "Devices opens the enabled plugin")
     _app.close_all()
+
+
+func _work_corners_lifecycle() -> void:
+    var plugins = _app.plugins
+    var db = _app.db
+    var routes := ["projects", "corner_form", "corner_sites"]
+    if _app.feeds.nested: routes.append_array(["corner_settings", "corner_desks", "corner_preset"])
+    _check(_entry(WORK_CORNERS).active and routes.all(func(route): return _app.pages.has(route)),
+        "Work Corners starts enabled with its contributed pages")
+    db.projects.paper.notes = "Keep this work corner"
+    _check(db.persist("projects",db.projects), "Save a project before toggling Work Corners")
+    _app.open("settings", {"category":"integrations"})
+    _press(_app.ui, "OpenPlugins")
+    _press(_app.ui, "Plugin_" + WORK_CORNERS.validate_node_name())
+    _press(_app.ui, "OpenWorkCorners")
+    _check(_app.mode == "projects", "Open Work Corners from its plugin settings")
+    _app.open("corner_form", {"key":"paper"})
+    _check(plugins.set_enabled(WORK_CORNERS, false).is_empty() and _app.mode == "plugin_details",
+        "Disabling closes the corner editor and removes its history entries")
+    _check(not routes.any(func(route): return _app.pages.has(route)) and not HudCatalog.entries(_app).has("projects")
+        and not _app.ui.corner_btn.visible, "Disabling removes Work Corners pages and HUD controls")
+    _check(db.projects.paper.notes == "Keep this work corner", "Disabling preserves the saved corner")
+    _app.open("phone")
+    _check(not _app.ui.overlay.find_child("PhoneCorners",true,false), "The phone hides the disabled corner selector")
+    _app.open("quick_find", {"query":"work corners"})
+    var find = _app.modules.quick_find
+    _check(not find.chips.has("Corners") and not find.index.rows.any(func(item):
+        return item.type == "corner" or item.get("page") == "projects"), "Quick Find excludes the disabled corners")
+    _app.open("computer", {"id":"shore"})
+    _check(_app.mode == "computer" and _app.ui.overlay.find_child("DeskApps",true,false),
+        "A physical computer keeps its apps available")
+    _app.open("codex")
+    _check(_app.mode == "codex" and is_instance_valid(_app.modules.prompt.field), "Pip still opens without Work Corners")
+    _app.close_all()
+    var active: String = db.active
+    for key in [KEY_M, KEY_2, KEY_SPACE]:
+        var event := InputEventKey.new()
+        event.pressed = true
+        event.keycode = key
+        event.physical_keycode = key
+        event.ctrl_pressed = key != KEY_M
+        root.push_input(event,true)
+        event = event.duplicate()
+        event.pressed = false
+        root.push_input(event,true)
+    _check(_app.mode.is_empty() and db.active == active, "Work Corners keyboard shortcuts are inactive")
+    _app.open("settings", {"category":"integrations"})
+    _press(_app.ui, "OpenPlugins")
+    _toggle(WORK_CORNERS)
+    _check(routes.all(func(route): return _app.pages.has(route)) and _app.ui.corner_btn.visible,
+        "Re-enabling restores the corner routes and HUD entry")
+    _toggle(WORK_CORNERS)
 
 
 func _entry(id: String) -> Dictionary:

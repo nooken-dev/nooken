@@ -258,7 +258,7 @@ func exercise():
     await capture("t3_live"+suffix)
     await through_surface()
     check(desk.joined and db.project().resume=={"page":"t3"},"Only surface type goes into saved project data")
-    check(game.sound.working and not game.modules.studio.prompt.desk.active(),"Quiet desk without another chat overlay")
+    check(game.sound.working and not game.modules.prompt.desk.active(),"Quiet desk without another chat overlay")
     check(not game.service.running_id and not game.modules.screens.mirroring(),"No task and no sharing onto a physical monitor")
     if suffix.is_empty():
         check(view.showing and view.mirror.visible and view.camera.current,"Live island camera with opt-in monitor")
@@ -334,7 +334,7 @@ func extra():
     await capture("t3_chat"+suffix)
     check(game.mode=="codex" and is_instance_valid(button("UseDesktopT3")),"Desktop choice beside Pip’s separate Codex panel")
     if game.mode=="codex" and button("UseDesktopT3"):
-        var field=game.modules.studio.prompt.field
+        var field=game.modules.prompt.field
         field.text="A local draft for Pip"
         await press("UseDesktopT3")
         await verify_window("Switch from Codex without sending anything")
@@ -342,7 +342,7 @@ func extra():
         check(draft.text=="Tide pool · 北岸" and not game.service.running_id,"The desktop draft is independent of Pip")
         await keyboard(KEY_ESCAPE)
         await create_timer(.27).timeout
-        check(game.mode=="codex" and game.modules.studio.prompt.field.text=="A local draft for Pip","Back restores the unsent island draft")
+        check(game.mode=="codex" and game.modules.prompt.field.text=="A local draft for Pip","Back restores the unsent island draft")
         game.close_all()
     game.open("projects",{"view":"paper"})
     await capture("t3_corners"+suffix)
@@ -351,8 +351,8 @@ func extra():
     await press("JoinT30")
     await verify_window("Other corner can opt in to the same app")
     await press("ReturnToIsland")
-    check(game.modules.studio.last_view("studio").get("page","")=="codex","Back to Pip made it the most recent app")
-    game.modules.studio.activate("studio","t3")
+    check(game.work_corners().last_view("studio").get("page","")=="codex","Back to Pip made it the most recent app")
+    game.open_project("studio","t3")
     await verify_window("First corner keeps its T3 choice")
     if failures:return
     # The game now owns the bounds. A native move must change neither

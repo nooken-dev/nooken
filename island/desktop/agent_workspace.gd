@@ -18,7 +18,7 @@ const FIELDS := {
     "puffin_ui":PAGE,
     "puffin_control":["id","value","search"]
 }
-const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","projects","settings",
+const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","settings",
     "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media",
     "keypad","chats","codex_tasks","help","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
@@ -84,7 +84,9 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if tool == "puffin_open_panel": return _panel(game,args.get("panel",""))
     if space.palette.has_query():
         return {"error":"Finish searching or dismiss the launcher with puffin_open_panel back first."}
-    if tool == "puffin_app_set": return _app_set(game,space,args)
+    if tool == "puffin_app_set":
+        var corners = game.work_corners()
+        return corners.workspaces.app_set(args) if corners else {"error":"Work Corners is disabled."}
     if tool in ["puffin_window","puffin_close_window","puffin_position_window"]:
         return _window(game,space,args,tool)
     var owner: String = space.computer
@@ -148,14 +150,15 @@ static func _workspace(game,space,args: Dictionary) -> Dictionary:
         "panel":_current_panel(game,space),"workspace":space.pages.current(),"focus_mode":game.work_focus.active,
         "layout":space.layout_name,"ratio":space.ratio,"work_area":_rect(space.room()),
         "windows":windows,"browser":space.browser(space.computer)}
+    var corners = game.work_corners()
     for owner in owners.slice(start,end):
         var key: String = space.sessions.corner(owner)
         var info := {"id":_desk_id(game,owner),"current":owner==space.computer,
-            "corner":game.db.projects.keys().find(key)+1 if owner else 0,
+            "corner":game.db.projects.keys().find(key)+1 if owner and corners else 0,
             "physical":space.sessions.linked(owner),"browser":space.browser(owner),
             "workspace":space.pages.at_desk(owner),"layout":_layout(game,owner)}
-        if key and game.db.projects.has(key):
-            info.app_set = _saved_set(game,key)
+        if corners and key and game.db.projects.has(key):
+            info.app_set = corners.workspaces.saved_set(key)
         if game.modules.agent_access.enabled: info.label = space.title(owner).left(120)
         result.desks.append(info)
     if end<owners.size(): result.next_offset=end
@@ -223,31 +226,6 @@ static func _set_workspace(game,space,owner: String,args: Dictionary) -> Diction
     if args.has("focus_mode"): space.set_focus(args.focus_mode)
     return {"desk":_desk_id(game,space.computer),"browser":space.browser(space.computer),
         "layout":space.layout_name,"ratio":space.ratio,"workspace":space.pages.current(),"focus_mode":game.work_focus.active}
-
-static func _saved_set(game,key: String) -> Dictionary:
-    var corner = game.modules.studio.workspaces
-    var kinds: Array = corner._set_for(key)
-    if not kinds: return {}
-    return {"apps":kinds,"layout":Tiles.saved_mode(game.db.projects[key].app_set)}
-
-static func _app_set(game,space,args: Dictionary) -> Dictionary:
-    var key: String = space.sessions.corner(space.computer)
-    if not key or not game.db.projects.has(key): return {"error":"Select a work corner desk first."}
-    var corner = game.modules.studio.workspaces
-    if args.get("action")=="save":
-        var layout: String = args.get("layout",space.layout_name)
-        if not args.has("apps") or layout not in Tiles.MODES: return INVALID
-        if not corner.store_set(key,args.apps,layout): return {"error":"Could not save the app set."}
-        if game.mode in ["computer","projects"]: game.redraw()
-        return _saved_set(game,key)
-    if args.get("action")!="open" or args.size()!=1: return INVALID
-    var saved := _saved_set(game,key)
-    if not saved: return {"error":"Save an app set first."}
-    if saved.apps.any(func(kind):return not Apps.available(kind)):
-        return {"error":"Refresh the app list or edit the set to replace unavailable apps."}
-    var opened: Array = corner.open_set(key,space.computer)
-    if not opened: return {"error":"Unable to open the set. Check this corner’s folder and apps."}
-    return {"opened":opened,"complete":opened.size()==saved.apps.size()}
 
 static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
     var action: String = args.get("action","")

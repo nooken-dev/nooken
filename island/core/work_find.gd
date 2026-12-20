@@ -4,12 +4,11 @@ extends RefCounted
 const Apps = preload("res://desktop/linux_apps.gd")
 const Work = preload("res://core/worker_activity.gd")
 
-static func rebuild(index, app) -> void:
+static func rebuild(index, app, windows: Array) -> void:
     var space = app.monitors.workspace
     var sessions = space.sessions
     var seen := {}
-    var all: Array = app.modules.studio.workspaces.refresh()
-    for info: Dictionary in all:
+    for info: Dictionary in windows:
         var owner: String = info.computer
         var slot: int = space.slot_for(info.token)
         var status := Apps.status(info,slot != -1)
@@ -45,7 +44,7 @@ static func rebuild(index, app) -> void:
     # A direct Personal route keeps profiles made before corners accessible
     # even when neither the dock nor any Personal window is open.
     index.add({"type":"personal","tag":"Personal","symbol":"desktop_browser","title":"Personal apps",
-        "detail":"Open the personal app picker outside work corners","action":"Choose app"},"personal computer profile browser t3 phone",16)
+        "detail":"Open the personal app picker","action":"Choose app"},"personal computer profile browser t3 phone",16)
     index.add({"type":"app","tag":"Tool","symbol":"desktop_browser","title":"All apps","page":"app_library",
         "detail":"Find installed Linux applications on this computer","action":"Browse"},"app library launcher programs installed linux applications",23)
     for item in Apps.entries():
@@ -54,7 +53,7 @@ static func rebuild(index, app) -> void:
             "detail":space.title(owner)+"   ·   Open or resume","action":"Open"},Apps.keywords({"kind":item[0]})+" linux launch app",25)
     for tool in [["Pip chat","agent","codex","codex assistant chats prompt conversations"],["Pip tasks","work","codex_tasks","codex activity jobs workers running agent tasks"]]:
         index.add({"type":"app","tag":"Tool","symbol":tool[1],"title":tool[0],"page":tool[2],"action":"Open",
-            "detail":app.db.project().name if tool[2]=="codex" else "All corners"},tool[3],24)
+            "detail":app.db.project().name if tool[2]=="codex" else "All conversations"},tool[3],24)
 
 static func _entry(info: Dictionary, space, status: String) -> Dictionary:
     var owner: String = info.computer
@@ -86,7 +85,7 @@ static func chats(index, app, key: String, project: Dictionary, offset: int) -> 
         elif app.service.has_update(key,id):
             tag = "New reply"
             rank = 81
-        elif app.service.chats.draft(key,id) or app.modules.studio.prompt.files.has_items(key,id): tag = "Draft"
+        elif app.service.chats.draft(key,id) or app.modules.prompt.files.has_items(key,id): tag = "Draft"
         var title: String = chat.get("name","Conversation")
         var activity := "running" if id == active else ("unread" if tag == "New reply" else "")
         if tag=="Needs input": activity += " waiting question questions answer"

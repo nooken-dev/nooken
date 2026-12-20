@@ -139,6 +139,7 @@ func _boot():
     add_child(monitors)
     monitors.setup(self,feeds)
     install("devices","res://ui/devices.gd")
+    install("computer","res://ui/computer.gd")
     add_child(plugins)
     plugins.setup(self)
     if feeds.nested:install("app_library","res://desktop/app_library.gd")
@@ -158,7 +159,7 @@ func _boot():
     install("travel","res://ui/travel.gd")
     install("screens","res://ui/screens.gd")
     install("island_view","res://ui/island_view.gd")
-    install("studio","res://ui/studio.gd")
+    install("prompt","res://ui/assistant.gd")
     install("t3","res://ui/t3_desk.gd")
     install("media","res://core/playback.gd")
     install("browser","res://ui/browser.gd")
@@ -168,6 +169,8 @@ func _boot():
     install("quick_find","res://ui/quick_find.gd")
     install("crew","res://world/crew.gd")
     work_focus.setup(self)
+    plugins.changed.connect(_sync_corner_controls)
+    _sync_corner_controls()
     # Resolve saved app IDs before a shortcut or corner can open a profile.
     if feeds.nested and modules.app_library.pending:await modules.app_library.indexed
     if DisplayServer.get_name() != "headless" and (
@@ -259,6 +262,30 @@ func install(key:String,path:String):
     modules[key]=instance
     add_child(instance)
     instance.setup(self)
+
+func _sync_corner_controls() -> void:
+    if monitors.workspace: monitors.workspace.keys.set_work_corners(work_corners()!=null)
+    ui.reveal_hud()
+
+func remember_project_surface(page: String, values: Dictionary) -> void:
+    var corners := work_corners()
+    if corners: corners.remember(page,values)
+
+func work_corners() -> Node:
+    return plugins.plugin(plugins.WorkCorners.ID) if db.active_plugins.has(plugins.WorkCorners.ID) else null
+
+func open_project(key: String, page := "", values := {}) -> void:
+    var corners := work_corners()
+    if corners:
+        corners.switch_to(key,page,values)
+        return
+    if not db.projects.has(key): return
+    close_all()
+    if db.active!=key:
+        db.active=key
+        db.remember()
+        ui.refresh_bar()
+    if page: open(page,values,false)
 
 func sync_world_render() -> void:
     # A frameless app draws an opaque backing over the entire canvas,
@@ -548,12 +575,13 @@ func _input(event:InputEvent):
         if mode=="organize" and modules.organize.shortcut(event):
             consume()
             return
-        if event.ctrl_pressed and event.shift_pressed and key>=KEY_1 and key<=KEY_6:
-            modules.studio.activate_index(key-KEY_1,true)
+        var corners := work_corners()
+        if corners and event.ctrl_pressed and event.shift_pressed and key>=KEY_1 and key<=KEY_6:
+            corners.activate_index(key-KEY_1,true)
             consume()
             return
         if mode=="browser":
-            var prompt=modules.studio.prompt
+            var prompt=modules.prompt
             if event.ctrl_pressed and event.shift_pressed and key==KEY_J:
                 prompt.desk.toggle()
                 consume()
@@ -593,7 +621,7 @@ func _input(event:InputEvent):
             consume()
             return
         if mode=="codex" and event.ctrl_pressed and key in [KEY_ENTER,KEY_KP_ENTER]:
-            modules.studio.send_prompt()
+            modules.prompt.send_prompt()
             consume()
             return
         var paste_modifier:bool=event.ctrl_pressed if not event.meta_pressed else OS.get_name()=="macOS" and not event.ctrl_pressed
@@ -614,8 +642,8 @@ func _input(event:InputEvent):
                 open("t3")
                 consume()
                 return
-            if mode=="" and key==KEY_SPACE:
-                modules.studio.resume(db.active)
+            if corners and mode=="" and key==KEY_SPACE:
+                corners.resume(db.active)
                 consume()
                 return
             if mode=="build":
@@ -640,8 +668,8 @@ func _input(event:InputEvent):
                     KEY_O:import_files()
                     KEY_F:open("search")
                     KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6:
-                        if not modules.has("studio"):return
-                        modules.studio.activate_index(key-KEY_1)
+                        if not corners:return
+                        corners.activate_index(key-KEY_1)
                     _:return
                 consume()
             return
@@ -696,7 +724,9 @@ func _input(event:InputEvent):
                     else:use_hover()
                 KEY_F1:open("help")
                 KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_0:hotkey(9 if key==KEY_0 else key-KEY_1)
-                KEY_M:open("projects")
+                KEY_M:
+                    if not corners:return
+                    open("projects")
                 KEY_T:open("islands")
                 KEY_HOME:stage.home()
                 _:return
@@ -809,7 +839,7 @@ func open(page:String,params:Dictionary={},remember:=true):
             service.request("open_project_text", {"project":db.project().path,"relative":params.relative},
                 func(result): toast(result.get("error","Opening text editor"),"help" if result.has("error") else "launch"))
         elif OS.get_name()=="Windows":
-            modules.studio._launch("editor")
+            modules.computer.launch_native("editor")
         else:
             toast("Open a text editor from your desktop.","help")
         return
@@ -871,7 +901,7 @@ func _navigate(page:String,params:Dictionary):
             if params.has("layout"):builder.reuse(params.layout)
         _:
             pages[mode].call(params)
-            if mode==page:modules.studio.remember(mode,args)
+            if mode==page:remember_project_surface(mode,args)
     if was != page and mode == page: ui.animate_page(was.is_empty())
 
 func back():
@@ -985,7 +1015,7 @@ func open_source(o:Dictionary):
     if not db.projects.has(o.project):
         toast("This source pin’s project is unavailable.","help")
         return
-    modules.studio.activate(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
+    open_project(o.project,"editor",{"relative":o.relative,"cursor":{"line":o.line,"column":o.column}})
 
 func interaction_target()->String:
     # A stationary mouse may point at a distant prop after the camera moves.
@@ -1187,7 +1217,7 @@ func use(id:String,seat_slot:=0):
             if feeds.nested and first=="wechat":first=""
             if first and not mode:
                 var corner:String=o.get("project",db.active)
-                modules.studio.activate(corner if db.projects.has(corner) else db.active,"t3",Desktop.options(first,id))
+                open_project(corner if db.projects.has(corner) else db.active,"t3",Desktop.options(first,id))
             else:open("computer",{"id":id})
         "display_rack":open("display",{"id":id})
         "tuner":open("tuner",{"id":id})
@@ -1276,8 +1306,10 @@ func _drop_at(paths:PackedStringArray,point:Vector2):
         if DirAccess.dir_exists_absolute(path):dirs.append(path.replace("\\","/"))
         else:files.append(path)
     if files:service.queue_import(files,destination.holder,"import",destination.spot)
-    if dirs:modules.studio.link_folder(dirs.front())
-    if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
+    var corners := work_corners()
+    if dirs and corners:
+        corners.link_folder(dirs.front())
+        if dirs.size()>1:toast("Link one project at a time. Drop the next folder when you’re ready.","folder")
 
 # The private seat supplies only file URIs. Capture both the destination
 # and the camera ray at button-up, before waiting for the source or disk.
@@ -1437,7 +1469,7 @@ func shutdown():
     busy=true
     save()
     set_process(false)
-    if mode=="codex" or modules.studio.prompt.desk.active():modules.studio.prompt.save_draft()
+    if mode=="codex" or modules.prompt.desk.active():modules.prompt.save_draft()
     plugins.shutdown()
     monitors.shutdown()
     feeds.shutdown()

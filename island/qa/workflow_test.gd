@@ -17,14 +17,14 @@ func exercise():
     var url="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/cos"
     game.open("browser",{"url":url})
     check(await page("developer.mozilla.org"),"Web documentation loaded")
-    var chat=game.modules.studio.prompt.desk
+    var chat=game.modules.prompt.desk
     await click(browser.agent)
     await create_timer(.35).timeout
     var right := preload("res://ui/paint.gd").pixel_rect(chat.panel)
     check(chat.active("browser") and not browser.last_bounds.intersects(right),"Chat fits beside a live site")
     await click(chat.quote)
     await create_timer(.33).timeout
-    var prompt=game.modules.studio.prompt
+    var prompt=game.modules.prompt
     check(prompt.files.chips.has("@web") and not game.service.running_id,"Review a source before sending anything")
     await click(chat.shut)
     browser.perform("pin")

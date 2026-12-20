@@ -381,7 +381,7 @@ func show_browser(params:Dictionary):
     app.args={}
     if params.has("reference") and state.tabs.size()>1:compare.start(int(params.reference))
     app.modules.island_view.bind_work("browser",top.find_child("IslandViewButton",true,false))
-    if params.get("companion",false):app.modules.studio.prompt.desk.open()
+    if params.get("companion",false):app.modules.prompt.desk.open()
 
 func _compose():
     sheet=U.layer(ui.overlay)
@@ -399,11 +399,12 @@ func _compose():
     home_btn.tooltip_text="Return to Puffin Bay · Ctrl + Shift + Q"
     var island_view=app.modules.island_view.control(topline)
     island_view.name="IslandViewButton"
-    _brand=U.button(topline,db.project().name.left(18),app.open.bind("projects"),U.CLEAR,U.MINT,"work",U.TOOL,U.SM)
-    _brand.tooltip_text="Switch work corners   ·   "+("Separate website sign-ins" if profile_for(db.active) else "Shared website sign-ins")
-    if profile_for(db.active):
-        U.glyph_icon(_brand,"lock",U.SUN)
-        U.font_color(_brand,U.SUN)
+    if app.work_corners():
+        _brand=U.button(topline,db.project().name.left(18),app.open.bind("projects"),U.CLEAR,U.MINT,"work",U.TOOL,U.SM)
+        _brand.tooltip_text="Switch work corners   ·   "+("Separate website sign-ins" if profile_for(db.active) else "Shared website sign-ins")
+        if profile_for(db.active):
+            U.glyph_icon(_brand,"lock",U.SUN)
+            U.font_color(_brand,U.SUN)
     strip=U.scroll(topline,0,true)
     strip.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER
     strip.mouse_default_cursor_shape=Control.CURSOR_ARROW
@@ -411,7 +412,7 @@ func _compose():
     strip.gui_input.connect(_scroll_tabs)
     U.round_btn(topline,"plus","New tab    Ctrl + T",new_home,U.COMPACT,U.GHOST,U.WHITE)
     U.round_btn(topline,"down","Search tabs   Ctrl + Shift + A",panel.bind("tabs"),U.COMPACT,U.GHOST,U.WHITE)
-    agent=U.button(topline,"Codex",app.modules.studio.prompt.desk.toggle,U.GHOST,U.WHITE,"agent", U.COMPACT)
+    agent=U.button(topline,"Codex",app.modules.prompt.desk.toggle,U.GHOST,U.WHITE,"agent", U.COMPACT)
     agent.tooltip_text="Show Codex beside the page    Ctrl + Shift + J"
     U.gap(topline,U.XS)
     bar=U.row(sheet,U.XS)
@@ -479,7 +480,7 @@ func _layout():
     top.visible=not browser_full
     bar.visible=not browser_full
     rail.visible=not side.is_empty() and not browser_full
-    var chat=app.modules.studio.prompt.desk
+    var chat=app.modules.prompt.desk
     var docked:bool=chat.active("browser")
     var comparison:bool=compare.active() and not browser_full and not rail.visible and not find_bar.visible and not docked
     var gutter:float=chat.size+chat.BAR if docked else 0.
@@ -505,7 +506,7 @@ func _layout():
     sash.visible=comparison
     split_pane.visible=comparison
     app.modules.island_view.layout()
-    if docked:app.modules.studio.prompt.desk.layout()
+    if docked:app.modules.prompt.desk.layout()
     elif state.visible:command("resize")
     if compare.active():compare.sync()
     if empty:_fit_home()
@@ -819,7 +820,7 @@ func _menu_item(parent:Control,text:String,key:String,action:Callable,shortcut_t
 
 func panel(view:String,force:=false):
     if view and browser_full:_fullscreen(false,true)
-    if view and app.modules.studio.prompt.desk.active("browser"):app.modules.studio.prompt.desk.close()
+    if view and app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
     side="" if view==side and not force else view
     U.clear(rail)
     _layout()
@@ -852,7 +853,8 @@ func panel(view:String,force:=false):
         _menu_item(stack,"Take a page photo","camera",perform.bind("photograph"),"Ctrl Shift X").disabled=empty
         _menu_item(stack,"Search tabs","list",panel.bind("tabs"),"Ctrl Shift A")
         _menu_item(stack,"Quick find","find",app.modules.quick_find.toggle,"Ctrl Alt K")
-        _menu_item(stack,"Move tab to corner","work",tab_tools.choose_corner.bind(active_tab())).disabled=empty
+        if app.work_corners():
+            _menu_item(stack,"Move tab to corner","work",tab_tools.choose_corner.bind(active_tab())).disabled=empty
         _menu_item(stack,"Favorites","bookmark",panel.bind("favorites"),"Ctrl Shift O")
         if empty:_menu_item(stack,"Customize start page","home",landing.customize)
         else:landing.source_add=_menu_item(stack,"Add to start page","home",landing.pin_page)
@@ -882,7 +884,8 @@ func panel(view:String,force:=false):
         U.txt(stack,"Website sign-ins",U.BODY,U.DARK,U.HEAVY)
         var own=profile_for(db.active)!=""
         U.wrap(U.txt(stack,"This corner has separate cookies and history. Favorites are shared." if own else "This corner shares cookies and history with the other shared corners.",U.SMALL,U.SOFT,U.REGULAR))
-        _menu_item(stack,"Edit work corner","work",app.open.bind("corner_form",{"key":db.active}))
+        if app.work_corners():
+            _menu_item(stack,"Edit work corner","work",app.open.bind("corner_form",{"key":db.active}))
         U.gap(stack,U.HAIR,U.XS)
         _menu_item(stack,"Customize start page","home",landing.customize)
         U.txt(stack,"Search engine",U.BODY,U.DARK,U.HEAVY)
@@ -992,19 +995,19 @@ func perform(action:String):
         "escape":
             if browser_full:_fullscreen(false,true)
             elif find_bar.visible:_end_find(true)
-            elif app.modules.studio.prompt.desk.active("browser"):app.modules.studio.prompt.desk.close()
+            elif app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
             elif side:panel("")
         "hide":
             if browser_full:_fullscreen(false,true)
             elif find_bar.visible:_end_find(true)
-            elif app.modules.studio.prompt.desk.active("browser"):app.modules.studio.prompt.desk.close()
+            elif app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
             elif side:panel("")
             else:app.close_all()
         "island":app.close_all()
         "quick_find":app.modules.quick_find.toggle.call_deferred()
-        "codex":app.modules.studio.prompt.desk.toggle()
+        "codex":app.modules.prompt.desk.toggle()
         "corner1","corner2","corner3","corner4","corner5","corner6":
-            app.modules.studio.activate_index(int(action.right(1))-1,true)
+            if app.work_corners(): app.work_corners().activate_index(int(action.right(1))-1,true)
         "compare":compare.toggle()
         "photograph":app.modules.web_photo.take()
         "favorites_bar":bookmarks.toggle()
@@ -1221,7 +1224,7 @@ func _on_clip(event:Dictionary):
             app.toast("Saving excerpt and source" if excerpt else "Saving the page title and URL","bag")
         "codex","dock":
             var params={"web":true,"excerpt":not excerpt.is_empty(),"file":"Web excerpt and source" if excerpt else "Page title and web address","selection":text}
-            if event.receiver=="dock":app.modules.studio.prompt.desk.include(params)
+            if event.receiver=="dock":app.modules.prompt.desk.include(params)
             else:app.open("codex",params)
 
 func _show_find():
@@ -1258,7 +1261,7 @@ func _fullscreen(full:bool,manual:=false):
     if full==browser_full:return
     if full:
         _end_find()
-        if app.modules.studio.prompt.desk.active("browser"):app.modules.studio.prompt.desk.close()
+        if app.modules.prompt.desk.active("browser"):app.modules.prompt.desk.close()
         if side:panel("")
         was_mode=get_window().mode
         if not app.qa_path:get_window().mode=Window.MODE_FULLSCREEN

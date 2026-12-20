@@ -26,6 +26,12 @@ func setup(manager) -> void:
     Config.watch(space,["input","input.shortcuts"],_reload_config)
 
 
+func set_work_corners(enabled: bool) -> void:
+    if not bindings or bindings.work_corners_enabled == enabled: return
+    bindings.work_corners_enabled = enabled
+    _reload_config()
+
+
 func _reload_config() -> void:
     if bindings and not bindings.reload_defaults(): return
     if not game.initialized: return
@@ -237,8 +243,10 @@ func _native(event: InputEventKey, physical: int) -> bool:
             "system_panel","settings": game.open(id)
             "capture": game.open("camera")
             _:
-                if id.begins_with("project"): game.modules.studio.activate_index(key-KEY_1,true)
-                else: return _dispatch(code,repeat) or event.meta_pressed
+                if not id.begins_with("project"): return _dispatch(code,repeat) or event.meta_pressed
+                var corners = game.work_corners()
+                if not corners: return false
+                corners.activate_index(key-KEY_1,true)
         return true
     return _dispatch(code,repeat) or event.meta_pressed
 

@@ -157,7 +157,7 @@ func exercise():
     await wait(.35)
     await pan(-.095,26.,10.55,1.7)
     await key(KEY_M,.65)
-    var projects=game.modules.studio
+    var projects=game.work_corners()
     await wait(.68)
     await mark("06_work")
     await choose(projects.house_btn,.63,.98)

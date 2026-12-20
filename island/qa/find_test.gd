@@ -132,11 +132,11 @@ func exercise():
     await keyboard(KEY_ENTER)
     await settle()
     check(game.mode=="codex" and not game.service.running_id,"Open the agent app without starting a task")
-    game.modules.studio.prompt.field.text="Recover this prompt"
+    game.modules.prompt.field.text="Recover this prompt"
     await invoke()
     await keyboard(KEY_ESCAPE)
     await settle()
-    check(game.mode=="codex" and game.modules.studio.prompt.field.text=="Recover this prompt" and not game.service.running_id,"A prompt survives a quick search")
+    check(game.mode=="codex" and game.modules.prompt.field.text=="Recover this prompt" and not game.service.running_id,"A prompt survives a quick search")
     await done()
 
 
@@ -164,17 +164,17 @@ func _find_worker():
     events.real = db.native
     db.info.apps.codex=true
     var jobs = game.service
-    var studio = game.modules.studio
+    var studio = game.work_corners()
     var id: String = jobs.chats.create("studio","Plan the tide timetable")
-    studio.activate("studio","codex",{"chat":id})
-    studio.prompt.field.text = "Check the schedule"
+    game.open_project("studio","codex",{"chat":id})
+    game.modules.prompt.field.text = "Check the schedule"
     db.native=events
-    studio.prompt.send.pressed.emit()
+    game.modules.prompt.send.pressed.emit()
     db.native=events.real
     var job: int = jobs.turn_id("studio")
     check(job==91001,"Create a controlled task for search")
     if not job: return
-    studio.activate("paper")
+    game.open_project("paper")
     game.open("quick_find",{"filter":"Chats","query":"tide timetable"})
     await settle()
     check(top().get("tag")=="Working" and top().get("chat")==id,"Find running work in another corner")
@@ -187,7 +187,7 @@ func _find_worker():
     check(top().get("chat")==id,"Search for a question without its private contents")
     await keyboard(KEY_ENTER)
     await settle()
-    check(game.mode=="pip_activity" and db.active=="studio" and studio.prompt.activity.id==job,"Enter opens the matching harness request")
+    check(game.mode=="pip_activity" and db.active=="studio" and game.modules.prompt.activity.id==job,"Enter opens the matching harness request")
     game.close_all()
     events.reply(1,{"error":"Task cancelled."},"failed")
     db.native=events

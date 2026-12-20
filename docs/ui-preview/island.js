@@ -12,7 +12,7 @@ const cats=Object.keys(nativeTabs)
 const defaults={
   volume:100,effects:73,ambience:57,radio:42,typing:66,footsteps:100,quality:3,render:100,fps:0,vsync:true,
   cursor:0,focus:true,cinematic:true,battery_saver:true,fullscreen:true,show_fps:false,preview:false,
-  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,homePlugin:true,christmas:true,visor:false,
+  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,homePlugin:true,workCornersPlugin:gameData.workCornersEnabled,christmas:true,visor:false,
   watch_band:0,style:0,hat:0,hair:0,skin:0,playing:true,channel:0,track:1,pocket_slots:6,
   defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
   hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
@@ -34,7 +34,7 @@ const register=(id,label,ico,draw,keywords='')=>{
 }
 const group=(label,ico)=>{section=label;groups.set(label,ico)}
 const button=(label,attrs,ico='',type='')=>`<button type="button" class="chunk ${type}" ${attrs}>${ico?glyph(ico):''}${esc(label)}</button>`
-const to=(id,label=name(id),ico='',type='')=>button(label,`data-go="${id}"`,ico,type)
+const to=(id,label=name(id),ico='',type='')=>routeAvailable(id)?button(label,`data-go="${id}"`,ico,type):''
 const act=(label,key,ico='',type='')=>button(label,`data-act="${key}"`,ico,type)
 const demo=(label,ico='',type='')=>button(label,`data-demo="${esc(label)}"`,ico,type)
 const actions=(...items)=>`<div class="actions">${items.join('')}</div>`
@@ -44,6 +44,7 @@ const card=(label,...items)=>`<section class="bay-card">${label?'<h3>'+esc(label
 const sub=(label,info,tail='')=>`<div class="row bay-row"><div><strong>${esc(label)}</strong>${hint(info)}</div>${tail}</div>`
 const rows=(...list)=>`<div class="bay-rows">${list.join('')}</div>`
 function entry(id,info='',label=name(id),ico=''){
+  if(!routeAvailable(id))return ''
   const pic=ico||screens.get(id)?.ico||'right'
   return `<button class="entry bay-entry" data-go="${id}" data-link="${esc(label)}">${badge(pic)}<span><b>${esc(label)}</b>${info?'<small>'+esc(info)+'</small>':''}</span>${icon('right')}</button>`
 }
@@ -98,6 +99,7 @@ function beginMenu(){
   if(owner||pluginForPage(view)){cat=cats.indexOf(owner||'integrations');return}
   if(islandTabs.includes(view))root=view
   else root=({'Pockets':'bag','Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
+  if(!routeAvailable(root))root='phone'
 }
 function snapshot(){
   const el=document.activeElement
@@ -107,6 +109,7 @@ function snapshot(){
 }
 function go(id,replace=false){
   if(!id)return
+  if(!routeAvailable(id))id=pluginForRoute(id).id
   const keyboard=document.activeElement?.matches(':focus-visible')||document.activeElement===heading
   if(modal.open)modal.close()
   closeFlyout()
@@ -135,6 +138,7 @@ function defaultParent(){
 function back(){
   if(modal.open){modal.close();return}
   if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
+  while(history.length&&!routeAvailable(history.at(-1).view))history.pop()
   const state=history.pop()
   if(!state){
     const parent=defaultParent()
@@ -188,7 +192,9 @@ function redraw(){render(false)}
 function turn(dir){
   if(view==='index')return true
   if(root==='settings')return false
-  chooseTab((islandTabs.indexOf(root)+dir+islandTabs.length)%islandTabs.length)
+  const availableTabs=islandTabs.filter(routeAvailable)
+  const next=(availableTabs.indexOf(root)+dir+availableTabs.length)%availableTabs.length
+  chooseTab(islandTabs.indexOf(availableTabs[next]))
   return true
 }
 function panel(){
@@ -230,7 +236,7 @@ function layout(){
     $('#close').setAttribute('aria-label',isSettings()?'Close settings':'Return to island')
     if(!isSettings())heading.innerHTML=esc(selected().name)+(id==='index'||homePanel?'':icon('down'))
     if(island){
-      rail.innerHTML=islandTabs.map((id,i)=>`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
+      rail.innerHTML=islandTabs.map((id,i)=>!routeAvailable(id)?'':`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
       $('#switch').innerHTML='<kbd>Q</kbd><kbd>E</kbd>Menu'
     }
   }
@@ -286,8 +292,22 @@ function key(k){
   if(!closed)return false
   if(view==='hud'&&/^[0-9]$/.test(k)){equip(k==='0'?9:Number(k)-1);return true}
   const shortcut={Tab:'phone',i:'bag',b:'build',c:'camera',m:'projects',h:'watch',v:'visor',e:'item',' ':'item',f:'item',x:'builder',t:'islands'}
-  if(shortcut[k]&&view==='hud'){go(shortcut[k]);return true}
+  if(shortcut[k]&&view==='hud'&&routeAvailable(shortcut[k])){go(shortcut[k]);return true}
   return false
+}
+function workCornerShortcut(event){
+  if(!routeAvailable('projects')||!event.ctrlKey||event.metaKey||event.altKey||modal.open||flyout||
+      event.target.closest('input,textarea,select,[contenteditable]'))return false
+  if(view==='hud'&&event.code==='Space'&&!event.shiftKey){go('desktop');return true}
+  if(!/^Digit[1-6]$/.test(event.code)||(!event.shiftKey&&view!=='hud'))return false
+  const slot=Number(event.code.at(-1))-1
+  const desk=cornerSlots[slot]
+  if(desk<0){toast('Assign Ctrl + '+(slot+1)+' in Work corners.');return true}
+  values.selectedDesk=desk
+  inspectedDesk=desk
+  if(event.shiftKey)go('desktop')
+  else redraw()
+  return true
 }
 function filter(field,stockPage=0){
   if(field.dataset.filter==='stock'){renderStockResults(field.value,stockPage);return}
@@ -354,7 +374,7 @@ function tileList(ids){
 }
 function directory(quick=false){
   const results=[...groups].map(([g])=>{
-    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index'&&(!quick||available(s.id)))
+    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index'&&routeAvailable(s.id)&&(!quick||available(s.id)))
     if(!visible.length)return ''
     return `<section data-cluster><h3>${esc(g)}</h3><div class="screen-links">${visible.map(s=>`<button class="entry" data-search="${esc(g+' '+s.id+' '+s.keywords)}" data-go="${s.id}">${badge(s.ico)}<span>${esc(s.name)}</span>${icon('right')}</button>`).join('')}</div></section>`
   }).join('')

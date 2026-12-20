@@ -90,9 +90,72 @@ function deskApps(){
     `<button class="choice" ${page?`data-go="${page}"`:`data-demo="${label}"`}>${badge(art)}<span>${label}</span></button>`
   ).join('')}</div>`
 }
-register('projects','Work corners','work',()=>preview(values.selectedDesk%3,desks[values.selectedDesk])+miniChoices('selectedDesk',desks)+actions(to('desktop','Enter Work Focus','desktop','primary'),act('Add corner','cornerForm:new','plus'),act('Edit corner','cornerForm:edit','edit'))+deskApps()+
-  card('For next time',hint(deskDetails[values.selectedDesk]?.cornerNotes||'Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks.'))+
-  links('computer','corner_settings','corner_sites','drawer','board','meetings','window_settings'))
+const cornerSlots=[0,1,2,-1,-1,-1], awayCorners=new Map()
+let inspectedDesk=0,showAway=false
+const visibleCorners=()=>desks.map((_,i)=>i).filter(i=>awayCorners.has(i)===showAway)
+commands.cornerList=value=>{
+  showAway=value==='away'
+  inspectedDesk=visibleCorners()[0]??-1
+  redraw()
+}
+commands.inspectCorner=id=>{inspectedDesk=Number(id);redraw()}
+commands.switchCorner=()=>{values.selectedDesk=inspectedDesk;go('hud')}
+commands.cornerSlot=slot=>{
+  slot=Number(slot)
+  const previous=cornerSlots.indexOf(inspectedDesk)
+  if(previous>=0)cornerSlots[previous]=previous===slot?-1:cornerSlots[slot]
+  if(previous!==slot)cornerSlots[slot]=inspectedDesk
+  redraw()
+}
+commands.putAwayCorner=()=>{
+  if(awayCorners.size>=desks.length-1)return
+  const slot=cornerSlots.indexOf(inspectedDesk)
+  awayCorners.set(inspectedDesk,slot)
+  if(slot>=0)cornerSlots[slot]=-1
+  const visible=visibleCorners()
+  if(values.selectedDesk===inspectedDesk)values.selectedDesk=visible[0]
+  inspectedDesk=values.selectedDesk
+  redraw()
+}
+commands.bringBackCorner=()=>{
+  const slot=awayCorners.get(inspectedDesk)
+  if(slot>=0&&cornerSlots[slot]===-1)cornerSlots[slot]=inspectedDesk
+  awayCorners.delete(inspectedDesk)
+  showAway=false
+  redraw()
+}
+function workCornerPage(){
+  const visible=visibleCorners()
+  if(!visible.includes(inspectedDesk))inspectedDesk=visible.includes(values.selectedDesk)?values.selectedDesk:visible[0]??-1
+  const choices=visible.map(i=>{
+    const item=deskDetails[i],slot=cornerSlots.indexOf(i),current=values.selectedDesk===i
+    const info=[slot>=0?'Ctrl + '+(slot+1):'',current?'Current':''].filter(Boolean).join(' · ')
+    return `<button class="entry bay-entry corner-choice" data-act="inspectCorner:${i}" aria-pressed="${i===inspectedDesk}"
+      data-search="${esc(item.cornerName+' '+item.projectPath+' '+item.cornerNotes)}">${badge('computer')}
+      <span><b>${esc(item.cornerName)}</b><small>${info}</small></span>${icon('right')}</button>`
+  })
+  const nav=search('Find by name, folder or note')+actions(
+    act('Working  '+(desks.length-awayCorners.size),'cornerList:working','case',showAway?'':'primary'),
+    act('Put away  '+awayCorners.size,'cornerList:away','folder',showAway?'primary':''))+
+    rows(...choices)+empty+actions(to('quick_find','Find windows & chats','find'),act('New corner','cornerForm:new','plus','primary'))
+  const item=deskDetails[inspectedDesk]
+  let details=hint('Choose a work corner.')
+  if(item){
+    const heading=sub(item.cornerName,item.projectPath,`${to('corner_settings','Settings','settings')}${round('data-act="cornerForm:edit"','Edit work corner','edit')}`)
+    const keys=actions(hint('Ctrl +'),...cornerSlots.map((desk,i)=>act(String(i+1),'cornerSlot:'+i,'',desk===inspectedDesk?'primary':'')),
+      desks.length-awayCorners.size>1?act('Put away','putAwayCorner','folder'):'')
+    details=heading+(showAway?actions(act('Bring back','bringBackCorner','undo','primary')):
+      actions(to('corner_desks',item.cornerName+' · Portable','laptop'),to('app_library','Apps','grid'),to('codex','Pip chat','agent'))+
+      keys+deskApps()+actions(to('corner_preset','Set up apps','settings'),to('drawer','Files','folder'),to('board','Board','pin'))+
+      hint(item.cornerNotes||'Browser and T3 profiles stay with this desk. Project files and Pip chats are shared across this corner’s desks.')+
+      actions(to('corner_sites','Visit a desk','location'),to('build','Build workstation','build'),to('build','Build home','home'))+
+      actions(values.selectedDesk===inspectedDesk?to('hud','Return to island','right','primary'):act('Switch to this corner','switchCorner','right','primary')))
+  }
+  return hint('Each corner is a workspace for one folder. Ctrl + 1–6 switches corners. Add Shift to resume.')+
+    `<div class="work-corners"><div class="corner-index">${nav}</div>${card('',details)}</div>`
+}
+register('projects','Work corners','work',workCornerPage)
+screens.get('projects').name='Work corners'
 register('corner_settings','Corner settings','settings',()=>card('Shared by every desk in this corner',
   links(['drawer','Browse the project folder.','Project files'],'corner_sites','corner_preset'))+
   card('On this computer',links('corner_desks','window_settings'),hint('Window names, positions and the current layout follow this desk.')))
@@ -118,14 +181,20 @@ function prepareCorner(i){
   Object.assign(values,deskDetails[i]||{cornerName:'',projectPath:'',cornerColor:desks.length%6,cornerSites:0,cornerNotes:''})
   screens.get('corner_form').name=i<0?'New work corner':'Edit work corner'
 }
-commands.cornerForm=mode=>{prepareCorner(mode==='new'?-1:values.selectedDesk);go('corner_form')}
+commands.cornerForm=mode=>{prepareCorner(mode==='new'?-1:inspectedDesk);go('corner_form')}
 commands.saveCorner=()=>{
   const name=values.cornerName.trim()
   if(!name){content.querySelector('[data-store=cornerName]').focus();toast('Give the corner a name.');return}
   const i=editedDesk<0?desks.length:editedDesk
   desks[i]=name
   deskDetails[i]={cornerName:name,projectPath:values.projectPath.trim(),cornerColor:values.cornerColor,cornerSites:values.cornerSites,cornerNotes:values.cornerNotes}
-  values.selectedDesk=i
+  inspectedDesk=i
+  if(editedDesk<0){
+    const free=cornerSlots.indexOf(-1)
+    if(free>=0)cornerSlots[free]=i
+    values.selectedDesk=i
+    showAway=false
+  }
   if(history.length)back()
   else go('projects',true)
   toast('Corner saved in this preview.')
@@ -133,12 +202,14 @@ commands.saveCorner=()=>{
 register('corner_form','New work corner','corner',()=>
   hint(editedDesk<0?'Link a folder you work in, or start with an empty one.':'Keep the same project and history.')+
   input('Name','cornerName','','e.g. Tide clock',false,42)+
-  input('Project folder','projectPath','','Create a new folder on this island')+
+  input('Project folder','projectPath','','Create a new folder on this island')+actions(demo('Browse…','folder'))+
   title('Corner colour')+`<div class="paints">${cornerFinishes.map((name,i)=>`<button class="round" data-set="cornerColor:${i}" aria-label="${name}" aria-pressed="${values.cornerColor===i}" style="background:var(--corner-${i+1})">${values.cornerColor===i?icon('check'):''}</button>`).join('')}</div>`+
   title('Website sign-ins')+miniChoices('cornerSites',['Shared','Separate'])+input('Notes','cornerNotes','','',true)+
   `<div class="actions form-footer">${act(editedDesk<0?'Create corner':'Save changes','saveCorner','check','primary')}</div>`)
 prepareCorner(-1)
-register('corner_sites','Pinned sites','browser',()=>card('Pinned',sub('Field notes','notes.example',demo('Remove','minus')),sub('Harbor schedule','harbor.example',demo('Remove','minus')))+input('Site name','siteName','','Add a title')+input('Address','siteAddress','','https://')+actions(demo('Add site','plus','primary'),to('browser','Open browser','browser')))
+register('corner_sites','Visit a desk','laptop',()=>hint(desks[values.selectedDesk])+
+  links(['computer','On this island',desks[values.selectedDesk]+' · Desk 1'])+
+  actions(to('build','Build another workstation','build','primary')))
 register('keypad','Desk keys','keypad',()=>pick('keyProfile','Layout',['Studio','Editing','Music'])+chips(['browser','editor','drawer','meeting','tuner','camera','codex','quick_find','settings'])+actions(demo('Edit layout','edit'),demo('Add key','plus'),to('keys','Shortcuts','keyboard')))
 register('drawer','Project drawer','drawer',()=>sub('Seaside Studio','Projects / Island notes',demo('New folder','plus'))+search('Search this folder')+itemGrid(['paper','code','pdf','sheet','model','photo','usb','archive','mail'])+empty+links('organize','search','versions'))
 register('reader','Document reader','file',()=>sub('Tide report.pdf','Page 1 of 3',to('report_notes','Notes','edit'))+preview(1)+card('Evening tide',hint('At low tide, the path opens from the garden gate to the lighthouse. Leave before dusk to make the return ferry.'),hint('The next crossing departs from Harbor Landing at 18:20.'))+actions(demo('Previous','left'),demo('Next','right'),to('document_link','Copy link','link')))

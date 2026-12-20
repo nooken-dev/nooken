@@ -3,8 +3,8 @@ var studio
 var codex
 func exercise():
     await boot()
-    studio=game.modules.studio
-    codex=studio.prompt
+    studio=game.work_corners()
+    codex=game.modules.prompt
     game.use("shore")
     await capture("computer")
     check(game.mode=="computer" and db.active=="studio","Desk activates its own work corner")
@@ -57,7 +57,7 @@ func exercise():
         await keyboard(KEY_Y,true)
         check(db.objects.has(id),"Redo workstation in one step")
         game.close_all()
-        studio.activate("paper")
+        game.open_project("paper")
         game.use(id)
         check(db.active==key,"Using the new computer restores the corner")
         game.close_all()
@@ -80,10 +80,10 @@ func exercise():
     if is_instance_valid(codex.field):
         codex.field.text="Open a shell?"
         game.close_all()
-        studio.activate("paper","codex")
+        game.open_project("paper","codex")
         check(codex.field.text=="","Project drafts kept separate")
         game.close_all()
-        studio.activate("studio","codex")
+        game.open_project("studio","codex")
         check(codex.field.text=="Open a shell?","Draft restored")
     await done()
 

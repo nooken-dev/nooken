@@ -60,10 +60,11 @@ func _changing(before:String,after:String):
 
 func present(params:Dictionary):
     corner=params.get("corner","")
-    if not db.projects.has(corner):corner=""
-    if app.feeds.nested:
-        app.modules.app_library.refresh()
-        filters=Index.WORK_FILTERS.filter(func(k):return not corner or k not in ["Tools","Island"])
+    var has_corners: bool = app.work_corners() != null
+    if not has_corners or not db.projects.has(corner):corner=""
+    if app.feeds.nested:app.modules.app_library.refresh()
+    var choices: Array = Index.WORK_FILTERS if app.feeds.nested else Index.FILTERS
+    filters=choices.filter(func(k):return (has_corners or k!="Corners") and (not corner or k not in ["Tools","Island"]))
     ui.dim(.38)
     var shell:=U.sheet(ui.overlay,U.PAPER,U.R_FRAME,U.XXL,U.XL)
     U.anchor(shell,Control.PRESET_CENTER,Vector2(910 if app.feeds.nested else 850,765))
@@ -78,9 +79,11 @@ func present(params:Dictionary):
         U.trim(U.txt(top,db.projects[corner].name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
         U.button(top,"All corners",_everywhere,U.MINT,U.PINE,"close",U.TOOL).name="EveryCorner"
     else:
-        U.trim(U.txt(top,"All corners" if app.feeds.nested else db.project().name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
+        U.trim(U.txt(top,"All corners" if app.feeds.nested and has_corners else db.project().name,U.SMALL,U.PINE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT),94.)
     U.round_btn(top,"close","Go back    Esc",app.back,U.TOOL,U.FOG)
-    query=U.input(box,"Search windows, apps, chats, corners and files" if app.feeds.nested else "Find a corner, tab, file, card, place or tool",params.get("query",""),U.HERO)
+    var hint := "Search windows, apps, chats and files" if app.feeds.nested else "Find a tab, file, card, place or tool"
+    if has_corners: hint = "Search windows, apps, chats, corners and files" if app.feeds.nested else "Find a corner, tab, file, card, place or tool"
+    query=U.input(box,hint,params.get("query",""),U.HERO)
     query.name="Query"
     query.max_length=200
     U.type_size(query, U.LEAD)
@@ -345,17 +348,17 @@ func follow(go:bool):
     var r:Dictionary=results[selected]
     var key:String=r.get("key",db.active)
     if not db.projects.has(key):_no_more();return
+    var corners = app.work_corners()
     if go:
         var id:String=r.get("visit","")
         if not id:return
         if not db.objects.has(id) or db.stored(id):_no_more();return
         if not app.modules.travel.label(id):return
         var project:String=db.objects[id].get("project","")
-        if app.feeds.nested and db.objects[id].kind=="computer" and db.projects.has(project):
-            app.modules.studio.visit(project,id)
+        if corners and app.feeds.nested and db.objects[id].kind=="computer" and db.projects.has(project):
+            corners.visit(project,id)
         else:app.modules.pockets.visit(id)
         return
-    var studio=app.modules.studio
     match r.type:
         "window":
             var space=app.monitors.workspace
@@ -370,16 +373,17 @@ func follow(go:bool):
         "personal":app.open("linux_apps",{"owner":""})
         "chat":
             if not db.projects[key].get("chats",{}).has(r.chat):_no_more();return
-            if r.tag=="Needs input": studio.prompt.monitor.view_chat(key,r.chat)
-            else: studio.activate(key,"codex",{"chat":r.chat})
-        "corner":studio.resume(key)
+            if r.tag=="Needs input": app.modules.prompt.monitor.view_chat(key,r.chat)
+            else: app.open_project(key,"codex",{"chat":r.chat})
+        "corner":
+            if corners: corners.resume(key)
         "card":
             if not Index.Boards.find(Index.Boards.read(db,key),r.card):_no_more();return
-            studio.activate(key,"board",{"card":r.card})
+            app.open_project(key,"board",{"card":r.card})
             if app.mode=="board" and app.modules.board.selected!=r.card:
                 app.modules.board._reveal(r.card)
-        "folder":studio.activate(key,"drawer")
-        "code":studio.activate(key,"editor",{"relative":r.relative})
+        "folder":app.open_project(key,"drawer")
+        "code":app.open_project(key,"editor",{"relative":r.relative})
         "tab":
             var browser=app.modules.browser
             if r.target.has("id"):
@@ -388,14 +392,14 @@ func follow(go:bool):
                 for t in active.get("tabs",[]):
                     if int(t.id)==r.target.id:found=true;break
                 if not found:_no_more();return
-            var last:Dictionary=studio.last_view(key)
+            var last:Dictionary=corners.last_view(key) if corners else db.projects[key].get("resume",{})
             var opts={"find_tab":r.target}
             if last.get("page","")=="browser":
                 opts.companion=last.get("companion",false)
-            studio.activate(key,"browser",opts)
+            app.open_project(key,"browser",opts)
         "star":
             if app.modules.browser.saved_index(r.url)<0:_no_more();return
-            studio.activate(key,"browser",{"url":r.url})
+            app.open_project(key,"browser",{"url":r.url})
         "archive":
             if not db.archive.has(r.id):_no_more();return
             app.open("archive",{"ids":[r.id]},false)

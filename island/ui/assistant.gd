@@ -8,7 +8,6 @@ var app
 var ui
 var db
 var jobs
-var studio
 var field:TextEdit
 var scroll:ScrollContainer
 var feed:VBoxContainer
@@ -48,8 +47,8 @@ var _refresh:=false
 var _snap:=false
 var _last_limit:=24
 
-func setup(controller,corners):
-    app=controller;ui=app.ui;db=app.db;studio=corners;jobs=app.service
+func setup(controller):
+    app=controller;ui=app.ui;db=app.db;jobs=app.service
     monitor.setup(self)
     activity.setup(self)
     desk.setup(self)
@@ -202,7 +201,8 @@ func conversation(params:Dictionary):
     note=U.trim(U.txt(identity,"",U.SMALL,U.SOFT,U.REGULAR))
     add_switch(bar)
     activity.add_button(bar)
-    U.round_btn(bar,"work","Switch work corners",app.open.bind("projects"),U.TOOL,U.WHITE)
+    if app.work_corners():
+        U.round_btn(bar,"work","Switch work corners",app.open.bind("projects"),U.TOOL,U.WHITE)
     start=U.round_btn(bar,"plus","New conversation in this corner",_new_chat,U.TOOL,U.WHITE)
     elsewhere=U.button(root,"Other tasks",follow_task,U.SUN,U.INK,"agent",U.TOOL)
     elsewhere.clip_text=true
@@ -291,14 +291,14 @@ func _set_buttons():
     status.text=jobs.summary(key) if mine else ("Ready" if installed else "Not installed")
     if not mine and recent:status.text=recent.back().state
     note.tooltip_text=db.projects[key].path
-    note.text=recent.back().note.left(175) if mine and recent else studio._path_label(db.projects[key].path)
+    note.text=recent.back().note.left(175) if mine and recent else db.project_path_label(db.projects[key].path)
     if mine and jobs.turns[key].get("question",{}):
         note.text=jobs.turns[key].question.questions[0].question
         hint.text="Answer above to continue"
     if not installed:
         note.text="Install Claude Code on this computer." if claude else "Install the Codex CLI and sign in on this computer."
     if other_folder:
-        note.text="Other folder   ·   "+studio._path_label(other_folder)
+        note.text="Other folder   ·   "+db.project_path_label(other_folder)
         note.tooltip_text=other_folder+"\n"+edit.tooltip_text
 
 func _others():

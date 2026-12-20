@@ -15,7 +15,7 @@ func exercise():
     desk = game.monitors
     feeds = game.feeds
     space = desk.workspace
-    studio = game.modules.studio
+    studio = game.work_corners()
     finder = game.modules.quick_find
     await restore_saved()
     for slot in feeds.clients: feeds.close_app(slot)
@@ -39,7 +39,7 @@ func open_physical_browser(id: String) -> bool:
     return await tap_named(game.ui,"DeskBrowser")
 
 func run_desks():
-    studio = game.modules.studio
+    studio = game.work_corners()
     finder = game.modules.quick_find
     await test_guide()
     await keyboard(KEY_M)
@@ -242,7 +242,7 @@ func test_recovery(web: int,second: int,token: String) -> void:
     check(not expected.is_equal_approx(before),"Place a real Firefox surface after changing rooms")
     await keyboard(KEY_V)
     await keyboard(KEY_J,true)
-    check(game.mode=="codex" and studio.prompt.key=="studio","Ctrl+J after switching targets the right Pip chat")
+    check(game.mode=="codex" and game.modules.prompt.key=="studio","Ctrl+J after switching targets the right Pip chat")
     game.close_all()
     await keyboard(KEY_L,true)
     await pause(.5)
@@ -299,12 +299,12 @@ func snap_right(id:int):
     check(on_right(id),"Super-drag a floating window to the right to snap it")
 
 func test_chats() -> void:
-    studio.activate("studio","codex")
-    studio.prompt.field.text="Review the tide chart\nA private second line"
+    game.open_project("studio","codex")
+    game.modules.prompt.field.text="Review the tide chart\nA private second line"
     await keyboard(KEY_ESCAPE)
     var first: String = db.project().chat
-    studio.activate("paper","codex")
-    studio.prompt.field.text="Review the tide chart\nA different body"
+    game.open_project("paper","codex")
+    game.modules.prompt.field.text="Review the tide chart\nA different body"
     await find_shortcut()
     var result := await seek("tide chart seaside","Chats")
     check(result.get("chat")==first and result.get("key")=="studio","Same-named draft chats are disambiguated by corner")
@@ -313,11 +313,11 @@ func test_chats() -> void:
     await shot("chat-search")
     await keyboard(KEY_ENTER)
     await pause(.3)
-    check(game.mode=="codex" and db.active=="studio" and studio.prompt.field.text.ends_with("second line") and not game.service.turns,"Chat result restores the selected draft without starting a turn")
+    check(game.mode=="codex" and db.active=="studio" and game.modules.prompt.field.text.ends_with("second line") and not game.service.turns,"Chat result restores the selected draft without starting a turn")
     await keyboard(KEY_ESCAPE)
     await keyboard(KEY_2,true,true)
     await pause(.3)
-    check(game.mode=="codex" and db.active=="paper" and studio.prompt.field.text.ends_with("different body"),"Resume in another corner restores its own draft")
+    check(game.mode=="codex" and db.active=="paper" and game.modules.prompt.field.text.ends_with("different body"),"Resume in another corner restores its own draft")
     game.close_all()
     await keyboard(KEY_TAB)
     await pause(.38)
@@ -362,19 +362,19 @@ func test_pip_activity(web: int) -> void:
         corner.model="test-"+k
         corner.effort="medium" if k=="studio" else "high"
     var id:String=jobs.chats.create("paper","Review beach map")
-    studio.activate("paper","codex",{"chat":id})
-    studio.prompt.field.text="Review beach map"
+    game.open_project("paper","codex",{"chat":id})
+    game.modules.prompt.field.text="Review beach map"
     await keyboard(KEY_ENTER,true)
     await _worker_report("paper","high")
     check("already working" in jobs.agent("Duplicate",false),"Reject a second concurrent turn in the same corner")
     var other:String=jobs.chats.create("studio","Check tide table")
-    studio.activate("studio","codex",{"chat":other})
+    game.open_project("studio","codex",{"chat":other})
     var own:String=db.projects.studio.path
     db.projects.studio.path=db.projects.paper.path
     var conflict:String=jobs.agent("Overlap fixture",true)
     db.projects.studio.path=own
     check("overlap" in conflict and not jobs.turns.has("studio"),"Overlapping project edits are blocked at the Rust worker queue")
-    studio.prompt.field.text="Check tide table"
+    game.modules.prompt.field.text="Check tide table"
     await keyboard(KEY_ENTER,true)
     await _worker_report("studio","medium")
     check(jobs.turns.size()==2 and jobs.turn_id("paper")!=jobs.turn_id("studio"),"Two projects have independent running workers")
@@ -417,7 +417,7 @@ func test_pip_activity(web: int) -> void:
 func test_settings() -> void:
     # The selected card can differ from the active project. Settings must
     # never wake a project or send a task just because we inspected it.
-    studio.activate("paper","projects",{"view":"studio"})
+    game.open_project("paper","projects",{"view":"studio"})
     var previous:Dictionary=db.projects.studio.duplicate(true)
     var elsewhere:Dictionary=db.projects.paper.duplicate(true)
     var owner:String=space.computer
@@ -445,7 +445,7 @@ func test_settings() -> void:
     keypad.save()
     check(game.mode=="corner_settings" and db.prefs("projects").studio.desk_keys[0].label=="Studio key","Save desk keys and return to the same settings")
     if not await tap_named(game.ui,"SettingsModel"):return
-    var history=studio.prompt.history
+    var history=game.modules.prompt.history
     var until:=Time.get_ticks_msec()+6000
     while history.waiting and Time.get_ticks_msec()<until:await pause(.1)
     check(history._model_folder==db.projects.studio.path and history.model_cards.has("test-studio"),"Settings load the model catalogue for the inspected corner")
@@ -463,7 +463,7 @@ func test_settings() -> void:
     db.persist("projects",db.projects)
 
 func test_presets() -> void:
-    studio.activate("studio","projects",{"view":"studio"})
+    game.open_project("studio","projects",{"view":"studio"})
     await pause(.3)
     if not await tap_named(game.ui,"CornerDesks"):return
     await shot("desk-chooser")
@@ -588,7 +588,7 @@ func test_links_and_files(shell: int) -> void:
     if source:
         source.store_string("Desk-local coast notes")
         source.close()
-        studio.activate("paper","projects",{"view":"paper"})
+        game.open_project("paper","projects",{"view":"paper"})
         await pause(.3)
         if not await tap_named(game.ui,"CornerFiles"):return
         var drawer=game.modules.drawer
@@ -615,7 +615,7 @@ func test_links_and_files(shell: int) -> void:
         if desk.is_focused():await leave_hosted_app()
     for role in ["codex","opencode"]:
         var name:String="DeskCodex" if role=="codex" else "DeskOpenCode"
-        studio.activate("paper","projects",{"view":"paper"})
+        game.open_project("paper","projects",{"view":"paper"})
         await pause(.25)
         if not await tap_named(game.ui,name):return
         var agent := await ready_slot(role,space.sessions.portable("paper"))
@@ -649,7 +649,7 @@ func close_slot(slot: int):
     check(not space.find_window(token),"QA client exits normally")
 
 func test_assignment() -> void:
-    studio.activate("studio")
+    game.open_project("studio")
     var existing:Array=space.windows_at("shore")
     var old:Array=existing.filter(func(w):return w.kind=="firefox")
     if not old:check(false,"A Firefox is available for reassignment");return
@@ -733,7 +733,7 @@ func test_portable() -> void:
     game.close_all()
 
 func prepare_restore():
-    studio.activate("studio")
+    game.open_project("studio")
     var existing:Array=space.windows_at("shore").filter(func(w):return w.kind=="firefox")
     if not existing:
         check(false,"Need a browser before restart")
@@ -869,7 +869,7 @@ func restore_saved():
     var result:=await seek("field notes tide chart","Chats")
     if result:await keyboard(KEY_ENTER)
     await pause(.3)
-    check(game.mode=="codex" and db.active=="paper" and studio.prompt.field.text.ends_with("different body"),"Reopen the matching saved chat on another project")
+    check(game.mode=="codex" and db.active=="paper" and game.modules.prompt.field.text.ends_with("different body"),"Reopen the matching saved chat on another project")
     update=await seek("Check tide table","Chats")
     if update:await keyboard(KEY_ENTER)
     await pause(.4)

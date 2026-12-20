@@ -29,7 +29,7 @@ func open(_params:Dictionary):
     U.stretch(text)
     summary=U.trim(U.txt(text,"",U.LEAD,U.DARK,U.HEAVY))
     U.trim(U.txt(text,"Stop ends a task. It keeps changes already made.",U.SMALL,U.PINE,U.REGULAR))
-    U.button(line,"Corners",app.open.bind("projects"),U.WHITE,U.INK,"work", U.TOOL)
+    if app.work_corners(): U.button(line,"Corners",app.open.bind("projects"),U.WHITE,U.INK,"work", U.TOOL)
     entries=U.col(U.scroll(root),U.MD)
     U.stretch(entries)
     count=16
@@ -132,7 +132,7 @@ func _display(key:String):
 func view_chat(key:String,id:=""):
     if not db.projects.has(key) or not db.tasks.get(key,[]):return
     if not id:id=_task(key).get("chat","")
-    chat.studio.activate(key,"codex",{"chat":id} if id else {"latest_task":true})
+    app.open_project(key,"codex",{"chat":id} if id else {"latest_task":true})
     if app.mode=="codex" and key==db.active and chat._chat_id==id and chat._owns_turn() and jobs.turns[key].get("question",{}):
         chat.activity.show_live()
 

@@ -158,7 +158,7 @@ func other_routes():
     game.close_all()
 
 func corners():
-    var studio=game.modules.studio
+    var studio=game.work_corners()
     for kind in ["t3","browser","edge","chrome","wechat"]:
         desk.joined=true
         studio.remember("t3",{"native":kind,"computer":"shore","title":"Ignore","token":"Ignore"})

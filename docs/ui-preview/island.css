@@ -63,6 +63,18 @@ body:not(.guide) #heading .sym{flex:none}
 body[data-view=home_assistant]:has(.home-dashboard) #book{width:min(calc(var(--book-width) + 320px),100%)}
 @media(max-width:810px){.home-dashboard{grid-template-columns:minmax(0,1fr)}}
 .bay-rows{gap:12px}
+
+body[data-view=projects] #book{width:min(calc(var(--book-width) + 330px),100%)}
+.work-corners{display:grid;grid-template-columns:minmax(190px,.55fr) minmax(0,1fr);align-items:start;gap:var(--menu-gap)}
+.corner-index{display:grid;gap:var(--menu-gap)}
+.corner-index .actions{justify-content:space-between}
+.corner-choice[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--paper)}
+.bay-page .corner-choice[aria-pressed=true] .sym,.corner-choice[aria-pressed=true] small{color:inherit}
+.work-corners .bay-row .chunk{margin-right:var(--icon-gap)}
+.work-corners .desk-apps .choice{--art:36px;min-height:var(--action)}
+.work-corners .actions{gap:var(--icon-gap)}
+@media(max-width:720px){.work-corners{grid-template-columns:minmax(0,1fr)}}
+
 .bay-page .entry>span:not(.mark){flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
 .bay-page .entry b{font-weight:1000}
 .bay-page .entry small{display:block;font-size:15px;font-weight:750;line-height:1.35;margin-top:4px;color:var(--soft)}

@@ -9,6 +9,7 @@ const Content := preload("res://plugins/content.gd")
 const FileViewers := preload("res://plugins/file_viewers.gd")
 const Meetings := preload("res://plugins/meetings/meetings.gd")
 const HomeAssistant := preload("res://plugins/home_assistant/home_assistant.gd")
+const WorkCorners := preload("res://plugins/work_corners/work_corners.gd")
 const CHRISTMAS := "puffin.christmas"
 const WATCH := "puffin.watch"
 const VISOR := "puffin.visor"
@@ -74,6 +75,8 @@ func setup(controller) -> void:
     _records[HomeAssistant.ID] = {"manifest": HomeAssistant.MANIFEST, "bundled": true, "error": "",
         "script": HomeAssistant, "badge": "home",
         "default_enabled": U.Config.flag("plugins", "home_assistant_enabled", true)}
+    _records[WorkCorners.ID] = {"manifest": WorkCorners.MANIFEST, "bundled": true, "error": "",
+        "script": WorkCorners, "badge": "work", "default_enabled": U.Config.flag("plugins", "work_corners_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)

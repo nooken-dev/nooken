@@ -68,7 +68,7 @@ func run(diagnostic):
         if not option: return
     var open_chat: Button = controls.root.find_child("ClaudeNew",true,false)
     await test._mac_click(open_chat.get_global_rect().get_center())
-    var composer = test.app.modules.studio.prompt
+    var composer = test.app.modules.prompt
     await test.get_tree().create_timer(.35).timeout
     var embedded: bool = test.app.mode=="codex" and composer.claude and is_instance_valid(composer.field) \
         and composer.field.is_visible_in_tree() and feeds.clients.is_empty() and test.get_window().has_focus()

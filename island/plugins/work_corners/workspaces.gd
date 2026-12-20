@@ -23,22 +23,26 @@ var _layout := "dwindle"
 var _preview: VBoxContainer
 var _save_button: Button
 
-func setup(host) -> void:
+func setup(host, manager) -> void:
     studio = host
     app = host.app
     db = host.db
     space = app.monitors.workspace
     sessions = space.sessions
-    app.pages.merge({"corner_desks":desks, "corner_preset":preset, "corner_settings":settings})
+    manager.register_page(studio.ID,"corner_desks",desks)
+    manager.register_page(studio.ID,"corner_preset",preset)
+    manager.register_page(studio.ID,"corner_settings",settings)
 
-func refresh() -> Array:
-    _snapshot = space.all_windows()
+func refresh() -> void:
+    set_snapshot(space.all_windows())
+
+func set_snapshot(windows: Array) -> void:
+    _snapshot = windows
     _with_apps.clear()
     for info: Dictionary in _snapshot:
         _with_apps[sessions.corner(info.computer)] = true
     for profile: Dictionary in sessions.records.values():
         if profile.get("recent",[]): _with_apps[profile.corner] = true
-    return _snapshot
 
 func count_for(key: String) -> int:
     return _snapshot.filter(func(info): return sessions.owns(info,key)).size()
@@ -66,12 +70,12 @@ func details(parent: Control, key: String) -> void:
     var browse := count > 0 or _has_recent(key)
     var caption := "%d window%s" % [count,"" if count == 1 else "s"] if count else ("Recent" if browse else "Apps")
     var windows := U.button(row,caption,
-        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.activate.bind(key,"app_library",{"owner":sessions.portable(key)}),
+        app.open.bind("quick_find",{"filter":"Windows","corner":key}) if browse else studio.switch_to.bind(key,"app_library",{"owner":sessions.portable(key)}),
         U.MINT,U.PINE,"split",U.HERO,U.MD,U.R_CARD,U.SMALL)
     windows.name = "CornerWindows"
     windows.tooltip_text = "Find open, minimized and recent apps across this corner’s desks"
     var chats := U.button(row,"%d chat%s" % [chat_count,"" if chat_count == 1 else "s"] if chat_count else "Pip chat",
-        studio.activate.bind(key,"chats" if chat_count else "codex"),U.FOG,U.PINE,"agent",U.HERO,U.MD,U.R_CARD,U.SMALL)
+        studio.switch_to.bind(key,"chats" if chat_count else "codex"),U.FOG,U.PINE,"agent",U.HERO,U.MD,U.R_CARD,U.SMALL)
     chats.name = "CornerChats"
     chats.tooltip_text = "Pip chats with Codex in "+db.projects[key].name+"    Ctrl + J"
 
@@ -97,7 +101,7 @@ func settings(params: Dictionary) -> void:
     root.get_parent().name = "WorkspaceSettings"
     var shared := U.col(root,U.SNUG)
     U.txt(shared,"Shared by every desk in this corner",U.LEAD,U.DARK,U.HEAVY)
-    _setting(shared,"Project and notes",studio._path_label(project.path),"folder","Project","corner_form",{"key":key})
+    _setting(shared,"Project and notes",db.project_path_label(project.path),"folder","Project","corner_form",{"key":key})
     var kinds := _set_for(key)
     var group := "Choose apps to open together"
     if kinds:
@@ -153,7 +157,7 @@ func desks(params: Dictionary) -> void:
 func _choose_desk(key: String, owner: String) -> void:
     if not studio._wake(key) or sessions.corner(owner) != key: return
     sessions.choose(owner)
-    studio.activate(key,"projects",{"view":key})
+    studio.switch_to(key,"projects",{"view":key})
 
 # Resolve the card, Quick find and keyboard actions from the same snapshot.
 # Prefer an open window on the chosen desk, then its most recent profile.
@@ -208,10 +212,10 @@ func preset_bar(parent: Control, key: String) -> void:
         var button := U.button(row,"Open set",open_set.bind(key),U.MINT,U.PINE,"split", U.TOOL)
         button.name = "OpenSet"
         button.tooltip_text = " + ".join(kinds.map(func(kind): return Apps.choice(kind)[1]))
-    U.button(row,"Files",studio.activate.bind(key,"drawer"),U.FOG,U.PINE,"folder", U.TOOL).name = "CornerFiles"
-    U.button(row,"Board",studio.activate.bind(key,"board"),U.FOG,U.PINE,"pin", U.TOOL).name = "CornerBoard"
+    U.button(row,"Files",studio.switch_to.bind(key,"drawer"),U.FOG,U.PINE,"folder", U.TOOL).name = "CornerFiles"
+    U.button(row,"Board",studio.switch_to.bind(key,"board"),U.FOG,U.PINE,"pin", U.TOOL).name = "CornerBoard"
     if db.projects[key].get("chats",{}):
-        U.button(row,"Pip chat",studio.activate.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name = "CornerPip"
+        U.button(row,"Pip chat",studio.switch_to.bind(key,"codex"),U.FOG,U.PINE,"agent", U.TOOL).name = "CornerPip"
 
 func preset(params: Dictionary) -> void:
     _preset_key = params.key
@@ -312,18 +316,11 @@ func _save(remove: bool) -> void:
 
 # Linux desk keys can start one browser with several tabs and optionally
 # keep Mousepad beside it.
-func open_web(owner: String, links: PackedStringArray, paired: bool) -> bool:
-    var browser: String = space.browser(owner)
-    var target := {}
-    if links:
-        target.url = links[0]
-        if links.size()>1:target.extra_tabs = Array(links.slice(1))
-    if paired:
-        if owner!=space.computer and not space.select_computer(owner): return false
-        space.set_tiled(true)
-        target.together = true
-        if not space.launch("editor",owner,false,-1,{"together":true}):return false
-    return space.launch(browser,owner,false,-1,target)
+func desk_set_action(parent: Control, key: String, owner: String) -> void:
+    if _set_for(key):
+        U.button(parent,"Open set",open_set.bind(key,owner),U.MINT,U.PINE,"split", U.TOOL).name="DeskOpenSet"
+    else:
+        U.button(parent,"Set up apps",app.open.bind("corner_preset",{"key":key}),U.WHITE,U.PINE,"settings", U.TOOL).name="DeskPreset"
 
 func open_set(key: String, owner := "") -> Array:
     var saved := _set_for(key)
@@ -332,7 +329,7 @@ func open_set(key: String, owner := "") -> Array:
     if not kinds: return []
     if not owner: owner = sessions.portable(key)
     if not studio._wake(key): return []
-    studio.activate(key)
+    studio.switch_to(key)
     if not space.select_computer(owner): return []
     space.set_layout(Tiles.saved_mode(db.project().app_set))
     var opened := []
@@ -340,3 +337,26 @@ func open_set(key: String, owner := "") -> Array:
         if not space.launch(kind,owner,false,-1,{"together":true}): break
         opened.append(kind)
     return opened
+
+func saved_set(key: String) -> Dictionary:
+    var kinds: Array = _set_for(key)
+    if not kinds: return {}
+    return {"apps":kinds,"layout":Tiles.saved_mode(db.projects[key].app_set)}
+
+func app_set(args: Dictionary) -> Dictionary:
+    var key: String = space.sessions.corner(space.computer)
+    if not key or not db.projects.has(key): return {"error":"Select a work corner desk first."}
+    if args.get("action")=="save":
+        var layout: String = args.get("layout",space.layout_name)
+        if not args.has("apps") or layout not in Tiles.MODES: return {"error":"Invalid app set arguments."}
+        if not store_set(key,args.apps,layout): return {"error":"Could not save the app set."}
+        if app.mode in ["computer","projects"]: app.redraw()
+        return saved_set(key)
+    if args.get("action")!="open" or args.size()!=1: return {"error":"Invalid app set arguments."}
+    var saved := saved_set(key)
+    if not saved: return {"error":"Save an app set first."}
+    if saved.apps.any(func(kind):return not Apps.available(kind)):
+        return {"error":"Refresh the app list or edit the set to replace unavailable apps."}
+    var opened: Array = open_set(key,space.computer)
+    if not opened: return {"error":"Unable to open the set. Check this corner’s folder and apps."}
+    return {"opened":opened,"complete":opened.size()==saved.apps.size()}

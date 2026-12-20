@@ -74,7 +74,7 @@ func exercise():
     check(saved.name=="Map room" and saved.pieces.size()==8,"Layout saved to real journal")
     check(not JSON.stringify(saved).contains("shore") and not JSON.stringify(saved).contains("asset") and not JSON.stringify(saved).contains("gift_letter"),"Private file, path and object IDs absent")
     game.close_all()
-    game.modules.studio.activate("paper")
+    game.open_project("paper")
     stage.arrive("bay",Vector2(14,10),0.)
     game.open("build")
     await create_timer(.42).timeout

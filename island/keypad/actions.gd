@@ -45,7 +45,7 @@ func _launch(which: String) -> void:
     if which in Desktop.APPS:
         app.open("t3", Desktop.options(which))
     elif which == "editor":
-        app.modules.studio._launch(which)
+        app.modules.computer.launch_native(which)
 
 func _navigate(address: String, fresh: bool) -> void:
     app.modules.browser.navigate(address, fresh)
@@ -102,6 +102,8 @@ func desktop_available(action: String) -> bool:
 func validate(key: Dictionary) -> String:
     var target := str(key.get("target", ""))
     var obj: Dictionary = db.objects.get(target, {})
+    if key.action in ["projects","resume","corner","app_set"] and not app.work_corners():
+        return "Enable Work Corners in Plugins to use this key."
     match key.action:
         "app_set":
             if not app.feeds.nested:return "App sets are available in the Linux workspace."
@@ -169,7 +171,7 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
     if issue:
         app.toast(issue, "help")
         return false
-    var studio = app.modules.studio
+    var studio = app.work_corners()
     # Assignments follow the project, but a key pressed at a specific desk
     # must use that computer's app data even when its sibling is active.
     if app.feeds.nested and key.action not in ["visit","corner","clear"]:
@@ -185,7 +187,7 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
             return true
         if key.action in ["web","split"]:
             var targets := urls(key) if key.action=="web" else PackedStringArray()
-            return studio.workspaces.open_web(owner,targets,key.action=="split" or key.get("paired",false))
+            return space.open_web(owner,targets,key.action=="split" or key.get("paired",false))
         if key.action == "browser": return space.launch(space.browser(owner),owner)
         if key.action in ["t3","desktop_browser","editor","native"]:
             return space.launch({"t3":"t3","desktop_browser":"firefox","editor":"editor","native":"editor"}[key.action],owner)
@@ -204,12 +206,13 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
                     if device.on == target.id and device.kind == "computer":
                         project = device.get("project", project)
                         break
-            studio.visit(project if db.projects.has(project) else corner, key.target)
+            if studio: studio.visit(project if db.projects.has(project) else corner, key.target)
+            else: app.modules.pockets.visit(key.target)
             return true
         "clear":
             return false
     if db.active != corner:
-        studio.activate(corner)
+        app.open_project(corner)
     if key.action in LOCAL_PAGES:
         app.open(LOCAL_PAGES[key.action])
     elif key.action in OPEN_NATIVE:
@@ -232,7 +235,7 @@ func run(corner: String, key: Dictionary, computer := "") -> bool:
 
 func _insert_draft(body: String) -> bool:
     app.open("codex")
-    var panel = app.modules.studio.prompt
+    var panel = app.modules.prompt
     if app.mode != "codex" or not is_instance_valid(panel.field) or panel.key != db.active:
         return false
     var input: TextEdit = panel.field

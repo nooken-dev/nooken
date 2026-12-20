@@ -49,12 +49,12 @@ function appDock(){
 function dockMenu(button){
   const id=button.dataset.dock
   if(id==='projects'){
-    const destinations=['desktop','windows','projects','focus_mode','keys','dock_settings','window_settings']
+    const destinations=['desktop','windows','projects','focus_mode','keys','dock_settings','window_settings'].filter(routeAvailable)
     openOptions(button,'Computers & workspaces',[...computers,...destinations.map(name)],values.desk,i=>{
       if(i>=computers.length)return go(destinations[i-computers.length])
       values.desk=i
       render(false,'[data-dock="projects"]')
-    },['desktop','desktop','work','grid','folder','moon','keyboard','sliders','settings'].map(icon))
+    },[...computers.map(()=> 'desktop'),...destinations.map(page=>screens.get(page)?.ico||'grid')].map(icon))
   }else if(id==='window_settings'){
     openOptions(button,'Window layout',layouts,deskLayout(),i=>{
       values.deskLayout=i+1

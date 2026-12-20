@@ -8,7 +8,7 @@ func exercise():
     browser=game.modules.browser
     if args[0]=="integrity-again":
         check(db.profiles.sessions.studio.urls==[url+"/floating#chapter2"],"Save a floating site’s changed address across projects")
-        game.modules.studio.activate("studio","browser")
+        game.open_project("studio","browser")
         check(await page("Restored #chapter2") and browser.active_tab().muted,"Restore the exact location and mute state after restart")
         await done()
         return
@@ -65,7 +65,7 @@ func exercise():
     await pause()
     check(browser.has_popout() and not browser.state.tabs,"Only page in this corner is floating")
     if not browser.has_popout():await done();return
-    game.modules.studio.activate("paper","browser",{"url":url+"/depart"})
+    game.open_project("paper","browser",{"url":url+"/depart"})
     check(await page("Working elsewhere"),"Move to another desk")
     browser.toggle_sound(fourth)
     check(await until(func():return browser.state.pip and browser.state.pip.url.ends_with("#chapter2"),5500),"Poll a floating page’s single-page navigation")
