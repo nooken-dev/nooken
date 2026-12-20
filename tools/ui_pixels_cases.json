@@ -612,8 +612,14 @@
     {
       "id": "settings-window-layout",
       "category": "Settings",
-      "native": {"page": "window_settings"},
-      "web": {"route": "window_settings"}
+      "native": {"page": "window_settings", "settled_layout": "dwindle"},
+      "web": {
+        "route": "window_settings",
+        "settled": [
+          ".window-example[data-mode='dwindle']:has(.sample-desktop > .sample-window:nth-child(4):last-child)",
+          ".window-example[data-mode='dwindle'] .sample-window"
+        ]
+      }
     },
     {
       "id": "settings-window-appearance",
@@ -2162,6 +2168,54 @@
       }
     },
     {
+      "id": "settings-graphics-quality-hover",
+      "title": "Graphics quality with the pointer over Balanced",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics"},
+        "steps": [{"action": "hover", "target": "quality1"}],
+        "assertions": [{"target": "quality1", "expect": {"hovered": true, "pressed": false}}]
+      },
+      "web": {
+        "route": "graphics",
+        "steps": [{"action": "hover", "target": "[data-key='quality'][data-val='1']"}],
+        "expect": {"view": "settings", "visible": ["[data-key='quality'][data-val='1']:hover"]}
+      }
+    },
+    {
+      "id": "settings-graphics-quality-pressed",
+      "title": "Graphics quality while Balanced is held",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics"},
+        "steps": [{"action": "press", "target": "quality1"}],
+        "assertions": [{"target": "quality1", "expect": {"hovered": true, "pressed": true}}]
+      },
+      "web": {
+        "route": "graphics",
+        "steps": [{"action": "press", "target": "[data-key='quality'][data-val='1']"}],
+        "expect": {"view": "settings", "visible": ["[data-key='quality'][data-val='1']:active"]}
+      }
+    },
+    {
+      "id": "settings-graphics-quality-focus",
+      "title": "Graphics quality after tabbing to Balanced",
+      "category": "Interaction",
+      "native": {
+        "page": "settings",
+        "args": {"category": "graphics"},
+        "steps": [{"action": "focus", "target": "quality0"}, {"action": "key", "value": "Tab"}],
+        "assertions": [{"target": "quality1", "expect": {"focused": true, "focus_visible": true}}]
+      },
+      "web": {
+        "route": "graphics",
+        "steps": [{"action": "focus", "target": "[data-key='quality'][data-val='0']"}, {"action": "key", "value": "Tab"}],
+        "expect": {"view": "settings", "visible": ["[data-key='quality'][data-val='1']:focus-visible"]}
+      }
+    },
+    {
       "id": "settings-graphics-frame-limit-picker",
       "title": "Graphics frame rate limit choices",
       "category": "Interaction",
@@ -2366,6 +2420,7 @@
       "category": "Interaction",
       "native": {
         "page": "window_settings",
+        "settled_layout": "dwindle",
         "steps": [
           {"action": "click", "target": "DeskLayout"}
         ],
@@ -2377,6 +2432,11 @@
         "route": "window_settings",
         "steps": [
           {"action": "click", "target": "[data-pick^='deskLayout']"}
+        ],
+        "settled": [
+          ".window-example[data-mode='dwindle']:has(.sample-desktop > .sample-window:nth-child(4):last-child)",
+          ".window-example[data-mode='dwindle'] .sample-window",
+          "#option-list:popover-open"
         ],
         "expect": {"view": "window_settings", "visible": ["#option-list:popover-open [aria-selected='true']"]}
       }

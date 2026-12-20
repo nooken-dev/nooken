@@ -267,19 +267,66 @@ def baseline_fixture_limits(case, previous, indexes, baseline_indexes):
             yield f"{label} differ between runs"
 
 
+def baseline_frame_limit(case, previous, before, after):
+    browser = ((previous or {}).get("web") or {}, case.get("web") or {})
+    observed = (before, after)
+    frames = tuple(details.get("frame") if isinstance(details.get("frame"), dict) else {} for details in observed)
+    if any(frame.get("mode") == "timed" or spec.get("settle_ms") == 0 and not spec.get("settled")
+           for frame, spec in zip(frames, browser)):
+        return "The guide captures sampled live motion without a verified matching phase"
+    # Older layout captures expose the replay action but have no frame evidence.
+    layout_demo = any(control.get("label") == "Replay window layout"
+                      for details in observed for control in details.get("controls", []) if isinstance(control, dict))
+    if not layout_demo and not any(spec.get("settled") for spec in browser):
+        return None
+    signatures = []
+    for frame, spec in zip(frames, browser):
+        selectors = spec.get("settled")
+        markers = frame.get("markers", {})
+        if (frame.get("mode") != "settled" or frame.get("stable") is not True or frame.get("active_animations") != 0
+                or not selectors or not isinstance(markers, dict) or set(markers) != set(selectors)
+                or any(not isinstance(rects, list) or not rects for rects in markers.values())):
+            return "The guide animation phase was not verified in both captures"
+        signatures.append({selector: len(rects) for selector, rects in markers.items()})
+    if signatures[0] != signatures[1]:
+        return "The guide settled-frame markers differ between runs"
+    return None
+
+
+def native_frame_limit(case, previous, before, after):
+    layouts = [(spec.get("native") or {}).get("settled_layout") for spec in (previous or {}, case)]
+    if not any(layouts):
+        return None
+    if not layouts[0] or layouts[0] != layouts[1]:
+        return "The native layout phase was not requested in both captures"
+    counts = []
+    for layout, details in zip(layouts, (before, after)):
+        frame = details.get("frame")
+        if (not isinstance(frame, dict) or frame.get("mode") != "settled" or frame.get("stable") is not True
+                or frame.get("active_animations") != 0 or frame.get("layout") != layout):
+            return "The native layout phase was not verified in both captures"
+        counts.append(frame.get("windows_in_final_layout"))
+    if not all(isinstance(count, int) and count > 0 for count in counts) or counts[0] != counts[1]:
+        return "The native settled layouts have different window counts"
+    return None
+
+
 def compare_baseline(case, row, images, root, group, indexes, baseline):
     case_id = case["id"]
     viewport = tuple(row["viewport"])
     previous = baseline["cases"].get(case_id)
     previous_group = baseline["root"] / size_name(viewport) / row["appearance"]
     before_images = {}
+    before_details = {}
     result = {}
     for source, (manifest_key, _) in SOURCES.items():
         target = (previous if previous is not None else case).get(manifest_key)
         capture, before_images[source], raw = inspect_capture(
             baseline["root"], previous_group / source, viewport, case_id, target, baseline["indexes"][source])
         capture.pop("path", None)
-        capture.pop("details", None)
+        before_details[source] = capture.pop("details", {}) or {}
+        if "frame" in before_details[source]:
+            capture["frame"] = before_details[source]["frame"]
         if raw is not None:
             file = baseline_asset(root, group, source, case_id)
             file.parent.mkdir(parents=True, exist_ok=True)
@@ -301,6 +348,10 @@ def compare_baseline(case, row, images, root, group, indexes, baseline):
         before_count = difference_mask(before_native, before_guide).histogram()[255]
         after_count = comparison["changed_pixels"]
         limits = list(baseline_fixture_limits(case, previous, indexes, baseline["indexes"]))
+        if reason := baseline_frame_limit(case, previous, before_details["guide"], row["guide"].get("details", {})):
+            limits.append(reason)
+        if reason := native_frame_limit(case, previous, before_details["native"], row["native"].get("details", {})):
+            limits.append(reason)
         if native_changed:
             limits.append(f"The game reference changed by {native_changed:,} pixels")
         if not comparison["non_matte_pixels"]["native"]:
@@ -605,8 +656,12 @@ def review_table(row):
     reviews = row["reviews"]
     marks = []
     for source, (_, label) in SOURCES.items():
-        checked = len(reviews[source]["criteria"])
-        marks.append(f"{label} {checked}/{len(CRITERIA)}" if checked else f"{label} unreviewed")
+        criteria = reviews[source]["criteria"]
+        if not criteria:
+            marks.append(f"{label} unreviewed")
+            continue
+        points = sum(rating["score"] for rating in criteria.values())
+        marks.append(f"{label} {points}/{len(criteria) * 2} points across {len(criteria)} of {len(CRITERIA)} checks")
     ratings = []
     for key, (label, _) in CRITERIA.items():
         cells = [f'<th scope="row">{label}</th>']
@@ -635,11 +690,14 @@ def report_case(row, group_id):
         capture = row[source]
         details = capture.get("details", {})
         metadata[name] = {key: value for key, value in capture.items() if key != "details"}
-        metadata[name]["observed"] = {key: details[key] for key in ("mode", "view", "heading", "focus", "hover", "canvas_scale", "viewport", "samples") if key in details}
+        metadata[name]["observed"] = {key: details[key] for key in ("mode", "view", "heading", "focus", "hover", "canvas_scale", "viewport", "samples", "frame") if key in details}
         if capture["status"] not in ("captured", "unrequested"):
             issues.append(f'<li>{name} · {escape(capture["reason"])}</li>')
         if "path" in capture:
             sources.append(f'<li><a href="{quote(capture["path"])}">{name} PNG</a></li>')
+    for source, (_, name) in SOURCES.items():
+        if prior_frame := row.get("baseline", {}).get(source, {}).get("frame"):
+            metadata[f"{name} before"] = {"observed": {"frame": prior_frame}}
     comparison = row.get("comparison")
     statistics = ""
     if comparison:
@@ -716,7 +774,7 @@ def render_report(result):
         warnings.append(f"{source_issues} requested captures have evidence issues. See the affected cases below.")
     rubric = "".join(f'<dt>{name}</dt><dd>{check}</dd>' for name, check in CRITERIA.values())
     result_options = "".join(f'<option value="{key}">{label}</option>' for key, label in STATUSES.items() if result["summary"][key])
-    measurements = '<li><a href="style-metrics.json">Control measurements</a></li>' if result.get("control_measurements") else ''
+    measurements = '<li><a href="style-metrics.json">Control and typography measurements</a></li>' if result.get("control_measurements") else ''
     baseline = result.get("baseline")
     baseline_note = ""
     if baseline is not None:

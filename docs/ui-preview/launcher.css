@@ -143,6 +143,7 @@ body[data-view=window_name] main{background:var(--scene-shade)}
 body:is([data-view=keys],[data-view=window_name]) :is(#brand,#dock){display:none}
 body:is([data-view=keys],[data-view=window_name]) #book{display:flex;height:auto;min-height:0;max-height:100%}
 body[data-view=keys] #book{width:min(920px,100%)}
+body[data-view=keys] #book:has(.shortcut-editor:not(.shortcut-reference)){zoom:var(--native-canvas-scale,1)}
 body[data-view=keys] #book:has(.shortcut-reference){width:min(var(--book-width),100%)}
 body[data-view=window_name] #book{
   width:min(var(--window-name-width),100%);height:min(var(--window-name-height),100%);zoom:var(--native-canvas-scale,1)
@@ -167,7 +168,8 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 .shortcut-list-column{min-width:0;display:grid;gap:var(--icon-gap)}
 #keys-query{min-height:var(--action);width:100%;margin:0}
 .shortcut-results{
-  min-height:min(395px,50dvh);max-height:50dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  --shortcut-page-height:395px;
+  min-height:min(var(--shortcut-page-height),50dvh);max-height:50dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent;display:grid;align-content:start;gap:var(--library-tight);
 }
 .shortcut-results .chunk[role=option]{width:100%;height:auto;min-width:0;min-height:var(--action);font-size:var(--library-name);text-align:left;padding-inline:var(--menu-gap);border-color:var(--card-outline);box-shadow:none;transform:none}
@@ -218,4 +220,8 @@ body[data-view=window_name] .bay-page,.window-name-editor{height:100%;min-height
 @media(max-height:720px){
   .shortcut-groups:not(:only-child){max-height:min(50dvh,395px);overflow:auto}
   .shortcut-results{min-height:28dvh;max-height:34dvh}
+}
+@media(min-width:691px) and (min-height:654px){
+  .shortcut-editor:not(.shortcut-reference) .shortcut-groups{max-height:none}
+  .shortcut-editor:not(.shortcut-reference) .shortcut-results{min-height:var(--shortcut-page-height);max-height:none}
 }

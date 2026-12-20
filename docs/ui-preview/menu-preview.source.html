@@ -1075,7 +1075,7 @@ const block=(s,c='')=>'<div class="block '+c+'">'+s+'</div>'
 const title=s=>'<h2>'+s+'</h2>'
 function choices(key, label, list) {
   const artwork = key === 'time' ? stamp : key === 'weather' ? weather : null
-  const buttonClass = key === 'time' ? ' stamp' : key === 'weather' ? ' weather' : ''
+  const buttonClass = key === 'time' ? ' stamp paint-choice' : key === 'weather' ? ' weather paint-choice' : ''
   const groupClass = artwork ? 'choices' : 'choices choices-text'
   const buttons = list.map((name, index) =>
     '<button type="button" data-key="' + key + '" data-val="' + index + '" class="choice' + buttonClass +

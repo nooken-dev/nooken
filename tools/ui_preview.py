@@ -278,6 +278,15 @@ def stock_entries():
 
 def theme_variables(stock, mode):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
+
+    def color(role):
+        value = palette[role]
+        if value.startswith("$"):
+            value = stock["colors"][value[1:]]
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
+            raise ValueError(f"Invalid {mode} color for {role}")
+        return value
+
     properties = []
     for name, role in ROLES.items():
         if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color",
@@ -287,12 +296,10 @@ def theme_variables(stock, mode):
             role += "_border"
         if name in ("hover-fill", "hover-tint", "pressed-tint", "switch-idle", "switch-on-hover", "switch-off-hover", "agent-action") and role + "_surface" in palette:
             role += "_surface"
-        value = palette[role]
-        if value.startswith("$"):
-            value = stock["colors"][value[1:]]
-        if not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
-            raise ValueError(f"Invalid {mode} color for {role}")
-        properties.append(f"--{name}:{value};")
+        properties.append(f"--{name}:{color(role)};")
+    down_modulate = color("button_down_modulate")[1:].ljust(8, "f")
+    for channel, value in zip("rgba", bytes.fromhex(down_modulate), strict=True):
+        properties.append(f"--button-down-{channel}:{value / 255:.9g};")
     for name, key in (("hover-blend", "button_hover_blend"), ("bright-hover-blend", "bright_hover_blend"),
                       ("pressed-blend", "button_pressed_blend"), ("disabled-opacity", "disabled_opacity"),
                       ("action-hover-blend", "action_hover_blend"), ("action-bevel-blend", "action_bevel_blend")):

@@ -4,6 +4,7 @@ extends "res://qa/ui_test.gd"
 const U := preload("res://ui/paint.gd")
 const Host := preload("res://qa/ui_pixel_host.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
+const WindowPreview := preload("res://options/window_preview.gd")
 const DEFAULT_SETTLE_MS := 360
 const MAX_WAIT_MS := 5000
 const UPDATE_SOURCE := "b8ae8a91884396fee74897fd2725bf11e3074650"
@@ -212,6 +213,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     var assertions: Variant = native.get("assertions", [])
     var measure: Variant = native.get("measure", [])
     var lesson: Variant = native.get("tutorial", "")
+    var layout_frame: Variant = native.get("settled_layout", "")
     var settle := _duration(native.get("settle_ms", DEFAULT_SETTLE_MS))
     if not page is String or not args is Dictionary or not steps is Array or not assertions is Array or not measure is Array or settle < 0:
         return _error(id, "Invalid native page, args, steps, assertions, measure or settling time.")
@@ -222,6 +224,8 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if not expected is String or not initial is String: return _error(id, "Expected pages must be strings.")
     if not lesson is String or (lesson and (lesson.to_upper() == "DONE" or not Tutorial.Step.has(lesson.to_upper()))):
         return _error(id, "Unrecognized tutorial lesson.")
+    if not layout_frame is String or (layout_frame and not WindowPreview.Picker.CHOICES.has(layout_frame)):
+        return _error(id, "Unrecognized settled window layout.")
 
     _reset_case()
     if native.has("update_state"):
@@ -247,6 +251,10 @@ func _capture_case(entry: Dictionary) -> Dictionary:
         var problem := _assert_state(assertion)
         if problem: return _error(id, problem)
 
+    var frame := {}
+    if layout_frame:
+        frame = await _settled_layout(layout_frame)
+        if frame.is_empty(): return _error(id, "The requested window layout did not settle visibly.")
     var image := await _image()
     if not _physical(image): return _error(id, _physical_error(image))
     var file := id + ".png"
@@ -254,6 +262,7 @@ func _capture_case(entry: Dictionary) -> Dictionary:
     if saved != OK: return _error(id, "Writing %s failed (%s)." % [file, error_string(saved)])
     var details := _evidence(measure)
     details.samples = _samples(image)
+    if not frame.is_empty(): details.frame = frame
     return {"id": id, "status": "captured", "path": file, "details": details}
 
 
@@ -322,6 +331,19 @@ func _settle(ms: int) -> void:
     if ms > 0: await create_timer(ms / 1000.).timeout
     await process_frame
     await process_frame
+
+
+func _settled_layout(layout: String) -> Dictionary:
+    var preview := root.find_child("WindowPreview", true, false) as WindowPreview
+    if not is_instance_valid(preview) or not preview.is_visible_in_tree() or preview.mode != layout: return {}
+    var deadline := Time.get_ticks_msec() + MAX_WAIT_MS
+    while is_instance_valid(preview) and preview.is_processing():
+        if Time.get_ticks_msec() >= deadline: return {}
+        await process_frame
+    if not is_instance_valid(preview) or not preview.is_visible_in_tree() or preview.mode != layout: return {}
+    var final_frame: Array = WindowPreview.SCENES[layout].back()
+    return {"mode": "settled", "layout": layout, "active_animations": 0,
+        "stable": true, "windows_in_final_layout": final_frame.size()}
 
 
 func _wait_host(value: Variant) -> String:
@@ -573,6 +595,7 @@ func _control_state(node: Control) -> Dictionary:
     var state := {"name": String(node.name), "type": type, "text": text,
         "accessible_name": node.accessibility_name, "tooltip": node.tooltip_text,
         "semantic_text": _semantic_text(node, text), "visible": visible.has_area(), "focused": node.has_focus(),
+        "focus_visible": node.has_focus(true),
         "rect": _rect_data(rect), "pixel_rect": _rect_data(transform * rect),
         "clipped_pixel_rect": _rect_data(transform * visible) if visible.has_area() else []}
     var font_key := "normal_font" if node is RichTextLabel else "font"
@@ -585,6 +608,9 @@ func _control_state(node: Control) -> Dictionary:
             var axis := TextServerManager.get_primary_interface().name_to_tag("wght")
             state.font_weight = font.variation_opentype.get(axis, state.font_weight)
         state.font_size = node.get_theme_font_size(size_key)
+    if node is RichTextLabel:
+        state.rendered_text = node.get_parsed_text()
+        state.uniform_font = not node.bbcode_enabled
     if node is BaseButton:
         var marker := node.get_node_or_null("ChoiceMark") as Control
         state.disabled = node.disabled
@@ -643,7 +669,8 @@ func _evidence(measure: Array) -> Dictionary:
     var visible: Array[Dictionary] = []
     for node: Control in root.find_children("*", "Control", true, false):
         var action := node is BaseButton or node is LineEdit or node is TextEdit or node.focus_mode != Control.FOCUS_NONE
-        if not action and not (node is Label and node.text): continue
+        var has_label: bool = (node is Label or node is RichTextLabel) and not node.text.is_empty()
+        if not action and not has_label: continue
         if not _visible(node) or not _clipped_rect(node).has_area(): continue
         visible.append(_control_state(node))
     report.visible_controls = visible
