@@ -261,6 +261,19 @@ func check_window_entrance() -> void:
         center = palette._panel.get_parent()
         check(palette._root.modulate.a == 1. and center.scale == Vector2.ONE and palette._field.has_focus(),
             "Quickly reopening the Launcher settles at full size without losing focus")
+        var rim: StyleBoxFlat = palette._field.get_theme_stylebox("normal")
+        var focus: StyleBoxFlat = palette._field.get_theme_stylebox("focus")
+        check(focus.expand_margin_left == 0 and focus.corner_radius_top_left == rim.corner_radius_top_left
+            and focus.border_width_top >= rim.border_width_top and focus.border_color != rim.border_color,
+            "Launcher focus covers the field rim with one continuous accent")
+        var grid: Button = palette._panel.find_child("LaunchGrid", true, false)
+        var close: Button = palette._panel.find_child("DismissPalette", true, false)
+        check(grid.icon == U.badge_texture("res://badges/all_apps.svg")
+            and grid.get_theme_constant("icon_max_width") <= grid.size.x - 2 * U.px(U.SNUG),
+            "All apps keeps the default badge inside the round frame")
+        check(grid.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+            and close.texture_filter == grid.texture_filter and grid.get_theme_stylebox("normal").anti_aliasing,
+            "Small Launcher icons sample the scaled artwork smoothly")
         palette.dismiss()
     game.open("settings")
     var settings: Tween = ui._window_entry

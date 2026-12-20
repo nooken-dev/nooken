@@ -283,7 +283,7 @@ register('app_library','All apps','all_apps',()=>search('Search apps')+tileList(
 register('app_shortcuts','App shortcuts','plus',()=>hint('Add a Linux program that has no menu entry.')+
   card('Program',sub('No program selected','',demo('Choose program','folder')),input('Shortcut name','shortcutName','','App name'),
     actions(demo('Add shortcut','plus','primary')))+card('My shortcuts',hint('Shortcuts you add will appear here.'))+links('app_library'))
-register('launcher','App launcher','launcher',()=>search('Find an app')+title('Pinned')+tileList(lists.dock.filter(id=>!['divider','launcher'].includes(id)))+empty+links('app_library','dock_settings','quick_find'))
+register('launcher','Launcher','launcher',launcherPage,'search installed apps and open windows')
 register('quick_find','Quick find','find',()=>directory(true))
 register('terminal','Terminal','terminal',()=>card('Seaside Studio',hint('Current folder · Projects / Island notes'),input('Command','command','','Type a command…'),actions(demo('Run','enter','primary')))+links('editor','debug_console'))
 register('stats','Performance','sliders',()=>card('Frame time',sub('60 FPS','16.7 ms per frame · Sample'),progress(60),keyList([['GPU','Forward+ · Ultra'],['Scene','3840 × 2160'],['Render scale',values.render+'%'],['Video memory','2,108 MiB']]))+set('show_fps','Show frame rate')+links('graphics','debug_console'))

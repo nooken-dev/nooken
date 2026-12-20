@@ -77,6 +77,14 @@ frame.onload = () => {
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
         const note = id+' at '+width
         check(panel.querySelector('button,input,h2,.entry'), 'Empty screen '+note)
+        if (id === 'launcher') {
+          const field = get('#launcher-query')
+          check(field === doc.activeElement && get('#launcher-results').children.length === 7, 'Focused launcher '+note)
+          check(!get('.launcher-head').querySelector('img:not([src^="data:"])'), 'Bundled launcher artwork '+note)
+          check(win.getComputedStyle(field).outlineStyle==='none' &&
+                win.getComputedStyle(field).borderColor!==win.getComputedStyle(field).backgroundColor,
+                'One visible search border '+note)
+        }
         if (id === 'watch') {
           check(!panel.querySelector('[data-clock],[data-dayline]') && panel.textContent.includes('GPU'),
                 'The Watch detail shows metrics at '+width)
@@ -135,6 +143,27 @@ frame.onload = () => {
     check(get('.dock-task').dataset.go === 't3', 'Work computer tasks')
     get('[data-dock=launcher]').click()
     check(doc.body.dataset.view === 'launcher', 'New window opens the launcher')
+    const query = get('#launcher-query')
+    const choose = key => query.dispatchEvent(new win.KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}))
+    check(doc.activeElement === query && get('#launcher-results [aria-selected=true]').textContent.includes('Open'),
+          'Launcher starts on the running window with search focused')
+    choose('ArrowDown')
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Firefox'), 'Keyboard advances the selection')
+    choose('PageDown')
+    check(get('#launcher-results [aria-selected=true]').getAttribute('aria-posinset')==='9', 'Page through launcher results')
+    input('#launcher-query', 'finder')
+    check(get('#launcher-results [aria-selected=true]').textContent.includes('Files'), 'Search app aliases')
+    get('.launcher-search button').click()
+    check(!query.value && doc.activeElement===query, 'Clearing search returns focus to the field')
+    input('#launcher-query', 'no such application')
+    check(!doc.querySelector('#launcher-results [role=option]') && !query.hasAttribute('aria-activedescendant'),
+          'No matches clears the active result')
+    input('#launcher-query', 'all apps')
+    choose('Enter')
+    check(doc.body.dataset.view === 'app_library', 'Enter opens the matching launcher action')
+    bay.go('launcher',true)
+    get('.launcher-head [data-go=keys]').click()
+    check(doc.body.dataset.view === 'keys', 'Launcher shortcut help')
     bay.go('desktop',true)
     get('[data-dock=more]').click()
     check(get('#option-list').textContent.includes('System'), 'Compact dock keeps extra actions')

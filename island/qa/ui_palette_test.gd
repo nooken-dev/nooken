@@ -160,6 +160,7 @@ func _metric_reload(app, patch: String, metrics: Dictionary) -> void:
     var action := U.button(row, "Save", Callable(), U.PINE, U.WHITE, "check")
     var large := U.button(row, "Long label ".repeat(12))
     var icon := U.round_btn(row, "close", "Close")
+    var badge := U.badge_button(row, "all_apps", "All apps", Callable(), U.COMPACT)
     var toggle := U.toggle(row, "Sound", false, Callable())
     var dropdown := U.dropdown(row, "Island")
     dropdown.add_item("Bay")
@@ -209,6 +210,20 @@ icon_scale = 0.75
     while action.custom_minimum_size.y != metrics.button_action and Time.get_ticks_msec() < deadline:
         await create_timer(.05,true,false,true).timeout
     _check(face.corner_radius_top_left == metrics.radius_control, "Removing the patch restores live defaults")
+    _check(_save_patch(patch, """[ui.sizing]
+icon_scale = 1.3
+control_scale = 0.8
+"""), "Save large artwork and small controls")
+    deadline = Time.get_ticks_msec() + 6000
+    while badge.custom_minimum_size.x == metrics.button_compact and Time.get_ticks_msec() < deadline:
+        await create_timer(.05,true,false,true).timeout
+    var art := badge.get_theme_constant("icon_max_width")
+    _check(art > 0 and art * sqrt(2.) <= badge.custom_minimum_size.x,
+        "Keep all four artwork corners inside a compact circular button when icon scale grows")
+    DirAccess.remove_absolute(patch)
+    deadline = Time.get_ticks_msec() + 6000
+    while badge.custom_minimum_size.x != metrics.button_compact and Time.get_ticks_msec() < deadline:
+        await create_timer(.05,true,false,true).timeout
     sheet.queue_free()
 
 
