@@ -13,7 +13,6 @@ const DESKS := ["computer","desk","workbench","table"]
 const STATION_ACTIONS := ["search","read","carry","edit","command","reply","tool","plan"]
 const PORTABLE_ACTIONS := ["ready","start","think","retry","edit","command","reply","tool","plan","web"]
 const FINISHED := ["done","failed","stopping"]
-const AFTER_SIGNAL := 4.8
 var name := ""
 var project := ""
 var chat := ""
@@ -46,9 +45,9 @@ var prompt := false
 var seeking := false
 var window_attention := false
 var waving_for_attention := false
-var attention_lantern := false
-var attention_knock := false
+var attention_routine := Attention.Routine.NONE
 var attention_hand := 0
+var attention_air := Vector3.INF
 var quiet_until := 0
 var reported_until := 0
 var reviewed := false
@@ -98,8 +97,8 @@ var _last_station := ""
 var _reached := false
 var _reading_delivery := false
 var _taking_walk := false
-var _last_lantern_windows: Array[Rect2] = []
-var _next_knock := AFTER_SIGNAL
+var _attention_windows: Array[Rect2] = []
+var _blocked_attention_spots: Array[Vector2] = []
 
 func is_helper() -> bool:
     return subagent or (not token and not session.is_empty())
@@ -217,9 +216,7 @@ func reset_route() -> void:
     _stalled = .0
     _reached = false
     waving_for_attention = false
-    attention_lantern = false
-    attention_knock = false
-    _next_knock = AFTER_SIGNAL
+    attention_air = Vector3.INF
     _reset = true
 
 func _new_plan() -> void:
@@ -380,133 +377,89 @@ func _attention_reserved(world, point: Vector2) -> bool:
         if target.distance_squared_to(point) < 1.02 * 1.02: return true
     return false
 
-func _attention_spot(world, guest: Dictionary, at: Vector2, space: Attention, lantern: bool) -> Vector2:
-    var first := Vector2.INF
-    var skip := _turn
-    for point: Vector2 in space.spots(world, guest.actor, at, lantern):
-        if not _safe(world, guest, point, 1.28) or _attention_reserved(world, point): continue
-        var hand := attention_hand
-        if lantern:
-            hand = space.available_hand(world, guest.actor, point, hand, 10.)
-            if hand < 0: continue
-        elif not space.clear_sight(world, guest.actor, point): continue
-        if not first.is_finite(): first = point
-        if skip == 0:
-            attention_hand = hand
-            return point
-        skip -= 1
-    # Exhausted lantern routes can fall back to a wave in a reachable gap.
-    return Vector2.INF if lantern else first
-
-func _hold_attention(space: Attention, lantern: bool, knock := false) -> void:
+func _hold_attention(guest: Dictionary, space: Attention) -> void:
     if not waving_for_attention:
         reset_route()
         _reset = false
         _turn = 0
         _reached = true
         waving_for_attention = true
-    attention_lantern = lantern
-    attention_knock = knock
     look_at = space.camera.global_position
+    if attention_air.is_finite():
+        look_at += guest.actor.position - attention_air
 
-func _plan_knock(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
-    for point: Vector2 in space.knock_spots(world, guest.actor, at):
-        if not _safe(world, guest, point, 1.28) or _attention_reserved(world, point): continue
-        var in_place := point.distance_squared_to(at) < .018
-        if in_place and attention_knock: continue
-        var hand := space.knock_hand(world, guest.actor, point, attention_hand)
-        if hand < 0: continue
-        attention_hand = hand
-        if in_place:
-            waving_for_attention = false
-            _hold_attention(space, false, true)
-            _retry = .28
-            return true
-        reset_route()
-        attention_knock = true
-        desired = point
-        _reset = false
-        _retry = .21
+func _plan_attention(world, guest: Dictionary, at: Vector2, space: Attention, routine: Attention.Routine) -> bool:
+    if routine == Attention.Routine.BALLOONS:
+        var airborne := space.balloon_spot(world, guest.actor)
+        if not airborne.is_finite(): return false
+        attention_routine = routine
+        waving_for_attention = false
+        _hold_attention(guest, space)
+        attention_air = airborne
+        look_at += guest.actor.position - airborne
+        _retry = .28
         return true
-    return false
-
-func _face_knock(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
-    var actor = guest.actor
-    if not space.knock_enabled or _reset \
-            or (actor.assignment == "screen_knock" and actor._field.elapsed >= Attention.Knock.FINISH):
+    for point: Vector2 in space.spots(world, guest.actor, at, routine):
+        if _blocked_attention_spots.any(func(blocked: Vector2): return point.distance_squared_to(blocked) < .09): continue
+        if not _safe(world, guest, point, 1.28) or _attention_reserved(world, point): continue
+        var hand := space.available_hand(world, guest.actor, point, routine, attention_hand, 8.)
+        if hand < 0: continue
         reset_route()
-        return false
-    var destination := desired if desired.is_finite() else goal
-    var arrived := waving_for_attention or _reached or at.distance_squared_to(destination) < .18 * .18
-    if arrived:
-        var check_sight := not waving_for_attention or _retry <= .0
-        if space.knock_fits(world, actor, at, attention_hand) \
-                and (not check_sight or space.knock_sight(world, actor, at, attention_hand)):
-            _hold_attention(space, false, true)
-            if check_sight: _retry = .28
-            return true
-    elif _retry > .0 or space.knock_fits(world, actor, destination, attention_hand):
-        return false
-    if not _plan_knock(world, guest, at, space):
-        reset_route()
+        attention_routine = routine
+        attention_hand = hand
+        if point.distance_squared_to(at) < .018:
+            _hold_attention(guest, space)
+            _retry = .28
+        else:
+            desired = point
+            _reset = false
+            _retry = .21
+        return true
     return false
 
 func _face_viewer(world, guest: Dictionary, at: Vector2, space: Attention) -> bool:
-    if attention_knock:
-        if _face_knock(world, guest, at, space): return true
-        if attention_knock: return false
+    if not space.visible:
+        if not _reset: reset_route()
+        return true
+    if _attention_windows != space.windows:
+        _attention_windows.assign(space.windows)
+        _blocked_attention_spots.clear()
+        if _reset: _retry = .0
+    var routine := attention_routine
     var actor = guest.actor
-    if space.knock_enabled and waving_for_attention and actor.assignment in ["attention", "question"] \
-            and actor._field.elapsed >= _next_knock:
-        _next_knock = actor._field.elapsed + AFTER_SIGNAL
-        if _plan_knock(world, guest, at, space): return waving_for_attention
-    var holding := waving_for_attention and attention_lantern
-    var check_sight := not holding or _retry <= .0
-    if space.fits(world, guest.actor, at, 0. if holding else 7., true, attention_hand) \
-            and (not check_sight or space.clear_sight(world, guest.actor, at, true, attention_hand)):
-        _hold_attention(space, true)
-        if check_sight: _retry = .28
-        return true
-    var body_visible := space.fits(world, guest.actor, at)
-    if waving_for_attention and (attention_lantern or not body_visible):
-        # The lantern can be covered even while the visitor's face is clear.
-        reset_route()
-    if not _reset and not attention_lantern and body_visible \
-            and (waving_for_attention or space.clear_sight(world, guest.actor, at)):
-        # A narrow gap can fit the visitor alone. Keep waving there while
-        # checking for a better spot when the windows move.
-        if _retry <= .0 and _last_lantern_windows != space.windows:
-            _last_lantern_windows.assign(space.windows)
-            _turn = 0
-            var point := _attention_spot(world, guest, at, space, true)
-            if point.is_finite():
-                reset_route()
-                _reset = false
-                attention_lantern = true
-                desired = point
-                _retry = .21
-                return false
-            _retry = .47
-        _hold_attention(space, false)
-        return true
     var destination := desired if desired.is_finite() else goal
-    if _retry <= .0 and (pending or points or desired.is_finite()) \
-            and not space.fits(world, guest.actor, destination, 0., attention_lantern, attention_hand):
-        _new_plan()
-    return false
+    if space.allows(routine) and not _reset:
+        var check_sight := not waving_for_attention or _retry <= .0
+        var arrived := waving_for_attention or _reached or at.distance_squared_to(destination) < .18 * .18
+        if routine == Attention.Routine.BALLOONS:
+            if space.balloon_fits(attention_air) and (not check_sight or space.balloon_sight(world, attention_air)):
+                _hold_attention(guest, space)
+                if check_sight: _retry = .28
+                return true
+        elif arrived:
+            if space.fits(world, actor, at, routine, attention_hand) \
+                    and (not check_sight or space.clear_sight(world, actor, at, routine, attention_hand)):
+                _hold_attention(guest, space)
+                if check_sight: _retry = .28
+                return true
+        elif space.fits(world, actor, destination, routine, attention_hand):
+            return false
+    if _reset and _retry > .0: return true
+    # Losing one spot does not end a routine that still fits somewhere else.
+    if space.allows(routine) and _plan_attention(world, guest, at, space, routine):
+        return waving_for_attention
+    for next: Attention.Routine in [Attention.Routine.UMBRELLA, Attention.Routine.KNOCK,
+            Attention.Routine.BALLOONS, Attention.Routine.WAVE]:
+        if next != routine and space.allows(next) and _plan_attention(world, guest, at, space, next):
+            return waving_for_attention
+    reset_route()
+    _retry = .47 if _blocked_attention_spots.is_empty() else 1.2
+    _blocked_attention_spots.clear()
+    return true
 
-func _choose(world, guest: Dictionary, at: Vector2, player: Vector2, space: Attention) -> Vector2:
+func _choose(world, guest: Dictionary, at: Vector2, player: Vector2) -> Vector2:
     if aside: return _rest_spot(world,guest,at)
     if seeking:
-        if window_attention:
-            if _last_lantern_windows != space.windows:
-                _last_lantern_windows.assign(space.windows)
-                _turn = 0
-            var point := _attention_spot(world, guest, at, space, true)
-            attention_lantern = point.is_finite()
-            if attention_lantern: return point
-            if space.fits(world, guest.actor, at) and space.clear_sight(world, guest.actor, at): return at
-            return _attention_spot(world, guest, at, space, false)
         _target_actor = player
         _look = world.player.position + Vector3.UP*1.03
         # Approach the player's near shoulder. Recheck the line before
@@ -554,6 +507,7 @@ func received(result: PackedVector2Array) -> void:
     pending = false
     points = result
     if not points:
+        if window_attention: _blocked_attention_spots.append(goal)
         _turn += 1
         _retry = .5 if seeking else (1.65 if _taking_walk and not follows_player() else 1.14)
         _new_plan()
@@ -612,8 +566,11 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     var asking := wants_attention()
     var beside_window := asking and space!=null
     if asking!=seeking or beside_window!=window_attention or (world.db.revision!=_revision and not (aside and _reached)):
+        if asking != seeking or beside_window != window_attention:
+            attention_routine = Attention.Routine.NONE
+            _turn = 0
+        _blocked_attention_spots.clear()
         seeking = asking
-        if beside_window!=window_attention: _turn = 0
         window_attention = beside_window
         _revision = world.db.revision
         reset_route()
@@ -654,7 +611,7 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
         _reset = false
         _retry = .21
         station = ""
-        desired = _choose(world,guest,at,player,space)
+        desired = _choose(world,guest,at,player)
         if desired.distance_squared_to(at)<.018:
             desired = Vector2.INF
             _arrive(world,guest)
@@ -671,7 +628,7 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
         return
     look_at = Vector3.INF
     guest.target = points[0]
-    if attention_knock: pace = 2.57
+    if window_attention and attention_routine == Attention.Routine.KNOCK: pace = 2.57
     elif seeking or following: pace = clampf(at.distance_to(player)*1.33,2.85,5.8)
     elif _taking_walk: pace = 1.22+.24*float(posmod(identity.hash(),7))/6.
     else: pace = 1.68
@@ -687,5 +644,6 @@ func tick(world,guest: Dictionary,dt: float, space: Attention = null) -> void:
     var strolling := _taking_walk and not (seeking or following or aside)
     if _blocked>(1.12 if strolling else .56) or _stalled>(1.72 if strolling else .96):
         _turn += 1
+        if window_attention: _blocked_attention_spots.append(goal)
         reset_route()
         if strolling: _retry = 1.25

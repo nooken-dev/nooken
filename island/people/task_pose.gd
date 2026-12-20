@@ -2,7 +2,8 @@ extends RefCounted
 ## Pip's working gestures. The visitor controller owns locomotion, timing
 ## and the actual task. This class only reacts to the visible activity.
 const Kit := preload("res://people/field_kit.gd")
-const Lantern := preload("res://people/attention_lantern.gd")
+const Umbrella := preload("res://people/attention_umbrella.gd")
+const Balloons := preload("res://people/attention_balloons.gd")
 const Knock := preload("res://people/attention_knock.gd")
 const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
@@ -10,7 +11,7 @@ const ACTIONS := {
 	"edit": "work", "reply": "work", "plan": "work",
 	"think": "thinking", "question": "wave", "done": "joy",
 	"rummage": "folder", "browse": "cast", "confirm": "check",
-	"attention": "wave", "screen_knock": ""
+	"attention_still": "", "rain_umbrella": "", "screen_knock": "", "balloon_attention": ""
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
@@ -18,7 +19,9 @@ var place_chair := .0
 var gesture := Vector4.ZERO
 var lead := 1
 var kit: Kit
-var lantern: Lantern
+var umbrella: Umbrella
+var balloons: Balloons
+var balloon_target := Vector3.INF
 var knock: Knock
 var gear := ""
 var requested := ""
@@ -43,12 +46,20 @@ static func prepare_props() -> void:
 func start(activity: String, socket: Node3D) -> void:
 	requested = ACTIONS.get(activity, "")
 	elapsed = .0
-	if activity == "attention":
-		if not lantern:
-			lantern = Lantern.new()
-			socket.get_parent().add_child(lantern)
-	elif lantern:
-		lantern.hide()
+	if activity == "rain_umbrella":
+		if not umbrella:
+			umbrella = Umbrella.new()
+			socket.get_parent().add_child(umbrella)
+		umbrella.begin()
+	elif umbrella:
+		umbrella.hide()
+	if activity == "balloon_attention":
+		if not balloons:
+			balloons = Balloons.new()
+			socket.get_parent().add_child(balloons)
+		balloons.begin()
+	elif balloons:
+		balloons.hide()
 	if activity == "screen_knock":
 		if not knock:
 			knock = Knock.new()
@@ -91,9 +102,6 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 		return ""
 	if not activity:
 		return fallback
-	if activity == "attention":
-		var beat := fposmod(elapsed, Lantern.PERIOD)
-		return "wave" if not lantern.reduced_motion and beat >= .98 and beat < 1.92 else ""
 	if activity == "question":
 		# Two waves, a pause to listen and a gentle reminder.
 		return "wave" if fposmod(elapsed, 3.48) < 1.57 else ""
@@ -112,16 +120,27 @@ func scribe_rate(activity: String) -> float:
 func prepare(actor, body: Node3D, activity: String) -> void:
 	_body = Vector3.ZERO
 	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
-	if activity == "attention" and not gear:
-		# Raise the grip with the cast. The wrist swings the prop around the
-		# attached grip as the elbow catches its weight and settles.
-		var lift := .0
-		if not lantern.reduced_motion:
-			var beat := fposmod(elapsed, Lantern.PERIOD)
-			lift = smoothstep(.05, .49, beat) * (1. - smoothstep(.62, 1.38, beat))
-		var side := -1. if lantern.hand == 0 else 1.
-		palms[lantern.hand] = Vector3(side * (.528 + .031 * lift), .283 + .065 * lift, .321 + .022 * lift)
-		amount[lantern.hand] = 1. if lantern.reduced_motion else smoothstep(.0, Lantern.POSE_READY, elapsed)
+	if activity == "rain_umbrella" and not gear:
+		var beat := .82 if umbrella.reduced_motion else fposmod(elapsed, Umbrella.PERIOD)
+		var lift := smoothstep(.05, .52, beat)
+		var toss := smoothstep(Umbrella.THROW - .24, Umbrella.THROW, beat) * (1. - smoothstep(Umbrella.THROW, Umbrella.THROW + .32, beat))
+		var reach := smoothstep(4.39, 5.18, beat) * (1. - smoothstep(5.62, Umbrella.PERIOD, beat))
+		var side := Umbrella.side(umbrella.hand)
+		palms[umbrella.hand] = Vector3(side * (.52 + .15 * toss - .19 * reach),
+			.245 + .13 * lift - .25 * reach, .30 + .09 * toss - .22 * reach)
+		amount[umbrella.hand] = 1.
+		body.rotation.z += side * (.10 * toss - .08 * reach)
+	if activity == "balloon_attention" and not gear:
+		var hand := balloons.hand
+		var side := Knock.side(hand)
+		palms[hand] = Vector3(side * .43, .423, .33)
+		amount[hand] = smoothstep(.12, .59, elapsed)
+		palms[1 - hand] = Vector3(-side * .11, .29, .17)
+		amount[1 - hand] = smoothstep(.0, .13, elapsed) * (1. - smoothstep(.29, Balloons.TAKEOFF + .11, elapsed))
+		body.rotation.z += .026 * sin(elapsed * 2.1)
+	if activity == "attention_still" and not gear:
+		palms[1] = Vector3(.48, .54, .17)
+		amount[1] = 1.
 	if activity == "screen_knock" and not gear:
 		var motion := Knock.motion(elapsed)
 		var side := Knock.side(knock.hand)
@@ -263,9 +282,14 @@ func face(actor, head: Node3D, activity: String) -> void:
 
 
 func attach(actor, torso: Transform3D) -> void:
-	if actor.assignment == "attention" and not gear:
-		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[lantern.hand])
-		lantern.hold(actor.global_basis, grip, elapsed)
+	if actor.assignment == "rain_umbrella" and not gear:
+		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[umbrella.hand])
+		umbrella.hold(actor.global_basis, grip, elapsed)
+		return
+	if actor.assignment == "balloon_attention" and not gear:
+		var feet: Vector3 = actor.global_position + actor.attention_offset
+		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[balloons.hand])
+		balloons.hold(actor.global_basis, feet, grip, elapsed, feet.distance_squared_to(balloon_target) < .16)
 		return
 	if actor.assignment == "screen_knock" and not gear:
 		var knuckles: Vector3 = actor.to_global(actor._model.transform * actor._palms[knock.hand])

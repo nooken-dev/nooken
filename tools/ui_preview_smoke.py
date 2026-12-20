@@ -575,6 +575,34 @@ frame.onload = () => {
           check(doc.body.dataset.view==='guide' && panel.querySelector('button,h2') &&
                 panel.scrollWidth<=panel.clientWidth+1, 'Guide chapter '+chapter+' at '+width)
         }
+        const values=win.eval('values'), previousMotion=values.motion
+        values.motion=false
+        bay.go('guide-hud',true)
+        const demo=get('.attention-scene')
+        const show=()=>demo.dataset.routine
+        press('attentionGap:side')
+        if(get('[data-act=attentionRain]').getAttribute('aria-pressed')==='true') press('attentionRain')
+        press('attentionReplay')
+        check(show()==='knock','A fresh dry request favors the exposed foreground')
+        press('attentionRain')
+        check(show()==='knock','Rain keeps a knock that still has room')
+        press('attentionReplay')
+        check(show()==='umbrella','A fresh request in rain uses an umbrella')
+        press('attentionGap:sky')
+        check(show()==='balloons','Sky clearance makes room for the balloon torch')
+        const torch=get('.attention-torch')
+        const blink=torch.getAnimations()[0]
+        check(blink,'The balloon torch has a blinking animation')
+        blink.pause()
+        const {duration,delay}=blink.effect.getTiming()
+        for(const [at,lit] of [[.09,true],[.18,false],[.30,true],[.40,false],[.51,true],[.64,false]]) {
+          blink.currentTime=delay+duration*at
+          check((parseFloat(win.getComputedStyle(torch).opacity)>.8)===lit,'Three distinct torch blinks')
+        }
+        press('attentionGap:covered')
+        check(show()==='waiting','A fully covered island pauses the cue')
+        values.motion=previousMotion
+        bay.go(win.eval('chapterIds').at(-1),true)
       }
       get('.pagefoot [data-do=next]').click()
       const tiles=get('.guide-tiles .device-tools').outerHTML

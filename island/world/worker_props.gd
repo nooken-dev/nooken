@@ -3,6 +3,7 @@ extends RefCounted
 ## belong to the visit, never to the saved scene, inventory or undo stack.
 const Props = preload("res://world/props.gd")
 const Config := preload("res://config/game_config.gd")
+const Attention := preload("res://world/worker_attention.gd")
 const PROJECTOR = preload("res://world/worker_projection.gdshader")
 const SCREEN_AT := Vector3(0.,1.22,1.64)
 var opened := ""
@@ -194,15 +195,21 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
         if unfolded: return
     var pose: String = work.action
     var review_only: bool = can_review and work.confirmation.is_empty()
+    var reduced_motion := false
     if work.window_attention:
+        reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
         var toward_viewer: Vector3 = work.look_at - actor.position
         toward_viewer.y = 0.
         var facing_viewer: bool = stopped and work.waving_for_attention \
             and actor.global_basis.z.dot(toward_viewer.normalized()) > .9
         pose = ""
         if facing_viewer:
-            if work.attention_knock: pose = "screen_knock"
-            else: pose = "attention" if work.attention_lantern else "question"
+            if work.attention_routine == Attention.Routine.BALLOONS: pose = "balloon_attention"
+            elif actor.attention_offset.length_squared() < .0225:
+                match work.attention_routine:
+                    Attention.Routine.KNOCK: pose = "screen_knock"
+                    Attention.Routine.UMBRELLA: pose = "rain_umbrella"
+                    Attention.Routine.WAVE: pose = "attention_still" if reduced_motion else "question"
     elif work.seeking:
         pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
@@ -212,17 +219,26 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     elif pose=="read" and not stopped and not work._reading_delivery: pose = "search"
     actor.set_assignment(pose)
     if pose=="confirm": actor._field.kit.present_review(review_only)
-    if pose=="attention":
-        var lantern = actor._field.lantern
-        lantern.hand = work.attention_hand
-        lantern.reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
-        var thunder: Callable = game.sound.cue.bind("lantern_thunder")
-        if not lantern.struck.is_connected(thunder):
-            lantern.struck.connect(thunder)
+    if pose=="rain_umbrella":
+        var umbrella = actor._field.umbrella
+        if umbrella.hand != work.attention_hand or umbrella.reduced_motion != reduced_motion:
+            umbrella.begin()
+            actor._field.elapsed = .0
+        umbrella.hand = work.attention_hand
+        umbrella.reduced_motion = reduced_motion
+        var thunder: Callable = game.sound.cue.bind("attention_thunder")
+        if not umbrella.struck.is_connected(thunder):
+            umbrella.struck.connect(thunder)
     if pose=="screen_knock":
         var knock = actor._field.knock
+        if knock.hand != work.attention_hand:
+            knock.begin()
+            actor._field.elapsed = .0
         knock.hand = work.attention_hand
         knock.camera = game.stage.camera
         var tap: Callable = game.sound.cue.bind("screen_knock")
         if not knock.tapped.is_connected(tap):
             knock.tapped.connect(tap)
+    if pose=="balloon_attention":
+        actor._field.balloon_target = work.attention_air
+        actor._field.balloons.camera = game.stage.camera

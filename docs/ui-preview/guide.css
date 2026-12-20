@@ -32,6 +32,49 @@
 .guide-results li{padding:14px 0}
 .guide-results li>div+div{display:grid;gap:6px;flex:none}
 .guide-results .paint-value{justify-content:end}
+.attention-scene{height:clamp(160px,29vw,226px);position:relative;overflow:hidden;isolation:isolate;margin-block:var(--menu-gap);border-radius:var(--card-corner);background:var(--bay-day) center/cover}
+.attention-window{position:absolute;inset:7% 3% 8% 29%;overflow:hidden;border-radius:var(--button-corner);background:var(--paper);border:var(--outline) solid var(--control-outline);box-shadow:0 3px 0 var(--shade);transition:inset var(--scene-time) var(--quart)}
+.attention-window i{display:block;height:12%;background:var(--tint);border-bottom:var(--outline) solid var(--divider)}
+.attention-scene[data-gap=sky] .attention-window{inset:38% 0 0}
+.attention-scene[data-gap=covered] .attention-window{inset:0;border-radius:0}
+.attention-worker{position:absolute;bottom:9%;left:14%;width:clamp(31px,9%,59px);transform:translateX(-50%)}
+.attention-worker img{display:block;width:100%}
+.attention-scene[data-routine=waiting] .attention-worker{display:none}
+.attention-scene[data-routine=knock] .attention-worker{animation:cue-approach .92s ease-out both}
+.attention-knocks,.attention-umbrella,.attention-bolt,.attention-balloons,.attention-torch{display:none;position:absolute}
+.attention-scene[data-routine=knock] .attention-knocks{display:block;inset:17% -11% auto 78%;color:var(--cue-letters);font-size:clamp(7px,1.45vw,12px);text-shadow:0 1px var(--cue-outline)}
+.attention-knocks b{position:absolute;opacity:0;animation:cue-knock 3.18s ease-out infinite both}
+.attention-knocks b:nth-child(2){animation-delay:.24s}
+.attention-knocks b:nth-child(3){animation-delay:.53s}
+@keyframes cue-approach{from{transform:translate(-55%,-72%) scale(.74)}}
+@keyframes cue-knock{5%,44%,100%{opacity:0}12%{opacity:1;transform:translateY(0) rotate(-10deg)}39%{opacity:.74;transform:translateY(-1.8em) rotate(9deg)}}
+.attention-scene[data-routine=umbrella] .attention-umbrella{display:block;width:90%;height:88%;right:68%;bottom:43%;transform-origin:70% 91%;animation:cue-throw 6s linear infinite}
+.attention-umbrella i{position:absolute;inset:5% 0 49%;border-radius:95% 95% 10% 10% / 95% 95% 12% 12%;background:var(--cue-cloth);border-bottom:3px solid var(--cue-trim);animation:cue-fabric 6s linear infinite;z-index:1}
+.attention-umbrella b{position:absolute;inset:5% 1% 16%;background:linear-gradient(var(--cue-rib),var(--cue-rib)) center/2px 100% no-repeat}
+.attention-umbrella b::before{content:'';position:absolute;inset:1% 0 47%;border:2px solid var(--cue-rib);border-bottom:0;border-radius:90% 90% 0 0}
+.attention-umbrella em{position:absolute;z-index:2;inset:-19% 2% 52%;background:radial-gradient(ellipse at 50% 80%,var(--cue-sun) 12%,var(--cue-flame) 50%,transparent 69%);clip-path:polygon(0 100%,13% 46%,25% 63%,45% 4%,53% 53%,72% 29%,78% 64%,100% 100%);animation:cue-flames 6s linear infinite}
+.attention-scene[data-routine=umbrella] .attention-bolt{display:block;width:52%;height:150%;right:99%;bottom:131%;background:var(--cue-bolt);clip-path:polygon(84% 0,45% 38%,72% 46%,0 100%,43% 51%,20% 44%,63% 0);animation:cue-zap 6s linear infinite}
+@keyframes cue-zap{0%,18%,25%,100%{opacity:0}21%,22%{opacity:1}}
+@keyframes cue-fabric{0%,2%{transform:scaleX(.22);opacity:1}12%,23%{transform:scaleX(1);opacity:1}44%,100%{transform:scale(.15,.12);opacity:0}}
+@keyframes cue-flames{0%,21%,45%,100%{opacity:0;transform:scale(.4,.4)}26%,35%{opacity:1;transform:scale(.96,1.15)}}
+@keyframes cue-throw{0%,60%{transform:none;opacity:1}72%,100%{transform:translate(-92%,48%) rotate(-124deg);opacity:0}}
+.attention-scene[data-routine=balloons] .attention-worker{left:53%;bottom:72%;width:clamp(25px,6%,38px);animation:cue-rise 2.24s ease-out both}
+.attention-scene[data-routine=balloons] .attention-balloons{display:flex;width:136%;height:47%;left:-18%;bottom:97%;justify-content:center;gap:1px;animation:cue-float 2.9s ease-in-out infinite alternate}
+.attention-balloons i{position:relative;width:30%;height:90%;border-radius:50% 50% 48% 48% / 44% 44% 56% 56%;background:var(--cue-lagoon)}
+.attention-balloons i:nth-child(2){transform:translateY(-24%);background:var(--cue-sun)}
+.attention-balloons i:nth-child(3){background:var(--cue-berry)}
+.attention-balloons i::after{content:'';position:absolute;left:50%;width:1px;height:95%;top:98%;background:var(--cue-rib);transform:rotate(-19deg);transform-origin:top}
+.attention-balloons i:nth-child(2)::after{height:120%;transform:none}
+.attention-balloons i:nth-child(3)::after{transform:rotate(19deg)}
+.attention-scene[data-routine=balloons] .attention-torch{display:block;inset:7% -92% -12% 18%;background:radial-gradient(ellipse,var(--cue-torch) 14%,transparent 68%);opacity:0;animation:cue-blink 4.2s 2.24s linear infinite}
+@keyframes cue-rise{from{transform:translate(-50%,460%)}to{transform:translateX(-50%)}}
+@keyframes cue-float{to{transform:rotate(4deg) translateY(-6%)}}
+@keyframes cue-blink{0%,5%,13%,25%,34%,46%,55%,100%{opacity:0}8%,10%,28%,31%,49%,52%{opacity:1}}
+.attention-options{gap:var(--icon-gap);flex-wrap:wrap;justify-content:flex-start}
+.attention-options button[aria-pressed=true]{background:var(--active);color:var(--active-ink);border-color:var(--active-outline)}
+[data-attention-demo] [role=status]{margin-top:var(--icon-gap);color:var(--soft)}
+.reduce .attention-scene *{animation:none!important;transition:none!important}
+.reduce .attention-umbrella em,.reduce .attention-bolt{display:none!important}
 @container (max-width:490px){
   .guide-page>.actions .chunk{padding-inline:9px;font-size:15px}
   .guide-page .bay-grid :is(th,td){font-size:14px;padding:9px 6px}

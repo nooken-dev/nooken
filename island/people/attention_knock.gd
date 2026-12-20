@@ -3,7 +3,7 @@ extends Node3D
 ## word drifting out into the foreground.
 const U := preload("res://ui/paint.gd")
 const BEATS: Array[float] = [.46, .70, .99]
-const FINISH := 3.18
+const PERIOD := 3.18
 const WORD_TIME := 1.24
 
 signal tapped
@@ -19,6 +19,7 @@ var _words: Array[Label3D] = []
 var _marks: Array[MeshInstance3D] = []
 var _impacts: Array[Vector3] = []
 var _next := 0
+var _cycle := -1
 
 
 func _init() -> void:
@@ -75,6 +76,7 @@ static func side(lead: int) -> float:
 
 
 static func motion(elapsed: float) -> Vector2:
+    elapsed = fposmod(elapsed, PERIOD)
     var extension := smoothstep(.06, .31, elapsed) * (1. - smoothstep(1.10, 1.52, elapsed))
     var impact := .0
     for beat: float in BEATS:
@@ -104,6 +106,11 @@ static func sweep_bounds(view: Camera3D, feet: Vector3, height: float, lead: int
 
 
 func begin() -> void:
+    _cycle = -1
+    _clear_impacts()
+
+
+func _clear_impacts() -> void:
     _impacts.clear()
     _next = 0
     hide()
@@ -113,6 +120,11 @@ func begin() -> void:
 
 func strike(knuckles: Vector3, elapsed: float) -> void:
     if not is_instance_valid(camera): return
+    var cycle := floori(elapsed / PERIOD)
+    if cycle != _cycle:
+        _clear_impacts()
+        _cycle = cycle
+    elapsed = fposmod(elapsed, PERIOD)
     while _next < BEATS.size() and elapsed >= BEATS[_next]:
         _impacts.append(knuckles)
         _next += 1

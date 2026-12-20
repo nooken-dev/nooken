@@ -155,6 +155,8 @@ var _checking := .0
 var _wrist_follow := .0
 
 var _model: Node3D
+var attention_offset := Vector3.ZERO
+var _attention_model_offset := Vector3.ZERO
 var _upright_model := Transform3D.IDENTITY
 var _knockout := .0
 var _knockout_bounds := AABB()
@@ -184,10 +186,13 @@ func setup(which: String = "player", outfit: int = 0) -> void:
 	leave_desk()
 	if _field:
 		if _field.kit: _field.kit.free()
-		if _field.lantern: _field.lantern.free()
+		if _field.umbrella: _field.umbrella.free()
+		if _field.balloons: _field.balloons.free()
 		if _field.knock: _field.knock.free()
 	_field = null
 	assignment = ""
+	attention_offset = Vector3.ZERO
+	_attention_model_offset = Vector3.ZERO
 	var watch = _walls.room.stage if _walls else null
 	_walls = null
 	if _model:
@@ -493,13 +498,13 @@ func pick_height() -> float:
 func pick_bounds() -> AABB:
 	if _knockout > .0:
 		return global_transform * _knockout_bounds
-	return AABB(global_position + Vector3(-.406, .0, -.37), Vector3(.812, pick_height(), .74))
+	return AABB(global_position + attention_offset + Vector3(-.406, .0, -.37), Vector3(.812, pick_height(), .74))
 
 
 func caption_anchor() -> Vector3:
 	if _knockout > .0:
 		return head_center() + Vector3.UP * .18
-	return global_position + Vector3.UP * (pick_height() + .12)
+	return global_position + attention_offset + Vector3.UP * (pick_height() + .12)
 
 
 func set_interest(world_point: Vector3 = Vector3.INF) -> void:
@@ -629,6 +634,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		return
 	var dt := clampf(delta, 0., .1)
 	var pose_dt := dt * Config.number("world.animation","character_gesture_speed",1.,.25,3.)
+	_model.position -= _attention_model_offset
 	if _knockout > .0:
 		_model.transform = _upright_model
 	_knockout = move_toward(_knockout, float(knocked_out), pose_dt * (2.8 if knocked_out else 2.1))
@@ -670,7 +676,6 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	_rise = pelvis.y - .437
 	# Lean from the back of the cushion while reaching over the desk lip.
 	var reach_offset := -.038 if _desk.view and kind == "player" else .017
-	var wave_lean := -.101 if assignment == "attention" and _field.lantern.hand == 0 else .101
 	torso.position = pelvis + Vector3(.008 * idle * sin(_age * 1.7), breath * .0036, _work * reach_offset + .024 * balance)
 	var angles := Vector3(
 		.069 * move + .123 * run + .176 * _work + .016 * breath + .22 * balance
@@ -678,7 +683,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 			+ .046 * _stow - .066 * _joy + .052 * _sleepy,
 		.113 * swing + .026 * idle * sin(_age * 1.35) + _lean
 			+ .067 * _wave + .17 * _stow + .023 * _work * sin(_age * 2.6),
-		(.084 if kind == "puffin" else .036) * sway + wave_lean * _wave + .016 * idle * sin(_age * 1.7 + .26)
+		(.084 if kind == "puffin" else .036) * sway + .101 * _wave + .016 * idle * sin(_age * 1.7 + .26)
 			- .103 * _gait.turn + .088 * _sleepy - .065 * _thinking + .083 * _joy * sin(_age * 5.4))
 	if _daily.active:
 		angles += _daily.body
@@ -699,6 +704,7 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 	for i in 2:
 		_arm(i, breath)
 	_attachments(action)
+	_attention_lift(dt)
 	if on_assignment: _field.attach(self, torso.transform)
 	if _walls:
 		_walls.finish(self, dt)
@@ -706,6 +712,17 @@ func pose(speed: float, action: String, delta: float, seated: bool = false, seat
 		_courier.pose(self)
 	if _knockout > .0:
 		_lie_down()
+
+
+func _attention_lift(dt: float) -> void:
+	# Walking and footing stay anchored to the ground as balloons lift the rig.
+	var target := Vector3.ZERO
+	if assignment == "balloon_attention" and _field.balloon_target.is_finite():
+		target = _TASK.Balloons.lift(global_position, _field.balloon_target, _field.elapsed)
+	attention_offset = attention_offset.lerp(target, 1. - exp(-dt * (7. if target == Vector3.ZERO else 4.)))
+	if attention_offset.length_squared() < .0001: attention_offset = Vector3.ZERO
+	_attention_model_offset = global_basis.inverse() * attention_offset if not attention_offset.is_zero_approx() else Vector3.ZERO
+	_model.position += _attention_model_offset
 
 
 func _lie_down() -> void:
@@ -904,8 +921,7 @@ func _arm(i: int, breath: float) -> void:
 	if _desk.view:
 		shoulder += Vector3(-.006 * s, .045, .044) * _work
 		shoulder += Vector3(.0, .067, .037) * sin(_joy * PI)
-	var wave_hand := 1 - _field.lantern.hand if assignment == "attention" else 1
-	var hello := _wave if i == wave_hand else .0
+	var hello := _wave if right else .0
 	var typing := .0
 	if _work > .0 or _phone > .0001:
 		typing = _focus * sin(_age * 17.32 + .73 * sin(3.6 * _age) + s * 1.22)
