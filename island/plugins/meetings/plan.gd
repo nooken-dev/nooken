@@ -2,7 +2,7 @@ extends RefCounted
 ## Resolve local aliases, room references and attachments in request order.
 ## Commit the whole layout through the normal native placement validator.
 const World := preload("res://desktop/agent_world.gd")
-const Content := preload("res://meeting/content.gd")
+const Content := preload("res://plugins/meetings/content.gd")
 const INVALID := {"error":"Invalid meeting layout. Check coordinates, names and references."}
 const UNKNOWN := {"error":"Choose an existing island, house or studio."}
 const PIECE := ["kind","x","z","y","yaw","style","key","room","on","label","content"]
@@ -14,11 +14,11 @@ static func _pose(args: Dictionary) -> bool:
         and World._number(args.get("y", 0), 0, 3)
 
 
-static func prepare(game, args: Dictionary) -> Dictionary:
+static func prepare(room, args: Dictionary) -> Dictionary:
     if not args.get("topic") is String or not args.topic.strip_edges() or args.topic.length() > 100:
         return {"error":"Supply a meeting topic."}
     if args.has("x") != args.has("z") or not _pose(args.merged({"x":0, "z":0})): return INVALID
-    var db = game.db
+    var db = room.db
     var build := not args.has("area")
     var current: String = db.region_of(db.area)
     var area: String = current if build else World.area_id(db, args.area)
@@ -81,7 +81,7 @@ static func prepare(game, args: Dictionary) -> Dictionary:
         if build: piece.room = "room"
         if defaults.has(piece.kind) and not piece.has("content"): piece.content = defaults[piece.kind]
         items.append(piece)
-    var reply := furnish(game, args, area, items, true)
+    var reply := furnish(room, args, area, items, true)
     if build and not reply.has("error"):
         reply.island = World._token(db,area)
         reply.other_island = area != current
@@ -109,10 +109,10 @@ static func _preset(topic: String, wide: bool) -> Array:
     return pieces
 
 
-static func furnish(game, args: Dictionary, area: String, items, recipe := false) -> Dictionary:
+static func furnish(room, args: Dictionary, area: String, items, recipe := false) -> Dictionary:
     if not area: return UNKNOWN
     if not items is Array or items.is_empty() or items.size() > 64: return INVALID
-    var db = game.db
+    var db = room.db
     var placed := []
     var keyed := {}
     var ids := {}
@@ -125,7 +125,7 @@ static func furnish(game, args: Dictionary, area: String, items, recipe := false
             if not row[key] is String or not row[key].strip_edges() or row[key].length() > (60 if key == "label" else 32):
                 return INVALID
         if keyed.has(row.get("key")): return {"error":"Use a unique key for every piece."}
-        if not World._public(db, row.kind) or db.catalog[row.kind].get("paint", false):
+        if not World._public(db, row.kind) or not db.build_kind_enabled(row.kind) or db.catalog[row.kind].get("paint", false):
             return {"error":"Use a buildable catalog piece."}
         var where := area
         if row.has("room"):
@@ -143,7 +143,7 @@ static func furnish(game, args: Dictionary, area: String, items, recipe := false
         if obj.kind == "computer": obj.project = db.active
         if db.catalog[row.kind].get("room", false): obj.size = 1
         var issue := World._position(db, obj, row, where, base)
-        if not issue and row.has("content"): issue = Content.assign(game, obj, row.content)
+        if not issue and row.has("content"): issue = Content.assign(room, obj, row.content)
         if issue: return {"error":issue, "piece":placed.size() + 1}
         if row.has("label"): obj.name = row.label.strip_edges()
         placed.append(obj)
@@ -160,11 +160,11 @@ static func furnish(game, args: Dictionary, area: String, items, recipe := false
             if obj.kind == "meeting_tv": break
         for obj: Dictionary in placed:
             if obj.has("meeting"): obj.meeting_group = primary.id
-    var result := World._apply(game, {"put":placed}, args)
+    var result := World._apply(room.app, {"put":placed}, args)
     if result.get("saved"):
         result.objects = ids
         result.area = World._token(db, destination)
         result.ids = placed.map(func(o): return World._token(db, o.id))
         for obj: Dictionary in placed:
-            if obj.has("meeting"): game.modules.meeting.remember(obj)
+            if obj.has("meeting"): room.remember(obj)
     return result

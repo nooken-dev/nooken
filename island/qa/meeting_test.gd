@@ -2,6 +2,7 @@ extends "res://qa/ui_test.gd"
 ## Run with a real renderer. All files and buildings stay in the QA profile.
 const Bridge := preload("res://desktop/agent_bridge.gd")
 const World := preload("res://desktop/agent_world.gd")
+const Kit := preload("res://plugins/meetings/kit.gd")
 var bridge := Bridge.new()
 var room
 
@@ -37,8 +38,7 @@ func export_copy(id: String, table: String, x: float) -> void:
 func check_recording(ids: Dictionary, slides: Array) -> void:
     var drawer := World.placed(db,ids.drawer)
     check(db.transfer("gift_tape",drawer.id).is_empty(),"Put the movie in the meeting drawer")
-    if not game.modules.has("agent_access"): game.install("agent_access","res://desktop/agent_access.gd")
-    game.modules.agent_access._share_sources(drawer.id)
+    room.source_access._share_sources(drawer.id)
     game.close_all()
     var boxes: Array = ask("meeting_sources").get("containers",[])
     if not boxes:
@@ -68,8 +68,8 @@ func exercise():
     await boot(profile_root().path_join("meeting-" + str(Time.get_ticks_usec())))
     game.add_child(bridge)
     bridge.game = game
-    room = game.modules.meeting
-    for kind in game.ui.Art.MEETING:
+    room = game.plugins.plugin("puffin.meetings")
+    for kind in Kit.PORTRAITS:
         check(game.ui.Art.icon(kind,5) != null,"Catalog thumbnail for " + kind)
     check(ask("meeting_sources").has("error"),"No default access to the player's files")
     var request := {"topic":"Harbour link", "subtitle":"North shore  ·  Project review",
@@ -160,10 +160,11 @@ func exercise():
     game.use(World.placed(db,ids.handout).id)
     await capture("brief")
     await press("CloseMeeting")
-    game.open("phone")
+    game.open("phone", {"phone_tab":"island"})
     await capture("phone")
-    check(game.ui.find_child("Meetings",true,false).get_global_rect().end.x <= 503,"Phone tray fits")
-    await press("Meetings")
+    var tile: Control = game.ui.find_child("PhoneToolMeetings",true,false)
+    check(tile != null and tile.get_global_rect().end.x <= 503,"Phone tray fits")
+    await press("PhoneToolMeetings")
     check(game.mode=="meetings","Open review library from phone")
     game.close_all()
     await check_recording(ids,request.slides)

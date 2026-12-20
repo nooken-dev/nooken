@@ -151,7 +151,6 @@ func _boot():
     install("table","res://ui/table.gd")
     install("drawer","res://ui/project_drawer.gd")
     install("board","res://ui/board.gd")
-    install("meeting","res://meeting/meeting.gd")
     install("patterns","res://ui/patterns.gd")
     install("keypad","res://ui/keypad.gd")
     install("travel","res://ui/travel.gd")
@@ -575,7 +574,7 @@ func _input(event:InputEvent):
         if mode in ["cinema","media","photo"] and modules.has("media") and modules.media.shortcut(event):
             consume()
             return
-        if mode=="meeting" and modules.meeting.shortcut(event):
+        if true in plugins.call_hook(&"panel_shortcut",[event]):
             consume()
             return
         var focused=get_viewport().gui_get_focus_owner()
@@ -945,6 +944,8 @@ func label_for(id:String) -> String:
         return modules.smarthome.label_for(id)
     if db.spec(id).get("room",false):return "Enter "+db.title(id)
     if db.spec(id).get("seat",false):return "Sit down"
+    var view := plugins.item_view(o.kind)
+    if view:return view.label
     match o.kind:
         "door","gate":return "Close" if o.open else "Open"
         "display_rack":return "Arrange display"
@@ -961,10 +962,6 @@ func label_for(id:String) -> String:
         "lamp_desk","wall_light","fan":return "Switch off" if o.get("lit",o.kind!="fan") else "Switch on"
         "mailbox":return "Deliveries"
         "board":return "Research board"
-        "whiteboard":return "Draw on whiteboard"
-        "meeting_tv":return "Present"
-        "meeting_banner":return "View banner"
-        "handout":return "Read handout"
         "computer":
             var first:=Desktop.first(o)
             if feeds.nested and first=="wechat":first=""
@@ -1072,7 +1069,8 @@ func _world_action(id:String)->WorldAction:
     if db.hand and db.accepts(id,db.objects[db.hand]):return WorldAction.APPROACH
     var kind:String=db.objects[id].kind
     if db.spec(id).get("room",false) or db.spec(id).get("seat",false):return WorldAction.APPROACH
-    if modules.has("meeting") and modules.meeting.action(kind):return WorldAction.VIEW
+    if plugins.item_view(kind):return WorldAction.VIEW
+    if db.spec(id).has("storage_fixture"):return WorldAction.APPROACH
     if db.spec(id).get("file",false) and plugins.file_viewers.match_file(db.objects[id]):return WorldAction.VIEW
     if modules.has("devices") and modules.devices.handles(id):return WorldAction.APPROACH
     match kind:
@@ -1092,7 +1090,7 @@ func _world_action(id:String)->WorldAction:
         "tuner","keyboard","keypad","debug_console",\
         "cabinet","crest_rug","garden_flag","studio_sign","sorter","plotter",\
         "nas","toolbox","mailbox","usb","shelf","basket","case","tea_table","workbench",\
-        "book_divider","files_drawer","tv","wall_cinema","radio":
+        "book_divider","tv","wall_cinema","radio":
             return WorldAction.APPROACH
     return WorldAction.DETAILS
 
@@ -1152,6 +1150,13 @@ func use(id:String,seat_slot:=0):
         else:stage.settle(id,true,seat_slot)
         ui.current=""
         return
+    var view := plugins.item_view(o.kind)
+    if view:
+        open(view.page,{"id":id})
+        return
+    if db.spec(id).has("storage_fixture"):
+        open("storage",{"id":id})
+        return
     match o.kind:
         "door","gate","lamp_desk","wall_light","fan":
             var issue:String=stage.toggle(id)
@@ -1164,8 +1169,6 @@ func use(id:String,seat_slot:=0):
                 sound.cue("door" if o.kind in ["door","gate"] else "switch")
                 stage.player.gesture("tap",stage.boxes.get(id,{}).get("center",Vector3.INF))
             ui.current=""
-        "whiteboard","meeting_tv","meeting_banner","handout":
-            open("meeting",{"id":id})
         "board":
             if modules.has("board") and db.hand and (db.spec(db.hand).get("file",false) or db.objects[db.hand].kind=="link"):
                 if modules.board.pin_item(db.hand,Props.Boards.project_for(db,o)):stage.player.gesture("place")
@@ -1193,7 +1196,7 @@ func use(id:String,seat_slot:=0):
         "link":open("browser",{"url":o.get("url","https://duckduckgo.com/")})
         "code_pin":open_source(o)
         "mailbox":open("bag",{"deliver":true})
-        "usb","shelf","basket","case","tea_table","workbench","book_divider","files_drawer":open("storage",{"id":id})
+        "usb","shelf","basket","case","tea_table","workbench","book_divider":open("storage",{"id":id})
         "tv","wall_cinema","radio":
             if db.inside(id):modules.media.play(id,true)
             else:open("storage",{"id":id})

@@ -95,6 +95,7 @@ func desktop_text(slot,text): return link.exchange("desktop_text",[slot,text]) =
 
 func open_inbox(): return link.exchange("open_inbox",[]) == true
 func close_inbox(): link.exchange("close_inbox",[])
+func publish_plugins(ids: Array): link.exchange("publish_plugins",[ids])
 func take_request(): return link.exchange("take_request",[])
 func send_result(result): link.exchange("send_result",[result])
 

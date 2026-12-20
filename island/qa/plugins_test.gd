@@ -5,6 +5,7 @@ const Actions := preload("res://desktop/agent_game.gd")
 const ID := "example.qa"
 const VISOR := "puffin.visor"
 const SNAPMAKER := "puffin.snapmaker"
+const MEETINGS := "puffin.meetings"
 const THEME := "example.qa-theme"
 const U := preload("res://ui/paint.gd")
 const HudCatalog := preload("res://ui/hud_shortcut_catalog.gd")
@@ -31,6 +32,7 @@ func _run() -> void:
     var profile := folder.path_join("Island")
     await _boot(profile)
     var plugins = _app.plugins
+    await _meeting_lifecycle()
     _check(plugins.plugin("puffin.watch") != null, "The bundled watch is enabled on a fresh profile")
     _check(_entry(VISOR).active and _app.monitors.spatial_available() and not _app.monitors.wearing_visor(),
         "The bundled headset starts available and unworn")
@@ -288,6 +290,37 @@ func _boot(profile: String) -> void:
     _app.qa_path = profile
     root.add_child(_app)
     await _app.started
+
+
+func _meeting_lifecycle() -> void:
+    var plugins = _app.plugins
+    var db = _app.db
+    _check(_entry(MEETINGS).active and db.build_kind_enabled("whiteboard"), "Meetings starts enabled with its Builder pieces")
+    var board: Dictionary = db.incoming(db.create("whiteboard"))
+    board.meeting = {"elements":[{"type":"sticky","x":80,"y":40,"text":"Keep the board"}]}
+    var saved: String = db.change({"put":[board]})
+    _check(saved.is_empty(), "Save a whiteboard before toggling the plugin")
+    if saved: return
+    _app.open("phone", {"phone_tab":"island"})
+    _press(_app.ui, "PhoneToolMeetings")
+    _check(_app.mode == "meetings", "Meetings contributes its phone entry and page")
+    _app.use(board.id)
+    _check(_app.mode == "meeting" and _app.ui.overlay.find_child("BoardEditor", true, false) != null,
+        "Player can use the saved board")
+    _check(plugins.set_enabled(MEETINGS, false).is_empty() and _app.mode != "meeting",
+        "Disabling closes the active board")
+    _check(not _app.pages.has("meetings") and not plugins.item_view("whiteboard") and not db.build_kind_enabled("whiteboard"),
+        "Disabling removes the meeting pages, item action and Builder pieces")
+    _app.open("phone", {"phone_tab":"island"})
+    _check(not _app.ui.overlay.find_child("PhoneToolMeetings", true, false), "Phone hides the disabled plugin")
+    _app.open("settings", {"category":"integrations"})
+    _press(_app.ui, "OpenPlugins")
+    _toggle(MEETINGS)
+    await process_frame
+    _app.use(board.id)
+    _check(_entry(MEETINGS).active and _app.mode == "meeting" and db.objects[board.id].meeting == board.meeting,
+        "Re-enabling in Settings restores the editor with the saved drawing")
+    _app.close_all()
 
 
 func _entry(id: String) -> Dictionary:

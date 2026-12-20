@@ -1,9 +1,9 @@
 extends RefCounted
 ## Player controls. No host file paths or browser credentials are accepted here.
 const U := preload("res://ui/paint.gd")
-const Banner := preload("res://meeting/banner.gd")
-const Editor := preload("res://meeting/whiteboard.gd")
-const Board := preload("res://meeting/whiteboard_data.gd")
+const Banner := preload("res://plugins/meetings/banner.gd")
+const Editor := preload("res://plugins/meetings/whiteboard.gd")
+const Board := preload("res://plugins/meetings/whiteboard_data.gd")
 const TITLES := {"meeting_tv":"Presentation","whiteboard":"Whiteboard","meeting_banner":"Banner","handout":"Handout"}
 
 var app

@@ -29,7 +29,7 @@ func exercise():
     await boot()
     game.add_child(bridge)
     bridge.game = game
-    room = game.modules.meeting
+    room = game.plugins.plugin("puffin.meetings")
     var art := await upload(POSTER)
     var flag := await upload(FLAG)
     check(art.has("image") and flag.has("image") and art.image!=flag.image,"Rasterize two distinct designs")

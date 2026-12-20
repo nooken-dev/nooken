@@ -168,7 +168,7 @@ impl Surfaces {
 pub fn inbox_method(method: &str) -> bool {
     matches!(
         method,
-        "open_inbox" | "close_inbox" | "take_request" | "send_result"
+        "open_inbox" | "close_inbox" | "take_request" | "send_result" | "publish_plugins"
     )
 }
 

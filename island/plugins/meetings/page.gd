@@ -2,7 +2,7 @@ extends Control
 ## Drawn once into the same sized viewport as the prop's printable face.
 ## All layout measurements below are in the original design coordinates.
 const U = preload("res://ui/paint.gd")
-const Coast = preload("res://meeting/page_coast.gd")
+const Coast = preload("res://plugins/meetings/page_coast.gd")
 const FORMATS := {
     "meeting_tv": Vector2(1280, 720),
     "meeting_banner": Vector2(512, 1024),
@@ -308,5 +308,5 @@ func _table(rows: Array, box: Rect2) -> void:
         for j in rows[i].size():
             var width := usable * widths[j] / total + 24
             var p := _fit(rows[i][j], Vector2(width - 24, step - 8), 16, px, 870 if not i or not j else 710)
-            _print(p, at + Vector2(12, (step - p.get_size().y) * .5), U.WHITE if not i else _ink)
+            _print(p, at + Vector2(12, (step - p.get_size().y) * .5), Color.WHITE if not i else _ink)
             at.x += width

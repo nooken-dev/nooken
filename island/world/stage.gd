@@ -1319,7 +1319,7 @@ func _move_lid(id:String):
     var node:Node3D=nodes[id]
     var kind:String=db.objects[id].kind
     var opened:=id==lid or _searches.has(id)
-    if kind in ["cabinet","files_drawer"]:
+    if kind=="cabinet" or db.spec(id).get("storage_fixture")=="cabinet":
         if opened:Props.Cabinet.file(node)
         return
     if kind!="case" and not kind in Props.Interiors.DRAWERS:return

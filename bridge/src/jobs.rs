@@ -303,7 +303,6 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         "bluetooth" => crate::wireless::bluetooth::run(&args),
         #[cfg(all(target_os = "linux", feature = "godot"))]
         "tailscale_cli" => crate::tailscale::run(ctx, &args),
-        "meeting_art" => crate::artwork::store(root, &args),
         "plugin_file_preview" => crate::files::plugin_preview(root, &args),
         "model" => model::execute(root, &args),
         "table" => crate::table::execute(ctx, root, &args),
@@ -340,7 +339,8 @@ fn execute(ctx: &Context, root: &Path, args: Value) -> Result<Value, String> {
         }
         "models" => codex::models(ctx, &folder(root, &args)?),
         "codex" => codex::run(ctx, root, &folder(root, &args)?, &args),
-        _ => crate::files::execute(ctx, root, &ctx.name, &args),
+        _ => crate::plugins::job(&ctx.name, root, &args)
+            .unwrap_or_else(|| crate::files::execute(ctx, root, &ctx.name, &args)),
     }
 }
 

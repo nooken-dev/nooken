@@ -17,10 +17,10 @@ bash linux/run.sh --prepare
 stage=$(mktemp -d "$cache/bay.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 "${GODOT:-godot}" --headless --disable-crash-handler --path "$game" --script "$PWD/unreal/Tools/Bake.gd" -- "$stage"
-for name in Island.json Meshes.bin Coast.bin Interface.png 'Welcome/Welcome to Puffin Bay.mp4'; do
+for name in Island.json Meshes.bin Coast.bin Interface.png catalog.json 'Welcome/Welcome to Puffin Bay.mp4'; do
   [[ -s "$stage/$name" ]] || { echo "Missing baked $name" >&2; exit 1; }
 done
-cp bridge/catalog.json island/art/miniatures*.png "$stage/"
+cp island/art/miniatures*.png "$stage/"
 mkdir -p "$stage/audio/art"
 cp island/audio/art/*.png "$stage/audio/art/"
 rsync -a --include='*/' --include='*.ogg' --exclude='*' island/audio/ "$stage/audio/"

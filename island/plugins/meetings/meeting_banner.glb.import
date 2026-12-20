@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cd8g7fxk4asc3"
-path="res://.godot/imported/slide_deck.glb-61042126114189df0cd733841a257085.scn"
+uid="uid://dfwjt10bo6wmt"
+path="res://.godot/imported/meeting_banner.glb-6471ace3fbaf008e736fc47144226566.scn"
 
 [deps]
 
-source_file="res://meeting/slide_deck.glb"
-dest_files=["res://.godot/imported/slide_deck.glb-61042126114189df0cd733841a257085.scn"]
+source_file="res://plugins/meetings/meeting_banner.glb"
+dest_files=["res://.godot/imported/meeting_banner.glb-6471ace3fbaf008e736fc47144226566.scn"]
 
 [params]
 

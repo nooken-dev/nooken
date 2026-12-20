@@ -1,8 +1,8 @@
 extends HBoxContainer
 ## Upload a finished print. Only the dimensions and crop belong to the stand.
 const U := preload("res://ui/paint.gd")
-const Kit := preload("res://meeting/kit.gd")
-const Art := preload("res://meeting/artwork.gd")
+const Kit := preload("res://plugins/meetings/kit.gd")
+const Art := preload("res://plugins/meetings/artwork.gd")
 const FITS := {"contain":"Fit", "cover":"Fill", "stretch":"Stretch"}
 
 var _room

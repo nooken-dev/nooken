@@ -1,7 +1,7 @@
 extends Control
 ## The same presentation surface serves the room, slides and editor.
 const Paint = preload("res://ui/paint.gd")
-const Data = preload("res://meeting/whiteboard_data.gd")
+const Data = preload("res://plugins/meetings/whiteboard_data.gd")
 const PAPER := Color("fffefa")
 const STROKE := 4.0
 var items: Array = []

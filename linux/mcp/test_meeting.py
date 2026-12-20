@@ -145,6 +145,32 @@ class TestMeeting(unittest.TestCase):
             self.assertEqual(call("meetings", id=custom["start"])["width"], 2.4)
             self.assertTrue(call("meetings", id=custom["tasks"])["content"]["elements"][0]["checked"])
             self.assertEqual(call("meetings")["total"], 7)
+
+            def turn_meetings(enabled):
+                flag = Path(env["XDG_RUNTIME_DIR"]) / "meetings-toggle"
+                pending = flag.with_suffix(".pending")
+                pending.write_text("on" if enabled else "off")
+                pending.replace(flag)
+                for _ in range(100):
+                    time.sleep(.05)
+                    specs = {spec["name"]: spec for spec in request("tools/list")["tools"]}
+                    if ("puffin_prepare_meeting" in specs) == enabled:
+                        break
+                else:
+                    self.fail("Meeting tools did not refresh after toggling the plugin")
+                panels = specs["puffin_open_panel"]["inputSchema"]["properties"]["panel"]["enum"]
+                self.assertEqual("meetings" in panels, enabled)
+                self.assertEqual(bool(request("prompts/list")["prompts"]), enabled)
+                self.assertIn("puffin_area", specs)
+
+            turn_meetings(False)
+            self.assertIn("Enable Meetings", call("prepare_meeting", error=True, topic="Disabled")["error"])
+            self.assertNotIn("whiteboard", {row["kind"] for row in call("build_catalog", section="Studio")["items"]})
+            self.assertEqual(call("objects", area=ids["room"], kind="whiteboard")["total"], 1)
+            turn_meetings(True)
+            self.assertEqual(call("meetings")["total"], 7)
+            call("meeting_sources", error=True)
+            turn_meetings(False)
             rpc.stdin.close()
 
 

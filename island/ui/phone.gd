@@ -8,7 +8,7 @@ const TOOLS := [
     ["Pockets","bag","bag"], ["Camera","camera","camera"],
     ["Outfits","shirt","style"], ["Album","photos","album"],
     ["Build","build","build"], ["Travel","location","islands"],
-    ["Meetings","board","meetings"], ["Devices","laptop","devices"],
+    ["Devices","laptop","devices"],
     ["Find items","find","search"], ["Guide","help","help"]
 ]
 const RADIOS := {"wifi":"Wi-Fi","bluetooth":"Bluetooth"}
@@ -291,9 +291,10 @@ func _heading(parent: Control, title: String):
 
 func _island():
     _heading(_page, "Island tools")
-    for i in range(0, TOOLS.size(), 2):
+    var tools: Array = TOOLS + app.plugins.call_hook(&"phone_tools")
+    for i in range(0, tools.size(), 2):
         var row := U.row(_page, U.SM)
-        for tool in TOOLS.slice(i, i + 2):
+        for tool in tools.slice(i, i + 2):
             var button := U.button(row, tool[0], app.open.bind(tool[2]), U.WHITE, U.DARK,
                 tool[1], U.HERO, U.GAP, U.R_CARD, U.SMALL)
             button.name = "PhoneTool" + tool[2].capitalize()

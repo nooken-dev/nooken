@@ -12,7 +12,6 @@ const CharacterRules = preload("res://world/character_rules.gd")
 const Tag = preload("res://ui/worker_tag.gd")
 const U = preload("res://ui/paint.gd")
 const Apps = preload("res://desktop/linux_apps.gd")
-const Sources = preload("res://meeting/sources.gd")
 var app
 var db
 var world
@@ -128,7 +127,7 @@ func _on_turn(key: String) -> void:
     var action := Activity.display(turn)
     var step: Dictionary = turn.steps.back() if turn.get("steps",[]) else {}
     var file: String = step.get("file","") if action=="read" else ""
-    var source := Sources.resolve(app,step.source) if action=="read" and step.has("source") else {}
+    var source := _agent_source(step.source) if action=="read" and step.has("source") else {}
     var item: String = source.get("id","")
     work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
     work.confirmation = Activity.confirmation(turn)
@@ -168,7 +167,7 @@ func _pip_helpers(key: String, turn: Dictionary) -> void:
                 work.owner = s.desk_id(work.computer)
         _identify(work,step,turn.task.get("provider","codex"))
         work.browser_token = browser_for(work.computer,step.browser) if action=="web" and step.has("browser") else ""
-        var source := Sources.resolve(app,step.source) if action=="read" and step.has("source") else {}
+        var source := _agent_source(step.source) if action=="read" and step.has("source") else {}
         work.push(action,false,step.get("file",""),source.get("id",""))
 
 func _identify(work: Runner, record: Dictionary, fallback: String, role_changed := false) -> void:
@@ -793,6 +792,11 @@ func confirm(info: Dictionary, prompt: String, request: String) -> Dictionary:
     work.receipt = {"request":id,"state":"pending"}
     return work.receipt.duplicate()
 
+func _agent_source(token: String) -> Dictionary:
+    for source: Dictionary in app.plugins.call_hook(&"agent_source", [token]):
+        if source: return source
+    return {}
+
 func external(info: Dictionary, action: String, reported := false, browser := "", source := "") -> bool:
     var session = _report_target(info.get("token",""))
     if session==null: return false
@@ -804,7 +808,7 @@ func _report(info: Dictionary, action: String, session: String, reported := fals
     var work: Runner = workers.get(identity)
     var token := browser_for(info.computer,browser) if browser else ""
     if browser and (action!="web" or not token): return false
-    var item := Sources.resolve(app,source) if source else {}
+    var item := _agent_source(source) if source else {}
     if source and (action not in ["read","search"] or not item): return false
     if work and work.receipt.get("state")=="pending":
         if action!="failed" and (not reported or action=="question"): return true

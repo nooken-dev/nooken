@@ -8,7 +8,7 @@ const Attention = preload("res://world/worker_attention.gd")
 const FieldProps = preload("res://world/worker_props.gd")
 const Outing = preload("res://world/worker_outings.gd")
 const WEB_TURNS := [0., PI*.5, -PI*.5, PI]
-const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack","files_drawer","book_divider","workbench","tea_table"]
+const STORAGE := ["shelf","cabinet","case","wall_shelf","basket","display_rack","book_divider","workbench","tea_table"]
 const DESKS := ["computer","desk","workbench","table"]
 const STATION_ACTIONS := ["search","read","carry","edit","command","reply","tool","plan"]
 const PORTABLE_ACTIONS := ["ready","start","think","retry","edit","command","reply","tool","plan","web"]
@@ -295,8 +295,9 @@ func _station(world, guest: Dictionary, at: Vector2) -> Vector2:
     var choices := []
     for id: String in world.boxes:
         var item: Dictionary = db.objects[id]
+        var fixture: String = db.catalog.get(item.kind, {}).get("storage_fixture", "")
         if files:
-            if item.kind not in STORAGE and not containers.has(id): continue
+            if item.kind not in STORAGE and not fixture and not containers.has(id): continue
         elif item.kind not in DESKS: continue
         var anchored: String = item.get("project","")
         if anchored and anchored!=project: continue
@@ -306,7 +307,7 @@ func _station(world, guest: Dictionary, at: Vector2) -> Vector2:
         var score := Vector2(c.x,c.z).distance_to(at)
         if files:
             score -= 256.*int(containers.get(id,0))
-            if item.kind in ["cabinet","files_drawer","case"]: score -= 2.4
+            if item.kind in ["cabinet","case"] or fixture=="cabinet": score -= 2.4
         elif id==owner: score -= 48.
         elif item.kind=="computer": score -= 2.5
         if base==_last_station and _turn>0: score += 12.

@@ -1,7 +1,7 @@
 extends SceneTree
-const Editor = preload("res://meeting/whiteboard.gd")
+const Editor = preload("res://plugins/meetings/whiteboard.gd")
 const Paint = preload("res://ui/paint.gd")
-const Canvas = preload("res://meeting/whiteboard_canvas.gd")
+const Canvas = preload("res://plugins/meetings/whiteboard_canvas.gd")
 var editor: Editor
 var failures := 0
 

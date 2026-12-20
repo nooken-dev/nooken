@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://meeting/miniatures.png"
+source_file="res://plugins/meetings/miniatures.png"
 dest_files=["res://.godot/imported/miniatures.png-842928f632bc9746380dc0f5fc7cbf8d.ctex"]
 
 [params]

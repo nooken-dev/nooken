@@ -75,7 +75,7 @@ impl IslandBridge {
     }
     #[func]
     fn catalog(&self) -> GString {
-        GString::from(layout::CATALOG)
+        GString::from(layout::CATALOG.as_str())
     }
     #[func]
     fn uid(&self) -> GString {

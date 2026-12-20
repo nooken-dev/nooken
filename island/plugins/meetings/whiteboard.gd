@@ -2,8 +2,8 @@ extends Control
 ## A board is an ordered list of elements. History shares untouched elements.
 ## A drag or text edit replaces one copy only when the gesture is complete.
 const Paint = preload("res://ui/paint.gd")
-const Canvas = preload("res://meeting/whiteboard_canvas.gd")
-const Data = preload("res://meeting/whiteboard_data.gd")
+const Canvas = preload("res://plugins/meetings/whiteboard_canvas.gd")
+const Data = preload("res://plugins/meetings/whiteboard_data.gd")
 const TOOLS := {
     "select": ["Select", "pointer", "Drag to move. Double-click to edit. Right-click for layers."],
     "pen": ["Pen", "edit", "Draw a freehand stroke. Switch to Select to move it."],

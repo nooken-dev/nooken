@@ -461,16 +461,6 @@ radio_slider_progress = "$selection_accent_dark"
 # Filled part of a Cove Radio slider on hover.
 radio_slider_progress_hover = "$selection_accent_dark"
 
-[ui.palette.dark.meeting]
-# Surround behind the banner editor preview.
-banner_backdrop = "#16292c"
-# Frame around the live video or presentation.
-screen_backdrop = "#101c21"
-# Matte behind an image in an opened meeting preview.
-artwork_matte = "#253236"
-# Text shown when an image is missing from an opened preview.
-artwork_missing = "#d8ece7"
-
 [ui.palette.dark.model_view]
 # Top of the model preview backdrop.
 backdrop_top = "#34484d"
@@ -892,20 +882,6 @@ blueberry_hole_edge = "#2d3143"
 graphite_highlight = "#2a3946"
 # Light rim round the buckle holes on the Graphite watch strap.
 graphite_hole_edge = "#29383f"
-
-[ui.palette.dark.whiteboard]
-# Grid lines in the infinite whiteboard editor.
-pan_grid = "#175f621e"
-# Border around the whiteboard editing surface.
-canvas_border = "#488c803e"
-# Border marking the selected or in-progress whiteboard object.
-selection_border = "#45a996"
-# Outer ring of the whiteboard selection handles.
-handle_outer = "#318474"
-# Center of the whiteboard selection handles.
-handle_inner = "$whiteboard_control_highlight"
-# Indicator inside a selected ink swatch.
-swatch_dot = "$whiteboard_control_highlight"
 
 [ui.palette.dark.worker_tag]
 # Hovered conversation badge and its pointer.

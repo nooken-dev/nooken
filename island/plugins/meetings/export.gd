@@ -3,7 +3,7 @@ extends Node
 ## Only the source ID and a public result survive a completed export.
 signal finished(id: String)
 
-const PowerPoint := preload("res://meeting/pptx.gd")
+const PowerPoint := preload("res://plugins/meetings/pptx.gd")
 
 var app
 var db
@@ -12,6 +12,8 @@ var _active := ""
 var _results := {}
 var _staged := ""
 var _worker := Thread.new()
+var _importing := false
+var _disabled := false
 
 
 func setup(game, render: Callable) -> void:
@@ -59,6 +61,7 @@ func start(item: Dictionary, on: String = "", at := Vector2.ZERO) -> String:
 
 
 func _prepare(kind: String, content: Dictionary, spot: Dictionary) -> void:
+    if _disabled: return
     # A fixed prefix avoids reserved device names. The source title is never
     # a path, and only the exporter chooses the file extension.
     var title: String = content.get("title", "")
@@ -67,16 +70,18 @@ func _prepare(kind: String, content: Dictionary, spot: Dictionary) -> void:
     var suffix := " - " + stem if stem else ""
     if kind == "handout":
         var args := {"name": "Handout" + suffix + ".md", "text": content.markdown}
-        app.service.request("import", args, _imported.bind(spot))
+        _import(args, spot)
         return
 
     var images := []
     for index in content.slides.size():
         var image: Image = await _render.call(content, index)
+        if _disabled: return
         if not image or image.is_empty():
             _fail("Could not render slide %d." % (index + 1))
             return
         var bytes = await _background(image.save_png_to_buffer)
+        if _disabled: return
         if not bytes is PackedByteArray or bytes.is_empty():
             _fail("Could not encode slide %d." % (index + 1))
             return
@@ -87,11 +92,23 @@ func _prepare(kind: String, content: Dictionary, spot: Dictionary) -> void:
         return
     _staged = folder.path_join("Slides" + suffix + ".pptx")
     var problem = await _background(PowerPoint.write.bind(_staged, title, content.slides, images))
+    if _disabled: return
     if problem != "":
         _cleanup()
         _fail("Could not write the PowerPoint copy.")
         return
-    app.service.request("import", {"path": _staged}, _imported.bind(spot))
+    _import({"path": _staged}, spot)
+
+
+func _import(args: Dictionary, spot: Dictionary) -> void:
+    _importing = true
+    app.service.request("import", args, _imported.bind(spot))
+
+
+func deactivate() -> void:
+    _disabled = true
+    # Once a copy is submitted, finish the import so it has a place in the save.
+    if not _importing or app.busy: queue_free()
 
 
 # Keep encoding and archive I/O off the render thread. The single export
@@ -146,6 +163,8 @@ func _fail(reason: String) -> void:
 func _complete() -> void:
     var id := _active
     _active = ""
+    _importing = false
+    if _disabled: queue_free()
     finished.emit(id)
 
 

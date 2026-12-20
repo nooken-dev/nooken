@@ -3,20 +3,28 @@ extends Node
 ## playing movie needs a live texture. Do not keep off-island viewports alive.
 const U := preload("res://ui/paint.gd")
 const Props := preload("res://world/props.gd")
-const Kit := preload("res://meeting/kit.gd")
-const Board := preload("res://meeting/whiteboard_canvas.gd")
-const Page := preload("res://meeting/page.gd")
-const Review := preload("res://meeting/review.gd")
-const Art := preload("res://meeting/artwork.gd")
-const LABELS := {"meeting_tv":"Present","whiteboard":"Use whiteboard",
+const Kit := preload("res://plugins/meetings/kit.gd")
+const Board := preload("res://plugins/meetings/whiteboard_canvas.gd")
+const Page := preload("res://plugins/meetings/page.gd")
+const Review := preload("res://plugins/meetings/review.gd")
+const Art := preload("res://plugins/meetings/artwork.gd")
+const Agent := preload("res://plugins/meetings/agent.gd")
+const Share := preload("res://plugins/meetings/source_access.gd")
+const ID := "puffin.meetings"
+const MANIFEST := {"id":ID, "name":"Meetings", "version":"1.0.0",
+    "description":"Draw on whiteboards, present slides and let connected agents prepare meeting rooms.",
+    "permissions":[]}
+const LABELS := {"meeting_tv":"Present","whiteboard":"Draw on whiteboard",
     "handout":"Read handout","meeting_banner":"View banner"}
+const SOUND_SOURCE := "meeting-tv"
 
 var app
 var db
-var av := preload("res://meeting/av.gd").new()
-var exporter := preload("res://meeting/export.gd").new()
+var av := preload("res://plugins/meetings/av.gd").new()
+var exporter := preload("res://plugins/meetings/export.gd").new()
 var review := Review.new()
 var uploads := Art.new()
+var source_access := Share.new()
 var pages := {}
 var prints := {}
 var _written := {}
@@ -24,23 +32,78 @@ var _invitation: Control
 var _invited := ""
 
 
-func setup(game) -> void:
+func activate(game, manager) -> void:
     app = game
     db = game.db
     add_child(av)
     av.setup(app)
-    add_child(exporter)
+    app.service.add_child(exporter)
     exporter.setup(app, _slide_image)
+    app.service.add_child(source_access)
+    source_access.setup(app)
     review.setup(self)
-    app.pages.meeting = review.open
-    app.pages.meetings = review.library
+    manager.register_page(ID, "meeting", review.open)
+    manager.register_page(ID, "meetings", review.library)
+    manager.register_item_views(ID, "meeting", LABELS, "edit")
+    manager.add_hook(ID, &"phone_tools", _phone_entry)
+    manager.add_hook(ID, &"panel_shortcut", shortcut)
+    manager.add_hook(ID, &"sound_sources", _sound_sources)
+    manager.add_hook(ID, &"sound_source_open", _open_sound)
+    manager.add_hook(ID, &"sound_source_action", _act_on_sound)
+    manager.add_hook(ID, &"agent_tool", _agent_tool)
+    manager.add_hook(ID, &"agent_panels", func(): return ["meetings"])
+    manager.add_hook(ID, &"agent_source", source_access.resolve)
+    if OS.get_name() == "Linux":
+        manager.register_page(ID, "meeting_sources", source_access.present)
+        manager.add_hook(ID, &"agent_access_controls", source_access.controls)
     app.stage.regenerated.connect(_refresh)
+    app.stage.area_changed.connect(_area_changed)
     av.changed.connect(_source_changed)
     _refresh()
+    app.build_ui.queue()
 
 
-func action(kind: String) -> String:
-    return LABELS.get(kind,"")
+func deactivate() -> void:
+    app.stage.regenerated.disconnect(_refresh)
+    app.stage.area_changed.disconnect(_area_changed)
+    av.changed.disconnect(_source_changed)
+    av.shutdown()
+    exporter.deactivate()
+    source_access.deactivate()
+    dismiss()
+    for id: String in app.stage.nodes:
+        if Kit.SCREENS.has(db.objects.get(id, {}).get("kind")):
+            Kit.display(app.stage.nodes[id], null)
+    app.build_ui.queue()
+
+
+func _phone_entry() -> Array:
+    return ["Meetings", "board", "meetings"]
+
+
+func _agent_tool(tool: String, args: Dictionary) -> Dictionary:
+    var result := Agent.call_tool(self, tool, args)
+    return result if result else source_access.call_tool(tool, args)
+
+
+func _sound_sources(items: Dictionary) -> void:
+    var tape := av.video(av._tv)
+    if tape:
+        items[SOUND_SOURCE] = {"name":db.title(av._tv), "title":db.title(tape), "icon":"meeting_tv",
+            "playing":av.playing(av._tv), "muted":false, "can_pause":true, "id":av._tv}
+
+
+func _open_sound(token: String, item: Dictionary) -> bool:
+    if token != SOUND_SOURCE: return false
+    if av.video(item.id): app.open("meeting", {"id":item.id})
+    return true
+
+
+func _act_on_sound(token: String, item: Dictionary, action: String) -> bool:
+    if token != SOUND_SOURCE: return false
+    if action in ["pause", "play"] and av.paused(item.id) == (action == "play"):
+        av.toggle_pause(item.id)
+    return true
 
 
 func remember(item: Dictionary) -> void:
@@ -75,6 +138,7 @@ func go(id: String, page: int) -> void:
 
 
 func shortcut(event: InputEventKey) -> bool:
+    if app.mode != "meeting": return false
     var id: String = app.args.get("id","")
     var item: Dictionary = db.objects.get(id,{})
     if not count(item) or av.source(id) or app.args.get("sources",false): return false
@@ -100,7 +164,11 @@ func _refresh() -> void:
     if _invited and not db.objects.has(_invited): dismiss()
     for id in app.stage.nodes:
         var item: Dictionary = db.objects.get(id,{})
-        if item.has("meeting") or av.source(id): _attach(id)
+        if Kit.SCREENS.has(item.get("kind")) and (item.has("meeting") or av.source(id)): _attach(id)
+
+
+func _area_changed(_previous: String, _current: String) -> void:
+    _refresh()
 
 
 func _drop(id: String) -> void:
@@ -177,7 +245,10 @@ func _slide_image(content: Dictionary, page: int) -> Image:
 
 
 func dismiss() -> void:
-    if is_instance_valid(_invitation): _invitation.queue_free()
+    if is_instance_valid(_invitation):
+        _invitation.hide()
+        _invitation.queue_free()
+    _invitation = null
     _invited = ""
 
 

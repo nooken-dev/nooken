@@ -19,7 +19,7 @@ const FIELDS := {
     "puffin_control":["id","value","search"]
 }
 const PANELS := ["island","back","phone","apps","windows","quick_find","launcher","shortcuts","projects","settings",
-    "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media","meetings",
+    "style","tuner","sound_detail","bag","build","camera","album","islands","devices","media",
     "keypad","chats","codex_tasks","help","patterns","board","agent_access"]
 const EDGES := {"left":Vector2(0,.5),"right":Vector2(1,.5),"top_left":Vector2.ZERO,
     "top_right":Vector2.RIGHT,"bottom_left":Vector2.DOWN,"bottom_right":Vector2.ONE}
@@ -77,7 +77,7 @@ static func call_tool(game, tool: String, args: Dictionary) -> Dictionary:
     if game.carry.source or desk.spatial.busy() or desk.mode == desk.Mode.EDIT or space._split or desk._held or desk.flat._drag or desk.flat._button_down:
         return {"error":"Finish dragging, editing screens or clicking first."}
     if tool == "puffin_control": return game.modules.agent_access.operate(args)
-    if game.mode and game.mode not in PANELS + ["app_library","computer"]:
+    if game.mode and game.mode not in ["app_library","computer"] and not _allows_panel(game,game.mode):
         return {"error":"Finish the current island action first."}
     if game.mode in ["build","patterns","keypad","board"] and not (tool=="puffin_open_panel" and args.get("panel") in ["island","back"]):
         return {"error":"Return from the editor first."}
@@ -321,8 +321,14 @@ static func _window(game,space,args: Dictionary,tool: String) -> Dictionary:
         return _item(game,space,game.feeds.info(id))
     return {"error":"Choose an open window ID from puffin_workspace."}
 
+static func _allows_panel(game, panel: String) -> bool:
+    if panel in PANELS: return true
+    for pages: Array in game.plugins.call_hook(&"agent_panels"):
+        if panel in pages: return true
+    return false
+
 static func _panel(game,panel: String) -> Dictionary:
-    if panel not in PANELS: return INVALID
+    if not _allows_panel(game,panel): return INVALID
     if game.mode == "keypad" and game.modules.keypad.dirty():return {"error":"Finish editing desk keys first."}
     var space = game.monitors.workspace
     if space.palette.visible and panel not in ["launcher","shortcuts"]:

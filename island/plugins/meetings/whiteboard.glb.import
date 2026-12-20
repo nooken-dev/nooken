@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c1sqngeir54y"
-path="res://.godot/imported/conference_table.glb-ce9920155f54c7c085ec56f749354062.scn"
+uid="uid://cf8cevxajwpof"
+path="res://.godot/imported/whiteboard.glb-e4cbdc70c9a77642f7cf39118272275a.scn"
 
 [deps]
 
-source_file="res://meeting/conference_table.glb"
-dest_files=["res://.godot/imported/conference_table.glb-ce9920155f54c7c085ec56f749354062.scn"]
+source_file="res://plugins/meetings/whiteboard.glb"
+dest_files=["res://.godot/imported/whiteboard.glb-e4cbdc70c9a77642f7cf39118272275a.scn"]
 
 [params]
 

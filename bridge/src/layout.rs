@@ -1,7 +1,7 @@
 //! Single authoritative model for placement and walking. Every coordinate is in
 //! metres. A support supplies a local frame (desk, wall), a holder hides an object
 //! in a numbered slot (pocket, drive, container or device).
-use crate::save;
+use crate::{plugins, save};
 use glam::{IVec2, Mat2, Vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -58,9 +58,24 @@ impl Shelves {
         Ok(())
     }
 }
-pub const CATALOG: &str = include_str!("../catalog.json");
+pub static CATALOG: LazyLock<String> = LazyLock::new(|| {
+    // Bundle the installed catalog entries in the same order the game receives them.
+    let entries: Vec<_> = std::iter::once(include_str!("../catalog.json"))
+        .chain(plugins::CATALOGS.iter().copied())
+        .map(|catalog| {
+            catalog
+                .trim()
+                .strip_prefix('{')
+                .unwrap()
+                .strip_suffix('}')
+                .unwrap()
+                .trim()
+        })
+        .collect();
+    format!("{{{}}}", entries.join(","))
+});
 static ITEMS: LazyLock<BTreeMap<String, Spec>> =
-    LazyLock::new(|| serde_json::from_str(CATALOG).expect("catalog.json"));
+    LazyLock::new(|| serde_json::from_str(&CATALOG).expect("island catalog"));
 fn bay() -> String {
     "bay".to_owned()
 }
@@ -133,21 +148,8 @@ impl Item {
     fn spec(&self) -> &'static Spec {
         &ITEMS[&self.kind]
     }
-    // The print sits inside a freestanding frame. Keep its feet the same
-    // depth even on a very wide banner. Match meeting/kit.gd in the renderer.
     fn dimensions(&self) -> [f32; 3] {
-        let mut size = self.spec().size;
-        if self.kind == "meeting_banner"
-            && let Some(print) = self.extra.get("meeting")
-        {
-            if let Some(w) = print["width"].as_f64() {
-                size[0] *= w as f32 / 0.88;
-            }
-            if let Some(h) = print["height"].as_f64() {
-                size[2] *= h as f32 / 1.76;
-            }
-        }
-        size
+        plugins::dimensions(&self.kind, &self.extra, self.spec().size)
     }
     fn valid_source_pin(&self) -> bool {
         self.kind != "code_pin"
@@ -489,17 +491,7 @@ impl Land {
         let mut surfaces: BTreeMap<&str, Vec<(&Item, Obb)>> = BTreeMap::new();
         for (key, o) in &self.objects {
             let spec = ITEMS.get(&o.kind).ok_or("Unknown kind of object.")?;
-            if o.kind == "meeting_banner"
-                && let Some(print) = o.extra.get("meeting")
-            {
-                for (field, max) in [("width", 5.28), ("height", 3.52)] {
-                    if let Some(value) = print.get(field)
-                        && !value.as_f64().is_some_and(|n| (0.4..=max).contains(&n))
-                    {
-                        return Err("Choose a valid banner size.".into());
-                    }
-                }
-            }
+            plugins::validate_item(&o.kind, &o.extra)?;
             if !valid_id(&o.id) || o.id != *key || (key == "bag" || outdoors(key)) || spec.paint {
                 return Err("This item needs a valid identity.".into());
             }

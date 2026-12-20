@@ -24,6 +24,10 @@ func exercise():
         return
     await boot(scratch.path_join("profile"))
     if OS.get_environment("READ_BACK") == "yes":
+        check(game.plugins.plugin("puffin.meetings") == null, "Disabled choice survived restart")
+        check(not db.build_kind_enabled("whiteboard"), "Disabled catalog stays hidden at startup")
+        check(game.plugins.set_enabled("puffin.meetings", true).is_empty(), "Re-enable Meetings on the saved island")
+        var room: Node = game.plugins.plugin("puffin.meetings")
         var decks := 0
         var custom_banners := 0
         var restored_progress := false
@@ -38,9 +42,9 @@ func exercise():
             check(db.objects.has(obj.area) and obj.meeting.slides[0].notes == "Full bleed", "Room and notes persisted")
             check(obj.meeting.slides[1].notes.length() == 3000, "Long notes survived restart")
             for slide in obj.meeting.slides:
-                var path := preload("res://meeting/artwork.gd").path(db.root,slide.image)
+                var path := preload("res://plugins/meetings/artwork.gd").path(db.root,slide.image)
                 check(FileAccess.file_exists(path), "Slide artwork survived restart")
-            check(not game.modules.meeting.authored(obj), "A new session cannot read prior notes")
+            check(not room.authored(obj), "A new session cannot read prior notes")
         check(decks == 1, "One studio persisted")
         check(custom_banners == 2 and restored_progress, "Both banners and off-page task state survived restart")
         await done()
@@ -66,7 +70,14 @@ func exercise():
         game.ui.overlay.find_child(button,true,false).pressed.emit()
     game.close_all()
     FileAccess.open(scratch.path_join("ready"),FileAccess.WRITE).close()
-    var until := Time.get_ticks_msec() + 35000
+    var until := Time.get_ticks_msec() + 55000
+    var toggle := scratch.path_join("meetings-toggle")
     while not FileAccess.file_exists(scratch.path_join("done")) and Time.get_ticks_msec() < until:
+        if FileAccess.file_exists(toggle):
+            var enabled := FileAccess.get_file_as_string(toggle) == "on"
+            DirAccess.remove_absolute(toggle)
+            check(game.plugins.set_enabled("puffin.meetings", enabled).is_empty(), "Toggle Meetings in the running island")
+            check(game.pages.has("meetings") == enabled and db.build_kind_enabled("whiteboard") == enabled,
+                "Meeting pages and catalog entries follow the saved choice")
         await create_timer(.08).timeout
     await done()
