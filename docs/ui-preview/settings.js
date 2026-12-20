@@ -72,8 +72,9 @@ const settingsPages={
     rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
     block(title('Effects')+rows(graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
       graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3))),
-  audio:()=>block(title('Volume')+rows(...soundChannels.map(pair=>speaker(...pair)))+
-    hint('Release a slider to hear a sample. Speaker buttons mute each channel.')+actions(act('Reset volume levels','resetAudio','reload')))+
+  audio:()=>`<section class="settings-audio">${title('Volume')}${soundChannels.map(pair=>speaker(...pair)).join('')}
+    ${hint('Release a slider to hear a sample. Speaker buttons mute each channel.')}
+    ${act('Reset volume levels','resetAudio','reload','audio-tool')}</section>`+
     set('directional','Directional sound','Hear nearby sounds from their position on the island.')+
     rows(settingsLink('sound_detail','Adjust footstep levels and try desk keypad sounds.'),settingsLink('tuner','Choose a station or play a song.','Cove Radio','note')),
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
@@ -160,12 +161,18 @@ const typingSwitches=[['Off','Silent'],['Felt','Soft'],['Maple','Warm'],['Porcel
 const typingHint=()=>!values.typingSound?'Choose a switch to hear it and use it for this corner’s desk keys.':
   !values.effects||!values.typing?'Raise Sound effects and Desk keys to hear this corner’s keys.':'Press a desk key to hear the selected switch.'
 values.typingSound=0
-register('sound_detail','Footsteps & desk keys','keyboard',()=>hint('Both levels follow the Sound effects slider.')+
-  card('',`<div class="typing-heading">${glyph('volume')}<h3>Desk keypad sounds</h3>${hint('Seaside Studio')}</div>`,
-    `<div class="typing-switches" role="group" aria-label="Desk keypad sounds">${typingSwitches.map(([label,feel],i)=>
-      `<button class="choice typing-switch" data-act="auditionKey:${i}" data-finish="${label.toLowerCase()}" data-tooltip="${label} · ${feel}" aria-pressed="${i===values.typingSound}"><span aria-hidden="true">${i?label[0]:'–'}</span><b>${label}</b><small>${feel}</small>${i===values.typingSound?mark:''}</button>`).join('')}</div>`, `<p class="typing-hint">${typingHint()}</p>`)+
-  card('',range('effects','Sound effects'),range('footsteps','Footsteps'),range('typing','Desk keys'))+
-  block(title('Check your levels')+actions(...[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>act(label,'auditionStep:'+surface)),act('Done','back','check','primary'))))
+register('sound_detail','Footsteps & desk keys','keyboard',()=>`<div class="sound-detail">
+  ${hint('Both levels follow the Sound effects slider.')}
+  <section class="bay-card typing-card">
+    <div class="typing-heading">${glyph('volume')}<h3>Desk keypad sounds</h3>${hint('Seaside Studio')}</div>
+    <div class="typing-switches" role="group" aria-label="Desk keypad sounds">${typingSwitches.map(([label,feel],i)=>
+      `<button class="choice typing-switch" data-act="auditionKey:${i}" data-finish="${label.toLowerCase()}" data-tooltip="${label} · ${feel}" aria-label="${label}" aria-description="${feel}" aria-pressed="${i===values.typingSound}"><span aria-hidden="true">${i?label[0]:'–'}</span><b>${label}</b><small>${feel}</small>${i===values.typingSound?mark:''}</button>`).join('')}</div>
+    <p class="typing-hint">${typingHint()}</p>
+  </section>
+  <section class="bay-card sound-detail-levels">${range('effects','Sound effects')}${range('footsteps','Footsteps')}${range('typing','Desk keys')}</section>
+  ${title('Check your levels')}
+  <div class="audio-actions">${[['Grass','grass'],['Boards','wood'],['Snow','snow']].map(([label,surface])=>act(label,'auditionStep:'+surface,'','audio-tool')).join('')}${act('Done','back','check','primary audio-tool')}</div>
+</div>`)
 commands.auditionKey=index=>{
   values.typingSound=Number(index)
   if(values.typingSound)playSettingsSound(typingSwitches[index][0].toLowerCase(),values.volume*values.effects*values.typing/1000000)
@@ -216,7 +223,7 @@ register('window_settings','Window layout','tiled',()=>{
     ${hint((target?'Desk layout':'Follows default')+'   ·   '+layouts[deskLayout()])}</div>
     <div class="current-desk-controls"><button class="field" data-pick="${key}" aria-label="Desk layout, ${options[target]}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${options[target]}${icon('down')}</button>
     ${target?round('data-act="deskLayoutDefault"','Use default','reload'):''}</div></div></section>
-    ${dockPosition()}${to('window_style','Window appearance','window_restore')}${to('dock_settings','Customize dock','sliders')}
+    ${dockPosition()}${to('window_appearance_stock','Window appearance','window_restore')}${to('dock_settings','Customize dock','sliders')}
     </div><footer class="settings-footer">${hint('Use Layout in the dock to change this desk only.')}${act('Done','back','check','primary')}</footer></div>`
 })
 commands.deskLayoutDefault=()=>{
@@ -225,6 +232,7 @@ commands.deskLayoutDefault=()=>{
   render(false,`[data-pick="${deskLayoutKey()}"]`)
 }
 register('window_style','Window appearance','window_restore',()=>stockPage())
+register('window_appearance_stock','Window appearance','window_restore',()=>stockPage())
 register('window_settings_stock','Window layout defaults','tiled',()=>stockPage(),'Windows WSLg hosted')
 register('dock_settings_stock','Customize dock defaults','sliders',()=>stockPage(),'Windows WSLg hosted')
 screens.get('window_settings_stock').title='Window layout'

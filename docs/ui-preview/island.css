@@ -1,5 +1,9 @@
 /* Playable reference. Use the same material, shape, ink and movement as the guide. */
 body.cinematic #scene {background-size:cover;background-position:50% 50%}
+body.cinematic{
+  --scene-shade:color-mix(in srgb,var(--scene-shade-ink,var(--agent-menu-shade)) var(--scene-shade-opacity),transparent);
+  --confirmation-shade:color-mix(in srgb,var(--scene-shade-ink,var(--agent-menu-shade)) var(--confirmation-opacity),transparent);
+}
 body.cinematic #brand[hidden],body.closed #dock,body.closed #hints,#world-hud[hidden],#resume[hidden],#book[hidden] {display:none}
 body.cinematic .badge,.miniature{display:inline-block;height:var(--art,32px);width:var(--art,32px);flex:none;vertical-align:middle;object-fit:contain}
 span.miniature{background-image:url("@@MINIS@@");background-size:1200% 1100%;background-repeat:no-repeat}
@@ -151,7 +155,10 @@ body[data-view=projects] #book{width:min(calc(var(--book-width) + 330px),100%)}
 .phone-line button .sym{display:inline-block;vertical-align:middle;margin-right:var(--icon-gap)}
 body[data-view=phone] #book:not([data-native-book]){width:min(var(--phone-width),100%);height:min(var(--phone-height),100%)}
 body[data-view=phone] #book[data-native-book]{width:var(--phone-width);height:var(--phone-height-fitted)}
-body[data-view=phone] main::before{content:"";position:absolute;inset:0;background:rgb(0 0 0 / var(--phone-backdrop));pointer-events:none}
+body[data-view=phone] main::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:color-mix(in srgb,var(--scene-shade-ink) calc(100% * var(--phone-backdrop)),transparent)
+}
 body[data-view=phone] #content{overflow:hidden;scrollbar-gutter:auto;min-height:0}
 body[data-view=phone] #content>.bay-page{height:100%;padding:0}
 .phone-frame{display:flex;flex-direction:column;gap:var(--menu-gap);height:100%;min-width:0}
@@ -602,7 +609,11 @@ body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:st
 .device-form .device-issue{color:var(--red)}
 
 body.cinematic[data-device-window] main{--device-edge:var(--device-pad);align-items:center;justify-content:center;padding:var(--device-edge)}
-[data-device-window] main::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--deep) 31%,transparent)}
+body:is([data-device-window],[data-view=home_assistant],[data-view=home_link],[data-view=home_reconnect],
+  [data-view=home_disconnect],[data-view=review_patch],[data-view=versions]) main::before{
+  content:"";position:absolute;inset:0;background:var(--scene-shade);pointer-events:none
+}
+body:is([data-view=machine],[data-view=route]) main::before{display:none}
 [data-device-window] #book{height:min(calc(var(--book-height) - var(--device-short-height)),100%)}
 [data-view=device_detail] #book{height:min(calc(var(--book-height) - var(--device-tall-tile)),100%)}
 [data-device-window] #book[data-device-unlinked]{height:min(calc(var(--book-height) / 2),100%)}

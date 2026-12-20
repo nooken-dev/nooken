@@ -516,6 +516,7 @@ func present(_args:Dictionary):
     elapsed=U.txt(scrub,"0:00",U.SMALL,U.WHITE)
     seek=_slider(scrub,0.,1.)
     seek.name="Seek"
+    seek.accessibility_name="Playback position"
     seek.step=.05
     seek.drag_started.connect(_dragging)
     seek.drag_ended.connect(_scrubbed)
@@ -533,6 +534,7 @@ func present(_args:Dictionary):
     level=_slider(volume,deck.volume*100.,100.)
     level.name="Volume"
     level.tooltip_text="Radio volume"
+    level.accessibility_name=level.tooltip_text
     level.value_changed.connect(_volume)
     level_text=U.txt(volume,"%d%%"%roundi(level.value),U.SMALL,U.WHITE,U.STRONG,HORIZONTAL_ALIGNMENT_RIGHT)
     U.min_width(level_text, U.ACTION)

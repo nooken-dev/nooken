@@ -2,7 +2,8 @@
 const appCorner='Seaside Studio'
 const appPath='Projects / Island notes'
 const appHelp=(label,shortcut='')=>label+(shortcut?'    '+shortcut:'')
-const appAction=(label,key,symbol='',type='',help='')=>button(label,`data-act="${esc(key)}"${help?` data-tooltip="${esc(help)}"`:''}`,symbol,type)
+const appAction=(label,key,symbol='',type='',help='',accessibleName='')=>button(label,
+  `data-act="${esc(key)}"${help?` data-tooltip="${esc(help)}"`:''}${accessibleName?` aria-label="${esc(accessibleName)}"`:''}`,symbol,type)
 const appIcon=(symbol,label,key,shortcut='',disabled=false)=>round(
   `data-act="${esc(key)}" data-tooltip="${esc(appHelp(label,shortcut))}"${disabled?' disabled':''}`,label,symbol)
 const appLink=(symbol,label,route)=>round(`data-go="${route}" data-tooltip="${esc(label)}"`,label,symbol)
@@ -578,7 +579,8 @@ function workTable(){
     appAction('Copy','workTableCopy','copy','','Copy selected cells    Ctrl + C'),appAction('Paste','workTablePaste','download','','Paste at the first selected cell    Ctrl + V'),
     appAction('Row','workTableAdd:row','plus','','Append a row'),appAction('Column','workTableAdd:col','plus','','Append a column'),
     appAction('Header','workTableHeader','pin',workTableHeader?'primary':'','Pin the first row and keep it out of sorts'),
-    appAction('Sort','workTableSort:asc','up','','Sort rows by selected column · ascending'),appAction('Sort','workTableSort:desc','down','','Sort rows by selected column · descending'),appSpacer,
+    appAction('Sort','workTableSort:asc','up','','Sort rows by selected column · ascending','Sort ascending'),
+    appAction('Sort','workTableSort:desc','down','','Sort rows by selected column · descending','Sort descending'),appSpacer,
     appSearch('Find in table','workTableFind',workTableQuery),`<small id="work-table-matches">${workTableMatches().length||''}</small>`,
     appIcon('up','Previous match','workTableMatch:-1','Shift + F3'),appIcon('down','Next match','workTableMatch:1','F3'))
   return appWindow('app-full app-table',appBar(appAction('Island','closeWorkApp','home'),artTile('sheet'),appAction('Tables','workTableChooser','down','','Choose another table'),

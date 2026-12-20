@@ -177,6 +177,7 @@ def main():
     parser.add_argument("--case", action="append", help="Limit the run to case IDs matching this glob. Repeat as needed.")
     parser.add_argument("--browser", help="Chrome or Chromium executable used for the guide")
     parser.add_argument("--review", type=Path, help="Optional screen review observations for the generated report")
+    parser.add_argument("--baseline", type=Path, help="Previous audit output to include as guide before-and-after evidence")
     parser.add_argument("--compositor-library", type=Path, help="Built Puffin Wayland library for hosted app routes")
     parser.add_argument("--vulkan-icd", type=Path, help="Optional Vulkan ICD JSON for choosing the game GPU")
     parser.add_argument("--drm-device", type=Path, help="Optional GPU render device for the isolated Sway output")
@@ -189,7 +190,7 @@ def main():
     viewports = tuple(dict.fromkeys(args.viewport or DEFAULT_VIEWPORTS))
     if any(not re.fullmatch(r"[1-9]\d{2,3}x[1-9]\d{2,3}", item) for item in viewports) or args.timeout < 1:
         parser.error("Use WIDTHxHEIGHT and a positive timeout")
-    for name in ("godot", "project", "preview", "cases", "out", "review", "compositor_library", "vulkan_icd", "drm_device"):
+    for name in ("godot", "project", "preview", "cases", "out", "review", "baseline", "compositor_library", "vulkan_icd", "drm_device"):
         path = getattr(args, name)
         if path is not None:
             setattr(args, name, path.resolve())
@@ -228,6 +229,8 @@ def main():
         report.extend(("--viewport", viewport))
     if review:
         report.extend(("--review", str(review)))
+    if args.baseline:
+        report.extend(("--baseline", str(args.baseline)))
     if not args.report_only:
         report.append("--strict")
     result = subprocess.run(report)

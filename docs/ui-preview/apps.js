@@ -947,6 +947,9 @@ register('window_name','Name this window','edit',()=>`<section class="window-nam
   ${hint('Use this name in the dock and Launcher. It stays with '+name(deskTask())+' on this computer when you reopen it. Clear the name to use the app title again.')}
   ${actions(act('Cancel','back','','cancel'),act('Save name','saveWindowName','check','primary'))}</section>`)
 function setupWindowName(){
+  const [width,height]=gameData.launcher.windowNameSize
+  book.style.setProperty('--window-name-width',width+'px')
+  book.style.setProperty('--window-name-height',height+'px')
   const field=$('#window-name-field')
   field.focus({preventScroll:true})
   field.select()

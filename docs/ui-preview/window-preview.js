@@ -250,7 +250,7 @@ function fitExample(){
 }
 function previewPage(){
   clearTimeout(demoTimer)
-  if(guide||view!=='window_settings'&&!isWindowStock()){
+  if(guide||!['window_settings','window_style','window_settings_stock'].includes(view)){
     stopPreview()
     example.remove()
     demoMode=exampleView=''
@@ -277,6 +277,7 @@ function previewField(r){
   runExample(mode,r.key)
 }
 function runExample(mode,field=''){
+  if(!example.isConnected)return
   clearTimeout(demoTimer)
   const scenes=gameData.windowScenes[mode],demo=scenes.length>1
   const live=isWindowStock()

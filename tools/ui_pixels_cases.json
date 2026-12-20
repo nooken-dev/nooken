@@ -622,7 +622,13 @@
         "page": "stock_settings",
         "args": {"sections": ["desktop.windows", "desktop.layout"], "title": "Window appearance"}
       },
-      "web": {"route": "window_style"}
+      "web": {"route": "window_appearance_stock", "expect": {"visible": ["[data-path^='desktop.windows.']"], "hidden": [".window-example"]}}
+    },
+    {
+      "id": "window-appearance-example",
+      "category": "Guide",
+      "web": {"route": "window_style", "expect": {"visible": [".window-example"]}},
+      "boundary": "The guide's interactive layout example runs on sample windows. The game opens the Window appearance fields in the Settings book."
     },
     {
       "id": "settings-dock",

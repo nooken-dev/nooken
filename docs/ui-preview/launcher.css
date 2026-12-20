@@ -7,31 +7,33 @@ body[data-view=launcher] :is(#book,#brand,#dock,#notice){z-index:2}
   background:var(--paper);border:var(--outline) solid var(--control-outline);border-radius:var(--dialog-corner)
 }
 body:is([data-view=launcher],[data-view=app_library],[data-view=keys],[data-view=window_name]) :is(.rail,.perch,.head,#trail,#hints){display:none}
-body[data-view=launcher] #book{height:auto;max-height:100%;display:flex}
+body[data-view=launcher] #book{width:min(var(--book-width),100%);height:auto;max-height:100%;display:flex;zoom:var(--native-canvas-scale,1)}
 body[data-view=launcher] .sheet{width:100%;height:auto;max-height:100%;padding:0;border-radius:var(--dialog-corner)}
-body[data-view=launcher] #content{padding:var(--launcher-inset);overflow:hidden;scrollbar-gutter:auto}
-body[data-view=launcher] .bay-page{gap:12px;padding:0}
-.launcher-head,.launcher-hints,.launcher-search,#launcher-results button{display:flex;align-items:center;gap:8px}
-.launcher-head{--art:40px}
-.launcher-head h2{font:24px/1.1 var(--title);color:var(--ink);margin:0 auto 0 0}
+body[data-view=launcher] #content{padding:calc(var(--launcher-inset) - var(--selected-outline));overflow:hidden;scrollbar-gutter:auto}
+body[data-view=launcher] .bay-page{gap:var(--library-gap);padding:0}
+.launcher-head,.launcher-hints,.launcher-search,#launcher-results button{display:flex;align-items:center;gap:var(--icon-gap)}
+.launcher-head{--art:var(--library-badge);gap:var(--launcher-header-gap)}
+.launcher-head h2{font:var(--library-heading)/1.1 var(--title);color:var(--ink);margin:0 auto 0 0}
 :is(.launcher-head,.launcher-hints) .round{--art:var(--icon-size);width:var(--compact);min-height:var(--compact);padding:0;color:var(--sea)}
 :is(.launcher-head,.launcher-hints) .round .sym{width:var(--icon-size);height:var(--icon-size)}
 :is(.launcher-head,.launcher-hints) .round:is(:hover,:focus-visible){z-index:1;transform:none}
 .launcher-field{position:relative;min-width:0;flex:1}
 #launcher-query{
-  width:100%;min-height:var(--large);cursor:text;padding:0 var(--compact) 0 12px;user-select:text;
+  width:100%;min-height:var(--large);cursor:text;padding:0 var(--compact) 0 var(--library-gap);user-select:text;
   border:var(--outline) solid var(--input-border);border-radius:var(--small-corner);
   background:var(--input-face);color:var(--ink);caret-color:var(--launcher-focus);
-  font-weight:700;outline:none;transition:border-color var(--hover-time) var(--quint)
+  font-size:var(--library-body);font-weight:var(--reading-weight);outline:none;transition:border-color var(--hover-time) var(--quint)
 }
 #launcher-query:focus{border-color:var(--launcher-focus);box-shadow:inset 0 0 0 calc(var(--selected-outline) - var(--outline)) var(--launcher-focus)}
 #launcher-query::placeholder{color:var(--soft);opacity:1}
 .launcher-field button{position:absolute;inset:6px 6px 6px auto;width:var(--compact);min-height:0;border-radius:50%}
 .launcher-field button:hover{background:var(--hover-fill)}
-#launcher-filter{width:clamp(94px,21%,124px);min-height:var(--large);background:var(--button-face);color:var(--ink);border:var(--button-outline) solid var(--control-outline);border-radius:var(--small-corner);padding-inline:8px;font:800 14px Bay,sans-serif}
+#launcher-filter{width:var(--library-tile);min-height:var(--large);flex:none;background:var(--button-face);color:var(--ink);border:var(--button-outline) solid var(--control-outline);border-radius:var(--small-corner);padding-inline:var(--icon-gap);font:var(--picker-weight) var(--library-name) Bay,sans-serif}
 #launcher-results{
-  display:grid;position:relative;gap:4px;align-content:start;overflow:auto;overscroll-behavior:contain;
-  height:min(calc(var(--rows) * (var(--large) + 4px) - 4px),max(var(--large),calc(100dvh - 220px)));
+  --launcher-chrome:calc(var(--library-badge) + var(--large) + var(--compact) + 3 * var(--library-gap) + 4 * var(--launcher-inset));
+  display:grid;position:relative;gap:var(--library-tight);align-content:start;overflow:auto;overscroll-behavior:contain;
+  height:min(calc(var(--rows) * (var(--large) + var(--library-tight)) - var(--library-tight)),
+    max(var(--large),calc(100dvh / var(--native-canvas-scale,1) - var(--launcher-chrome))));
   scrollbar-color:var(--scroll-thumb) transparent;scrollbar-width:thin
 }
 .launcher-result{display:flex;align-items:center;gap:4px;min-width:0}
@@ -57,9 +59,10 @@ body[data-view=launcher] .bay-page{gap:12px;padding:0}
 .launcher-hints .chunk{min-height:var(--compact)}
 #launcher-visit:enabled{background:var(--tint);color:var(--ink)}
 @media(max-width:550px){
-  .launcher-head{gap:6px;--art:32px}
+  .launcher-head{gap:var(--library-pad);--art:var(--library-art)}
   .launcher-head h2{font-size:21px}
   #launcher-query{font-size:15px}
+  #launcher-filter{width:min(var(--library-tile),42%)}
   #launcher-results button{gap:7px}
   #launcher-results small{font-size:12px}
   .launcher-hints{font-size:12px}
@@ -77,6 +80,7 @@ body[data-view=app_library] #book{
   width:min(100%,calc(var(--library-columns)*var(--library-width) + (var(--library-columns) - 1)*var(--icon-gap) + 2*var(--launcher-inset)));
   height:min(100%,calc(max(var(--grid-height),var(--list-height)) + 2*(var(--launcher-inset) + var(--library-pad)) +
     3*var(--library-gap) + var(--library-badge) + var(--large) + var(--compact) + 2*var(--selected-outline)));
+  zoom:var(--native-canvas-scale,1);
 }
 body[data-view=app_library] .sheet{width:100%;padding:0;border-radius:var(--dialog-corner)}
 body[data-view=app_library] #content{min-height:0;overflow:hidden;scrollbar-gutter:auto;padding:calc(var(--launcher-inset) - var(--selected-outline))}
@@ -135,11 +139,14 @@ body[data-view=app_library] .bay-page{height:100%;gap:var(--library-gap);padding
 .library-empty .sym{width:var(--library-art);height:var(--library-art);color:var(--sea)}
 
 body:is([data-view=keys],[data-view=window_name]) main{padding:var(--launcher-inset);background:var(--launcher-shade)}
+body[data-view=window_name] main{background:var(--scene-shade)}
 body:is([data-view=keys],[data-view=window_name]) :is(#brand,#dock){display:none}
 body:is([data-view=keys],[data-view=window_name]) #book{display:flex;height:auto;min-height:0;max-height:100%}
 body[data-view=keys] #book{width:min(920px,100%)}
 body[data-view=keys] #book:has(.shortcut-reference){width:min(var(--book-width),100%)}
-body[data-view=window_name] #book{width:min(626px,100%)}
+body[data-view=window_name] #book{
+  width:min(var(--window-name-width),100%);height:min(var(--window-name-height),100%);zoom:var(--native-canvas-scale,1)
+}
 body:is([data-view=keys],[data-view=window_name]) .sheet{width:100%;height:auto;min-height:0;max-height:100%;padding:0;border-radius:var(--dialog-corner)}
 body:is([data-view=keys],[data-view=window_name]) #content{min-height:0;padding:var(--launcher-inset);overflow:auto;scrollbar-gutter:auto}
 body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-gap);padding:0}
@@ -187,10 +194,16 @@ body:is([data-view=keys],[data-view=window_name]) .bay-page{gap:var(--library-ga
 #key-recording header{margin-bottom:var(--library-gap)}
 #key-recording .shortcut-current{justify-content:space-between}
 #key-recording .shortcut-record-prompt{background:var(--face);padding:var(--library-gap);border-radius:var(--control-corner);color:var(--launcher-focus)}
+body[data-view=window_name] .sheet{height:100%;border-radius:var(--frame-corner)}
+body[data-view=window_name] #content{padding:var(--launcher-inset) var(--device-pad)}
+body[data-view=window_name] .bay-page,.window-name-editor{height:100%;min-height:0}
+.window-name-editor{display:flex;flex-direction:column}
 .window-name-editor header>div{flex:1}
-.window-name-editor header p{margin:var(--library-tight) 0 0;color:var(--soft)}
-.window-name-editor input{min-height:var(--large)}
-.window-name-editor .actions{justify-content:flex-end}
+.window-name-editor header h2{font:var(--title-size)/1.15 var(--title)}
+.window-name-editor header p,.window-name-editor>p{margin:0;color:var(--soft);font-size:var(--library-name)}
+.window-name-editor input{min-height:var(--settings-choice-height);font-size:var(--library-body)}
+.window-name-editor .actions{justify-content:flex-end;margin-top:auto}
+.window-name-editor .actions .chunk{min-height:var(--large)}
 @media(max-width:690px){
   .shortcut-head{flex-wrap:wrap}
   .shortcut-head h2{flex:1}

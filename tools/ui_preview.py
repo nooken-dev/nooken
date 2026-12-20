@@ -72,7 +72,7 @@ ROLES = {
     "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
     "toast-surface": "hud.toast_background", "toast-ink": "white", "toast-icon-color": "sun",
     "world-hint": "hud.hint_background",
-    "work-dim-ink": "hud.backdrop", "work-wood": "project_drawer.shell_wood",
+    "work-wood": "project_drawer.shell_wood",
     "work-drawer-edge": "project_drawer.shell_base", "work-drawer-pull": "project_drawer.pull_inset",
     "work-drawer-deck": "project_drawer.surface", "work-board-wood": "board.wood", "work-board-trim": "board.trim",
     "work-board-tint": "board.cork_tint", "work-board-inspector": "board.pale",
@@ -124,7 +124,7 @@ METRICS = {
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "button-outline": "RULE", "button-depth": "XXS", "shortcut-depth": "XS",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
-    "control-corner": "R_CONTROL", "chip-corner": "R_CHIP", "launcher-inset": "XL",
+    "control-corner": "R_CONTROL", "chip-corner": "R_CHIP", "launcher-inset": "XL", "launcher-header-gap": "GAP",
     "tooltip-corner": "R_SMALL", "tooltip-inset": "MD", "tooltip-pad": "SM", "tooltip-type": "SMALL",
     "toggle-width": "TOGGLE", "toggle-inset": "SNUG", "toggle-thumb": "ICON_LG", "toggle-type": "SMALL",
     "picker-width": "PICKER", "picker-height": "TOOL", "picker-inset": "MD", "picker-gap": "XS",
@@ -135,6 +135,7 @@ METRICS = {
     "toast-corner": "R_GROUP", "toast-width": "LIMIT", "toast-type": "BODY", "toast-icon": "ICON",
     "library-width": "WIDE", "library-tile": "TILE_MD", "library-row": "ROW_SM", "library-min-tile": "TILE_LG",
     "library-pad": "SNUG", "library-gap": "MD", "library-tight": "XS", "library-page-button": "DENSE",
+    "collection-tile-height": "NORMAL", "badge-size": "BADGE",
     "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING",
     "library-body": "BODY", "library-caption": "CAPTION", "library-name": "SMALL", "library-status": "MICRO",
     "library-tool-icon": "ICON_MD", "library-small-icon": "ICON_SM",
@@ -424,9 +425,14 @@ def game_data(stock):
     regions = gd_literal(source(ISLAND / "ui/chart.gd").replace('&"chart.', '"chart.'), "STYLES")
     examples = source(ISLAND / "options/window_preview.gd")
     launcher = source(ISLAND / "ui/quick_find.gd")
+    window_name_size = [int(value) for value in re.search(r'ui\.window\("Name this window",\s*(\d+),\s*(\d+),', launcher).groups()]
     library = source(ISLAND / "desktop/app_library.gd")
     desktop_keys = source(ISLAND / "desktop/keybindings.gd")
     desktop_dock = source(ISLAND / "desktop/window_dock.gd")
+    dialog_opacity = {name: float(re.search(r"\bui\.dim\((0?\.\d+)\)", source(ISLAND / f"ui/{script}.gd"))[1])
+                      for name, script in (("tuner", "tuner"), ("board", "board"), ("keypad", "keypad"),
+                                           ("drawer", "project_drawer"), ("confirm_quit", "options"))}
+    dialog_opacity["keypad_edit"] = dialog_opacity["keypad"]
     find_index = source(ISLAND / "core/find_index.gd")
     apps = source(ISLAND / "desktop/linux_apps.gd")
     landscapes = {key: asset(ISLAND / f"regions/previews/{key}.jpg") for key in regions}
@@ -453,9 +459,10 @@ def game_data(stock):
             "island": island,
             "owners": {ROUTES.get(k, k): CATEGORIES.get(v, v) for k, v in gd_literal(menu, "OWNERS").items()},
             "titles": {ROUTES.get(k, k): v for k, v in gd_literal(menu, "TITLES").items() if k != "plugin_details"},
+            "dialogOpacity": dialog_opacity,
             "books": sorted(set(gd_literal(source(ISLAND / "ui/hud.gd"), "MENU_PAGES")) | {
                 "album", "archive", "bag", "build", "customize", "help", "import_issues", "item", "note", "pocket_slots",
-                "rename", "search", "send_to", "storage", "style",
+                "plugin_content", "rename", "search", "send_to", "storage", "style",
             }),
             "canvas": canvas,
             "minimumWindow": [window["minimum_width"], window["minimum_height"]],
@@ -495,6 +502,7 @@ def game_data(stock):
         },
         "launcher": {
             "rows": gd_literal(launcher, "ROWS"), "actions": gd_literal(find_index, "ACTIONS"),
+            "windowNameSize": window_name_size,
             "chunk": gd_literal(launcher, "CHUNK"),
             "filters": gd_literal(find_index, "WORK_FILTERS"), "tools": gd_literal(find_index, "TOOLS"),
             "halfLife": game_settings["desktop"]["launcher"]["usage_half_life_days"],

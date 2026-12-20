@@ -254,7 +254,7 @@ TARGET = r"""async (selector, action) => {
 OBSERVE = r"""(selectors, panelSelectors) => {
     const controlSelector = 'button, input:not([type=hidden]), select, textarea, a[href], summary, ' +
         '[contenteditable=true], [role=button], [role=checkbox], [role=combobox], [role=menuitem], ' +
-        '[role=option], [role=radio], [role=slider], [role=switch], [role=tab]';
+        '[role=grid][tabindex], [role=option], [role=radio], [role=slider], [role=switch], [role=tab]';
     const visible = el => el?.checkVisibility({visibilityProperty:true, opacityProperty:true});
     const compact = text => text?.replace(/\s+/g,' ').trim().slice(0,120) || '';
     const rectOf = el => {
@@ -325,7 +325,7 @@ OBSERVE = r"""(selectors, panelSelectors) => {
         const rect=rectOf(el), style=getComputedStyle(el);
         const labelElement=el.querySelector(':scope>.choice-label, :scope>span>b, :scope>b') || el;
         const textStyle=labelElement===el ? style : getComputedStyle(labelElement);
-        const hasText=!!compact(labelElement.innerText) || el.matches('input:not([type=range]),textarea,select');
+        const hasText=!el.matches('[role=grid]') && (!!compact(labelElement.innerText) || el.matches('input:not([type=range]),textarea,select'));
         return {id:el.id || null, role:role(el),
             label:label(el), rect, ...clip(el,rect), font:hasText ? styleFont(labelElement,textStyle) : null,
             text_color:style.color, background_color:style.backgroundColor,

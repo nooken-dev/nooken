@@ -24,8 +24,8 @@ class PixelReportTests(unittest.TestCase):
         self.image = Image.new("RGBA", self.viewport, self.matte)
         self.image.putpixel((1, 2), (255, 0, 0, 255))
 
-    def capture(self, appearance, source, image=None, **data):
-        directory = self.root / "9x6" / appearance / source
+    def capture(self, appearance, source, image=None, *, root=None, **data):
+        directory = (root or self.root) / "9x6" / appearance / source
         directory.mkdir(parents=True, exist_ok=True)
         file = "settings.png"
         if image is not None:
@@ -44,6 +44,12 @@ class PixelReportTests(unittest.TestCase):
         self.capture(appearance, "native", self.image)
         self.capture(appearance, "guide", self.image.convert("RGB"))
 
+    def baseline(self):
+        directory = self.root / "previous"
+        directory.mkdir()
+        (directory / "cases.json").write_text(json.dumps(self.manifest), encoding="utf8")
+        return directory
+
     def test_exact_match_and_strict_cli(self):
         for appearance in report.APPEARANCES:
             self.matching_pair(appearance)
@@ -54,6 +60,7 @@ class PixelReportTests(unittest.TestCase):
             self.assertEqual(report.main(args), 0)
         result = json.loads((self.root / "results.json").read_text(encoding="utf8"))
         self.assertEqual(result["summary"]["exact"], 2)
+        self.assertNotIn("baseline", result)
         row = result["cases"][0]
         self.assertEqual(row["comparison"]["changed_pixels"], 0)
         self.assertIsNone(row["comparison"]["bounds"])
@@ -113,6 +120,70 @@ class PixelReportTests(unittest.TestCase):
         self.assertEqual(dark["status"], "malformed")
         self.assertNotIn("comparison", dark)
         self.assertFalse(report.strict_pass(result))
+
+    def test_baseline_uses_identical_decoded_game_pixels_and_preserves_originals(self):
+        baseline = self.baseline()
+        before = self.image.copy()
+        before.putpixel((2, 1), (120, 0, 255, 254))
+        before.putpixel((4, 3), (120, 0, 255, 254))
+        for appearance in report.APPEARANCES:
+            self.matching_pair(appearance)
+            self.capture(appearance, "native", self.image.convert("RGB"), root=baseline)
+            self.capture(appearance, "guide", before, root=baseline)
+        args = ["--cases", str(baseline / "cases.json"), "--out", str(self.root), "--baseline", str(baseline), "--strict"]
+        with redirect_stdout(StringIO()):
+            self.assertEqual(report.main(args), 0)
+        result = json.loads((self.root / "results.json").read_text(encoding="utf8"))
+        self.assertEqual(result["summary"]["exact"], 2)
+        self.assertEqual(result["baseline"]["controlled_deltas"], 2)
+        previous = result["cases"][0]["baseline"]
+        self.assertEqual(previous["game_guide_delta"], {"before_changed_pixels": 2, "after_changed_pixels": 0,
+                         "changed_pixels_delta": -2, "native_changed_pixels": 0, "controlled": True, "limits": []})
+        self.assertEqual(previous["guide_change"]["bounds"], [2, 1, 5, 4])
+        archived = self.root / previous["guide"]["path"]
+        self.assertEqual(archived.read_bytes(), (baseline / "9x6/light/guide/settings.png").read_bytes())
+        with Image.open(self.root / previous["guide_change"]["diff"]) as diff:
+            self.assertEqual(diff.getpixel((2, 1)), (255, 47, 168))
+        html = (self.root / "report.html").read_text(encoding="utf8")
+        self.assertIn('src="9x6/light/baseline/guide/settings.png"', html)
+        self.assertIn('data-reveal="Guide after" data-background="Guide before"', html)
+
+    def test_baseline_deltas_are_observational_when_game_or_fixtures_change(self):
+        baseline = self.baseline()
+        changed_game = self.image.copy()
+        changed_game.putpixel((1, 2), (255, 0, 0, 254))
+        for appearance in report.APPEARANCES:
+            self.matching_pair(appearance)
+        self.capture("light", "native", self.image, root=baseline)
+        self.capture("light", "guide", self.image, root=baseline, clock="different time")
+        self.capture("dark", "native", changed_game, root=baseline)
+        self.capture("dark", "guide", self.image, root=baseline)
+        result = report.collect_results(self.manifest, self.root, baseline_path=baseline)
+        light, dark = (row["baseline"]["game_guide_delta"] for row in result["cases"])
+        self.assertEqual(light["native_changed_pixels"], 0)
+        self.assertEqual(light["limits"], ["Guide capture clocks differ between runs"])
+        self.assertEqual(dark["native_changed_pixels"], 1)
+        self.assertEqual(dark["changed_pixels_delta"], -1)
+        self.assertFalse(light["controlled"])
+        self.assertFalse(dark["controlled"])
+        self.assertTrue(report.strict_pass(result))
+        self.assertIn("Observed delta -1", report.render_report(result))
+
+    def test_baseline_rejects_capture_paths_outside_the_source_folder(self):
+        baseline = self.baseline()
+        for appearance in report.APPEARANCES:
+            self.matching_pair(appearance)
+        self.capture("light", "native", self.image, root=baseline)
+        self.capture("light", "guide", root=baseline,
+                     cases=[{"id": "settings", "status": "captured", "path": "../untrusted.png"}])
+        self.image.save(baseline / "9x6/light/untrusted.png")
+        result = report.collect_results(self.manifest, self.root, baseline_path=baseline)
+        prior = result["cases"][0]["baseline"]
+        self.assertEqual(prior["guide"]["status"], "malformed")
+        self.assertNotIn("path", prior["guide"])
+        self.assertNotIn("guide_change", prior)
+        self.assertNotIn("game_guide_delta", prior)
+        self.assertTrue(report.strict_pass(result))
 
     def test_expected_boundary_and_evidence_backed_review(self):
         self.case.pop("web")
