@@ -198,6 +198,8 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     var reduced_motion := false
     if actor.assignment == "balloon_attention" and actor._field.balloons.phase != Attention.Balloons.Phase.DONE:
         pose = "balloon_attention"
+    elif actor.assignment == "attention_act" and actor._field.act.retiring and actor._field.act.lift > .0:
+        pose = "attention_act"
     elif work.window_attention:
         reduced_motion = Config.preferred(game.db.settings, "preferences.display", "reduced_motion", false)
         var toward_viewer: Vector3 = work.look_at - actor.position
@@ -211,6 +213,8 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
                 Attention.Routine.KNOCK: pose = "screen_knock"
                 Attention.Routine.UMBRELLA: pose = "rain_umbrella"
                 Attention.Routine.WAVE: pose = "attention_still" if reduced_motion else "question"
+                _:
+                    if work.attention_routine in Attention.ACTS: pose = "attention_act"
     elif work.seeking:
         pose = "confirm" if work.confirmation or review_only else "question"
     elif pose in ["stopping","failed","question","browse"]: pose = ""
@@ -220,6 +224,18 @@ func update(game, work, guest: Dictionary, dt: float, page: Texture2D, can_revie
     elif pose=="read" and not stopped and not work._reading_delivery: pose = "search"
     var launching: bool = pose == "balloon_attention" and actor.assignment != pose
     actor.set_assignment(pose)
+    if pose == "attention_act" and work.attention_routine in Attention.ACTS:
+        var field = actor._field
+        if not field.act or field.act.routine != work.attention_routine or field.act.hand != work.attention_hand:
+            if field.act: field.act.free()
+            field.act = Attention.ACTS[work.attention_routine].new()
+            field.act.routine = work.attention_routine
+            field.act.hand = work.attention_hand
+            field.act.side = Attention.Knock.side(work.attention_hand)
+            field.act.camera = game.stage.camera
+            field.act.sounded.connect(game.sound.cue)
+            actor.add_child(field.act)
+            field.elapsed = .0
     if pose=="confirm": actor._field.kit.present_review(review_only)
     if pose=="rain_umbrella":
         var umbrella = actor._field.umbrella

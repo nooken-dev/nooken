@@ -9,7 +9,15 @@ const SAMPLES := [.1, .3, .5, .7, .9]
 const FOREGROUND_X := [.50, .35, .65, .20, .80, .10, .90]
 const FOREGROUND_Y := [.965, .92, .84, .75, .64, .52, .36]
 const SKY_DEPTHS := [8.4, 9.5, 10.6, 12.0, 14.0, 16.5, 19.0]
-enum Routine { NONE, KNOCK, UMBRELLA, BALLOONS, WAVE }
+enum Routine { NONE, KNOCK, UMBRELLA, BALLOONS, WAVE, FLAGS, BELL, BUBBLES, LOOKOUT, GLIDER }
+const ACTS := {
+    Routine.FLAGS: preload("res://people/attention_flags.gd"),
+    Routine.BELL: preload("res://people/attention_bell.gd"),
+    Routine.BUBBLES: preload("res://people/attention_bubbles.gd"),
+    Routine.LOOKOUT: preload("res://people/attention_lookout.gd"),
+    Routine.GLIDER: preload("res://people/attention_glider.gd"),
+}
+const GROUND := [Routine.KNOCK, Routine.FLAGS, Routine.BELL, Routine.BUBBLES, Routine.LOOKOUT, Routine.GLIDER]
 var camera: Camera3D
 var viewport: Rect2
 var windows: Array[Rect2]
@@ -29,11 +37,26 @@ func _init(view: Camera3D, bounds: Rect2, frames: Array[Rect2]) -> void:
 
 func allows(routine: Routine) -> bool:
     match routine:
-        Routine.KNOCK: return not reduced_motion
         Routine.UMBRELLA: return raining
         Routine.BALLOONS: return outdoors and not reduced_motion
         Routine.WAVE: return true
-        _: return false
+        _: return routine in GROUND and not reduced_motion
+
+static func act_bounds(view: Camera3D, feet: Vector3, routine: Routine, hand: int) -> Rect2:
+    var bounds: AABB = ACTS[routine].BOUNDS
+    if hand == 0: bounds.position.x = -bounds.end.x
+    var stance := Art.face_camera(view, feet)
+    var frame := Art.projected(view, bounds, Transform3D(stance, feet))
+    if routine == Routine.GLIDER and frame.has_area():
+        # The nearest part of the loop is much narrower than the entire arc.
+        # Reserve the wingspan at each turn, at its own depth.
+        for key: Vector3 in ACTS[routine].SIGHT:
+            var center := feet + stance * Vector3(key.x * Knock.side(hand), key.y, key.z)
+            if view.is_position_behind(center): return Rect2()
+            var screen := view.unproject_position(center)
+            var radius := screen.distance_to(view.unproject_position(center + view.global_basis.x * .49))
+            frame = frame.merge(Rect2(screen, Vector2.ZERO).grow(radius))
+    return frame
 
 func fits(world, actor, at: Vector2, routine: Routine, hand: int, margin := .0) -> bool:
     if not at.is_finite(): return false
@@ -41,11 +64,14 @@ func fits(world, actor, at: Vector2, routine: Routine, hand: int, margin := .0) 
     var feet := Vector3(at.x, world.altitude(at), at.y)
     var half_width := .60 if actor.kind == "axolotl" else .55
     var width := 2. * half_width
-    var bottom := feet if routine == Routine.KNOCK else feet + Vector3.UP * height * .44
+    var bottom := feet if routine in GROUND else feet + Vector3.UP * height * .44
     var top := feet + Vector3.UP * (height + .12)
     if camera.is_position_behind(top) or camera.is_position_behind(bottom): return false
-    if routine == Routine.KNOCK and camera.unproject_position(feet).y < viewport.position.y + .56 * viewport.size.y:
+    if routine in GROUND and camera.unproject_position(feet).y < viewport.position.y + .56 * viewport.size.y:
         return false
+    if routine in ACTS:
+        var frame := act_bounds(camera, feet, routine, hand)
+        return frame.has_area() and _uncovered(frame.grow(margin))
     # Include room beside the model for a raised paw.
     var side := camera.global_basis.x * half_width
     var body := Rect2(camera.unproject_position(top - side), Vector2.ZERO)
@@ -77,6 +103,18 @@ func clear_sight(world, actor, at: Vector2, routine: Routine, hand: int) -> bool
     if not _clear_ray(world, head): return false
     var cheek := camera.global_basis.x * .29
     if not _clear_ray(world, head - cheek) or not _clear_ray(world, head + cheek): return false
+    if routine in ACTS:
+        var stance := Art.face_camera(camera, feet)
+        for key: Vector3 in ACTS[routine].SIGHT:
+            var point := feet + stance * Vector3(key.x * Knock.side(hand), key.y, key.z)
+            if not _clear_ray(world, point): return false
+        if routine == Routine.BELL:
+            var axle := feet + stance * Vector3(.92 * Knock.side(hand), .0, .21)
+            var at_cart := Vector2(axle.x, axle.z)
+            if absf(world.altitude(at_cart) - feet.y) > .09 or not world.db.native.can_stand(world.db.area, at_cart, .43):
+                return false
+        if routine == Routine.LOOKOUT and not world.db.native.can_stand(world.db.area, at, .52):
+            return false
     match routine:
         Routine.KNOCK: return _clear_ray(world, Knock.estimated_impact(camera, feet, height, hand))
         Routine.UMBRELLA: return _clear_ray(world, Umbrella.estimated_grip(camera, feet, height, hand) * Umbrella.TIP)
@@ -91,6 +129,8 @@ func available_hand(world, actor, at: Vector2, routine: Routine, preferred: int,
 func _clear_ray(world, target: Vector3) -> bool:
     var screen := camera.unproject_position(target)
     var eye := camera.project_ray_origin(screen)
+    if world.player.visible and world.player.pick_bounds().grow(.065).intersects_segment(eye, target) != null:
+        return false
     # Leaves and fruit extend beyond the smaller selection box. Share the
     # visible crowns between all candidate sightlines in this frame.
     if not _checked_foliage:
@@ -132,16 +172,21 @@ func _exposed_areas() -> Array[Rect2]:
     return _exposed
 
 func spots(world, actor, start: Vector2, routine: Routine) -> Array[Vector2]:
-    var foreground := routine in [Routine.KNOCK, Routine.UMBRELLA]
+    var foreground := routine in GROUND or routine == Routine.UMBRELLA
     var candidates: Array[Vector2] = [start]
+    var centering: Dictionary[Vector2, float] = {}
     var height: float = world.altitude(start) if foreground else world.altitude(start) + actor.pick_height() * .80
     var plane := Plane(Vector3.UP, height)
     for area: Rect2 in _exposed_areas():
+        if routine in GROUND and area.end.y < viewport.position.y + viewport.size.y * .56: continue
         for y: float in (FOREGROUND_Y if foreground else SAMPLES):
             for x: float in (FOREGROUND_X if foreground else SAMPLES):
                 var screen := area.position + area.size * Vector2(x, y)
                 var hit: Variant = plane.intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
-                if hit != null: candidates.append(Vector2(hit.x, hit.z))
+                if hit == null: continue
+                var at := Vector2(hit.x, hit.z)
+                candidates.append(at)
+                if routine in ACTS: centering[at] = absf(screen.x - area.get_center().x)
     if not foreground:
         candidates.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(start) < b.distance_squared_to(start))
         return candidates
@@ -157,6 +202,8 @@ func spots(world, actor, start: Vector2, routine: Routine) -> Array[Vector2]:
         if routine == Routine.UMBRELLA:
             # Start close, leaving a little ground in front for the frightened run.
             scores[at] = -absf(foreground_y - .69) * viewport.size.y - cost
+        elif routine in ACTS and foreground_y >= .56:
+            scores[at] = -absf(foreground_y - .81) * viewport.size.y - cost - .28 * centering.get(at, .0)
         elif foreground_y >= .59:
             scores[at] = screen.y - cost
     candidates.assign(scores.keys())

@@ -737,8 +737,12 @@ frame.onload = () => {
         const show=()=>demo.dataset.routine
         press('attentionGap:side')
         if(get('[data-act=attentionRain]').getAttribute('aria-pressed')==='true') press('attentionRain')
-        press('attentionReplay')
-        check(show()==='knock','A fresh dry request favors the exposed foreground')
+        for(const act of ['flags','bell','bubbles','lookout','glider','knock']){
+          press('attentionReplay')
+          check(show()===act,'New requests take turns on the ground with '+act)
+          check(demo.getAnimations({subtree:true}).some(a=>a.effect.getTiming().iterations===Infinity),
+                'The '+act+' routine repeats while there is room')
+        }
         press('attentionRain')
         check(show()==='knock','Rain keeps a knock that still has room')
         press('attentionReplay')

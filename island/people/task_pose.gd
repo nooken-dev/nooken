@@ -5,13 +5,15 @@ const Kit := preload("res://people/field_kit.gd")
 const Umbrella := preload("res://people/attention_umbrella.gd")
 const Balloons := preload("res://people/attention_balloons.gd")
 const Knock := preload("res://people/attention_knock.gd")
+const Act := preload("res://people/attention_act.gd")
 const ACTIONS := {
 	"search": "lens", "read": "folder", "carry": "folder",
 	"command": "terminal", "web": "terminal", "tool": "terminal",
 	"edit": "work", "reply": "work", "plan": "work",
 	"think": "thinking", "question": "wave", "done": "joy",
 	"rummage": "folder", "browse": "cast", "confirm": "check",
-	"attention_still": "", "rain_umbrella": "", "startled_run": "", "screen_knock": "", "balloon_attention": ""
+	"attention_still": "", "rain_umbrella": "", "startled_run": "", "screen_knock": "", "balloon_attention": "",
+	"attention_act": ""
 }
 const PROPS := ["lens", "folder", "terminal", "cast", "check"]
 var projection := .0
@@ -25,6 +27,7 @@ var lift := .0
 var dangle := .0
 var crouch := .0
 var knock: Knock
+var act: Act
 var gear := ""
 var requested := ""
 var elapsed := .0
@@ -48,6 +51,9 @@ static func prepare_props() -> void:
 func start(activity: String, socket: Node3D) -> void:
 	requested = ACTIONS.get(activity, "")
 	elapsed = .0
+	if act:
+		act.free()
+		act = null
 	if activity == "rain_umbrella":
 		if not umbrella:
 			umbrella = Umbrella.new()
@@ -105,6 +111,11 @@ func advance(activity: String, fallback: String, dt: float) -> String:
 	crouch = .0
 	if gear:
 		return ""
+	if act:
+		act.advance(dt)
+		lift = act.lift
+		crouch = act.crouch
+		dangle = act.dangle
 	if activity == "balloon_attention":
 		balloons.advance(dt)
 		lift = balloons.lift
@@ -187,6 +198,7 @@ func _shelter(body: Node3D) -> void:
 func prepare(actor, body: Node3D, activity: String) -> void:
 	_body = Vector3.ZERO
 	_engaged = _weight * maxf(.0, 1. - actor._remote - actor._wave - actor._joy - actor._thinking)
+	if act and not gear: act.gesture(self, body)
 	if activity == "rain_umbrella" and not gear:
 		_shelter(body)
 	if activity == "startled_run" and not gear:
@@ -338,6 +350,10 @@ func face(actor, head: Node3D, activity: String) -> void:
 			actor._part.EyeL.scale.y *= 1. - .29 * focus
 			actor._part.BrowL.rotation.z -= .134 * focus
 			actor._part.BrowR.position.y += .012 * focus
+	elif act:
+		head.rotation += act.gaze
+		for eye in actor._rig_sides:
+			if eye.brow: eye.brow.position.y += act.brows
 	elif activity == "rain_umbrella" or activity == "startled_run":
 		var running := activity == "startled_run"
 		var fright := 1. if running else umbrella.fear
@@ -372,6 +388,9 @@ func face(actor, head: Node3D, activity: String) -> void:
 
 
 func attach(actor, torso: Transform3D) -> void:
+	if act and not gear:
+		act.attach(actor)
+		return
 	if actor.assignment == "rain_umbrella" and not gear:
 		var grip: Vector3 = actor.to_global(actor._model.transform * actor._palms[umbrella.hand])
 		umbrella.hold(actor.global_basis, grip, actor.head_center())

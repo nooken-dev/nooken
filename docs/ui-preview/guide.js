@@ -129,13 +129,14 @@ function symbolsAndLists(){
       actions(jump('Try a table','pockets-title','grid'),find('Table sizes','Metrics','table_')))
 }
 const attentionGaps={side:'Side gap',sky:'Sky gap',covered:'Covered'}
-const attentionStatus={knock:'Foreground knocks',umbrella:'Rain umbrella',balloons:'Balloon torch',wave:'Raised paw',waiting:'Waiting for space'}
-const attentionDemo={gap:'side',rain:false,routine:'knock'}
+const groundActs={knock:'Foreground knocks',flags:'Harbor Signal',bell:'Ding-Ding Express',bubbles:'Bubble Question',lookout:'Crow’s Nest',glider:'Return Flight'}
+const attentionStatus={...groundActs,umbrella:'Rain umbrella',balloons:'Balloon torch',wave:'Raised paw',waiting:'Waiting for space'}
+const attentionDemo={gap:'side',rain:false,routine:'knock',turn:1}
 const strikeDelay=()=>2.85+Math.random()*2.4+'s'
 function attentionChoice(fresh=false){
   const {gap,rain,routine}=attentionDemo
   const available=gap==='covered'?[]:gap==='sky'?(values.motion?[]:['balloons']):
-    [...(rain?['umbrella']:[]),...(values.motion?[]:['knock']),'wave']
+    [...(rain?['umbrella']:[]),...(values.motion?[]:Object.keys(groundActs)),'wave']
   attentionDemo.routine=!fresh&&available.includes(routine)?routine:available[0]||'waiting'
 }
 function refreshAttention(fresh=false){
@@ -170,7 +171,14 @@ document.addEventListener('animationend',event=>{
 })
 commands.attentionGap=gap=>{attentionDemo.gap=gap;refreshAttention()}
 commands.attentionRain=()=>{attentionDemo.rain=!attentionDemo.rain;refreshAttention()}
-commands.attentionReplay=()=>refreshAttention(true)
+commands.attentionReplay=()=>{
+  if(attentionDemo.gap==='side'&&!attentionDemo.rain&&!values.motion){
+    const acts=Object.keys(groundActs)
+    attentionDemo.routine=acts[attentionDemo.turn]
+    attentionDemo.turn=(attentionDemo.turn+1)%acts.length
+    refreshAttention()
+  }else refreshAttention(true)
+}
 systemMotion.addEventListener('change',()=>queueMicrotask(()=>refreshAttention()))
 function attentionExample(){
   attentionChoice()
@@ -183,12 +191,22 @@ function attentionExample(){
     bolt:'attention_umbrella.bolt_fringe',corona:'attention_umbrella.corona',spark:'attention_umbrella.spark',
     soot:'attention_umbrella.smoke',vapor:'attention_umbrella.vapor',lagoon:'attention_balloons.lagoon',sun:'attention_balloons.sun',
     berry:'attention_balloons.berry',torch:'attention_balloons.light',
+    coral:'attention_acts.coral',sea:'attention_acts.sea',gold:'attention_acts.brass',ink:'attention_acts.ink',
+    paper:'attention_acts.paper',plank:'attention_acts.plank',wood:'attention_acts.wood',
   }
   const colors=Object.entries(layers).map(([key,value])=>`--cue-${key}:${resolve(role(value,theme),theme)}`).join(';')
   const sample=`<div data-attention-demo>
     <div class="attention-scene" data-gap="${gap}" data-routine="${routine}" style="${esc(colors)};--wait:${strikeDelay()}" aria-hidden="true">
       <div class="attention-worker"><img src="${portraits.axolotl}" alt="">
         <i class="attention-paw"></i>
+        <div class="signal-flags"><i></i><i></i></div>
+        <div class="signal-bell"><i></i><b></b></div>
+        <svg class="signal-soap" viewBox="0 0 100 144">
+          ${[[15,41],[19,26],[32,15],[49,12],[65,17],[78,28],[80,44],[73,56],[59,64],[49,76],[49,91],[49,123]].map(([x,y],i)=>
+            `<circle cx="${x}" cy="${y}" r="${i===11?11:8}" style="--order:${i}"/>`).join('')}
+        </svg>
+        <div class="signal-crate"></div><div class="signal-scope"></div>
+        <div class="signal-plane"></div>
         <div class="attention-knocks"><b>KNOCK!</b><b>KNOCK!</b><b>KNOCK!</b></div>
         <div class="attention-umbrella"><i></i><b></b><em></em>
           <svg class="attention-bolt" viewBox="0 0 100 140" preserveAspectRatio="none" fill="none" stroke-linejoin="round">
@@ -204,7 +222,7 @@ function attentionExample(){
       ${button('Rain',`data-act="attentionRain" aria-pressed="${rain}"`)}
       ${act('New request','attentionReplay','reload')}</div>
     <p role="status">${attentionStatus[routine]}</p></div>`
-  return text('Agent attention','Workers walk into view and repeat a cue while it fits. Try a new request in rain for the umbrella. Leave sky open for a wave and an SOS signal. Moving the window brings the worker straight down before another walk.',sample)
+  return text('Agent attention','Workers walk into view and repeat a cue while it fits. Use New request to cycle through the six ground routines. Try rain for an umbrella, or leave sky open for a wave and SOS. Moving the window brings the worker straight down before another walk.',sample)
 }
 function hud(){
   return text('Leave the horizon open',`Keep the center clear at 1920 × 1080. Wrap shortcuts before they collide with the watch or quickbar. The phone fits within ${stock('ui.phone.max_width_px')} × ${stock('ui.phone.max_height_px')} px and the available screen.`,
