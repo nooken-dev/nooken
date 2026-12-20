@@ -111,6 +111,8 @@ function navigation(){
     text('Island backups','Explore the sample history and the states for an empty Windows backup folder or a save without backup tools.',
       actions(act('Sample history','backupExample:sample','history'),act('Empty folder','backupExample:manual','folder'),
         act('Unavailable tools','backupExample:unavailable','help')))+
+    text('Game updates','System shows the running version and keeps the restart behind a confirmation.',
+      actions(to('system','Game updates','reload'),act('Checksum error','previewUpdateError','download')))+
     text('Hosted desktop defaults','In a session without a live workspace, Desktop & HUD opens these scoped Stock settings editors.',
       actions(to('window_settings_stock','Window layout defaults','tiled'),to('dock_settings_stock','Customize dock defaults','sliders')))+
     text('Leaving a screen','Use a chevron for nested pages and a launch arrow for external actions. Keep Quit in System behind a confirmation. Tab moves focus and Esc goes back. On a gamepad, use the D-pad, A, B and shoulder buttons.')
