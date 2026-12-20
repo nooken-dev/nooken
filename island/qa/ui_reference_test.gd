@@ -160,6 +160,56 @@ func _hud() -> void:
     await _snap("hud")
 
 
+func _toasts() -> void:
+    var hud = game.ui
+    var workspace = game.monitors.workspace
+    var previous_edge: String = workspace.dock.edge if workspace else ""
+    if workspace: workspace.set_dock_position("bottom")
+    await create_timer(.32).timeout
+    var held := _find("HudHeldItem")
+    var message := "package.json   ·   Puffin Bay   ·   Ctrl + Z"
+    for appearance in ["light","dark"]:
+        U.apply_theme(appearance)
+        game.toast(message)
+        await create_timer(.2).timeout
+        var toast: Control = hud.toast_node
+        var scene := "%s in %s appearance" % [root.size,appearance]
+        check(toast.is_visible_in_tree() and root.get_visible_rect().encloses(toast.get_global_rect()) and
+            toast.get_global_rect().end.y < hud.quickbar.get_global_rect().position.y and
+            (not workspace or not toast.get_global_rect().intersects(workspace.dock.bar.get_global_rect())),
+            "Toast clears the pockets and dock at " + scene)
+        game.equip("pocket_usb")
+        await create_timer(.15).timeout
+        check(toast.is_visible_in_tree() and toast.get_global_rect().end.y < held.get_global_rect().position.y,
+            "A visible toast follows the held item at " + scene)
+        await _snap("toast-pockets-"+appearance)
+        game.equip("")
+        game.open("settings")
+        await create_timer(.3).timeout
+        game.toast("A longer island notification with enough text to wrap across more than one line in the toast.")
+        await create_timer(.2).timeout
+        toast = hud.toast_node
+        check(toast.is_visible_in_tree() and root.get_visible_rect().encloses(toast.get_global_rect()) and
+            not toast.get_global_rect().intersects(_find("OptionsPage").get_global_rect()),
+            "A long toast fits beside Settings at " + scene)
+        await _snap("toast-settings-"+appearance)
+        game.close_all()
+        await create_timer(.25).timeout
+    var cover := U.sheet(hud.overlay)
+    U.fill(cover)
+    game.toast("Keep in the phone")
+    await process_frame
+    check(not hud.toast_node.is_visible_in_tree() and hud.handset._notices[0].message == "Keep in the phone",
+        "A fully occupied viewport keeps the notice in the phone")
+    cover.free()
+    await create_timer(.15).timeout
+    check(hud.toast_node.is_visible_in_tree(),"A pending toast appears when the space clears")
+    hud.dismiss_toast()
+    if workspace: workspace.set_dock_position(previous_edge)
+    U.apply_theme(U.theme_mode(db.settings))
+    await create_timer(.3).timeout
+
+
 func _island_actions() -> void:
     var slot: Button = game.ui.quick_slot(0)
     var item: String = slot.get_meta("carry_id","")
@@ -427,6 +477,7 @@ func exercise() -> void:
         await create_timer(.5).timeout
         print("Reference window ",root.size," canvas ",root.get_visible_rect().size)
         await _hud()
+        await _toasts()
         await _island_actions()
         await _launcher()
         if not await _press("HudPhone"): break

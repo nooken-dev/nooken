@@ -224,6 +224,7 @@ function panel(){
 function layout(){
   cancelPocketDrop()
   const id=guide?'guide':view
+  if(id!==body.dataset.view)dismissToast()
   body.style.setProperty('--return-time',values.hudStyle===4?'0ms':values.returnMs+'ms')
   body.dataset.view=id
   body.style.setProperty('--camera-magnification',id==='camera'?[1,1.28,2.22,3.2][values.lens]:1)

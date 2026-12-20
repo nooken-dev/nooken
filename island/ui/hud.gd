@@ -124,8 +124,7 @@ func setup(controller):
     _launcher_overlay.theme=screen.theme
     floating=U.layer(screen)
     if app.feeds.nested:
-        # Messages stay visible over live apps, even when Focus mutes the
-        # game mixer. No part of a notification can block a window click.
+        # Keep notifications in the visible workspace. They never take input.
         var updates=CanvasLayer.new()
         updates.layer=29
         add_child(updates)
@@ -723,19 +722,24 @@ func toast(words:String,icon:="check"):
     if is_instance_valid(toast_node):
         toast_node.free()
     toast_node=U.sheet(notices,&"hud.toast_background",U.R_GROUP,U.LG,U.MD)
-    toast_node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    toast_node.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED
     var content=U.row(toast_node,U.GAP)
-    U.glyph(content,icon,U.ICON,U.SUN)
+    var glyph := U.glyph(content,icon,U.ICON,U.SUN)
     var text=U.txt(content,words,U.BODY,U.WHITE)
-    if words.length()>62:
-        text.custom_minimum_size.x=612
+    var chrome := glyph.get_combined_minimum_size().x + U.px(U.GAP) + 2. * U.px(U.LG)
+    var line_width := minf(2. * U.px(U.LIMIT),notices.size.x - chrome - 2. * U.px(U.XL))
+    if text.get_minimum_size().x > line_width:
+        text.custom_minimum_size.x = maxf(0.,floorf(line_width))
         U.wrap(text)
-    var anchor_y := _held.position.y if _held.visible else quickbar.position.y
-    U.anchor(toast_node,Control.PRESET_CENTER_BOTTOM,Vector2.ZERO,Vector2(0,anchor_y - play.size.y - U.px(U.XL)))
-    if app.mode=="build":toast_node.position.y=screen.size.y-350.
-    elif app.mode in ["browser","reader"]:toast_node.position.y=0.
-    elif app.mode:toast_node.position.y=screen.size.y-toast_node.size.y-14.
-    U.pop(toast_node)
+        text.reset_size()
+    toast_node.reset_size()
+    # Use rendered bounds after containers, dock transitions and prop hints move.
+    RenderingServer.frame_pre_draw.connect(_place_toast)
+    toast_node.tree_exiting.connect(RenderingServer.frame_pre_draw.disconnect.bind(_place_toast),CONNECT_ONE_SHOT)
+    _place_toast()
+    if not U.reduced_motion and U.seconds(.17) > 0.:
+        toast_node.modulate.a = 0.
+        U.motion(toast_node,func(alpha: float): toast_node.modulate.a = alpha,0.,1.,.17,U.EXPO)
     var tween=toast_node.create_tween()
     var dwell := Config.number("ui.motion","long_toast_seconds",4.5,.2,30.) if words.length()>55 else Config.number("ui.motion","toast_seconds",2.76,.2,30.)
     var fade_time := U.seconds(Config.number("ui.motion","toast_fade_seconds",.24,0.,2.))
@@ -743,6 +747,96 @@ func toast(words:String,icon:="check"):
     if fade_time > 0. and not U.reduced_motion:
         tween.tween_property(toast_node,"modulate:a",0.,fade_time).set_custom_interpolator(U.ease.bind(U.QUART))
     tween.tween_callback(toast_node.queue_free)
+
+
+func _place_toast() -> void:
+    if toast_node.is_queued_for_deletion(): return
+    var gap := U.px(U.XL)
+    var bounds := notices.get_global_rect().grow(-gap)
+    var extent := toast_node.size.max(toast_node.get_combined_minimum_size())
+    var last := bounds.end - extent
+    if last.x < bounds.position.x or last.y < bounds.position.y:
+        toast_node.hide()
+        return
+    var origin := Vector2(bounds.get_center().x - extent.x * .5,last.y)
+    if quickbar.is_visible_in_tree(): origin.y = quickbar.get_global_rect().position.y - extent.y - gap
+    if _held.is_visible_in_tree(): origin.y = _held.get_global_rect().position.y - extent.y - gap
+    origin = origin.clamp(bounds.position,last)
+
+    var occupied: Array[Rect2] = app.monitors.island_window_rects()
+    if _dock_bounds.has_area(): occupied.append(_dock_bounds)
+    _toast_occupied(screen,occupied)
+    if app.feeds.nested: _toast_occupied(notices,occupied)
+    var workspace = app.monitors.workspace
+    if workspace:
+        _toast_occupied(workspace.dock,occupied)
+        _toast_occupied(workspace.palette,occupied)
+    for layer in [app.monitors.controls,app.monitors.spatial,app.feeds.stats,app.file_picker,app.share_picker]:
+        if is_instance_valid(layer): _toast_occupied(layer,occupied)
+
+    var spot := _toast_position(origin,bounds.position,last,extent,occupied,gap)
+    if spot.is_finite(): toast_node.global_position = spot
+    toast_node.visible = spot.is_finite()
+
+
+func _toast_occupied(node: Node, occupied: Array[Rect2], covered := Rect2()) -> void:
+    if node == toast_node or node == fade: return
+    if node is CanvasLayer and not node.visible: return
+    if node is CanvasItem and not node.is_visible_in_tree(): return
+    if node is Window:
+        if node.visible and node.is_embedded(): occupied.append(Rect2(node.position,node.size))
+        return
+    if node is Control:
+        var box: Rect2 = node.get_global_rect()
+        # Full-screen backdrops leave room for a message around the controls they frame.
+        var surface := node is PanelContainer or node is BaseButton or node is ScrollContainer \
+            or node is Label or node is RichTextLabel or node is TextureRect or node is LineEdit or node is TextEdit or node is Range \
+            or ((node is Panel or node is ColorRect) and not box.encloses(notices.get_global_rect()))
+        if surface and box.has_area() and not covered.encloses(box):
+            occupied.append(box)
+            covered = box
+        if node.clip_contents: return
+    for child in node.get_children(true):
+        _toast_occupied(child,occupied,covered)
+
+
+func _toast_position(origin: Vector2, first: Vector2, last: Vector2, extent: Vector2,
+        occupied: Array[Rect2], gap: float) -> Vector2:
+    var preferred := Rect2(origin,extent)
+    var edges_x: Array[float] = [origin.x]
+    var edges_y: Array[float] = [origin.y]
+    var obstacles: Array[Rect2] = []
+    var bounds := Rect2(first,last - first + extent)
+    for frame in occupied:
+        var box := frame.grow(gap)
+        if not box.intersects(bounds): continue
+        if box.encloses(bounds): return Vector2.INF
+        obstacles.append(box)
+        # Any nearest clear position lands on a control edge or the preferred axis.
+        for x in [box.position.x - extent.x,box.end.x]:
+            if x >= first.x and x <= last.x: edges_x.append(x)
+        for y in [box.position.y - extent.y,box.end.y]:
+            if y >= first.y and y <= last.y: edges_y.append(y)
+    if not obstacles.any(func(box: Rect2): return box.intersects(preferred)): return origin
+    var best := Vector2.INF
+    var distance := INF
+    for y in edges_y:
+        for x in edges_x:
+            var candidate := Vector2(x,y)
+            var score := candidate.distance_squared_to(origin)
+            if score >= distance: continue
+            var area := Rect2(candidate,extent)
+            if obstacles.any(func(box: Rect2): return box.intersects(area)): continue
+            best = candidate
+            distance = score
+    return best
+
+
+func dismiss_toast() -> void:
+    if is_instance_valid(toast_node):
+        toast_node.hide()
+        toast_node.queue_free()
+
 
 func wipe():
     handset.leave()
@@ -756,7 +850,7 @@ func wipe():
         var canvas := _launcher_overlay.get_parent() as CanvasLayer if overlay == _launcher_overlay else self
         _leaving = Motion.close_window(canvas,overlay,_window_panel,db.settings.get("hud_animation"))
     _window_panel = null
-    if is_instance_valid(toast_node):toast_node.queue_free()
+    dismiss_toast()
     U.clear(overlay)
     overlay = _launcher_overlay if app.mode == "quick_find" else _menu_overlay
     overlay.modulate.a = 1.

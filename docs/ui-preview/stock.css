@@ -7,7 +7,6 @@
 .stock-key button:hover{background:var(--hover-fill)}
 body:is([data-view=config],[data-view=window_style],[data-view=corner_form]) #content{padding-bottom:0;scroll-padding-block:105px 80px}
 body:is([data-view=config],[data-view=window_style],[data-view=corner_form]) .bay-page{min-height:100%;padding-bottom:0}
-body:is([data-view=config],[data-view=window_style]) #notice{top:12px;bottom:auto}
 @media(max-height:740px){body[data-view=window_style] .stock-top{position:static}}
 #stock-results{display:grid;gap:var(--dialog-gap);min-width:0;grid-template-columns:minmax(0,1fr)}
 .stock-pager,.bay-page .actions.form-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:var(--paper);z-index:3;margin:auto -4px 0;padding:10px 4px;border-top:2px solid var(--divider)}

@@ -128,7 +128,12 @@ kbd{font:1000 14px Bay;color:var(--rim);background:var(--key);border-radius:6px;
 kbd .sym{width:16px;height:20px}
 #hints span{display:flex;gap:5px;align-items:center}
 #resume{color:var(--key);font:32px var(--title);padding:10px 22px;gap:14px;position:absolute;left:4vw;top:5vh}
-#notice{position:fixed;bottom:94px;right:3vw;max-width:85vw;background:var(--paper);color:var(--ink);padding:12px 20px;border-radius:20px;border:2px solid var(--rim);box-shadow:0 4px var(--shade);z-index:6}
+#notice{position:fixed;top:0;left:0;z-index:6;pointer-events:none;display:flex;align-items:center;gap:var(--toast-gap);
+  width:max-content;max-width:min(calc(100vw - 2 * var(--toast-clearance)),calc(2 * var(--toast-width) + 2 * var(--toast-inset) + var(--toast-gap) + var(--toast-icon)));
+  padding:var(--toast-pad) var(--toast-inset);border-radius:var(--toast-corner);background:var(--toast-surface);
+  color:var(--toast-ink);font-size:var(--toast-type);font-weight:var(--toast-weight)}
+#notice .sym{width:var(--toast-icon);height:var(--toast-icon);flex:none;color:var(--toast-icon-color)}
+#notice span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 #brand{position:absolute;right:3vw;top:4vh;color:var(--key);background:var(--rim);border-radius:22px;padding:9px 16px;font-size:15px;display:flex;align-items:center;gap:8px}
 #brand b{font:20px var(--title)}
 #brand .sym{color:var(--active)}
@@ -531,15 +536,14 @@ dialog { --rest:translateY(10px) scale(.965); }
 dialog.drawer { --rest:translateX(18px); }
 @media(max-width:460px){dialog.drawer { --rest:translateY(18px); }}
 .flyout { --rest:translateY(var(--from-edge,-6px)) scale(.97);transform-origin:var(--anchor-x,50%) var(--anchor-y,top); }
-#notice { --rest:translateY(9px);pointer-events:none; }
 #sink-tip { --rest:translateY(var(--from-edge,-5px)); }
 #book { --rest:translateY(9px) scale(.985); }
-:is(dialog,.flyout,#book,#notice,#sink-tip) {
+:is(dialog,.flyout,#book,#sink-tip) {
   opacity:0;transform:var(--rest);
   transition:transform var(--exit-time) var(--quart),opacity var(--exit-time) var(--quart),
              display var(--exit-time) allow-discrete,overlay var(--exit-time) allow-discrete;
 }
-:is(dialog[open],.flyout:popover-open,#book:not([hidden]),#notice:not([hidden]),#sink-tip:not([hidden])) {
+:is(dialog[open],.flyout:popover-open,#book:not([hidden]),#sink-tip:not([hidden])) {
   opacity:1;transform:none;transition-duration:var(--enter-time);
   transition-timing-function:var(--expo),var(--quint),linear,linear;
 }
@@ -550,7 +554,7 @@ dialog::backdrop {
 dialog[open]::backdrop { opacity:1;pointer-events:auto;transition-duration:var(--enter-time);transition-timing-function:var(--quint); }
 dialog:not([open]),.flyout:not(:popover-open),#book[hidden] { pointer-events:none;interactivity:inert; }
 @starting-style {
-  :is(dialog[open],.flyout:popover-open,#book:not([hidden]),#notice:not([hidden]),#sink-tip:not([hidden])) { opacity:0;transform:var(--rest); }
+  :is(dialog[open],.flyout:popover-open,#book:not([hidden]),#sink-tip:not([hidden])) { opacity:0;transform:var(--rest); }
   dialog[open]::backdrop { opacity:0; }
 }
 .timetable:not([hidden]),.mail-item:not([hidden]),#bag-detail:not([hidden]) { animation:reveal var(--change-time) var(--quint); }
@@ -1053,7 +1057,7 @@ const values={time:0,weather:0,wildlife:true,theme:1,motion:systemMotion.matches
 const routeAliases=/* BAY_ALIASES */
 const requestRoute=location.hash.slice(1)||body.dataset.start||'hud'
 const startAt=Object.hasOwn(routeAliases,requestRoute)?routeAliases[requestRoute]:requestRoute
-let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,toastTimer,savedScroll=0
+let cat=0,guide=guideChapter(startAt)>=0,page=Math.max(0,guideChapter(startAt)),detail='',closed=false,savedScroll=0
 const names=()=>guide?chapters:categories,icons=()=>guide?chaptersI:symbols,index=()=>guide?page:cat
 const note=t=>'<p class="tip">'+icon('help')+'<span>'+t+'</span></p>'
 const block=(s,c='')=>'<div class="block '+c+'">'+s+'</div>'
@@ -1158,13 +1162,7 @@ bay.layout()
 if(focus)$(focus)?.focus({preventScroll:true})
 }
 const token = name => getComputedStyle(body).getPropertyValue('--' + name).trim()
-function toast(t){
-  const notice = $('#notice')
-  clearTimeout(toastTimer)
-  notice.textContent=t
-  notice.hidden=false
-  toastTimer=setTimeout(()=>notice.hidden=true,parseFloat(token('toast-hold')))
-}
+function toast(t){bay.toast(t)}
 function navigate(i){if(guide)page=i;else{bay.category(i);detail='';cat=i}render(true,'#heading')}
 function turn(dir){if(!guide&&bay.turn(dir))return;navigate((index()+dir+names().length)%names().length)}
 function back(){

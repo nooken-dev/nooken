@@ -30,6 +30,7 @@ ROLES = {
     **{f"printer-tool-{i}": f"plugin_defaults.puffin.snapmaker.reel_{i}" for i in range(1, 5)},
     "carry-background": "dark", "carry-ink": "white", "carry-hint": "sun",
     "carry-title": "carry.item_title", "carry-unavailable": "carry.unavailable",
+    "toast-surface": "hud.toast_background", "toast-ink": "white", "toast-icon-color": "sun",
     **{f"watch-{role.replace('_', '-')}": f"watch.{role}" for role in (
         "clock_background", "foreground", "screen", "glass_edge", "case_wall",
         "cpu", "memory", "disk", "gpu",
@@ -51,6 +52,8 @@ METRICS = {
     "frame-corner": "R_FRAME", "outline": "FOCUS", "selected-outline": "SELECT",
     "compact": "COMPACT", "large": "LARGE", "small-corner": "R_SMALL", "dialog-corner": "R_DIALOG",
     "control-corner": "R_CONTROL", "launcher-inset": "XL",
+    "toast-clearance": "XL", "toast-inset": "LG", "toast-pad": "MD", "toast-gap": "GAP",
+    "toast-corner": "R_GROUP", "toast-width": "LIMIT", "toast-type": "BODY", "toast-icon": "ICON",
     "library-width": "WIDE", "library-tile": "TILE_MD", "library-row": "ROW_SM", "library-min-tile": "TILE_LG",
     "library-pad": "SNUG", "library-gap": "MD", "library-tight": "XS", "library-page-button": "DENSE",
     "library-art": "ICON_XL", "library-badge": "ICON_FEATURE", "library-heading": "HEADING",
@@ -148,7 +151,7 @@ def theme_variables(stock, mode):
     palette = {**stock["palette"]["shared"], **stock["palette"][mode]}
     properties = []
     for name, role in ROLES.items():
-        if name in ("ink", "soft", "red", "carry-ink", "carry-hint") and role + "_text" in palette:
+        if name in ("ink", "soft", "red", "carry-ink", "carry-hint", "toast-ink", "toast-icon-color") and role + "_text" in palette:
             role += "_text"
         if name in ("launcher-selection", "launcher-focus") and role + "_border" in palette:
             role += "_border"
@@ -166,6 +169,7 @@ def sizes_and_motion(stock):
     tokens = {**METRICS, "button-inset": inset, "button-corner": radius, "button-size": size, "icon-size": icon}
     entries = [f"--{name}:{stock['metrics'][token][1]}px;" for name, token in tokens.items()]
     entries.append(f"--button-weight:{stock['metrics']['HEAVY'][1]};")
+    entries.append(f"--toast-weight:{stock['metrics']['STRONG'][1]};")
     entries.append(f"--watch-reading-weight:{stock['metrics']['STRONG'][1]};")
     entries.append(f"--watch-detail-weight:{stock['metrics']['TEXT'][1]};")
     entries.append(f"--toast-hold:{round(stock['motion']['toast_seconds'] * 1000)}ms;")

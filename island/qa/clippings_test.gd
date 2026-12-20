@@ -305,7 +305,7 @@ func from_tv():
     await click(control("Shape2"))
     var area: Rect2i = photo.sheet.area()
     photo.filename.text = "A walk by the sea"
-    if is_instance_valid(game.ui.toast_node):game.ui.toast_node.hide()
+    game.ui.dismiss_toast()
     await capture("movie_still")
     await click(control("SavePin"))
     check(await until(func():return not photo.saving and db.objects.size()==original+1), "Save a physical still from a local film")
