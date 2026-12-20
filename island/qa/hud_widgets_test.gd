@@ -34,6 +34,7 @@ func run() -> void:
     await _sizes()
     await _gestures()
     await _collapse("desktop-light")
+    await _transition_states()
     await _edit_hud()
     game.modules.options.set_theme_index(0)
     check(U.Palette.dark,"Switch the same column to dark appearance")
@@ -213,6 +214,7 @@ func _action(id: String) -> void:
 
 func _collapse(tag: String, keyboard := false) -> void:
     var toggle := widgets.get_node("ToggleWidgets") as Button
+    var restore := widgets.get_node("RestoreWidgets") as Button
     var edge: Control = widgets.get_node("WidgetWidthHandle")
     var clock: Button = widgets._cards.clock
     var expanded: Rect2 = widgets.get_rect()
@@ -228,23 +230,56 @@ func _collapse(tag: String, keyboard := false) -> void:
     await _snap("collapse-" + tag)
     await press(toggle)
     await settle()
-    check(toggle.accessibility_name == "Expand widgets" and is_equal_approx(toggle.modulate.a, 1.)
-        and not edge.is_visible_in_tree() and not clock.is_visible_in_tree(),
+    check(restore.is_visible_in_tree() and restore.accessibility_name == "Expand widgets"
+        and not toggle.is_visible_in_tree() and not edge.is_visible_in_tree() and not clock.is_visible_in_tree(),
         "Collapse leaves the restore icon visible " + tag)
     var collapsed: Rect2 = widgets.get_rect()
-    check(collapsed.size == toggle.size and collapsed.position.x == expanded.position.x
+    var side := roundi(U.control_size(game.ui.shortcut_side(false)))
+    check(collapsed.size == restore.size and restore.size == Vector2.ONE * side
+        and collapsed.position.x == expanded.position.x
         and is_equal_approx(collapsed.end.y, expanded.end.y), "Restore icon sits in the same HUD corner " + tag)
     await _snap("collapsed-" + tag)
     if keyboard:
-        toggle.grab_focus()
+        restore.grab_focus()
         await _key(KEY_ENTER)
     else:
-        await press(toggle)
+        await press(restore)
     await settle()
     check((not keyboard or toggle.has_focus()) and clock.is_visible_in_tree() and widgets.get_rect().is_equal_approx(expanded)
         and widgets.width_px == width and widgets._visible_ids() == order,
         "Restoring keeps the widget width and order " + tag)
     toggle.release_focus()
+
+
+func _transition_states() -> void:
+    var toggle := widgets.get_node("ToggleWidgets") as Button
+    var restore := widgets.get_node("RestoreWidgets") as Button
+    var clock: Button = widgets._cards.clock
+    toggle.pressed.emit()
+    var closing: Tween = widgets._transition
+    check(closing != null, "The widget stack animates when motion is enabled")
+    if closing:
+        closing.pause()
+        closing.custom_step(.12)
+        var alpha: float = widgets._stack.modulate.a
+        check(alpha > 0. and alpha < 1. and clock.is_visible_in_tree() and restore.is_visible_in_tree(),
+            "During collapse the widgets and shortcut tile crossfade")
+        restore.pressed.emit()
+        check(is_equal_approx(widgets._stack.modulate.a, alpha), "Reversing the transition keeps the current opacity")
+        await settle()
+        check(clock.is_visible_in_tree() and not restore.is_visible_in_tree(), "Reversing finishes with the widgets restored")
+    else:
+        restore.pressed.emit()
+    db.settings.reduced_motion = true
+    game.apply_settings()
+    toggle.pressed.emit()
+    check(widgets._transition == null and restore.is_visible_in_tree() and not clock.is_visible_in_tree(),
+        "Reduced motion collapses the widgets immediately")
+    restore.pressed.emit()
+    check(widgets._transition == null and clock.is_visible_in_tree() and not restore.is_visible_in_tree(),
+        "Reduced motion restores the widgets immediately")
+    db.settings.reduced_motion = false
+    game.apply_settings()
 
 
 func _edit_hud() -> void:

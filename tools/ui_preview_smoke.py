@@ -82,16 +82,20 @@ frame.onload = () => {
             'The gauge and divider adapt together at '+width)
       check(clock.querySelector('[data-clock]').textContent && clock.querySelector('[data-dayline]').offsetHeight,
             'The clock shows the date and time at '+width)
-      const toggle = get('.widget-collapse'), column = get('.widget-column'), edge = get('.widget-edge')
+      const toggle = get('.widget-collapse'), restore = get('.widget-restore')
+      const column = get('.widget-column'), stack = get('#hud-widget-stack'), edge = get('.widget-edge')
       const expanded = column.getBoundingClientRect()
       toggle.focus()
       toggle.click()
       const collapsed = column.getBoundingClientRect()
-      check(toggle.getAttribute('aria-expanded') === 'false' && !clock.offsetHeight && !edge.offsetHeight &&
-            collapsed.width === toggle.offsetWidth && collapsed.left === expanded.left && collapsed.bottom === expanded.bottom,
-            'Collapsing leaves one corner button at '+width)
-      toggle.click()
-      check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle &&
+      const shortcut = doc.querySelector('.hud-corner.bottom .hud-key')
+      check(restore.getAttribute('aria-expanded') === 'false' && stack.inert && !edge.offsetHeight &&
+            doc.activeElement === restore && collapsed.width === restore.getBoundingClientRect().width &&
+            collapsed.left === expanded.left && collapsed.bottom === expanded.bottom &&
+            (!shortcut || shortcut.getBoundingClientRect().width === collapsed.width),
+            'Collapsing leaves a matching shortcut in the corner at '+width)
+      restore.click()
+      check(toggle.getAttribute('aria-expanded') === 'true' && doc.activeElement === toggle && !stack.inert && restore.inert &&
             column.getBoundingClientRect().width === expanded.width && clock.offsetHeight && edge.offsetHeight,
             'Restoring keeps width and focus at '+width)
       for (const id of bay.ids) {

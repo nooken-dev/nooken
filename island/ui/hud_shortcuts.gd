@@ -135,6 +135,7 @@ func _load_appearance() -> void:
             value = fallback
         appearance[key] = value
     ui._size_shortcut(ui.phone_btn)
+    ui.widgets.reflow()
 
 
 func set_appearance(key: String, value: Variant) -> void:
