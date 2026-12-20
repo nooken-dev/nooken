@@ -43,6 +43,12 @@ func exercise():
     await click(travel.add_button)
     await pause()
     check(game.mode=="region_form","Open landscape chooser")
+    var book=game.ui.overlay.find_child("MenuBook",true,false)
+    check(book and book.get_global_rect().encloses(travel.save_button.get_global_rect())
+        and not book.scroll.is_ancestor_of(travel.save_button),"Island actions stay visible outside the scrolling form")
+    for tile:Button in travel.styles.values():
+        var caption=tile.find_children("*","Label",true,false)[0]
+        check(tile.get_global_rect().encloses(caption.get_global_rect()),"Keep landscape text inside its tile: "+caption.text)
     await click(travel.styles.alpine)
     check(travel.name_box.text=="Alpine Lake" and travel.starter==2,"Name follows selected landscape")
     travel.name_box.text="Jetty"

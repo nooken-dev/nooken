@@ -4,6 +4,16 @@ extends Node
 const U = preload("res://ui/paint.gd")
 const SettingsView := preload("res://options/settings_view.gd")
 const Guide = preload("res://options/guide.gd")
+const Book := preload("res://ui/menu_book.gd")
+const StockSettings := preload("res://options/stock_settings.gd")
+const SKY_ART := [
+    preload("res://art/settings/day.svg"), preload("res://art/settings/sunset.svg"),
+    preload("res://art/settings/night.svg"), preload("res://art/settings/local.svg")
+]
+const WEATHER_ART := [
+    preload("res://art/settings/clear.svg"), preload("res://art/settings/rain.svg"),
+    preload("res://art/settings/snow.svg")
+]
 const LayoutPicker = preload("res://desktop/layout_picker.gd")
 const Config = preload("res://config/game_config.gd")
 const Platform = preload("res://desktop/platform.gd")
@@ -45,7 +55,6 @@ var _reading: Label
 var _timer := 0.
 var _save_delay := .0
 var _switches := {}
-var _knobs := {}
 var _banks := {}
 var _levels := {}
 var _active_theme := ""
@@ -62,7 +71,7 @@ func setup(controller) -> void:
     ui = app.ui
     U.watch_palette(self,glove.refresh_palette)
     app.pages.merge({
-        "settings": settings, "help": help, "style": style, "camera": camera,
+        "settings": settings, "help": help, "style": style, "camera": camera, "stock_settings": stock_settings,
         "backup": backup, "confirm_quit": confirm_quit, "sound_detail": sound_detail,
         "connections": connections.draw, "system_panel": system.draw, "hud_shortcuts": shortcut_editor.draw,
         "hud_animation": hud_animation.draw, "plugins": plugin_settings.draw,
@@ -123,7 +132,7 @@ func _changing_page(previous: String, next: String) -> void:
     if previous == "confirm_quit" and next != "confirm_quit":
         _keep_error = ""
     if previous == "hud_animation": hud_animation.leave()
-    if previous == "plugins": plugin_settings.leave()
+    if previous in ["plugins","plugin_details"]: plugin_settings.leave()
     if previous in ["settings","sound_detail","hud_shortcuts","hud_animation","dock_settings","window_settings","phone"]:
         clear_preferences()
     if previous == "settings": _settings = null
@@ -144,7 +153,7 @@ func _input(event: InputEvent) -> void:
         app.consume()
     elif event.keycode == KEY_ESCAPE and app.mode == "connections" and connections.cancel_prompt():
         app.consume()
-    elif event.keycode == KEY_ESCAPE and app.mode == "plugins" and plugin_settings.cancel_prompt():
+    elif event.keycode == KEY_ESCAPE and app.mode in ["plugins","plugin_details"] and plugin_settings.cancel_prompt():
         app.consume()
     elif event.keycode == KEY_F11 and app.mode != "browser" and not (app.feeds.nested and (
             app.monitors.workspace.keys.bindings or app.monitors.app_has_keyboard() or event.meta_pressed)):
@@ -155,30 +164,17 @@ func _input(event: InputEvent) -> void:
         app.consume()
 
 
-func _page(title: String, subtitle: String, badge: String, width: int, height: int) -> VBoxContainer:
-    ui.dim(.29)
-    var center := U.center(ui.overlay)
-    U.fill(center, U.MD)
-    var panel := U.sheet(center, U.PAPER, U.R_FRAME, U.XXL, U.XL)
-    panel.name = "OptionsPage"
-    panel.custom_minimum_size = Vector2(width, height)
-    var content := U.col(panel, U.LG)
-    var header := U.row(content)
-    if app.trail:
-        U.round_btn(header, "back", "Go back", app.back, U.TOOL, U.FOG, U.PINE)
-    if badge == "settings": U.glyph(header,"settings",U.ICON_XL,U.INK)
-    else: U.texture(header,ui.badge(badge),U.BADGE)
-    var text := U.col(header, U.TIGHT)
-    U.stretch(text)
-    U.trim(U.txt(text, title, U.DISPLAY, U.INK, U.HEAVY))
-    U.trim(U.txt(text, subtitle, U.SMALL, U.SOFT, U.REGULAR))
+func _page(title: String, subtitle: String, badge: String, _width := 0, _height := 0, scrollable := false) -> VBoxContainer:
+    # Older callers still pass their preferred window size. One frame now
+    # owns sizing, category navigation and Back throughout a nested visit.
+    var book := Book.new()
+    var body := book.setup(app,title,subtitle)
+    book.sheet.name = "OptionsPage"
+    book.close_button.name = "CloseOptions"
     if badge == "style" and app.pages.has("patterns"):
-        U.button(header, "Patterns", app.open.bind("patterns"), U.MINT, U.PINE, "paint", U.TOOL)
-    var go_back: bool = app.mode == "dock_settings" or (app.mode == "window_settings" and app.args.has("return_window"))
-    var close: Callable = app.back if go_back else app.close_all
-    U.round_btn(header, "close", "Close", close, U.TOOL, U.FOG, U.INK).name = "CloseOptions"
-    ui.set_window_panel(center)
-    return content
+        var patterns := U.button(book.header,"Patterns",app.open.bind("patterns"),U.FACE,U.INK,"paint",U.TOOL)
+        book.header.move_child(patterns,book.close_button.get_index())
+    return book.scroll_page() if scrollable else body
 
 
 func theme_index() -> int:
@@ -225,23 +221,40 @@ func settings(args: Dictionary) -> void:
     _settings.setup(self,args)
 
 
+func stock_settings(args: Dictionary) -> void:
+    var book := Book.new()
+    var body := book.setup(app,args.get("title","Stock settings"))
+    var editor := StockSettings.new()
+    body.add_child(editor)
+    U.stretch(editor,true)
+    editor.open_characters.connect(func(): app.open("settings",{"category":"agents"}))
+    editor.setup(app,args)
+
+
 func window_settings(_args: Dictionary) -> void:
-    var box := _page("Window layout", "Choose the layout and dock for app windows.", "settings", 694, 532)
+    var box := _page("Window layout","Choose the layout and dock for app windows.","settings",0,0,true)
     _layout_choices(U.col(box,U.LG))
+    _dock_choices(box)
+    U.button(box,"Window appearance",app.open.bind("stock_settings",{
+        "sections":["desktop.windows","desktop.layout"],"title":"Window appearance"
+    }),U.FACE,U.INK,"window_restore").name = "OpenWindowAppearance"
+    var footer := U.row(box)
+    U.wrap(U.txt(footer,"Use Layout in the dock to change this desk only.",U.CAPTION,U.SOFT,U.REGULAR))
+    U.button(footer,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneWindowSettings"
+
+
+func _dock_choices(box: Control) -> void:
     var dock := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
-    U.stretch(U.txt(dock,"Dock position",U.BODY,U.INK,U.HEAVY))
+    U.wrap(U.txt(dock,"Dock position",U.BODY,U.INK,U.HEAVY))
     var shelf = app.monitors.workspace.dock
     _choices(dock,"dock_position",["Top","Bottom"],shelf.EDGES.find(shelf.edge),_pick_dock_position)
     var behavior := U.row(U.sheet(box,U.WHITE,U.R_CONTROL,U.LG,U.MD))
-    U.stretch(U.txt(behavior,"Dock visibility",U.BODY,U.INK,U.HEAVY))
+    U.wrap(U.txt(behavior,"Dock visibility",U.BODY,U.INK,U.HEAVY))
     _choices(behavior,"dock_visibility",["Reserve space","Overlay","Auto-hide"],
         shelf.VISIBILITY_MODES.find(shelf.visibility_mode),_pick_dock_visibility)
     _banks.dock_visibility[0].tooltip_text = "Keep the dock visible and make room for it."
     _banks.dock_visibility[1].tooltip_text = "Keep the dock visible above app windows."
     _banks.dock_visibility[2].tooltip_text = "Move to the dock’s screen edge to show it over your windows."
-    var footer := U.row(box)
-    U.stretch(U.trim(U.txt(footer,"Use Layout in the dock to change this desk only.",U.CAPTION,U.SOFT,U.REGULAR)))
-    U.button(footer,"Done",app.back,U.PINE,U.WHITE,"check",U.TOOL).name = "DoneWindowSettings"
 
 
 func _pick_dock_position(index: int) -> void:
@@ -260,8 +273,9 @@ func _refresh_dock_choices() -> void:
     if app.mode not in ["window_settings","dock_settings"] or not _banks.has("dock_position"): return
     var shelf = app.monitors.workspace.dock
     _paint_choices("dock_position",shelf.EDGES.find(shelf.edge))
+    if _banks.has("dock_visibility"):
+        _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
     if app.mode == "dock_settings": dock_editor.refresh()
-    else: _paint_choices("dock_visibility",shelf.VISIBILITY_MODES.find(shelf.visibility_mode))
 
 
 func _layout_choices(box: Control) -> void:
@@ -295,21 +309,23 @@ func _follow_default(box: Control) -> void:
 
 
 func sound_detail(args: Dictionary) -> void:
-    var box := _page("Footsteps & typing", "Both levels follow the Sound effects slider.", "settings", 808, 616)
+    var box := _page("Footsteps & typing","Both levels follow the Sound effects slider.","settings")
     var card := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.LG), U.MD)
     switch_set.render(card, app, args.get("corner", app.db.active))
     var levels := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.XL, U.MD), U.SNUG)
     _level(levels, "effects", "Sound effects")
     _level(levels, "footsteps", "Footsteps")
     _level(levels, "key_level", "Typing")
-    var row := U.row(box, U.SM)
-    U.txt(row, "Check your levels", U.SMALL, U.SOFT, U.REGULAR)
+    U.txt(box,"Check your levels",U.LEAD,U.INK,U.HEAVY)
+    var row := HFlowContainer.new()
+    box.add_child(row)
+    U.separation(row,U.SM,&"h_separation")
+    U.separation(row,U.SM,&"v_separation")
     for pair in [["Grass","grass"],["Boards","wood"],["Snow","snow"]]:
-        var trial := U.button(row, pair[0], app.sound.step.bind(pair[1]), U.FOG, U.PINE, "", U.TOOL)
+        var trial := U.button(row,pair[0],app.sound.step.bind(pair[1]),U.FACE,U.INK,"",U.TOOL)
         trial.pressed.disconnect(U._cue)
         trial.name = "Step"+pair[0]
-    U.gap(row)
-    U.button(row, "Done", app.back, U.PINE, U.WHITE, "check", U.TOOL).name="DoneSound"
+    U.button(row,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check",U.TOOL).name = "DoneSound"
 
 
 func _heading(target: Control, icon: String, words: String) -> void:
@@ -320,24 +336,38 @@ func _heading(target: Control, icon: String, words: String) -> void:
 
 func _choices(target: Control, key: String, names: Array, selected: int, select := Callable()) -> void:
     var in_settings: bool = app.mode == "settings"
-    var strip: Control = U.grid(target,names.size(),U.SM) if in_settings else U.row(target,U.XS)
+    var strip: Control = U.grid(target,names.size(),U.GAP) if in_settings else U.row(target,U.SM)
     if in_settings:
         var fit := func():
             var cell := maxi(U.px(U.NORMAL),U.px(U.SMALL)*8)
+            if key == "weather": cell = maxi(cell,U.px(U.ICON_FEATURE) + U.px(U.SMALL)*6)
             var room := target.size.x
             strip.columns = names.size()
             if names.size() == 4 and room < cell * 4: strip.columns = 2
-            elif names.size() == 3 and room < cell * 2: strip.columns = 1
+            elif names.size() == 3 and room < cell * 3: strip.columns = 1
         target.resized.connect(fit)
         U.watch_palette(strip,fit)
         fit.call()
     _banks[key] = []
     for index in names.size():
         var action := select.bind(index) if select.is_valid() else _choose.bind(key, index)
-        var button := U.button(strip, names[index], action, U.FOG, U.INK, "", U.LARGE if in_settings else U.TOOL)
-        if in_settings:
-            U.interface_text(button)
-            U.type_size(button,U.SMALL)
+        var stamp := in_settings and key == "lighting"
+        var weather := in_settings and key == "weather"
+        var pair := weather or key == "cursor"
+        var height := U.TILE_MD if stamp else U.ROW_SM if weather else U.HERO if in_settings else U.TOOL
+        var button := U.button(strip,"" if stamp or pair else names[index],action,U.FACE,U.INK,"",height,U.SM,U.R_CONTROL,U.SMALL)
+        if stamp:
+            var copy := U.col(U.fill(U.pad(button,U.SM,U.SM)),U.XS)
+            var art := U.texture(copy,SKY_ART[index],0.)
+            U.stretch(art,true)
+            U.txt(copy,names[index],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER).name = "ChoiceLabel"
+        elif pair:
+            var copy := U.row(button,U.SM,BoxContainer.ALIGNMENT_CENTER)
+            U.fill(copy)
+            var art := U.texture(copy,WEATHER_ART[index] if weather else null,U.ICON_FEATURE if weather else U.ICON_LG)
+            art.name = "ChoiceArt"
+            U.txt(copy,names[index],U.SMALL,U.INK,U.HEAVY).name = "ChoiceLabel"
+        if in_settings: U.type_size(button,U.SMALL)
         button.name = key + str(index)
         U.stretch(button)
         _banks[key].append(button)
@@ -353,11 +383,16 @@ func _paint_choices(key: String, selected: int) -> void:
         if key == "app_theme":
             c.tooltip_text = "Appearance is managed by the game configuration." if c.disabled else \
                 "Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance."
-        U.set_choice(c,i == selected,key != "cursor")
+        U.set_choice(c,i == selected)
+        var label := c.find_child("ChoiceLabel",true,false) as Label
+        if not label: continue
+        var ink := U.ACTIVE_INK if i == selected else U.INK
+        U.font_color(label,ink)
+        c.accessibility_name = label.text + (" pointer" if key == "cursor" else "") + (", selected" if i == selected else "")
         if key == "cursor":
-            if i == 0: U.glyph_icon(c,"pointer",U.INK,true)
-            else: c.icon = glove.preview()
-            c.accessibility_name = c.text + " pointer" + (", selected" if i == selected else "")
+            var art := c.find_child("ChoiceArt",true,false) as TextureRect
+            if i == 0: U.glyph_icon(art,"pointer",ink,true)
+            else: art.texture = glove.preview()
 
 
 func _choose(key: String, index: int) -> void:
@@ -388,8 +423,8 @@ func _switch(target: Control, key: String, title: String, explanation: String) -
     if app.mode == "settings":
         var labels := U.col(row,U.XXS)
         U.stretch(labels)
-        U.interface_text(U.wrap(U.txt(labels,title)))
-        U.interface_text(U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT)))
+        U.wrap(U.txt(labels,title,U.BODY,U.INK,U.HEAVY))
+        U.wrap(U.txt(labels,explanation,U.SMALL,U.SOFT,U.REGULAR))
     else:
         U.stretch(U.txt(row,title))
     var toggle := U.toggle(row, title, false, _toggle.bind(key))
@@ -481,42 +516,27 @@ func _toggle(key: String) -> void:
 
 
 func _level(parent: Control, key: String, title: String, quick := false) -> void:
-    var group := U.col(parent,U.XS)
-    var row: HBoxContainer
+    var row := U.row(parent,U.MD)
+    var mute: Button
     if quick:
-        var layout := U.grid(group,2,U.SM)
-        var name_label := U.txt(layout,title)
-        U.interface_text(name_label)
-        U.min_width(name_label,U.WIDE)
-        row = U.row(layout,U.SM)
-        U.stretch(row)
-        var fit := func():
-            layout.columns = 2 if group.size.x >= U.px(U.WIDE)*2 + U.px(U.SHORT) + U.px(U.ROW_SM) else 1
-        group.resized.connect(fit)
-        U.watch_palette(group,fit)
-        fit.call()
-    else:
-        row = U.row(group,U.SM)
-        U.stretch(U.txt(row,title))
-    var value := _level_percent(key)
-    var bar := _slider(row if quick else group,key,Vector2(0.,100.),1.,value)
-    bar.accessibility_name = title + ", percent"
-    bar.editable = not _managed(SOUND,key)
-    var label := U.txt(row,"%d%%" % value,U.SMALL,U.INK,U.REGULAR,HORIZONTAL_ALIGNMENT_RIGHT)
-    U.interface_text(label)
-    _levels[key] = [bar,label]
-    if quick:
-        U.stretch(bar)
-        bar.size_flags_vertical = U.MID
-        U.min_width(label,U.SHORT)
-        var mute := U.round_btn(row,"volume","Mute "+title,_mute.bind(key),U.COMPACT,U.FOG,U.INK)
+        mute = U.round_btn(row,"volume","Mute " + title,_mute.bind(key),U.ACTION,U.FACE,U.INK)
         mute.name = "Mute_" + key
         mute.pressed.disconnect(U._cue)
+    var group := U.col(row,U.XS)
+    U.stretch(group)
+    var heading := U.row(group,U.SM)
+    U.wrap(U.txt(heading,title,U.BODY,U.INK,U.HEAVY))
+    var value := _level_percent(key)
+    var label := U.txt(heading,"%d%%" % value,U.BODY,U.HEADING_INK,U.HEAVY,HORIZONTAL_ALIGNMENT_RIGHT)
+    U.interface_text(label)
+    var bar := _slider(group,key,Vector2(0.,100.),1.,value)
+    bar.accessibility_name = title + ", percent"
+    bar.editable = not _managed(SOUND,key)
+    _levels[key] = [bar,label]
+    if quick:
         _levels[key].append(mute)
         _refresh_mute(key)
         bar.drag_ended.connect(_preview_audio.bind(key))
-    else:
-        group.size_flags_vertical = U.H
     bar.value_changed.connect(_volume.bind(key,label))
 
 
@@ -565,27 +585,10 @@ func _slider(parent: Control, key: String, bounds: Vector2, step: float, value: 
     bar.step = step
     bar.value = value
     U.min_height(bar, U.DENSE)
-    bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     bar.focus_mode = Control.FOCUS_ALL
-    bar.add_theme_stylebox_override("focus",U.focus_ring(U.R_CHIP))
-    U.bind_appearance(bar,^"theme_override_icons/grabber",_slider_knob.bind(&"settings.slider_outline",&"settings.slider_fill"))
-    U.bind_appearance(bar,^"theme_override_icons/grabber_highlight",_slider_knob.bind(&"settings.slider_highlight_outline",&"settings.slider_highlight_fill"))
-    U.bind_appearance(bar,^"theme_override_icons/grabber_disabled",_slider_knob.bind(&"settings.slider_disabled_outline",&"settings.slider_disabled_fill"))
+    U.style_slider(bar)
     parent.add_child(bar)
     return bar
-
-
-func _slider_knob(outline: StringName, fill: StringName) -> Texture2D:
-    var colors := [U.svg_color(outline), U.svg_color(fill), U.px(U.ICON)]
-    var cached: Array = _knobs.get(outline,[])
-    if not cached.is_empty() and cached[0] == colors: return cached[1]
-    var thumb := Image.new()
-    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" stroke="%s" stroke-width="4" fill="%s"/></svg>' % colors.slice(0,2)
-    thumb.load_svg_from_string(svg,colors[2] / 26.)
-    thumb.fix_alpha_edges()
-    var texture := ImageTexture.create_from_image(thumb)
-    _knobs[outline] = [colors,texture]
-    return texture
 
 
 func _volume(value: float, key: String, label: Label) -> void:
@@ -649,7 +652,7 @@ func _show_tool() -> void:
 
 
 func backup(_args: Dictionary) -> void:
-    var body := _page("Island backups", "Restore on this PC with the same Windows account and save location.", "settings", 823, 536)
+    var body := _page("Island backups","Restore on this PC with the same Windows account and save location.","settings")
     var steps := U.col(U.sheet(body, U.WHITE, U.R_CARD, U.LG, U.LG), U.SM)
     _heading(steps, "folder", "Before you close the game")
     U.wrap(U.txt(steps, "Finish any imports, save your work and use Show tools below. Quit the game and close any editors using island files.", U.BODY, U.INK, U.REGULAR))
@@ -663,13 +666,11 @@ func backup(_args: Dictionary) -> void:
     var show := U.button(actions, "Show tools", _show_tool, U.PINE, U.WHITE, "folder")
     show.name = "ShowTools"
     show.tooltip_text = _backup_tool()
-    U.gap(actions)
-    U.button(actions, "Back", app.back, U.FOG, U.INK, "back").name = "BackToOptions"
 
 
 func help(args: Dictionary) -> void:
     var chapter := posmod(int(args.get("chapter", 0)), Guide.CHAPTERS.size())
-    var body := _page("Island guide", "Skipper’s shortcuts for getting around Puffin Bay.", "help", 922, 576)
+    var body := _page("Island controls","","help",0,0,true)
     Guide.draw(app, body, chapter, _chapter)
 
 
@@ -679,7 +680,7 @@ func _chapter(index: int) -> void:
 
 
 func style(_args: Dictionary) -> void:
-    var body := _page("Kitt’s outfits", "Choose a look for the bay’s courier.", "style", 958, 619)
+    var body := _page("Kitt’s outfits","Choose a look for the bay’s courier.","style")
     wardrobe.draw(app, body)
 
 
@@ -747,6 +748,7 @@ func confirm_quit(params: Dictionary) -> void:
     var panel := U.sheet(U.center(ui.overlay), U.PAPER, U.R_FRAME, U.XXL, U.XXL)
     U.fill(panel.get_parent())
     panel.name = "CheckQuit"
+    ui.set_window_panel(panel)
     panel.custom_minimum_size.x = 565
     var box := U.col(panel, U.LG)
     var title := U.row(box)
@@ -785,11 +787,11 @@ func confirm_quit(params: Dictionary) -> void:
     if _keep_error:
         U.wrap(U.txt(box, _keep_error, U.SMALL, DANGER))
     var buttons := U.row(box)
-    var stay := U.button(buttons, "Stay here", app.back, U.MINT if dirty else U.PINE, U.PINE if dirty else U.WHITE, "back", U.LARGE)
+    var stay := U.button(buttons,"Stay here",app.back,U.CANCEL_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(stay).name = "CancelQuit"
     var exit_text := "Discard and quit" if dirty else ("Quit anyway" if _quit_state else "Save and quit")
     if session: exit_text = "Discard drafts and continue" if dirty else session[2]
-    var exit := U.button(buttons, exit_text, _quit, U.FOG, DANGER, "", U.LARGE)
+    var exit := U.button(buttons,exit_text,_quit,U.DANGER_FILL,U.ACTIVE_INK,"",U.LARGE)
     U.stretch(exit).name = "ApproveQuit"
     stay.disabled = _keeping
     exit.disabled = _keeping

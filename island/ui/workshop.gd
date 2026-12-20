@@ -213,6 +213,7 @@ func connect_route(p:Dictionary,dest:String):
 func wire(p:Dictionary):
     ink=U.layer(ui.overlay)
     ink.draw.connect(_draw)
+    U.watch_draw(ink)
     var capsule=U.sheet(ui.overlay,U.PAPER,U.R_GROUP,U.XL,U.GAP)
     U.anchor(capsule,Control.PRESET_CENTER_TOP,Vector2(803,85),Vector2(0,30))
     var bar=U.row(capsule)
@@ -238,7 +239,8 @@ func _draw():
     if app.mode!="wire":return
     var from=Vector2(ink.size.x*.5,113.)
     var valid=_can(hover,app.args.kind)
-    var colour=U.SUN if valid else U.WHITE
+    var colour := U.color(U.SUN if valid else U.KEYCAP)
+    var edge := U.color(U.FRAME_RIM)
     if app.stage.nodes.has(app.args.id):
         var pos:Vector2=app.stage.screen_anchor(app.args.id)
         if ink.get_rect().has_point(pos):from=pos
@@ -247,9 +249,9 @@ func _draw():
     for i in n:
         var weight=(i+delta)/n
         var pos=from.lerp(cursor,weight)-Vector2(0.,sin(weight*PI)*minf(74.,n*2.))
-        ink.draw_circle(pos,4.4,U.color(U.DARK),true,-1.,true)
+        ink.draw_circle(pos,4.4,edge,true,-1.,true)
         ink.draw_circle(pos,3.1,colour,true,-1.,true)
-    ink.draw_arc(cursor,21.,0.,TAU,56,U.color(U.DARK),6.,true)
+    ink.draw_arc(cursor,21.,0.,TAU,56,edge,6.,true)
     ink.draw_arc(cursor,21.,0.,TAU,56,colour,3.,true)
 
 

@@ -44,6 +44,7 @@ func _run() -> void:
     _app.open("settings",{"category":"integrations"})
     _press(_app.ui, "OpenPlugins")
     _check(_app.mode == "plugins", "Settings opens the installed plugins page")
+    await _plugin_navigation()
     _toggle("puffin.watch")
     _check(plugins.plugin("puffin.watch") == null and not _app.pages.has("watch"), "The toggle unloads the watch and its page")
     await process_frame
@@ -116,8 +117,11 @@ func _run() -> void:
     _check(_app.monitors.wearing_visor() and _app.stage.player.get_accessory(&"puffin.visor") != null
         and _app.ui.shortcuts.button_for("visor") != null, "Re-enabling restores the headset, HUD shortcut, and saved wear state")
     await process_frame
-    var row: Node = _app.ui.find_child("Plugin_" + ID.validate_node_name(), true, false)
-    _press(row, "RemovePlugin")
+    _press(_app.ui, "Plugin_" + ID.validate_node_name())
+    _press(_app.ui, "RemovePlugin")
+    _press(_app.ui, "CancelPluginRemoval")
+    _check(_entry(ID).active, "Cancel keeps the plugin installed and enabled")
+    _press(_app.ui, "RemovePlugin")
     _press(_app.ui, "ConfirmPluginRemoval")
     _check(_entry(ID).is_empty() and not FileAccess.file_exists(plugins.plugins_directory().path_join("plugin-" + ID + ".zip")),
         "Confirmed removal deletes the package and unloads it")
@@ -336,7 +340,73 @@ func _status() -> void:
 
 
 func _toggle(id: String) -> void:
-    _press(_app.ui.find_child("Plugin_" + id.validate_node_name(), true, false), "TogglePlugin")
+    _press(_app.ui, "Plugin_" + id.validate_node_name())
+    _check(_app.mode == "plugin_details" and _app.args.get("plugin") == id, "Open preferences for " + id)
+    _press(_app.ui, "TogglePlugin")
+    _press(_app.ui, "MenuBack")
+    _check(_app.mode == "plugins", "Return from plugin preferences to the directory")
+
+
+func _plugin_navigation() -> void:
+    # Set the actual menu canvas so minimum desktop sizes cannot mask compact issues.
+    var overlay: Control = _app.ui.overlay
+    var original := overlay.size
+    for viewport in [Vector2(1920, 1080), Vector2(580, 510)]:
+        overlay.size = viewport
+        await process_frame
+        await process_frame
+        var search := _app.ui.find_child("DirectorySearch", true, false) as LineEdit
+        _check(search != null, "Search the plugin directory at " + str(viewport))
+        if not search: break
+        search.text = "watch"
+        search.text_changed.emit(search.text)
+        _check(not _app.ui.find_child("Plugin_" + VISOR.validate_node_name(), true, false).visible,
+            "Filter unrelated plugins")
+        var frame: Control = _app.ui.find_child("OptionsPage", true, false)
+        var rail: Control = _app.ui.find_child("MenuRail", true, false)
+        _check(rail.visible == (viewport.x > U.px(U.BOOK_WIDTH)), "The directory uses the expected navigation at " + str(viewport))
+        _check(Rect2(Vector2.ZERO, viewport).encloses(frame.get_rect()), "Plugin directory fits its viewport")
+        var width := frame.size.x
+        search.text_submitted.emit(search.text)
+        await process_frame
+        await process_frame
+        var strap := _app.ui.find_child("WatchStrap", true, false) as OptionButton
+        _check(_app.mode == "plugin_details" and strap != null, "Enter opens the watch plugin and its strap menu")
+        if strap:
+            var watch = _app.plugins.plugin("puffin.watch")
+            var equipped: bool = watch.worn
+            _press(_app.ui, "WearWatch")
+            _check(watch.worn != equipped and strap.is_inside_tree(), "Wear the watch without rebuilding other fields")
+            _press(_app.ui, "WearWatch")
+            var previous: int = watch.band
+            var next := (previous + 1) % strap.item_count
+            strap.item_selected.emit(next)
+            _check(watch.band == next, "Strap preference applies to the real watch")
+            strap.item_selected.emit(previous)
+        var detail_frame: Control = _app.ui.find_child("OptionsPage", true, false)
+        _check(is_equal_approx(detail_frame.size.x, width), "Plugin settings preserve the menu width")
+        _press(_app.ui, "MenuBack")
+        search = _app.ui.find_child("DirectorySearch", true, false) as LineEdit
+        _check(search != null and search.text == "watch", "Back restores the filter")
+        if not search: break
+        search.text = ""
+        search.text_changed.emit(search.text)
+    _press(_app.ui, "Plugin_" + SNAPMAKER.validate_node_name())
+    var printer_hidden: bool = _app.ui.widgets.hidden_ids.has("printer")
+    _press(_app.ui, "ShowPrinter")
+    _check(_app.ui.widgets.hidden_ids.has("printer") != printer_hidden, "Printer preferences update the HUD")
+    _press(_app.ui, "ShowPrinter")
+    var origin: Dictionary = _app.db.devices.duplicate(true)
+    var fields: Array = _app.ui.overlay.find_children("*", "LineEdit", true, false).filter(func(field): return field.is_visible_in_tree())
+    _check(fields.size() == 2, "Printer settings expose the display name and address")
+    if fields.size() == 2:
+        fields[0].text = "QA printer"
+        fields[1].text = "not-an-address"
+        _press(_app.ui, "SaveDeviceConnection")
+        _check(_app.mode == "plugin_details" and _app.db.devices == origin, "Invalid printer addresses stay local and leave the saved devices unchanged")
+    _press(_app.ui, "MenuBack")
+    overlay.size = original
+    await process_frame
 
 
 func _press(parent: Node, name: String) -> void:

@@ -5,12 +5,19 @@ const Art=U.Art
 const Ink=U.Ink
 const Apps=preload("res://desktop/linux_apps.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
+const Book := preload("res://ui/menu_book.gd")
+# A sheet keeps its dimensions when drilling into an island or Settings page.
+# Project and file browsers have dedicated side-by-side work areas.
+const MENU_PAGES := ["app_shortcuts","corner_settings","corner_desks","corner_preset",
+    "corner_sites","computer","islands","region_form","route","my_layouts","meeting_sources","meetings","chats",
+    "claude_profile","models","codex_tasks","pip_activity"]
+const WIDE_PAGES := ["projects","machine","archive","organize"]
 const Motion := preload("res://ui/hud_motion.gd")
 const PLAY_TRANSITION_LAYER := 17 # Above desktop windows and below the launcher.
 var EDGE_MARGIN: float:
-    get: return U.px(U.XL)
+    get: return minf(Config.integer("ui.hud","bottom_shortcut_margin_px",38,0,64),roundf(play.size.x * .02))
 var SHORTCUT_GAP: int:
-    get: return U.px(U.SM)
+    get: return U.px(U.MD)
 const CORNER_SURFACE := &"hud.corner_background"
 var app
 var db
@@ -31,10 +38,16 @@ var action:Control
 var overlay:Control
 var _window_panel: Control
 var _window_entry: Tween
+var _leaving: Control
 var floating:Control
 var notices:Control
 var shade:ColorRect
-var clock:VBoxContainer
+var clock:Button
+var settings_btn: Button
+var _settings_label: Label
+var _held: Button
+var _held_title: Label
+var _layout_queued := false
 var stamp:Label
 var date:Label
 var corner:Label
@@ -112,6 +125,7 @@ func setup(controller):
     app.service.notice.connect(toast)
     app.service.agent_changed.connect(agent_status)
     Config.watch(self,["ui.hud","ui.sizing",U.METRICS],_refresh_hud_layout)
+    play.resized.connect(_queue_hud_layout)
     agent_status(db.active)
     refresh_bar()
 
@@ -123,22 +137,27 @@ func badge(id:String,center_glyph:=false)->Texture2D:
     return U.badge_texture(path) if ResourceLoader.exists(path) else U.glyph_texture(id,U.PINE,false,center_glyph)
 
 func _style_shortcut(c: Button, bg: Variant, radius: Variant, hover: Variant = &"hud.shortcut_hover") -> void:
-    U.style_button(c, bg, U.INK, radius)
-    c.add_theme_stylebox_override("hover", U.plate(hover, radius, 0, 0, 0, &"hud.shortcut_hover_border", U.FOCUS))
-    c.add_theme_stylebox_override("focus", U.focus_ring(radius))
+    U.style_shortcut(c, false, radius, U.FACE if bg == U.PAPER else bg)
+    var hovered: StyleBoxFlat = c.get_theme_stylebox("hover")
+    U.bind_color(hovered,^"bg_color",hover)
+    U.bind_color(hovered,^"border_color",&"hud.shortcut_hover_border","border")
+
 
 func shortcut_side(top := true, compact := false) -> int:
     var base: int
-    if not top: base = Config.integer("ui.hud","bottom_shortcut_size_px",53,34,88)
-    elif compact: base = Config.integer("ui.hud","compact_shortcut_size_px",40,34,70)
-    else: base = Config.integer("ui.hud","large_shortcut_size_px",44,36,88)
-    return roundi(base * shortcuts.icon_scale())
+    if not top: base = Config.integer("ui.hud","bottom_shortcut_size_px",66,34,88)
+    elif compact: base = Config.integer("ui.hud","compact_shortcut_size_px",53,34,70)
+    else: base = Config.integer("ui.hud","large_shortcut_size_px",66,36,88)
+    # The stock 66 px face follows the reference viewport, with a floor on small screens.
+    var scale := clampf(play.size.x / 1920.,.8,1.)
+    return roundi(base * scale * shortcuts.icon_scale())
+
 
 func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:String,top:=true,compact:=false)->Button:
     var has_custom_art := Apps.uses_native_icon(app_id) and Apps.custom_icon(app_id) != null
     var bare: bool = has_custom_art and not shortcuts.appearance.custom_icon_circles
-    var radius: Variant = U.R_SMALL if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
-    var b=U.button(row,"",action,U.PAPER,U.INK,"",0,0,radius)
+    var radius: Variant = U.R_CARD if not has_custom_art else roundi(U.control_size(shortcut_side(top,compact)) * .5)
+    var b=U.button(row,"",action,U.FACE,U.INK,"",0,0,radius)
     b.tooltip_text=tip
     b.accessibility_name=tip
     if bare:
@@ -146,41 +165,59 @@ func _shortcut(row:Control,app_id:String,key_text:String,action:Callable,tip:Str
         for state in ["normal","hover","pressed","hover_pressed","disabled"]:
             b.add_theme_stylebox_override(state,clear)
         b.add_theme_stylebox_override("focus",U.focus_ring(U.R_TRACK))
+    elif app_id == "phone":
+        U.style_shortcut(b,true,radius)
     else:
-        _style_shortcut(b,U.PAPER,radius)
+        _style_shortcut(b,U.FACE,radius)
     var pic=U.texture(b,null,0)
     U.bind_appearance(pic,^"texture",badge.bind(app_id,true))
     pic.name="ShortcutIcon"
     _size_shortcut(b,top,compact,bare)
     if key_text and not bare:
-        var keycap=U.sheet(b,U.DARK,U.R_TRACK,U.XS,U.HAIR)
-        keycap.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        U.txt(keycap,key_text,U.MICRO,U.WHITE,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-        keycap.name="Hotkey"
-        U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(3,3))
+        _hotkey(b,key_text)
     return b
 
+func _hotkey(button: Button, words: String) -> void:
+    var cap := U.key(button,words,U.FRAME_RIM,U.KEYCAP)
+    cap.name = "Hotkey"
+    var place := func():
+        U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(U.px(U.SNUG),U.px(U.SM)))
+    cap.minimum_size_changed.connect(place)
+    place.call()
+
+
 func _size_shortcut(button: Button, top := true, compact := false, bare := false) -> void:
-    var side := U.control_size(shortcut_side(top,compact))
+    var side := roundi(U.control_size(shortcut_side(top,compact)))
     var artwork: int
-    if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",40,20,80)
-    elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",28,20,62)
-    else: artwork = Config.integer("ui.hud","large_shortcut_icon_size_px",31,24,80)
-    var icon_size := side if bare else minf(side - 8.,artwork * shortcuts.icon_scale())
+    if not top: artwork = Config.integer("ui.hud","bottom_shortcut_icon_size_px",50,20,80)
+    elif compact: artwork = Config.integer("ui.hud","compact_shortcut_icon_size_px",40,20,62)
+    else: artwork = Config.integer("ui.hud","large_shortcut_icon_size_px",50,24,80)
+    var scale := clampf(play.size.x / 1920.,.8,1.)
+    var icon_size := side if bare else mini(side - U.px(U.SM),roundi(artwork * scale * shortcuts.icon_scale() * U.scale_for("icon")))
     button.custom_minimum_size = Vector2.ONE * side
     var picture: TextureRect = button.get_node("ShortcutIcon")
     picture.custom_minimum_size = Vector2.ONE * icon_size
     U.anchor(picture,Control.PRESET_CENTER,picture.custom_minimum_size)
 
+
+func _queue_hud_layout() -> void:
+    if _layout_queued: return
+    _layout_queued = true
+    _refresh_hud_layout.call_deferred()
+
+
 func _refresh_hud_layout() -> void:
+    _layout_queued = false
     _size_shortcut(phone_btn)
-    if not shortcuts.pins.is_empty(): shortcuts.rebuild()
+    _place_left()
     refresh_bar()
+    if not shortcuts.pins.is_empty(): shortcuts.rebuild()
 
 func reserve_dock(bounds: Rect2, top: bool) -> void:
     if _dock_bounds == bounds and _dock_top == top: return
     _dock_bounds = bounds
     _dock_top = top
+    widgets.reflow()
     shortcuts.relayout.call_deferred()
     arrange_hud()
 
@@ -188,23 +225,48 @@ func dock_clearance() -> float:
     if not _dock_bounds.has_area(): return 0.
     return _dock_bounds.end.y if _dock_top else play.size.y - _dock_bounds.position.y
 
+# The visible pocket row owns its exact width. Both corners can therefore size
+# against the same rectangle, independent of widget content or shortcut order.
+func _stack_above_pockets() -> bool:
+    return is_instance_valid(quickbar) and quickbar.visible and (
+        quickbar.position.x < EDGE_MARGIN + U.px(U.PICKER) + SHORTCUT_GAP)
+
+
+func widget_space() -> Rect2:
+    var edge := EDGE_MARGIN
+    var x_limit := play.size.x * .5 - SHORTCUT_GAP
+    var y_limit := play.size.y - edge
+    if is_instance_valid(quickbar) and quickbar.visible:
+        if _stack_above_pockets():
+            y_limit = quickbar.position.y - SHORTCUT_GAP
+            if is_instance_valid(_held) and _held.visible: y_limit = _held.position.y - SHORTCUT_GAP
+        else:
+            x_limit = quickbar.position.x - SHORTCUT_GAP
+    var y := _left.get_rect().end.y + U.px(U.XL)
+    if is_instance_valid(task_bar) and task_bar.visible: y = maxf(y,task_bar.get_rect().end.y + U.px(U.XL))
+    y += dock_clearance()
+    return Rect2(Vector2(edge,y),Vector2(maxf(1.,x_limit-edge),maxf(1.,y_limit-y)))
+
+
 func shortcut_space(top: bool, margin: float, above_pockets := false) -> Rect2:
     var left := margin
     var edge := margin
+    var right := play.size.x - margin
     var safe_height := play.size.y * .5
     if top:
         if _left.visible: left = maxf(left,_left.get_rect().end.x + SHORTCUT_GAP)
+        if settings_btn.visible: right = settings_btn.position.x - SHORTCUT_GAP
         if _dock_top: safe_height -= dock_clearance()
-        # Leave room for the frame counter below the top stack.
-        safe_height -= 33.
+        safe_height -= U.px(U.DENSE)
     else:
         if quickbar.visible:
-            if above_pockets: edge = maxf(edge,play.size.y - quickbar.position.y + SHORTCUT_GAP)
+            if above_pockets or _stack_above_pockets():
+                edge = maxf(edge,play.size.y - quickbar.position.y + SHORTCUT_GAP)
+                if _held.visible: left = maxf(left,_held.get_rect().end.x + SHORTCUT_GAP)
             else: left = maxf(left,quickbar.get_rect().end.x + SHORTCUT_GAP)
-        if above_pockets and clock.visible: edge = maxf(edge,play.size.y - clock.position.y + SHORTCUT_GAP)
         if widgets.visible: left = maxf(left,widgets.get_rect().end.x + SHORTCUT_GAP)
-        if not _dock_top: safe_height -= maxf(0.,dock_clearance() - 11.)
-    var extent := Vector2(maxf(1.,play.size.x - margin - left),maxf(1.,safe_height - edge))
+        if not _dock_top: safe_height -= maxf(0.,dock_clearance() - U.px(U.MD))
+    var extent := Vector2(maxf(1.,right - left),maxf(1.,safe_height - edge))
     var y := edge if top else play.size.y - edge - extent.y
     return Rect2(Vector2(left,y),extent)
 
@@ -248,43 +310,58 @@ func quick_slot(index: int) -> Button:
     return quickbar.get_child(index).get_child(0)
 
 func _hud():
-    _left=U.row(play_top,U.SM)
+    _left=U.row(play_top,U.LG)
     phone_btn=_shortcut(play_motion.slot(_left),"phone","Tab",app.open.bind("phone"),"Open your phone")
-    var work=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.PINE,"",U.DENSE,0)
-    corner_btn=work
-    _style_shortcut(work,CORNER_SURFACE,U.R_SMALL)
-    var body=U.row(work,U.SNUG)
-    U.fill(body,U.SM)
-    U.glyph(body,"work",U.ICON_SM,U.PINE)
-    corner=U.trim(U.txt(body,"",U.CAPTION))
-    U.glyph(body,"down",U.ICON_XS,U.PINE)
+    phone_btn.name = "HudPhone"
+    corner_btn=U.button(play_motion.slot(_left),"",app.open.bind("projects"),CORNER_SURFACE,U.INK,"",U.HERO,0)
+    corner_btn.name = "HudProject"
+    _style_shortcut(corner_btn,CORNER_SURFACE,U.R_CONTROL)
+    var body=U.row(corner_btn,U.GAP)
+    U.fill(body)
+    U.inset_x(body,U.LG)
+    U.glyph(body,"work",U.ICON_MD,U.PINE)
+    corner=U.trim(U.txt(body,"",U.HEADING,U.INK,U.HEAVY))
+    U.glyph(body,"down",U.ICON_MD,U.INK)
+    settings_btn = U.button(play_top,"",app.open.bind("settings"),U.FACE,U.INK,"",0,0)
+    settings_btn.name = "HudSettings"
+    settings_btn.accessibility_name = "Settings    Esc"
+    settings_btn.tooltip_text = settings_btn.accessibility_name
+    _style_shortcut(settings_btn,U.FACE,U.R_CARD)
+    var settings_row := U.row(settings_btn,U.GAP,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(settings_row)
+    U.glyph(settings_row,"settings",U.ICON,U.INK)
+    _settings_label = U.txt(settings_row,"Settings",U.BODY,U.INK,U.HEAVY)
+    _keycaps.settings = U.key(settings_row,"Esc",U.FRAME_RIM,U.KEYCAP)
     _left.minimum_size_changed.connect(_place_left)
     _place_left()
     shortcuts.setup(app)
     task_bar=U.button(play_top,"",_follow_tasks,U.DARK,U.WHITE,"",U.LARGE,0,U.R_GROUP)
-    U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(301,52),Vector2(EDGE_MARGIN,91))
     _style_shortcut(task_bar,U.DARK,U.R_GROUP,&"hud.shortcut_task_hover")
     var task_row=U.row(task_bar,U.GAP)
     U.fill(task_row,U.SM)
     U.texture(task_row,Art.icon("otter"),U.ICON_XL)
     status_text=U.trim(U.txt(task_row,"Codex",U.BODY,U.PAPER))
     U.glyph(task_row,"right",U.ICON_SM,U.MINT)
-    clock=U.col(play_bottom,U.TIGHT)
-    U.anchor(clock,Control.PRESET_BOTTOM_LEFT,Vector2(274,106),Vector2(38,-31))
-    var top=U.row(clock)
-    stamp=U.over_world(U.txt(top,"",U.CLOCK,U.WHITE,U.HEAVY),U.SELECT)
-    badge_clock=U.glyph(top,"sun",U.ICON_XL,U.SUN)
-    date=U.over_world(U.txt(clock,"",U.LEAD,U.WHITE))
+    quickbar=U.row(play_bottom,U.MD,BoxContainer.ALIGNMENT_CENTER)
+    quickbar.name = "HudPockets"
+    _held = U.button(play_bottom,"",_open_held,U.RIBBON,U.KEYCAP,"",U.ACTION,0,U.R_CONTROL)
+    _held.name = "HudHeldItem"
+    _held.hide()
+    _style_shortcut(_held,U.RIBBON,U.R_CONTROL,U.RIBBON_EDGE)
+    var held_row := U.row(_held,U.SM)
+    U.fill(held_row)
+    U.inset_x(held_row,U.MD)
+    U.glyph(held_row,"pointer",U.ICON_MD,U.KEYCAP)
+    _held_title = U.trim(U.txt(held_row,"",U.SMALL,U.KEYCAP,U.HEAVY))
+    _keycaps.held = U.key(held_row,"",U.FRAME_RIM,U.KEYCAP)
     play_bottom.add_child(widgets)
     widgets.setup(self)
-    quickbar=U.row(play_bottom,U.MD,BoxContainer.ALIGNMENT_CENTER)
-    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(600,92),Vector2(0,-23))
-    quickbar.resized.connect(func(): shortcuts.relayout.call_deferred())
-    info=U.sheet(_play_hints,&"hud.hint_background",U.R_CARD,U.MD,U.SNUG)
+    quickbar.resized.connect(_bar_moved,CONNECT_DEFERRED)
+    info=U.sheet(_play_hints,&"hud.hint_background",U.R_SMALL,U.MD,U.SM)
     info.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var panel=U.row(info,U.SM)
-    _keycaps.interact=U.key(panel,"E")
-    info_text=U.txt(panel,"Use",U.BODY,U.WHITE,U.HEAVY)
+    _keycaps.interact=U.key(panel,"E",U.PAPER,U.INK)
+    info_text=U.txt(panel,"Use",U.SMALL,U.KEYCAP,U.HEAVY)
     info.visible=false
     caller=U.button(_play_hints,"",app.use_hover,U.PAPER,U.INK,"",U.LARGE,0,U.R_GROUP)
     _style_shortcut(caller,U.PAPER,U.R_GROUP)
@@ -301,8 +378,34 @@ func _hud():
 
 func _place_left() -> void:
     U.anchor(_left,Control.PRESET_TOP_LEFT,Vector2.ZERO,Vector2.ONE * EDGE_MARGIN)
+    if is_instance_valid(task_bar):
+        U.anchor(task_bar,Control.PRESET_TOP_LEFT,Vector2(U.px(U.LIMIT),U.px(U.LARGE)),
+            Vector2(EDGE_MARGIN,_left.get_rect().end.y + U.px(U.LG)))
+        widgets.reflow()
     shortcuts.relayout.call_deferred()
     arrange_hud()
+
+
+func place_settings(pinned: bool) -> void:
+    settings_btn.visible = not teaching() and not pinned
+    if not settings_btn.visible: return
+    var line: HBoxContainer = _settings_label.get_parent()
+    var side := roundi(U.control_size(shortcut_side()))
+    var room := play.size.x - EDGE_MARGIN - _left.get_rect().end.x - SHORTCUT_GAP
+    var expanded := room > U.px(U.PICKER) + (side + SHORTCUT_GAP) * 4
+    _settings_label.visible = expanded
+    _keycaps.settings.visible = expanded
+    var width: float = maxf(side, line.get_combined_minimum_size().x + 2 * U.px(U.LG)) if expanded else side
+    U.anchor(settings_btn,Control.PRESET_TOP_RIGHT,Vector2(width,side),Vector2(-EDGE_MARGIN,EDGE_MARGIN))
+
+
+func _bar_moved() -> void:
+    widgets.reflow()
+    shortcuts.relayout()
+
+
+func _open_held() -> void:
+    if db.hand and db.objects.has(db.hand): app.open("item",{"id":db.hand})
 
 func set_play_visible(on: bool, animate := false) -> void:
     if animate and _play_target == on: return
@@ -311,7 +414,7 @@ func set_play_visible(on: bool, animate := false) -> void:
     if _play_tween: _play_tween.kill()
     var target := 0. if on else 1.
     var values := Motion.preferences(db.settings.get("hud_animation"))
-    if not animate or values.style == "instant" or is_equal_approx(play_motion.phase, target):
+    if not animate or U.reduced_motion or U.seconds(1.) <= 0. or values.style == "instant" or is_equal_approx(play_motion.phase, target):
         _finish_play_transition()
         return
 
@@ -323,7 +426,7 @@ func set_play_visible(on: bool, animate := false) -> void:
     if not reversing: play_motion.begin(values, on)
     play.show()
     play_motion.pose(play_motion.phase)
-    var duration := Motion.seconds(values, on) * absf(target - play_motion.phase)
+    var duration := U.seconds(Motion.seconds(values, on)) * absf(target - play_motion.phase)
     _play_tween = create_tween().set_ignore_time_scale(true)
     _play_tween.tween_method(play_motion.pose, play_motion.phase, target, duration)
     _play_tween.tween_callback(_finish_play_transition)
@@ -359,7 +462,7 @@ func reveal_hud() -> void:
 func refresh_clock() -> void:
     var show_clock := not teaching() or tutorial.step >= Tutorial.Step.PHONE
     var replaced: bool = true in app.plugins.call_hook(&"hud_clock",[show_clock])
-    _reveal(clock,show_clock and not replaced)
+    widgets.show_card("clock",show_clock and not replaced)
     widgets.reflow()
 
 func _reveal(control: Control, on: bool) -> void:
@@ -367,9 +470,8 @@ func _reveal(control: Control, on: bool) -> void:
     if control.visible == on: return
     control.visible = on
     if on:
-        var duration := U.seconds(.24)
-        control.modulate.a = 0. if duration > 0. else 1.
-        if duration > 0.: control.create_tween().tween_property(control,"modulate:a",1.,duration)
+        control.modulate.a = 0.
+        U.motion(control,func(alpha: float): control.modulate.a = alpha,0.,1.,.17,U.EXPO)
 
 func _clock():
     var now=Time.get_datetime_dict_from_system()
@@ -390,22 +492,32 @@ func refresh_bar():
     var body: HBoxContainer=corner.get_parent()
     var label_width := corner.get_theme_font("font").get_string_size(corner.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
         corner.get_theme_font_size("font_size")).x
-    corner_btn.custom_minimum_size.x=ceilf(clampf(label_width,26.,100.)+body.get_combined_minimum_size().x+16.)
+    var max_title := clampf(play.size.x * .11,U.px(U.SHORT),U.px(U.PICKER))
+    corner_btn.custom_minimum_size.x=ceilf(clampf(label_width,U.px(U.MINI),max_title) + body.get_combined_minimum_size().x + 2 * U.px(U.LG))
     corner_btn.accessibility_name="Switch work corners    ·    "+corner.text
     corner_btn.tooltip_text=corner_btn.accessibility_name+"   M\nResume this corner   Ctrl + Space"
     U.clear(quickbar)
     quick=db.pocket_bar()
     var gap := Config.integer("ui.hud","quickbar_dense_gap_px",9,0,20) if quick.size()>8 else Config.integer("ui.hud","quickbar_gap_px",13,0,24)
-    var extent := Config.integer("ui.hud","quickbar_width_px",720,560,840)
-    var dim := mini(Config.integer("ui.hud","quickbar_slot_size_px",68,42,88),floori(float(extent+gap)/maxi(quick.size(),1))-gap)
+    gap = mini(gap,roundi(play.size.x * .007))
+    var limit := Config.integer("ui.hud","quickbar_width_px",720,560,840)
+    var budget := mini(limit,floori(play.size.x * .44))
+    var slots := maxi(1,quick.size())
+    if budget < slots * (U.px(U.TOOL) + gap): budget = mini(limit,floori(play.size.x * .85))
+    var max_side := Config.integer("ui.hud","quickbar_slot_size_px",80,42,88)
+    var side := mini(max_side,maxi(U.px(U.HERO),roundi(play.size.x * .0415)))
+    var dim := mini(side,floori(float(budget+gap)/slots)-gap)
+    var extent := slots * dim + (slots - 1) * gap
     quickbar.add_theme_constant_override("separation",gap)
-    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,92),Vector2(0,-23))
+    U.anchor(quickbar,Control.PRESET_CENTER_BOTTOM,Vector2(extent,dim),Vector2(0,-EDGE_MARGIN))
     for i in quick.size():
         var id:String=quick[i]
         var picked:bool=id!="" and id==db.hand
-        var dot=U.button(play_motion.slot(quickbar),"",app.hotkey.bind(i),U.PAPER,U.INK,"",dim,0,dim/2)
+        var slot := play_motion.slot(quickbar)
+        slot.lift = U.px(U.MD) if picked else 0
+        var dot=U.button(slot,"",app.hotkey.bind(i),U.FACE,U.INK,"",0,0,dim/2)
         dot.name="PocketSlot%d"%(i+1)
-        dot.custom_minimum_size.x=dim
+        dot.custom_minimum_size = Vector2.ONE * dim
         if id:dot.set_meta("carry_id",id)
         var hint:=key_hint("slot%d" % (i+1),str((i+1)%10))
         dot.tooltip_text=(db.title(id)+"    ·    "+hint+("\nDrag to place or store" if app.carry.portable(id) else "")) if id else "Import a file into pocket %d"%(i+1)
@@ -413,27 +525,39 @@ func refresh_bar():
         _style_pocket(dot,dim / 2,picked)
         var drawing:=U.texture(dot,Art.item(db,db.objects[id]) if id else null,0)
         if not id: U.glyph_icon(drawing,"plus",&"hud.quickbar_icon")
-        var inset := Config.number("ui.hud","quickbar_icon_padding_px",8.,0.,18.) if id else dim*.33
+        var inset := minf(dim * .2,Config.number("ui.hud","quickbar_icon_padding_px",9.,0.,18.)) if id else dim*.33
         U.fill(drawing,inset)
-        if hint.length() in [1,2,3]:
-            var keycap=U.key(dot,hint,U.DARK if not picked else U.PINE,U.WHITE)
-            keycap.name = "Hotkey"
-            U.anchor(keycap,Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2.ONE * U.px(U.XS))
+        if hint.length() in [1,2,3]: _hotkey(dot,hint)
+    _held.visible = db.hand != "" and db.objects.has(db.hand) and quickbar.visible
+    if _held.visible:
+        _held_title.text = db.title(db.hand)
+        _held.accessibility_name = "Open " + _held_title.text
+        var index := quick.find(db.hand) + 1
+        var key := key_hint("slot%d" % index,str(index % 10)) if index else key_hint("use","Space")
+        _held.tooltip_text = _held.accessibility_name + "    " + key
+        var place := key_hint("place","X")
+        if place: _held.tooltip_text += "\nPlace item    " + place
+        _keycaps.held.visible = not key.is_empty() and key.length() <= 4
+        _keycaps.held.get_child(0).text = key
+        var text_width := _held_title.get_theme_font("font").get_string_size(_held_title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,
+            _held_title.get_theme_font_size("font_size")).x
+        var width := minf(U.px(U.LIMIT),ceilf(text_width) + _held_title.get_parent().get_combined_minimum_size().x + 2 * U.px(U.MD))
+        U.anchor(_held,Control.PRESET_CENTER_BOTTOM,Vector2(width,U.px(U.ACTION)),
+            Vector2(0,-EDGE_MARGIN - dim - U.px(U.XXL)))
+    _bar_moved.call_deferred()
     U.glyph_icon(badge_clock,"moon" if app.stage.night>.63 else "sun",U.SUN)
 
 func _style_pocket(button: Button, radius: int, selected: bool) -> void:
     var fill := &"hud.quickbar_selected_background" if selected else &"hud.quickbar_empty_background"
     var edge := &"hud.quickbar_selected_border" if selected else &"hud.quickbar_empty_border"
-    var ring := U.RIM if selected else U.SELECT
-    var resting := U.plate(fill,radius,0,0,0,edge,ring)
-    button.add_theme_stylebox_override("normal",resting)
-    button.add_theme_stylebox_override("disabled",resting)
-    button.add_theme_stylebox_override("hover",U.plate(&"hud.quickbar_hover_background",radius,0,0,0,
-        &"hud.quickbar_hover_border",ring))
-    var pressed := U.plate(&"hud.quickbar_pressed_background",radius,0,0,0,&"hud.quickbar_hover_border",ring)
-    button.add_theme_stylebox_override("pressed",pressed)
-    button.add_theme_stylebox_override("hover_pressed",pressed)
-    button.add_theme_stylebox_override("focus",U.focus_ring(radius,&"hud.quickbar_hover_border"))
+    U.style_shortcut(button,selected,radius)
+    for state in ["normal","hover","pressed","hover_pressed","disabled"]:
+        var style: StyleBoxFlat = button.get_theme_stylebox(state)
+        var resting: bool = state in ["normal","disabled"]
+        var face := fill if resting else (&"hud.quickbar_hover_background" if state=="hover" else &"hud.quickbar_pressed_background")
+        U.bind_color(style,^"bg_color",face)
+        U.bind_color(style,^"border_color",edge if resting else &"hud.quickbar_hover_border","border")
+    button.add_theme_stylebox_override("focus",U.focus_ring(radius,&"hud.quickbar_hover_border",U.SELECT))
 
 func _follow_tasks():
     var jobs=app.service
@@ -449,7 +573,9 @@ func agent_status(_project:String):
     has_job=active>0
     app.stage.actor_busy=has_job
     var key:String=jobs.primary_task()
+    var was_visible := task_bar.visible
     task_bar.visible=active+unread>0 and not teaching()
+    if task_bar.visible != was_visible: widgets.reflow()
     var line:=""
     var questions:int=jobs.question_count()
     if questions:
@@ -509,7 +635,7 @@ func tick(dt:float):
     if _ticks>0.:return
     _ticks=.25
     _clock()
-    if has_job and not app.service.question_count():
+    if has_job and not U.reduced_motion and not app.service.question_count():
         status_text.modulate.a=.92+.08*cos(age*4.)
     else:status_text.modulate.a=1.
     var transfer:String=app.service.active_transfer
@@ -531,7 +657,8 @@ func toast(words:String,icon:="check"):
     if words.length()>62:
         text.custom_minimum_size.x=612
         U.wrap(text)
-    U.anchor(toast_node,Control.PRESET_CENTER_BOTTOM,Vector2.ZERO,Vector2(0,-134))
+    var anchor_y := _held.position.y if _held.visible else quickbar.position.y
+    U.anchor(toast_node,Control.PRESET_CENTER_BOTTOM,Vector2.ZERO,Vector2(0,anchor_y - play.size.y - U.px(U.XL)))
     if app.mode=="build":toast_node.position.y=screen.size.y-350.
     elif app.mode in ["browser","editor","reader"]:toast_node.position.y=0.
     elif app.mode:toast_node.position.y=screen.size.y-toast_node.size.y-14.
@@ -540,13 +667,20 @@ func toast(words:String,icon:="check"):
     var dwell := Config.number("ui.motion","long_toast_seconds",4.5,.2,30.) if words.length()>55 else Config.number("ui.motion","toast_seconds",2.76,.2,30.)
     var fade_time := U.seconds(Config.number("ui.motion","toast_fade_seconds",.24,0.,2.))
     tween.tween_interval(dwell)
-    if fade_time > 0.: tween.tween_property(toast_node,"modulate:a",0.,fade_time)
+    if fade_time > 0. and not U.reduced_motion:
+        tween.tween_property(toast_node,"modulate:a",0.,fade_time).set_custom_interpolator(U.ease.bind(U.QUART))
     tween.tween_callback(toast_node.queue_free)
 
 func wipe():
     handset.leave()
     if _window_entry: _window_entry.kill()
     _window_entry = null
+    if is_instance_valid(_leaving):
+        remove_child(_leaving)
+        _leaving.queue_free()
+        _leaving = null
+    if app.mode.is_empty() and is_instance_valid(_window_panel) and overlay.is_ancestor_of(_window_panel):
+        _leaving = Motion.close_window(self,overlay,_window_panel,db.settings.get("hud_animation"))
     _window_panel = null
     overlay.modulate.a = 1.
     if is_instance_valid(toast_node):toast_node.queue_free()
@@ -587,10 +721,23 @@ func set_backdrop_opacity(amount: float) -> void:
 
 
 func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="")->VBoxContainer:
+    if not group and (app.mode in MENU_PAGES or app.mode in WIDE_PAGES or app.mode in Book.OWNERS):
+        var book := Book.new()
+        if app.mode in WIDE_PAGES:
+            book.preferred_size = Vector2(w,h).max(Vector2(U.px(U.BOOK_WIDTH),U.px(U.BOOK_HEIGHT)))
+        return book.setup(app,title,subtitle)
+    # Keep compact confirmations, specialized work surfaces and plugin
+    # palettes in their own window, including their existing header slot.
     dim()
     var shell=U.sheet(overlay,U.scoped(group,U.PAPER),U.R_FRAME,U.XXL,U.XL)
-    if side:U.anchor(shell,Control.PRESET_CENTER_RIGHT,Vector2(w,h),Vector2(-41,0))
-    else:U.anchor(shell,Control.PRESET_CENTER,Vector2(w,h))
+    var fit := func():
+        var margin := Vector2.ONE * U.px(U.XXL)
+        var size := Vector2(w,h).min(overlay.size - 2. * margin)
+        if side: U.anchor(shell,Control.PRESET_CENTER_LEFT,size,Vector2(margin.x,0.))
+        else: U.anchor(shell,Control.PRESET_CENTER,size)
+    overlay.resized.connect(fit)
+    shell.tree_exiting.connect(overlay.resized.disconnect.bind(fit),CONNECT_ONE_SHOT)
+    fit.call()
     var content=U.col(shell,U.MD)
     var header=U.row(content)
     if app.trail.size()>0:U.round_btn(header,"back","Back",app.back,U.ACTION,U.scoped(group,U.FOG),U.scoped(group,U.INK))

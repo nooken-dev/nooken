@@ -99,12 +99,12 @@ func sync():
         var paused:bool=d.paused
         if ui.state!=paused:
             ui.state=paused
-            ui.toggle.icon=U.Ink.line("play" if paused else "pause",U.PINE)
+            U.glyph_icon(ui.toggle,"play" if paused else "pause",U.PINE)
             ui.toggle.tooltip_text="Resume" if paused else "Pause"
         var status="" if not paused else ("Interrupted   ·   " if d.interrupted else "Paused   ·   ")
         var ratio=clampf(float(d.bytes)/maxf(1.,float(d.total)),0.,1.) if d.total>0 else 0.
         ui.progress.visible=d.total>0
-        ui.progress.value=ratio
+        U.progress_to(ui.progress,ratio)
         var size=String.humanize_size(int(d.bytes))
         if d.total>0:size+=" / "+String.humanize_size(int(d.total))+"   ·   %d%%"%roundi(ratio*100.)
         ui.info.text=status+size
@@ -120,14 +120,8 @@ func _line(d:Dictionary):
     U.trim(U.txt(column,d.host+"  ·  "+corner,U.CAPTION,U.SOFT,U.REGULAR))
     var toggle=U.round_btn(row,"play","Resume",_toggle.bind(d.id),U.COMPACT,U.MINT,U.PINE)
     var stop=U.round_btn(row,"close","Cancel download",_command.bind("cancel_download",d.id),U.COMPACT,U.FOG)
-    var track=ProgressBar.new()
-    track.max_value=1.
-    track.step=.001
-    track.show_percentage=false
-    U.min_height(track, U.SM)
-    track.add_theme_stylebox_override("background",U.plate(U.FOG,U.R_TRACK))
-    track.add_theme_stylebox_override("fill",U.plate(U.TEAL,U.R_TRACK))
-    U.attach(layout,track)
+    var track=U.progress_bar(layout,U.SM,1.,.001)
+    if d.total>0:track.value=float(d.bytes)/float(d.total)
     var info=U.trim(U.txt(layout,"",U.CAPTION,U.PINE))
     jobs[d.id]={"progress":track,"info":info,"toggle":toggle,"cancel":stop,"state":null}
 

@@ -35,6 +35,7 @@ func run() -> void:
     drawer = game.modules.drawer
     folder = game.db.project().path
     if folder.replace("\\", "/").begins_with(path):
+        check(not game.db.change(game.db.pocket_resize(10)), "Reserve pockets for the project transfers")
         fixtures()
         await scenarios()
     else:
@@ -376,7 +377,12 @@ func cancellation() -> void:
     await idle()
     await click("Select page")
     check(drawer._picked().size() == 12, "Select a full tray")
-    await click("Copy to Pockets")
+    # Twelve files exceed even the largest pocket bar. Switch to the drive
+    # inserted above so the cancellation still exercises a full queue.
+    check(drawer.controls.go.disabled, "A full tray cannot overflow Pockets")
+    await click("Change destination")
+    await click("Choose")
+    await click("Copy to USB")
     await click("Cancel transfer")
     await idle()
     check(drawer.modal_kind == "result" and label_words().contains("Transfer stopped") and drawer._picked().size() > 0,
@@ -389,6 +395,9 @@ func cancellation() -> void:
     check(not leftovers, "No unfinished island copy remains")
     await click("Done")
     await click("Clear")
+    await click("Change destination")
+    await click("Choose")
+    check(drawer.holder == "bag", "Return to Pockets for the background copy")
     await find_text("Measurements")
     await choose("Weather/Measurements.csv")
     # Switch projects before the next frame can dispatch the worker reply.

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Config := preload("res://config/game_config.gd")
+const U := preload("res://ui/paint.gd")
 const SECTION := "preferences.hud_animation"
 const STYLES := {
     "slide": "Slide", "center": "Center first", "edges": "Edges first",
@@ -14,6 +15,7 @@ const STEP_MS := 10
 # rebuilt during a transition without laying the moving icon out again.
 class Slot extends Container:
     var _shift := 0.
+    var lift := 0
 
     func _get_minimum_size() -> Vector2:
         return get_child(0).get_combined_minimum_size() if get_child_count() else Vector2.ZERO
@@ -28,7 +30,7 @@ class Slot extends Container:
         _place()
 
     func _place() -> void:
-        if get_child_count(): fit_child_in_rect(get_child(0), Rect2(Vector2(0., _shift), size))
+        if get_child_count(): fit_child_in_rect(get_child(0), Rect2(Vector2(0., _shift - lift), size))
 
 var phase := 0.
 var _surface: Control
@@ -39,6 +41,7 @@ var _slots: Array[Slot] = []
 var _insets := Vector2.ZERO
 var _style := "slide"
 var _spread := 0.
+var _returning := false
 
 
 func _init(surface: Control, top: Control, bottom: Control, overlays: Array[Control] = []) -> void:
@@ -83,21 +86,45 @@ static func seconds(values: Dictionary, returning: bool, include_stagger := true
 
 static func open_window(surface: Control, saved: Variant, panel: Control = null) -> Tween:
     var values := preferences(saved)
-    var duration := seconds(values, true, false) * Config.number("ui.motion","duration_scale",1.,0.,4.)
-    if values.style == "instant" or duration <= 0.: return null
+    var duration := U.seconds(seconds(values, true, false))
+    if U.reduced_motion or values.style == "instant" or duration <= 0.: return null
     var opacity := surface.modulate.a
     surface.modulate.a = 0.
     var tween := surface.create_tween().set_ignore_time_scale(true).set_parallel(true)
-    tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     var scales: bool = panel != null and values.style != "fade"
-    tween.tween_property(surface,"modulate:a",opacity,duration * .85 if scales else duration)
+    tween.tween_property(surface,"modulate:a",opacity,duration).set_custom_interpolator(U.ease.bind(U.QUINT))
     if scales:
         var settled := panel.scale
-        # Keep the scale centered if the container lays out or resizes mid-entry.
+        # The control's hit rectangle stays centered through a resize or page change.
         panel.pivot_offset_ratio = Vector2(.5,.5)
-        panel.scale = settled * .972
-        tween.tween_property(panel,"scale",settled,duration)
+        panel.scale = settled * .985
+        tween.tween_property(panel,"scale",settled,duration).set_custom_interpolator(U.ease.bind(U.EXPO))
     return tween
+
+
+# The active overlay must be empty immediately for keyboard focus, hit tests and
+# new navigation. Retain only the old sheet and its dimmer for the short exit.
+static func close_window(owner: CanvasLayer, overlay: Control, panel: Control, saved: Variant) -> Control:
+    var values := preferences(saved)
+    var duration := U.seconds(seconds(values, false, false))
+    if U.reduced_motion or values.style == "instant" or duration <= 0.: return null
+    if overlay.modulate.a * panel.modulate.a < .01: return null
+    var leaving := U.layer(owner)
+    leaving.theme = overlay.theme if overlay.theme else overlay.get_parent_control().theme
+    leaving.process_mode = Node.PROCESS_MODE_DISABLED
+    leaving.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+    leaving.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+    leaving.modulate = overlay.modulate
+    for child in overlay.get_children():
+        if child is ColorRect or child == panel or child.is_ancestor_of(panel):
+            child.reparent(leaving, false)
+    var tween := leaving.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+    tween.tween_property(leaving,"modulate:a",0.,duration).set_custom_interpolator(U.ease.bind(U.QUART))
+    if values.style != "fade":
+        panel.pivot_offset_ratio = Vector2(.5, .5)
+        tween.parallel().tween_property(panel,"scale",panel.scale * .985,duration).set_custom_interpolator(U.ease.bind(U.QUART))
+    tween.tween_callback(leaving.queue_free)
+    return leaving
 
 
 func slot(parent: Control) -> Slot:
@@ -112,6 +139,7 @@ func slot(parent: Control) -> Slot:
 
 func begin(values: Dictionary, returning: bool) -> void:
     _style = values.style
+    _returning = returning
     _spread = values.stagger_ms * .001 / seconds(values, returning) if staggered(_style) else 0.
 
 
@@ -164,9 +192,9 @@ func _pose_slots(top: float, bottom: float, band_motion: float) -> void:
 
 
 func _progress(progress: float, delay: float) -> float:
-    # The same curve also decelerates the icons when the tween runs in reverse.
+    # A reversal reuses the same phase and curve, so no slot jumps at the handoff.
     var part := clampf((progress - delay) / (1. - _spread), 0., 1.)
-    return part * part
+    return 1. - U.ease(1. - part,U.EXPO) if _returning else U.ease(part,U.QUART)
 
 
 func _distance(band: Control, top: bool) -> float:
@@ -175,4 +203,4 @@ func _distance(band: Control, top: bool) -> float:
         if not child.visible: continue
         var bounds := child.get_rect()
         distance = maxf(distance, bounds.end.y if top else band.size.y - bounds.position.y)
-    return distance + 12. + (_insets.x if top else _insets.y)
+    return distance + U.px(U.GAP) + (_insets.x if top else _insets.y)

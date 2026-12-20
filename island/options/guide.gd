@@ -2,7 +2,6 @@ extends RefCounted
 ## Field guide available from Skipper, the phone and F1. Stable chapter
 ## indexes keep saved Back entries and existing navigation working.
 const U = preload("res://ui/paint.gd")
-const Art = preload("res://options/guide_icons.gd")
 const CHAPTERS := [
     {
         "name": "Explore", "badge": "game", "icon": "house", "title": "Make yourself at home",
@@ -416,76 +415,41 @@ static func _topic(app, chapter: int) -> Dictionary:
             if ids.has(entry[0]): entry[0] = model.label(model.bindings[ids[entry[0]]])
     return topic
 
-const INDEX_SIZE := 8
-const TONES := [
-    &"guide.banner_explore", &"guide.banner_files", &"guide.banner_build",
-    &"guide.banner_work", &"guide.banner_media", &"guide.banner_travel",
-    &"guide.banner_patterns", &"guide.banner_saves", &"guide.banner_browser",
-    &"guide.banner_web_tools", &"guide.banner_workbench", &"guide.banner_transfers",
-    &"guide.banner_desk_keys", &"guide.banner_codex", &"guide.banner_pinboard",
-    &"guide.banner_workshop", &"guide.banner_pc_apps",
-]
-
-
 static func draw(app, body: VBoxContainer, chapter: int, change: Callable) -> void:
     var info: Dictionary = _topic(app,chapter)
-    # The existing options page supplies the title, Skipper and back button.
-    # Keep every topic and every key visible together on the 1600×960 canvas.
-    var sheet := body.get_parent() as PanelContainer
-    sheet.custom_minimum_size = Vector2(1232, 756)
-    var row := U.row(body, U.LG)
-    U.stretch(row, true)
-    var index := U.sheet(row, &"guide.index_background", U.R_GROUP, U.GAP, U.MD)
+    var row := U.row(body,U.SM)
+    U.wrap(U.txt(row,"Field guide",U.BODY,U.INK,U.HEAVY))
+    U.round_btn(row,"left","Previous topic",change.bind(chapter-1),U.ACTION,U.FACE).name = "GuidePrevious"
+    var index := U.dropdown(row,"Field guide")
     index.name = "GuideIndex"
-    var inside := U.row(index, U.SM)
-    for column in 2:
-        _column(app, inside, column, chapter, change)
-    var page := U.sheet(row, U.WHITE, U.R_GROUP, U.LG, U.LG)
-    U.stretch(page, true)
+    for i in CHAPTERS.size():
+        var topic: Dictionary = CHAPTERS[i]
+        if app.feeds.nested: topic = LINUX_TOPICS.get(topic.name,topic)
+        index.add_item(topic.name)
+        index.set_item_tooltip(i,topic.title)
+    index.select(chapter)
+    index.item_selected.connect(change)
+    U.round_btn(row,"right","Next topic",change.bind(chapter+1),U.ACTION,U.FACE).name = "GuideNext"
+    var page := U.sheet(body,U.WHITE,U.R_CARD,U.LG,U.LG)
     page.name = "GuidePage"
-    var content := U.col(page, U.SNUG)
-    var banner := U.row(U.sheet(content, TONES[chapter], U.R_CARD, U.MD, U.GAP), U.LG)
-    U.texture(banner, Art.preview(CHAPTERS, info.icon), 110, 102)
-    var copy := U.col(banner, U.XXS, BoxContainer.ALIGNMENT_CENTER)
-    U.stretch(copy)
-    U.txt(copy, info.title, U.HEADING, U.DARK, U.HEAVY).name = "GuideTitle"
-    U.wrap(U.txt(copy, info.tip, U.BODY, U.DARK, U.REGULAR)).name = "GuideTip"
+    var content := U.col(page,U.GAP)
+    U.wrap(U.txt(content,info.title,U.LEAD,U.HEADING_INK,U.HEAVY)).name = "GuideTitle"
+    U.wrap(U.txt(content,info.tip,U.SMALL,U.SOFT)).name = "GuideTip"
     for i in info.keys.size():
-        _entry(content, info.keys[i], i)
-    _footer(app, body, chapter, change)
-
-
-static func _column(app, parent: Control, column: int, chapter: int, change: Callable) -> void:
-    var nav := U.col(parent, U.SNUG)
-    U.min_width(nav, U.WIDE)
-    U.stretch(nav, true)
-    var heading := U.row(nav, U.SM, BoxContainer.ALIGNMENT_CENTER)
-    U.glyph(heading, "sun" if column == 0 else "laptop", U.ICON_MD, U.PINE)
-    U.txt(heading, "Island life" if column == 0 else "At your desk", U.BODY, U.PINE, U.HEAVY)
-    U.gap(nav, 0, U.HAIR)
-    for i in range(column * INDEX_SIZE, INDEX_SIZE if column == 0 else CHAPTERS.size()):
-        var topic: Dictionary = _topic(app,i)
-        var active := chapter == i
-        var button := U.button(nav, topic.name, change.bind(i), U.PINE if active else U.CLEAR,
-            U.WHITE if active else U.INK, "", U.LARGE)
-        U.bind_appearance(button,^"icon",app.ui.badge.bind(topic.badge))
-        button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-        button.name = "Chapter" + str(i)
-        button.accessibility_name = topic.name + ". " + topic.title
-        button.tooltip_text = topic.title
-        button.size_flags_vertical = U.H
-        button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        U.icon_width(button, U.ICON_XL)
-        U.separation(button, U.GAP, &"h_separation")
-        button.add_theme_font_override("font", U.font(U.HEAVY if active else U.STRONG))
+        _entry(content,info.keys[i],i)
+    var footer := HFlowContainer.new()
+    U.separation(footer,U.GAP,&"h_separation")
+    U.separation(footer,U.GAP,&"v_separation")
+    body.add_child(footer)
+    _jump(app,footer,info.action,"GuideAction")
+    _jump(app,footer,info.also,"GuideAlternative")
+    if info.has("extra"): _jump(app,footer,info.extra,"GuideExtra")
 
 
 static func _entry(parent: Control, parts: Array, index: int) -> void:
     var row := U.row(parent)
-    row.size_flags_vertical = U.H
     row.name = "GuideRow" + str(index)
-    var pad := U.center(row)
-    U.min_width(pad, U.WIDE)
+    var pad := U.col(row,0,BoxContainer.ALIGNMENT_CENTER)
     var chip := U.sheet(pad,&"guide.key_background",U.R_SMALL,U.GAP,U.XS)
     var base: StyleBoxFlat = chip.get_theme_stylebox("panel")
     U.bind_color(base,^"border_color",&"guide.key_border","border")
@@ -493,33 +457,13 @@ static func _entry(parent: Control, parts: Array, index: int) -> void:
         U.bind_appearance(base,NodePath("border_width_" + side),U.px.bind(U.RULE))
     U.bind_appearance(base,^"border_width_bottom",U.px.bind(U.SELECT))
     U.min_width(chip, U.TOOL)
-    U.txt(chip, parts[0], U.BODY, U.DARK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-    U.wrap(U.txt(row, parts[1], U.BODY, U.INK, U.REGULAR))
+    U.txt(chip,parts[0],U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
+    U.wrap(U.txt(row,parts[1],U.BODY,U.INK,U.REGULAR))
 
 
 static func _jump(app, row: Control, recipe: Array, id: String) -> void:
     var primary := id == "GuideAction"
     var args: Dictionary = recipe[2].duplicate(true) if recipe.size() > 2 else {}
     var button := U.button(row, recipe[0], app.open.bind(recipe[1], args),
-        U.PINE if primary else U.MINT, U.WHITE if primary else U.PINE,
-        "forward" if primary else "", U.LARGE)
+        U.ACTIVE if primary else U.FACE, U.ACTIVE_INK if primary else U.INK, "", U.ACTION)
     button.name = id
-
-
-static func _footer(app, body: Control, chapter: int, change: Callable) -> void:
-    var info: Dictionary = _topic(app,chapter)
-    var footer := U.row(body, U.GAP)
-    U.round_btn(footer, "left", "Previous topic", change.bind(chapter - 1), U.ACTION, U.FOG).name = "GuidePrevious"
-    var page := U.txt(footer, "%d / %d" % [chapter + 1, CHAPTERS.size()], U.BODY, U.INK, U.HEAVY, HORIZONTAL_ALIGNMENT_CENTER)
-    U.min_width(page, U.ROW_SM)
-    U.round_btn(footer, "right", "Next topic", change.bind(chapter + 1), U.ACTION, U.FOG).name = "GuideNext"
-    U.gap(footer, U.XXS)
-    U.txt(footer, "Left / Right to browse", U.SMALL, U.SOFT, U.REGULAR)
-    U.gap(footer)
-    U.key(footer, "F1", U.WHITE, U.DARK)
-    U.txt(footer, "Guide on the island", U.SMALL, U.SOFT, U.REGULAR)
-    U.gap(footer)
-    if info.has("extra"):
-        _jump(app, footer, info.extra, "GuideExtra")
-    _jump(app, footer, info.also, "GuideAlternative")
-    _jump(app, footer, info.action, "GuideAction")

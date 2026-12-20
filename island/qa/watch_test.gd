@@ -45,7 +45,17 @@ func run_desks():
     if not watch: return
     var actor = game.stage.player
     check(watch.supported and not watch.worn and watch._timer.is_stopped(),"Unequipped watch has no background sampler")
-    if not await tap_named(game.ui,"OpenWatch"): return
+    game.open("devices")
+    await pause(.3)
+    var launch: Control = game.ui.find_child("DeviceWatch",true,false)
+    if launch:
+        var parent := launch.get_parent()
+        while parent:
+            if parent is ScrollContainer:
+                parent.ensure_control_visible(launch)
+                launch = parent
+            parent = parent.get_parent()
+    if not await tap_named(game.ui,"DeviceWatch"): return
     await pause(2.4)
     check(watch.readings.serial >= 2 and watch.readings.levels.min_axis_index() >= 0 and
         watch.readings.levels[watch.readings.levels.min_axis_index()] >= 0., "Preview receives all three native readings")
@@ -55,8 +65,12 @@ func run_desks():
     if not await tap_named(game.ui,"Band1"): return
     check(watch.band == 0,"Trying colors before wearing changes no saved settings")
     if not await tap_named(game.ui,"WearWatch"): return
+    if game.mode == "devices":
+        await keyboard(KEY_ESCAPE)
+        await pause(.3)
     var device: Node3D = actor.get_accessory(ID)
-    check(device and device.is_visible_in_tree() and watch._clock.visible and not game.ui.clock.visible,"Wearing the watch equips the mesh and clock")
+    check(device and device.is_visible_in_tree() and watch._clock.visible and game.ui.clock.visible
+        and watch._clock.size.x == game.ui.clock.size.x, "Wear the watch alongside the full-width island clock")
     check(db.prefs("settings").get("watch",false) and db.prefs("settings").get("watch_band") == 1,"Saved band and wear state")
     await shot("watch-hud")
     await keyboard(KEY_H)
@@ -91,7 +105,8 @@ func run_desks():
     await process_frame
     check(game.plugins.plugin(ID) == null and not game.pages.has("watch") and game.mode != "watch", "Disabling removes the Watch page and instance")
     check(not is_instance_valid(sampler) or sampler.is_stopped(),"Disabling stops the sampler")
-    check(not actor.get_accessory(ID) and game.ui.clock.visible and not game.ui.find_child("OpenWatch",true,false),"Disabling removes the mesh and HUD controls and restores the clock")
+    check(not actor.get_accessory(ID) and game.ui.clock.visible and not game.ui.find_child("WatchClock",true,false),
+        "Disabling removes the mesh and Watch widget while keeping the island clock")
     await keyboard(KEY_H)
     check(game.mode != "watch","The Watch shortcut stays inactive while disabled")
     check(game.plugins.set_enabled(ID,true).is_empty(),"The Watch can be re-enabled live")

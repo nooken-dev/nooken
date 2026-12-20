@@ -2,6 +2,8 @@ extends Node
 ## The same objects appear in pockets, devices, on shelves and out in the
 ## world. No second copy is made by rearranging them.
 const U=preload("res://ui/paint.gd")
+const Book=preload("res://ui/menu_book.gd")
+const Layout=preload("res://ui/menu_layout.gd")
 const Props=preload("res://world/props.gd")
 var app
 var db
@@ -18,7 +20,6 @@ var _refresh_scheduled:=false
 var _filtered:Array=[]
 var _limit:=84
 var item_buttons:Dictionary={}
-const FileLabel=preload("res://ui/file_label.gd")
 const StoragePane=preload("res://ui/storage_pane.gd")
 var panes:=[]
 var paper=preload("res://ui/pocket_paper.gd").new()
@@ -41,19 +42,29 @@ func _refresh():
     _refresh_scheduled=false
     if app.mode in ["bag","storage","search","album"]:app.redraw()
 
-func _new_list(parent:Control,cols:int,height:=336.):
-    var scroll=U.scroll(parent,height)
-    list=U.col(scroll,U.SM)
-    U.stretch(list)
-    grid=U.grid(list,cols)
-    U.stretch(grid)
+func _menu(title:String,subtitle:="",scrollable:=false)->VBoxContainer:
+    var book:=Book.new()
+    var body:=book.setup(app,title,subtitle)
+    return book.scroll_page() if scrollable else body
+
+func _new_list(parent:Control,cols:int):
+    var scroll=U.scroll(parent)
+    U.min_height(scroll,U.TILE_LG)
+    var inset=U.pad(scroll,U.SNUG,U.SNUG)
+    U.stretch(inset)
+    list=U.col(inset,U.SM)
+    grid=Layout.tiles(list,cols,U.WIDE if app.mode=="album" else U.TILE_MD)
     _limit=cols*14
     item_buttons.clear()
 
-func _tile(target:Control,o:Dictionary,callback:Callable,special:="",w:=130,h:=128):
+func _slot_badge(tile:Button,number:String):
+    var dot=U.badge(tile,number,U.FRAME_RIM,U.KEYCAP,U.MICRO)
+    U.anchor(dot,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-U.px(U.XS),U.px(U.XS)))
+
+func _tile(target:Control,o:Dictionary,callback:Callable,special:="",height:=U.NORMAL):
     var belongs:bool=db.hand==o.id
-    var tile=U.button(target,"",callback,U.SUN if belongs else U.WHITE,U.INK,"",h,0,U.R_CARD)
-    tile.custom_minimum_size.x=w
+    var tile=U.button(target,"",callback,U.FACE,U.INK,"",height,0,U.R_CONTROL)
+    U.style_shortcut(tile,belongs,U.R_CONTROL)
     U.stretch(tile)
     tile.tooltip_text=db.title(o.id)+"   ·   "+db.location(o.id)
     if app.mode in ["bag","storage"] and app.carry.portable(o.id):
@@ -61,16 +72,12 @@ func _tile(target:Control,o:Dictionary,callback:Callable,special:="",w:=130,h:=1
         tile.tooltip_text+="\nDrag onto the island"
     var contents=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
     U.fill(contents,U.SNUG)
-    var caption:=FileLabel.fit(db.title(o.id),U.font(U.HEAVY),w-17.)
-    tile.accessibility_name=db.title(o.id)
-    U.texture(contents,U.Art.item(db,o),h-(61. if "\n" in caption else 52.))
-    var label=U.txt(contents,caption,U.SMALL,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER)
-    label.name="FileTitle"
-    U.separation(label, U.TIGHT, &"line_spacing")
-    U.trim(label)
-    if special:
-        var dot=U.badge(tile,special,U.DARK,U.WHITE,U.MICRO)
-        U.anchor(dot,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-5,5))
+    var filename:String=db.title(o.id)
+    tile.accessibility_name=filename
+    var art_size:=U.BADGE if app.mode=="storage" else (U.ROW_LG if app.mode=="album" else U.EMBLEM)
+    U.texture(contents,U.Art.item(db,o),art_size)
+    Layout.caption(tile,contents,filename,belongs).name="FileTitle"
+    if special:_slot_badge(tile,special)
     if app.mode in ["storage","album"]:
         tile.gui_input.connect(_inspect_button.bind(tile,o.id))
         tile.tooltip_text+="\nRight-click for details"
@@ -83,42 +90,41 @@ func _inspect_button(event:InputEvent,tile:Button,id:String):
         app.open("item",{"id":id})
 
 func _footer(frame:Control):
-    var row=U.row(frame,U.SM)
-    U.button(row,"Bring files",app.import_files.bind(db.LOCKER if app.args.get("locker",false) else "bag"),U.PINE,U.WHITE,"download",U.LARGE)
-    U.button(row,"Resume note" if paper.drafts.has(db.active) else "Write a note",app.open.bind("note"),U.MINT,U.PINE,"edit",U.LARGE).name="NewPaper"
-    var paste=U.button(row,"Paste",paper.paste,U.MINT,U.PINE,"copy",U.LARGE)
+    var row=Layout.tiles(frame,3,U.WIDE,U.SM)
+    U.button(row,"Bring files",app.import_files.bind(db.LOCKER if app.args.get("locker",false) else "bag"),U.ACTIVE,U.ACTIVE_INK,"download")
+    U.button(row,"Resume note" if paper.drafts.has(db.active) else "Write a note",app.open.bind("note"),U.FACE,U.INK,"edit").name="NewPaper"
+    var paste=U.button(row,"Paste",paper.paste,U.FACE,U.INK,"copy")
     paste.name="PasteClipping"
     paste.tooltip_text="Review a picture, address or text before saving. Ctrl + V pastes directly."
-    U.gap(row)
-    U.button(row,"Archive",app.open.bind("archive"),U.FOG,U.INK,"folder").name="IslandArchive"
-    U.button(row,"Locate",app.open.bind("search"),U.FOG,U.INK,"find")
-    U.button(row,"Build",app.open.bind("build"),U.FOG,U.INK,"build")
+    U.button(row,"Archive",app.open.bind("archive"),U.FACE,U.INK,"folder").name="IslandArchive"
+    U.button(row,"Locate",app.open.bind("search"),U.FACE,U.INK,"find")
+    U.button(row,"Build",app.open.bind("build_catalog"),U.FACE,U.INK,"build")
+    for action in row.get_children():U.stretch(action)
 
 func bag(params:Dictionary):
     var here:bool=params.get("deliver",false)
     var locker:bool=params.get("locker",false)
-    var caption:="Choose an item to take it out. Stored items stay here until you move them." if locker else "Each circle holds one item. Drag to move it or click an empty slot to bring a file."
-    var stored: int=db.inside(db.LOCKER).size()
-    var rows:=clampi(ceili((stored if locker else db.pocket_slots)/6.),1,3)
-    var frame=ui.window("Deliveries" if here else "Pockets",962,319+rows*138,caption)
-    var tabs=U.row(frame,U.SM)
+    var caption:="Choose a stored item to take it out." if locker else "Drag an item to move it or choose an empty slot to bring a file."
+    var stored:int=db.inside(db.LOCKER).size()
+    var frame=_menu("Deliveries" if here else "Pockets",caption)
+    var tabs=Layout.flow(frame)
     for section in [false,true]:
         var active:bool=locker==section
         var label:String="Locker   %d"%stored if section else "Pockets   %d / %d"%[db.inside("bag").size(),db.pocket_slots]
-        var tab=U.button(tabs,label,app.open.bind("bag",{"locker":section}),U.PINE if active else U.FOG,U.WHITE if active else U.INK,"folder" if section else "bag", U.TOOL)
+        var tab=U.button(tabs,label,app.open.bind("bag",{"locker":section}),U.FACE,U.INK,"folder" if section else "bag",U.TOOL)
         tab.name="LockerTab" if section else "PocketsTab"
-    U.gap(tabs)
+        U.set_choice(tab,active,false)
     if not db.has_debug_console():
-        U.button(tabs,"Replace Debug Console",_replace_console,U.SUN,U.INK,"terminal", U.TOOL).name="ReplaceDebugConsole"
-    U.button(tabs,"Pocket slots",app.open.bind("pocket_slots"),U.MINT,U.PINE,"sliders", U.TOOL).name="PocketSettings"
+        U.button(tabs,"Replace Debug Console",_replace_console,U.ACTIVE,U.ACTIVE_INK,"terminal",U.TOOL).name="ReplaceDebugConsole"
+    U.button(tabs,"Pocket slots",app.open.bind("pocket_slots"),U.FACE,U.INK,"sliders",U.TOOL).name="PocketSettings"
     var toolbar=U.row(frame,U.GAP)
     search_bar=U.input(toolbar,"Search the locker" if locker else "Find something in your pockets",params.get("query",""))
     var skipped:int=app.service.skipped_files.size()
     if skipped:
-        U.button(toolbar,"%d skipped"%skipped,app.open.bind("import_issues"),U.SUN,U.INK,"help",U.TOOL).name="SkippedFiles"
-    if not locker:U.button(toolbar,"Organize",app.open.bind("organize",{"from":"bag"}),U.MINT,U.PINE,"group")
-    if db.hand:U.button(toolbar,"Free hands",app.equip.bind(""),U.FOG,U.INK,"bag")
-    _new_list(frame,6,rows*138)
+        U.button(toolbar,"%d skipped"%skipped,app.open.bind("import_issues"),U.ACTIVE,U.ACTIVE_INK,"help",U.TOOL).name="SkippedFiles"
+    if not locker:U.button(toolbar,"Organize",app.open.bind("organize",{"from":"bag"}),U.FACE,U.INK,"group")
+    if db.hand:U.button(toolbar,"Free hands",app.equip.bind(""),U.FACE,U.INK,"bag")
+    _new_list(frame,5)
     _footer(frame)
     search_bar.text_changed.connect(_filter)
     search_bar.text_submitted.connect(_first.bind(false))
@@ -138,8 +144,8 @@ func pocket_slots(params:Dictionary):
     if choosing and db.objects.get(id,{}).get("holder")!="bag":
         app.back.call_deferred()
         return
-    var help:String="Choose where to put "+db.title(id)+". Occupied slots swap places." if choosing else "Choose how many circles to show. Using an item leaves its slot empty."
-    var frame=ui.window("Move to slot" if choosing else "Pocket slots",790,292 if choosing else 403,help)
+    var help:String="Choose where to put "+db.title(id)+". Occupied slots swap places." if choosing else "Choose how many slots to show. Using an item leaves its slot empty."
+    var frame=_menu("Move to slot" if choosing else "Pocket slots",help,true)
     var panel=U.col(frame,U.MD)
     U.stretch(panel,true)
     _slot_controls(panel,params.get("count",db.pocket_slots),id)
@@ -151,25 +157,31 @@ func _slot_controls(panel:Control,count:int,id:String):
     var plan:Dictionary=db.pocket_resize(count)
     for o:Dictionary in plan.put:bar[int(db.objects[o.id].slot)]=""
     if not choosing:
-        var choices=U.row(card,U.SM,BoxContainer.ALIGNMENT_CENTER)
+        var choices=Layout.flow(card)
+        choices.alignment=FlowContainer.ALIGNMENT_CENTER
         for n in range(1,db.MAX_POCKETS+1):
             var on:bool=n==count
-            var size_btn=U.button(choices,str(n),_preview.bind(panel,n),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",U.ACTION)
+            var size_btn=U.button(choices,str(n),_preview.bind(panel,n),U.FACE,U.INK,"",U.ACTION,U.XS)
+            U.min_width(size_btn,U.ACTION)
+            U.set_choice(size_btn,on,false)
             size_btn.name="PocketCount%d"%n
             size_btn.accessibility_name="%d pocket slots"%n
             U.stretch(size_btn)
-    var row=U.row(card,U.GAP,BoxContainer.ALIGNMENT_CENTER)
+    var row=Layout.flow(card)
+    row.alignment=FlowContainer.ALIGNMENT_CENTER
     for i in count:
         var current:String=bar[i] if i<bar.size() else ""
         var on:bool=choosing and id==current
-        var circle=U.button(row,"",_move_slot.bind(id,i) if choosing else Callable(),U.SUN if on else U.PAPER,U.PINE,"",U.HERO,0)
-        U.min_width(circle, U.HERO)
+        var circle=U.button(row,"",_move_slot.bind(id,i) if choosing else Callable(),U.FACE,U.PINE,"",U.ACTION,0,U.R_FRAME)
+        U.min_width(circle,U.ACTION)
+        U.style_shortcut(circle,on,U.R_FRAME)
         circle.name="ChoosePocket%d"%(i+1)
         circle.tooltip_text=db.title(current) if current else "Empty slot"
+        circle.accessibility_name="Slot %d, %s"%[i+1,circle.tooltip_text]
         if not choosing:circle.mouse_filter=Control.MOUSE_FILTER_IGNORE
         var picture := U.texture(circle,U.Art.item(db,db.objects[current]),0) if current else U.glyph(circle,"plus",0,U.PINE)
-        U.fill(picture,U.SNUG if current else U.XL)
-        U.anchor(U.key(circle,str(i+1),U.DARK,U.WHITE),Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(5,6))
+        U.fill(picture,U.SNUG if current else U.MD)
+        U.anchor(U.key(circle,str(i+1),U.FRAME_RIM,U.KEYCAP),Control.PRESET_BOTTOM_RIGHT,Vector2.ZERO,Vector2(U.px(U.XS),U.px(U.XS)))
     if choosing:
         U.gap(panel)
         U.button(panel,"Cancel",app.back)
@@ -179,11 +191,11 @@ func _slot_controls(panel:Control,count:int,id:String):
     if moved:status="This moves %d %s to Locker. Nothing will be deleted."%[moved,"item" if moved==1 else "items"]
     var notice=U.row(panel,U.GAP)
     U.glyph(notice,"folder" if moved else "bag",U.ICON,U.PINE)
-    U.txt(notice,status,U.SMALL,U.INK,U.REGULAR)
+    U.wrap(U.txt(notice,status,U.SMALL,U.INK,U.REGULAR))
     U.gap(panel)
     var actions=U.row(panel,U.GAP,BoxContainer.ALIGNMENT_END)
     U.button(actions,"Cancel",app.back)
-    var apply=U.button(actions,"Move to Locker & apply" if moved else "Apply",_resize.bind(plan),U.PINE,U.WHITE,"check",U.LARGE)
+    var apply=U.button(actions,"Move to Locker & apply" if moved else "Apply",_resize.bind(plan),U.ACTIVE,U.ACTIVE_INK,"check",U.LARGE)
     apply.name="ApplyPockets"
     apply.disabled=count==db.pocket_slots
 
@@ -214,8 +226,8 @@ func _move_slot(id:String,index:int):
 func import_issues(params:Dictionary):
     var items:Array=app.service.skipped_files
     if not items:app.back.call_deferred();return
-    var frame=ui.window("Skipped files",782,689,"These items couldn’t be copied. Your original files are unchanged.")
-    var listbox=U.col(U.scroll(frame,321),U.SM)
+    var frame=_menu("Skipped files","These items couldn’t be copied. Your original files are unchanged.")
+    var listbox=U.col(U.scroll(frame),U.SM)
     U.stretch(listbox)
     var page:=clampi(int(params.get("page",0)),0,ceili(items.size()/48.)-1)
     var first:=page*48
@@ -237,11 +249,11 @@ func import_issues(params:Dictionary):
     U.button(line,"Done",app.back,U.PINE,U.WHITE,"check")
 
 func album(params:Dictionary):
-    var frame=ui.window("Photo album",970,748,"Select a print to view it or put it into a frame.")
+    var frame=_menu("Photo album","Select a print to view it or put it into a frame.")
     var line=U.row(frame,U.GAP)
     search_bar=U.input(line,"Find a photo",params.get("query",""))
-    U.button(line,"New photo",app.open.bind("camera"),U.PINE,U.WHITE,"camera")
-    _new_list(frame,4,420)
+    U.button(line,"New photo",app.open.bind("camera"),U.ACTIVE,U.ACTIVE_INK,"camera")
+    _new_list(frame,3)
     _footer(frame)
     search_bar.text_changed.connect(_filter)
     _filter(search_bar.text)
@@ -253,18 +265,18 @@ func _first(_text:String,travel:bool):
     else:app.open("item",{"id":id})
 
 func search(params:Dictionary):
-    var frame=ui.window("Locate",925,774,"Search names, kinds and places anywhere in your world.")
+    var frame=_menu("Find a prop","Search names, kinds and places anywhere in your world.")
     search_bar=U.input(frame,"Try photo, desk, USB or a file name",params.get("query",""))
-    var row=U.row(frame,U.SNUG)
+    var row=Layout.flow(frame,U.SNUG)
     category=params.get("category","")
     for k in ["","Files","Computers","Devices","Homes","Storage"]:
         var on:bool=category==k
-        U.button(row,k if k else "All",_category.bind(k),U.PINE if on else U.FOG,U.WHITE if on else U.INK,"",U.TOOL)
-    U.gap(row)
+        var chip=U.button(row,k if k else "All",_category.bind(k),U.FACE,U.INK,"",U.TOOL)
+        U.set_choice(chip,on,false)
     U.button(row,"Quick find",_quick_search,U.MINT,U.PINE,"find",U.TOOL).tooltip_text="Across work corners, tabs and items    "+app.ui.key_hint("quick_find","Ctrl + Alt + K")
     if db.archive:
         U.button(row,"Archive",_archived,U.MINT,U.PINE,"folder",U.TOOL)
-    _new_list(frame,1,487)
+    _new_list(frame,1)
     search_bar.text_changed.connect(_filter)
     search_bar.text_submitted.connect(_first.bind(true))
     _filter(search_bar.text)
@@ -301,12 +313,13 @@ func _filter(text:String):
                 _filtered.append(db.objects[id])
                 _tile(grid,db.objects[id],app.open.bind("item",{"id":id}),str(i+1))
             else:
-                var empty=U.button(grid,"",app.import_files.bind("bag",false,i),U.FOG,U.PINE,"plus",U.TILE_MD,0,U.R_CARD)
+                var empty=U.button(grid,"",app.import_files.bind("bag",false,i),U.FACE,U.PINE,"plus",U.NORMAL,0,U.R_CONTROL)
                 empty.set_meta("empty_pocket",i)
-                U.min_width(empty, U.NORMAL)
+                U.style_shortcut(empty,false,U.R_CONTROL)
                 empty.tooltip_text="Import into slot %d"%(i+1)
+                empty.accessibility_name=empty.tooltip_text
                 U.stretch(empty)
-                U.anchor(U.badge(empty,str(i+1),U.PAPER,U.SOFT,U.MICRO),Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-5,5))
+                _slot_badge(empty,str(i+1))
         return
     for o:Dictionary in entries:
         if app.mode=="album" and o.kind!="photo":continue
@@ -340,7 +353,7 @@ func _filter(text:String):
             var quick:int=ui.quick.find(o.id)+1
             var badge: String=str(quick) if quick>0 and app.mode=="bag" else ""
             if app.mode=="album":
-                _tile(grid,o,action,badge,195,186)
+                _tile(grid,o,action,badge,U.TILE_LG)
             else:_tile(grid,o,action,badge)
     if _filtered.size()>_limit:
         U.button(grid,"More…",_more,U.MINT,U.PINE,"down",U.LARGE)
@@ -391,11 +404,10 @@ func storage(params:Dictionary):
             sub="Carry files between computers or export them as a ZIP."
             if contents.any(func(item):return item.kind=="code_pin"):sub="Source pins stay here. ZIP export includes only files and bookmarks."
         "computer":sub="Drop Windows files here to copy them to the connected drive." if contents else "Plug in a USB drive. Dropped files go to Pockets until you do."
-    var shell=ui.window(db.title(holder),953,751,sub)
-    var line=U.row(shell,U.GAP)
-    U.texture(line,U.Art.icon(o.kind,int(o.style)),78)
+    var shell=_menu(db.title(holder),sub)
+    var line=Layout.flow(shell)
+    U.texture(line,U.Art.icon(o.kind,int(o.style)),U.BADGE)
     U.badge(line,"%d of %d slots"%[contents.size(),cap])
-    U.gap(line)
     if o.kind=="usb":
         if db.objects.has(o.holder) and db.objects[o.holder].kind=="computer":
             U.button(line,"Eject",_take.bind(holder,true),U.FOG,U.INK,"eject")
@@ -405,8 +417,14 @@ func storage(params:Dictionary):
     if o.kind=="usb":
         var btn=U.button(line,"Export ZIP",_export.bind(holder),U.PINE,U.WHITE,"upload")
         btn.disabled=contents.all(func(item):return item.kind=="code_pin")
-    var split=U.row(shell)
+    var split=BoxContainer.new()
+    U.separation(split,U.MD)
+    U.attach(shell,split)
     U.stretch(split,true)
+    var fit:=func():
+        split.vertical=split.size.x<U.px(U.PICKER)*2+U.px(U.MD)
+    split.resized.connect(fit)
+    U.watch_palette(split,fit)
     item_buttons.clear()
     var eligible:Array=[]
     for obj in db.inside("bag"):
@@ -414,7 +432,7 @@ func storage(params:Dictionary):
     panes=[StoragePane.new(),StoragePane.new()]
     panes[0].render(self,split,contents,true)
     panes[1].render(self,split,eligible,false)
-    var nav=U.row(shell,U.SM)
+    var nav=Layout.flow(shell)
     U.button(nav,"Options",app.open.bind("item",{"id":holder}),U.FOG,U.INK,"more")
     if o.kind=="usb" and app.pages.has("drawer"):U.button(nav,"Project files",app.open.bind("drawer",{"id":holder}),U.MINT,U.PINE,"folder",U.ACTION)
     if cap>1:U.button(nav,"Organize",app.open.bind("organize",{"from":holder}),U.MINT,U.PINE,"group")
@@ -424,9 +442,8 @@ func storage(params:Dictionary):
         if o.kind in db.PLAYERS and contents[0].kind!="photo":U.button(nav,"Play",_play.bind(holder),U.PINE,U.WHITE,"play")
         if o.kind in db.PHOTO_FRAMES and contents[0].kind=="photo":U.button(nav,"View",app.open.bind("photo",{"id":contents[0].id,"frame":holder}),U.PINE,U.WHITE,"eye")
         if o.kind=="computer":U.button(nav,"Open drive",app.open.bind("storage",{"id":contents[0].id}),U.PINE,U.WHITE,"folder")
-    U.gap(nav)
     if o.holder=="bag":U.button(nav,"Hold",app.equip.bind(holder),U.MINT,U.PINE,"bag")
-    U.button(nav,"Done",app.close_all,U.PINE,U.WHITE,"check")
+    U.button(nav,"Done",app.close_all,U.ACTIVE,U.ACTIVE_INK,"check")
 
 func _play(target:String):
     app.modules.media.play(target,true)
@@ -490,8 +507,8 @@ func send_to(params:Dictionary):
     var id:String=params.id
     if not db.objects.has(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
-    var frame=ui.window("Send to…",649,729,db.title(id))
-    var scroll=U.scroll(frame,380)
+    var frame=_menu("Send to…",db.title(id))
+    var scroll=U.scroll(frame)
     var stack=U.col(scroll,U.SM)
     U.stretch(stack)
     var destinations:Array=[]
@@ -541,13 +558,14 @@ func item(params:Dictionary):
     if not db.objects.has(id):app.back.call_deferred();return
     var o:Dictionary=db.objects[id]
     var spec:Dictionary=db.spec(id)
-    var shell=ui.window(db.title(id),588,694,db.location(id),true)
+    var shell=_menu("Item details",db.location(id))
     var header=U.sheet(shell,U.WHITE,U.R_GROUP,U.LG,U.GAP)
     var body=U.row(header,U.LG)
-    U.texture(body,U.Art.item(db,o),139.,127.)
+    U.texture(body,U.Art.item(db,o),U.TILE_SM)
     var details=U.col(body,U.HAIR)
     U.stretch(details)
-    U.trim(U.txt(details,spec.name,U.LEAD,U.INK,U.HEAVY))
+    U.trim(U.txt(details,db.title(id),U.HEADING,U.PINE,U.HEAVY)).tooltip_text=db.title(id)
+    U.trim(U.txt(details,spec.name,U.SMALL,U.SOFT))
     if o.get("bytes",0)>0:U.txt(details,String.humanize_size(int(o.bytes)),U.SMALL,U.SOFT,U.REGULAR)
     elif spec.get("capacity",0):U.txt(details,"%d of %d slots"%[db.inside(id).size(),spec.capacity],U.SMALL,U.SOFT,U.REGULAR)
     if o.kind=="link":U.trim(U.txt(details,o.get("url",""),U.SMALL,U.PINE,U.REGULAR))
@@ -559,9 +577,11 @@ func item(params:Dictionary):
         U.txt(details,"Line %d   ·   Column %d"%[o.line,o.column],U.SMALL)
     elif o.kind=="computer" and db.projects.has(o.get("project","")):U.trim(U.txt(details,db.projects[o.project].name,U.SMALL,U.PINE))
     if o.holder=="bag" and db.hand==id:U.txt(details,"In hand",U.SMALL,U.PINE,U.HEAVY)
-    var options=U.scroll(shell,292)
-    var buttons=U.col(options,U.SM)
-    U.stretch(buttons)
+    var options=U.scroll(shell)
+    U.min_height(options,U.TILE_LG)
+    var inset=U.pad(options,U.XS,U.XS)
+    U.stretch(inset)
+    var buttons=U.col(inset,U.GAP)
     var in_bag:bool=o.holder=="bag"
     var on_island:bool=not db.stored(id)
     var travel_label:String=app.modules.travel.label(id)
@@ -640,7 +660,7 @@ func item(params:Dictionary):
     if app.modules.devices.handles(id):_item_action(id,buttons,"Device settings",app.open.bind("devices",{"id":id}),U.MINT,U.PINE,"wifi")
     var can_carry=not spec.get("segment",false) and not spec.get("room",false) and not spec.get("roof",false) and not spec.get("wall",false)
     if can_carry and not o.group:
-        var pair=U.row(buttons,U.SM)
+        var pair=Layout.flow(buttons)
         U.stretch(U.button(pair,"Hold" if db.hand!=id else "Free hands",_hold.bind(id) if db.hand!=id else app.equip.bind(""),U.MINT,U.PINE,"bag"))
         if not in_bag:U.stretch(U.button(pair,"Pocket",_take.bind(id,true),U.MINT,U.PINE,"download"))
         else:
@@ -653,12 +673,12 @@ func item(params:Dictionary):
     if not file and not spec.get("room",false):_item_action(id,buttons,"Customize" if o.kind!="keyboard" else "Mix keycaps",app.open.bind("customize",{"id":id}),U.FOG,U.INK,"paint")
     if on_island and o.area==db.area and not o.holder and spec.get("seat",false):U.button(buttons,"Sit here",_use.bind(id),U.FOG,U.INK,"right")
     if travel_label and not spec.get("room",false):U.button(buttons,travel_label,visit.bind(id),U.FOG,U.INK,"location").name="GoThere"
-    var foot=U.row(shell,U.GAP)
+    var foot=Layout.flow(shell)
     _item_action(id,foot,"Rename" if o.kind!="link" else "Edit link",app.open.bind("rename",{"id":id}),U.FOG,U.INK,"edit", U.LARGE)
     if db.file_or_link(o) and not o.group:
         _item_action(id,foot,"Archive",app.modules.archive.single.bind(id),U.FOG,U.INK,"folder", U.LARGE).name="Shelve"
     elif not db.file_or_link(o) and not o.holder and db.objects.get(o.on,o).area==db.area:
-        var despawn:=U.button(foot,"Despawn",app.builder.despawn.bind(id),&"pockets.item_button",&"pockets.item_button_2","trash",U.LARGE)
+        var despawn:=U.button(foot,"Despawn",app.builder.despawn.bind(id),U.DANGER_FILL,U.ACTIVE_INK,"trash",U.LARGE)
         despawn.name="Despawn"
         if spec.get("room",false):
             despawn.tooltip_text="Move room contents to Pockets → Locker. Ctrl + Z to undo."
@@ -667,7 +687,7 @@ func item(params:Dictionary):
         else:
             despawn.tooltip_text="Remove from the world. Ctrl + Z to undo."
     if not spec.get("yard",false) or db.outdoors(db.area):
-        U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.PINE,U.WHITE,"move", U.LARGE))
+        U.stretch(_item_action(id,foot,"Place" if o.holder else "Move",app.open.bind("build",{"id":id,"only":true}),U.ACTIVE,U.ACTIVE_INK,"move",U.LARGE))
 
 func _open_document(id:String):
     if OS.get_name()!="Windows":return
@@ -686,11 +706,14 @@ func rename_item(params:Dictionary):
     var id:String=params.id
     var o:Dictionary=db.objects[id]
     var link:bool=o.kind=="link"
-    var shell=ui.window("Edit link" if link else "Rename",552,352 if link else 257,"Use a label you’ll recognize in the world.")
+    var shell=_menu("Edit link" if link else "Rename item","Use a label you’ll recognize in the world.",true)
+    U.txt(shell,"Name",U.BODY,U.INK,U.HEAVY)
     var edit=U.input(shell,"Name",db.title(id))
     edit.max_length=96
     var address:LineEdit
-    if link:address=U.input(shell,"https://…",o.get("url",""))
+    if link:
+        U.txt(shell,"Address",U.BODY,U.INK,U.HEAVY)
+        address=U.input(shell,"https://…",o.get("url",""))
     var submit=func():
         var changed=o.duplicate(true)
         changed.name=edit.text.strip_edges()
@@ -707,8 +730,9 @@ func rename_item(params:Dictionary):
         var err:String=db.change({"put":[changed]})
         if err:app.toast(err,"help")
         else:app.back()
-    U.gap(shell)
-    U.button(shell,"Save",submit,U.PINE,U.WHITE,"check")
+    var actions=Layout.flow(shell)
+    U.button(actions,"Cancel",app.back,U.CANCEL_FILL,U.ACTIVE_INK)
+    U.button(actions,"Save",submit,U.ACTIVE,U.ACTIVE_INK,"check")
     edit.text_submitted.connect(func(_s):submit.call())
     edit.select_all()
     edit.grab_focus.call_deferred()
@@ -719,11 +743,11 @@ func customize(params:Dictionary):
     var o:Dictionary=db.objects[id]
     var room:bool=db.spec(id).get("room",false)
     var keys:bool=o.kind=="keyboard"
-    var frame=ui.window("Mix keycaps" if keys else db.title(id),573,730 if room or keys else 443,"Select a finish to apply it immediately.",true)
+    var frame=_menu("Mix keycaps" if keys else "Customize",db.title(id)+" · Select a finish to apply it immediately.",true)
     if keys:
         var preview=U.sheet(frame,U.WHITE,U.R_GROUP,U.SM,U.XS)
         _keyboard_preview(preview,o)
-    else:U.texture(frame,U.Art.icon(o.kind,int(o.style)),164)
+    else:U.texture(frame,U.Art.icon(o.kind,int(o.style)),U.TILE_LG)
     _swatches(frame,"Cabinet" if keys else ("Exterior" if room else "Finish"),o,"style")
     if keys:
         for i in 3:_swatches(frame,["Letter keys","Modifiers","Accent keys"][i],o,["letters","modifiers","accent"][i],i)
@@ -734,9 +758,11 @@ func customize(params:Dictionary):
         var row=U.row(frame,U.SNUG)
         for i in 3:
             var active:bool=int(o.get("size",1))==i
-            U.stretch(U.button(row,["8 × 8 m","12 × 10 m","16 × 12 m"][i],_style.bind(o,"size",i),U.PINE if active else U.FOG,U.WHITE if active else U.INK,"",U.TOOL,U.SM))
+            var size_btn=U.button(row,["8 × 8 m","12 × 10 m","16 × 12 m"][i],_style.bind(o,"size",i),U.FACE,U.INK,"",U.TOOL,U.SM)
+            U.stretch(size_btn)
+            U.set_choice(size_btn,active,false)
     if keys:
-        var extra=U.row(frame,U.SM)
+        var extra=Layout.flow(frame)
         var corner=preload("res://keypad/layout.gd").corner_for(db,o)
         U.stretch(U.button(extra,"Workbench",app.modules.studio.activate.bind(corner,"editor"),U.MINT,U.PINE,"terminal",U.TOOL))
         var audio=U.button(extra,"Key sounds",app.open.bind("sound_detail",{"corner":corner}),U.FOG,U.PINE,"volume",U.TOOL)
@@ -744,10 +770,10 @@ func customize(params:Dictionary):
         audio.tooltip_text="Try typing sounds for "+db.projects[corner].name
         if app.pages.has("keypad"):U.stretch(U.button(extra,"Desk keys",app.open.bind("keypad",{"id":id}),U.MINT,U.PINE,"edit"))
     U.gap(frame)
-    U.button(frame,"Done",app.back,U.PINE,U.WHITE,"check")
+    U.button(frame,"Done",app.back,U.ACTIVE,U.ACTIVE_INK,"check")
 
 func _swatches(frame:Control,title:String,o:Dictionary,field:String,group:=-1):
-    var line=U.row(frame,U.SNUG)
+    var line=Layout.flow(frame,U.SNUG)
     var label=U.txt(line,title)
     U.min_width(label, U.NORMAL)
     var index:int=int(o.get(field,o.style))

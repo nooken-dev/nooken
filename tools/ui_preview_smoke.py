@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Run the checked-in standalone reference in an isolated, offline Chromium process."""
+import argparse
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+if __package__:
+    from .ui_preview import PREVIEW, script_json
+else:
+    from ui_preview import PREVIEW, script_json
+
+
+def find_browser():
+    candidates = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"]
+    if os.name == "nt":
+        for env in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            if env in os.environ:
+                candidates.extend(str(Path(os.environ[env]) / exe) for exe in
+                                  ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"))
+    candidates.append("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return next((shutil.which(exe) for exe in candidates if shutil.which(exe)), None)
+
+
+# Same-origin srcdoc keeps the game viewport exact even when the browser reserves
+# space for its window frame. Control the preview through its ordinary DOM events.
+HARNESS = r"""<!doctype html><meta charset="utf-8"><iframe></iframe>
+<script>
+const frame = document.querySelector('iframe')
+function finish(report) {
+  const result = document.createElement('pre')
+  result.textContent = JSON.stringify(report)
+  document.body.replaceChildren(result)
+}
+frame.onload = () => {
+  const errors = []
+  const check = (ok, message) => { if (!ok) throw Error(message) }
+  try {
+    const win = frame.contentWindow, doc = frame.contentDocument
+    const bay = win.eval('bay')
+    win.onerror = message => errors.push(message)
+    const get = selector => {
+      const el = doc.querySelector(selector)
+      check(el, 'Missing ' + selector)
+      return el
+    }
+    function input(selector, value) {
+      const field = get(selector)
+      field.value = value
+      field.dispatchEvent(new win.Event('input', {bubbles:true}))
+    }
+    check(doc.body.dataset.view === 'hud', 'Expected the island on launch')
+    const widgets = [...doc.querySelectorAll('.widget-face')]
+    check(widgets.length && widgets.every(el => el.offsetWidth === widgets[0].offsetWidth), 'Widget widths disagree')
+    const sizes = [[1920,1080], [1366,768], [390,844]]
+    for (const [width,height] of sizes) {
+      frame.width = width
+      frame.height = height
+      frame.getBoundingClientRect()
+      check(win.innerWidth === width && win.innerHeight === height, 'Viewport did not update')
+      for (const id of bay.ids) {
+        bay.go(id, true)
+        const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
+        const note = id+' at '+width
+        check(panel.querySelector('button,input,h2,.entry'), 'Empty screen '+note)
+        if (hud.hidden) check(panel.scrollWidth <= panel.clientWidth+1, 'Horizontal overflow '+note)
+        for (const control of doc.querySelectorAll('#book,#resume,.hud-home,.hud-corner,.camera-head,.desk-head')) {
+          const box = control.getBoundingClientRect()
+          check(!box.width || (box.top >= -1 && box.left >= -1 && box.right <= width+1 && box.bottom <= height+1),
+                'Control outside viewport '+note)
+        }
+        for (const link of panel.querySelectorAll('[data-go]')) {
+          const route = link.dataset.go
+          check(bay.ids.includes(route) || ['guide','kitchen','index','hud'].includes(route),
+                'Broken link from '+note+' to '+route)
+        }
+      }
+    }
+    bay.go('config',true)
+    get('#stock-next').click()
+    check(get('#stock-results').dataset.page === '1', 'Next page')
+    input('[data-filter=stock]', 'preferences.hud_widgets.hidden')
+    get('[data-stock-add]').click()
+    input('[data-stock-input]', 'watch')
+    check(!get('#stock-apply').disabled, 'Array did not stage a change')
+    get('#stock-apply').click()
+    check(get('#stock-apply').disabled, 'Apply did not clear pending changes')
+    get('#stock-clear').click()
+    check(!doc.querySelector('[data-stock-input]'), 'Reset did not restore empty array')
+    input('[data-filter=stock]', 'world.ocean.shallow_water')
+    check(doc.querySelectorAll('.stock-rgb input').length === 3, 'Linear RGB editor')
+    input('[data-filter=stock]', 'preferences.display.quality')
+    get('[data-stock-enum]').click()
+    get('#option-list button:last-child').click()
+    bay.go('islands',true)
+    const press = action => get('[data-act="'+action+'"]').click()
+    const field = '[data-store=islandName]'
+    press('landmark:0')
+    check(get('.region-footer strong').textContent === 'Seaside Studio', 'Select a landmark')
+    press('newRegion')
+    const views = [...doc.querySelectorAll('.region-landscapes img')]
+    check(views.length === 5 && views.every(image=>image.src.startsWith('data:image/')), 'Landscape previews')
+    input(field,'  PuFfin BaY  ')
+    press('saveRegion')
+    check(get(field).getAttribute('aria-invalid') === 'true', 'Reject duplicate island names')
+    input(field,'Driftwood & Moss')
+    press('landscape:autumn')
+    get('[data-set="islandStarter:0"]').click()
+    press('saveRegion')
+    check(doc.body.dataset.view === 'hud', 'Create and visit an island')
+    bay.go('islands')
+    check(get('.region-heading h2').textContent === 'Driftwood & Moss' && !doc.querySelector('.region-point'), 'Open meadow')
+    press('editRegion')
+    check(get('[data-act="landscape:autumn"]').getAttribute('aria-pressed') === 'true', 'Keep landscape when editing')
+    press('cancelRegion')
+    press('travel:build')
+    check(doc.body.dataset.view === 'builder', 'Build at a map pin')
+    bay.go('projects',true)
+    get('[data-act="cornerForm:new"]').click()
+    input('[data-store=cornerName]', 'Sea glass')
+    get('[data-set="cornerSites:1"]').click()
+    get('[data-act=saveCorner]').click()
+    get('[data-act="cornerForm:edit"]').click()
+    check(get('[data-store=cornerName]').value === 'Sea glass' &&
+          get('[data-set="cornerSites:1"]').getAttribute('aria-pressed') === 'true', 'Corner settings')
+    bay.go('kitchen',true)
+    check(doc.title.includes('Kitchen sink'), 'Kitchen sink did not open')
+    finish({screens:bay.ids.length, sizes, errors})
+  } catch (error) {
+    finish({errors:[...errors,String(error)]})
+  }
+}
+frame.width = 1920
+frame.height = 1080
+frame.srcdoc = PREVIEW_SOURCE
+</script>"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", default=find_browser(), help="Path to a Chrome, Chromium or Edge executable")
+    args = parser.parse_args()
+    if not args.browser:
+        parser.error("Install Chrome or Chromium, or specify its path with --browser")
+    with tempfile.TemporaryDirectory(prefix="puffin-ui-") as folder:
+        page = Path(folder) / "smoke.html"
+        source = script_json(PREVIEW.read_text(encoding="utf8"))
+        page.write_text(HARNESS.replace("PREVIEW_SOURCE", source), encoding="utf8")
+        result = subprocess.run([
+            args.browser, "--headless", "--no-first-run", "--disable-background-networking",
+            "--disable-component-update", "--disable-extensions", "--host-resolver-rules=MAP * ~NOTFOUND",
+            f"--user-data-dir={folder}/profile", "--dump-dom", page.as_uri()
+        ], capture_output=True, timeout=90, encoding="utf8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        marker = re.search(r"<body><pre>(.*?)</pre></body>", result.stdout)
+        if result.returncode or not marker:
+            raise SystemExit("Could not run the HTML smoke test.\n" + result.stderr[-900:])
+        report = json.loads(html.unescape(marker[1]))
+        if report["errors"]:
+            raise SystemExit("\n".join(report["errors"]))
+        print(f"UI preview passed {report['screens']} screens at {len(report['sizes'])} viewport sizes")
+
+
+if __name__ == "__main__":
+    main()

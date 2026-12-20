@@ -1,0 +1,225 @@
+extends "res://qa/devices_test.gd"
+## Real HUD, plugin registrations, pointer gestures and persisted profile.
+## Reuse only the loopback printer fixture. No hardware, camera or live profile.
+var widgets
+
+
+func run() -> void:
+    actual = false
+    external = false
+    root.size = Vector2i(1920,1080)
+    DirAccess.make_dir_recursive_absolute(path)
+    await boot()
+    game.modules.options.set_theme_index(1)
+    check(not U.Palette.dark,"Start in light appearance")
+    widgets = game.ui.widgets
+    fixture = fake_reading()
+    game.service.answer = fixture
+    simulate(fixture)
+    game.plugins.plugin("puffin.watch").equip(true)
+    await settle()
+    check(widgets._visible_ids() == ["printer","watch","clock"],"Paired printer, worn watch and stock clock appear together")
+    check(not widgets.find_child("WidgetGrip",true,false),"Widget faces have no drag icons")
+    await _sizes()
+    await _gestures()
+    await _edit_hud()
+    game.modules.options.set_theme_index(0)
+    check(U.Palette.dark,"Switch the same column to dark appearance")
+    await settle()
+    _verify_column("dark game theme")
+    await _snap("dark")
+    await _compact()
+    game.quittable = true
+    await game.shutdown()
+    print("WIDGET QA: ",checked," checks, ",bad," failures")
+    quit(1 if bad else 0)
+
+
+func settle() -> void:
+    await create_timer(.28).timeout
+
+
+func _snap(tag: String) -> void:
+    if DisplayServer.get_name() == "headless" or "--capture-reference" not in OS.get_cmdline_user_args(): return
+    await RenderingServer.frame_post_draw
+    var folder := ProjectSettings.globalize_path("res://../target/godot").simplify_path()
+    DirAccess.make_dir_recursive_absolute(folder)
+    var image := root.get_texture().get_image()
+    check(image.save_png(folder.path_join("reference-widgets-%s.png" % tag)) == OK, "Capture widgets " + tag)
+
+
+func _verify_column(label: String) -> void:
+    var space: Rect2 = game.ui.widget_space()
+    var last := space.position.y
+    var ids: Array[String] = widgets._visible_ids()
+    check(space.grow(1.).encloses(widgets.get_rect()),"Column stays inside the HUD reserved space " + label)
+    for id in ids:
+        var card: Button = widgets._cards[id]
+        var rect := card.get_global_rect()
+        check(card.size.x == widgets.actual_width and rect.position.y >= last,
+            "%s fills the column without overlap %s" % [id,label])
+        last = rect.end.y
+        for child: Control in card.find_children("*","Control",true,false):
+            if not child.is_visible_in_tree() or not child is Label: continue
+            var fits := rect.grow(1.).encloses(child.get_global_rect())
+            if not fits: print("Overflow ",child.name," ",child.get_global_rect()," outside ",rect)
+            check(fits, "Visible label fits %s %s" % [id,label])
+
+
+func _sizes() -> void:
+    for width in [168,360,544]:
+        widgets.set_width(width,false)
+        await settle()
+        _verify_column(str(width))
+        await _snap(str(width))
+        var extra: Control = widgets.find_child("PrinterWidgetDetail",true,false)
+        var camera: Control = widgets.find_child("PrinterWidgetCamera",true,false)
+        check(extra.is_visible_in_tree() == (width == 544) and camera.is_visible_in_tree() == (width >= 360),
+            "Printer reveals details as more width becomes available")
+    widgets.set_width(360)
+    await settle()
+
+
+func _drag(from: Vector2, to: Vector2, reorder := false) -> void:
+    var motion := InputEventMouseMotion.new()
+    motion.position = from
+    motion.global_position = from
+    root.push_input(motion,true)
+    var down := InputEventMouseButton.new()
+    down.button_index = MOUSE_BUTTON_LEFT
+    down.position = from
+    down.global_position = from
+    down.pressed = true
+    root.push_input(down,true)
+    await process_frame
+    var previous := from
+    for step in range(1,12):
+        var point := from.lerp(to,float(step)/11.)
+        motion = InputEventMouseMotion.new()
+        motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+        motion.position = point
+        motion.global_position = point
+        motion.relative = point - previous
+        root.push_input(motion,true)
+        previous = point
+        await process_frame
+    await process_frame
+    if reorder:
+        check(widgets._dragged == "watch" and widgets._ghost.position.y == 0.,
+            "Dragging the face shows its ghost at the destination")
+        check(widgets._cards.printer.position.y > 0.,"Printer slides away before release")
+        await _snap("reorder")
+    var up := InputEventMouseButton.new()
+    up.button_index = MOUSE_BUTTON_LEFT
+    up.position = to
+    up.global_position = to
+    root.push_input(up,true)
+    await settle()
+
+
+func _key(key: Key, alt := false) -> void:
+    for down in [true,false]:
+        var event := InputEventKey.new()
+        event.keycode = key
+        event.physical_keycode = key
+        event.alt_pressed = alt
+        event.pressed = down
+        root.push_input(event,true)
+        await process_frame
+
+
+func _gestures() -> void:
+    var handle: Control = widgets.get_node("WidgetWidthHandle")
+    handle.grab_focus()
+    await _key(KEY_HOME)
+    check(widgets.width_px == widgets.WIDTH_LIMITS.x,"Home selects the minimum widget width")
+    await _key(KEY_END)
+    check(widgets.width_px == widgets.WIDTH_LIMITS.y,"End selects the maximum widget width")
+    widgets.set_width(360)
+    await settle()
+    var edge := handle.get_global_rect().get_center()
+    await _drag(edge,edge+Vector2.RIGHT*80.)
+    check(widgets.width_px == 440 and db.prefs("settings").get("hud_widgets",{}).get("width_px") == 440,
+        "Right edge drag resizes the whole stack and persists on release")
+    _verify_column("after resize")
+    var watch: Button = widgets._cards.watch
+    var printer: Button = widgets._cards.printer
+    await _drag(watch.get_global_rect().get_center(),printer.get_global_rect().get_center(),true)
+    check(widgets._visible_ids() == ["watch","printer","clock"] and not game.mode and widgets._dragged.is_empty(),
+        "Release reorders the column without opening the device")
+    check(db.prefs("settings").get("hud_widget_order") == ["tailscale","watch","printer","clock"],
+        "Saved order keeps unavailable devices in their slots")
+    watch.grab_focus()
+    await _key(KEY_DOWN,true)
+    await settle()
+    check(widgets._visible_ids() == ["printer","watch","clock"],"Alt + Down reorders the focused widget")
+    var start := watch.get_global_rect().get_center()
+    await _drag(start,start + Vector2(widgets.size.x,-watch.size.y))
+    check(widgets._dragged.is_empty() and widgets._visible_ids() == ["printer","watch","clock"]
+        and watch.position.x == 0., "Dropping outside the column cancels the drag")
+    await press(watch)
+    await settle()
+    check(game.mode == "watch","Click opens the wearable after dragging")
+    game.close_all()
+    await settle()
+
+
+func _action(id: String) -> void:
+    var button := game.ui.screen.find_child(id,true,false) as Button
+    if not button or not button.is_visible_in_tree():
+        check(false,"Find visible control " + id)
+        return
+    await press(button)
+    await settle()
+
+
+func _edit_hud() -> void:
+    var cursor: Vector2 = widgets._cards.watch.get_global_rect().get_center()
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_RIGHT
+        event.pressed = down
+        event.position = cursor
+        event.global_position = cursor
+        root.push_input(event,true)
+        await process_frame
+    await settle()
+    check(game.mode == "hud_shortcuts" and game.args.get("corner") == "widgets",
+        "Right-clicking a widget opens Edit HUD on the Widgets tab")
+    await _snap("settings")
+    await _action("HudTab_top")
+    await _snap("shortcuts")
+    await _action("HudTab_widgets")
+    await _action("HudWidgetTheme")
+    check(widgets.game_style,"Use game theme for all widgets")
+    await _action("HudWidgetReset")
+    check(widgets.width_px == widgets.DEFAULT_WIDTH,"Restore default width")
+    await _action("HudShowWidgets")
+    check(not widgets.show_widgets,"Temporarily hide the whole column")
+    await _action("HudShowWidgets")
+    await _action("HudWidget_show_clock")
+    check(widgets.hidden_ids == ["clock"],"Hide a single card")
+    await _action("HudWidget_up_watch")
+    await _action("HudDone")
+    widgets._read_preferences()
+    await settle()
+    check(widgets._visible_ids() == ["watch","printer"] and widgets.game_style,
+        "Reloading preferences restores order, hidden cards and theme")
+    widgets.set_hidden_card("clock",false)
+    await settle()
+    _verify_column("game theme")
+    await _snap("light")
+
+
+func _compact() -> void:
+    root.size = Vector2i(1000,654)
+    if "tailscale" in widgets.available_ids(): widgets.show_card("tailscale",true)
+    widgets.set_width(544,false)
+    await settle()
+    _verify_column("small viewport")
+    await _snap("compact")
+    check(widgets.width_px == 544 and widgets.actual_width < 544,
+        "Small screens keep the preferred width but fit the usable area")
+    root.size = Vector2i(1920,1080)
+    await settle()
+    check(widgets.actual_width == 544,"Returning to desktop restores the preferred width")

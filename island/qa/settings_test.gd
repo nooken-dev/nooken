@@ -17,8 +17,11 @@ func _press(id: String) -> void:
         check(false,"Missing " + id)
         return
     var parent := c.get_parent()
+    var target := c
     while parent:
-        if parent is ScrollContainer: parent.ensure_control_visible(c)
+        if parent is ScrollContainer:
+            parent.ensure_control_visible(target)
+            target = parent
         parent = parent.get_parent()
     await process_frame
     await click(c)
@@ -50,6 +53,16 @@ func _layout(tag: String) -> void:
     check(clipped.is_empty(),"No horizontal overflow in %s %s" % [tag,clipped])
 
 
+func _centered_pair(id: String) -> void:
+    var button := _control(id)
+    var art := button.find_child("ChoiceArt",true,false) as TextureRect
+    var caption := button.find_child("ChoiceLabel",true,false) as Label
+    var pair := art.get_global_rect().merge(caption.get_global_rect())
+    var face := button.get_global_rect()
+    check(art.texture != null and face.grow(1.).encloses(pair) and absf(face.get_center().x-pair.get_center().x) <= 1.,
+        "Center icon and label together on " + id)
+
+
 func exercise() -> void:
     var profile := profile_root().path_join("settings-%d" % Time.get_ticks_usec())
     _patch = profile.path_join("settings-qa.toml")
@@ -58,6 +71,7 @@ func exercise() -> void:
     game.open("settings")
     await create_timer(.45).timeout
     _layout("Environment")
+    for id in ["weather0","weather1","weather2"]: _centered_pair(id)
     check(_control("IslandPreview") != null and not _control("PocketSettings") and not _control("QuitGame"),
         "Default page previews the island and keeps gameplay and session actions separate")
     await _shot("environment")
@@ -134,6 +148,17 @@ func exercise() -> void:
     cap.item_selected.emit(limit)
     await _page("desktop")
     await _shot("desktop")
+    for id in ["OpenWindowSettings","OpenDockSettings"]:
+        await _press(id)
+        await create_timer(.3).timeout
+        check(game.mode in ["window_settings","dock_settings","stock_settings"] and _control("SettingsDesktop").accessibility_name.contains("selected"),
+            "Keep Desktop & HUD selected in " + id)
+        if not game.feeds.nested:
+            check(_control("StockSearch") != null and game.args.sections[0] in ["desktop.layout","desktop.dock"],
+                "Edit the scoped desktop defaults on this host")
+        await _press("MenuBack")
+        await create_timer(.3).timeout
+        check(game.mode == "settings" and game.args.category == "desktop","Return to Desktop & HUD from " + id)
     await _press("EditHud")
     check(game.mode == "hud_shortcuts","Open the HUD editor")
     game.back()
@@ -142,6 +167,9 @@ func exercise() -> void:
     for id in ["controls","connectivity","integrations","system"]:
         await _page(id)
         _layout(id)
+        if id == "controls":
+            _centered_pair("cursor0")
+            _centered_pair("cursor1")
         await _shot(id)
     await _press("QuitGame")
     check(game.mode == "confirm_quit" and not game.quittable,"Quit requires confirmation")

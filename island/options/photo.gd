@@ -3,7 +3,6 @@ extends Node
 ## Pan in the camera plane so moving the frame never moves the character.
 const U = preload("res://ui/paint.gd")
 const Config = preload("res://config/game_config.gd")
-const GLASS := &"camera_overlay.glass"
 const LENSES := [17.35, 10.72, 5.36, 3.57]
 var app
 var stage
@@ -58,7 +57,13 @@ func open() -> void:
         _reset()
     stage.free_cam = true
     var overlay: Control = app.ui.overlay
-    _guides = U.layer(overlay)
+    var frame := U.layer(overlay)
+    frame.name = "Viewfinder"
+    frame.anchor_left = .08
+    frame.anchor_top = .11
+    frame.anchor_right = .92
+    frame.anchor_bottom = .84
+    _guides = U.layer(frame)
     _guides.name = "Guides"
     _guides.visible = false
     for part in [1., 2.]:
@@ -66,66 +71,90 @@ func open() -> void:
         x.anchor_left = part / 3.
         x.anchor_right = x.anchor_left
         x.anchor_bottom = 1.
-        x.offset_right = 1.45
+        x.offset_right = U.px(U.FOCUS)
         var y := U.panel(_guides, &"camera_overlay.grid", 0)
         y.anchor_top = part / 3.
         y.anchor_bottom = y.anchor_top
         y.anchor_right = 1.
-        y.offset_bottom = 1.45
-    var left := U.row(overlay, U.GAP)
-    U.anchor(left, Control.PRESET_TOP_LEFT, Vector2(294, 56), Vector2(32, 28))
-    var back := U.round_btn(left, "close", "Leave camera    Esc", app.back, U.LARGE, U.PAPER, U.PINE)
+        y.offset_bottom = U.px(U.FOCUS)
+    for corner in [Control.PRESET_TOP_LEFT, Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT]:
+        var side := U.panel(frame, U.KEYCAP, 0)
+        var end := U.panel(frame, U.KEYCAP, 0)
+        var place := func() -> void:
+            var length := roundf(minf(overlay.size.x, overlay.size.y) * .06)
+            U.anchor(side, corner, Vector2(U.px(U.RIM), length))
+            U.anchor(end, corner, Vector2(length, U.px(U.RIM)))
+        frame.resized.connect(place)
+        place.call()
+    var top := U.row(overlay, U.MD, BoxContainer.ALIGNMENT_CENTER)
+    top.name = "CameraHeader"
+    var back := U.button(top, "Done", app.back, U.FACE, U.INK, "close")
+    back.tooltip_text = "Leave camera    Esc"
     back.name = "LeaveCamera"
-    var chip := U.sheet(left, GLASS, U.R_GROUP, U.MD, U.SM)
-    chip.size_flags_vertical = U.MID
-    var logo := U.row(chip, U.SM)
-    U.texture(logo, app.ui.badge("camera"), U.ICON_XL)
-    U.txt(logo, "Camera", U.BODY, U.WHITE, U.HEAVY)
-    var right := U.row(overlay, U.GAP, BoxContainer.ALIGNMENT_END)
-    U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2(435, 56), Vector2(-32, 28))
-    _grid = U.round_btn(right, "grid", "Rule of thirds    G", _toggle_grid, U.LARGE, GLASS, U.WHITE)
+    _grid = U.button(top, "Show grid", _toggle_grid, U.FACE, U.INK, "grid")
+    _grid.tooltip_text = "Rule of thirds    G"
     _grid.name = "PhotoGrid"
-    U.round_btn(right, "undo", "Reset view    Middle click", _reset, U.LARGE, GLASS, U.WHITE).name = "ResetPhoto"
-    U.button(right, "Album", app.open.bind("album"), U.PAPER, U.PINE, app.ui.badge("album"), U.LARGE, U.LG, U.R_GROUP).name = "PhotoAlbum"
-    var bottom := U.row(overlay, U.LG, BoxContainer.ALIGNMENT_CENTER)
-    U.anchor(bottom, Control.PRESET_CENTER_BOTTOM, Vector2(720, 94), Vector2(0, -67))
-    var lens_plate := U.sheet(bottom, GLASS, U.R_FRAME, U.SNUG, U.SNUG)
-    lens_plate.custom_minimum_size.x = 268
+    U.round_btn(top, "undo", "Reset view    Middle click", _reset).name = "ResetPhoto"
+    U.button(top, "Album", app.open.bind("album"), U.FACE, U.INK, "photos").name = "PhotoAlbum"
+    var bottom := U.row(overlay, U.XXL, BoxContainer.ALIGNMENT_CENTER)
+    bottom.name = "CameraControls"
+    var lens_plate := U.sheet(bottom, U.PAPER, U.R_GROUP, U.SM, U.SM)
     lens_plate.size_flags_vertical = U.MID
-    var lenses := U.row(lens_plate, U.XS)
+    var lenses := U.row(lens_plate, U.SM)
     _lens_buttons.clear()
     for i in LENSES.size():
-        var choice := U.button(lenses, _lens_label(i), _set_lens.bind(i), U.CLEAR, U.WHITE, "", U.ACTION, U.SM, U.R_GROUP)
+        var choice := U.button(lenses, _lens_label(i), _set_lens.bind(i))
         choice.name = "Lens" + str(i)
         U.stretch(choice)
         _lens_buttons.append(choice)
-    _shutter = U.round_btn(bottom, "camera", "Take photo    Space", snapshot, U.SHUTTER, U.WHITE, U.PINE)
+    _shutter = U.round_btn(bottom, "camera", "Take photo    Space", snapshot, U.SHUTTER, U.ACTIVE, U.ACTIVE_INK)
     _shutter.name = "Shutter"
     _shutter.disabled = saving
     U.icon_width(_shutter, U.ICON_FEATURE)
-    _shutter.add_theme_stylebox_override("normal", U.plate(&"camera_overlay.shutter_normal",U.R_FRAME,0,0,6,&"camera_overlay.shutter_border",U.RIM))
-    _shutter.add_theme_stylebox_override("hover", U.plate(&"camera_overlay.shutter_hover",U.R_FRAME,0,0,6,&"camera_overlay.shutter_border",U.RIM))
-    _shutter.add_theme_stylebox_override("pressed", U.plate(&"camera_overlay.shutter_pressed",U.R_FRAME,0,0,6,&"camera_overlay.shutter_border",U.RIM))
-    var tools := U.sheet(bottom, GLASS, U.R_FRAME, U.SNUG, U.SNUG)
+    U.style_shortcut(_shutter, true, U.SHUTTER)
+    for state in ["normal", "hover", "pressed", "hover_pressed"]:
+        var paint := _shutter.get_theme_stylebox(state)
+        var role: String = "pressed" if state == "hover_pressed" else state
+        U.bind_color(paint, ^"bg_color", StringName("camera_overlay.shutter_" + role))
+        U.bind_color(paint, ^"border_color", &"camera_overlay.shutter_border", "border")
+    var tools := U.sheet(bottom, U.PAPER, U.R_GROUP, U.SM, U.SM)
     tools.size_flags_vertical = U.MID
-    tools.custom_minimum_size.x = 268
-    var actions := U.row(tools, U.XS)
-    _wave = U.button(actions, "Wave", _pose, U.CLEAR, U.WHITE, "heart", U.ACTION, U.LG, U.R_GROUP, U.SMALL)
+    var actions := U.row(tools, U.SM)
+    _wave = U.button(actions, "Wave", _pose, U.FACE, U.INK, "heart")
     _wave.name = "Wave"
-    _hide = U.button(actions, "Hide me", _visibility, U.CLEAR, U.WHITE, "eye", U.ACTION, U.LG, U.R_GROUP, U.SMALL)
+    _hide = U.button(actions, "Hide me", _visibility, U.FACE, U.INK, "eye")
     _hide.name = "HidePlayer"
     U.stretch(_wave)
     U.stretch(_hide)
-    var tips := U.sheet(overlay, GLASS, U.R_CARD, U.LG, U.SNUG)
-    tips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var legend := U.row(tips, U.GAP)
-    for entry in [["Drag", "Pan"], ["Right drag", "Orbit"], ["Wheel", "Zoom"], ["Space", "Take photo"]]:
-        U.key(legend, entry[0])
-        U.txt(legend, entry[1], U.SMALL, U.WHITE)
-    U.anchor(tips, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -21))
+    # Keep the shutter on the optical axis as a pose name or lens value changes.
+    var balance := func() -> void:
+        var width := maxf(lens_plate.get_minimum_size().x, tools.get_minimum_size().x)
+        lens_plate.custom_minimum_size.x = width
+        tools.custom_minimum_size.x = width
+    lenses.minimum_size_changed.connect(balance)
+    actions.minimum_size_changed.connect(balance)
+    balance.call()
+    _place_row(top, false)
+    _place_row(bottom, true)
     _lens = -2
     _reflect()
     set_process(true)
+
+
+func _place_row(row: HBoxContainer, lower: bool) -> void:
+    var overlay: Control = row.get_parent()
+    var place := func() -> void:
+        var margin: float = app.ui.EDGE_MARGIN
+        row.size = row.get_combined_minimum_size()
+        var fit := minf(1., (overlay.size.x - 2. * margin) / maxf(1., row.size.x))
+        row.scale = Vector2.ONE * fit
+        var x := (overlay.size.x - row.size.x * fit) * .5
+        var y := overlay.size.y - margin - row.size.y * fit if lower else margin
+        row.position = Vector2(x, y).round()
+    row.minimum_size_changed.connect(place)
+    overlay.resized.connect(place)
+    row.tree_exiting.connect(overlay.resized.disconnect.bind(place), CONNECT_ONE_SHOT)
+    place.call()
 
 
 func leave() -> void:
@@ -147,10 +176,11 @@ func leave() -> void:
 
 func _toggle_grid() -> void:
     _guides.visible = not _guides.visible
-    _highlight(_grid, _guides.visible, "grid")
+    _grid.text = "Hide grid" if _guides.visible else "Show grid"
 
 
 func _reset() -> void:
+    if is_instance_valid(_guides) and _guides.visible: _toggle_grid()
     stage.orbit = _saved.orbit
     stage.pitch = _saved.pitch
     var walking_distance: float = stage.clamp_zoom(_saved.zoom,stage.WALKING_CAMERA)
@@ -193,16 +223,14 @@ func _mark_lens(index: int) -> void:
 
 
 func _highlight(button: Button, on: bool, icon: String = "") -> void:
+    U.set_choice(button, on, false)
     var text := &"camera_overlay.tool_selected_text" if on else &"camera_overlay.tool_text"
-    var resting := GLASS if button == _grid else U.CLEAR
-    var radius := roundi(button.custom_minimum_size.y * .5)
-    var pad := 12 if button == _hide or button == _wave else 0
-    button.add_theme_stylebox_override("normal", U.plate(&"camera_overlay.tool_selected" if on else resting, radius, pad))
-    button.add_theme_stylebox_override("hover", U.plate(&"camera_overlay.tool_selected_hover" if on else &"camera_overlay.tool_hover", radius, pad))
+    if on: U.bind_color(button.get_theme_stylebox("normal"), ^"bg_color", &"camera_overlay.tool_selected")
+    U.bind_color(button.get_theme_stylebox("hover"), ^"bg_color",
+        &"camera_overlay.tool_selected_hover" if on else &"camera_overlay.tool_hover")
     for state in [&"font_color", &"font_focus_color", &"font_hover_color"]:
-        U.font_color(button,text,state)
-    if icon:
-        U.glyph_icon(button,icon,text)
+        U.font_color(button, text, state)
+    if icon: U.glyph_icon(button, icon, text)
 
 
 func _input(event: InputEvent) -> void:
@@ -278,12 +306,17 @@ func snapshot() -> void:
         app.startup.visible = false
     var desktop: CanvasLayer = app.monitors.controls
     var desktop_visible := desktop.visible
+    # Wayland keeps notifications above the workspace on a separate canvas.
+    var notices: Control = app.ui.notices
+    var notices_visible := notices.visible
+    notices.hide()
     desktop.hide()
     app.ui.visible = false
     await RenderingServer.frame_post_draw
     var image := get_viewport().get_texture().get_image()
     app.ui.visible = true
     desktop.visible = desktop_visible
+    notices.visible = notices_visible
     if startup_visible and is_instance_valid(app.startup):
         app.startup.visible = true
     if app.mode == "camera":

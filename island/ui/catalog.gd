@@ -1,6 +1,8 @@
 extends RefCounted
 const Streams=preload("res://streams/streams.gd")
 const U=preload("res://ui/paint.gd")
+const Book=preload("res://ui/menu_book.gd")
+const Layout=preload("res://ui/menu_layout.gd")
 const HOME_PREVIEWS=preload("res://art/build_homes.png")
 const HOME_CELL=Vector2(176,128)
 const HOME_HELP={
@@ -43,6 +45,9 @@ var wants_focus:=false
 var list_row:HBoxContainer
 var visible_choices:=[]
 var pinned:Array=[]
+var _catalog_grid:GridContainer
+var _catalog_empty:Label
+var _catalog_terms:PackedStringArray
 const SUGGEST={
     "project_home":"furnished cottage study room workspace office workshop home cinema theater project",
     "station":"computer project corner office laptop desk code",
@@ -86,8 +91,87 @@ const SUGGEST={
 func setup(controller):
     app=controller;db=app.db;b=app.builder
     pinned=db.settings.get("build_pins",[])
+    app.pages["build_catalog"]=_catalog
     b.refresh.connect(queue)
     b.feedback.connect(_feedback)
+
+# The phone and island rail open the paged catalog. B still goes straight to
+# placement. Both layouts use the same unlocked entries, art and pin state.
+func _catalog(params:Dictionary):
+    var book:=Book.new()
+    var page:=book.setup(app,"Build catalog","")
+    var groups:Array=CATEGORIES+db.build_collections.keys()
+    if not params.get("section","") in groups:
+        params.section=b.section if b.section in groups else CATEGORIES.front()
+    var tabs:=Layout.tiles(page,4,U.NORMAL,U.SM)
+    for group in groups:
+        var tab:=U.button(tabs,group,app.open.bind("build_catalog",{"section":group}),U.FACE,U.INK,"",U.TOOL)
+        U.stretch(tab)
+        U.set_choice(tab,group==params.section,false)
+        tab.name="Catalog"+group
+    var search:=U.input(page,"Find in "+params.section,params.get("query",""))
+    search.name="CatalogSearch"
+    search.text_changed.connect(_filter_catalog)
+    search.text_submitted.connect(_pick_first)
+    var viewport:=U.scroll(page)
+    U.min_height(viewport,U.TILE_LG)
+    var inset:=U.pad(viewport,U.SNUG,U.SNUG)
+    U.stretch(inset)
+    var results:=U.col(inset)
+    _catalog_grid=Layout.tiles(results,5,U.TILE_MD,U.MD)
+    _catalog_empty=U.wrap(U.txt(results,"No matching pieces. Try a shorter name.",U.BODY,U.SOFT))
+    _filter_catalog(search.text)
+    var actions:=Layout.flow(page)
+    U.button(actions,"Layouts",app.modules.plans.library,U.FACE,U.INK,"grid").name="CatalogLayouts"
+    U.button(actions,"Build tools",app.open.bind("build"),U.ACTIVE,U.ACTIVE_INK,"sliders").name="CatalogTools"
+    if app.pages.has("patterns"):
+        U.button(actions,"Patterns",app.open.bind("patterns"),U.FACE,U.INK,"paint").name="CatalogPatterns"
+
+func _pick_first(_query:String):
+    if _catalog_grid.get_child_count():
+        _catalog_grid.get_child(0).pressed.emit()
+
+func _filter_catalog(words:String):
+    if app.mode!="build_catalog":return
+    app.args.query=words
+    _catalog_terms=words.strip_edges().replace("_"," ").to_lower().split(" ",false)
+    U.clear(_catalog_grid)
+    visible_choices.clear()
+    buttons.clear()
+    _populate(_catalog_grid,app.args.section)
+    _catalog_empty.visible=visible_choices.is_empty()
+
+func _reuse(entry:Dictionary)->Callable:
+    return app.open.bind("build",{"layout":entry}) if app.mode=="build_catalog" else b.reuse.bind(entry)
+
+func _populate(choices:Control,group:String):
+    if group in ["Sets","Homes","Studio"] and db.outdoors(db.area):
+        _tile(choices,"project_home","Project home","shop" if b.home_plan==1 else "house")
+    for section in db.build_collections:
+        if group not in ["Sets",section]:continue
+        for entry in db.build_collections[section].layouts:
+            if entry.yard and not db.outdoors(db.area):continue
+            _tile(choices,entry.uid,entry.name,entry.icon,_reuse(entry),int(entry.style))
+    if group=="Sets":
+        for entry in db.journal.layouts:
+            _tile(choices,entry.uid,entry.name,entry.icon,_reuse(entry),int(entry.style))
+        _tile(choices,"station","Workstation","computer")
+        _tile(choices,"atelier","Print shop","plotter")
+        _tile(choices,"screening","Movie night","tv")
+        _tile(choices,"room","Quick room","house")
+    if group=="Homes":_tile(choices,"room","Quick room","house")
+    if group=="Garden" and db.outdoors(db.area):
+        _tile(choices,"water","Stream","water")
+        _tile(choices,"meadow","Meadow","meadow")
+    if group=="Studio":
+        _tile(choices,"station","Workstation","computer")
+        _tile(choices,"atelier","Print shop","plotter")
+    if group=="Media":_tile(choices,"screening","Movie night","tv")
+    for kind in U.Art.IDS:
+        if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=group:continue
+        var spec:Dictionary=db.catalog[kind]
+        if spec.get("yard",false) and not db.outdoors(db.area):continue
+        _tile(choices,kind,spec.name,kind)
 
 func queue():
     if not pending:
@@ -107,10 +191,10 @@ func render():
     U.clear(root)
     buttons.clear()
     var head=U.sheet(root,U.PAPER,U.R_GROUP,U.MD,U.GAP)
-    U.anchor(head,Control.PRESET_TOP_LEFT,Vector2(0,67),Vector2(27,24))
+    U.anchor(head,Control.PRESET_TOP_LEFT,Vector2(0,U.px(U.ROW_SM)),Vector2.ONE*U.px(U.XXL))
     var line=U.row(head,U.SNUG)
     U.texture(line,app.ui.badge("build"),U.ICON_HERO)
-    U.txt(line,"Builder",U.HEADING,U.INK,U.HEAVY)
+    U.txt(line,"Builder",U.HEADING,U.PINE,U.HEAVY)
     U.gap(line,U.SM)
     if not b.only_place:
         _icon(line,"undo","Undo   Ctrl + Z",b.history.bind(true)).disabled=db.history_index(true,db.area)<0
@@ -119,7 +203,7 @@ func render():
     var step:float=b.snap_spacing()
     var fine:bool=step<b.grid_spacing()
     var grid_text:="Fine · %d cm"%roundi(step*100.) if fine else "%.2f m"%step
-    var grid_btn=U.button(line,grid_text,b.cycle_grid,U.MINT,U.PINE,"grid", U.TOOL)
+    var grid_btn=U.button(line,grid_text,b.cycle_grid,U.FACE,U.INK,"grid",U.TOOL)
     grid_btn.tooltip_text="Change snap size   G\nHold Shift for %s cm furniture placement." % str(snappedf(b.fine_spacing()*100.,.1))
     if fine:
         grid_btn.tooltip_text="Furniture snaps to %d cm. Grid lines stay %d cm apart.\n"%[roundi(step*100.),roundi(b.grid_spacing()*100.)]+grid_btn.tooltip_text
@@ -128,15 +212,16 @@ func render():
     roof.tooltip_text="Toggle roof cutaway   H"
     if not b.only_place:
         buttons.Islands=_icon(line,"location","Visit or create an island",app.open.bind("islands"))
-    var done=U.button(root,"Done",app.close_all,U.PINE,U.WHITE,"check",U.HERO)
-    U.anchor(done,Control.PRESET_TOP_RIGHT,Vector2(137,60),Vector2(-28,23))
+    var done=U.button(root,"Done",app.close_all,U.ACTIVE,U.ACTIVE_INK,"check",U.HERO)
+    U.anchor(done,Control.PRESET_TOP_RIGHT,Vector2(U.px(U.TILE_LG),U.px(U.HERO)),Vector2(-1,1)*U.px(U.XXL))
     var tools=U.sheet(root,U.PAPER,U.R_GROUP,U.GAP,U.GAP)
     tools.visible=not b.only_place
-    U.anchor(tools,Control.PRESET_CENTER_LEFT,Vector2(0,0),Vector2(27,-52))
+    U.anchor(tools,Control.PRESET_CENTER_LEFT,Vector2.ZERO,Vector2(U.px(U.XXL),-U.px(U.HERO)))
     var toolset=U.col(tools,U.SNUG)
     for t in [["pointer","Select · Shift-drag to add","select"],["move","Move a selected piece · M","move"],["paint","Paint furniture and buildings","paint"],["bag","Put objects in your pockets","lift"],["grid","Lift a path or floor","scrub"],["trash","Remove scenery and empty furniture","erase"]]:
         var active:bool=b.mode==t[2]
-        var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),U.LARGE,U.TEAL if active else U.PAPER,U.WHITE if active else U.INK)
+        var tool=U.round_btn(toolset,t[0],t[1],b.moving if t[2]=="move" else b.choose.bind(t[2]),U.LARGE,U.ACTIVE if active else U.FACE,U.ACTIVE_INK if active else U.INK)
+        U.style_shortcut(tool,active,U.R_FRAME)
         tool.disabled=t[2]=="move" and not b.selected
     if b.selected and b.mode=="select":
         _selection()
@@ -162,56 +247,32 @@ func render():
         else:
             for group in CATEGORIES+db.build_collections.keys():
                 var selected:bool=b.section==group
-                var cat=U.button(tabs,group,_pick_category.bind(group),U.PINE if selected else U.CLEAR,U.WHITE if selected else U.INK,"")
+                var cat=U.button(tabs,group,_pick_category.bind(group),U.FACE,U.INK,"",U.TOOL,U.SM)
+                U.set_choice(cat,selected,false)
                 buttons[group]=cat
             U.gap(tabs)
+            buttons.Catalog=_icon(tabs,"build","Open build catalog",app.open.bind("build_catalog",{"section":category}))
             buttons.Find=_icon(tabs,"find","Search everything    Ctrl + F",start_search)
-        buttons.Pins=U.round_btn(tabs,"pin","Pinned pieces    ·    Right-click a piece to pin it",_pick_category.bind("Pins"),U.ACTION,U.PINE if category=="Pins" else U.FOG,U.WHITE if category=="Pins" else U.INK)
+        buttons.Pins=U.round_btn(tabs,"pin","Pinned pieces    ·    Right-click a piece to pin it",_pick_category.bind("Pins"),U.ACTION,U.ACTIVE if category=="Pins" else U.FACE,U.ACTIVE_INK if category=="Pins" else U.INK)
         _icon(tabs,"folder","My layouts",app.modules.plans.library)
         _icon(tabs,"up" if minimized else "down","Expand" if minimized else "Collapse",_collapse)
     else:
         U.texture(tabs,U.Art.item(db,b.base[0]),U.EMBLEM)
         U.trim(U.txt(tabs,db.title(b.base[0].id),U.LEAD,U.INK,U.HEAVY))
         U.txt(tabs,"Aim at a surface to set it down",U.SMALL,U.SOFT,U.REGULAR)
-        U.button(tabs,"Cancel",app.close_all)
+        U.button(tabs,"Cancel",app.close_all,U.CANCEL_FILL,U.ACTIVE_INK)
     if not minimized and not b.only_place:
         dock=U.scroll(main,124,true)
         var choices=U.row(dock,U.SM)
         list_row=choices
         visible_choices=[]
         if category in ["Find","Pins"]:_results()
-        if category in ["Sets","Homes","Studio"] and db.outdoors(db.area):
-            _tile(choices,"project_home","Project home","shop" if b.home_plan==1 else "house")
-        for section in db.build_collections:
-            if category not in ["Sets",section]:continue
-            for entry in db.build_collections[section].layouts:
-                if entry.yard and not db.outdoors(db.area):continue
-                _tile(choices,entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style))
-        if category=="Sets":
-            for entry in db.journal.layouts:
-                _tile(choices,entry.uid,entry.name,entry.icon,b.reuse.bind(entry),int(entry.style))
-            _tile(choices,"station","Workstation","computer")
-            _tile(choices,"atelier","Print shop","plotter")
-            _tile(choices,"screening","Movie night","tv")
-            _tile(choices,"room","Quick room","house")
-        if category=="Homes":_tile(choices,"room","Quick room","house")
-        if category=="Garden" and db.outdoors(db.area):
-            _tile(choices,"water","Stream","water")
-            _tile(choices,"meadow","Meadow","meadow")
-        if category=="Studio":
-            _tile(choices,"station","Workstation","computer")
-            _tile(choices,"atelier","Print shop","plotter")
-        if category=="Media":_tile(choices,"screening","Movie night","tv")
-        for kind in U.Art.IDS:
-            if kind in Streams.KINDS or not db.build_kind_enabled(kind) or db.catalog[kind].section!=category:continue
-            var spec:Dictionary=db.catalog[kind]
-            if spec.get("yard",false) and not db.outdoors(db.area):continue
-            _tile(choices,kind,spec.name,kind)
+        else:_populate(choices,category)
         dock.set_deferred("scroll_horizontal",scroll_position)
     else:dock=null
     hint_shell=U.sheet(root,&"catalog.render_panel",U.R_CARD,U.LG,U.SM)
     hint_shell.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    hint=U.txt(hint_shell,"",U.SMALL,U.WHITE)
+    hint=U.txt(hint_shell,"",U.SMALL,U.KEYCAP)
     U.anchor(hint_shell,Control.PRESET_CENTER_BOTTOM,Vector2(0,42),Vector2(0,-deep-36))
     _feedback("",true)
     b.fingerprint=""
@@ -220,12 +281,12 @@ func _feedback(words:String,valid:bool):
     if not is_instance_valid(hint):return
     if buttons.has("PlaceHome") and is_instance_valid(buttons.PlaceHome):buttons.PlaceHome.disabled=not valid
     hint.text=words if words else INSTRUCTIONS.get(b.mode,"")
-    U.font_color(hint,U.WHITE if valid else &"catalog.feedback_text")
+    U.font_color(hint,U.KEYCAP if valid else &"catalog.feedback_text")
     hint_shell.reset_size()
     hint_shell.position.x=roundf((app.ui.screen.size.x-hint_shell.size.x)*.5)
 
 func _icon(p:Control,key:String,tooltip:String,click:Callable)->Button:
-    return U.round_btn(p,key,tooltip,click,U.ACTION,U.FOG,U.INK)
+    return U.round_btn(p,key,tooltip,click,U.ACTION,U.FACE,U.INK)
 func _catalog_art(id:String,kind:String,style:int)->Texture2D:
     # The first three columns are the furnished plans. The last two
     # distinguish an in-place room from a house with a separate interior.
@@ -238,22 +299,30 @@ func _catalog_art(id:String,kind:String,style:int)->Texture2D:
     return cutout
 
 func _tile(p:Control,id:String,label:String,k:String,action:Callable=Callable(),style:=-1):
-    var active:bool=(id==b.kind or b.plan.get("uid","")==id) and b.mode!="move"
-    var tile=U.button(p,"",action if action.is_valid() else b.choose.bind(id),U.MINT if active else U.WHITE,U.PINE,"",U.TILE_MD,0,U.R_CARD)
-    U.min_width(tile, U.NORMAL)
+    var sheet:bool=app.mode=="build_catalog"
+    if sheet and not _matches(id,label,app.args.section,_catalog_terms):return
+    var active:bool=not sheet and (id==b.kind or b.plan.get("uid","")==id) and b.mode!="move"
+    if not action.is_valid():
+        action=app.open.bind("build",{"kind":id,"style":b.tint,"home_plan":b.home_plan}) if sheet else b.choose.bind(id)
+    var tile=U.button(p,"",action,U.FACE,U.INK,"",U.NORMAL if sheet else U.TILE_MD,0,U.R_CONTROL)
+    tile.accessibility_name=label
+    U.style_shortcut(tile,active,U.R_CONTROL)
+    if sheet:U.stretch(tile)
+    else:U.min_width(tile,U.NORMAL)
     tile.tooltip_text=label+("   ·   Right-click to unpin" if id in pinned else "   ·   Right-click to pin")
     if id in HOME_HELP:tile.tooltip_text+="\n"+HOME_HELP[id]
     tile.gui_input.connect(_pin_event.bind(id))
     visible_choices.append(id)
-    if active:tile.add_theme_stylebox_override("normal",U.plate(U.MINT,U.R_CONTROL,0,0,0,U.TEAL,U.SELECT))
-    var items=U.col(tile,0,BoxContainer.ALIGNMENT_CENTER)
-    U.fill(items,U.XXS)
-    U.texture(items,_catalog_art(id,k,style if style>=0 else b.tint),77)
-    var caption=U.trim(U.txt(items,label,U.MICRO if label.length()>14 else U.CAPTION,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
-    caption.tooltip_text=label
+    var items=U.col(tile,U.XXS,BoxContainer.ALIGNMENT_CENTER)
+    U.fill(items,U.SNUG)
+    U.texture(items,_catalog_art(id,k,style if style>=0 else b.tint),U.EMBLEM)
+    if sheet:
+        Layout.caption(tile,items,label,active).name="CatalogLabel"
+    else:
+        U.trim(U.txt(items,label,U.CAPTION,U.ACTIVE_INK if active else U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
     if id in pinned:
         var icon=U.glyph(tile,"pin",U.ICON_MD,&"catalog.tile_icon",true)
-        U.anchor(icon,Control.PRESET_TOP_RIGHT,Vector2(19,19),Vector2(-8,7))
+        U.anchor(icon,Control.PRESET_TOP_RIGHT,Vector2.ZERO,Vector2(-1,1)*U.px(U.SM))
     buttons[id]=tile
 
 func start_search():
@@ -289,10 +358,11 @@ func _pin_event(event:InputEvent,id:String):
     else:pinned.append(id)
     db.settings.build_pins=pinned
     db.remember()
-    queue()
+    if app.mode=="build_catalog":_filter_catalog.call_deferred(app.args.query)
+    else:queue()
 
 func _matches(id:String,label:String,section:String,terms:PackedStringArray)->bool:
-    if category=="Pins":return id in pinned
+    if app.mode=="build" and category=="Pins":return id in pinned
     var collection:Dictionary=db.build_collections.get(section,{})
     var extra:String=collection.get("terms","")+" "+collection.get("search",{}).get(id,"")
     var haystack=(extra+" "+label+" "+id.replace("_"," ")+" "+section+" "+_search_words(id)).to_lower()
@@ -373,7 +443,7 @@ func _selection():
     var stack=U.col(wrap,U.SNUG)
     U.texture(stack,U.Art.item(db,db.objects[id]),74)
     U.trim(U.txt(stack,db.title(id) if b.selected.size()==1 else "%d selected"%b.selected.size(),U.LEAD,U.INK,U.HEAVY,HORIZONTAL_ALIGNMENT_CENTER))
-    U.button(stack,"Move   M",b.moving,U.PINE,U.WHITE,"move")
+    U.button(stack,"Move   M",b.moving,U.ACTIVE,U.ACTIVE_INK,"move")
     if not db.file_or_link(db.objects[id]):
         var pair=U.row(stack,U.XS)
         U.stretch(U.button(pair,"Copy",b.copy_selection.bind(false),U.FOG,U.INK,"copy",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)).tooltip_text="Duplicate   Ctrl + D"
@@ -384,7 +454,7 @@ func _selection():
     else:U.button(stack,"Details",app.open.bind("item",{"id":id}),U.MINT,U.PINE,"more")
     if b.can_pack():
         U.button(stack,"Pocket",b.store_selected,U.FOG,U.INK,"bag")
-    if not db.spec(id).get("file",false):U.button(stack,"Remove",b.erase_selected,U.FOG,&"catalog.selection_button","trash")
+    if not db.spec(id).get("file",false):U.button(stack,"Remove",b.erase_selected,U.DANGER_FILL,U.ACTIVE_INK,"trash")
     U.button(stack,"Clear selection",b.reset,U.CLEAR,U.PINE)
 func _placement():
     var wrap=U.sheet(root,U.PAPER,U.R_GROUP,U.LG,U.LG)
@@ -472,7 +542,7 @@ func _placement():
         buttons.PlaceHome=U.button(options,"Build here",b.place_center,U.PINE,U.WHITE,"check",U.ACTION,U.SM,U.R_CONTROL,U.SMALL)
         buttons.PlaceHome.tooltip_text="Build at the center of the view. Click on the ground to place elsewhere."
         U.stretch(buttons.PlaceHome)
-    U.button(stack,"Cancel",app.close_all if b.only_place else b.reset,U.FOG,U.INK,"close",U.TOOL)
+    U.button(stack,"Cancel",app.close_all if b.only_place else b.reset,U.CANCEL_FILL,U.ACTIVE_INK,"close",U.TOOL)
 
 func _project_plan(stack:Control,card:Control):
     U.anchor(card,Control.PRESET_CENTER_RIGHT,Vector2(298,562),Vector2(-27,-79))

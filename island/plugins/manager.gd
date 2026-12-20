@@ -46,30 +46,30 @@ func setup(controller) -> void:
     _records[WATCH] = {"manifest": {"id": WATCH, "name": "Puffin Watch", "version": "1.0.0",
         "description": "Wear a watch that shows your CPU, memory, and free disk space.",
         "permissions": ["system_metrics", "hud"]}, "bundled": true, "error": "",
-        "script": preload("res://plugins/watch/watch.gd"),
+        "script": preload("res://plugins/watch/watch.gd"), "badge": "watch",
         "default_enabled": U.Config.flag("plugins", "watch_enabled", true)}
     _records[VISOR] = {"manifest": {"id": VISOR, "name": "VR Headset", "version": "1.0.0",
         "description": "Wear the headset to see, use, and arrange live app screens on the island.",
         "permissions": []}, "bundled": true, "error": "",
-        "script": preload("res://plugins/visor/headset.gd"),
+        "script": preload("res://plugins/visor/headset.gd"), "badge": "visor",
         "default_enabled": U.Config.flag("plugins", "visor_enabled", true)}
     _records[CHRISTMAS] = {"manifest": {"id": CHRISTMAS, "name": "Christmas in Puffin Bay", "version": "1.0.0",
         "description": "Open Christmas in Builder for a winter village, holiday furniture and New Year fireworks. Placed pieces stay when disabled.",
         "permissions": []}, "bundled": true, "error": "",
-        "script": preload("res://plugins/christmas/christmas.gd"),
+        "script": preload("res://plugins/christmas/christmas.gd"), "badge": "spark",
         "default_enabled": U.Config.flag("plugins", "christmas_enabled", true)}
     _records[SNAPMAKER] = {"manifest": {"id": SNAPMAKER, "name": "Snapmaker U1", "version": "1.0.0",
         "description": "See live print status in the HUD, inspect mesh files, and preview G-code toolpaths.",
         "permissions": ["printer_status", "hud"]}, "bundled": true, "error": "",
-        "script": preload("res://plugins/snapmaker/snapmaker.gd"),
+        "script": preload("res://plugins/snapmaker/snapmaker.gd"), "badge": "snapmaker_u1",
         "default_enabled": U.Config.flag("plugins", "snapmaker_enabled", true)}
     _records[TAILSCALE] = {"manifest": {"id": TAILSCALE, "name": "Tailscale", "version": "1.0.0",
         "description": "Wear a pendant that shows your tailnet and controls your computer’s Tailscale client.",
         "permissions": []}, "bundled": true, "error": "",
-        "script": preload("res://plugins/tailscale/tailscale.gd"),
+        "script": preload("res://plugins/tailscale/tailscale.gd"), "badge": "tailscale_app",
         "default_enabled": U.Config.flag("plugins", "tailscale_enabled", true)}
     _records[Meetings.ID] = {"manifest": Meetings.MANIFEST, "bundled": true, "error": "",
-        "script": Meetings, "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
+        "script": Meetings, "badge": "camera", "default_enabled": U.Config.flag("plugins", "meetings_enabled", true)}
     _discover()
     add_child(_content)
     _content.setup(_app, self)
@@ -102,7 +102,7 @@ func list_plugins() -> Array[Dictionary]:
         for permission: String in manifest.permissions:
             permissions.append("Read print status from paired Moonraker addresses" if permission == "printer_status"
                 else Package.PERMISSIONS[permission])
-        entries.append({"id": id, "name": manifest.name, "version": manifest.version,
+        entries.append({"id": id, "name": manifest.name, "version": manifest.version, "badge": record.get("badge", "group"),
             "description": manifest.description, "bundled": record.bundled, "enabled": _enabled(id),
             "active": _active.has(id), "error": record.error, "permissions": permissions})
     return entries

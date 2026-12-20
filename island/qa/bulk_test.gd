@@ -51,6 +51,11 @@ func by_name(key: String) -> Dictionary:
 func exercise():
     await boot()
     prepare_pockets()
+    # Reserve all ten numbered slots for reports. The USB itself can be
+    # opened from Locker, so both panes can exercise real pagination.
+    for item in db.inside("bag"):
+        check(db.transfer(item.id, db.LOCKER).is_empty(), "Set aside " + db.title(item.id))
+    var stored_before: int = db.inside(db.LOCKER).size()
     pk = game.modules.pockets
     folder = db.root.path_join("Reports")
     DirAccess.make_dir_recursive_absolute(folder)
@@ -72,7 +77,10 @@ func exercise():
     var reader := by_name("Field report 254.md")
     var extra := by_name("Field report 257.md")
     check(reader.get("holder")==drive and extra.get("holder")=="bag","Correct destination either side of overflow")
-    if not reader or not extra or not control("StoredFilter"):
+    check(db.inside("bag").size() == db.pocket_slots and db.inside(db.LOCKER).size() == stored_before + 13,
+        "Ten reports fill Pockets and the remaining thirteen go to Locker")
+    check(by_name("Field report 267.md").get("holder") == db.LOCKER, "Overflow preserves the order of reported files")
+    if not reader or not extra or not control("StoredFilter") or not control("PortableCount"):
         check(false, "Missing a large storage area")
         await done()
         return
@@ -87,11 +95,11 @@ func exercise():
     check(contained and Array(labels).size()==9 and labels.count(labels[0])==1,"Repeated file names show a unique suffix and extension within each tile")
     var long:=preload("res://ui/file_label.gd").fit("Forest long name ".repeat(5)+"version0103.txt",preload("res://ui/paint.gd").font(870),109.)
     check(long.begins_with("Forest") and long.ends_with("0103.txt") and long.contains("…"),"Long filenames retain both ends")
-    check(control("StoredCount").text=="1 / 29" and control("PortableCount").text=="1 / 4","Both pages have independent counters")
+    check(control("StoredCount").text=="1 / 29" and control("PortableCount").text=="1 / 2","Both pages have independent counters")
     check(control("StoredPrevious").disabled and not control("StoredNext").disabled,"Previous and next follow the current page")
     await click(control("StoredNext"))
     await settle()
-    check(control("StoredCount").text=="2 / 29" and control("PortableCount").text=="1 / 4","Navigate only inside the drive")
+    check(control("StoredCount").text=="2 / 29" and control("PortableCount").text=="1 / 2","Navigate only inside the drive")
     await search("Portable","257")
     await capture("drive_browse")
     check(pk.item_buttons.has(extra.id) and pk.item_buttons.size()==10,"Filter the right side by a file name")
@@ -100,6 +108,7 @@ func exercise():
     await hit(pk.item_buttons[reader.id].get_global_rect().get_center(),MOUSE_BUTTON_RIGHT)
     await settle()
     check(game.mode=="item" and game.args.get("id")==reader.id and db.objects[reader.id].holder==drive,"Right-click inspects a file while it stays in the drive")
+    check(db.transfer(by_name("Field report 266.md").id, db.LOCKER).is_empty(), "Free a numbered slot to take a report")
     await keyboard(KEY_ESCAPE)
     await settle()
     check(game.mode=="storage" and control("PortableFilter").text=="257" and control("StoredFilter").text=="254 report","Returning restores both filters")

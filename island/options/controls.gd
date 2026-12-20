@@ -369,11 +369,7 @@ func _power() -> void:
     _battery = U.txt(heading, "", U.HEADING, U.PINE, U.HEAVY, HORIZONTAL_ALIGNMENT_RIGHT)
     U.stretch(_battery)
     _battery.name = "SystemBattery"
-    _charge = ProgressBar.new()
-    _charge.show_percentage = false
-    U.min_height(_charge, U.GAP)
-    _charge.add_theme_stylebox_override("background", U.plate(U.FOG, U.R_TRACK))
-    left.add_child(_charge)
+    _charge = U.progress_bar(left, U.GAP)
     _supply = U.trim(U.txt(left, "", U.SMALL, U.SOFT))
     _supply.name = "SystemPowerSource"
     var screen := U.sheet(row, U.WHITE, U.R_GROUP, U.XL, U.LG)
@@ -411,7 +407,7 @@ func _sync_power() -> void:
     _line_icon.visible = level < 0
     _battery.text = "%d%%" % level if level >= 0 else ""
     _charge.visible = level >= 0
-    _charge.value = level
+    U.progress_to(_charge, level)
     var status: String = _state.get("battery_status", "")
     var plugged: bool = _state.get("ac") == true
     if level < 0: status = "AC power" if plugged else "No battery detected"
@@ -420,7 +416,7 @@ func _sync_power() -> void:
     elif status == "Discharging": status = "On battery"
     _supply.text = status
     _supply.tooltip_text = status
-    _charge.add_theme_stylebox_override("fill", U.plate(U.CORAL if level <= 15 else U.TEAL, U.R_TRACK))
+    _charge.add_theme_stylebox_override("fill", U.plate(U.CORAL if level <= 15 else &"slider_fill", U.R_TRACK))
     for action: String in _actions:
         var button: Button = _actions[action]
         button.disabled = not _state.get(SESSION[action][2], false)

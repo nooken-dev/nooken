@@ -2,6 +2,7 @@ extends RefCounted
 
 const U := preload("res://ui/paint.gd")
 const Motion := preload("res://ui/hud_motion.gd")
+const Layout := preload("res://ui/menu_layout.gd")
 const STYLE_BANK := "HudMotionStyle"
 const TIMINGS := {"exit_ms": "Exit time", "return_ms": "Return time", "stagger_ms": "Stagger spread"}
 const TIMING_HINTS := {
@@ -14,6 +15,7 @@ var _values: Dictionary
 var _sliders: Dictionary[String, HSlider] = {}
 var _readings: Dictionary[String, Label] = {}
 var _sample: Control
+var _notice: Label
 var _motion: Motion
 var _demo: Tween
 
@@ -27,28 +29,29 @@ func draw(_args: Dictionary) -> void:
     _sliders.clear()
     _readings.clear()
     _values = Motion.preferences(_options.db.settings.get("hud_animation"))
-    var box: VBoxContainer = _options._page("HUD animation", "Island HUD, app dock and game windows", "grid", 780, 485)
-    var styles := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.MD, U.GAP), U.SNUG)
-    U.txt(styles, "Style", U.BODY, U.INK, U.HEAVY)
+    var box: VBoxContainer = _options._page("HUD animation", "", "grid", U.px(U.BOOK_WIDTH), U.px(U.BOOK_HEIGHT), true)
+    _build_sample(box)
+    var styles := U.col(box, U.SM)
+    U.txt(styles, "Transition", U.LEAD, U.INK, U.HEAVY)
     _options._choices(styles, STYLE_BANK, Motion.STYLES.values(), Motion.STYLES.keys().find(_values.style), _choose)
-    var times := U.row(U.sheet(box, U.WHITE, U.R_CARD, U.MD, U.GAP), U.XL)
+    var times := U.col(U.sheet(box, U.WHITE, U.R_CARD, U.LG, U.MD), U.SM)
     for key: String in TIMINGS:
         var group := U.stretch(U.col(times, U.XXS))
         var heading := U.row(group, U.SNUG)
-        U.stretch(U.txt(heading, TIMINGS[key], U.SMALL))
-        _readings[key] = U.txt(heading, "", U.SMALL, U.PINE, U.HEAVY)
+        U.stretch(U.txt(heading, TIMINGS[key], U.BODY, U.INK, U.HEAVY))
+        _readings[key] = U.txt(heading, "", U.BODY, U.PINE, U.HEAVY)
         var bar: HSlider = _options._slider(group, "HudMotion_" + key, Vector2(Motion.LIMITS[key]), Motion.STEP_MS, _values[key])
         bar.accessibility_name = TIMINGS[key]
         bar.tooltip_text = TIMING_HINTS[key]
         bar.value_changed.connect(_change_time.bind(key))
         _sliders[key] = bar
-    _build_sample(box)
-    var footer := U.row(box, U.SM)
-    U.button(footer, "Restore defaults", _restore, U.FOG, U.PINE, "undo", U.TOOL).name = "HudMotionDefaults"
-    U.gap(footer)
-    U.button(footer, "Preview", _preview, U.MINT, U.PINE, "play", U.TOOL).name = "HudMotionPreview"
+    _notice = U.wrap(U.txt(times, "", U.SMALL, U.SOFT))
+    var footer := Layout.flow(box)
+    U.button(footer, "Preview", _preview, U.ACTIVE, U.ACTIVE_INK, "play").name = "HudMotionPreview"
+    U.button(footer, "Restore defaults", _restore, U.FACE, U.INK, "undo").name = "HudMotionDefaults"
     var back: Callable = _options.app.back if _options.app.trail else _options.app.close_all
-    U.button(footer, "Done", back, U.PINE, U.WHITE, "check", U.TOOL).name = "HudMotionDone"
+    U.button(footer, "Done", back, U.FACE, U.INK, "check").name = "HudMotionDone"
+    U.button(box, "Edit HUD shortcuts", _options.app.open.bind("hud_shortcuts"), U.FACE, U.INK, "grid")
     _refresh()
 
 
@@ -66,28 +69,41 @@ func reload() -> void:
 
 
 func _build_sample(parent: Control) -> void:
-    var frame := U.panel(parent, U.DARK, U.R_CARD)
-    frame.custom_minimum_size.y = 147
+    var frame := U.panel(parent, U.FRAME_RIM, U.R_CARD)
+    U.min_height(frame, U.TILE_LG)
     frame.clip_contents = true
     _sample = U.layer(frame)
     var top := U.layer(_sample)
     var bottom := U.layer(_sample)
     _motion = Motion.new(_sample, top, bottom)
     var left := U.row(top, U.SM)
-    U.anchor(left, Control.PRESET_TOP_LEFT, Vector2(100, 42), Vector2(15, 12))
     _sample_icons(left, ["phone", "work"])
     var right := U.row(top, U.SM, BoxContainer.ALIGNMENT_END)
-    U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2(155, 42), Vector2(-15, 12))
-    _sample_icons(right, ["visor" if _options.app.monitors.spatial_available() else "help", "bag", "build"])
+    _sample_icons(right, _pinned_icons("top", 3))
     var pockets := U.row(bottom, U.SM, BoxContainer.ALIGNMENT_CENTER)
-    U.anchor(pockets, Control.PRESET_CENTER_BOTTOM, Vector2(265, 42), Vector2(0, -12))
-    _sample_icons(pockets, ["radio", "album", "camera", "watch", "settings"])
+    _sample_icons(pockets, _pinned_icons("bottom", 5))
+    var place := func():
+        var inset := Vector2(U.px(U.LG), U.px(U.MD))
+        U.anchor(left, Control.PRESET_TOP_LEFT, Vector2.ZERO, inset)
+        U.anchor(right, Control.PRESET_TOP_RIGHT, Vector2.ZERO, Vector2(-inset.x, inset.y))
+        U.anchor(pockets, Control.PRESET_CENTER_BOTTOM, Vector2.ZERO, Vector2(0, -inset.y))
+    U.watch_palette(frame, place)
+    place.call()
+
+
+func _pinned_icons(corner: String, capacity: int) -> Array:
+    var shortcuts = _options.ui.shortcuts
+    var icons := []
+    for key: String in shortcuts.pins.get(corner, []):
+        if shortcuts.actions.has(key): icons.append(shortcuts.actions[key][1])
+        if icons.size() >= capacity: break
+    return icons
 
 
 func _sample_icons(row: HBoxContainer, badges: Array) -> void:
     for id: String in badges:
         var slot := _motion.slot(row)
-        var tile := U.sheet(slot, U.PAPER, U.R_SMALL, U.SNUG, U.SNUG)
+        var tile := U.sheet(slot, U.WHITE, U.R_CONTROL, U.SNUG, U.SNUG)
         tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
         U.texture(tile, _options.ui.badge(id), U.ICON_LG)
 
@@ -98,6 +114,7 @@ func _refresh() -> void:
     var buttons: Array = _options._banks[STYLE_BANK]
     buttons[1].tooltip_text = "Stagger icons from the middle of the screen outward."
     buttons[2].tooltip_text = "Stagger icons from the edges toward the middle."
+    var managed := Motion.Config.prefers_file(Motion.SECTION, "style")
     for index in buttons.size():
         buttons[index].disabled = Motion.Config.prefers_file(Motion.SECTION,"style")
         buttons[index].accessibility_name = buttons[index].text + (", selected" if index == active else "")
@@ -105,8 +122,14 @@ func _refresh() -> void:
         var slider := _sliders[key]
         slider.set_value_no_signal(_values[key])
         slider.editable = not Motion.Config.prefers_file(Motion.SECTION,key) and _values.style != "instant" and (key != "stagger_ms" or Motion.staggered(_values.style))
+        managed = managed or Motion.Config.prefers_file(Motion.SECTION, key)
         slider.get_parent().modulate.a = 1. if slider.editable else .55
         _readings[key].text = "%d ms" % _values[key]
+    _notice.text = ""
+    if _values.style == "instant": _notice.text = "Instant transitions skip the timing controls."
+    elif not Motion.staggered(_values.style): _notice.text = "Choose Center first or Edges first to adjust the stagger."
+    if managed: _notice.text += " Some settings are managed by your configuration file."
+    _notice.visible = not _notice.text.is_empty()
 
 
 func _choose(index: int) -> void:
@@ -138,6 +161,9 @@ func _save() -> void:
 
 func _preview() -> void:
     if _demo: _demo.kill()
+    var scroll := _sample.get_parent().get_parent()
+    while scroll and not scroll is ScrollContainer: scroll = scroll.get_parent()
+    if scroll: scroll.ensure_control_visible(_sample)
     _motion.settle(0.)
     var values := _values.duplicate()
     _motion.begin(values, false)

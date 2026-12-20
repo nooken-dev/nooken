@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the offline design reference or check its data and Paint call sites (Python 3.11+)."""
+"""Refresh the offline UI references or check them and Paint call sites (Python 3.11+)."""
 import argparse
 import ast
 import json
@@ -7,6 +7,11 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+
+if __package__:
+    from . import ui_preview
+else:
+    import ui_preview
 
 ROOT = Path(__file__).resolve().parents[1]
 ISLAND = ROOT / "island"
@@ -29,7 +34,7 @@ def stock():
     data = game["ui"]
     data["dock"] = game["desktop"]["dock"]
     palette = {"shared": {}, "light": {}, "dark": {}}
-    for path in sorted(FRAGMENTS.glob("ui-*.toml")):
+    for path in sorted(FRAGMENTS.glob("ui-*.toml"), key=lambda p: p.name):
         if "." in path.stem:
             continue
         ui = tomllib.loads(path.read_text(encoding="utf8"))["ui"]
@@ -139,16 +144,20 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail on drift without editing the guide")
     args = parser.parse_args()
     data = stock()
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    payload = ui_preview.script_json(data)
     old = GUIDE.read_text(encoding="utf8")
     updated, count = DATA.subn(lambda m: m[1] + payload + m[2], old)
     if count != 1:
         raise ValueError("Expected one stock data block in the HTML reference")
     errors = list(violations())
-    if args.check and old != updated:
-        errors.append("Outdated UI guide. Run python3 tools/ui_guide.py")
-    elif not args.check and old != updated:
-        GUIDE.write_text(updated, encoding="utf8")
+    preview = ui_preview.render(data)
+    for path, expected in ((GUIDE, updated), (ui_preview.PREVIEW, preview)):
+        if path.exists() and path.read_text(encoding="utf8") == expected:
+            continue
+        if args.check:
+            errors.append(f"Outdated {path.relative_to(ROOT)}. Update the matching HTML source and run python3 tools/ui_guide.py")
+        else:
+            path.write_text(expected, encoding="utf8", newline="\n")
     for error in errors:
         print(error, file=sys.stderr)
     print(f"UI guide · {len(data['metrics'])} metrics · {len(data['buttons'])} button sizes · "

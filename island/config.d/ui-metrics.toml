@@ -180,9 +180,9 @@ field_edit_tall = 208
 field_edit_page = 288
 
 # HUD widgets. The control multiplier can grow the height.
-# Width of the watch and Tailscale widgets (304 to 400).
+# Standard width reference for responsive watch and Tailscale layouts (304 to 400).
 widget_width = 317
-# Width of illustrated HUD widgets such as the printer in UI pixels, updated on save (320 to 400).
+# Standard width reference for illustrated layouts such as the printer (320 to 400).
 widget_illustrated_width = 360
 # Minimum height before growth for larger controls (104 to 136).
 widget_height = 104
@@ -194,3 +194,10 @@ widget_ring = 32
 # Special
 # Camera shutter diameter (72 to 96).
 special_shutter = 88
+
+# Standard menu dimensions in canvas pixels before control scaling. Constrained to the
+# available window when opened or resized. Keep a single width across categories.
+# Menu sheet width (560 to 960).
+book_width = 710
+# Menu sheet height (480 to 960).
+book_height = 748

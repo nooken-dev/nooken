@@ -1,0 +1,320 @@
+extends "res://qa/ui_test.gd"
+## Exercise the same routes as the HTML reference through real viewport input.
+## Add -- --capture-reference on a rendered run for screenshots under target/godot.
+const U := preload("res://ui/paint.gd")
+const Settings := preload("res://options/settings_view.gd")
+const DESKTOP := Vector2i(1920,1080)
+const SMALL := Vector2i(1000,654)
+var _sheet_rect: Rect2
+
+
+func _find(id: String) -> Control:
+    return game.ui.screen.find_child(id,true,false)
+
+
+func _snap(tag: String) -> void:
+    if DisplayServer.get_name() != "headless" and "--capture-reference" in OS.get_cmdline_user_args():
+        await capture("reference-%d-%s" % [root.size.x,tag])
+
+
+func _press(id: String) -> bool:
+    var button := _find(id) as BaseButton
+    if not button or not button.is_visible_in_tree() or button.disabled:
+        check(false,"Missing or inactive " + id + " in " + game.mode)
+        return false
+    var parent := button.get_parent()
+    while parent:
+        if parent is ScrollContainer: parent.ensure_control_visible(button)
+        parent = parent.get_parent()
+    await process_frame
+    await click(button)
+    await process_frame
+    await process_frame
+    return true
+
+
+func _hud() -> void:
+    var bounds := root.get_visible_rect().grow(1.)
+    var phone := _find("HudPhone")
+    var corner := _find("HudProject")
+    var settings := _find("HudSettings")
+    var clock := _find("IslandClock")
+    var quick: Control = game.ui.quickbar
+    var targets := [phone,corner,settings,clock,quick,game.ui.shortcuts.button_for("camera"),game.ui.pocket_btn]
+    var issues := []
+    for i in targets.size():
+        var item: Control = targets[i]
+        if not item or not item.is_visible_in_tree():
+            issues.append("missing HUD control %d" % i)
+            continue
+        var box := item.get_global_rect()
+        if not box.has_area() or not bounds.encloses(box): issues.append(item.name)
+        for other: Control in targets.slice(i+1):
+            if other and box.intersects(other.get_global_rect()):
+                issues.append("%s overlaps %s" % [item.name,other.name])
+    check(issues.is_empty(),"HUD stays on the island without overlaps at %s %s" % [root.size,issues])
+    if not issues.is_empty(): return
+    var middle := bounds.get_center()
+    check(phone.global_position.x < middle.x and settings.global_position.x > middle.x and
+        clock.global_position.y > middle.y and clock.global_position.x < middle.x,
+        "Phone, settings and clock occupy their assigned corners")
+    check(is_equal_approx(clock.size.x,game.ui.widgets.size.x) and not _find("WidgetGrip"),
+        "The island clock fills its column without a drag icon")
+    check(game.ui.quick_slot(0).has_node("Hotkey") and phone.has_node("Hotkey"),
+        "The first pocket and phone show their keyboard shortcuts")
+    await _snap("hud")
+
+
+func _island_actions() -> void:
+    var slot: Button = game.ui.quick_slot(0)
+    var item: String = slot.get_meta("carry_id","")
+    if not item:
+        check(false,"A new island starts with an item in pocket one")
+        return
+    await click(slot)
+    await process_frame
+    var held := _find("HudHeldItem")
+    check(db.hand == item and held != null and held.is_visible_in_tree() and
+        not held.get_global_rect().intersects(game.ui.quickbar.get_global_rect()),
+        "Selecting a pocket shows the held item above the pocket bar")
+    if not await _press("HudHeldItem"): return
+    check(game.mode == "item" and game.args.get("id") == item,"Held item opens its details")
+    await keyboard(KEY_ESCAPE)
+    await keyboard(KEY_ESCAPE)
+    await create_timer(.4).timeout
+    check(not game.mode and not db.hand,"Escape closes the details, then puts the item away")
+    var overlay: Control = game.ui.overlay
+    var listeners := overlay.resized.get_connections().size()
+    if not await _press("Hud_camera"): return
+    await create_timer(.3).timeout
+    if not await _press("PhotoGrid"): return
+    check(game.mode == "camera" and game.stage.free_cam and _find("Guides").is_visible_in_tree(),
+        "The camera shortcut opens photo mode with working grid controls")
+    await _snap("camera")
+    if not await _press("LeaveCamera"): return
+    await create_timer(.4).timeout
+    check(not game.mode and not game.stage.free_cam,"Done returns to play and restores camera movement")
+    check(overlay.resized.get_connections().size() == listeners,"Camera releases its resize handlers on exit")
+
+
+func _settings_frame(id: String) -> bool:
+    var sheet := _find("OptionsPage")
+    var picker := _find("SettingsCategory") as OptionButton
+    if not sheet or not picker:
+        check(false,"Missing settings frame or picker on " + id)
+        return false
+    var active := _find("Settings" + id.capitalize()) as Button
+    var ok: bool = game.mode == "settings" and game.args.get("category") == id and active != null and \
+        active.accessibility_name.contains("selected") and picker.selected == Settings.CATEGORIES.keys().find(id)
+    check(ok,"Tab and picker agree on " + id)
+    check(sheet.get_global_rect().is_equal_approx(_sheet_rect),"Fixed sheet bounds on " + id)
+    return ok
+
+
+func _category(id: String) -> bool:
+    if not await _press("Settings" + id.capitalize()): return false
+    return _settings_frame(id)
+
+
+func _hover() -> void:
+    var sheet := _find("OptionsPage")
+    var rail := _find("MenuRail")
+    var ribbon := _find("MenuRibbon")
+    var puffin := _find("MenuPuffin")
+    var tip := _find("MenuTabHint")
+    check(rail != null and ribbon != null and puffin != null,"Settings has a side rail, title badge and perched puffin")
+    if not rail or not ribbon or not puffin: return
+    check(ribbon.get_global_rect().intersects(_sheet_rect) and puffin.get_global_rect().intersects(_sheet_rect),
+        "The badge and puffin touch the sheet")
+    check(tip != null and rail.get_index() < sheet.get_index() and tip.get_index() > sheet.get_index(),
+        "The rail paints behind the paper while the hover label paints above it")
+    var heading := _find("SettingsCategory")
+    var start := heading.get_global_rect()
+    var stable := true
+    var hints := true
+    for id in ["SettingsControls","SettingsDesktop","SettingsGraphics","SettingsAppearance"]:
+        var tab := _find(id)
+        var event := InputEventMouseMotion.new()
+        event.position = tab.get_global_rect().get_center()
+        event.global_position = event.position
+        root.push_input(event,true)
+        for i in 4:
+            await process_frame
+            if not sheet.is_visible_in_tree() or not sheet.get_global_rect().is_equal_approx(_sheet_rect) or \
+                    not heading.get_global_rect().is_equal_approx(start) or not rail.is_visible_in_tree():
+                stable = false
+        if not tip or not tip.is_visible_in_tree() or not _sheet_rect.encloses(tip.get_global_rect()):
+            hints = false
+    check(stable,"Rapid category hovers keep the panel, rail and heading in place")
+    check(hints,"Every hover shows its label over the paper without escaping the panel")
+
+
+func _appearance() -> void:
+    if not await _category("appearance"): return
+    var sheet := _find("OptionsPage")
+    for index in [1,0]:
+        var dark: bool = index == 0
+        var mode := "dark" if dark else "light"
+        var key := "app_theme%d" % index
+        if not await _press(key): return
+        var option := _find(key) as Button
+        var panel := sheet.get_theme_stylebox("panel") as StyleBoxFlat
+        var selected := option.get_theme_stylebox("normal") as StyleBoxFlat
+        var mark := option.find_child("ChoiceMark",true,false) as Control
+        check(U.Palette.dark == dark and db.settings.get("app_theme") == mode and
+            panel != null and panel.bg_color == U.background(U.PAPER) and panel.border_color == U.background(U.FRAME_RIM),
+            "Switching to " + mode + " repaints the open sheet and its outline")
+        check(selected != null and selected.bg_color == U.background(U.ACTIVE) and
+            selected.border_width_top >= U.px(U.FOCUS) and mark != null and mark.is_visible_in_tree(),
+            "The chosen appearance has the accent face, strong outline and checkmark in " + mode)
+        await _snap("appearance-" + mode)
+    var toggle := _find("reduced_motion") as Button
+    if not await _press("reduced_motion"): return
+    check(toggle.text == "On" and U.reduced_motion and db.settings.get("reduced_motion") == true,
+        "The Reduce motion switch changes the live game setting")
+    var probe := [0.]
+    var tween := U.motion(toggle,func(value: float): probe[0] = value,0.,1.,.18)
+    check(tween == null and probe[0] == 1.,"Reduced motion settles immediately at the final value")
+    await _press("reduced_motion")
+    check(not U.reduced_motion and toggle.text == "Off","Restore the default motion preference")
+
+
+func _keyboard() -> void:
+    var tab := _find("SettingsGraphics")
+    tab.grab_focus()
+    await keyboard(KEY_TAB)
+    check(_find("SettingsAudio").has_focus(),"Tab focuses the next category")
+    await keyboard(KEY_ENTER)
+    await process_frame
+    if not _settings_frame("audio"): return
+    var master := _find("master") as HSlider
+    if not master:
+        check(false,"Missing master slider")
+        return
+    master.grab_focus()
+    await keyboard(KEY_HOME)
+    await keyboard(KEY_RIGHT)
+    var fill := master.get_theme_stylebox("grabber_area") as StyleBoxFlat
+    check(master.value == master.min_value + master.step and fill != null and fill.corner_radius_top_right == 0 and
+        fill.corner_radius_bottom_right == 0,"The first slider step ends flush under the thumb")
+    await _snap("audio-low")
+    await keyboard(KEY_END)
+    check(master.value == master.max_value,"End restores full master volume")
+
+
+func _widgets() -> void:
+    if not await _press("HudTab_widgets"): return
+    var width := _find("HudWidgetWidth") as HSlider
+    if width:
+        var before := width.value
+        width.grab_focus()
+        await keyboard(KEY_LEFT)
+        check(width.value < before and width.value == game.ui.widgets.width_px,"Widget width updates through the HUD editor")
+        await keyboard(KEY_RIGHT)
+    else: check(false,"Missing HUD width slider")
+    await _snap("widget-editor")
+
+
+func _submenus() -> void:
+    if not await _category("desktop"): return
+    if not await _press("EditHud"): return
+    await create_timer(.3).timeout
+    check(game.mode == "hud_shortcuts" and _find("MenuBack") != null,"Desktop opens the HUD editor with a Back action")
+    var desktop := _find("SettingsDesktop")
+    var page := _find("OptionsPage")
+    check(desktop != null and desktop.accessibility_name.contains("selected") and page != null and
+        page.get_global_rect().is_equal_approx(_sheet_rect),"A nested editor keeps its parent tab and frame position")
+    await _widgets()
+    if not await _press("MenuBack"): return
+    await create_timer(.3).timeout
+    if not _settings_frame("desktop"): return
+    for key in ["graphics","controls","connectivity","integrations","agents"]:
+        if not await _category(key): return
+    if not await _press("AddCharacterRule"): return
+    check(_find("CharacterModel") != null and _find("OptionsPage").get_global_rect().is_equal_approx(_sheet_rect),
+        "The agent character editor stays in the settings frame")
+    if not await _press("MenuBack"): return
+    if not _settings_frame("agents"): return
+    check(not _find("CharacterModel"),"Back dismisses the character editor")
+    if not await _category("system"): return
+    if not await _press("OpenStockSettings"): return
+    await create_timer(.3).timeout
+    var search := _find("StockSearch") as LineEdit
+    check(game.mode == "stock_settings" and search != null and search.is_visible_in_tree(),
+        "Stock settings opens from System with an editable search field")
+    if not search: return
+    search.grab_focus()
+    await keyboard(KEY_TAB)
+    check(game.mode == "stock_settings" and not search.has_focus(),"Tab moves focus within the stock editor")
+    await _snap("stock")
+    if not await _press("MenuBack"): return
+    await create_timer(.3).timeout
+    _settings_frame("system")
+
+
+func _compact() -> void:
+    var overlay: Control = game.ui.overlay
+    var full_size := overlay.size
+    overlay.size = Vector2(580,510)
+    await create_timer(.3).timeout
+    var picker := _find("SettingsCategory") as OptionButton
+    check(picker.is_visible_in_tree() and not _find("SettingsSystem").is_visible_in_tree() and
+        picker.item_count == Settings.CATEGORIES.size(),"Narrow windows expose the same destinations in the heading")
+    if await _press("SettingsCategory"):
+        var menu := picker.get_popup()
+        check(menu.visible,"A pointer click opens the compact dropdown")
+        if menu.visible:
+            var index := Settings.CATEGORIES.keys().find("controls")
+            menu.set_focused_item(index-1)
+            await keyboard(KEY_DOWN)
+            await keyboard(KEY_ENTER)
+            await create_timer(.2).timeout
+            check(not menu.visible and game.mode == "settings" and game.args.get("category") == "controls",
+                "Enter opens the focused category without a second modal")
+            if menu.visible: menu.hide()
+    await _snap("compact")
+    overlay.size = full_size
+    await create_timer(.3).timeout
+
+
+func exercise() -> void:
+    var path := profile_root().path_join("reference-%d-%d" % [Time.get_ticks_usec(),randi()])
+    OS.set_environment("PUFFIN_GAME_CONFIG",path.path_join("game.local.toml"))
+    root.size = DESKTOP
+    await boot(path)
+    game.force_input = true
+    for size in [DESKTOP,SMALL]:
+        root.size = size
+        await create_timer(.5).timeout
+        print("Reference window ",root.size," canvas ",root.get_visible_rect().size)
+        await _hud()
+        await _island_actions()
+        if not await _press("HudPhone"): break
+        await create_timer(.3).timeout
+        check(game.mode == "phone" and _find("PhoneClose") != null,"Open the phone from the island")
+        await _snap("phone")
+        await keyboard(KEY_ESCAPE)
+        await create_timer(.4).timeout
+        check(not game.mode,"Escape returns to play")
+        if not await _press("HudSettings"): break
+        await create_timer(.4).timeout
+        var sheet := _find("OptionsPage")
+        if not sheet:
+            check(false,"Settings sheet missing")
+            break
+        _sheet_rect = sheet.get_global_rect()
+        check(root.get_visible_rect().encloses(_sheet_rect) and
+            _sheet_rect.get_center().x < root.get_visible_rect().get_center().x and
+            is_equal_approx(_sheet_rect.size.x,U.px(U.BOOK_WIDTH)) and _sheet_rect.size.y <= U.px(U.BOOK_HEIGHT),
+            "The menu opens at its fixed width on the left at %s" % root.size)
+        if not _settings_frame("environment"): break
+        await _snap("environment")
+        await _hover()
+        await _appearance()
+        await _keyboard()
+        await _submenus()
+        if game.mode != "settings": break
+        if size == SMALL: await _compact()
+        if not await _press("CloseOptions"): break
+        check(not game.mode,"Close returns to the island")
+    await done()

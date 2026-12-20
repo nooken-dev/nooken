@@ -1,0 +1,20 @@
+name: UI reference
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check game screens and generated HTML
+        run: python3 tools/ui_guide.py --check
+      - name: Verify preview generation and route coverage
+        run: python3 -m unittest tools.test_ui_preview
+      - name: Exercise the standalone preview in Chrome
+        run: python3 tools/ui_preview_smoke.py

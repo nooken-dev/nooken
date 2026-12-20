@@ -2,6 +2,7 @@ extends RefCounted
 ## One of the two sides of the physical storage view. At most nine model
 ## previews are loaded at once per side, even for a full 256-item drive.
 const U = preload("res://ui/paint.gd")
+const Layout = preload("res://ui/menu_layout.gd")
 const PER_PAGE = 9
 var owner
 var state: Dictionary
@@ -17,7 +18,7 @@ var search: LineEdit
 var showing := []
 
 
-func render(app, split: HBoxContainer, items: Array, on_left: bool):
+func render(app, split: BoxContainer, items: Array, on_left: bool):
     owner = app
     inside = on_left
     prefix = "Stored" if inside else "Portable"
@@ -30,7 +31,7 @@ func render(app, split: HBoxContainer, items: Array, on_left: bool):
     var head := U.row(panel, U.SNUG)
     U.txt(head, "Inside" if inside else "Pockets", U.LEAD, U.INK, U.HEAVY)
     U.gap(head)
-    U.txt(head, "Click to take out" if inside else "Click to insert", U.CAPTION, U.SOFT)
+    U.trim(U.txt(head, "Click to take out" if inside else "Click to insert", U.CAPTION, U.SOFT))
     if items.size() > PER_PAGE or state.get("query", ""):
         var tools := U.row(panel, U.SNUG)
         search = U.input(tools, "Find a file", state.get("query", ""), U.TOOL)
@@ -44,10 +45,12 @@ func render(app, split: HBoxContainer, items: Array, on_left: bool):
         U.min_width(counter, U.ROW_SM)
         next = U.round_btn(tools, "right", "Next page", _turn.bind(1), U.COMPACT)
         next.name = prefix + "Next"
-    var scroll := U.scroll(panel, 245)
-    grid = U.grid(scroll, 3, U.SM)
+    var scroll := U.scroll(panel)
+    U.min_height(scroll, U.TILE_LG)
+    var inset := U.pad(scroll, U.XS, U.SNUG)
+    U.stretch(inset)
+    grid = Layout.tiles(inset, 3, U.SHORT, U.SM)
     grid.name = prefix + "Grid"
-    U.stretch(grid)
     _filter(state.get("query", ""), true)
 
 
@@ -91,7 +94,7 @@ func _draw():
     for i in range(first, mini(first + PER_PAGE, matches.size())):
         var item: Dictionary = matches[i]
         var use: Callable = owner._take.bind(item.id, false) if inside else owner._insert.bind(item.id, owner.holder)
-        owner._tile(grid, item, use, "", 123, 111 if search else 120)
+        owner._tile(grid, item, use, "", U.TILE_MD)
         showing.append(item.id)
     if matches:return
     if contents or state.query:

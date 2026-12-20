@@ -77,6 +77,13 @@ func deactivate() -> void:
     app.build_ui.queue()
 
 
+func draw_plugin_settings(page, parent: Control) -> void:
+    var card: VBoxContainer = page.section(parent, "Recordings")
+    if app.pages.has("meeting_sources"):
+        page.link(card, "Recording sources", "settings", "meeting_sources")
+    page.link(card, "Open meetings", "eye", "meetings")
+
+
 func _phone_entry() -> Array:
     return ["Meetings", "board", "meetings"]
 

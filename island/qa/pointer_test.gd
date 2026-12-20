@@ -78,8 +78,8 @@ func save_window_config(contents: String) -> bool:
 
 func change_window_appearance(view) -> bool:
     game.open("window_settings")
-    check(not game.pages.has("window_appearance") and not game.ui.overlay.find_child("OpenWindowAppearance",true,false),
-        "Window defaults has no appearance editor")
+    check(game.pages.has("stock_settings") and game.ui.overlay.find_child("OpenWindowAppearance",true,false) != null,
+        "Window layout links to the shared stock appearance editor")
     if not await tap_named(game.ui,"DoneWindowSettings"): return false
     if not await save_window_config(WINDOW_PATCH % ["true","true",BORDER_COLOR]): return false
     check(view._header == 0 and not view._caption.visible and view._border == 5. and view._radius == 16.

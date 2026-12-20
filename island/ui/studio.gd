@@ -2,6 +2,7 @@ extends Node
 ## The same corner can be opened from any of its computers or directly from
 ## the phone. Project paths are explicit. Switching corners never moves a file.
 const U=preload("res://ui/paint.gd")
+const Book := preload("res://ui/menu_book.gd")
 const Art=U.Art
 const Desktop=preload("res://ui/desktop_apps.gd")
 const Apps=preload("res://desktop/linux_apps.gd")
@@ -815,8 +816,10 @@ func corner_form(params:Dictionary):
     revised=params.get("key","")
     var updating:bool=db.projects.has(revised)
     var initial:Dictionary=db.projects[revised] if updating else {}
-    var root=ui.window("Edit work corner" if updating else "New work corner",687,883,
+    var book := Book.new()
+    var root := book.setup(app,"Edit work corner" if updating else "New work corner",
         "Keep the same project and history." if updating else "Link a folder you work in, or start with an empty one.")
+    U.separation(root,U.MD)
     U.txt(root,"Name",U.BODY,U.INK,U.HEAVY)
     name_box=U.input(root,"e.g. Tide clock",initial.get("name",params.get("folder","").get_file()),U.LARGE)
     name_box.max_length=42
@@ -859,7 +862,8 @@ func corner_form(params:Dictionary):
     note_box=U.text_box(root,"Where did you leave off?",U.EDIT_SHORT)
     note_box.text=initial.get("notes","")
     U.stretch(note_box,true)
-    save_btn=U.button(root,"Save changes" if updating else "Create corner",save_form,U.PINE,U.WHITE,"check",U.HERO)
+    save_btn=U.button(book.footer(),"Save changes" if updating else "Create corner",save_form,U.PINE,U.WHITE,"check",U.LARGE)
+    U.stretch(save_btn)
     save_btn.name="SaveCorner"
     name_box.text_submitted.connect(func(_v):save_form())
     if params.get("notes",false):note_box.grab_focus()

@@ -1,6 +1,7 @@
 extends Node
 ## The manager owns the collection. The island owns every placed object.
 const Kit := preload("res://plugins/christmas/kit.gd")
+const U := preload("res://ui/paint.gd")
 const Config := preload("res://config/game_config.gd")
 const SEARCH := {
     "christmas_tree":"fir pine evergreen tinsel ornaments lights",
@@ -50,6 +51,16 @@ func deactivate() -> void:
         _app.builder.reset()
     if _app.build_ui.return_section == Kit.SECTION: _app.build_ui.return_section = "Homes"
     _app.build_ui.queue()
+
+
+func draw_plugin_settings(page, parent: Control) -> void:
+    var card: VBoxContainer = page.section(parent, "Build catalog")
+    var preview := U.row(card, U.MD, BoxContainer.ALIGNMENT_CENTER)
+    for kind: String in ["snowman", "snow_globe", "holiday_gifts", "toy_train"]:
+        U.texture(preview, U.Art.icon(kind), U.EMBLEM)
+    U.wrap(U.txt(card, "Seasonal furniture and animated decorations are available in Build.", U.SMALL, U.SOFT))
+    var open: Callable = _app.open.bind("build_catalog", {"section": Kit.SECTION})
+    U.button(card, "View collection", open, U.ACTIVE, U.ACTIVE_INK, "build").name = "ChristmasCollection"
 
 
 func _update_clock() -> void:

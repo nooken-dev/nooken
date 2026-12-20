@@ -98,6 +98,8 @@ const WIDGET_LEADING := &"widget_leading"
 const WIDGET_RING := &"widget_ring"
 
 const SHUTTER := &"special_shutter"
+const BOOK_WIDTH := &"book_width"
+const BOOK_HEIGHT := &"book_height"
 
 # Default, lower and upper bound, then the global multiplier.
 const RULES := {
@@ -183,6 +185,8 @@ const RULES := {
     WIDGET_LEADING: [94, 88, 100, ""],
     WIDGET_RING: [32, 28, 36, ""],
     SHUTTER: [88, 72, 96, "control"],
+    BOOK_WIDTH: [710, 560, 960, "control"],
+    BOOK_HEIGHT: [748, 480, 960, "control"],
 }
 
 static func metric(token: StringName) -> int:

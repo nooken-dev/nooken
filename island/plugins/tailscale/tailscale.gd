@@ -24,7 +24,9 @@ var _glance: Glance
 var _summary: Label
 var _toggle: Button
 var _copy: Button
-var _shortcut: Button
+var _details: VBoxContainer
+var _heading: Label
+var _actions: HBoxContainer
 var _preview_actor
 var _preview_button: Button
 
@@ -50,19 +52,6 @@ func activate(controller, manager) -> void:
     manager.add_hook(ID, &"wardrobe_preview", _wardrobe_preview)
     manager.add_hook(ID, &"wardrobe_apply", _wardrobe_apply)
     var ui = app.ui
-    var quick: Control = ui.play_motion.slot(ui.play_bottom)
-    manager.own(ID, quick)
-    _shortcut = U.button(quick, "", app.open.bind(PAGE), U.PAPER, U.INK, "", U.ACTION, 0)
-    _shortcut.name = "OpenTailscale"
-    _shortcut.tooltip_text = "Open Tailscale"
-    _shortcut.accessibility_name = _shortcut.tooltip_text
-    ui._style_shortcut(_shortcut, U.PAPER, U.R_CONTROL)
-    var icon := U.texture(_shortcut, ui.badge(APP_BADGE), U.ICON_XL)
-    U.anchor(icon, Control.PRESET_CENTER)
-    U.watch_palette(_shortcut, _place_shortcut)
-    ui.widgets.item_rect_changed.connect(_place_shortcut, CONNECT_DEFERRED)
-    ui.widgets.visibility_changed.connect(_place_shortcut, CONNECT_DEFERRED)
-    _place_shortcut()
     _widget = ui.widgets.create_card(PAGE, "Tailscale", app.open.bind(PAGE))
     manager.own(ID, _widget)
     _widget.name = "TailscaleWidget"
@@ -70,14 +59,15 @@ func activate(controller, manager) -> void:
     _widget.add_child(_glance)
     U.fill(_glance)
     _glance.anchor_right = 0
-    U.bind_appearance(_glance, ^"offset_right", U.px.bind(U.WIDGET_LEADING))
-    var body := U.col(_widget, U.XXS, BoxContainer.ALIGNMENT_CENTER)
-    U.fill(body)
-    U.inset_x(body, U.WIDGET_LEADING, U.XXL)
-    U.txt(body, "Tailscale", U.LEAD, &"hud_widgets.ink", U.HEAVY)
-    _summary = U.trim(U.txt(body, "", U.CAPTION, &"hud_widgets.muted"))
+    _details = U.col(_widget, U.XXS, BoxContainer.ALIGNMENT_CENTER)
+    _details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    U.fill(_details)
+    _heading = U.txt(_details, "Tailscale", U.LEAD, &"hud_widgets.ink", U.HEAVY)
+    _summary = U.trim(U.txt(_details, "", U.CAPTION, &"hud_widgets.muted"))
     _summary.name = "TailscaleWidgetStatus"
-    var row := U.row(body, U.SNUG)
+    _actions = U.row(_details, U.SNUG)
+    _actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var row := _actions
     _toggle = U.button(row, "Connect", client.toggle, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
     _toggle.name = "TailscaleWidgetToggle"
     _copy = U.button(row, "Copy IP", _copy_local, &"hud_widgets.chip", &"hud_widgets.ink", "", U.MINI, U.SM, U.R_CHIP, U.MICRO)
@@ -86,6 +76,8 @@ func activate(controller, manager) -> void:
         button.focus_mode = Control.FOCUS_ALL
         U.stretch(button)
         ui.widgets._accept_drops(button)
+    ui.widgets.presentation_changed.connect(_fit_widget)
+    _fit_widget()
     Config.watch(self, ["ui.tailscale"], _configure_poll)
     Config.watch(self, [PREFERENCES, "profile"], _read_equipment)
     _configure_poll()
@@ -100,7 +92,6 @@ func deactivate() -> void:
     _timer.stop()
     client.stop()
     _widget.hide()
-    _shortcut.get_parent().hide()
     app.stage.player.detach_accessory(ID)
     if is_instance_valid(_preview_actor): _preview_actor.detach_accessory(ID)
     if is_instance_valid(_preview_button): _preview_button.hide()
@@ -132,24 +123,31 @@ func _sync_poll(opening := false) -> void:
 
 
 func _show_widget(show_controls: bool) -> bool:
-    app.ui._reveal(_shortcut, _active and show_controls and not worn)
-    app.ui._reveal(_widget, _active and show_controls and worn)
+    app.ui.widgets.show_card(PAGE, _active and show_controls and worn)
     return false
 
 
-func _place_shortcut() -> void:
-    if not _active: return
-    var widgets: Control = app.ui.widgets
-    var bottom := -145.
-    if widgets.visible:
-        bottom = minf(bottom, widgets.offset_top - widgets.get_theme_constant("separation"))
-    U.anchor(_shortcut.get_parent(), Control.PRESET_BOTTOM_LEFT, Vector2.ONE * U.px(U.LARGE), Vector2(U.px(U.SECTION),bottom))
+func _fit_widget() -> void:
+    var widgets = app.ui.widgets
+    var themed: bool = widgets.game_style
+    var small: bool = widgets.actual_width < U.px(U.WIDGET_WIDTH) or widgets.compact
+    _glance.visible = not small
+    _glance.offset_right = U.px(U.WIDGET_LEADING)
+    U.inset_x(_details, U.LG if small else U.WIDGET_LEADING, U.LG)
+    U.font_color(_heading, U.INK if themed else &"hud_widgets.ink")
+    for button: Button in [_toggle, _copy]:
+        U.style_button(button, U.FOG if themed else &"hud_widgets.chip",
+            U.INK if themed else &"hud_widgets.ink", U.R_CHIP, U.SM)
+    _actions.visible = not widgets.compact and widgets.actual_width >= U.px(U.PICKER)
+    _summary.visible = not widgets.compact
+    _update_widget()
 
 
 func _update_widget() -> void:
     _summary.text = client.status_label()
     var connected := client.state == "Running"
-    U.font_color(_summary, &"hud_widgets.online" if connected else &"hud_widgets.muted")
+    if app.ui.widgets.game_style: U.font_color(_summary, U.PINE if connected else U.SOFT)
+    else: U.font_color(_summary, &"hud_widgets.online" if connected else &"hud_widgets.muted")
     var total := client.peers.size()
     var online := 0
     for peer in client.peers:
@@ -173,10 +171,24 @@ func _page(_args: Dictionary) -> void:
     app.ui.set_window_panel(panel)
 
 
-func _devices_header(header: Control) -> void:
+func _devices_header(directory) -> void:
     if not _active: return
-    var button := U.button(header, "Tailscale", app.open.bind(PAGE), U.FOG, U.INK, app.ui.badge(APP_BADGE))
-    header.move_child(button, header.get_child_count() - 2)
+    var launch: Button = directory.device_action("Tailscale", client.status_label(), APP_BADGE, app.open.bind(PAGE))
+    launch.name = "OpenTailscale"
+
+
+func draw_plugin_settings(page, parent: Control) -> void:
+    var card: VBoxContainer = page.section(parent, "Private network")
+    var wear := func():
+        equip(not worn)
+        return worn
+    page.preference(card, "Wear pendant", "See your Tailscale connection while you play.", worn,
+        wear, managed()).name = "WearPendant"
+    var network: VBoxContainer = page.section(parent, "This device")
+    var preferences := DevicePanel.Preferences.new()
+    network.add_child(preferences)
+    preferences.setup(client, true)
+    page.link(parent, "Open Tailscale", "eye", PAGE)
 
 
 func _copy_local() -> void:

@@ -1,0 +1,329 @@
+// The mock is a local, in-memory session. Only stock configuration and artwork
+// are bundled. No game bridge, account, machine or network APIs are connected.
+const bay=(()=>{
+const gameData=/* BAY_DATA */
+const {badges,tiles,config,tracks,outfits,catalog}=gameData
+const world=$('#world-hud'),book=$('#book'),heading=$('#heading')
+body.classList.add('cinematic')
+const screens=new Map(),groups=new Map(),history=[],commands={},muted=new Map()
+let view='settings',section='',photo=0,held=-1,selectedItem='usb',root='settings',rootAt=0
+const fieldModes=['hud','camera','desktop','loading','builder']
+const cats=Object.keys(nativeTabs)
+const defaults={
+  volume:100,effects:73,ambience:57,radio:42,typing:66,footsteps:100,quality:3,render:100,fps:0,vsync:true,
+  cursor:0,focus:true,cinematic:true,battery_saver:true,fullscreen:true,show_fps:false,preview:false,
+  side:0,watch:true,pendant:true,printer:true,watchPlugin:true,tailscalePlugin:true,visorPlugin:true,printerPlugin:true,meetingsPlugin:true,christmas:true,visor:false,
+  watch_band:0,style:0,hat:0,hair:0,skin:0,playing:true,channel:0,track:1,pocket_slots:6,
+  defaultLayout:0,deskLayout:0,dockposition:0,dockvisibility:0,iconSize:100,topDirection:2,bottomDirection:2,
+  hudStyle:['slide','center','edges','fade','instant'].indexOf(gameData.animation.style),exitMs:gameData.animation.exit_ms,returnMs:gameData.animation.return_ms,staggerMs:gameData.animation.stagger_ms,typingSound:2,brightness:78,systemVolume:65,micVolume:60,
+  power:1,autoTime:true,wifi:true,bluetooth:true,tailscale:true,dns:true,routes:true,updates:true,
+  agentTools:true,permission:1,printerProgress:68,home:true,lamp:true,pattern:0,snap:1,roofs:true,grid:true,
+  desk:0,showDock:true,showWidgets:true,theme:1
+}
+Object.assign(values,defaults)
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const lineIcons={travel:'location',game:'island',style:'shirt',all_apps:'grid',radio:'note',watch:'clock',snapmaker_u1:'cube',devices:'desktop',tailscale:'link',find:'find',drawer:'folder',album:'photos',patterns:'paint',keypad:'keyboard',editor:'file',codex:'agent',t3:'terminal',claude:'spark'}
+const glyph=k=>icon(paths[k]?k:lineIcons[k]||'grid')
+const badge=(k,alt='')=>badges[k]?`<img class="badge" src="${badges[k]}" alt="${esc(alt)}">`:glyph(k)
+const itemTitle=id=>catalog.find(o=>o[0]===id)?.[1]||id.replaceAll('_',' ')
+const artTile=id=>{const n=tiles.indexOf(id);return n<0?badge(id):`<span class="miniature" aria-hidden="true" style="background-position:${n%12*100/11}% ${Math.floor(n/12)*100/(Math.ceil(tiles.length/12)-1)}%"></span>`}
+const name=id=>screens.get(id)?.name||categories[cats.indexOf(id)]||({guide:'UI guide',kitchen:'Kitchen sink',index:'All screens',hud:'Island',settings:'Settings'})[id]||id
+const register=(id,label,ico,draw,keywords='')=>{
+  const [name,symbol]=gameData.menu.island[id]||[gameData.menu.titles[id]||label,ico]
+  screens.set(id,{id,name,ico:symbol,draw,group:section,keywords:[keywords,gameData.native[id]].filter(Boolean).join(' ')})
+}
+const group=(label,ico)=>{section=label;groups.set(label,ico)}
+const button=(label,attrs,ico='',type='')=>`<button type="button" class="chunk ${type}" ${attrs}>${ico?glyph(ico):''}${esc(label)}</button>`
+const to=(id,label=name(id),ico='',type='')=>button(label,`data-go="${id}"`,ico,type)
+const act=(label,key,ico='',type='')=>button(label,`data-act="${key}"`,ico,type)
+const demo=(label,ico='',type='')=>button(label,`data-demo="${esc(label)}"`,ico,type)
+const actions=(...items)=>`<div class="actions">${items.join('')}</div>`
+const round=(attrs,label,ico)=>`<button class="round" ${attrs} aria-label="${esc(label)}">${glyph(ico)}</button>`
+const hint=s=>s?`<p>${esc(s)}</p>`:''
+const card=(label,...items)=>`<section class="bay-card">${label?'<h3>'+esc(label)+'</h3>':''}${items.join('')}</section>`
+const sub=(label,info,tail='')=>`<div class="row bay-row"><div><strong>${esc(label)}</strong>${hint(info)}</div>${tail}</div>`
+const rows=(...list)=>`<div class="bay-rows">${list.join('')}</div>`
+function entry(id,info='',label=name(id),ico=''){
+  const pic=ico||screens.get(id)?.ico||'right'
+  return `<button class="entry bay-entry" data-go="${id}" data-link="${esc(label)}">${badge(pic)}<span><b>${esc(label)}</b>${info?'<small>'+esc(info)+'</small>':''}</span>${icon('right')}</button>`
+}
+const links=(...ids)=>rows(...ids.map(id=>Array.isArray(id)?entry(...id):entry(id)))
+const set=(key,label,info='',locked=false)=>{values[key]??=false;return toggle(key,label,info,locked)}
+const groupRow=(key,label,list)=>block(choices(key,label,list))
+const miniChoices=(k,labels)=>`<div class="bay-select" role="group" aria-label="${esc(k.replaceAll('_',' '))}">${labels.map((l,i)=>button(l,`data-set="${k}:${i}" aria-pressed="${values[k]===i}"`,'',values[k]===i?'primary':'')).join('')}</div>`
+const tabLinks=ids=>`<nav class="bay-tabs" aria-label="Sections">${ids.map(id=>to(id,name(id),'',id===view?'primary':'')).join('')}</nav>`
+const range=(key,label,min=0,max=100,unit='%',step=1)=>`<div class="level"><div class="row"><h3>${esc(label)}</h3><output for="${key}">${values[key]}${unit}</output></div><div class="range" style="--fraction:${(values[key]-min)/(max-min)}"><input type="range" id="${key}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${values[key]}" aria-label="${esc(label)}"></div></div>`
+function input(label,key,initial='',placeholder='',area=false,maxLength=0){
+  const attrs=`class="sink-text" data-store="${key}" placeholder="${esc(placeholder)}"${maxLength?' maxlength="'+maxLength+'"':''}`
+  const value=esc(values[key]??initial)
+  const field=area?`<textarea ${attrs} rows="5">${value}</textarea>`:`<input ${attrs} autocomplete="off" value="${value}">`
+  return `<label class="sink-field"><span class="sink-label">${esc(label)}</span>${field}</label>`
+}
+const search=(label,key='list')=>`<label class="bay-search">${icon('find')}<input class="sink-text" type="search" data-filter="${key}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off"></label>`
+const chips=entries=>`<div class="bay-tiles">${entries.map(id=>`<button class="choice" data-go="${id}">${badge(screens.get(id)?.ico||'grid')}<span>${esc(name(id))}</span></button>`).join('')}</div>`
+const progress=(n=68)=>`<div class="bay-meter" role="progressbar" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><i style="width:${n}%"></i></div>`
+const preview=(n,caption='')=>`<div role="img" aria-label="${esc(caption||'Island preview')}" class="bay-picture scene-${n}">${caption?'<b>'+esc(caption)+'</b>':''}</div>`
+const status=(text)=>`<span class="sink-tag ready">${icon('check')}${esc(text)}</span>`
+const keyList=list=>`<div class="key-list">${list.map(([k,info])=>`<div><kbd>${esc(k)}</kbd><span>${esc(info)}</span></div>`).join('')}</div>`
+const bank={}
+function pick(key,label,list,info=''){
+  bank[key]=[label,list]
+  const value=list[values[key]||0]
+  return sub(label,info,`<button class="field" data-pick="${key}" aria-label="${esc(label+', '+value)}" aria-controls="option-list" aria-expanded="false" aria-haspopup="listbox">${esc(value)}${icon('down')}</button>`)
+}
+function popupPick(button,key){
+  const [label,list]=bank[key]
+  openOptions(button,label,list,values[key]||0,i=>{
+    values[key]=i
+    if(key==='channel')values.track=stationIds[values.channel][0]
+    redraw()
+    content.querySelector('[data-pick="'+key+'"]')?.focus({preventScroll:true})
+  })
+}
+function showDemo(label){toast(label+' · Preview only')}
+const selected=()=>screens.get(view)
+const isSettings=()=>view==='settings'
+// Rails contain only top-level destinations. A page inherits the rail it was entered from.
+const islandTabs=Object.keys(gameData.menu.island)
+const settingOwners={
+  stats:'graphics',screens:'graphics',keys:'controls',window_style:'desktop_hud',bluetooth:'connectivity',
+  home_assistant:'integrations',home_link:'integrations',home_reconnect:'integrations',home_disconnect:'integrations',
+  character_rule:'agents',...gameData.menu.owners
+}
+function beginMenu(){
+  rootAt=history.length
+  root='settings'
+  if(guide||closed||isSettings()||view==='index')return
+  const owner=settingOwners[view]
+  if(owner||pluginForPage(view)){cat=cats.indexOf(owner||'integrations');return}
+  if(islandTabs.includes(view))root=view
+  else root=({'Pockets':'bag','Build':'build','Media':'album','Workspace':'projects','Assistants':'projects','Desktop':'projects','Devices':'devices','Connections':'devices'})[selected()?.group]||'phone'
+}
+function snapshot(){
+  const el=document.activeElement
+  return {view,cat,guide,page,root,rootAt,scroll:content.scrollTop,held,selectedItem,
+    origin:el?.dataset.go||el?.dataset.act,query:content.querySelector('[data-filter]')?.value,
+    stockPage:Number(content.querySelector('#stock-results')?.dataset.page||0)}
+}
+function go(id,replace=false){
+  if(!id)return
+  const keyboard=document.activeElement?.matches(':focus-visible')||document.activeElement===heading
+  if(modal.open)modal.close()
+  closeFlyout()
+  if(id==='confirm_quit'){dialog('quit');return}
+  if(!replace&&!guide&&id!=='settings'&&history.at(-1)?.view===id&&id!=='hud'){back();return}
+  const entering=closed||guide||view==='index'||replace
+  if(id==='hud')history.length=0
+  else if(!replace&&(id!==view||guide))history.push(snapshot())
+  if(cats.includes(id)){cat=cats.indexOf(id);id='settings'}
+  guide=['guide','kitchen','kitchen-sink'].includes(id)
+  if(guide)page=id==='guide'?0:kitchenChapter
+  view=guide?'settings':screens.has(id)?id:'settings'
+  detail='';closed=fieldModes.includes(view)&&!guide
+  if(entering||closed||guide||isSettings()||id==='index')beginMenu()
+  else if(root!=='settings'&&islandTabs.includes(view))root=view
+  render(true)
+  if(!closed&&keyboard)(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
+}
+function defaultParent(){
+  if(guide||closed||isSettings()||view==='index')return ''
+  if(view==='window_style')return 'window_settings'
+  if(pluginForPage(view))return 'plugins'
+  return root==='settings'?cats[cat]:root!==view?root:''
+}
+function back(){
+  if(modal.open){modal.close();return}
+  const state=history.pop()
+  if(!state){
+    const parent=defaultParent()
+    if(parent){go(parent,true);return}
+    if(guide||closed){go('settings',true);return}
+    go('hud');return
+  }
+  ;({view,cat,guide,page,held,selectedItem,root,rootAt}=state)
+  closed=fieldModes.includes(view)&&!guide
+  render(true)
+  const query=content.querySelector('[data-filter]')
+  if(query&&(state.query||state.stockPage)){query.value=state.query||'';filter(query,state.stockPage)}
+  content.scrollTop=state.scroll
+  const matches=b=>state.origin&&(b.dataset.go===state.origin||b.dataset.act===state.origin)&&b.getClientRects().length
+  const source=[...content.querySelectorAll('[data-go],[data-act]')].find(matches)||all('[data-go],[data-act]').find(matches)
+  ;(source||(!closed?heading:null))?.focus({preventScroll:true})
+}
+commands.ancestor=i=>{history.length=+i+1;back()}
+function showTrail(){
+  const trail=$('#trail')
+  trail.replaceChildren()
+  trail.hidden=true
+  if(closed||guide)return
+  const parts=[]
+  for(let i=history.length-1;i>=0&&parts.length<2;i--){
+    const state=history[i]
+    if(fieldModes.includes(state.view))break
+    const label=state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
+    parts.unshift(`<button class="crumb" data-act="ancestor:${i}">${esc(label)}</button>`)
+    if(i<=rootAt||state.view==='settings'||state.view==='index'||state.guide)break
+  }
+  if(!parts.length&&!history.length&&defaultParent())parts.push(`<button class="crumb" data-act="back">${esc(name(defaultParent()))}</button>`)
+  if(!parts.length)return
+  trail.hidden=false
+  trail.innerHTML=act('Back','back','back')+parts.join(icon('right'))
+}
+function category(){
+  history.length=Math.min(rootAt,history.length)
+  root='settings';view='settings';closed=false
+}
+function chooseTab(i){
+  history.length=Math.min(rootAt,history.length)
+  root=view=islandTabs[i]
+  render(true,'#heading')
+}
+function openNavigation(button){
+  if(guide||root==='settings')openOptions(button,guide?'UI guide':'Settings',names(),index(),navigate,icons().map(icon))
+  else openOptions(button,'Island menu',islandTabs.map(name),islandTabs.indexOf(root),chooseTab,islandTabs.map(id=>glyph(screens.get(id).ico)))
+}
+function redraw(){render(false)}
+function turn(dir){
+  if(view==='index')return true
+  if(root==='settings')return false
+  chooseTab((islandTabs.indexOf(root)+dir+islandTabs.length)%islandTabs.length)
+  return true
+}
+function panel(){
+  if(closed)return ''
+  const plugin=pluginForDevice(view)
+  if(plugin&&!values[plugin.key])return '<div class="bay-page">'+card(plugin.label+' is disabled',hint('Open the plugin’s settings to enable it.'),pluginLink(view))+'</div>'
+  return '<div class="bay-page">'+(isSettings()?settingsPages[cats[cat]]():selected().draw())+'</div>'
+}
+function layout(){
+  const id=guide?'guide':view
+  body.style.setProperty('--return-time',values.hudStyle===4?'0ms':values.returnMs+'ms')
+  body.dataset.view=id
+  body.style.setProperty('--camera-magnification',id==='camera'?[1,1.28,2.22,3.2][values.lens]:1)
+  if(closed&&!guide&&id==='hud'&&held>=values.pocket_slots)held=-1
+  world.hidden=!closed
+  if(closed)world.innerHTML=worldView()
+  else world.replaceChildren()
+  $('#brand').dataset.go='index'
+  $('#brand').hidden=closed||id==='index'
+  $('#resume').hidden=id!=='hud'
+  $('#resume').setAttribute('aria-label','Settings')
+  $('#resume').innerHTML=icon('settings')+'<span>Settings</span><kbd>Esc</kbd>'
+  $('#move').hidden=!isSettings()&&!guide
+  $('#switch').hidden=id==='index'
+  $('#flip').innerHTML=icon(guide?'settings':'bookmark')+'<span>'+(guide?'Settings':'UI guide')+'</span>'
+  $('#flip').setAttribute('aria-label',guide?'Settings':'UI guide')
+  showTrail()
+  const rail=$('.rail')
+  const island=!guide&&root!=='settings'
+  rail.setAttribute('aria-label',guide?'Guide chapters':island?'Island menu':'Settings categories')
+  rail.hidden=id==='index'
+  heading.disabled=id==='index'
+  heading.setAttribute('aria-expanded','false')
+  if(!guide&&!closed){
+    const label=id==='index'?'Puffin Bay':island?'Island':'Settings'
+    $('.ribbon').innerHTML=glyph(island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
+    $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:selected().name)
+    $('#close').setAttribute('aria-label',isSettings()?'Close settings':'Return to island')
+    if(!isSettings())heading.innerHTML=esc(selected().name)+(id==='index'?'':icon('down'))
+    if(island){
+      rail.innerHTML=islandTabs.map((id,i)=>`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
+      $('#switch').innerHTML='<kbd>Q</kbd><kbd>E</kbd>Menu'
+    }
+  }
+  if(id==='character_rule')refreshCharacterActions()
+  if(id==='hud'||id==='hud_shortcuts'){refreshClock();sizeWidgetColumn()}
+  if(!guide&&id==='settings'&&cats[cat]==='environment')book.dataset.sky=String(values.time)
+  document.title='Puffin Bay · '+(guide?chapters[page]:id==='settings'?categories[cat]:name(id))
+}
+function changed(key,b){
+  if(guide)return
+  if(key==='theme'||key==='motion'||key==='weather'||key==='time'||key==='wildlife')return
+  if(['gameWidgets','showWidgets'].includes(key)||plugins.some(p=>p.key===key)||['quality','hudStyle','preview','wifi','bluetooth','playing','style'].includes(key)){
+    redraw()
+    content.querySelector('[data-key="'+key+'"][aria-pressed=true],[data-key="'+key+'"][role=switch]')?.focus({preventScroll:true})
+  }
+}
+function key(k){
+  if(k==='F1'){go('help');return true}
+  if(k==='F8'){go('screens');return true}
+  if(k==='F9'){go('stats');return true}
+  if(k==='/'&&view==='hud'){go('index');content.querySelector('[data-filter]')?.focus();return true}
+  if(view==='phone'&&k==='Tab'&&document.activeElement===heading){back();return true}
+  if(view==='camera'){
+    const run={g:commands.grid,' ':commands.capture,'1':()=>commands.lens(0),'2':()=>commands.lens(1),'3':()=>commands.lens(2),'4':()=>commands.lens(3)}
+    if(run[k]){run[k]();return true}
+  }
+  if(view==='builder'){
+    const run={g:()=>commands.buildToggle('grid'),h:()=>commands.buildToggle('roofs'),b:()=>go('hud'),r:commands.rotate,c:()=>go('customize'),m:()=>showDemo('Move')}
+    if(run[k]){run[k]();return true}
+  }
+  if(!closed)return false
+  if(view==='hud'&&/^[0-9]$/.test(k)){equip(k==='0'?9:Number(k)-1);return true}
+  const shortcut={Tab:'phone',i:'bag',b:'build',c:'camera',m:'projects',h:'watch',v:'visor',e:'item',' ':'item',f:'item',x:'builder',t:'islands'}
+  if(shortcut[k]&&view==='hud'){go(shortcut[k]);return true}
+  return false
+}
+function filter(field,stockPage=0){
+  if(field.dataset.filter==='stock'){renderStockResults(field.value,stockPage);return}
+  const target=field.closest('.bay-page,.world-panel')
+  if(!target)return
+  const term=field.value.trim().toLowerCase()
+  let total=0
+  target.querySelectorAll('[data-search]').forEach(el=>{
+    el.hidden=!(el.textContent+' '+el.dataset.search).toLowerCase().includes(term)
+    if(!el.hidden)total++
+  })
+  target.querySelectorAll('[data-cluster]').forEach(el=>el.hidden=!el.querySelector('[data-search]:not([hidden])'))
+  const empty=target.querySelector('.bay-empty')
+  if(empty)empty.hidden=!!total
+}
+document.addEventListener('input',e=>{
+  const el=e.target
+  if(el.hasAttribute('data-filter'))filter(el)
+  if(el.id==='pocket_slots'){
+    const grid=content.querySelector('.item-grid')
+    if(grid)grid.outerHTML=itemGrid(pockets.slice(0,Number(el.value)))
+  }
+  if(el.dataset.store)values[el.dataset.store]=el.value
+  if(el.hasAttribute('data-unit')){
+    const counter=el.closest('.level').querySelector('output')
+    if(counter)counter.textContent=el.value+el.dataset.unit
+  }
+})
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button')
+  if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return
+  const d=b.dataset
+  if(d.hub!=null){chooseTab(+d.hub);return}
+  if(d.go){go(d.go);return}
+  if(d.demo){showDemo(d.demo);return}
+  if(d.pick){popupPick(b,d.pick);return}
+  if(d.set){
+    const [k,n]=d.set.split(':')
+    values[k]=Number(n)
+    if(k==='channel')values.track=stationIds[values.channel][0]
+    if(modal.open)modal.close()
+    redraw()
+    content.querySelector('[data-set="'+d.set+'"],[data-pick="'+k+'"]')?.focus({preventScroll:true})
+    return
+  }
+  if(d.act){
+    const [key,...args]=d.act.split(':')
+    commands[key]?.(...args)
+    if(!modal.open&&document.activeElement===body)all('[data-act]').find(el=>el.dataset.act===d.act)?.focus({preventScroll:true})
+  }
+})
+const empty='<p class="bay-empty" hidden>No matches. Try a different search.</p>'
+function tileList(ids){
+  return `<div class="bay-tiles">${ids.map(id=>`<button class="choice" data-search="${id}" data-go="${id}">${badge(screens.get(id).ico)}${esc(name(id))}</button>`).join('')}</div>`
+}
+function directory(quick=false){
+  const results=[...groups].map(([g])=>{
+    const visible=[...screens.values()].filter(s=>s.group===g&&s.id!=='index')
+    if(!visible.length)return ''
+    return `<section data-cluster><h3>${esc(g)}</h3><div class="screen-links">${visible.map(s=>`<button class="entry" data-search="${esc(g+' '+s.id+' '+s.keywords)}" data-go="${s.id}">${badge(s.ico)}<span>${esc(s.name)}</span>${icon('right')}</button>`).join('')}</div></section>`
+  }).join('')
+  return `<div class="bay-sticky">${search(quick?'Find an app, tool or setting':'Search all screens and settings')}</div>`+
+   (quick?'':actions(to('hud','Island','island','primary'),to('settings','Settings','settings'),to('guide','UI guide','bookmark'),to('kitchen','Kitchen sink','build')))+results+empty
+}

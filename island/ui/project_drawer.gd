@@ -860,13 +860,7 @@ func _progress_card() -> void:
     U.stretch(lines)
     progress_ui.title = U.trim(U.txt(lines, "", U.HEADING, U.DARK, U.HEAVY))
     progress_ui.item = U.trim(U.txt(lines, "", U.BODY, U.SOFT, U.REGULAR))
-    var rail := ProgressBar.new()
-    rail.show_percentage = false
-    U.min_height(rail, U.LG)
-    rail.add_theme_stylebox_override("background", U.plate(U.FOG, U.R_CHIP))
-    rail.add_theme_stylebox_override("fill", U.plate(U.TEAL, U.R_CHIP))
-    column.add_child(rail)
-    progress_ui.rail = rail
+    progress_ui.rail = U.progress_bar(column, U.LG)
     progress_ui.note = U.trim(U.txt(column, "", U.SMALL))
     var buttons := U.row(column, U.GAP)
     progress_ui.stop = U.button(buttons, "Cancel transfer", courier.cancel, U.FOG, U.DARK, "stop")
@@ -882,7 +876,7 @@ func _progress() -> void:
     progress_ui.title.text = "Stopping…" if courier.stopping else "%s   ·   %s of %s" % [courier.phase, courier.index + 1, courier.items.size()]
     progress_ui.item.text = entry.filename
     var done := courier.bytes + courier.file_bytes
-    progress_ui.rail.value = 100.0 * done / maxi(1, courier.total)
+    U.progress_to(progress_ui.rail, 100.0 * done / maxi(1, courier.total))
     progress_ui.note.text = "To %s   ·   %s / %s" % [courier.title, String.humanize_size(done), String.humanize_size(courier.total)]
     progress_ui.stop.disabled = courier.stopping
 

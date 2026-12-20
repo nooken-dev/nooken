@@ -4,7 +4,7 @@
 # Accent blended into light buttons when hovered.
 button_hover_accent = "$action_hover_accent"
 # Error and destructive-action color.
-coral = "$danger_accent"
+coral = "$danger_text"
 # Dark background and heading color.
 dark = "$heading"
 # Quiet background for secondary buttons and tabs.
@@ -28,9 +28,9 @@ pine = "$primary"
 # Pine text and icons on light controls.
 pine_text = "$primary_ink_on_light"
 # Outline on a focused button.
-button_focus = "$primary_ink_on_light"
+button_focus = "$focus_ring"
 # Neutral fill and readable text for a disabled button with a solid background.
-button_disabled_background = "$muted_surface"
+button_disabled_background = "$unavailable_surface"
 button_disabled_text = "$text_secondary"
 # Border around an unselected numbered pocket slot.
 quickbar_border = "$empty_pocket_outline"
@@ -57,13 +57,39 @@ button_pressed_transparent = "#2c45452d"
 # Fraction of the hover tint blended with the resting fill, from 0 to 1.
 button_hover_blend = 0.105
 # Fraction of the accent blended into bright button surfaces on hover, from 0 to 1.
-bright_hover_blend = 0.24
+bright_hover_blend = 1.0
 # Fraction of the pressed tint blended with the resting fill, from 0 to 1.
 button_pressed_blend = 0.088
 # Fraction of the hover tint blended with a colored shortcut fill, from 0 to 1.
 shortcut_hover_blend = 0.082
 # Opacity multiplier for disabled button fills, from 0 to 1.
 disabled_opacity = 0.57
+# Shared menu chrome and controls. See the interactive UI preview for the matching states.
+frame_rim = "$menu_rim"
+frame_edge = "$menu_bevel"
+frame_shadow = "$menu_shadow"
+divider = "$section_rule"
+control_outline = "$text_primary"
+button_face = "$raised_surface"
+button_lip = "$action_bevel"
+active = "$selection_accent"
+active_ink = "$menu_rim"
+active_outline = "$menu_rim"
+active_lip = "$selected_bevel"
+input_face = "$editable_surface"
+readonly_face = "$readonly_surface"
+quiet_outline = "$subdued_outline"
+cancel_fill = "$cancel_surface"
+danger_fill = "$destructive_surface"
+slider_track = "$action_bevel"
+slider_fill = "$primary"
+slider_handle = "$slider_handle"
+slider_rim = "$menu_rim"
+keycap = "$keycap_legend"
+ribbon = "$book_caption"
+ribbon_edge = "$book_caption_bevel"
+heading = "$heading"
+scroll_track = "$scroll_channel"
 
 [ui.palette.light.assistant]
 # Surface fill for assistant prompt.
@@ -119,21 +145,23 @@ home_error_text = "#a03627"
 
 [ui.palette.light.camera_overlay]
 # Shutter button at rest.
-shutter_normal = "$dialog_surface"
+shutter_normal = "$selection_accent"
 # Shutter button on hover.
-shutter_hover = "$selected_surface"
+shutter_hover = "$keycap_legend"
 # Shutter button while pressed.
-shutter_pressed = "$selection_accent"
+shutter_pressed = "$selected_bevel"
 # Border around the shutter button.
-shutter_border = "$raised_surface"
+shutter_border = "$keycap_legend"
 # Fill of selected camera tools.
 tool_selected = "$selection_accent"
 # Hover fill of selected camera tools.
-tool_selected_hover = "$dialog_surface"
+tool_selected_hover = "$selected_bevel"
 # Hover fill of inactive camera tools.
-tool_hover = "$primary"
+tool_hover = "$action_hover_accent"
 # Text and icons of selected camera tools.
-tool_selected_text = "$heading"
+tool_selected_text = "$menu_rim"
+# Camera button legends over the scene.
+tool_text = "$text_primary"
 
 [ui.palette.light.catalog]
 # Icon color for catalog tile.
@@ -168,6 +196,14 @@ clear_button = "#ffe1cd"
 clear_confirm = "$danger_text"
 
 [ui.palette.light.desktop]
+# Background of the desktop dock. A supplied legacy desktop.dock.background_color overrides this role.
+dock_background = "$dialog_surface"
+# Line separating groups of dock controls.
+dock_divider = "$section_rule"
+# Text of the unavailable Return to island button.
+dock_disabled_text = "$text_secondary"
+# Glyph tint of the unavailable Return to island button.
+dock_disabled_icon = "$text_secondary"
 # Frame and text colors for focused and unfocused app windows.
 window_active_frame = "$window_title_surface_light"
 window_inactive_frame = "$window_title_inactive_light"
@@ -237,29 +273,32 @@ banner_pc_apps = "#ffe0bc"
 [ui.palette.light.hud]
 corner_background = "$hud_corner_surface"
 # Resting fill on an unselected pocket slot.
-quickbar_empty_background = "#fff9e9f0"
+quickbar_empty_background = "$raised_surface"
 # Resting fill on the active pocket slot.
 quickbar_selected_background = "$pocket_selected_light"
 # Fill of a pocket slot on hover.
-quickbar_hover_background = "$selected_surface"
+quickbar_hover_background = "$action_hover_accent"
 # Fill of a pocket slot while pressed.
 quickbar_pressed_background = "$pocket_pressed_light"
 # Border of an unselected pocket slot.
 quickbar_empty_border = "$pocket_outline_light"
 # Border of the active pocket slot.
-quickbar_selected_border = "$primary"
+quickbar_selected_border = "$menu_rim"
 # Border of a pocket slot on hover, press and keyboard focus.
-quickbar_hover_border = "$primary"
+quickbar_hover_border = "$text_primary"
 # Add-file icon on empty pocket slots.
 quickbar_icon = "$primary_ink_on_light"
 # Fill of a pale island shortcut on hover.
-shortcut_hover = "$shortcut_hover"
+shortcut_hover = "$action_hover_accent"
 # Fill of the active headset shortcut on hover.
-shortcut_active_hover = "#dbf2e0"
+shortcut_active_hover = "$selection_accent"
 # Fill of the HUD task shelf on hover.
-shortcut_task_hover = "#285a59"
+shortcut_task_hover = "$book_caption"
 # Hover border of island shortcuts.
-shortcut_hover_border = "$raised_surface"
+shortcut_hover_border = "$text_primary"
+# HUD tooltips and notices use the menu rim behind pale lettering.
+toast_background = "$menu_rim"
+hint_background = "$menu_rim"
 
 [ui.palette.light.keypad]
 # Surface fill for keypad compose.
@@ -452,7 +491,7 @@ code_selection = "#7fcfc367"
 navigation = "$navigation_selection"
 navigation_mark = "$navigation_mark"
 # Switch track with the thumb on the left.
-switch_idle = "$switch_track_idle"
+switch_idle = "$raised_surface"
 # Text and icons for destructive actions in Settings.
 destructive_text = "$danger_text"
 # Text and icons for local system warnings and destructive confirmations.
@@ -462,11 +501,11 @@ warning_background = "#ffe4d8"
 # Background of inactive accounts and disconnected devices.
 inactive_card = "#f4f4e9"
 # Make additional rows discoverable on scrollable pages.
-scroll_thumb = "$switch_track_idle"
+scroll_thumb = "$scroll_thumb_tint"
 # Hover fill of a Settings toggle that is on.
-switch_on_hover = "$secondary"
+switch_on_hover = "$heading"
 # Hover fill of a Settings toggle that is off.
-switch_off_hover = "#fae4b2"
+switch_off_hover = "$action_hover_accent"
 # Background of the information panel about linked local folders.
 privacy_background = "#ffeddb"
 # Panel behind the quit dialog's unsaved-work warning.
@@ -479,6 +518,14 @@ tray_clock_background = "#e6e6fb"
 tray_attention_background = "$tray_notice_surface"
 # Resting background of a system tray item.
 tray_item_background = "#f3f5eb"
+# Input controls use the same colors in the sidebar and in a sheet.
+slider_fill = "$slider_handle"
+slider_highlight_fill = "$selection_accent"
+slider_outline = "$menu_rim"
+slider_highlight_outline = "$menu_rim"
+slider_disabled_outline = "$subdued_outline"
+slider_disabled_fill = "$unavailable_surface"
+switch_thumb = "$dialog_surface"
 
 [ui.palette.light.studio]
 # Surface fill for studio shortcuts.
@@ -533,10 +580,10 @@ hint_background = "$heading"
 mouse_background = "$dialog_surface"
 
 [ui.palette.light.travel]
-# Hover and press fill for an unselected island style or starter.
-option_hover = "#fff7e1"
-# Hover and press fill for the selected island style or starter.
-option_selected_hover = "#dfecc9"
+# Hover fill for an unselected island landscape or starter.
+option_hover = "$action_hover_accent"
+# Hover fill for the selected island landscape or starter.
+option_selected_hover = "$selection_accent"
 
 [ui.palette.light.typing_switches]
 # Background of an unselected typing sound switch at rest.

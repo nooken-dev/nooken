@@ -18,8 +18,6 @@ var band := 0
 var supported := false
 var _timer := Timer.new()
 var _clock: Button
-var _icon: Button
-var _icon_art: TextureRect
 var _dock_control: Button
 var _preview_actor
 var _preview_button: Button
@@ -37,16 +35,6 @@ func activate(controller, manager) -> void:
     _timer.timeout.connect(_poll)
     add_child(_timer)
     var ui = app.ui
-    var slot: Control = ui.play_motion.slot(ui.play_bottom)
-    manager.own(ID,slot)
-    _icon = U.button(slot,"",app.open.bind("watch"),U.PAPER,U.INK,"",0,0,U.R_CARD)
-    _icon.name = "OpenWatch"
-    ui._style_shortcut(_icon,U.PAPER,U.R_CARD)
-    _icon_art = U.texture(_icon,null,0)
-    U.bind_appearance(_icon_art,^"texture",ui.badge.bind("watch"))
-    var cap := U.key(_icon,"H",U.DARK,U.WHITE)
-    cap.name = "Hotkey"
-    U.anchor(cap,Control.PRESET_BOTTOM_RIGHT,Vector2(24,23),Vector2(6,6))
     _clock = ui.widgets.create_card("watch", "Puffin Watch", app.open.bind("watch"))
     _clock.name = "WatchClock"
     Glance.new().attach(self,_clock,Glance.CLOCK)
@@ -79,7 +67,6 @@ func deactivate() -> void:
     _active = false
     if app.screen_change.is_connected(_screen_changed): app.screen_change.disconnect(_screen_changed)
     stop()
-    _icon.get_parent().hide()
     _clock.hide()
     if is_instance_valid(_dock_control):
         _dock_control.hide()
@@ -113,12 +100,6 @@ func _read_equipment() -> void:
 func _apply_config() -> void:
     if not _active: return
     _timer.wait_time = Config.number("ui.watch","poll_seconds",.2,.1,1.25)
-    var side := Config.integer("ui.watch","shortcut_size_px",53,38,70)
-    var icon_size := minf(side - 8.,Config.integer("ui.watch","shortcut_icon_size_px",43,20,62))
-    _icon.custom_minimum_size = Vector2.ONE * side
-    U.anchor(_icon.get_parent(),Control.PRESET_BOTTOM_LEFT,Vector2.ONE * side,Vector2(229,-79))
-    _icon_art.custom_minimum_size = Vector2.ONE * icon_size
-    U.anchor(_icon_art,Control.PRESET_CENTER,_icon_art.custom_minimum_size)
     if app.mode == "watch":
         app.ui.set_backdrop_opacity(Config.number("ui.watch","backdrop_opacity",.22,0.,1.))
     updated.emit()
@@ -126,12 +107,6 @@ func _apply_config() -> void:
 
 func refresh_key() -> void:
     if not _active: return
-    var key: String = app.ui.key_hint("watch","H")
-    _icon.tooltip_text = "Puffin Watch    " + key + "\nWear to see CPU, memory and free disk space"
-    _icon.accessibility_name = _icon.tooltip_text
-    var cap: Control = _icon.get_node("Hotkey")
-    cap.visible = key.length() in [1,2,3]
-    cap.get_child(0).text = key
     updated.emit()
 
 
@@ -156,9 +131,8 @@ func equip(on: bool, strap: int = -1, save_now := true, record_choice := true) -
 
 func _show_clock(on: bool) -> bool:
     if not _active: return false
-    app.ui._reveal(_icon, on and not worn)
-    app.ui._reveal(_clock, on and worn)
-    return worn
+    app.ui.widgets.show_card("watch", on and worn)
+    return false
 
 
 func _shortcut(event: InputEventKey) -> bool:
@@ -232,9 +206,10 @@ func _dock_state() -> bool:
 
 func _dock_item(key: String, row: Control, dock, compact: bool) -> void:
     if key != "watch" or not _dock_state(): return
-    var button := U.button(row,"",_open_dock.bind(dock),U.GHOST,U.WHITE,"",dock.item_size,0,U.R_SMALL)
+    var button := U.button(row,"",_open_dock.bind(dock),U.FACE,U.INK,"",dock.item_size,0,U.R_SMALL)
     button.name = "DockWatch"
-    button.custom_minimum_size.x = dock.item_size if compact else 213.
+    if compact: button.custom_minimum_size.x = dock.item_size
+    else: U.min_width(button,U.PICKER)
     _dock_control = button
     Glance.new().attach(self,button,Glance.COMPACT if compact else Glance.DESK)
 
@@ -275,12 +250,31 @@ func _wardrobe_apply(draft: Dictionary) -> void:
     if _active and draft.has("watch"): equip(draft.watch,-1,false)
 
 
-func _devices_header(header: Control) -> void:
+func _devices_header(directory) -> void:
     if not _active: return
-    var button := U.button(header,"Puffin Watch",app.open.bind("watch"),U.FOG,U.INK,app.ui.badge("watch"))
+    var button: Button = directory.device_action("Puffin Watch", "CPU, memory and free space", "watch", app.open.bind("watch"))
     button.name = "DeviceWatch"
     button.tooltip_text = "CPU, memory and disk space    " + app.ui.key_hint("watch","H")
-    header.move_child(button,header.get_child_count()-2)
+
+
+func draw_plugin_settings(page, parent: Control) -> void:
+    var card: VBoxContainer = page.section(parent, "Watch")
+    var wear := func():
+        equip(not worn)
+        return worn
+    page.preference(card, "Wear watch", "Show your computer’s activity on your wrist and HUD.", worn,
+        wear, Config.prefers_file("preferences.appearance", "watch")).name = "WearWatch"
+    var row := U.row(card, U.MD)
+    U.stretch(U.txt(row, "Strap", U.BODY, U.INK, U.HEAVY))
+    var picker := U.dropdown(row, "Watch strap")
+    picker.name = "WatchStrap"
+    for strap in Device.STRAPS: picker.add_item(strap)
+    picker.select(band)
+    picker.item_selected.connect(func(index: int): equip(worn, index))
+    if Config.prefers_file("preferences.appearance", "watch_band"):
+        picker.disabled = true
+        U.wrap(U.txt(card, "The strap is managed by your configuration file.", U.SMALL, U.SOFT))
+    page.link(parent, "Open Puffin Watch", "eye", "watch")
 
 
 func _find_tool() -> Array:
