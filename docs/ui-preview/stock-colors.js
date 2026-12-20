@@ -15,33 +15,36 @@ function attachStockPopup(panel,el){
     el.setAttribute('aria-controls',panel.id);el.setAttribute('aria-expanded','true')
     panel.showPopover()
   }
+  if(panel===pickerBox){placeStockPicker(el);return}
   const rect=el.getBoundingClientRect()
   const scale=anchorScale(el)
   const room=Math.max(rect.top,innerHeight-rect.bottom)-20
   const margin=14
   const maxHeight=(innerHeight-2*margin)/scale
-  panel.style.maxHeight=(panel===pickerBox?maxHeight:Math.min(maxHeight,282,Math.max(120,room/scale)))+'px'
+  panel.style.maxHeight=Math.min(maxHeight,282,Math.max(120,room/scale))+'px'
   panel.style.maxWidth=(innerWidth-2*margin)/scale+'px'
   placeNear(panel,el)
-  if(panel===pickerBox){
-    panel.scrollTop=0
-    // Keep lower controls reachable. On a short screen the popover can sit beside its swatch.
-    const height=panel.offsetHeight*scale,width=panel.offsetWidth*scale
-    const above=rect.top-height-8
-    if(above>=margin){
-      panel.style.top=above/scale+'px'
-      panel.style.setProperty('--from-edge','6px')
-      panel.style.setProperty('--anchor-y','bottom')
-    }else if(room<height){
-      const side=innerWidth-rect.right>width+24?rect.right+10:rect.left>width+24?rect.left-width-10:null
-      if(side!==null){
-        const left=bound(side,margin,innerWidth-width-margin)
-        panel.style.left=left/scale+'px'
-        panel.style.setProperty('--anchor-x',(rect.left+rect.width/2-left)/scale+'px')
-      }
-      panel.style.top=bound(rect.top+(rect.height-height)/2,margin,innerHeight-height-margin)/scale+'px'
+}
+function placeStockPicker(swatch){
+  const rect=swatch.getBoundingClientRect(),scale=anchorScale(swatch)
+  const margin=parseFloat(token('book-edge'))*scale,gap=parseFloat(token('icon-gap'))*scale
+  pickerBox.style.zoom=scale
+  pickerBox.style.maxHeight=(innerHeight-2*margin)/scale+'px'
+  pickerBox.style.maxWidth=(innerWidth-2*margin)/scale+'px'
+  const width=pickerBox.offsetWidth*scale,height=pickerBox.offsetHeight*scale
+  const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2
+  let left=centerX-width/2,top=rect.top-gap-height
+  if(top<margin){
+    top=rect.bottom+gap
+    if(top+height>innerHeight-margin){
+      top=centerY-height/2
+      if(rect.right+gap+width<=innerWidth-margin)left=rect.right+gap
+      else if(rect.left-gap-width>=margin)left=rect.left-gap-width
     }
   }
+  left=bound(left,margin,innerWidth-margin-width)
+  pickerBox.style.left=Math.round(left/scale)+'px'
+  pickerBox.style.top=Math.round(bound(top,margin,innerHeight-margin-height)/scale)+'px'
 }
 let possibleColors=[],activeColor=0
 function chooseVariable(at){
@@ -121,14 +124,15 @@ function openStockPicker(swatch,row,r){
   const slider=(part,title,max)=>`<div class="level cp-${part}"><label for="cp-${part}">${title}</label><output></output>
     <div class="range"><input type="range" id="cp-${part}" min="0" max="${max}" step="1" aria-label="${title}"></div></div>`
   pickerBox.innerHTML=`<div class="picker-top"><b>${esc(r.key)}</b>${round('data-cp-cancel','Cancel color','close')}</div>
-    <div class="cp-square" tabindex="0" role="group" aria-label="Saturation and brightness. Adjust with arrow keys."><i></i></div>
+    <div class="cp-square" tabindex="0" role="group" aria-label="Saturation and brightness. Use the arrow keys to adjust."><i></i></div>
     ${slider('hue','Hue',360)}${rgb?'':slider('alpha','Opacity',255)}
-    <div class="cp-channels">${[...'RGB'+(rgb?'':'A')].map((letter,i)=>`<label>${letter}<input class="sink-text" type="number" min="0" max="255" step="1" aria-label="${['Red','Green','Blue','Alpha'][i]}" data-byte="${i}"></label>`).join('')}</div>
-    <div class="cp-readout"><button class="cp-before" aria-label="Revert to original color">${chipColor(original)}</button>${chipColor(original)}<input class="sink-text" aria-label="Hex color" spellcheck="false" maxlength="${rgb?7:9}"></div>
+    <div class="cp-channels">${[...'RGB'+(rgb?'':'A')].map((letter,i)=>`<label>${letter}<input class="sink-text" type="number" min="0" max="255" step="1" aria-label="${['Red','Green','Blue','Alpha'][i]} from 0 to 255" aria-describedby="stock-picker-error" data-byte="${i}"></label>`).join('')}</div>
+    <div class="cp-readout"><button class="round cp-before" aria-label="Restore opening color">${chipColor(original)}</button><button class="round cp-after" aria-label="New color" disabled>${chipColor(original)}</button><input class="sink-text" aria-label="Hex color" aria-describedby="stock-picker-error" spellcheck="false" maxlength="${rgb?7:9}"></div>
+    <p class="cp-error" id="stock-picker-error" role="status" hidden></p>
     <div class="actions">${button('Cancel','data-cp-cancel','','cancel')}${button('Use color','data-cp-apply','check','primary')}</div>`
   const find=selector=>pickerBox.querySelector(selector)
   const square=find('.cp-square'),hue=find('#cp-hue'),opacity=find('#cp-alpha'),hex=find('.cp-readout input')
-  const channels=[...pickerBox.querySelectorAll('[data-byte]')],apply=find('[data-cp-apply]')
+  const channels=[...pickerBox.querySelectorAll('[data-byte]')],apply=find('[data-cp-apply]'),error=find('.cp-error')
   function setColor(bytes){
     ;[h,s,v]=asHSV(bytes,h);alpha=bytes[3]??255
   }
@@ -138,8 +142,9 @@ function openStockPicker(swatch,row,r){
     if(except!==hex)hex.value=color
     pickerBox.querySelectorAll('[aria-invalid=true]').forEach(node=>node.removeAttribute('aria-invalid'))
     apply.disabled=false
+    if(!error.hidden){error.hidden=true;placeStockPicker(swatch)}
     channels.forEach((el,i)=>{if(except!==el)el.value=parts[i]??alpha})
-    find('.cp-readout > .stock-chip').style.setProperty('--swatch',color)
+    find('.cp-after .stock-chip').style.setProperty('--swatch',color)
     square.style.setProperty('--pure','hsl('+h+' 100% 50%)')
     square.style.setProperty('--x',s*100+'%');square.style.setProperty('--y',(1-v)*100+'%')
     hue.value=Math.round(h)
@@ -150,6 +155,11 @@ function openStockPicker(swatch,row,r){
       opacity.setAttribute('aria-valuetext',find('.cp-alpha output').textContent)
       pickerBox.style.setProperty('--opaque',base)
     }
+  }
+  function invalid(field,message){
+    field.setAttribute('aria-invalid','true');apply.disabled=true
+    error.textContent=message;error.hidden=false
+    placeStockPicker(swatch)
   }
   square.onpointerdown=e=>{
     const area=square.getBoundingClientRect()
@@ -170,11 +180,13 @@ function openStockPicker(swatch,row,r){
     if(el===hue)h=+el.value
     else if(el===opacity)alpha=+el.value
     else if(el===hex){
-      if(!stockHex.test(hex.value)||rgb&&hex.value.replace('#','').length!==6){hex.setAttribute('aria-invalid','true');apply.disabled=true;return}
+      if(!stockHex.test(hex.value)||rgb&&hex.value.replace('#','').length!==6){
+        invalid(hex,rgb?'Use #RRGGBB.':'Use #RRGGBB or #RRGGBBAA.');return
+      }
       setColor(parseHex(hex.value))
     }else{
       const bad=channels.find(n=>n.value===''||!n.validity.valid)
-      if(bad){bad.setAttribute('aria-invalid','true');apply.disabled=true;return}
+      if(bad){invalid(bad,'Use whole numbers from 0 to 255.');return}
       setColor(channels.map(n=>+n.value))
     }
     paint(el)
@@ -197,6 +209,6 @@ function openStockPicker(swatch,row,r){
     }
   }
   pickerBox.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();apply.click()}}
-  paint();attachStockPopup(pickerBox,swatch)
+  paint();attachStockPopup(pickerBox,swatch);pickerBox.scrollTop=0
   square.focus({preventScroll:true})
 }

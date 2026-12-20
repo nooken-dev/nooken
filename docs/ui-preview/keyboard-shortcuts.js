@@ -50,12 +50,14 @@ function eventShortcutKey(event){
 
 function keyboardShortcutsPage(){
   if(shortcutReference)return shortcutReferencePage()
-  return `<section class="shortcut-editor" aria-label="Keyboard shortcuts">
+  return `<section class="shortcut-editor shortcut-editable" aria-label="Keyboard shortcuts"
+    style="--shortcut-selection:${gameplayColor('sea')};--shortcut-keycap-size:${gameData.paint.metrics.MINI[1]}px">
     <header class="shortcut-head">${icon('keyboard')}<h2>Keyboard shortcuts</h2><span>Super key</span>
       <div class="shortcut-prefixes" aria-label="Super key" role="group"></div>
       ${round('data-act="back" title="Close shortcuts · Esc"','Close shortcuts · Esc','close')}</header>
     <div class="shortcut-columns"><nav class="shortcut-groups" aria-label="Shortcut group"></nav><div class="shortcut-list-column">
-      <input class="sink-text" id="keys-query" type="search" aria-label="Search actions or keys" placeholder="Search actions or keys, like browser or Win + Shift" autocomplete="off" role="combobox" aria-controls="keys-results" aria-expanded="true">
+      <div class="shortcut-search"><input class="sink-text" id="keys-query" type="search" aria-label="Search actions or keys" placeholder="Search actions or keys, like browser or Win + Shift" autocomplete="off" role="combobox" aria-controls="keys-results" aria-expanded="true">
+      ${round('data-clear-key-query hidden','Clear search','close')}</div>
       <div class="shortcut-results" id="keys-results" role="listbox" aria-label="Keyboard shortcuts"></div>
       <div class="shortcut-paging"><output aria-live="polite"></output>${round('data-keys-page="-1" title="Previous page · Page Up"','Previous page · Page Up','left')}${round('data-keys-page="1" title="Next page · Page Down"','Next page · Page Down','right')}</div>
     </div></div>
@@ -69,6 +71,7 @@ function setupKeyboardShortcuts(){
   const query=$('#keys-query'),editor=query.closest('.shortcut-editor'),list=$('#keys-results')
   const groups=editor.querySelector('.shortcut-groups'),prefixes=editor.querySelector('.shortcut-prefixes')
   const output=editor.querySelector('output'),footer=editor.querySelector('footer [role=status]')
+  const clear=editor.querySelector('[data-clear-key-query]')
   const prev=editor.querySelector('[data-keys-page="-1"]'),next=editor.querySelector('[data-keys-page="1"]')
   const rows=gameData.desktopKeys.page,groupsByName={'All shortcuts':'list',...gameData.desktopKeys.groups,Customized:'edit'}
   if(!routeAvailable('projects'))delete groupsByName.Corners
@@ -93,6 +96,7 @@ function setupKeyboardShortcuts(){
     next.disabled=end===match.length
   }
   function search(keep=false){
+    clear.hidden=!query.value
     groups.innerHTML=Object.entries(groupsByName).map(([name,symbol])=>button(name,
       `data-key-group="${esc(name)}" aria-pressed="${group===name}"`,symbol)).join('')
     prefixes.innerHTML=Object.entries(shortcutPrefixNames).map(([key,name])=>button(name,
@@ -121,6 +125,7 @@ function setupKeyboardShortcuts(){
     const {keyBinding,keyGroup,super:prefix,keysPage}=control.dataset
     if(keyBinding)recordDesktopShortcut(desktopShortcuts.get(keyBinding),refresh)
     if(keyGroup){group=keyGroup;query.value='';search();query.focus({preventScroll:true})}
+    if(control===clear){query.value='';query.oninput();query.focus({preventScroll:true})}
     if(prefix&&prefix!==prefixChoice()){
       shortcutPrefix=prefix
       refresh(`Super now uses ${shortcutPrefixNames[prefix]}. The key labels show your new combinations.`)
@@ -208,7 +213,7 @@ function recordDesktopShortcut(row,refresh){
   const wheel=row.key.startsWith('wheel_')
   const prompt=mouse?(wheel?'Hold a modifier and scroll up or down.':'Hold a modifier and click the left or right mouse button.'):
     row.group==='Movement'?'Press one key without modifiers. Esc cancels.':'Press the new shortcut. Esc cancels.'
-  const dialog=desktopShortcutDialog(row.title,`<div class="shortcut-current"><span>Current shortcut</span><kbd>${esc(desktopKeyLabel(row.key))}</kbd></div>
+  const dialog=desktopShortcutDialog(row.title,`<div class="shortcut-current"><span>Current shortcut</span><b>${esc(desktopKeyLabel(row.key))}</b></div>
     <p class="shortcut-record-prompt" aria-live="polite" tabindex="-1">${prompt}</p>
     <div class="actions">${button('Unassign','data-unassign-binding','minus')}${button('Default',`data-default-binding title="${esc(row.initial)}"`,'reload')}
     ${button('Replace','data-replace-binding hidden','check','primary')}</div>`)
@@ -258,7 +263,9 @@ function recordDesktopShortcut(row,refresh){
 }
 
 function resetDesktopShortcuts(refresh){
-  const dialog=desktopShortcutDialog('Restore default shortcuts?',actions(button('Cancel','data-cancel-reset','','cancel'),button('Restore defaults','data-confirm-reset','reload','primary')))
+  const dialog=desktopShortcutDialog('Restore all keyboard shortcuts?',hint('This clears your custom shortcuts and restores the configured defaults, including the Super key.')+
+    actions(button('Cancel','data-cancel-reset'),button('Restore defaults','data-confirm-reset','reload','primary')))
+  dialog.classList.add('shortcut-reset')
   dialog.querySelector('[data-cancel-reset]').onclick=()=>dialog.close()
   dialog.querySelector('[data-confirm-reset]').onclick=()=>{
     shortcutChanges.clear()

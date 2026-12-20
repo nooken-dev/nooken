@@ -79,7 +79,7 @@ function stockControl(r){
   if(r.kind==='characters')return `<div class="stock-rules">${rulesList()}</div>`
   if(r.kind==='color'||r.kind==='rgb'){
     const color=resolveStockColor(r)
-    const swatch=`<button class="stock-swatch" aria-label="Pick color for ${label}" aria-haspopup="dialog" aria-expanded="false" title="${color}">${chipColor(color)}</button>`
+    const swatch=`<button class="round stock-swatch" aria-label="Pick color for ${label}" aria-haspopup="dialog" aria-expanded="false" title="${color}">${chipColor(color)}</button>`
     if(r.kind==='rgb')return swatch+v.map((n,j)=>`<label class="rgb-part"><span>${'RGB'[j]}</span>${stockInput(r,n,j,'RGB'[j],'min="0" max="'+(r.key==='marker_inlay'?2:1)+'"')}</label>`).join('')
     return swatch+stockInput(r,v,-1,'',variableAllowed(r)?'role="combobox" aria-description="Type $ to choose a color variable" aria-haspopup="listbox" aria-controls="stock-vars" aria-autocomplete="list" aria-expanded="false"':'')
   }
@@ -106,8 +106,10 @@ function countChanges(count){
 }
 function stockPage(){
   const count=pendingChanges().length,rows=stockScope(),scoped=!!desktopStockScopes[view]
-  const queryLabel='Find a field, value or configuration file'
-  const query=search(queryLabel,'stock').replace(`placeholder="${queryLabel}"`,scoped?'placeholder="Find a field, value or file"':`placeholder="${queryLabel}"`)
+  const query=`<div class="bay-search">${icon('find')}<div class="stock-search-field">
+    <input class="sink-text" type="search" data-filter="stock" placeholder="Find a field, value or file" aria-label="Find a field, value or configuration file" autocomplete="off">
+    <button type="button" id="stock-search-clear" aria-label="Clear search" hidden>${icon('close')}</button>
+  </div></div>`
   const header=`<div class="bay-sticky stock-top">${query}
     <div><span id="stock-count" role="status">${countChanges(count)}</span>${scoped?'':'<span class="stock-info">Preview only · Reload to reset</span>'}</div></div>`
   const results=`<div id="stock-results" data-page="0">${stockResults(rows,0)}</div>`
@@ -135,6 +137,7 @@ function stockResults(rows,page){
 }
 function renderStockResults(query,page=0){
   const term=query.trim().toLowerCase(),target=$('#stock-results')
+  $('#stock-search-clear').hidden=!query
   const scope=stockScope(), rows=term?scope.filter(r=>stockSearch(r).toLowerCase().includes(term)):scope
   const last=Math.max(0,Math.ceil(rows.length/gameData.stockPageSize)-1)
   page=Math.min(last,Math.max(0,page))
@@ -261,6 +264,11 @@ document.addEventListener('focusin',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||b.disabled)return
+  if(b.id==='stock-search-clear'){
+    const field=$('[data-filter=stock]')
+    field.value='';field.focus({preventScroll:true});renderStockResults('')
+    return
+  }
   if(b.id==='stock-prev'||b.id==='stock-next'){
     renderStockResults($('[data-filter=stock]').value,Number($('#stock-results').dataset.page)+(b.id==='stock-next'?1:-1))
     return

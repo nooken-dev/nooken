@@ -179,7 +179,7 @@ function sizeWidgetColumn(){
   const right=world.querySelector('.hud-corner.bottom'),bar=world.querySelector('.inventory-row')
   const stop=bar&&bar.offsetTop<innerHeight-bottom?Math.round((innerWidth-bar.offsetWidth)/2):Math.min(innerWidth-gutter,right.offsetLeft+26,...[...right.children].map(button=>right.offsetLeft+button.offsetLeft))
   const limit=Math.min(widgetMax,Math.max(112,stop-gutter-32))
-  const top=world.querySelector('.reference-row')
+  const top=world.querySelector('.reference-row')||world.querySelector('.hud-home')
   const height=innerHeight-bottom-top.offsetTop-top.offsetHeight-12-col.querySelector('.widget-collapse').offsetHeight
   col.style.setProperty('--widget-space',Math.max(110,height)+'px')
   col.classList.toggle('widget-short',height<438)

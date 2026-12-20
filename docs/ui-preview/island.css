@@ -231,10 +231,10 @@ body.cinematic{--gutter:clamp(16px,2vw,40px);--key-size:clamp(53px,3.45vw,72px);
 .hud-home,.reference-row{left:var(--phone-left)}
 .hud-home{top:var(--phone-top);gap:var(--phone-gap)}
 .hud-left{left:var(--widget-left);bottom:var(--widget-bottom)}
-.hud-key,.hud-pill,body.closed #resume{--paint-fill:var(--button-face);border:var(--button-outline) solid var(--control-outline);background:var(--paint-fill);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
-body.closed #resume{left:auto;top:var(--top-shortcut-top);right:var(--top-shortcut-right);transform:none;min-height:var(--key-size);gap:10px;white-space:nowrap;font:1000 18px Bay;padding:0 17px 3px}
-body.closed #resume kbd,.hud-pill kbd,.hud-key kbd{color:var(--key);background:var(--rim);border:2px solid var(--paper);box-shadow:0 2px 0 #17323838;border-radius:9px;padding:1px 6px;font:1000 14px/1.35 Bay}
-body.closed #resume kbd{border:0;padding:3px 7px}
+.hud-key,.hud-pill,body:is(.closed,[data-shortcut-island]) #resume{--paint-fill:var(--button-face);border:var(--button-outline) solid var(--control-outline);background:var(--paint-fill);color:var(--ink);box-shadow:var(--hud-shadow);border-radius:21px}
+body:is(.closed,[data-shortcut-island]) #resume{left:auto;top:var(--top-shortcut-top);right:var(--top-shortcut-right);transform:none;min-height:var(--key-size);gap:10px;white-space:nowrap;font:1000 18px Bay;padding:0 17px 3px}
+body:is(.closed,[data-shortcut-island]) #resume kbd,.hud-pill kbd,.hud-key kbd{color:var(--key);background:var(--rim);border:2px solid var(--paper);box-shadow:0 2px 0 #17323838;border-radius:9px;padding:1px 6px;font:1000 14px/1.35 Bay}
+body:is(.closed,[data-shortcut-island]) #resume kbd{border:0;padding:3px 7px}
 body.closed #resume:hover{transform:translateY(-2px);background:var(--hover-fill)}
 body.closed #resume:active{transform:translateY(1px);box-shadow:none}
 .hud-key{--size:var(--key-size);width:var(--size);height:var(--size);min-height:0;flex:none;--art:calc(.76 * var(--size));padding:0 0 3px}
@@ -325,7 +325,7 @@ body[data-view=hud]:not(.reduce) :is(.hud-home,.reference-row,.hud-corner,.hud-l
 .launch-sample .chunk:active{background:var(--launch-close-pressed)}
 .launch-sample .chunk:focus-visible{outline-color:var(--launch-close-focus-border)}
 /* The three HUD groups have separate bounds. Smaller windows move the pocket strip to its own row. */
-body.closed #resume{width:196px}
+body:is(.closed,[data-shortcut-island]) #resume{width:196px}
 :is(.hud-corner .hud-key,.widget-restore){--art:calc(.72 * var(--size))}
 .hud-corner.dir-2{max-height:38vh}
 .hud-corner.dir-2:has(.hud-key:nth-child(7)){overflow:auto;scrollbar-width:thin;padding:4px 10px 14px}
@@ -342,8 +342,8 @@ body[data-view="phone"] .bay-tiles{grid-template-columns:repeat(3,minmax(0,1fr))
   .hud-corner.top.dir-2{max-width:38vw}
   :is(.hud-corner .hud-key,.widget-restore){--size:clamp(44px,calc(var(--zoom) * var(--key-size)),58px);border-radius:17px}
   .hud-corner.top{right:calc(var(--top-shortcut-right) + var(--key-size) + var(--top-shortcut-gap))}
-  body.closed #resume{width:var(--key-size);padding-inline:0;border-radius:17px}
-  body.closed #resume :is(kbd,span){display:none}
+  body:is(.closed,[data-shortcut-island]) #resume{width:var(--key-size);padding-inline:0;border-radius:17px}
+  body:is(.closed,[data-shortcut-island]) #resume :is(kbd,span){display:none}
   .hud-key kbd{font-size:13px;min-height:22px;min-width:23px;padding:0 4px}
   .hud-home .location{font-size:20px;min-height:50px}
   .hud-corner.bottom.dir-0{max-width:26vw}

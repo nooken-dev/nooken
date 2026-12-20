@@ -153,6 +153,11 @@ function go(id,replace=false){
   detail='';closed=fieldModes.includes(view)&&!guide
   if(entering||closed||guide||isSettings()||id==='index'||(root!=='settings'&&settingsDetail()))beginMenu()
   else if(root!=='settings'&&islandTabs.includes(view))root=view
+  if(printerPairBook()){
+    const settings=history.findLast(state=>state.view==='settings')
+    root=settings?'settings':history.findLast(state=>islandTabs.includes(state.view))?.view||'phone'
+    if(settings)cat=settings.cat
+  }
   render(true)
   if(id==='motion-states')jumpTo('sink-motion')
   if(!closed&&keyboard&&!['launcher','app_library','keys','window_name'].includes(id))(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
@@ -213,10 +218,11 @@ function showTrail(){
   const trail=$('#trail')
   trail.replaceChildren()
   trail.hidden=true
-  trail.toggleAttribute('data-settings-parent',settingsDetail())
+  const singleParent=settingsDetail()||printerPairBook()
+  trail.toggleAttribute('data-settings-parent',singleParent)
   if(closed||guide)return
   const labelFor=state=>state.guide?chapters[state.page]:state.view==='settings'?categories[state.cat]:name(state.view)
-  if(settingsDetail()){
+  if(singleParent){
     const caller=history.at(-1)
     const parent=defaultParent()
     const label=caller&&caller.view!=='hud'?labelFor(caller):parent&&name(parent)
@@ -289,11 +295,14 @@ function layout(){
   if(closed&&!guide&&id==='hud'&&held>=0&&!pockets[held])held=-1
   const behind=['launcher','app_library','keys','window_name'].includes(id)?history.at(-1)?.view:''
   const desktop=behind==='desktop'||['browser','editor','t3'].includes(behind)
+  const shortcutIsland=id==='keys'&&!desktop
   const dockPreview=id==='dock_settings'
-  world.hidden=!closed&&!desktop&&!dockPreview
-  world.inert=desktop||dockPreview
+  body.toggleAttribute('data-shortcut-island',shortcutIsland)
+  world.hidden=!closed&&!desktop&&!dockPreview&&!shortcutIsland
+  world.inert=desktop||dockPreview||shortcutIsland
   if(closed)world.innerHTML=workerRoutes.includes(id)?workerMenu(id):worldView()
   else if(desktop)world.innerHTML=launcherDesktop(behind)
+  else if(shortcutIsland)world.innerHTML=islandHUD(false)
   else if(dockPreview)world.innerHTML=appDock(true)
   else world.replaceChildren()
   syncSharingIndicator()
@@ -302,10 +311,12 @@ function layout(){
   $('#brand').hidden=closed||id==='index'
   const pinnedSettings=lists.top.includes('settings')||lists.bottom.includes('settings')
   body.toggleAttribute('data-pinned-settings',pinnedSettings)
-  $('#resume').hidden=id!=='hud'||pinnedSettings
-  $('#resume').setAttribute('aria-label','Settings')
-  $('#resume').dataset.tooltip='Settings · Esc'
-  $('#resume').innerHTML=icon('settings')+'<span>Settings</span><kbd>Esc</kbd>'
+  const resume=$('#resume')
+  resume.hidden=id!=='hud'&&!shortcutIsland||pinnedSettings
+  resume.inert=shortcutIsland
+  resume.setAttribute('aria-label','Settings')
+  resume.dataset.tooltip='Settings · Esc'
+  resume.innerHTML=icon('settings')+'<span>Settings</span><kbd>Esc</kbd>'
   $('#move').hidden=!isSettings()&&!guide
   $('#switch').hidden=!guide
   $('#flip').innerHTML=icon(guide?'settings':'bookmark')+'<span>'+(guide?'Settings':'UI guide')+'</span>'
@@ -316,22 +327,26 @@ function layout(){
   const island=!guide&&root!=='settings'
   rail.setAttribute('aria-label',guide?'Guide chapters':island?'Island menu':'Settings categories')
   const homePanel=['home_assistant','home_link','home_reconnect','home_disconnect'].includes(id)
+  const homeConnection=id==='home_disconnect'||id==='home_reconnect'||id==='home_assistant'&&!values.homeConnected
   const layoutDialog=['name_layout','remove_layout'].includes(id)
-  const deviceWindow=['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
+  const pairBook=printerPairBook()
+  const deviceWindow=!pairBook&&['device_detail','device_edit','device_link','device_preview','printer_camera','watch',
     'tailscale','model','toolpath','meeting','plugin_file_viewer','display','machine','route'].includes(id)
   body.toggleAttribute('data-device-window',deviceWindow)
+  body.toggleAttribute('data-home-connection',homeConnection)
   body.toggleAttribute('data-meeting-full',id==='meeting'&&meetingFull)
+  book.toggleAttribute('data-printer-pair-book',pairBook)
   book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
-  $('#device-back').hidden=!(deviceWindow||layoutDialog)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
+  $('#device-back').hidden=!(deviceWindow||layoutDialog||homeConnection)||!history.length||(!layoutDialog&&fieldModes.includes(history.at(-1).view))
   rail.hidden=id==='index'||homePanel||deviceWindow||layoutDialog
   heading.disabled=id==='index'||homePanel||deviceWindow||layoutDialog
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
     const label=id==='index'?'Puffin Bay':island?'Island':'Settings'
     $('.ribbon').innerHTML=glyph(island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
-    const title=typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
+    const title=pairBook?'Pair printer':typeof selected()?.title==='function'?selected().title():selected()?.title||selected()?.name
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:title)
-    $('#close').setAttribute('aria-label',id==='phone'?'Close phone':isSettings()?'Close settings':'Return to island')
+    $('#close').setAttribute('aria-label',id==='phone'?'Close phone':isSettings()||pairBook&&!island?'Close settings':pairBook?'Close menu':'Return to island')
     if(!isSettings())heading.innerHTML=esc(title)+(id==='index'||homePanel||deviceWindow||layoutDialog?'':icon('down'))
     if(island){
       rail.innerHTML=islandTabs.map((id,i)=>!routeAvailable(id)?'':`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
@@ -353,6 +368,21 @@ function layout(){
     $('.sheet').setAttribute('aria-label',title)
     $('#close').setAttribute('aria-label','Close')
   }
+  $('#home-connection-badge')?.remove()
+  if(homeConnection){
+    const {EDIT_PAGE,ROW_LG,ICON_HERO,ICON_XL}=gameData.paint.metrics
+    book.style.setProperty('--home-window-height',id==='home_disconnect'?`${EDIT_PAGE[1]+ROW_LG[1]}px`:'var(--book-height)')
+    book.style.setProperty('--home-header-icon',`${ICON_HERO[1]}px`)
+    book.style.setProperty('--home-warning-icon',`${ICON_XL[1]}px`)
+    for(const [key,role,ink] of [['intro','smarthome.cool'],['intro-ink','dark',true],['warning','smarthome.peach'],
+      ['warning-ink','smarthome.brick',true],['disconnect','smarthome.brick'],['disconnect-ink','white',true]])
+      book.style.setProperty('--home-'+key,(ink&&gameplayColor(role+'_text'))||gameplayColor(role))
+    heading.insertAdjacentHTML('beforebegin',`<span id="home-connection-badge" aria-hidden="true">${badge('home')}</span>`)
+    $('#close').setAttribute('aria-label','Close')
+    if(id!==previous&&id!=='home_disconnect'){
+      content.querySelector(id==='home_reconnect'?'#home-token':'[data-store=homeAddress]')?.focus({preventScroll:true})
+    }
+  }
   $('#rack-heading-tools')?.remove()
   if(id==='display')$('#close').insertAdjacentHTML('beforebegin',rackToolbar())
   if(previous==='watch'&&id!=='watch')watchBandPreview=null
@@ -363,7 +393,7 @@ function layout(){
   if(id==='window_name')setupWindowName()
   libraryResize?.disconnect()
   if(id==='app_library')setupAppLibrary()
-  if(['hud','hud_shortcuts','phone'].includes(id))refreshClock()
+  if(['hud','hud_shortcuts','phone'].includes(id)||shortcutIsland)refreshClock()
   fitHUD()
   fitNativeBook()
   fitEditHud(previous)
@@ -386,8 +416,8 @@ function fitNativeBook(){
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','stats','screens'].includes(view)
-  const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&
-    (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view])&&!!scale
+  const native=!closed&&!guide&&!body.matches('[data-device-window],[data-home-connection]')&&
+    (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view]||printerPairBook())&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return
   const pixels=key=>gameData.paint.metrics[key][1]
@@ -404,8 +434,8 @@ function fitNativeBook(){
 }
 function fitHUD(){
   if(view==='dock_settings'&&!guide){fitDock();return}
-  if(!closed&&view!=='hud_shortcuts')return
-  if(view==='hud')fitHudSpacing()
+  if(!closed&&!['hud_shortcuts','keys'].includes(view))return
+  if(view==='hud'||body.hasAttribute('data-shortcut-island'))fitHudSpacing()
   fitDock()
   sizeWidgetColumn()
 }

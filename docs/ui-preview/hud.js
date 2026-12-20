@@ -261,12 +261,12 @@ function corner(k){
   return `<div class="hud-corner ${k} dir-${values[k+'Direction']}" style="--keys:${buttons.length};--zoom:${values.iconSize/100}">${buttons.map(id=>tileButton(id,hotKeys[id])).join('')}</div>`
 }
 
-function islandHUD(){
+function islandHUD(showReference=true){
   const label=desks[values.selectedDesk]
-  return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+appDock()+hitTargets()+
+  return '<div class="pocket-grid" hidden aria-hidden="true"></div>'+appDock(false,view==='hud'||!showReference)+hitTargets()+
     `<div class="hud-home">${tileButton('phone','Tab','home-phone')}${routeAvailable('projects')?
       `<button class="hud-pill location" data-go="projects" ${tooltipAttr('Switch work corners · '+label+'   M\nResume this corner   Ctrl + Space')}>${icon('work')}<span>${esc(label)}</span>${icon('down')}</button>`:''}</div>
-    <div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>
+    ${showReference?`<div class="reference-row"><button class="hud-pill" data-go="index">${icon('grid')}All screens</button><button class="hud-pill" data-go="guide" aria-label="UI guide">${icon('bookmark')}<span>UI guide</span></button></div>`:''}
     ${renderPluginStatus()}
     ${corner('top')}${corner('bottom')}
     ${widgetColumn()}

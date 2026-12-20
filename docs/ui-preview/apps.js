@@ -111,14 +111,15 @@ commands.savePluginPrinter=()=>{
 }
 function deviceForm(d,task,standalone=false){
   const editing=task==='edit', printer=!editing||d?.kind==='printer'
+  const book=printerPairBook()
   const title=editing?(printer?'Edit printer':'Edit dashboard'):'Pair printer'
   const note=printer?printerAddressNote:'Use a dashboard link without login details or tokens. Sign in through the island browser.'
   const footer=confirmDeviceRemove?card('',hint('Remove this saved device and its island links?'),
     actions(act('Keep device','keepDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))):
     actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':'Pair','saveDevice','check','primary'))
-  return (standalone?'':deviceTitle(title,printer?printerSubtitle:'Web dashboard'))+
+  return (book?`<p class="device-pair-subtitle">${printerSubtitle}</p>`:standalone?'':deviceTitle(title,printer?printerSubtitle:'Web dashboard'))+
     `<div class="device-form">${card('Connection',input('Device name','deviceName',d?.label||'',printer?'Workshop printer':'Home server',false,48),
-    `<div>${input(printer?'Printer address':'Dashboard URL','deviceHost',d?.address||'',printer?'Local IPv4 or IPv4:port':'https://device.local/dashboard')}${hint(note)}</div>`,
+    `<div>${input(printer?'Printer address':'Dashboard URL','deviceHost',d?.address||'',printer?'Local IPv4 or IPv4:port':'https://device.local/dashboard',false,printer&&!editing?32:0)}${hint(note)}</div>`,
       !editing?actions(act('Use saved printer from slicer','samplePrinter','download')):'',
       pairHere?hint('This will link to 3D printer on the island.'):'','<p class="device-issue" role="status" hidden></p>')}
       ${editing&&printer?printerWidgetSettings():''}${footer}</div>`
@@ -173,6 +174,7 @@ commands.closeDevices=()=>go('hud')
 const refreshDevicePanel=()=>view==='devices'?paintDevice():redraw()
 const deviceFormScope=()=>view==='devices'?devicesPanel:content
 const editedDevice=()=>currentDevice(formDevice)||(view==='device_edit'&&deviceTask!=='printer'?worldPrinter():null)
+const printerPairBook=()=>view==='device_edit'&&deviceTask==='printer'&&history.at(-1)?.view!=='device_detail'
 commands.returnDevice=()=>{
   if(view!=='devices'){back();return}
   if(deviceTask){
@@ -499,11 +501,20 @@ const homeDevices=[
 ]
 Object.assign(values,{homeConnected:true,homeSelected:0,homeAddress:'https://home.example.org',homeTrust:false})
 const homeDevice=()=>homeDevices[values.homeSelected]
-const homePairing=updating=>card('Your lights and fans',hint('Check real devices from your phone, or link them to lamps and fans around the island.'))+
-  (updating?sub('Server address',values.homeAddress):input('Server address','homeAddress','','https://home.example.org'))+
-  sub('Long-lived access token','This preview uses sample devices. Leave the token blank.')+
-  `<div data-home-consent ${values.homeAddress.trim().toLowerCase().startsWith('http://')?'':'hidden'}>${set('homeTrust','Trust this private network','HTTP sends my token without encryption.')}</div>`+
-  actions(act('Back','back','back','cancel'),act(updating?'Update token':'Connect','connectHome','link','primary'))
+const homeWindowContent=(body,...buttons)=>`<div class="home-connection-form"><div class="home-connection-scroll">${body}</div>${actions(...buttons)}</div>`
+function homePairing(updating){
+  const address=updating?`<label class="sink-field"><span class="sink-label">Server address</span><input class="sink-text" value="${esc(values.homeAddress)}" readonly></label>`:
+    input('Server address','homeAddress','','https://home.example.org  or  http://homeassistant.local:8123',false,512)
+  const banner=`<section class="home-connection-banner"><span class="home-connection-art">${artTile('lamp_desk')}</span><div>
+    <h2>Your lights and fans</h2>${hint('Check real devices from your phone, or link them to lamps and fans around the island.')}</div></section>`
+  const token=`<label class="sink-field"><span class="sink-label">Long-lived access token</span>
+    <input class="sink-text" id="home-token" type="password" autocomplete="off" maxlength="2048" placeholder="Sample token"></label>`
+  const consent=`<div data-home-consent ${values.homeAddress.trim().toLowerCase().startsWith('http://')?'':'hidden'}>
+    ${set('homeTrust','Trust this private network','HTTP would send a real token without encryption.')}</div>`
+  return homeWindowContent(banner+address+token+hint('In Home Assistant, go to your profile → Security → Long-lived access tokens. Use sample text in this preview.')+
+    consent+'<p class="home-connection-feedback" role="status" hidden></p>',
+    act('Back','back','back'),act(updating?'Update token':'Connect','connectHome','link','primary'))
+}
 function homeDetails(){
   const d=homeDevice()
   const fan=d.kind==='fan'
@@ -528,10 +539,10 @@ register('home_link','Choose an island prop','link',()=>card(homeDevice().name,
   rows(...(homeDevice().kind==='fan'?['Studio fan']:['Study lamp','Garden lantern']).map(prop=>
     act(prop,'linkHome:'+prop,'link')))))
 register('home_reconnect','Reconnect Home Assistant','home',()=>homePairing(true))
-register('home_disconnect','Disconnect this home?','home',()=>card('',
-  hint('This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are.'))+
-  hint(values.homeAddress)+hint('You can also revoke this token in your Home Assistant profile under Security.')+
-  actions(act('Keep connected','back','back','cancel'),act('Disconnect','forgetHome','trash','danger')))
+register('home_disconnect','Disconnect this home?','home',()=>homeWindowContent(
+  `<section class="home-disconnect-banner">${glyph('lock')}${hint('This removes the saved token from this PC and unlinks your island props. Your real devices stay as they are.')}</section>`+
+  hint(values.homeAddress)+hint('You can also revoke this token in your Home Assistant profile under Security.'),
+  act('Keep connected','back','back'),act('Disconnect','forgetHome','trash','danger')))
 commands.selectHome=i=>{values.homeSelected=Number(i);redraw()}
 commands.homeProp=kind=>{values.homeSelected=kind==='fan'?1:0;go('home_assistant')}
 commands.homePower=()=>{homeDevice().on=!homeDevice().on;redraw()}
@@ -541,8 +552,17 @@ commands.linkHome=prop=>{homeDevice().prop=prop;back()}
 commands.unlinkHome=()=>{homeDevice().prop='';redraw()}
 commands.connectHome=()=>{
   const address=values.homeAddress.trim()
-  if(!/^https?:\/\//i.test(address)){toast('Enter the address of your Home Assistant server.');return}
-  if(address.toLowerCase().startsWith('http://')&&!values.homeTrust){toast('Use HTTPS or confirm that you trust this private network.');return}
+  const token=content.querySelector('#home-token'),feedback=content.querySelector('.home-connection-feedback')
+  if(!token||!feedback)return
+  const fail=(message,field)=>{
+    feedback.hidden=false
+    feedback.textContent=message
+    field?.focus()
+  }
+  if(!/^https?:\/\//i.test(address)){fail('Enter the address of your Home Assistant server.',content.querySelector('[data-store=homeAddress]'));return}
+  if(!token.value.trim()){fail('Enter a sample token.',token);return}
+  if(address.toLowerCase().startsWith('http://')&&!values.homeTrust){fail('Use HTTPS or confirm that you trust this private network.');return}
+  token.value=''
   values.homeConnected=true
   values.homeTrust=false
   if(view==='home_reconnect')back();else redraw()
@@ -552,6 +572,16 @@ commands.forgetHome=()=>{
   Object.assign(values,{homeConnected:false,homeAddress:'',homeTrust:false})
   back()
 }
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Enter')return
+  if(event.target.dataset.store==='homeAddress'){
+    event.preventDefault()
+    content.querySelector('#home-token')?.focus()
+  }else if(event.target.id==='home-token'){
+    event.preventDefault()
+    commands.connectHome()
+  }
+})
 group('Workspace','work')
 const desks=['Seaside Studio','Garden nook','Harbor desk']
 function deskApps(){
