@@ -356,6 +356,10 @@ EXPECT = r"""(expect) => {
     for (const key of ['view', 'heading']) {
         if (key in expect && actual[key] !== expect[key]) errors.push(`${key} is ${JSON.stringify(actual[key])}, expected ${JSON.stringify(expect[key])}`);
     }
+    for (const [selector, expected] of Object.entries(expect.text || {})) {
+        const text = document.querySelector(selector)?.textContent.trim();
+        if (text !== expected) errors.push(`${selector} reads ${JSON.stringify(text)}, expected ${JSON.stringify(expected)}`);
+    }
     for (const state of ['visible', 'hidden']) {
         for (const selector of expect[state] || []) {
             const visible = [...document.querySelectorAll(selector)].some(el =>

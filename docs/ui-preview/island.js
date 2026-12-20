@@ -92,8 +92,8 @@ const isSettings=()=>view==='settings'
 // Rails contain only top-level destinations. A page inherits the rail it was entered from.
 const islandTabs=Object.keys(gameData.menu.island)
 const settingOwners={
-  stats:'graphics',screens:'graphics',keys:'controls',window_style:'desktop_hud',bluetooth:'connectivity',
-  window_appearance_stock:'desktop_hud',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
+  stats:'graphics',screens:'graphics',keys:'controls',bluetooth:'connectivity',
+  window_appearance_stock:'system',window_settings_stock:'desktop_hud',dock_settings_stock:'desktop_hud',
   character_rule:'agents',...gameData.menu.owners
 }
 function beginMenu(){
@@ -165,7 +165,6 @@ function defaultParent(){
   if(view==='archive')return ''
   if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
-  if(view==='window_style'||view==='window_appearance_stock')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
   if(['home_link','home_reconnect','home_disconnect'].includes(view))return 'home_assistant'
   return root==='settings'?cats[cat]:root!==view?root:''
@@ -387,7 +386,7 @@ function fitNativeBook(){
   body.style.setProperty('--native-canvas-scale',scale||1)
   if(['display','machine','route','wire'].includes(view))body.style.setProperty('--workshop-scale',scale||1)
   const ownedSettings=settingsDetail()&&!['keys','stats','screens'].includes(view)
-  const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&view!=='window_style'&&
+  const native=!closed&&!guide&&!body.hasAttribute('data-device-window')&&
     (isSettings()||view==='phone'||books.includes(view)||Object.hasOwn(owners,view)||ownedSettings||!!desktopStockScopes[view])&&!!scale
   book.toggleAttribute('data-native-book',native)
   if(!native)return

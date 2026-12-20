@@ -20,7 +20,7 @@ function addPane(id,title,markup,stream){
   const pane=document.createElement('div')
   pane.className='sample-window live-window'
   pane.dataset.pane=id
-  const symbols=stream?['visor','minus','window_maximize','close']:['visor','close']
+  const symbols=['visor','minus','window_maximize','close']
   pane.innerHTML=`<div>${icon('grid')}<b></b>${symbols.map(k=>icon(k)).join('')}</div>
     ${stream?'<video muted autoplay playsinline></video>':'<section inert>'+markup+'</section>'}`
   pane.querySelector('b').textContent=title
@@ -136,7 +136,8 @@ function updateWindows(){
 }
 function placeWindows(){
   if(!panes.size||!sampleDesk.clientWidth)return
-  const w=sampleDesk.clientWidth,h=sampleDesk.clientHeight,n=panes.size
+  const area=sampleDesk.getBoundingClientRect(),density=area.width/sampleDesk.offsetWidth
+  const w=Math.floor(area.width),h=Math.floor(area.height),n=panes.size
   const gap=Math.min(windowValue('tile_gap_px'),Math.floor(Math.min(w,h)/Math.max(1,n)))
   const split=bound(windowValue('initial_split_fraction'),.2,.8)
   const focus=[...panes.keys()].indexOf(activePane)
@@ -163,7 +164,11 @@ function placeWindows(){
     for(let i=1;i<n;i++){
       const r=rects[i-1],preferred=windowValue('preferred_tile_size_px')
       let axis=r[2]>=r[3]?0:1
-      if(previewMode==='Dwindle'&&r[axis+2]<2*preferred[axis]+gap&&r[3-axis]>=2*preferred[1-axis]+gap)axis=1-axis
+      if(previewMode==='Dwindle'){
+        const need=preferred.map((side,i)=>(side+gap)/(r[i+2]+gap))
+        const primary=Math.max(2*need[axis],need[1-axis]),alternate=Math.max(need[axis],2*need[1-axis])
+        if(2*need[axis]>1&&alternate<primary)axis=1-axis
+      }
       const free=r[axis+2]-gap,half=Math.round(free*(i===1?split:.5))
       r[axis+2]=half
       const next=[...r];next[axis]+=half+gap;next[axis+2]=free-half
@@ -183,7 +188,8 @@ function placeWindows(){
     }
     width=bound(width,1,w);height=bound(height,1,h)
     if(previewMode==='Floating'){x=bound(x,0,w-width);y=bound(y,0,h-height)}
-    Object.assign(pane.style,{left:Math.round(x)+'px',top:Math.round(y)+'px',width:Math.round(width)+'px',height:Math.round(height)+'px'})
+    const physical=value=>Math.round(value)/density+'px'
+    Object.assign(pane.style,{left:physical(x),top:physical(y),width:physical(width),height:physical(height)})
     pane.classList.toggle('focused',id===activePane)
     if(item.stream)pane.querySelector('video').style.objectFit=actualPixels?'none':'contain'
   }
@@ -208,9 +214,9 @@ sampleDesk.onpointerdown=e=>{
 }
 sampleDesk.onpointermove=e=>{
   if(!dragPane)return
-  const {pane,x,y}=dragPane,base=sampleDesk.getBoundingClientRect()
+  const {pane,x,y}=dragPane,base=sampleDesk.getBoundingClientRect(),box=pane.getBoundingClientRect()
   const a=e.clientX-base.left,b=e.clientY-base.top
-  panes.get(activePane).floating=[a-x,b-y,pane.offsetWidth,pane.offsetHeight]
+  panes.get(activePane).floating=[a-x,b-y,box.width,box.height]
   dragPane.snap=null
   const {width:w,height:h}=base,d=windowValue('snap_distance_px'),g=windowValue('tile_gap_px')
   if(windowValue('snap_windows')&&a>=-d&&a<=w+d&&b>=-d&&b<=h+d){
@@ -220,7 +226,8 @@ sampleDesk.onpointermove=e=>{
   snapPreview.hidden=!dragPane.snap
   if(dragPane.snap){
     const [left,top,width,height]=dragPane.snap
-    Object.assign(snapPreview.style,{left:(left+sampleDesk.offsetLeft)+'px',top:(top+sampleDesk.offsetTop)+'px',width:width+'px',height:height+'px'})
+    const scale=base.width/sampleDesk.offsetWidth
+    Object.assign(snapPreview.style,{left:(left/scale+sampleDesk.offsetLeft)+'px',top:(top/scale+sampleDesk.offsetTop)+'px',width:width/scale+'px',height:height/scale+'px'})
   }
   placeWindows()
 }
@@ -235,6 +242,7 @@ sampleDesk.onlostpointercapture=()=>{dragPane=null;snapPreview.hidden=true}
 function fitExample(){
   if(!example.isConnected)return
   const box=book.getBoundingClientRect(),scale=box.width/book.offsetWidth
+  example.style.setProperty('--preview-density',scale)
   const gap=parseFloat(token('book-inset-x'))*scale
   const inline=innerWidth-box.right-2*gap<box.width
   example.classList.toggle('inline',inline)
@@ -250,7 +258,7 @@ function fitExample(){
 }
 function previewPage(){
   clearTimeout(demoTimer)
-  if(guide||!['window_settings','window_style','window_settings_stock'].includes(view)){
+  if(guide||view!=='window_settings'&&!isWindowStock()){
     stopPreview()
     example.remove()
     demoMode=exampleView=''

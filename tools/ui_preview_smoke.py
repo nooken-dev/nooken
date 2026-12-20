@@ -68,6 +68,24 @@ frame.onload = () => {
     const guideRoutes = new Set([...win.eval('chapterIds'), 'kitchen', 'motion-states'])
     const aliases = win.eval('routeAliases')
     const linkedRoutes = new Set([...bay.ids, ...guideRoutes, ...Object.keys(aliases)])
+    function windowAppearance(width) {
+      const book = get('#book').getBoundingClientRect()
+      const example = get('.window-example')
+      const preview = example.getBoundingClientRect()
+      check(get('#trail .parent-label').textContent === 'System' &&
+            get('#stock-results h3').textContent === 'Frame', 'Window appearance opens the game’s field group')
+      if (width === 390) {
+        check(example.classList.contains('inline'), 'Phone-width Window appearance keeps the preview inside the book')
+        return
+      }
+      check(Math.abs(book.top-preview.top)<1 && Math.abs(book.width-preview.width)<1 && preview.left>book.right &&
+            preview.right<=width+1, 'Window appearance fits the live preview beside its settings')
+      const map = get('.live-window[data-pane=map]').getBoundingClientRect()
+      const camera = get('.live-window[data-pane=camera]').getBoundingClientRect()
+      const arranged = width === 1000 ? Math.abs(map.left-camera.left)<1 && camera.top>=map.bottom-1 :
+                                       Math.abs(map.top-camera.top)<1 && camera.left>=map.right-1
+      check(arranged, 'Dwindle fits the island map and camera at '+width+' physical pixels')
+    }
     function visitRoutes(width, height, dark) {
       bay.go('hud', true)
       appearance(dark)
@@ -78,6 +96,7 @@ frame.onload = () => {
         const confirmation = id === 'confirm_quit'
         const panel = get(confirmation ? 'dialog[open]' : doc.body.classList.contains('closed') ? '#world-hud' : '#content')
         check(confirmation || doc.body.dataset.view === mode, 'Wrong destination '+note)
+        if (id === 'window_appearance_stock') windowAppearance(width)
         if (tabs.has(id)) check(get('#heading').textContent.trim() === tabs.get(id)[0], 'Wrong settings category '+note)
         check([...panel.querySelectorAll('button,input,h1,h2,h3,p:not(:empty),img[alt],.device-print-preview')]
               .some(el => el.getClientRects().length), 'Empty screen '+note)

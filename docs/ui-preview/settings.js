@@ -231,7 +231,6 @@ commands.deskLayoutDefault=()=>{
   showDeskLayout=false
   render(false,`[data-pick="${deskLayoutKey()}"]`)
 }
-register('window_style','Window appearance','window_restore',()=>stockPage())
 register('window_appearance_stock','Window appearance','window_restore',()=>stockPage())
 register('window_settings_stock','Window layout defaults','tiled',()=>stockPage(),'Windows WSLg hosted')
 register('dock_settings_stock','Customize dock defaults','sliders',()=>stockPage(),'Windows WSLg hosted')
