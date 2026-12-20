@@ -21,6 +21,9 @@ func exercise() -> void:
     game.force_input = true
     var pacing = game.world_rendering
     var physics := Engine.physics_ticks_per_second
+    if DisplayServer.get_name() == "Wayland" and OS.get_environment("PUFFIN_WAYLAND_NATIVE_FIFO") != "1":
+        await _test_wayland_vsync(viewport,normal)
+        game.set_vsync(false)
     var vsync := DisplayServer.window_get_vsync_mode()
     game.stage.arrive("bay",Vector2(.16,10.7),0.)
     check(await _until(func(): return not pacing.drawing) and Engine.max_fps == 96,
@@ -98,6 +101,28 @@ func exercise() -> void:
     check(await _until(func(): return not pacing.enabled()),"The game reloads the idle FPS override")
     check(pacing.drawing and Engine.max_fps == ACTIVE_CAP,"Disabling pacing restores the viewport and launch cap")
     await done()
+
+
+func _test_wayland_vsync(viewport: RID, normal: RenderingServer.ViewportUpdateMode) -> void:
+    game.set_vsync(true)
+    game.stage.arrive("bay",Vector2(.16,10.7),0.)
+    check(await _until(func(): return Engine.max_fps == 48),
+        "Callback-synchronized outdoor rendering uses the configured 48 FPS cap")
+    check(RenderingServer.viewport_get_update_mode(viewport) == normal
+        and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED,
+        "Outdoor idle leaves the viewport available for Wayland frame callbacks")
+
+    _walk(true)
+    check(await _until(func(): return Engine.max_fps == ACTIVE_CAP),
+        "Walking lifts the synchronized idle cap")
+    _walk(false)
+
+    game.stage.arrive("cottage",Vector2(-1.,1.5),0.)
+    check(await _until(func(): return Engine.max_fps == 30),
+        "Callback-synchronized indoor rendering uses the configured 30 FPS cap")
+    check(RenderingServer.viewport_get_update_mode(viewport) == normal
+        and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED,
+        "Indoor idle leaves the viewport available for Wayland frame callbacks")
 
 
 func _write_config(path: String, room_fps: int, outdoor_fps: int) -> void:

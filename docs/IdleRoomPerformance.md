@@ -38,3 +38,9 @@ After two seconds with the player and camera still, the outdoor viewport draws a
 The outdoor reference was `59bde21`. Both revisions used the Razer setup above on AC power. Each revision ran two 16-second samples of each workload after warming up, alternating the stationary and walking cases. The table averages the two samples. The rendered game test also covered rainfall, camera motion, the transition into a room, and independently disabling outdoor pacing.
 
 To repeat the outdoor test, use `PUFFIN_PERF_CASES=outdoor_idle_ultra,fresh_ultra,outdoor_idle_ultra,fresh_ultra` and `PUFFIN_PERF_SECONDS=16` with the same graphics and VSync settings.
+
+## WSLg with VSync
+
+Godot’s emulated Wayland VSync waits for a compositor callback after each frame. Skipping viewport draws made the visible game stall while waiting for those callbacks. The game now limits the frame rate on this path and submits a frame on every iteration. Movement restores the normal frame limit.
+
+In an isolated WSLg run at 1600 × 960 with Balanced graphics and VSync, outdoor idle rendering went from **12.9 to 48.0 draws per second**, and indoor idle rendering went from **12.1 to 30.0**. These are Godot draw counts.
