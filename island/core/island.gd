@@ -1233,7 +1233,7 @@ func use(id:String,seat_slot:=0):
     var o:Dictionary=db.objects[id]
     if db.spec(id).get("file",false) and plugins.file_viewers.open_file(id):return
     if modules.devices.handles(id):
-        open("devices",{"id":id})
+        open("device_detail",{"id":id})
         return
     var action := plugins.object_action(id)
     if action.get("world_label",""):

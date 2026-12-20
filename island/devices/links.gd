@@ -86,6 +86,7 @@ func remove(uid: String) -> bool:
 func save(kind: String, uid: String, label: String, address: String, prop: String) -> Dictionary:
     var source: Dictionary = sources.get(kind, {})
     if source.is_empty(): return {"error": "This device type is unavailable."}
+    if uid.is_empty() and not source.has("pair"): return {"error": "Choose an existing device."}
     label = label.strip_escapes().strip_edges()
     if not label or label.length() > 48: return {"error": "Choose a name up to 48 characters long."}
     var url: String = source.validate.call(address)

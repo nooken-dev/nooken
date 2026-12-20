@@ -120,12 +120,12 @@ func run():
 
 func settle():
     await create_timer(.29).timeout
-    await RenderingServer.frame_post_draw
+    if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 
 func capture(tag:String):
     if actual:return
     await settle()
-    root.get_texture().get_image().save_png(OUTPUT+tag+".png")
+    if DisplayServer.get_name() != "headless": root.get_texture().get_image().save_png(OUTPUT+tag+".png")
     var bounds:=root.get_visible_rect()
     var overflow:=[]
     _bounds(game.ui.overlay,bounds,overflow)
@@ -239,13 +239,18 @@ func scenarios():
     game.stage.set_process(true)
     game.stage.snap_view()
     game.use("u1")
-    check(game.mode=="devices" and devices.selected==devices.links.linked("u1"),"Open the matching physical printer")
+    check(game.mode == "device_detail" and devices.selected == devices.links.linked("u1"), "Open the matching physical printer")
+    await settle()
+    var panel: Control = devices.details.get_parent()
+    check(not game.ui.overlay.find_child("DeviceDirectory", true, false) and
+        panel.get_global_rect().get_center().is_equal_approx(game.ui.overlay.get_global_rect().get_center()),
+        "The physical printer opens one centered panel")
     simulate({"state":"standby","tools":fixture.tools,"bed":fixture.bed,"head":{"extruder":"extruder"}})
     await capture("idle")
     simulate({"error":"Printer unavailable. Check its address and power, then retry."})
     await capture("offline")
     simulate(fixture)
-    await click("Edit or remove")
+    await click("Edit printer")
     await capture("edit")
     check(devices.details.find_child("ShowPrinter",true,false) != null, "The edit form exposes printer widget settings")
     game.back()
@@ -264,8 +269,9 @@ func check_device_directory() -> void:
     if wide:
         check(book.panel.size == book.size and book.panel.position.y == 0 and book.panel.position.x > book.size.x,
             "The two matching sheets sit side by side")
-        check(not book.sheet.is_ancestor_of(devices.details) and book.panel.is_ancestor_of(book.actions),
-            "Only search and installed devices occupy the directory")
+        check(not book.sheet.is_ancestor_of(devices.details) and book.sheet.is_ancestor_of(book.actions) and
+            find_button("Manage plugins") == null and find_button("Add dashboard") == null,
+            "Pair printer belongs to the directory")
     var rect := directory.get_global_rect()
     field.text = "wat"
     field.text_changed.emit(field.text)
@@ -285,7 +291,9 @@ func check_device_directory() -> void:
 
 
 func exercise_widget():
-    var widget := game.ui.widgets.get_node("PrinterWidget") as Button
+    var widget: Button = game.ui.widgets._cards.get("printer")
+    check(widget != null, "The paired printer is registered in the HUD")
+    if not widget: return
     var title := widget.find_child("PrinterWidgetTitle",true,false) as Label
     var camera := widget.find_child("PrinterWidgetCamera",true,false) as Button
     var progress := widget.find_child("PrinterWidgetProgress",true,false) as Label
@@ -421,6 +429,7 @@ func camera_frames(listener: TCPServer, viewer):
     image.fill(Color.CORNFLOWER_BLUE)
     var fresh := image.save_jpg_to_buffer()
     var count := 0
+    var first_request := 0
     var monitoring := false
     var deadline := Time.get_ticks_msec() + 8000
     while Time.get_ticks_msec() < deadline:
@@ -440,16 +449,23 @@ func camera_frames(listener: TCPServer, viewer):
             check(http.get_utf8_string(http.get_available_bytes()).begins_with("GET /server/files/camera/monitor.jpg "),
                 "Request a local U1 camera image")
             count += 1
+            if count == 1: first_request = Time.get_ticks_msec()
             if count == 3: check(not viewer._photo.texture, "A repeated cached image is never shown as live")
             var body := cached if count < 3 else fresh
+            if count == 3: body = fresh.slice(0, fresh.size() - 2)
             var header := "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nConnection: close\r\nContent-Length: %d\r\n\r\n" % body.size()
             http.put_data(header.to_utf8_buffer() + body)
             http.disconnect_from_host()
             http = null
         if viewer._photo.texture: break
     check(monitoring and viewer._photo.texture and viewer._photo.texture.get_size() == Vector2(320,180),
-        "A changed JPEG reaches the camera viewer")
+        "A changed JPEG reaches the camera viewer after an incomplete snapshot")
+    check(count >= 4 and Time.get_ticks_msec() - first_request < 2500, "The camera requests several snapshots per second")
     if not viewer._photo.texture: return
+    var matte: PanelContainer = viewer._photo.get_parent()
+    check(matte.clip_children == CanvasItem.CLIP_CHILDREN_AND_DRAW and
+        matte.get_theme_stylebox("panel").corner_radius_top_left == U.px(U.R_CONTROL),
+        "Camera pixels stay inside the Paint corners")
     await capture("camera")
     viewer._last_change -= viewer.STALE_MS
     await settle()
@@ -468,7 +484,6 @@ func turning_spools(diagram:Diagram)->Array:
     return moving
 
 func plugin_toggle():
-    var dashboard: Dictionary = devices.links.save("hub","","Saved dashboard","https://unit.invalid/panel","")
     var uid: String = devices.links.linked("u1")
     var count: int = game.service.hosts.size()
     var prop: Node3D = game.stage.nodes.u1
@@ -481,17 +496,17 @@ func plugin_toggle():
     await create_timer(.4).timeout
     check(game.service.hosts.size()==count+1 and not prop.has_meta("snapshot")
         and not prop.has_node("Bed/Print") and devices.links.linked("u1")==uid
-        and not game.ui.widgets.has_node("PrinterWidget"),
+        and not game.ui.widgets._cards.has("printer"),
         "Disabling removes the widget, stops polling, restores the prop, and retains its pairing")
-    check(devices.links.kinds==["hub"] and devices.links.entry(dashboard.get("id","")).get("name")=="Saved dashboard",
-        "Dashboards stay available")
+    check(devices.links.kinds == ["hub"] and game.mode.is_empty(), "Disabling the printer closes its panel")
     game.service.pause = false
     check(game.plugins.set_enabled(SNAPMAKER,true).is_empty(),"Re-enable Snapmaker")
     printer_status=game.plugins.plugin(SNAPMAKER).status
     printer_status.poll.query(uid)
     await create_timer(.35).timeout
     check(printer_status._reading(uid).state=="printing" and prop.has_node("Bed/Print"),"The retained pairing and live display work after re-enable")
-    check(game.ui.widgets.get_node("PrinterWidget").visible,"Re-enabling restores the paired printer widget")
+    var restored: Control = game.ui.widgets._cards.get("printer")
+    check(restored != null and restored.visible, "Re-enabling restores the paired printer widget")
 
 func exercise_print():
     var node:Node3D=game.stage.nodes.u1
@@ -565,20 +580,24 @@ func pair_printer():
     await capture("bindings")
     await click("Replace link")
     check(devices.links.linked("u1")==second,"Choose another printer for a prop")
-    await click("Links")
+    await click("Manage links")
     await click("Unlink")
     check(devices.links.linked("u1").is_empty(),"Unlink keeps saved device")
     game.close_all()
     game.use("u1")
-    await click("Workshop")
-    await click("Link here")
+    await capture("unlinked")
+    var picker: Array[Node] = devices.details.find_children("*", "OptionButton", true, false)
+    check(game.mode == "device_detail" and picker.size() == 1, "An unlinked printer offers saved printers in the centered panel")
+    if picker: picker[0].select(1)
+    await click("Link printer")
     check(devices.links.linked("u1")==second,"Pair directly from a physical printer")
     var result:=fixture.duplicate(true)
     result.state="complete"
     result.progress=1.
     simulate(result,1)
+    game.open("devices")
     await click("Snapmaker U1")
-    await click("Edit or remove")
+    await click("Edit printer")
     await click("Remove")
     await capture("remove")
     check(db.devices.printers.size()==2,"Removal asks for confirmation")
@@ -586,7 +605,7 @@ func pair_printer():
     check(db.devices.printers.size()==1 and db.devices.printers[0].id==second and devices.links.linked("u1")==second,"Remove a printer without redirecting the paired prop")
     check(printer_status.poll.readings.get(second,{}).get("data",{}).get("state")=="complete","Moved records keep the correct status")
     check(printer_status._reading(second).state=="complete","The retained printer keeps its reading")
-    await click("Edit or remove")
+    await click("Edit printer")
     fields("Cove printer","127.0.0.3")
     game.service.pause=true
     printer_status.poll.query(second)
@@ -598,13 +617,16 @@ func pair_printer():
     await create_timer(.35).timeout
     check(printer_status._reading(second).state=="printing","An edited address ignores a late reading")
     check(db.devices.printers[0].host=="127.0.0.3" and db.devices.printers[0].id==second,"Editing an endpoint retains its ID")
-    await click("Edit or remove")
+    await click("Edit printer")
     await click("Remove")
     await click("Remove device")
     await capture("empty")
     check(not db.devices.printers and not devices.links.linked("u1"),"Remove the last printer")
-    check(not game.ui.widgets.get_node("PrinterWidget").visible,"Removing the last printer hides its widget")
+    var widget: Control = game.ui.widgets._cards.get("printer")
+    check(not widget or not widget.visible, "Removing the last printer hides its widget")
     check(game.stage.nodes.u1.get_node("Screen").material_override==null and not game.stage.nodes.u1.has_node("Bed/Print"),"Remove clears the physical model")
+    game.close_all()
+    game.use("u1")
     await click("Pair printer")
     fields("Seaside printer","127.0.0.7")
     await click("Pair")
@@ -618,14 +640,8 @@ func network_console():
     if issue:return
     game.use(object.id)
     await capture("console-empty")
-    await click("Add dashboard")
-    fields("Weather station","https://name:password@unit.invalid/")
-    await click("Add")
-    check(game.mode=="device_edit" and not db.devices.hubs,"Reject embedded credentials")
-    fields("Weather station","https://unit.invalid/?token=value")
-    await click("Add")
-    check(game.mode=="device_edit" and not db.devices.hubs,"Reject secret-bearing URLs")
-    await capture("dashboard-error")
+    check(not find_button("Add dashboard") and devices.links.save("hub", "", "Weather station", "https://unit.invalid/", "").has("error"),
+        "Dashboard creation is unavailable")
     var address:="https://unit.invalid/weather"
     if external:
         server=TCPServer.new()
@@ -633,12 +649,14 @@ func network_console():
         check(started==OK,"Local browser test fixture started on a private ephemeral port")
         if started!=OK:return
         address="http://127.0.0.1:%d/weather"%server.get_local_port()
-    fields("Weather station",address)
-    await click("Add")
-    var uid:String=devices.selected
-    check(game.mode=="devices" and db.devices.hubs.size()==1 and devices.links.linked(object.id)==uid,"Save and bind a dashboard")
+    var uid: String = db.native.uid()
+    db.devices.hubs.append({"id": uid, "type": "dashboard", "name": "Weather station", "url": address})
+    game.redraw()
+    await click("Link dashboard")
+    check(game.mode == "device_detail" and devices.links.linked(object.id) == uid, "An existing dashboard can still link to a console")
     check(game.stage.nodes[object.id].get_node("Screen").material_override!=null,"Persistent link indicator on the console")
     await capture("dashboard")
+    game.open("devices")
     await click("Home Assistant")
     check(game.mode=="devices" and devices.details.find_child("OpenHomeAssistant",true,false),
         "Home Assistant exposes its own connection settings in the panel")
@@ -654,7 +672,7 @@ func network_console():
     if external:await local_dashboard(address)
     else:check(page.get("url")==address,"Route handed off without rewriting the address")
     game.back()
-    await click("Edit or remove")
+    await click("Edit dashboard")
     fields("Tide gauge",address)
     await click("Save")
     var saved:Dictionary=db.prefs("devices")
@@ -662,12 +680,12 @@ func network_console():
     game.close_all()
     game.use(object.id)
     check(devices.selected==uid,"Reopening a console selects its own dashboard")
-    await click("Links")
+    await click("Manage links")
     await click("Unlink")
     check(not devices.links.linked(object.id),"Console unlinked")
     check(game.stage.nodes[object.id].get_node("Screen").material_override==null,"An unlinked console restores its original display")
-    await click("Link here")
-    await click("Edit or remove")
+    await click("Link dashboard")
+    await click("Edit dashboard")
     await click("Remove")
     await click("Remove device")
     saved=db.prefs("devices")

@@ -795,7 +795,7 @@ func set_backdrop_opacity(amount: float) -> void:
         return U.color(U.alpha(backdrop,opacity)))
 
 
-func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="")->VBoxContainer:
+func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="",picture_aspect:=0.)->VBoxContainer:
     if not group and (app.mode in MENU_PAGES or app.mode in WIDE_PAGES or app.mode in Book.OWNERS):
         var book := Book.new()
         if app.mode in WIDE_PAGES:
@@ -808,6 +808,7 @@ func window(title:String,w:=628,h:=668,subtitle:="",side:=false,group:="")->VBox
     var fit := func():
         var margin := Vector2.ONE * U.px(U.XXL)
         var size := Vector2(w,h).min(overlay.size - 2. * margin)
+        if picture_aspect > 0.: size.y = minf(size.y, h - (w - size.x) / picture_aspect)
         if side: U.anchor(shell,Control.PRESET_CENTER_LEFT,size,Vector2(margin.x,0.))
         else: U.anchor(shell,Control.PRESET_CENTER,size)
     overlay.resized.connect(fit)

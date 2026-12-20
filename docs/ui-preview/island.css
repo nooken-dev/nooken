@@ -509,29 +509,88 @@ body:is([data-view=region_form],[data-view=help]) .bay-page>.actions{position:st
 .device-panel[hidden],#book.device-only>.sheet:not(.device-panel),.device-back{display:none}
 .device-panel.compact{left:0;padding-inline:var(--pad)}
 .device-panel.compact .device-back{display:flex;justify-content:space-between}
-.device-panel .device-body{flex:1;min-height:190px;gap:14px;padding:0}
+.device-panel .device-body{flex:1;min-height:190px;gap:var(--device-gap);padding:0}
 .device-panel .device-body:has(.sink-field),.device-panel .device-body:has(.bay-card):not(:has(.device-readings)){min-height:auto}
 .device-body header{display:flex;align-items:center;gap:10px;--art:40px}
 .device-body header>:is(h2,div){flex:1;min-width:0}
 .device-body header :is(h2,p){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
 .device-body h2,.device-body h3{margin:0}
-.device-panel .device-readings{min-height:140px;flex:1;display:flex;flex-direction:column;gap:18px;padding:7px;scroll-padding:8px}
+.device-readings{min-height:0;flex:1;display:flex;flex-direction:column;gap:var(--device-gap);scroll-padding:var(--icon-gap)}
+.device-panel .device-readings{min-height:var(--device-short-height)}
 .device-readings>*{flex:none}
-.device-actions .actions{margin:0;gap:9px;justify-content:flex-start}
-.device-actions .chunk{padding-inline:12px}
-.device-overview,.dashboard-overview{display:flex;align-items:center;gap:18px;background:var(--deep);border-radius:22px;padding:18px;--art:150px}
-.device-overview :is(h2,p){color:var(--key);margin:10px 0 0}
-.device-overview .miniature{background-color:var(--face);border-radius:16px}
-.dashboard-overview{border:var(--outline) solid var(--card-outline);flex:1;background:var(--face);flex-direction:column;justify-content:center;overflow-wrap:anywhere}
-.device-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
-.device-tools>div{border:var(--outline) solid var(--card-outline);background:var(--face);color:var(--soft);padding:10px 6px;border-radius:var(--card-corner);display:grid;text-align:center;gap:5px;font-size:15px}
-.device-tools strong{font-size:24px;color:var(--ink)}
+.device-actions .actions,.device-toolbar .actions{margin:0;gap:var(--icon-gap);justify-content:flex-start}
+.device-toolbar .chunk,.device-location .chunk{min-height:var(--device-tool-height);font-size:var(--device-small);border-radius:var(--small-corner)}
+.dashboard-overview{display:grid;justify-items:center;align-content:center;flex:1;gap:var(--device-gap);--art:var(--device-short-height);
+  background:var(--face);border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner);padding:var(--device-gap);overflow-wrap:anywhere}
+.printer-job{display:flex;align-items:center;gap:var(--device-gap)}
+.bay-card:is(.printer-job,.device-unlinked){padding:var(--device-gap)}
+.printer-job>div:last-child{min-width:0;flex:1}
+.printer-job h2,.device-unlinked h2{font:var(--device-heading)/1.15 var(--title);margin:var(--device-small-gap) 0;color:var(--ink)}
+.printer-job:has(.device-thumbnail) h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device-thumbnail{--art:var(--device-art-size);width:var(--device-thumbnail-size);min-height:var(--device-thumbnail-size);flex:none}
+.device-print-preview{flex:1;display:grid;place-items:center;--art:min(50vw,50vh)}
+.printer-job p,.device-title p,.device-location p,.device-form p{font-size:var(--device-small);color:var(--soft);margin:0}
+.device-art{--art:var(--device-art-size);display:grid;place-items:center;flex:none;padding:var(--icon-gap);border:var(--outline) solid var(--card-outline);
+  background:var(--button-face);border-radius:var(--control-corner)}
+.printer-status{display:inline-block;padding:var(--device-small-gap) var(--device-gap);border-radius:var(--card-corner);background:var(--tint);color:var(--sea);font-size:var(--device-caption);font-weight:var(--button-weight)}
+.printer-readings-label,.printer-updated{display:flex;align-items:center;justify-content:space-between;gap:var(--icon-gap)}
+.printer-readings-label>span,.printer-updated{color:var(--soft);font-size:var(--device-caption)}
+.printer-readings-label>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.printer-updated>span:first-child{display:flex;align-items:center;gap:var(--icon-gap);min-width:0}
+.printer-updated .sym{width:var(--device-small);height:var(--device-small)}
+.printer-updated>span:last-child{white-space:nowrap}
+.device-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--device-tool-width),1fr));gap:var(--icon-gap)}
+.device-tools>div{border:var(--outline) solid var(--card-outline);background:var(--face);color:var(--soft);padding:var(--icon-gap);
+  border-radius:var(--control-corner);display:grid;text-align:center;gap:var(--device-small-gap);font-size:var(--device-small)}
+.device-tools strong{font:var(--device-heading)/1 var(--title);color:var(--ink)}
+.device-tools .active-tool{background:var(--tint);color:var(--sea);border-color:var(--launcher-selection)}
+.device-tools .tool-color{display:inline-block;width:var(--device-icon-small);height:var(--device-icon-small);margin-inline-end:var(--device-small-gap);border-radius:50%}
+.tool-1{background:var(--printer-tool-1)}
+.tool-2{background:var(--printer-tool-2)}
+.tool-3{background:var(--printer-tool-3)}
+.tool-4{background:var(--printer-tool-4)}
+.device-location{display:flex;gap:var(--icon-gap);align-items:center;padding:var(--icon-gap) var(--device-gap);border-radius:var(--control-corner)}
+.device-location>.sym{color:var(--sea)}
+.device-location .bay-row{flex:1;gap:var(--icon-gap)}
+.device-location .bay-row>div{flex:1 1 var(--device-tool-width)}
+.device-unlinked .actions{justify-content:flex-start}
+.device-unlinked .bay-row{flex-direction:column;align-items:stretch;gap:var(--device-small-gap)}
+.device-unlinked .bay-row>div{flex:initial}
+.device-form{display:grid;gap:var(--device-gap)}
+.device-form>.actions,.device-form>.bay-card:has([data-act=removeDevice]) .actions{justify-content:flex-end}
+.device-form .sink-field{margin:0}
+.device-form .sink-field+p{margin-top:var(--device-small-gap)}
+.device-form .device-issue{color:var(--red)}
+
+body.cinematic[data-device-window] main{--device-edge:var(--device-pad);align-items:center;justify-content:center;padding:var(--device-edge)}
+[data-device-window] main::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--deep) 31%,transparent)}
+[data-device-window] #book{height:min(calc(var(--book-height) - var(--device-short-height)),100%)}
+[data-view=device_detail] #book{height:min(calc(var(--book-height) - var(--device-tall-tile)),100%)}
+[data-device-window] #book[data-device-unlinked]{height:min(calc(var(--book-height) / 2),100%)}
+[data-device-window] :is(.perch,#trail,#hints,#brand){display:none}
+[data-device-window] .sheet{padding:var(--launcher-inset) var(--device-pad);gap:var(--device-gap);border-radius:var(--frame-corner)}
+[data-device-window] .head{padding:0;gap:var(--device-gap)}
+[data-device-window] #heading{display:grid;gap:var(--device-small-gap);color:var(--ink);font:var(--title-size)/1.15 var(--title);min-width:0;flex:1}
+[data-device-window] #heading span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-device-window] #heading small{font:var(--watch-reading-weight) var(--device-small)/1.25 Bay,sans-serif;color:var(--soft)}
+[data-device-window] #close{margin:0}
+[data-device-window] #content{padding:0;scrollbar-gutter:auto}
+[data-device-window] #content>.bay-page{min-height:100%;gap:var(--device-gap);padding:0}
+[data-view=device_detail] #content>.bay-page:has(.device-readings){height:100%}
+[data-view=device_detail] #content .device-readings{flex-shrink:1}
+[data-view=printer_camera] #book{width:min(1024px,100%);height:min(720px,calc((100vw - 2 * var(--device-edge)) * 9 / 16 + 144px),100%)}
+[data-view=printer_camera] #content>.bay-page{height:100%}
+.printer-camera-stage{display:grid;place-items:center;flex:1;min-height:0;container-type:size}
+.printer-camera-frame{width:min(100cqw,calc(100cqh * 16 / 9));aspect-ratio:16 / 9;background:var(--face);
+  border:var(--outline) solid var(--card-outline);border-radius:var(--card-corner);padding:var(--device-small-gap)}
+.printer-camera-frame img{display:block;width:100%;height:100%;object-fit:contain;background:var(--printer-camera-matte);border-radius:var(--control-corner)}
+.printer-camera-stamp{font-size:var(--device-body);color:var(--sea)}
+[data-view=device_preview] .printer-camera-stamp{text-align:center}
 @media(max-width:650px){
   .device-panel{gap:10px;padding-block:22px}
-  .device-overview{--art:84px;gap:10px;padding:12px}
-  .device-body header{flex-wrap:wrap}
-  .device-body header>div{flex-basis:100%}
-  .device-actions .chunk{font-size:15px;padding-inline:8px}
   [data-view=devices] #content{overflow:auto}
   #content .device-list{min-height:110px}
+  [data-device-window] .sheet{padding-inline:var(--device-gap)}
+  body.cinematic[data-device-window] main{--device-edge:clamp(var(--icon-gap),4.5vw,var(--device-pad))}
+  [data-device-window] #dock{bottom:var(--icon-gap);right:var(--icon-gap)}
 }

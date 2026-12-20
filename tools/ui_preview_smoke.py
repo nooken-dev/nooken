@@ -127,7 +127,7 @@ frame.onload = () => {
         bay.go(id, true)
         const hud = get('#world-hud'), panel = hud.hidden ? get('#content') : hud
         const note = id+' at '+width
-        check(panel.querySelector('button,input,h2,.entry'), 'Empty screen '+note)
+        check(panel.querySelector('button,input,h2,.entry,img[alt],.device-print-preview'), 'Empty screen '+note)
         if (id === 'launcher') {
           const field = get('#launcher-query')
           const list=get('#launcher-results')
@@ -499,11 +499,11 @@ frame.onload = () => {
           check(details.offsetTop===0 && details.offsetLeft>book.offsetWidth &&
                 details.offsetWidth===book.offsetWidth && details.offsetHeight===book.offsetHeight,
                 'Device settings have their own equal-sized sheet')
-          check(details.querySelector('.device-actions') && !doc.querySelector('#content .device-actions'),
-                'The directory holds only search and device entries')
+          check(!details.querySelector('.device-actions') && doc.querySelector('#content [data-act="connection:printer"]'),
+                'Pair printer belongs to the directory')
         }else{
           check(details.hidden, 'Compact Devices starts with the directory')
-          get('[data-act="connection:hub"]').click()
+          get('[data-act="connection:printer"]').click()
           check(!details.hidden && details.querySelector('[data-store=deviceHost]'), 'Open pairing from the directory')
           bay.back()
           check(details.hidden && directory.offsetWidth>0, 'Cancel pairing returns to the directory')
@@ -528,6 +528,24 @@ frame.onload = () => {
         check(details.querySelector('[data-store=deviceName]') && directory.isConnected, 'Edit in the details pane')
         bay.back()
         check(details.querySelector('.device-tools'), 'Cancel returns to the printer')
+        check(!book.textContent.includes('Add dashboard') && !details.textContent.includes('Manage plugins'),
+              'The printer has only its own actions')
+        bay.go('hud',true)
+        get('.bay-hit[data-go=device_detail]').click()
+        check(!details.isConnected && Math.abs(book.offsetLeft+book.offsetWidth/2-width/2)<1 &&
+              Math.abs(book.offsetTop+book.offsetHeight/2-height/2)<1, 'The physical printer opens centered at '+width)
+        get('#content [aria-label="View printer camera"]').click()
+        const frame=get('.printer-camera-frame'), image=frame.querySelector('img')
+        check(image.src.startsWith('data:image/') && parseFloat(win.getComputedStyle(image).borderRadius)>0,
+              'The camera frame contains an offline picture with rounded corners')
+        get('#device-back').click()
+        check(doc.body.dataset.view==='device_detail', 'Camera Back restores the physical printer panel')
+        get('#content [data-act="connection:link"]').click()
+        get('#content [data-act=toggleDeviceLink]').click()
+        check(get('.device-unlinked [data-pick=savedPrinter]') && get('.device-unlinked [data-act=linkWorldPrinter]'),
+              'The unlinked prop offers existing printers and a linking action')
+        get('.device-unlinked [data-act=linkWorldPrinter]').click()
+        check(get('#content .printer-job') && !details.isConnected, 'Linking returns to the centered printer panel')
         bay.go('home_assistant_settings',true)
         get('[data-key=homePlugin]').click()
         get('#content [data-go=home_assistant]').click()

@@ -135,7 +135,8 @@ function go(id,replace=false){
   if(!closed&&keyboard&&!['launcher','app_library'].includes(id))(id==='index'?content.querySelector('[data-filter]'):heading)?.focus({preventScroll:true})
 }
 function defaultParent(){
-  if(['launcher','app_library'].includes(view))return 'hud'
+  if(['launcher','app_library','device_detail','printer_camera'].includes(view))return 'hud'
+  if(view==='device_edit'||view==='device_link')return 'device_detail'
   if(guide||closed||isSettings()||view==='index')return ''
   if(view==='window_style')return 'window_settings'
   if(pluginForPage(view))return 'plugins'
@@ -145,6 +146,10 @@ function defaultParent(){
 function back(){
   if(modal.open){modal.close();return}
   if(view==='devices'&&(deviceTask||book.classList.contains('device-only'))){commands.returnDevice();return}
+  if(view==='device_edit'||view==='device_link'){
+    deviceTask=formDevice='';pairHere=confirmDeviceRemove=false
+    delete values.deviceName;delete values.deviceHost
+  }
   if(view==='islands'&&content.querySelector('.region-directory:not([hidden])')){commands.browseIslands();return}
   while(history.length&&!routeAvailable(history.at(-1).view))history.pop()
   const state=history.pop()
@@ -166,6 +171,7 @@ function back(){
   const source=[...content.querySelectorAll('[data-go],[data-act]')].find(matches)||all('[data-go],[data-act]').find(matches)
   ;(source||(!closed?heading:null))?.focus({preventScroll:true})
 }
+commands.back=back
 commands.ancestor=i=>{history.length=+i+1;back()}
 function showTrail(){
   const trail=$('#trail')
@@ -201,6 +207,7 @@ function openNavigation(button){
 }
 function redraw(){render(false)}
 function turn(dir){
+  if(body.hasAttribute('data-device-window'))return false
   if(view==='index')return true
   if(root==='settings')return false
   const availableTabs=islandTabs.filter(routeAvailable)
@@ -242,19 +249,32 @@ function layout(){
   const island=!guide&&root!=='settings'
   rail.setAttribute('aria-label',guide?'Guide chapters':island?'Island menu':'Settings categories')
   const homePanel=['home_assistant','home_link','home_reconnect','home_disconnect'].includes(id)
-  rail.hidden=id==='index'||homePanel
-  heading.disabled=id==='index'||homePanel
+  const deviceWindow=['device_detail','device_edit','device_link','device_preview','printer_camera'].includes(id)
+  body.toggleAttribute('data-device-window',deviceWindow)
+  book.toggleAttribute('data-device-unlinked',id==='device_detail'&&!worldPrinter())
+  $('#device-back').hidden=!deviceWindow||!history.length||fieldModes.includes(history.at(-1).view)
+  rail.hidden=id==='index'||homePanel||deviceWindow
+  heading.disabled=id==='index'||homePanel||deviceWindow
   heading.setAttribute('aria-expanded','false')
   if(!guide&&!closed){
     const label=id==='index'?'Puffin Bay':island?'Island':'Settings'
     $('.ribbon').innerHTML=glyph(island||id==='index'?'island':'settings')+'<span>'+label+'</span>'
     $('.sheet').setAttribute('aria-label',isSettings()?categories[cat]:selected().name)
     $('#close').setAttribute('aria-label',isSettings()?'Close settings':'Return to island')
-    if(!isSettings())heading.innerHTML=esc(selected().name)+(id==='index'||homePanel?'':icon('down'))
+    if(!isSettings())heading.innerHTML=esc(selected().name)+(id==='index'||homePanel||deviceWindow?'':icon('down'))
     if(island){
       rail.innerHTML=islandTabs.map((id,i)=>!routeAvailable(id)?'':`<span class="rail-slot"><button data-hub="${i}" aria-label="${esc(name(id))}" ${id===root?'aria-current="page"':''}>${glyph(screens.get(id).ico)}</button><span class="rail-label" aria-hidden="true">${esc(name(id))}</span></span>`).join('')
       $('#switch').innerHTML='<kbd>Q</kbd><kbd>E</kbd>Menu'
     }
+  }
+  if(deviceWindow){
+    const record=id==='printer_camera'?currentDevice(cameraDevice)||worldPrinter()||localPrinters()[0]:
+      id==='device_detail'?worldPrinter():editedDevice()||currentDevice(formDevice)
+    const title=id==='device_detail'?record?.label||'3D printer':id==='device_edit'&&deviceTask==='printer'?'Pair printer':selected().name
+    const subtitle=id==='device_preview'?'':id==='printer_camera'||id==='device_link'?record?.label:printerSubtitle
+    heading.innerHTML=`<span>${esc(title)}</span>${subtitle?'<small>'+esc(subtitle)+'</small>':''}`
+    $('.sheet').setAttribute('aria-label',title)
+    $('#close').setAttribute('aria-label','Close')
   }
   if(id==='character_rule')refreshCharacterActions()
   if(id==='launcher')setupLauncher()

@@ -105,7 +105,7 @@ To recolor another plugin in a ZIP, declare `color_overrides` keyed by its full 
   "permissions": ["theme_overrides"],
   "color_overrides": {
     "puffin.snapmaker": {
-      "dark": {"deep": "#172a32", "toolpath_line": "#ffe4a8"}
+      "dark": {"widget_chamber": "#172a32", "toolpath_line": "#ffe4a8"}
     }
   }
 }
@@ -119,7 +119,7 @@ my_print_line = "#f3ad6e"
 
 [ui.palette.dark.plugins.puffin.snapmaker]
 toolpath_line = "$my_print_line"
-render_live_button_hover = "#466171"
+fog_hover = "#466171"
 ```
 
 Use a suffix such as `_hover`, `_pressed`, or `_focus_border` to customize a control state. Plugin-specific Snapmaker roles and defaults are in [ui-snapmaker.toml](../island/config.d/ui-snapmaker.toml).

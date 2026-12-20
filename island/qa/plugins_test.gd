@@ -148,9 +148,9 @@ func _check_device_shortcuts() -> void:
     _check(ui.find_child("HudAdd_watch",true,false) != null and ui.find_child("HudAdd_album",true,false) == null,
         "Devices recommends wearables")
     var directory = _app.modules.devices
-    var added: Dictionary = directory.links.save("hub","","Test dashboard","https://dashboard.example/","")
+    var added: Dictionary = directory.links.save("printer", "", "Test printer", "127.0.0.1:7181", "")
     var uid: String = added.get("id","")
-    _check(not uid.is_empty(), "Save a dashboard in the device directory")
+    _check(not uid.is_empty(), "Save a printer in the device directory")
     if uid.is_empty():
         _app.close_all()
         return
@@ -165,9 +165,9 @@ func _check_device_shortcuts() -> void:
     _press(ui, "Hud_" + pin)
     _check(_app.mode == "devices" and directory.selected == uid, "A paired device shortcut opens its controls")
     _app.close_all()
-    var renamed: Dictionary = directory.links.save("hub",uid,"Renamed dashboard","https://dashboard.example/","")
+    var renamed: Dictionary = directory.links.save("printer", uid, "Renamed printer", "127.0.0.1:7181", "")
     var button: Button = shortcuts.button_for(pin)
-    _check(renamed.get("id") == uid and button and button.accessibility_name == "Renamed dashboard",
+    _check(renamed.get("id") == uid and button and button.accessibility_name == "Renamed printer",
         "Renaming the paired device updates its shortcut")
     _check(directory.links.remove(uid) and not shortcuts.button_for(pin),
         "Removing the paired device clears its shortcut from the HUD")

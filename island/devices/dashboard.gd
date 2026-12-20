@@ -1,5 +1,5 @@
 extends Node
-## Web dashboards are launch bookmarks. Pairing makes no network requests.
+## Keep saved dashboard bookmarks available to existing islands.
 const U := preload("res://ui/paint.gd")
 const Links := preload("res://devices/links.gd")
 const LCD := preload("res://devices/display.gdshader")
@@ -11,10 +11,10 @@ var links: Links
 func source() -> Dictionary:
     return {"group": "hubs", "type": "dashboard", "address_field": "url",
         "address_error": "Use http:// or https:// with no login, query or fragment.",
-        "validate": Links.dashboard, "title": "Web dashboards", "pair": "Add dashboard",
-        "submit": "Add", "label": "console", "link_title": "Link a network console",
-        "subtitle": "Web dashboard", "welcome": "Give this console a dashboard",
-        "welcome_note": "Save a web address to open your device in the island browser whenever you visit this console.",
+        "validate": Links.dashboard, "title": "Web dashboards", "label": "console",
+        "link_title": "Link a network console", "edit": "Edit dashboard", "subtitle": "Web dashboard",
+        "unlinked_title": "No dashboard linked", "unlinked_note": "Choose a saved dashboard for this console.",
+        "empty_note": "This island has no saved dashboards.", "picker": "Saved dashboard", "link": "Link dashboard",
         "form_note": "Use a dashboard link without login details or tokens. Sign in through the island browser.",
         "example_name": "Home server", "address_label": "Dashboard URL",
         "example_address": "https://device.local/dashboard", "address_length": 1024,
@@ -31,7 +31,6 @@ func header(_parent: Control, _id: String) -> void:
 
 func draw(parent: Control, record: Dictionary) -> void:
     var panel := U.sheet(parent, &"devices.pale", U.R_GROUP, U.XXL, U.XL)
-    U.stretch(panel, true)
     var box := U.col(panel, U.GAP, BoxContainer.ALIGNMENT_CENTER)
     U.texture(box, U.Art.icon("hub"), 177).size_flags_horizontal = U.MID
     var address := Links.dashboard(record.url)

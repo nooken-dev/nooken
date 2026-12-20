@@ -3,16 +3,23 @@ group('Devices','desktop')
 const devicesPanel=document.createElement('section')
 devicesPanel.className='sheet device-panel'
 const connections=[
-  {id:'printer_camera',kind:'printer',ico:'snapmaker_u1',label:'Snapmaker U1',reading:'Ready',address:'printer.local',prop:'3D printer'},
-  {id:'device_preview',kind:'hub',ico:'desktop',label:'Seaside PC',reading:'Linked',address:'https://seaside.local',prop:'Studio desk'}
+  {id:'printer_camera',kind:'printer',label:'Workshop printer',reading:'Ready',address:'192.168.0.42',prop:'3D printer'},
+  {id:'sample-active-printer',kind:'printer',label:'Studio printer',reading:'Printing  ·  68%',address:'192.168.0.46',job:'Buoy stand.gcode'},
+  {id:'saved-dashboard',kind:'hub',label:'Tide gauge',reading:'Linked',address:'https://seaside.local',prop:'Network console'}
 ]
 let deviceId='',deviceOpen=false,deviceTask='',deviceQuery='',deviceOffset=0,connectionNumber=0
+let formDevice='',pairHere=false,confirmDeviceRemove=false,cameraDevice=''
+const localPrinters=()=>connections.filter(d=>d.kind==='printer')
+const worldPrinter=()=>localPrinters().find(d=>d.prop)
+const currentDevice=id=>connections.find(d=>d.id===id)
+const printerSubtitle='Moonraker  ·  Read only'
+const printerAddressNote='Use the printer’s local IPv4 address. The default port is 7125.'
 function resetDeviceList(){
   deviceId=deviceTask=deviceQuery=''
   deviceOpen=false;deviceOffset=0
 }
 const deviceEntries=()=>connections.filter(d=>d.kind!=='printer'||values.printerPlugin)
-  .concat(plugins.filter(p=>p.device&&values[p.key]&&(p.device!=='printer_camera'||!connections.some(c=>c.kind==='printer')))
+  .concat(plugins.filter(p=>p.device&&values[p.key]&&(p.device!=='printer_camera'||!localPrinters().length))
     .map(p=>({...p,id:p.device,plugin:p})))
 function deviceList(){
   const list=deviceEntries()
@@ -20,40 +27,65 @@ function deviceList(){
   return search('Find a device','devices')+'<div class="device-list" role="group" aria-label="Installed devices">'+
     list.map(d=>`<button class="choice device-row" data-search="${esc(d.kind||d.key)}" data-act="selectDevice:${d.id}" aria-pressed="${d.id===deviceId}">
       ${d.kind?artTile(d.kind):badge(d.ico)}<span><b>${esc(d.label)}</b><small>${esc(d.reading)}</small></span>
-      ${icon('right')}${mark}</button>`).join('')+empty+'</div>'
+      ${icon('right')}${mark}</button>`).join('')+empty+'</div>'+
+    (values.printerPlugin?`<div class="device-actions">${actions(act('Pair printer','connection:printer','plus'))}</div>`:'')
 }
 register('devices','Devices','devices',deviceList)
-const deviceTools=()=>actions(to('plugins','Manage plugins','settings'),
-  values.printerPlugin?act('Pair printer','connection:printer','plus'):'',act('Add dashboard','connection:hub','link'))
 const temperatureTiles=()=>`<div class="device-tools">${['Bed','Tool 1','Tool 2','Tool 3','Tool 4'].map((t,i)=>
-      `<div><b>${t}</b><strong>${[22,24,24,23,23][i]}°</strong>Off</div>`).join('')}</div>`
-function deviceBody(d){
-  if(deviceTask)return deviceForm(d)
-  if(!d)return '<h2>Device details</h2>'+hint('Choose a device or add a connection to get started.')
+      `<div${i===4?' class="active-tool"':''}><b>${i?`<i aria-hidden="true" class="tool-color tool-${i}"></i>`:''}${t}</b><strong>${[22,24,24,23,23][i]}°</strong>Off</div>`).join('')}</div>`
+const deviceTitle=(title,subTitle)=>`<header class="device-title"><div><h2>${esc(title)}</h2>${hint(subTitle)}</div></header>`
+const deviceArt=kind=>`<div class="device-art">${artTile(kind)}</div>`
+function deviceBody(d,standalone=false){
+  if(!standalone&&deviceTask)return deviceTask==='link'?deviceLink(d):deviceForm(d,deviceTask)
+  if(!d)return '<h2>Device details</h2>'+hint('Choose a device to see its controls.')
   if(d.plugin){
     const launch=['watch','tailscale'].includes(d.id)?to(d.id,'Open '+d.label,'eye'):''
     return `<header>${badge(d.ico)}<h2>${esc(d.label)}</h2></header><div class="device-readings">${d.plugin.options()}${launch}</div>`
   }
   const printer=d.kind==='printer'
-  const header=`<header><div><h2>${esc(d.label)}</h2>${hint(printer?'Moonraker · Read only':'Web dashboard')}</div>
-    ${printer?round('data-go="printer_camera"','View printer camera','video_camera')+demo('Refresh','reload'):''}
-    ${round('data-act="connection:edit"','Edit or remove','edit')}</header>`
+  const header=standalone?'':deviceTitle(d.label,printer?printerSubtitle:'Web dashboard')
+  const toolbar=actions(printer?button('Camera',`data-act="openPrinterCamera:${d.id}" aria-label="View printer camera"`,'video_camera'):'',
+    printer?act('Refresh','refreshPrinter','reload'):'',act(printer?'Edit printer':'Edit dashboard','connection:edit','edit'))
+  const job=d.job?`<button class="device-thumbnail chunk" data-go="device_preview" aria-label="Enlarge slicer preview">${artTile('model')}</button>
+    <div><div class="printer-readings-label"><span class="printer-status">Printing</span><b>68%</b></div>
+    <h2 title="${esc(d.job)}">${esc(d.job)}</h2>${progress(68)}${hint('1 h 3 min elapsed  ·  ~33 min left')}${hint('Layer 582 of 811  ·  209.0 mm tall  ·  0.26 mm layers')}</div>`:
+    `${deviceArt('printer')}<div><span class="printer-status">Ready</span><h2>No active print</h2>${hint('Your next print will appear here once it starts.')}</div>`
   const reading=printer?
-    `<div class="device-overview">${artTile('printer')}<div>${status('Ready')}<h2>No active print</h2>${hint('New prints will appear here, including a preview when your slicer supplies one.')}</div></div>
-    <h3>Temperatures</h3>${temperatureTiles()}${hint('Checked just now · Manual refresh')}`:
+    `<section class="bay-card printer-job">${job}</section>
+    <div class="printer-readings-label"><b>Temperatures</b><span title="X 5.0 · Y 5.0 · Z 200.1 mm">X 5.0 · Y 5.0 · Z 200.1 mm</span></div>
+    ${temperatureTiles()}<div class="printer-updated"><span role="status">${icon('history')}<span data-printer-checked>Checked 10:24:00</span></span><span>100% speed</span></div>`:
     `<div class="dashboard-overview">${artTile('hub')}${hint(d.address)}${to('browser','Open dashboard','browser','primary')}</div>`
-  return header+'<div class="device-readings">'+reading+'</div>'+
-    sub(d.prop||'Phone only',d.prop?'Puffin Bay':'Link an object on the island',act(d.prop?'Links':'Link object','connection:link','link'))
+  return header+'<div class="device-toolbar">'+toolbar+'</div><div class="device-readings">'+reading+
+    `<div class="bay-card device-location">${icon(d.prop?'home':'link')}${sub(d.prop||'No island link',d.prop?'Puffin Bay  (3.5, -1.1)':'Available in Devices',act(d.prop?'Manage links':'Link object','connection:link','link'))}</div></div>`
 }
-function deviceForm(d){
-  if(deviceTask==='link')return '<h2>Link to object</h2>'+hint(d.label)+
-    card('',sub(d.kind==='printer'?'3D printer':'Studio desk','Puffin Bay',act(d.prop?'Unlink':'Link','toggleDeviceLink','link')))+actions(act('Done','returnDevice','check'))
-  const editing=deviceTask==='edit', printer=editing?d.kind==='printer':deviceTask==='printer'
-  return '<h2>'+(editing?'Edit device':printer?'Pair printer':'Add dashboard')+'</h2>'+
-    card(printer?'Moonraker · Read only':'Web dashboard',hint(printer?'Use a printer address on your local network.':'Use a dashboard link without login details or tokens. Sign in through the island browser.'))+
-    input('Device name','deviceName','','',false,48)+input(printer?'Printer address':'Dashboard URL','deviceHost','',printer?'printer.local':'https://device.local/dashboard')+
-    (editing&&printer?set('printer','Show printer widget','Show your current print and filament on the HUD.'):'')+
-    actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':printer?'Pair':'Add','saveDevice','check','primary'))
+function deviceLink(d,standalone=false){
+  if(!d)return ''
+  const printer=d.kind==='printer', prop=printer?'3D printer':'Network console'
+  const linked=d.prop?d:printer?worldPrinter():null
+  return (standalone?'':deviceTitle(printer?'Link a printer':'Link a network console',d.label))+
+    card('',sub(prop,linked?'Linked to '+linked.label:'Puffin Bay',act(d.prop?'Unlink':linked?'Replace link':'Link','toggleDeviceLink',d.prop?'minus':'link')))+
+    actions(demo('Build another','build'),act('Done','returnDevice','check'))
+}
+function deviceForm(d,task,standalone=false){
+  const editing=task==='edit', printer=!editing||d?.kind==='printer'
+  const title=editing?(printer?'Edit printer':'Edit dashboard'):'Pair printer'
+  const note=printer?printerAddressNote:'Use a dashboard link without login details or tokens. Sign in through the island browser.'
+  const footer=confirmDeviceRemove?card('',hint('Remove this saved device and its island links?'),
+    actions(act('Keep device','keepDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))):
+    actions(editing?act('Remove','askForgetDevice','trash','danger'):'',act('Cancel','returnDevice','','cancel'),act(editing?'Save':'Pair','saveDevice','check','primary'))
+  return (standalone?'':deviceTitle(title,printer?printerSubtitle:'Web dashboard'))+
+    `<div class="device-form">${card('Connection',input('Device name','deviceName',d?.label||'',printer?'Workshop printer':'Home server',false,48),
+    `<div>${input(printer?'Printer address':'Dashboard URL','deviceHost',d?.address||'',printer?'Local IPv4 or IPv4:port':'https://device.local/dashboard')}${hint(note)}</div>`,
+      !editing?actions(act('Use saved printer from slicer','samplePrinter','download')):'',
+      pairHere?hint('This will link to 3D printer on the island.'):'','<p class="device-issue" role="status" hidden></p>')}
+      ${editing&&printer?card('Island HUD',set('printer','Show printer widget','Show your current print and filament on the HUD.')):''}${footer}</div>`
+}
+function unlinkedPrinter(){
+  const saved=localPrinters()
+  return `<section class="bay-card device-unlinked"><div class="printer-job">${deviceArt('printer')}<div><h2>No printer linked</h2>${hint(saved.length?
+    'Choose a saved printer to see its print progress and camera here.':'Pair your Snapmaker U1 to see print progress, temperatures, and the camera.')}</div></div>
+    ${saved.length?pick('savedPrinter','Saved printer',saved.map(d=>d.label)):''}
+    ${actions(saved.length?act('Link printer','linkWorldPrinter','link','primary'):'',act('Pair printer','connection:printer','plus',saved.length?'':'primary'))}</section>`
 }
 function fitDevices(){
   if(!devicesPanel.isConnected)return
@@ -62,17 +94,12 @@ function fitDevices(){
   devicesPanel.classList.toggle('compact',compact)
   devicesPanel.hidden=onlyList
   book.classList.toggle('device-only',compact&&!onlyList)
-  const tools=book.querySelector('.device-actions')
-  const parent=onlyList?content.querySelector('.bay-page'):devicesPanel
-  if(tools&&tools.parentElement!==parent)parent.append(tools)
 }
 function paintDevice(){
   const d=deviceEntries().find(item=>item.id===deviceId)
   devicesPanel.setAttribute('aria-label',d?.label||'Device details')
   devicesPanel.innerHTML=`<div class="device-back">${act('Devices','returnDevice','back')}${round('data-act="closeDevices"','Close menu','close')}</div>
     <div class="device-body bay-page">${deviceBody(d)}</div>`
-  book.querySelector('.device-actions')?.remove()
-  if(!deviceTask)devicesPanel.insertAdjacentHTML('beforeend','<div class="device-actions">'+deviceTools()+'</div>')
   for(const b of content.querySelectorAll('.device-row'))b.setAttribute('aria-pressed',String(b.dataset.act==='selectDevice:'+deviceId))
   devicesPanel.scrollTop=0
   fitDevices()
@@ -100,52 +127,120 @@ commands.selectDevice=id=>{
   if(book.classList.contains('device-only'))devicesPanel.querySelector('button')?.focus({preventScroll:true})
 }
 commands.closeDevices=()=>go('hud')
+const refreshDevicePanel=()=>view==='devices'?paintDevice():redraw()
+const deviceFormScope=()=>view==='devices'?devicesPanel:content
+const editedDevice=()=>currentDevice(formDevice)||(view==='device_edit'&&deviceTask!=='printer'?worldPrinter():null)
 commands.returnDevice=()=>{
-  if(deviceTask){deviceTask='';paintDevice();return}
+  if(view!=='devices'){back();return}
+  if(deviceTask){
+    deviceTask='';confirmDeviceRemove=false
+    paintDevice()
+    return
+  }
   deviceOpen=false
   fitDevices()
   content.querySelector('.device-list').scrollTop=deviceOffset
   ;(content.querySelector('.device-row[aria-pressed=true]:not([hidden])')||content.querySelector('[data-filter]')).focus({preventScroll:true})
 }
 commands.connection=task=>{
-  const saved=task==='edit'?connections.find(d=>d.id===deviceId):null
+  const saved=task==='printer'?null:(view==='devices'?currentDevice(deviceId):worldPrinter())
   values.deviceName=saved?.label||''
   values.deviceHost=saved?.address||''
+  formDevice=saved?.id||''
+  pairHere=task==='printer'&&view==='device_detail'
+  confirmDeviceRemove=false
   deviceTask=task
-  paintDevice()
-  devicesPanel.querySelector('input')?.focus()
+  if(view==='devices')paintDevice()
+  else go(task==='link'?'device_link':'device_edit')
+  deviceFormScope().querySelector('[data-store=deviceName]')?.focus()
 }
 commands.toggleDeviceLink=()=>{
-  const d=connections.find(d=>d.id===deviceId)
-  d.prop=d.prop?'':d.kind==='printer'?'3D printer':'Studio desk'
+  const d=currentDevice(formDevice)||worldPrinter()
+  const link=!d.prop
+  if(d.kind==='printer'&&link&&worldPrinter())worldPrinter().prop=''
+  d.prop=link?(d.kind==='printer'?'3D printer':'Network console'):''
   if(d.kind==='hub')d.reading=d.prop?'Linked':'Dashboard'
-  deviceTask='';redraw()
+  commands.returnDevice()
+}
+commands.linkWorldPrinter=()=>{
+  const d=localPrinters()[values.savedPrinter||0]
+  if(d)d.prop='3D printer'
+  redraw()
+}
+commands.samplePrinter=()=>{
+  values.deviceName='Cove printer';values.deviceHost='192.168.0.57'
+  refreshDevicePanel()
+  deviceFormScope().querySelector('[data-store=deviceHost]')?.focus()
 }
 commands.askForgetDevice=()=>{
-  devicesPanel.querySelector('.device-body .actions').outerHTML=hint('Remove this saved device and its island links? Your real device won’t change.')+
-    actions(act('Keep device','returnDevice','','cancel'),act('Remove device','forgetDevice','trash','danger'))
+  confirmDeviceRemove=true
+  refreshDevicePanel()
+  deviceFormScope().querySelector('[data-act=keepDevice]')?.focus()
+}
+commands.keepDevice=()=>{
+  confirmDeviceRemove=false
+  refreshDevicePanel()
+  deviceFormScope().querySelector('[data-act=askForgetDevice]')?.focus()
 }
 commands.forgetDevice=()=>{
-  const index=connections.findIndex(d=>d.id===deviceId)
+  const index=connections.indexOf(editedDevice())
   if(index>=0)connections.splice(index,1)
-  deviceTask='';deviceOpen=false;redraw()
+  deviceOpen=false
+  if(view==='devices'){deviceTask='';confirmDeviceRemove=false;redraw()}
+  else commands.returnDevice()
 }
 commands.saveDevice=()=>{
-  const label=values.deviceName.trim(),address=values.deviceHost.trim()
-  if(!label||!address){toast('Enter a device name and address.');return}
-  if(deviceTask==='edit')Object.assign(connections.find(d=>d.id===deviceId),{label,address})
+  const label=(values.deviceName||'').trim(),address=(values.deviceHost||'').trim()
+  const existing=editedDevice(), printer=existing?.kind!=='hub'
+  const [host,port='',extra]=address.split(':'), parts=host.split('.').map(Number)
+  const privateAddress=parts.length===4&&parts.join('.')===host&&parts.every(p=>Number.isInteger(p)&&p>=0&&p<=255)&&
+    (parts[0]===10||parts[0]===127||parts[0]===192&&parts[1]===168||parts[0]===172&&parts[1]>=16&&parts[1]<=31)
+  const valid=printer?privateAddress&&(port===''||/^\d{1,5}$/.test(port)&&+port>0&&+port<65536)&&extra===undefined:/^https?:\/\/[^\s@?#]+$/.test(address)
+  const scope=deviceFormScope(), issue=scope.querySelector('.device-issue')
+  if(!label||label.length>48||!valid){
+    issue.hidden=false
+    issue.textContent=!label||label.length>48?'Choose a name up to 48 characters long.':printer?'Use a private IPv4 address and optional port.':'Use http:// or https:// with no login, query or fragment.'
+    scope.querySelector(`[data-store=${label?'deviceHost':'deviceName'}]`)?.focus()
+    return
+  }
+  if(existing)Object.assign(existing,{label,address})
   else{
     deviceId='paired-'+(++connectionNumber)
-    connections.push({id:deviceId,kind:deviceTask,label,address,reading:deviceTask==='printer'?'Ready':'Dashboard'})
+    connections.push({id:deviceId,kind:'printer',label,address,reading:'Ready',prop:pairHere?'3D printer':''})
     deviceQuery=''
   }
-  deviceTask='';deviceOpen=true;redraw()
-  content.querySelector('.device-row[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  if(view==='devices'){
+    deviceTask='';deviceOpen=true;redraw()
+    content.querySelector('.device-row[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  }else commands.returnDevice()
 }
+commands.refreshPrinter=()=>{
+  const scope=view==='devices'?devicesPanel:content
+  const label=scope.querySelector('[data-printer-checked]'), button=scope.querySelector('[data-act=refreshPrinter]')
+  if(!label||!button)return
+  const caption=button.innerHTML
+  label.textContent='Requesting a new reading'
+  button.disabled=true
+  button.innerHTML=icon('reload')+'Checking…'
+  setTimeout(()=>{
+    if(!button.isConnected)return
+    label.textContent='Checked just now'
+    button.innerHTML=caption
+    button.disabled=false
+  },300)
+}
+commands.openPrinterCamera=id=>{cameraDevice=id;go('printer_camera')}
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||!event.target.closest('.device-form'))return
+  const scope=deviceFormScope()
+  if(event.target.dataset.store==='deviceName'){event.preventDefault();scope.querySelector('[data-store=deviceHost]').focus()}
+  if(event.target.dataset.store==='deviceHost'){event.preventDefault();scope.querySelector('[data-act=saveDevice]')?.click()}
+})
 addEventListener('resize',fitDevices)
-register('device_edit','Edit device','edit',()=>input('Display name','deviceName','Seaside PC')+pick('deviceKind','Kind',['Computer','Printer','Custom device'])+input('Address','deviceHost','seaside.local')+input('Port','devicePort','8080')+set('notifyDevice','Show notifications')+actions(demo('Test','wifi'),demo('Save device','check','primary'),demo('Forget','trash','danger')))
-register('device_link','Link to object','link',()=>object('computer','Seaside Studio · Desk 1')+pick('paired','Device',['Seaside PC','Studio laptop','Snapmaker U1'])+set('wake','Wake device when used')+actions(to('devices','Cancel','','cancel'),demo('Link device','link','primary')))
-register('device_preview','Device preview','desktop',()=>preview(0,'Seaside PC · Live view sample')+sub('1920 × 1080','Connected over local network',status('Online'))+actions(to('desktop','Open desktop','desktop','primary'),to('device_edit','Edit','edit'))+links('device_link','connections'))
+register('device_detail','3D printer','snapmaker_u1',()=>worldPrinter()?deviceBody(worldPrinter(),true):unlinkedPrinter())
+register('device_edit','Edit printer','edit',()=>deviceForm(currentDevice(formDevice)||worldPrinter(),deviceTask||'edit',true))
+register('device_link','Link a printer','link',()=>deviceLink(currentDevice(formDevice)||worldPrinter()||localPrinters()[0],true)||hint('Pair a printer to link it to the island.'))
+register('device_preview','Slicer preview','cube',()=>`<div class="device-print-preview bay-card">${artTile('model')}</div><p class="printer-camera-stamp">Buoy stand.gcode</p>`)
 register('watch','Puffin Watch','watch',()=>{
   const gpu=watchSamples.gpu[0]
   const readings=['cpu','ram','disk_free'].map(id=>[watchMetrics[id].label,watchSamples[id][0]])
@@ -153,7 +248,8 @@ register('watch','Puffin Watch','watch',()=>{
     card('System monitor',keyList(readings))+pluginLink('watch')
 })
 register('visor','VR Headset','visor',()=>card('Headset',sub('Island view','Desktop is ready',status('Connected')),actions(to('desktop','Enter Work Focus','desktop','primary')))+pluginLink('visor'))
-register('printer_camera','Snapmaker U1','snapmaker_u1',()=>object('printer',(values.printerName||'Printer')+' · Camera preview')+card('Printer status',sub('Snapmaker U1','Four spools loaded · PLA',status('Ready')),keyList([['Nozzle','24 °C'],['Bed','22 °C']]))+links('model','toolpath')+pluginLink('printer_camera'))
+register('printer_camera','Printer camera','video_camera',()=>`<div class="printer-camera-stage"><div class="printer-camera-frame"><img src="${gameData.printerCamera}" alt="Sample view inside the printer"></div></div>
+  <div class="printer-camera-stamp" role="status">Live  ·  Sample frame</div>`)
 register('model','3D model','cube',()=>object('model','Buoy stand.stl · 2.4 MB')+keyList([['Width','72 mm'],['Depth','54 mm'],['Height','40 mm']])+range('zoom','Scale',25,200)+actions(demo('Rotate','rotate'),to('toolpath','View toolpath','eye','primary'),to('send_to','Send to','send')))
 Object.assign(values,{layer:136,material:0})
 register('toolpath','Toolpath','tracks',()=>object('printer','Buoy stand.gcode · 200 layers')+range('layer','Preview layer',1,200,'')+pick('material','Material',['PLA · Lagoon','PETG · Cloud','PLA · Tangerine'])+rows(set('travel','Show travel moves'),set('supports','Show supports'))+actions(to('model','Model','cube'),demo('Start print','play','primary')))
@@ -309,7 +405,7 @@ register('corner_preset','App set','grid',()=>title('Start with a preset')+
   card('Choose apps',rows(...Object.entries(presetApps).map(([app,label])=>set('start_'+app,label))))+
   pick('deskLayout','Window layout',['Use default',...layouts])+
   actions(act('Cancel','back','','cancel'),act('Save set','back','check','primary')))
-register('computer','Computer','desktop',()=>object('computer',routeAvailable('projects')?desks[values.selectedDesk]+' · Desk 1':'Desktop')+actions(to('desktop','Open desktop','desktop','primary'),to('device_link','Link computer','link'),to('app_library','All apps','grid'))+deskApps()+links('drawer','board','keypad','system_panel'))
+register('computer','Computer','desktop',()=>object('computer',routeAvailable('projects')?desks[values.selectedDesk]+' · Desk 1':'Desktop')+actions(to('desktop','Open desktop','desktop','primary'),to('app_library','All apps','grid'))+deskApps()+links('drawer','board','keypad','system_panel'))
 const cornerFinishes=['Harbour','Apricot','Ink','Wisteria','Tide','Sunflower']
 const deskDetails=desks.map((name,i)=>({cornerName:name,projectPath:'Projects / '+name,cornerColor:i,cornerSites:0,cornerNotes:''}))
 let editedDesk=-1
