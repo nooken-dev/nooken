@@ -18,9 +18,9 @@ void vertex() {
         float speed=29.7+1.7*fract(phase*.617);
         float beat=TIME*motion_speed*speed+phase+1.8*sin(TIME*motion_speed*2.15+phase);
         float flick=sin(beat)+.11*sin(beat*2.);
-        float pause=sin(TIME*motion_speed*4.1+phase);
-        float a=mix(.436+.797*flick, .848+.398*pause, rest);
-        a+=.066*cos(beat)*smoothstep(.02,.101,abs(VERTEX.x));
+        float fan=smoothstep(.78,.98,sin(TIME*motion_speed*.71+phase));
+        float a=mix(.436+.797*flick,1.27-.68*fan,rest);
+        a+=.066*cos(beat)*(1.-rest)*smoothstep(.02,.101,abs(VERTEX.x));
         flash=.37*(.5+.5*cos(2.6*a));
         a*=group==3 ? -1. : 1.;
         mat2 flap=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));

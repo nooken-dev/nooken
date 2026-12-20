@@ -17,6 +17,7 @@ var state := REST
 var route := PackedVector2Array()
 var stop := 0
 var progress := 0.
+var _habitat
 var _land
 var _start := Vector3.ZERO
 var _end := Vector3.ZERO
@@ -26,17 +27,28 @@ var _pace := .0
 var _time := .0
 var _span := .0
 var _seconds := .0
+var _retry := .0
 var _seed := .0
 var _rand := RandomNumberGenerator.new()
 var _normal := Basis.IDENTITY
 var _scale := 1.
+var _previous_stop := -1
+var _hop_height := .0
+var _stride_phase := .0
+var _gesture_time := .0
+var _probes := 0
+var _gaze := 0.
+var _gaze_goal := 0.
+var _blink_time := .0
+var _perched := false
 
 
-func setup(land, shape: Mesh, style: int, size: float) -> void:
-    _land = land
+func setup(habitat, shape: Mesh, style: int, size: float, seed_value: int) -> void:
+    _habitat = habitat
+    _land = habitat.land
     _scale = size
     _seed = 1.32073*style
-    _rand.seed = 160331+style*63
+    _rand.seed = seed_value
     _time = _seed
     name = "Sandpiper%s" % style
     brush.shader = SKIN
@@ -62,9 +74,9 @@ func setup(land, shape: Mesh, style: int, size: float) -> void:
 func begin(points: PackedVector2Array) -> void:
     route = points
     state = REST
-    stop = 0
+    stop = _rand.randi_range(0,route.size()-1)
     progress = .0
-    position = _ground(route[0])
+    position = _ground(route[stop])
     _seat()
     _turn = _rand.randf_range(-1.42,1.42)
     _yaw = _turn
@@ -83,46 +95,66 @@ func _seat() -> void:
     _normal = Basis(Quaternion(Vector3.UP,Vector3(dx,.16,dz).normalized()))
 
 
-func _move(hero: Vector2, startled: bool) -> void:
-    var at := Vector2(position.x,position.z)
+func _choose_stop(at: Vector2, hero: Vector2, short: bool, startled: bool) -> int:
     var choice := -1
     var best := -INF
-    for jump in range(1,route.size()):
-        var idx := (stop+jump)%route.size()
-        var next := route[idx]
-        var safe := hero.distance_to(next)
-        var dist := next.distance_to(at)
-        if safe<1.92 or (startled and dist<1.71):
+    var closest := .31 if short else (1.9 if startled else 1.2)
+    var furthest := 1.32 if short else (9.2 if startled else 6.9)
+    for i in route.size():
+        if i == stop:
             continue
-        var score := minf(4.,safe)-.29*dist if startled else -float(jump)
+        var target := route[i]
+        var distance := at.distance_squared_to(target)
+        var safe := hero.distance_squared_to(target)
+        if distance<closest*closest or distance>furthest*furthest or safe<3.69:
+            continue
+        var score := _rand.randf()-(.47 if i == _previous_stop else 0.)
+        if startled:
+            score += minf(1.,safe*.049)-.012*distance
         if score>best:
-            best = score
-            choice = idx
+            if not short or _habitat.shore_step(at,target):
+                best = score
+                choice = i
+    return choice
+
+
+func _move(hero: Vector2, startled: bool) -> void:
+    var at := Vector2(position.x,position.z)
+    var short := not startled and _rand.randf()<.76
+    var choice := _choose_stop(at,hero,true,false) if short else -1
     if choice<0:
-        _seconds = .43
+        short = false
+        choice = _choose_stop(at,hero,false,startled)
+    if choice<0:
+        _retry = .49
         return
     _start = position
+    _previous_stop = stop
     stop = choice
     _end = _ground(route[stop])
     var shift := _end-_start
     _turn = atan2(shift.x,shift.z)
     _span = shift.length()
-    state = FLY if startled or _span>1.08 else STEP
-    _pace = (1./(.49+.18*_span)) if state == FLY else (.68/maxf(.16,_span))
+    state = STEP if short else FLY
+    _pace = _rand.randf_range(.71,1.17)/_span if short else 1./(_rand.randf_range(.56,.73)+.135*_span)
+    _hop_height = _rand.randf_range(.53,.93)+.16*_span
     progress = .0
 
 
 func forage(dt: float, hero: Vector2) -> void:
     _seconds -= dt
+    _retry -= dt
     var at := Vector2(position.x,position.z)
     var close := hero.distance_squared_to(at)<2.948
-    if (state == REST and _seconds<=.0) or (close and state != FLY):
-        _move(hero,close)
-    elif state == FLY and progress>.57 and hero.distance_squared_to(route[stop])<2.27:
-        _move(hero,true)
+    if _retry<=.0:
+        if (state == REST and _seconds<=.0) or (close and state != FLY):
+            _move(hero,close)
+        elif state == FLY and progress>.57 and hero.distance_squared_to(route[stop])<2.27:
+            _move(hero,true)
     var lift := .0
     var stride := .0
     if state != REST:
+        var before := position
         progress = minf(1.,progress+dt*_pace)
         var t := progress
         var ease := t*t*(3.-2.*t)
@@ -130,15 +162,16 @@ func forage(dt: float, hero: Vector2) -> void:
         if state == STEP:
             position = _ground(Vector2(position.x,position.z))
             _seat()
-            stride = sin(t*TAU*4.2)
+            _stride_phase = fposmod(_stride_phase+before.distance_to(position)*24.,TAU)
+            stride = sin(_stride_phase)*smoothstep(0.,.13,minf(t,1.-t))
         else:
-            lift = sin(t*PI)*(.811+.173*_span)
+            lift = sin(t*PI)*_hop_height
             position.y += lift
         if t>=1.:
             position = _end
             _seat()
-            _turn += _rand.randf_range(-1.987,1.991)
-            _seconds = _rand.randf_range(2.9,9.61)
+            _turn += _rand.randf_range(-1.34,1.34)
+            _seconds = _rand.randf_range(1.03,4.6) if state == STEP else _rand.randf_range(3.25,7.6)
             state = REST
     _animate(dt,lift,stride,_turn,state == REST)
 
@@ -148,8 +181,9 @@ func visit(dt: float, point: Vector3, lift: float, facing: float, resting: bool)
     position = point
     if lift>8.:
         _yaw = facing
-    if resting:
+    if resting and not _perched:
         _seat()
+    _perched = resting
     _animate(dt,lift,.0,facing,resting)
 
 
@@ -157,17 +191,24 @@ func _animate(dt: float, lift: float, stride: float, target_yaw: float, resting:
     _time += dt
     var airborne := smoothstep(.0,.214,lift)
     var fold := 1.-airborne
-    # A pair of quick probes with a longer pause to watch the beach.
-    var mark := fposmod(_time,3.116+.049*_seed)
-    var tap := maxf(1.-smoothstep(.037,.19,absf(mark-.972)),1.-smoothstep(.021,.16,absf(mark-1.357)))
-    var feeding := tap if resting else .0
-    var blink := 1.-smoothstep(.013,.089,absf(fposmod(_time,2.728+.151*_seed)-2.08))
-    var glance := .37*sin(2.*_time+.421*sin(4.347*_time))+.095*sin(8.2*_time)
-    var tilt := .113*sin(_time*2.471)*smoothstep(-.33,.81,sin(_time*1.36))
-    var call := smoothstep(.43,.912,sin(21.*_time))*(1.-smoothstep(.184,.377,absf(mark-2.34)))
-    var wing := .835*sin(34.718*_time)+.121
+    var feeding := 0.
+    if resting:
+        _gesture_time -= dt
+        if _gesture_time<=0.:
+            _probes = _rand.randi_range(0,3)
+            _gesture_time = .29*_probes+_rand.randf_range(.43,1.84)
+            _gaze_goal = _rand.randf_range(-.68,.68)
+        var probe := _gesture_time-.29*floorf(_gesture_time/.29)
+        if _gesture_time<.29*_probes:
+            feeding = 1.-smoothstep(.019,.115,absf(probe-.146))
+    _blink_time -= dt
+    if _blink_time<-.09:
+        _blink_time = _rand.randf_range(1.6,5.1)
+    var blink := 1.-smoothstep(.012,.081,absf(_blink_time))
+    _gaze = lerpf(_gaze,_gaze_goal,minf(1.,dt*5.))
+    var wing := .78*sin(34.7*_time+sin(5.8*_time)*.49)+.121
     body.set_instance_shader_parameter("pose",Vector4(feeding,airborne,stride,blink))
-    body.set_instance_shader_parameter("intent",Vector4(glance*fold,wing,call*fold,tilt*fold))
+    body.set_instance_shader_parameter("intent",Vector4(_gaze*fold,wing,0.,_gaze*.16*fold))
     var turn_speed := 13.7 if airborne>.03 else 5.23
     _yaw = lerp_angle(_yaw,target_yaw,1.-exp(-dt*turn_speed))
     var slope := _normal.slerp(Basis.IDENTITY,airborne)

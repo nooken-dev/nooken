@@ -95,7 +95,7 @@ app_theme = "dark"
 lighting = "saved"
 # Precipitation. Use "Clear", "Rain" or "Snow".
 weather = "Clear"
-# Show birds, fish and butterflies, and allow crew visits to wildlife.
+# Show birds, fish and insects, and allow crew visits to wildlife.
 wildlife = true
 
 [preferences.sound]
@@ -619,7 +619,7 @@ lagoon_water = [0.047, 0.214, 0.312]
 open_water = [0.039, 0.103, 0.218]
 
 [world.scenery]
-# Speed multiplier for the background gull and butterfly flight paths, 0–4.
+# Speed multiplier for background gull and butterfly flight and wing motion, 0–4. Updates on save.
 wildlife_motion = 1.0
 # Speed multiplier for slow cloud rotation around the island, 0–4.
 cloud_drift = 1.0
@@ -645,7 +645,9 @@ shorebirds = true
 sanderling_visits = true
 # Show near-shore schools of fish when wildlife is enabled.
 fish = true
-# Speed multiplier of nearby butterfly flight and wing motion, 0–4.
+# Show flies, crickets and ants near the player in clear weather when wildlife is enabled. Updates on save.
+insects = true
+# Speed multiplier of nearby butterfly flight and wing motion, 0–4. Updates on save.
 butterfly_speed = 1.0
 # Speed multiplier of near-shore fish swimming, 0–4.
 fish_speed = 1.0

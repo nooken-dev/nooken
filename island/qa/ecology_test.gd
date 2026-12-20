@@ -7,9 +7,11 @@ const Stage := preload("res://world/stage.gd")
 const Wildlife := preload("res://ecology/ecology.gd")
 const Piper := preload("res://ecology/sanderling.gd")
 const Habitat := preload("res://ecology/habitat.gd")
+const Config := preload("res://config/game_config.gd")
 const DT := 1./60.
 var db := State.new()
 var stage := Stage.new()
+var config := Config.new()
 var life: Wildlife
 var checks := 0
 var failures := 0
@@ -38,9 +40,14 @@ func start() -> void:
     if issue:
         printerr(issue)
         stage.free()
+        config.free()
         quit(1)
         return
+    root.add_child(config)
+    config.use_profile(profile)
     root.add_child(stage)
+    stage.ecology._rng.seed = 24371
+    stage.bay._seascape._flight_rng.seed = 41903
     stage.setup(db)
     life = stage.ecology
     life.set_process(false)
@@ -51,11 +58,14 @@ func start() -> void:
     expect(life.birds[0].body.mesh.get_surface_count()==1,"Single-surface bird")
     expect(life.butterflies[0].mesh.get_surface_count()==1,"Single-surface butterfly")
     await shore()
+    scenery_flight()
     await flowers()
     await visitor()
     clearance()
+    await small_insects(profile)
     var voices := states()
     stage.free()
+    config.free()
     life = null
     db = null
     # Both weather loops start and stop in a single tick. AudioServer owns
@@ -92,25 +102,30 @@ func shore() -> void:
     bird.forage(.13,Vector2.ZERO)
     await photo("sandpiper",perch+Vector3(.84,.589,1.37),perch+Vector3(.0,.206,.0))
     await photo("silversides",Vector3(-4.16,3.12,-19.96),Vector3(-4.24,-.83,-25.16))
+    var safe := true
     for flyer in life.birds:
+        expect(flyer.route.size()>15,"The beach offers a range of safe feeding spots")
         for point: Vector2 in flyer.route:
-            expect(stage.bay.can_walk(point) and (absf(point.x)>19.54 or absf(point.y)>15.54),
-                "Patrol perch stays off the building rectangle")
+            safe = safe and stage.bay.can_walk(point) and (absf(point.x)>19.54 or absf(point.y)>15.54)
+    expect(safe,"All shoreline feeding spots stay off the building rectangle")
     var person := start+Vector2(0.,.864)
     for i in 16:
         bird.forage(DT,person)
     expect(bird.state == Piper.FLY and bird.position.y>perch.y+.5,"Approach triggers flight")
     expect(bird.body.get_instance_shader_parameter("pose").y>.85,"Wings open")
     await photo("takeoff",bird.position+Vector3(1.46,.497,1.638),bird.position+Vector3(0.,.18,.0))
-    for i in 113:
+    for i in 94:
         bird.forage(DT,person)
     expect(bird.state==Piper.REST and bird.position.distance_to(perch)>1.74,"Lands at another feeding spot")
     expect(is_equal_approx(bird.position.y,stage.bay.ground_height(Vector2(bird.position.x,bird.position.z))),"Landing height")
     var clips := 0
     var feeders := 0
     for flyer in life.birds:
-        for frame in 1620:
+        var destinations := {}
+        for frame in 2340:
             flyer.forage(DT,Vector2.ZERO)
+            if flyer.state == Piper.REST:
+                destinations[flyer.stop] = true
             var p := flyer.position
             if absf(p.x)<19.46 and absf(p.z)<15.46:
                 clips += 1
@@ -118,8 +133,21 @@ func shore() -> void:
                 clips += 1
             if flyer.body.get_instance_shader_parameter("pose").x>.85:
                 feeders += 1
-    expect(clips==0,"No terrain or building intersections in 81 simulated patrol seconds")
+        expect(destinations.size()>=5,"Forages at varied spots along the shore")
+    expect(clips==0,"No terrain or building intersections in 117 simulated patrol seconds")
     expect(feeders>80,"Foraging pecks")
+
+
+func scenery_flight() -> void:
+    var arch := stage.bay._seascape
+    var bird: Node3D = arch._birds[0]
+    var cells := {}
+    for i in 330:
+        arch._process(.066)
+        cells[bird.position.snapped(Vector3.ONE*.5)] = true
+    expect(cells.size()>22,"Gulls vary position and height across the bay")
+    expect(arch._meadow_wings.multimesh.instance_count==arch.MEADOWS.size(),
+        "Meadow butterflies share one animated mesh batch")
 
 
 func flowers() -> void:
@@ -130,12 +158,23 @@ func flowers() -> void:
         life._process(DT)
     await photo("nectar",point+Vector3(-.01,.687,1.076),point+Vector3(.089,.041,.05))
     var original := wing.position
-    for _n in 21:
-        life._flutter(0,at,DT)
+    for _n in 39:
+        wing.flutter(point,at,DT)
     expect(wing.position.y>1.85 and original.distance_to(wing.position)>.91,"Butterfly lifts above a walker")
-    for _n in 135:
-        life._flutter(0,Vector2.ZERO,DT)
+    for _n in 145:
+        wing.flutter(point,Vector2.INF,DT)
     expect(wing.position.y<1.24,"Return to flower")
+    var feeding := {}
+    var furthest := 0.
+    for _n in 2100:
+        wing.flutter(point,Vector2.INF,DT)
+        if wing.get_instance_shader_parameter("rest")>.98:
+            feeding[wing.position.snapped(Vector3.ONE*.025)] = true
+        furthest = maxf(furthest,wing.position.distance_to(point))
+    expect(feeding.size()>=4 and furthest<1.3,"Fluttering stays near the bloom and settles in different spots")
+    var place := wing.position
+    wing.flutter(point,at,0.)
+    expect(wing.position==place,"Zero butterfly speed freezes flight")
     var id := ""
     for key: String in stage.boxes:
         var v: Vector3 = stage.boxes[key].center
@@ -175,6 +214,8 @@ func visitor() -> void:
             if item.box.grow(.413).has_point(item.inv*pos):
                 hits += 1
     expect(hits==0,"Entire approach clears every prop")
+    var next := life.habitat.landing_near(Vector2(p.x,p.z),stage.player.rotation.y,life._rng,life._recent_landings)
+    expect(not next.is_empty() and next[0].distance_to(life._landing)>.74,"A second visit to the same bench chooses a different landing")
     stage.stand()
     for i in 14:
         life._process(DT)
@@ -201,10 +242,11 @@ func clearance() -> void:
     for _n in 1420:
         life._process(DT)
     expect(life.visit_state==Wildlife.VISITING,"Quiet standing visitor")
-    var roof := db.create("roof","ecology_roof",center)
+    var landing := Vector2(life._landing.x,life._landing.z)
+    var roof := db.create("roof","ecology_roof",landing)
     var reason := db.change({"put":[roof]},true)
     expect(reason.is_empty(),"Create roof "+reason)
-    expect(not life.habitat.flight_clear(base,dir),"Roof blocks landing")
+    expect(not life.habitat.flight_clear(life._landing,life._bearing),"Roof blocks landing")
     expect(not life.guest.visible,"No bird remains through a new build")
     expect(db.undo().is_empty() and life.habitat.flight_clear(base,dir),"Undo restores lane")
     var wall := db.create("wall","ecology_wall",center+dir*.425,.723)
@@ -212,6 +254,35 @@ func clearance() -> void:
     expect(reason.is_empty(),"Create rotated wall "+reason)
     expect(not life.habitat.flight_clear(base,dir),"Off-axis wall blocks landing")
     expect(db.undo().is_empty(),"Remove wall")
+    life.set_process(false)
+
+
+func small_insects(profile: String) -> void:
+    var bud := life.habitat.blooms[0]
+    stage.arrive("bay",Vector2(bud.x,bud.z)+Vector2(1.7,0.),0.)
+    stage.lighting(0.)
+    stage.light.quality = 3
+    life._process(DT)
+    var batch := life.insects
+    expect(batch.visible and batch.multimesh.visible_instance_count==15,
+        "One nearby batch contains flies, crickets and ants on Ultra (count %d at %s)" %
+        [batch.multimesh.visible_instance_count,stage.player.position])
+    var patch := batch._ground_site
+    await photo("ground-insects",patch+Vector3(.68,.86,1.09),patch)
+    var override := profile.path_join(Config.STOCK_PATCH)
+    var file := FileAccess.open(override,FileAccess.WRITE)
+    file.store_string("[world.wildlife]\ninsects = false\nbutterfly_speed = 0.0\n")
+    file.close()
+    config._poll(true)
+    var wing := life.butterflies[0]
+    var at := wing.position
+    life._process(DT)
+    expect(not batch.visible and wing.visible and wing.position==at,"Config disables small insects and freezes local butterflies independently")
+    DirAccess.remove_absolute(override)
+    config._poll(true)
+    stage.arrive("bay",Vector2(0.,27.),0.)
+    life._process(DT)
+    expect(not batch.visible,"Distant insect habitat does not submit a batch")
     life.set_process(false)
 
 
@@ -231,7 +302,7 @@ func states() -> Array[int]:
             voices.append(playback.get_instance_id())
         life._process(DT)
         if mode == "Rain":
-            expect(not life.butterflies[0].visible and not life.birds[0].visible,"Shelter from rain")
+            expect(not life.butterflies[0].visible and not life.birds[0].visible and not life.insects.visible,"Shelter from rain")
         else:
             expect(not life.butterflies[0].visible and life.birds[0].visible,"Cold weather behaviour")
     stage.weather.set_weather("Clear")
@@ -250,6 +321,7 @@ func states() -> Array[int]:
     db.settings.wildlife = false
     life._process(DT)
     expect(not life.visible,"Respect wildlife setting")
+    expect(not stage.bay._seascape._birds[0].visible,"Wildlife preference also hides distant gulls")
     db.settings.wildlife = true
     life._process(DT)
     expect(life.visible and life.birds[0].visible,"Resume outdoors")

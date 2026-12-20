@@ -111,7 +111,7 @@ func _environment() -> void:
     _hint(time,"Local time follows this computer’s clock.")
     options._choices(_group("Weather"),"weather",options.WEATHER,options.WEATHER.find(options._weather()))
     _rule()
-    options._switch(_body,"wildlife","Wildlife","Show birds, fish and butterflies around the island.")
+    options._switch(_body,"wildlife","Wildlife","Show birds, fish and insects around the island.")
     if get_viewport().disable_3d:
         _hint(_body,"Leave Work Focus to see the sky and weather change.")
     elif not app.db.outdoors(app.db.area):

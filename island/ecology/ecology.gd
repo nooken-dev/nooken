@@ -5,6 +5,8 @@ extends Node3D
 const Config := preload("res://config/game_config.gd")
 const Habitat := preload("res://ecology/habitat.gd")
 const Piper := preload("res://ecology/sanderling.gd")
+const Fritillary := preload("res://ecology/fritillary.gd")
+const Insects := preload("res://ecology/insects.gd")
 const BRIMSTONE := preload("res://ecology/fritillary.gdshader")
 const SHOAL := preload("res://ecology/shoal.gdshader")
 const WING_COLORS := [
@@ -19,32 +21,34 @@ enum { AWAY, LANDING, VISITING, LEAVING }
 
 var habitat := Habitat.new()
 var birds: Array[Piper] = []
-var butterflies: Array[MeshInstance3D] = []
+var butterflies: Array[Fritillary] = []
 var guest := Piper.new()
 var visit_state := AWAY
 var shoal := MultiMeshInstance3D.new()
+var insects := Insects.new()
 var _stage
-var _time := .0
+var _rng := RandomNumberGenerator.new()
 var _night := .0
 var _weather := ""
 var _butterfly_speed := 1.
-var _butterfly_time := .0
 var _show_butterflies := true
 var _show_shorebirds := true
 var _show_visits := true
+var _show_insects := true
 var _place := ""
 var _quality := -1
 var _sea := ShaderMaterial.new()
 var _wings := ShaderMaterial.new()
-var _startle := PackedFloat32Array()
 var _quiet := .0
+var _wait := .0
+var _guest_rest := .0
 var _cooldown := .0
 var _rest_spot := Vector2.INF
 var _chair := ""
 var _landing := Vector3.ZERO
 var _bearing := Vector2.ZERO
 var _leg := .0
-var _visits := 0
+var _recent_landings := PackedVector2Array()
 var _last_hero := Vector2.INF
 
 
@@ -59,17 +63,18 @@ func setup(world: Node3D) -> void:
     for i in habitat.waypoints.size():
         var bird := Piper.new()
         add_child(bird)
-        bird.setup(_stage.bay,plumage,i,.953+.047*i)
+        bird.setup(habitat,plumage,i,.953+.047*i,_rng.randi())
         bird.begin(habitat.waypoints[i])
         birds.append(bird)
     add_child(guest)
-    guest.setup(_stage.bay,plumage,3,1.076)
+    guest.setup(habitat,plumage,3,1.076,_rng.randi())
     guest.name = "Visitor"
     guest.hide()
     _wings.shader = BRIMSTONE
     var wing_shape := _mesh("fritillary")
     for i in WING_COLORS.size():
-        var insect := MeshInstance3D.new()
+        var insect := Fritillary.new()
+        insect.seed_motion(_rng.randi())
         insect.mesh = wing_shape
         insect.material_override = _wings
         insect.name = "Butterfly%s" % i
@@ -81,7 +86,8 @@ func setup(world: Node3D) -> void:
         insect.set_instance_shader_parameter("hind",Color(WING_COLORS[i][1]))
         add_child(insect)
         butterflies.append(insect)
-        _startle.append(0.)
+    insects.setup()
+    add_child(insects)
     _fish()
     _configure_ocean()
     _configure_wildlife()
@@ -101,6 +107,8 @@ func _configure_wildlife() -> void:
     _show_butterflies = Config.flag("world.wildlife","butterflies",true)
     _show_shorebirds = Config.flag("world.wildlife","shorebirds",true)
     _show_visits = Config.flag("world.wildlife","sanderling_visits",true)
+    _show_insects = Config.flag("world.wildlife","insects",true)
+    insects.refresh()
     _butterfly_speed = Config.number("world.wildlife","butterfly_speed",1.,0.,4.)
     _wings.set_shader_parameter("motion_speed",_butterfly_speed)
     shoal.visible = Config.flag("world.wildlife","fish",true)
@@ -159,7 +167,7 @@ func _layout() -> void:
         _place = _stage.db.area
         _reset_visit()
         _cooldown = .0
-        _startle.fill(0.)
+        _recent_landings.clear()
         _last_hero = Vector2.INF
     var outside: bool = _stage.db.outdoors(_place)
     set_process(outside)
@@ -167,6 +175,7 @@ func _layout() -> void:
     if not outside:
         return
     habitat.rebuild()
+    insects.refresh()
     if visit_state != AWAY and not habitat.flight_clear(_landing,_bearing):
         _reset_visit()
     _process(0.)
@@ -178,6 +187,7 @@ func relight(amount: float) -> void:
         return
     _sea.set_shader_parameter("dusk",_night)
     _wings.set_shader_parameter("dusk",_night)
+    insects.relight(_night)
     guest.brush.set_shader_parameter("dusk",_night)
     for bird in birds:
         bird.brush.set_shader_parameter("dusk",_night)
@@ -185,15 +195,16 @@ func relight(amount: float) -> void:
 
 func _process(delta: float) -> void:
     var showing: bool = not _stage.editing and not get_viewport().disable_3d and Config.preferred(_stage.db.settings,"preferences.world","wildlife",true)
+    _stage.bay._seascape.set_wildlife(showing)
     if visible != showing:
         visible = showing
         if not showing:
             _reset_visit()
+        else:
+            insects.refresh()
     if not showing:
         return
     var dt := minf(.066,delta)
-    _time += dt
-    _butterfly_time += dt*_butterfly_speed
     var hero := Vector2(_stage.player.position.x,_stage.player.position.z)
     if _last_hero != hero:
         _last_hero = hero
@@ -201,9 +212,11 @@ func _process(delta: float) -> void:
     if _quality != _stage.light.quality:
         _quality = clampi(_stage.light.quality,0,3)
         shoal.multimesh.visible_instance_count = CHANNELS.size()*[2,3,3,4][_quality]
+        insects.refresh()
     if _weather != _stage.weather.mode:
         _weather = _stage.weather.mode
         _sea.set_shader_parameter("weather",.0 if _weather == "Clear" else 1.)
+        insects.refresh()
     for i in birds.size():
         var bird := birds[i]
         bird.visible = _show_shorebirds and _night<.803 and _weather != "Rain" and i<2+int(_quality>=2)
@@ -216,7 +229,13 @@ func _process(delta: float) -> void:
         var available: bool = _show_butterflies and calm and i<habitat.blooms.size() and i<COUNTS[_quality]
         butterflies[i].visible = available
         if available:
-            _flutter(i,hero,dt)
+            var bud := habitat.blooms[i]
+            var watcher := habitat.nearest_walker(Vector2(bud.x,bud.z),hero,1.57)
+            butterflies[i].flutter(bud,watcher,dt*_butterfly_speed)
+    if _show_insects and _weather == "Clear":
+        insects.update(dt,habitat,hero,_quality,_night)
+    else:
+        insects.hide()
     if calm and _show_shorebirds and _show_visits:
         _visit(dt,hero)
     elif visit_state != AWAY or _quiet>.0:
@@ -224,10 +243,14 @@ func _process(delta: float) -> void:
 
 
 func _nearest_bird_watcher(bird: Piper, hero: Vector2) -> Vector2:
+    var visitors: Dictionary = _stage.visitors
+    if visitors.is_empty():
+        return hero
     var at := Vector2(bird.position.x,bird.position.z)
     var nearest := hero
     var best := minf(9.,hero.distance_squared_to(at))
-    for visitor: Dictionary in _stage.visitors.values():
+    for id: String in visitors:
+        var visitor: Dictionary = visitors[id]
         if not visitor.actor.visible or not visitor.has("work") or visitor.work.outing.wildlife!=bird: continue
         var actor: Vector3 = visitor.actor.position
         var point := Vector2(actor.x,actor.z)
@@ -236,24 +259,6 @@ func _nearest_bird_watcher(bird: Piper, hero: Vector2) -> Vector2:
             best = distance
             nearest = point
     return nearest
-
-func _flutter(index: int, hero: Vector2, dt: float) -> void:
-    var bud := habitat.blooms[index]
-    var at := Vector2(bud.x,bud.z)
-    var insect := butterflies[index]
-    var near := hero.distance_squared_to(at)<2.464 or habitat.near_walker(at,1.266)
-    _startle[index] = move_toward(_startle[index],1. if near else .0,dt*(6.98 if near else .711))
-    var escape := _startle[index]
-    var phase := _butterfly_time*(1.362+.092*index)+1.22*index
-    var rest := smoothstep(.437,.884,sin(phase*.533+.203*index))*(1.-escape)
-    var radius := .343-.301*rest
-    var h := (.262+.139*sin(phase*2.06)+.039*sin(phase*5.25))*(1.-rest)
-    var rise := lerpf(h,2.016-bud.y+.112*sin(phase*3.617),escape)
-    var angle := atan2(cos(phase),1.49*cos(phase*2.))
-    insect.position = bud+Vector3(radius*sin(phase),rise,.744*radius*sin(phase*2.))
-    insect.rotation = Vector3(-.29*cos(2.*phase)*(1.-rest),angle,.217*sin(phase))
-    insect.set_instance_shader_parameter("rest",rest)
-
 
 func _reset_visit() -> void:
     guest.hide()
@@ -272,16 +277,17 @@ func _visit(dt: float, hero: Vector2) -> void:
         _rest_spot = hero
         _chair = _stage.sit
         _quiet = .0
+        _wait = _rng.randf_range(3.2,4.5) if _chair else _rng.randf_range(18.7,22.)
     else:
         _quiet += dt
     match visit_state:
         AWAY:
-            if _cooldown>.0 or _quiet<(3.62 if _chair else 21.34):
+            if _cooldown>.0 or _quiet<_wait:
                 return
             var turn: float = _stage.player.rotation.y if _chair else _stage.yaw
-            var offer := habitat.landing_near(hero,turn,1. if _visits%2 == 0 else -1.)
+            var offer := habitat.landing_near(hero,turn,_rng,_recent_landings)
             if offer.is_empty():
-                _cooldown = 7.31
+                _cooldown = _rng.randf_range(5.8,9.5)
                 return
             _landing = offer[0]
             _bearing = offer[1]
@@ -289,24 +295,27 @@ func _visit(dt: float, hero: Vector2) -> void:
             visit_state = LANDING
             guest.show()
         LANDING, VISITING:
-            if changed or _quiet>(15.6 if _chair else 28.42) or habitat.near_walker(Vector2(_landing.x,_landing.z),1.14):
+            if visit_state == VISITING:
+                _guest_rest -= dt
+            if changed or (visit_state == VISITING and _guest_rest<=0.) or habitat.near_walker(Vector2(_landing.x,_landing.z),1.14):
                 visit_state = LEAVING
             elif visit_state == LANDING:
                 _leg = maxf(.0,_leg-dt*(.243+.774*sqrt(_leg)))
                 if _leg<=.0:
                     visit_state = VISITING
-                    _visits += 1
+                    _guest_rest = _rng.randf_range(6.5,13.8)
+                    if _recent_landings.size()>=3:
+                        _recent_landings.remove_at(0)
+                    _recent_landings.append(Vector2(_landing.x,_landing.z))
                     if _stage.sound:
                         _stage.sound.cue("bird")
         LEAVING:
             _leg = minf(1.,_leg+dt*.854)
             if _leg>=1.:
                 _reset_visit()
-                _cooldown = 26.5
+                _cooldown = _rng.randf_range(22.5,41.)
                 return
     var at := Habitat.flight_at(_landing,_bearing,_leg)
     var dir := _bearing if visit_state == LEAVING else -_bearing
     var look := atan2(dir.x,dir.y)
-    if visit_state == VISITING:
-        look += .51*sin(_time*1.24)
     guest.visit(dt,at,at.y-_landing.y,look,visit_state == VISITING)
