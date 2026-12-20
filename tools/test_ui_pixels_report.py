@@ -1,0 +1,143 @@
+"""Run with python3 -m unittest tools.test_ui_pixels_report."""
+
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from PIL import Image
+
+from tools import ui_pixels_report as report
+
+
+class PixelReportTests(unittest.TestCase):
+    def setUp(self):
+        workspace = TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        self.root = Path(workspace.name)
+        self.viewport = (9, 6)
+        self.matte = "#35424a"
+        self.case = {"id": "settings", "native": {"page": "settings"}, "web": {"route": "settings"}}
+        self.manifest = {"matte": self.matte, "viewports": [list(self.viewport)], "cases": [self.case]}
+        self.image = Image.new("RGBA", self.viewport, self.matte)
+        self.image.putpixel((1, 2), (255, 0, 0, 255))
+
+    def capture(self, appearance, source, image=None, **data):
+        directory = self.root / "9x6" / appearance / source
+        directory.mkdir(parents=True, exist_ok=True)
+        file = "settings.png"
+        if image is not None:
+            image.save(directory / file)
+        index = {
+            "viewport": list(self.viewport),
+            "appearance": appearance,
+            "matte": self.matte,
+            "cases": [{"id": "settings", "status": "captured", "path": file, "details": {"sample": True}}],
+        }
+        index.update(data)
+        (directory / "results.json").write_text(json.dumps(index), encoding="utf8")
+        return directory
+
+    def matching_pair(self, appearance):
+        self.capture(appearance, "native", self.image)
+        self.capture(appearance, "guide", self.image.convert("RGB"))
+
+    def test_exact_match_and_strict_cli(self):
+        for appearance in report.APPEARANCES:
+            self.matching_pair(appearance)
+        manifest_path = self.root / "cases.json"
+        manifest_path.write_text(json.dumps(self.manifest), encoding="utf8")
+        args = ["--cases", str(manifest_path), "--out", str(self.root), "--strict"]
+        with redirect_stdout(StringIO()):
+            self.assertEqual(report.main(args), 0)
+        result = json.loads((self.root / "results.json").read_text(encoding="utf8"))
+        self.assertEqual(result["summary"]["exact"], 2)
+        row = result["cases"][0]
+        self.assertEqual(row["comparison"]["changed_pixels"], 0)
+        self.assertIsNone(row["comparison"]["bounds"])
+        self.assertEqual(row["native"]["details"], {"sample": True})
+        self.assertEqual(row["reviews"]["guide"]["status"], "unreviewed")
+        html = (self.root / "report.html").read_text(encoding="utf8")
+        self.assertIn('src="9x6/light/native/settings.png"', html)
+        self.assertIn("pointermove", html)
+        self.assertIn("Unreviewed", html)
+        self.capture("dark", "guide", Image.new("RGB", self.viewport, self.matte))
+        with redirect_stdout(StringIO()):
+            self.assertEqual(report.main(args), 1)
+
+    def test_one_alpha_pixel_has_exact_bounds_and_a_visible_diff(self):
+        other = self.image.copy()
+        other.putpixel((1, 2), (255, 0, 0, 254))
+        self.capture("light", "native", self.image)
+        self.capture("light", "guide", other)
+        result = report.collect_results(self.manifest, self.root)
+        row = result["cases"][0]
+        self.assertEqual(row["status"], "different")
+        comparison = row["comparison"]
+        self.assertEqual(comparison["changed_pixels"], 1)
+        self.assertEqual(comparison["total_pixels"], 54)
+        self.assertEqual(comparison["bounds"], [1, 2, 2, 3])
+        self.assertEqual(comparison["non_matte_pixels"], {"native": 1, "guide": 1})
+        with Image.open(self.root / comparison["diff"]) as diff:
+            self.assertEqual(diff.size, self.viewport)
+            self.assertEqual(diff.getpixel((1, 2)), (255, 47, 168))
+            self.assertNotEqual(diff.getpixel((0, 0)), (255, 47, 168))
+
+    def test_missing_index_and_wrong_dimensions_get_no_comparison(self):
+        self.capture("light", "native", self.image)
+        self.capture("light", "guide", Image.new("RGB", (8, 6), self.matte))
+        self.capture("dark", "native", error="The Wayland window failed to start")
+        result = report.collect_results(self.manifest, self.root)
+        light, dark = result["cases"]
+        self.assertEqual(light["status"], "dimension-mismatch")
+        self.assertEqual(light["guide"]["size"], [8, 6])
+        self.assertEqual(dark["status"], "missing")
+        self.assertEqual(dark["guide"]["status"], "missing")
+        self.assertEqual(dark["native"]["reason"], "The Wayland window failed to start")
+        self.assertNotIn("comparison", light)
+        self.assertNotIn("comparison", dark)
+        self.assertFalse(report.strict_pass(result))
+
+    def test_matte_only_and_malformed_captures_cannot_pass_strict(self):
+        image = Image.new("RGB", self.viewport, self.matte)
+        self.capture("light", "native", image)
+        self.capture("light", "guide", image)
+        self.matching_pair("dark")
+        (self.root / "9x6/dark/guide/settings.png").write_bytes(b"broken PNG")
+        result = report.collect_results(self.manifest, self.root)
+        light, dark = result["cases"]
+        self.assertEqual(light["status"], "matte-only")
+        self.assertEqual(light["comparison"]["changed_pixels"], 0)
+        self.assertEqual(dark["status"], "malformed")
+        self.assertNotIn("comparison", dark)
+        self.assertFalse(report.strict_pass(result))
+
+    def test_expected_boundary_and_evidence_backed_review(self):
+        self.case.pop("web")
+        self.case["boundary"] = "This state requires a native file chooser."
+        for appearance in report.APPEARANCES:
+            self.capture(appearance, "native", self.image)
+        observation = {"score": 1, "observation": "The title wraps.", "evidence": "Screenshot at (1, 2) <top>"}
+        entry = {"id": "settings", "viewport": [9, 6], "appearance": "light", "surface": "native",
+                 "criteria": {"layout": observation}}
+        path = self.root / "review.json"
+        path.write_text(json.dumps({"reviews": [entry]}), encoding="utf8")
+        result = report.collect_results(self.manifest, self.root, review_path=path)
+        row = result["cases"][0]
+        self.assertEqual(row["status"], "expected-unpaired")
+        self.assertEqual(row["guide"]["status"], "unrequested")
+        self.assertEqual(row["reviews"]["native"], {"status": "partial", "criteria": {"layout": observation}})
+        self.assertEqual(row["reviews"]["guide"]["status"], "unreviewed")
+        self.assertIn("&lt;top&gt;", report.render_report(result))
+        self.assertFalse(report.strict_pass(result), "One-sided evidence alone cannot establish pixel parity")
+        (self.root / "9x6/dark/native/settings.png").unlink()
+        result = report.collect_results(self.manifest, self.root, review_path=path)
+        self.assertEqual(result["cases"][1]["status"], "expected-unpaired")
+        self.assertEqual(result["cases"][1]["native"]["status"], "missing")
+        self.assertFalse(report.strict_pass(result))
+
+
+if __name__ == "__main__":
+    unittest.main()

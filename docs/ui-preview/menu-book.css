@@ -7,6 +7,7 @@
   width:var(--book-width);
   height:var(--book-height);
   --pad:calc(var(--book-inset-x) + var(--book-bevel) - var(--selected-outline));
+  --scroll-size:calc(var(--scroll-thumb-size) + var(--scroll-start-inset) + var(--scroll-end-inset));
 }
 #book[data-native-book] > .sheet{
   border-radius:var(--dialog-corner);
@@ -14,9 +15,24 @@
   box-shadow:inset 0 calc(-1 * var(--book-bevel)) var(--edge),0 var(--book-bevel) var(--shade);
 }
 #book[data-native-book] .head{padding-block:0 var(--book-row-gap)}
-#book[data-native-book] #heading{font-size:var(--title-size);padding-right:var(--book-edge)}
+#book[data-native-book] #heading{font-size:var(--title-size);min-height:calc(var(--action) + var(--button-outline));padding-right:var(--book-edge)}
 #book[data-native-book] #close{margin-right:0}
 #book[data-native-book] #content{padding-top:var(--book-row-gap);scrollbar-gutter:stable}
+@supports selector(::-webkit-scrollbar){
+  #book[data-native-book] #content{
+    padding-inline-end:max(0px,calc(var(--pad) - var(--scroll-size)));
+    scrollbar-width:auto;
+    scrollbar-color:auto;
+  }
+  #book[data-native-book] #content::-webkit-scrollbar{width:var(--scroll-size)}
+  #book[data-native-book] #content::-webkit-scrollbar-track{background:var(--scroll-track)}
+  #book[data-native-book] #content::-webkit-scrollbar-thumb{
+    background:var(--scroll-thumb) padding-box;
+    border-inline:var(--scroll-start-inset) solid transparent;
+    border-inline-end-width:var(--scroll-end-inset);
+    border-radius:var(--meter-corner);
+  }
+}
 #book[data-native-book] .perch{left:var(--book-inset-x)}
 #book[data-native-book] .ribbon{
   height:var(--book-rail);

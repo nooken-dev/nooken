@@ -475,6 +475,7 @@ const desktopHUD=(withWindow=true)=>appDock()+`<div class="desk-world${workFocus
 const worldView=()=>{
   if(view==='camera')return cameraHUD()
   if(view==='builder')return buildSample()
+  if(view==='wire')return wireWorld()
   if(view==='tutorial')return tutorialHUD()
   if(view==='desktop')return desktopHUD()
   if(view==='loading'||view==='loading_failed')return launchPreview(view==='loading_failed')

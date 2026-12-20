@@ -77,7 +77,7 @@ function buttonGuide(){
       <button class="chunk" data-do="try" aria-label="Try ${key}" style="min-height:${height}px;padding-inline:${size(pad)}px;border-radius:${size(curve)}px;font-size:${size(type)}px;--icon-size:${size(ink)}px">${icon('play')}Run</button>
       <small>${parts.map(k=>`${k} ${size(k)}`).join(' · ')}</small></div>`
   }).join('')
-  return text('Button states','Use U.RULE for outlined buttons. Hover tints the face and pressing removes the bevel. Keyboard focus has its own ring. Disabled labels stay readable.',
+  return text('Button states','Use U.RULE for outlined buttons. The palette controls the hover tint, including action_hover_blend for selected, cancel and danger buttons. Pressing removes the bevel. Keyboard focus has its own ring. Disabled labels stay readable.',
       actions(action('Try a press','try','check','primary'),action('Quiet action','try'),round('data-do="try"','Try an icon action','check'),'<button class="chunk" disabled>Unavailable</button>'))+
     text('Motion & states','Replay the easing curves and compare enabled, focused, pressed, selected, blocked and busy controls.',
       actions(jump('Motion & states','motion','clock')))+
@@ -279,7 +279,7 @@ radius_control = 12
 
 [ui.palette.dark]
 pine = "$focus_accent_dark"</pre>`,
-      hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host.'))+
+      hint('Use [ui.palette.dark.plugins.example.notes] with the installed plugin ID for a scoped override. Local colors take priority over theme packages and author colors. Missing roles inherit from the host. A role ending in _pressed also applies while the pointer stays over the pressed button.'))+
     text('Before shipping','Check both appearances, large type and compact windows. Bound controls refresh within about a second. Reopen views that cache text or layout. This preview uses sample data and resets on reload.',
       actions(to('config','Stock settings','list'),to('agents','Agent characters','agent')))
 }

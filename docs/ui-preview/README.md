@@ -60,3 +60,22 @@ In [Builder](../ui-preview.html#builder), select a piece and use **Save set** or
 The builder reads bundled TOML, Paint metrics and curves, Ink paths, choice labels, menu destinations, character rules, settings illustrations and app badges. The scene captures, outfit previews and item sheet are stored in [assets](assets/). Keep machine-local data, profiles and credentials outside the reference.
 
 The check detects missing routes, mismatched settings pages, an outdated preview and changed game UI sources. It cannot infer the appearance of a custom-drawn widget. Review those changes side by side with the game before updating the generated file.
+
+## Capture game and guide pixels together
+
+The [pixel audit](../../tools/ui_pixels.py) runs the live game UI and the offline preview at the same physical resolution. It uses a private Sway output with scale 1, disposable island profiles, and temporary Chromium contexts with network access disabled. The capture hides the island camera and its vignette, leaving game controls, HUD, in-panel artwork, focus and motion active. On native Wayland it may read the real computer controls and wireless panels. The audit blocks host changes and replaces personal labels in those panels.
+
+On Linux, prepare an isolated copy of the playable game project with its imported assets and native extension. The combined audit also needs Sway, `swaymsg`, `dbus-run-session`, Chrome or Chromium, Python 3.11 or newer, and Pillow. Use the Godot executable and Wayland library from that build.
+
+```sh
+python3 tools/ui_pixels.py --godot /path/to/godot-4.8 \
+  --project /path/to/audit-copy/island \
+  --compositor-library /path/to/libpuffin_wayland.so \
+  --out target/ui-pixels/run
+```
+
+When running against Omarchy over SSH, launch the command with `systemd-run --user --pipe --wait --collect` and absolute paths. This runs the reader in the graphical user's service environment, where the native clock, accounts, tray and sound controls are available.
+
+Open `report.html` from the output. Search by screen or interaction, then move the pointer across the game and guide capture to compare the pixels at the same coordinates. The original PNGs are full-size. The magenta diff shows every differing pixel, including font rasterization, sample content and subpixel placement. The command fails if a paired capture differs or expected evidence is missing. `--report-only` keeps a working report while investigating differences. It still surfaces capture process failures. Use `--case 'settings-*'` or `--viewport 1000x654` to repeat a smaller run in a new folder.
+
+The [case inventory](../../tools/ui_pixels_cases.json) declares the entry route, action sequence and available counterparts. Keep intentionally platform-specific screens and guide-only examples in the inventory with a reason. The capture indexes list registered routes, actual state, physical geometry, and font measurements. The generated usability scores cover observable checks such as control names, rendered text size, panel bounds and exercised keyboard states. Record visual hierarchy, readability and task feedback observations separately in a review file. The pixel report accepts those observations with `--review`.

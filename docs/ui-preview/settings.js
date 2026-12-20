@@ -20,7 +20,7 @@ const settingsResources=()=>`<section class="bay-card settings-resources" aria-l
   ${hint('Engine memory 836 MiB · Video memory 2,108 MiB · Sample')}
 </section>`
 function settingsLink(id,copy,label=name(id),symbol=screens.get(id)?.ico,external=false){
-  return `<button class="entry bay-entry settings-link" data-go="${id}">${glyph(symbol)}<span><b>${esc(label)}</b><small>${esc(copy)}</small></span>${icon(external?'launch':'right')}</button>`
+  return `<button class="entry bay-entry settings-link" data-go="${id}" aria-label="${esc(label)}" aria-description="${esc(copy)}">${glyph(symbol)}<span><b>${esc(label)}</b><small>${esc(copy)}</small></span>${icon(external?'launch':'right')}</button>`
 }
 function settingsLevel(key,label,min=0,max=100,unit='%',step=1,tip='',disabled=false){
   return range(key,label,min,max,unit,step).replace('<input ',`<input ${tip?`data-tooltip="${esc(tip)}" `:''}${disabled?'disabled ':''}`)
@@ -28,6 +28,14 @@ function settingsLevel(key,label,min=0,max=100,unit='%',step=1,tip='',disabled=f
 const soundChannels=[['volume','Master volume'],['effects','Sound effects'],['ambience','Ambience'],['radio','Cove Radio']]
 const soundSamples={volume:'click',effects:'click',ambience:'bird0',radio:'success'}
 const themeTip='Sets the theme for Puffin Bay and supported apps. System follows the operating system’s appearance.'
+const graphicsReadout=()=>{
+  const [width,height]=[innerWidth,innerHeight].map(size=>Math.round(size*values.render/100))
+  return `60 FPS     16.7 ms/frame     ${width} × ${height} px`
+}
+addEventListener('resize',()=>{
+  const readout=$('#settings-graphics-readout')
+  if(readout)readout.textContent=graphicsReadout()
+})
 for(const [part,image] of Object.entries(gameData.gloveCursor)){
   body.style.setProperty(`--glove-${part}`,`url("${image}") ${part==='arrow'?'5 3':'13 2'}`)
 }
@@ -57,11 +65,11 @@ const settingsPages={
   appearance:()=>block(title('Color theme')+settingsChoices('theme','Color theme',['Dark','Light','System'],[themeTip,themeTip,themeTip])+
     hint('System follows the operating system’s light or dark appearance. Changes also apply to supported apps.'))+
     settingsRule+set('motion','Reduce motion','Limit animated decorations, launch indicators and flashes.'),
-  graphics:()=>hint('60 FPS     16.7 ms/frame     1920 × 1080 px')+
+  graphics:()=>`<p id="settings-graphics-readout">${graphicsReadout()}</p>`+
     block(choices('quality','Graphics quality',['Low','Balanced','High','Ultra'])+hint(gameData.graphicsDetails[values.quality]))+
     block(level('render','3D render scale',50)+hint('Lower values reduce GPU load. Apps and the HUD stay sharp.'))+
     fps().replace('<h3>Frame rate limit</h3>','<div><h3>Frame rate limit</h3><p>Choose 30 FPS to save power on the desktop.</p></div>')+
-    rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  F11'),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
+    rows(set('show_fps','Show frame rate','Display a counter on the island.'),set('vsync','VSync','Sync frames with the display to prevent tearing.'),set('fullscreen','Full screen','Shortcut  '+desktopKeyLabel('fullscreen')),set('battery_saver','Battery saver','Limit island FPS while running on battery power.'))+
     block(title('Effects')+rows(graphicsEffect('focus','Distance blur','Soften distant scenery at High or Ultra quality.',values.quality>=2),
       graphicsEffect('cinematic','Cinematic effects','Extra lighting and lens effects require Ultra and Forward+.',values.quality===3))),
   audio:()=>block(title('Volume')+rows(...soundChannels.map(pair=>speaker(...pair)))+
@@ -71,7 +79,7 @@ const settingsPages={
   desktop_hud:()=>block(title('Desktop')+rows(settingsLink('window_settings','Set how new windows and the dock share space.'),settingsLink('dock_settings','Move the dock and arrange its shortcuts.'),settingsLink('app_shortcuts','Manage shortcuts for Linux programs without a menu entry.')))+
     settingsRule+block(title('Island')+rows(settingsLink('hud_shortcuts','Arrange shortcuts and widgets on the island.'),settingsLink('hud_animation','Preview transitions for the HUD, dock and windows.'))),
   controls:()=>block(title('Mouse pointer')+settingsChoices('cursor','Mouse pointer',['System','Glove'],[],['pointer','glove']))+
-    rows(settingsLink('keys','Super + K',name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.')),
+    rows(settingsLink('keys',desktopKeyLabel('keys'),name('keys'),'keyboard',true),settingsLink('help','Movement, camera and interaction shortcuts.')),
   connectivity:()=>rows(settingsLink('connections','Find networks and manage connections.','Wi-Fi','wifi'),settingsLink('bluetooth','Pair and manage nearby devices.','Bluetooth','bluetooth'),values.tailscalePlugin?settingsLink('tailscale','View connected devices on your network.','Tailscale','link'):''),
   integrations:()=>rows(settingsLink('plugins','Manage installed plugins and their preferences.'),settingsLink('devices','Connect devices to objects on the island.'),settingsLink('agent_access','Manage permissions for connected agents.')),
   agents:()=>characterRules(),
@@ -138,6 +146,7 @@ document.addEventListener('change',e=>{
 })
 document.addEventListener('input',e=>{
   const id=e.target.id
+  if(id==='render'&&$('#settings-graphics-readout'))$('#settings-graphics-readout').textContent=graphicsReadout()
   if(view==='sound_detail'&&['effects','typing'].includes(id)){
     content.querySelector('.typing-hint').textContent=typingHint()
   }

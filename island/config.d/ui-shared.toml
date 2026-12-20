@@ -26,6 +26,10 @@ button_up_modulate = "$default_tint"
 button_hover_tint = "$default_tint"
 # Tint blended with opaque button fills while pressed.
 button_pressed_tint = "$shadow_tint"
+# Fraction of the keycap color blended into selected, cancel and danger buttons on hover. From 0 to 1. Reloads on save.
+action_hover_blend = 0.18
+# Fraction of the selected ink blended into the cancel and danger button bevel. From 0 to 1. Reloads on save.
+action_bevel_blend = 0.23
 # Tint blended into colored HUD shortcuts while hovered.
 shortcut_hover_tint = "$default_tint"
 
